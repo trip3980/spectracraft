@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  computeEffectivePostDryConfigKey,
   createInitialAudioHistory,
   getEffectiveDryRevision,
   initAudioHistoryWithBase,
@@ -211,4 +212,73 @@ test('H6: ProjectFileV2 validation distinguishes v2 projects, v1 presets, corrup
   );
   assert.equal(corrupt.ok, false);
   if (!corrupt.ok) assert.equal(corrupt.code, 'CORRUPT_PROJECT');
+
+  // R04: Boolean or primitive values for baseDryRevision / activeDryRevision / rig must be rejected
+  const boolBase = parseAndValidateProjectFile(
+    JSON.stringify({
+      ...project,
+      stage1: { ...project.stage1, baseDryRevision: true },
+    }),
+  );
+  assert.equal(boolBase.ok, false);
+  if (!boolBase.ok) assert.equal(boolBase.code, 'CORRUPT_PROJECT');
+
+  const boolRig = parseAndValidateProjectFile(
+    JSON.stringify({
+      ...project,
+      postDry: { ...project.postDry, rig: true },
+    }),
+  );
+  assert.equal(boolRig.ok, false);
+  if (!boolRig.ok) assert.equal(boolRig.code, 'CORRUPT_PROJECT');
 });
+
+test('R05: undo across new Stage 1 base restores matching stage1Base and effective config key ignores bypassed controls', () => {
+  const baseA = makeRevision({ id: 'stage1-A', drySha256: 'a'.repeat(64) });
+  let hist = initAudioHistoryWithBase(baseA);
+  hist = pushStage2DryEditRevision(hist, {
+    id: 'stage2-A1',
+    drySha256: 'b'.repeat(64),
+    dryWavUrl: '/api/media/a1.wav',
+    cuesJsonUrl: '/api/media/a1.json',
+    cuesRunId: 'run-a1',
+    label: 'Edit on A',
+    createdAt: '2026-11-27T00:01:00.000Z',
+  });
+  hist = pushStage1DryRevision(hist, {
+    id: 'stage1-B',
+    drySha256: 'c'.repeat(64),
+    dryWavUrl: '/api/media/b.wav',
+    cuesJsonUrl: '/api/media/b.json',
+    cuesRunId: 'run-b',
+    label: 'New Stage 1 B',
+    createdAt: '2026-11-27T00:02:00.000Z',
+  });
+  assert.equal(hist.stage1Base?.id, 'stage1-B');
+
+  // Undo back to stage2-A1 must restore stage1Base = stage1-A so Stage 2 bypass stays on A!
+  hist = undoAudioRevision(hist);
+  assert.equal(hist.present?.id, 'stage2-A1');
+  assert.equal(hist.stage1Base?.id, 'stage1-A');
+  assert.equal(getEffectiveDryRevision(setStage2Bypass(hist, true))?.id, 'stage1-A');
+
+  // Redo back to stage1-B restores stage1Base = stage1-B
+  hist = redoAudioRevision(hist);
+  assert.equal(hist.present?.id, 'stage1-B');
+  assert.equal(hist.stage1Base?.id, 'stage1-B');
+
+  // Effective post-dry config key ignores bypassed room/mic/plugin controls
+  const rig1 = makeRoomPreset('small');
+  const rig2 = makeRoomPreset('large');
+  const stagesBypassed = { ...DEFAULT_PIPELINE_STAGES, micEnabled: false, roomEnabled: false };
+  assert.equal(
+    computeEffectivePostDryConfigKey(stagesBypassed, rig1, 0),
+    computeEffectivePostDryConfigKey(stagesBypassed, rig2, 0.9),
+  );
+  const stagesRoomOn = { ...stagesBypassed, roomEnabled: true };
+  assert.notEqual(
+    computeEffectivePostDryConfigKey(stagesRoomOn, rig1, 0),
+    computeEffectivePostDryConfigKey(stagesRoomOn, rig2, 0),
+  );
+});
+

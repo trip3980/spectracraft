@@ -91,17 +91,30 @@ pub fn build_render_image_from_tile(tile: &SpectrogramTile) -> Option<Arc<Render
 
 /// Convert a horizontal coordinate inside `[origin_x, origin_x + width]` into seconds within `view_range`.
 pub fn x_to_time_secs(x: f32, origin_x: f32, width: f32, view_range: [f64; 2]) -> f64 {
-    if width <= 1.0 {
-        return view_range[0];
+    let start = if view_range[0].is_finite() {
+        view_range[0]
+    } else {
+        0.0
+    };
+    let end = if view_range[1].is_finite() {
+        view_range[1]
+    } else {
+        start
+    };
+    if !width.is_finite() || width <= 1.0 || !x.is_finite() || !origin_x.is_finite() {
+        return start;
     }
     let frac = f64::from(((x - origin_x) / width).clamp(0.0, 1.0));
-    view_range[0] + frac * (view_range[1] - view_range[0]).max(0.0)
+    start + frac * (end - start).max(0.0)
 }
 
 /// Convert a timestamp in seconds into a normalized `[0.0, 1.0]` fraction inside `view_range`.
 pub fn time_secs_to_frac(secs: f64, view_range: [f64; 2]) -> Option<f32> {
+    if !secs.is_finite() || !view_range[0].is_finite() || !view_range[1].is_finite() {
+        return None;
+    }
     let span = view_range[1] - view_range[0];
-    if span <= 1e-9 || secs < view_range[0] || secs > view_range[1] {
+    if !span.is_finite() || span <= 1e-9 || secs < view_range[0] || secs > view_range[1] {
         return None;
     }
     Some(((secs - view_range[0]) / span).clamp(0.0, 1.0) as f32)

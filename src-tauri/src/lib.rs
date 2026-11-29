@@ -35,10 +35,11 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
-use tauri::State;
+use tauri::{Manager, State};
 
 const MAX_IPC_TITLE_LEN: usize = 160;
 const MAX_UPLOAD_WAV_BYTES: usize = 64 * 1024 * 1024;
+const MAX_SCOPED_READ_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_SESSIONS: usize = 8;
 const MAX_RUNS_PER_SESSION: usize = 24;
 const MAX_SCOPED_HANDLES: usize = 256;
@@ -219,7 +220,8 @@ struct TauriSessionRecord {
     pipeline_order: VecDeque<String>,
     evicted_pipeline_runs: HashSet<String>,
     report_runs: HashMap<String, PathBuf>,
-    report_exports: HashMap<String, String>, // "reportId:format" -> opaque handle
+    report_order: VecDeque<String>,
+    report_exports: HashMap<String, (String, String, report_export::ExportReceipt)>, // "reportId:ext" -> (handle, filename, receipt)
 }
 
 impl TauriSessionRecord {
@@ -241,6 +243,22 @@ impl TauriSessionRecord {
             if let Some(evicted) = self.pipeline_order.pop_front() {
                 self.pipeline_runs.remove(&evicted);
                 self.evicted_pipeline_runs.insert(evicted);
+            }
+        }
+    }
+
+    fn record_report_run(&mut self, report_id: String, report_json: PathBuf) {
+        self.report_runs.insert(report_id.clone(), report_json);
+        self.report_order.push_back(report_id);
+        while self.report_order.len() > MAX_RUNS_PER_SESSION {
+            if let Some(evicted) = self.report_order.pop_front() {
+                if let Some(old_json) = self.report_runs.remove(&evicted) {
+                    if let Some(dir) = old_json.parent() {
+                        let _ = std::fs::remove_dir_all(dir);
+                    }
+                }
+                let prefix = format!("{evicted}:");
+                self.report_exports.retain(|k, _| !k.starts_with(&prefix));
             }
         }
     }
@@ -284,6 +302,7 @@ impl TauriSessionRecord {
 
 pub struct TauriAppState {
     registry: ScopedHandleRegistry,
+    app_data_dir: Option<PathBuf>,
     sessions: HashMap<String, TauriSessionRecord>,
     session_order: VecDeque<String>,
     cancelled_jobs: HashSet<String>,
@@ -291,15 +310,24 @@ pub struct TauriAppState {
 }
 
 impl TauriAppState {
-    fn new() -> Self {
-        let root = platform::temp_dir().join(format!("spectracraft-tauri-{}", std::process::id()));
+    fn with_dirs(workspace_root: PathBuf, app_data_dir: Option<PathBuf>) -> Self {
+        if let Some(ref data_dir) = app_data_dir {
+            let _ = ensure_private_dir(data_dir);
+        }
         Self {
-            registry: ScopedHandleRegistry::new(root),
+            registry: ScopedHandleRegistry::new(workspace_root),
+            app_data_dir,
             sessions: HashMap::new(),
             session_order: VecDeque::new(),
             cancelled_jobs: HashSet::new(),
             cancelled_order: VecDeque::new(),
         }
+    }
+
+    #[cfg(test)]
+    fn new() -> Self {
+        let root = platform::temp_dir().join(format!("spectracraft-tauri-{}", std::process::id()));
+        Self::with_dirs(root, None)
     }
 
     fn record_cancelled_job(&mut self, job_id: String) {
@@ -531,6 +559,103 @@ pub fn parse_studio_rig_config(
     Ok(rig)
 }
 
+fn summarize_cues_notes(cues: &serde_json::Value) -> Vec<serde_json::Value> {
+    let notes = match cues.get("notes").and_then(|v| v.as_array()) {
+        Some(a) => a,
+        None => return Vec::new(),
+    };
+    let frames = cues
+        .get("frame_evidence")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+
+    notes
+        .iter()
+        .enumerate()
+        .map(|(index, note)| {
+            let start = note.get("start").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let end = note.get("end").and_then(|v| v.as_f64()).unwrap_or(start);
+            let mut hzs: Vec<f64> = note
+                .get("hz")
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|x| x.as_f64())
+                        .filter(|x| x.is_finite() && *x > 0.0)
+                        .collect()
+                })
+                .unwrap_or_default();
+            hzs.sort_by(|a, b| a.total_cmp(b));
+            let median_hz = if hzs.is_empty() {
+                0.0
+            } else {
+                hzs[hzs.len() / 2]
+            };
+            let min_hz = hzs.first().copied().unwrap_or(0.0);
+            let max_hz = hzs.last().copied().unwrap_or(0.0);
+            let levels: Vec<f64> = note
+                .get("level_steps")
+                .and_then(|v| v.as_array())
+                .map(|arr| arr.iter().filter_map(|x| x.as_f64()).collect())
+                .unwrap_or_default();
+            let peak_level = levels.iter().copied().fold(0.0_f64, f64::max);
+            let re_picks = note
+                .get("re_picks")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            let uncertain_overlap_count = frames
+                .iter()
+                .filter(|f| {
+                    f.get("status").and_then(|s| s.as_str()) == Some("uncertain")
+                        && f.get("time_s")
+                            .and_then(|t| t.as_f64())
+                            .is_some_and(|t| t >= start && t <= end)
+                })
+                .count();
+            serde_json::json!({
+                "index": index,
+                "start": start,
+                "end": end,
+                "duration_s": (end - start).max(0.0),
+                "median_hz": median_hz,
+                "min_hz": min_hz,
+                "max_hz": max_hz,
+                "peak_level": peak_level,
+                "re_picks": re_picks,
+                "frames": hzs.len(),
+                "uncertain_overlap_count": uncertain_overlap_count,
+            })
+        })
+        .collect()
+}
+
+fn extract_transition_evidence(cues: &serde_json::Value) -> Vec<serde_json::Value> {
+    let frames = match cues.get("frame_evidence").and_then(|v| v.as_array()) {
+        Some(a) => a,
+        None => return Vec::new(),
+    };
+    let in_25_26: Vec<serde_json::Value> = frames
+        .iter()
+        .filter(|f| {
+            f.get("time_s")
+                .and_then(|t| t.as_f64())
+                .is_some_and(|t| (25.0..=26.0).contains(&t))
+        })
+        .cloned()
+        .collect();
+    if !in_25_26.is_empty() {
+        return in_25_26;
+    }
+    frames
+        .iter()
+        .filter(|f| f.get("status").and_then(|s| s.as_str()) == Some("uncertain"))
+        .take(120)
+        .cloned()
+        .collect()
+}
+
 fn build_session_payload(
     rec: &TauriSessionRecord,
     verification: serde_json::Value,
@@ -540,17 +665,73 @@ fn build_session_payload(
     let source_handle = registry.register(&rec.source_wav)?;
     let dry_handle = registry.register(&rec.dry_wav)?;
     let cues_handle = registry.register(&rec.cues_json)?;
+
+    let ab_path = rec.verify_dir.join("ab-original-vs-dry-candidate.wav");
+    let ab_handle = if ab_path.exists() {
+        registry.register(&ab_path)?
+    } else {
+        dry_handle.clone()
+    };
+    let wf_full_path = rec.verify_dir.join("waveforms-full.svg");
+    let wf_full = if wf_full_path.exists() {
+        registry.register(&wf_full_path)?
+    } else {
+        String::new()
+    };
+    let wf_detail_path = rec.verify_dir.join("waveforms-20-27s.svg");
+    let wf_detail = if wf_detail_path.exists() {
+        Some(registry.register(&wf_detail_path)?)
+    } else {
+        None
+    };
+    let sp_full_path = rec.verify_dir.join("spectrograms-full.svg");
+    let sp_full = if sp_full_path.exists() {
+        registry.register(&sp_full_path)?
+    } else {
+        String::new()
+    };
+    let sp_detail_path = rec.verify_dir.join("spectrograms-20-27s.svg");
+    let sp_detail = if sp_detail_path.exists() {
+        Some(registry.register(&sp_detail_path)?)
+    } else {
+        None
+    };
+    let sp_trans_path = rec.verify_dir.join("spectrograms-25-26s.svg");
+    let sp_trans = if sp_trans_path.exists() {
+        Some(registry.register(&sp_trans_path)?)
+    } else {
+        None
+    };
+    let report_md_path = rec.verify_dir.join("report.md");
+    let report_markdown = std::fs::read_to_string(&report_md_path).unwrap_or_default();
+    let notes = summarize_cues_notes(&cues);
+    let transition_evidence = extract_transition_evidence(&cues);
+
     Ok(serde_json::json!({
         "id": rec.id,
         "label": rec.label,
         "isReference": rec.is_reference,
+        "attribution": if rec.is_reference {
+            Some("Built-in deterministic six-note engineering fixture (48 kHz mono)")
+        } else {
+            None
+        },
         "verification": verification,
-        "cues": cues,
-        "urls": {
+        "reportMarkdown": report_markdown,
+        "files": {
             "sourceWav": source_handle,
             "dryWav": dry_handle,
+            "abWav": ab_handle,
             "cuesJson": cues_handle,
-        }
+            "waveformsFull": wf_full,
+            "waveformsDetail": wf_detail,
+            "spectrogramsFull": sp_full,
+            "spectrogramsDetail": sp_detail,
+            "spectrogramsTransition": sp_trans,
+        },
+        "notes": notes,
+        "transitionEvidence": transition_evidence,
+        "variants": serde_json::Value::Null,
     }))
 }
 
@@ -559,6 +740,10 @@ struct PlatformInfo {
     os: &'static str,
     arch: &'static str,
     mobile: bool,
+    supports_native_gpui: bool,
+    recommended_shell: String,
+    gpu_backend: String,
+    audio_backend: String,
     app_data_dir: String,
     temp_dir: String,
 }
@@ -570,30 +755,49 @@ struct DawTargetInfo {
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
 struct NoteEditPatch {
     index: usize,
-    gain_scale: Option<f64>,
-    cents_offset: Option<f64>,
-    duration_scale: Option<f64>,
-    muted: Option<bool>,
+    #[serde(default, alias = "gainScale", alias = "gain_scale", alias = "levelScale")]
+    level_scale: Option<f64>,
+    #[serde(default, alias = "rePicks")]
+    re_picks: Option<Vec<RepickPatch>>,
+    #[serde(default)]
     repick: Option<RepickPatch>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 struct RepickPatch {
     offset_s: f64,
     strength: f64,
 }
 
 #[tauri::command]
-fn platform_info() -> PlatformInfo {
+fn platform_info(state: State<'_, ManagedAppState>) -> PlatformInfo {
+    let caps = platform::current_capabilities();
+    let (data_dir, workspace_dir) = state
+        .0
+        .lock()
+        .map(|g| {
+            let d = g
+                .app_data_dir
+                .clone()
+                .unwrap_or_else(platform::app_data_dir)
+                .display()
+                .to_string();
+            let w = g.registry.workspace_root().display().to_string();
+            (d, w)
+        })
+        .unwrap_or_else(|_| (caps.app_data_dir.clone(), caps.temp_dir.clone()));
     PlatformInfo {
         os: std::env::consts::OS,
         arch: std::env::consts::ARCH,
-        mobile: cfg!(any(target_os = "ios", target_os = "android")),
-        app_data_dir: platform::app_data_dir().display().to_string(),
-        temp_dir: platform::temp_dir().display().to_string(),
+        mobile: caps.mobile,
+        supports_native_gpui: caps.supports_native_gpui,
+        recommended_shell: caps.recommended_shell.label().to_string(),
+        gpu_backend: caps.gpu_backend,
+        audio_backend: caps.audio_backend,
+        app_data_dir: data_dir,
+        temp_dir: workspace_dir,
     }
 }
 
@@ -797,11 +1001,11 @@ fn load_reference_session(state: State<'_, ManagedAppState>) -> Result<serde_jso
     let work_dir = guard.registry.workspace_root().join(&session_id);
     let verify_dir = work_dir.join("verify");
     let source_wav = work_dir.join("reference-six-note.wav");
-    let dry_wav = verify_dir.join("dry.wav");
+    let dry_wav = verify_dir.join("dry-candidate.wav");
     let cues_json = verify_dir.join("cues.json");
 
     if !source_wav.exists() {
-        std::fs::create_dir_all(&work_dir).map_err(|e| TauriError::internal(e.to_string()))?;
+        ensure_private_dir(&work_dir).map_err(|e| TauriError::internal(e.to_string()))?;
         let (samples, _) = qa::six_note();
         qa::write_wav_new_i16(48_000, &samples, &source_wav)
             .map_err(|e| TauriError::internal(e.to_string()))?;
@@ -838,6 +1042,7 @@ fn load_reference_session(state: State<'_, ManagedAppState>) -> Result<serde_jso
         pipeline_order: VecDeque::new(),
         evicted_pipeline_runs: HashSet::new(),
         report_runs: HashMap::new(),
+        report_order: VecDeque::new(),
         report_exports: HashMap::new(),
     };
     let payload = build_session_payload(&rec, verification, cues, &mut guard.registry)?;
@@ -880,7 +1085,7 @@ fn import_wav(
         )));
     }
 
-    let dry_wav = verify_dir.join("dry.wav");
+    let dry_wav = verify_dir.join("dry-candidate.wav");
     let cues_json = verify_dir.join("cues.json");
     let verification: serde_json::Value = serde_json::from_reader(
         std::fs::File::open(verify_dir.join("verification.json"))
@@ -908,6 +1113,7 @@ fn import_wav(
         pipeline_order: VecDeque::new(),
         evicted_pipeline_runs: HashSet::new(),
         report_runs: HashMap::new(),
+        report_order: VecDeque::new(),
         report_exports: HashMap::new(),
     };
     let payload = build_session_payload(&rec, verification, cues, &mut guard.registry)?;
@@ -949,6 +1155,9 @@ fn analyze_layers(
     faint_ridges: bool,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
+    if !start_s.is_finite() || !end_s.is_finite() {
+        return Err(TauriError::invalid("start_s and end_s must be finite numbers."));
+    }
     let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
     let rec = guard
         .sessions
@@ -985,17 +1194,26 @@ fn analyze_layers(
     let rendered = workspace::render(&packet, 734).map_err(|e| TauriError::internal(e.to_string()))?;
     let gain = rendered.headroom(&[]);
 
-    let mut handles = serde_json::Map::new();
-    for (name, stem) in ["pitch", "ring", "texture", "accent"]
-        .iter()
-        .zip(&rendered.stems)
-    {
-        let out_wav = layer_dir.join(format!("{name}.wav"));
+    let run_id = next_uid("lay");
+    let mut stems = Vec::with_capacity(4);
+    let stem_specs: [(&str, &str, &str, &str); 4] = [
+        ("pitch", "pitch", "Pitch", "Tracked tonal fundamentals & harmonic contour"),
+        ("ring", "ringing", "Ringing", "Sustained body resonance and decay tail"),
+        ("texture", "texture", "Texture", "Broadband surface & residual articulation"),
+        ("accent", "breath_accent", "Breath / Accent", "Attack transients & breath bursts"),
+    ];
+    for ((file_slug, id, label, desc), stem) in stem_specs.iter().zip(&rendered.stems) {
+        let out_wav = layer_dir.join(format!("{file_slug}.wav"));
         let scaled: Vec<f32> = stem.iter().map(|v| v * gain).collect();
         write_wav_f32_atomic_with_hash(&out_wav, rate, &scaled)
             .map_err(|e| TauriError::internal(e.to_string()))?;
         let h = guard.registry.register(&out_wav)?;
-        handles.insert((*name).to_string(), serde_json::Value::String(h));
+        stems.push(serde_json::json!({
+            "id": id,
+            "label": label,
+            "description": desc,
+            "url": h,
+        }));
     }
     let mix: Vec<f32> = rendered
         .mix(&Default::default())
@@ -1007,15 +1225,22 @@ fn analyze_layers(
     write_wav_f32_atomic_with_hash(&mix_wav, rate, &mix)
         .map_err(|e| TauriError::internal(e.to_string()))?;
     let mix_handle = guard.registry.register(&mix_wav)?;
-    handles.insert("mix".to_string(), serde_json::Value::String(mix_handle));
+
+    let analysis_json_path = layer_dir.join("analysis.json");
+    let analysis_bytes =
+        serde_json::to_vec_pretty(&packet).map_err(|e| TauriError::internal(e.to_string()))?;
+    report_export::atomic_write_bytes(&analysis_json_path, &analysis_bytes)
+        .map_err(|e| TauriError::internal(e.to_string()))?;
+    let analysis_handle = guard.registry.register(&analysis_json_path)?;
 
     Ok(serde_json::json!({
+        "runId": run_id,
         "startS": s0 as f64 / rate as f64,
         "endS": s1 as f64 / rate as f64,
-        "sampleRate": rate,
-        "commonGain": gain,
         "faintRidges": faint_ridges,
-        "urls": handles,
+        "mixUrl": mix_handle,
+        "analysisJsonUrl": analysis_handle,
+        "stems": stems,
     }))
 }
 
@@ -1043,23 +1268,53 @@ fn render_cues(
         for patch in &patches {
             if let Some(note) = notes.get_mut(patch.index) {
                 if let Some(obj) = note.as_object_mut() {
-                    if let Some(gs) = patch.gain_scale {
-                        obj.insert("gain_scale".into(), serde_json::json!(gs));
+                    if let Some(raw_scale) = patch.level_scale {
+                        let scale = if raw_scale.is_finite() {
+                            raw_scale.clamp(0.0, 2.0)
+                        } else {
+                            1.0
+                        };
+                        if (scale - 1.0).abs() > 1e-6 {
+                            if let Some(steps) = obj.get_mut("level_steps").and_then(|v| v.as_array_mut()) {
+                                for v in steps.iter_mut() {
+                                    if let Some(lv) = v.as_f64() {
+                                        *v = serde_json::json!((lv * scale).clamp(0.0, 3.85));
+                                    }
+                                }
+                            }
+                        }
                     }
-                    if let Some(co) = patch.cents_offset {
-                        obj.insert("cents_offset".into(), serde_json::json!(co));
-                    }
-                    if let Some(ds) = patch.duration_scale {
-                        obj.insert("duration_scale".into(), serde_json::json!(ds));
-                    }
-                    if let Some(m) = patch.muted {
-                        obj.insert("muted".into(), serde_json::json!(m));
-                    }
-                    if let Some(ref rp) = patch.repick {
-                        obj.insert(
-                            "repick".into(),
-                            serde_json::json!({ "offset_s": rp.offset_s, "strength": rp.strength }),
-                        );
+                    let start = obj.get("start").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                    let end = obj.get("end").and_then(|v| v.as_f64()).unwrap_or(start);
+                    let dur = (end - start).max(0.0);
+                    let incoming_strikes: Option<Vec<RepickPatch>> =
+                        if let Some(ref list) = patch.re_picks {
+                            Some(list.clone())
+                        } else {
+                            patch.repick.clone().map(|rp| vec![rp])
+                        };
+                    if let Some(list) = incoming_strikes {
+                        let mut clean: Vec<RepickPatch> = list
+                            .into_iter()
+                            .take(64)
+                            .filter(|s| {
+                                s.offset_s.is_finite()
+                                    && s.strength.is_finite()
+                                    && s.offset_s >= 0.0
+                                    && s.offset_s < dur
+                                    && s.strength >= 0.0
+                                    && s.strength <= 1.5
+                            })
+                            .collect();
+                        clean.sort_by(|a, b| a.offset_s.total_cmp(&b.offset_s));
+                        if clean.is_empty() {
+                            obj.insert("re_picks".into(), serde_json::Value::Null);
+                        } else {
+                            obj.insert(
+                                "re_picks".into(),
+                                serde_json::to_value(&clean).unwrap_or(serde_json::Value::Null),
+                            );
+                        }
                     }
                 }
             }
@@ -1068,7 +1323,7 @@ fn render_cues(
 
     let run_id = next_uid("cues");
     let run_dir = work_dir.join("cues-runs").join(&run_id);
-    std::fs::create_dir_all(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
+    ensure_private_dir(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
     let edited_cues_path = run_dir.join("cues.json");
     let dry_out_path = run_dir.join("dry.wav");
     let cues_bytes = serde_json::to_vec_pretty(&cues_val).map_err(|e| TauriError::internal(e.to_string()))?;
@@ -1094,6 +1349,7 @@ fn render_cues(
         "dryWavUrl": dry_handle,
         "cuesJsonUrl": cues_handle,
         "drySha256": dry_sha,
+        "notes": summarize_cues_notes(&cues_val),
     }))
 }
 
@@ -1117,7 +1373,9 @@ fn regenerate_source(
 
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
     let idx = source_index.min(sources.len().saturating_sub(1));
-    let source = &sources[idx];
+    let source = sources
+        .get(idx)
+        .ok_or_else(|| TauriError::internal("Source catalog is empty."))?;
     let perf: Performance = serde_json::from_reader(
         std::fs::File::open(&cues_path).map_err(|e| TauriError::internal(e.to_string()))?,
     )
@@ -1133,33 +1391,34 @@ fn regenerate_source(
 
     let run_id = next_uid("src");
     let run_dir = work_dir.join("source-runs").join(&run_id);
-    std::fs::create_dir_all(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
+    ensure_private_dir(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
     let out_wav = run_dir.join("dry-source.wav");
     let sha = write_wav_f32_atomic_with_hash(&out_wav, perf.rate(), &samples)
         .map_err(|e| TauriError::internal(e.to_string()))?
         .sha256;
 
     let wav_handle = guard.registry.register(&out_wav)?;
+    let cues_handle = guard.registry.register(&cues_path)?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
         rec.record_cues_run(run_id.clone(), out_wav, cues_path);
     }
 
     Ok(serde_json::json!({
         "runId": run_id,
-        "wavUrl": wav_handle,
-        "sha256": sha,
-        "source_index": idx,
-        "source_id": source.id,
-        "source_name": source.name,
-        "synthesis_model_hint": source.synthesis_model_hint,
-        "regen_model_id": source.regen_model.model_id,
-        "regen_model_label": source.regen_model.model_label,
+        "drySha256": sha,
+        "sourceIndex": idx,
+        "sourceId": source.id,
+        "sourceName": source.name,
+        "regenModelId": source.regen_model.model_id,
+        "regenModelLabel": source.regen_model.model_label,
+        "samples": samples.len(),
+        "sampleRate": perf.rate(),
+        "noteCount": perf.notes().len(),
+        "spectral": spectral,
+        "dryWavUrl": wav_handle,
+        "cuesJsonUrl": cues_handle,
         "voicing": voicing_ctrl,
         "original_audio_opened": false,
-        "samples": samples.len(),
-        "sample_rate": perf.rate(),
-        "note_count": perf.notes().len(),
-        "spectral": spectral,
     }))
 }
 
@@ -1190,7 +1449,9 @@ fn dry_region_edit(
     )
     .map_err(|e| TauriError::internal(e.to_string()))?;
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
-    let source = &sources[source_index.min(sources.len().saturating_sub(1))];
+    let source = sources
+        .get(source_index.min(sources.len().saturating_sub(1)))
+        .ok_or_else(|| TauriError::internal("Source catalog is empty."))?;
     let voicing_ctrl: VoicingControls = voicing
         .and_then(|v| serde_json::from_value(v).ok())
         .unwrap_or_default();
@@ -1202,7 +1463,7 @@ fn dry_region_edit(
 
     let run_id = next_uid("reg");
     let run_dir = work_dir.join("region-runs").join(&run_id);
-    std::fs::create_dir_all(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
+    ensure_private_dir(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
     let out_edited = run_dir.join("edited-dry.wav");
     let out_before = run_dir.join("before-slice.wav");
     let out_after = run_dir.join("after-slice.wav");
@@ -1281,12 +1542,20 @@ fn pipeline_render(
         .and_then(|v| serde_json::from_value(v).ok())
         .unwrap_or_default();
 
+    let safe_drive = match preamp_drive {
+        Some(v) if !v.is_finite() => {
+            return Err(TauriError::invalid("preamp_drive must be a finite number."));
+        }
+        Some(v) => v.clamp(0.0, 1.0),
+        None => 0.0,
+    };
+
     let pipe_cfg = PostDryPipelineConfig {
         mic_enabled,
         room_enabled,
         rig: rig.clone(),
         plugin_slot: parsed_slot,
-        preamp_drive: preamp_drive.unwrap_or(0.0),
+        preamp_drive: safe_drive,
     };
     let out_res = run_post_dry_pipeline(
         &cached_dry,
@@ -1299,7 +1568,7 @@ fn pipeline_render(
 
     let run_id = next_uid("pipe");
     let run_dir = work_dir.join("pipeline-runs").join(&run_id);
-    std::fs::create_dir_all(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
+    ensure_private_dir(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
     let out_wav = run_dir.join("pipeline.wav");
     let wav_sha = write_wav_f32_atomic_with_hash(&out_wav, spec.sample_rate, &out_res.samples)
         .map_err(|e| TauriError::internal(e.to_string()))?
@@ -1331,6 +1600,9 @@ fn repair_gap(
     gap_ms: f64,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
+    if !start_s.is_finite() || !gap_ms.is_finite() {
+        return Err(TauriError::invalid("start_s and gap_ms must be finite numbers."));
+    }
     let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
     let (source_wav, work_dir) = {
         let rec = guard
@@ -1348,20 +1620,49 @@ fn repair_gap(
 
     let run_id = next_uid("gap");
     let run_dir = work_dir.join("gap-runs").join(&run_id);
-    std::fs::create_dir_all(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
+    ensure_private_dir(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
     let out_wav = run_dir.join("repaired.wav");
-    gap::repair_wav(&source_wav, &out_wav, start_frame, end_frame)
-        .map_err(|e| TauriError::invalid(e.to_string()))?;
-
-    let wav_handle = guard.registry.register(&out_wav)?;
-    Ok(serde_json::json!({
-        "runId": run_id,
-        "repairedUrl": wav_handle,
-        "startFrame": start_frame,
-        "endFrame": end_frame,
-        "repairedFrames": end_frame.saturating_sub(start_frame),
-        "sampleRate": rate,
-    }))
+    let source_sha = digest::sha256(
+        &std::fs::read(&source_wav).map_err(|e| TauriError::internal(e.to_string()))?,
+    );
+    match gap::repair_wav(&source_wav, &out_wav, start_frame, end_frame) {
+        Ok(_) => {
+            let repaired_sha = digest::sha256(
+                &std::fs::read(&out_wav).map_err(|e| TauriError::internal(e.to_string()))?,
+            );
+            let wav_handle = guard.registry.register(&out_wav)?;
+            Ok(serde_json::json!({
+                "runId": run_id,
+                "status": "filled",
+                "startS": start_s.max(0.0),
+                "gapMs": gap_ms.clamp(0.25, 4.0),
+                "startFrame": start_frame,
+                "endFrame": end_frame,
+                "repairedFrames": end_frame.saturating_sub(start_frame),
+                "sampleRate": rate,
+                "sourceSha256": source_sha,
+                "repairedSha256": repaired_sha,
+                "repairedWavUrl": wav_handle,
+                "unaffectedPreserved": true,
+                "message": "Repaired explicit loss interval locally; outside samples preserved bit-identically.",
+            }))
+        }
+        Err(err) => Ok(serde_json::json!({
+            "runId": run_id,
+            "status": "declined",
+            "startS": start_s.max(0.0),
+            "gapMs": gap_ms.clamp(0.25, 4.0),
+            "startFrame": start_frame,
+            "endFrame": end_frame,
+            "repairedFrames": 0,
+            "sampleRate": rate,
+            "sourceSha256": source_sha,
+            "repairedSha256": serde_json::Value::Null,
+            "repairedWavUrl": serde_json::Value::Null,
+            "unaffectedPreserved": true,
+            "message": sanitize_tauri_error(err),
+        })),
+    }
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -1447,13 +1748,13 @@ fn generate_technical_report(
 
     let report_id = next_uid("rep");
     let report_dir = work_dir.join("reports").join(&report_id);
-    std::fs::create_dir_all(&report_dir).map_err(|e| TauriError::internal(e.to_string()))?;
+    ensure_private_dir(&report_dir).map_err(|e| TauriError::internal(e.to_string()))?;
     let report_json = report_dir.join("report.json");
     let bytes = serde_json::to_vec_pretty(&report).map_err(|e| TauriError::internal(e.to_string()))?;
     report_export::atomic_write_bytes(&report_json, &bytes)
         .map_err(|e| TauriError::internal(e.to_string()))?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
-        rec.report_runs.insert(report_id.clone(), report_json);
+        rec.record_report_run(report_id.clone(), report_json);
     }
 
     Ok(serde_json::json!({
@@ -1484,13 +1785,16 @@ fn export_technical_report(
             .sessions
             .get(&session_id)
             .ok_or_else(|| TauriError::not_found("Session not found"))?;
-        if let Some(existing_handle) = rec.report_exports.get(&cache_key) {
-            if let Ok(path) = guard.registry.resolve(existing_handle) {
-                let meta = std::fs::metadata(&path).map_err(|e| TauriError::internal(e.to_string()))?;
+        if let Some((existing_handle, existing_filename, existing_receipt)) =
+            rec.report_exports.get(&cache_key)
+        {
+            if guard.registry.resolve(existing_handle).is_ok() {
                 return Ok(serde_json::json!({
-                    "format": ext,
+                    "url": existing_handle,
                     "downloadUrl": existing_handle,
-                    "bytes": meta.len(),
+                    "filename": existing_filename,
+                    "receipt": existing_receipt,
+                    "format": ext,
                     "cached": true,
                 }));
             }
@@ -1505,21 +1809,25 @@ fn export_technical_report(
         std::fs::File::open(&report_json).map_err(|e| TauriError::internal(e.to_string()))?,
     )
     .map_err(|e| TauriError::internal(e.to_string()))?;
+    let filename = format!("technical-report.{ext}");
     let out_path = report_json
         .parent()
         .unwrap_or_else(|| Path::new("."))
-        .join(format!("technical-report.{ext}"));
+        .join(&filename);
     let receipt = report_export::export_report(&report, &out_path, &fmt)
         .map_err(|e| TauriError::internal(e.to_string()))?;
     let handle = guard.registry.register(&out_path)?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
-        rec.report_exports.insert(cache_key, handle.clone());
+        rec.report_exports
+            .insert(cache_key, (handle.clone(), filename.clone(), receipt.clone()));
     }
 
     Ok(serde_json::json!({
-        "format": ext,
+        "url": handle,
         "downloadUrl": handle,
+        "filename": filename,
         "receipt": receipt,
+        "format": ext,
         "cached": false,
     }))
 }
@@ -1625,26 +1933,36 @@ fn export_daw_interchange(
 }
 
 #[tauri::command]
-fn get_settings() -> SettingsSnapshot {
-    spectracraft_mono::settings_store::load_settings(None)
+fn get_settings(state: State<'_, ManagedAppState>) -> SettingsSnapshot {
+    let dir = state.0.lock().ok().and_then(|g| g.app_data_dir.clone());
+    spectracraft_mono::settings_store::load_settings(dir.as_deref())
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn save_settings(settings: SpectraCraftSettings) -> Result<SettingsSnapshot, TauriError> {
-    spectracraft_mono::settings_store::save_settings(None, settings)
+fn save_settings(
+    settings: SpectraCraftSettings,
+    state: State<'_, ManagedAppState>,
+) -> Result<SettingsSnapshot, TauriError> {
+    let dir = state.0.lock().ok().and_then(|g| g.app_data_dir.clone());
+    spectracraft_mono::settings_store::save_settings(dir.as_deref(), settings)
         .map_err(|e| TauriError::internal(e.to_string()))
 }
 
 #[tauri::command]
-fn reset_settings() -> Result<SettingsSnapshot, TauriError> {
-    spectracraft_mono::settings_store::reset_settings(None)
+fn reset_settings(state: State<'_, ManagedAppState>) -> Result<SettingsSnapshot, TauriError> {
+    let dir = state.0.lock().ok().and_then(|g| g.app_data_dir.clone());
+    spectracraft_mono::settings_store::reset_settings(dir.as_deref())
         .map_err(|e| TauriError::internal(e.to_string()))
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn check_updates(online: bool) -> Result<serde_json::Value, TauriError> {
+fn check_updates(
+    online: bool,
+    state: State<'_, ManagedAppState>,
+) -> Result<serde_json::Value, TauriError> {
+    let dir = state.0.lock().ok().and_then(|g| g.app_data_dir.clone());
     let root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let report = update_manager::run_update_check(&root, None, online);
+    let report = update_manager::run_update_check(&root, dir.as_deref(), online);
     serde_json::to_value(report).map_err(|e| TauriError::internal(e.to_string()))
 }
 
@@ -1653,14 +1971,21 @@ fn run_update_action(
     action: String,
     notice_id: String,
     target: String,
+    state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
+    let dir = state.0.lock().ok().and_then(|g| g.app_data_dir.clone());
     let root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let tgt = target.trim();
     let tgt_opt = if tgt.is_empty() { None } else { Some(tgt) };
     let res = match action.trim() {
-        "not_now" => update_manager::apply_not_now(None, &notice_id),
-        "download_later" => update_manager::apply_download_later(&root, None, tgt_opt),
-        "update_now" => update_manager::apply_update_now(&root, None, tgt_opt),
+        "not_now" => update_manager::apply_not_now(dir.as_deref(), &notice_id),
+        "download_later" | "update_now" if cfg!(any(target_os = "ios", target_os = "android")) => {
+            return Err(TauriError::invalid(
+                "In-app source updates are disabled on iOS and Android; update SpectraCraft through your device app store or sideloaded release package.",
+            ));
+        }
+        "download_later" => update_manager::apply_download_later(&root, dir.as_deref(), tgt_opt),
+        "update_now" => update_manager::apply_update_now(&root, dir.as_deref(), tgt_opt),
         other => {
             return Err(TauriError::invalid(format!(
                 "Unsupported update action '{other}'"
@@ -1680,6 +2005,13 @@ fn read_scoped_media(
         let guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
         guard.registry.resolve(&handle)?
     };
+    let meta = std::fs::metadata(&path)
+        .map_err(|_| TauriError::not_found("Unable to inspect scoped media artifact."))?;
+    if meta.len() > MAX_SCOPED_READ_BYTES {
+        return Err(TauriError::invalid(
+            "Scoped media artifact exceeds maximum allowed IPC read size (256 MiB).",
+        ));
+    }
     std::fs::read(&path).map_err(|_| TauriError::not_found("Unable to read scoped media artifact."))
 }
 
@@ -1690,6 +2022,9 @@ fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {
         "bible" => ("SpectraCraft Engineering Bible", "SPECTRACRAFT_BIBLE.md"),
         "readme" => ("SpectraCraft README", "README.md"),
         "craft-libs" => ("craft-libs Maintenance", "CRAFT_LIBS_MAINTENANCE.md"),
+        "design-contract" => ("SpectraCraft Design Contract", "DESIGN_CONTRACT.md"),
+        "platform" => ("Cross-Platform & Mobile Guide", "PLATFORM.md"),
+        "plugin" => ("Post-Capture Plugin Guide", "PLUGIN.md"),
         _ => return Err(TauriError::not_found("Unknown help document ID.")),
     };
     let candidate = Path::new(rel_path);
@@ -1732,7 +2067,22 @@ fn cancel_job(job_id: String, state: State<'_, ManagedAppState>) -> Result<bool,
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .manage(ManagedAppState(Mutex::new(TauriAppState::new())))
+        .setup(|app| {
+            let data_dir = app.path().app_data_dir().ok();
+            let cache_base = app
+                .path()
+                .app_cache_dir()
+                .ok()
+                .or_else(|| data_dir.clone())
+                .unwrap_or_else(platform::temp_dir);
+            let workspace_root =
+                cache_base.join(format!("spectracraft-tauri-{}", std::process::id()));
+            app.manage(ManagedAppState(Mutex::new(TauriAppState::with_dirs(
+                workspace_root,
+                data_dir,
+            ))));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             platform_info,
             supported_daw_targets,
@@ -1827,11 +2177,57 @@ mod tests {
             pipeline_order: VecDeque::new(),
             evicted_pipeline_runs: HashSet::from(["pipe-old".to_string()]),
             report_runs: HashMap::new(),
+            report_order: VecDeque::new(),
             report_exports: HashMap::new(),
         };
 
         assert_eq!(rec.resolve_cues_run(Some("unknown")).unwrap_err().code, "ARTIFACT_NOT_FOUND");
         assert_eq!(rec.resolve_cues_run(Some("cues-old")).unwrap_err().code, "ARTIFACT_EXPIRED");
         assert_eq!(rec.resolve_pipeline_run(Some("pipe-old")).unwrap_err().code, "ARTIFACT_EXPIRED");
+    }
+
+    #[test]
+    fn bounded_report_runs_evict_oldest_entries_and_exports() {
+        let mut rec = TauriSessionRecord {
+            id: "s-rep".into(),
+            label: "Report Cap".into(),
+            is_reference: false,
+            source_wav: PathBuf::from("/tmp/src.wav"),
+            verify_dir: PathBuf::from("/tmp/v"),
+            work_dir: PathBuf::from("/tmp/w"),
+            dry_wav: PathBuf::from("/tmp/dry.wav"),
+            cues_json: PathBuf::from("/tmp/cues.json"),
+            cues_runs: HashMap::new(),
+            cues_order: VecDeque::new(),
+            evicted_cues_runs: HashSet::new(),
+            pipeline_runs: HashMap::new(),
+            pipeline_order: VecDeque::new(),
+            evicted_pipeline_runs: HashSet::new(),
+            report_runs: HashMap::new(),
+            report_order: VecDeque::new(),
+            report_exports: HashMap::new(),
+        };
+        for i in 0..(MAX_RUNS_PER_SESSION + 3) {
+            let rid = format!("rep-{i}");
+            rec.record_report_run(rid, PathBuf::from(format!("/tmp/nonexistent-{i}/report.json")));
+        }
+        assert_eq!(rec.report_runs.len(), MAX_RUNS_PER_SESSION);
+        assert!(!rec.report_runs.contains_key("rep-0"));
+        assert!(rec.report_runs.contains_key(&format!("rep-{}", MAX_RUNS_PER_SESSION + 2)));
+    }
+
+    #[test]
+    fn r02_note_edit_patch_accepts_frontend_level_scale_and_re_picks() {
+        let patch: NoteEditPatch = serde_json::from_value(serde_json::json!({
+            "index": 2,
+            "level_scale": 1.35,
+            "re_picks": [{ "offset_s": 0.12, "strength": 0.65 }]
+        }))
+        .expect("deserialize frontend NoteEditPatch");
+        assert_eq!(patch.index, 2);
+        assert_eq!(patch.level_scale, Some(1.35));
+        let strikes = patch.re_picks.expect("re_picks");
+        assert_eq!(strikes.len(), 1);
+        assert!((strikes[0].offset_s - 0.12).abs() < 1e-9);
     }
 }

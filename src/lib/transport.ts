@@ -757,6 +757,45 @@ export function getTransport(): SpectraCraftTransport {
   return cachedTransport;
 }
 
-export function setTransportForTesting(transport: SpectraCraftTransport | null): void {
-  cachedTransport = transport;
+/**
+ * Download an artifact through the active transport when it is an opaque `tauri-media://`
+ * handle (which WebView `<a href>` navigation cannot fetch directly) or via Blob save.
+ * Returns `true` when handled asynchronously via `readMediaBytes`.
+ */
+export function isOpaqueTauriHandle(urlOrHandle: string | null | undefined): boolean {
+  return typeof urlOrHandle === 'string' && urlOrHandle.trim().startsWith('tauri-media://');
 }
+
+export async function triggerScopedMediaDownload(
+  urlOrHandle: string,
+  suggestedName: string,
+  transport: SpectraCraftTransport = getTransport(),
+): Promise<void> {
+  const bytes = await transport.readMediaBytes(urlOrHandle);
+  const blob = new Blob([bytes]);
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    a.download = suggestedName || 'spectracraft-export';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+  }
+}
+
+export function onScopedDownloadClick(
+  urlOrHandle: string,
+  suggestedName: string,
+): ((e: { preventDefault: () => void }) => void) | undefined {
+  if (!isOpaqueTauriHandle(urlOrHandle) && !isTauriRuntime()) {
+    return undefined;
+  }
+  return (e) => {
+    e.preventDefault();
+    void triggerScopedMediaDownload(urlOrHandle, suggestedName);
+  };
+}
+

@@ -28,7 +28,11 @@ pub const BANDS_HZ: [f64; 6] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0];
 
 /// Ideal-gas speed of sound in dry air (m/s) anchored at standard 343.0 m/s at 20 °C.
 pub fn speed_of_sound_celsius(celsius: f64) -> f64 {
-    let t = celsius.clamp(-40.0, 60.0);
+    let t = if celsius.is_finite() {
+        celsius.clamp(-40.0, 60.0)
+    } else {
+        20.0
+    };
     343.0 * ((t + 273.15) / 293.15).sqrt()
 }
 
@@ -151,7 +155,12 @@ impl Pattern {
     }
     pub fn pressure(self, cos_theta: f64) -> f64 {
         let a = self.alpha();
-        a + (1.0 - a) * cos_theta.clamp(-1.0, 1.0)
+        let c = if cos_theta.is_finite() {
+            cos_theta.clamp(-1.0, 1.0)
+        } else {
+            0.0
+        };
+        a + (1.0 - a) * c
     }
 }
 
@@ -173,7 +182,11 @@ impl Directivity {
     /// Evaluate signed pressure sensitivity for `cos_theta`.
     /// For `Measured1d`, returns `None` if samples are empty or angle falls outside supplied range.
     pub fn pressure(self, cos_theta: f64) -> Option<f64> {
-        let c = cos_theta.clamp(-1.0, 1.0);
+        let c = if cos_theta.is_finite() {
+            cos_theta.clamp(-1.0, 1.0)
+        } else {
+            0.0
+        };
         match self {
             Self::Ideal(p) => Some(p.pressure(c)),
             Self::Measured1d(samples) => {
@@ -237,7 +250,11 @@ impl SourceRadiation {
     }
     /// Renderer outgoing amplitude gain as a function of cosine between forward (+Y) and ray.
     pub fn gain(self, cos_forward: f64) -> f64 {
-        let c = cos_forward.clamp(-1.0, 1.0);
+        let c = if cos_forward.is_finite() {
+            cos_forward.clamp(-1.0, 1.0)
+        } else {
+            0.0
+        };
         match self {
             Self::Omni => 1.0,
             Self::ForwardWide => 0.78 + 0.22 * c,
@@ -2145,7 +2162,8 @@ pub fn render_capture_6band(input: &[f32], rate: u32, plan: &CapturePlan6) -> Ve
 }
 
 /// Render a mono dry signal through a 6-band `CapturePlan6` preserving the complete
-/// geometric reflection tail plus optional `extra_tail_s` (for offline WAV export).
+/// geometric reflection tail plus stateful crossover/fractional-delay drainage and optional
+/// `extra_tail_s` (for offline WAV export; Audit R08).
 pub fn render_capture_6band_with_tail(
     input: &[f32],
     rate: u32,
@@ -2156,7 +2174,12 @@ pub fn render_capture_6band_with_tail(
         return Vec::new();
     }
     let fs = f64::from(rate.max(1));
-    let tail_samples = ((plan.last_path_s.max(0.0) + extra_tail_s.max(0.0)) * fs).ceil() as usize;
+    // Always reserve >= 80 ms of zero-excitation drainage past the last reflection so LR4
+    // crossover IIRs, fractional-delay kernels, and downstream mic FIR/proximity filters drain cleanly.
+    let filter_drain_s = 0.08_f64;
+    let tail_samples =
+        ((plan.last_path_s.max(0.0) + extra_tail_s.max(0.0) + filter_drain_s) * fs).ceil() as usize
+            + 16;
     let out_len = input.len() + tail_samples.min(rate.max(1) as usize * 12);
     render_capture_6band_len(input, rate, plan, out_len)
 }
@@ -2178,10 +2201,14 @@ fn render_capture_6band_len(
         .collect();
     // 24 dB/oct Linkwitz-Riley 4th-order crossover isolates octave-band room reflections cleanly,
     // while order==0 direct arrival bypasses crossover splitting for zero-lag sample alignment.
+    // When out_len > n (tail-preserving mode), feed zero excitation through the LR4 filter bank
+    // for n..out_len so crossover impulse responses never truncate at buffer end (Audit R08).
     let mut splitter = crate::acoustics_physics::Lr4SixBandSplit::new(safe_rate);
-    let mut bands = vec![[0.0_f64; 6]; n];
-    for (i, &clean) in clean_in.iter().enumerate() {
-        bands[i] = splitter.split(clean);
+    let band_len = out_len.max(n);
+    let mut bands = vec![[0.0_f64; 6]; band_len];
+    for (i, slot) in bands.iter_mut().enumerate() {
+        let clean = clean_in.get(i).copied().unwrap_or(0.0);
+        *slot = splitter.split(clean);
     }
 
     let mut out = vec![0.0_f64; out_len];
@@ -2207,7 +2234,11 @@ fn render_capture_6band_len(
             None
         };
         let lag = crate::acoustics_physics::lagrange4_weights(frac);
-        let max_src = n.min(out_len - d0);
+        let max_src = if direct_flat {
+            n.min(out_len - d0)
+        } else {
+            band_len.min(out_len - d0)
+        };
         for src_i in 0..max_src {
             let v = if direct_flat {
                 clean_in[src_i] * g[0]

@@ -357,9 +357,11 @@ pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
     let mut wav = hound::WavReader::open(path)?;
     let s = wav.spec();
     let initial_cap = crate::validate_wav_spec(s, wav.duration(), 30, true)?;
+    let max_frames = (s.sample_rate as usize).saturating_mul(30);
     let channels = s.channels as usize;
     let mut l = Vec::with_capacity(initial_cap);
     let (mut ll, mut rr, mut lr, mut sl, mut sr) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let mut pair_count = 0_usize;
     let mut last = 0.0_f64;
     let scale = 2_f32.powi(i32::from(s.bits_per_sample) - 1);
     let mut it: Box<dyn Iterator<Item = std::result::Result<f32, hound::Error>> + '_> =
@@ -375,6 +377,9 @@ pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
             return Err("Invalid WAV sample".into());
         }
         if i % channels == 0 {
+            if l.len() >= max_frames {
+                return Err("WAV exceeds maximum duration of 30 seconds".into());
+            }
             l.push(x);
             last = x as f64;
         } else {
@@ -384,20 +389,26 @@ pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
             lr += last * r;
             sl += last;
             sr += r;
+            pair_count += 1;
         }
     }
     if l.is_empty() {
         return Err("Empty WAV".into());
     }
-    let n = l.len() as f64;
-    let den = ((ll - sl * sl / n).max(0.) * (rr - sr * sr / n).max(0.)).sqrt();
+    let lr_similarity = if pair_count > 0 {
+        let n = pair_count as f64;
+        let den = ((ll - sl * sl / n).max(0.) * (rr - sr * sr / n).max(0.)).sqrt();
+        (den > 0.).then(|| (lr - sl * sr / n) / den)
+    } else {
+        None
+    };
     Ok((
         s.sample_rate,
         l,
         Recording {
             channels: s.channels,
             left_minus_right_db: (ll > 0. && rr > 0.).then(|| 10. * (ll / rr).log10()),
-            lr_similarity: (den > 0.).then(|| (lr - sl * sr / n) / den),
+            lr_similarity,
         },
     ))
 }
@@ -508,18 +519,44 @@ struct Biquad {
     z2: f64,
 }
 impl Biquad {
-    fn from_norm(b0: f64, b1: f64, b2: f64, a0: f64, a1: f64, a2: f64) -> Self {
+    fn unity() -> Self {
         Self {
-            b0: b0 / a0,
-            b1: b1 / a0,
-            b2: b2 / a0,
-            a1: a1 / a0,
-            a2: a2 / a0,
+            b0: 1.0,
+            b1: 0.0,
+            b2: 0.0,
+            a1: 0.0,
+            a2: 0.0,
+            z1: 0.0,
+            z2: 0.0,
+        }
+    }
+    fn from_norm(b0: f64, b1: f64, b2: f64, a0: f64, a1: f64, a2: f64) -> Self {
+        if !a0.is_finite() || a0.abs() < 1e-12 {
+            return Self::unity();
+        }
+        let (nb0, nb1, nb2, na1, na2) = (b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0);
+        if !nb0.is_finite()
+            || !nb1.is_finite()
+            || !nb2.is_finite()
+            || !na1.is_finite()
+            || !na2.is_finite()
+        {
+            return Self::unity();
+        }
+        Self {
+            b0: nb0,
+            b1: nb1,
+            b2: nb2,
+            a1: na1,
+            a2: na2,
             z1: 0.,
             z2: 0.,
         }
     }
     fn highpass(rate: f64, hz: f64, q: f64) -> Self {
+        let rate = if rate.is_finite() { rate.max(100.0) } else { 48_000.0 };
+        let hz = if hz.is_finite() { hz } else { 20.0 };
+        let q = if q.is_finite() { q.max(0.1) } else { 0.707 };
         let w = std::f64::consts::TAU * hz.clamp(10., rate * 0.45) / rate;
         let (s, c) = w.sin_cos();
         let alpha = s / (2. * q);
@@ -533,6 +570,9 @@ impl Biquad {
         )
     }
     fn lowpass(rate: f64, hz: f64, q: f64) -> Self {
+        let rate = if rate.is_finite() { rate.max(100.0) } else { 48_000.0 };
+        let hz = if hz.is_finite() { hz } else { 10_000.0 };
+        let q = if q.is_finite() { q.max(0.1) } else { 0.707 };
         let w = std::f64::consts::TAU * hz.clamp(20., rate * 0.46) / rate;
         let (s, c) = w.sin_cos();
         let alpha = s / (2. * q);
@@ -546,6 +586,14 @@ impl Biquad {
         )
     }
     fn peaking(rate: f64, hz: f64, q: f64, gain_db: f64) -> Self {
+        let rate = if rate.is_finite() { rate.max(100.0) } else { 48_000.0 };
+        let hz = if hz.is_finite() { hz } else { 1000.0 };
+        let q = if q.is_finite() { q.max(0.1) } else { 0.707 };
+        let gain_db = if gain_db.is_finite() {
+            gain_db.clamp(-24.0, 24.0)
+        } else {
+            0.0
+        };
         let w = std::f64::consts::TAU * hz.clamp(20., rate * 0.45) / rate;
         let (s, c) = w.sin_cos();
         let a = 10_f64.powf(gain_db / 40.);
@@ -560,6 +608,14 @@ impl Biquad {
         )
     }
     fn high_shelf(rate: f64, hz: f64, q: f64, gain_db: f64) -> Self {
+        let rate = if rate.is_finite() { rate.max(100.0) } else { 48_000.0 };
+        let hz = if hz.is_finite() { hz } else { 8000.0 };
+        let q = if q.is_finite() { q.max(0.1) } else { 0.707 };
+        let gain_db = if gain_db.is_finite() {
+            gain_db.clamp(-24.0, 24.0)
+        } else {
+            0.0
+        };
         let w = std::f64::consts::TAU * hz.clamp(20., rate * 0.45) / rate;
         let (s, c) = w.sin_cos();
         let a = 10_f64.powf(gain_db / 40.);
@@ -603,13 +659,26 @@ fn apply_biquad_chain(input: &[f32], filters: &mut [Biquad]) -> Vec<f32> {
 
 /// Keep unmastered editing headroom (no brickwall limiting; constant scale only if peak > ceiling).
 pub fn enforce_editing_headroom(samples: &[f32], peak_ceiling: f32) -> (Vec<f32>, f32) {
-    let peak = samples.iter().map(|v| v.abs()).fold(0_f32, f32::max);
+    if !peak_ceiling.is_finite() || peak_ceiling <= 0.0 {
+        return (samples.to_vec(), 1.0);
+    }
+    let peak = samples
+        .iter()
+        .filter(|v| v.is_finite())
+        .map(|v| v.abs())
+        .fold(0_f32, f32::max);
     let gain = if peak > peak_ceiling && peak > 0. {
         peak_ceiling / peak
     } else {
         1.0
     };
-    (samples.iter().map(|&v| v * gain).collect(), gain)
+    (
+        samples
+            .iter()
+            .map(|&v| if v.is_finite() { v * gain } else { 0.0 })
+            .collect(),
+        gain,
+    )
 }
 
 /// Load a mono or stereo WAV up to 10 minutes (600 s) for full-timeline studio navigation.
@@ -618,9 +687,11 @@ pub fn load_wav_for_studio(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
     let mut wav = hound::WavReader::open(path)?;
     let s = wav.spec();
     let initial_cap = crate::validate_wav_spec(s, wav.duration(), 600, true)?;
+    let max_frames = (s.sample_rate as usize).saturating_mul(600);
     let channels = s.channels as usize;
     let mut l = Vec::with_capacity(initial_cap);
     let (mut ll, mut rr, mut lr, mut sl, mut sr) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let mut pair_count = 0_usize;
     let mut last = 0.0_f64;
     let scale = 2_f32.powi(i32::from(s.bits_per_sample) - 1);
     let mut it: Box<dyn Iterator<Item = std::result::Result<f32, hound::Error>> + '_> =
@@ -636,6 +707,9 @@ pub fn load_wav_for_studio(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
             return Err("Invalid WAV sample".into());
         }
         if i % channels == 0 {
+            if l.len() >= max_frames {
+                return Err("WAV exceeds maximum duration of 600 seconds".into());
+            }
             l.push(x);
             last = x as f64;
         } else {
@@ -645,20 +719,26 @@ pub fn load_wav_for_studio(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
             lr += last * r;
             sl += last;
             sr += r;
+            pair_count += 1;
         }
     }
     if l.is_empty() {
         return Err("Empty WAV".into());
     }
-    let n = l.len() as f64;
-    let den = ((ll - sl * sl / n).max(0.) * (rr - sr * sr / n).max(0.)).sqrt();
+    let lr_similarity = if pair_count > 0 {
+        let n = pair_count as f64;
+        let den = ((ll - sl * sl / n).max(0.) * (rr - sr * sr / n).max(0.)).sqrt();
+        (den > 0.).then(|| (lr - sl * sr / n) / den)
+    } else {
+        None
+    };
     Ok((
         s.sample_rate,
         l,
         Recording {
             channels: s.channels,
             left_minus_right_db: (ll > 0. && rr > 0.).then(|| 10. * (ll / rr).log10()),
-            lr_similarity: (den > 0.).then(|| (lr - sl * sr / n) / den),
+            lr_similarity,
         },
     ))
 }
@@ -909,11 +989,19 @@ pub fn render_studio_rig_with_timing(
     let fs = f64::from(rate.max(1));
     let min_physical_len = input.len() + ((plan.last_path_s.max(0.0) * fs).ceil() as usize);
     let mut roomed = if preserve_tail {
-        let extra_tail_s = fdn_opt
+        let fdn_tail_s = fdn_opt
             .as_ref()
             .map(|f| f.recommended_tail_seconds(TAIL_DECAY_THRESHOLD_DB, MAX_OFFLINE_TAIL_SECONDS))
             .unwrap_or(0.0);
-        crate::studio_catalog::render_capture_6band_with_tail(input, rate, &plan, extra_tail_s)
+        // Reserve extra zero-excitation drainage headroom when Stage 3 mic FIR + proximity IIR
+        // are active so stateful mic filters settle cleanly below -96 dBFS (Audit R08).
+        let mic_drain_s = if apply_mic_eq { 0.12 } else { 0.04 };
+        crate::studio_catalog::render_capture_6band_with_tail(
+            input,
+            rate,
+            &plan,
+            fdn_tail_s + mic_drain_s,
+        )
     } else {
         crate::studio_catalog::render_capture_6band(input, rate, &plan)
     };
@@ -1011,11 +1099,18 @@ pub fn render_studio_rig_stereo_with_timing(
     let fs = f64::from(rate.max(1));
     let min_physical_len = input.len() + ((plan.last_path_s.max(0.0) * fs).ceil() as usize);
     let early = if preserve_tail {
-        let extra_tail_s = fdn_opt
+        let fdn_tail_s = fdn_opt
             .as_ref()
             .map(|f| f.recommended_tail_seconds(TAIL_DECAY_THRESHOLD_DB, MAX_OFFLINE_TAIL_SECONDS))
             .unwrap_or(0.0);
-        crate::studio_catalog::render_capture_6band_with_tail(input, rate, &plan, extra_tail_s)
+        // Reserve matching mic FIR + proximity drainage headroom so stereo parity matches mono.
+        let mic_drain_s = if apply_mic_eq { 0.12 } else { 0.04 };
+        crate::studio_catalog::render_capture_6band_with_tail(
+            input,
+            rate,
+            &plan,
+            fdn_tail_s + mic_drain_s,
+        )
     } else {
         crate::studio_catalog::render_capture_6band(input, rate, &plan)
     };

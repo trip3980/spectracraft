@@ -28,6 +28,7 @@ import {
   type DryRegion,
   type DryRegionKind,
 } from '../lib/dryRegions.ts';
+import { onScopedDownloadClick } from '../lib/transport.ts';
 import type { DryRegionEditResponse } from '../lib/studioRig.ts';
 import {
   defaultGapRepairStartS,
@@ -1053,6 +1054,7 @@ export function StudioBottomDock({
                   {activeCuesUrl && (
                     <a
                       href={`${activeCuesUrl}?download=1`}
+                      onClick={onScopedDownloadClick(activeCuesUrl, `${session.id}-cues.json`)}
                       className="text-[#378ef0] hover:underline flex items-center gap-1"
                     >
                       <FileJson className="w-3 h-3" /> Save Cues
@@ -1260,6 +1262,10 @@ export function StudioBottomDock({
                     {repairResult.repairedWavUrl && (
                       <a
                         href={`${repairResult.repairedWavUrl}?download=1`}
+                        onClick={onScopedDownloadClick(
+                          repairResult.repairedWavUrl,
+                          `${session.id}-repaired-${repairResult.runId}.wav`,
+                        )}
                         className="inline-block text-[#378ef0] hover:underline"
                       >
                         Download repaired WAV
@@ -1355,6 +1361,7 @@ export function StudioBottomDock({
                   {activeDryUrl && (
                     <a
                       href={`${activeDryUrl}?download=1`}
+                      onClick={onScopedDownloadClick(activeDryUrl, `${session.id}-dry-candidate.wav`)}
                       className="px-2 py-1 bg-[#323232] hover:bg-[#3d3d3d] border border-[#444444] text-[#e0e0e0] flex items-center gap-1"
                     >
                       <Download className="w-3 h-3" /> Dry WAV
@@ -1363,6 +1370,7 @@ export function StudioBottomDock({
                   {activeCuesUrl && (
                     <a
                       href={`${activeCuesUrl}?download=1`}
+                      onClick={onScopedDownloadClick(activeCuesUrl, `${session.id}-cues.json`)}
                       className="px-2 py-1 bg-[#323232] hover:bg-[#3d3d3d] border border-[#444444] text-[#e0e0e0] flex items-center gap-1"
                     >
                       <FileJson className="w-3 h-3" /> Cues JSON

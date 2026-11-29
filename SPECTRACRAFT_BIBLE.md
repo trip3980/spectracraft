@@ -38,7 +38,7 @@ Before writing any code, stop at the first rung that satisfies the request:
 
 ## 01. Project Identity, Scope & Engine Boundary
 
-- **Product Name**: **SpectraCraft** (`spectracraft-mono` crate and main CLI binary, `spectracraft-desktop` native desktop binary, `spectracraft-qa` CLI/QA binary). All product-owned crates, binaries, modules, docs, titles, commands, and UI labels MUST consistently identify SpectraCraft.
+- **Product Name**: **SpectraCraft** (`spectracraft-mono` crate and main CLI binary, `spectracraft-gpui` sole native desktop binary in `apps/spectracraft-gpui`, `spectracraft-qa` CLI/QA binary; legacy `egui` `spectracraft-desktop` retired in Stage 3). All product-owned crates, binaries, modules, docs, titles, commands, and UI labels MUST consistently identify SpectraCraft.
 - **Native Rust Core**: All SpectraCraft-owned audio processing, analysis, synthesis, acoustic math, plotting, CLI tools, fixtures, and verification tools MUST remain Rust.
 - **No Forbidden Dependencies**: Python, Python wrappers, browser substitutes, and promotional dashboards MUST NOT become application, engine, or verification dependencies. (The React/Express preview layer in this workspace is strictly a thin transport/UI shell over the real compiled `spectracraft-qa` / `spectracraft-mono` Rust binaries.)
 - **Scope**: Reconstruct a single-source performance for subsequent audio work. Full-mix separation, universal transcription, historical gear identification, forensic recovery, and full DAW replacement are explicitly out of scope.
@@ -240,7 +240,7 @@ Paths below are repository-relative. A listed module establishes an implementati
 | 05 Stage 2 Surgical Edits | `spectracraft-mono/src/region_edit.rs`; `src/lib/dryRegions.ts`; `src/App.tsx` | Rust edit behavior plus adapter wiring; selection history does not prove audio undo |
 | 06–08 Capture & Plugins | `spectracraft-mono/src/{pipeline,capture,studio_catalog,acoustic_math,acoustics_physics}.rs` | Stage ownership, physical paths, routing, bypass, and complete tails |
 | 10 Catalogs | `spectracraft-mono/src/studio_catalog.rs`; `spectracraft-mono/capture-reference/` | Manifest inventory, provenance, and effective renderer mappings |
-| 12–14 Native & CLI | `spectracraft-mono/src/bin/desktop.rs`; `spectracraft-mono/src/main.rs`; `spectracraft-mono/src/bin/spectracraft-qa.rs` | Native application, main CLI, and QA/export command boundaries |
+| 12–14 Native & CLI | `apps/spectracraft-gpui/src/{main,app,bridge}.rs`; `spectracraft-mono/src/main.rs`; `spectracraft-mono/src/bin/spectracraft-qa.rs` | Sole native GPUI desktop application, main CLI, and QA/export command boundaries |
 | 12–14 Existing adapters | `src/`; `server.ts`; `src-tauri/` | Thin control/transport surfaces; packaged operation requires independent verification |
 | 15 Persistence & Export | `spectracraft-mono/src/{report_export,settings_store,update_manager,daw_bridge}.rs` | Atomic publication, truthful provenance, recovery, and pinned infrastructure adapters |
 | 16–17 Qualification | `spectracraft-mono/src/source_qualification.rs`; `spectracraft-mono/source-qualification/` | Manifest-driven recorded-source qualification, 138-source coverage matrix, and frozen scoring criteria |
@@ -400,7 +400,7 @@ The neutral direct-path acceptance fixture MUST enable microphone processing, by
 
 **SC-PLATFORM-01 — Share commands and semantics across surfaces.** Native Rust, CLI, browser bridge, and Tauri MUST reuse authoritative Rust operations and validation. Existing adapters must expose consistent command/result schemas for supported import, analysis, synthesis, edit, capture, project, report, and export workflows. Transport selection must be explicit. An installed Tauri application cannot depend on an unstarted Express development server or an assumed `/api` origin. Implement native IPC and scoped media access with bounded jobs; adding an unauthenticated network sidecar does not satisfy the packaging requirement. Unsupported capabilities must be reported explicitly before work, rather than represented by nonfunctional controls.
 
-**SC-PLATFORM-02 — Verify each shipped application.** A platform claim requires evidence for the exact package, application surface, OS/architecture, toolchain, dependencies, and device/runtime scope. Core compilation does not establish egui, Tauri, installer, or mobile support. The acceptance workflow covers clean installation/launch, real file import, regeneration, playback, accepted edit, save/reopen, capture, and verified export without development services. Each claimed Linux, Windows, macOS, iOS, or Android target needs separate evidence. Simulator/emulator results remain distinct from physical-device playback results; a universal build does not establish runtime coverage for every included architecture.
+**SC-PLATFORM-02 — Verify each shipped application.** A platform claim requires evidence for the exact package, application surface, OS/architecture, toolchain, dependencies, and device/runtime scope. Core compilation does not establish GPUI desktop, Tauri mobile, installer, or mobile support. The acceptance workflow covers clean installation/launch, real file import, regeneration, playback, accepted edit, save/reopen, capture, and verified export without development services. Each claimed Linux, Windows, macOS, iOS, or Android target needs separate evidence. Simulator/emulator results remain distinct from physical-device playback results; a universal build does not establish runtime coverage for every included architecture.
 
 Parity compares canonical output, validation, revisions, provenance, and effective settings for the same fixtures. Platform dialogs and monitoring-device resampling may differ without changing canonical exported audio. Existing native functionality remains protected while optional adapters mature. Unsupported mobile or desktop targets remain `NOT RUN` or `Blocked`; configuration entries and icons do not establish support.
 
@@ -414,9 +414,9 @@ Parity compares canonical output, validation, revisions, provenance, and effecti
 |---|---|---|
 | Core ownership/build | `cargo check --locked --lib --no-default-features`; `cargo test --locked` | Core and default CLI behavior only |
 | Rust quality/release | Full Section 08 / canonical Section 16 quality suite | Formatting, warnings, all applicable features, tests, release binaries |
-| Native desktop | `cargo check --locked --features desktop --bin spectracraft-desktop`; `cargo test --locked --features desktop --bin spectracraft-desktop`; release desktop build | Native compilation/tests; GUI runtime still requires a smoke test |
+| Native desktop | `cargo check --locked -p spectracraft-gpui`; `cargo test --locked -p spectracraft-gpui`; `cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings`; release desktop build (Rust `1.100.0`) | Sole native GPUI desktop compilation/tests; GUI runtime still requires a physical GPU/audio smoke test |
 | Existing web adapter | `npm ci`; `npm run lint`; `npm run test:ts`; `npm run build`; actual HTTP/UI workflow tests | TypeScript and adapter behavior; helper tests alone do not cover UI wiring |
-| Tauri workspace | `cargo check --locked --manifest-path src-tauri/Cargo.toml`; `npm run tauri:build`; installed workflow smoke test | Separate application lockfile, platform libraries, package and transport |
+| Tauri mobile workspace (excluded) | `cargo check --manifest-path src-tauri/Cargo.toml`; `cargo test --manifest-path src-tauri/Cargo.toml`; `npm run tauri:android:build` / `npm run tauri:ios:build`; mobile device smoke test | Separate excluded application lockfile, Android/iOS mobile packaging and native IPC transport |
 | Distribution/runtime | Install and run the actual target package through Section 17's workflow | Exact OS, architecture, simulator/device, audio device, and package identity |
 
 **SC-VERIFY-02 — Attach behavior evidence.** Regression coverage MUST target observable user/data outcomes, including the scenarios in Sections 11–17. Rust-generated fixtures verify DSP; adapter/unit mocks may isolate scheduling or failures but cannot prove actual DSP quality or packaged operation. Reproduce a defect with a targeted failing case before changing behavior when practical, then retain the regression. Property-based checks are appropriate for bounded regions, geometry, serialized state, and finite values; integration/fault-injection checks are required for lifecycle races, persistence, and error recovery. Human listening remains separately recorded. A failed classifier must not be converted into a deterministic provenance claim.
@@ -435,7 +435,7 @@ The following sequence addresses root causes before expanding dependent applicat
 
 | Batch | Concrete work and main locations | Exit evidence |
 |---|---|---|
-| 1. Establish safe baseline | Fix desktop configuration initializer; make target checks independent; protect loopback/authorization, startup ownership, media errors, and unsafe source maintenance in `desktop.rs`, workflow, `server.ts`, `update_manager.rs` | Native compile result plus lifecycle/security/failure regressions; unrelated red gates remain visible |
+| 1. Establish safe baseline *(historical pre-Stage-3 batch)* | Fix desktop configuration initializer; make target checks independent; protect loopback/authorization, startup ownership, media errors, and unsafe source maintenance in historical `desktop.rs` *(retired in Stage 3)*, workflow, `server.ts`, `update_manager.rs` | Native compile result plus lifecycle/security/failure regressions; unrelated red gates remain visible |
 | 2. Establish authoritative state | Reuse/extend Rust `pipeline.rs` state and shared validators; wire session epochs, expected-parent commits, immutable artifacts, and review identities through adapters | Session race, concurrent Apply, unknown-selector, and review-binding cases |
 | 3. Preserve work | Implement project manifests/recovery, accepted-audio history, selection gestures/IDs, exact export provenance, and atomic outputs | Save/reopen, missing-asset, Undo/Redo, nondefault DAW snapshot, and failed-write cases |
 | 4. Correct signal and coordinates | Fix physical propagation, tails, generated noise, bounded edits, decoded rates, format/channel limits, and honest report classification | Known-input DSP and rate/bounds fixtures through ordinary render/export paths |
@@ -467,3 +467,277 @@ The canonical [specification](./SPECTRACRAFT_SPEC.md) defines product behavior. 
 | [OWASP REST Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) | Authentication, authorization, origin handling, input validation, and error exposure require separate controls. |
 
 Future changes to these requirements MUST identify affected canonical sections, compatibility/migration consequences, and acceptance updates. A deliberate product-contract change requires an explicit canonical specification revision; an implementation failure cannot quietly redefine the product. The standing handoff states completed work, actual evidence, unresolved behavior, and the next action without converting intentions into claims of correctness.
+
+---
+
+## 21. Workspace Unification & Licensing Decision Log
+
+### 2026-11-29 — Apache-2.0 License & Workspace Unification Stage 1 (Tooling & CI Isolation Gate)
+
+- **License baseline**: Root `LICENSE` (unmodified Apache License, Version 2.0, `Copyright 2026 Robert Malcolm Sawin III`) and `license = "Apache-2.0"` metadata across root `Cargo.toml`, `spectracraft-mono/Cargo.toml`, `apps/spectracraft-gpui/Cargo.toml`, `src-tauri/Cargo.toml`, and `package.json` are committed independently of workspace unification.
+- **New architectural invariant (`SC-WORKSPACE-01`)**: **Core/plugin/mobile trees stay GPUI-free; GPUI is opt-in only.** Root `[workspace]` MUST keep `default-members = ["spectracraft-mono"]` so plain `cargo` commands never pull GPUI, and CI MUST enforce via `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` that none of `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, or `rfd` appear in the core/plugin/mobile dependency tree.
+- **Stage 1 completed work**:
+  - Updated `spectracraft-mono/src/update_manager.rs` so dependency parsing (`parse_direct_deps_with_workspace`, `parse_workspace_dependencies_from_toml`, `parse_workspace_members_from_toml`), `craft-libs` pin patching/rollback, and `StagedWorkspace::create_with_root` support `[workspace.dependencies]` in root `Cargo.toml` and stage additional workspace members (such as `apps/spectracraft-gpui`) once unified, with two new Stage 1 unit tests.
+  - Added root `/deny.toml` (explicitly allowlisting `storytold/craft-libs` plus the 6 pinned GPUI/Zed/wgpu git repos for workspace checks) while keeping `spectracraft-mono/deny.toml` strictly core-only (`storytold/craft-libs` only).
+  - Added the `cargo tree` GPUI/desktop isolation gate to `rust-core-tests` in `.github/workflows/desktop-ci.yml`.
+- **Verification status**: `npm run update:manifest && npm run verify:manifest`, `npx --yes tsx --test src/lib/*.test.ts`, `tsc --noEmit`, and `vite build` are executed locally; **`cargo test --locked -p spectracraft-mono --lib update_manager::` and `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` are `NOT RUN / BLOCKED` in this container because `cargo`/`rustc` is unavailable.**
+- **Remaining stages**: Stage 2 (unify `apps/spectracraft-gpui` into root `Cargo.toml` + `[workspace.dependencies]` + single root `Cargo.lock` on a host with Rust `1.95` and `1.100.0`), Stage 3 (port remaining needed desktop features and retire legacy `egui` desktop), Stage 4 (finalize Tauri mobile-only and browser bridge roles).
+
+### 2026-11-29 — Workspace Unification Stage 2 (Unified Root Workspace & Single `Cargo.lock`)
+
+- **Unified workspace layout**:
+  - Root `Cargo.toml` now declares `members = ["spectracraft-mono", "apps/spectracraft-gpui"]`, keeps `default-members = ["spectracraft-mono"]`, keeps `exclude = ["src-tauri"]`, and defines `[workspace.dependencies]` as the single source of truth for `craft-atomic`, `craft-pdf`, `craft-settings`, `hound`, `rustfft`, `serde`, `serde_json`, `gpui`, and `gpui_platform`.
+  - `spectracraft-mono/Cargo.toml` inherits `craft-atomic`, `craft-pdf`, `craft-settings`, `hound`, `rustfft`, `serde`, and `serde_json` via `workspace = true`.
+  - `apps/spectracraft-gpui/Cargo.toml` removes its standalone `[workspace]`, inherits `license`, `repository`, `gpui`, and `gpui_platform` via `workspace = true`, pins `rust-version = "1.100.0"` alongside `apps/spectracraft-gpui/rust-toolchain.toml`, and depends on `spectracraft-mono` by path with `default-features = false, features = ["playback", "dialogs"]`.
+  - Regenerated the single root `Cargo.lock` on Rust `1.100.0` (818 package entries; 7 exact Git sources matching root `/deny.toml` 1:1; all 3 `craft-libs` pins preserved at `05b99ee5dcd64f2c954a693ef361301214ddc3c7`) and deleted `apps/spectracraft-gpui/Cargo.lock`.
+- **Supporting updates**:
+  - Updated `package.json` (`gpui:*` scripts → `cargo ... --locked -p spectracraft-gpui`), `.github/workflows/desktop-ci.yml` (shared workspace caching, `-p spectracraft-gpui` commands, and refined `cargo tree` isolation gate checking `-e normal,build` for all 6 forbidden crates plus full-tree zero `gpui`/`gpui_platform`/`eframe`/`rodio`/`rfd`), `docs/GPUI_INTEGRATION.md`, `CONTRIBUTING.md`, `README.md`, `PLATFORM.md`, `GEMINI.md`, `.github/PULL_REQUEST_TEMPLATE.md`, and `spectracraft-mono/SOURCE-SHA256.json`.
+  - Confirmed `spectracraft-mono/src/update_manager.rs` passes 9/9 unit tests (including Stage 1 workspace-dependency parsing and GPUI member staging/pin patching) and root `deny.toml` covers all 7 Git sources while `spectracraft-mono/deny.toml` remains strictly `storytold/craft-libs`-only.
+- **Deliberate GPUI Pin-Bump Rule (`SC-WORKSPACE-02`)**: Any future bump of the pinned `gpui` / `gpui_platform` revision in root `[workspace.dependencies]` MUST be treated as a deliberate `Cargo.lock` + `spectracraft-mono/SOURCE-SHA256.json` + root `deny.toml` change, re-verified across both the core Rust baseline (`1.95+`) and the GPUI toolchain (`1.100.0`), including the `cargo tree` isolation gate.
+- **Stage 2 verification status**:
+  - **PASS**: `cargo +1.95.0 check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi`, `cargo +1.100.0 check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi`, `cargo +1.95.0 test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host` (6/6), `cargo +1.100.0 tree` isolation gate (`normal,build` + full tree), `cargo +1.95.0 check --locked -p spectracraft-mono --lib --no-default-features --target aarch64-linux-android`, `cargo +1.100.0 test --locked -p spectracraft-mono --lib update_manager::` (9/9), `npm run verify:manifest`, `bun install --frozen-lockfile`, `npx tsx --test src/lib/*.test.ts` (82/82), `tsc --noEmit`, and `vite build`.
+  - **NOT RUN / INTERRUPTED**: Full `cargo test --locked` re-run (after fixing the 1-line `region_edit::tests::region_edit_handles_mismatched_note_arrays_and_rejects_nan_parameters` expectation that mismatched `hz`/`level_steps` returns `Err` per Stage 1 `validate_dry_note`) and `cargo test --locked -p spectracraft-gpui` / `cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings` / `cargo fmt -p spectracraft-gpui -- --check` were interrupted by a container reset during GPUI/wgpu compilation and must be completed on a prepared Rust `1.100.0` host.
+- **Remaining stages**: Stage 3 (port remaining needed desktop features and retire legacy `egui` desktop) and Stage 4 (finalize Tauri mobile-only and browser bridge roles) are intentionally not started.
+
+### 2026-11-29 — Workspace Unification Stage 3 (Legacy `egui` Desktop Retirement)
+
+- **Architectural decision**: `apps/spectracraft-gpui` is now the **sole native desktop workstation** across Linux, Windows, and macOS. The legacy `egui`/`eframe` desktop (`spectracraft-desktop`) has been retired so SpectraCraft has one coherent native desktop path and a single unified root `Cargo.lock` without competing UI stacks. `src-tauri/` remains excluded (`exclude = ["src-tauri"]`) and mobile-only (iOS/Android), untouched in this stage.
+- **Removed legacy `egui` desktop artifacts**:
+  - Deleted `spectracraft-mono/src/bin/desktop.rs`.
+  - Removed `eframe`, the `desktop = ["dep:eframe", "playback", "dialogs"]` feature, the `[[bin]] name = "spectracraft-desktop"` target, and `[dev-dependencies] egui_kittest` from `spectracraft-mono/Cargo.toml` (preserving `playback`, `dialogs`, `bench`, `plugin-ffi`, and `png`).
+  - Removed `FrontendShell::EguiDesktop` and `#[cfg(feature = "desktop")] pub fn run_native_window` from `spectracraft-mono/src/platform.rs`, and aligned `supported_platform_matrix()` / `gpu_backend_for()` so Windows, Linux, and macOS list GPUI as the sole native desktop shell and iOS/Android list `TauriMobile`.
+  - Updated `spectracraft-mono/src/preflight.rs` unconditional shell-dependency guard to check `["gpui", "gpui_platform", "eframe", "egui", "rodio", "rfd"]` and switched host desktop preflight checks from `--features desktop --bin spectracraft-desktop` to `-p spectracraft-gpui`.
+  - Cleaned obsolete `spectracraft-desktop` / `egui` comments in `spectracraft-mono/src/{visualization.rs, app_session.rs, app_jobs.rs, report_export.rs}`.
+  - Re-locked single root `Cargo.lock` via `cargo metadata` on Rust `1.100.0`: package count dropped from **818 → 695** (123 legacy `eframe`/`egui`/`egui_kittest`/`epaint`/`emath`/`ecolor`/`egui-winit`/`egui_glow`/`glutin`/`winit` and duplicate `wgpu 24`/`accesskit 0.17` crates removed); all 7 Git sources continue to match root `/deny.toml` 1:1 and all 3 `storytold/craft-libs` pins remain unchanged at `05b99ee5dcd64f2c954a693ef361301214ddc3c7`.
+  - Updated `.github/workflows/desktop-ci.yml` (removed `legacy-egui-desktop-preservation` job; tightened `rust-core-tests` `cargo tree` isolation gate to reject all 6 forbidden crates across the full tree now that `egui_kittest` is gone), `package.json`, `README.md`, `PLATFORM.md`, `docs/GPUI_INTEGRATION.md`, `CONTRIBUTING.md`, `PLUGIN_ARCHITECTURE.md`, and regenerated `spectracraft-mono/SOURCE-SHA256.json` (66 verified entries).
+- **Factual `desktop.rs` Feature Inventory (Ported / Deferred / Dropped)**:
+  - **Ported (active in `apps/spectracraft-gpui` over shared `spectracraft-mono` core)**:
+    - WAV import (8–96 kHz, mono/stereo fold) & deterministic built-in 6-note reference loader (`--open`, `--reference`).
+    - Stage 1 Dry Regeneration (138-source catalog stepping, `CharacterTarget` voicing: Keep/Natural/Analog/Digital).
+    - `SC-GOV-04` five-criterion revision-bound dry listening checklist (`Rhythm`, `Phrasing`, `Dynamics`, `Sustain`, `Artifact-Free`) bound to `dry.sha256`.
+    - Stage 2 Surgical Region Editing (dry-only time-range selection, `Stabilize`/`Smooth`/`Straighten`/`ReduceNoise`, bit-identical outside selection, actual-audio Undo/Redo).
+    - Stage 3 Mic (independent bypass, 972-mic catalog stepping, preamp drive), Stage 4 Room (independent bypass, `RoomPreset` selection), Stage 5 Plugin Slot (independent bypass, `GentleEq`/`SoftDynamics`/`NoiseControl`/`PhaseLimiter` + EQ/amount/ceiling controls).
+    - GPU-cached spectrogram tiles (0 FFTs on playhead redraw, 64-tile / 32 MiB LRU) + peak waveform + zoom/pan/fit + playhead/selection + authoritative `rodio` playback clock (`Space`/`Esc`).
+    - Atomic Dry & Current Capture WAV export, blind Before/After PDF/Markdown report export (`craft-pdf`/`craft-atomic`), DAW interchange bundle export (`Audition`, `Logic`, `Generic DAW`, `SoundCraft`, 24/32-bit, live `EngineStateSnapshot`), honest `SessionPreset` JSON save/load, and `craft-settings` persistence.
+  - **Deferred (tracked for future GPUI milestones; underlying DSP/core modules remain intact in `spectracraft-mono`, CLI, and web/Tauri)**:
+    - Interactive 2D Top/Front spatial room/mic plans & 3D room wireframe grid (`SpatialViewMode::Plans`/`Grid3D`).
+    - Multi-mic slot add/remove (up to 4 mics), per-mic polar pattern override, 3D offset/aim editors, 6-face room material editor, and linked room dimension editor.
+    - Rectangular time+frequency marquee selection (`SelectionTool::Marquee`, `min_hz`/`max_hz`) for Stage 2 edits.
+    - Editable multi-layer harmonic/noise analysis & remix lower dock (`LayerSession`).
+    - Batch 5-variant export picker (`ExportVariant`) and audition bit-depth preview quantization (`PreviewBitDepth`).
+    - Gap repair UI and 3-choice update-manager UI (neither existed in `desktop.rs`; both remain wired in `spectracraft-mono` core, `spectracraft-qa` CLI, and React/Tauri frontend).
+  - **Dropped (legacy `egui`-specific chrome & duplicate state)**:
+    - `eframe` / `egui` / `egui_kittest` immediate-mode windowing (`platform::run_native_window`, `StudioTheme`, `InspectorDock`/`LowerDock` chrome, duplicate `Studio`/`StudioHistory`/`Track` state superseded by `spectracraft_mono::app_session::AppSession`, and `spectracraft-desktop --smoke-test`).
+- **Remaining stage**: Stage 4 (finalize Tauri mobile-only and browser bridge roles) is intentionally not started.
+
+### 2026-11-29 — Health, Hygiene & Platform Consistency (Stage 3 Pass)
+
+- **Code & configuration changed**:
+  - Deleted `spectracraft-mono/src/bin/desktop.rs`.
+  - Modified Rust files/manifests: `spectracraft-mono/Cargo.toml`, `spectracraft-mono/src/platform.rs`, `spectracraft-mono/src/preflight.rs`, `spectracraft-mono/src/visualization.rs`, `spectracraft-mono/src/app_session.rs`, `spectracraft-mono/src/app_jobs.rs`, `spectracraft-mono/src/report_export.rs`, `Cargo.lock` (818 → 695 packages).
+  - Modified CI, manifest & docs: `.github/workflows/desktop-ci.yml`, `package.json`, `README.md`, `PLATFORM.md`, `docs/GPUI_INTEGRATION.md`, `CONTRIBUTING.md`, `PLUGIN_ARCHITECTURE.md`, `SPECTRACRAFT_BIBLE.md`, `AUDIT_PROGRESS.md`, `spectracraft-mono/SOURCE-SHA256.json`.
+- **Invariants & boundaries preserved untouched**:
+  - Five-stage pipeline order, Stage 1 persistent-state physics (additive re-pick, continuous bend), zero original-PCM leakage, and blind Before/After reporting (`reperform.rs`, `pipeline.rs`, `technical_report.rs`) — **untouched**.
+  - DAW plugin-host C-ABI (`spectracraft-mono/src/plugin_host.rs`, `include/spectracraft_plugin.h`) and pinned `storytold/craft-libs` rev (`05b99ee5dcd64f2c954a693ef361301214ddc3c7`) — **untouched**.
+  - `default-members = ["spectracraft-mono"]` and `exclude = ["src-tauri"]` (`src-tauri/` mobile-only) — **untouched**.
+  - Root `deny.toml` `allow-git` (7 repositories) matches every Git source in re-locked `Cargo.lock` 1:1; `spectracraft-mono/deny.toml` remains strictly `storytold/craft-libs`-only.
+- **Fast checks that PASSED**:
+  - Pre-removal Stage 2/Step A health snapshot (Rust `1.100.0` in `/tmp`):
+    - `cargo test --locked -p spectracraft-mono --lib` — **PASS (140/140)**
+    - `cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` — **PASS (141/141)**
+    - `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` — **PASS**
+    - `cargo test --locked -p spectracraft-mono --lib update_manager::` — **PASS (9/9)**
+    - `cargo test --locked -p spectracraft-mono --test app_session_jobs --test audit_recovery_regressions --test capture_tail` — **PASS (12/12)**
+    - `cargo tree --locked -e normal,build -p spectracraft-mono --no-default-features --features plugin-ffi` — **PASS (0 forbidden crates)**
+    - `cargo check --locked -p spectracraft-mono --lib --no-default-features --target aarch64-linux-android` — **PASS**
+  - Post-removal Stage 3 checks:
+    - `cargo metadata --format-version 1 > /dev/null` (lockfile re-lock: 818 → 695 packages, 0 legacy `eframe`/`egui`/`egui_kittest`/`winit`/`glutin`, 7/7 Git sources matching `deny.toml`) — **PASS**
+    - `bun install --frozen-lockfile` — **PASS (124 installs verified, 0 changes)**
+    - `npm run update:manifest && npm run verify:manifest` — **PASS (66/66 source fingerprints match)**
+    - `npx --yes tsx --test src/lib/*.test.ts` — **PASS (82/82)**
+    - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`) — **PASS**
+    - Hygiene grep across code/CI/docs for obsolete `run_native_window`, `EguiDesktop`, `feature = "desktop"`, `egui_kittest`, `legacy-egui-desktop-preservation`, and stale dual-lockfile comments — **PASS (0 matches)**.
+- **Commands `INTERRUPTED / BLOCKED` (container memory/restart limit; stopped launching new `cargo` processes per resilience rules)**:
+  - `cargo test --locked -p spectracraft-gpui` & `cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings` (interrupted prior to Stage 3 removals).
+  - Post-removal Rust verification batch (`cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi`, `cargo check --locked -p spectracraft-mono --lib --no-default-features --features playback,dialogs`, full `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi`, targeted `update_manager::` / `platform::` / `preflight::` / `plugin_host::` unit tests) — **INTERRUPTED** by container restart during `playback,dialogs` check; requires host re-run.
+- **Platform & plugin checks requiring a real host / CI run**:
+  - Post-removal core & DAW `plugin-ffi` verification on Rust `1.95+` and `1.100.0` (`cargo check/test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi`, full `cargo tree` isolation gate, `cargo test --locked`).
+  - Full native GPUI desktop build, tests, strict Clippy, and formatting on Rust `1.100.0` across Linux, Windows, and macOS (`cargo test --locked -p spectracraft-gpui`, `cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings`, `cargo fmt --all --check`), plus physical GPU/windowing and OS audio hardware audition.
+  - Cross-platform mobile checks (`aarch64-apple-ios` on macOS, `src-tauri` iOS/Android builds and on-device testing) and `cargo deny check` / `cargo audit` on the re-locked 695-package `Cargo.lock`.
+
+---
+
+## 22. Environment Constraints & Small-Step Practice
+
+**SC-ENV-01 — Follow small-step Rust execution discipline in constrained container environments.** Long Cargo test suites and heavy parallel builds are frequently canceled or trigger container memory resets in hosted Linux build containers. Every future pass in this environment MUST follow these standing rules:
+
+1. **One `cargo` command at a time.** Never launch a second `cargo` invocation until the first finishes or is marked `INTERRUPTED`.
+2. **Prefer `cargo check` on a single package** over running any test suite.
+3. **Target single tests when tests are required.** Run only one specific test (`cargo test --locked -p CRATE --lib path::to::test -- --exact`) rather than full crate or workspace suites.
+4. **Never retry a canceled/timed-out heavy command.** If a command is canceled, times out, or the session/container resets, immediately mark it `INTERRUPTED` in `SPECTRACRAFT_BIBLE.md` and continue with file edits. Do not retry the same command.
+5. **Smallest edit, then stop and record status.** Make the smallest clean edit that achieves the goal, record exact verification status honestly, and stop cleanly.
+6. **Defer heavy gates to a real host or CI.** Full test suites (`cargo test --locked`), `cargo clippy --all-targets`, `cargo deny`, `--workspace` builds, and Windows/macOS/Android/iOS builds are deferred to GitHub CI (`.github/workflows/desktop-ci.yml`) or a real host unless a previous fast check already succeeded cleanly in the same session.
+7. **Mandatory dated pass note.** After every pass, add a dated note listing: **what was checked in-house**, **what passed**, **what was `INTERRUPTED`**, and **what is deferred to CI / real host**.
+
+#### Standard In-House Verification Method
+- **Primary Rust gate**: `cargo check --locked -p PACKAGE --lib` (with only the needed features, one command at a time).
+- **Secondary Rust gate**: one exact unit test only when required (`cargo test --locked -p CRATE --lib path::to::one_test -- --exact`).
+- **Static gates (no Cargo required)**: grep for removed symbols, verify `Cargo.toml` / `Cargo.lock` / `deny.toml` consistency, run `npm run verify:manifest`, and run TypeScript unit tests (`npx --yes tsx --test src/lib/*.test.ts`).
+- **Deferred to GitHub CI / real host**: full `cargo test --locked`, `cargo test/clippy/fmt -p spectracraft-gpui`, `cargo clippy --all-targets`, `cargo deny check`, `cargo audit`, and Windows/macOS/Android/iOS builds + physical GPU/audio checks.
+
+### 2026-11-29 — Small-Step Pass Log (Stage 3 Verification & Standing Rules)
+
+- **What changed**:
+  - Added Section 22 (`Environment Constraints & Small-Step Practice`, `SC-ENV-01`) to `SPECTRACRAFT_BIBLE.md`.
+  - Confirmed Stage 3 legacy `egui` desktop removal already landed cleanly on disk: `spectracraft-mono/src/bin/desktop.rs` deleted; `eframe`, `desktop` feature, `[[bin]] spectracraft-desktop`, and `egui_kittest` removed from `spectracraft-mono/Cargo.toml`; `FrontendShell::EguiDesktop` and `run_native_window` removed from `spectracraft-mono/src/platform.rs`; `spectracraft-mono/src/preflight.rs` updated to `-p spectracraft-gpui`; single root `Cargo.lock` re-locked (`818 → 695` packages, `apps/spectracraft-gpui/Cargo.lock` absent, `default-members = ["spectracraft-mono"]`, `exclude = ["src-tauri"]`); CI (`.github/workflows/desktop-ci.yml`), `README.md`, `PLATFORM.md`, `docs/GPUI_INTEGRATION.md`, `CONTRIBUTING.md`, `PLUGIN_ARCHITECTURE.md`, `package.json`, and `spectracraft-mono/SOURCE-SHA256.json` (66 entries) updated.
+- **What compiled / passed**:
+  - Prior Step A core compile & tests (`cargo check/test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` 141/141, `cargo test --locked -p spectracraft-mono --lib` 140/140, `update_manager::` 9/9, Android `aarch64-linux-android` check) and Stage 3 `Cargo.lock` re-lock (`cargo metadata`, 695 packages, 7/7 Git sources matching `deny.toml`).
+  - Current pass: `npm run verify:manifest` (**66/66**), `tsc --noEmit`, `vite build`, `npx tsx --test src/lib/*.test.ts` (**82/82**), and `bun install --frozen-lockfile`.
+- **What was `INTERRUPTED` / `BLOCKED`**:
+  - `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` (post-removal) — **INTERRUPTED / BLOCKED** (`cargo` unavailable after earlier container `/tmp` reset; not reinstalled/retried per Rule 4).
+  - `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` (post-removal full-tree isolation check) — **INTERRUPTED / BLOCKED** (`cargo` unavailable after earlier container `/tmp` reset).
+  - `cargo test --locked -p spectracraft-gpui` and `cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings` — **INTERRUPTED** in earlier pass; deferred to host/CI per Rule 6.
+- **What still needs a real host / CI**:
+  - Single-command post-removal core compile & full `cargo tree` isolation gate on Rust `1.95+` and `1.100.0`.
+  - Full `cargo test --locked`, `cargo test --locked -p spectracraft-gpui`, `cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings`, `cargo fmt --all --check`, `cargo deny check`, `cargo audit`, and Windows/macOS/iOS/Android native builds + physical GPU/audio checks.
+
+### 2026-11-29 — Post-Stage-3 Hygiene Pass (Small-Step)
+
+- **What changed**:
+  - `spectracraft-mono/src/platform.rs`: removed unused `FrontendShell::TauriDesktop` variant and match arm so `FrontendShell` exposes only `GpuiDesktop` (sole native desktop), `TauriMobile` (mobile-only), and `WebBridge`; added `assert!(spec.secondary_shells.is_empty())` to `platform_matrix_connects_all_five_platforms_with_honest_gpui_and_mobile_shells`.
+  - `spectracraft-mono/src/preflight.rs`: added module doc clarifying GPUI sole native desktop vs. mobile-only Tauri core boundary and passed explicit `"-p", "spectracraft-mono"` on core cross-target `cargo check` invocations.
+  - `spectracraft-mono/src/pipeline.rs`: updated `AudioPipelineEngine` doc comment from retired `egui`/`eframe` to `gpui`/`gpui_platform`.
+  - `spectracraft-mono/src/update_manager.rs`: replaced retired `eframe` optional-dep example in unit test `direct_dep_parser_extracts_exact_versions_and_skips_git_entries` with active optional crate `rfd`.
+  - `spectracraft-mono/README.md`: replaced obsolete `--features desktop --bin spectracraft-desktop` / `eframe` instructions with `-p spectracraft-gpui` and fine-grained `playback`/`dialogs` feature descriptions.
+  - `spectracraft-mono/SOURCE-SHA256.json`: regenerated and verified (`66/66` matching entries).
+- **What compiled / passed**:
+  - `npm run update:manifest && npm run verify:manifest` (**PASS — 66/66 entries match**).
+  - Post-edit hygiene grep across `spectracraft-mono/src`, `apps/`, `src/`, `.github/`, `README.md`, `PLATFORM.md`, `docs/GPUI_INTEGRATION.md`, `CONTRIBUTING.md`, `PLUGIN_ARCHITECTURE.md`, and `spectracraft-mono/README.md` (**PASS — zero remaining `TauriDesktop`, `EguiDesktop`, `spectracraft-desktop`, or non-guard `eframe` references**).
+- **What was `INTERRUPTED` / `BLOCKED`**:
+  - `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` — **INTERRUPTED / BLOCKED** (`cargo` binary not present in container; not reinstalled per Section 22 Rule 4).
+  - `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` — **INTERRUPTED / BLOCKED** (`cargo` binary not present in container).
+- **What still needs a real host / CI**:
+  - Post-Stage-3 `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi`, `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi`, and targeted `platform::`, `preflight::`, `update_manager::`, and `plugin_host::` unit tests on Rust `1.95+` and `1.100.0`.
+  - Full `cargo test --locked`, `cargo test/clippy/fmt -p spectracraft-gpui`, `cargo deny check`, `cargo audit`, and Windows/macOS/iOS/Android host builds + physical GPU/audio verification (`src-tauri/` remains excluded and untouched).
+
+### 2026-11-29 — In-House Verification & Final Hygiene Sweep (Section 22 Method)
+
+- **What was checked in-house**:
+  - Workspace layout on disk: single root `Cargo.lock` (695 packages, `apps/spectracraft-gpui/Cargo.lock` absent), `spectracraft-mono/src/bin/desktop.rs` absent, `members = ["spectracraft-mono", "apps/spectracraft-gpui"]`, `default-members = ["spectracraft-mono"]`, `exclude = ["src-tauri"]` (`src-tauri/` untouched).
+  - Static isolation check on `Cargo.toml` / `Cargo.lock` / `deny.toml`: parsed `spectracraft-mono`'s exact `Cargo.lock` dependency list (`claxon`, `craft-atomic`, `craft-pdf`, `craft-settings`, `ebur128`, `hound`, `png`, `quick-xml`, `rfd`, `rodio`, `rustfft`, `serde`, `serde_json`, `zip`) — confirmed **zero** `gpui`, `gpui_platform`, `eframe`, or `egui`; confirmed all 7 Git sources in `Cargo.lock` match root `/deny.toml` `allow-git` 1:1.
+  - Hygiene sweep & doc alignment: updated remaining stale `spectracraft-desktop` / `eframe` references in `CRAFT_LIBS_MAINTENANCE.md`, `spectracraft-mono/REPRODUCE.md`, and `spectracraft-mono/WHITE-PAPER.md`; confirmed `spectracraft-mono/src/platform.rs`, `README.md`, `PLATFORM.md`, `docs/GPUI_INTEGRATION.md`, and `CONTRIBUTING.md` consistently state GPUI = sole native desktop and Tauri = mobile-only.
+  - Manifest & TypeScript gates: `npm run update:manifest && npm run verify:manifest` and `npx --yes tsx --test src/lib/*.test.ts`.
+  - Primary Rust gate attempt: `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi`.
+- **What passed**:
+  - Layout & static `Cargo.lock` / `deny.toml` isolation audit (**PASS** — 0 forbidden direct deps on `spectracraft-mono`; 7/7 Git sources match `deny.toml`; 695 total packages).
+  - `npm run update:manifest && npm run verify:manifest` (**PASS — 66/66 source fingerprints match**).
+  - `npx --yes tsx --test src/lib/*.test.ts` (**PASS — 82/82**).
+  - Hygiene grep for `spectracraft-desktop`, `EguiDesktop`, and `TauriDesktop` across code, CI, and active docs (**PASS — 0 active references; only two historical "retired in Stage 3" notes in `README.md` / `docs/GPUI_INTEGRATION.md`**).
+- **What was `INTERRUPTED` / `BLOCKED`**:
+  - `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` — **BLOCKED / NOT RUN** (`cargo` binary is not installed in this container; not retried per Section 22).
+  - Optional `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` — **SKIPPED** (blocked by missing `cargo` binary).
+- **What is deferred to GitHub CI / real host**:
+  - `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` and `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` on Rust `1.95+` and `1.100.0`.
+  - Full `cargo test --locked`, `cargo test/clippy/fmt -p spectracraft-gpui`, `cargo clippy --all-targets`, `cargo deny check`, `cargo audit`, and Windows/macOS/Android/iOS builds + physical GPU/audio verification.
+
+### 2026-11-29 — In-House Rust Verification Pass (Post-Stage-3, Rust `1.100.0`)
+
+- **Toolchain installed**: `rustc 1.100.0 (0ef1bc386 2026-11-09)` and `cargo 1.100.0 (3acc79c0c 2026-11-05)` via `rustup` (`--profile minimal`, `RUSTUP_HOME=/tmp/rustup`, `CARGO_HOME=/tmp/cargo`, `CARGO_TARGET_DIR=/tmp/spectracraft-target`, `CARGO_BUILD_JOBS=2`).
+- **Workspace layout confirmed**: single root `Cargo.lock` (695 packages; `apps/spectracraft-gpui/Cargo.lock` absent), `spectracraft-mono/src/bin/desktop.rs` absent, `members = ["spectracraft-mono", "apps/spectracraft-gpui"]`, `default-members = ["spectracraft-mono"]`, `exclude = ["src-tauri"]` (`src-tauri/` untouched); zero source changes required.
+- **What passed (one `cargo` command at a time)**:
+  1. `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` — **PASS** (`Finished dev profile in 2m 09s`, 0 warnings, 0 errors).
+  2. `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` — **PASS** (full tree incl. `[dev-dependencies]` contains only `craft-atomic`, `craft-pdf`, `craft-settings`, `hound`, `rustfft`, `serde`, `serde_json`, and dev `png`; **0** `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, or `rfd`).
+  3. `cargo test --locked -p spectracraft-mono --lib update_manager:: -- --test-threads=1` — **PASS (9 passed, 0 failed, 0 ignored; 0.01s test runtime)**, including `direct_dep_parser_extracts_exact_versions_and_skips_git_entries`, `stage1_workspace_dep_parser_resolves_workspace_inherited_versions_and_skips_git`, and `stage1_staged_workspace_stages_gpui_member_and_patches_root_workspace_pins`.
+- **What was `INTERRUPTED`**: **None** in this pass.
+- **What remains deferred to GitHub CI / real host**:
+  - Rust `1.95` MSRV check (`cargo +1.95.0 check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi`).
+  - Full `cargo test --locked`, `cargo test/clippy/fmt -p spectracraft-gpui`, `cargo clippy --all-targets`, `cargo fmt --all --check`, `cargo deny check`, `cargo audit`, and Windows/macOS/Android/iOS native builds + physical GPU/audio verification.
+
+### 2026-11-29 — Forward Cleanup Decision Record (Post-Stage-3 Architecture Alignment)
+
+- **Decision record**: **Forward cleanup complete — active references to the retired egui desktop have been removed or marked historical. GPUI is the sole native desktop.**
+- **Supported architecture**:
+  - Native desktop: `apps/spectracraft-gpui` only (Linux, Windows, macOS).
+  - Mobile packaging: `src-tauri` (excluded from the root Cargo workspace).
+  - Core / DAW plugin-host (`plugin-ffi`) / CLI (`spectracraft-mono`, `spectracraft-qa`): strictly GPUI-free (`SC-WORKSPACE-01`).
+  - Legacy `egui`/`eframe` desktop (`spectracraft-desktop`, `desktop.rs`, `EguiDesktop`): retired in Stage 3; retained mentions exist only as explicit `retired in Stage 3` historical decision records or active dependency-isolation guards (`preflight.rs`, `.github/workflows/desktop-ci.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `CONTRIBUTING.md`, `SC-WORKSPACE-01`).
+
+### 2026-11-29 — Core Dead-Weight & Optional Dependency Hygiene Pass (`spectracraft-mono`)
+
+- **Dead weight removed**:
+  - Removed unused `[dev-dependencies] png = "=0.18.1"` from `spectracraft-mono/Cargo.toml` (0 imports/usages across `spectracraft-mono/src/` and `spectracraft-mono/tests/`; leftover from Stage 3 `egui_kittest` retirement) and dropped the `"png"` edge from `spectracraft-mono` in root `Cargo.lock` (`png` remains in `Cargo.lock` for `apps/spectracraft-gpui` via `image`/`tiny-skia`).
+  - Removed 4 zero-caller `egui`-era helpers from `spectracraft-mono/src/platform.rs`: `undo_shortcut_label`, `redo_shortcut_label`, `dialogs::pick_analysis_file`, and `dialogs::save_analysis_file` (updating `host_paths_and_platform_label_are_populated` unit test accordingly).
+  - Refreshed `spectracraft-mono/SOURCE-SHA256.json` (66/66 entries verified).
+- **Intentionally kept (necessary weight & boundaries)**:
+  - All 41 modules in `spectracraft-mono/src/` (every module is actively referenced by core, CLI/QA, `plugin-ffi`, or GPUI), all `craft-libs` pins (`05b99ee5dcd64f2c954a693ef361301214ddc3c7`), the five-stage pipeline, Stage 1 physics, and the `plugin-ffi` C-ABI.
+  - Optional features in `spectracraft-mono/Cargo.toml` have **zero leaks** into default or `--no-default-features --features plugin-ffi` builds: `default` is empty, `bench` isolates `zip`/`quick-xml`/`claxon`/`ebur128`, `playback` isolates `rodio`, `dialogs` isolates `rfd` (all 6 remaining dialog helpers are called by `apps/spectracraft-gpui/src/app.rs`), and `plugin-ffi` adds zero crates.
+  - Distinct WAV writers (`lib.rs::write_wav` no-overwrite contract vs `pipeline.rs::write_wav_*_atomic` overwrite + hash + 24-bit TPDF contract) and `PlatformTargetSpec.secondary_shells` public JSON field remain intact.
+  - `src-tauri/` stays excluded from the root workspace; the optional Browser/Express workbench remains separate.
+- **Session / job sharing status & light consolidation opportunities (documented only)**:
+  - `apps/spectracraft-gpui` already uses `spectracraft_mono::app_session::AppSession` and `app_jobs::JobRunner` as its single in-process path (`apps/spectracraft-gpui/src/bridge.rs`).
+  - CLI binaries (`spectracraft-mono`, `spectracraft-qa`) are intentionally stateless single-shot runners calling core pipeline/export functions directly.
+  - Optional Browser/Express workbench (`server.ts` + `src/lib/sessionState.ts`) maintains a separate TypeScript session map (`sessions`) orchestrating Rust CLI subprocesses via `execFileAsync`, and excluded `src-tauri/src/lib.rs` currently maintains its own `HashMap` session/run/cancellation maps (`MAX_SESSIONS`, `MAX_RUNS_PER_SESSION`, `MAX_CANCELLED_JOBS`).
+  - **Safe next step (deferred to Stage 4)**: migrate `src-tauri/src/lib.rs`'s in-process session/cancellation bookkeeping onto `AppSession` / `JobRunner` so GPUI desktop and Tauri mobile share one Rust session core while leaving CLI stateless and Express optional/decoupled.
+- **Verified in-house vs deferred**:
+  - **PASS in-house**: Active-reference hygiene check (0 remaining build/run instructions for retired `egui` desktop); `npm run update:manifest && npm run verify:manifest` (**66/66 match**); `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` (**PASS in 2.90s**, 0 warnings, 0 errors on Rust `1.100.0`).
+  - **Deferred to GitHub CI / real host**: Rust `1.95` MSRV check, full `cargo test --locked`, `spectracraft-gpui` tests/clippy/fmt, `cargo clippy --all-targets`, `cargo fmt --all --check`, `cargo deny check`, `cargo audit`, and Windows/macOS/Android/iOS native builds + physical GPU/audio verification.
+
+### 2026-11-29 — Stage 4 Decision Record & Platform Role Lock
+
+- **Decision record**: SpectraCraft's per-platform surface roles and workspace boundaries are locked for GitHub CI and release work:
+  - **Native desktop (Windows, Linux, macOS)**: `apps/spectracraft-gpui` only (opt-in workspace member sharing the single root `Cargo.lock`, pinned to Rust `1.100.0`; legacy `egui` desktop retired in Stage 3).
+  - **Mobile packaging (Android, iOS)**: `src-tauri/` only (remains excluded from the root Cargo workspace via `exclude = ["src-tauri"]`; links `spectracraft-mono` with `default-features = false`, strictly GPUI-free).
+  - **Core engine, CLI, and DAW plugin-host (`plugin-ffi`)**: `spectracraft-mono` (`default-members = ["spectracraft-mono"]`), strictly GPUI-free and UI-free; C-ABI (`include/spectracraft_plugin.h`), five-stage pipeline, Stage 1 physics, and `craft-libs` pins (`05b99ee5dcd64f2c954a693ef361301214ddc3c7`) unchanged.
+  - **Browser / Express workbench (`server.ts` + `src/`)**: optional secondary surface (never replaces the native Rust core or GPUI desktop).
+  - **Future session sharing (`AppSession` / `JobRunner`)**: noted as a possible later improvement for `src-tauri/` and/or the optional browser side; intentionally not implemented in Stage 4.
+- **Supported platform & GitHub CI matrix** (mirrored in `PLATFORM.md` §0 and `.github/workflows/desktop-ci.yml`):
+  - **Windows / Linux / macOS** → Sole Native GPUI Desktop (`apps/spectracraft-gpui`); CI job `native-gpui-desktop` (`ubuntu-latest`, `windows-latest`, `macos-latest`, Rust `1.100.0`: `check`, `test`, `clippy -D warnings`, `fmt --check`).
+  - **Android / iOS** → Tauri 2 Mobile Only (`src-tauri/`, excluded); CI jobs `mobile-core-cross-check` (`aarch64-linux-android` on `ubuntu-latest`, `aarch64-apple-ios` on `macos-latest`) + `tauri-check` (`ubuntu-latest` Android host, `macos-latest` iOS host).
+  - **DAW Plugin Host (VST3 / AU / AAX / CLAP wrappers later)** → `spectracraft-mono --no-default-features --features plugin-ffi` (zero UI crates); CI job `rust-core-tests` (`plugin-ffi` check + `plugin_host` tests + `cargo tree` isolation gate rejecting `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, `rfd`).
+  - **Core CLI / QA & Optional Secondary Browser/Express Workbench** → CI jobs `rust-core-tests`, `source-manifest-and-advisories` (`SOURCE-SHA256.json`), and `frontend-checks` (`npm ci`, `lint`, TS unit tests, `build`).
+- **Files aligned in this pass**: `SPECTRACRAFT_BIBLE.md`, `PLATFORM.md`, `README.md`, `docs/GPUI_INTEGRATION.md`, `PLUGIN_ARCHITECTURE.md`, `CONTRIBUTING.md`, `.github/workflows/desktop-ci.yml`, `.github/ISSUE_TEMPLATE/bug_report.md`, and `AUDIT_PROGRESS.md`.
+- **Isolation verified by inspection**: `Cargo.toml` confirms `default-members = ["spectracraft-mono"]` and `exclude = ["src-tauri"]`; `spectracraft-mono/Cargo.toml` confirms `plugin-ffi = []` adds zero UI crates; `.github/workflows/desktop-ci.yml` confirms `cargo tree` isolation gate rejects `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, and `rfd`.
+- **Verified in-house**: `npm run verify:manifest` (**PASS — 66/66 match**); `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` (**PASS in 0.53s**, 0 warnings, 0 errors on Rust `1.100.0`).
+- **Remaining for real-host CI**: Windows/macOS/Linux full GPUI desktop builds & tests (`cargo test/clippy/fmt -p spectracraft-gpui`), Android/iOS Tauri mobile builds & device audio tests, Rust `1.95` MSRV check, full `cargo test --locked`, `cargo deny check`, `cargo audit`, and external DAW plugin wrapper compilation (VST3/AU/AAX/CLAP).
+
+### 2026-11-29 — Final Pre-GitHub Hygiene Pass
+
+- **What was checked**:
+  - Core Rust modules touched in Stages 3–4 (`spectracraft-mono/src/{platform,preflight,update_manager}.rs`), `apps/spectracraft-gpui/src/{main,app,audio_canvas,transport,bridge,inspector}.rs`, `Cargo.toml`, `spectracraft-mono/Cargo.toml`, `Cargo.lock` vs `deny.toml` (7/7 Git sources match), `package.json`, `GEMINI.md`, `.github/workflows/desktop-ci.yml`, `README.md`, `PLATFORM.md`, `PLUGIN_ARCHITECTURE.md`, `CONTRIBUTING.md`, `SPECTRACRAFT_BIBLE.md`, and root directory hygiene (no `.env`, `config.toml`, stray `.wav`, or secret files).
+- **What was fixed**:
+  - `package.json`: removed 3 stale desktop Tauri scripts (`tauri:dev`, `tauri:build`, `tauri:build:macos-universal`) that contradicted Stage 4's mobile-only role for `src-tauri/` (kept `tauri`, `tauri:ios:*`, `tauri:android:*`).
+  - `GEMINI.md`: updated Bible section range (`00–20` → `00–22`) and aligned GPUI comment (`Primary` → `Sole Native GPUI Desktop (Windows/Linux/macOS)`).
+  - `apps/spectracraft-gpui/src/transport.rs`: added `.is_finite()` guards in `position_secs` and `seek` so non-finite duration/cursor values cannot propagate `NaN` into `cursor_secs`.
+  - `apps/spectracraft-gpui/src/audio_canvas.rs`: added `.is_finite()` guards in `x_to_time_secs` and `time_secs_to_frac` so non-finite coordinates or view ranges return safe defaults/`None` instead of `NaN`.
+- **What was clean**:
+  - `platform.rs`, `preflight.rs`, and `update_manager.rs` (zero stale references, zero production `unwrap()`/`expect()` panics in `update_manager.rs`, clean `preflight` isolation checks).
+  - `apps/spectracraft-gpui/src/` (zero calls to retired `egui` or deleted `platform.rs` helpers; bounded LRU caches; safe `rem_euclid` indexing; atomic/validated export paths).
+  - Workspace isolation confirmed: `default-members = ["spectracraft-mono"]`, `exclude = ["src-tauri"]`, `plugin-ffi = []` adds zero UI crates, 7/7 `Cargo.lock` Git sources match `deny.toml`, and CI `cargo tree` gate rejects `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, and `rfd`.
+- **Verified in-house**: `npm run verify:manifest` (**PASS — 66/66**), `npm run test:ts` (**PASS — 82/82**), `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` (**PASS in 0.48s**, 0 warnings, 0 errors on Rust `1.100.0`), `tsc --noEmit` & `vite build` (**PASS**).
+- **Deferred to GitHub CI / real host**: `cargo test/clippy/fmt --locked -p spectracraft-gpui` (including the 2 small non-finite float guards in `transport.rs`/`audio_canvas.rs`) on Windows/Linux/macOS, full `cargo test --locked`, Rust `1.95` MSRV check, `cargo deny check`, `cargo audit`, Android/iOS Tauri mobile builds + device tests, and external DAW plugin wrapper compilation.
+
+### 2026-11-29 — Final Pre-GitHub Audio-Engineering Sweep
+
+- **Toolchain & method**: Rust `1.100.0` (`rustc 1.100.0 (0ef1bc386 2026-11-09)`, `cargo 1.100.0 (3acc79c0c 2026-11-05)`), strictly one `cargo` command at a time with `--locked --test-threads=1` per Section 22 small-step practice (`RUSTUP_HOME=/tmp/rustup CARGO_HOME=/tmp/cargo CARGO_TARGET_DIR=/tmp/spectracraft-target CARGO_BUILD_JOBS=2`).
+- **Discovered & executed audio-engineering / DSP integration suites (11 suites in `spectracraft-mono/tests/`)**:
+  1. `cargo test --locked -p spectracraft-mono --test audio_engineering_suite -- --test-threads=1` — **PASS (8 passed, 0 failed, 0 ignored; 113.27s)**: white noise full-band, brown noise $1/f^2$, 20 Hz–20 kHz sine sweep, inverse-sweep impulse response, critical-frequency pure tones, click impulse train, digital silence, and near-full-scale pink noise limiter/LUFS.
+  2. `cargo test --locked -p spectracraft-mono --test technical_report_sweep -- --test-threads=1` — **PASS (1 passed, 0 failed, 0 ignored; 34.84s)**: `mandatory_10s_sine_sweep_before_after_report_and_export`.
+  3. `cargo test --locked -p spectracraft-mono --test solo_instrument_verification -- --test-threads=1` — **PASS (3 passed, 0 failed, 1 ignored; 52.17s)**: synthetic engineering control, known-geometry IR & independent SNR estimator fixtures, and foreign/mismatched signature rejection (`controlled_solo_instrument_real_archive_verification` is `#[ignore]`d by design because it requires a locally supplied licensed recording via `SPECTRACRAFT_ARCHIVE_WAV` and never substitutes synthetic fallback).
+  4. `cargo test --locked -p spectracraft-mono --test audit_recovery_regressions -- --test-threads=1` — **PASS (7 passed, 0 failed, 0 ignored; 2.77s)**.
+  5. `cargo test --locked -p spectracraft-mono --test capture_tail -- --test-threads=1` — **PASS (1 passed, 0 failed, 0 ignored; 0.02s)**.
+  6. `cargo test --locked -p spectracraft-mono --test sample_rates -- --test-threads=1` — **PASS (2 passed, 0 failed, 0 ignored; 85.79s)**.
+  7. `cargo test --locked -p spectracraft-mono --test attack_rates -- --test-threads=1` — **PASS (2 passed, 0 failed, 0 ignored; 1.03s)**.
+  8. `cargo test --locked -p spectracraft-mono --test faint_ridges -- --test-threads=1` — **PASS (1 passed, 0 failed, 0 ignored; 54.94s)**.
+  9. `cargo test --locked -p spectracraft-mono --test reperform -- --test-threads=1` — **PASS (4 passed, 0 failed, 0 ignored; 0.67s)**.
+  10. `cargo test --locked -p spectracraft-mono --test guitar_controls -- --test-threads=1` — **PASS (12 passed, 0 failed, 0 ignored; 17.05s)**.
+  11. `cargo test --locked -p spectracraft-mono --test boundaries -- --test-threads=1` — **PASS (2 passed, 0 failed, 0 ignored; 0.12s)**.
+- **Totals**: **43 passed, 0 failed, 1 ignored** (licensed external WAV archive test), **0 `INTERRUPTED`**.
+- **Fixes required**: **None** — every active audio-engineering and DSP verification test passed cleanly on the first run; zero Rust source edits, zero weakened assertions, zero pipeline/physics/C-ABI/pin changes, and zero stray `.wav`/`.pdf` test outputs left in the workspace.
+- **Remaining non-sweep / host-deferred items**:
+  - `controlled_solo_instrument_real_archive_verification` (`#[ignore]`d pending locally licensed `SPECTRACRAFT_ARCHIVE_WAV`).
+  - Non-sweep CLI/session integration targets (`app_session_jobs`, `cli`, `gap_cli`), full `cargo test --locked`, `spectracraft-gpui` tests/clippy/fmt, Rust `1.95` MSRV check, `cargo deny check`, `cargo audit`, and Windows/macOS/Android/iOS host builds + physical audio/GPU verification.
+- **Verdict**: **All audio sweep tests green — ready to push.**
+
+
+
+

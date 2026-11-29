@@ -15,6 +15,7 @@ import {
   type ReportExportResponse,
   type TechnicalReport,
 } from '../lib/technicalReport.ts';
+import { onScopedDownloadClick } from '../lib/transport.ts';
 import {
   FindingsTable,
   SpectrogramCanvas,
@@ -268,6 +269,7 @@ export function TechnicalReportModal({
               <a
                 href={lastExport.downloadUrl}
                 download={lastExport.filename}
+                onClick={onScopedDownloadClick(lastExport.downloadUrl, lastExport.filename)}
                 className="px-2.5 py-0.5 bg-[#1e4d3f] hover:bg-[#276452] border border-[#3a8d74] text-[#e7fff6] font-medium text-[11px]"
               >
                 Download File

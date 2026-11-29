@@ -23,7 +23,9 @@
         "honest_uncertainty"
       ],
       "real_recording_cases": [],
-      "synthetic_control_cases": [],
+      "synthetic_control_cases": [
+        "ctrl_true_silence"
+      ],
       "automated_technical_status": "NOT RUN",
       "automated_musical_status": "NOT RUN",
       "synthetic_control_status": "NOT RUN",
@@ -31,7 +33,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -65,7 +67,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -103,7 +105,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -139,7 +141,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -175,7 +177,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -211,7 +213,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -247,7 +249,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -281,7 +283,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -315,7 +317,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -349,7 +351,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -383,7 +385,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -417,7 +419,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -451,7 +453,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -485,7 +487,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -511,7 +513,9 @@
         "overlapping_decay"
       ],
       "real_recording_cases": [],
-      "synthetic_control_cases": [],
+      "synthetic_control_cases": [
+        "ctrl_bass_low_register"
+      ],
       "automated_technical_status": "NOT RUN",
       "automated_musical_status": "NOT RUN",
       "synthetic_control_status": "NOT RUN",
@@ -519,7 +523,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -555,7 +559,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -591,7 +595,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -627,7 +631,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -663,7 +667,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -697,7 +701,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -731,7 +735,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -765,7 +769,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -799,7 +803,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -837,7 +841,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -874,7 +878,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -909,7 +913,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -946,7 +950,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -983,7 +987,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1020,7 +1024,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1057,7 +1061,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1094,7 +1098,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1131,7 +1135,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1168,7 +1172,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1205,7 +1209,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1238,7 +1242,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1273,7 +1277,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1308,7 +1312,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1343,7 +1347,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1376,7 +1380,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1411,7 +1415,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1446,7 +1450,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1481,7 +1485,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1515,7 +1519,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1550,7 +1554,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1584,7 +1588,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1618,7 +1622,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1650,7 +1654,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1684,7 +1688,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1718,7 +1722,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1752,7 +1756,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1786,7 +1790,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1820,7 +1824,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1852,7 +1856,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1884,7 +1888,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1917,7 +1921,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1950,7 +1954,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -1983,7 +1987,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2018,7 +2022,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2051,7 +2055,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2084,7 +2088,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2119,7 +2123,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2152,7 +2156,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2187,7 +2191,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2220,7 +2224,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2255,7 +2259,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2290,7 +2294,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2325,7 +2329,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2360,7 +2364,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2389,7 +2393,9 @@
         "decay"
       ],
       "real_recording_cases": [],
-      "synthetic_control_cases": [],
+      "synthetic_control_cases": [
+        "ctrl_unpitched_percussion_clicks"
+      ],
       "automated_technical_status": "NOT RUN",
       "automated_musical_status": "NOT RUN",
       "synthetic_control_status": "NOT RUN",
@@ -2397,7 +2403,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2434,7 +2440,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2471,7 +2477,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2509,7 +2515,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2547,7 +2553,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2584,7 +2590,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2622,7 +2628,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2659,7 +2665,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2696,7 +2702,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2733,7 +2739,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2770,7 +2776,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2806,7 +2812,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2841,7 +2847,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2876,7 +2882,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2908,7 +2914,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2942,7 +2948,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -2976,7 +2982,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3010,7 +3016,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3048,7 +3054,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3085,7 +3091,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3122,7 +3128,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3159,7 +3165,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3196,7 +3202,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3234,7 +3240,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3271,7 +3277,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3308,7 +3314,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3345,7 +3351,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3382,7 +3388,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3419,7 +3425,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3455,7 +3461,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3492,7 +3498,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3529,7 +3535,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3565,7 +3571,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3601,7 +3607,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3637,7 +3643,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3674,7 +3680,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3710,7 +3716,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3743,7 +3749,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3777,7 +3783,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3811,7 +3817,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3845,7 +3851,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3879,7 +3885,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3913,7 +3919,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3948,7 +3954,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -3983,7 +3989,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4018,7 +4024,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4053,7 +4059,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4093,7 +4099,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4131,7 +4137,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4169,7 +4175,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4207,7 +4213,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4244,7 +4250,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4281,7 +4287,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4318,7 +4324,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4355,7 +4361,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4394,7 +4400,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4432,7 +4438,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4462,7 +4468,9 @@
         "soft_entrances_dynamics"
       ],
       "real_recording_cases": [],
-      "synthetic_control_cases": [],
+      "synthetic_control_cases": [
+        "ctrl_vocal_sustained_vowel"
+      ],
       "automated_technical_status": "NOT RUN",
       "automated_musical_status": "NOT RUN",
       "synthetic_control_status": "NOT RUN",
@@ -4470,7 +4478,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4508,7 +4516,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4545,7 +4553,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4582,7 +4590,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4620,7 +4628,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4657,7 +4665,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4690,7 +4698,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4722,7 +4730,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4754,7 +4762,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4786,7 +4794,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4818,7 +4826,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4850,7 +4858,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
@@ -4884,7 +4892,7 @@
       "human_review_status": "NOT RUN",
       "application_surfaces": {
         "cli": "NOT RUN",
-        "desktop_egui": "NOT RUN",
+        "desktop_gpui": "NOT RUN",
         "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },

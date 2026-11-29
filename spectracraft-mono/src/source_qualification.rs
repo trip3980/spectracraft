@@ -10,6 +10,7 @@ use crate::{
     digest,
     pipeline::{self, PostDryPipelineConfig},
     qa,
+    region_edit::{self, DryRegionEdit, RegionFixAction},
     reperform::{self, EvidenceStatus, Performance, VoicingControls},
     studio_catalog::{self, mic_catalog, surface_catalog, SourceEntry},
     write_wav, Result,
@@ -82,14 +83,20 @@ pub struct ExpectedEvent {
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct QualificationCriteria {
     pub schema_version: String,
     pub criteria_version: String,
+    pub frozen_date: String,
+    pub baseline_commit: String,
+    pub policy: String,
     pub technical_gates: TechnicalGateCriteria,
     pub musical_targets: MusicalTargetCriteria,
+    pub status_rules: StatusRulesCriteria,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct TechnicalGateCriteria {
     pub require_original_sha256_unchanged: bool,
     pub require_source_free_cue_roundtrip: bool,
@@ -102,13 +109,17 @@ pub struct TechnicalGateCriteria {
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct MusicalTargetCriteria {
     pub pitched_notes: PitchedNoteCriteria,
+    pub continuous_voiced_pitch: ContinuousVoicedPitchCriteria,
     pub unpitched_hits: UnpitchedHitCriteria,
     pub false_voicing: FalseVoicingCriteria,
+    pub prohibited_scorer_transforms: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct PitchedNoteCriteria {
     pub min_precision: f64,
     pub min_recall: f64,
@@ -120,16 +131,37 @@ pub struct PitchedNoteCriteria {
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContinuousVoicedPitchCriteria {
+    pub min_frame_accuracy_within_cents: f64,
+    pub pitch_tolerance_cents: f64,
+    pub max_raw_octave_error_rate: f64,
+    pub count_unresolved_as_incorrect: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct UnpitchedHitCriteria {
     pub min_precision: f64,
     pub min_recall: f64,
     pub onset_tolerance_ms: f64,
+    pub include_ghost_notes_in_denominator: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct FalseVoicingCriteria {
     pub max_false_voicing_unvoiced_rate: f64,
     pub max_false_voicing_silent_rate: f64,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StatusRulesCriteria {
+    pub missing_local_recording: String,
+    pub unimplemented_claimed_capability: String,
+    pub inapplicable_metric_with_predeclared_reason: String,
+    pub unperformed_human_listening: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -155,8 +187,11 @@ pub struct CaseQualificationResult {
     pub pitched_recall: Option<f64>,
     pub pitched_offset_precision: Option<f64>,
     pub pitched_offset_recall: Option<f64>,
+    pub continuous_pitch_frame_accuracy: Option<f64>,
+    pub continuous_pitch_octave_error_rate: Option<f64>,
     pub unpitched_precision: Option<f64>,
     pub unpitched_recall: Option<f64>,
+    pub false_voicing_unvoiced_rate: Option<f64>,
     pub false_voicing_silent_rate: Option<f64>,
     pub artifacts_dir: Option<String>,
 }
@@ -287,24 +322,187 @@ fn cents_diff(a_hz: f64, b_hz: f64) -> f64 {
     1200.0 * (a_hz / b_hz).log2().abs()
 }
 
-/// Independent one-to-one pitched event matcher (no octave folding, no DTW).
-fn score_pitched_events(
+/// Independent YIN-style CMNDF frame pitch estimator operating strictly on rendered audio.
+/// Performs no octave folding, no pitch correction, and no DTW.
+fn estimate_audio_frame_f0_hz(frame: &[f32], rate: u32, min_hz: f64, max_hz: f64) -> Option<f64> {
+    let n = frame.len();
+    if n < 64 || rate == 0 {
+        return None;
+    }
+    let rms = (frame
+        .iter()
+        .map(|&s| f64::from(s) * f64::from(s))
+        .sum::<f64>()
+        / n as f64)
+        .sqrt();
+    if rms < 5e-3 {
+        return None;
+    }
+
+    let fs = f64::from(rate);
+    let half = n / 2;
+    let min_lag = ((fs / max_hz).floor() as usize).max(2);
+    let max_lag = ((fs / min_hz).ceil() as usize).min(half.saturating_sub(1));
+    if min_lag >= max_lag {
+        return None;
+    }
+
+    let mut diff = vec![0.0_f64; max_lag + 1];
+    for tau in 1..=max_lag {
+        let mut sum = 0.0_f64;
+        for i in 0..half {
+            let d = f64::from(frame[i]) - f64::from(frame[i + tau]);
+            sum += d * d;
+        }
+        diff[tau] = sum;
+    }
+
+    let mut cmndf = vec![1.0_f64; max_lag + 1];
+    let mut running = 0.0_f64;
+    for tau in 1..=max_lag {
+        running += diff[tau];
+        cmndf[tau] = if running > 1e-18 {
+            diff[tau] * (tau as f64) / running
+        } else {
+            1.0
+        };
+    }
+
+    let threshold = 0.22;
+    let mut best_tau: Option<usize> = None;
+    let mut tau = min_lag;
+    while tau <= max_lag {
+        if cmndf[tau] < threshold {
+            while tau + 1 <= max_lag && cmndf[tau + 1] < cmndf[tau] {
+                tau += 1;
+            }
+            best_tau = Some(tau);
+            break;
+        }
+        tau += 1;
+    }
+
+    let tau0 = best_tau?;
+    let refined = if tau0 > min_lag && tau0 < max_lag {
+        let y0 = cmndf[tau0 - 1];
+        let y1 = cmndf[tau0];
+        let y2 = cmndf[tau0 + 1];
+        let denom = y0 - 2.0 * y1 + y2;
+        if denom.abs() > 1e-12 {
+            (tau0 as f64) + (0.5 * (y0 - y2) / denom).clamp(-0.5, 0.5)
+        } else {
+            tau0 as f64
+        }
+    } else {
+        tau0 as f64
+    };
+    if refined <= 0.0 {
+        return None;
+    }
+    Some(fs / refined)
+}
+
+#[derive(Clone, Debug)]
+struct DetectedAudioNote {
+    start_s: f64,
+    end_s: f64,
+    median_hz: f64,
+}
+
+fn compute_audio_pitch_frames(dry: &[f32], rate: u32) -> Vec<(f64, Option<f64>)> {
+    let hop = ((rate as usize) / 100).max(1); // 10 ms hop
+    let win = ((rate as usize) * 6 / 100).max(256); // 60 ms window (~33 Hz floor)
+    let mut frames = Vec::new();
+    let mut pos = 0usize;
+    while pos + win <= dry.len() {
+        let center_s = (pos + win / 2) as f64 / f64::from(rate);
+        let f0 = estimate_audio_frame_f0_hz(&dry[pos..pos + win], rate, 32.0, 2000.0);
+        frames.push((center_s, f0));
+        pos += hop;
+    }
+    frames
+}
+
+/// Segment independent pitched events directly from rendered dry audio (no cue trust).
+fn detect_audio_pitched_events(frames: &[(f64, Option<f64>)]) -> Vec<DetectedAudioNote> {
+    let mut events = Vec::new();
+    let mut cur_start: Option<f64> = None;
+    let mut cur_end = 0.0_f64;
+    let mut cur_hz: Vec<f64> = Vec::new();
+    let mut gap_frames = 0usize;
+
+    let flush = |events: &mut Vec<DetectedAudioNote>,
+                 start: &mut Option<f64>,
+                 end: f64,
+                 hzs: &mut Vec<f64>| {
+        if let Some(s) = start.take() {
+            if hzs.len() >= 3 && (end - s) >= 0.03 {
+                hzs.sort_by(|a, b| a.total_cmp(b));
+                let med = hzs[hzs.len() / 2];
+                events.push(DetectedAudioNote {
+                    start_s: s,
+                    end_s: end,
+                    median_hz: med,
+                });
+            }
+            hzs.clear();
+        }
+    };
+
+    for &(t, f0_opt) in frames {
+        match f0_opt {
+            Some(hz) => {
+                if cur_start.is_some() && !cur_hz.is_empty() {
+                    let mut tmp = cur_hz.clone();
+                    tmp.sort_by(|a, b| a.total_cmp(b));
+                    let med = tmp[tmp.len() / 2];
+                    if cents_diff(hz, med) > 120.0 {
+                        flush(&mut events, &mut cur_start, cur_end, &mut cur_hz);
+                    }
+                }
+                if cur_start.is_none() {
+                    // Center of 60ms window is ~25-30ms after physical onset; step back 20ms for onset estimate
+                    cur_start = Some((t - 0.020).max(0.0));
+                }
+                cur_end = t + 0.020;
+                cur_hz.push(hz);
+                gap_frames = 0;
+            }
+            None => {
+                if cur_start.is_some() {
+                    gap_frames += 1;
+                    if gap_frames >= 2 {
+                        flush(&mut events, &mut cur_start, cur_end, &mut cur_hz);
+                        gap_frames = 0;
+                    }
+                }
+            }
+        }
+    }
+    flush(&mut events, &mut cur_start, cur_end, &mut cur_hz);
+    events
+}
+
+/// Independent one-to-one pitched event matcher operating on generated `dry_a` audio
+/// (no octave folding, no DTW, no cue-only shortcut).
+fn score_pitched_events_from_audio(
     expected: &[&ExpectedEvent],
-    cues: &Performance,
+    frames: &[(f64, Option<f64>)],
     criteria: &PitchedNoteCriteria,
 ) -> (f64, f64, f64, f64) {
-    if expected.is_empty() && cues.notes.is_empty() {
+    let detected = detect_audio_pitched_events(frames);
+    if expected.is_empty() && detected.is_empty() {
         return (1.0, 1.0, 1.0, 1.0);
     }
     if expected.is_empty() {
         return (0.0, 1.0, 0.0, 1.0);
     }
-    if cues.notes.is_empty() {
+    if detected.is_empty() {
         return (1.0, 0.0, 1.0, 0.0);
     }
 
     let onset_tol_s = criteria.onset_tolerance_ms / 1000.0;
-    let mut used_cand = vec![false; cues.notes.len()];
+    let mut used_cand = vec![false; detected.len()];
     let mut matched_onset = 0usize;
     let mut matched_offset = 0usize;
 
@@ -313,21 +511,15 @@ fn score_pitched_events(
             continue;
         };
         let mut best: Option<(usize, f64)> = None;
-        for (idx, note) in cues.notes.iter().enumerate() {
-            if used_cand[idx] || note.hz.is_empty() {
+        for (idx, note) in detected.iter().enumerate() {
+            if used_cand[idx] {
                 continue;
             }
-            let onset_err = (note.start - exp.onset_s).abs();
+            let onset_err = (note.start_s - exp.onset_s).abs();
             if onset_err > onset_tol_s {
                 continue;
             }
-            let mut sorted_hz: Vec<f64> = note.hz.iter().copied().filter(|v| *v > 0.0).collect();
-            if sorted_hz.is_empty() {
-                continue;
-            }
-            sorted_hz.sort_by(|a, b| a.total_cmp(b));
-            let med_hz = sorted_hz[sorted_hz.len() / 2];
-            let cents = cents_diff(med_hz, exp_hz);
+            let cents = cents_diff(note.median_hz, exp_hz);
             if cents <= criteria.pitch_tolerance_cents {
                 let cost = onset_err * 1000.0 + cents;
                 if best.map_or(true, |(_, c)| cost < c) {
@@ -341,17 +533,96 @@ fn score_pitched_events(
             let dur = (exp.offset_s - exp.onset_s).max(0.0);
             let off_tol = (criteria.offset_tolerance_min_ms / 1000.0)
                 .max(dur * criteria.offset_tolerance_duration_fraction);
-            if (cues.notes[idx].end - exp.offset_s).abs() <= off_tol {
+            if (detected[idx].end_s - exp.offset_s).abs() <= off_tol {
                 matched_offset += 1;
             }
         }
     }
 
-    let prec = matched_onset as f64 / cues.notes.len() as f64;
+    let prec = matched_onset as f64 / detected.len() as f64;
     let rec = matched_onset as f64 / expected.len() as f64;
-    let off_prec = matched_offset as f64 / cues.notes.len() as f64;
+    let off_prec = matched_offset as f64 / detected.len() as f64;
     let off_rec = matched_offset as f64 / expected.len() as f64;
     (prec, rec, off_prec, off_rec)
+}
+
+/// Independent continuous voiced-pitch frame accuracy and raw octave-error rate on `dry_a`.
+fn score_continuous_voiced_pitch(
+    expected: &[&ExpectedEvent],
+    frames: &[(f64, Option<f64>)],
+    criteria: &ContinuousVoicedPitchCriteria,
+) -> Option<(f64, f64)> {
+    let mut total = 0usize;
+    let mut accurate = 0usize;
+    let mut octave_errors = 0usize;
+
+    for exp in expected {
+        let Some(exp_hz) = exp.hz else {
+            continue;
+        };
+        let dur = (exp.offset_s - exp.onset_s).max(0.0);
+        let margin = (dur * 0.12).min(0.035);
+        let lo = exp.onset_s + margin;
+        let hi = exp.offset_s - margin;
+        if hi <= lo {
+            continue;
+        }
+        for &(t, f0_opt) in frames {
+            if t < lo || t > hi {
+                continue;
+            }
+            match f0_opt {
+                Some(hz) => {
+                    total += 1;
+                    let cents = cents_diff(hz, exp_hz);
+                    if cents <= criteria.pitch_tolerance_cents {
+                        accurate += 1;
+                    } else if cents_diff(hz, exp_hz * 2.0) <= criteria.pitch_tolerance_cents
+                        || cents_diff(hz, exp_hz * 0.5) <= criteria.pitch_tolerance_cents
+                    {
+                        octave_errors += 1;
+                    }
+                }
+                None => {
+                    if criteria.count_unresolved_as_incorrect {
+                        total += 1;
+                    }
+                }
+            }
+        }
+    }
+    if total == 0 {
+        return None;
+    }
+    Some((
+        accurate as f64 / total as f64,
+        octave_errors as f64 / total as f64,
+    ))
+}
+
+/// Independent false-voicing rate on frames outside all expected pitched intervals
+/// (with a 60 ms acoustic decay guard after pitched offsets).
+fn score_unvoiced_false_voicing_rate(
+    pitched_expected: &[&ExpectedEvent],
+    frames: &[(f64, Option<f64>)],
+) -> Option<f64> {
+    let mut unvoiced_total = 0usize;
+    let mut false_voiced = 0usize;
+    for &(t, f0_opt) in frames {
+        let inside_pitched = pitched_expected
+            .iter()
+            .any(|e| t >= (e.onset_s - 0.030).max(0.0) && t <= e.offset_s + 0.065);
+        if !inside_pitched {
+            unvoiced_total += 1;
+            if f0_opt.is_some() {
+                false_voiced += 1;
+            }
+        }
+    }
+    if unvoiced_total == 0 {
+        return None;
+    }
+    Some(false_voiced as f64 / unvoiced_total as f64)
 }
 
 /// Independent RMS-envelope transient detector for unpitched percussion scoring.
@@ -551,8 +822,11 @@ fn evaluate_case(
             pitched_recall: None,
             pitched_offset_precision: None,
             pitched_offset_recall: None,
+            continuous_pitch_frame_accuracy: None,
+            continuous_pitch_octave_error_rate: None,
             unpitched_precision: None,
             unpitched_recall: None,
+            false_voicing_unvoiced_rate: None,
             false_voicing_silent_rate: None,
             artifacts_dir: None,
         });
@@ -685,8 +959,44 @@ fn evaluate_case(
         ));
     }
 
-    // Stage 2–5 bypass identity check
+    // Stage 2–5 bypass identity check (both Stage 2 zero-strength edit and Stages 3–5 bypass)
     if criteria.technical_gates.require_stage2_to_5_identity_bypass {
+        let clip_dur_s = dry_a.len() as f64 / f64::from(rate);
+        if clip_dur_s >= 0.05 {
+            let zero_edit = DryRegionEdit {
+                id: "qual-stage2-bypass".to_string(),
+                kind: "range".to_string(),
+                start_s: 0.0,
+                end_s: clip_dur_s.min(0.25),
+                min_hz: None,
+                max_hz: None,
+                note: String::new(),
+                action: RegionFixAction::Smooth,
+                strength: 0.0,
+                crossfade_ms: 12.0,
+            };
+            match region_edit::apply_dry_region_edit(
+                &dry_a,
+                &cues_reloaded,
+                source_entry,
+                &voicing,
+                &zero_edit,
+            ) {
+                Ok(edit_out) => {
+                    if edit_out.edited_dry != dry_a || !edit_out.outside_bit_identical {
+                        tech_failures.push(
+                            "Bypassed Stage 2 zero-strength region edit did not return bit-identical dry output"
+                                .to_string(),
+                        );
+                    }
+                }
+                Err(err) => {
+                    tech_failures.push(format!(
+                        "Bypassed Stage 2 zero-strength region edit failed: {err}"
+                    ));
+                }
+            }
+        }
         let mut cfg = PostDryPipelineConfig::default();
         cfg.rig.source_index = source_idx;
         cfg.mic_enabled = false;
@@ -709,7 +1019,7 @@ fn evaluate_case(
     write_wav(rate, &dry_a, &dry_wav_path)?;
     let dry_sha = f32_slice_sha256(&dry_a);
 
-    // Musical scoring
+    // Musical scoring (independent measurement on rendered `dry_a` audio)
     let pitched_expected: Vec<&ExpectedEvent> = case
         .expected_events
         .iter()
@@ -721,78 +1031,171 @@ fn evaluate_case(
         .filter(|e| e.kind == "unpitched")
         .collect();
 
+    let audio_pitch_frames = compute_audio_pitch_frames(&dry_a, rate);
+
     let mut pitched_precision = None;
     let mut pitched_recall = None;
     let mut pitched_offset_precision = None;
     let mut pitched_offset_recall = None;
+    let mut continuous_pitch_frame_accuracy = None;
+    let mut continuous_pitch_octave_error_rate = None;
     let mut unpitched_precision = None;
     let mut unpitched_recall = None;
+    let mut false_voicing_unvoiced_rate = None;
     let mut false_voicing_silent_rate = None;
 
     let mut musical_failures = Vec::new();
-    let musical_status = if is_silence_case {
+    let mut evaluated_any_musical_target = false;
+
+    if criteria.musical_targets.pitched_notes.allow_octave_folding {
+        musical_failures.push(
+            "Prohibited scorer transform enabled: allow_octave_folding must be false".to_string(),
+        );
+    }
+
+    if is_silence_case {
+        evaluated_any_musical_target = true;
         let total_frames = cues.frame_evidence.len().max(1);
-        let voiced_frames = cues
+        let voiced_cue_frames = cues
             .frame_evidence
             .iter()
             .filter(|f| f.status == EvidenceStatus::Supported && f.selected_hz.is_some())
             .count();
-        let fv_rate = voiced_frames as f64 / total_frames as f64;
+        let cue_fv_rate = voiced_cue_frames as f64 / total_frames as f64;
+        let audio_fv_rate = if audio_pitch_frames.is_empty() {
+            0.0
+        } else {
+            audio_pitch_frames
+                .iter()
+                .filter(|(_, f0)| f0.is_some())
+                .count() as f64
+                / audio_pitch_frames.len() as f64
+        };
+        let fv_rate = cue_fv_rate.max(audio_fv_rate);
         false_voicing_silent_rate = Some(fv_rate);
         if fv_rate > criteria.musical_targets.false_voicing.max_false_voicing_silent_rate
             || !cues.notes.is_empty()
             || dry_rms > 1e-6
         {
             musical_failures.push(format!(
-                "True-silence control produced false voicing rate {:.4}, notes={}, dry_rms={:.6}",
+                "True-silence control produced false voicing rate {:.4} (cue={:.4}, audio={:.4}), notes={}, dry_rms={:.6}",
                 fv_rate,
+                cue_fv_rate,
+                audio_fv_rate,
                 cues.notes.len(),
                 dry_rms
             ));
-            "FAIL"
-        } else {
-            "PASS"
-        }
-    } else if !pitched_expected.is_empty() {
-        let (p, r, op, or) =
-            score_pitched_events(&pitched_expected, &cues, &criteria.musical_targets.pitched_notes);
-        pitched_precision = Some(p);
-        pitched_recall = Some(r);
-        pitched_offset_precision = Some(op);
-        pitched_offset_recall = Some(or);
-        if p < criteria.musical_targets.pitched_notes.min_precision
-            || r < criteria.musical_targets.pitched_notes.min_recall
-        {
-            musical_failures.push(format!(
-                "Pitched note score below target (precision={:.3}, recall={:.3}; required >= {:.2})",
-                p, r, criteria.musical_targets.pitched_notes.min_precision
-            ));
-            "FAIL"
-        } else {
-            "PASS"
-        }
-    } else if !unpitched_expected.is_empty() {
-        let (p, r) = score_unpitched_events(
-            &unpitched_expected,
-            &dry_a,
-            rate,
-            &criteria.musical_targets.unpitched_hits,
-        );
-        unpitched_precision = Some(p);
-        unpitched_recall = Some(r);
-        if p < criteria.musical_targets.unpitched_hits.min_precision
-            || r < criteria.musical_targets.unpitched_hits.min_recall
-        {
-            musical_failures.push(format!(
-                "Unpitched hit score below target (precision={:.3}, recall={:.3}; required >= {:.2})",
-                p, r, criteria.musical_targets.unpitched_hits.min_precision
-            ));
-            "FAIL"
-        } else {
-            "PASS"
         }
     } else {
+        if !pitched_expected.is_empty() {
+            evaluated_any_musical_target = true;
+            let (p, r, op, or) = score_pitched_events_from_audio(
+                &pitched_expected,
+                &audio_pitch_frames,
+                &criteria.musical_targets.pitched_notes,
+            );
+            pitched_precision = Some(p);
+            pitched_recall = Some(r);
+            pitched_offset_precision = Some(op);
+            pitched_offset_recall = Some(or);
+            if p < criteria.musical_targets.pitched_notes.min_precision
+                || r < criteria.musical_targets.pitched_notes.min_recall
+            {
+                musical_failures.push(format!(
+                    "Pitched note audio score below target (precision={:.3}, recall={:.3}; required >= {:.2})",
+                    p, r, criteria.musical_targets.pitched_notes.min_precision
+                ));
+            }
+            if let Some((frame_acc, octave_err)) = score_continuous_voiced_pitch(
+                &pitched_expected,
+                &audio_pitch_frames,
+                &criteria.musical_targets.continuous_voiced_pitch,
+            ) {
+                continuous_pitch_frame_accuracy = Some(frame_acc);
+                continuous_pitch_octave_error_rate = Some(octave_err);
+                if frame_acc
+                    < criteria
+                        .musical_targets
+                        .continuous_voiced_pitch
+                        .min_frame_accuracy_within_cents
+                {
+                    musical_failures.push(format!(
+                        "Continuous voiced-pitch frame accuracy {:.3} below target {:.2}",
+                        frame_acc,
+                        criteria
+                            .musical_targets
+                            .continuous_voiced_pitch
+                            .min_frame_accuracy_within_cents
+                    ));
+                }
+                if octave_err
+                    > criteria
+                        .musical_targets
+                        .continuous_voiced_pitch
+                        .max_raw_octave_error_rate
+                {
+                    musical_failures.push(format!(
+                        "Raw octave error rate {:.3} exceeds maximum {:.2}",
+                        octave_err,
+                        criteria
+                            .musical_targets
+                            .continuous_voiced_pitch
+                            .max_raw_octave_error_rate
+                    ));
+                }
+            }
+        }
+
+        if !unpitched_expected.is_empty() {
+            evaluated_any_musical_target = true;
+            let (p, r) = score_unpitched_events(
+                &unpitched_expected,
+                &dry_a,
+                rate,
+                &criteria.musical_targets.unpitched_hits,
+            );
+            unpitched_precision = Some(p);
+            unpitched_recall = Some(r);
+            if p < criteria.musical_targets.unpitched_hits.min_precision
+                || r < criteria.musical_targets.unpitched_hits.min_recall
+            {
+                musical_failures.push(format!(
+                    "Unpitched hit score below target (precision={:.3}, recall={:.3}; required >= {:.2})",
+                    p, r, criteria.musical_targets.unpitched_hits.min_precision
+                ));
+            }
+        }
+
+        if evaluated_any_musical_target {
+            if let Some(unvoiced_fv) =
+                score_unvoiced_false_voicing_rate(&pitched_expected, &audio_pitch_frames)
+            {
+                false_voicing_unvoiced_rate = Some(unvoiced_fv);
+                if unvoiced_fv
+                    > criteria
+                        .musical_targets
+                        .false_voicing
+                        .max_false_voicing_unvoiced_rate
+                {
+                    musical_failures.push(format!(
+                        "False voicing rate on unvoiced/silent intervals {:.4} exceeds maximum {:.4}",
+                        unvoiced_fv,
+                        criteria
+                            .musical_targets
+                            .false_voicing
+                            .max_false_voicing_unvoiced_rate
+                    ));
+                }
+            }
+        }
+    }
+
+    let musical_status = if !evaluated_any_musical_target {
         "NOT RUN"
+    } else if musical_failures.is_empty() {
+        "PASS"
+    } else {
+        "FAIL"
     };
 
     let technical_status = if tech_failures.is_empty() {
@@ -842,8 +1245,11 @@ fn evaluate_case(
         pitched_recall,
         pitched_offset_precision,
         pitched_offset_recall,
+        continuous_pitch_frame_accuracy,
+        continuous_pitch_octave_error_rate,
         unpitched_precision,
         unpitched_recall,
+        false_voicing_unvoiced_rate,
         false_voicing_silent_rate,
         artifacts_dir: Some(case_dir.display().to_string()),
     })
@@ -876,8 +1282,11 @@ fn blocked_case_result(
         pitched_recall: None,
         pitched_offset_precision: None,
         pitched_offset_recall: None,
+        continuous_pitch_frame_accuracy: None,
+        continuous_pitch_octave_error_rate: None,
         unpitched_precision: None,
         unpitched_recall: None,
+        false_voicing_unvoiced_rate: None,
         false_voicing_silent_rate: None,
         artifacts_dir: None,
     }
@@ -965,5 +1374,81 @@ mod tests {
             assert_eq!(row["catalog_id"].as_str(), Some(src.id.as_str()));
             assert_eq!(row["human_review_status"].as_str(), Some("NOT RUN"));
         }
+    }
+
+    #[test]
+    fn r09_all_manifest_catalog_ids_resolve_in_source_catalog() {
+        let manifest_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("source-qualification")
+            .join("manifest.json");
+        let manifest: QualificationManifest =
+            serde_json::from_str(&std::fs::read_to_string(manifest_path).expect("read manifest"))
+                .expect("parse manifest");
+        let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
+        for case in &manifest.cases {
+            assert!(
+                find_catalog_source(&sources, &case.source_catalog_id).is_some(),
+                "Manifest case '{}' references missing catalog ID '{}'",
+                case.case_id,
+                case.source_catalog_id
+            );
+        }
+    }
+
+    #[test]
+    fn r10_corrupted_dry_audio_fails_independent_pitch_scoring() {
+        let rate = 48_000_u32;
+        let expected = [
+            ExpectedEvent {
+                kind: "pitched".to_string(),
+                onset_s: 0.15,
+                offset_s: 0.65,
+                hz: Some(220.0),
+            },
+            ExpectedEvent {
+                kind: "pitched".to_string(),
+                onset_s: 0.75,
+                offset_s: 1.25,
+                hz: Some(330.0),
+            },
+        ];
+        let exp_refs: Vec<&ExpectedEvent> = expected.iter().collect();
+
+        // Synthesize audio with an octave error on the second note (660 Hz instead of 330 Hz)
+        let mut bad_dry = vec![0.0_f32; rate as usize * 2];
+        for (onset, offset, hz) in [(0.15, 0.65, 220.0), (0.75, 1.25, 660.0)] {
+            let s = (onset * rate as f64) as usize;
+            let e = (offset * rate as f64) as usize;
+            for i in s..e {
+                let lt = (i - s) as f64 / rate as f64;
+                bad_dry[i] = (0.3 * (TAU * hz * lt).sin()) as f32;
+            }
+        }
+        let frames = compute_audio_pitch_frames(&bad_dry, rate);
+        let note_criteria = PitchedNoteCriteria {
+            min_precision: 0.95,
+            min_recall: 0.95,
+            onset_tolerance_ms: 50.0,
+            pitch_tolerance_cents: 50.0,
+            offset_tolerance_min_ms: 50.0,
+            offset_tolerance_duration_fraction: 0.20,
+            allow_octave_folding: false,
+        };
+        let cont_criteria = ContinuousVoicedPitchCriteria {
+            min_frame_accuracy_within_cents: 0.95,
+            pitch_tolerance_cents: 50.0,
+            max_raw_octave_error_rate: 0.01,
+            count_unresolved_as_incorrect: true,
+        };
+        let (prec, rec, _, _) =
+            score_pitched_events_from_audio(&exp_refs, &frames, &note_criteria);
+        assert!(
+            rec < 0.95 || prec < 0.95,
+            "Octave-shifted dry audio must fail pitched event scoring (p={prec}, r={rec})"
+        );
+        let (acc, oct_err) =
+            score_continuous_voiced_pitch(&exp_refs, &frames, &cont_criteria).expect("cont score");
+        assert!(acc < 0.6, "Expected low continuous accuracy, got {acc}");
+        assert!(oct_err > 0.3, "Expected high raw octave error rate, got {oct_err}");
     }
 }

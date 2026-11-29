@@ -27,14 +27,14 @@ cargo build --locked --release --features bench --bins
 cargo fmt --all --check
 ```
 
-Add `--offline` after fetching to reproduce the tested offline builds. The core has four direct dependencies: hound, rustfft, serde, and serde_json. Optional `bench` dependencies provide native ZIP/XML, FLAC and EBU R128 processing. `desktop` adds eframe, rfd and rodio; it needs normal platform graphics/windowing and audio libraries. This is Rust application/DSP code, not a freestanding or entirely static executable. Recorded Linux CLI runtime dependencies are libc, libm, libgcc_s and the loader.
+Add `--offline` after fetching to reproduce the tested offline builds. The core has four direct crates.io dependencies (`hound`, `rustfft`, `serde`, `serde_json`) plus the pinned `storytold/craft-libs` adapters. Optional `bench` dependencies provide native ZIP/XML, FLAC, and EBU R128 processing; optional `playback` (`rodio`) and `dialogs` (`rfd`) features are consumed by the sole native GPUI desktop (`apps/spectracraft-gpui`; the legacy `egui`/`eframe` desktop was retired in Stage 3). This is Rust application/DSP code, not a freestanding or entirely static executable. Recorded Linux CLI runtime dependencies are `libc`, `libm`, `libgcc_s`, and the loader.
 
 ```sh
-cargo test --frozen --features desktop --bin spectracraft-desktop
-cargo run --locked --features desktop --bin spectracraft-desktop
+cargo test --locked -p spectracraft-gpui
+cargo run --locked -p spectracraft-gpui
 ```
 
-Linux desktop development needs ALSA development metadata and the graphics/windowing dependencies of eframe. The tested workspace-specific environment is documented in `REPRODUCE.md`.
+Linux native GPUI desktop development needs ALSA, Vulkan/Wayland/X11, fontconfig, and GTK3 development headers (see root `PLATFORM.md` and `docs/GPUI_INTEGRATION.md`). The tested workspace-specific environment is documented in `REPRODUCE.md`.
 
 ## Use
 

@@ -59,6 +59,7 @@ import {
 import {
   PROJECT_SCHEMA_VERSION,
   SessionEpochTracker,
+  computeEffectivePostDryConfigKey,
   createInitialAudioHistory,
   getEffectiveDryRevision,
   initAudioHistoryWithBase,
@@ -176,7 +177,36 @@ export default function App() {
       bottomDockCollapsed: !DEFAULT_WORKSPACE_PREFS.show_diagnostics_dock,
     };
   });
-  const [workspacePrefs, setWorkspacePrefs] = useState<WorkspacePrefs>(DEFAULT_WORKSPACE_PREFS);
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 899px)').matches
+      : false,
+  );
+  const [workspacePrefs, setWorkspacePrefs] = useState<WorkspacePrefs>(() => {
+    const compact =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(max-width: 899px)').matches
+        : false;
+    return compact
+      ? { ...DEFAULT_WORKSPACE_PREFS, show_right_panel: false }
+      : DEFAULT_WORKSPACE_PREFS;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 899px)');
+    const onChange = (e: MediaQueryListEvent) => {
+      setIsCompactViewport(e.matches);
+      if (e.matches) {
+        setWorkspacePrefs((prev) =>
+          prev.show_right_panel ? { ...prev, show_right_panel: false } : prev,
+        );
+      }
+    };
+    setIsCompactViewport(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('source');
   const [dockTab, setDockTab] = useState<BottomDockTab>('review');
   const [exportModalOpen, setExportModalOpen] = useState(false);
@@ -337,7 +367,15 @@ export default function App() {
   const dryReviewApproved =
     isDryListeningPassed(dryChecklist) &&
     isApprovalValidForRevision(dryApproval, activeDryRevision);
-  const isPipelineStale = isArtifactStaleForDry(pipelineProvenance, activeDryRevision);
+  const effectivePostDryConfigKey = useMemo(
+    () => computeEffectivePostDryConfigKey(pipelineStages, rig),
+    [pipelineStages, rig],
+  );
+  const isPipelineStale = isArtifactStaleForDry(
+    pipelineProvenance,
+    activeDryRevision,
+    effectivePostDryConfigKey,
+  );
   const isReportStale = isArtifactStaleForDry(reportProvenance, activeDryRevision);
 
   // Guard browser unload when unsaved audio edits, cue patches, or dry regions exist (Audit H6)
@@ -1808,6 +1846,7 @@ export default function App() {
       const epoch = sessionEpochRef.current.current();
       const sessionId = session.id;
       const targetDryRev = activeDryRevision;
+      const targetConfigKey = computeEffectivePostDryConfigKey(targetStages, targetRig);
       const reqId = ++captureSeqRef.current;
       const signal = beginOpController('pipeline-render');
       setPipelineBusy(true);
@@ -1856,6 +1895,7 @@ export default function App() {
           setPipelineProvenance({
             parentDryRevisionId: targetDryRev.id,
             parentDrySha256: targetDryRev.drySha256,
+            configKey: targetConfigKey,
           });
         }
         if (opts.autoSwitch) {
@@ -3439,7 +3479,7 @@ export default function App() {
 
   return (
     <div
-      className="h-screen w-screen overflow-hidden flex flex-col bg-[#1e1e1e] text-[#dcdcdc] select-none"
+      className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[#1e1e1e] text-[#dcdcdc] select-none safe-area-shell"
       onClick={() => openMenu && setOpenMenu(null)}
       onDragOver={(e) => {
         e.preventDefault();
@@ -3761,7 +3801,7 @@ export default function App() {
             const canvasVisible = workspacePrefs.show_waveform || workspacePrefs.show_spectrogram;
 
             const timelineNode = (
-              <div className="flex-1 min-w-[260px] flex flex-col min-h-0">
+              <div className="flex-1 min-w-0 md:min-w-[260px] flex flex-col min-h-0">
                 {/* Optional inline Transport Strip (enabled via Workspace -> Inline Transport Bar) */}
                 {workspacePrefs.show_transport && (
                   <div
@@ -4002,72 +4042,106 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Right-Side Tabbed Panel Area (Photoshop / Illustrator / ArtCraft style) */}
-                {workspacePrefs.show_right_panel && (
-                  <>
-                    <SplitterHandle
-                      orientation="vertical"
-                      label="Resize right tabbed panel"
-                      onDragDelta={(dx) =>
-                        setLayout((prev) => resizeSpatialWidth(prev, prev.spatialWidth - dx))
-                      }
-                    />
+                {/* Right-Side Tabbed Panel Area: docked split on desktop (>=900px), slide-over drawer on mobile (<900px) */}
+                {workspacePrefs.show_right_panel &&
+                  (isCompactViewport ? (
                     <div
-                      style={{ width: `${rightPanelWidth}px` }}
-                      className="shrink-0 min-h-0 flex flex-col"
+                      data-testid="mobile-right-panel-drawer"
+                      className="fixed inset-0 z-40 flex justify-end bg-black/55"
+                      onClick={() => persistWorkspacePatch({ show_right_panel: false })}
                     >
-                      <RightTabbedPanel
-                        activeTab={workspacePrefs.right_panel_tab}
-                        onTabChange={(tab) => openRightPanelTab(tab)}
-                        onHidePanel={() => persistWorkspacePatch({ show_right_panel: false })}
-                        inspectorContent={inspectorNode}
-                        diagnosticsContent={buildDiagnosticsPanel(true)}
-                        roomContent={spatialNode}
-                        hasSession={Boolean(session)}
-                        report={technicalReport}
-                        reportBusy={reportBusy}
-                        reportError={reportError}
-                        onGenerateReport={() => void handleGenerateTechnicalReport()}
-                        onExpandReportModal={() => setReportModalOpen(true)}
-                        onExportReport={handleExportTechnicalReport}
-                        reportExportBusy={reportExportBusy}
-                        reportLastExport={reportLastExport}
-                        defaultExportFormat={
-                          settingsSnapshot?.settings.report.default_export_format ?? 'pdf'
-                        }
-                        darkMode={settingsSnapshot?.settings.report.dark_mode_viewer ?? true}
-                      />
+                      <div
+                        className="w-full max-w-[420px] h-full min-h-0 flex flex-col shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <RightTabbedPanel
+                          activeTab={workspacePrefs.right_panel_tab}
+                          onTabChange={(tab) => openRightPanelTab(tab)}
+                          onHidePanel={() => persistWorkspacePatch({ show_right_panel: false })}
+                          inspectorContent={inspectorNode}
+                          diagnosticsContent={buildDiagnosticsPanel(true)}
+                          roomContent={spatialNode}
+                          hasSession={Boolean(session)}
+                          report={technicalReport}
+                          reportBusy={reportBusy}
+                          reportError={reportError}
+                          onGenerateReport={() => void handleGenerateTechnicalReport()}
+                          onExpandReportModal={() => setReportModalOpen(true)}
+                          onExportReport={handleExportTechnicalReport}
+                          reportExportBusy={reportExportBusy}
+                          reportLastExport={reportLastExport}
+                          defaultExportFormat={
+                            settingsSnapshot?.settings.report.default_export_format ?? 'pdf'
+                          }
+                          darkMode={settingsSnapshot?.settings.report.dark_mode_viewer ?? true}
+                        />
+                      </div>
                     </div>
-                  </>
-                )}
+                  ) : (
+                    <>
+                      <SplitterHandle
+                        orientation="vertical"
+                        label="Resize right tabbed panel"
+                        onDragDelta={(dx) =>
+                          setLayout((prev) => resizeSpatialWidth(prev, prev.spatialWidth - dx))
+                        }
+                      />
+                      <div
+                        style={{ width: `${rightPanelWidth}px` }}
+                        className="shrink-0 min-h-0 flex flex-col"
+                      >
+                        <RightTabbedPanel
+                          activeTab={workspacePrefs.right_panel_tab}
+                          onTabChange={(tab) => openRightPanelTab(tab)}
+                          onHidePanel={() => persistWorkspacePatch({ show_right_panel: false })}
+                          inspectorContent={inspectorNode}
+                          diagnosticsContent={buildDiagnosticsPanel(true)}
+                          roomContent={spatialNode}
+                          hasSession={Boolean(session)}
+                          report={technicalReport}
+                          reportBusy={reportBusy}
+                          reportError={reportError}
+                          onGenerateReport={() => void handleGenerateTechnicalReport()}
+                          onExpandReportModal={() => setReportModalOpen(true)}
+                          onExportReport={handleExportTechnicalReport}
+                          reportExportBusy={reportExportBusy}
+                          reportLastExport={reportLastExport}
+                          defaultExportFormat={
+                            settingsSnapshot?.settings.report.default_export_format ?? 'pdf'
+                          }
+                          darkMode={settingsSnapshot?.settings.report.dark_mode_viewer ?? true}
+                        />
+                      </div>
+                    </>
+                  ))}
               </div>
             );
           })()}
         </main>
       </div>
 
-      {/* Quiet Desktop Status Bar (24px) */}
-      <footer className="h-6 bg-[#2c2c2c] border-t border-[#3c3c3c] px-2.5 flex items-center justify-between text-[11px] font-mono text-[#9b9b9b] shrink-0">
-        <div className="flex items-center gap-3 truncate">
+      {/* Quiet Desktop & Mobile Status Bar (24px) */}
+      <footer className="h-6 bg-[#2c2c2c] border-t border-[#3c3c3c] px-2 sm:px-2.5 flex items-center justify-between gap-2 text-[11px] font-mono text-[#9b9b9b] shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 truncate">
           <span
             className={
               statusTone === 'error'
-                ? 'text-[#e07070]'
+                ? 'text-[#e07070] truncate'
                 : statusTone === 'busy'
-                  ? 'text-[#e5a93c]'
+                  ? 'text-[#e5a93c] truncate'
                   : statusTone === 'ready'
-                    ? 'text-[#4cc6ac]'
-                    : 'text-[#9b9b9b]'
+                    ? 'text-[#4cc6ac] truncate'
+                    : 'text-[#9b9b9b] truncate'
             }
           >
             {statusText}
           </span>
-          <span className="text-[#565656]">|</span>
-          <span className="uppercase text-[#8a8a8a]">Tool: {activeTool}</span>
+          <span className="hidden sm:inline text-[#565656]">|</span>
+          <span className="hidden sm:inline uppercase text-[#8a8a8a]">Tool: {activeTool}</span>
           {cursor && (
             <>
-              <span className="text-[#565656]">|</span>
-              <span className="tabular-nums text-[#cfcfcf]">
+              <span className="hidden md:inline text-[#565656]">|</span>
+              <span className="hidden md:inline tabular-nums text-[#cfcfcf]">
                 t: {cursor.timeS.toFixed(3)} s
                 {cursor.freqHz !== null ? ` · f: ${Math.round(cursor.freqHz)} Hz` : ''}
               </span>
@@ -4075,8 +4149,8 @@ export default function App() {
           )}
           {selection && (
             <>
-              <span className="text-[#565656]">|</span>
-              <span className="tabular-nums text-[#4cc6ac]">
+              <span className="hidden sm:inline text-[#565656]">|</span>
+              <span className="hidden sm:inline tabular-nums text-[#4cc6ac]">
                 Sel: {selection[0].toFixed(2)}–{selection[1].toFixed(2)} s
               </span>
             </>
@@ -4107,10 +4181,10 @@ export default function App() {
                   Open Report
                 </button>
               )}
-              <span className="text-[#565656]">|</span>
+              <span className="hidden sm:inline text-[#565656]">|</span>
             </>
           )}
-          <span>Engine: Rust (spectracraft-mono)</span>
+          <span className="hidden sm:inline">Engine: Rust (spectracraft-mono)</span>
         </div>
       </footer>
 
@@ -4284,7 +4358,7 @@ function SplitterHandle({
       onPointerCancel={onPointerUp}
       className={`${
         isVert ? 'w-[5px] cursor-col-resize' : 'h-[5px] cursor-row-resize'
-      } shrink-0 relative group bg-[#1e1e1e] select-none`}
+      } shrink-0 relative group bg-[#1e1e1e] select-none touch-none`}
     >
       <div
         className={`absolute transition-colors ${

@@ -1,7 +1,7 @@
 # Rust / Cargo build outputs
 # Note: Cargo.lock IS tracked intentionally at the workspace root because
 # SpectraCraft builds executable binaries (spectracraft-mono, spectracraft-qa,
-# spectracraft-desktop) and uses --locked builds for reproducibility.
+# spectracraft-gpui) and uses --locked builds for reproducibility.
 /target/
 **/target/
 **/*.rs.bk

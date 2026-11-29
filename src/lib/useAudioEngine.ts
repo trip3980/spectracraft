@@ -94,10 +94,13 @@ export function useAudioEngine({
   }, [takeMode]);
 
   const ensureAudioContext = useCallback(() => {
-    if (!audioCtxRef.current) {
+    if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
       const Ctx =
         window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) {
+        throw new Error('Web Audio API is unavailable on this browser or device.');
+      }
       audioCtxRef.current = new Ctx();
     }
     return audioCtxRef.current;
@@ -229,6 +232,11 @@ export function useAudioEngine({
     (nextBuf: AudioBuffer) => {
       if (!isPlayingRef.current || !audioCtxRef.current) return;
       const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {
+          // ignore autoplay rejection during background crossfade
+        });
+      }
       const now = ctx.currentTime;
       const fadeS = 0.04;
       const pos = computeCrossfadeOffsetS(
@@ -336,9 +344,7 @@ export function useAudioEngine({
       if (!buf) return;
       stopPlaybackNode();
       const ctx = ensureAudioContext();
-      if (ctx.state === 'suspended') {
-        void ctx.resume();
-      }
+      const wasSuspended = ctx.state === 'suspended';
       const clamped = Math.max(0, Math.min(Math.max(0, buf.duration - 0.01), offsetS));
       const src = ctx.createBufferSource();
       const gainNode = ctx.createGain();
@@ -357,6 +363,20 @@ export function useAudioEngine({
       playheadRef.current = clamped;
       isPlayingRef.current = true;
       setIsPlaying(true);
+
+      if (wasSuspended) {
+        void ctx
+          .resume()
+          .then(() => {
+            if (activeSourceRef.current === src && isPlayingRef.current) {
+              playStartCtxTimeRef.current = ctx.currentTime;
+              playStartOffsetRef.current = clamped;
+            }
+          })
+          .catch(() => {
+            // ignore resume errors if user gesture was blocked
+          });
+      }
 
       src.onended = () => {
         if (activeSourceRef.current === src) {

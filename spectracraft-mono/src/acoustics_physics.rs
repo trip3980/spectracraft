@@ -30,10 +30,19 @@ pub fn iso9613_air_absorption_db_per_m(freq_hz: f64, temp_c: f64, rel_humidity_p
     if !freq_hz.is_finite() || freq_hz <= 0.0 {
         return 0.0;
     }
-    let t_k = (temp_c.clamp(-40.0, 60.0)) + 273.15;
+    let safe_temp = if temp_c.is_finite() {
+        temp_c.clamp(-40.0, 60.0)
+    } else {
+        20.0
+    };
+    let t_k = safe_temp + 273.15;
     let t0 = 293.15_f64; // reference temperature (20 °C)
     let t01 = 273.16_f64; // triple-point isotherm temperature
-    let hr = rel_humidity_pct.clamp(1.0, 100.0);
+    let hr = if rel_humidity_pct.is_finite() {
+        rel_humidity_pct.clamp(1.0, 100.0)
+    } else {
+        50.0
+    };
     let pr_ratio = 1.0_f64; // p_a / p_r = 101.325 / 101.325
 
     // Saturation vapor pressure ratio (ISO 9613-1 Annex B)
@@ -187,8 +196,16 @@ impl ProximityFilter {
         speed_of_sound_mps: f64,
     ) -> Self {
         let grad_frac = (1.0 - pattern.alpha()).clamp(0.0, 1.0);
-        let r = distance_m.max(0.05);
-        let c = speed_of_sound_mps.clamp(250.0, 420.0);
+        let r = if distance_m.is_finite() {
+            distance_m.max(0.05)
+        } else {
+            0.40
+        };
+        let c = if speed_of_sound_mps.is_finite() {
+            speed_of_sound_mps.clamp(250.0, 420.0)
+        } else {
+            343.0
+        };
         let fs = f64::from(sample_rate.max(1));
 
         // Pure omni (alpha == 1.0) or very far field (> 8 m) has negligible proximity boost.
@@ -529,7 +546,13 @@ impl LateRoomFdn {
         first_late_delay_s: f64,
     ) -> Option<Self> {
         let [w, l, h] = dims_m;
-        if w <= 0.2 || l <= 0.2 || h <= 0.2 {
+        if !w.is_finite()
+            || !l.is_finite()
+            || !h.is_finite()
+            || w <= 0.2
+            || l <= 0.2
+            || h <= 0.2
+        {
             return None;
         }
         let volume = w * l * h;
@@ -540,12 +563,17 @@ impl LateRoomFdn {
         let mut a_low = 0.0;
         let mut a_high = 0.0;
         for f in 0..6 {
-            let low_avg =
-                (faces_eff_alpha[f][0] + faces_eff_alpha[f][1] + faces_eff_alpha[f][2]) / 3.0;
-            let high_avg =
-                (faces_eff_alpha[f][3] + faces_eff_alpha[f][4] + faces_eff_alpha[f][5]) / 3.0;
-            a_low += face_areas[f] * low_avg.clamp(0.0, 1.0);
-            a_high += face_areas[f] * high_avg.clamp(0.0, 1.0);
+            let safe_band = |v: f64| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 };
+            let low_avg = (safe_band(faces_eff_alpha[f][0])
+                + safe_band(faces_eff_alpha[f][1])
+                + safe_band(faces_eff_alpha[f][2]))
+                / 3.0;
+            let high_avg = (safe_band(faces_eff_alpha[f][3])
+                + safe_band(faces_eff_alpha[f][4])
+                + safe_band(faces_eff_alpha[f][5]))
+                / 3.0;
+            a_low += face_areas[f] * low_avg;
+            a_high += face_areas[f] * high_avg;
         }
         let alpha_low = (a_low / total_area).clamp(0.0, 0.999);
         let alpha_high = (a_high / total_area).clamp(0.0, 0.999);
@@ -559,7 +587,11 @@ impl LateRoomFdn {
         let rt_high = eyring_rt60_seconds(volume, total_area, alpha_high).unwrap_or(rt_low * 0.65);
 
         let fs = f64::from(sample_rate.max(8_000));
-        let c = speed_of_sound_mps.clamp(250.0, 420.0);
+        let c = if speed_of_sound_mps.is_finite() {
+            speed_of_sound_mps.clamp(250.0, 420.0)
+        } else {
+            343.0
+        };
         // Mean free path L_mfp = 4V / S -> base delay scaled across 8 mutually prime lengths
         let mfp_samples = ((4.0 * volume / total_area) / c * fs).clamp(97.0, fs * 0.08);
         let prime_ratios: [f64; 8] = [0.71, 0.83, 0.97, 1.13, 1.29, 1.49, 1.73, 1.99];
@@ -590,13 +622,22 @@ impl LateRoomFdn {
         // Physical diffuse-field energy scaling relative to direct field (critical distance r_c)
         let alpha_mean = 0.5 * (alpha_low + alpha_high);
         let room_const = total_area * alpha_mean / (1.0 - alpha_mean).max(0.02);
-        let r_direct = direct_distance_m.max(0.2);
+        let r_direct = if direct_distance_m.is_finite() {
+            direct_distance_m.max(0.2)
+        } else {
+            0.40
+        };
         // Diffuse-to-direct pressure ratio ~ sqrt(4 / (room_const / (4*pi*r^2))) = 4 * sqrt(pi) * r / sqrt(R)
         // Attenuated by 0.22 because early orders 1..4 are already synthesized by image-source.
         let diffuse_ratio =
             (0.22 * r_direct * (16.0 * PI / room_const.max(0.5)).sqrt()).clamp(0.0, 0.55);
 
-        let predelay_s = first_late_delay_s.max(mixing_time_seconds(volume));
+        let safe_first_late = if first_late_delay_s.is_finite() {
+            first_late_delay_s
+        } else {
+            0.0
+        };
+        let predelay_s = safe_first_late.max(mixing_time_seconds(volume));
         let predelay_len = ((predelay_s * fs).round() as usize).clamp(16, max_delay);
 
         Some(Self {
@@ -621,9 +662,18 @@ impl LateRoomFdn {
     /// Recommended offline decay tail duration (seconds) to reach `-threshold_db`
     /// (e.g. `threshold_db = 90.0` for `-90 dBFS`), bounded by `max_tail_s`.
     pub fn recommended_tail_seconds(&self, threshold_db: f64, max_tail_s: f64) -> f64 {
-        let target_db = threshold_db.clamp(24.0, 120.0);
+        let target_db = if threshold_db.is_finite() {
+            threshold_db.clamp(24.0, 120.0)
+        } else {
+            90.0
+        };
+        let cap_s = if max_tail_s.is_finite() {
+            max_tail_s.max(0.5)
+        } else {
+            10.0
+        };
         let needed = self.predelay_s + self.rt60_max_s * (target_db / 60.0);
-        needed.clamp(0.15, max_tail_s.max(0.5))
+        needed.clamp(0.15, cap_s)
     }
 
     /// Process one input sample and return the diffuse late-room contribution ONLY
@@ -741,7 +791,11 @@ pub const fn inharmonicity_b_for_source(kind: SourceRegenKind) -> f64 {
 /// At `frac == 0.0`, returns `[0.0, 1.0, 0.0, 0.0]` identically.
 #[inline]
 pub fn lagrange4_weights(frac: f64) -> [f64; 4] {
-    let f = frac.clamp(0.0, 1.0);
+    let f = if frac.is_finite() {
+        frac.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let w_m1 = -f * (f - 1.0) * (f - 2.0) / 6.0;
     let w_0 = (f + 1.0) * (f - 1.0) * (f - 2.0) / 2.0;
     let w_p1 = -(f + 1.0) * f * (f - 2.0) / 2.0;
@@ -754,7 +808,11 @@ pub fn lagrange4_weights(frac: f64) -> [f64; 4] {
 /// Preserves flat high-frequency magnitude across 20 Hz..20 kHz on physical direct paths
 /// without the steep >10 kHz droop of 4-tap Lagrange interpolation.
 pub fn sinc16_weights_phase(frac: f64) -> [f64; 16] {
-    let f = frac.clamp(0.0, 1.0);
+    let f = if frac.is_finite() {
+        frac.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let mut w = [0.0_f64; 16];
     if f <= 1e-12 {
         w[7] = 1.0;
@@ -795,13 +853,37 @@ struct Biquad2 {
 }
 
 impl Biquad2 {
-    fn from_norm(b0: f64, b1: f64, b2: f64, a0: f64, a1: f64, a2: f64) -> Self {
+    fn unity() -> Self {
         Self {
-            b0: b0 / a0,
-            b1: b1 / a0,
-            b2: b2 / a0,
-            a1: a1 / a0,
-            a2: a2 / a0,
+            b0: 1.0,
+            b1: 0.0,
+            b2: 0.0,
+            a1: 0.0,
+            a2: 0.0,
+            z1: 0.0,
+            z2: 0.0,
+        }
+    }
+
+    fn from_norm(b0: f64, b1: f64, b2: f64, a0: f64, a1: f64, a2: f64) -> Self {
+        if !a0.is_finite() || a0.abs() < 1e-12 {
+            return Self::unity();
+        }
+        let (nb0, nb1, nb2, na1, na2) = (b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0);
+        if !nb0.is_finite()
+            || !nb1.is_finite()
+            || !nb2.is_finite()
+            || !na1.is_finite()
+            || !na2.is_finite()
+        {
+            return Self::unity();
+        }
+        Self {
+            b0: nb0,
+            b1: nb1,
+            b2: nb2,
+            a1: na1,
+            a2: na2,
             z1: 0.0,
             z2: 0.0,
         }
@@ -1211,8 +1293,12 @@ impl PreampStage {
     pub fn new(sample_rate: u32, drive_0_to_1: f64) -> Self {
         let fs = f64::from(sample_rate.max(8_000));
         let os_fs = fs * 2.0;
-        let d = drive_0_to_1.clamp(0.0, 1.0);
-        let bypass = !d.is_finite() || d <= 1e-6;
+        let d = if drive_0_to_1.is_finite() {
+            drive_0_to_1.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let bypass = d <= 1e-6;
         let gain_drive = 1.0 + 3.2 * d;
         let dc_bias = 0.09 * d;
         Self {
@@ -1248,7 +1334,7 @@ impl PreampStage {
                 } else {
                     self.release_a
                 };
-                self.sag_env = coeff * self.sag_env + (1.0 - coeff) * abs_x;
+                self.sag_env = flush_subnormal(coeff * self.sag_env + (1.0 - coeff) * abs_x);
                 let sag = 1.0 / (1.0 + 0.22 * self.sag_env);
                 let driven = xf * self.drive * sag;
                 // Asymmetric tube/transformer transfer: exact 0.0 when driven == 0.0
@@ -1276,10 +1362,15 @@ pub struct LoudnessMetrics {
 /// 8-tap Hann-windowed sinc fractional-delay weights for phase `frac` in `(0.0, 1.0)`
 /// across tap offsets `[-3, -2, -1, 0, +1, +2, +3, +4]` (ITU-R BS.1770-4 true-peak class).
 pub fn sinc8_weights_phase(frac: f64) -> [f64; 8] {
+    let f = if frac.is_finite() {
+        frac.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let mut w = [0.0_f64; 8];
     let mut sum = 0.0_f64;
     for (idx, k) in (-3_i32..=4_i32).enumerate() {
-        let d = f64::from(k) - frac;
+        let d = f64::from(k) - f;
         let sinc = if d.abs() < 1e-12 {
             1.0
         } else {
@@ -1746,5 +1837,30 @@ mod tests {
         assert!(q[0].abs() <= 1);
         assert!((q[1] - 4_194_304).abs() <= 2);
         assert_eq!(q[3], 8_388_607);
+    }
+
+    #[test]
+    fn acoustics_physics_primitives_stay_finite_on_nan_inputs() {
+        assert!(iso9613_air_absorption_db_per_m(1000.0, f64::NAN, f64::NAN).is_finite());
+        let mut prox = ProximityFilter::new(48_000, Pattern::Cardioid, f64::NAN, f64::NAN);
+        let y = prox.apply_slice(&[0.25_f32; 64]);
+        assert!(y.iter().all(|v| v.is_finite()));
+
+        assert!(LateRoomFdn::from_room_physics(
+            48_000,
+            [f64::NAN, 5.0, 3.0],
+            &[[0.2; 6]; 6],
+            343.0,
+            1.0,
+            0.02,
+        )
+        .is_none());
+
+        assert!(lagrange4_weights(f64::NAN).iter().all(|v| v.is_finite()));
+        assert!(sinc16_weights_phase(f64::NAN).iter().all(|v| v.is_finite()));
+        assert!(sinc8_weights_phase(f64::NAN).iter().all(|v| v.is_finite()));
+
+        let mut preamp = PreampStage::new(48_000, f64::NAN);
+        assert_eq!(preamp.apply_slice(&[0.1_f32, -0.1]), vec![0.1_f32, -0.1]);
     }
 }

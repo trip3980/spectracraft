@@ -1,23 +1,29 @@
 # SpectraCraft Plugin Architecture & Host Entry Points
 
-This document defines the UI-free Rust audio processing boundary in `spectracraft-mono` so the exact five-stage pipeline (`SPECTRACRAFT_SPEC.md`) can later be wrapped as a **VST3**, **AU (Audio Unit)**, or **AAX** plugin without duplicating DSP code or coupling to `egui` / `eframe` / desktop OS adapters.
+This document defines the UI-free Rust audio processing and DAW plugin host boundary in `spectracraft-mono` so the exact five-stage pipeline (`SPECTRACRAFT_SPEC.md`) can be hosted in **VST3**, **AU / AUv3**, **AAX**, **CLAP**, or **JUCE** bridges without duplicating DSP code or coupling to GPUI, Tauri, or desktop/mobile OS adapters.
 
-> **Status**: Engine entry points (`AudioPipelineEngine`, `EngineStateSnapshot`) are implemented in `spectracraft-mono/src/pipeline.rs` with zero UI dependencies. Actual VST3, AU, and AAX wrapper crates are intentionally **not** implemented yet.
+> **Status**:
+> - **Implemented in Rust Core (zero UI dependencies)**: `AudioPipelineEngine` & `EngineStateSnapshot` (`spectracraft-mono/src/pipeline.rs`), `DawPluginHost`, `PluginDescriptor`, 18-parameter `PLUGIN_PARAMS` automation table, zero-allocation `RealtimeStage5Processor`, and opt-in C-ABI FFI (`--features plugin-ffi`) in `spectracraft-mono/src/plugin_host.rs` + matching C99/C++11 header [`include/spectracraft_plugin.h`](./include/spectracraft_plugin.h).
+> - **External Host Wrapper Binaries**: Compiled `.vst3`, `.component` (AU), `.aaxplugin`, and `.clap` host wrapper bundles require their respective external host SDKs (Steinberg VST3 SDK, Apple AudioToolbox/AUv3, Avid AAX SDK, or CLAP/nih-plug) and are intentionally external targets rather than bundled binaries in this repo.
 
 ---
 
 ## 1. Crate & Dependency Isolation
 
-The library crate `spectracraft-mono` compiles **without** `egui`, `eframe`, `rfd`, or `rodio` whenever the `desktop` Cargo feature is disabled (the default). Future plugin wrapper crates (e.g. `spectracraft-vst3`, `spectracraft-au`, `spectracraft-aax`) depend strictly on `spectracraft-mono` with default features:
+The library crate `spectracraft-mono` compiles **without** GPUI, `rfd`, or `rodio` (and stays free of any retired `egui`/`eframe` crates) whenever `default-features = false` is used. External plugin wrapper crates (Rust via `nih-plug` / `clap-sys`, or C/C++ via JUCE / VST3 SDK / AUv3 / AAX) depend strictly on `spectracraft-mono` with zero UI deps:
 
 ```toml
 [dependencies]
+# Rust wrapper crate
 spectracraft-mono = { path = "../spectracraft-mono", default-features = false }
+
+# Or enable the C-ABI FFI bridge for C/C++ / JUCE / VST3 / AU / AAX wrappers (zero new crates):
+spectracraft-mono = { path = "../spectracraft-mono", default-features = false, features = ["plugin-ffi"] }
 ```
 
 This guarantees:
 - Zero GUI, windowing, file-dialog, or OS audio-device dependencies inside the DSP engine.
-- Identical bit-for-bit DSP math across the CLI (`spectracraft-mono`), desktop workstation (`spectracraft-desktop`), QA suite (`spectracraft-qa`), and future DAW plugin formats.
+- Identical bit-for-bit DSP math across the CLI (`spectracraft-mono`), native GPUI desktop workstation (`apps/spectracraft-gpui`), QA suite (`spectracraft-qa`), and DAW plugin hosts.
 
 ---
 
@@ -98,14 +104,34 @@ Display-only workstation settings (dock positions, window sizes, zoom, 3D camera
 
 ---
 
-## 5. Offline vs. Real-Time Considerations for Future Wrappers
+## 5. DAW Plugin Host Contract (`spectracraft_mono::plugin_host`) & C-ABI FFI
 
-1. **Stages 1 & 2 (Dry Regeneration & Surgical Region Editing) are clip-level / ARA-style operations**:
-   - Cue extraction (`reperform::analyze_guitar`) and surgical region splicing (`region_edit::apply_dry_region_edit`) operate over an analyzed excerpt buffer rather than sample-by-sample streaming.
-   - Future VST3/AU/AAX wrappers should integrate Stages 1–2 via **ARA2** (Audio Random Access) or an explicit host-side capture/commit buffer, running analysis/resynthesis on a background worker thread and publishing the resulting `Arc<[f32]>` dry buffer atomically to the audio thread.
-2. **Stages 3–5 (Mic, Room, Plugin Slot) are buffer-in / buffer-out**:
-   - `process_post_dry_buffer` already takes `dry_in: &[f32]` and writes `out_buf: &mut [f32]` with deterministic output.
-   - Before running Stages 3–5 directly on a real-time DAW audio callback thread (`process()`), a future wrapper should add a stateful streaming wrapper (pre-allocated FIR/IIR filter state, overlap-add room convolution ring buffer, and persistent dynamics envelope state) so zero heap allocations occur inside the audio thread callback. The current `AudioPipelineEngine` defines the exact parameter, bypass, and buffer contract that streaming wrapper must match bit-for-bit on whole-clip renders.
+`spectracraft-mono/src/plugin_host.rs` provides a turnkey, UI-free DAW plugin facade over `AudioPipelineEngine` with zero additional Cargo dependencies:
+
+| Component | Purpose |
+| --- | --- |
+| `PLUGIN_ABI_VERSION` (`1`) & `PluginDescriptor::canonical()` | Stable plugin ID (`com.storytold.spectracraft`), vendor, version, audio bus layout (stereo in/out + sidechain/ARA reference), and capability flags. |
+| `PluginParamId` & `PLUGIN_PARAMS: [PluginParamSpec; 18]` | 18 stable numeric parameter IDs covering Stages 1, 3, 4, and 5 (voicing, source/mic/room selectors, preamp drive, independent bypasses, Stage 5 EQ/amount/ceiling) with `[0.0, 1.0]` normalized ↔ plain conversion and **zero display-only UI fields**. |
+| `RealtimeStage5Processor` | **Zero-allocation** real-time streaming processor for Stage 5 (`GentleEq`, `SoftDynamics`, `NoiseControl`, `PhaseLimiter`) with pre-allocated biquad filter state, persistent dynamics/noise envelopes, circular lookahead + 8-tap 4× sinc true-peak limiter rings, and `latency_samples()` for host PDC (Plugin Delay Compensation). |
+| `DawPluginHost` | Unified lifecycle (`new`, `prepare`, `reset`, `latency_samples`), parameter automation (`get_param`, `set_param`, `get_param_normalized`, `set_param_normalized`), clip/ARA Stage 1–2 (`analyze_and_regenerate_dry`, `resynthesize_dry`, `apply_dry_region_edit`), block processing (`process_stage5_stereo_realtime`, `process_post_dry_mono`, `process_post_dry_stereo`), and JSON state chunk serialization (`export_state_json`, `import_state_json` compatible with GPUI/DAW `spectracraft-state.json`). |
+| `#[cfg(feature = "plugin-ffi")] pub mod ffi` & `include/spectracraft_plugin.h` | Opt-in C99/C++11 ABI (`spectracraft_plugin_create`, `destroy`, `prepare`, `reset`, `latency_samples`, `param_count`, `get_param`, `set_param`, `process_stage5_stereo`, `export_state_json`, `import_state_json`, etc.) with strict null-pointer/finite checks and `std::panic::catch_unwind` FFI panic boundaries. |
+
+### Offline / ARA vs. Real-Time Audio Callback Guidance
+1. **Stages 1 & 2 (Dry Regeneration & Surgical Region Editing) are clip-level / ARA2 operations**:
+   - Cue extraction (`reperform::analyze_guitar`) and surgical region splicing (`region_edit::apply_dry_region_edit`) operate over an analyzed clip buffer.
+   - VST3/AU/AAX/CLAP hosts should drive Stages 1–2 via **ARA2** or an explicit capture/commit worker thread and publish the resulting dry buffer atomically.
+2. **Stage 5 (`RealtimeStage5Processor`) is zero-allocation real-time safe**:
+   - `process_stage5_stereo_realtime` performs zero heap allocations per audio block and reports exact lookahead latency via `latency_samples()` for DAW PDC.
+3. **Stages 3–4 (Mic + Room Convolution) offline / block bridge**:
+   - `process_post_dry_mono` and `process_post_dry_stereo` expose deterministic buffer-in/buffer-out rendering (matching `AudioPipelineEngine` bit-for-bit on bypass). When running Stages 3–4 inside a hard-real-time audio callback, a host wrapper should pre-render or run overlap-add convolution on a worker/partitioned engine rather than allocating inside `process()`.
+
+Verify the plugin host & C-ABI FFI surface with zero desktop/UI crates (enforced in GitHub CI `rust-core-tests` alongside the `cargo tree` isolation gate; compiled VST3/AU/AAX/CLAP wrapper bundles remain external SDK targets):
+
+```sh
+cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
+cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host
+cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi
+```
 
 ---
 

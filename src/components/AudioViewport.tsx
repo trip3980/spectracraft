@@ -645,7 +645,7 @@ export function AudioViewport({
           onPointerDown={handleOverviewPointerDown}
           onPointerMove={handleOverviewPointerMove}
           onPointerUp={handlePlotPointerUp}
-          className="flex-1 h-full block cursor-ew-resize"
+          className="flex-1 h-full block cursor-ew-resize touch-none"
         />
       </div>
 
@@ -674,7 +674,7 @@ export function AudioViewport({
             onPointerUp={handlePlotPointerUp}
             onPointerLeave={() => onCursorMove(null)}
             onWheel={handlePlotWheel}
-            className={`w-full h-full block ${cursorClass}`}
+            className={`w-full h-full block touch-none ${cursorClass}`}
           />
         </div>
 
@@ -716,7 +716,7 @@ export function AudioViewport({
             onPointerUp={handlePlotPointerUp}
             onPointerLeave={() => onCursorMove(null)}
             onWheel={handlePlotWheel}
-            className={`w-full h-full block ${cursorClass}`}
+            className={`w-full h-full block touch-none ${cursorClass}`}
           />
 
           {/* Interactive Stage 2 Surgical Dry Regions Overlay (Dry Take ONLY — Audit H7) */}
@@ -742,7 +742,7 @@ export function AudioViewport({
                     onPointerMove={moveRegionHandleDrag}
                     onPointerUp={endRegionHandleDrag}
                     onPointerCancel={cancelRegionHandleDrag}
-                    className={`absolute pointer-events-auto cursor-move border transition-colors ${
+                    className={`absolute pointer-events-auto cursor-move touch-none border transition-colors ${
                       isSelected
                         ? 'border-[#f0b44c] bg-[#f0b44c]/18 shadow-[0_0_0_1px_rgba(240,180,76,0.35)]'
                         : 'border-[#4cc6ac]/80 bg-[#4cc6ac]/12 hover:bg-[#4cc6ac]/20'

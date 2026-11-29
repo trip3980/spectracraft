@@ -2,8 +2,9 @@
 use rustfft::{num_complex::Complex, FftPlanner};
 use std::f64::consts::TAU;
 pub fn hann(n: usize) -> Vec<f64> {
+    let denom = n.saturating_sub(1).max(1) as f64;
     (0..n)
-        .map(|i| 0.5 - 0.5 * (TAU * i as f64 / (n - 1).max(1) as f64).cos())
+        .map(|i| 0.5 - 0.5 * (TAU * i as f64 / denom).cos())
         .collect()
 }
 pub fn median(x: &[f64]) -> f64 {
@@ -15,6 +16,12 @@ pub fn median(x: &[f64]) -> f64 {
     (v[v.len() / 2] + v[(v.len() - 1) / 2]) * 0.5
 }
 pub fn interp(x: &[f64], t: f64) -> f64 {
+    if x.is_empty() {
+        return 0.;
+    }
+    if !t.is_finite() {
+        return x[0];
+    }
     let i = (t.max(0.) as usize).min(x.len() - 1);
     let j = (i + 1).min(x.len() - 1);
     x[i] + (x[j] - x[i]) * (t - i as f64).clamp(0., 1.)
@@ -74,11 +81,25 @@ pub fn spectrum(x: &[f64], window: &[f64], n: usize) -> Vec<f64> {
 /// Bilinear-transform Butterworth bandpass, direct form II in f64.
 /// Zeros at DC/Nyquist, analog prototype poles mapped through the bandpass.
 pub fn bandpass(x: &[f64], rate: u32, low: f64, high: f64, order: usize) -> Vec<f64> {
+    if x.is_empty()
+        || order == 0
+        || rate == 0
+        || !low.is_finite()
+        || !high.is_finite()
+        || low <= 0.
+        || high <= low
+        || high >= rate as f64 * 0.5
+    {
+        return vec![0.; x.len()];
+    }
     let fs = rate as f64;
     let lo = 2. * fs * (std::f64::consts::PI * low / fs).tan();
     let hi = 2. * fs * (std::f64::consts::PI * high / fs).tan();
     let width = hi - lo;
     let center = (lo * hi).sqrt();
+    if !width.is_finite() || !center.is_finite() || width <= 0. {
+        return vec![0.; x.len()];
+    }
     let mut poles = Vec::new();
     for k in 0..order {
         let p = Complex::from_polar(
@@ -116,20 +137,30 @@ pub fn bandpass(x: &[f64], rate: u32, low: f64, high: f64, order: usize) -> Vec<
             .sum::<Complex<f64>>()
             .norm()
     };
-    let gain = value(&a) / value(&b);
+    let denom = value(&b);
+    let num = value(&a);
+    if !denom.is_finite() || denom <= 1e-18 || !num.is_finite() {
+        return vec![0.; x.len()];
+    }
+    let gain = num / denom;
     for v in &mut b {
         *v *= gain;
     }
     let mut state = vec![0.; a.len() - 1];
     x.iter()
-        .map(|&x| {
+        .map(|&sample| {
+            let x = if sample.is_finite() { sample } else { 0. };
             let y = b[0] * x + state[0];
             for i in 0..state.len() - 1 {
                 state[i] = state[i + 1] + b[i + 1] * x - a[i + 1] * y;
             }
             let i = state.len() - 1;
             state[i] = b[i + 1] * x - a[i + 1] * y;
-            y
+            if y.is_finite() {
+                y
+            } else {
+                0.
+            }
         })
         .collect()
 }

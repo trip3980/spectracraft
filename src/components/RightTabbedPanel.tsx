@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { RightPanelTab } from '../lib/settingsAndUpdates.ts';
 import { formatBytes, type ReportExportResponse, type TechnicalReport } from '../lib/technicalReport.ts';
+import { onScopedDownloadClick } from '../lib/transport.ts';
 import {
   FindingsTable,
   SpectrogramCanvas,
@@ -308,6 +309,7 @@ export function RightTabbedPanel({
                   <a
                     href={reportLastExport.downloadUrl}
                     download={reportLastExport.filename}
+                    onClick={onScopedDownloadClick(reportLastExport.downloadUrl, reportLastExport.filename)}
                     className="underline text-[#7fe6c7] hover:text-white inline-block"
                   >
                     Download {reportLastExport.filename}

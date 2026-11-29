@@ -14,8 +14,20 @@ import { sanitizeClientErrorMessage } from './workbench.ts';
 export const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 
 /**
- * Resolve Express bind host: defaults to loopback `127.0.0.1` (Audit H9),
- * honoring explicit `--host <addr>` CLI arg or `SPECTRACRAFT_HOST` env var.
+ * Detect managed Google Cloud Run runtime (`K_SERVICE` / `K_REVISION`), which
+ * requires binding `0.0.0.0` on `$PORT` for TCP startup probes and terminates TLS
+ * at the managed Cloud Run front-end proxy.
+ */
+export function isCloudRunEnvironment(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.K_SERVICE?.trim() || env.K_REVISION?.trim());
+}
+
+/**
+ * Resolve Express bind host:
+ * - Honors explicit `--host <addr>` CLI arg or `SPECTRACRAFT_HOST` env var.
+ * - Binds `0.0.0.0` automatically on Google Cloud Run (`K_SERVICE` / `K_REVISION`)
+ *   so container TCP startup probes on `$PORT` succeed.
+ * - Defaults to loopback `127.0.0.1` everywhere else (Audit H9).
  */
 export function resolveBindHost(
   argv: readonly string[] = process.argv.slice(2),
@@ -33,6 +45,7 @@ export function resolveBindHost(
   }
   const envHost = env.SPECTRACRAFT_HOST?.trim();
   if (envHost) return envHost;
+  if (isCloudRunEnvironment(env)) return '0.0.0.0';
   return '127.0.0.1';
 }
 
@@ -89,13 +102,14 @@ export function checkRemoteAccessAuth(
   const remoteMode = env.SPECTRACRAFT_REMOTE_MODE === '1' || env.SPECTRACRAFT_REMOTE_MODE === 'true';
   const nonLoopbackBind = !isLoopbackHost(bindHost);
   const isProd = env.NODE_ENV === 'production';
+  const isManagedCloudRun = isCloudRunEnvironment(env);
   const configuredToken = (env.SPECTRACRAFT_AUTH_TOKEN ?? '').trim();
   const isLocalClient = remoteAddress ? isLoopbackAddress(remoteAddress) : false;
 
   const requiresAuth =
     remoteMode ||
     Boolean(configuredToken) ||
-    (nonLoopbackBind && (isProd || !isLocalClient));
+    (nonLoopbackBind && !isManagedCloudRun && (isProd || !isLocalClient));
 
   if (!requiresAuth) {
     return { allowed: true, status: 200 };
@@ -129,6 +143,7 @@ export function checkMaintenanceAuth(
   routePath: string,
   authHeader: string | undefined,
   env: NodeJS.ProcessEnv = process.env,
+  adminTokenHeader?: string | string[] | undefined,
 ): AuthDecision {
   const isProd = env.NODE_ENV === 'production';
   const devUpdatesEnabled =
@@ -146,23 +161,33 @@ export function checkMaintenanceAuth(
   if (!adminToken) {
     return { allowed: true, status: 200 };
   }
-  const provided = extractBearerToken(authHeader);
-  if (!provided || !timingSafeTokenEqual(provided, adminToken)) {
+  const rawAdminHeader = Array.isArray(adminTokenHeader)
+    ? String(adminTokenHeader[0] ?? '').trim()
+    : typeof adminTokenHeader === 'string'
+      ? adminTokenHeader.trim()
+      : '';
+  const providedAdmin = rawAdminHeader
+    ? rawAdminHeader.replace(/^Bearer\s+/i, '').trim()
+    : extractBearerToken(authHeader);
+  if (!providedAdmin || !timingSafeTokenEqual(providedAdmin, adminToken)) {
     return {
       allowed: false,
       status: 403,
       code: 'ADMIN_TOKEN_REQUIRED',
-      error: 'Valid administrator Bearer token is required for this maintenance endpoint.',
+      error:
+        'Valid administrator token (X-SpectraCraft-Admin-Token or Bearer) is required for this maintenance endpoint.',
     };
   }
   return { allowed: true, status: 200 };
 }
 
 /**
- * Full-origin check for mutating API requests (Audit H9):
+ * Full-origin check for mutating API requests (Audit H9, R12):
  * - Validates full scheme + host (never bare hostname only).
- * - Ignores `X-Forwarded-Host` unless `SPECTRACRAFT_TRUST_PROXY=1`.
- * - Honors comma-separated `SPECTRACRAFT_ALLOWED_ORIGINS` allowlist.
+ * - When `SPECTRACRAFT_ALLOWED_ORIGINS` is configured, it is AUTHORITATIVE (no Host fallback).
+ * - Ignores `X-Forwarded-Host` unless `SPECTRACRAFT_TRUST_PROXY=1` or Cloud Run.
+ * - On loopback-only binds without proxy trust, restricts Host fallback to loopback hostnames
+ *   so forged matching `Host` + `Origin` pairs cannot bypass.
  */
 export function isAllowedMutationOrigin(
   originHeader: string | undefined,
@@ -170,6 +195,7 @@ export function isAllowedMutationOrigin(
   forwardedHost: string | undefined,
   protocol: string,
   env: NodeJS.ProcessEnv = process.env,
+  bindHost?: string,
 ): { allowed: boolean; reason?: string } {
   if (!originHeader || originHeader.trim().length === 0) {
     return { allowed: true };
@@ -188,7 +214,7 @@ export function isAllowedMutationOrigin(
     `${u.protocol}//${u.host.toLowerCase().replace(/^127\.0\.0\.1(?=:|$)/, 'localhost')}`;
   const originNormalized = normalizeOrigin(parsedOrigin);
 
-  // Explicit full-origin allowlist
+  // Explicit full-origin allowlist is authoritative when configured (R12)
   const allowlistRaw = (env.SPECTRACRAFT_ALLOWED_ORIGINS ?? '').trim();
   if (allowlistRaw) {
     const allowedOrigins = new Set<string>();
@@ -204,12 +230,28 @@ export function isAllowedMutationOrigin(
     if (allowedOrigins.has(originNormalized)) {
       return { allowed: true };
     }
+    return { allowed: false, reason: 'Origin is not in SPECTRACRAFT_ALLOWED_ORIGINS.' };
   }
 
   const trustProxy =
-    env.SPECTRACRAFT_TRUST_PROXY === '1' || env.SPECTRACRAFT_TRUST_PROXY === 'true';
+    env.SPECTRACRAFT_TRUST_PROXY === '1' ||
+    env.SPECTRACRAFT_TRUST_PROXY === 'true' ||
+    isCloudRunEnvironment(env);
   const candidateHosts: string[] = [];
-  if (reqHost && reqHost.trim()) candidateHosts.push(reqHost.trim().toLowerCase());
+  if (reqHost && reqHost.trim()) {
+    const h = reqHost.trim().toLowerCase();
+    // On loopback-bound servers without proxy trust, reject forged non-loopback Host headers (R12)
+    if (!trustProxy && bindHost && isLoopbackHost(bindHost)) {
+      const hostnameOnly = h.startsWith('[')
+        ? h.slice(0, h.indexOf(']') + 1)
+        : h.split(':')[0];
+      if (isLoopbackHost(hostnameOnly)) {
+        candidateHosts.push(h);
+      }
+    } else {
+      candidateHosts.push(h);
+    }
+  }
   if (trustProxy && forwardedHost && forwardedHost.trim()) {
     const firstFwd = forwardedHost.split(',')[0].trim().toLowerCase();
     if (firstFwd) candidateHosts.push(firstFwd);
@@ -227,6 +269,27 @@ export function isAllowedMutationOrigin(
   }
 
   return { allowed: false, reason: 'Cross-origin API mutation blocked.' };
+}
+
+/**
+ * Format an RFC 6266 / RFC 5987 safe `Content-Disposition: attachment` header value (R19).
+ * Prevents Node `ERR_INVALID_CHAR` 500s when download filenames contain Unicode characters.
+ */
+export function formatContentDispositionAttachment(rawFilename: string): string {
+  const base = path.basename(rawFilename.replace(/\\/g, '/')).replace(/[\r\n\x00-\x1f\x7f]/g, '_').trim();
+  const cleanUtf8 = base.slice(0, 120) || 'artifact';
+  const asciiFallback =
+    cleanUtf8
+      .replace(/[^\x20-\x7E]/g, '_')
+      .replace(/["\\/;:*?<>|]/g, '_')
+      .replace(/\s+/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'artifact';
+  const encodedUtf8 = encodeURIComponent(cleanUtf8).replace(
+    /[!'()*]/g,
+    (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodedUtf8}`;
 }
 
 /**
@@ -536,3 +599,36 @@ export function mapExpressErrorToJson(
     },
   };
 }
+
+export interface DiskQuotaAdmission {
+  allowed: boolean;
+  status?: 507;
+  code?: 'DISK_QUOTA_EXCEEDED';
+  error?: string;
+}
+
+/**
+ * Enforce hard session/global disk quota admission before writing new audio artifacts (R13).
+ */
+export function checkDiskQuotaAdmission(
+  currentBytes: number,
+  incomingBytes: number,
+  maxBytes: number,
+  scopeLabel = 'Session workspace',
+): DiskQuotaAdmission {
+  if (!Number.isFinite(maxBytes) || maxBytes <= 0) {
+    return { allowed: true };
+  }
+  const projected = Math.max(0, currentBytes) + Math.max(0, incomingBytes);
+  if (projected > maxBytes) {
+    const limitMb = (maxBytes / (1024 * 1024)).toFixed(1);
+    return {
+      allowed: false,
+      status: 507,
+      code: 'DISK_QUOTA_EXCEEDED',
+      error: `${scopeLabel} disk quota (${limitMb} MiB) exceeded. Clear or wait for leased artifacts to finish before writing more data.`,
+    };
+  }
+  return { allowed: true };
+}
+

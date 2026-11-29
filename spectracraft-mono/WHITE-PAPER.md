@@ -69,7 +69,7 @@ Original WAV  -->  Analyze  -->  Edit cues  -->  Synthesize dry  -->  Capture
 1. **Non-destructive provenance:** Source WAVs are read-only and verified unchanged by SHA-256. Every output uses `create_new` semantics into fresh files/directories.
 2. **Dry-first verification:** Run `spectracraft-qa guitar-verify` to produce the cue packet, source-free dry candidate, level-matched A/B sequence, bit-identical cue-only rerun verification, independent harmonic-comb pitch check (unfolded), and locked-scale waveforms/spectrograms.
 3. **Editable layers & local repair:** Use `analyze-layers` / `render-layers` for isolated 4-stem synthesis (`pitch.wav`, `ring.wav`, `texture.wav`, `accent.wav`, `mix.wav`) with fixed `-3.01 dB` audition headroom, or `repair-gap` for bounded `0.25–4.0 ms` explicit interval repair when unaffected PCM must remain untouched.
-4. **Approval before finish:** Review and edit the dry performance first. Only after dry approval select individual variants or `all` (`Original`, `Natural`, `Digital`, `Analog`, `Expressive`) via `spectracraft-qa guitar-variants` or the native Rust desktop app (`spectracraft-desktop`). All exports remain unmastered with editing headroom.
+4. **Approval before finish:** Review and edit the dry performance first in the native GPUI desktop workstation (`apps/spectracraft-gpui`) or via CLI; select batch variants (`Original`, `Natural`, `Digital`, `Analog`, `Expressive`, or `all`) via `spectracraft-qa guitar-variants`. All exports remain unmastered with editing headroom.
 
 ---
 

@@ -252,12 +252,30 @@ export function pushStage2DryEditRevision(
   };
 }
 
+function resolveStage1BaseForRevision(
+  target: DryRevision,
+  candidates: readonly (DryRevision | null)[],
+): DryRevision | null {
+  if (!target.isStage2Edit) return target;
+  for (const cand of candidates) {
+    if (cand && cand.id === target.stage1BaseId) {
+      return cand;
+    }
+  }
+  return candidates.find((c): c is DryRevision => c !== null && !c.isStage2Edit) ?? target;
+}
+
 export function undoAudioRevision(state: AudioRevisionHistoryState): AudioRevisionHistoryState {
   if (!state.present || state.past.length === 0) return state;
   const previous = state.past[state.past.length - 1];
   const nextPast = state.past.slice(0, -1);
   const nextFuture = [state.present, ...state.future.slice(0, 29)];
-  const nextBase = !previous.isStage2Edit ? previous : state.stage1Base;
+  const nextBase = resolveStage1BaseForRevision(previous, [
+    previous,
+    ...nextPast,
+    ...nextFuture,
+    state.stage1Base,
+  ]);
   return {
     past: nextPast,
     present: previous,
@@ -272,7 +290,12 @@ export function redoAudioRevision(state: AudioRevisionHistoryState): AudioRevisi
   const next = state.future[0];
   const nextFuture = state.future.slice(1);
   const nextPast = [...state.past.slice(-29), state.present];
-  const nextBase = !next.isStage2Edit ? next : state.stage1Base;
+  const nextBase = resolveStage1BaseForRevision(next, [
+    next,
+    ...nextPast,
+    ...nextFuture,
+    state.stage1Base,
+  ]);
   return {
     past: nextPast,
     present: next,
@@ -345,6 +368,72 @@ export function isArtifactStaleForDry(
 }
 
 /**
+ * Deterministic effective post-dry config key (R05, R21).
+ * Includes only enabled Stages 3–5 parameters so bypassed controls do not cause false staleness,
+ * while changing any enabled mic, room, or plugin parameter marks an existing capture stale.
+ */
+export function computeEffectivePostDryConfigKey(
+  stages: PipelineStagesState,
+  rig: StudioRigState,
+  preampDrive = 0,
+): string {
+  const effectivePlugin =
+    stages.pluginSlot.enabled && stages.pluginSlot.pluginId !== 'none'
+      ? {
+          id: stages.pluginSlot.pluginId,
+          eqLowDb: stages.pluginSlot.eqLowDb,
+          eqHighDb: stages.pluginSlot.eqHighDb,
+          amount: stages.pluginSlot.amount,
+          ceilingDbfs: stages.pluginSlot.ceilingDbfs,
+        }
+      : null;
+
+  const effectiveRig =
+    stages.micEnabled || stages.roomEnabled
+      ? {
+          preset: stages.roomEnabled ? rig.preset : null,
+          roomMeters: stages.roomEnabled ? rig.roomMeters : null,
+          surfaceFaces: stages.roomEnabled ? rig.surfaceFaces : null,
+          temperatureC: rig.temperatureC,
+          sourceIndex: rig.sourceIndex,
+          sourceOffsetM: rig.sourceOffsetM,
+          sourceLockCenterXY: rig.sourceLockCenterXY,
+          sourceLockHeight5ft: rig.sourceLockHeight5ft,
+          mics: rig.mics.map((m) => ({
+            catalogIndex: m.catalogIndex,
+            patternOverride: m.patternOverride,
+            offsetM: m.offsetM,
+            aim: m.aim,
+            enabled: m.enabled,
+          })),
+          selectedMic: rig.selectedMic,
+          preampDrive: stages.micEnabled ? preampDrive : 0,
+        }
+      : null;
+
+  return JSON.stringify({
+    micEnabled: stages.micEnabled,
+    roomEnabled: stages.roomEnabled,
+    rig: effectiveRig,
+    plugin: effectivePlugin,
+  });
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function isValidDryRevisionObject(v: unknown): boolean {
+  if (!isPlainObject(v)) return false;
+  return (
+    typeof v.id === 'string' &&
+    v.id.length > 0 &&
+    typeof v.drySha256 === 'string' &&
+    v.drySha256.length > 0
+  );
+}
+
+/**
  * Validate and classify a loaded project JSON file (Audit H6).
  * Explicitly distinguishes full v2 projects from legacy v1 settings-only presets,
  * and flags source SHA-256 mismatches so settings are never silently applied onto wrong audio.
@@ -394,26 +483,26 @@ export function parseAndValidateProjectFile(
     };
   }
 
-  const source = obj.source as Record<string, unknown> | undefined;
-  const stage1 = obj.stage1 as Record<string, unknown> | undefined;
-  const stage2 = obj.stage2 as Record<string, unknown> | undefined;
-  const postDry = obj.postDry as Record<string, unknown> | undefined;
+  const source = isPlainObject(obj.source) ? obj.source : null;
+  const stage1 = isPlainObject(obj.stage1) ? obj.stage1 : null;
+  const stage2 = isPlainObject(obj.stage2) ? obj.stage2 : null;
+  const postDry = isPlainObject(obj.postDry) ? obj.postDry : null;
   if (
     !source ||
     typeof source.sourceSha256 !== 'string' ||
     !source.sourceSha256 ||
     typeof source.label !== 'string' ||
     !stage1 ||
-    !stage1.baseDryRevision ||
+    !isValidDryRevisionObject(stage1.baseDryRevision) ||
     !stage2 ||
-    !stage2.activeDryRevision ||
+    !isValidDryRevisionObject(stage2.activeDryRevision) ||
     !postDry ||
-    !postDry.rig
+    !isPlainObject(postDry.rig)
   ) {
     return {
       ok: false,
       code: 'CORRUPT_PROJECT',
-      error: 'Project v2 file is missing required source, stage1, stage2, or postDry records.',
+      error: 'Project v2 file is missing required valid source, stage1, stage2, or postDry object records.',
     };
   }
 

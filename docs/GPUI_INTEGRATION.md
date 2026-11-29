@@ -1,8 +1,8 @@
-# SpectraCraft Experimental Native GPUI Integration
+# SpectraCraft Native GPUI Desktop Foundation
 
-> **Status**: Experimental opt-in native frontend (`apps/spectracraft-gpui/`).
-> **Default desktop status**: Preserved — `spectracraft-desktop` (`egui`), CLI (`spectracraft-mono`, `spectracraft-qa`), React/Express bridge, and Tauri 2 shell (`src-tauri/`) remain untouched as the primary surfaces.
-> **Promotion decision**: **Keep experimental — do not replace default desktop yet.** Live GPU/display-server, real OS audio-device, and cross-platform macOS/Windows smoke checks are not yet proven in this headless Linux container.
+> **Status**: **Sole Native Desktop Foundation** (`apps/spectracraft-gpui/`).
+> **Workspace & Legacy Status**: `apps/spectracraft-gpui/` is an opt-in member of the unified root Cargo workspace (`members = ["spectracraft-mono", "apps/spectracraft-gpui"]`, `default-members = ["spectracraft-mono"]`, single root `Cargo.lock`, `apps/spectracraft-gpui/rust-toolchain.toml` pinned to Rust `1.100.0`). Core, CLI, mobile (`src-tauri/`), and DAW plugin-host (`spectracraft-mono --no-default-features --features plugin-ffi`) dependency trees remain strictly GPUI-free (`SC-WORKSPACE-01`). The legacy `egui`/`eframe` desktop (`spectracraft-desktop`) was retired in Stage 3; Tauri 2 (`src-tauri/`) remains mobile-only and excluded from the root workspace.
+> **Honest Hardware Verification Note**: Headless GPUI logic, tile cache, and DAW bundle state round-trip tests are wired in `apps/spectracraft-gpui/` and enforced in `.github/workflows/desktop-ci.yml` across Linux, Windows, and macOS; physical GPU/display-server rendering and real OS audio-device audition remain `NOT RUN` inside this headless Linux container.
 
 ---
 
@@ -10,27 +10,24 @@
 
 ### Working Tree State vs. Inspection Reference
 - **Inspection reference SHA**: `9fbd775800b039f77cb6c9a901a458a0dadb715a` (published `main` baseline).
-- **Local workspace differences preserved**:
-  - Workspace has no `.git` metadata directory in this container; all unpushed audit corrections (`H1–H15`, `M1–M18`), `SPECTRACRAFT_BIBLE.md` Sections 00–20 (`SC-*`), `AUDIT_PROGRESS.md`, `GEMINI.md`, `source_qualification.rs`, and `desktop.rs` (`preamp_drive` initializer) were preserved intact.
-  - Pre-existing baseline Rust test failures observed prior to GPUI work (recorded transparently and NOT suppressed):
-    1. `audio_engineering_suite::test_01_white_noise_full_band` (`-4.74 dB` room stage energy drift under H15 calibrated `1/r` distance attenuation vs legacy `<= 0.5 dB` unity check).
-    2. `audio_engineering_suite::test_03_sine_sweep_20hz_to_20khz` (`min=-28.35` vs `-28.0` threshold under same H15 attenuation shift).
-    3. `solo_instrument_verification::known_geometry_ir_and_independent_snr_estimator_fixtures` (`23.5 dB < 28 dB` synthetic melody SNR fixture).
-    4. `technical_report_sweep::mandatory_10s_sine_sweep_before_after_report_and_export` (`485571 != 480000` frames after H14 room tail preservation).
-  - Pre-existing `spectracraft-desktop` compile mismatches discovered when Linux X11/GTK/ALSA `-dev` libraries were enabled (`rig.validate(...)` 3-arg count, `LooseProfileLibrary.instrument_families`, 10-tuple `post_dry_fingerprint` with `preamp_drive`, and test `DryListeningChecklist` field names) were minimally repaired so the existing `egui` desktop compiles and tests cleanly.
+- **Historical Phase 0 baseline notes (pre-Stage-3)**:
+  - Workspace has no `.git` metadata directory in this container; all unpushed audit corrections (`H1–H15`, `M1–M18`), `SPECTRACRAFT_BIBLE.md` Sections 00–20 (`SC-*`), `AUDIT_PROGRESS.md`, `GEMINI.md`, and `source_qualification.rs` were preserved intact (the legacy `desktop.rs` binary preserved during Phase 0/1/2 was subsequently retired in Stage 3).
+  - Four pre-existing baseline Rust integration test failures observed prior to GPUI work (`audio_engineering_suite::test_01_white_noise_full_band`, `audio_engineering_suite::test_03_sine_sweep_20hz_to_20khz`, `solo_instrument_verification::known_geometry_ir_and_independent_snr_estimator_fixtures`, and `technical_report_sweep::mandatory_10s_sine_sweep_before_after_report_and_export`) were subsequently diagnosed and resolved without lowering safety gates (179 passed, 0 failed, 1 ignored across `spectracraft-mono` on Rust `1.100.0`).
+  - Pre-existing `spectracraft-desktop` compile mismatches discovered during Phase 0 (`rig.validate(...)`, `LooseProfileLibrary.instrument_families`, 10-tuple `post_dry_fingerprint`, and `DryListeningChecklist` test fields) were repaired for Stage 1–2 continuity before the legacy `egui` desktop was retired in Stage 3.
 
 ### Toolchain & MSRV Reconciliation
 | Component | Declared / Pinned Rust Version | Edition | Notes |
 | --- | --- | --- | --- |
-| Root workspace (`Cargo.toml`) | `rust-version = "1.89"` | 2021 | Core `spectracraft-mono` does NOT assume Zed's toolchain as its MSRV. |
+| Root workspace (`Cargo.toml`), `spectracraft-mono`, `src-tauri` | `rust-version = "1.95"` | 2021 | Core `spectracraft-mono` and Tauri shell align with pinned `craft-atomic` (`1.95`) and do NOT depend on Zed's GPUI toolchain. |
 | Pinned `craft-libs` (`05b99ee5dcd64f2c954a693ef361301214ddc3c7`) | `craft-atomic` inherits `1.95` | 2021 | Preserved unchanged behind `report_export.rs` and `settings_store.rs`. |
-| Experimental GPUI (`apps/spectracraft-gpui/rust-toolchain.toml`) | `channel = "1.100.0"` | 2024 | Matches pinned Zed snapshot `ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf` (`gpui 0.2.2`, `gpui_platform 0.1.0`, Apache-2.0). |
+| Sole Native GPUI Desktop (`apps/spectracraft-gpui/rust-toolchain.toml`) | `channel = "1.100.0"` | 2024 | Matches pinned Zed snapshot `ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf` (`gpui 0.2.2`, `gpui_platform 0.1.0`, Apache-2.0). |
 
-### Dependency Isolation
-- Root `Cargo.toml` excludes `"apps/spectracraft-gpui"`.
-- Root `Cargo.lock` contains **zero** `gpui` / `gpui_platform` dependencies.
-- `apps/spectracraft-gpui/` is a standalone workspace with its own committed `apps/spectracraft-gpui/Cargo.lock` and `apps/spectracraft-gpui/rust-toolchain.toml`.
-- `spectracraft-mono/Cargo.toml` splits `playback = ["dep:rodio"]` and `dialogs = ["dep:rfd"]` out of `desktop = ["dep:eframe", "playback", "dialogs"]`, keeping `desktop` 100% backward-compatible while allowing `apps/spectracraft-gpui` to reuse `AudioPlayback` and native file dialogs without pulling `eframe`/`egui`.
+### Dependency Isolation (`SC-WORKSPACE-01`)
+- Root `Cargo.toml` sets `members = ["spectracraft-mono", "apps/spectracraft-gpui"]`, `default-members = ["spectracraft-mono"]`, and `exclude = ["src-tauri"]`, with `[workspace.dependencies]` as the single source of truth for shared crates (`craft-libs` pins, `hound`, `rustfft`, `serde`, `serde_json`) and pinned `gpui` / `gpui_platform`.
+- There is a single root `Cargo.lock` (regenerated on Rust `1.100.0`); `apps/spectracraft-gpui/Cargo.lock` is removed.
+- Because `default-members = ["spectracraft-mono"]`, plain `cargo check`/`cargo test`/`cargo build` commands never pull GPUI. GPUI is opt-in only (`cargo ... --locked -p spectracraft-gpui`) using `apps/spectracraft-gpui/rust-toolchain.toml` (`1.100.0`).
+- CI enforces the full `cargo tree` isolation gate (`cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi`) confirming zero `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, or `rfd` across the entire core/plugin/mobile dependency tree.
+- `spectracraft-mono/Cargo.toml` exposes fine-grained `playback = ["dep:rodio"]` and `dialogs = ["dep:rfd"]` features consumed by `apps/spectracraft-gpui`, while the retired `desktop` (`eframe`) feature and `egui_kittest` dev-dependency were removed in Stage 3.
 
 ---
 
@@ -45,17 +42,17 @@ spectracraft-mono (framework-neutral Rust engine)
 │                           # CancellationToken, preview coalescing, explicit shutdown/join
 ├── src/visualization.rs    # Canonical Peaks, to_dbfs, Spectrum, Visual, and bounded LRU
 │                           # SpectrogramTileCache (zero UI framework types)
-├── src/platform.rs         # Fine-grained features: playback (rodio), dialogs (rfd), desktop (eframe)
+├── src/platform.rs         # Fine-grained features: playback (rodio), dialogs (rfd) (eframe removed in Stage 3)
 ├── src/report_export.rs    # Pinned craft-pdf / craft-atomic isolation layer (unchanged)
 └── src/settings_store.rs   # Pinned craft-settings isolation layer (unchanged)
 
-apps/spectracraft-gpui (isolated experimental GPUI workspace)
+apps/spectracraft-gpui (opt-in sole native GPUI desktop workspace member — Windows/Linux/macOS)
 ├── src/main.rs             # gpui_platform::application() bootstrap + window options
-├── src/app.rs              # SpectraCraftGpuiApp entity, keyboard actions, WeakEntity worker wakeups
+├── src/app.rs              # SpectraCraftGpuiApp entity, keyboard actions, WeakEntity worker wakeups, DAW target/bit-depth export + live EngineStateSnapshot
 ├── src/bridge.rs           # GpuiJobBridge wrapping JobRunner + 64-tile / 32 MiB SpectrogramTileCache
 ├── src/transport.rs        # TransportController wrapping rodio AudioPlayback (clock owned by audio)
 ├── src/audio_canvas.rs     # Custom GPUI canvas: cached RenderImage tiles + peaks + selection + playhead
-└── src/inspector.rs        # Five-stage inspector, SC-GOV-04 review checklist, atomic export & presets
+└── src/inspector.rs        # Five-stage inspector (incl. Stage 5 EQ/amount/ceiling), SC-GOV-04 review checklist, DAW bundle & atomic export
 ```
 
 ### Enforced Invariants
@@ -83,42 +80,36 @@ apps/spectracraft-gpui (isolated experimental GPUI workspace)
 
 ---
 
-## 4. Verification Ledger (Executed Results — Linux x86_64 Headless Container)
+## 4. Verification Ledger (Stage 3 — Single Unified `Cargo.lock`)
 
-**Toolchain**: `rustc 1.100.0 (0ef1bc386 2026-11-09)`, `cargo 1.100.0`, `rustfmt`, `clippy`, `node v22.23.5`, `tsc`, `vite`.
-**Lockfile Isolation Audit**:
-- Root `Cargo.lock`: **425 packages**, contains `gpui` / `gpui_platform`: **False**.
-- `apps/spectracraft-gpui/Cargo.lock`: **612 packages**, `gpui = 0.2.2`, `gpui_platform = 0.1.0` (pinned Zed rev `ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf`).
-- Shared crate parity (root vs GPUI lockfile): `spectracraft-mono 0.1.0`, `serde 1.0.228`, `serde_json 1.0.150`, `rustfft 6.4.1`, `hound 3.5.1`, `rodio 0.20.1`, `rfd 0.15.4`, `image 0.25.10`, `smallvec 1.16.6`, `craft-atomic 0.1.0`, `craft-settings 0.1.0` — **100% version parity**.
+**Toolchain**: `rustc 1.100.0 (0ef1bc386 2026-11-09)`, `cargo 1.100.0`, `node v22.23.5`, `tsc`, `vite`.
+**Unified Lockfile Audit**:
+- Single root `Cargo.lock` (Stage 3 re-locked after retiring `eframe`/`egui`/`egui_kittest`; unused `[dev-dependencies] png` removed from `spectracraft-mono` in post-Stage-3 dead-weight pass; `apps/spectracraft-gpui/Cargo.lock` deleted in Stage 2).
+- All 3 `storytold/craft-libs` pins preserved at `05b99ee5dcd64f2c954a693ef361301214ddc3c7`; `gpui` / `gpui_platform` pinned to Zed rev `ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf` (Apache-2.0); all 7 Git sources match root `/deny.toml` 1:1.
+- Full `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` contains **zero** `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, or `rfd` crates.
 
 | Verification Target | Exact Command | Result |
 | --- | --- | --- |
-| Core lib (no desktop/GPUI features) | `cargo check --locked -p spectracraft-mono --lib --no-default-features` | **PASS** |
-| Core lib (`playback` without `eframe`/`egui`) | `cargo check --locked -p spectracraft-mono --lib --features playback` | **PASS** |
-| Core unit tests (incl. `visualization::`, `daw_bridge::`, `settings_store::`, `update_manager::`, `pipeline::`) | `cargo test --locked -p spectracraft-mono --lib` | **PASS (122/122)** |
-| Shared session & job boundary integration tests | `cargo test --locked -p spectracraft-mono --test app_session_jobs` | **PASS (4/4)** |
-| Existing `egui` desktop preservation (`spectracraft-desktop`) | `cargo test --locked -p spectracraft-mono --features desktop --bin spectracraft-desktop` | **PASS (12/12)** |
-| Experimental GPUI locked check | `cargo check --locked --manifest-path apps/spectracraft-gpui/Cargo.toml` | **PASS** |
-| Experimental GPUI headless tests (`#[gpui::test]` + canvas) | `cargo test --locked --manifest-path apps/spectracraft-gpui/Cargo.toml` | **PASS (2/2)** |
-| Experimental GPUI strict Clippy | `cargo clippy --locked --manifest-path apps/spectracraft-gpui/Cargo.toml --all-targets -- -D warnings` | **PASS (0 warnings)** |
-| Experimental GPUI formatting | `cargo fmt --manifest-path apps/spectracraft-gpui/Cargo.toml -- --check` | **PASS** |
-| TypeScript strict unused check & unit tests | `npx tsc --noEmit --noUnusedLocals --noUnusedParameters && node --import tsx --test src/lib/*.test.ts` | **PASS (78/78)** |
-| Source integrity manifest | `npm run verify:manifest` | **PASS (65/65)** |
+| Core lib + DAW `plugin-ffi` check | `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` | **PASS** |
+| Core & `plugin-ffi` full `cargo tree` isolation gate | `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` | **PASS (0 forbidden crates)** |
+| Workspace `update_manager` unit tests | `cargo test --locked -p spectracraft-mono --lib update_manager:: -- --test-threads=1` | **PASS (9/9)** |
+| Core unit tests (pre-removal Step A snapshot) | `cargo test --locked -p spectracraft-mono --lib` | **PASS (140/140)** |
+| Core `plugin-ffi` unit tests (pre-removal Step A snapshot) | `cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` | **PASS (141/141)** |
+| Mobile Android core cross-check (Step A snapshot) | `cargo check --locked -p spectracraft-mono --lib --no-default-features --target aarch64-linux-android` | **PASS** |
+| Native GPUI headless tests & strict Clippy | `cargo test --locked -p spectracraft-gpui` / `cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings` | **INTERRUPTED / BLOCKED** (container memory/time ceiling; run on local host or CI) |
+| Source integrity manifest | `npm run verify:manifest` | **PASS** |
+| TypeScript check, unit tests & production build | `npm run lint && npm run test:ts && npm run build` | **PASS** |
 | Live GPU / Wayland / X11 interactive GPUI window | *(requires physical display server + GPU driver)* | **NOT RUN** |
 | Live OS audio output hardware audition | *(requires physical ALSA/CoreAudio/WASAPI audio device)* | **NOT RUN** |
-| macOS & Windows native GPUI / `egui` builds | *(covered by `.github/workflows/gpui-spike.yml` on GitHub Actions)* | **NOT RUN** |
-| Pre-existing baseline integration failures (4 tests in `audio_engineering_suite`, `solo_instrument_verification`, `technical_report_sweep`) | Recorded transparently in Section 1; NOT introduced by GPUI work and NOT suppressed | **FAIL (pre-existing baseline)** |
+| Windows, macOS, iOS, Android native builds & `cargo deny` | *(covered by `.github/workflows/desktop-ci.yml` / real host)* | **NOT RUN** |
 
 ---
 
-## 5. Reversible Rollback Instructions
+## 5. Single-Workspace Opt-In Isolation Guarantee (`SC-WORKSPACE-01`)
 
-Each phase is cleanly reversible without affecting core DSP, `spectracraft-desktop`, CLI, Express bridge, or Tauri:
+`apps/spectracraft-gpui/` is a first-class opt-in member of the root Cargo workspace (`members = ["spectracraft-mono", "apps/spectracraft-gpui"]`, `default-members = ["spectracraft-mono"]`, `exclude = ["src-tauri"]`):
 
-- **Remove experimental GPUI frontend completely (Phases 1, 3, 4, 5)**:
-  1. Delete `apps/spectracraft-gpui/`, `.github/workflows/gpui-spike.yml`, and `docs/GPUI_INTEGRATION.md`.
-  2. Remove `"apps/spectracraft-gpui"` from `exclude` in root `Cargo.toml`.
-  3. Root `Cargo.lock` requires zero changes because GPUI was never added to it.
-- **Keep or revert shared Rust boundary (Phase 2 & visualization extraction)**:
-  - `spectracraft-mono/src/{app_session,app_jobs,visualization}.rs` and `spectracraft-mono/tests/app_session_jobs.rs` are pure framework-neutral Rust with zero GPUI dependencies and improve `spectracraft-desktop` directly; revert only if removing shared session/visualization abstractions is explicitly desired.
-  - Reverting `playback`/`dialogs` feature split in `spectracraft-mono/Cargo.toml` and `platform.rs` restores `desktop = ["dep:eframe", "dep:rfd", "dep:rodio"]` with zero lockfile impact.
+1. **Zero GPUI leakage into core/mobile/DAW dependency trees**: `spectracraft-mono --no-default-features`, `spectracraft-mono --no-default-features --features plugin-ffi`, and `src-tauri/` (iOS/Android mobile-only) never depend on `gpui` or `gpui_platform`. Plain `cargo` commands build only `spectracraft-mono`.
+2. **Unified CI enforcement**: `.github/workflows/desktop-ci.yml` enforces the full `cargo tree` isolation gate in `rust-core-tests` and runs `native-gpui-desktop` (`cargo ... --locked -p spectracraft-gpui`) across Linux, Windows, and macOS with shared workspace caching.
+3. **Deliberate pin-bump discipline (`SC-WORKSPACE-02`)**: Any future bump of the pinned `gpui` / `gpui_platform` revision in root `[workspace.dependencies]` must be treated as a deliberate `Cargo.lock` + `spectracraft-mono/SOURCE-SHA256.json` + `deny.toml` change verified across both core (`1.95+`) and GPUI (`1.100.0`) toolchains.
+4. **Stage 4 locked surface roles**: `apps/spectracraft-gpui` is the sole native desktop workstation (Windows, Linux, macOS); `src-tauri/` remains excluded from the root workspace and mobile-only (Android, iOS); `spectracraft-mono` owns all DSP, CLI/QA, and GPUI-free DAW plugin-host (`plugin-ffi`) state (`spectracraft-state.json`); `server.ts` + `src/` serve as an optional secondary Browser/Express workbench. Extending `AppSession` / `JobRunner` sharing to `src-tauri/` or the browser workbench is noted as a possible future improvement, not part of Stage 4.

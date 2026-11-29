@@ -580,33 +580,6 @@ export function sliceMonoWavBuffer(
   };
 }
 
-/**
- * Explicit capability alignment across web upload, layer slicing, and native desktop workflows (Audit M13).
- */
-export const WORKFLOW_CAPABILITIES = {
-  upload: {
-    channels: 'mono_only' as const,
-    minSampleRateHz: 8000,
-    maxSampleRateHz: 96000,
-    maxDurationS: 90,
-    supportedEncodings: ['pcm_8', 'pcm_16', 'pcm_24', 'pcm_32', 'ieee_float_32'] as const,
-  },
-  layerSlice: {
-    channels: 'mono_only' as const,
-    minSampleRateHz: 8000,
-    maxSampleRateHz: 96000,
-    minWindowS: 0.2,
-    maxWindowS: 29.5,
-    supportedEncodings: ['pcm_8', 'pcm_16', 'pcm_24', 'pcm_32', 'ieee_float_32'] as const,
-  },
-  nativeDesktop: {
-    channels: 'mono_or_stereo_folded_with_provenance' as const,
-    minSampleRateHz: 8000,
-    maxSampleRateHz: 96000,
-    maxExcerptRegenS: 30,
-  },
-} as const;
-
 export type WavHeaderCheck =
   | {
       ok: true;

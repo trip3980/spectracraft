@@ -483,7 +483,8 @@ fn measure_single_signal_blind(samples: &[f32], rate: u32) -> Result<BlindMetric
     let hum_60hz_db = probe_narrowband_tone_db(samples, fs, 60.0);
 
     // 4. Short-frame envelope for dynamic range, dropouts, clicks, and tail decay
-    let frame_len = ((0.020 * fs).round() as usize).clamp(128, n);
+    // Audit R17: Safely bound window to [1, n] so buffers shorter than 128 frames never panic.
+    let frame_len = ((0.020 * fs).round() as usize).max(128).min(n).max(1);
     let frame_hop = (frame_len / 2).max(1);
     let mut frame_rms_db = Vec::new();
     let mut pos = 0usize;
@@ -566,7 +567,7 @@ fn measure_single_signal_blind(samples: &[f32], rate: u32) -> Result<BlindMetric
     // (ignores smooth musical transients and high-frequency sine waves by normalizing against
     // local derivative envelope in a 10 ms neighborhood).
     let mut click_count = 0usize;
-    if n >= 64 {
+    if n >= 66 {
         let d2: Vec<f64> = (1..n - 1)
             .map(|i| {
                 let a = f64::from(samples[i - 1]);
@@ -575,7 +576,7 @@ fn measure_single_signal_blind(samples: &[f32], rate: u32) -> Result<BlindMetric
                 (c - 2.0 * b + a).abs()
             })
             .collect();
-        let block = ((0.010 * fs).round() as usize).clamp(64, d2.len());
+        let block = ((0.010 * fs).round() as usize).max(64).min(d2.len()).max(1);
         let mut b_start = 0usize;
         while b_start + block <= d2.len() {
             let slice = &d2[b_start..b_start + block];
@@ -1406,9 +1407,28 @@ fn extract_blind_signatures(
     };
     let direct_to_reverberant_ratio_db = (raw_drr - noise_penalty).clamp(-4.0, 24.0);
 
+    // Audit R18: Active-signal validity gate — pure silence or signals below the -90 dBFS
+    // analysis floor have zero acoustic evidence, so spatial/room/mic classifiers must abstain
+    // instead of fabricating an 8.5 ft distance or vintage chain/room labels.
+    let signal_peak = samples.iter().map(|s| s.abs()).fold(0.0_f32, f32::max);
+    let signal_rms = if samples.is_empty() {
+        0.0
+    } else {
+        (samples.iter().map(|&s| f64::from(s) * f64::from(s)).sum::<f64>() / samples.len() as f64)
+            .sqrt()
+    };
+    let signal_rms_dbfs = if signal_rms > 1e-12 {
+        20.0 * signal_rms.log10()
+    } else {
+        -120.0
+    };
+    let signal_is_silent = signal_rms_dbfs <= -90.0 || signal_peak < 1e-5;
+
     // Blind mic distance estimate (ft) from DRR and low-mid proximity cue (uncertain mono heuristic):
     // Close capture (DRR >= 8 dB, low noise): ~1.5–3.0 ft; medium: ~4–7 ft; distant/reverberant: >8 ft.
-    let estimated_mic_distance_ft = if estimated_snr_db < 15.0 && click_count > 5 {
+    let estimated_mic_distance_ft = if signal_is_silent {
+        None
+    } else if estimated_snr_db < 15.0 && click_count > 5 {
         Some(5.0)
     } else if direct_to_reverberant_ratio_db >= 8.5 {
         Some((2.0 + (12.0 - direct_to_reverberant_ratio_db.min(12.0)) * 0.25).clamp(1.2, 3.2))
@@ -1421,43 +1441,55 @@ fn extract_blind_signatures(
     // Pure geometric boundary-elevation inversion when a coherent early reflection delay is found:
     // Path_bounce = d + c * tau, and for horizontal source-mic separation d at shared height h:
     // h = 0.5 * sqrt(Path_bounce^2 - d^2).
-    let estimated_source_height_ft = match (early_reflection_delay_ms, estimated_mic_distance_ft) {
-        (Some(tau_ms), Some(d_ft)) if estimated_snr_db >= 18.0 => {
-            let c_ft_per_ms = 1.1267_f64; // 343.42 m/s in ft/ms
-            let path_ft = d_ft + c_ft_per_ms * tau_ms;
-            let rad = (path_ft * path_ft - d_ft * d_ft).max(0.0);
-            let h_ft = 0.5 * rad.sqrt();
-            if (2.0..=10.0).contains(&h_ft) {
-                Some(h_ft)
-            } else {
-                None
+    let estimated_source_height_ft = if signal_is_silent {
+        None
+    } else {
+        match (early_reflection_delay_ms, estimated_mic_distance_ft) {
+            (Some(tau_ms), Some(d_ft)) if estimated_snr_db >= 18.0 => {
+                let c_ft_per_ms = 1.1267_f64; // 343.42 m/s in ft/ms
+                let path_ft = d_ft + c_ft_per_ms * tau_ms;
+                let rad = (path_ft * path_ft - d_ft * d_ft).max(0.0);
+                let h_ft = 0.5 * rad.sqrt();
+                if (2.0..=10.0).contains(&h_ft) {
+                    Some(h_ft)
+                } else {
+                    None
+                }
             }
+            _ => None,
         }
-        _ => None,
     };
 
-    let spatial_assessment = match (
-        estimated_mic_distance_ft,
-        estimated_source_height_ft,
-        early_reflection_delay_ms,
-    ) {
-        (Some(d), Some(h), Some(tau)) => format!(
-            "Close/direct-dominated pickup (signal-inferred est. ~{d:.1} ft ±1.5 ft, DRR {direct_to_reverberant_ratio_db:.1} dB; coherent {tau:.1} ms boundary bounce -> est. source elevation ~{h:.1} ft; mono heuristic)"
-        ),
-        (Some(d), None, Some(tau)) => format!(
-            "Signal-inferred est. mic distance ~{d:.1} ft ±1.5 ft (DRR {direct_to_reverberant_ratio_db:.1} dB; early reflection at {tau:.1} ms; source elevation indeterminate from mono track)"
-        ),
-        (Some(d), None, None) => format!(
-            "Signal-inferred est. mic distance ~{d:.1} ft ±1.5 ft (DRR {direct_to_reverberant_ratio_db:.1} dB; no isolated floor-bounce comb peak above noise/damping floor; mono heuristic)"
-        ),
-        _ => format!(
-            "DRR {direct_to_reverberant_ratio_db:.1} dB; spatial geometry indeterminate from mono track"
-        ),
+    let spatial_assessment = if signal_is_silent {
+        "Abstained — input is silent or below active analysis floor (< -90 dBFS); spatial geometry cannot be inferred.".to_string()
+    } else {
+        match (
+            estimated_mic_distance_ft,
+            estimated_source_height_ft,
+            early_reflection_delay_ms,
+        ) {
+            (Some(d), Some(h), Some(tau)) => format!(
+                "Close/direct-dominated pickup (signal-inferred est. ~{d:.1} ft ±1.5 ft, DRR {direct_to_reverberant_ratio_db:.1} dB; coherent {tau:.1} ms boundary bounce -> est. source elevation ~{h:.1} ft; mono heuristic)"
+            ),
+            (Some(d), None, Some(tau)) => format!(
+                "Signal-inferred est. mic distance ~{d:.1} ft ±1.5 ft (DRR {direct_to_reverberant_ratio_db:.1} dB; early reflection at {tau:.1} ms; source elevation indeterminate from mono track)"
+            ),
+            (Some(d), None, None) => format!(
+                "Signal-inferred est. mic distance ~{d:.1} ft ±1.5 ft (DRR {direct_to_reverberant_ratio_db:.1} dB; no isolated floor-bounce comb peak above noise/damping floor; mono heuristic)"
+            ),
+            _ => format!(
+                "DRR {direct_to_reverberant_ratio_db:.1} dB; spatial geometry indeterminate from mono track"
+            ),
+        }
     };
 
     let spatial = SpatialSignature {
         direct_to_reverberant_ratio_db,
-        early_reflection_delay_ms,
+        early_reflection_delay_ms: if signal_is_silent {
+            None
+        } else {
+            early_reflection_delay_ms
+        },
         estimated_mic_distance_ft,
         estimated_source_height_ft,
         spatial_assessment,
@@ -1466,13 +1498,16 @@ fn extract_blind_signatures(
     // --- F. Room type & materials (HF boundary damping vs low-mid sustain) ---
     // Note: single-channel audio cannot observe walls directly; room material and size remain
     // uncertain signal-derived heuristics distinct from deterministic signal/provenance checks.
-    let is_vintage_noise_masked =
-        estimated_snr_db < 18.0 && (click_count >= 5 || stationary_noise_ratio >= 0.03);
+    let is_vintage_noise_masked = !signal_is_silent
+        && estimated_snr_db < 18.0
+        && (click_count >= 5 || stationary_noise_ratio >= 0.03);
 
     // On plucked strings, raw envelope decay (~0.35-0.55 s) is dominated by string decay
     // when noise floor is very low, HF damping is steep, and DRR is high; true diffuse room RT60
     // is much shorter in a padded/damped room.
-    let effective_room_rt60_s = if is_vintage_noise_masked {
+    let effective_room_rt60_s = if signal_is_silent {
+        None
+    } else if is_vintage_noise_masked {
         estimated_rt60_s
     } else if direct_to_reverberant_ratio_db >= 8.5 && hf_damping_ratio_db >= 14.0 {
         Some(
@@ -1484,7 +1519,12 @@ fn extract_blind_signatures(
         estimated_rt60_s
     };
 
-    let (inferred_room_type, inferred_material_class) = if is_vintage_noise_masked {
+    let (inferred_room_type, inferred_material_class) = if signal_is_silent {
+        (
+            "Indeterminate / abstained (silent input; no active acoustic excitation)".into(),
+            "Indeterminate / abstained (silent input)".into(),
+        )
+    } else if is_vintage_noise_masked {
         (
             format!(
                 "Vintage acoustic-era room (signal-inferred est. RT60 ~{:.2} s, partially masked by archival surface noise; uncertain)",
@@ -1521,13 +1561,6 @@ fn extract_blind_signatures(
     };
 
     // --- G. Microphone model / class blind signature (Shure SM7 compatibility audit) ---
-    // Measure exact band contours against the physical Shure SM7 dynamic cardioid traits:
-    //  1) Clean sub-55 Hz rolloff (dynamic capsule HPF; sub_55hz_rolloff_db <= -8 dB)
-    //  2) Warm balanced low-mid around 200 Hz (160–250 Hz vs 500–1000 Hz)
-    //  3) Natural presence in 2.5–6 kHz without condenser hype
-    //  4) Smooth dynamic rolloff above 10 kHz (10–16 kHz well below 2.5–6 kHz, unlike flat
-    //     wideband condenser OR broadband shellac hiss shelf!)
-    //  5) Clean low-noise electronic/transducer floor (high SNR, coherent upper-band phase)
     let band_160_250 = (third_octave_dbfs[8] + third_octave_dbfs[9] + third_octave_dbfs[10]) / 3.0;
     let band_500_1k = (third_octave_dbfs[13]
         + third_octave_dbfs[14]
@@ -1548,34 +1581,34 @@ fn extract_blind_signatures(
 
     // Score blind SM7-class match strictly from measured signal properties (0.0 .. 1.0)
     let mut sm7_score = 0.0_f64;
-    if sub_55hz_rolloff_db <= -6.0 {
-        sm7_score += 0.22;
-    } else if sub_55hz_rolloff_db <= -2.0 {
-        sm7_score += 0.10;
-    }
-    if (-14.0..=8.0).contains(&low_mid_warmth_200hz_db) {
-        sm7_score += 0.18;
-    }
-    if (-24.0..=4.0).contains(&presence_3_to_6khz_db) {
-        sm7_score += 0.16;
-    }
-    // Dynamic SM7 rolls off smoothly above 10 kHz (neither boosted like bright condenser nor
-    // buried in flat high-frequency shellac hiss where air ≈ presence!)
-    let air_vs_presence = air_band_dbfs - presence_band_dbfs;
-    if hf_rolloff_above_10khz_db <= -3.5 && air_vs_presence <= -4.5 {
-        sm7_score += 0.24;
-    } else if hf_rolloff_above_10khz_db <= -1.5 && air_vs_presence <= -2.0 {
-        sm7_score += 0.10;
-    }
-    // Clean modern dynamic capture lacks vintage shellac crackle/hiss and maintains upper-band
-    // harmonic phase coherence.
-    if !is_vintage_noise_masked && upper_band_phase_coherence >= 0.20 && click_count == 0 {
-        sm7_score += 0.20;
+    if !signal_is_silent {
+        if sub_55hz_rolloff_db <= -6.0 {
+            sm7_score += 0.22;
+        } else if sub_55hz_rolloff_db <= -2.0 {
+            sm7_score += 0.10;
+        }
+        if (-14.0..=8.0).contains(&low_mid_warmth_200hz_db) {
+            sm7_score += 0.18;
+        }
+        if (-24.0..=4.0).contains(&presence_3_to_6khz_db) {
+            sm7_score += 0.16;
+        }
+        let air_vs_presence = air_band_dbfs - presence_band_dbfs;
+        if hf_rolloff_above_10khz_db <= -3.5 && air_vs_presence <= -4.5 {
+            sm7_score += 0.24;
+        } else if hf_rolloff_above_10khz_db <= -1.5 && air_vs_presence <= -2.0 {
+            sm7_score += 0.10;
+        }
+        if !is_vintage_noise_masked && upper_band_phase_coherence >= 0.20 && click_count == 0 {
+            sm7_score += 0.20;
+        }
     }
     let sm7_signature_score = sm7_score.clamp(0.0, 1.0);
-    let matches_sm7_class = sm7_signature_score >= 0.70 && !is_vintage_noise_masked;
+    let matches_sm7_class = !signal_is_silent && sm7_signature_score >= 0.70 && !is_vintage_noise_masked;
 
-    let inferred_mic_model = if is_vintage_noise_masked {
+    let inferred_mic_model = if signal_is_silent {
+        "Indeterminate / abstained (silent input; no active signal to characterize transducer)".into()
+    } else if is_vintage_noise_masked {
         format!(
             "Vintage 78rpm / early electrical-era band-limited chain (NOT Shure SM7; SM7 score {:.2}, hiss-dominated air band)",
             sm7_signature_score

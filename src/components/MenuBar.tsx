@@ -39,22 +39,30 @@ function SubmenuList({
   items,
   onCloseAll,
   alignLeft = false,
+  offsetMobileLeft = false,
   depth = 0,
 }: {
   items: MenuEntry[];
   onCloseAll: () => void;
   alignLeft?: boolean;
+  offsetMobileLeft?: boolean;
   depth?: number;
 }) {
   const [openSubId, setOpenSubId] = useState<string | null>(null);
 
+  const rootPositionClass = alignLeft
+    ? 'right-0'
+    : offsetMobileLeft
+      ? 'left-[-64px] sm:left-0'
+      : 'left-0';
+
   return (
     <div
       role="menu"
-      className={`min-w-[244px] bg-[#26272c] border border-[#42454f] py-1 shadow-xl text-[12px] text-[#e2e5ec] ${
+      className={`min-w-[224px] sm:min-w-[244px] max-w-[calc(100vw-16px)] bg-[#26272c] border border-[#42454f] py-1 shadow-xl text-[12px] text-[#e2e5ec] ${
         depth > 0
           ? `absolute top-[-5px] ${alignLeft ? 'right-full mr-px' : 'left-full ml-px'} z-50`
-          : 'absolute left-0 top-full mt-px z-40'
+          : `absolute ${rootPositionClass} top-full mt-px z-40`
       }`}
     >
       {items.map((entry, idx) => {
@@ -179,20 +187,20 @@ export function MenuBar({
     <header
       ref={barRef}
       data-testid="main-menu-bar"
-      className="h-8 bg-[#24252a] border-b border-[#383a42] px-2.5 flex items-center justify-between gap-4 text-[12px] shrink-0 relative z-30 select-none"
+      className="h-8 bg-[#24252a] border-b border-[#383a42] px-1.5 sm:px-2.5 flex items-center justify-between gap-2 sm:gap-4 text-[11px] sm:text-[12px] shrink-0 relative z-30 select-none"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-center gap-0.5 min-w-0">
-        <div className="flex items-center gap-2 pr-3 mr-1 border-r border-[#3c3f48] shrink-0">
+        <div className="flex items-center gap-1.5 pr-1.5 mr-0.5 sm:pr-3 sm:mr-1 border-r border-[#3c3f48] shrink-0">
           <span className="font-semibold tracking-tight text-[#f1f3f7] whitespace-nowrap">
             SpectraCraft
           </span>
         </div>
 
-        <nav aria-label="Main menu" className="flex items-center gap-0.5">
+        <nav aria-label="Main menu" className="flex items-center gap-0 sm:gap-0.5">
           {menus.map((menu) => {
             const isOpen = openMenuId === menu.id;
-            const alignSubLeft = menu.id === 'help';
+            const alignSubLeft = menu.id === 'help' || menu.id === 'process';
             return (
               <div key={menu.id} className="relative">
                 <button
@@ -206,7 +214,7 @@ export function MenuBar({
                       onOpenMenuChange(menu.id);
                     }
                   }}
-                  className={`px-2.5 py-1 text-[12px] whitespace-nowrap shrink-0 transition-colors ${
+                  className={`px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-[12px] whitespace-nowrap shrink-0 transition-colors ${
                     isOpen
                       ? 'bg-[#2f6ec4] text-white'
                       : 'text-[#d4d8e0] hover:bg-[#33363f] hover:text-white'
@@ -220,6 +228,7 @@ export function MenuBar({
                     items={menu.items}
                     onCloseAll={() => onOpenMenuChange(null)}
                     alignLeft={alignSubLeft}
+                    offsetMobileLeft={menu.id === 'workspace'}
                   />
                 )}
               </div>
@@ -229,7 +238,7 @@ export function MenuBar({
       </div>
 
       {/* Quiet right-side session/time metadata — clean unboxed typography */}
-      <div className="flex items-center gap-2.5 font-mono text-[11px] text-[#989fa9] tabular-nums min-w-0 shrink-0">
+      <div className="hidden md:flex items-center gap-2.5 font-mono text-[11px] text-[#989fa9] tabular-nums min-w-0 shrink-0">
         {playheadReadout && (
           <>
             <span className="text-[#cfd6e2] whitespace-nowrap">{playheadReadout}</span>

@@ -238,13 +238,32 @@ pub fn apply_dry_region_edit(
     base_voicing: &VoicingControls,
     edit: &DryRegionEdit,
 ) -> Result<RegionEditOutput> {
+    if !crate::valid_rate(perf.rate) {
+        return Err(format!(
+            "Unsupported performance sample rate {} Hz (expected 8000..=96000)",
+            perf.rate
+        )
+        .into());
+    }
+    if !perf.hop_s.is_finite() || perf.hop_s <= 0.0 {
+        return Err("Performance hop_s must be finite and positive".into());
+    }
     if cached_dry.len() != perf.samples {
         return Err("Cached dry WAV length does not match performance sample count".into());
+    }
+    if cached_dry.iter().any(|s| !s.is_finite()) {
+        return Err("Cached dry buffer contains non-finite samples".into());
     }
     let rate = f64::from(perf.rate);
     let duration_s = perf.samples as f64 / rate;
     if !edit.start_s.is_finite() || !edit.end_s.is_finite() || edit.end_s <= edit.start_s {
         return Err("Region bounds must satisfy end_s > start_s".into());
+    }
+    if !edit.strength.is_finite() {
+        return Err("Region edit strength must be finite".into());
+    }
+    if !edit.crossfade_ms.is_finite() {
+        return Err("Region edit crossfade_ms must be finite".into());
     }
     let start_s = edit.start_s.clamp(0.0, duration_s);
     let end_s = edit.end_s.clamp(start_s, duration_s);
@@ -322,7 +341,7 @@ pub fn apply_dry_region_edit(
         }
         affected_notes += 1;
 
-        let n_frames = note.hz.len();
+        let n_frames = note.hz.len().min(note.level_steps.len());
         if n_frames < 3 {
             continue;
         }
@@ -433,6 +452,7 @@ pub fn apply_dry_region_edit(
     // Configure localized voicing overlay for re-synthesizing the region through the DDSP engine.
     // All strength scaling descends continuously toward 0.0 without non-zero lower floors.
     let mut local_voicing = base_voicing.clone();
+    let mut matched_baseline_voicing: Option<VoicingControls> = None;
     let delta_scale = match eff_action {
         RegionFixAction::Straighten => {
             local_voicing.straighten_mode = if strength > 0.65 {
@@ -443,10 +463,16 @@ pub fn apply_dry_region_edit(
             strength.clamp(0.0, 1.0)
         }
         RegionFixAction::ReduceNoise => {
+            let mut zero_base = base_voicing.clone();
+            zero_base.noise_reduction_override = Some(0.0);
+            matched_baseline_voicing = Some(zero_base);
             local_voicing.noise_reduction_override = Some((0.65 * strength).clamp(0.0, 0.8));
             1.0
         }
         RegionFixAction::Smooth => {
+            let mut zero_base = base_voicing.clone();
+            zero_base.smooth_hf_override = Some(0.0);
+            matched_baseline_voicing = Some(zero_base);
             local_voicing.smooth_hf_override = Some((0.55 * strength).clamp(0.0, 0.75));
             1.0
         }
@@ -461,13 +487,35 @@ pub fn apply_dry_region_edit(
 
     // Synthesize fresh localized DDSP candidate strictly from cues (zero original audio!)
     let regen_full = local_perf.synthesize_dry_for_source_with_voicing(source, &local_voicing)?;
+    if regen_full.len() < end_sample {
+        return Err("Localized synthesis output was shorter than edit end_sample".into());
+    }
+    // Audit R07: For Smooth / ReduceNoise, compute the delta against a zero-strength render
+    // from the exact same oscillator/phase/seed synthesis branch so strength -> 0 converges
+    // smoothly to 0.0 delta even when cached_dry used the persistent-string default renderer.
+    let reference_full: Option<Vec<f32>> = match matched_baseline_voicing {
+        Some(ref zero_v) => {
+            let baseline = local_perf.synthesize_dry_for_source_with_voicing(source, zero_v)?;
+            if baseline.len() < end_sample {
+                return Err(
+                    "Localized baseline synthesis output was shorter than edit end_sample".into(),
+                );
+            }
+            Some(baseline)
+        }
+        None => None,
+    };
 
     // Compute region delta; if marquee specifies frequency bounds, isolate delta strictly
     // inside [flo, fhi] so out-of-band frequencies in the same time slice remain unaffected.
     let raw_delta: Vec<f64> = (0..region_len)
         .map(|i| {
             let idx = start_sample + i;
-            (f64::from(regen_full[idx]) - f64::from(cached_dry[idx])) * delta_scale
+            let ref_sample = reference_full
+                .as_deref()
+                .map(|b| f64::from(b[idx]))
+                .unwrap_or_else(|| f64::from(cached_dry[idx]));
+            (f64::from(regen_full[idx]) - ref_sample) * delta_scale
         })
         .collect();
     let scoped_delta = match band_bounds {
@@ -780,6 +828,61 @@ mod tests {
                 <= max_delta(&cached_dry, &out_large.edited_dry) + 1e-5,
             "strength should scale smoothly without non-zero floor jumps"
         );
+    }
+
+    #[test]
+    fn region_edit_handles_mismatched_note_arrays_and_rejects_nan_parameters() {
+        let sources = crate::studio_catalog::source_catalog();
+        let cello = &sources[0];
+        let rate = 48_000_u32;
+        let perf = Performance {
+            rate,
+            samples: rate as usize,
+            hop_s: 0.005,
+            notes: vec![Note {
+                string_id: Some(0),
+                re_picks: None,
+                start: 0.05,
+                end: 0.65,
+                hz: vec![220.0; 100],
+                level_steps: vec![0.3; 40], // intentionally shorter than hz
+                _accent: None,
+                shape: Shape::default(),
+            }],
+            frame_evidence: vec![],
+        };
+        let base_voicing = VoicingControls::default();
+        let cached_dry = vec![0.0_f32; rate as usize];
+
+        let valid_edit = DryRegionEdit {
+            id: "r-mismatch".into(),
+            kind: "range".into(),
+            start_s: 0.10,
+            end_s: 0.50,
+            min_hz: None,
+            max_hz: None,
+            note: String::new(),
+            action: RegionFixAction::Stabilize,
+            strength: 0.5,
+            crossfade_ms: 12.0,
+        };
+        // Must return Err cleanly (never OOB panic) when level_steps is shorter than hz
+        assert!(
+            apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &valid_edit).is_err(),
+            "mismatched cue lengths must fail validation cleanly without panicking"
+        );
+
+        let mut nan_strength = valid_edit.clone();
+        nan_strength.strength = f64::NAN;
+        assert!(apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &nan_strength).is_err());
+
+        let mut nan_fade = valid_edit.clone();
+        nan_fade.crossfade_ms = f64::INFINITY;
+        assert!(apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &nan_fade).is_err());
+
+        let mut bad_perf = perf;
+        bad_perf.rate = 0;
+        assert!(apply_dry_region_edit(&cached_dry, &bad_perf, cello, &base_voicing, &valid_edit).is_err());
     }
 }
 

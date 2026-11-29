@@ -1,4 +1,4 @@
-//! Top-level experimental native GPUI workstation view for SpectraCraft.
+//! Top-level native GPUI desktop workstation view for SpectraCraft.
 //!
 //! Coordinates:
 //! - `AppSession` (authoritative framework-neutral state, provenance, Undo/Redo, export guards)
@@ -29,6 +29,7 @@ use spectracraft_mono::platform;
 use spectracraft_mono::qa;
 use spectracraft_mono::region_edit::RegionFixAction;
 use spectracraft_mono::reperform::CharacterTarget;
+use spectracraft_mono::report_export;
 use spectracraft_mono::settings_store::{self, SpectraCraftSettings};
 use spectracraft_mono::studio_catalog::RoomPreset;
 use spectracraft_mono::technical_report;
@@ -75,13 +76,15 @@ pub fn register_keybindings(cx: &mut App) {
     ]);
 }
 
-/// Experimental GPUI native workstation entity.
+/// Primary native GPUI desktop workstation entity.
 pub struct SpectraCraftGpuiApp {
     pub session: AppSession,
     pub bridge: GpuiJobBridge,
     pub transport: TransportController,
     pub texture_cache: TileTextureCache,
     pub settings: SpectraCraftSettings,
+    pub daw_target: EditorTarget,
+    pub daw_bit_depth: ExportBitDepth,
     pub status_line: String,
     pub error_banner: Option<String>,
     focus_handle: FocusHandle,
@@ -130,8 +133,10 @@ impl SpectraCraftGpuiApp {
             transport: TransportController::default(),
             texture_cache: TileTextureCache::new(64),
             settings: settings_snap.settings,
+            daw_target: EditorTarget::GenericDaw,
+            daw_bit_depth: ExportBitDepth::Float32,
             status_line:
-                "Experimental GPUI Shell Ready - Open a mono/stereo WAV (8-96 kHz) to begin."
+                "Native GPUI Workstation Ready — Open a mono/stereo WAV (8–96 kHz) or click Demo Ref to begin."
                     .to_owned(),
             error_banner: None,
             focus_handle,
@@ -175,22 +180,39 @@ impl SpectraCraftGpuiApp {
         for outcome in outcomes {
             match outcome {
                 JobOutcome::WavLoaded {
+                    guard,
                     path,
                     name,
                     artifact,
                 } => {
-                    self.transport.stop();
-                    self.bridge.clear_visuals();
-                    self.texture_cache.clear();
-                    self.peaks_cache = None;
-                    let max_hz = self.session.display.display_max_hz;
-                    self.session
-                        .load_source_artifact(path, name.clone(), artifact);
-                    if let Some(src) = self.session.source.clone() {
-                        let _ = self.bridge.submit_overview_visual(src, max_hz);
+                    let published = match guard {
+                        Some(g) => self
+                            .session
+                            .publish_loaded_wav(&g, path, name.clone(), artifact),
+                        None => {
+                            self.session
+                                .load_source_artifact(path, name.clone(), artifact);
+                            Ok(())
+                        }
+                    };
+                    match published {
+                        Ok(()) => {
+                            self.transport.stop();
+                            self.bridge.clear_visuals();
+                            self.texture_cache.clear();
+                            self.peaks_cache = None;
+                            let max_hz = self.session.display.display_max_hz;
+                            if let Some(src) = self.session.source.clone() {
+                                let _ = self.bridge.submit_overview_visual(src, max_hz);
+                            }
+                            self.error_banner = None;
+                            self.status_line =
+                                format!("Loaded {name} (immutable original reference).");
+                        }
+                        Err(stale) => {
+                            self.status_line = format!("Ignored stale WAV import: {stale}");
+                        }
                     }
-                    self.error_banner = None;
-                    self.status_line = format!("Loaded {name} (immutable original reference).");
                 }
                 JobOutcome::DryReady {
                     guard,
@@ -201,11 +223,27 @@ impl SpectraCraftGpuiApp {
                     .publish_dry_result(&guard, performance, samples)
                 {
                     Ok(dry) => {
+                        self.transport.reconcile_displayed_artifact(
+                            self.session.active_display_artifact().map(|a| a.id),
+                        );
                         let max_hz = self.session.display.display_max_hz;
                         let _ = self.bridge.submit_overview_visual(dry.clone(), max_hz);
                         self.error_banner = None;
+                        let excerpt_note = if self.session.is_dry_excerpt_truncated() {
+                            format!(
+                                " [excerpt 0.0-{:.1}s of {:.1}s source]",
+                                dry.duration_s(),
+                                self.session
+                                    .source
+                                    .as_ref()
+                                    .map(|s| s.duration_s())
+                                    .unwrap_or(dry.duration_s())
+                            )
+                        } else {
+                            String::new()
+                        };
                         self.status_line = format!(
-                            "Stage 1 dry synthesized ({} frames, SHA {}). Review before post-dry.",
+                            "Stage 1 dry synthesized ({} frames, SHA {}){excerpt_note}.",
                             dry.frames,
                             &dry.sha256[..12.min(dry.sha256.len())]
                         );
@@ -217,6 +255,9 @@ impl SpectraCraftGpuiApp {
                 JobOutcome::RegionEditReady { guard, output } => {
                     match self.session.publish_region_edit_result(&guard, output) {
                         Ok(dry) => {
+                            self.transport.reconcile_displayed_artifact(
+                                self.session.active_display_artifact().map(|a| a.id),
+                            );
                             let max_hz = self.session.display.display_max_hz;
                             let _ = self.bridge.submit_overview_visual(dry.clone(), max_hz);
                             self.error_banner = None;
@@ -237,6 +278,7 @@ impl SpectraCraftGpuiApp {
                             let max_hz = self.session.display.display_max_hz;
                             let _ = self.bridge.submit_overview_visual(cap.clone(), max_hz);
                             self.session.display.take = DisplayTake::Capture;
+                            self.transport.reconcile_displayed_artifact(Some(cap.id));
                             self.error_banner = None;
                             self.status_line = if identical {
                                 "Stages 3-5 rendered (all bypassed, bit-identical to dry)."
@@ -261,7 +303,8 @@ impl SpectraCraftGpuiApp {
                     }
                 }
                 JobOutcome::OverviewVisualReady { .. }
-                | JobOutcome::SpectrogramTileReady { .. } => {}
+                | JobOutcome::SpectrogramTileReady { .. }
+                | JobOutcome::SpectrogramTileCancelled { .. } => {}
             }
         }
         cx.notify();
@@ -270,10 +313,11 @@ impl SpectraCraftGpuiApp {
     // ---------- File & Workflow Commands ----------
 
     pub fn open_wav_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        let guard = self.session.begin_load_wav_guard(&path);
         let id = self.session.allocate_artifact_id();
         self.error_banner = None;
         self.status_line = format!("Loading {}...", path.display());
-        if let Err(err) = self.bridge.submit_load_wav(path, id) {
+        if let Err(err) = self.bridge.submit_load_wav(guard, path, id) {
             self.error_banner = Some(err.to_string());
         }
         cx.notify();
@@ -288,7 +332,11 @@ impl SpectraCraftGpuiApp {
     /// Load the deterministic built-in six-note 48 kHz mono reference for immediate auditioning
     /// across Windows, macOS, and Linux without needing an external file first.
     pub fn load_builtin_reference(&mut self, cx: &mut Context<Self>) {
-        let (samples, _) = qa::six_note();
+        let (raw_i16, _) = qa::six_note();
+        let samples: Vec<f32> = raw_i16
+            .into_iter()
+            .map(|s| f32::from(s) / 32768.0_f32)
+            .collect();
         let id = self.session.allocate_artifact_id();
         match AudioArtifact::new_mono(
             id,
@@ -299,6 +347,7 @@ impl SpectraCraftGpuiApp {
             "builtin-six-note-ref".to_owned(),
         ) {
             Ok(artifact) => {
+                self.bridge.cancel_pending();
                 self.transport.stop();
                 self.bridge.clear_visuals();
                 self.texture_cache.clear();
@@ -306,8 +355,7 @@ impl SpectraCraftGpuiApp {
                 let max_hz = self.session.display.display_max_hz;
                 let ref_path = platform::temp_dir().join("spectracraft-six-note-reference.wav");
                 let label = "Built-in Six-Note Reference (48 kHz)".to_owned();
-                self.session
-                    .load_source_artifact(ref_path, label, Arc::new(artifact));
+                self.session.load_source_artifact(ref_path, label, artifact);
                 if let Some(src) = self.session.source.clone() {
                     let _ = self.bridge.submit_overview_visual(src, max_hz);
                 }
@@ -465,9 +513,9 @@ impl SpectraCraftGpuiApp {
                     .map(|e| e.eq_ignore_ascii_case("pdf"))
                     .unwrap_or(false);
                 let res = if is_pdf {
-                    technical_report::export_report_pdf_craft(&report, out_path)
+                    report_export::export_report_pdf_craft(&report, out_path)
                 } else {
-                    technical_report::export_report(&report, out_path, "markdown")
+                    report_export::export_report(&report, out_path, "markdown")
                 };
                 match res {
                     Ok(receipt) => {
@@ -479,10 +527,10 @@ impl SpectraCraftGpuiApp {
                             receipt.engine
                         );
                     }
-                    Err(err) => self.error_banner = Some(err),
+                    Err(err) => self.error_banner = Some(err.to_string()),
                 }
             }
-            Err(err) => self.error_banner = Some(err),
+            Err(err) => self.error_banner = Some(err.to_string()),
         }
         cx.notify();
     }
@@ -502,21 +550,21 @@ impl SpectraCraftGpuiApp {
             return;
         };
         let mut stems = vec![StemTrack {
-            role: "dry".to_owned(),
-            display_name: "Stage 1-2 Dry Regeneration".to_owned(),
-            samples: dry.samples.to_vec(),
+            name: "Stage 1-2 Dry Regeneration",
+            slug: "dry",
+            samples: &dry.samples,
         }];
         if let (Some(cap), false) = (&self.session.capture, self.session.capture_stale) {
             stems.push(StemTrack {
-                role: "capture".to_owned(),
-                display_name: "Stages 3-5 Capture".to_owned(),
-                samples: cap.samples.to_vec(),
+                name: "Stages 3-5 Capture",
+                slug: "capture",
+                samples: &cap.samples,
             });
         }
         let markers = self
             .session
             .performance
-            .as_ref()
+            .as_deref()
             .map(daw_bridge::markers_from_performance)
             .unwrap_or_default();
         let title = self
@@ -524,15 +572,22 @@ impl SpectraCraftGpuiApp {
             .source_name
             .clone()
             .unwrap_or_else(|| "SpectraCraft Session".to_owned());
+        let sig_note = format!(
+            "source_id={} dry_sha256={} capture_included={}",
+            self.session.current_source_entry().id,
+            dry.sha256,
+            stems.len() > 1
+        );
+        let engine_snap = self.session.engine_state_snapshot();
         let req = InterchangeExportRequest {
-            project_title: title,
-            target: EditorTarget::UniversalDaw,
+            session_title: &title,
             sample_rate: dry.sample_rate,
-            bit_depth: ExportBitDepth::Float32,
-            tempo_bpm: 120.0,
-            stems,
-            markers,
-            engine_state_json: None,
+            bit_depth: self.daw_bit_depth,
+            target: self.daw_target,
+            stems: &stems,
+            markers: &markers,
+            engine_state: Some(&engine_snap),
+            source_signature_note: Some(&sig_note),
         };
         match daw_bridge::export_for_editor(out_dir, &req) {
             Ok(receipt) => {
@@ -545,7 +600,7 @@ impl SpectraCraftGpuiApp {
                     out_dir.display()
                 );
             }
-            Err(err) => self.error_banner = Some(err),
+            Err(err) => self.error_banner = Some(err.to_string()),
         }
         cx.notify();
     }
@@ -654,8 +709,57 @@ impl SpectraCraftGpuiApp {
         cx.notify();
     }
 
+    pub fn step_plugin_eq_low(&mut self, delta_db: f64, cx: &mut Context<Self>) {
+        let mut slot = self.session.plugin_slot.clone();
+        slot.eq_low_db = (slot.eq_low_db + delta_db).clamp(-4.0, 4.0);
+        self.session.set_plugin_slot(slot);
+        cx.notify();
+    }
+
+    pub fn step_plugin_eq_high(&mut self, delta_db: f64, cx: &mut Context<Self>) {
+        let mut slot = self.session.plugin_slot.clone();
+        slot.eq_high_db = (slot.eq_high_db + delta_db).clamp(-4.0, 4.0);
+        self.session.set_plugin_slot(slot);
+        cx.notify();
+    }
+
+    pub fn step_plugin_amount(&mut self, delta: f64, cx: &mut Context<Self>) {
+        let mut slot = self.session.plugin_slot.clone();
+        slot.amount = (slot.amount + delta).clamp(0.0, 1.0);
+        self.session.set_plugin_slot(slot);
+        cx.notify();
+    }
+
+    pub fn step_plugin_ceiling_dbfs(&mut self, delta_db: f64, cx: &mut Context<Self>) {
+        let mut slot = self.session.plugin_slot.clone();
+        slot.ceiling_dbfs = (slot.ceiling_dbfs + delta_db).clamp(-6.0, -0.1);
+        self.session.set_plugin_slot(slot);
+        cx.notify();
+    }
+
+    pub fn cycle_daw_target(&mut self, cx: &mut Context<Self>) {
+        self.daw_target = match self.daw_target {
+            EditorTarget::GenericDaw => EditorTarget::LogicPro,
+            EditorTarget::LogicPro => EditorTarget::AdobeAudition,
+            EditorTarget::AdobeAudition => EditorTarget::SoundCraft,
+            EditorTarget::SoundCraft => EditorTarget::GenericDaw,
+        };
+        cx.notify();
+    }
+
+    pub fn toggle_daw_bit_depth(&mut self, cx: &mut Context<Self>) {
+        self.daw_bit_depth = match self.daw_bit_depth {
+            ExportBitDepth::Float32 => ExportBitDepth::Int24Tpdf,
+            ExportBitDepth::Int24Tpdf => ExportBitDepth::Float32,
+        };
+        cx.notify();
+    }
+
     pub fn perform_undo(&mut self, cx: &mut Context<Self>) {
         if self.session.undo() {
+            self.bridge.cancel_pending();
+            self.transport
+                .reconcile_displayed_artifact(self.session.active_display_artifact().map(|a| a.id));
             if let Some(dry) = self.session.dry.clone() {
                 let max_hz = self.session.display.display_max_hz;
                 let _ = self.bridge.submit_overview_visual(dry, max_hz);
@@ -667,6 +771,9 @@ impl SpectraCraftGpuiApp {
 
     pub fn perform_redo(&mut self, cx: &mut Context<Self>) {
         if self.session.redo() {
+            self.bridge.cancel_pending();
+            self.transport
+                .reconcile_displayed_artifact(self.session.active_display_artifact().map(|a| a.id));
             if let Some(dry) = self.session.dry.clone() {
                 let max_hz = self.session.display.display_max_hz;
                 let _ = self.bridge.submit_overview_visual(dry, max_hz);
@@ -1375,9 +1482,22 @@ mod tests {
             assert!(pdf_bytes.starts_with(b"%PDF-1.7\n"));
 
             let daw_dir = out_dir.join("daw_bundle");
+            app.toggle_plugin_stage(cx);
+            app.set_plugin_id(PluginId::PhaseLimiter, cx);
+            app.step_plugin_amount(0.15, cx);
+            app.step_plugin_ceiling_dbfs(-0.5, cx);
             app.export_daw_bundle_to_dir(&daw_dir, cx);
             assert!(app.error_banner.is_none(), "unexpected error: {:?}", app.error_banner);
             assert!(daw_dir.exists());
+
+            // Verify live EngineStateSnapshot exported in the DAW bundle round-trips into DawPluginHost
+            let state_bytes = std::fs::read(daw_dir.join("spectracraft-state.json"))
+                .expect("read exported DAW engine state chunk");
+            let mut plugin_host = spectracraft_mono::plugin_host::DawPluginHost::new(48_000, 512)
+                .expect("init DAW plugin host");
+            plugin_host
+                .import_state_json(&state_bytes)
+                .expect("import GPUI DAW bundle state into DawPluginHost");
 
             // Platform capability descriptor covers desktop GPUI + mobile Tauri matrix
             let caps = platform::current_capabilities();

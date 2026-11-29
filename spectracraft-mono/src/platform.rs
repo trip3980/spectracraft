@@ -2,10 +2,9 @@
 //!
 //! Responsibilities isolated here:
 //! - Always-available host metadata & portable path helpers (Linux, Windows, macOS, and future mobile targets).
-//! - Optional platform adapters behind fine-grained features (`desktop` enables all three):
+//! - Optional platform adapters behind fine-grained features (consumed by `apps/spectracraft-gpui`):
 //!   - Native file dialogs (`#[cfg(feature = "dialogs")]`, `rfd`: Linux xdg-portal, Windows IFileDialog, macOS NSOpenPanel/NSSavePanel)
 //!   - Native audio output device (`#[cfg(feature = "playback")]`, `rodio` / `cpal`: Linux ALSA, Windows WASAPI, macOS CoreAudio)
-//!   - Native egui windowing (`#[cfg(feature = "desktop")]`, `eframe` / `winit` / `glow`: Linux X11, Windows Win32/WGL, macOS AppKit/NSOpenGL)
 //!
 //! Core audio stages (dry regeneration, surgical region editing, microphone, room, plugin slot)
 //! MUST NOT depend on desktop platform APIs.
@@ -64,9 +63,7 @@ impl HostPlatform {
 #[serde(rename_all = "snake_case")]
 pub enum FrontendShell {
     GpuiDesktop,
-    EguiDesktop,
     TauriMobile,
-    TauriDesktop,
     WebBridge,
 }
 
@@ -74,15 +71,13 @@ impl FrontendShell {
     pub const fn label(self) -> &'static str {
         match self {
             Self::GpuiDesktop => "Native GPUI Desktop",
-            Self::EguiDesktop => "Native egui Desktop",
             Self::TauriMobile => "Tauri 2 Mobile (Shared Rust Core)",
-            Self::TauriDesktop => "Tauri 2 Desktop (Shared Rust Core)",
             Self::WebBridge => "Express / Browser Bridge",
         }
     }
 }
 
-/// Authoritative runtime capability summary shared across GPUI, egui, Tauri, and CLI.
+/// Authoritative runtime capability summary shared across GPUI, Tauri mobile, and CLI.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlatformCapabilities {
     pub platform: HostPlatform,
@@ -132,9 +127,9 @@ pub const fn current_platform() -> HostPlatform {
 /// Recommended GPU backend descriptor for `platform`.
 pub const fn gpu_backend_for(platform: HostPlatform) -> &'static str {
     match platform {
-        HostPlatform::Windows => "DirectX 11/12 (GPUI) / WebView2 (Tauri)",
-        HostPlatform::Linux => "Vulkan / Wayland / X11 (GPUI) / WebKitGTK (Tauri)",
-        HostPlatform::MacOs => "Metal (GPUI) / WKWebView (Tauri)",
+        HostPlatform::Windows => "DirectX 11/12 (GPUI)",
+        HostPlatform::Linux => "Vulkan / Wayland / X11 (GPUI)",
+        HostPlatform::MacOs => "Metal (GPUI)",
         HostPlatform::Ios => "WKWebView / Metal (Tauri 2 iOS; gpui_platform is desktop-only)",
         HostPlatform::Android => "Android WebView (Tauri 2 Android; gpui_platform is desktop-only)",
         HostPlatform::Other => "Headless / Portable Core",
@@ -191,12 +186,12 @@ pub fn supported_platform_matrix() -> Vec<PlatformTargetSpec> {
             platform: HostPlatform::Windows,
             target_triples: vec!["x86_64-pc-windows-msvc".to_owned()],
             primary_shell: FrontendShell::GpuiDesktop,
-            secondary_shells: vec![FrontendShell::TauriDesktop, FrontendShell::EguiDesktop],
+            secondary_shells: vec![],
             supports_native_gpui: true,
             gpu_backend: gpu_backend_for(HostPlatform::Windows).to_owned(),
             audio_backend: audio_backend_for(HostPlatform::Windows).to_owned(),
             shared_preset_format: preset_fmt.clone(),
-            notes: "Native GPUI desktop (.exe/zip) + Tauri 2 MSI/NSIS + CLI.".to_owned(),
+            notes: "Sole native desktop via GPUI (.exe/zip) + CLI.".to_owned(),
         },
         PlatformTargetSpec {
             platform: HostPlatform::Linux,
@@ -205,13 +200,12 @@ pub fn supported_platform_matrix() -> Vec<PlatformTargetSpec> {
                 "aarch64-unknown-linux-gnu".to_owned(),
             ],
             primary_shell: FrontendShell::GpuiDesktop,
-            secondary_shells: vec![FrontendShell::TauriDesktop, FrontendShell::EguiDesktop],
+            secondary_shells: vec![],
             supports_native_gpui: true,
             gpu_backend: gpu_backend_for(HostPlatform::Linux).to_owned(),
             audio_backend: audio_backend_for(HostPlatform::Linux).to_owned(),
             shared_preset_format: preset_fmt.clone(),
-            notes: "Native GPUI desktop (Wayland/X11/Vulkan) + Tauri 2 deb/AppImage + CLI."
-                .to_owned(),
+            notes: "Sole native desktop via GPUI (Wayland/X11/Vulkan) + CLI.".to_owned(),
         },
         PlatformTargetSpec {
             platform: HostPlatform::MacOs,
@@ -220,13 +214,12 @@ pub fn supported_platform_matrix() -> Vec<PlatformTargetSpec> {
                 "x86_64-apple-darwin".to_owned(),
             ],
             primary_shell: FrontendShell::GpuiDesktop,
-            secondary_shells: vec![FrontendShell::TauriDesktop, FrontendShell::EguiDesktop],
+            secondary_shells: vec![],
             supports_native_gpui: true,
             gpu_backend: gpu_backend_for(HostPlatform::MacOs).to_owned(),
             audio_backend: audio_backend_for(HostPlatform::MacOs).to_owned(),
             shared_preset_format: preset_fmt.clone(),
-            notes: "Native GPUI .app bundle (Metal + CoreAudio) + Tauri 2 DMG/Universal + CLI."
-                .to_owned(),
+            notes: "Sole native desktop via GPUI (Metal + CoreAudio) + CLI.".to_owned(),
         },
         PlatformTargetSpec {
             platform: HostPlatform::Ios,
@@ -301,6 +294,10 @@ pub fn user_home_dir() -> Option<PathBuf> {
 
 /// Standard per-OS user application data directory for SpectraCraft sessions and preferences.
 pub fn app_data_dir() -> PathBuf {
+    if let Some(override_dir) = std::env::var_os("SPECTRACRAFT_DATA_DIR").filter(|v| !v.is_empty())
+    {
+        return PathBuf::from(override_dir);
+    }
     if cfg!(any(target_os = "macos", target_os = "ios")) {
         if let Some(home) = user_home_dir() {
             return home
@@ -355,24 +352,6 @@ pub fn normalize_user_path(raw: &str) -> PathBuf {
     PathBuf::from(unquoted)
 }
 
-/// Platform-appropriate Undo shortcut label for desktop menus.
-pub const fn undo_shortcut_label() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "Undo  (Cmd+Z)"
-    } else {
-        "Undo  (Ctrl+Z)"
-    }
-}
-
-/// Platform-appropriate Redo shortcut label for desktop menus.
-pub const fn redo_shortcut_label() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "Redo  (Cmd+Shift+Z)"
-    } else {
-        "Redo  (Ctrl+Shift+Z)"
-    }
-}
-
 /// Clamp an optional `[start_sample, end_sample)` audio playback/viewport slice safely within `total_len`.
 pub fn clamp_playback_slice(
     total_len: usize,
@@ -412,19 +391,6 @@ pub mod dialogs {
         rfd::FileDialog::new()
             .set_file_name(default_name)
             .add_filter("SpectraCraft Session", &["json"])
-            .save_file()
-    }
-
-    pub fn pick_analysis_file() -> Option<PathBuf> {
-        rfd::FileDialog::new()
-            .add_filter("Analysis", &["json"])
-            .pick_file()
-    }
-
-    pub fn save_analysis_file(default_name: &str) -> Option<PathBuf> {
-        rfd::FileDialog::new()
-            .set_file_name(default_name)
-            .add_filter("Analysis", &["json"])
             .save_file()
     }
 
@@ -501,34 +467,6 @@ impl AudioPlayback {
     }
 }
 
-/// Launches the native desktop `eframe` window (Linux X11, Windows Win32/WGL, macOS AppKit/NSOpenGL).
-#[cfg(feature = "desktop")]
-pub fn run_native_window<F>(
-    title: &str,
-    default_size: [f32; 2],
-    min_size: [f32; 2],
-    app_creator: F,
-) -> eframe::Result<()>
-where
-    F: FnOnce(
-            &eframe::CreationContext<'_>,
-        ) -> std::result::Result<
-            Box<dyn eframe::App>,
-            Box<dyn std::error::Error + Send + Sync>,
-        > + 'static,
-{
-    eframe::run_native(
-        title,
-        eframe::NativeOptions {
-            viewport: eframe::egui::ViewportBuilder::default()
-                .with_inner_size(default_size)
-                .with_min_inner_size(min_size),
-            ..Default::default()
-        },
-        Box::new(app_creator),
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -558,12 +496,10 @@ mod tests {
     }
 
     #[test]
-    fn host_paths_and_shortcut_labels_are_populated() {
+    fn host_paths_and_platform_label_are_populated() {
         assert!(!temp_dir().as_os_str().is_empty());
         assert!(!app_data_dir().as_os_str().is_empty());
         assert!(!current_platform().label().is_empty());
-        assert!(undo_shortcut_label().contains("Undo"));
-        assert!(redo_shortcut_label().contains("Redo"));
     }
 
     #[test]
@@ -596,6 +532,7 @@ mod tests {
             assert!(!spec.target_triples.is_empty());
             assert_eq!(spec.supports_native_gpui, expected_gpui);
             assert_eq!(spec.primary_shell, expected_shell);
+            assert!(spec.secondary_shells.is_empty());
         }
 
         let report_json = platform_report_json();

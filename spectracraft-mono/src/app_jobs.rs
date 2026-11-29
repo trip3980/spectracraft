@@ -68,6 +68,7 @@ enum CoalesceLane {
 /// Background job request submitted to `JobRunner`.
 pub enum JobRequest {
     LoadWav {
+        guard: Option<CompletionGuard>,
         path: PathBuf,
         artifact_id: ArtifactId,
         cancel: CancellationToken,
@@ -120,6 +121,7 @@ impl JobRequest {
 /// Completed background job payload delivered back to the session owner.
 pub enum JobOutcome {
     WavLoaded {
+        guard: Option<CompletionGuard>,
         path: PathBuf,
         name: String,
         artifact: AudioArtifact,
@@ -145,6 +147,9 @@ pub enum JobOutcome {
     SpectrogramTileReady {
         tile: Arc<SpectrogramTile>,
     },
+    SpectrogramTileCancelled {
+        key: SpectrogramTileKey,
+    },
     Failed {
         guard: Option<CompletionGuard>,
         error: JobError,
@@ -162,7 +167,9 @@ struct QueueState {
 /// Bounded multi-worker job runner with explicit shutdown ownership and preview coalescing.
 pub struct JobRunner {
     shared: Arc<(Mutex<QueueState>, Condvar)>,
+    tx: mpsc::Sender<JobOutcome>,
     rx: Mutex<mpsc::Receiver<JobOutcome>>,
+    on_outcome: Option<Arc<dyn Fn() + Send + Sync>>,
     in_flight: Arc<AtomicUsize>,
     total_submitted: Arc<AtomicUsize>,
     total_coalesced: Arc<AtomicUsize>,
@@ -174,7 +181,7 @@ pub struct JobRunner {
 impl JobRunner {
     /// Spawn a bounded worker pool (`worker_count` clamped to `1..=4`, `max_pending` clamped to `2..=64`).
     /// `on_outcome` is invoked from the worker thread after pushing each completion so a GUI
-    /// event loop (GPUI async channel or egui `request_repaint`) wakes without busy polling.
+    /// event loop (such as the GPUI async wakeup channel) wakes without busy polling.
     pub fn new(
         worker_count: usize,
         max_pending: usize,
@@ -212,7 +219,9 @@ impl JobRunner {
 
         Self {
             shared,
+            tx,
             rx: Mutex::new(rx),
+            on_outcome,
             in_flight,
             total_submitted: Arc::new(AtomicUsize::new(0)),
             total_coalesced: Arc::new(AtomicUsize::new(0)),
@@ -296,7 +305,8 @@ impl JobRunner {
         }
 
         if guard.pending.len() >= guard.max_pending {
-            // Drop oldest coalescable tile/visual preview if full; otherwise reject cleanly.
+            // Drop oldest coalescable tile/visual preview if full; emit tile cancel outcome
+            // so caller in-flight tile sets never retain permanent stale markers (Audit R20).
             if let Some(pos) = guard.pending.iter().position(|r| {
                 matches!(
                     r,
@@ -305,6 +315,12 @@ impl JobRunner {
             }) {
                 if let Some(dropped) = guard.pending.remove(pos) {
                     dropped.cancel_token().cancel();
+                    if let JobRequest::SpectrogramTile { key, .. } = dropped {
+                        let _ = self.tx.send(JobOutcome::SpectrogramTileCancelled { key });
+                        if let Some(wake) = &self.on_outcome {
+                            wake();
+                        }
+                    }
                     self.total_coalesced.fetch_add(1, Ordering::SeqCst);
                 }
             } else {
@@ -324,16 +340,30 @@ impl JobRunner {
 
     /// Cancel all queued and tracked preview jobs immediately (e.g., on source swap or window close).
     pub fn cancel_all_pending(&self) {
-        let (lock, _) = &*self.shared;
-        if let Ok(mut guard) = lock.lock() {
-            if let Some(tok) = guard.latest_post_dry_cancel.take() {
-                tok.cancel();
+        let mut cancelled_tiles = Vec::new();
+        {
+            let (lock, _) = &*self.shared;
+            if let Ok(mut guard) = lock.lock() {
+                if let Some(tok) = guard.latest_post_dry_cancel.take() {
+                    tok.cancel();
+                }
+                if let Some(tok) = guard.latest_visual_cancel.take() {
+                    tok.cancel();
+                }
+                while let Some(job) = guard.pending.pop_front() {
+                    job.cancel_token().cancel();
+                    if let JobRequest::SpectrogramTile { key, .. } = job {
+                        cancelled_tiles.push(key);
+                    }
+                }
             }
-            if let Some(tok) = guard.latest_visual_cancel.take() {
-                tok.cancel();
+        }
+        if !cancelled_tiles.is_empty() {
+            for key in cancelled_tiles {
+                let _ = self.tx.send(JobOutcome::SpectrogramTileCancelled { key });
             }
-            while let Some(job) = guard.pending.pop_front() {
-                job.cancel_token().cancel();
+            if let Some(wake) = &self.on_outcome {
+                wake();
             }
         }
     }
@@ -384,6 +414,21 @@ impl Drop for JobRunner {
     }
 }
 
+struct InFlightGuard<'a>(&'a AtomicUsize);
+
+impl<'a> InFlightGuard<'a> {
+    fn new(counter: &'a AtomicUsize) -> Self {
+        counter.fetch_add(1, Ordering::SeqCst);
+        Self(counter)
+    }
+}
+
+impl Drop for InFlightGuard<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
 fn worker_loop(
     shared: Arc<(Mutex<QueueState>, Condvar)>,
     tx: mpsc::Sender<JobOutcome>,
@@ -412,9 +457,20 @@ fn worker_loop(
             }
         };
 
-        in_flight.fetch_add(1, Ordering::SeqCst);
-        let outcome = execute_job(req);
-        in_flight.fetch_sub(1, Ordering::SeqCst);
+        let outcome = {
+            let _in_flight_guard = InFlightGuard::new(&in_flight);
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| execute_job(req))) {
+                Ok(res) => res,
+                Err(_) => Some(JobOutcome::Failed {
+                    guard: None,
+                    error: JobError {
+                        stage: "worker",
+                        message: "Background worker recovered from an unexpected panic".to_owned(),
+                        cancelled: false,
+                    },
+                }),
+            }
+        };
 
         if let Some(outcome) = outcome {
             let _ = tx.send(outcome);
@@ -429,13 +485,14 @@ fn worker_loop(
 pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
     match req {
         JobRequest::LoadWav {
+            guard,
             path,
             artifact_id,
             cancel,
         } => {
             if cancel.is_cancelled() {
                 return Some(JobOutcome::Failed {
-                    guard: None,
+                    guard,
                     error: JobError {
                         stage: "load_wav",
                         message: "Cancelled before decode".to_owned(),
@@ -446,16 +503,24 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
             match load_validated_wav_artifact(&path, artifact_id) {
                 Ok((artifact, name)) => {
                     if cancel.is_cancelled() {
-                        return None;
+                        return Some(JobOutcome::Failed {
+                            guard,
+                            error: JobError {
+                                stage: "load_wav",
+                                message: "Cancelled after decode".to_owned(),
+                                cancelled: true,
+                            },
+                        });
                     }
                     Some(JobOutcome::WavLoaded {
+                        guard,
                         path,
                         name,
                         artifact,
                     })
                 }
                 Err(message) => Some(JobOutcome::Failed {
-                    guard: None,
+                    guard,
                     error: JobError {
                         stage: "load_wav",
                         message,
@@ -548,10 +613,23 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                 &spec.voicing,
                 &spec.edit,
             ) {
-                Ok(output) => Some(JobOutcome::RegionEditReady {
-                    guard: spec.guard,
-                    output,
-                }),
+                Ok(output) => {
+                    // Audit R06: re-check cancellation AFTER expensive Stage 2 DSP finishes.
+                    if cancel.is_cancelled() {
+                        return Some(JobOutcome::Failed {
+                            guard: Some(spec.guard),
+                            error: JobError {
+                                stage: "region_edit",
+                                message: "Cancelled after Stage 2 edit".to_owned(),
+                                cancelled: true,
+                            },
+                        });
+                    }
+                    Some(JobOutcome::RegionEditReady {
+                        guard: spec.guard,
+                        output,
+                    })
+                }
                 Err(e) => Some(JobOutcome::Failed {
                     guard: Some(spec.guard),
                     error: JobError {
@@ -606,16 +684,83 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
             cancel,
         } => {
             if cancel.is_cancelled() {
-                return None;
+                return Some(JobOutcome::SpectrogramTileCancelled { key });
             }
             let tile = Arc::new(visualization::compute_spectrogram_tile(
                 &artifact.samples,
                 key,
             ));
             if cancel.is_cancelled() {
-                return None;
+                return Some(JobOutcome::SpectrogramTileCancelled { key });
             }
             Some(JobOutcome::SpectrogramTileReady { tile })
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app_session::AudioOrigin;
+    use crate::visualization::FrequencyScale;
+
+    #[test]
+    fn cancel_all_pending_emits_tile_cancelled_outcomes() {
+        let woke = Arc::new(AtomicUsize::new(0));
+        let woke_cb = woke.clone();
+        let runner = JobRunner::new(
+            1,
+            8,
+            Some(Arc::new(move || {
+                woke_cb.fetch_add(1, Ordering::SeqCst);
+            })),
+        );
+        let art = Arc::new(
+            AudioArtifact::new_mono(
+                1,
+                AudioOrigin::OriginalSource,
+                48_000,
+                vec![0.0_f32; 4800],
+                None,
+                "cfg".into(),
+            )
+            .unwrap(),
+        );
+        let key = SpectrogramTileKey {
+            artifact_id: 1,
+            sample_rate: 48_000,
+            channel: 0,
+            frame_start: 0,
+            frame_end: 4800,
+            fft_size: 1024,
+            width: 64,
+            height: 32,
+            max_hz_milli: 8_000_000,
+            scale: FrequencyScale::Linear,
+        };
+        // Pre-cancel so even if worker dequeues it immediately, it returns SpectrogramTileCancelled.
+        let tok = CancellationToken::new();
+        tok.cancel();
+        runner
+            .submit(JobRequest::SpectrogramTile {
+                artifact: art,
+                key,
+                cancel: tok,
+            })
+            .unwrap();
+        runner.cancel_all_pending();
+        let mut outcomes = runner.drain_outcomes();
+        if outcomes.is_empty() {
+            if let Some(item) = runner.recv_timeout(std::time::Duration::from_secs(2)) {
+                outcomes.push(item);
+            }
+        }
+        assert!(
+            outcomes
+                .iter()
+                .any(|o| matches!(o, JobOutcome::SpectrogramTileCancelled { key: k } if *k == key)),
+            "cancelled SpectrogramTile must emit SpectrogramTileCancelled"
+        );
+        assert!(woke.load(Ordering::SeqCst) >= 1);
     }
 }

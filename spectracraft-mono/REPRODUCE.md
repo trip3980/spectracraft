@@ -11,12 +11,10 @@ cargo test --locked --offline --release --features bench --lib --tests
 cargo build --locked --offline --release --features bench --bins
 ```
 
-For the frozen Linux desktop checks in this workspace:
+For native desktop checks (sole native desktop via GPUI, Rust `1.100.0`; legacy `egui` `spectracraft-desktop` retired in Stage 3):
 
 ```sh
-CARGO_TARGET_DIR=/workspace/shared/sc-rust-toolchain/desktop-validation \
-PKG_CONFIG_PATH=/workspace/shared/sc-rust-toolchain/alsa/lib/pkgconfig \
-cargo test --frozen --features desktop --bin spectracraft-desktop
+cargo test --locked -p spectracraft-gpui
 ```
 
 That ALSA metadata links the available Linux runtime library. A normal Linux development machine should install its ALSA development package. It does not provide an audio device in this workspace. For formatting here, prepend `/workspace/shared/sc-rust-toolchain/rustfmt-1.89.0-x86_64-unknown-linux-gnu/rustfmt-preview/bin` to PATH and set `LD_LIBRARY_PATH=/workspace/shared/sc-rust-toolchain/sysroot/lib`; run `cargo fmt --all --check`. A normal Rust installation needs only `cargo fmt --all --check`.

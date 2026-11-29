@@ -1,4 +1,7 @@
 //! Platform checks are evidence, not promises of device/runtime support.
+//! Desktop host checks target the sole native GPUI desktop (`-p spectracraft-gpui`);
+//! mobile targets (`ios`, `android`) check the GPUI-free `spectracraft-mono` core library
+//! paired with the excluded mobile-only `src-tauri/` shell.
 use crate::Result;
 use std::{
     io::Read,
@@ -106,7 +109,7 @@ pub fn check(
     let unconditional: Vec<_> = deps
         .iter()
         .filter(|d| {
-            ["eframe", "rodio", "rfd"]
+            ["gpui", "gpui_platform", "eframe", "egui", "rodio", "rfd"]
                 .iter()
                 .any(|name| d["name"] == *name)
                 && d["optional"] != true
@@ -121,6 +124,8 @@ pub fn check(
                 "check",
                 "--locked",
                 "--offline",
+                "-p",
+                "spectracraft-mono",
                 "--lib",
                 "--no-default-features",
                 "--target",
@@ -131,19 +136,11 @@ pub fn check(
     if desktop {
         checks.push(run(
             &root,
-            &["test", "--locked", "--offline", "--features", "desktop"],
+            &["test", "--locked", "--offline", "-p", "spectracraft-gpui"],
         ));
         checks.push(run(
             &root,
-            &[
-                "build",
-                "--locked",
-                "--offline",
-                "--features",
-                "desktop",
-                "--bin",
-                "spectracraft-desktop",
-            ],
+            &["build", "--locked", "--offline", "-p", "spectracraft-gpui"],
         ));
     }
     if advisories {

@@ -447,7 +447,7 @@ export function StudioPlanCanvas({
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onWheel={handleWheel}
-              className="w-full h-full block cursor-default"
+              className="w-full h-full block cursor-default touch-none"
             />
           </div>
         )}
@@ -459,7 +459,7 @@ export function StudioPlanCanvas({
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onWheel={handleWheel3d}
-              className="w-full h-full block cursor-grab active:cursor-grabbing"
+              className="w-full h-full block cursor-grab active:cursor-grabbing touch-none"
             />
           </div>
         )}

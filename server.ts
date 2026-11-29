@@ -11,10 +11,13 @@ import { createServer as createViteServer } from 'vite';
 import {
   acquireSessionsWorkspace,
   ArtifactLeaseManager,
+  checkDiskQuotaAdmission,
   checkMaintenanceAuth,
   checkRemoteAccessAuth,
   decodeUploadDisplayName,
+  formatContentDispositionAttachment,
   isAllowedMutationOrigin,
+  isCloudRunEnvironment,
   mapExpressErrorToJson,
   measureDirectoryUsage,
   resolveBindHost,
@@ -92,11 +95,10 @@ const workspaceLease = acquireSessionsWorkspace(BASE_SESSIONS_ROOT);
 const SESSIONS_ROOT = workspaceLease.sessionsRoot;
 ensurePrivateDir(SESSIONS_ROOT);
 
-for (const sig of ['SIGINT', 'SIGTERM', 'exit'] as const) {
-  process.on(sig, () => {
-    workspaceLease.release();
-  });
-}
+// Safety fallback: release lock on normal exit. SIGINT/SIGTERM perform graceful HTTP drain first (R03).
+process.on('exit', () => {
+  workspaceLease.release();
+});
 
 const TRANSIENT_WORK_SUBDIRS = [
   'cue-render-',
@@ -117,11 +119,18 @@ function pruneUnreferencedSessionDirs(): void {
       if (entry.name.startsWith('pid-')) continue;
       const fullPath = path.join(SESSIONS_ROOT, entry.name);
       if (!isConfinedPath(SESSIONS_ROOT, fullPath)) continue;
-      if (
-        entry.name.startsWith('upload-') ||
-        entry.name === 'analysis-tmp' ||
-        entry.name === 'settings-tmp'
-      ) {
+      if (entry.name.startsWith('upload-')) {
+        // R03: Preserve committed uploaded sessions (those with verify/verification.json);
+        // only prune abandoned/incomplete upload directories left behind by a crash.
+        const committedVerify = path.join(fullPath, 'verify', 'verification.json');
+        if (!fs.existsSync(committedVerify)) {
+          try {
+            fs.rmSync(fullPath, { recursive: true, force: true });
+          } catch {
+            // ignore individual cleanup errors
+          }
+        }
+      } else if (entry.name === 'analysis-tmp' || entry.name === 'settings-tmp') {
         try {
           fs.rmSync(fullPath, { recursive: true, force: true });
         } catch {
@@ -148,8 +157,6 @@ function pruneUnreferencedSessionDirs(): void {
     // ignore startup prune errors
   }
 }
-
-pruneUnreferencedSessionDirs();
 
 const HOME_DIR = os.homedir();
 const HOME_CARGO_BIN = HOME_DIR ? path.join(HOME_DIR, '.cargo', 'bin') : '';
@@ -206,6 +213,8 @@ interface SessionRecord {
   editedCues: Map<string, string>;
   editedDryWavs: Map<string, string>;
   pipelineOutputs: Map<string, string>;
+  pipelineParentDryRunId: Map<string, string>;
+  currentDryRunId: string;
   evictedCuesRunIds: Set<string>;
   evictedPipelineRunIds: Set<string>;
   lastOutputWav: string | null;
@@ -342,6 +351,9 @@ function setBoundedSessionMap(
       break;
     }
     map.delete(oldestKey);
+    if (map === rec.pipelineOutputs) {
+      rec.pipelineParentDryRunId.delete(oldestKey);
+    }
     if (evictedSet) {
       evictedSet.add(oldestKey);
       if (evictedSet.size > 512) {
@@ -371,6 +383,9 @@ function enforceSessionDiskQuotas(activeRec?: SessionRecord): void {
           const oldestPath = map.get(oldestKey);
           if (oldestPath && artifactLeases.hasLeaseUnder(oldestPath)) break;
           map.delete(oldestKey);
+          if (map === activeRec.pipelineOutputs) {
+            activeRec.pipelineParentDryRunId.delete(oldestKey);
+          }
           if (evictSet) evictSet.add(oldestKey);
           if (oldestPath) cleanupEvictedRunPath(activeRec, oldestKey, oldestPath);
           usage = measureDirectoryUsage(activeRec.workDir);
@@ -677,6 +692,8 @@ async function ensureDefaultSession(): Promise<SessionRecord> {
       editedCues: new Map(),
       editedDryWavs: new Map(),
       pipelineOutputs: new Map(),
+      pipelineParentDryRunId: new Map(),
+      currentDryRunId: 'baseline',
       evictedCuesRunIds: new Set(),
       evictedPipelineRunIds: new Set(),
       lastOutputWav: null,
@@ -790,6 +807,13 @@ async function startServer() {
   const bindHost = resolveBindHost();
   const app = express();
   app.disable('x-powered-by');
+  if (
+    isCloudRunEnvironment(process.env) ||
+    process.env.SPECTRACRAFT_TRUST_PROXY === '1' ||
+    process.env.SPECTRACRAFT_TRUST_PROXY === 'true'
+  ) {
+    app.set('trust proxy', 1);
+  }
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -804,8 +828,16 @@ async function startServer() {
     '/api/updates/action',
     '/api/settings/reset',
   ]);
+  let shuttingDown = false;
   app.use('/api', (req, res, next) => {
     const fullApiPath = `/api${req.path}`;
+    if (shuttingDown && fullApiPath !== '/api/health') {
+      res.status(503).json({
+        error: 'Server is shutting down.',
+        code: 'SERVER_SHUTTING_DOWN',
+      });
+      return;
+    }
     if (fullApiPath !== '/api/health') {
       const authDecision = checkRemoteAccessAuth(
         req.headers.authorization,
@@ -822,7 +854,12 @@ async function startServer() {
       }
     }
     if (MAINTENANCE_ROUTES.has(fullApiPath)) {
-      const maintDecision = checkMaintenanceAuth(fullApiPath, req.headers.authorization);
+      const maintDecision = checkMaintenanceAuth(
+        fullApiPath,
+        req.headers.authorization,
+        process.env,
+        req.headers['x-spectracraft-admin-token'],
+      );
       if (!maintDecision.allowed) {
         res.status(maintDecision.status).json({
           error: maintDecision.error,
@@ -842,6 +879,8 @@ async function startServer() {
         ? req.headers['x-forwarded-host']
         : undefined,
       req.protocol,
+      process.env,
+      bindHost,
     );
     if (!originCheck.allowed) {
       res.status(403).json({ error: originCheck.reason ?? 'Cross-origin API mutation blocked.', code: 'FORBIDDEN_ORIGIN' });
@@ -885,6 +924,21 @@ async function startServer() {
           res.status(400).json({ error: wavCheck.error });
           return;
         }
+        // R13: Enforce hard disk quota admission before writing uploaded audio to disk.
+        enforceSessionDiskQuotas();
+        const totalQuota = checkDiskQuotaAdmission(
+          measureDirectoryUsage(SESSIONS_ROOT).bytes,
+          body.length,
+          MAX_TOTAL_SESSIONS_BYTES,
+          'Sessions workspace',
+        );
+        if (!totalQuota.allowed) {
+          res.status(totalQuota.status ?? 507).json({
+            error: totalQuota.error,
+            code: totalQuota.code,
+          });
+          return;
+        }
         // Audit M6: Preserve Unicode display name via X-Filename-Encoded while keeping disk paths opaque UUIDs.
         const displayName = decodeUploadDisplayName(req.headers);
         const sessionId = `upload-${crypto.randomUUID().slice(0, 10)}`;
@@ -908,6 +962,8 @@ async function startServer() {
           editedCues: new Map(),
           editedDryWavs: new Map(),
           pipelineOutputs: new Map(),
+          pipelineParentDryRunId: new Map(),
+          currentDryRunId: 'baseline',
           evictedCuesRunIds: new Set(),
           evictedPipelineRunIds: new Set(),
           lastOutputWav: null,
@@ -939,6 +995,7 @@ async function startServer() {
   );
 
   app.post('/api/sessions/:id/render-cues', async (req: Request, res: Response) => {
+    const releaseLeases: Array<() => void> = [];
     try {
       const id = String(req.params.id);
       if (id === 'slow-solo-ref') {
@@ -956,6 +1013,39 @@ async function startServer() {
       }
 
       const baseCuesPath = path.join(rec.verifyDir, 'cues.json');
+      releaseLeases.push(artifactLeases.acquire(baseCuesPath));
+      releaseLeases.push(artifactLeases.acquire(rec.sourceWav));
+
+      enforceSessionDiskQuotas(rec);
+      const srcSize = fs.existsSync(rec.sourceWav) ? fs.statSync(rec.sourceWav).size : 0;
+      const estimatedWrite = Math.max(1024 * 1024, srcSize * 2);
+      const sessionQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(rec.workDir).bytes,
+        estimatedWrite,
+        MAX_SESSION_DISK_BYTES,
+        'Session workspace',
+      );
+      if (!sessionQuota.allowed) {
+        res.status(sessionQuota.status ?? 507).json({
+          error: sessionQuota.error,
+          code: sessionQuota.code,
+        });
+        return;
+      }
+      const totalQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(SESSIONS_ROOT).bytes,
+        estimatedWrite,
+        MAX_TOTAL_SESSIONS_BYTES,
+        'Total sessions storage',
+      );
+      if (!totalQuota.allowed) {
+        res.status(totalQuota.status ?? 507).json({
+          error: totalQuota.error,
+          code: totalQuota.code,
+        });
+        return;
+      }
+
       const rawCues = JSON.parse(fs.readFileSync(baseCuesPath, 'utf8')) as RawCuePerformance;
 
       for (const patch of patches) {
@@ -1009,6 +1099,7 @@ async function startServer() {
         const drySha256 = hashRes.stdout.trim().split(/\s+/)[0] ?? '';
         setBoundedSessionMap(rec, rec.editedCues, runId, editedCuesPath, rec.evictedCuesRunIds);
         setBoundedSessionMap(rec, rec.editedDryWavs, runId, dryWavPath, rec.evictedCuesRunIds);
+        rec.currentDryRunId = runId;
         rec.lastOutputWav = dryWavPath;
         rec.lastOutputLabel = `Stage 1 Cue Dry Render (${runId})`;
         committed = true;
@@ -1033,6 +1124,8 @@ async function startServer() {
       }
     } catch (err) {
       res.status(400).json({ error: sanitizeClientError(err, 'Failed to render edited cues.') });
+    } finally {
+      for (const release of releaseLeases) release();
     }
   });
 
@@ -1082,6 +1175,7 @@ async function startServer() {
     let voicingPath: string | null = null;
     let runDir: string | null = null;
     let committed = false;
+    const releaseLeases: Array<() => void> = [];
     try {
       const id = String(req.params.id);
       if (id === 'slow-solo-ref') {
@@ -1106,6 +1200,39 @@ async function startServer() {
         return;
       }
       const cuesPath = cuesRes.filePath;
+      releaseLeases.push(artifactLeases.acquire(cuesPath));
+      releaseLeases.push(artifactLeases.acquire(rec.sourceWav));
+
+      enforceSessionDiskQuotas(rec);
+      const srcSize = fs.existsSync(rec.sourceWav) ? fs.statSync(rec.sourceWav).size : 0;
+      const estimatedWrite = Math.max(1024 * 1024, srcSize * 2);
+      const sessionQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(rec.workDir).bytes,
+        estimatedWrite,
+        MAX_SESSION_DISK_BYTES,
+        'Session workspace',
+      );
+      if (!sessionQuota.allowed) {
+        res.status(sessionQuota.status ?? 507).json({
+          error: sessionQuota.error,
+          code: sessionQuota.code,
+        });
+        return;
+      }
+      const totalQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(SESSIONS_ROOT).bytes,
+        estimatedWrite,
+        MAX_TOTAL_SESSIONS_BYTES,
+        'Total sessions storage',
+      );
+      if (!totalQuota.allowed) {
+        res.status(totalQuota.status ?? 507).json({
+          error: totalQuota.error,
+          code: totalQuota.code,
+        });
+        return;
+      }
+
       const rawCues = JSON.parse(fs.readFileSync(cuesPath, 'utf8')) as RawCuePerformance;
 
       const runId = crypto.randomUUID().slice(0, 8);
@@ -1157,6 +1284,7 @@ async function startServer() {
 
       setBoundedSessionMap(rec, rec.editedCues, runId, cuesPath, rec.evictedCuesRunIds);
       setBoundedSessionMap(rec, rec.editedDryWavs, runId, dryWavPath, rec.evictedCuesRunIds);
+      rec.currentDryRunId = runId;
       rec.lastOutputWav = dryWavPath;
       rec.lastOutputLabel = `Stage 1 Dry Regeneration · ${renderReport.source_name}`;
       committed = true;
@@ -1184,6 +1312,7 @@ async function startServer() {
     } catch (err) {
       res.status(400).json({ error: sanitizeClientError(err, 'Failed to regenerate dry source.') });
     } finally {
+      for (const release of releaseLeases) release();
       if (voicingPath && fs.existsSync(voicingPath)) {
         try {
           fs.unlinkSync(voicingPath);
@@ -1205,6 +1334,7 @@ async function startServer() {
     let cfgPath: string | null = null;
     let runDir: string | null = null;
     let committed = false;
+    const releaseLeases: Array<() => void> = [];
     try {
       const id = String(req.params.id);
       if (id === 'slow-solo-ref') {
@@ -1215,7 +1345,7 @@ async function startServer() {
         res.status(404).json({ error: 'Session not found.' });
         return;
       }
-      const cuesRunId = typeof req.body?.cuesRunId === 'string' ? req.body.cuesRunId : '';
+      const cuesRunId = typeof req.body?.cuesRunId === 'string' ? req.body.cuesRunId.trim() : '';
       const cuesRes = resolveStrictRunArtifact(
         cuesRunId,
         rec.editedCues,
@@ -1242,6 +1372,54 @@ async function startServer() {
       const cachedDryPath = dryRes.filePath;
 
       const commit = req.body?.commit === true;
+      const allowBranch = req.body?.allowBranch === true;
+      const expectedParent =
+        (typeof req.body?.expectedParentRunId === 'string' && req.body.expectedParentRunId.trim()) ||
+        (cuesRunId || 'baseline');
+      if (commit && !allowBranch && expectedParent !== rec.currentDryRunId) {
+        res.status(409).json({
+          error:
+            'Dry take has advanced since this region edit started. Rebase onto the active dry revision or explicitly request a branch.',
+          code: 'STALE_PARENT_REVISION',
+          currentDryRunId: rec.currentDryRunId,
+        });
+        return;
+      }
+
+      // R13: Lease input artifacts before quota checks and Rust execution.
+      releaseLeases.push(artifactLeases.acquire(cuesPath));
+      releaseLeases.push(artifactLeases.acquire(cachedDryPath));
+
+      enforceSessionDiskQuotas(rec);
+      const drySize = fs.existsSync(cachedDryPath) ? fs.statSync(cachedDryPath).size : 0;
+      const estimatedWrite = Math.max(1024 * 1024, drySize * 2);
+      const sessionQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(rec.workDir).bytes,
+        estimatedWrite,
+        MAX_SESSION_DISK_BYTES,
+        'Session workspace',
+      );
+      if (!sessionQuota.allowed) {
+        res.status(sessionQuota.status ?? 507).json({
+          error: sessionQuota.error,
+          code: sessionQuota.code,
+        });
+        return;
+      }
+      const totalQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(SESSIONS_ROOT).bytes,
+        estimatedWrite,
+        MAX_TOTAL_SESSIONS_BYTES,
+        'Sessions workspace',
+      );
+      if (!totalQuota.allowed) {
+        res.status(totalQuota.status ?? 507).json({
+          error: totalQuota.error,
+          code: totalQuota.code,
+        });
+        return;
+      }
+
       const sourceIndex = Math.max(0, Math.floor(Number(req.body?.sourceIndex ?? 1) || 0));
       const edit = req.body?.edit ?? {};
       const voicing = req.body?.voicing ?? undefined;
@@ -1271,9 +1449,21 @@ async function startServer() {
       ]);
       const report = JSON.parse(stdout) as Record<string, unknown>;
 
+      // Re-check parent revision after async Rust render to prevent concurrent TOCTOU overwrite (R05).
+      if (commit && !allowBranch && expectedParent !== rec.currentDryRunId) {
+        res.status(409).json({
+          error:
+            'Dry take changed while this region edit was rendering. Discarded stale commit to protect current lineage.',
+          code: 'STALE_PARENT_REVISION',
+          currentDryRunId: rec.currentDryRunId,
+        });
+        return;
+      }
+
       if (commit) {
         setBoundedSessionMap(rec, rec.editedCues, runId, cuesPath, rec.evictedCuesRunIds);
         setBoundedSessionMap(rec, rec.editedDryWavs, runId, outEdited, rec.evictedCuesRunIds);
+        rec.currentDryRunId = runId;
         rec.lastOutputWav = outEdited;
         rec.lastOutputLabel = `Stage 2 Dry Region Edit (${runId})`;
       } else {
@@ -1293,6 +1483,9 @@ async function startServer() {
     } catch (err) {
       res.status(400).json({ error: sanitizeClientError(err, 'Failed to run dry region edit.') });
     } finally {
+      for (const release of releaseLeases) {
+        release();
+      }
       if (cfgPath && fs.existsSync(cfgPath)) {
         try {
           fs.unlinkSync(cfgPath);
@@ -1314,6 +1507,7 @@ async function startServer() {
     let cfgPath: string | null = null;
     let outWavPath: string | null = null;
     let committed = false;
+    let releaseDryLease: (() => void) | null = null;
     try {
       const id = String(req.params.id);
       if (id === 'slow-solo-ref') {
@@ -1324,7 +1518,7 @@ async function startServer() {
         res.status(404).json({ error: 'Session not found.' });
         return;
       }
-      const cuesRunId = typeof req.body?.cuesRunId === 'string' ? req.body.cuesRunId : '';
+      const cuesRunId = typeof req.body?.cuesRunId === 'string' ? req.body.cuesRunId.trim() : '';
       const dryRes = resolveStrictRunArtifact(
         cuesRunId,
         rec.editedDryWavs,
@@ -1337,6 +1531,24 @@ async function startServer() {
         return;
       }
       const cachedDryPath = dryRes.filePath;
+      releaseDryLease = artifactLeases.acquire(cachedDryPath);
+
+      enforceSessionDiskQuotas(rec);
+      const drySize = fs.existsSync(cachedDryPath) ? fs.statSync(cachedDryPath).size : 0;
+      const estimatedWrite = Math.max(1024 * 1024, drySize * 2);
+      const sessionQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(rec.workDir).bytes,
+        estimatedWrite,
+        MAX_SESSION_DISK_BYTES,
+        'Session workspace',
+      );
+      if (!sessionQuota.allowed) {
+        res.status(sessionQuota.status ?? 507).json({
+          error: sessionQuota.error,
+          code: sessionQuota.code,
+        });
+        return;
+      }
 
       const runId = crypto.randomUUID().slice(0, 8);
       const pipeDir = path.join(rec.workDir, 'pipeline');
@@ -1364,18 +1576,21 @@ async function startServer() {
         activeParts.push(`Stage 5 Plugin (${String(payload.plugin_slot.plugin_id)})`);
       }
       setBoundedSessionMap(rec, rec.pipelineOutputs, runId, outWavPath, rec.evictedPipelineRunIds);
+      rec.pipelineParentDryRunId.set(runId, cuesRunId || 'baseline');
       rec.lastOutputWav = outWavPath;
       rec.lastOutputLabel = activeParts.join(' -> ');
       committed = true;
       enforceSessionDiskQuotas(rec);
       res.json({
         runId,
+        parentDryRunId: cuesRunId || 'baseline',
         wavUrl: registerMedia(outWavPath, 'audio/wav', `${rec.id}-pipeline-${runId}.wav`),
         ...report,
       });
     } catch (err) {
       res.status(400).json({ error: sanitizeClientError(err, 'Failed to render pipeline audio.') });
     } finally {
+      releaseDryLease?.();
       if (cfgPath && fs.existsSync(cfgPath)) {
         try {
           fs.unlinkSync(cfgPath);
@@ -1394,6 +1609,7 @@ async function startServer() {
   });
 
   app.post('/api/sessions/:id/layers', async (req: Request, res: Response) => {
+    const releaseLeases: Array<() => void> = [];
     try {
       const id = String(req.params.id);
       if (id === 'slow-solo-ref') {
@@ -1407,7 +1623,42 @@ async function startServer() {
 
       const startS = Number(req.body?.startS ?? 20.0);
       const endS = Number(req.body?.endS ?? 27.0);
+      if (!Number.isFinite(startS) || !Number.isFinite(endS)) {
+        res.status(400).json({ error: 'startS and endS must be finite numbers.' });
+        return;
+      }
       const faintRidges = Boolean(req.body?.faintRidges);
+
+      releaseLeases.push(artifactLeases.acquire(rec.sourceWav));
+      enforceSessionDiskQuotas(rec);
+      const srcSize = fs.existsSync(rec.sourceWav) ? fs.statSync(rec.sourceWav).size : 0;
+      const estimatedWrite = Math.max(2 * 1024 * 1024, srcSize * 6);
+      const sessionQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(rec.workDir).bytes,
+        estimatedWrite,
+        MAX_SESSION_DISK_BYTES,
+        'Session workspace',
+      );
+      if (!sessionQuota.allowed) {
+        res.status(sessionQuota.status ?? 507).json({
+          error: sessionQuota.error,
+          code: sessionQuota.code,
+        });
+        return;
+      }
+      const totalQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(SESSIONS_ROOT).bytes,
+        estimatedWrite,
+        MAX_TOTAL_SESSIONS_BYTES,
+        'Total sessions storage',
+      );
+      if (!totalQuota.allowed) {
+        res.status(totalQuota.status ?? 507).json({
+          error: totalQuota.error,
+          code: totalQuota.code,
+        });
+        return;
+      }
 
       const srcBytes = fs.readFileSync(rec.sourceWav);
       const sliced = sliceMonoWavBuffer(srcBytes, startS, endS);
@@ -1481,10 +1732,13 @@ async function startServer() {
       }
     } catch (err) {
       res.status(400).json({ error: sanitizeClientError(err, 'Failed to render editable layers.') });
+    } finally {
+      for (const release of releaseLeases) release();
     }
   });
 
   app.post('/api/sessions/:id/repair-gap', async (req: Request, res: Response) => {
+    const releaseLeases: Array<() => void> = [];
     try {
       const id = String(req.params.id);
       if (id === 'slow-solo-ref') {
@@ -1497,6 +1751,9 @@ async function startServer() {
       }
 
       const verifyPath = path.join(rec.verifyDir, 'verification.json');
+      releaseLeases.push(artifactLeases.acquire(rec.sourceWav));
+      releaseLeases.push(artifactLeases.acquire(verifyPath));
+
       const verification = JSON.parse(fs.readFileSync(verifyPath, 'utf8')) as VerificationReport;
       const startS = Number(req.body?.startS);
       const gapMs = Number(req.body?.gapMs);
@@ -1512,10 +1769,39 @@ async function startServer() {
         return;
       }
 
+      enforceSessionDiskQuotas(rec);
+      const srcSize = fs.existsSync(rec.sourceWav) ? fs.statSync(rec.sourceWav).size : 0;
+      const estimatedWrite = Math.max(1024 * 1024, srcSize * 2);
+      const sessionQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(rec.workDir).bytes,
+        estimatedWrite,
+        MAX_SESSION_DISK_BYTES,
+        'Session workspace',
+      );
+      if (!sessionQuota.allowed) {
+        res.status(sessionQuota.status ?? 507).json({
+          error: sessionQuota.error,
+          code: sessionQuota.code,
+        });
+        return;
+      }
+      const totalQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(SESSIONS_ROOT).bytes,
+        estimatedWrite,
+        MAX_TOTAL_SESSIONS_BYTES,
+        'Total sessions storage',
+      );
+      if (!totalQuota.allowed) {
+        res.status(totalQuota.status ?? 507).json({
+          error: totalQuota.error,
+          code: totalQuota.code,
+        });
+        return;
+      }
+
       const runId = crypto.randomUUID().slice(0, 8);
       const runDir = path.join(rec.workDir, `gap-repair-${runId}`);
       ensurePrivateDir(runDir);
-      setBoundedSessionMap(rec, rec.auxRuns, `gap-${runId}`, runDir);
       const outWav = path.join(runDir, 'repaired-gap.wav');
 
       try {
@@ -1532,6 +1818,8 @@ async function startServer() {
         ]);
         const currentSrcHash = srcHashRes.stdout.trim().split(/\s+/)[0] ?? '';
         const outHash = outHashRes.stdout.trim().split(/\s+/)[0] ?? '';
+        setBoundedSessionMap(rec, rec.auxRuns, `gap-${runId}`, runDir);
+        enforceSessionDiskQuotas(rec);
         const payload: GapRepairResult = {
           runId,
           status: 'filled',
@@ -1549,6 +1837,13 @@ async function startServer() {
         };
         res.json(payload);
       } catch (rustErr) {
+        if (fs.existsSync(runDir)) {
+          try {
+            fs.rmSync(runDir, { recursive: true, force: true });
+          } catch {
+            // ignore declined gap cleanup error
+          }
+        }
         const msg = sanitizeClientError(rustErr, 'Gap repair declined by Rust engine.');
         const payload: GapRepairResult = {
           runId,
@@ -1569,6 +1864,8 @@ async function startServer() {
       }
     } catch (err) {
       res.status(400).json({ error: sanitizeClientError(err, 'Failed to run gap repair.') });
+    } finally {
+      for (const release of releaseLeases) release();
     }
   });
 
@@ -1635,142 +1932,10 @@ async function startServer() {
     }
   });
 
-  app.post('/api/sessions/:id/capture', async (req: Request, res: Response) => {
-    let cfgPath: string | null = null;
-    try {
-      const id = String(req.params.id);
-      if (id === 'slow-solo-ref') {
-        await ensureDefaultSession();
-      }
-      const rec = getSession(id);
-      if (!rec) {
-        res.status(404).json({ error: 'Session not found.' });
-        return;
-      }
-      if (req.body?.dryApproved !== true) {
-        res.status(400).json({
-          error: 'Stage 3 Dry Listening Gate (5/5) must pass before Stage 4 virtual capture.',
-        });
-        return;
-      }
-      const cuesRunId = typeof req.body?.cuesRunId === 'string' ? req.body.cuesRunId : '';
-      const dryRes = resolveStrictRunArtifact(
-        cuesRunId,
-        rec.editedDryWavs,
-        rec.evictedCuesRunIds,
-        path.join(rec.verifyDir, 'dry-candidate.wav'),
-        'dry take',
-      );
-      if (!dryRes.ok) {
-        res.status(dryRes.status).json({ error: dryRes.error, code: dryRes.code });
-        return;
-      }
-      const dryWavPath = dryRes.filePath;
-
-      const rigConfig = req.body?.rigConfig ?? {};
-      const runId = crypto.randomUUID().slice(0, 8);
-      const captureDir = path.join(rec.workDir, 'captures');
-      ensurePrivateDir(captureDir);
-      cfgPath = path.join(captureDir, `capture-cfg-${runId}.json`);
-      const outWavPath = path.join(captureDir, `capture-${runId}.wav`);
-      fs.writeFileSync(cfgPath, JSON.stringify(rigConfig), { encoding: 'utf8', mode: 0o600 });
-
-      const { stdout } = await runRust(SC_QA, ['studio-capture', dryWavPath, cfgPath, outWavPath]);
-      const report = JSON.parse(stdout) as Record<string, unknown>;
-      setBoundedSessionMap(rec, rec.auxRuns, `capture-${runId}`, outWavPath);
-      rec.lastOutputWav = outWavPath;
-      rec.lastOutputLabel = `Stage 4 Studio Capture (${runId})`;
-      enforceSessionDiskQuotas(rec);
-      res.json({
-        runId,
-        wavUrl: registerMedia(outWavPath, 'audio/wav', `${rec.id}-capture-${runId}.wav`),
-        ...report,
-      });
-    } catch (err) {
-      res.status(400).json({ error: sanitizeClientError(err, 'Failed to render studio capture.') });
-    } finally {
-      if (cfgPath && fs.existsSync(cfgPath)) {
-        try {
-          fs.unlinkSync(cfgPath);
-        } catch {
-          // ignore temp cleanup failure
-        }
-      }
-    }
-  });
-
-  app.post('/api/sessions/:id/prompt-render', async (req: Request, res: Response) => {
-    let cfgPath: string | null = null;
-    try {
-      const id = String(req.params.id);
-      if (id === 'slow-solo-ref') {
-        await ensureDefaultSession();
-      }
-      const rec = getSession(id);
-      if (!rec) {
-        res.status(404).json({ error: 'Session not found.' });
-        return;
-      }
-      if (req.body?.dryApproved !== true) {
-        res.status(400).json({
-          error: 'Stage 3 Dry Listening Gate (5/5) must pass before Stage 4 prompt-render.',
-        });
-        return;
-      }
-      const cuesRunId = typeof req.body?.cuesRunId === 'string' ? req.body.cuesRunId : '';
-      const cuesRes = resolveStrictRunArtifact(
-        cuesRunId,
-        rec.editedCues,
-        rec.evictedCuesRunIds,
-        path.join(rec.verifyDir, 'cues.json'),
-        'cues',
-      );
-      if (!cuesRes.ok) {
-        res.status(cuesRes.status).json({ error: cuesRes.error, code: cuesRes.code });
-        return;
-      }
-      const cuesPath = cuesRes.filePath;
-
-      const rigConfig = req.body?.rigConfig ?? {};
-      const runId = crypto.randomUUID().slice(0, 8);
-      const captureDir = path.join(rec.workDir, 'captures');
-      ensurePrivateDir(captureDir);
-      cfgPath = path.join(captureDir, `prompt-cfg-${runId}.json`);
-      const outWavPath = path.join(captureDir, `prompt-render-${runId}.wav`);
-      fs.writeFileSync(cfgPath, JSON.stringify(rigConfig), { encoding: 'utf8', mode: 0o600 });
-
-      const { stdout } = await runRust(SC_QA, [
-        'studio-prompt-render',
-        cuesPath,
-        cfgPath,
-        outWavPath,
-      ]);
-      const report = JSON.parse(stdout) as Record<string, unknown>;
-      setBoundedSessionMap(rec, rec.auxRuns, `prompt-${runId}`, outWavPath);
-      rec.lastOutputWav = outWavPath;
-      rec.lastOutputLabel = `Stage 4 Prompt Render (${runId})`;
-      enforceSessionDiskQuotas(rec);
-      res.json({
-        runId,
-        wavUrl: registerMedia(outWavPath, 'audio/wav', `${rec.id}-prompt-render-${runId}.wav`),
-        ...report,
-      });
-    } catch (err) {
-      res.status(400).json({ error: sanitizeClientError(err, 'Failed to run prompt render.') });
-    } finally {
-      if (cfgPath && fs.existsSync(cfgPath)) {
-        try {
-          fs.unlinkSync(cfgPath);
-        } catch {
-          // ignore temp cleanup failure
-        }
-      }
-    }
-  });
-
   app.post('/api/sessions/:id/variants', async (req: Request, res: Response) => {
     let outDir: string | null = null;
     let committed = false;
+    const releaseLeases: Array<() => void> = [];
     try {
       const id = String(req.params.id);
       if (id === 'slow-solo-ref') {
@@ -1801,6 +1966,38 @@ async function startServer() {
         return;
       }
       const cuesPath = cuesRes.filePath;
+      releaseLeases.push(artifactLeases.acquire(rec.sourceWav));
+      releaseLeases.push(artifactLeases.acquire(cuesPath));
+
+      enforceSessionDiskQuotas(rec);
+      const srcSize = fs.existsSync(rec.sourceWav) ? fs.statSync(rec.sourceWav).size : 0;
+      const estimatedWrite = Math.max(4 * 1024 * 1024, srcSize * 6);
+      const sessionQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(rec.workDir).bytes,
+        estimatedWrite,
+        MAX_SESSION_DISK_BYTES,
+        'Session workspace',
+      );
+      if (!sessionQuota.allowed) {
+        res.status(sessionQuota.status ?? 507).json({
+          error: sessionQuota.error,
+          code: sessionQuota.code,
+        });
+        return;
+      }
+      const totalQuota = checkDiskQuotaAdmission(
+        measureDirectoryUsage(SESSIONS_ROOT).bytes,
+        estimatedWrite,
+        MAX_TOTAL_SESSIONS_BYTES,
+        'Total sessions storage',
+      );
+      if (!totalQuota.allowed) {
+        res.status(totalQuota.status ?? 507).json({
+          error: totalQuota.error,
+          code: totalQuota.code,
+        });
+        return;
+      }
 
       const runId = crypto.randomUUID().slice(0, 8);
       outDir = path.join(rec.workDir, `variants-${runId}`);
@@ -1825,6 +2022,7 @@ async function startServer() {
     } catch (err) {
       res.status(400).json({ error: sanitizeClientError(err, 'Failed to render capture variants.') });
     } finally {
+      for (const release of releaseLeases) release();
       if (!committed && outDir && fs.existsSync(outDir)) {
         try {
           fs.rmSync(outDir, { recursive: true, force: true });
@@ -1836,6 +2034,7 @@ async function startServer() {
   });
 
   app.post('/api/sessions/:id/technical-report', async (req: Request, res: Response) => {
+    const releaseLeases: Array<() => void> = [];
     try {
       const id = String(req.params.id);
       if (id === 'slow-solo-ref') {
@@ -1852,6 +2051,19 @@ async function startServer() {
       const pipelineRunId =
         typeof req.body?.pipelineRunId === 'string' ? req.body.pipelineRunId.trim() : '';
       const cuesRunId = typeof req.body?.cuesRunId === 'string' ? req.body.cuesRunId.trim() : '';
+      if (pipelineRunId && cuesRunId && req.body?.allowHistoricalMismatch !== true) {
+        const recordedParent = rec.pipelineParentDryRunId.get(pipelineRunId);
+        if (recordedParent && recordedParent !== cuesRunId) {
+          res.status(409).json({
+            error:
+              'Selected pipeline render was generated from a different dry revision than the requested cuesRunId. Re-render post-dry stages before generating the report.',
+            code: 'LINEAGE_MISMATCH',
+            pipelineParentDryRunId: recordedParent,
+            requestedDryRunId: cuesRunId,
+          });
+          return;
+        }
+      }
       const rawTitle =
         typeof req.body?.title === 'string' && req.body.title.trim().length > 0
           ? req.body.title.trim()
@@ -1895,6 +2107,9 @@ async function startServer() {
         return;
       }
 
+      releaseLeases.push(artifactLeases.acquire(rec.sourceWav));
+      releaseLeases.push(artifactLeases.acquire(candidateAfter));
+
       const rawPipelineLabel =
         typeof req.body?.pipelineLabel === 'string' && req.body.pipelineLabel.trim().length > 0
           ? req.body.pipelineLabel.trim()
@@ -1927,6 +2142,10 @@ async function startServer() {
       });
     } catch (err) {
       res.status(400).json({ error: sanitizeClientError(err, 'Failed to generate technical report.') });
+    } finally {
+      for (const release of releaseLeases) {
+        release();
+      }
     }
   });
 
@@ -2017,6 +2236,7 @@ async function startServer() {
   app.post('/api/sessions/:id/daw-export', async (req: Request, res: Response) => {
     let outDir: string | null = null;
     let committed = false;
+    const releaseLeases: Array<() => void> = [];
     try {
       const id = String(req.params.id);
       if (id === 'slow-solo-ref') {
@@ -2040,6 +2260,20 @@ async function startServer() {
       const cuesRunId = typeof req.body?.cuesRunId === 'string' ? req.body.cuesRunId.trim() : '';
       const pipelineRunId =
         typeof req.body?.pipelineRunId === 'string' ? req.body.pipelineRunId.trim() : '';
+
+      if (pipelineRunId && cuesRunId && req.body?.allowHistoricalMismatch !== true) {
+        const recordedParent = rec.pipelineParentDryRunId.get(pipelineRunId);
+        if (recordedParent && recordedParent !== cuesRunId) {
+          res.status(409).json({
+            error:
+              'Selected pipeline render was generated from a different dry revision than the requested cuesRunId. Re-render post-dry stages before exporting.',
+            code: 'LINEAGE_MISMATCH',
+            pipelineParentDryRunId: recordedParent,
+            requestedDryRunId: cuesRunId,
+          });
+          return;
+        }
+      }
 
       // Audit H5: Strict run selector resolution — unknown or expired IDs return 404/410 instead of silently exporting baseline!
       const dryRes = resolveStrictRunArtifact(
@@ -2081,6 +2315,11 @@ async function startServer() {
         'cues',
       );
       const cuesArg = cuesRes.ok ? cuesRes.filePath : '-';
+
+      // R13: Hold leases on input WAV/cues paths across Rust export execution.
+      releaseLeases.push(artifactLeases.acquire(dryWav));
+      if (finalWav !== dryWav) releaseLeases.push(artifactLeases.acquire(finalWav));
+      if (cuesArg !== '-') releaseLeases.push(artifactLeases.acquire(cuesArg));
 
       const exportId = crypto.randomUUID().slice(0, 8);
       outDir = path.join(rec.workDir, 'daw-interchange', `${targetRaw}-${exportId}`);
@@ -2143,6 +2382,9 @@ async function startServer() {
     } catch (err) {
       res.status(400).json({ error: sanitizeClientError(err, 'Failed to export DAW interchange bundle.') });
     } finally {
+      for (const release of releaseLeases) {
+        release();
+      }
       if (!committed && outDir && fs.existsSync(outDir)) {
         try {
           fs.rmSync(outDir, { recursive: true, force: true });
@@ -2304,8 +2546,10 @@ async function startServer() {
         );
       }
       if (req.query.download === '1') {
-        const safeDownloadName = sanitizeDownloadName(entry.downloadName);
-        res.setHeader('Content-Disposition', `attachment; filename="${safeDownloadName}"`);
+        res.setHeader(
+          'Content-Disposition',
+          formatContentDispositionAttachment(entry.downloadName),
+        );
       }
 
       let readOpts: { start?: number; end?: number; autoClose: boolean } = { autoClose: false };
@@ -2354,6 +2598,10 @@ async function startServer() {
       const code = (err as NodeJS.ErrnoException)?.code;
       if (code === 'ENOENT' || code === 'ENOTDIR') {
         if (!res.headersSent) {
+          res.removeHeader('Content-Disposition');
+          res.removeHeader('Content-Type');
+          res.removeHeader('Content-Length');
+          res.removeHeader('Content-Security-Policy');
           res.status(404).json({ error: 'Artifact not found.', code: 'ARTIFACT_NOT_FOUND' });
         }
         return;
@@ -2368,6 +2616,10 @@ async function startServer() {
         return;
       }
       if (!res.headersSent) {
+        res.removeHeader('Content-Disposition');
+        res.removeHeader('Content-Type');
+        res.removeHeader('Content-Length');
+        res.removeHeader('Content-Security-Policy');
         res.status(500).json({ error: 'Failed to stream media artifact.', code: 'MEDIA_STREAM_ERROR' });
       } else {
         res.destroy();
@@ -2417,13 +2669,37 @@ async function startServer() {
   }
 
   const port = Number(process.env.PORT || 3000);
-  app.listen(port, bindHost, () => {
+  const httpServer = app.listen(port, bindHost, () => {
+    // R03: Prune abandoned transient dirs only after port bind succeeds.
+    pruneUnreferencedSessionDirs();
     console.log(
       `SpectraCraft Rust-backed workbench listening on http://${bindHost}:${port}${
         workspaceLease.isolated ? ` (isolated workspace: ${SESSIONS_ROOT})` : ''
       }`,
     );
   });
+
+  // R03: Graceful shutdown drains HTTP server before releasing lock and exiting.
+  const handleShutdownSignal = (signal: NodeJS.Signals) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    const forceTimer = setTimeout(() => {
+      workspaceLease.release();
+      process.exit(0);
+    }, 3000);
+    forceTimer.unref();
+    httpServer.close(() => {
+      clearTimeout(forceTimer);
+      workspaceLease.release();
+      process.exit(0);
+    });
+    if (typeof httpServer.closeIdleConnections === 'function') {
+      httpServer.closeIdleConnections();
+    }
+    console.log(`Received ${signal}; draining HTTP server and releasing workspace lock…`);
+  };
+  process.once('SIGINT', () => handleShutdownSignal('SIGINT'));
+  process.once('SIGTERM', () => handleShutdownSignal('SIGTERM'));
 }
 
 startServer().catch((err) => {

@@ -1,4 +1,4 @@
-//! Right-hand Five-Stage Pipeline Inspector & Review Gate for the experimental GPUI frontend.
+//! Right-hand Five-Stage Pipeline Inspector & Review Gate for the native GPUI desktop workstation.
 //!
 //! Renders the canonical SpectraCraft sequence without hiding stage semantics:
 //!   Stage 1: Dry Regeneration (source profile + voicing)
@@ -124,14 +124,16 @@ pub fn render_inspector(
     let checklist = app.session.dry_review.checklist;
 
     // Stage 1 card
-    let stage1 = section_card(
-        "Stage 1 - Dry Regeneration",
-        Some(if has_dry {
-            ("Dry Ready", 0x34d399)
-        } else {
-            ("Pending", 0x9ca3af)
-        }),
-    )
+    let dry_badge = if !has_dry {
+        ("Pending", 0x9ca3af)
+    } else if !app.session.dry_matches_current_config() {
+        ("Dry Outdated", 0xf59e0b)
+    } else if app.session.is_dry_excerpt_truncated() {
+        ("Dry Excerpt", 0x378ef0)
+    } else {
+        ("Dry Ready", 0x34d399)
+    };
+    let stage1 = section_card("Stage 1 - Dry Regeneration", Some(dry_badge))
     .child(
         div()
             .flex()
@@ -564,6 +566,87 @@ pub fn render_inspector(
                     },
                 )),
         )
+        .when(plugin_id == PluginId::GentleEq, |el| {
+            el.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(div().text_xs().text_color(rgb(0xa1a1ac)).child(format!(
+                        "EQ Low {:+.1} dB / High {:+.1} dB",
+                        app.session.plugin_slot.eq_low_db, app.session.plugin_slot.eq_high_db
+                    )))
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(4.0))
+                            .child(action_btn("eq-lo-dn", "L-", false, false, cx, |t, cx| {
+                                t.step_plugin_eq_low(-1.0, cx);
+                            }))
+                            .child(action_btn("eq-lo-up", "L+", false, false, cx, |t, cx| {
+                                t.step_plugin_eq_low(1.0, cx);
+                            }))
+                            .child(action_btn("eq-hi-dn", "H-", false, false, cx, |t, cx| {
+                                t.step_plugin_eq_high(-1.0, cx);
+                            }))
+                            .child(action_btn("eq-hi-up", "H+", false, false, cx, |t, cx| {
+                                t.step_plugin_eq_high(1.0, cx);
+                            })),
+                    ),
+            )
+        })
+        .when(
+            matches!(
+                plugin_id,
+                PluginId::SoftDynamics | PluginId::NoiseControl | PluginId::PhaseLimiter
+            ),
+            |el| {
+                el.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(div().text_xs().text_color(rgb(0xa1a1ac)).child(format!(
+                            "Amount: {:.0}%",
+                            app.session.plugin_slot.amount * 100.0
+                        )))
+                        .child(
+                            div()
+                                .flex()
+                                .gap(px(4.0))
+                                .child(action_btn("plug-amt-dn", "-", false, false, cx, |t, cx| {
+                                    t.step_plugin_amount(-0.1, cx);
+                                }))
+                                .child(action_btn("plug-amt-up", "+", false, false, cx, |t, cx| {
+                                    t.step_plugin_amount(0.1, cx);
+                                })),
+                        ),
+                )
+            },
+        )
+        .when(plugin_id == PluginId::PhaseLimiter, |el| {
+            el.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(div().text_xs().text_color(rgb(0xa1a1ac)).child(format!(
+                        "Ceiling: {:.1} dBFS",
+                        app.session.plugin_slot.ceiling_dbfs
+                    )))
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(4.0))
+                            .child(action_btn("plug-ceil-dn", "-", false, false, cx, |t, cx| {
+                                t.step_plugin_ceiling_dbfs(-0.5, cx);
+                            }))
+                            .child(action_btn("plug-ceil-up", "+", false, false, cx, |t, cx| {
+                                t.step_plugin_ceiling_dbfs(0.5, cx);
+                            })),
+                    ),
+            )
+        })
         .child(
             div()
                 .flex()
@@ -611,6 +694,28 @@ pub fn render_inspector(
                     !has_capture || capture_stale,
                     cx,
                     |this, cx| this.trigger_export_dialog(ExportTarget::CurrentCapture, cx),
+                )),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(4.0))
+                .child(action_btn(
+                    "daw-target-cycle",
+                    format!("DAW: {}", app.daw_target.display_name()),
+                    false,
+                    false,
+                    cx,
+                    |this, cx| this.cycle_daw_target(cx),
+                ))
+                .child(action_btn(
+                    "daw-depth-toggle",
+                    format!("{}-bit", app.daw_bit_depth.bits()),
+                    false,
+                    false,
+                    cx,
+                    |this, cx| this.toggle_daw_bit_depth(cx),
                 )),
         )
         .child(

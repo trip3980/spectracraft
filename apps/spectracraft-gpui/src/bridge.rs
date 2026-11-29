@@ -7,12 +7,12 @@
 
 use spectracraft_mono::app_jobs::{CancellationToken, JobError, JobOutcome, JobRequest, JobRunner};
 use spectracraft_mono::app_session::{
-    ArtifactId, AudioArtifact, DryJobSpec, PostDryJobSpec, RegionEditJobSpec,
+    ArtifactId, AudioArtifact, CompletionGuard, DryJobSpec, PostDryJobSpec, RegionEditJobSpec,
 };
 use spectracraft_mono::visualization::{
     FrequencyScale, SpectrogramTile, SpectrogramTileCache, SpectrogramTileKey, Visual,
 };
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -22,6 +22,8 @@ use std::task::{Context, Poll, Waker};
 /// Default GPUI tile cache budget: 64 tiles / 32 MiB.
 pub const MAX_CACHED_TILES: usize = 64;
 pub const MAX_CACHED_TILE_BYTES: usize = 32 * 1024 * 1024;
+/// Bounded overview visual cache capacity (Audit R22).
+pub const MAX_CACHED_VISUALS: usize = 16;
 
 #[derive(Default)]
 struct WakeState {
@@ -112,6 +114,7 @@ pub struct GpuiJobBridge {
     tile_cache: SpectrogramTileCache,
     in_flight_tiles: HashSet<SpectrogramTileKey>,
     visuals: HashMap<ArtifactId, Visual>,
+    visual_order: VecDeque<ArtifactId>,
     active_cancel: Option<CancellationToken>,
 }
 
@@ -132,6 +135,7 @@ impl GpuiJobBridge {
             tile_cache: SpectrogramTileCache::new(MAX_CACHED_TILES, MAX_CACHED_TILE_BYTES),
             in_flight_tiles: HashSet::new(),
             visuals: HashMap::new(),
+            visual_order: VecDeque::new(),
             active_cancel: None,
         }
     }
@@ -158,6 +162,7 @@ impl GpuiJobBridge {
 
     pub fn clear_visuals(&mut self) {
         self.visuals.clear();
+        self.visual_order.clear();
         self.tile_cache.clear();
         self.in_flight_tiles.clear();
     }
@@ -172,6 +177,7 @@ impl GpuiJobBridge {
 
     pub fn submit_load_wav(
         &mut self,
+        guard: CompletionGuard,
         path: PathBuf,
         artifact_id: ArtifactId,
     ) -> Result<(), JobError> {
@@ -179,6 +185,7 @@ impl GpuiJobBridge {
         let cancel = CancellationToken::new();
         self.active_cancel = Some(cancel.clone());
         self.runner.submit(JobRequest::LoadWav {
+            guard: Some(guard),
             path,
             artifact_id,
             cancel,
@@ -238,12 +245,17 @@ impl GpuiJobBridge {
             return Some(hit);
         }
         if !self.in_flight_tiles.contains(&key) {
-            self.in_flight_tiles.insert(key);
-            let _ = self.runner.submit(JobRequest::SpectrogramTile {
-                artifact: artifact.clone(),
-                key,
-                cancel: CancellationToken::new(),
-            });
+            if self
+                .runner
+                .submit(JobRequest::SpectrogramTile {
+                    artifact: artifact.clone(),
+                    key,
+                    cancel: CancellationToken::new(),
+                })
+                .is_ok()
+            {
+                self.in_flight_tiles.insert(key);
+            }
         }
         None
     }
@@ -261,10 +273,20 @@ impl GpuiJobBridge {
                     ..
                 } => {
                     self.visuals.insert(artifact_id, visual);
+                    self.visual_order.retain(|id| *id != artifact_id);
+                    self.visual_order.push_back(artifact_id);
+                    while self.visual_order.len() > MAX_CACHED_VISUALS {
+                        if let Some(evicted) = self.visual_order.pop_front() {
+                            self.visuals.remove(&evicted);
+                        }
+                    }
                 }
                 JobOutcome::SpectrogramTileReady { tile } => {
                     self.in_flight_tiles.remove(&tile.key);
-                    self.tile_cache.insert(tile);
+                    self.tile_cache.insert_computed(tile);
+                }
+                JobOutcome::SpectrogramTileCancelled { key } => {
+                    self.in_flight_tiles.remove(&key);
                 }
                 other => session_outcomes.push(other),
             }

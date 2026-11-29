@@ -123,6 +123,6 @@ If SpectraCraft later shares document models, timelines, preferences, or desktop
 | `craft-wordmodel` | Shared structured document model | Stable future integration point | Adopt before enabling native DOCX export instead of building a custom document AST. |
 | `craft-docx` | Word (`.docx`) export | Deferred (Markdown fallback active) | Wire inside `report_export.rs` once `craft-wordmodel`/`craft-opc` dependency budget is approved. |
 | `craft-timeline` | Shared timeline tracks, clips, markers | Stable future integration point | Adopt if SpectraCraft expands into multi-clip timelines shared with FilmCraft. |
-| `craft-ui` | Shared ArtCraft desktop widgets & theme | Future integration point | Adopt once `spectracraft-desktop` aligns its `egui`/`eframe` version with `craft-libs`. |
+| `craft-ui` | Shared ArtCraft desktop widgets & theme | Not adopted (native desktop uses GPUI) | Keep desktop UI on GPUI (`apps/spectracraft-gpui`; legacy `egui` desktop retired in Stage 3); revisit only if `craft-libs` adds GPUI widgets. |
 | `craft-settings` | Cross-app settings & preference storage | **Active** (`settings_store.rs`) | Stores local uncommitted `config.toml` with versioned schema & unknown-key preservation. |
 | `craft-audio` / `craft-audio-dsp` | Shared audio container / utility DSP | Evaluate selectively | Never replace or alter SpectraCraft Stage 1 dry physics invariants. |

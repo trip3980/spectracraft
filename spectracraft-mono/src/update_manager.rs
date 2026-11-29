@@ -192,11 +192,127 @@ pub fn is_valid_explicit_pin(target: &str) -> bool {
     is_hex_rev || is_semver_tag
 }
 
+/// Extract direct crates.io dependency versions from `[workspace.dependencies]` in root `Cargo.toml`.
+/// Skips `git =` and `path =` entries.
+pub fn parse_workspace_dependencies_from_toml(
+    root_toml_text: &str,
+) -> std::collections::BTreeMap<String, String> {
+    let mut deps = std::collections::BTreeMap::new();
+    let mut in_ws_deps = false;
+    for raw_line in root_toml_text.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line.starts_with('[') {
+            in_ws_deps = line == "[workspace.dependencies]";
+            continue;
+        }
+        if !in_ws_deps || line.contains("git =") || line.contains("path =") {
+            continue;
+        }
+        let Some((name_part, rhs)) = line.split_once('=') else {
+            continue;
+        };
+        let name = name_part.trim().to_string();
+        let rhs = rhs.trim();
+        let version = if rhs.starts_with('"') {
+            rhs.trim_matches('"').trim_start_matches('=').to_string()
+        } else if let Some(idx) = rhs.find("version = \"") {
+            let rest = &rhs[idx + 11..];
+            rest.split('"')
+                .next()
+                .unwrap_or("")
+                .trim_start_matches('=')
+                .to_string()
+        } else {
+            continue;
+        };
+        if !name.is_empty() && !version.is_empty() {
+            deps.insert(name, version);
+        }
+    }
+    deps
+}
+
+/// Extract member directory paths declared under `[workspace]` `members = [...]` in root `Cargo.toml`.
+pub fn parse_workspace_members_from_toml(root_toml_text: &str) -> Vec<String> {
+    let mut members = Vec::new();
+    let mut in_workspace = false;
+    let mut in_members_array = false;
+    for raw_line in root_toml_text.lines() {
+        let line = raw_line.split('#').next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line.starts_with('[') {
+            in_workspace = line == "[workspace]";
+            in_members_array = false;
+            continue;
+        }
+        if !in_workspace {
+            continue;
+        }
+        let scan_slice = if in_members_array {
+            line
+        } else if let Some(rest) = line.strip_prefix("members") {
+            let rest = rest.trim_start();
+            if let Some(after_eq) = rest.strip_prefix('=') {
+                let after_eq = after_eq.trim_start();
+                if let Some(after_bracket) = after_eq.strip_prefix('[') {
+                    in_members_array = true;
+                    after_bracket
+                } else {
+                    continue;
+                }
+            } else {
+                continue;
+            }
+        } else {
+            continue;
+        };
+
+        let mut chars = scan_slice.chars().peekable();
+        while let Some(ch) = chars.next() {
+            if ch == ']' {
+                in_members_array = false;
+                break;
+            }
+            if ch == '"' {
+                let mut entry = String::new();
+                for inner in chars.by_ref() {
+                    if inner == '"' {
+                        break;
+                    }
+                    entry.push(inner);
+                }
+                if !entry.is_empty() {
+                    members.push(entry);
+                }
+            }
+        }
+    }
+    members
+}
+
 /// Parse direct crates.io dependencies declared in `spectracraft-mono/Cargo.toml`.
 pub fn parse_direct_deps_from_toml(toml_text: &str) -> Vec<(String, String, bool)> {
+    parse_direct_deps_with_workspace(toml_text, None)
+}
+
+/// Parse direct crates.io dependencies from a member crate `Cargo.toml`, resolving any
+/// `workspace = true` / `<crate>.workspace = true` entries against `[workspace.dependencies]`
+/// in root `Cargo.toml` when provided.
+pub fn parse_direct_deps_with_workspace(
+    crate_toml_text: &str,
+    root_toml_text: Option<&str>,
+) -> Vec<(String, String, bool)> {
+    let ws_deps = root_toml_text
+        .map(parse_workspace_dependencies_from_toml)
+        .unwrap_or_default();
     let mut deps = Vec::new();
     let mut in_deps = false;
-    for raw_line in toml_text.lines() {
+    for raw_line in crate_toml_text.lines() {
         let line = raw_line.trim();
         if line.is_empty() || line.starts_with('#') {
             continue;
@@ -211,10 +327,21 @@ pub fn parse_direct_deps_from_toml(toml_text: &str) -> Vec<(String, String, bool
         let Some((name_part, rhs)) = line.split_once('=') else {
             continue;
         };
-        let name = name_part.trim().to_string();
+        let raw_name = name_part.trim();
         let rhs = rhs.trim();
+        let (name, is_dotted_workspace) = if let Some(base) = raw_name.strip_suffix(".workspace") {
+            (base.trim().to_string(), rhs.starts_with("true"))
+        } else {
+            (raw_name.to_string(), false)
+        };
         let optional = rhs.contains("optional = true");
-        let version = if rhs.starts_with('"') {
+        let is_workspace_inherited = is_dotted_workspace || rhs.contains("workspace = true");
+        let version = if is_workspace_inherited {
+            match ws_deps.get(&name) {
+                Some(v) => v.clone(),
+                None => continue,
+            }
+        } else if rhs.starts_with('"') {
             rhs.trim_matches('"').trim_start_matches('=').to_string()
         } else if let Some(idx) = rhs.find("version = \"") {
             let rest = &rhs[idx + 11..];
@@ -431,15 +558,76 @@ fn link_or_copy_entry(src: &Path, dst: &Path) -> std::io::Result<()> {
     }
 }
 
+fn is_safe_relative_member_path(rel: &str) -> bool {
+    let p = Path::new(rel);
+    if p.is_absolute() || rel.is_empty() {
+        return false;
+    }
+    p.components()
+        .all(|c| matches!(c, std::path::Component::Normal(_)))
+}
+
+fn stage_workspace_member(
+    workspace_root: &Path,
+    stage_root: &Path,
+    rel_member: &str,
+) -> std::io::Result<()> {
+    if !is_safe_relative_member_path(rel_member) {
+        return Ok(());
+    }
+    let src_member = workspace_root.join(rel_member);
+    if !src_member.is_dir() || !src_member.join("Cargo.toml").is_file() {
+        return Ok(());
+    }
+    let dst_member = stage_root.join(rel_member);
+    std::fs::create_dir_all(&dst_member)?;
+    std::fs::copy(src_member.join("Cargo.toml"), dst_member.join("Cargo.toml"))?;
+    for item in [
+        "rust-toolchain.toml",
+        "src",
+        "tests",
+        "benches",
+        "assets",
+        "data",
+        "build.rs",
+    ] {
+        let from = src_member.join(item);
+        let to = dst_member.join(item);
+        link_or_copy_entry(&from, &to)?;
+    }
+    Ok(())
+}
+
 /// Isolated temporary Cargo staging workspace so failed resolution/tests never mutate live manifests.
 struct StagedWorkspace {
     root: PathBuf,
+    root_toml_path: Option<PathBuf>,
     cargo_toml_path: PathBuf,
     cargo_lock_path: PathBuf,
 }
 
 impl StagedWorkspace {
-    fn create(workspace_root: &Path, patched_crate_toml: &str, orig_lock: Option<&[u8]>) -> Result<Self> {
+    #[cfg_attr(not(test), allow(dead_code))]
+    fn create(
+        workspace_root: &Path,
+        patched_crate_toml: &str,
+        orig_lock: Option<&[u8]>,
+    ) -> Result<Self> {
+        let orig_root_toml = std::fs::read_to_string(workspace_root.join("Cargo.toml")).ok();
+        Self::create_with_root(
+            workspace_root,
+            orig_root_toml.as_deref(),
+            patched_crate_toml,
+            orig_lock,
+        )
+    }
+
+    fn create_with_root(
+        workspace_root: &Path,
+        patched_root_toml: Option<&str>,
+        patched_crate_toml: &str,
+        orig_lock: Option<&[u8]>,
+    ) -> Result<Self> {
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
@@ -451,10 +639,20 @@ impl StagedWorkspace {
         let crate_dir = root.join("spectracraft-mono");
         std::fs::create_dir_all(&crate_dir)?;
 
-        let root_toml_src = workspace_root.join("Cargo.toml");
-        if root_toml_src.exists() {
-            std::fs::copy(&root_toml_src, root.join("Cargo.toml"))?;
-        }
+        let root_toml_path = if let Some(root_toml) = patched_root_toml {
+            let dst = root.join("Cargo.toml");
+            std::fs::write(&dst, root_toml.as_bytes())?;
+            Some(dst)
+        } else {
+            let root_toml_src = workspace_root.join("Cargo.toml");
+            if root_toml_src.exists() {
+                let dst = root.join("Cargo.toml");
+                std::fs::copy(&root_toml_src, &dst)?;
+                Some(dst)
+            } else {
+                None
+            }
+        };
         let cargo_lock_path = root.join("Cargo.lock");
         if let Some(lock_bytes) = orig_lock {
             std::fs::write(&cargo_lock_path, lock_bytes)?;
@@ -464,14 +662,34 @@ impl StagedWorkspace {
         std::fs::write(&cargo_toml_path, patched_crate_toml.as_bytes())?;
 
         let src_crate_dir = workspace_root.join("spectracraft-mono");
-        for item in ["src", "tests", "benches", "assets", "data", "build.rs"] {
+        for item in [
+            "src",
+            "tests",
+            "benches",
+            "assets",
+            "data",
+            "build.rs",
+            "source-qualification",
+            "capture-reference",
+        ] {
             let from = src_crate_dir.join(item);
             let to = crate_dir.join(item);
             link_or_copy_entry(&from, &to)?;
         }
 
+        // Stage additional workspace members (such as `apps/spectracraft-gpui` once unified)
+        // so Cargo can parse the complete root workspace and resolve the single root `Cargo.lock`.
+        if let Some(root_toml) = patched_root_toml {
+            for member in parse_workspace_members_from_toml(root_toml) {
+                if member != "spectracraft-mono" {
+                    stage_workspace_member(workspace_root, &root, &member)?;
+                }
+            }
+        }
+
         Ok(Self {
             root,
+            root_toml_path,
             cargo_toml_path,
             cargo_lock_path,
         })
@@ -484,6 +702,14 @@ impl Drop for StagedWorkspace {
     }
 }
 
+fn restore_and_verify_file(path: &Path, orig_bytes: &[u8]) -> bool {
+    let expected_sha = sha256(orig_bytes);
+    let _ = crate::report_export::atomic_write_bytes(path, orig_bytes);
+    std::fs::read(path)
+        .map(|b| sha256(&b) == expected_sha)
+        .unwrap_or(false)
+}
+
 /// Restore pre-update bytes and verify SHA-256 matches original snapshot BEFORE reporting rollback success.
 fn restore_and_verify_snapshot(
     cargo_toml_path: &Path,
@@ -491,23 +717,11 @@ fn restore_and_verify_snapshot(
     cargo_lock_path: &Path,
     orig_lock_bytes: Option<&[u8]>,
 ) -> bool {
-    let expected_toml_sha = sha256(orig_toml_bytes);
-    let _ = crate::report_export::atomic_write_bytes(cargo_toml_path, orig_toml_bytes);
-    let toml_ok = std::fs::read(cargo_toml_path)
-        .map(|b| sha256(&b) == expected_toml_sha)
-        .unwrap_or(false);
-
+    let toml_ok = restore_and_verify_file(cargo_toml_path, orig_toml_bytes);
     let lock_ok = match orig_lock_bytes {
-        Some(orig_lock) => {
-            let expected_lock_sha = sha256(orig_lock);
-            let _ = crate::report_export::atomic_write_bytes(cargo_lock_path, orig_lock);
-            std::fs::read(cargo_lock_path)
-                .map(|b| sha256(&b) == expected_lock_sha)
-                .unwrap_or(false)
-        }
+        Some(orig_lock) => restore_and_verify_file(cargo_lock_path, orig_lock),
         None => true,
     };
-
     toml_ok && lock_ok
 }
 
@@ -617,9 +831,10 @@ pub fn run_update_check(
         })
         .collect();
 
+    let root_toml = std::fs::read_to_string(workspace_root.join("Cargo.toml")).ok();
     let cargo_toml_path = workspace_root.join("spectracraft-mono/Cargo.toml");
     let raw_deps = std::fs::read_to_string(&cargo_toml_path)
-        .map(|s| parse_direct_deps_from_toml(&s))
+        .map(|s| parse_direct_deps_with_workspace(&s, root_toml.as_deref()))
         .unwrap_or_default();
 
     let mut direct_deps = Vec::with_capacity(raw_deps.len());
@@ -785,13 +1000,28 @@ pub fn apply_download_later(
         None => StagedTarget::from_pin(CRAFT_LIBS_PIN)?,
     };
 
+    let root_toml_path = workspace_root.join("Cargo.toml");
     let cargo_toml_path = workspace_root.join("spectracraft-mono/Cargo.toml");
     let cargo_lock_path = workspace_root.join("Cargo.lock");
+    let orig_root_toml = std::fs::read_to_string(&root_toml_path).ok();
     let orig_toml = std::fs::read_to_string(&cargo_toml_path)?;
     let orig_lock = std::fs::read(&cargo_lock_path).ok();
-    let (patched_toml, changed) = patch_craft_libs_pin(&orig_toml, &staged);
+    let (patched_root_toml, root_changed) = match orig_root_toml.as_deref() {
+        Some(raw) => {
+            let (patched, c) = patch_craft_libs_pin(raw, &staged);
+            (Some(patched), c)
+        }
+        None => (None, false),
+    };
+    let (patched_toml, crate_changed) = patch_craft_libs_pin(&orig_toml, &staged);
+    let changed = root_changed || crate_changed;
 
-    let stage = StagedWorkspace::create(workspace_root, &patched_toml, orig_lock.as_deref())?;
+    let stage = StagedWorkspace::create_with_root(
+        workspace_root,
+        patched_root_toml.as_deref(),
+        &patched_toml,
+        orig_lock.as_deref(),
+    )?;
     let target_dir = workspace_root.join("target");
     let cargo = cargo_bin();
 
@@ -871,8 +1101,11 @@ pub fn apply_update_now(
 ) -> Result<UpdateActionResult> {
     let _lock = UpdateLockGuard::acquire(workspace_root)?;
 
+    let root_toml_path = workspace_root.join("Cargo.toml");
     let cargo_toml_path = workspace_root.join("spectracraft-mono/Cargo.toml");
     let cargo_lock_path = workspace_root.join("Cargo.lock");
+    let orig_root_toml = std::fs::read_to_string(&root_toml_path).ok();
+    let orig_root_toml_bytes = orig_root_toml.as_ref().map(|s| s.as_bytes().to_vec());
     let orig_toml = std::fs::read_to_string(&cargo_toml_path)?;
     let orig_toml_bytes = orig_toml.as_bytes().to_vec();
     let orig_lock_bytes = std::fs::read(&cargo_lock_path).ok();
@@ -890,21 +1123,40 @@ pub fn apply_update_now(
             .and_then(|raw| StagedTarget::from_raw(raw).ok()),
     };
 
-    let (candidate_toml, pin_changed, bumped_note) = match resolved_target.as_ref() {
-        Some(target) => {
-            let (patched, changed) = patch_craft_libs_pin(&orig_toml, target);
-            let note = if changed {
-                format!("bumped pinned craft-libs to {}", target.toml_pin_assignment())
-            } else {
-                format!("verified pin {}", target.display_label)
-            };
-            (patched, changed, note)
-        }
-        None => (orig_toml.clone(), false, "verified current pins".to_string()),
-    };
+    let (candidate_root_toml, root_pin_changed, candidate_toml, crate_pin_changed, bumped_note) =
+        match resolved_target.as_ref() {
+            Some(target) => {
+                let (patched_root, r_changed) = match orig_root_toml.as_deref() {
+                    Some(raw) => {
+                        let (p, c) = patch_craft_libs_pin(raw, target);
+                        (Some(p), c)
+                    }
+                    None => (None, false),
+                };
+                let (patched_crate, c_changed) = patch_craft_libs_pin(&orig_toml, target);
+                let note = if r_changed || c_changed {
+                    format!("bumped pinned craft-libs to {}", target.toml_pin_assignment())
+                } else {
+                    format!("verified pin {}", target.display_label)
+                };
+                (patched_root, r_changed, patched_crate, c_changed, note)
+            }
+            None => (
+                orig_root_toml.clone(),
+                false,
+                orig_toml.clone(),
+                false,
+                "verified current pins".to_string(),
+            ),
+        };
+    let pin_changed = root_pin_changed || crate_pin_changed;
 
-    let stage =
-        StagedWorkspace::create(workspace_root, &candidate_toml, orig_lock_bytes.as_deref())?;
+    let stage = StagedWorkspace::create_with_root(
+        workspace_root,
+        candidate_root_toml.as_deref(),
+        &candidate_toml,
+        orig_lock_bytes.as_deref(),
+    )?;
     let target_dir = workspace_root.join("target");
     let cargo = cargo_bin();
 
@@ -1084,11 +1336,22 @@ pub fn apply_update_now(
 
     // All staging verification gates passed -> atomically publish staged manifests to live workspace.
     if pin_changed {
+        let staged_root_toml_bytes = stage
+            .root_toml_path
+            .as_ref()
+            .and_then(|p| std::fs::read(p).ok());
         let staged_toml_bytes = std::fs::read(&stage.cargo_toml_path)?;
         let staged_lock_bytes = std::fs::read(&stage.cargo_lock_path).ok();
 
         let publish_res: Result<()> = (|| {
-            crate::report_export::atomic_write_bytes(&cargo_toml_path, &staged_toml_bytes)?;
+            if root_pin_changed {
+                if let Some(ref root_bytes) = staged_root_toml_bytes {
+                    crate::report_export::atomic_write_bytes(&root_toml_path, root_bytes)?;
+                }
+            }
+            if crate_pin_changed {
+                crate::report_export::atomic_write_bytes(&cargo_toml_path, &staged_toml_bytes)?;
+            }
             if let Some(ref lock_bytes) = staged_lock_bytes {
                 crate::report_export::atomic_write_bytes(&cargo_lock_path, lock_bytes)?;
             }
@@ -1096,12 +1359,19 @@ pub fn apply_update_now(
         })();
 
         if let Err(err) = publish_res {
-            let verified = restore_and_verify_snapshot(
+            let root_ok = match orig_root_toml_bytes.as_deref() {
+                Some(orig_root) if root_pin_changed => {
+                    restore_and_verify_file(&root_toml_path, orig_root)
+                }
+                _ => true,
+            };
+            let crate_and_lock_ok = restore_and_verify_snapshot(
                 &cargo_toml_path,
                 &orig_toml_bytes,
                 &cargo_lock_path,
                 orig_lock_bytes.as_deref(),
             );
+            let verified = root_ok && crate_and_lock_ok;
             return Ok(UpdateActionResult {
                 action: "update_now".into(),
                 ok: false,
@@ -1287,7 +1557,7 @@ mod tests {
 craft-pdf = { git = "https://github.com/storytold/craft-libs", rev = "05b99ee5" }
 hound = "=3.5.1"
 serde = { version = "=1.0.228", features = ["derive"] }
-eframe = { version = "=0.31.1", optional = true }
+rfd = { version = "=0.15.4", optional = true }
 
 [dev-dependencies]
 png = "=0.18.1"
@@ -1298,8 +1568,136 @@ png = "=0.18.1"
             vec![
                 ("hound".into(), "3.5.1".into(), false),
                 ("serde".into(), "1.0.228".into(), false),
-                ("eframe".into(), "0.31.1".into(), true),
+                ("rfd".into(), "0.15.4".into(), true),
             ]
         );
     }
+
+    #[test]
+    fn r14_staged_workspace_copies_source_qualification_and_capture_reference() {
+        let dir = temp_dir("r14_staged_assets");
+        let crate_dir = dir.join("spectracraft-mono");
+        std::fs::create_dir_all(crate_dir.join("src")).unwrap();
+        std::fs::create_dir_all(crate_dir.join("source-qualification")).unwrap();
+        std::fs::create_dir_all(crate_dir.join("capture-reference")).unwrap();
+        std::fs::write(dir.join("Cargo.toml"), "[workspace]\nmembers=[\"spectracraft-mono\"]\n")
+            .unwrap();
+        std::fs::write(dir.join("Cargo.lock"), "# lock\n").unwrap();
+        std::fs::write(crate_dir.join("Cargo.toml"), "[package]\nname=\"spectracraft-mono\"\n")
+            .unwrap();
+        std::fs::write(
+            crate_dir.join("source-qualification/manifest.json"),
+            "{\"schema_version\":1}",
+        )
+        .unwrap();
+        std::fs::write(
+            crate_dir.join("capture-reference/source-profiles-138.json"),
+            "[]",
+        )
+        .unwrap();
+
+        let staged = StagedWorkspace::create(
+            &dir,
+            "[package]\nname=\"spectracraft-mono\"\n",
+            Some(b"# lock\n"),
+        )
+        .unwrap();
+        assert!(staged
+            .root
+            .join("spectracraft-mono/source-qualification/manifest.json")
+            .exists());
+        assert!(staged
+            .root
+            .join("spectracraft-mono/capture-reference/source-profiles-138.json")
+            .exists());
+        drop(staged);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn stage1_workspace_dep_parser_resolves_workspace_inherited_versions_and_skips_git() {
+        let root_toml = r#"
+[workspace]
+members = ["spectracraft-mono", "apps/spectracraft-gpui"]
+
+[workspace.dependencies]
+craft-pdf = { git = "https://github.com/storytold/craft-libs", rev = "05b99ee5", default-features = false }
+gpui = { git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6" }
+hound = "=3.5.1"
+serde = { version = "=1.0.228", features = ["derive"] }
+rodio = { version = "=0.20.1", default-features = false }
+"#;
+        let crate_toml = r#"
+[dependencies]
+craft-pdf.workspace = true
+hound.workspace = true
+serde = { workspace = true, features = ["derive"] }
+rodio = { workspace = true, optional = true }
+rustfft = "=6.4.1"
+"#;
+        assert_eq!(
+            parse_workspace_members_from_toml(root_toml),
+            vec!["spectracraft-mono".to_string(), "apps/spectracraft-gpui".to_string()]
+        );
+        let deps = parse_direct_deps_with_workspace(crate_toml, Some(root_toml));
+        assert_eq!(
+            deps,
+            vec![
+                ("hound".into(), "3.5.1".into(), false),
+                ("serde".into(), "1.0.228".into(), false),
+                ("rodio".into(), "0.20.1".into(), true),
+                ("rustfft".into(), "6.4.1".into(), false),
+            ]
+        );
+    }
+
+    #[test]
+    fn stage1_staged_workspace_stages_gpui_member_and_patches_root_workspace_pins() {
+        let dir = temp_dir("stage1_ws_gpui");
+        let crate_dir = dir.join("spectracraft-mono");
+        let gpui_dir = dir.join("apps/spectracraft-gpui");
+        std::fs::create_dir_all(crate_dir.join("src")).unwrap();
+        std::fs::create_dir_all(gpui_dir.join("src")).unwrap();
+
+        let root_toml = format!(
+            "[workspace]\nmembers = [\n    \"spectracraft-mono\",\n    \"apps/spectracraft-gpui\",\n]\ndefault-members = [\"spectracraft-mono\"]\n\n[workspace.dependencies]\ncraft-pdf = {{ git = \"https://github.com/storytold/craft-libs\", {CRAFT_LIBS_PIN_KIND} = \"{CRAFT_LIBS_PIN}\" }}\n"
+        );
+        let crate_toml = "[package]\nname = \"spectracraft-mono\"\n[dependencies]\ncraft-pdf.workspace = true\n";
+        let gpui_toml = "[package]\nname = \"spectracraft-gpui\"\nversion = \"0.1.0\"\n";
+        std::fs::write(dir.join("Cargo.toml"), &root_toml).unwrap();
+        std::fs::write(dir.join("Cargo.lock"), "# lock\n").unwrap();
+        std::fs::write(crate_dir.join("Cargo.toml"), crate_toml).unwrap();
+        std::fs::write(gpui_dir.join("Cargo.toml"), gpui_toml).unwrap();
+        std::fs::write(gpui_dir.join("rust-toolchain.toml"), "[toolchain]\nchannel = \"1.100.0\"\n")
+            .unwrap();
+        std::fs::write(gpui_dir.join("src/main.rs"), "fn main() {}\n").unwrap();
+
+        let target = StagedTarget::from_raw("v0.2.0").unwrap();
+        let (patched_root, root_changed) = patch_craft_libs_pin(&root_toml, &target);
+        let (_, crate_changed) = patch_craft_libs_pin(crate_toml, &target);
+        assert!(root_changed);
+        assert!(!crate_changed);
+        assert!(patched_root.contains("tag = \"v0.2.0\""));
+
+        let staged = StagedWorkspace::create_with_root(
+            &dir,
+            Some(&patched_root),
+            crate_toml,
+            Some(b"# lock\n"),
+        )
+        .unwrap();
+        assert!(staged.root.join("apps/spectracraft-gpui/Cargo.toml").is_file());
+        assert!(staged
+            .root
+            .join("apps/spectracraft-gpui/rust-toolchain.toml")
+            .exists());
+        assert!(staged.root.join("apps/spectracraft-gpui/src/main.rs").exists());
+        assert!(std::fs::read_to_string(staged.root.join("Cargo.toml"))
+            .unwrap()
+            .contains("tag = \"v0.2.0\""));
+
+        drop(staged);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
+

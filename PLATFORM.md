@@ -1,8 +1,23 @@
 # SpectraCraft — Cross-Platform Architecture & Build Guide
 
-SpectraCraft is structured so the **same native Rust workspace** builds and runs on **Linux**, **Windows**, and **macOS**, while keeping the five-stage audio engine completely free of OS-specific assumptions so mobile targets (**iOS** and **Android**) can reuse it later without rewriting the DSP core.
+SpectraCraft uses a unified native Rust workspace with clear per-platform roles (locked in Stage 4): **GPUI (`apps/spectracraft-gpui`)** is the sole native desktop workstation across **Windows, Linux, and macOS**; **Tauri 2 (`src-tauri/`, excluded from the root workspace)** is the mobile-only packaging shell for **Android and iOS**; **core / CLI / DAW plugin-host (`spectracraft-mono --no-default-features --features plugin-ffi`)** stays strictly GPUI-free and UI-free; and the **Browser/Express workbench (`server.ts` + `src/`)** is an optional secondary surface.
 
-See [`SPECTRACRAFT_SPEC.md`](./SPECTRACRAFT_SPEC.md) for the authoritative five-stage pipeline and invariants.
+See [`SPECTRACRAFT_SPEC.md`](./SPECTRACRAFT_SPEC.md) for the authoritative five-stage pipeline and invariants, and [`SPECTRACRAFT_BIBLE.md`](./SPECTRACRAFT_BIBLE.md) Section 22 for the Stage 4 decision record.
+
+---
+
+## 0. Supported Platform & GitHub CI Matrix (Stage 4 Locked Roles)
+
+| Target Platform / Surface | Supported Shell / Crate | Workspace & Dependency Boundary | GitHub CI Expectation (`.github/workflows/desktop-ci.yml`) |
+| --- | --- | --- | --- |
+| **Windows (`x86_64`)** | Sole Native Desktop: `apps/spectracraft-gpui` (GPUI, DirectX 11/12, WASAPI) | Opt-in workspace member (`Rust 1.100.0`, single root `Cargo.lock`); enables `spectracraft-mono` `playback` + `dialogs` features | `native-gpui-desktop` on `windows-latest`: `cargo check/test/clippy/fmt --locked -p spectracraft-gpui` (live GPU/audio host smoke remains local) |
+| **Linux (`x86_64` / `aarch64`)** | Sole Native Desktop: `apps/spectracraft-gpui` (GPUI, Vulkan/Wayland/X11, ALSA) | Opt-in workspace member (`Rust 1.100.0`, single root `Cargo.lock`); enables `playback` + `dialogs` | `native-gpui-desktop` on `ubuntu-latest`: `cargo check/test/clippy/fmt --locked -p spectracraft-gpui` |
+| **macOS (`aarch64` / `x86_64`)** | Sole Native Desktop: `apps/spectracraft-gpui` (GPUI, Metal, CoreAudio) | Opt-in workspace member (`Rust 1.100.0`, single root `Cargo.lock`); enables `playback` + `dialogs` | `native-gpui-desktop` on `macos-latest`: `cargo check/test/clippy/fmt --locked -p spectracraft-gpui` |
+| **Android (`aarch64`, `armv7`, `x86_64`)** | Mobile Packaging Only: `src-tauri/` (Tauri 2 Android) | Excluded from root workspace (`exclude = ["src-tauri"]`); links `spectracraft-mono` (`default-features = false`, strictly GPUI-free) | `mobile-core-cross-check` (`aarch64-linux-android` on `ubuntu-latest`) + `tauri-check` (`cargo check/test --manifest-path src-tauri/Cargo.toml`); signed `.apk`/`.aab` & device audio tests run on local Android SDK/NDK host |
+| **iOS (`aarch64`, simulator)** | Mobile Packaging Only: `src-tauri/` (Tauri 2 iOS) | Excluded from root workspace (`exclude = ["src-tauri"]`); links `spectracraft-mono` (`default-features = false`, strictly GPUI-free) | `mobile-core-cross-check` (`aarch64-apple-ios` on `macos-latest`) + `tauri-check` (`macos-latest`); signed `.ipa` & Xcode/AVAudioSession device tests run on local macOS/Xcode host |
+| **DAW Plugin Host (VST3 / AU / AAX / CLAP wrappers later)** | `spectracraft-mono` (`--no-default-features --features plugin-ffi`) + `include/spectracraft_plugin.h` | Default workspace core (`Rust 1.95+`, unchanged C-ABI, zero UI/desktop/audio-device crates) | `rust-core-tests` on `ubuntu-latest`: `plugin-ffi` check + `plugin_host` tests + `cargo tree` isolation gate rejecting `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, `rfd`; external SDK wrapper builds run out-of-repo |
+| **Core CLI / QA (`spectracraft-mono`, `spectracraft-qa`)** | Root `default-members = ["spectracraft-mono"]` | Strictly GPUI-free (`Rust 1.95+`, `craft-libs` pins unchanged) | `rust-core-tests` (`cargo test --locked`, `cargo fmt --all --check`) + `source-manifest-and-advisories` (`SOURCE-SHA256.json`) |
+| **Browser / Express Workbench (Optional Secondary Surface)** | `server.ts` + `src/` (React/Vite over local CLI binaries) | Optional decoupled surface; never replaces native Rust core or GPUI desktop | `frontend-checks` on `ubuntu-latest`: `npm ci`, `npm run lint`, TypeScript unit tests, `npm run build` |
 
 ---
 
@@ -17,28 +32,27 @@ All five audio stages and their supporting math/catalog modules use only Rust `s
 | Stage 2 — Surgical Region Editing (dry only) | `region_edit.rs` | None (pure Rust slice math & crossfades) |
 | Stage 3 — Optional Microphone | `capture.rs`, `studio_catalog.rs`, `acoustic_math.rs` | None (pure math; optional `SPECTRAL_SOURCE_CATALOG_PATH` env var via `std::path::Path`) |
 | Stage 4 — Optional Space / Room | `capture.rs`, `studio_catalog.rs`, `acoustic_math.rs` | None (pure image-source & 6-band FIR math) |
-| Stage 5 — Optional Plugin Slot & Atomic Saves | `pipeline.rs`, `report_export.rs` (`craft-atomic`) | DSP is pure Rust; `craft-atomic` (pinned `storytold/craft-libs`) encapsulates Linux/Unix (`fsync`/`rename`), macOS (`F_FULLFSYNC` via `rustix`), and Windows (retry backoff for sharing/lock violations) |
-| Portable Paths & Host Metadata | `platform.rs` (non-feature section) | `std::env::temp_dir()`, OS-appropriate home/app-data paths, quote/tilde path normalization, macOS vs Ctrl shortcut labels |
+| Stage 5 — Optional Plugin Slot, DAW Host & Atomic Saves | `pipeline.rs`, `plugin_host.rs`, `include/spectracraft_plugin.h`, `report_export.rs` (`craft-atomic`) | DSP and C-ABI DAW plugin host (`--features plugin-ffi`) are pure Rust; `craft-atomic` (pinned `storytold/craft-libs`) encapsulates Linux/Unix (`fsync`/`rename`), macOS (`F_FULLFSYNC` via `rustix`), and Windows (retry backoff for sharing/lock violations) |
+| Portable Paths & Host Metadata | `platform.rs` (non-feature section) | `std::env::temp_dir()`, OS-appropriate home/app-data paths, quote/tilde path normalization, 5-platform capability descriptor |
 
-### Desktop-Only Surface (`--features desktop`)
-All desktop OS integrations are isolated in [`spectracraft-mono/src/platform.rs`](./spectracraft-mono/src/platform.rs) behind `#[cfg(feature = "desktop")]`, and consumed by [`spectracraft-mono/src/bin/desktop.rs`](./spectracraft-mono/src/bin/desktop.rs):
+### Sole Native Desktop (`apps/spectracraft-gpui` via GPUI)
+- **Native GPUI Desktop (`apps/spectracraft-gpui`)**: Sole native desktop workstation across Linux, Windows, and macOS (legacy `egui`/`eframe` desktop retired in Stage 3). Built on pinned `gpui` / `gpui_platform` (Metal on macOS, DirectX 11/12 on Windows, Vulkan/Wayland/X11 on Linux) sharing `spectracraft-mono`'s `playback` (`rodio`/`cpal`), `dialogs` (`rfd`), `app_session`, `app_jobs`, `visualization`, and `daw_bridge` modules. Included as an opt-in workspace member (`default-members = ["spectracraft-mono"]`, `apps/spectracraft-gpui/rust-toolchain.toml` at Rust `1.100.0`) sharing the single root `Cargo.lock` while core, mobile (`src-tauri/`), and DAW plugin-host dependency trees stay strictly GPUI-free (`SC-WORKSPACE-01`).
 
-| Capability | Adapter in `platform.rs` | Linux Backend | Windows Backend | macOS Backend |
+| Capability | Adapter / Crate | Linux Backend | Windows Backend | macOS Backend |
 | --- | --- | --- | --- | --- |
-| Native File Dialogs | `platform::dialogs::*` (`rfd = 0.15.4`) | XDG Desktop Portal (`ashpd`, pure Rust D-Bus — no GTK3 required) | Win32 COM `IFileDialog` (`windows-sys`) | AppKit `NSOpenPanel` / `NSSavePanel` (`objc2-app-kit`) |
-| Audio Output Device | `platform::AudioPlayback` (`rodio = 0.20.1` / `cpal`) | ALSA (`libasound2`) | WASAPI (`windows`) | CoreAudio (`coreaudio-rs`) |
-| Windowing & GPU | `platform::run_native_window` (`eframe = 0.31.1` / `glow`) | X11 + OpenGL (`x11` / `glutin` — runs on X11 & XWayland) | Win32 + WGL (`windows-sys` / `glutin`) | AppKit + NSOpenGL (`objc2-app-kit` / `cgl`) |
-| Accessibility | `eframe` `"accesskit"` feature | AT-SPI (`accesskit_unix`) | UI Automation (`accesskit_windows`) | NSAccessibility (`accesskit_macos`) |
-| Paths & Shortcuts | `platform::{temp_dir, app_data_dir, normalize_user_path, *_shortcut_label}` | `$XDG_DATA_HOME` / `~/.local/share/spectracraft`, `Ctrl+Z` | `%APPDATA%\SpectraCraft`, quote stripping, `Ctrl+Z` | `~/Library/Application Support/SpectraCraft`, `Cmd+Z` |
+| Native File Dialogs | `platform::dialogs::*` (`rfd = 0.15.4`, feature `dialogs`) | XDG Desktop Portal (`ashpd`) | Win32 COM `IFileDialog` | AppKit `NSOpenPanel` / `NSSavePanel` |
+| Audio Output Device | `platform::AudioPlayback` (`rodio = 0.20.1` / `cpal`, feature `playback`) | ALSA (`libasound2`) | WASAPI (`windows`) | CoreAudio (`coreaudio-rs`) |
+| Windowing & GPU | `gpui` / `gpui_platform` (`apps/spectracraft-gpui`) | Vulkan + Wayland / X11 | DirectX 11/12 + Win32 | Metal + AppKit |
+| Paths & Keymaps | `platform::{temp_dir, app_data_dir, normalize_user_path}` + GPUI native keymaps | `$XDG_DATA_HOME` / `~/.local/share/spectracraft`, `Ctrl+Z` | `%APPDATA%\SpectraCraft`, quote stripping, `Ctrl+Z` | `~/Library/Application Support/SpectraCraft`, `Cmd+Z` |
 
 ---
 
 ## 2. Building and Testing on Linux, Windows, and macOS
 
-Requires **Rust 1.89 or later** (`rustup`).
+Core CLI, QA, and DAW plugin host builds require **Rust 1.95+** (`rustup`). Native GPUI desktop builds (`apps/spectracraft-gpui`) use **Rust 1.100.0** (pinned in `apps/spectracraft-gpui/rust-toolchain.toml`).
 
 ### Linux (`x86_64-unknown-linux-gnu`)
-Install system build headers required by `cpal` (ALSA) and `eframe`/`winit`/`glutin` (X11 + OpenGL):
+Install system build headers required by `cpal` (ALSA) and `gpui_platform` (Vulkan/Wayland/X11/fontconfig/GTK):
 
 ```bash
 sudo apt-get update
@@ -50,64 +64,54 @@ sudo apt-get install -y \
   libxcb-shape0-dev \
   libxcb-xfixes0-dev \
   libxkbcommon-dev \
-  libgl1-mesa-dev
+  libxkbcommon-x11-dev \
+  libgl1-mesa-dev \
+  libfontconfig1-dev \
+  libwayland-dev \
+  libvulkan-dev \
+  libgtk-3-dev
 
 cargo test --locked
-cargo test --locked --features desktop --bin spectracraft-desktop
-cargo build --locked --release --features desktop --bin spectracraft-desktop
+cargo test --locked -p spectracraft-gpui
+cargo build --locked --release -p spectracraft-gpui
 ```
 
-> **Wayland note:** `spectracraft-mono/Cargo.toml` currently pins `eframe` with `features = ["accesskit", "default_fonts", "glow", "x11"]`, which runs natively on X11 and via XWayland on Wayland desktops while staying strictly compatible with the pinned `Cargo.lock`. On pure Wayland sessions without XWayland, adding `"wayland"` to `eframe` features and refreshing `Cargo.lock` (`cargo update --workspace`) enables native Wayland support.
-
 ### Windows (`x86_64-pc-windows-msvc`)
-Install the **Visual Studio Build Tools** ("Desktop development with C++") and the `x86_64-pc-windows-msvc` Rust toolchain. No external audio or graphics SDK is required (WASAPI, Win32, COM `IFileDialog`, and WGL are built into Windows):
+Install the **Visual Studio Build Tools** ("Desktop development with C++") and the `x86_64-pc-windows-msvc` Rust toolchain (`1.100.0` for GPUI). WASAPI, Win32, COM `IFileDialog`, and DirectX come from the Windows SDK:
 
 ```powershell
 cargo test --locked
-cargo test --locked --features desktop --bin spectracraft-desktop
-cargo build --locked --release --features desktop --bin spectracraft-desktop
+cargo test --locked -p spectracraft-gpui
+cargo build --locked --release -p spectracraft-gpui
 ```
 
-Output executable: `target\release\spectracraft-desktop.exe` (and CLI binaries `spectracraft-mono.exe`, `spectracraft-qa.exe`).
+Output executable: `target\release\spectracraft-gpui.exe` (and CLI binaries `spectracraft-mono.exe`, `spectracraft-qa.exe`).
 
 ### macOS (`aarch64-apple-darwin` / `x86_64-apple-darwin`)
-Install **Xcode Command Line Tools** (`xcode-select --install`). CoreAudio, AppKit, NSOpenGL, and `NSOpenPanel`/`NSSavePanel` come from the macOS SDK:
+Install **Xcode Command Line Tools** (`xcode-select --install`). CoreAudio, AppKit, Metal, and `NSOpenPanel`/`NSSavePanel` come from the macOS SDK:
 
 ```zsh
 cargo test --locked
-cargo test --locked --features desktop --bin spectracraft-desktop
-cargo build --locked --release --features desktop --bin spectracraft-desktop
+cargo test --locked -p spectracraft-gpui
+cargo build --locked --release -p spectracraft-gpui
 ```
 
-Output executable: `target/release/spectracraft-desktop` (plus `spectracraft-mono` and `spectracraft-qa`).
+Output executable: `target/release/spectracraft-gpui` (plus `spectracraft-mono` and `spectracraft-qa`).
 
 ### Automated CI Matrix
 See [`.github/workflows/desktop-ci.yml`](./.github/workflows/desktop-ci.yml) for the GitHub Actions workflow covering `ubuntu-latest`, `windows-latest`, and `macos-latest`.
 
 ---
 
-## 3. Tauri 2 Cross-Platform Shell (Linux, macOS, Windows, iOS & Android)
+## 3. Tauri 2 Mobile Shell (iOS & Android — Mobile-Only)
 
-Alongside the native Rust `egui`/`eframe` desktop binary (`spectracraft-desktop`), SpectraCraft now includes a thin **Tauri 2** shell under `src-tauri/` that packages the React + Vite workstation UI directly on top of the unchanged `spectracraft-mono` core crate (`default-features = false`, zero Electron):
+For mobile platforms where upstream `gpui_platform` does not provide a UIKit or Android surface backend, SpectraCraft retains **Tauri 2** under `src-tauri/` (excluded from the root Cargo workspace via `exclude = ["src-tauri"]`) on top of the unchanged `spectracraft-mono` core crate (`default-features = false`, strictly GPUI-free):
 
-- **`src-tauri/Cargo.toml`**: Standalone workspace (`exclude = ["src-tauri"]` in root `Cargo.toml` so offline `--locked` core builds remain untouched) declaring `crate-type = ["staticlib", "cdylib", "rlib"]` for desktop + iOS + Android linking.
-- **`src-tauri/src/lib.rs`**: Uses `#[cfg_attr(mobile, tauri::mobile_entry_point)]` and exposes thin IPC commands (`platform_info`, `supported_daw_targets`, `get_settings`, `update_settings`, `reset_settings_defaults`, `export_daw_interchange`) directly backed by `spectracraft-mono`.
-- **`src-tauri/tauri.conf.json`**: Configures desktop bundles (`deb`, `appimage`, `dmg`/`app`, `msi`/`nsis`) plus mobile minimums (`iOS.minimumSystemVersion = "15.0"`, `android.minSdkVersion = 26`).
-
-### Desktop Tauri 2 Targets
-
-```bash
-# Linux x64
-cargo tauri build --target x86_64-unknown-linux-gnu
-
-# Windows x64
-cargo tauri build --target x86_64-pc-windows-msvc
-
-# macOS arm64 / x64 / Universal
-cargo tauri build --target aarch64-apple-darwin
-cargo tauri build --target x86_64-apple-darwin
-cargo tauri build --target universal-apple-darwin
-```
+- **`src-tauri/Cargo.toml`**: Standalone excluded workspace declaring `rust-version = "1.95"` and `crate-type = ["staticlib", "cdylib", "rlib"]` for iOS and Android linking.
+- **`src-tauri/src/lib.rs`**: Uses `#[cfg_attr(mobile, tauri::mobile_entry_point)]`, resolves OS-granted sandbox directories via `tauri::Manager` (`app.path().app_cache_dir()` and `app.path().app_data_dir()` so iOS and Android never touch unwritable `/tmp` or `/data/local/tmp`), enforces owner-only permissions (`0o700`/`0o600`/`0o400`), bounded run/report retention, and opaque `tauri-media://` handles across workstation IPC commands.
+- **`src-tauri/tauri.conf.json`**: Configures mobile minimums (`iOS.minimumSystemVersion = "15.0"`, `android.minSdkVersion = 26`) and a restrictive CSP (`default-src 'self'`, `media-src 'self' blob: data:`).
+- **Mobile & Touch WebView UX**: `index.html`, `src/index.css`, `src/App.tsx`, `src/components/MenuBar.tsx`, `src/components/AudioViewport.tsx`, `src/components/StudioPlanCanvas.tsx`, and `src/lib/useAudioEngine.ts` support `viewport-fit=cover`, `100dvh`, safe-area inset padding (`env(safe-area-inset-*)`), `touch-none` pointer gestures on all interactive audio/spatial canvases, a responsive slide-over drawer for the Right Tabbed Panel on `< 900px` phone screens, and iOS Safari/WKWebView `AudioContext.resume()` clock anchor resynchronization.
+- **Automated CI**: `.github/workflows/desktop-ci.yml` verifies core + DAW `plugin-ffi` (with the strict GPUI/desktop isolation gate), native GPUI desktop on `ubuntu-latest`, `windows-latest`, and `macos-latest`, the excluded `src-tauri` crate, and mobile Rust core cross-compilation (`aarch64-linux-android` on Linux and `aarch64-apple-ios` on macOS).
 
 ### Mobile Tauri 2 Targets (iOS & Android)
 
@@ -125,7 +129,8 @@ cargo tauri android init
 cargo tauri android build
 ```
 
-Remaining mobile production items before App Store / Play Store distribution:
+Remaining mobile store-release prerequisites before App Store / Play Store distribution:
 1. **Signing & Provisioning**: Configure Apple Developer Team ID / provisioning profiles for iOS and a release keystore for Android.
-2. **Native Mobile File Pickers & Audio Session**: Wire `UIDocumentPickerViewController` (iOS) / Storage Access Framework (Android) and `AVAudioSession` / Oboe focus handling when shipping on-device audio capture.
+2. **Native Device Testing**: Verify on-device `AVAudioSession` (iPhone/iPad) and `AAudio`/`Oboe` + Storage Access Framework file import (Android) using Xcode and Android Studio.
+
 

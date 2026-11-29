@@ -1,7 +1,7 @@
 //! Framework-neutral SpectraCraft desktop session model and artifact provenance boundary.
 //!
-//! Shared by both the existing `egui` desktop (`spectracraft-desktop`) and the experimental
-//! native GPUI frontend (`apps/spectracraft-gpui`). Contains zero UI framework types.
+//! Shared by the native GPUI desktop workstation (`apps/spectracraft-gpui`) and
+//! headless/CLI callers. Contains zero UI framework types.
 //!
 //! Enforces the canonical SpectraCraft invariants:
 //! 1. Single-source five-stage pipeline: Dry -> Surgical (dry only) -> Mic -> Room -> Plugin.
@@ -37,9 +37,9 @@ pub type SessionId = u64;
 pub type SessionEpoch = u64;
 pub type ArtifactId = u64;
 
-/// Maximum WAV duration permitted for interactive desktop import (matches `desktop.rs`).
+/// Maximum WAV duration permitted for interactive desktop import.
 pub const MAX_IMPORT_SECONDS: u32 = 600;
-/// Maximum excerpt duration processed by Stage 1 dry regeneration (matches `lib.rs` / `desktop.rs`).
+/// Maximum excerpt duration processed by Stage 1 dry regeneration (matches `lib.rs`).
 pub const MAX_REGEN_SECONDS: f64 = 30.0;
 const MAX_HISTORY_DEPTH: usize = 64;
 const MAX_HISTORY_UNIQUE_DRY_BUFFERS: usize = 8;
@@ -548,6 +548,7 @@ pub struct SessionSnapshot {
     pub marquee_hz: Option<[f64; 2]>,
     pub region_edit_draft: DryRegionEdit,
     pub dry: Option<Arc<AudioArtifact>>,
+    pub dry_excerpt_span: Option<[usize; 2]>,
     pub performance: Option<Arc<Performance>>,
     pub capture: Option<Arc<AudioArtifact>>,
     pub capture_summary: Option<PipelineStageSummary>,
@@ -627,22 +628,33 @@ impl SessionHistory {
         self.future.len()
     }
 
-    fn unique_dry_usage(&self) -> (usize, usize) {
-        let mut seen: Vec<(usize, usize)> = Vec::new();
+    fn unique_audio_usage(&self) -> (usize, usize) {
+        let mut seen_dry: Vec<(usize, usize)> = Vec::new();
+        let mut seen_all: Vec<(usize, usize)> = Vec::new();
         for snap in self.past.iter().chain(self.future.iter()) {
             if let Some(art) = &snap.dry {
                 let ptr = art.samples.as_ptr() as usize;
                 let len = art.samples.len();
-                if !seen.iter().any(|&(p, l)| p == ptr && l == len) {
-                    seen.push((ptr, len));
+                if !seen_dry.iter().any(|&(p, l)| p == ptr && l == len) {
+                    seen_dry.push((ptr, len));
+                }
+                if !seen_all.iter().any(|&(p, l)| p == ptr && l == len) {
+                    seen_all.push((ptr, len));
+                }
+            }
+            if let Some(cap) = &snap.capture {
+                let ptr = cap.samples.as_ptr() as usize;
+                let len = cap.samples.len();
+                if !seen_all.iter().any(|&(p, l)| p == ptr && l == len) {
+                    seen_all.push((ptr, len));
                 }
             }
         }
-        let bytes = seen
+        let bytes = seen_all
             .iter()
             .map(|&(_, len)| len.saturating_mul(std::mem::size_of::<f32>()))
             .sum();
-        (seen.len(), bytes)
+        (seen_dry.len(), bytes)
     }
 
     fn enforce_budget(&mut self) {
@@ -653,7 +665,7 @@ impl SessionHistory {
             self.future.remove(0);
         }
         loop {
-            let (unique_count, total_bytes) = self.unique_dry_usage();
+            let (unique_count, total_bytes) = self.unique_audio_usage();
             if unique_count <= self.max_unique_dry && total_bytes <= self.max_audio_bytes {
                 break;
             }
@@ -697,6 +709,7 @@ pub struct AppSession {
     epoch: SessionEpoch,
     next_artifact_id: ArtifactId,
     next_request_seq: u64,
+    latest_load_seq: u64,
     latest_dry_seq: u64,
     latest_region_seq: u64,
     latest_post_dry_seq: u64,
@@ -710,6 +723,7 @@ pub struct AppSession {
     pub source: Option<Arc<AudioArtifact>>,
     pub performance: Option<Arc<Performance>>,
     pub dry: Option<Arc<AudioArtifact>>,
+    pub dry_excerpt_span: Option<[usize; 2]>,
     pub capture: Option<Arc<AudioArtifact>>,
     pub capture_summary: Option<PipelineStageSummary>,
     pub capture_stale: bool,
@@ -748,6 +762,7 @@ impl AppSession {
             epoch: 1,
             next_artifact_id: 1,
             next_request_seq: 1,
+            latest_load_seq: 0,
             latest_dry_seq: 0,
             latest_region_seq: 0,
             latest_post_dry_seq: 0,
@@ -759,6 +774,7 @@ impl AppSession {
             source: None,
             performance: None,
             dry: None,
+            dry_excerpt_span: None,
             capture: None,
             capture_summary: None,
             capture_stale: false,
@@ -828,8 +844,20 @@ impl AppSession {
         }
     }
 
+    /// Effective post-dry configuration digest ignoring parameters of currently bypassed stages
+    /// (Audit R21: changing bypassed preamp drive or room params does not mark capture stale).
     pub fn post_dry_config_digest(&self) -> String {
-        config_digest(&self.post_dry_config())
+        let mut eff = self.post_dry_config();
+        if !eff.mic_enabled {
+            eff.preamp_drive = 0.0;
+        }
+        if !eff.mic_enabled && !eff.room_enabled {
+            eff.rig = StudioRig::sm7b_foam_reference();
+        }
+        if !eff.plugin_slot.enabled || eff.plugin_slot.plugin_id == pipeline::PluginId::None {
+            eff.plugin_slot = PluginSlotConfig::default();
+        }
+        config_digest(&eff)
     }
 
     pub fn dry_config_digest(&self) -> String {
@@ -842,6 +870,44 @@ impl AppSession {
             source_id: &self.current_source_entry().id,
             voicing: &self.voicing,
         })
+    }
+
+    /// Returns true if the current dry artifact was produced with the active source & voicing.
+    pub fn dry_matches_current_config(&self) -> bool {
+        match &self.dry {
+            Some(dry) => dry.origin == AudioOrigin::Stage2SurgicalDry || dry.config_digest == self.dry_config_digest(),
+            None => false,
+        }
+    }
+
+    /// Returns true when the active dry take represents a bounded excerpt shorter than the loaded source (R15).
+    pub fn is_dry_excerpt_truncated(&self) -> bool {
+        match (&self.source, self.dry_excerpt_span) {
+            (Some(src), Some([s0, s1])) => s0 > 0 || s1 < src.frames,
+            (Some(src), None) => self.dry.as_ref().is_some_and(|d| d.frames < src.frames),
+            _ => false,
+        }
+    }
+
+    fn region_edit_config_digest(&self, edit: &DryRegionEdit) -> String {
+        #[derive(Serialize)]
+        struct RegionCfg<'a> {
+            dry_cfg: String,
+            edit: &'a DryRegionEdit,
+        }
+        config_digest(&RegionCfg {
+            dry_cfg: self.dry_config_digest(),
+            edit,
+        })
+    }
+
+    fn current_region_edit_config_digest(&self) -> String {
+        let mut edit = self.region_edit_draft.clone();
+        if let Some([s0, s1]) = self.selection {
+            edit.start_s = s0;
+            edit.end_s = s1;
+        }
+        self.region_edit_config_digest(&edit)
     }
 
     pub fn dry_review_status(&self) -> DryReviewStatus {
@@ -863,16 +929,56 @@ impl AppSession {
         self.artifact_for_take(self.display.take)
     }
 
-    /// Load a validated source WAV artifact, bumping `SessionEpoch` so all prior in-flight
-    /// jobs from the previous source are rejected at the publication boundary.
+    /// Allocate a completion guard for an asynchronous source WAV load so older imports
+    /// cannot overwrite a newer import or built-in reference selection (Audit R06).
+    pub fn begin_load_wav_guard(&mut self, path: &Path) -> CompletionGuard {
+        let seq = self.allocate_request_seq();
+        self.latest_load_seq = seq;
+        CompletionGuard {
+            session_id: self.session_id,
+            epoch: self.epoch,
+            request_seq: seq,
+            expected_parent_id: None,
+            config_digest: digest::sha256(path.to_string_lossy().as_bytes()),
+        }
+    }
+
+    /// Validate guard and publish an asynchronously loaded WAV source artifact (Audit R06).
+    pub fn publish_loaded_wav(
+        &mut self,
+        guard: &CompletionGuard,
+        path: PathBuf,
+        name: String,
+        artifact: AudioArtifact,
+    ) -> Result<(), StaleCompletionError> {
+        if guard.session_id != self.session_id {
+            return Err(StaleCompletionError::SessionMismatch {
+                expected: self.session_id,
+                got: guard.session_id,
+            });
+        }
+        if guard.request_seq < self.latest_load_seq {
+            return Err(StaleCompletionError::SupersededRequest {
+                latest: self.latest_load_seq,
+                got: guard.request_seq,
+            });
+        }
+        self.load_source_artifact(path, name, artifact);
+        Ok(())
+    }
+
+    /// Load a validated source WAV artifact, bumping `SessionEpoch` and `latest_load_seq` so
+    /// all prior in-flight imports and DSP jobs are rejected at the publication boundary.
     pub fn load_source_artifact(&mut self, path: PathBuf, name: String, artifact: AudioArtifact) {
         self.epoch = self.epoch.wrapping_add(1).max(1);
+        self.latest_load_seq = self.allocate_request_seq();
         let dur = artifact.duration_s().max(0.01);
         self.source_path = Some(path);
         self.source_name = Some(name);
         self.source = Some(Arc::new(artifact));
         self.performance = None;
         self.dry = None;
+        self.dry_excerpt_span = None;
         self.capture = None;
         self.capture_summary = None;
         self.capture_stale = false;
@@ -898,6 +1004,7 @@ impl AppSession {
             marquee_hz: self.marquee_hz,
             region_edit_draft: self.region_edit_draft.clone(),
             dry: self.dry.clone(),
+            dry_excerpt_span: self.dry_excerpt_span,
             performance: self.performance.clone(),
             capture: self.capture.clone(),
             capture_summary: self.capture_summary.clone(),
@@ -907,6 +1014,9 @@ impl AppSession {
     }
 
     fn restore_snapshot(&mut self, snap: SessionSnapshot) {
+        // Advance session epoch on Undo/Redo restore so any in-flight job from before
+        // restoration loses publication authority (Audit R06).
+        self.epoch = self.epoch.wrapping_add(1).max(1);
         self.selected_source_idx = snap
             .selected_source_idx
             .min(self.sources.len().saturating_sub(1));
@@ -920,6 +1030,7 @@ impl AppSession {
         self.marquee_hz = snap.marquee_hz;
         self.region_edit_draft = snap.region_edit_draft;
         self.dry = snap.dry;
+        self.dry_excerpt_span = snap.dry_excerpt_span;
         self.performance = snap.performance;
         self.capture = snap.capture;
         self.capture_summary = snap.capture_summary;
@@ -994,6 +1105,9 @@ impl AppSession {
     }
 
     pub fn set_preamp_drive(&mut self, drive: f64) {
+        if !drive.is_finite() {
+            return;
+        }
         let clamped = drive.clamp(0.0, 1.0);
         if (self.preamp_drive - clamped).abs() < 1e-6 {
             return;
@@ -1047,6 +1161,11 @@ impl AppSession {
     }
 
     pub fn set_selection(&mut self, selection: Option<[f64; 2]>) {
+        if let Some([a, b]) = selection {
+            if !a.is_finite() || !b.is_finite() {
+                return;
+            }
+        }
         self.selection = selection.map(|[a, b]| {
             let lo = a.min(b).max(0.0);
             let hi = a.max(b).max(lo);
@@ -1059,6 +1178,11 @@ impl AppSession {
     }
 
     pub fn set_marquee_hz(&mut self, marquee_hz: Option<[f64; 2]>) {
+        if let Some([a, b]) = marquee_hz {
+            if !a.is_finite() || !b.is_finite() {
+                return;
+            }
+        }
         self.marquee_hz = marquee_hz.map(|[a, b]| [a.min(b).max(0.0), a.max(b).max(1.0)]);
         match self.marquee_hz {
             Some([lo, hi]) => {
@@ -1170,6 +1294,7 @@ impl AppSession {
 
         self.history.push(self.snapshot());
         self.performance = Some(Arc::new(performance));
+        self.dry_excerpt_span = Some([0, arc.frames]);
         self.dry = Some(arc.clone());
         self.last_region_edit = None;
         // Revision-bound approval: new dry revision invalidates prior checklist approval.
@@ -1207,7 +1332,7 @@ impl AppSession {
             epoch: self.epoch,
             request_seq: seq,
             expected_parent_id: Some(dry.id),
-            config_digest: config_digest(&edit),
+            config_digest: self.region_edit_config_digest(&edit),
         };
 
         Ok(RegionEditJobSpec {
@@ -1249,6 +1374,13 @@ impl AppSession {
             return Err(StaleCompletionError::ParentMismatch {
                 expected: expected_parent,
                 got: guard.expected_parent_id,
+            });
+        }
+        let cur_cfg = self.current_region_edit_config_digest();
+        if guard.config_digest != cur_cfg {
+            return Err(StaleCompletionError::ConfigChanged {
+                expected: cur_cfg,
+                got: guard.config_digest.clone(),
             });
         }
         if !output.outside_bit_identical {
@@ -1296,7 +1428,7 @@ impl AppSession {
             .clone()
             .ok_or_else(|| "Regenerate Stage 1 dry audio before running Stages 3-5".to_owned())?;
         let cfg = self.post_dry_config();
-        let cfg_hash = config_digest(&cfg);
+        let cfg_hash = self.post_dry_config_digest();
         let seq = self.allocate_request_seq();
         self.latest_post_dry_seq = seq;
 
@@ -1467,6 +1599,8 @@ impl AppSession {
     }
 
     /// Load a settings preset file without faking audio or carrying over unverified approval.
+    /// Validates kind, source ID, rig geometry/slot bounds, and numeric finiteness BEFORE
+    /// mutating the live session (Audit R04).
     pub fn load_preset_file(&mut self, path: &Path) -> Result<SaveKind, String> {
         let raw = std::fs::read_to_string(path).map_err(|e| format!("Preset read error: {e}"))?;
         let doc: SessionPresetFile =
@@ -1474,21 +1608,82 @@ impl AppSession {
         if doc.version != 2 {
             return Err(format!("Unsupported preset schema version {}", doc.version));
         }
-
-        self.history.push(self.snapshot());
-        if let Some(idx) = self
+        if doc.kind != SaveKind::SettingsPreset {
+            return Err(
+                "This file declares kind 'full_session', which cannot be restored by settings-only preset load without verified audio assets."
+                    .to_owned(),
+            );
+        }
+        let Some(source_idx) = self
             .sources
             .iter()
             .position(|s| s.id == doc.selected_source_id)
-        {
-            self.selected_source_idx = idx;
+        else {
+            return Err(format!(
+                "Unknown source catalog ID '{}' in preset file",
+                doc.selected_source_id
+            ));
+        };
+        if !doc.preamp_drive.is_finite() {
+            return Err("Preset preamp_drive must be finite".to_owned());
         }
-        self.voicing = doc.voicing;
+        if !doc.voicing.profile_guidance_strength.is_finite()
+            || doc
+                .voicing
+                .noise_reduction_override
+                .is_some_and(|v| !v.is_finite())
+            || doc
+                .voicing
+                .smooth_hf_override
+                .is_some_and(|v| !v.is_finite())
+        {
+            return Err("Preset voicing parameters must be finite".to_owned());
+        }
+        doc.plugin_slot
+            .validate()
+            .map_err(|e| format!("Invalid plugin slot in preset file: {e}"))?;
+        if let Some([a, b]) = doc.selection {
+            if !a.is_finite() || !b.is_finite() {
+                return Err("Preset selection bounds must be finite".to_owned());
+            }
+        }
+        if let Some([a, b]) = doc.marquee_hz {
+            if !a.is_finite() || !b.is_finite() {
+                return Err("Preset marquee frequency bounds must be finite".to_owned());
+            }
+        }
+        if !doc.region_edit_draft.start_s.is_finite()
+            || !doc.region_edit_draft.end_s.is_finite()
+            || !doc.region_edit_draft.strength.is_finite()
+            || !doc.region_edit_draft.crossfade_ms.is_finite()
+            || doc
+                .region_edit_draft
+                .min_hz
+                .is_some_and(|v| !v.is_finite())
+            || doc
+                .region_edit_draft
+                .max_hz
+                .is_some_and(|v| !v.is_finite())
+        {
+            return Err("Preset region edit draft parameters must be finite".to_owned());
+        }
+        let mut validated_rig = doc.rig;
+        validated_rig.source_index = source_idx;
+        validated_rig
+            .validate(self.sources.len(), self.mics.len(), self.surfaces.len())
+            .map_err(|e| format!("Invalid studio rig in preset file: {e}"))?;
+
+        let mut voicing = doc.voicing;
+        voicing.profile_guidance_strength = voicing.profile_guidance_strength.clamp(0.0, 1.0);
+
+        self.history.push(self.snapshot());
+        self.epoch = self.epoch.wrapping_add(1).max(1);
+        self.selected_source_idx = source_idx;
+        self.voicing = voicing;
         self.mic_enabled = doc.mic_enabled;
         self.preamp_drive = doc.preamp_drive.clamp(0.0, 1.0);
         self.room_enabled = doc.room_enabled;
-        self.rig = doc.rig;
-        self.rig.source_index = self.selected_source_idx;
+        self.rig = validated_rig;
         self.plugin_slot = doc.plugin_slot;
         self.selection = doc.selection;
         self.marquee_hz = doc.marquee_hz;
@@ -1509,6 +1704,76 @@ impl AppSession {
         }
         self.recompute_capture_staleness();
         Ok(doc.kind)
+    }
+
+    /// Build a live, UI-free DAW plugin [`pipeline::EngineStateSnapshot`] directly from the
+    /// current session parameters (never fabricating defaults when real state exists).
+    pub fn engine_state_snapshot(&self) -> pipeline::EngineStateSnapshot {
+        let mut post_dry = self.post_dry_config();
+        post_dry.rig.source_index = self
+            .selected_source_idx
+            .min(self.sources.len().saturating_sub(1));
+        post_dry.rig.clamp_all();
+        pipeline::EngineStateSnapshot {
+            version: 1,
+            voicing: self.voicing.clone(),
+            post_dry,
+        }
+    }
+
+    /// Apply a validated DAW plugin [`pipeline::EngineStateSnapshot`] onto the live session,
+    /// pushing undo history, advancing `SessionEpoch`, and marking post-dry captures stale.
+    pub fn apply_engine_state_snapshot(
+        &mut self,
+        mut state: pipeline::EngineStateSnapshot,
+    ) -> Result<(), String> {
+        if state.version != 1 {
+            return Err(format!("Unsupported engine state version {}", state.version));
+        }
+        if !state.post_dry.preamp_drive.is_finite() {
+            return Err("Engine state preamp_drive must be finite".to_owned());
+        }
+        if !state.voicing.profile_guidance_strength.is_finite()
+            || state
+                .voicing
+                .noise_reduction_override
+                .is_some_and(|v| !v.is_finite())
+            || state
+                .voicing
+                .smooth_hf_override
+                .is_some_and(|v| !v.is_finite())
+        {
+            return Err("Engine state voicing parameters must be finite".to_owned());
+        }
+        state
+            .post_dry
+            .plugin_slot
+            .validate()
+            .map_err(|e| format!("Invalid plugin slot in engine state: {e}"))?;
+        state
+            .post_dry
+            .rig
+            .validate(self.sources.len(), self.mics.len(), self.surfaces.len())
+            .map_err(|e| format!("Invalid studio rig in engine state: {e}"))?;
+        state.post_dry.rig.clamp_all();
+        state.voicing.profile_guidance_strength =
+            state.voicing.profile_guidance_strength.clamp(0.0, 1.0);
+
+        self.history.push(self.snapshot());
+        self.epoch = self.epoch.wrapping_add(1).max(1);
+        self.selected_source_idx = state
+            .post_dry
+            .rig
+            .source_index
+            .min(self.sources.len().saturating_sub(1));
+        self.voicing = state.voicing;
+        self.mic_enabled = state.post_dry.mic_enabled;
+        self.preamp_drive = state.post_dry.preamp_drive.clamp(0.0, 1.0);
+        self.room_enabled = state.post_dry.room_enabled;
+        self.rig = state.post_dry.rig;
+        self.plugin_slot = state.post_dry.plugin_slot;
+        self.recompute_capture_staleness();
+        Ok(())
     }
 }
 

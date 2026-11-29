@@ -195,8 +195,18 @@ pub fn repair_wav(input: &Path, output: &Path, start: usize, end: usize) -> Resu
         return Err("Expected float32 mono/stereo WAV, at most 600 seconds".into());
     }
     let initial_cap = crate::validate_wav_spec(spec, reader.duration(), 600, true)?;
-    let mut x = Vec::with_capacity(initial_cap.saturating_mul(spec.channels as usize));
+    let max_samples = (spec.sample_rate as usize)
+        .saturating_mul(600)
+        .saturating_mul(spec.channels as usize);
+    let mut x = Vec::with_capacity(
+        initial_cap
+            .saturating_mul(spec.channels as usize)
+            .min(max_samples),
+    );
     for sample in reader.samples::<f32>() {
+        if x.len() >= max_samples {
+            return Err("WAV exceeds maximum duration of 600 seconds".into());
+        }
         x.push(sample?);
     }
     let (y, status) = fill(

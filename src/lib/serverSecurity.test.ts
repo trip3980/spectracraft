@@ -6,10 +6,13 @@ import path from 'node:path';
 import {
   ArtifactLeaseManager,
   acquireSessionsWorkspace,
+  checkDiskQuotaAdmission,
   checkMaintenanceAuth,
   checkRemoteAccessAuth,
   decodeUploadDisplayName,
+  formatContentDispositionAttachment,
   isAllowedMutationOrigin,
+  isCloudRunEnvironment,
   isLoopbackHost,
   mapExpressErrorToJson,
   measureDirectoryUsage,
@@ -27,6 +30,12 @@ test('H9: resolveBindHost defaults to loopback 127.0.0.1 and honors --host / SPE
   assert.equal(resolveBindHost([], { SPECTRACRAFT_HOST: '0.0.0.0' }), '0.0.0.0');
   assert.equal(resolveBindHost(['--host', '192.168.1.5'], { SPECTRACRAFT_HOST: '0.0.0.0' }), '192.168.1.5');
   assert.equal(resolveBindHost(['--host=0.0.0.0'], {}), '0.0.0.0');
+
+  // Managed Cloud Run automatically binds 0.0.0.0 for startup TCP probes unless overridden
+  assert.equal(isCloudRunEnvironment({}), false);
+  assert.equal(isCloudRunEnvironment({ K_SERVICE: 'spectracraft' }), true);
+  assert.equal(resolveBindHost([], { K_SERVICE: 'spectracraft' }), '0.0.0.0');
+  assert.equal(resolveBindHost([], { K_SERVICE: 'spectracraft', SPECTRACRAFT_HOST: '127.0.0.1' }), '127.0.0.1');
 });
 
 test('H9: isAllowedMutationOrigin enforces full scheme+host and ignores untrusted X-Forwarded-Host', () => {
@@ -125,6 +134,33 @@ test('H9: checkRemoteAccessAuth enforces Bearer token when remote or non-loopbac
     SPECTRACRAFT_AUTH_TOKEN: 'secret-token-123',
   }, '192.168.1.42');
   assert.equal(valid.allowed, true);
+
+  // Cloud Run managed proxy allows same-origin UI requests when no explicit token/remote mode is set,
+  // while still enforcing HTTPS origin checks and Bearer auth when configured
+  assert.equal(
+    checkRemoteAccessAuth(undefined, '0.0.0.0', { NODE_ENV: 'production', K_SERVICE: 'spectracraft' }, '10.0.0.1').allowed,
+    true,
+  );
+  assert.equal(
+    checkRemoteAccessAuth(undefined, '0.0.0.0', {
+      NODE_ENV: 'production',
+      K_SERVICE: 'spectracraft',
+      SPECTRACRAFT_AUTH_TOKEN: 'secret-token-123',
+    }, '10.0.0.1').status,
+    401,
+  );
+  assert.equal(
+    isAllowedMutationOrigin('https://spectracraft.run.app', 'spectracraft.run.app', undefined, 'http', {
+      K_SERVICE: 'spectracraft',
+    }).allowed,
+    true,
+  );
+  assert.equal(
+    isAllowedMutationOrigin('https://evil.example', 'spectracraft.run.app', undefined, 'http', {
+      K_SERVICE: 'spectracraft',
+    }).allowed,
+    false,
+  );
 });
 
 test('H9: checkMaintenanceAuth disables /api/updates/action in production and enforces admin token', () => {
@@ -305,3 +341,81 @@ test('M14: mapExpressErrorToJson returns structured JSON for 400, 413, and strip
   assert.ok(!internal.body.error.includes('/app/applet'));
   assert.ok(!internal.body.error.includes('/tmp/secret'));
 });
+
+test('R12: authoritative SPECTRACRAFT_ALLOWED_ORIGINS, loopback Host hardening, and distinct admin header', () => {
+  // When SPECTRACRAFT_ALLOWED_ORIGINS is configured, Host fallback is NOT allowed
+  assert.equal(
+    isAllowedMutationOrigin('http://localhost:3000', 'localhost:3000', undefined, 'http', {
+      SPECTRACRAFT_ALLOWED_ORIGINS: 'https://studio.example',
+    }).allowed,
+    false,
+  );
+  assert.equal(
+    isAllowedMutationOrigin('https://studio.example', 'localhost:3000', undefined, 'http', {
+      SPECTRACRAFT_ALLOWED_ORIGINS: 'https://studio.example',
+    }).allowed,
+    true,
+  );
+
+  // On loopback-bound server without proxy trust, forged matching non-loopback Host+Origin is rejected
+  assert.equal(
+    isAllowedMutationOrigin(
+      'http://evil.example:3000',
+      'evil.example:3000',
+      undefined,
+      'http',
+      {},
+      '127.0.0.1',
+    ).allowed,
+    false,
+  );
+  assert.equal(
+    isAllowedMutationOrigin(
+      'http://127.0.0.1:3000',
+      '127.0.0.1:3000',
+      undefined,
+      'http',
+      {},
+      '127.0.0.1',
+    ).allowed,
+    true,
+  );
+
+  // Distinct SPECTRACRAFT_AUTH_TOKEN (Authorization Bearer) and SPECTRACRAFT_ADMIN_TOKEN (X-SpectraCraft-Admin-Token)
+  const env = {
+    NODE_ENV: 'production',
+    SPECTRACRAFT_AUTH_TOKEN: 'user-token-1',
+    SPECTRACRAFT_ADMIN_TOKEN: 'admin-token-2',
+  };
+  assert.equal(
+    checkRemoteAccessAuth('Bearer user-token-1', '0.0.0.0', env, '10.0.0.5').allowed,
+    true,
+  );
+  assert.equal(
+    checkMaintenanceAuth('/api/settings/reset', 'Bearer user-token-1', env, undefined).allowed,
+    false,
+  );
+  assert.equal(
+    checkMaintenanceAuth('/api/settings/reset', 'Bearer user-token-1', env, 'admin-token-2').allowed,
+    true,
+  );
+});
+
+test('R13: checkDiskQuotaAdmission rejects writes exceeding quota with 507 DISK_QUOTA_EXCEEDED', () => {
+  const ok = checkDiskQuotaAdmission(1000, 500, 2000, 'Session workspace');
+  assert.equal(ok.allowed, true);
+
+  const over = checkDiskQuotaAdmission(1800, 500, 2000, 'Session workspace');
+  assert.equal(over.allowed, false);
+  assert.equal(over.status, 507);
+  assert.equal(over.code, 'DISK_QUOTA_EXCEEDED');
+});
+
+test('R19: formatContentDispositionAttachment produces pure ASCII header + RFC 6266 UTF-8 filename*', () => {
+  const hdr = formatContentDispositionAttachment('ギター_fixture-technical-report.md');
+  assert.ok(/^[\x20-\x7e]+$/.test(hdr), `header must be pure visible ASCII, got: ${hdr}`);
+  assert.ok(hdr.startsWith('attachment; filename="'));
+  assert.ok(hdr.includes("filename*=UTF-8''"));
+  assert.ok(hdr.includes(encodeURIComponent('ギター_fixture-technical-report.md')));
+});
+

@@ -21,6 +21,7 @@ pub mod metrics;
 pub mod migration;
 pub mod pipeline;
 pub mod platform;
+pub mod plugin_host;
 pub mod preflight;
 pub mod qa;
 pub mod reference_profiles;
@@ -129,16 +130,23 @@ pub fn load_wav(path: &Path) -> Result<(u32, Vec<f32>)> {
     let mut wav = hound::WavReader::open(path)?;
     let s = wav.spec();
     let initial_cap = validate_wav_spec(s, wav.duration(), MAX_SECONDS as u32, false)?;
-    let mut x = Vec::with_capacity(initial_cap);
+    let max_frames = (s.sample_rate as usize).saturating_mul(MAX_SECONDS);
+    let mut x = Vec::with_capacity(initial_cap.min(max_frames));
     match s.sample_format {
         hound::SampleFormat::Float => {
             for sample in wav.samples::<f32>() {
+                if x.len() >= max_frames {
+                    return Err(format!("WAV exceeds maximum duration of {MAX_SECONDS} seconds").into());
+                }
                 x.push(sample?);
             }
         }
         hound::SampleFormat::Int => {
             let scale = 2_f32.powi(i32::from(s.bits_per_sample) - 1);
             for sample in wav.samples::<i32>() {
+                if x.len() >= max_frames {
+                    return Err(format!("WAV exceeds maximum duration of {MAX_SECONDS} seconds").into());
+                }
                 x.push(sample? as f32 / scale);
             }
         }

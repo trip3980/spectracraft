@@ -2,15 +2,35 @@
 resolver = "2"
 members = [
     "spectracraft-mono",
+    "apps/spectracraft-gpui",
 ]
 default-members = [
     "spectracraft-mono",
 ]
 exclude = [
     "src-tauri",
-    "apps/spectracraft-gpui",
 ]
 
 [workspace.package]
+license = "Apache-2.0"
 repository = "https://github.com/storytold/spectracraft"
-rust-version = "1.89"
+rust-version = "1.95"
+
+[workspace.dependencies]
+# Pinned Git dependencies from storytold/craft-libs (never track a floating branch).
+# Upstream has no semver Git tags yet; pinned to explicit commit rev.
+# When a release tag (e.g. v0.1.0) is published, switch `rev = "..."` to `tag = "v0.1.0"`.
+craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "05b99ee5dcd64f2c954a693ef361301214ddc3c7" }
+craft-pdf = { git = "https://github.com/storytold/craft-libs", rev = "05b99ee5dcd64f2c954a693ef361301214ddc3c7", default-features = false }
+craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "05b99ee5dcd64f2c954a693ef361301214ddc3c7" }
+
+# Core shared crates.io pins
+hound = "=3.5.1"
+rustfft = "=6.4.1"
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = { version = "=1.0.150", features = ["float_roundtrip"] }
+
+# Opt-in Primary Native GPUI Desktop dependencies (Apache-2.0 for gpui & gpui_platform).
+# Pinned to exact verified Zed snapshot rev; never pulled into default/core/plugin/mobile builds.
+gpui = { git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf" }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf" }

@@ -59,7 +59,7 @@
         [20.0, 27.0],
         [25.0, 26.0]
       ],
-      "required_application_surfaces": ["cli", "desktop_egui", "web_bridge", "tauri_packaged"],
+      "required_application_surfaces": ["cli", "desktop_gpui", "web_bridge", "tauri_packaged"],
       "expected_events": [],
       "notes": "Development/regression baseline only. Supply decoded local mono WAV via SPECTRACRAFT_MONNIAUX_WAV and record its exact decoded-WAV SHA-256 and frame count before running; missing asset MUST report BLOCKED."
     },
@@ -95,7 +95,7 @@
     },
     {
       "case_id": "ctrl_bass_low_register",
-      "source_catalog_id": "strings___plucked_&_fretted_electric_bass_guitar__fingerstyle_",
+      "source_catalog_id": "strings___plucked_&_fretted_bass_guitar__4_string_",
       "display_family": "Strings — Plucked & Fretted",
       "provenance_class": "synthetic_control",
       "partition": "engineering_control",
@@ -123,8 +123,8 @@
     },
     {
       "case_id": "ctrl_vocal_sustained_vowel",
-      "source_catalog_id": "human_voice_female_soprano_singing",
-      "display_family": "Human Voice",
+      "source_catalog_id": "female_female_soprano_voice",
+      "display_family": "Female",
       "provenance_class": "synthetic_control",
       "partition": "engineering_control",
       "performance_group": "builtin_ctrl_vocal_sustained_vowel_v1",
@@ -151,8 +151,8 @@
     },
     {
       "case_id": "ctrl_unpitched_percussion_clicks",
-      "source_catalog_id": "percussion___unpitched_snare_drum",
-      "display_family": "Percussion — Unpitched",
+      "source_catalog_id": "percussion_snare_drum__wood_shell_",
+      "display_family": "Percussion",
       "provenance_class": "synthetic_control",
       "partition": "engineering_control",
       "performance_group": "builtin_ctrl_unpitched_percussion_clicks_v1",

@@ -125,8 +125,8 @@ pub const ARTCRAFT_SHARED_INTEGRATION_POINTS: &[ArtCraftSharedCratePoint] = &[
     ArtCraftSharedCratePoint {
         crate_name: "craft-ui",
         target_domain: "Shared ArtCraft desktop widgets & theming",
-        status_in_spectracraft: "Future integration point (currently targets newer egui than desktop feature)",
-        guidance: "Adopt when desktop eframe/egui version aligns with craft-libs rather than duplicating desktop chrome.",
+        status_in_spectracraft: "Not adopted (SpectraCraft native desktop uses GPUI; legacy egui shell retired in Stage 3)",
+        guidance: "Keep native desktop chrome on GPUI (`apps/spectracraft-gpui`); only revisit if craft-libs adds GPUI widgets.",
     },
     ArtCraftSharedCratePoint {
         crate_name: "craft-settings",
@@ -220,7 +220,7 @@ pub fn craft_libs_integration_summary() -> CraftLibsIntegration {
         ],
         unavailable_fallbacks: vec![
             "craft-docx not linked (requires craft-wordmodel/craft-opc/craft-drawingml stack); DOCX export falls back to readable Markdown white paper (dark-mode PDF with embedded plots is available via craft-pdf).".into(),
-            "craft-ui not linked (targets newer egui than workspace desktop feature); in-program viewer renders directly in SpectraCraft dark-mode UI.".into(),
+            "craft-ui not linked (SpectraCraft native desktop uses GPUI; legacy egui shell retired); in-program viewer renders directly in SpectraCraft dark-mode UI.".into(),
         ],
     }
 }

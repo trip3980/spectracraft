@@ -82,6 +82,20 @@ impl Default for PluginSlotConfig {
     }
 }
 
+impl PluginSlotConfig {
+    /// Reject non-finite parameter values so NaN/Inf can never poison Stage 5 DSP filters.
+    pub fn validate(&self) -> Result<()> {
+        if !self.eq_low_db.is_finite()
+            || !self.eq_high_db.is_finite()
+            || !self.amount.is_finite()
+            || !self.ceiling_dbfs.is_finite()
+        {
+            return Err("PluginSlotConfig parameters must be finite".into());
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PostDryPipelineConfig {
     /// Stage 3: Optional Microphone Stage (OFF by default).
@@ -177,12 +191,23 @@ fn check_finite_stereo(audio: &capture::StereoAudio) -> Result<()> {
     Ok(())
 }
 
+fn check_valid_wav_rate(rate: u32) -> Result<()> {
+    if !crate::valid_rate(rate) {
+        return Err(format!(
+            "Unsupported WAV sample rate {rate} Hz (expected 8000..=96000)"
+        )
+        .into());
+    }
+    Ok(())
+}
+
 /// Write a 32-bit float mono WAV crash-safely and return its SHA-256 & byte length without re-reading disk.
 pub fn write_wav_f32_atomic_with_hash(
     path: &Path,
     rate: u32,
     samples: &[f32],
 ) -> Result<AtomicWavReceipt> {
+    check_valid_wav_rate(rate)?;
     check_finite_mono(samples)?;
     let spec = hound::WavSpec {
         channels: 1,
@@ -209,6 +234,7 @@ pub fn write_wav_stereo_f32_atomic(
     rate: u32,
     audio: &capture::StereoAudio,
 ) -> Result<()> {
+    check_valid_wav_rate(rate)?;
     check_finite_stereo(audio)?;
     let spec = hound::WavSpec {
         channels: 2,
@@ -232,6 +258,7 @@ pub fn write_wav_i24_tpdf_atomic_with_hash(
     rate: u32,
     samples: &[f32],
 ) -> Result<AtomicWavReceipt> {
+    check_valid_wav_rate(rate)?;
     check_finite_mono(samples)?;
     let q = crate::acoustics_physics::quantize_i24_tpdf(samples, 0x51a7_2401_u64);
     let spec = hound::WavSpec {
@@ -259,6 +286,7 @@ pub fn write_wav_stereo_i24_tpdf_atomic(
     rate: u32,
     audio: &capture::StereoAudio,
 ) -> Result<()> {
+    check_valid_wav_rate(rate)?;
     check_finite_stereo(audio)?;
     let ql = crate::acoustics_physics::quantize_i24_tpdf(&audio.left, 0x51a7_2401_u64);
     let qr = crate::acoustics_physics::quantize_i24_tpdf(&audio.right, 0xa2c9_8843_u64);
@@ -383,8 +411,8 @@ pub fn run_post_dry_pipeline_with_options(
             bypassed_stages.push("all_mics_disabled".into());
             vec![0.0_f32; dry_samples.len()]
         } else {
-            let eff_preamp = if cfg.mic_enabled {
-                cfg.preamp_drive
+            let eff_preamp = if cfg.mic_enabled && cfg.preamp_drive.is_finite() {
+                cfg.preamp_drive.clamp(0.0, 1.0)
             } else {
                 0.0
             };
@@ -501,8 +529,8 @@ pub fn run_post_dry_pipeline_stereo(
                 slot.pattern_override = Some(Pattern::Omni);
             }
         }
-        let eff_preamp = if cfg.mic_enabled {
-            cfg.preamp_drive
+        let eff_preamp = if cfg.mic_enabled && cfg.preamp_drive.is_finite() {
+            cfg.preamp_drive.clamp(0.0, 1.0)
         } else {
             0.0
         };
@@ -568,11 +596,18 @@ pub fn run_post_dry_pipeline_stereo(
                 );
                 per_mic.push((mi, dist, f64::from(off[0]), st));
             }
+            // When preserve_tail is true, render_studio_rig_stereo_with_options already applies
+            // absolute Timing::Physical propagation (dist / c) for each mic slot; adding ITD again
+            // would double inter-mic separation (Audit R16). Only apply relative ITD when aligned.
             let max_len = per_mic
                 .iter()
                 .map(|(_, d, _, st)| {
-                    let itd = (((*d - min_dist).max(0.0) / c) * fs).round() as usize;
-                    st.left.len() + if preserve_tail { itd } else { 0 }
+                    let itd = if preserve_tail {
+                        0
+                    } else {
+                        (((*d - min_dist).max(0.0) / c) * fs).round() as usize
+                    };
+                    st.left.len() + itd
                 })
                 .max()
                 .unwrap_or(dry_samples.len());
@@ -589,7 +624,11 @@ pub fn run_post_dry_pipeline_stereo(
                 let angle = (pan + 1.0) * 0.25 * std::f64::consts::PI; // [0, pi/2]
                 let gl = (angle.cos() * norm_scale) as f32;
                 let gr = (angle.sin() * norm_scale) as f32;
-                let itd_samp = (((dist - min_dist).max(0.0) / c) * fs).round() as usize;
+                let itd_samp = if preserve_tail {
+                    0
+                } else {
+                    (((dist - min_dist).max(0.0) / c) * fs).round() as usize
+                };
                 for i in 0..st.left.len() {
                     let dst = i + itd_samp;
                     if dst < max_len {
@@ -609,8 +648,7 @@ pub fn run_post_dry_pipeline_stereo(
     if !plugin_active {
         bypassed_stages.push("plugin_slot".into());
     } else {
-        apply_plugin_slot(&mut stereo.left, rate, &cfg.plugin_slot);
-        apply_plugin_slot(&mut stereo.right, rate, &cfg.plugin_slot);
+        apply_plugin_slot_stereo(&mut stereo.left, &mut stereo.right, rate, &cfg.plugin_slot);
     }
 
     let loudness =
@@ -645,7 +683,13 @@ pub fn run_post_dry_pipeline_stereo(
 }
 
 fn apply_biquad_shelf(buf: &mut [f32], rate: f64, f0: f64, gain_db: f64, high_shelf: bool) {
-    if gain_db.abs() < 1e-3 || f0 <= 20.0 || f0 >= rate * 0.45 {
+    if !rate.is_finite()
+        || !f0.is_finite()
+        || !gain_db.is_finite()
+        || gain_db.abs() < 1e-3
+        || f0 <= 20.0
+        || f0 >= rate * 0.45
+    {
         return;
     }
     let a = 10.0_f64.powf(gain_db / 40.0);
@@ -672,12 +716,22 @@ fn apply_biquad_shelf(buf: &mut [f32], rate: f64, f0: f64, gain_db: f64, high_sh
             (a + 1.0) + (a - 1.0) * cos_w - two_sqrt_a_alpha,
         )
     };
+    if !a0.is_finite() || a0.abs() < 1e-12 {
+        return;
+    }
     let (b0, b1, b2, a1, a2) = (b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0);
+    if !b0.is_finite() || !b1.is_finite() || !b2.is_finite() || !a1.is_finite() || !a2.is_finite() {
+        return;
+    }
     let (mut x1, mut x2, mut y1, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
     for s in buf.iter_mut() {
-        let x0 = f64::from(*s);
+        let x0 = if s.is_finite() { f64::from(*s) } else { 0.0 };
         let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-        let y0 = if raw_y0.abs() < 1e-30 { 0.0 } else { raw_y0 };
+        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1e-30 {
+            0.0
+        } else {
+            raw_y0
+        };
         x2 = x1;
         x1 = x0;
         y2 = y1;
@@ -686,14 +740,104 @@ fn apply_biquad_shelf(buf: &mut [f32], rate: f64, f0: f64, gain_db: f64, high_sh
     }
 }
 
+fn apply_plugin_slot_stereo(left: &mut [f32], right: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
+    if slot.plugin_id == PluginId::PhaseLimiter {
+        let n = left.len().min(right.len());
+        if n == 0 {
+            return;
+        }
+        let fs = f64::from(rate.max(1));
+        let amount = if slot.amount.is_finite() {
+            slot.amount.clamp(0.0, 1.0)
+        } else {
+            0.45
+        };
+        let ceiling_db = if slot.ceiling_dbfs.is_finite() {
+            slot.ceiling_dbfs.clamp(-6.0, -0.1)
+        } else {
+            -1.0
+        };
+        let ceiling = 10.0_f64.powf(ceiling_db / 20.0);
+        let drive = 10.0_f64.powf((3.5 * amount) / 20.0);
+        let lookahead = ((0.003 * fs).round() as usize).clamp(16, 256);
+
+        let driven_l: Vec<f64> = left[..n]
+            .iter()
+            .map(|&s| if s.is_finite() { f64::from(s) * drive } else { 0.0 })
+            .collect();
+        let driven_r: Vec<f64> = right[..n]
+            .iter()
+            .map(|&s| if s.is_finite() { f64::from(s) * drive } else { 0.0 })
+            .collect();
+        let phases = [
+            crate::acoustics_physics::sinc8_weights_phase(0.25),
+            crate::acoustics_physics::sinc8_weights_phase(0.50),
+            crate::acoustics_physics::sinc8_weights_phase(0.75),
+        ];
+        let mut tp_env = vec![0.0_f64; n];
+        for i in 0..n {
+            let mut pk = driven_l[i].abs().max(driven_r[i].abs());
+            if i >= 3 && i + 4 < n {
+                for w in &phases {
+                    let mut yl = 0.0_f64;
+                    let mut yr = 0.0_f64;
+                    for (t, &wt) in w.iter().enumerate() {
+                        yl += driven_l[i + t - 3] * wt;
+                        yr += driven_r[i + t - 3] * wt;
+                    }
+                    pk = pk.max(yl.abs()).max(yr.abs());
+                }
+            }
+            tp_env[i] = pk;
+        }
+        let mut gain_curve = vec![1.0_f64; n];
+        for i in 0..n {
+            let end = (i + lookahead).min(n);
+            let mut local_peak = 0.0_f64;
+            for &v in &tp_env[i..end] {
+                local_peak = local_peak.max(v);
+            }
+            if local_peak > ceiling {
+                gain_curve[i] = ceiling / local_peak;
+            }
+        }
+        let rel = (-1.0 / (0.060 * fs)).exp();
+        let mut g = 1.0_f64;
+        for i in 0..n {
+            if gain_curve[i] < g {
+                g = gain_curve[i];
+            } else {
+                g = rel * g + (1.0 - rel) * gain_curve[i];
+            }
+            left[i] = ((driven_l[i] * g).clamp(-ceiling, ceiling)) as f32;
+            right[i] = ((driven_r[i] * g).clamp(-ceiling, ceiling)) as f32;
+        }
+        return;
+    }
+    apply_plugin_slot(left, rate, slot);
+    apply_plugin_slot(right, rate, slot);
+}
+
 fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
     let fs = f64::from(rate.max(1));
-    let amount = slot.amount.clamp(0.0, 1.0);
+    let amount = if slot.amount.is_finite() {
+        slot.amount.clamp(0.0, 1.0)
+    } else {
+        0.45
+    };
     match slot.plugin_id {
         PluginId::None => {}
         PluginId::GentleEq => {
-            let low = slot.eq_low_db.clamp(-6.0, 6.0);
-            let high = slot.eq_high_db.clamp(-6.0, 6.0);
+            let low = if slot.eq_low_db.is_finite() {
+                slot.eq_low_db.clamp(-6.0, 6.0)
+            } else {
+                0.0
+            };
+            let high = if slot.eq_high_db.is_finite() {
+                slot.eq_high_db.clamp(-6.0, 6.0)
+            } else {
+                0.0
+            };
             apply_biquad_shelf(buf, fs, 160.0, low, false);
             apply_biquad_shelf(buf, fs, 4500.0, high, true);
         }
@@ -706,7 +850,8 @@ fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
             let mut env = 0.0_f64;
             let makeup = 1.0 + 0.18 * amount;
             for s in buf.iter_mut() {
-                let x = f64::from(*s).abs();
+                let sample = if s.is_finite() { f64::from(*s) } else { 0.0 };
+                let x = sample.abs();
                 env = if x > env {
                     atk * env + (1.0 - atk) * x
                 } else {
@@ -721,7 +866,7 @@ fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
                 } else {
                     1.0
                 };
-                *s = ((f64::from(*s) * g * makeup).clamp(-0.98, 0.98)) as f32;
+                *s = ((sample * g * makeup).clamp(-0.98, 0.98)) as f32;
             }
         }
         PluginId::NoiseControl => {
@@ -732,7 +877,8 @@ fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
             let rel = (-1.0 / (0.080 * fs)).exp();
             let mut env = 0.0_f64;
             for s in buf.iter_mut() {
-                let x = f64::from(*s).abs();
+                let sample = if s.is_finite() { f64::from(*s) } else { 0.0 };
+                let x = sample.abs();
                 env = if x > env {
                     atk * env + (1.0 - atk) * x
                 } else {
@@ -747,19 +893,27 @@ fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
                     let t = (env / thresh.max(1e-9)).clamp(0.0, 1.0);
                     floor_gain + (1.0 - floor_gain) * t * t
                 };
-                *s = (f64::from(*s) * g) as f32;
+                *s = (sample * g) as f32;
             }
         }
         PluginId::PhaseLimiter => {
             // Lookahead 4× oversampled true-peak limiter (catches ITU-R BS.1770-4 inter-sample peaks)
-            let ceiling = 10.0_f64.powf(slot.ceiling_dbfs.clamp(-6.0, -0.1) / 20.0);
+            let ceiling_db = if slot.ceiling_dbfs.is_finite() {
+                slot.ceiling_dbfs.clamp(-6.0, -0.1)
+            } else {
+                -1.0
+            };
+            let ceiling = 10.0_f64.powf(ceiling_db / 20.0);
             let drive = 10.0_f64.powf((3.5 * amount) / 20.0);
             let lookahead = ((0.003 * fs).round() as usize).clamp(16, 256);
             let n = buf.len();
             if n == 0 {
                 return;
             }
-            let driven: Vec<f64> = buf.iter().map(|&s| f64::from(s) * drive).collect();
+            let driven: Vec<f64> = buf
+                .iter()
+                .map(|&s| if s.is_finite() { f64::from(s) * drive } else { 0.0 })
+                .collect();
             let phases = [
                 crate::acoustics_physics::sinc8_weights_phase(0.25),
                 crate::acoustics_physics::sinc8_weights_phase(0.50),
@@ -839,7 +993,7 @@ impl Default for EngineStateSnapshot {
 /// 5. Stage 5: Optional Plugin Slot (`post_dry.plugin_slot`, OFF by default)
 ///
 /// Designed so future VST3, AU, or AAX wrappers can drive the exact same processing path
-/// via clean buffer-in / buffer-out entry points without pulling in `egui`, `eframe`,
+/// via clean buffer-in / buffer-out entry points without pulling in `gpui`, `gpui_platform`,
 /// file dialogs, or audio-device crates. Original reference samples are never stored or blended.
 pub struct AudioPipelineEngine {
     sample_rate: u32,
@@ -912,6 +1066,14 @@ impl AudioPipelineEngine {
 
     pub fn sample_rate(&self) -> u32 {
         self.sample_rate
+    }
+
+    pub fn source_count(&self) -> usize {
+        self.sources.len()
+    }
+
+    pub fn mic_count(&self) -> usize {
+        self.mics.len()
     }
 
     pub fn voicing(&self) -> &VoicingControls {
@@ -1046,6 +1208,51 @@ impl AudioPipelineEngine {
         Ok(rendered.summary)
     }
 
+    /// Stages 3–5 mono-in / stereo-out fixed-block entry point for stereo DAW plugin buses.
+    ///
+    /// When all post-dry stages are bypassed, both `out_left` and `out_right` are bit-identical
+    /// to `dry_in`.
+    pub fn process_post_dry_stereo_buffer(
+        &self,
+        dry_in: &[f32],
+        out_left: &mut [f32],
+        out_right: &mut [f32],
+    ) -> Result<PipelineStageSummary> {
+        if dry_in.len() != out_left.len() || dry_in.len() != out_right.len() {
+            return Err(format!(
+                "Stereo buffer length mismatch: dry_in={}, out_left={}, out_right={}",
+                dry_in.len(),
+                out_left.len(),
+                out_right.len()
+            )
+            .into());
+        }
+        if let Some((idx, &bad)) = dry_in.iter().enumerate().find(|(_, s)| !s.is_finite()) {
+            return Err(format!(
+                "Dry input buffer contains non-finite sample ({bad}) at index {idx}"
+            )
+            .into());
+        }
+        let mut cfg = self.post_dry.clone();
+        cfg.rig.clamp_all();
+        let rendered = run_post_dry_pipeline_stereo(
+            dry_in,
+            self.sample_rate,
+            &cfg,
+            &self.sources,
+            &self.mics,
+            &self.surfaces,
+            false,
+        );
+        let n = dry_in.len();
+        if rendered.audio.left.len() < n || rendered.audio.right.len() < n {
+            return Err("Post-dry stereo pipeline returned fewer frames than input".into());
+        }
+        out_left.copy_from_slice(&rendered.audio.left[..n]);
+        out_right.copy_from_slice(&rendered.audio.right[..n]);
+        Ok(rendered.summary)
+    }
+
     /// Render Stages 3–5 from the engine's cached dry take into caller-supplied `out_buf`.
     pub fn process_cached_dry_into(&self, out_buf: &mut [f32]) -> Result<PipelineStageSummary> {
         let dry = self
@@ -1095,12 +1302,31 @@ impl AudioPipelineEngine {
         if state.version != 1 {
             return Err(format!("Unsupported engine state version {}", state.version).into());
         }
+        if !state.voicing.profile_guidance_strength.is_finite()
+            || state
+                .voicing
+                .noise_reduction_override
+                .is_some_and(|v| !v.is_finite())
+            || state
+                .voicing
+                .smooth_hf_override
+                .is_some_and(|v| !v.is_finite())
+        {
+            return Err("VoicingControls parameters must be finite".into());
+        }
+        if !state.post_dry.preamp_drive.is_finite() {
+            return Err("Post-dry preamp_drive must be finite".into());
+        }
+        state.post_dry.plugin_slot.validate()?;
         state.post_dry.rig.validate(
             self.sources.len(),
             self.mics.len(),
             self.surfaces.len(),
         )?;
         state.post_dry.rig.clamp_all();
+        state.post_dry.preamp_drive = state.post_dry.preamp_drive.clamp(0.0, 1.0);
+        state.voicing.profile_guidance_strength =
+            state.voicing.profile_guidance_strength.clamp(0.0, 1.0);
         self.voicing = state.voicing;
         self.post_dry = state.post_dry;
         Ok(())
@@ -1552,6 +1778,51 @@ mod tests {
         assert!(
             late_tail_rms > 1e-5,
             "preserved late tail after +1.0 s should carry real room decay energy, got {late_tail_rms:.2e}"
+        );
+    }
+
+    #[test]
+    fn pipeline_rejects_nan_plugin_state_and_invalid_wav_rates_and_links_stereo_limiter() {
+        let mut engine = AudioPipelineEngine::new(48_000).expect("engine init");
+        let mut nan_plugin = engine.snapshot_state();
+        nan_plugin.post_dry.plugin_slot.eq_low_db = f64::NAN;
+        assert!(engine.apply_state(nan_plugin).is_err());
+
+        let mut nan_preamp = engine.snapshot_state();
+        nan_preamp.post_dry.preamp_drive = f64::INFINITY;
+        assert!(engine.apply_state(nan_preamp).is_err());
+
+        let mut nan_voicing = engine.snapshot_state();
+        nan_voicing.voicing.profile_guidance_strength = f64::NAN;
+        assert!(engine.apply_state(nan_voicing).is_err());
+
+        let tmp =
+            std::env::temp_dir().join(format!("spectracraft-badrate-{}.wav", std::process::id()));
+        assert!(write_wav_f32_atomic(&tmp, 0, &[0.0_f32; 8]).is_err());
+        assert!(write_wav_i24_tpdf_atomic(&tmp, 200, &[0.0_f32; 8]).is_err());
+        assert!(!tmp.exists());
+
+        // Offline stereo PhaseLimiter links L/R gain reduction to preserve stereo balance.
+        let mut left: Vec<f32> = (0..1024)
+            .map(|i| (0.95 * (TAU * 500.0 * i as f64 / 48_000.0).sin()) as f32)
+            .collect();
+        let mut right: Vec<f32> = (0..1024)
+            .map(|i| (0.20 * (TAU * 500.0 * i as f64 / 48_000.0).sin()) as f32)
+            .collect();
+        let slot = PluginSlotConfig {
+            enabled: true,
+            plugin_id: PluginId::PhaseLimiter,
+            amount: 1.0,
+            ceiling_dbfs: -3.0,
+            ..PluginSlotConfig::default()
+        };
+        apply_plugin_slot_stereo(&mut left, &mut right, 48_000, &slot);
+        let peak_l = left[256..].iter().map(|v| v.abs()).fold(0.0_f32, f32::max);
+        let peak_r = right[256..].iter().map(|v| v.abs()).fold(0.0_f32, f32::max);
+        let ratio = peak_l / peak_r.max(1e-6);
+        assert!(
+            (ratio - (0.95 / 0.20)).abs() < 0.25,
+            "offline stereo PhaseLimiter must preserve L/R balance (~4.75), got {ratio:.3}"
         );
     }
 }

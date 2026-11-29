@@ -35,7 +35,7 @@ Authoritative mirror of `/SPECTRACRAFT_BIBLE.md` Section 09. Follow this checkli
 12. **Uncommitted local config**: `.env`, `.env.local`, and `config.toml` are gitignored and not committed.
 13. **Minimal logging**: server and Rust logs do not record full audio paths or user data unnecessarily.
 14. **Bounded caches & session maps**: `server.ts` `sessions`, per-session artifact maps, and `mediaRegistry` enforce upper bounds with eviction and disk cleanup.
-15. **Tauri & desktop IPC path checks**: `src-tauri/src/lib.rs` and `desktop.rs` validate file paths (extension, no `..`, no control chars, regular file / safe output directory) before reading or writing.
+15. **Tauri & desktop path checks**: `src-tauri/src/lib.rs`, `apps/spectracraft-gpui/src/app.rs`, and `spectracraft-mono/src/app_session.rs` validate file paths (extension, no `..`, no control chars, regular file / safe output directory) before reading or writing.
 
 ## Output Format
 Report findings grouped by **Critical**, **High**, and **Medium**, list exact Rust and TypeScript files modified, note verified live checks, and end with pending local Rust verification commands.

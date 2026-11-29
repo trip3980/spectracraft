@@ -1,9 +1,9 @@
 //! Framework-neutral audio visualization math and bounded spectrogram tile cache.
 //!
-//! Extracted from the `egui` desktop frontend so both `spectracraft-desktop` and
-//! `apps/spectracraft-gpui` share identical waveform min/max peak downsampling,
-//! Hann-windowed dBFS spectrogram calibration, above-Nyquist marking, and bounded
-//! LRU tile caching without pulling any GUI crate into `spectracraft-mono`.
+//! Provides canonical waveform min/max peak downsampling, Hann-windowed dBFS
+//! spectrogram calibration, above-Nyquist marking, and bounded LRU tile caching
+//! for `apps/spectracraft-gpui` and other frontends without pulling any GUI crate
+//! into `spectracraft-mono`.
 
 use rustfft::{num_complex::Complex32, FftPlanner};
 use std::collections::{HashMap, VecDeque};
@@ -421,12 +421,17 @@ impl SpectrogramTileCache {
             return hit;
         }
         let tile = Arc::new(compute_spectrogram_tile(samples, key));
-        self.fft_compute_count += 1;
-        self.insert(tile.clone());
+        self.insert_computed(tile.clone());
         tile
     }
 
-    /// Insert a precomputed tile (for background worker completions) while enforcing LRU budgets.
+    /// Insert a tile computed on a background worker thread and increment `fft_compute_count`.
+    pub fn insert_computed(&mut self, tile: Arc<SpectrogramTile>) {
+        self.fft_compute_count = self.fft_compute_count.saturating_add(1);
+        self.insert(tile);
+    }
+
+    /// Insert a precomputed tile while enforcing LRU budgets.
     pub fn insert(&mut self, tile: Arc<SpectrogramTile>) {
         let key = tile.key;
         if let Some(prev) = self.entries.remove(&key) {

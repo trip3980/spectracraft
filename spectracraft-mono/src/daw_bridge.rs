@@ -327,8 +327,15 @@ pub fn export_with_adapter(
 
     let mut assets = Vec::new();
     let mut written_stems = Vec::new();
+    let mut used_slugs = std::collections::HashSet::new();
     for (idx, stem) in req.stems.iter().enumerate() {
-        let slug = sanitize_slug(stem.slug, &format!("stem-{}", idx + 1));
+        let base_slug = sanitize_slug(stem.slug, &format!("stem-{}", idx + 1));
+        let mut slug = base_slug.clone();
+        let mut suffix = 2usize;
+        while !used_slugs.insert(slug.clone()) {
+            slug = format!("{base_slug}-{suffix}");
+            suffix += 1;
+        }
         let rel_path = format!("{stem_dir_rel}/{slug}.wav");
         let abs_path = out_dir.join(&rel_path);
         let written = match req.bit_depth {
@@ -494,7 +501,12 @@ fn xml_escape(s: &str) -> String {
 }
 
 fn format_hms_ms(seconds: f64) -> String {
-    let total_ms = (seconds.max(0.0) * 1000.0).round() as u64;
+    let clamped = if seconds.is_finite() {
+        seconds.clamp(0.0, 86_400.0 * 10.0)
+    } else {
+        0.0
+    };
+    let total_ms = (clamped * 1000.0).round() as u64;
     let ms = total_ms % 1000;
     let total_s = total_ms / 1000;
     let s = total_s % 60;
@@ -505,7 +517,12 @@ fn format_hms_ms(seconds: f64) -> String {
 }
 
 fn sec_to_samples(seconds: f64, sample_rate: u32) -> u64 {
-    (seconds.max(0.0) * f64::from(sample_rate)).round() as u64
+    let clamped = if seconds.is_finite() {
+        seconds.clamp(0.0, 86_400.0 * 10.0)
+    } else {
+        0.0
+    };
+    (clamped * f64::from(sample_rate)).round() as u64
 }
 
 // ---------------------------------------------------------------------------

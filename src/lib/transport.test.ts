@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   TauriTransport,
   buildUploadFilenameHeaders,
+  isOpaqueTauriHandle,
   type TauriInvokeFn,
 } from './transport.ts';
 import { DEFAULT_SPECTRACRAFT_SETTINGS } from './settingsAndUpdates.ts';
@@ -25,22 +26,28 @@ test('H1: TauriTransport runs complete workstation workflow end-to-end with zero
           id: 'slow-solo-ref',
           label: 'Reference',
           isReference: true,
-          urls: {
+          files: {
             sourceWav: 'tauri-media://m-1',
             dryWav: 'tauri-media://m-2',
             cuesJson: 'tauri-media://m-3',
           },
+          notes: [],
+          transitionEvidence: [],
+          variants: null,
         } as unknown as T;
       case 'import_wav':
         return {
           id: 'upload-1',
           label: String(args?.fileName ?? ''),
           isReference: false,
-          urls: {
+          files: {
             sourceWav: 'tauri-media://m-4',
             dryWav: 'tauri-media://m-5',
             cuesJson: 'tauri-media://m-6',
           },
+          notes: [],
+          transitionEvidence: [],
+          variants: null,
         } as unknown as T;
       case 'get_reference_shape':
         return { confidence: 'high' } as unknown as T;
@@ -50,12 +57,14 @@ test('H1: TauriTransport runs complete workstation workflow end-to-end with zero
           dryWavUrl: 'tauri-media://m-7',
           cuesJsonUrl: 'tauri-media://m-8',
           drySha256: 'abc123',
+          notes: [],
         } as unknown as T;
       case 'regenerate_source':
         return {
           runId: 'src-1',
-          wavUrl: 'tauri-media://m-9',
-          sha256: 'def456',
+          dryWavUrl: 'tauri-media://m-9',
+          cuesJsonUrl: 'tauri-media://m-8',
+          drySha256: 'def456',
           original_audio_opened: false,
         } as unknown as T;
       case 'dry_region_edit':
@@ -73,7 +82,13 @@ test('H1: TauriTransport runs complete workstation workflow end-to-end with zero
       case 'generate_technical_report':
         return { reportId: 'rep-1', report: { title: 'Test' } } as unknown as T;
       case 'export_technical_report':
-        return { format: 'pdf', downloadUrl: 'tauri-media://m-12', cached: false } as unknown as T;
+        return {
+          url: 'tauri-media://m-12',
+          downloadUrl: 'tauri-media://m-12',
+          filename: 'report.pdf',
+          receipt: { format: 'pdf', extension: 'pdf', sha256: 'aa', bytes: 42 },
+          cached: false,
+        } as unknown as T;
       case 'export_daw_interchange':
         return {
           target_id: 'audition',
@@ -159,4 +174,9 @@ test('H1: TauriTransport runs complete workstation workflow end-to-end with zero
   await assert.rejects(() => transport.loadReferenceSession(ac.signal), /aborted/i);
 
   assert.ok(calls.length >= 16);
+  assert.equal(refSession.files.dryWav, 'tauri-media://m-2');
+  assert.equal(src.dryWavUrl, 'tauri-media://m-9');
+  assert.equal(isOpaqueTauriHandle('tauri-media://m-12'), true);
+  assert.equal(isOpaqueTauriHandle('/api/media/abc?download=1'), false);
 });
+

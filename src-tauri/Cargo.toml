@@ -5,7 +5,8 @@ name = "spectracraft-tauri"
 version = "0.1.0"
 description = "SpectraCraft cross-platform desktop and mobile shell (Tauri 2)"
 edition = "2021"
-rust-version = "1.89"
+license = "Apache-2.0"
+rust-version = "1.95"
 
 [lib]
 name = "spectracraft_tauri_lib"

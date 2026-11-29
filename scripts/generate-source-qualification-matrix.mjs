@@ -92,6 +92,24 @@ function classifyCapabilities(src) {
   return { analyzerCapability, scopeStatus, requiredBehavior, limitations };
 }
 
+const manifestPath = path.join(repoRoot, 'spectracraft-mono', 'source-qualification', 'manifest.json');
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+const validIds = new Set(catalog.sources.map((s) => s.id));
+const realCasesBySourceId = new Map();
+const synthCasesBySourceId = new Map();
+
+for (const c of manifest.cases || []) {
+  if (!validIds.has(c.source_catalog_id)) {
+    throw new Error(
+      `manifest.json case '${c.case_id}' references unknown source_catalog_id '${c.source_catalog_id}'`,
+    );
+  }
+  const bucket = c.provenance_class === 'real_recording' ? realCasesBySourceId : synthCasesBySourceId;
+  const list = bucket.get(c.source_catalog_id) || [];
+  list.push(c.case_id);
+  bucket.set(c.source_catalog_id, list);
+}
+
 const families = new Set();
 const regenKinds = new Set();
 
@@ -111,18 +129,8 @@ const rows = catalog.sources.map((src) => {
     analyzer_capability: cap.analyzerCapability,
     scope_status: cap.scopeStatus,
     claimed_behavior: cap.requiredBehavior,
-    real_recording_cases: src.id === 'strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_'
-      ? ['real_monniaux_slow_solo_20110108']
-      : [],
-    synthetic_control_cases: src.id === 'strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_'
-      ? ['ctrl_guitar_plucked_arpeggio']
-      : src.id === 'strings___plucked_&_fretted_electric_bass_guitar__fingerstyle_'
-        ? ['ctrl_bass_low_register']
-        : src.id === 'human_voice_female_soprano_singing'
-          ? ['ctrl_vocal_sustained_vowel']
-          : src.id === 'percussion___unpitched_snare_drum'
-            ? ['ctrl_unpitched_percussion_clicks']
-            : [],
+    real_recording_cases: realCasesBySourceId.get(src.id) || [],
+    synthetic_control_cases: synthCasesBySourceId.get(src.id) || [],
     automated_technical_status: 'NOT RUN',
     automated_musical_status: 'NOT RUN',
     synthetic_control_status: 'NOT RUN',
@@ -130,7 +138,7 @@ const rows = catalog.sources.map((src) => {
     human_review_status: 'NOT RUN',
     application_surfaces: {
       cli: 'NOT RUN',
-      desktop_egui: 'NOT RUN',
+      desktop_gpui: 'NOT RUN',
       web_bridge: 'NOT RUN',
       tauri_packaged: 'NOT RUN',
     },

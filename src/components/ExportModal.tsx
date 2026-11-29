@@ -10,7 +10,7 @@ import {
   type VariantsManifest,
 } from '../lib/workbench.ts';
 import type { PipelineRenderResponse } from '../lib/studioRig.ts';
-import { getTransport } from '../lib/transport.ts';
+import { getTransport, onScopedDownloadClick } from '../lib/transport.ts';
 
 type DawTargetId = 'audition' | 'logic' | 'daw' | 'soundcraft';
 
@@ -155,6 +155,7 @@ export function ExportModal({
               {activeDryUrl && (
                 <a
                   href={`${activeDryUrl}?download=1`}
+                  onClick={onScopedDownloadClick(activeDryUrl, `${session.id}-dry-candidate.wav`)}
                   className="px-2.5 py-1 bg-[#323232] hover:bg-[#3d3d3d] border border-[#464646] text-[#e0e0e0] flex items-center gap-1.5 text-[11px] shrink-0"
                 >
                   <Download className="w-3.5 h-3.5" /> Save Dry WAV
@@ -172,6 +173,7 @@ export function ExportModal({
               {activeCuesUrl && (
                 <a
                   href={`${activeCuesUrl}?download=1`}
+                  onClick={onScopedDownloadClick(activeCuesUrl, `${session.id}-cues.json`)}
                   className="px-2.5 py-1 bg-[#323232] hover:bg-[#3d3d3d] border border-[#464646] text-[#e0e0e0] flex items-center gap-1.5 text-[11px] shrink-0"
                 >
                   <FileJson className="w-3.5 h-3.5" /> Save Cues JSON
@@ -209,13 +211,28 @@ export function ExportModal({
                     · SHA {pipelineResult.wav_sha256.slice(0, 10)}
                   </div>
                 </div>
-                <a
-                  href={`${pipelineResult.wavUrl}?download=1`}
-                  data-testid="export-pipeline-wav-link"
-                  className="px-2.5 py-1 bg-[#1e3552] hover:bg-[#27466b] border border-[#3a689e] text-[#dcebff] flex items-center gap-1.5 text-[11px] shrink-0"
-                >
-                  <Download className="w-3.5 h-3.5" /> Save Pipeline WAV
-                </a>
+                {pipelineStale ? (
+                  <span
+                    data-testid="export-pipeline-wav-stale"
+                    aria-disabled="true"
+                    title="Re-render Stages 3–5 for the current dry revision and stage settings before saving."
+                    className="px-2.5 py-1 bg-[#2a2a2a] border border-[#3e3e3e] text-[#7a7a7a] flex items-center gap-1.5 text-[11px] shrink-0 cursor-not-allowed"
+                  >
+                    <Lock className="w-3.5 h-3.5" /> Stale — Re-render First
+                  </span>
+                ) : (
+                  <a
+                    href={`${pipelineResult.wavUrl}?download=1`}
+                    onClick={onScopedDownloadClick(
+                      pipelineResult.wavUrl,
+                      `${session.id}-pipeline-${pipelineResult.runId}.wav`,
+                    )}
+                    data-testid="export-pipeline-wav-link"
+                    className="px-2.5 py-1 bg-[#1e3552] hover:bg-[#27466b] border border-[#3a689e] text-[#dcebff] flex items-center gap-1.5 text-[11px] shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Save Pipeline WAV
+                  </a>
+                )}
               </div>
             )}
           </div>
@@ -308,6 +325,10 @@ export function ExportModal({
                     {f.downloadUrl && (
                       <a
                         href={f.downloadUrl}
+                        onClick={onScopedDownloadClick(
+                          f.downloadUrl,
+                          f.relative_path.split('/').pop() || 'interchange-asset',
+                        )}
                         className="text-[#378ef0] hover:underline flex items-center gap-1 shrink-0 ml-2"
                       >
                         <Download className="w-3 h-3" /> Save
@@ -407,6 +428,7 @@ export function ExportModal({
                     {ex.url && (
                       <a
                         href={`${ex.url}?download=1`}
+                        onClick={onScopedDownloadClick(ex.url, ex.file)}
                         className="text-[#378ef0] hover:underline flex items-center gap-1"
                       >
                         <Download className="w-3 h-3" /> WAV
