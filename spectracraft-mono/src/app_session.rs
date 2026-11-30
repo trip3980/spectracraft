@@ -367,6 +367,22 @@ pub struct SessionPresetFile {
     pub dry_checklist: DryReviewChecklist,
 }
 
+impl SessionPresetFile {
+    /// Atomically serialize and write a settings preset JSON file via `craft-atomic`.
+    pub fn write_atomic(&self, out_path: &Path) -> Result<(), String> {
+        let bytes =
+            serde_json::to_vec_pretty(self).map_err(|e| format!("Preset serialize error: {e}"))?;
+        pipeline::write_bytes_atomic(out_path, &bytes)
+            .map_err(|e| format!("Atomic preset save failed: {e}"))
+    }
+
+    /// Read and parse a settings preset JSON file from disk.
+    pub fn read_from_path(path: &Path) -> Result<Self, String> {
+        let raw = std::fs::read_to_string(path).map_err(|e| format!("Preset read error: {e}"))?;
+        serde_json::from_str(&raw).map_err(|e| format!("Preset parse error: {e}"))
+    }
+}
+
 /// Receipt returned after an atomic WAV export.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExportReceiptInfo {
@@ -1686,21 +1702,14 @@ impl AppSession {
     /// (since no raw audio PCM is embedded in the JSON file).
     pub fn save_preset_atomic(&self, out_path: &Path) -> Result<(), String> {
         self.preflight_export_paths(&[out_path.to_path_buf()])?;
-        let doc = self.build_preset_file();
-        let bytes =
-            serde_json::to_vec_pretty(&doc).map_err(|e| format!("Preset serialize error: {e}"))?;
-        pipeline::write_bytes_atomic(out_path, &bytes)
-            .map_err(|e| format!("Atomic preset save failed: {e}"))?;
-        Ok(())
+        self.build_preset_file().write_atomic(out_path)
     }
 
     /// Load a settings preset file without faking audio or carrying over unverified approval.
     /// Validates kind, source ID, rig geometry/slot bounds, and numeric finiteness BEFORE
     /// mutating the live session (Audit R04).
     pub fn load_preset_file(&mut self, path: &Path) -> Result<SaveKind, String> {
-        let raw = std::fs::read_to_string(path).map_err(|e| format!("Preset read error: {e}"))?;
-        let doc: SessionPresetFile =
-            serde_json::from_str(&raw).map_err(|e| format!("Preset parse error: {e}"))?;
+        let doc = SessionPresetFile::read_from_path(path)?;
         self.apply_preset_file(doc)
     }
 

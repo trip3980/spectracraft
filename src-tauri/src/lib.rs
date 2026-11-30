@@ -2198,7 +2198,7 @@ fn export_daw_interchange(
             "Engine state snapshot was not supplied for this export; no default engine state was fabricated.",
         ),
     };
-    let receipt = export_for_editor_protected(&out_dir, &req, Some(&source_wav))
+    let receipt = export_for_editor_protected(&out_dir, &req, Some(source_wav.as_path()))
         .map_err(|e| TauriError::internal(e.to_string()))?;
 
     let mut guard = state
@@ -2400,7 +2400,7 @@ fn restore_session(
     session_id: String,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
-    let (rec_snapshot, verify_dir, cues_json) = {
+    let (active_dry_run_id, verify_dir, cues_json) = {
         let guard = state
             .0
             .lock()
@@ -2410,14 +2410,7 @@ fn restore_session(
             .get(&session_id)
             .ok_or_else(|| TauriError::not_found("Session not found"))?;
         (
-            (
-                rec.id.clone(),
-                rec.label.clone(),
-                rec.is_reference,
-                rec.source_wav.clone(),
-                rec.dry_wav.clone(),
-                rec.active_dry_run_id.clone(),
-            ),
+            rec.active_dry_run_id.clone(),
             rec.verify_dir.clone(),
             rec.cues_json.clone(),
         )
@@ -2435,13 +2428,17 @@ fn restore_session(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
-    let rec = guard
+    let state_ref = &mut *guard;
+    let rec = state_ref
         .sessions
         .get(&session_id)
         .ok_or_else(|| TauriError::not_found("Session not found"))?;
-    let mut payload = build_session_payload(rec, verification, cues, &mut guard.registry)?;
+    let mut payload = build_session_payload(rec, verification, cues, &mut state_ref.registry)?;
     if let Some(obj) = payload.as_object_mut() {
-        obj.insert("activeDryRunId".into(), serde_json::json!(rec_snapshot.5));
+        obj.insert(
+            "activeDryRunId".into(),
+            serde_json::json!(active_dry_run_id),
+        );
         obj.insert("restored".into(), serde_json::json!(true));
     }
     Ok(payload)

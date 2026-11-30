@@ -221,10 +221,6 @@ impl GpuiJobBridge {
         &self.tile_cache
     }
 
-    pub fn visual_for(&self, artifact_id: ArtifactId) -> Option<&Visual> {
-        self.visuals.get(&artifact_id)
-    }
-
     /// Look up an overview visual in the bounded LRU cache; on cache miss (e.g. after undo/redo
     /// back to an evicted revision), re-request computation off-thread once per artifact (Audit M06).
     pub fn get_or_request_overview_visual(

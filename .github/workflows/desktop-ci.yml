@@ -174,5 +174,7 @@ jobs:
       - name: Check Rust crate advisories via deny.toml
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
-          command: check advisories
-          arguments: --manifest-path Cargo.toml
+          command: check
+          arguments: --locked
+          command-arguments: advisories
+          manifest-path: Cargo.toml

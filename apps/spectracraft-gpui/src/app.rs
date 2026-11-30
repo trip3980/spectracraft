@@ -21,7 +21,7 @@ use gpui::{
 };
 use spectracraft_mono::app_jobs::JobOutcome;
 use spectracraft_mono::app_session::{
-    AppSession, AudioArtifact, AudioOrigin, DisplayTake, ExportTarget,
+    AppSession, AudioArtifact, AudioOrigin, DisplayTake, ExportTarget, SessionPresetFile,
 };
 use spectracraft_mono::daw_bridge::{
     self, EditorTarget, ExportBitDepth, InterchangeExportRequest, StemTrack,
@@ -37,7 +37,7 @@ use spectracraft_mono::studio_catalog::{MicAim, MicSlot, Pattern, RoomPreset};
 use spectracraft_mono::technical_report;
 use spectracraft_mono::visualization::{FrequencyScale, Peaks};
 use std::cell::RefCell;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -493,27 +493,6 @@ impl SpectraCraftGpuiApp {
         cx.notify();
     }
 
-    pub fn export_target_to_path(
-        &mut self,
-        target: ExportTarget,
-        out_path: &Path,
-        cx: &mut Context<Self>,
-    ) {
-        match self.session.export_artifact_atomic(target, out_path) {
-            Ok(receipt) => {
-                self.error_banner = None;
-                self.status_line = format!(
-                    "Exported {:?} atomically to {} (WAV SHA {}).",
-                    receipt.target,
-                    receipt.path.display(),
-                    &receipt.wav.sha256[..12.min(receipt.wav.sha256.len())]
-                );
-            }
-            Err(err) => self.error_banner = Some(err),
-        }
-        cx.notify();
-    }
-
     /// Enqueue atomic WAV export strictly off the UI thread (Audit M05, H02).
     pub fn trigger_export_dialog(&mut self, target: ExportTarget, cx: &mut Context<Self>) {
         let default_name = match target {
@@ -561,6 +540,7 @@ impl SpectraCraftGpuiApp {
                 .map(|wav| spectracraft_mono::app_session::ExportReceiptInfo {
                     target,
                     artifact_id: art.id,
+                    artifact_sha256: art.sha256.clone(),
                     path: path_for_job.clone(),
                     wav,
                 })
@@ -590,12 +570,7 @@ impl SpectraCraftGpuiApp {
             self.error_banner = None;
             self.status_line = format!("Saving preset off-thread to {}...", path.display());
             if let Err(err) = self.bridge.submit_utility_job(move || {
-                let res = serde_json::to_vec_pretty(&doc)
-                    .map_err(|e| format!("Preset serialize error: {e}"))
-                    .and_then(|bytes| {
-                        pipeline::write_bytes_atomic(&path_for_job, &bytes)
-                            .map_err(|e| format!("Atomic preset save failed: {e}"))
-                    });
+                let res = doc.write_atomic(&path_for_job);
                 UtilityOutcome::PresetSaved {
                     path: path_for_job,
                     result: res,
@@ -614,11 +589,7 @@ impl SpectraCraftGpuiApp {
             self.error_banner = None;
             self.status_line = format!("Loading preset off-thread from {}...", path.display());
             if let Err(err) = self.bridge.submit_utility_job(move || {
-                let res = std::fs::read_to_string(&path_for_job)
-                    .map_err(|e| format!("Preset read error: {e}"))
-                    .and_then(|raw| {
-                        serde_json::from_str(&raw).map_err(|e| format!("Preset parse error: {e}"))
-                    });
+                let res = SessionPresetFile::read_from_path(&path_for_job);
                 UtilityOutcome::PresetLoaded {
                     path: path_for_job,
                     result: res,
@@ -631,7 +602,12 @@ impl SpectraCraftGpuiApp {
     }
 
     /// Generate a strictly blind Before/After technical report and export it atomically to PDF or Markdown.
-    pub fn export_technical_report_to_path(&mut self, out_path: &Path, cx: &mut Context<Self>) {
+    #[cfg(test)]
+    pub fn export_technical_report_to_path(
+        &mut self,
+        out_path: &std::path::Path,
+        cx: &mut Context<Self>,
+    ) {
         if let Err(err) = self
             .session
             .preflight_export_paths(&[out_path.to_path_buf()])
@@ -773,7 +749,8 @@ impl SpectraCraftGpuiApp {
 
     /// Export verified generated stems (never opening original PCM) into a universal DAW interchange bundle.
     /// Uses producing metadata snapshot (Audit H04) and protected staged export (Audit H02).
-    pub fn export_daw_bundle_to_dir(&mut self, out_dir: &Path, cx: &mut Context<Self>) {
+    #[cfg(test)]
+    pub fn export_daw_bundle_to_dir(&mut self, out_dir: &std::path::Path, cx: &mut Context<Self>) {
         let Some(dry) = self.session.dry.as_ref() else {
             self.error_banner =
                 Some("Run Stage 1 Dry Regeneration before exporting a DAW bundle.".to_owned());

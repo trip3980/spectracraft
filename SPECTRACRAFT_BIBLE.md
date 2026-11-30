@@ -827,3 +827,27 @@ Future changes to these requirements MUST identify affected canonical sections, 
   - Full `rust-core-tests` (`cargo test --locked`, `cargo fmt --all --check`) and `source-manifest-and-advisories` (`EmbarkStudios/cargo-deny-action@v2` / `cargo audit`).
   - Out-of-repo VST3/AU/AAX/CLAP wrapper compilation and physical GPU/audio hardware smoke testing.
 
+### 2026-11-30 — GitHub Actions CI Run `46409365007` Remediation
+
+- **Diagnosed all 3 failing CI job groups from commit `ef578e4` (`desktop-ci.yml` run `46409365007`)**:
+  1. **`source-manifest-and-advisories` (`EmbarkStudios/cargo-deny-action@v2`)**:
+     - `.github/workflows/desktop-ci.yml` passed `command: check advisories` and `arguments: --manifest-path Cargo.toml`, duplicating the action's built-in `--manifest-path ./Cargo.toml` flag (rejected by clap) and breaking `command` / `command-arguments` splitting.
+     - Running the exact `cargo-deny 0.22.2` binary against root `Cargo.lock` also revealed **`RUSTSEC-2026-0592`** in transitive `url v2.5.8` (stack overflow in `Url::origin()` on nested `blob:` URLs).
+     - **Fix**: Updated `.github/workflows/desktop-ci.yml` to `command: check`, `arguments: --locked`, `command-arguments: advisories`, `manifest-path: Cargo.toml` (also preventing `cargo-deny-action`'s default `--all-features` from enabling optional `bench` deps); updated `url` from `2.5.8` to `2.5.9` (`form_urlencoded 1.2.2 -> 1.2.3`) in root `Cargo.lock` via `cargo update -p url --precise 2.5.9`. Verified `cargo-deny 0.22.2 --log-level warn --manifest-path Cargo.toml --locked check advisories` -> **`advisories ok`**.
+  2. **`native-gpui-desktop` (`apps/spectracraft-gpui`, Linux / Windows / macOS)**:
+     - `apps/spectracraft-gpui/src/app.rs` omitted required field `artifact_sha256` when constructing `ExportReceiptInfo` in `trigger_export_dialog`.
+     - `apps/spectracraft-gpui/src/app.rs` called `serde_json::{to_vec_pretty, from_str}` directly inside `trigger_save_preset_dialog` and `trigger_load_preset_dialog`, but `serde_json` is not a direct dependency of `apps/spectracraft-gpui/Cargo.toml` (`E0433`).
+     - Dead-code audit for `cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings` also caught unused non-test items (`bridge.rs::visual_for`, `app.rs::export_target_to_path`, and test-only `export_technical_report_to_path` / `export_daw_bundle_to_dir` + `std::path::Path`).
+     - **Fix**: Added `SessionPresetFile::write_atomic` and `SessionPresetFile::read_from_path` in `spectracraft-mono/src/app_session.rs` (zero new dependency in `apps/spectracraft-gpui/Cargo.toml`); populated `artifact_sha256: art.sha256.clone()` and routed GPUI preset I/O through `SessionPresetFile`; removed dead `visual_for` and `export_target_to_path`, gated test-only export helpers with `#[cfg(test)]`, and dropped unused `std::path::Path` import. Refreshed `spectracraft-mono/SOURCE-SHA256.json`.
+  3. **`tauri-check` (`src-tauri/src/lib.rs`, Linux & macOS)**:
+     - `restore_session` borrowed `guard.sessions.get(&session_id)` (immutable `Deref`) while passing `&mut guard.registry` (mutable `DerefMut`) through `MutexGuard` simultaneously (`E0502`).
+     - **Fix**: Reborrowed `let state_ref = &mut *guard;` in `restore_session` to allow disjoint field borrows of `state_ref.sessions` and `&mut state_ref.registry`, simplified `rec_snapshot` to avoid unused clones, and passed `Some(source_wav.as_path())` explicitly to `export_for_editor_protected`.
+- **Verified PASS in-house**:
+  - `cargo-deny 0.22.2 --log-level warn --manifest-path Cargo.toml --locked check advisories` (**advisories ok**).
+  - `npm run update:manifest && npm run verify:manifest` (**66/66** fingerprints match).
+  - `cargo fmt --all --check` and `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` (**PASS**).
+  - `cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` (**PASS**, 0 warnings).
+  - `cargo test --locked -p spectracraft-mono --test app_session_jobs` (**4/4 PASS**).
+  - `node --import tsx --test src/lib/*.test.ts`, `tsc --noEmit`, and `vite build` (**PASS**).
+- **Left for GitHub Actions runners**: Native `cargo check/test/clippy --locked -p spectracraft-gpui` and `cargo check/test --locked --manifest-path src-tauri/Cargo.toml` (container lacks Linux Wayland/Vulkan/ALSA/GTK/WebKit2GTK development headers).
+
