@@ -103,13 +103,17 @@ export function checkRemoteAccessAuth(
   const nonLoopbackBind = !isLoopbackHost(bindHost);
   const isProd = env.NODE_ENV === 'production';
   const isManagedCloudRun = isCloudRunEnvironment(env);
+  const cloudRunIamVerified =
+    env.SPECTRACRAFT_CLOUD_RUN_IAM_VERIFIED === '1' ||
+    env.SPECTRACRAFT_CLOUD_RUN_IAM_VERIFIED === 'true';
   const configuredToken = (env.SPECTRACRAFT_AUTH_TOKEN ?? '').trim();
   const isLocalClient = remoteAddress ? isLoopbackAddress(remoteAddress) : false;
 
+  // Fail closed on non-loopback binds (including Cloud Run) unless explicit IAM opt-in is declared (Audit H12)
   const requiresAuth =
     remoteMode ||
     Boolean(configuredToken) ||
-    (nonLoopbackBind && !isManagedCloudRun && (isProd || !isLocalClient));
+    (nonLoopbackBind && !(isManagedCloudRun && cloudRunIamVerified) && (isProd || !isLocalClient));
 
   if (!requiresAuth) {
     return { allowed: true, status: 200 };
@@ -119,7 +123,8 @@ export function checkRemoteAccessAuth(
       allowed: false,
       status: 503,
       code: 'AUTH_MISCONFIGURED',
-      error: 'Remote or non-loopback server mode requires SPECTRACRAFT_AUTH_TOKEN to be configured.',
+      error:
+        'Remote or non-loopback server mode requires SPECTRACRAFT_AUTH_TOKEN (or explicit SPECTRACRAFT_CLOUD_RUN_IAM_VERIFIED=1 behind IAM).',
     };
   }
   const provided = extractBearerToken(authHeader);
@@ -272,12 +277,37 @@ export function isAllowedMutationOrigin(
 }
 
 /**
- * Format an RFC 6266 / RFC 5987 safe `Content-Disposition: attachment` header value (R19).
- * Prevents Node `ERR_INVALID_CHAR` 500s when download filenames contain Unicode characters.
+ * Strip unpaired UTF-16 surrogates and truncate by Unicode code points so
+ * `encodeURIComponent` never throws `URIError` on astral/emoji filenames (Audit L01).
+ */
+export function truncateUnicodeSafe(input: string, maxCodePoints: number): string {
+  const safeCodePoints: string[] = [];
+  for (let i = 0; i < input.length && safeCodePoints.length < maxCodePoints; i++) {
+    const code = input.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = i + 1 < input.length ? input.charCodeAt(i + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        safeCodePoints.push(input.slice(i, i + 2));
+        i += 1;
+      } else {
+        safeCodePoints.push('_');
+      }
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      safeCodePoints.push('_');
+    } else {
+      safeCodePoints.push(input[i]);
+    }
+  }
+  return safeCodePoints.join('');
+}
+
+/**
+ * Format an RFC 6266 / RFC 5987 safe `Content-Disposition: attachment` header value (R19, Audit L01).
+ * Prevents Node `ERR_INVALID_CHAR` and surrogate-split `URIError` 500s on Unicode/emoji filenames.
  */
 export function formatContentDispositionAttachment(rawFilename: string): string {
   const base = path.basename(rawFilename.replace(/\\/g, '/')).replace(/[\r\n\x00-\x1f\x7f]/g, '_').trim();
-  const cleanUtf8 = base.slice(0, 120) || 'artifact';
+  const cleanUtf8 = truncateUnicodeSafe(base, 120) || 'artifact';
   const asciiFallback =
     cleanUtf8
       .replace(/[^\x20-\x7E]/g, '_')
@@ -631,4 +661,122 @@ export function checkDiskQuotaAdmission(
   }
   return { allowed: true };
 }
+
+export type DiskQuotaReservationResult =
+  | { ok: true; release: () => void }
+  | { ok: false; status: 507; code: 'DISK_QUOTA_EXCEEDED'; error: string };
+
+/**
+ * Concurrency-safe disk quota reservation & active-session pin manager (Audit M03).
+ *
+ * - Reserves estimated bytes synchronously before async DSP/export writes begin so
+ *   concurrent requests cannot collectively overrun session or global quotas.
+ * - Pins active/publishing sessions so eviction never deletes a session while its
+ *   response or artifact publication is still in flight.
+ */
+export class DiskQuotaReservationManager {
+  private globalReservedBytes = 0;
+  private readonly sessionReservedBytes = new Map<string, number>();
+  private readonly pinnedSessions = new Map<string, number>();
+
+  public pinSession(sessionId: string): () => void {
+    const key = sessionId.trim();
+    if (!key) return () => {};
+    this.pinnedSessions.set(key, (this.pinnedSessions.get(key) ?? 0) + 1);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const next = (this.pinnedSessions.get(key) ?? 0) - 1;
+      if (next <= 0) {
+        this.pinnedSessions.delete(key);
+      } else {
+        this.pinnedSessions.set(key, next);
+      }
+    };
+  }
+
+  public isSessionPinned(sessionId: string): boolean {
+    return (this.pinnedSessions.get(sessionId.trim()) ?? 0) > 0;
+  }
+
+  public getGlobalReservedBytes(): number {
+    return this.globalReservedBytes;
+  }
+
+  public getSessionReservedBytes(sessionId: string): number {
+    return this.sessionReservedBytes.get(sessionId.trim()) ?? 0;
+  }
+
+  public reserve(opts: {
+    sessionId?: string;
+    estimatedBytes: number;
+    currentGlobalBytes: number;
+    maxGlobalBytes: number;
+    currentSessionBytes?: number;
+    maxSessionBytes?: number;
+  }): DiskQuotaReservationResult {
+    const bytes = Math.max(0, Math.ceil(opts.estimatedBytes));
+    const sessionKey = opts.sessionId?.trim() ?? '';
+
+    if (sessionKey && opts.maxSessionBytes !== undefined) {
+      const sessionCurrent =
+        Math.max(0, opts.currentSessionBytes ?? 0) + this.getSessionReservedBytes(sessionKey);
+      const sessionCheck = checkDiskQuotaAdmission(
+        sessionCurrent,
+        bytes,
+        opts.maxSessionBytes,
+        'Session workspace',
+      );
+      if (!sessionCheck.allowed) {
+        return {
+          ok: false,
+          status: 507,
+          code: 'DISK_QUOTA_EXCEEDED',
+          error: sessionCheck.error ?? 'Session workspace disk quota exceeded.',
+        };
+      }
+    }
+
+    const globalCurrent = Math.max(0, opts.currentGlobalBytes) + this.globalReservedBytes;
+    const globalCheck = checkDiskQuotaAdmission(
+      globalCurrent,
+      bytes,
+      opts.maxGlobalBytes,
+      'Global workspace',
+    );
+    if (!globalCheck.allowed) {
+      return {
+        ok: false,
+        status: 507,
+        code: 'DISK_QUOTA_EXCEEDED',
+        error: globalCheck.error ?? 'Global workspace disk quota exceeded.',
+      };
+    }
+
+    this.globalReservedBytes += bytes;
+    if (sessionKey) {
+      this.sessionReservedBytes.set(sessionKey, (this.sessionReservedBytes.get(sessionKey) ?? 0) + bytes);
+    }
+
+    let released = false;
+    return {
+      ok: true,
+      release: () => {
+        if (released) return;
+        released = true;
+        this.globalReservedBytes = Math.max(0, this.globalReservedBytes - bytes);
+        if (sessionKey) {
+          const next = Math.max(0, (this.sessionReservedBytes.get(sessionKey) ?? 0) - bytes);
+          if (next <= 0) {
+            this.sessionReservedBytes.delete(sessionKey);
+          } else {
+            this.sessionReservedBytes.set(sessionKey, next);
+          }
+        }
+      },
+    };
+  }
+}
+
 

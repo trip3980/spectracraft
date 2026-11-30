@@ -11,7 +11,7 @@
 use crate::audio_canvas::{
     AudioCanvasData, TileTextureCache, audio_canvas_element, x_to_time_secs,
 };
-use crate::bridge::{GpuiJobBridge, TileViewportRequest};
+use crate::bridge::{GpuiJobBridge, TileViewportRequest, UtilityOutcome};
 use crate::inspector::render_inspector;
 use crate::transport::TransportController;
 use gpui::{
@@ -20,18 +20,20 @@ use gpui::{
     div, prelude::*, px, rgb,
 };
 use spectracraft_mono::app_jobs::JobOutcome;
-use spectracraft_mono::app_session::{AppSession, AudioArtifact, AudioOrigin, DisplayTake, ExportTarget};
+use spectracraft_mono::app_session::{
+    AppSession, AudioArtifact, AudioOrigin, DisplayTake, ExportTarget,
+};
 use spectracraft_mono::daw_bridge::{
     self, EditorTarget, ExportBitDepth, InterchangeExportRequest, StemTrack,
 };
-use spectracraft_mono::pipeline::PluginId;
+use spectracraft_mono::pipeline::{self, PluginId};
 use spectracraft_mono::platform;
 use spectracraft_mono::qa;
 use spectracraft_mono::region_edit::RegionFixAction;
 use spectracraft_mono::reperform::CharacterTarget;
 use spectracraft_mono::report_export;
 use spectracraft_mono::settings_store::{self, SpectraCraftSettings};
-use spectracraft_mono::studio_catalog::RoomPreset;
+use spectracraft_mono::studio_catalog::{MicAim, MicSlot, Pattern, RoomPreset};
 use spectracraft_mono::technical_report;
 use spectracraft_mono::visualization::{FrequencyScale, Peaks};
 use std::cell::RefCell;
@@ -165,9 +167,8 @@ impl SpectraCraftGpuiApp {
                     cx.notify();
                     this.transport.is_playing()
                 });
-                match keep_going {
-                    Ok(true) => continue,
-                    _ => break,
+                if !matches!(keep_going, Ok(true)) {
+                    break;
                 }
             }
         })
@@ -186,9 +187,10 @@ impl SpectraCraftGpuiApp {
                     artifact,
                 } => {
                     let published = match guard {
-                        Some(g) => self
-                            .session
-                            .publish_loaded_wav(&g, path, name.clone(), artifact),
+                        Some(g) => {
+                            self.session
+                                .publish_loaded_wav(&g, path, name.clone(), artifact)
+                        }
                         None => {
                             self.session
                                 .load_source_artifact(path, name.clone(), artifact);
@@ -236,8 +238,7 @@ impl SpectraCraftGpuiApp {
                                 self.session
                                     .source
                                     .as_ref()
-                                    .map(|s| s.duration_s())
-                                    .unwrap_or(dry.duration_s())
+                                    .map_or_else(|| dry.duration_s(), |s| s.duration_s())
                             )
                         } else {
                             String::new()
@@ -305,6 +306,76 @@ impl SpectraCraftGpuiApp {
                 JobOutcome::OverviewVisualReady { .. }
                 | JobOutcome::SpectrogramTileReady { .. }
                 | JobOutcome::SpectrogramTileCancelled { .. } => {}
+            }
+        }
+        // Drain off-thread export/report/DAW/preset outcomes (Audit M05).
+        for u_outcome in self.bridge.drain_utility_outcomes() {
+            match u_outcome {
+                UtilityOutcome::WavExported {
+                    path,
+                    target_label,
+                    result,
+                } => match result {
+                    Ok(receipt) => {
+                        self.error_banner = None;
+                        self.status_line = format!(
+                            "Exported {} atomically to {} (WAV SHA {}).",
+                            target_label,
+                            path.display(),
+                            &receipt.wav.sha256[..12.min(receipt.wav.sha256.len())]
+                        );
+                    }
+                    Err(err) => self.error_banner = Some(err),
+                },
+                UtilityOutcome::ReportExported { dir, result } => match result {
+                    Ok(receipt) => {
+                        self.error_banner = None;
+                        self.status_line = format!(
+                            "Exported blind {} report to {} ({}).",
+                            receipt.actual_format.to_uppercase(),
+                            dir.display(),
+                            receipt.engine
+                        );
+                    }
+                    Err(err) => self.error_banner = Some(err),
+                },
+                UtilityOutcome::DawBundleExported {
+                    dir,
+                    target_name,
+                    result,
+                } => match result {
+                    Ok(receipt) => {
+                        self.error_banner = None;
+                        self.status_line = format!(
+                            "Exported {} DAW bundle ({} stems, {} markers) to {}.",
+                            target_name,
+                            receipt.stem_count,
+                            receipt.marker_count,
+                            dir.display()
+                        );
+                    }
+                    Err(err) => self.error_banner = Some(err),
+                },
+                UtilityOutcome::PresetSaved { path, result } => match result {
+                    Ok(()) => {
+                        self.error_banner = None;
+                        self.status_line = format!("Saved settings preset to {}.", path.display());
+                    }
+                    Err(err) => self.error_banner = Some(err),
+                },
+                UtilityOutcome::PresetLoaded { path, result } => match result {
+                    Ok(doc) => match self.session.apply_preset_file(doc) {
+                        Ok(kind) => {
+                            self.error_banner = None;
+                            self.status_line = format!(
+                                "Loaded {kind:?} from {} (dry audio & unverified approvals not faked).",
+                                path.display()
+                            );
+                        }
+                        Err(err) => self.error_banner = Some(err),
+                    },
+                    Err(err) => self.error_banner = Some(err),
+                },
             }
         }
         cx.notify();
@@ -386,6 +457,15 @@ impl SpectraCraftGpuiApp {
     }
 
     pub fn trigger_region_edit(&mut self, cx: &mut Context<Self>) {
+        // Audit H08: Stage 2 surgical edits operate strictly on the Dry revision timeline.
+        if self.session.display.take != DisplayTake::Dry {
+            self.error_banner = Some(
+                "Switch to Take 2 (Dry) before applying Stage 2 surgical edits so the selection aligns with the dry revision."
+                    .to_owned(),
+            );
+            cx.notify();
+            return;
+        }
         match self.session.begin_region_edit_request() {
             Ok(spec) => {
                 self.error_banner = None;
@@ -434,40 +514,117 @@ impl SpectraCraftGpuiApp {
         cx.notify();
     }
 
+    /// Enqueue atomic WAV export strictly off the UI thread (Audit M05, H02).
     pub fn trigger_export_dialog(&mut self, target: ExportTarget, cx: &mut Context<Self>) {
         let default_name = match target {
             ExportTarget::Dry => "spectracraft_dry.wav",
             ExportTarget::CurrentCapture => "spectracraft_capture.wav",
         };
         if let Some(path) = platform::dialogs::save_wav_file(default_name) {
-            self.export_target_to_path(target, &path, cx);
-        }
-    }
-
-    pub fn trigger_save_preset_dialog(&mut self, cx: &mut Context<Self>) {
-        if let Some(path) = platform::dialogs::save_session_file("spectracraft_preset.json") {
-            match self.session.save_preset_atomic(&path) {
-                Ok(()) => {
-                    self.error_banner = None;
-                    self.status_line = format!("Saved settings preset to {}.", path.display());
+            if let Err(err) = self.session.preflight_export_paths(&[path.clone()]) {
+                self.error_banner = Some(err);
+                cx.notify();
+                return;
+            }
+            let artifact = match target {
+                ExportTarget::Dry => self.session.dry.clone(),
+                ExportTarget::CurrentCapture => {
+                    if self.session.capture_stale {
+                        self.error_banner = Some(
+                            "Post-dry capture is stale after recent edits; re-render Stages 3-5 before exporting capture."
+                                .to_owned(),
+                        );
+                        cx.notify();
+                        return;
+                    }
+                    self.session.capture.clone()
                 }
-                Err(err) => self.error_banner = Some(err),
+            };
+            let Some(art) = artifact else {
+                self.error_banner = Some(format!("No {target:?} artifact available to export."));
+                cx.notify();
+                return;
+            };
+            let target_label = format!("{target:?}");
+            let path_for_job = path.clone();
+            self.error_banner = None;
+            self.status_line = format!(
+                "Exporting {target_label} off-thread to {}...",
+                path.display()
+            );
+            if let Err(err) = self.bridge.submit_utility_job(move || {
+                let res = pipeline::write_wav_f32_atomic_with_hash(
+                    &path_for_job,
+                    art.sample_rate,
+                    &art.samples,
+                )
+                .map(|wav| spectracraft_mono::app_session::ExportReceiptInfo {
+                    target,
+                    artifact_id: art.id,
+                    path: path_for_job.clone(),
+                    wav,
+                })
+                .map_err(|e| format!("Atomic WAV export failed: {e}"));
+                UtilityOutcome::WavExported {
+                    path: path_for_job,
+                    target_label,
+                    result: res,
+                }
+            }) {
+                self.error_banner = Some(err);
             }
             cx.notify();
         }
     }
 
+    /// Save settings preset off the UI thread (Audit M05, H02).
+    pub fn trigger_save_preset_dialog(&mut self, cx: &mut Context<Self>) {
+        if let Some(path) = platform::dialogs::save_session_file("spectracraft_preset.json") {
+            if let Err(err) = self.session.preflight_export_paths(&[path.clone()]) {
+                self.error_banner = Some(err);
+                cx.notify();
+                return;
+            }
+            let doc = self.session.build_preset_file();
+            let path_for_job = path.clone();
+            self.error_banner = None;
+            self.status_line = format!("Saving preset off-thread to {}...", path.display());
+            if let Err(err) = self.bridge.submit_utility_job(move || {
+                let res = serde_json::to_vec_pretty(&doc)
+                    .map_err(|e| format!("Preset serialize error: {e}"))
+                    .and_then(|bytes| {
+                        pipeline::write_bytes_atomic(&path_for_job, &bytes)
+                            .map_err(|e| format!("Atomic preset save failed: {e}"))
+                    });
+                UtilityOutcome::PresetSaved {
+                    path: path_for_job,
+                    result: res,
+                }
+            }) {
+                self.error_banner = Some(err);
+            }
+            cx.notify();
+        }
+    }
+
+    /// Read & parse settings preset JSON off the UI thread, then validate & apply on completion (Audit M05).
     pub fn trigger_load_preset_dialog(&mut self, cx: &mut Context<Self>) {
         if let Some(path) = platform::dialogs::pick_session_file() {
-            match self.session.load_preset_file(&path) {
-                Ok(kind) => {
-                    self.error_banner = None;
-                    self.status_line = format!(
-                        "Loaded {kind:?} from {} (dry audio & unverified approvals not faked).",
-                        path.display()
-                    );
+            let path_for_job = path.clone();
+            self.error_banner = None;
+            self.status_line = format!("Loading preset off-thread from {}...", path.display());
+            if let Err(err) = self.bridge.submit_utility_job(move || {
+                let res = std::fs::read_to_string(&path_for_job)
+                    .map_err(|e| format!("Preset read error: {e}"))
+                    .and_then(|raw| {
+                        serde_json::from_str(&raw).map_err(|e| format!("Preset parse error: {e}"))
+                    });
+                UtilityOutcome::PresetLoaded {
+                    path: path_for_job,
+                    result: res,
                 }
-                Err(err) => self.error_banner = Some(err),
+            }) {
+                self.error_banner = Some(err);
             }
             cx.notify();
         }
@@ -475,6 +632,14 @@ impl SpectraCraftGpuiApp {
 
     /// Generate a strictly blind Before/After technical report and export it atomically to PDF or Markdown.
     pub fn export_technical_report_to_path(&mut self, out_path: &Path, cx: &mut Context<Self>) {
+        if let Err(err) = self
+            .session
+            .preflight_export_paths(&[out_path.to_path_buf()])
+        {
+            self.error_banner = Some(err);
+            cx.notify();
+            return;
+        }
         let Some(source) = self.session.source.as_ref() else {
             self.error_banner = Some("Load a reference WAV before exporting a report.".to_owned());
             cx.notify();
@@ -510,8 +675,7 @@ impl SpectraCraftGpuiApp {
                 let is_pdf = out_path
                     .extension()
                     .and_then(|e| e.to_str())
-                    .map(|e| e.eq_ignore_ascii_case("pdf"))
-                    .unwrap_or(false);
+                    .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
                 let res = if is_pdf {
                     report_export::export_report_pdf_craft(&report, out_path)
                 } else {
@@ -535,19 +699,108 @@ impl SpectraCraftGpuiApp {
         cx.notify();
     }
 
+    /// Generate blind Before/After technical report & PDF/Markdown off the UI thread (Audit M05, H02).
     pub fn trigger_export_report_dialog(&mut self, cx: &mut Context<Self>) {
         if let Some(path) = platform::dialogs::save_report_file("spectracraft_report.pdf") {
-            self.export_technical_report_to_path(&path, cx);
+            if let Err(err) = self.session.preflight_export_paths(&[path.clone()]) {
+                self.error_banner = Some(err);
+                cx.notify();
+                return;
+            }
+            let Some(source) = self.session.source.clone() else {
+                self.error_banner =
+                    Some("Load a reference WAV before exporting a report.".to_owned());
+                cx.notify();
+                return;
+            };
+            let (after_art, stage_label) = match (&self.session.capture, self.session.capture_stale)
+            {
+                (Some(cap), false) => (cap.clone(), "Stages 1-5 Current Capture".to_owned()),
+                _ => match &self.session.dry {
+                    Some(dry) => (dry.clone(), "Stage 1/2 Dry Regeneration".to_owned()),
+                    None => {
+                        self.error_banner = Some(
+                            "Run Stage 1 Dry Regeneration before exporting a blind Before/After report."
+                                .to_owned(),
+                        );
+                        cx.notify();
+                        return;
+                    }
+                },
+            };
+            let input_title = self
+                .session
+                .source_name
+                .clone()
+                .unwrap_or_else(|| "SpectraCraft Reference".to_owned());
+            let path_for_job = path.clone();
+            self.error_banner = None;
+            self.status_line = format!(
+                "Generating blind report off-thread to {}...",
+                path.display()
+            );
+            if let Err(err) = self.bridge.submit_utility_job(move || {
+                let res = technical_report::build_technical_report(
+                    &source.samples,
+                    &after_art.samples,
+                    source.sample_rate,
+                    &input_title,
+                    &stage_label,
+                )
+                .map_err(|e| e.to_string())
+                .and_then(|report| {
+                    let is_pdf = path_for_job
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+                    if is_pdf {
+                        report_export::export_report_pdf_craft(&report, &path_for_job)
+                    } else {
+                        report_export::export_report(&report, &path_for_job, "markdown")
+                    }
+                    .map_err(|e| e.to_string())
+                });
+                UtilityOutcome::ReportExported {
+                    dir: path_for_job,
+                    result: res,
+                }
+            }) {
+                self.error_banner = Some(err);
+            }
+            cx.notify();
         }
     }
 
     /// Export verified generated stems (never opening original PCM) into a universal DAW interchange bundle.
+    /// Uses producing metadata snapshot (Audit H04) and protected staged export (Audit H02).
     pub fn export_daw_bundle_to_dir(&mut self, out_dir: &Path, cx: &mut Context<Self>) {
         let Some(dry) = self.session.dry.as_ref() else {
             self.error_banner =
                 Some("Run Stage 1 Dry Regeneration before exporting a DAW bundle.".to_owned());
             cx.notify();
             return;
+        };
+        let include_capture = self.session.capture.is_some() && !self.session.capture_stale;
+        let stem_slugs: Vec<&str> = if include_capture {
+            vec!["dry", "capture"]
+        } else {
+            vec!["dry"]
+        };
+        if let Err(err) =
+            self.session
+                .preflight_daw_bundle_export(out_dir, self.daw_target, &stem_slugs)
+        {
+            self.error_banner = Some(err);
+            cx.notify();
+            return;
+        }
+        let engine_snap = match self.session.exported_engine_state_snapshot(include_capture) {
+            Ok(snap) => snap,
+            Err(err) => {
+                self.error_banner = Some(err);
+                cx.notify();
+                return;
+            }
         };
         let mut stems = vec![StemTrack {
             name: "Stage 1-2 Dry Regeneration",
@@ -576,9 +829,8 @@ impl SpectraCraftGpuiApp {
             "source_id={} dry_sha256={} capture_included={}",
             self.session.current_source_entry().id,
             dry.sha256,
-            stems.len() > 1
+            include_capture
         );
-        let engine_snap = self.session.engine_state_snapshot();
         let req = InterchangeExportRequest {
             session_title: &title,
             sample_rate: dry.sample_rate,
@@ -589,7 +841,11 @@ impl SpectraCraftGpuiApp {
             engine_state: Some(&engine_snap),
             source_signature_note: Some(&sig_note),
         };
-        match daw_bridge::export_for_editor(out_dir, &req) {
+        match daw_bridge::export_for_editor_protected(
+            out_dir,
+            &req,
+            self.session.source_path.as_deref(),
+        ) {
             Ok(receipt) => {
                 self.error_banner = None;
                 self.status_line = format!(
@@ -605,9 +861,106 @@ impl SpectraCraftGpuiApp {
         cx.notify();
     }
 
+    /// Export verified DAW interchange bundle off the UI thread (Audit M05, H02, H04).
     pub fn trigger_export_daw_dialog(&mut self, cx: &mut Context<Self>) {
         if let Some(dir) = platform::dialogs::pick_export_folder() {
-            self.export_daw_bundle_to_dir(&dir, cx);
+            let Some(dry) = self.session.dry.clone() else {
+                self.error_banner =
+                    Some("Run Stage 1 Dry Regeneration before exporting a DAW bundle.".to_owned());
+                cx.notify();
+                return;
+            };
+            let cap_opt = if !self.session.capture_stale {
+                self.session.capture.clone()
+            } else {
+                None
+            };
+            let include_capture = cap_opt.is_some();
+            let stem_slugs: Vec<&str> = if include_capture {
+                vec!["dry", "capture"]
+            } else {
+                vec!["dry"]
+            };
+            if let Err(err) =
+                self.session
+                    .preflight_daw_bundle_export(&dir, self.daw_target, &stem_slugs)
+            {
+                self.error_banner = Some(err);
+                cx.notify();
+                return;
+            }
+            let engine_snap = match self.session.exported_engine_state_snapshot(include_capture) {
+                Ok(snap) => snap,
+                Err(err) => {
+                    self.error_banner = Some(err);
+                    cx.notify();
+                    return;
+                }
+            };
+            let perf = self.session.performance.clone();
+            let title = self
+                .session
+                .source_name
+                .clone()
+                .unwrap_or_else(|| "SpectraCraft Session".to_owned());
+            let sig_note = format!(
+                "source_id={} dry_sha256={} capture_included={}",
+                self.session.current_source_entry().id,
+                dry.sha256,
+                include_capture
+            );
+            let target = self.daw_target;
+            let bit_depth = self.daw_bit_depth;
+            let protected_src = self.session.source_path.clone();
+            let target_name = target.display_name().to_owned();
+            let dir_for_job = dir.clone();
+            self.error_banner = None;
+            self.status_line = format!(
+                "Exporting {target_name} DAW bundle off-thread to {}...",
+                dir.display()
+            );
+            if let Err(err) = self.bridge.submit_utility_job(move || {
+                let mut stems = vec![StemTrack {
+                    name: "Stage 1-2 Dry Regeneration",
+                    slug: "dry",
+                    samples: &dry.samples,
+                }];
+                if let Some(cap) = &cap_opt {
+                    stems.push(StemTrack {
+                        name: "Stages 3-5 Capture",
+                        slug: "capture",
+                        samples: &cap.samples,
+                    });
+                }
+                let markers = perf
+                    .as_deref()
+                    .map(daw_bridge::markers_from_performance)
+                    .unwrap_or_default();
+                let req = InterchangeExportRequest {
+                    session_title: &title,
+                    sample_rate: dry.sample_rate,
+                    bit_depth,
+                    target,
+                    stems: &stems,
+                    markers: &markers,
+                    engine_state: Some(&engine_snap),
+                    source_signature_note: Some(&sig_note),
+                };
+                let res = daw_bridge::export_for_editor_protected(
+                    &dir_for_job,
+                    &req,
+                    protected_src.as_deref(),
+                )
+                .map_err(|e| e.to_string());
+                UtilityOutcome::DawBundleExported {
+                    dir: dir_for_job,
+                    target_name,
+                    result: res,
+                }
+            }) {
+                self.error_banner = Some(err);
+            }
+            cx.notify();
         }
     }
 
@@ -616,7 +969,7 @@ impl SpectraCraftGpuiApp {
     pub fn step_source_index(&mut self, delta: isize, cx: &mut Context<Self>) {
         let len = self.session.sources.len().max(1);
         let next =
-            ((self.session.selected_source_idx as isize + delta).rem_euclid(len as isize)) as usize;
+            (self.session.selected_source_idx as isize + delta).rem_euclid(len as isize) as usize;
         self.session.set_source_index(next);
         cx.notify();
     }
@@ -671,7 +1024,7 @@ impl SpectraCraftGpuiApp {
             .get(self.session.rig.selected_mic)
             .map(|m| m.catalog_index)
             .unwrap_or(0);
-        let next = ((cur as isize + delta).rem_euclid(len as isize)) as usize;
+        let next = (cur as isize + delta).rem_euclid(len as isize) as usize;
         self.session.set_mic_catalog_index(next);
         cx.notify();
     }
@@ -689,6 +1042,150 @@ impl SpectraCraftGpuiApp {
 
     pub fn set_room_preset(&mut self, preset: RoomPreset, cx: &mut Context<Self>) {
         self.session.set_room_preset(preset);
+        cx.notify();
+    }
+
+    // ---------- Validated Native Numeric Stage 3/4 Scene & Multi-Mic Controls (Audit H13) ----------
+
+    pub fn step_room_dim(&mut self, axis: usize, delta_m: f32, cx: &mut Context<Self>) {
+        if axis >= 3 || !delta_m.is_finite() {
+            return;
+        }
+        let mut rig = self.session.rig.clone();
+        rig.dimensions_m[axis] = (rig.dimensions_m[axis] + delta_m).clamp(1.2, 40.0);
+        if let Err(err) = self.session.set_rig(rig) {
+            self.error_banner = Some(err);
+        } else {
+            self.error_banner = None;
+        }
+        cx.notify();
+    }
+
+    pub fn step_source_offset(&mut self, axis: usize, delta_m: f32, cx: &mut Context<Self>) {
+        if axis >= 3 || !delta_m.is_finite() {
+            return;
+        }
+        let mut rig = self.session.rig.clone();
+        let mut pos = rig.source_pos_m();
+        pos[axis] += delta_m;
+        rig.set_source_pos_m(pos);
+        if let Err(err) = self.session.set_rig(rig) {
+            self.error_banner = Some(err);
+        } else {
+            self.error_banner = None;
+        }
+        cx.notify();
+    }
+
+    pub fn step_active_mic_offset(&mut self, axis: usize, delta_m: f32, cx: &mut Context<Self>) {
+        if axis >= 3 || !delta_m.is_finite() {
+            return;
+        }
+        let mut rig = self.session.rig.clone();
+        let idx = rig.selected_mic.min(rig.mics.len().saturating_sub(1));
+        if let Some(slot) = rig.mics.get_mut(idx) {
+            slot.offset_m[axis] = (slot.offset_m[axis] + delta_m).clamp(-10.0, 10.0);
+        }
+        if let Err(err) = self.session.set_rig(rig) {
+            self.error_banner = Some(err);
+        } else {
+            self.error_banner = None;
+        }
+        cx.notify();
+    }
+
+    pub fn cycle_active_mic_pattern(&mut self, cx: &mut Context<Self>) {
+        let mut rig = self.session.rig.clone();
+        let idx = rig.selected_mic.min(rig.mics.len().saturating_sub(1));
+        if let Some(slot) = rig.mics.get_mut(idx) {
+            slot.pattern_override = match slot.pattern_override {
+                None => Some(Pattern::Cardioid),
+                Some(Pattern::Cardioid) => Some(Pattern::Omni),
+                Some(Pattern::Omni) => Some(Pattern::WideCardioid),
+                Some(Pattern::WideCardioid) => Some(Pattern::Supercardioid),
+                Some(Pattern::Supercardioid) => Some(Pattern::Hypercardioid),
+                Some(Pattern::Hypercardioid) => Some(Pattern::Figure8),
+                Some(Pattern::Figure8) => None,
+            };
+        }
+        if let Err(err) = self.session.set_rig(rig) {
+            self.error_banner = Some(err);
+        } else {
+            self.error_banner = None;
+        }
+        cx.notify();
+    }
+
+    pub fn step_selected_mic_slot(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let mut rig = self.session.rig.clone();
+        if rig.mics.is_empty() {
+            return;
+        }
+        let len = rig.mics.len() as isize;
+        rig.selected_mic = (rig.selected_mic as isize + delta).rem_euclid(len) as usize;
+        if let Err(err) = self.session.set_rig(rig) {
+            self.error_banner = Some(err);
+        } else {
+            self.error_banner = None;
+        }
+        cx.notify();
+    }
+
+    pub fn add_mic_slot(&mut self, cx: &mut Context<Self>) {
+        let mut rig = self.session.rig.clone();
+        if rig.mics.len() >= 4 {
+            self.error_banner =
+                Some("Maximum 4 microphone slots supported by StudioRig.".to_owned());
+            cx.notify();
+            return;
+        }
+        let next_num = rig.mics.len() + 1;
+        let offset_x = if next_num % 2 == 0 { 0.35 } else { -0.35 };
+        rig.mics.push(MicSlot {
+            label: format!("Mic {next_num}"),
+            catalog_index: 0,
+            pattern_override: None,
+            offset_m: [offset_x, 0.45, 0.0],
+            aim: MicAim::default(),
+            enabled: true,
+        });
+        rig.selected_mic = rig.mics.len() - 1;
+        if let Err(err) = self.session.set_rig(rig) {
+            self.error_banner = Some(err);
+        } else {
+            self.error_banner = None;
+        }
+        cx.notify();
+    }
+
+    pub fn remove_active_mic_slot(&mut self, cx: &mut Context<Self>) {
+        let mut rig = self.session.rig.clone();
+        if rig.mics.len() <= 1 {
+            return;
+        }
+        let idx = rig.selected_mic.min(rig.mics.len() - 1);
+        rig.mics.remove(idx);
+        rig.selected_mic = idx.min(rig.mics.len() - 1);
+        if let Err(err) = self.session.set_rig(rig) {
+            self.error_banner = Some(err);
+        } else {
+            self.error_banner = None;
+        }
+        cx.notify();
+    }
+
+    pub fn cycle_surface_face(&mut self, face_idx: usize, cx: &mut Context<Self>) {
+        if face_idx >= 6 || self.session.surfaces.is_empty() {
+            return;
+        }
+        let mut rig = self.session.rig.clone();
+        rig.surface_faces[face_idx] =
+            (rig.surface_faces[face_idx] + 1) % self.session.surfaces.len();
+        if let Err(err) = self.session.set_rig(rig) {
+            self.error_banner = Some(err);
+        } else {
+            self.error_banner = None;
+        }
         cx.notify();
     }
 
@@ -998,8 +1495,10 @@ impl Render for SpectraCraftGpuiApp {
         let is_playing = self.transport.is_playing();
 
         // Retrieve cached peaks & spectrogram tile (never runs FFT on UI thread).
+        // Audit M06: automatically re-request overview visual on LRU cache miss (e.g. after undo/redo).
         let (peaks_arc, tile_image, peak_text, nyquist_text) = if let Some(art) = &active_artifact {
-            let peaks = if let Some(vis) = self.bridge.visual_for(art.id) {
+            let max_hz = self.session.display.display_max_hz;
+            let peaks = if let Some(vis) = self.bridge.get_or_request_overview_visual(art, max_hz) {
                 let p = match &self.peaks_cache {
                     Some((cached_id, existing)) if *cached_id == art.id => existing.clone(),
                     _ => {
@@ -1431,7 +1930,7 @@ mod tests {
 
             // Undo & Redo work cleanly via GPUI handlers
             app.perform_undo(cx);
-            assert!((app.session.preamp_drive - 0.0).abs() < 1e-6);
+            assert!(app.session.preamp_drive.abs() < 1e-6);
             app.perform_redo(cx);
             assert!((app.session.preamp_drive - 0.2).abs() < 1e-6);
         });
@@ -1477,7 +1976,11 @@ mod tests {
             // Export Blind Technical Report (PDF via craft-pdf) and Universal DAW bundle
             let report_pdf = out_dir.join("gpui_report.pdf");
             app.export_technical_report_to_path(&report_pdf, cx);
-            assert!(app.error_banner.is_none(), "unexpected error: {:?}", app.error_banner);
+            assert!(
+                app.error_banner.is_none(),
+                "unexpected error: {:?}",
+                app.error_banner
+            );
             let pdf_bytes = std::fs::read(&report_pdf).expect("read exported GPUI PDF report");
             assert!(pdf_bytes.starts_with(b"%PDF-1.7\n"));
 
@@ -1487,7 +1990,11 @@ mod tests {
             app.step_plugin_amount(0.15, cx);
             app.step_plugin_ceiling_dbfs(-0.5, cx);
             app.export_daw_bundle_to_dir(&daw_dir, cx);
-            assert!(app.error_banner.is_none(), "unexpected error: {:?}", app.error_banner);
+            assert!(
+                app.error_banner.is_none(),
+                "unexpected error: {:?}",
+                app.error_banner
+            );
             assert!(daw_dir.exists());
 
             // Verify live EngineStateSnapshot exported in the DAW bundle round-trips into DawPluginHost

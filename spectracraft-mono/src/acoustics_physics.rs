@@ -546,13 +546,7 @@ impl LateRoomFdn {
         first_late_delay_s: f64,
     ) -> Option<Self> {
         let [w, l, h] = dims_m;
-        if !w.is_finite()
-            || !l.is_finite()
-            || !h.is_finite()
-            || w <= 0.2
-            || l <= 0.2
-            || h <= 0.2
-        {
+        if !w.is_finite() || !l.is_finite() || !h.is_finite() || w <= 0.2 || l <= 0.2 || h <= 0.2 {
             return None;
         }
         let volume = w * l * h;
@@ -563,7 +557,13 @@ impl LateRoomFdn {
         let mut a_low = 0.0;
         let mut a_high = 0.0;
         for f in 0..6 {
-            let safe_band = |v: f64| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 };
+            let safe_band = |v: f64| {
+                if v.is_finite() {
+                    v.clamp(0.0, 1.0)
+                } else {
+                    0.0
+                }
+            };
             let low_avg = (safe_band(faces_eff_alpha[f][0])
                 + safe_band(faces_eff_alpha[f][1])
                 + safe_band(faces_eff_alpha[f][2]))

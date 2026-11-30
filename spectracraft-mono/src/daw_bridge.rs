@@ -69,7 +69,7 @@ impl EditorTarget {
         }
     }
 
-    fn stem_subdir(self) -> &'static str {
+    pub(crate) fn stem_subdir(self) -> &'static str {
         match self {
             // Matches craft-scraft-format's session `Audio Files` convention.
             Self::SoundCraft => "Audio Files",
@@ -299,7 +299,24 @@ pub fn export_for_editor(
         EditorTarget::GenericDaw => Box::new(GenericDawAdapter),
         EditorTarget::SoundCraft => Box::new(SoundCraftAdapter),
     };
-    export_with_adapter(out_dir, req, adapter.as_ref())
+    export_with_adapter_protected(out_dir, req, adapter.as_ref(), None)
+}
+
+/// Export a DAW interchange bundle while guaranteeing that NO file written into `out_dir`
+/// can overwrite `protected_source` (including symlinked parents, relative aliases, or
+/// colliding stem slugs like `stems/dry.wav`) and staging all outputs before commit (Audit H02).
+pub fn export_for_editor_protected(
+    out_dir: &Path,
+    req: &InterchangeExportRequest<'_>,
+    protected_source: Option<&Path>,
+) -> Result<InterchangeReceipt> {
+    let adapter: Box<dyn EditorInterchangeAdapter> = match req.target {
+        EditorTarget::AdobeAudition => Box::new(AdobeAuditionAdapter),
+        EditorTarget::LogicPro => Box::new(LogicProAdapter),
+        EditorTarget::GenericDaw => Box::new(GenericDawAdapter),
+        EditorTarget::SoundCraft => Box::new(SoundCraftAdapter),
+    };
+    export_with_adapter_protected(out_dir, req, adapter.as_ref(), protected_source)
 }
 
 /// Export using any caller-supplied [`EditorInterchangeAdapter`] implementation.
@@ -307,6 +324,16 @@ pub fn export_with_adapter(
     out_dir: &Path,
     req: &InterchangeExportRequest<'_>,
     adapter: &dyn EditorInterchangeAdapter,
+) -> Result<InterchangeReceipt> {
+    export_with_adapter_protected(out_dir, req, adapter, None)
+}
+
+/// Staged DAW bundle export enforcing source-file overwrite protection before committing any file (Audit H02).
+pub fn export_with_adapter_protected(
+    out_dir: &Path,
+    req: &InterchangeExportRequest<'_>,
+    adapter: &dyn EditorInterchangeAdapter,
+    protected_source: Option<&Path>,
 ) -> Result<InterchangeReceipt> {
     if !crate::valid_rate(req.sample_rate) {
         return Err(format!("Unsupported sample rate {} Hz", req.sample_rate).into());
@@ -322,11 +349,9 @@ pub fn export_with_adapter(
 
     let target = adapter.target();
     let stem_dir_rel = target.stem_subdir();
-    let stem_dir_abs = out_dir.join(stem_dir_rel);
-    std::fs::create_dir_all(&stem_dir_abs)?;
 
-    let mut assets = Vec::new();
-    let mut written_stems = Vec::new();
+    // Precompute stem slugs and preflight against protected source BEFORE creating any files.
+    let mut planned_slugs = Vec::with_capacity(req.stems.len());
     let mut used_slugs = std::collections::HashSet::new();
     for (idx, stem) in req.stems.iter().enumerate() {
         let base_slug = sanitize_slug(stem.slug, &format!("stem-{}", idx + 1));
@@ -337,68 +362,142 @@ pub fn export_with_adapter(
             suffix += 1;
         }
         let rel_path = format!("{stem_dir_rel}/{slug}.wav");
-        let abs_path = out_dir.join(&rel_path);
-        let written = match req.bit_depth {
-            ExportBitDepth::Int24Tpdf => {
-                write_wav_i24_tpdf_atomic_with_hash(&abs_path, req.sample_rate, stem.samples)?
+        if let Some(src) = protected_source {
+            if crate::app_session::paths_refer_to_same_file(src, &out_dir.join(&rel_path)) {
+                return Err(
+                    "Refusing to overwrite the original source recording with a DAW bundle stem; choose a separate export folder"
+                        .into(),
+                );
             }
-            ExportBitDepth::Float32 => {
-                write_wav_f32_atomic_with_hash(&abs_path, req.sample_rate, stem.samples)?
-            }
+        }
+        planned_slugs.push((slug, rel_path));
+    }
+
+    // Stage all bundle files into a sibling temporary directory first so failures or
+    // protected-path collisions never leave a partial bundle or overwrite live files.
+    let stage_parent = out_dir
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    std::fs::create_dir_all(stage_parent)?;
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let stage_dir = stage_parent.join(format!(
+        ".spectracraft-daw-stage-{}-{nanos}",
+        std::process::id()
+    ));
+    let stage_stem_dir = stage_dir.join(stem_dir_rel);
+    std::fs::create_dir_all(&stage_stem_dir)?;
+
+    let staged_result: Result<InterchangeReceipt> = (|| {
+        let mut assets = Vec::new();
+        let mut written_stems = Vec::new();
+        for (stem, (slug, rel_path)) in req.stems.iter().zip(planned_slugs) {
+            let abs_path = stage_dir.join(&rel_path);
+            let written = match req.bit_depth {
+                ExportBitDepth::Int24Tpdf => {
+                    write_wav_i24_tpdf_atomic_with_hash(&abs_path, req.sample_rate, stem.samples)?
+                }
+                ExportBitDepth::Float32 => {
+                    write_wav_f32_atomic_with_hash(&abs_path, req.sample_rate, stem.samples)?
+                }
+            };
+            assets.push(WrittenAsset {
+                role: format!("stem:{slug}"),
+                relative_path: rel_path.clone(),
+                sha256: written.sha256.clone(),
+                bytes: written.bytes,
+            });
+            written_stems.push(WrittenStemInfo {
+                name: stem.name.to_string(),
+                slug,
+                relative_path: rel_path,
+                sample_count: stem.samples.len(),
+                sha256: written.sha256,
+            });
+        }
+
+        if let Some(state) = req.engine_state {
+            let rel = "spectracraft-state.json";
+            let bytes = serde_json::to_vec_pretty(state)?;
+            assets.push(write_asset(&stage_dir, rel, "engine_state", &bytes)?);
+        }
+
+        let clean_session_title =
+            sanitize_display_text(req.session_title, "SpectraCraft Session", 160);
+        let session_slug = sanitize_slug(&clean_session_title, "spectracraft-session");
+        let ctx = InterchangeWriteContext {
+            session_title: &clean_session_title,
+            session_slug: &session_slug,
+            sample_rate: req.sample_rate,
+            bit_depth: req.bit_depth,
+            stems: &written_stems,
+            markers: req.markers,
+            engine_state: req.engine_state,
+            source_signature_note: req.source_signature_note,
         };
-        assets.push(WrittenAsset {
-            role: format!("stem:{slug}"),
-            relative_path: rel_path.clone(),
-            sha256: written.sha256.clone(),
-            bytes: written.bytes,
-        });
-        written_stems.push(WrittenStemInfo {
-            name: stem.name.to_string(),
-            slug,
-            relative_path: rel_path,
-            sample_count: stem.samples.len(),
-            sha256: written.sha256,
-        });
-    }
 
-    if let Some(state) = req.engine_state {
-        let rel = "spectracraft-state.json";
-        let bytes = serde_json::to_vec_pretty(state)?;
-        assets.push(write_asset(out_dir, rel, "engine_state", &bytes)?);
-    }
+        let editor_assets = adapter.emit_editor_files(&stage_dir, &ctx)?;
+        assets.extend(editor_assets);
 
-    let clean_session_title = sanitize_display_text(req.session_title, "SpectraCraft Session", 160);
-    let session_slug = sanitize_slug(&clean_session_title, "spectracraft-session");
-    let ctx = InterchangeWriteContext {
-        session_title: &clean_session_title,
-        session_slug: &session_slug,
-        sample_rate: req.sample_rate,
-        bit_depth: req.bit_depth,
-        stems: &written_stems,
-        markers: req.markers,
-        engine_state: req.engine_state,
-        source_signature_note: req.source_signature_note,
-    };
+        let receipt = InterchangeReceipt {
+            schema_version: 1,
+            target_id: target.id().to_string(),
+            target_name: target.display_name().to_string(),
+            session_title: clean_session_title,
+            sample_rate: req.sample_rate,
+            bit_depth: req.bit_depth.label().to_string(),
+            stem_count: written_stems.len(),
+            marker_count: req.markers.len(),
+            original_audio_opened: false,
+            assets,
+        };
 
-    let editor_assets = adapter.emit_editor_files(out_dir, &ctx)?;
-    assets.extend(editor_assets);
+        let receipt_bytes = serde_json::to_vec_pretty(&receipt)?;
+        atomic_write_bytes(&stage_dir.join("interchange-receipt.json"), &receipt_bytes)?;
 
-    let receipt = InterchangeReceipt {
-        schema_version: 1,
-        target_id: target.id().to_string(),
-        target_name: target.display_name().to_string(),
-        session_title: clean_session_title,
-        sample_rate: req.sample_rate,
-        bit_depth: req.bit_depth.label().to_string(),
-        stem_count: written_stems.len(),
-        marker_count: req.markers.len(),
-        original_audio_opened: false,
-        assets,
-    };
+        // Final exhaustive preflight over EVERY staged relative path against protected_source.
+        let mut commit_rel_paths: Vec<String> = receipt
+            .assets
+            .iter()
+            .map(|a| a.relative_path.clone())
+            .collect();
+        commit_rel_paths.push("interchange-receipt.json".to_string());
+        if let Some(src) = protected_source {
+            for rel in &commit_rel_paths {
+                let final_dst = out_dir.join(rel);
+                if crate::app_session::paths_refer_to_same_file(src, &final_dst) {
+                    return Err(
+                        "Refusing to overwrite the original source recording during DAW bundle commit"
+                            .into(),
+                    );
+                }
+            }
+        }
 
-    let receipt_bytes = serde_json::to_vec_pretty(&receipt)?;
-    atomic_write_bytes(&out_dir.join("interchange-receipt.json"), &receipt_bytes)?;
-    Ok(receipt)
+        // Commit staged files into out_dir.
+        if !out_dir.exists() && std::fs::rename(&stage_dir, out_dir).is_ok() {
+            return Ok(receipt);
+        }
+        std::fs::create_dir_all(out_dir)?;
+        for rel in &commit_rel_paths {
+            let staged_file = stage_dir.join(rel);
+            let final_dst = out_dir.join(rel);
+            if let Some(parent) = final_dst.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            if std::fs::rename(&staged_file, &final_dst).is_err() {
+                let bytes = std::fs::read(&staged_file)?;
+                atomic_write_bytes(&final_dst, &bytes)?;
+            }
+        }
+        Ok(receipt)
+    })();
+
+    let _ = std::fs::remove_dir_all(&stage_dir);
+    staged_result
 }
 
 fn write_asset(out_dir: &Path, rel_path: &str, role: &str, bytes: &[u8]) -> Result<WrittenAsset> {

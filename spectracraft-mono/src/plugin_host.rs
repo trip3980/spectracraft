@@ -43,6 +43,8 @@ pub struct PluginDescriptor {
     pub supports_mono_in_stereo_out: bool,
     pub supports_ara2_offline_stages_1_2: bool,
     pub supports_realtime_stages_3_5: bool,
+    #[serde(default)]
+    pub supports_realtime_stage_5: bool,
     pub state_chunk_format: &'static str,
 }
 
@@ -59,7 +61,8 @@ impl PluginDescriptor {
             supports_mono_in_mono_out: true,
             supports_mono_in_stereo_out: true,
             supports_ara2_offline_stages_1_2: true,
-            supports_realtime_stages_3_5: true,
+            supports_realtime_stages_3_5: false,
+            supports_realtime_stage_5: true,
             state_chunk_format: "application/vnd.spectracraft.engine-state+json;version=1",
         }
     }
@@ -442,7 +445,12 @@ impl BiquadState {
     }
 }
 
-fn shelf_coeffs(rate: f64, f0: f64, gain_db: f64, high_shelf: bool) -> Option<(f64, f64, f64, f64, f64)> {
+fn shelf_coeffs(
+    rate: f64,
+    f0: f64,
+    gain_db: f64,
+    high_shelf: bool,
+) -> Option<(f64, f64, f64, f64, f64)> {
     if !rate.is_finite()
         || !f0.is_finite()
         || !gain_db.is_finite()
@@ -1461,7 +1469,10 @@ pub mod ffi {
         if handle.is_null() {
             return 0;
         }
-        catch_unwind(AssertUnwindSafe(|| (&*handle).inner.latency_samples() as u32)).unwrap_or(0)
+        catch_unwind(AssertUnwindSafe(|| {
+            (&*handle).inner.latency_samples() as u32
+        }))
+        .unwrap_or(0)
     }
 
     /// # Safety
@@ -1549,7 +1560,7 @@ pub mod ffi {
         if frames > MAX_FFI_F32_FRAMES {
             return SC_ERR_INVALID_ARG;
         }
-        let in_place = in_mono == out_mono as *const f32;
+        let in_place = std::ptr::eq(in_mono, out_mono);
         if !in_place && ranges_overlap_f32(in_mono, out_mono as *const f32, frames) {
             return SC_ERR_INVALID_ARG;
         }
@@ -1596,7 +1607,7 @@ pub mod ffi {
         if frames > MAX_FFI_F32_FRAMES {
             return SC_ERR_INVALID_ARG;
         }
-        let in_place = in_mono == out_mono as *const f32;
+        let in_place = std::ptr::eq(in_mono, out_mono);
         if !in_place && ranges_overlap_f32(in_mono, out_mono as *const f32, frames) {
             return SC_ERR_INVALID_ARG;
         }
@@ -1658,7 +1669,7 @@ pub mod ffi {
         if ranges_overlap_f32(out_left as *const f32, out_right as *const f32, frames) {
             return SC_ERR_INVALID_ARG;
         }
-        let in_place = in_left == out_left as *const f32 && in_right == out_right as *const f32;
+        let in_place = std::ptr::eq(in_left, out_left) && std::ptr::eq(in_right, out_right);
         if !in_place
             && (ranges_overlap_f32(in_left, out_left as *const f32, frames)
                 || ranges_overlap_f32(in_left, out_right as *const f32, frames)
@@ -1838,7 +1849,10 @@ mod tests {
         host.set_param_plain(PluginParamId::PluginCeilingDbfs, -1.2)
             .unwrap();
 
-        assert!(host.latency_samples() > 0, "PhaseLimiter reports PDC latency");
+        assert!(
+            host.latency_samples() > 0,
+            "PhaseLimiter reports PDC latency"
+        );
 
         // Save/restore state chunk across fresh plugin instance
         let chunk = host.export_state_json().expect("export state chunk");
@@ -1979,14 +1993,8 @@ mod tests {
         assert_eq!(ip_r, out_r);
 
         // Verify L/R amplitude ratio is preserved on the limited steady-state region (4.75:1).
-        let peak_l = out_l[512..]
-            .iter()
-            .map(|v| v.abs())
-            .fold(0.0_f32, f32::max);
-        let peak_r = out_r[512..]
-            .iter()
-            .map(|v| v.abs())
-            .fold(0.0_f32, f32::max);
+        let peak_l = out_l[512..].iter().map(|v| v.abs()).fold(0.0_f32, f32::max);
+        let peak_r = out_r[512..].iter().map(|v| v.abs()).fold(0.0_f32, f32::max);
         let ratio = peak_l / peak_r.max(1e-6);
         assert!(
             (ratio - (0.95 / 0.20)).abs() < 0.25,
@@ -2090,6 +2098,89 @@ mod tests {
             );
             ffi::spectracraft_plugin_free_bytes(ptr, len);
             ffi::spectracraft_plugin_destroy(h);
+        }
+    }
+
+    #[test]
+    fn m07_descriptor_is_honest_and_streaming_stage5_is_block_partition_invariant() {
+        let desc = PluginDescriptor::canonical();
+        assert_eq!(desc.abi_version, PLUGIN_ABI_VERSION);
+        assert!(
+            !desc.supports_realtime_stages_3_5,
+            "Stages 3/4 are offline post-dry only; descriptor must not claim realtime stages 3-5"
+        );
+        assert!(
+            desc.supports_realtime_stage_5,
+            "Zero-alloc realtime Stage 5 streaming is supported"
+        );
+
+        let rate = 48_000u32;
+        let frames = 1024usize;
+        let input: Vec<f32> = (0..frames)
+            .map(|i| {
+                let t = i as f64 / f64::from(rate);
+                (0.42 * (TAU * 220.0 * t).sin() + 0.18 * (TAU * 3200.0 * t).sin()) as f32
+            })
+            .collect();
+
+        // Verify block-partition invariance (1x1024 vs 16x64) across all Stage 5 models.
+        for model_idx in [1.0_f64, 2.0, 3.0, 4.0] {
+            let mut h_full = DawPluginHost::new(rate, 1024).unwrap();
+            let mut h_chunk = DawPluginHost::new(rate, 64).unwrap();
+            for h in [&mut h_full, &mut h_chunk] {
+                h.set_param_plain(PluginParamId::PluginSlotEnabled, 1.0)
+                    .unwrap();
+                h.set_param_plain(PluginParamId::PluginSlotModel, model_idx)
+                    .unwrap();
+                h.set_param_plain(PluginParamId::PluginEqLowDb, 3.0)
+                    .unwrap();
+                h.set_param_plain(PluginParamId::PluginEqHighDb, -2.5)
+                    .unwrap();
+                h.set_param_plain(PluginParamId::PluginAmount, 0.65)
+                    .unwrap();
+                h.set_param_plain(PluginParamId::PluginCeilingDbfs, -1.5)
+                    .unwrap();
+                h.reset();
+            }
+            let mut out_full = vec![0.0_f32; frames];
+            h_full
+                .process_realtime_stage5_mono(&input, &mut out_full)
+                .unwrap();
+
+            let mut out_chunk = vec![0.0_f32; frames];
+            for start in (0..frames).step_by(64) {
+                h_chunk
+                    .process_realtime_stage5_mono(
+                        &input[start..start + 64],
+                        &mut out_chunk[start..start + 64],
+                    )
+                    .unwrap();
+            }
+
+            let max_diff = out_full
+                .iter()
+                .zip(out_chunk.iter())
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0_f32, f32::max);
+            assert!(
+                max_diff < 1e-6,
+                "Stage 5 model {model_idx} must be block-partition invariant (max_diff={max_diff})"
+            );
+
+            // Offline vs streaming parity check for deterministic stateful models (GentleEq, SoftDynamics, WarmTube)
+            if model_idx <= 3.0 {
+                let mut offline = vec![0.0_f32; frames];
+                h_full.process_post_dry_mono(&input, &mut offline).unwrap();
+                let offline_diff = out_full
+                    .iter()
+                    .zip(offline.iter())
+                    .map(|(a, b)| (a - b).abs())
+                    .fold(0.0_f32, f32::max);
+                assert!(
+                    offline_diff < 1e-4,
+                    "Stage 5 model {model_idx} offline vs streaming parity drifted (diff={offline_diff})"
+                );
+            }
         }
     }
 }

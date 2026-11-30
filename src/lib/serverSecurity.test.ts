@@ -135,10 +135,28 @@ test('H9: checkRemoteAccessAuth enforces Bearer token when remote or non-loopbac
   }, '192.168.1.42');
   assert.equal(valid.allowed, true);
 
-  // Cloud Run managed proxy allows same-origin UI requests when no explicit token/remote mode is set,
-  // while still enforcing HTTPS origin checks and Bearer auth when configured
+  // Audit H12: Cloud Run fails closed (503 AUTH_MISCONFIGURED) unless SPECTRACRAFT_AUTH_TOKEN
+  // or explicit SPECTRACRAFT_CLOUD_RUN_IAM_VERIFIED=1 is configured.
+  const cloudRunUnconfigured = checkRemoteAccessAuth(
+    undefined,
+    '0.0.0.0',
+    { NODE_ENV: 'production', K_SERVICE: 'spectracraft' },
+    '10.0.0.1',
+  );
+  assert.equal(cloudRunUnconfigured.allowed, false);
+  assert.equal(cloudRunUnconfigured.status, 503);
+  assert.equal(cloudRunUnconfigured.code, 'AUTH_MISCONFIGURED');
   assert.equal(
-    checkRemoteAccessAuth(undefined, '0.0.0.0', { NODE_ENV: 'production', K_SERVICE: 'spectracraft' }, '10.0.0.1').allowed,
+    checkRemoteAccessAuth(
+      undefined,
+      '0.0.0.0',
+      {
+        NODE_ENV: 'production',
+        K_SERVICE: 'spectracraft',
+        SPECTRACRAFT_CLOUD_RUN_IAM_VERIFIED: '1',
+      },
+      '10.0.0.1',
+    ).allowed,
     true,
   );
   assert.equal(

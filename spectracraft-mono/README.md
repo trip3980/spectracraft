@@ -4,7 +4,7 @@ The existing `audit-preview5` project has been continued in place. Application c
 
 ## Verified behavior
 
-- 55 Linux core/bench/guitar tests and 5 Linux desktop tests pass (including 12 dedicated known-pitch, multi-sample-rate, held-out, abstention, and variant-export guitar controls). The desktop tests include saved-packet import, isolated layer controls, fixed reference gain, seek, 390/1200-pixel layouts, and individual/all guitar variant export. Physical playback is unverified: this workspace has no `/dev/snd`.
+- Historical migration baseline: 55 Linux core/bench/guitar tests and 5 legacy desktop tests passed at handoff (including 12 dedicated known-pitch, multi-sample-rate, held-out, abstention, and variant-export guitar controls). Current native desktop verification targets `apps/spectracraft-gpui` (see root `PLATFORM.md` and `docs/GPUI_INTEGRATION.md`). Physical playback is unverified: this workspace has no `/dev/snd`.
 - Original guitar compatibility: 48 events, identical archived event boundaries and accents; maximum pitch difference 0.001 Hz from rounding. The three restoration ranges and five boundary patches reproduce archived pitches exactly, preserving source audio and every non-pitch cue.
 - Native guitar cue analysis separates `supported`, `uncertain`, `out_of_target`, and `silence` evidence, retains competing pitch hypotheses and abstains on ambiguous frames, automatically detects sustained-note `re_picks` and multi-harmonic overlapping ringing, and renders dry candidates from saved cue JSON alone. Post-dry-review variant export supports individual or `all` selection across `original`, `natural` (labeled SM7-class approx at ~2 ft in padded 10×10×9 ft room), `digital`, `analog` (2×-oversampled asymmetric triode/sag/tone-stack path with zero synthetic hum), and `expressive` (pre-capture cue gesture edits).
 - Five-rate harmonic pitch/noise/silence gates and four-rate quiet-attack gates pass. Twenty mapped instrument clips pass all 60 frozen render-seed checks; six native/44.1 kHz regressions pass.
@@ -18,7 +18,7 @@ Current results are the `evidence/rust-*` files. Earlier `tests.txt`, `desktop-c
 
 ## Build
 
-Use Rust 1.89 or later. Dependencies are pinned in `Cargo.toml` and `Cargo.lock`; they are not vendored. First fetch needs registry access. No Python, NumPy, SciPy, Matplotlib, Playwright, FFmpeg, or external audio decoder is required.
+Use Rust 1.95 or later for core/CLI/plugin-ffi (`rust-version = "1.95"` in root `Cargo.toml`), and Rust `1.100.0` for the opt-in native GPUI desktop (`apps/spectracraft-gpui/rust-toolchain.toml`). Dependencies are pinned in `Cargo.toml` and `Cargo.lock`; they are not vendored. First fetch needs registry access. No Python, NumPy, SciPy, Matplotlib, Playwright, FFmpeg, or external audio decoder is required.
 
 ```sh
 cargo fetch --locked --target x86_64-unknown-linux-gnu

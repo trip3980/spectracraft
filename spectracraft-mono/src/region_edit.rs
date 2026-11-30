@@ -14,20 +14,15 @@ use rustfft::{num_complex::Complex, FftPlanner};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RegionFixAction {
     Straighten,
     Smooth,
     ReduceNoise,
+    #[default]
     Stabilize,
     NoteOnly,
-}
-
-impl Default for RegionFixAction {
-    fn default() -> Self {
-        Self::Stabilize
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -490,12 +485,12 @@ pub fn apply_dry_region_edit(
     if regen_full.len() < end_sample {
         return Err("Localized synthesis output was shorter than edit end_sample".into());
     }
-    // Audit R07: For Smooth / ReduceNoise, compute the delta against a zero-strength render
-    // from the exact same oscillator/phase/seed synthesis branch so strength -> 0 converges
-    // smoothly to 0.0 delta even when cached_dry used the persistent-string default renderer.
+    // Audit R07 + M01: For Smooth / ReduceNoise, compute the delta against a zero-strength render
+    // of the unmodified `perf` from the exact same oscillator/phase/seed synthesis branch so
+    // `local_perf`'s mode_weights attenuation is preserved while strength -> 0 converges to 0 delta.
     let reference_full: Option<Vec<f32>> = match matched_baseline_voicing {
         Some(ref zero_v) => {
-            let baseline = local_perf.synthesize_dry_for_source_with_voicing(source, zero_v)?;
+            let baseline = perf.synthesize_dry_for_source_with_voicing(source, zero_v)?;
             if baseline.len() < end_sample {
                 return Err(
                     "Localized baseline synthesis output was shorter than edit end_sample".into(),
@@ -525,7 +520,7 @@ pub fn apply_dry_region_edit(
 
     // Splice ONLY [start_sample..end_sample] back into cached_dry using raised-cosine crossfades
     let mut edited_dry = cached_dry.to_vec();
-    for i in 0..region_len {
+    for (i, &delta) in scoped_delta.iter().enumerate().take(region_len) {
         let idx = start_sample + i;
         let w_in = if i < fade_samples {
             0.5 * (1.0 - (PI * i as f64 / fade_samples as f64).cos())
@@ -539,7 +534,7 @@ pub fn apply_dry_region_edit(
             1.0
         };
         let w = w_in * w_out;
-        edited_dry[idx] = (f64::from(cached_dry[idx]) + w * scoped_delta[i]) as f32;
+        edited_dry[idx] = (f64::from(cached_dry[idx]) + w * delta) as f32;
     }
 
     // Verify structural invariant: every sample outside [start_sample..end_sample] is bit-identical
@@ -874,15 +869,21 @@ mod tests {
 
         let mut nan_strength = valid_edit.clone();
         nan_strength.strength = f64::NAN;
-        assert!(apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &nan_strength).is_err());
+        assert!(
+            apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &nan_strength).is_err()
+        );
 
         let mut nan_fade = valid_edit.clone();
         nan_fade.crossfade_ms = f64::INFINITY;
-        assert!(apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &nan_fade).is_err());
+        assert!(
+            apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &nan_fade).is_err()
+        );
 
         let mut bad_perf = perf;
         bad_perf.rate = 0;
-        assert!(apply_dry_region_edit(&cached_dry, &bad_perf, cello, &base_voicing, &valid_edit).is_err());
+        assert!(
+            apply_dry_region_edit(&cached_dry, &bad_perf, cello, &base_voicing, &valid_edit)
+                .is_err()
+        );
     }
 }
-

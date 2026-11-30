@@ -114,10 +114,37 @@ pub fn time_secs_to_frac(secs: f64, view_range: [f64; 2]) -> Option<f32> {
         return None;
     }
     let span = view_range[1] - view_range[0];
-    if !span.is_finite() || span <= 1e-9 || secs < view_range[0] || secs > view_range[1] {
+    if !span.is_finite() || span <= 1e-9 || !(view_range[0]..=view_range[1]).contains(&secs) {
         return None;
     }
     Some(((secs - view_range[0]) / span).clamp(0.0, 1.0) as f32)
+}
+
+/// Compute the horizontal pixel sub-rectangle `(art_x, art_w, frac_start, frac_end)` occupied by
+/// an artifact of `duration_secs` within the active timeline `view_range` (Audit H08).
+/// Prevents shorter Stage 1/2 excerpts from being horizontally stretched across a longer source range.
+pub fn artifact_visible_subrect(
+    view_range: [f64; 2],
+    duration_secs: f64,
+    inner_x: f32,
+    inner_w: f32,
+) -> Option<(f32, f32, f64, f64)> {
+    if !duration_secs.is_finite() || duration_secs <= 1e-6 || inner_w <= 0.0 {
+        return None;
+    }
+    let span = (view_range[1] - view_range[0]).max(1e-6);
+    let vis_t0 = view_range[0].max(0.0);
+    let vis_t1 = view_range[1].min(duration_secs);
+    if vis_t1 <= vis_t0 {
+        return None;
+    }
+    let screen_f0 = ((vis_t0 - view_range[0]) / span).clamp(0.0, 1.0) as f32;
+    let screen_f1 = ((vis_t1 - view_range[0]) / span).clamp(screen_f0, 1.0) as f32;
+    let art_x = inner_x + screen_f0 * inner_w;
+    let art_w = ((screen_f1 - screen_f0) * inner_w).max(1.0);
+    let frac_start = (vis_t0 / duration_secs).clamp(0.0, 1.0);
+    let frac_end = (vis_t1 / duration_secs).clamp(frac_start, 1.0);
+    Some((art_x, art_w, frac_start, frac_end))
 }
 
 /// Paint the custom GPUI audio canvas (spectrogram tile + waveform envelope + selection + playhead).
@@ -191,24 +218,25 @@ pub fn audio_canvas_element(
 
                 if let Some(peaks) = &data.peaks
                     && !peaks.is_empty()
-                    && data.duration_secs > 1e-6
+                    && let Some((art_x, art_w, v0, v1)) = artifact_visible_subrect(
+                        data.view_range,
+                        data.duration_secs,
+                        inner_x,
+                        inner_w,
+                    )
                 {
                     let total = peaks.len();
-                    let v0 = (data.view_range[0] / data.duration_secs).clamp(0.0, 1.0);
-                    let v1 = (data.view_range[1] / data.duration_secs).clamp(v0, 1.0);
                     let i0 = ((v0 * total as f64).floor() as usize).min(total.saturating_sub(1));
                     let i1 = ((v1 * total as f64).ceil() as usize).clamp(i0 + 1, total);
                     let visible = &peaks[i0..i1];
-                    let bars = (inner_w as usize / 2).clamp(1, visible.len().min(600));
-                    let bar_w = (inner_w / bars as f32).max(1.0);
+                    let bars = (art_w as usize / 2).clamp(1, visible.len().min(600));
+                    let bar_w = (art_w / bars as f32).max(1.0);
                     let half_h = wave_h * 0.44;
                     let wave_color = rgb(data.accent_hex);
 
                     for b in 0..bars {
                         let a = b * visible.len() / bars;
-                        let e = ((b + 1) * visible.len() / bars)
-                            .max(a + 1)
-                            .min(visible.len());
+                        let e = ((b + 1) * visible.len() / bars).clamp(a + 1, visible.len());
                         let (lo, hi) = visible[a..e]
                             .iter()
                             .fold((0.0_f32, 0.0_f32), |(acc_lo, acc_hi), &(l, h)| {
@@ -217,7 +245,7 @@ pub fn audio_canvas_element(
                         let y_top = mid_y - hi.clamp(-1.0, 1.0) * half_h;
                         let y_bot = mid_y - lo.clamp(-1.0, 1.0) * half_h;
                         let h_px = (y_bot - y_top).max(1.5);
-                        let x_px = inner_x + b as f32 * bar_w;
+                        let x_px = art_x + b as f32 * bar_w;
                         window.paint_quad(quad(
                             Bounds {
                                 origin: point(px(x_px), px(y_top)),
@@ -225,6 +253,22 @@ pub fn audio_canvas_element(
                             },
                             px(0.0),
                             wave_color,
+                            px(0.0),
+                            gpui::transparent_black(),
+                            Default::default(),
+                        ));
+                    }
+
+                    // Shade unrendered timeline tail beyond artifact duration so excerpt span is honest.
+                    let art_end_x = art_x + art_w;
+                    if art_end_x + 1.0 < inner_x + inner_w {
+                        window.paint_quad(quad(
+                            Bounds {
+                                origin: point(px(art_end_x), px(wave_y)),
+                                size: size(px((inner_x + inner_w) - art_end_x), px(wave_h)),
+                            },
+                            px(0.0),
+                            rgba(0x0b0c1088),
                             px(0.0),
                             gpui::transparent_black(),
                             Default::default(),
@@ -247,10 +291,21 @@ pub fn audio_canvas_element(
                     rgb(0x2a2b34),
                     Default::default(),
                 ));
-                if let Some(render_img) = data.tile_image.clone() {
+                if let Some(render_img) = data.tile_image.clone()
+                    && let Some((art_x, art_w, _, _)) = artifact_visible_subrect(
+                        data.view_range,
+                        data.duration_secs,
+                        inner_x,
+                        inner_w,
+                    )
+                {
+                    let img_bounds = Bounds {
+                        origin: point(px(art_x), px(spec_y)),
+                        size: size(px(art_w), px(spec_h)),
+                    };
                     let _ = window.paint_image(
-                        sp_bounds,
-                        sp_bounds,
+                        img_bounds,
+                        img_bounds,
                         Corners::default(),
                         render_img,
                         0,
@@ -313,5 +368,19 @@ mod tests {
         assert!((frac - 0.5).abs() < 1e-6);
         assert!(time_secs_to_frac(0.5, range).is_none());
         assert!(time_secs_to_frac(5.5, range).is_none());
+    }
+
+    #[test]
+    fn shorter_artifact_maps_to_proportional_subrect_without_stretching() {
+        // 30s dry excerpt viewed inside a 60s source timeline must occupy [0..50%] width.
+        let (art_x, art_w, v0, v1) =
+            artifact_visible_subrect([0.0, 60.0], 30.0, 10.0, 400.0).unwrap();
+        assert!((art_x - 10.0).abs() < 1e-4);
+        assert!((art_w - 200.0).abs() < 1e-4);
+        assert!((v0 - 0.0).abs() < 1e-6);
+        assert!((v1 - 1.0).abs() < 1e-6);
+
+        // Viewing strictly past the artifact end returns None instead of stretching the last frame.
+        assert!(artifact_visible_subrect([35.0, 60.0], 30.0, 10.0, 400.0).is_none());
     }
 }

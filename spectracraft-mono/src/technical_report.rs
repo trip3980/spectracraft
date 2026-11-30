@@ -266,6 +266,10 @@ pub struct ComparisonSummary {
     pub deltas: Vec<DeltaItem>,
     pub body_resonance_peaks_noted: bool,
     pub no_unexpected_dropouts_or_clicks: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub common_span_samples: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub span_mismatch_note: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -960,8 +964,8 @@ fn extract_blind_signatures(
             let mut corrs = Vec::with_capacity(max_lag - min_lag + 1);
             let check_len = f0_win - max_lag;
             let mut e0 = 0.0_f64;
-            for j in 0..check_len {
-                let a = f64::from(seg[j]) - mean;
+            for &sample in &seg[..check_len] {
+                let a = f64::from(sample) - mean;
                 e0 += a * a;
             }
             if e0 > 1e-18 {
@@ -1342,7 +1346,7 @@ fn extract_blind_signatures(
         let med_q = vals[vals.len() / 2].max(1e-9);
         let mut best_q = 0usize;
         let mut best_ratio = 0.0_f64;
-        for q in q_lo..=q_hi {
+        for (q, &cep_val) in avg_cep.iter().enumerate().take(q_hi + 1).skip(q_lo) {
             // Skip pitch harmonics (within 12% of integer multiples of f0_lag)
             let is_pitch_peak = f0_lag > 10
                 && (1..=4).any(|m| {
@@ -1353,7 +1357,7 @@ fn extract_blind_signatures(
             if is_pitch_peak {
                 continue;
             }
-            let ratio = avg_cep[q] / med_q;
+            let ratio = cep_val / med_q;
             if ratio > best_ratio {
                 best_ratio = ratio;
                 best_q = q;
@@ -1414,7 +1418,11 @@ fn extract_blind_signatures(
     let signal_rms = if samples.is_empty() {
         0.0
     } else {
-        (samples.iter().map(|&s| f64::from(s) * f64::from(s)).sum::<f64>() / samples.len() as f64)
+        (samples
+            .iter()
+            .map(|&s| f64::from(s) * f64::from(s))
+            .sum::<f64>()
+            / samples.len() as f64)
             .sqrt()
     };
     let signal_rms_dbfs = if signal_rms > 1e-12 {
@@ -1604,10 +1612,12 @@ fn extract_blind_signatures(
         }
     }
     let sm7_signature_score = sm7_score.clamp(0.0, 1.0);
-    let matches_sm7_class = !signal_is_silent && sm7_signature_score >= 0.70 && !is_vintage_noise_masked;
+    let matches_sm7_class =
+        !signal_is_silent && sm7_signature_score >= 0.70 && !is_vintage_noise_masked;
 
     let inferred_mic_model = if signal_is_silent {
-        "Indeterminate / abstained (silent input; no active signal to characterize transducer)".into()
+        "Indeterminate / abstained (silent input; no active signal to characterize transducer)"
+            .into()
     } else if is_vintage_noise_masked {
         format!(
             "Vintage 78rpm / early electrical-era band-limited chain (NOT Shure SM7; SM7 score {:.2}, hiss-dominated air band)",
@@ -2578,6 +2588,8 @@ pub fn build_comparison_summary(before: &BeforeReport, after: &AfterReport) -> C
         deltas,
         body_resonance_peaks_noted,
         no_unexpected_dropouts_or_clicks,
+        common_span_samples: Some(before.samples.min(after.samples)),
+        span_mismatch_note: None,
     }
 }
 
@@ -2613,6 +2625,8 @@ fn downsample_waveform(samples: &[f32], bins: usize) -> Vec<[f32; 2]> {
     out
 }
 
+type LogSpectrogramGrid = (Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>);
+
 fn compute_log_spectrogram_grid(
     samples: &[f32],
     rate: u32,
@@ -2621,7 +2635,7 @@ fn compute_log_spectrogram_grid(
     min_hz: f64,
     max_hz: f64,
     db_floor: f32,
-) -> (Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>) {
+) -> LogSpectrogramGrid {
     let nfft = if rate > 48_000 {
         4096_usize
     } else {
@@ -2872,6 +2886,10 @@ fn format_whitepaper_markdown(
 
     let _ = writeln!(md, "## 1. Comparison Summary (Significant Numeric Deltas)");
     let _ = writeln!(md);
+    if let Some(ref note) = comparison.span_mismatch_note {
+        let _ = writeln!(md, "> **Span alignment note**: {note}");
+        let _ = writeln!(md);
+    }
     let _ = writeln!(md, "| Metric | Before | After | Delta |");
     let _ = writeln!(md, "| --- | --- | --- | --- |");
     for d in &comparison.deltas {
@@ -2944,7 +2962,25 @@ pub fn build_technical_report(
 ) -> Result<TechnicalReport> {
     let before = analyze_before_blind(before_samples, rate)?;
     let after = analyze_after_blind(after_samples, rate)?;
-    let comparison = build_comparison_summary(&before, &after);
+    let comparison = if before_samples.len() != after_samples.len() {
+        let common_len = before_samples.len().min(after_samples.len());
+        let before_common = analyze_before_blind(&before_samples[..common_len], rate)?;
+        let after_common = analyze_after_blind(&after_samples[..common_len], rate)?;
+        let mut cmp = build_comparison_summary(&before_common, &after_common);
+        cmp.common_span_samples = Some(common_len);
+        cmp.span_mismatch_note = Some(format!(
+            "Buffer lengths differed (before={} samples / {:.3} s, after={} samples / {:.3} s); comparison deltas were computed over the aligned common span of {} samples ({:.3} s) so unrendered tail regions cannot distort defect deltas.",
+            before_samples.len(),
+            before_samples.len() as f64 / f64::from(rate),
+            after_samples.len(),
+            after_samples.len() as f64 / f64::from(rate),
+            common_len,
+            common_len as f64 / f64::from(rate),
+        ));
+        cmp
+    } else {
+        build_comparison_summary(&before, &after)
+    };
     let plots = build_viewer_plots(before_samples, after_samples, rate, &before, &after);
     let craft_libs = crate::report_export::craft_libs_integration_summary();
     let whitepaper_markdown = format_whitepaper_markdown(

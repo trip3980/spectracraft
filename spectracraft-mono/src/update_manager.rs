@@ -54,7 +54,10 @@ impl StagedTarget {
                 return Self::from_pin(&parsed.pin);
             }
         }
-        let pin_part = trimmed.strip_prefix("craft-libs@").unwrap_or(trimmed).trim();
+        let pin_part = trimmed
+            .strip_prefix("craft-libs@")
+            .unwrap_or(trimmed)
+            .trim();
         Self::from_pin(pin_part)
     }
 
@@ -1110,18 +1113,16 @@ pub fn apply_update_now(
     let orig_toml_bytes = orig_toml.as_bytes().to_vec();
     let orig_lock_bytes = std::fs::read(&cargo_lock_path).ok();
 
-    let resolved_target: Option<StagedTarget> = match target_rev_or_tag
-        .map(str::trim)
-        .filter(|t| !t.is_empty())
-    {
-        Some(raw) => Some(StagedTarget::from_raw(raw)?),
-        None => load_settings(settings_dir)
-            .settings
-            .updates
-            .pending_staged_target
-            .as_deref()
-            .and_then(|raw| StagedTarget::from_raw(raw).ok()),
-    };
+    let resolved_target: Option<StagedTarget> =
+        match target_rev_or_tag.map(str::trim).filter(|t| !t.is_empty()) {
+            Some(raw) => Some(StagedTarget::from_raw(raw)?),
+            None => load_settings(settings_dir)
+                .settings
+                .updates
+                .pending_staged_target
+                .as_deref()
+                .and_then(|raw| StagedTarget::from_raw(raw).ok()),
+        };
 
     let (candidate_root_toml, root_pin_changed, candidate_toml, crate_pin_changed, bumped_note) =
         match resolved_target.as_ref() {
@@ -1135,7 +1136,10 @@ pub fn apply_update_now(
                 };
                 let (patched_crate, c_changed) = patch_craft_libs_pin(&orig_toml, target);
                 let note = if r_changed || c_changed {
-                    format!("bumped pinned craft-libs to {}", target.toml_pin_assignment())
+                    format!(
+                        "bumped pinned craft-libs to {}",
+                        target.toml_pin_assignment()
+                    )
                 } else {
                     format!("verified pin {}", target.display_label)
                 };
@@ -1510,7 +1514,11 @@ mod tests {
         let toml_body = format!(
             "[package]\nname = \"spectracraft-mono\"\n[dependencies]\ncraft-pdf = {{ git = \"https://github.com/storytold/craft-libs\", {CRAFT_LIBS_PIN_KIND} = \"{CRAFT_LIBS_PIN}\" }}\n"
         );
-        std::fs::write(dir.join("Cargo.toml"), "[workspace]\nmembers = [\"spectracraft-mono\"]\n").unwrap();
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[workspace]\nmembers = [\"spectracraft-mono\"]\n",
+        )
+        .unwrap();
         std::fs::write(crate_dir.join("Cargo.toml"), &toml_body).unwrap();
         std::fs::write(dir.join("Cargo.lock"), "# original lock\n").unwrap();
 
@@ -1518,15 +1526,24 @@ mod tests {
         let orig_lock_sha = sha256(b"# original lock\n");
 
         // Point SPECTRACRAFT_CARGO_BIN at nonexistent executable
-        std::env::set_var("SPECTRACRAFT_CARGO_BIN", "/nonexistent/spectracraft-cargo-bin");
+        std::env::set_var(
+            "SPECTRACRAFT_CARGO_BIN",
+            "/nonexistent/spectracraft-cargo-bin",
+        );
         let settings_dir = temp_dir("missing_cargo_settings");
         let res = apply_update_now(&dir, Some(&settings_dir), Some("v9.9.9")).unwrap();
         std::env::remove_var("SPECTRACRAFT_CARGO_BIN");
 
         assert!(!res.ok);
         assert!(res.rollback_verified);
-        assert_eq!(sha256(&std::fs::read(crate_dir.join("Cargo.toml")).unwrap()), orig_toml_sha);
-        assert_eq!(sha256(&std::fs::read(dir.join("Cargo.lock")).unwrap()), orig_lock_sha);
+        assert_eq!(
+            sha256(&std::fs::read(crate_dir.join("Cargo.toml")).unwrap()),
+            orig_toml_sha
+        );
+        assert_eq!(
+            sha256(&std::fs::read(dir.join("Cargo.lock")).unwrap()),
+            orig_lock_sha
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&settings_dir);
@@ -1580,11 +1597,17 @@ png = "=0.18.1"
         std::fs::create_dir_all(crate_dir.join("src")).unwrap();
         std::fs::create_dir_all(crate_dir.join("source-qualification")).unwrap();
         std::fs::create_dir_all(crate_dir.join("capture-reference")).unwrap();
-        std::fs::write(dir.join("Cargo.toml"), "[workspace]\nmembers=[\"spectracraft-mono\"]\n")
-            .unwrap();
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[workspace]\nmembers=[\"spectracraft-mono\"]\n",
+        )
+        .unwrap();
         std::fs::write(dir.join("Cargo.lock"), "# lock\n").unwrap();
-        std::fs::write(crate_dir.join("Cargo.toml"), "[package]\nname=\"spectracraft-mono\"\n")
-            .unwrap();
+        std::fs::write(
+            crate_dir.join("Cargo.toml"),
+            "[package]\nname=\"spectracraft-mono\"\n",
+        )
+        .unwrap();
         std::fs::write(
             crate_dir.join("source-qualification/manifest.json"),
             "{\"schema_version\":1}",
@@ -1637,7 +1660,10 @@ rustfft = "=6.4.1"
 "#;
         assert_eq!(
             parse_workspace_members_from_toml(root_toml),
-            vec!["spectracraft-mono".to_string(), "apps/spectracraft-gpui".to_string()]
+            vec![
+                "spectracraft-mono".to_string(),
+                "apps/spectracraft-gpui".to_string()
+            ]
         );
         let deps = parse_direct_deps_with_workspace(crate_toml, Some(root_toml));
         assert_eq!(
@@ -1662,14 +1688,18 @@ rustfft = "=6.4.1"
         let root_toml = format!(
             "[workspace]\nmembers = [\n    \"spectracraft-mono\",\n    \"apps/spectracraft-gpui\",\n]\ndefault-members = [\"spectracraft-mono\"]\n\n[workspace.dependencies]\ncraft-pdf = {{ git = \"https://github.com/storytold/craft-libs\", {CRAFT_LIBS_PIN_KIND} = \"{CRAFT_LIBS_PIN}\" }}\n"
         );
-        let crate_toml = "[package]\nname = \"spectracraft-mono\"\n[dependencies]\ncraft-pdf.workspace = true\n";
+        let crate_toml =
+            "[package]\nname = \"spectracraft-mono\"\n[dependencies]\ncraft-pdf.workspace = true\n";
         let gpui_toml = "[package]\nname = \"spectracraft-gpui\"\nversion = \"0.1.0\"\n";
         std::fs::write(dir.join("Cargo.toml"), &root_toml).unwrap();
         std::fs::write(dir.join("Cargo.lock"), "# lock\n").unwrap();
         std::fs::write(crate_dir.join("Cargo.toml"), crate_toml).unwrap();
         std::fs::write(gpui_dir.join("Cargo.toml"), gpui_toml).unwrap();
-        std::fs::write(gpui_dir.join("rust-toolchain.toml"), "[toolchain]\nchannel = \"1.100.0\"\n")
-            .unwrap();
+        std::fs::write(
+            gpui_dir.join("rust-toolchain.toml"),
+            "[toolchain]\nchannel = \"1.100.0\"\n",
+        )
+        .unwrap();
         std::fs::write(gpui_dir.join("src/main.rs"), "fn main() {}\n").unwrap();
 
         let target = StagedTarget::from_raw("v0.2.0").unwrap();
@@ -1686,12 +1716,18 @@ rustfft = "=6.4.1"
             Some(b"# lock\n"),
         )
         .unwrap();
-        assert!(staged.root.join("apps/spectracraft-gpui/Cargo.toml").is_file());
+        assert!(staged
+            .root
+            .join("apps/spectracraft-gpui/Cargo.toml")
+            .is_file());
         assert!(staged
             .root
             .join("apps/spectracraft-gpui/rust-toolchain.toml")
             .exists());
-        assert!(staged.root.join("apps/spectracraft-gpui/src/main.rs").exists());
+        assert!(staged
+            .root
+            .join("apps/spectracraft-gpui/src/main.rs")
+            .exists());
         assert!(std::fs::read_to_string(staged.root.join("Cargo.toml"))
             .unwrap()
             .contains("tag = \"v0.2.0\""));
@@ -1700,4 +1736,3 @@ rustfft = "=6.4.1"
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
-

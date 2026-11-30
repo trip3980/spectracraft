@@ -134,88 +134,88 @@ pub fn render_inspector(
         ("Dry Ready", 0x34d399)
     };
     let stage1 = section_card("Stage 1 - Dry Regeneration", Some(dry_badge))
-    .child(
-        div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(4.0))
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(rgb(0xa1a1ac))
-                    .child(format!("Source: {source_name}")),
-            )
-            .child(
-                div()
-                    .flex()
-                    .gap(px(4.0))
-                    .child(action_btn("src-prev", "<", false, false, cx, |this, cx| {
-                        this.step_source_index(-1, cx);
-                    }))
-                    .child(action_btn("src-next", ">", false, false, cx, |this, cx| {
-                        this.step_source_index(1, cx);
-                    })),
-            ),
-    )
-    .child(
-        div()
-            .flex()
-            .flex_wrap()
-            .gap(px(4.0))
-            .child(action_btn(
-                "char-keep",
-                "Keep",
-                app.session.voicing.character_target == CharacterTarget::Keep,
-                false,
-                cx,
-                |this, cx| this.set_character_target(CharacterTarget::Keep, cx),
-            ))
-            .child(action_btn(
-                "char-natural",
-                "Natural",
-                app.session.voicing.character_target == CharacterTarget::Natural,
-                false,
-                cx,
-                |this, cx| this.set_character_target(CharacterTarget::Natural, cx),
-            ))
-            .child(action_btn(
-                "char-analog",
-                "Analog",
-                app.session.voicing.character_target == CharacterTarget::Analog,
-                false,
-                cx,
-                |this, cx| this.set_character_target(CharacterTarget::Analog, cx),
-            ))
-            .child(action_btn(
-                "char-digital",
-                "Digital",
-                app.session.voicing.character_target == CharacterTarget::Digital,
-                false,
-                cx,
-                |this, cx| this.set_character_target(CharacterTarget::Digital, cx),
-            )),
-    )
-    .child(
-        div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .child(action_btn(
-                "run-stage1",
-                "Regenerate Dry",
-                false,
-                !has_source,
-                cx,
-                |this, cx| this.trigger_dry_regeneration(cx),
-            ))
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(rgb(0xa1a1ac))
-                    .child(format!("SHA: {dry_sha_short}")),
-            ),
-    );
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(4.0))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(0xa1a1ac))
+                        .child(format!("Source: {source_name}")),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .gap(px(4.0))
+                        .child(action_btn("src-prev", "<", false, false, cx, |this, cx| {
+                            this.step_source_index(-1, cx);
+                        }))
+                        .child(action_btn("src-next", ">", false, false, cx, |this, cx| {
+                            this.step_source_index(1, cx);
+                        })),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(4.0))
+                .child(action_btn(
+                    "char-keep",
+                    "Keep",
+                    app.session.voicing.character_target == CharacterTarget::Keep,
+                    false,
+                    cx,
+                    |this, cx| this.set_character_target(CharacterTarget::Keep, cx),
+                ))
+                .child(action_btn(
+                    "char-natural",
+                    "Natural",
+                    app.session.voicing.character_target == CharacterTarget::Natural,
+                    false,
+                    cx,
+                    |this, cx| this.set_character_target(CharacterTarget::Natural, cx),
+                ))
+                .child(action_btn(
+                    "char-analog",
+                    "Analog",
+                    app.session.voicing.character_target == CharacterTarget::Analog,
+                    false,
+                    cx,
+                    |this, cx| this.set_character_target(CharacterTarget::Analog, cx),
+                ))
+                .child(action_btn(
+                    "char-digital",
+                    "Digital",
+                    app.session.voicing.character_target == CharacterTarget::Digital,
+                    false,
+                    cx,
+                    |this, cx| this.set_character_target(CharacterTarget::Digital, cx),
+                )),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(action_btn(
+                    "run-stage1",
+                    "Regenerate Dry",
+                    false,
+                    !has_source,
+                    cx,
+                    |this, cx| this.trigger_dry_regeneration(cx),
+                ))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(0xa1a1ac))
+                        .child(format!("SHA: {dry_sha_short}")),
+                ),
+        );
 
     // Dry Listening Review Gate (SC-GOV-04)
     let review_badge = if review_status == DryReviewStatus::ApprovedByHuman {
@@ -356,9 +356,17 @@ pub fn render_inspector(
                 ))
                 .child(action_btn(
                     "apply-stage2",
-                    "Apply Dry Edit",
+                    if app.session.display.take == spectracraft_mono::app_session::DisplayTake::Dry
+                    {
+                        "Apply Dry Edit"
+                    } else {
+                        "Switch to Dry to Edit"
+                    },
                     false,
-                    !has_dry || app.session.selection.is_none(),
+                    !has_dry
+                        || app.session.selection.is_none()
+                        || app.session.display.take
+                            != spectracraft_mono::app_session::DisplayTake::Dry,
                     cx,
                     |this, cx| this.trigger_region_edit(cx),
                 )),
@@ -537,6 +545,158 @@ pub fn render_inspector(
                     },
                 )),
         )
+        .child({
+            // Audit H13: Validated numeric Stage 3/4 scene, multi-mic & surface controls.
+            let rig = &app.session.rig;
+            let [rw, rd, rh] = rig.dimensions_m;
+            let [sx, sy, sz] = rig.source_pos_m();
+            let slot_idx = rig.selected_mic.min(rig.mics.len().saturating_sub(1));
+            let active_slot = rig.mics.get(slot_idx);
+            let [mx, my, mz] = active_slot.map(|m| m.offset_m).unwrap_or([0.0, 0.35, 0.0]);
+            let pat_label = active_slot
+                .and_then(|m| m.pattern_override)
+                .map(|p| p.label())
+                .unwrap_or("Catalog Default");
+            let face_names = ["-X", "+X", "-Y", "+Y", "Flr", "Ceil"];
+            let mut face_row = div().flex().flex_wrap().gap(px(3.0));
+            for (fi, fname) in face_names.iter().enumerate() {
+                let s_idx = rig.surface_faces[fi];
+                let s_short = app
+                    .session
+                    .surfaces
+                    .get(s_idx)
+                    .map(|s| s.name.chars().take(8).collect::<String>())
+                    .unwrap_or_else(|| format!("#{s_idx}"));
+                face_row = face_row.child(action_btn(
+                    match fi {
+                        0 => "surf-0",
+                        1 => "surf-1",
+                        2 => "surf-2",
+                        3 => "surf-3",
+                        4 => "surf-4",
+                        _ => "surf-5",
+                    },
+                    format!("{fname}: {s_short}"),
+                    false,
+                    false,
+                    cx,
+                    move |this, cx| this.cycle_surface_face(fi, cx),
+                ));
+            }
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(4.0))
+                .p(px(6.0))
+                .rounded(px(4.0))
+                .bg(rgb(0x191a21))
+                .border_1()
+                .border_color(rgb(0x2d2e38))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(0x9ca3af))
+                        .child(format!(
+                            "Room (m): W {rw:.1} × D {rd:.1} × H {rh:.1} | Src ({sx:.2}, {sy:.2}, {sz:.2})"
+                        )),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(px(3.0))
+                        .child(action_btn("room-w-dn", "W-", false, false, cx, |t, cx| {
+                            t.step_room_dim(0, -0.5, cx);
+                        }))
+                        .child(action_btn("room-w-up", "W+", false, false, cx, |t, cx| {
+                            t.step_room_dim(0, 0.5, cx);
+                        }))
+                        .child(action_btn("room-d-dn", "D-", false, false, cx, |t, cx| {
+                            t.step_room_dim(1, -0.5, cx);
+                        }))
+                        .child(action_btn("room-d-up", "D+", false, false, cx, |t, cx| {
+                            t.step_room_dim(1, 0.5, cx);
+                        }))
+                        .child(action_btn("room-h-dn", "H-", false, false, cx, |t, cx| {
+                            t.step_room_dim(2, -0.3, cx);
+                        }))
+                        .child(action_btn("room-h-up", "H+", false, false, cx, |t, cx| {
+                            t.step_room_dim(2, 0.3, cx);
+                        }))
+                        .child(action_btn("src-x-dn", "SrcX-", false, false, cx, |t, cx| {
+                            t.step_source_offset(0, -0.2, cx);
+                        }))
+                        .child(action_btn("src-x-up", "SrcX+", false, false, cx, |t, cx| {
+                            t.step_source_offset(0, 0.2, cx);
+                        })),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(div().text_xs().text_color(rgb(0x9ca3af)).child(format!(
+                            "Mic Slot {}/{} ({:.2}, {:.2}, {:.2}m) · {}",
+                            slot_idx + 1,
+                            rig.mics.len(),
+                            mx,
+                            my,
+                            mz,
+                            pat_label
+                        )))
+                        .child(
+                            div()
+                                .flex()
+                                .gap(px(3.0))
+                                .child(action_btn("slot-prev", "<", false, rig.mics.len() <= 1, cx, |t, cx| {
+                                    t.step_selected_mic_slot(-1, cx);
+                                }))
+                                .child(action_btn("slot-next", ">", false, rig.mics.len() <= 1, cx, |t, cx| {
+                                    t.step_selected_mic_slot(1, cx);
+                                }))
+                                .child(action_btn("slot-add", "+Mic", false, rig.mics.len() >= 4, cx, |t, cx| {
+                                    t.add_mic_slot(cx);
+                                }))
+                                .child(action_btn("slot-del", "-Mic", false, rig.mics.len() <= 1, cx, |t, cx| {
+                                    t.remove_active_mic_slot(cx);
+                                })),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(px(3.0))
+                        .child(action_btn("mic-x-dn", "X-", false, false, cx, |t, cx| {
+                            t.step_active_mic_offset(0, -0.1, cx);
+                        }))
+                        .child(action_btn("mic-x-up", "X+", false, false, cx, |t, cx| {
+                            t.step_active_mic_offset(0, 0.1, cx);
+                        }))
+                        .child(action_btn("mic-y-dn", "Dist-", false, false, cx, |t, cx| {
+                            t.step_active_mic_offset(1, -0.1, cx);
+                        }))
+                        .child(action_btn("mic-y-up", "Dist+", false, false, cx, |t, cx| {
+                            t.step_active_mic_offset(1, 0.1, cx);
+                        }))
+                        .child(action_btn("mic-z-dn", "Z-", false, false, cx, |t, cx| {
+                            t.step_active_mic_offset(2, -0.1, cx);
+                        }))
+                        .child(action_btn("mic-z-up", "Z+", false, false, cx, |t, cx| {
+                            t.step_active_mic_offset(2, 0.1, cx);
+                        }))
+                        .child(action_btn("mic-pat", "Pattern", false, false, cx, |t, cx| {
+                            t.cycle_active_mic_pattern(cx);
+                        })),
+                )
+                .child(face_row)
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(0x6b7280))
+                        .child("Native numeric scene & multi-mic controls (3D WebGL viewport is browser-workbench-only)."),
+                )
+        })
         .child(
             div()
                 .flex()
@@ -617,9 +777,16 @@ pub fn render_inspector(
                                 .child(action_btn("plug-amt-dn", "-", false, false, cx, |t, cx| {
                                     t.step_plugin_amount(-0.1, cx);
                                 }))
-                                .child(action_btn("plug-amt-up", "+", false, false, cx, |t, cx| {
-                                    t.step_plugin_amount(0.1, cx);
-                                })),
+                                .child(action_btn(
+                                    "plug-amt-up",
+                                    "+",
+                                    false,
+                                    false,
+                                    cx,
+                                    |t, cx| {
+                                        t.step_plugin_amount(0.1, cx);
+                                    },
+                                )),
                         ),
                 )
             },
@@ -638,12 +805,26 @@ pub fn render_inspector(
                         div()
                             .flex()
                             .gap(px(4.0))
-                            .child(action_btn("plug-ceil-dn", "-", false, false, cx, |t, cx| {
-                                t.step_plugin_ceiling_dbfs(-0.5, cx);
-                            }))
-                            .child(action_btn("plug-ceil-up", "+", false, false, cx, |t, cx| {
-                                t.step_plugin_ceiling_dbfs(0.5, cx);
-                            })),
+                            .child(action_btn(
+                                "plug-ceil-dn",
+                                "-",
+                                false,
+                                false,
+                                cx,
+                                |t, cx| {
+                                    t.step_plugin_ceiling_dbfs(-0.5, cx);
+                                },
+                            ))
+                            .child(action_btn(
+                                "plug-ceil-up",
+                                "+",
+                                false,
+                                false,
+                                cx,
+                                |t, cx| {
+                                    t.step_plugin_ceiling_dbfs(0.5, cx);
+                                },
+                            )),
                     ),
             )
         })

@@ -1,6 +1,6 @@
 # Reproduce the Rust migration
 
-Run from the crate directory with Rust 1.89+. `cargo fetch --locked --target x86_64-unknown-linux-gnu` populates a Linux host cache. Use the corresponding host target on other systems; this is not evidence that those systems work. All experiment commands below execute Rust binaries. Shell syntax only launches commands and redirects reports.
+Run from the workspace/crate directory with Rust 1.95+ (`1.100.0` for `apps/spectracraft-gpui`). `cargo fetch --locked --target x86_64-unknown-linux-gnu` populates a Linux host cache. Use the corresponding host target on other systems; this is not evidence that those systems work. All experiment commands below execute Rust binaries. Shell syntax only launches commands and redirects reports.
 
 The existing cloud workspace uses:
 

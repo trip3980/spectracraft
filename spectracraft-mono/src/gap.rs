@@ -103,7 +103,7 @@ pub fn fill(
     let decline = |why| (audio.to_vec(), why);
     if !(8000..=96000).contains(&rate)
         || !(1..=2).contains(&channels)
-        || audio.len() % channels != 0
+        || !audio.len().is_multiple_of(channels)
     {
         return decline("requires interleaved mono/stereo at 8–96 kHz");
     }

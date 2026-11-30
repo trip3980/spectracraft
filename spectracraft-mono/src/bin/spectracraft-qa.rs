@@ -271,9 +271,15 @@ fn parse_studio_rig_config(
             return Err("source_offset_m must contain exactly 3 finite numbers".into());
         }
         rig.source_offset_m = [
-            off[0].as_f64().ok_or("source_offset_m[0] must be a number")? as f32,
-            off[1].as_f64().ok_or("source_offset_m[1] must be a number")? as f32,
-            off[2].as_f64().ok_or("source_offset_m[2] must be a number")? as f32,
+            off[0]
+                .as_f64()
+                .ok_or("source_offset_m[0] must be a number")? as f32,
+            off[1]
+                .as_f64()
+                .ok_or("source_offset_m[1] must be a number")? as f32,
+            off[2]
+                .as_f64()
+                .ok_or("source_offset_m[2] must be a number")? as f32,
         ];
     }
     if let Some(v) = cfg.get("source_lock_center_xy").and_then(|v| v.as_bool()) {
@@ -287,7 +293,9 @@ fn parse_studio_rig_config(
             return Err("surface_faces must contain exactly 6 surface indices".into());
         }
         for (i, f) in faces.iter().enumerate() {
-            let sidx = f.as_u64().ok_or("surface_faces entries must be non-negative integers")?;
+            let sidx = f
+                .as_u64()
+                .ok_or("surface_faces entries must be non-negative integers")?;
             rig.surface_faces[i] = sidx as usize;
         }
     }
@@ -545,9 +553,12 @@ fn render_dry_source(
     let samples = performance.synthesize_dry_for_source_with_voicing(source, &voicing)?;
     let summary =
         spectracraft_mono::reperform::measure_spectral_summary(&samples, performance.rate());
-    let sha256 =
-        spectracraft_mono::pipeline::write_wav_f32_atomic_with_hash(out, performance.rate(), &samples)?
-            .sha256;
+    let sha256 = spectracraft_mono::pipeline::write_wav_f32_atomic_with_hash(
+        out,
+        performance.rate(),
+        &samples,
+    )?
+    .sha256;
     print_json(&serde_json::json!({
         "sha256": sha256,
         "source_index": idx,
@@ -1006,7 +1017,8 @@ fn export_daw_cmd(
     let loaded_snapshot: Option<spectracraft_mono::pipeline::EngineStateSnapshot> =
         if let Some(state_path) = engine_state_json {
             let raw = std::fs::read_to_string(state_path)?;
-            let mut validator = spectracraft_mono::pipeline::AudioPipelineEngine::new(dry_spec.sample_rate)?;
+            let mut validator =
+                spectracraft_mono::pipeline::AudioPipelineEngine::new(dry_spec.sample_rate)?;
             validator.import_state_json(raw.as_bytes())?;
             Some(validator.snapshot_state())
         } else {

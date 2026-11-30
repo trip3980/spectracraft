@@ -49,6 +49,7 @@ function SubmenuList({
   depth?: number;
 }) {
   const [openSubId, setOpenSubId] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const rootPositionClass = alignLeft
     ? 'right-0'
@@ -56,9 +57,43 @@ function SubmenuList({
       ? 'left-[-64px] sm:left-0'
       : 'left-0';
 
+  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      onCloseAll();
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') {
+      return;
+    }
+    const container = menuRef.current;
+    if (!container) return;
+    const focusables = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(
+        ':scope > button:not(:disabled), :scope > div > button:not(:disabled)',
+      ),
+    );
+    if (focusables.length === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const activeIdx = focusables.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'Home') {
+      focusables[0].focus();
+    } else if (e.key === 'End') {
+      focusables[focusables.length - 1].focus();
+    } else if (e.key === 'ArrowDown') {
+      focusables[(activeIdx + 1) % focusables.length].focus();
+    } else if (e.key === 'ArrowUp') {
+      focusables[activeIdx <= 0 ? focusables.length - 1 : activeIdx - 1].focus();
+    }
+  };
+
   return (
     <div
+      ref={menuRef}
       role="menu"
+      onKeyDown={handleMenuKeyDown}
       className={`min-w-[224px] sm:min-w-[244px] max-w-[calc(100vw-16px)] bg-[#26272c] border border-[#42454f] py-1 shadow-xl text-[12px] text-[#e2e5ec] ${
         depth > 0
           ? `absolute top-[-5px] ${alignLeft ? 'right-full mr-px' : 'left-full ml-px'} z-50`
@@ -67,12 +102,15 @@ function SubmenuList({
     >
       {items.map((entry, idx) => {
         if (entry.kind === 'separator') {
-          return <div key={`sep-${idx}`} className="my-1 border-t border-[#383b44]" />;
+          return (
+            <div key={`sep-${idx}`} role="separator" className="my-1 border-t border-[#383b44]" />
+          );
         }
         if (entry.kind === 'section') {
           return (
             <div
               key={`sec-${entry.label}-${idx}`}
+              role="presentation"
               className="px-3 pt-1.5 pb-0.5 text-[10px] font-mono text-[#8a91a0] select-none"
             >
               {entry.label}
@@ -115,7 +153,7 @@ function SubmenuList({
                   <span className="w-3.5 inline-flex items-center justify-center shrink-0" />
                   <span>{entry.label}</span>
                 </span>
-                <ChevronRight className="w-3.5 h-3.5 opacity-80 shrink-0" />
+                <ChevronRight aria-hidden="true" className="w-3.5 h-3.5 opacity-80 shrink-0" />
               </button>
               {isOpen && !entry.disabled && (
                 <SubmenuList
@@ -129,11 +167,13 @@ function SubmenuList({
           );
         }
 
+        const isCheckable = entry.checked !== undefined;
         return (
           <button
             key={entry.id}
             type="button"
-            role="menuitem"
+            role={isCheckable ? 'menuitemcheckbox' : 'menuitem'}
+            aria-checked={isCheckable ? entry.checked : undefined}
             disabled={entry.disabled}
             data-testid={`menu-item-${entry.id}`}
             onMouseEnter={() => setOpenSubId(null)}
@@ -147,7 +187,7 @@ function SubmenuList({
           >
             <span className="flex items-center gap-2">
               <span className="w-3.5 inline-flex items-center justify-center shrink-0">
-                {entry.checked ? <Check className="w-3.5 h-3.5" /> : null}
+                {entry.checked ? <Check aria-hidden="true" className="w-3.5 h-3.5" /> : null}
               </span>
               <span>{entry.label}</span>
             </span>
@@ -171,6 +211,7 @@ export function MenuBar({
   playheadReadout,
 }: MenuBarProps) {
   const barRef = useRef<HTMLElement | null>(null);
+  const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     if (!openMenuId) return;
@@ -198,12 +239,15 @@ export function MenuBar({
         </div>
 
         <nav aria-label="Main menu" className="flex items-center gap-0 sm:gap-0.5">
-          {menus.map((menu) => {
+          {menus.map((menu, menuIdx) => {
             const isOpen = openMenuId === menu.id;
             const alignSubLeft = menu.id === 'help' || menu.id === 'process';
             return (
               <div key={menu.id} className="relative">
                 <button
+                  ref={(node) => {
+                    triggerRefs.current[menuIdx] = node;
+                  }}
                   type="button"
                   aria-haspopup="menu"
                   aria-expanded={isOpen}
@@ -212,6 +256,30 @@ export function MenuBar({
                   onMouseEnter={() => {
                     if (openMenuId && openMenuId !== menu.id) {
                       onOpenMenuChange(menu.id);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                      e.preventDefault();
+                      const delta = e.key === 'ArrowRight' ? 1 : -1;
+                      const nextIdx = (menuIdx + delta + menus.length) % menus.length;
+                      triggerRefs.current[nextIdx]?.focus();
+                      if (openMenuId) {
+                        onOpenMenuChange(menus[nextIdx].id);
+                      }
+                    } else if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      if (!isOpen) onOpenMenuChange(menu.id);
+                      requestAnimationFrame(() => {
+                        const container = triggerRefs.current[menuIdx]?.parentElement;
+                        const firstItem = container?.querySelector<HTMLButtonElement>(
+                          '[role="menu"] button:not(:disabled)',
+                        );
+                        firstItem?.focus();
+                      });
+                    } else if (e.key === 'Escape' && isOpen) {
+                      e.preventDefault();
+                      onOpenMenuChange(null);
                     }
                   }}
                   className={`px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-[12px] whitespace-nowrap shrink-0 transition-colors ${

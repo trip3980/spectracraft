@@ -2,7 +2,7 @@
  * Typed transport abstraction for SpectraCraft (Audit H1).
  *
  * - Browser / dev mode: `HttpTransport` talks to the local Express bridge (`/api/*`).
- * - Packaged Tauri 2 desktop mode (`window.__TAURI_INTERNALS__`): `TauriTransport` invokes
+ * - Packaged Tauri 2 mobile mode (`window.__TAURI_INTERNALS__`): `TauriTransport` invokes
  *   native Rust Tauri commands directly — zero Node/Express server required.
  */
 
@@ -67,12 +67,25 @@ export interface HelpDocResponse {
   content: string;
 }
 
+export interface ActivateDryRevisionResponse {
+  activeDryRunId: string;
+  drySha256: string;
+  dryWavUrl: string;
+  cuesJsonUrl: string;
+}
+
+export interface RestoreSessionResponse extends SessionPayload {
+  restored: boolean;
+  activeDryRunId: string;
+}
+
 export interface SpectraCraftTransport {
   readonly mode: TransportMode;
   getStudioCatalogs(signal?: AbortSignal): Promise<RustStudioCatalogs>;
   reloadStudioCatalogs(signal?: AbortSignal): Promise<RustStudioCatalogs>;
   analyzeStudioRig(rigConfig: unknown, signal?: AbortSignal): Promise<RustAcousticAnalysis>;
   loadReferenceSession(signal?: AbortSignal): Promise<SessionPayload>;
+  restoreSession(sessionId: string, signal?: AbortSignal): Promise<RestoreSessionResponse>;
   uploadWav(fileName: string, wavBytes: ArrayBuffer, signal?: AbortSignal): Promise<SessionPayload>;
   getReferenceShape(
     sessionId: string,
@@ -95,6 +108,11 @@ export interface SpectraCraftTransport {
     body: { sourceIndex: number; cuesRunId: string | null; voicing: unknown },
     signal?: AbortSignal,
   ): Promise<RustSourceRegenResult>;
+  activateDryRevision(
+    sessionId: string,
+    body: { cuesRunId: string | null },
+    signal?: AbortSignal,
+  ): Promise<ActivateDryRevisionResponse>;
   dryRegionEdit(
     sessionId: string,
     body: {
@@ -102,6 +120,7 @@ export interface SpectraCraftTransport {
       sourceIndex: number;
       voicing: unknown;
       cuesRunId: string | null;
+      expectedCurrentDryRunId?: string | null;
       commit: boolean;
     },
     signal?: AbortSignal,
@@ -184,13 +203,65 @@ export function buildUploadFilenameHeaders(fileName: string): {
   };
 }
 
+/**
+ * Structured HTTP transport error preserving status code and machine error code (Audit M04).
+ */
+export class TransportHttpError extends Error {
+  public readonly status: number;
+  public readonly code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'TransportHttpError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/**
+ * In-memory-only session auth/admin token store (Audit M04).
+ * Tokens are NEVER persisted to localStorage, sessionStorage, cookies, or URLs.
+ */
+let runtimeAuthToken = '';
+let runtimeAdminToken = '';
+
+export function setSessionAuthTokens(tokens: {
+  authToken?: string | null;
+  adminToken?: string | null;
+}): void {
+  if (tokens.authToken !== undefined) {
+    runtimeAuthToken = (tokens.authToken ?? '').trim();
+  }
+  if (tokens.adminToken !== undefined) {
+    runtimeAdminToken = (tokens.adminToken ?? '').trim();
+  }
+}
+
+export function getSessionAuthTokens(): { authToken: string; adminToken: string } {
+  return {
+    authToken: runtimeAuthToken,
+    adminToken: runtimeAdminToken,
+  };
+}
+
+export function clearSessionAuthTokens(): void {
+  runtimeAuthToken = '';
+  runtimeAdminToken = '';
+}
+
 async function parseJsonOrThrow<T>(res: Response, fallbackMsg: string): Promise<T> {
-  const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
+  const body = (await res.json().catch(() => null)) as
+    | (T & { error?: string; code?: string })
+    | null;
   if (!res.ok) {
-    throw new Error(body?.error || `${fallbackMsg} (HTTP ${res.status})`);
+    throw new TransportHttpError(
+      body?.error || `${fallbackMsg} (HTTP ${res.status})`,
+      res.status,
+      body?.code,
+    );
   }
   if (body === null) {
-    throw new Error(`${fallbackMsg} (empty response)`);
+    throw new TransportHttpError(`${fallbackMsg} (empty response)`, res.status);
   }
   return body;
 }
@@ -207,8 +278,12 @@ export class HttpTransport implements SpectraCraftTransport {
 
   private headers(extra?: Record<string, string>): Record<string, string> {
     const out: Record<string, string> = { ...(extra ?? {}) };
-    if (this.authToken) {
-      out.Authorization = `Bearer ${this.authToken}`;
+    const effectiveAuth = (this.authToken ?? '').trim() || runtimeAuthToken;
+    if (effectiveAuth) {
+      out.Authorization = `Bearer ${effectiveAuth}`;
+    }
+    if (runtimeAdminToken) {
+      out['X-SpectraCraft-Admin-Token'] = runtimeAdminToken;
     }
     return out;
   }
@@ -244,6 +319,14 @@ export class HttpTransport implements SpectraCraftTransport {
   async loadReferenceSession(signal?: AbortSignal): Promise<SessionPayload> {
     const res = await fetch(this.url('/api/sessions/default'), { headers: this.headers(), signal });
     return parseJsonOrThrow(res, 'Failed to load reference session');
+  }
+
+  async restoreSession(sessionId: string, signal?: AbortSignal): Promise<RestoreSessionResponse> {
+    const res = await fetch(
+      this.url(`/api/sessions/${encodeURIComponent(sessionId)}/restore`),
+      { headers: this.headers(), signal },
+    );
+    return parseJsonOrThrow(res, 'Failed to restore persisted session');
   }
 
   async uploadWav(
@@ -329,6 +412,23 @@ export class HttpTransport implements SpectraCraftTransport {
     return parseJsonOrThrow(res, 'Source-informed dry regeneration failed');
   }
 
+  async activateDryRevision(
+    sessionId: string,
+    body: { cuesRunId: string | null },
+    signal?: AbortSignal,
+  ): Promise<ActivateDryRevisionResponse> {
+    const res = await fetch(
+      this.url(`/api/sessions/${encodeURIComponent(sessionId)}/activate-dry`),
+      {
+        method: 'POST',
+        headers: this.headers({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(body),
+        signal,
+      },
+    );
+    return parseJsonOrThrow(res, 'Failed to activate selected dry revision');
+  }
+
   async dryRegionEdit(
     sessionId: string,
     body: {
@@ -336,6 +436,7 @@ export class HttpTransport implements SpectraCraftTransport {
       sourceIndex: number;
       voicing: unknown;
       cuesRunId: string | null;
+      expectedCurrentDryRunId?: string | null;
       commit: boolean;
     },
     signal?: AbortSignal,
@@ -519,7 +620,18 @@ export class HttpTransport implements SpectraCraftTransport {
   async readMediaBytes(urlOrHandle: string, signal?: AbortSignal): Promise<ArrayBuffer> {
     const target = urlOrHandle.startsWith('http') ? urlOrHandle : this.url(urlOrHandle);
     const res = await fetch(target, { headers: this.headers(), signal });
-    if (!res.ok) throw new Error(`Failed to fetch media (${res.status})`);
+    if (!res.ok) {
+      let msg = `Failed to fetch media (HTTP ${res.status})`;
+      let code: string | undefined;
+      try {
+        const body = (await res.json()) as { error?: string; code?: string };
+        if (body?.error) msg = body.error;
+        if (body?.code) code = body.code;
+      } catch {
+        // non-JSON media error response
+      }
+      throw new TransportHttpError(msg, res.status, code);
+    }
     return res.arrayBuffer();
   }
 
@@ -576,6 +688,10 @@ export class TauriTransport implements SpectraCraftTransport {
     return this.call('load_reference_session', undefined, signal);
   }
 
+  async restoreSession(sessionId: string, signal?: AbortSignal): Promise<RestoreSessionResponse> {
+    return this.call('restore_session', { sessionId }, signal);
+  }
+
   async uploadWav(
     fileName: string,
     wavBytes: ArrayBuffer,
@@ -622,6 +738,14 @@ export class TauriTransport implements SpectraCraftTransport {
     return this.call('regenerate_source', { sessionId, ...body }, signal);
   }
 
+  activateDryRevision(
+    sessionId: string,
+    body: { cuesRunId: string | null },
+    signal?: AbortSignal,
+  ): Promise<ActivateDryRevisionResponse> {
+    return this.call('activate_dry_revision', { sessionId, ...body }, signal);
+  }
+
   dryRegionEdit(
     sessionId: string,
     body: {
@@ -629,6 +753,7 @@ export class TauriTransport implements SpectraCraftTransport {
       sourceIndex: number;
       voicing: unknown;
       cuesRunId: string | null;
+      expectedCurrentDryRunId?: string | null;
       commit: boolean;
     },
     signal?: AbortSignal,
@@ -790,7 +915,12 @@ export function onScopedDownloadClick(
   urlOrHandle: string,
   suggestedName: string,
 ): ((e: { preventDefault: () => void }) => void) | undefined {
-  if (!isOpaqueTauriHandle(urlOrHandle) && !isTauriRuntime()) {
+  const needsTransportDownload =
+    isOpaqueTauriHandle(urlOrHandle) ||
+    isTauriRuntime() ||
+    Boolean(runtimeAuthToken) ||
+    urlOrHandle.startsWith('/api/media/');
+  if (!needsTransportDownload) {
     return undefined;
   }
   return (e) => {
@@ -798,4 +928,5 @@ export function onScopedDownloadClick(
     void triggerScopedMediaDownload(urlOrHandle, suggestedName);
   };
 }
+
 

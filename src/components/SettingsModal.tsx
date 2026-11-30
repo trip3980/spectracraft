@@ -624,8 +624,8 @@ export function SettingsModal({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#222938]">
-                        {[...updateReport.direct_deps]
-                          .sort((a, b) => {
+                        {updateReport.direct_deps
+                          .toSorted((a, b) => {
                             if (a.update_available !== b.update_available) {
                               return a.update_available ? -1 : 1;
                             }

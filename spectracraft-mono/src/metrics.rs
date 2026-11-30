@@ -24,7 +24,7 @@ pub fn welch(x: &[f32], rate: u32, segment: usize) -> Result<(Vec<f64>, Vec<f64>
         fft.process(&mut z);
         for (k, p) in power.iter_mut().enumerate() {
             *p += z[k].norm_sqr() / sum.powi(2)
-                * if k == 0 || n % 2 == 0 && k == n / 2 {
+                * if k == 0 || n.is_multiple_of(2) && k == n / 2 {
                     1.
                 } else {
                     2.

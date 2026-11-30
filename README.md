@@ -120,7 +120,7 @@ npm run gpui:build    # cargo build --locked --release -p spectracraft-gpui
 
 See [`docs/GPUI_INTEGRATION.md`](./docs/GPUI_INTEGRATION.md) for MSRV reconciliation, pinned Zed revision details, performance budgets, and verification ledger.
 
-### 2c. DAW Plugin Host & C-ABI FFI Surface (`spectracraft-mono --features plugin-ffi`)
+### 3. DAW Plugin Host & C-ABI FFI Surface (`spectracraft-mono --features plugin-ffi`)
 
 For **VST3**, **AU / AUv3**, **AAX**, **CLAP**, and **JUCE** plugin wrappers, `spectracraft-mono::plugin_host` exposes `DawPluginHost`, `PluginDescriptor`, the 18-parameter `PLUGIN_PARAMS` automation table, the zero-allocation `RealtimeStage5Processor` (with PDC `latency_samples()`), and the opt-in C99/C++11 FFI (`include/spectracraft_plugin.h`):
 
@@ -131,7 +131,7 @@ npm run plugin:test
 
 See [`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md) for full lifecycle mapping, ARA2 vs. real-time callback boundaries, and C-ABI symbol contracts. Compiled `.vst3`/`.component`/`.aaxplugin`/`.clap` bundles are external SDK targets and are not committed binaries.
 
-### 3. Tauri 2 Mobile Shell (iOS & Android — Mobile-Only)
+### 4. Tauri 2 Mobile Shell (iOS & Android — Mobile-Only)
 
 `src-tauri/` remains excluded from the root Cargo workspace (`exclude = ["src-tauri"]`) and serves as SpectraCraft's **mobile-only** shell for iOS and Android over `spectracraft-mono` (`default-features = false`, GPUI-free). Desktop builds use native GPUI (`apps/spectracraft-gpui`). `src-tauri/src/lib.rs` wires the Stage 1–5 workstation workflow directly via native IPC (`#[cfg_attr(mobile, tauri::mobile_entry_point)]`) with a strict CSP (`src-tauri/tauri.conf.json`), least-privilege capability (`src-tauri/capabilities/default.json`), and Rust-owned `ScopedHandleRegistry` (`tauri-media://<id>`). Signing identities / keystores are intentionally not committed.
 
@@ -149,13 +149,13 @@ cargo tauri android dev      # Emulator / connected device
 npm run tauri:android:build  # APK / AAB (configure release keystore before Play Store distribution)
 ```
 
-### 4. Installer & Platform Build Status (Cloud Container vs. Local Host)
+### 5. Installer & Platform Build Status (Source Tree vs. Local Host / CI)
 
-| Package / Target | Built in Cloud Container? | Output / Requirement |
+| Package / Target | Status | Output / Requirement |
 | --- | --- | --- |
-| **Linux x64 CLI/QA `.deb`** (`spectracraft-cli`) | **Built** (`dpkg-deb` present) | `dist-installers/spectracraft-cli_0.1.0_amd64.deb` (installs `/usr/bin/spectracraft-mono` & `/usr/bin/spectracraft-qa` from prebuilt Linux release binaries; CLI/QA only, not a GUI installer) |
-| **Native GPUI Desktop** (Linux / Windows / macOS) | **Pending local host / CI** | Requires Rust `1.100.0` + OS graphics/audio headers; verified via `.github/workflows/desktop-ci.yml` (`native-gpui-desktop`) |
-| **Tauri 2 Mobile** (`.ipa`, `.apk`/`.aab`) | **Pending local host** | Requires macOS + Xcode (iOS) or Android SDK/NDK + Java 17 (Android) + Rust targets + Tauri 2 CLI |
+| **Core CLI / QA** (`spectracraft-mono`, `spectracraft-qa`) | **Built from source** | `cargo build --release --locked` outputs `target/release/spectracraft-mono` & `target/release/spectracraft-qa` (installers/packages are not committed to Git) |
+| **Native GPUI Desktop** (Linux / Windows / macOS) | **Local host / CI** | Requires Rust `1.100.0` + OS graphics/audio headers; verified via `.github/workflows/desktop-ci.yml` (`native-gpui-desktop`) |
+| **Tauri 2 Mobile** (`.ipa`, `.apk`/`.aab`) | **Local host / CI** | Requires macOS + Xcode (iOS) or Android SDK/NDK + Java 17 (Android) + Rust targets + Tauri 2 CLI (`mobile-core-cross-check` & `tauri-check` run in CI) |
 
 ---
 

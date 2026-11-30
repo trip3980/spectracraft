@@ -80,8 +80,8 @@ fn quiet_tracks(x: &[f32], p: &harmonic::Packet) -> Vec<Track> {
     let mut z = vec![Complex::new(0., 0.); 8192];
     let df = p.rate as f64 / 8192.;
     let mut tracks: Vec<Track> = Vec::new();
-    for frame in 0..p.pitch.len() {
-        if !(0.00035..0.020).contains(&p.envelope[frame]) {
+    for (frame, &env) in p.envelope.iter().enumerate().take(p.pitch.len()) {
+        if !(0.00035..0.020).contains(&env) {
             continue;
         }
         z.fill(Complex::new(0., 0.));

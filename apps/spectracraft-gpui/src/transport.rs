@@ -21,13 +21,14 @@ pub fn resolve_playback_window(
     } else {
         0.0
     };
-    if let Some([a, b]) = selection {
-        if a.is_finite() && b.is_finite() {
-            let lo = a.min(b).clamp(0.0, safe_dur);
-            let hi = a.max(b).clamp(lo, safe_dur);
-            if hi > lo + 0.01 {
-                return (lo, Some(hi));
-            }
+    if let Some([a, b]) = selection
+        && a.is_finite()
+        && b.is_finite()
+    {
+        let lo = a.min(b).clamp(0.0, safe_dur);
+        let hi = a.max(b).clamp(lo, safe_dur);
+        if hi > lo + 0.01 {
+            return (lo, Some(hi));
         }
     }
     let s = if !cursor_secs.is_finite() || cursor_secs >= (safe_dur - 0.02).max(0.0) {
@@ -48,19 +49,7 @@ pub struct TransportController {
 
 impl TransportController {
     pub fn is_playing(&self) -> bool {
-        self.active
-            .as_ref()
-            .map(|p| !p.is_finished())
-            .unwrap_or(false)
-    }
-
-    /// Immutable artifact ID currently loaded into the audio output stream, if playing.
-    pub fn active_artifact_id(&self) -> Option<ArtifactId> {
-        if self.is_playing() {
-            self.active_artifact_id
-        } else {
-            None
-        }
+        self.active.as_ref().is_some_and(|p| !p.is_finished())
     }
 
     /// Reconcile active playback when the displayed/accepted revision changes (e.g. Undo,

@@ -136,8 +136,8 @@ jobs:
             libasound2-dev
       - name: Check and test Tauri shell crate
         run: |
-          cargo check --manifest-path src-tauri/Cargo.toml
-          cargo test --manifest-path src-tauri/Cargo.toml
+          cargo check --locked --manifest-path src-tauri/Cargo.toml
+          cargo test --locked --manifest-path src-tauri/Cargo.toml
 
   mobile-core-cross-check:
     name: Mobile Rust Core Cross-Check (${{ matrix.name }})
@@ -171,3 +171,8 @@ jobs:
           node-version: "22"
       - name: Verify SOURCE-SHA256.json freshness and path semantics
         run: node scripts/verify-source-manifest.mjs
+      - name: Check Rust crate advisories via deny.toml
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories
+          arguments: --manifest-path Cargo.toml

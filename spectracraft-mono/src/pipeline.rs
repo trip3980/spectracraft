@@ -26,20 +26,15 @@ use std::io::Cursor;
 use std::path::Path;
 use std::sync::Arc;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PluginId {
+    #[default]
     None,
     GentleEq,
     SoftDynamics,
     NoiseControl,
     PhaseLimiter,
-}
-
-impl Default for PluginId {
-    fn default() -> Self {
-        Self::None
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -135,6 +130,10 @@ pub struct PipelineStageSummary {
     pub bypassed_stages: Vec<String>,
     pub bit_identical_to_dry: bool,
     pub original_audio_opened: bool,
+    #[serde(default)]
+    pub tail_complete: bool,
+    #[serde(default)]
+    pub tail_capped: bool,
 }
 
 pub struct PipelineRenderOutput {
@@ -193,10 +192,9 @@ fn check_finite_stereo(audio: &capture::StereoAudio) -> Result<()> {
 
 fn check_valid_wav_rate(rate: u32) -> Result<()> {
     if !crate::valid_rate(rate) {
-        return Err(format!(
-            "Unsupported WAV sample rate {rate} Hz (expected 8000..=96000)"
-        )
-        .into());
+        return Err(
+            format!("Unsupported WAV sample rate {rate} Hz (expected 8000..=96000)").into(),
+        );
     }
     Ok(())
 }
@@ -297,7 +295,7 @@ pub fn write_wav_stereo_i24_tpdf_atomic(
         sample_format: hound::SampleFormat::Int,
     };
     write_wav_buf_atomic(path, spec, audio.left.len() * 6 + 64, |w| {
-        for (l, r) in ql.into_iter().zip(qr.into_iter()) {
+        for (l, r) in ql.into_iter().zip(qr) {
             w.write_sample(l)?;
             w.write_sample(r)?;
         }
@@ -456,11 +454,12 @@ pub fn run_post_dry_pipeline_with_options(
 
     // Stage 5: Optional Plugin / Processing Slot (before final output)
     let plugin_active = cfg.plugin_slot.enabled && cfg.plugin_slot.plugin_id != PluginId::None;
-    if !plugin_active {
+    let (tail_complete, tail_capped) = if !plugin_active {
         bypassed_stages.push("plugin_slot".into());
+        (true, false)
     } else {
-        apply_plugin_slot(&mut signal, rate, &cfg.plugin_slot);
-    }
+        apply_plugin_slot_with_tail(&mut signal, rate, &cfg.plugin_slot, preserve_tail)
+    };
 
     let output_sha256 = hash_f32_samples(&signal);
     let bit_identical_to_dry = signal == dry_samples;
@@ -481,6 +480,8 @@ pub fn run_post_dry_pipeline_with_options(
             bypassed_stages,
             bit_identical_to_dry,
             original_audio_opened: false,
+            tail_complete,
+            tail_capped,
         },
     }
 }
@@ -645,11 +646,18 @@ pub fn run_post_dry_pipeline_stereo(
     };
 
     let plugin_active = cfg.plugin_slot.enabled && cfg.plugin_slot.plugin_id != PluginId::None;
-    if !plugin_active {
+    let (tail_complete, tail_capped) = if !plugin_active {
         bypassed_stages.push("plugin_slot".into());
+        (true, false)
     } else {
-        apply_plugin_slot_stereo(&mut stereo.left, &mut stereo.right, rate, &cfg.plugin_slot);
-    }
+        apply_plugin_slot_stereo_with_tail(
+            &mut stereo.left,
+            &mut stereo.right,
+            rate,
+            &cfg.plugin_slot,
+            preserve_tail,
+        )
+    };
 
     let loudness =
         crate::acoustics_physics::measure_loudness_bs1770(&[&stereo.left, &stereo.right], rate);
@@ -678,6 +686,8 @@ pub fn run_post_dry_pipeline_stereo(
             bypassed_stages,
             bit_identical_to_dry,
             original_audio_opened: false,
+            tail_complete,
+            tail_capped,
         },
     }
 }
@@ -740,7 +750,168 @@ fn apply_biquad_shelf(buf: &mut [f32], rate: f64, f0: f64, gain_db: f64, high_sh
     }
 }
 
-fn apply_plugin_slot_stereo(left: &mut [f32], right: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
+/// Apply biquad shelf and, when `preserve_tail` is true, drain the IIR ring-out tail
+/// until energy settles below -96 dBFS (up to a bounded safety cap), returning
+/// `(tail_complete, tail_capped)`.
+fn apply_biquad_shelf_with_tail(
+    buf: &mut Vec<f32>,
+    rate: f64,
+    f0: f64,
+    gain_db: f64,
+    high_shelf: bool,
+    preserve_tail: bool,
+) -> (bool, bool) {
+    if !preserve_tail {
+        apply_biquad_shelf(buf, rate, f0, gain_db, high_shelf);
+        return (true, false);
+    }
+    if !rate.is_finite()
+        || !f0.is_finite()
+        || !gain_db.is_finite()
+        || gain_db.abs() < 1e-3
+        || f0 <= 20.0
+        || f0 >= rate * 0.45
+    {
+        return (true, false);
+    }
+    let a = 10.0_f64.powf(gain_db / 40.0);
+    let w0 = TAU * f0 / rate;
+    let cos_w = w0.cos();
+    let alpha = w0.sin() * 0.5 * 2.0_f64.sqrt();
+    let two_sqrt_a_alpha = 2.0 * a.sqrt() * alpha;
+    let (b0, b1, b2, a0, a1, a2) = if high_shelf {
+        (
+            a * ((a + 1.0) + (a - 1.0) * cos_w + two_sqrt_a_alpha),
+            -2.0 * a * ((a - 1.0) + (a + 1.0) * cos_w),
+            a * ((a + 1.0) + (a - 1.0) * cos_w - two_sqrt_a_alpha),
+            (a + 1.0) - (a - 1.0) * cos_w + two_sqrt_a_alpha,
+            2.0 * ((a - 1.0) - (a + 1.0) * cos_w),
+            (a + 1.0) - (a - 1.0) * cos_w - two_sqrt_a_alpha,
+        )
+    } else {
+        (
+            a * ((a + 1.0) - (a - 1.0) * cos_w + two_sqrt_a_alpha),
+            2.0 * a * ((a - 1.0) - (a + 1.0) * cos_w),
+            a * ((a + 1.0) - (a - 1.0) * cos_w - two_sqrt_a_alpha),
+            (a + 1.0) + (a - 1.0) * cos_w + two_sqrt_a_alpha,
+            -2.0 * ((a - 1.0) + (a + 1.0) * cos_w),
+            (a + 1.0) + (a - 1.0) * cos_w - two_sqrt_a_alpha,
+        )
+    };
+    if !a0.is_finite() || a0.abs() < 1e-12 {
+        return (true, false);
+    }
+    let (b0, b1, b2, a1, a2) = (b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0);
+    if !b0.is_finite() || !b1.is_finite() || !b2.is_finite() || !a1.is_finite() || !a2.is_finite() {
+        return (true, false);
+    }
+    let (mut x1, mut x2, mut y1, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    for s in buf.iter_mut() {
+        let x0 = if s.is_finite() { f64::from(*s) } else { 0.0 };
+        let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1e-30 {
+            0.0
+        } else {
+            raw_y0
+        };
+        x2 = x1;
+        x1 = x0;
+        y2 = y1;
+        y1 = y0;
+        *s = y0 as f32;
+    }
+
+    // Drain IIR impulse tail while state or output remains above -96 dBFS.
+    const TAIL_FLOOR: f64 = 1.584_893_192e-5; // -96 dBFS
+    const QUIET_HOLD_SAMPLES: usize = 64;
+    let max_tail = ((rate.max(8_000.0) * 2.0).round() as usize).min(192_000);
+    let orig_len = buf.len();
+    let mut quiet_run = 0usize;
+    let mut last_active_tail = 0usize;
+    let mut tail_complete = false;
+    for step in 1..=max_tail {
+        let raw_y0 = b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1e-30 {
+            0.0
+        } else {
+            raw_y0
+        };
+        x2 = x1;
+        x1 = 0.0;
+        y2 = y1;
+        y1 = y0;
+        buf.push(y0 as f32);
+        let state_peak = y0.abs().max(y1.abs()).max(y2.abs());
+        if state_peak > TAIL_FLOOR {
+            quiet_run = 0;
+            last_active_tail = step;
+        } else {
+            quiet_run += 1;
+            if quiet_run >= QUIET_HOLD_SAMPLES {
+                tail_complete = true;
+                break;
+            }
+        }
+    }
+    if tail_complete {
+        buf.truncate(orig_len + last_active_tail);
+        (true, false)
+    } else {
+        (false, true)
+    }
+}
+
+fn apply_plugin_slot_with_tail(
+    buf: &mut Vec<f32>,
+    rate: u32,
+    slot: &PluginSlotConfig,
+    preserve_tail: bool,
+) -> (bool, bool) {
+    if preserve_tail && slot.plugin_id == PluginId::GentleEq {
+        let fs = f64::from(rate.max(1));
+        let low = if slot.eq_low_db.is_finite() {
+            slot.eq_low_db.clamp(-6.0, 6.0)
+        } else {
+            0.0
+        };
+        let high = if slot.eq_high_db.is_finite() {
+            slot.eq_high_db.clamp(-6.0, 6.0)
+        } else {
+            0.0
+        };
+        let (c1, cap1) = apply_biquad_shelf_with_tail(buf, fs, 160.0, low, false, true);
+        let (c2, cap2) = apply_biquad_shelf_with_tail(buf, fs, 4500.0, high, true, true);
+        return (c1 && c2, cap1 || cap2);
+    }
+    apply_plugin_slot(buf, rate, slot);
+    (true, false)
+}
+
+fn apply_plugin_slot_stereo_with_tail(
+    left: &mut Vec<f32>,
+    right: &mut Vec<f32>,
+    rate: u32,
+    slot: &PluginSlotConfig,
+    preserve_tail: bool,
+) -> (bool, bool) {
+    if preserve_tail && slot.plugin_id == PluginId::GentleEq {
+        let (cl, cap_l) = apply_plugin_slot_with_tail(left, rate, slot, true);
+        let (cr, cap_r) = apply_plugin_slot_with_tail(right, rate, slot, true);
+        let max_len = left.len().max(right.len());
+        left.resize(max_len, 0.0);
+        right.resize(max_len, 0.0);
+        return (cl && cr, cap_l || cap_r);
+    }
+    apply_plugin_slot_stereo(left, right, rate, slot);
+    (true, false)
+}
+
+fn apply_plugin_slot_stereo(
+    left: &mut [f32],
+    right: &mut [f32],
+    rate: u32,
+    slot: &PluginSlotConfig,
+) {
     if slot.plugin_id == PluginId::PhaseLimiter {
         let n = left.len().min(right.len());
         if n == 0 {
@@ -763,11 +934,23 @@ fn apply_plugin_slot_stereo(left: &mut [f32], right: &mut [f32], rate: u32, slot
 
         let driven_l: Vec<f64> = left[..n]
             .iter()
-            .map(|&s| if s.is_finite() { f64::from(s) * drive } else { 0.0 })
+            .map(|&s| {
+                if s.is_finite() {
+                    f64::from(s) * drive
+                } else {
+                    0.0
+                }
+            })
             .collect();
         let driven_r: Vec<f64> = right[..n]
             .iter()
-            .map(|&s| if s.is_finite() { f64::from(s) * drive } else { 0.0 })
+            .map(|&s| {
+                if s.is_finite() {
+                    f64::from(s) * drive
+                } else {
+                    0.0
+                }
+            })
             .collect();
         let phases = [
             crate::acoustics_physics::sinc8_weights_phase(0.25),
@@ -912,7 +1095,13 @@ fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
             }
             let driven: Vec<f64> = buf
                 .iter()
-                .map(|&s| if s.is_finite() { f64::from(s) * drive } else { 0.0 })
+                .map(|&s| {
+                    if s.is_finite() {
+                        f64::from(s) * drive
+                    } else {
+                        0.0
+                    }
+                })
                 .collect();
             let phases = [
                 crate::acoustics_physics::sinc8_weights_phase(0.25),
@@ -1318,11 +1507,10 @@ impl AudioPipelineEngine {
             return Err("Post-dry preamp_drive must be finite".into());
         }
         state.post_dry.plugin_slot.validate()?;
-        state.post_dry.rig.validate(
-            self.sources.len(),
-            self.mics.len(),
-            self.surfaces.len(),
-        )?;
+        state
+            .post_dry
+            .rig
+            .validate(self.sources.len(), self.mics.len(), self.surfaces.len())?;
         state.post_dry.rig.clamp_all();
         state.post_dry.preamp_drive = state.post_dry.preamp_drive.clamp(0.0, 1.0);
         state.voicing.profile_guidance_strength =
@@ -1498,20 +1686,16 @@ mod tests {
     #[test]
     fn write_wav_atomic_with_hash_matches_written_file_without_reread() {
         let samples = [0.0_f32, 0.25, -0.25, 0.5];
-        let tmp_f32 = std::env::temp_dir().join(format!(
-            "spectracraft-hash-f32-{}.wav",
-            std::process::id()
-        ));
+        let tmp_f32 =
+            std::env::temp_dir().join(format!("spectracraft-hash-f32-{}.wav", std::process::id()));
         let receipt_f32 = write_wav_f32_atomic_with_hash(&tmp_f32, 48_000, &samples).unwrap();
         let disk_f32 = std::fs::read(&tmp_f32).unwrap();
         assert_eq!(receipt_f32.bytes, disk_f32.len() as u64);
         assert_eq!(receipt_f32.sha256, digest::sha256(&disk_f32));
         let _ = std::fs::remove_file(&tmp_f32);
 
-        let tmp_i24 = std::env::temp_dir().join(format!(
-            "spectracraft-hash-i24-{}.wav",
-            std::process::id()
-        ));
+        let tmp_i24 =
+            std::env::temp_dir().join(format!("spectracraft-hash-i24-{}.wav", std::process::id()));
         let receipt_i24 = write_wav_i24_tpdf_atomic_with_hash(&tmp_i24, 48_000, &samples).unwrap();
         let disk_i24 = std::fs::read(&tmp_i24).unwrap();
         assert_eq!(receipt_i24.bytes, disk_i24.len() as u64);
@@ -1645,23 +1829,33 @@ mod tests {
         // Empty mics vector must fail validation instead of panicking on mics[0]
         let mut empty_rig = StudioRig::default();
         empty_rig.mics.clear();
-        assert!(empty_rig.validate(sources.len(), mics.len(), surfaces.len()).is_err());
+        assert!(empty_rig
+            .validate(sources.len(), mics.len(), surfaces.len())
+            .is_err());
         assert!(empty_rig.try_active_mic().is_none());
 
         // > 4 mics must fail validation
         let mut too_many = StudioRig::default();
         for _ in 0..StudioRig::MAX_MIC_SLOTS {
-            too_many.mics.push(crate::studio_catalog::MicSlot::sm7_baseline());
+            too_many
+                .mics
+                .push(crate::studio_catalog::MicSlot::sm7_baseline());
         }
-        assert!(too_many.validate(sources.len(), mics.len(), surfaces.len()).is_err());
+        assert!(too_many
+            .validate(sources.len(), mics.len(), surfaces.len())
+            .is_err());
 
         // Out-of-bounds selected_mic and non-finite coordinates must fail validation
         let mut bad_sel = StudioRig::default();
         bad_sel.selected_mic = 9;
-        assert!(bad_sel.validate(sources.len(), mics.len(), surfaces.len()).is_err());
+        assert!(bad_sel
+            .validate(sources.len(), mics.len(), surfaces.len())
+            .is_err());
         let mut nan_rig = StudioRig::default();
         nan_rig.mics[0].offset_m[1] = f32::NAN;
-        assert!(nan_rig.validate(sources.len(), mics.len(), surfaces.len()).is_err());
+        assert!(nan_rig
+            .validate(sources.len(), mics.len(), surfaces.len())
+            .is_err());
 
         // AudioPipelineEngine::apply_state rejects malformed rigs cleanly
         let mut engine = AudioPipelineEngine::new(rate).expect("engine init");
@@ -1679,7 +1873,11 @@ mod tests {
         cfg.rig.mics[0].enabled = false;
         let out = run_post_dry_pipeline(&dry, rate, &cfg, &sources, &mics, &surfaces);
         assert!(out.samples.iter().all(|&s| s == 0.0));
-        assert!(out.summary.bypassed_stages.iter().any(|s| s == "all_mics_disabled"));
+        assert!(out
+            .summary
+            .bypassed_stages
+            .iter()
+            .any(|s| s == "all_mics_disabled"));
     }
 
     #[test]
@@ -1711,7 +1909,8 @@ mod tests {
         let far_out = run_post_dry_pipeline(&dry, rate, &far_cfg, &sources, &mics, &surfaces);
 
         let energy = |xs: &[f32]| xs.iter().map(|&v| f64::from(v) * f64::from(v)).sum::<f64>();
-        let ratio_db = 10.0 * (energy(&far_out.samples) / energy(&near_out.samples).max(1e-24)).log10();
+        let ratio_db =
+            10.0 * (energy(&far_out.samples) / energy(&near_out.samples).max(1e-24)).log10();
         assert!(
             (ratio_db - (-6.02)).abs() <= 0.35,
             "doubling physical distance (0.4 m -> 0.8 m) must attenuate by ~6.02 dB, got {ratio_db:.2} dB"
@@ -1724,7 +1923,8 @@ mod tests {
                 .map(|(i, _)| i)
                 .unwrap_or(0)
         };
-        let delta_samples = peak_idx(&far_out.samples) as isize - peak_idx(&near_out.samples) as isize;
+        let delta_samples =
+            peak_idx(&far_out.samples) as isize - peak_idx(&near_out.samples) as isize;
         let expected_samples = (0.40
             / crate::studio_catalog::speed_of_sound_celsius(f64::from(near_cfg.rig.temperature_c))
             * f64::from(rate))
@@ -1771,7 +1971,12 @@ mod tests {
         let tail_start = dry.len() + (rate as usize);
         let late_tail_rms = if tail_start < out.samples.len() {
             let slice = &out.samples[tail_start..];
-            (slice.iter().map(|&v| f64::from(v) * f64::from(v)).sum::<f64>() / slice.len() as f64).sqrt()
+            (slice
+                .iter()
+                .map(|&v| f64::from(v) * f64::from(v))
+                .sum::<f64>()
+                / slice.len() as f64)
+                .sqrt()
         } else {
             0.0
         };
@@ -1826,4 +2031,3 @@ mod tests {
         );
     }
 }
-

@@ -116,14 +116,16 @@ Display-only workstation settings (dock positions, window sizes, zoom, 3D camera
 | `DawPluginHost` | Unified lifecycle (`new`, `prepare`, `reset`, `latency_samples`), parameter automation (`get_param`, `set_param`, `get_param_normalized`, `set_param_normalized`), clip/ARA Stage 1–2 (`analyze_and_regenerate_dry`, `resynthesize_dry`, `apply_dry_region_edit`), block processing (`process_stage5_stereo_realtime`, `process_post_dry_mono`, `process_post_dry_stereo`), and JSON state chunk serialization (`export_state_json`, `import_state_json` compatible with GPUI/DAW `spectracraft-state.json`). |
 | `#[cfg(feature = "plugin-ffi")] pub mod ffi` & `include/spectracraft_plugin.h` | Opt-in C99/C++11 ABI (`spectracraft_plugin_create`, `destroy`, `prepare`, `reset`, `latency_samples`, `param_count`, `get_param`, `set_param`, `process_stage5_stereo`, `export_state_json`, `import_state_json`, etc.) with strict null-pointer/finite checks and `std::panic::catch_unwind` FFI panic boundaries. |
 
-### Offline / ARA vs. Real-Time Audio Callback Guidance
+### Offline / ARA vs. Real-Time Audio Callback Guidance (Audit M07)
+`PluginDescriptor::canonical()` reports the exact implemented runtime boundary: `supports_realtime_stages_3_5: false` and `supports_realtime_stage_5: true` (C-ABI v1 and all 18 numeric `PluginParamId` entries remain unchanged).
+
 1. **Stages 1 & 2 (Dry Regeneration & Surgical Region Editing) are clip-level / ARA2 operations**:
-   - Cue extraction (`reperform::analyze_guitar`) and surgical region splicing (`region_edit::apply_dry_region_edit`) operate over an analyzed clip buffer.
+   - Cue extraction (`reperform::analyze_for_source` / `analyze_guitar`) and surgical region splicing (`region_edit::apply_dry_region_edit`) operate over an analyzed clip buffer.
    - VST3/AU/AAX/CLAP hosts should drive Stages 1–2 via **ARA2** or an explicit capture/commit worker thread and publish the resulting dry buffer atomically.
-2. **Stage 5 (`RealtimeStage5Processor`) is zero-allocation real-time safe**:
-   - `process_stage5_stereo_realtime` performs zero heap allocations per audio block and reports exact lookahead latency via `latency_samples()` for DAW PDC.
-3. **Stages 3–4 (Mic + Room Convolution) offline / block bridge**:
-   - `process_post_dry_mono` and `process_post_dry_stereo` expose deterministic buffer-in/buffer-out rendering (matching `AudioPipelineEngine` bit-for-bit on bypass). When running Stages 3–4 inside a hard-real-time audio callback, a host wrapper should pre-render or run overlap-add convolution on a worker/partitioned engine rather than allocating inside `process()`.
+2. **Stage 5 (`RealtimeStage5Processor`) is zero-allocation real-time safe (`supports_realtime_stage_5: true`)**:
+   - `process_realtime_stage5_mono` / `process_realtime_stage5_stereo` perform zero heap allocations per audio block, report exact lookahead latency via `latency_samples()` for DAW PDC, and are verified block-partition invariant (`max_diff < 1e-6` between `1×1024` and `16×64` blocks across all Stage 5 models) with streaming-vs-offline parity (`< 1e-4` for deterministic stateful models).
+3. **Stages 3–4 (Mic + Room Convolution) are offline post-dry only (`supports_realtime_stages_3_5: false`)**:
+   - `process_post_dry_mono` and `process_post_dry_stereo` expose deterministic buffer-in/buffer-out rendering (matching `AudioPipelineEngine` bit-for-bit on bypass) for offline or worker-thread post-dry rendering; they are NOT real-time audio-callback safe and are never advertised as real-time Stages 3–5.
 
 Verify the plugin host & C-ABI FFI surface with zero desktop/UI crates (enforced in GitHub CI `rust-core-tests` alongside the `cargo tree` isolation gate; compiled VST3/AU/AAX/CLAP wrapper bundles remain external SDK targets):
 

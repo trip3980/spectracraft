@@ -79,7 +79,12 @@ import {
   type ProjectFileV2,
   type RevisionApproval,
 } from './lib/sessionState.ts';
-import { getTransport } from './lib/transport.ts';
+import {
+  TransportHttpError,
+  clearSessionAuthTokens,
+  getTransport,
+  setSessionAuthTokens,
+} from './lib/transport.ts';
 import {
   DEFAULT_PIPELINE_STAGES,
   DEFAULT_VOICING_CONTROLS,
@@ -322,6 +327,27 @@ export default function App() {
   // Typed transport (Express HTTP in browser or native Tauri IPC in desktop bundle — Audit H1)
   const transport = useMemo(() => getTransport(), []);
 
+  // In-memory-only auth/admin token prompt for remote/protected HTTP sessions (Audit M04).
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authErrorHint, setAuthErrorHint] = useState<string | null>(null);
+  const [authTokenInput, setAuthTokenInput] = useState('');
+  const [adminTokenInput, setAdminTokenInput] = useState('');
+  const [authRevision, setAuthRevision] = useState(0);
+
+  const handleMaybeAuthError = useCallback((err: unknown): boolean => {
+    if (
+      err instanceof TransportHttpError &&
+      (err.status === 401 ||
+        (err.status === 403 && err.code === 'ADMIN_TOKEN_REQUIRED') ||
+        (err.status === 503 && err.code === 'AUTH_MISCONFIGURED'))
+    ) {
+      setAuthErrorHint(err.message);
+      setAuthModalOpen(true);
+      return true;
+    }
+    return false;
+  }, []);
+
   // Session epoch + AbortController registry preventing cross-session async races (Audit H4)
   const sessionEpochRef = useRef<SessionEpochTracker>(new SessionEpochTracker());
   const controllersRef = useRef<Map<string, AbortController>>(new Map());
@@ -518,16 +544,21 @@ export default function App() {
 
   useEffect(() => () => stopLayerMix(), [stopLayerMix]);
 
-  // Fetch local capture-reference studio catalogs once on mount
+  // Fetch local capture-reference studio catalogs once on mount (re-runs after in-memory auth unlock)
   useEffect(() => {
     let active = true;
     transport
       .getStudioCatalogs()
       .then((data: RustStudioCatalogs) => {
-        if (active) setCatalogs(data);
+        if (active) {
+          setCatalogs(data);
+          setAuthModalOpen(false);
+          setAuthErrorHint(null);
+        }
       })
       .catch((err) => {
         if (active) {
+          handleMaybeAuthError(err);
           setStatusTone('error');
           setStatusText(
             `Catalog load failed: ${err instanceof Error ? err.message : String(err)}`,
@@ -537,7 +568,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [transport]);
+  }, [transport, authRevision, handleMaybeAuthError]);
 
   const handleCheckUpdates = useCallback(async (online: boolean) => {
     setUpdateCheckBusy(true);
@@ -1012,7 +1043,7 @@ export default function App() {
     setStatusText('Ready');
   }, [abortAllPending, resetTransport, stopLayerMix]);
 
-  /** Activate a historical dry revision (Undo / Redo / Stage 2 Bypass) atomically (Audit H7). */
+  /** Activate a historical dry revision (Undo / Redo / Stage 2 Bypass) atomically (Audit H7, H05). */
   const activateDryRevision = useCallback(
     async (rev: DryRevision, reason: string) => {
       if (!session) return;
@@ -1020,9 +1051,28 @@ export default function App() {
       const sessionId = session.id;
       const signal = beginOpController('dry-revision-swap');
       try {
+        // Synchronize backend active dry pointer before hydrating so subsequent Stage 2 edits
+        // after Undo/Redo rebase cleanly without 409 STALE_PARENT_REVISION (Audit H05).
+        let dryUrlOverride = rev.dryWavUrl;
+        let cuesUrlOverride = rev.cuesJsonUrl;
+        try {
+          const synced = await transport.activateDryRevision(
+            sessionId,
+            { cuesRunId: rev.cuesRunId },
+            signal,
+          );
+          if (!sessionEpochRef.current.isCurrent(epoch, sessionId)) return;
+          if (synced.dryWavUrl) dryUrlOverride = synced.dryWavUrl;
+          if (synced.cuesJsonUrl) cuesUrlOverride = synced.cuesJsonUrl;
+        } catch (syncErr) {
+          if (syncErr instanceof DOMException && syncErr.name === 'AbortError') return;
+          if (handleMaybeAuthError(syncErr)) return;
+          throw syncErr;
+        }
+
         const hydrated = await hydrateSessionAudio(session, {
-          dryUrlOverride: rev.dryWavUrl,
-          cuesUrlOverride: rev.cuesJsonUrl,
+          dryUrlOverride,
+          cuesUrlOverride,
           expectedEpoch: epoch,
           signal,
         });
@@ -1045,14 +1095,17 @@ export default function App() {
         setStatusText(`${reason} · Active dry SHA ${rev.drySha256.slice(0, 10)} · Dry listening check reset to 0/5`);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
+        handleMaybeAuthError(err);
         setStatusTone('error');
         setStatusText(err instanceof Error ? err.message : String(err));
       }
     },
     [
       session,
+      transport,
       beginOpController,
       hydrateSessionAudio,
+      handleMaybeAuthError,
       setTakeMode,
       isPlayingRef,
       takeModeRef,
@@ -1183,12 +1236,32 @@ export default function App() {
           setStatusText(parsed.warnings[0]);
           return;
         }
+        const proj = parsed.project;
+        // Audit H07: Transactional restore — never mutate live UI state on unresolved or mismatched audio.
         if (parsed.assetMatch === 'source_mismatch') {
           setStatusTone('error');
           setStatusText(parsed.warnings[0]);
           return;
         }
-        const proj = parsed.project;
+        if (parsed.assetMatch === 'unresolved') {
+          // Try restoring the persisted session from backend disk before failing closed.
+          try {
+            const restored = await transport.restoreSession(proj.source.sessionId);
+            if (restored.verification.source_sha256 !== proj.source.sourceSha256) {
+              setStatusTone('error');
+              setStatusText(
+                `Persisted session '${proj.source.sessionId}' SHA-256 did not match project (${proj.source.sourceSha256.slice(0, 12)}). Open the matching source WAV first.`,
+              );
+              return;
+            }
+            await loadSessionPayload(restored);
+          } catch (restoreErr) {
+            handleMaybeAuthError(restoreErr);
+            setStatusTone('error');
+            setStatusText(parsed.warnings[0]);
+            return;
+          }
+        }
         setRigHistory((prev) => pushHistory(prev, proj.postDry.rig));
         setVoicing(proj.stage1.voicing);
         setPipelineStages(proj.postDry.pipelineStages);
@@ -1208,11 +1281,12 @@ export default function App() {
           `Restored Project v2 (${proj.source.label} · ${proj.stage2.regions.length} dry region(s) · re-verify dry audio before Stage 4 variants)`,
         );
       } catch (err) {
+        handleMaybeAuthError(err);
         setStatusTone('error');
         setStatusText(err instanceof Error ? err.message : String(err));
       }
     },
-    [session],
+    [session, transport, loadSessionPayload, handleMaybeAuthError],
   );
 
   const handleUpdateRig = useCallback((next: StudioRigState, commit = true) => {
@@ -1538,6 +1612,7 @@ export default function App() {
             sourceIndex: rig.sourceIndex,
             voicing: serializeVoicingForRust(voicing),
             cuesRunId: activeCuesRunId,
+            expectedCurrentDryRunId: activeCuesRunId ?? 'baseline',
             commit,
           },
           signal,
@@ -3497,6 +3572,8 @@ export default function App() {
         ref={fileInputRef}
         type="file"
         accept=".wav,audio/wav"
+        aria-label="Upload mono WAV audio file"
+        tabIndex={-1}
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -3508,6 +3585,8 @@ export default function App() {
         ref={projectInputRef}
         type="file"
         accept=".json,.spectracraft.json,application/json"
+        aria-label="Load SpectraCraft project or preset JSON file"
+        tabIndex={-1}
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -3524,6 +3603,81 @@ export default function App() {
         rightMeta={rightMeta}
         playheadReadout={playheadReadout}
       />
+
+      {/* In-memory-only Bearer / Admin Token Unlock Modal for protected remote servers (Audit M04) */}
+      {authModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="auth-modal-title"
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <form
+            className="w-full max-w-md bg-[#25272d] border border-[#454954] rounded-md shadow-xl p-5 flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setSessionAuthTokens({
+                authToken: authTokenInput,
+                adminToken: adminTokenInput,
+              });
+              setAuthModalOpen(false);
+              setAuthRevision((r) => r + 1);
+            }}
+          >
+            <h2 id="auth-modal-title" className="text-sm font-semibold text-[#f1f3f5]">
+              Server Authorization Required
+            </h2>
+            <p className="text-xs text-[#b8bec9] leading-relaxed">
+              {authErrorHint ??
+                'This SpectraCraft bridge requires a Bearer token. Tokens are held in page memory only and are never saved to browser storage or URLs.'}
+            </p>
+            <label className="flex flex-col gap-1 text-xs text-[#cfd4dc]">
+              <span>Bearer Access Token (SPECTRACRAFT_AUTH_TOKEN)</span>
+              <input
+                type="password"
+                autoComplete="off"
+                autoFocus
+                value={authTokenInput}
+                onChange={(e) => setAuthTokenInput(e.target.value)}
+                placeholder="Paste session Bearer token"
+                className="px-2.5 py-1.5 rounded bg-[#1b1d22] border border-[#3c404a] text-[#f1f3f5] text-xs focus:outline-none focus:border-[#5fa8ff]"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-[#cfd4dc]">
+              <span>Optional Admin Token (SPECTRACRAFT_ADMIN_TOKEN)</span>
+              <input
+                type="password"
+                autoComplete="off"
+                value={adminTokenInput}
+                onChange={(e) => setAdminTokenInput(e.target.value)}
+                placeholder="Only needed for maintenance actions"
+                className="px-2.5 py-1.5 rounded bg-[#1b1d22] border border-[#3c404a] text-[#f1f3f5] text-xs focus:outline-none focus:border-[#5fa8ff]"
+              />
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  clearSessionAuthTokens();
+                  setAuthTokenInput('');
+                  setAdminTokenInput('');
+                  setAuthModalOpen(false);
+                }}
+                className="px-3 py-1.5 text-xs rounded bg-[#32353d] hover:bg-[#3d414b] text-[#d5d9e0]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-3 py-1.5 text-xs font-medium rounded bg-[#2d6cdf] hover:bg-[#3a7af0] text-white"
+              >
+                Unlock Session
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Main ArtCraft / Adobe-Style Desktop Body: Left Tool Palette | Audio Canvas | Right Tabbed Panel */}
       <div className="flex-1 min-h-0 flex relative">

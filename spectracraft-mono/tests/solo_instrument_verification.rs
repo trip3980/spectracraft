@@ -439,7 +439,8 @@ fn qualification_output_dir(subdir: &str) -> PathBuf {
 }
 
 fn load_verified_fixture_attribution(wav_path: &Path, wav_sha256: &str) -> String {
-    if let Some(manifest_path) = std::env::var_os("SPECTRACRAFT_ARCHIVE_MANIFEST").map(PathBuf::from)
+    if let Some(manifest_path) =
+        std::env::var_os("SPECTRACRAFT_ARCHIVE_MANIFEST").map(PathBuf::from)
     {
         if let Ok(text) = std::fs::read_to_string(&manifest_path) {
             if let Ok(meta) = serde_json::from_str::<serde_json::Value>(&text) {
@@ -603,7 +604,13 @@ fn known_geometry_ir_and_independent_snr_estimator_fixtures() {
 
     let padded_rig = StudioRig::sm7b_foam_reference();
     let padded_ir = capture::render_studio_rig_with_tail(
-        &impulse, rate, &padded_rig, &sources, &mics, &surfaces, false,
+        &impulse,
+        rate,
+        &padded_rig,
+        &sources,
+        &mics,
+        &surfaces,
+        false,
     );
 
     let concrete_idx = surfaces
@@ -613,7 +620,13 @@ fn known_geometry_ir_and_independent_snr_estimator_fixtures() {
     let mut concrete_rig = padded_rig.clone();
     concrete_rig.surface_faces = [concrete_idx; 6];
     let concrete_ir = capture::render_studio_rig_with_tail(
-        &impulse, rate, &concrete_rig, &sources, &mics, &surfaces, false,
+        &impulse,
+        rate,
+        &concrete_rig,
+        &sources,
+        &mics,
+        &surfaces,
+        false,
     );
 
     let tail_rms = |buf: &[f32]| -> f64 {
@@ -622,7 +635,11 @@ fn known_geometry_ir_and_independent_snr_estimator_fixtures() {
         if slice.is_empty() {
             return 0.0;
         }
-        (slice.iter().map(|&v| f64::from(v) * f64::from(v)).sum::<f64>() / slice.len() as f64)
+        (slice
+            .iter()
+            .map(|&v| f64::from(v) * f64::from(v))
+            .sum::<f64>()
+            / slice.len() as f64)
             .sqrt()
     };
     assert!(
@@ -679,4 +696,3 @@ fn known_geometry_ir_and_independent_snr_estimator_fixtures() {
         noisy_report.estimated_snr_db
     );
 }
-

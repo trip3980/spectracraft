@@ -193,6 +193,10 @@ pub struct CaseQualificationResult {
     pub unpitched_recall: Option<f64>,
     pub false_voicing_unvoiced_rate: Option<f64>,
     pub false_voicing_silent_rate: Option<f64>,
+    #[serde(default)]
+    pub executed_application_surfaces: Vec<String>,
+    #[serde(default)]
+    pub unverified_application_surfaces: Vec<String>,
     pub artifacts_dir: Option<String>,
 }
 
@@ -211,12 +215,19 @@ pub struct QualificationRunReport {
     pub cases: Vec<CaseQualificationResult>,
 }
 
-fn find_catalog_source<'a>(sources: &'a [SourceEntry], id: &str) -> Option<(usize, &'a SourceEntry)> {
+fn find_catalog_source<'a>(
+    sources: &'a [SourceEntry],
+    id: &str,
+) -> Option<(usize, &'a SourceEntry)> {
     sources.iter().enumerate().find(|(_, s)| s.id == id)
 }
 
 /// Deterministic built-in synthetic engineering controls (never substitute for real recordings).
-fn synthesize_builtin_control(asset_id: &str, sample_rate: u32, frame_count: usize) -> Option<Vec<f32>> {
+fn synthesize_builtin_control(
+    asset_id: &str,
+    sample_rate: u32,
+    frame_count: usize,
+) -> Option<Vec<f32>> {
     let fs = f64::from(sample_rate);
     match asset_id {
         "builtin:ctrl_guitar_plucked_arpeggio" => {
@@ -230,8 +241,9 @@ fn synthesize_builtin_control(asset_id: &str, sample_rate: u32, frame_count: usi
             for (onset, offset, hz) in notes {
                 let start = (onset * fs).round() as usize;
                 let end = ((offset * fs).round() as usize).min(frame_count);
-                for i in start..end {
-                    let lt = (i - start) as f64 / fs;
+                for (offset, sample) in out[start..end].iter_mut().enumerate() {
+                    let i = start + offset;
+                    let lt = offset as f64 / fs;
                     let attack = (lt / 0.008).min(1.0);
                     let decay = (-lt / 0.35).exp();
                     let rel = if i + 480 > end {
@@ -246,7 +258,7 @@ fn synthesize_builtin_control(asset_id: &str, sample_rate: u32, frame_count: usi
                         * ((TAU * hz * lt).sin()
                             + 0.48 * (TAU * 2.0 * hz * lt).sin()
                             + 0.22 * (TAU * 3.0 * hz * lt).sin());
-                    out[i] += val as f32;
+                    *sample += val as f32;
                 }
             }
             Some(out)
@@ -257,13 +269,12 @@ fn synthesize_builtin_control(asset_id: &str, sample_rate: u32, frame_count: usi
             for (onset, offset, hz) in notes {
                 let start = (onset * fs).round() as usize;
                 let end = ((offset * fs).round() as usize).min(frame_count);
-                for i in start..end {
-                    let lt = (i - start) as f64 / fs;
+                for (offset, sample) in out[start..end].iter_mut().enumerate() {
+                    let lt = offset as f64 / fs;
                     let env = (lt / 0.012).min(1.0) * (-lt / 0.55).exp();
-                    let val = 0.35
-                        * env
-                        * ((TAU * hz * lt).sin() + 0.35 * (TAU * 2.0 * hz * lt).sin());
-                    out[i] += val as f32;
+                    let val =
+                        0.35 * env * ((TAU * hz * lt).sin() + 0.35 * (TAU * 2.0 * hz * lt).sin());
+                    *sample += val as f32;
                 }
             }
             Some(out)
@@ -274,8 +285,9 @@ fn synthesize_builtin_control(asset_id: &str, sample_rate: u32, frame_count: usi
             for (onset, offset, hz) in notes {
                 let start = (onset * fs).round() as usize;
                 let end = ((offset * fs).round() as usize).min(frame_count);
-                for i in start..end {
-                    let lt = (i - start) as f64 / fs;
+                for (offset, sample) in out[start..end].iter_mut().enumerate() {
+                    let i = start + offset;
+                    let lt = offset as f64 / fs;
                     let attack = (lt / 0.03).min(1.0);
                     let rel = if i + 960 > end {
                         (end - i) as f64 / 960.0
@@ -288,7 +300,7 @@ fn synthesize_builtin_control(asset_id: &str, sample_rate: u32, frame_count: usi
                         * ((TAU * hz * lt).sin()
                             + 0.42 * (TAU * 2.0 * hz * lt).sin()
                             + 0.18 * (TAU * 3.0 * hz * lt).sin());
-                    out[i] += val as f32;
+                    *sample += val as f32;
                 }
             }
             Some(out)
@@ -301,11 +313,13 @@ fn synthesize_builtin_control(asset_id: &str, sample_rate: u32, frame_count: usi
                 let start = (onset * fs).round() as usize;
                 let len = (0.08 * fs).round() as usize;
                 let end = (start + len).min(frame_count);
-                for i in start..end {
-                    let lt = (i - start) as f64 / fs;
-                    rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                for (offset, sample) in out[start..end].iter_mut().enumerate() {
+                    let lt = offset as f64 / fs;
+                    rng = rng
+                        .wrapping_mul(6364136223846793005)
+                        .wrapping_add(1442695040888963407);
                     let u = ((rng >> 32) as f64 / (u32::MAX as f64)) * 2.0 - 1.0;
-                    out[i] += (0.45 * (-lt / 0.015).exp() * u) as f32;
+                    *sample += (0.45 * (-lt / 0.015).exp() * u) as f32;
                 }
             }
             Some(out)
@@ -373,7 +387,7 @@ fn estimate_audio_frame_f0_hz(frame: &[f32], rate: u32, min_hz: f64, max_hz: f64
     let mut tau = min_lag;
     while tau <= max_lag {
         if cmndf[tau] < threshold {
-            while tau + 1 <= max_lag && cmndf[tau + 1] < cmndf[tau] {
+            while tau < max_lag && cmndf[tau + 1] < cmndf[tau] {
                 tau += 1;
             }
             best_tau = Some(tau);
@@ -522,7 +536,7 @@ fn score_pitched_events_from_audio(
             let cents = cents_diff(note.median_hz, exp_hz);
             if cents <= criteria.pitch_tolerance_cents {
                 let cost = onset_err * 1000.0 + cents;
-                if best.map_or(true, |(_, c)| cost < c) {
+                if best.is_none_or(|(_, c)| cost < c) {
                     best = Some((idx, cost));
                 }
             }
@@ -647,11 +661,9 @@ fn detect_energy_onsets_s(samples: &[f32], rate: u32) -> Vec<f64> {
     for i in 1..energies.len() {
         let prev = energies[i - 1];
         let curr = energies[i];
-        if curr > 0.025 && curr > prev * 2.5 {
-            if last_idx.map_or(true, |l| i >= l + min_gap_frames) {
-                onsets.push((i * hop) as f64 / f64::from(rate));
-                last_idx = Some(i);
-            }
+        if curr > 0.025 && curr > prev * 2.5 && last_idx.is_none_or(|l| i >= l + min_gap_frames) {
+            onsets.push((i * hop) as f64 / f64::from(rate));
+            last_idx = Some(i);
         }
     }
     onsets
@@ -683,7 +695,7 @@ fn score_unpitched_events(
                 continue;
             }
             let err = (t - exp.onset_s).abs();
-            if err <= tol_s && best.map_or(true, |(_, e)| err < e) {
+            if err <= tol_s && best.is_none_or(|(_, e)| err < e) {
                 best = Some((idx, err));
             }
         }
@@ -780,7 +792,10 @@ pub fn run_qualification_campaign(
         fail_count,
         blocked_count,
         not_run_count,
-        all_required_automated_passed: fail_count == 0 && blocked_count == 0 && not_run_count == 0 && !results.is_empty(),
+        all_required_automated_passed: fail_count == 0
+            && blocked_count == 0
+            && not_run_count == 0
+            && !results.is_empty(),
         human_review_status: "NOT RUN".to_string(),
         cases: results,
     };
@@ -812,7 +827,10 @@ fn evaluate_case(
             musical_status: "NOT RUN".to_string(),
             human_review_status: "NOT RUN".to_string(),
             overall_automated_status: "FAIL".to_string(),
-            detail: format!("Catalog ID '{}' not found in source catalog", case.source_catalog_id),
+            detail: format!(
+                "Catalog ID '{}' not found in source catalog",
+                case.source_catalog_id
+            ),
             sample_rate: None,
             frame_count: None,
             original_sha256: None,
@@ -828,6 +846,13 @@ fn evaluate_case(
             unpitched_recall: None,
             false_voicing_unvoiced_rate: None,
             false_voicing_silent_rate: None,
+            executed_application_surfaces: vec!["cli".to_string()],
+            unverified_application_surfaces: case
+                .required_application_surfaces
+                .iter()
+                .filter(|s| s.as_str() != "cli")
+                .cloned()
+                .collect(),
             artifacts_dir: None,
         });
     };
@@ -885,21 +910,59 @@ fn evaluate_case(
                 }
             }
             let (spec, buf) = qa::read_audio(&wav_path)?;
-            if spec.channels != 1 {
+            let expected_ch = case.expected_channels.unwrap_or(1);
+            if spec.channels != expected_ch {
                 return Ok(blocked_case_result(
                     case,
                     source_entry,
                     format!(
-                        "Expected explicit mono WAV derivative, got {} channels; silent downmix forbidden.",
+                        "Expected explicit {expected_ch}-channel WAV derivative, got {} channels; silent channel conversion forbidden.",
                         spec.channels
                     ),
                 ));
             }
+            if let Some(expected_sr) = case.expected_sample_rate {
+                if spec.sample_rate != expected_sr {
+                    return Ok(blocked_case_result(
+                        case,
+                        source_entry,
+                        format!(
+                            "Original WAV sample_rate mismatch for '{}': expected {} Hz, got {} Hz",
+                            wav_path.display(),
+                            expected_sr,
+                            spec.sample_rate
+                        ),
+                    ));
+                }
+            }
+            if let Some(expected_frames) = case.expected_frame_count {
+                if buf.len() != expected_frames {
+                    return Ok(blocked_case_result(
+                        case,
+                        source_entry,
+                        format!(
+                            "Original WAV frame_count mismatch for '{}': expected {} frames, got {} frames",
+                            wav_path.display(),
+                            expected_frames,
+                            buf.len()
+                        ),
+                    ));
+                }
+            }
             (buf, spec.sample_rate, actual_sha, Some(wav_path))
         };
 
-    // Execute shared Rust analysis + dry synthesis
-    let cues = reperform::analyze_guitar(&samples, rate)?;
+    // Audit H10: validate required capabilities against the source's implemented capability class.
+    let source_cap = reperform::source_analysis_capability(source_entry);
+    let unsupported_capabilities: Vec<String> = case
+        .required_capabilities
+        .iter()
+        .filter(|req| !reperform::capability_supports_requirement(source_cap, req))
+        .cloned()
+        .collect();
+
+    // Execute shared Rust source-aware analysis + dry synthesis
+    let (cues, analyzer_used_label) = reperform::analyze_for_source(&samples, rate, source_entry)?;
     let cues_json = serde_json::to_string_pretty(&cues)?;
     let cue_sha = digest::sha256(cues_json.as_bytes());
     let voicing = VoicingControls::default();
@@ -911,20 +974,29 @@ fn evaluate_case(
 
     // Technical gates
     let mut tech_failures = Vec::new();
+    if !unsupported_capabilities.is_empty() {
+        tech_failures.push(format!(
+            "Unimplemented required capability(ies) for '{}' ({:?}): {} (policy: {})",
+            source_entry.id,
+            source_cap,
+            unsupported_capabilities.join(", "),
+            criteria.status_rules.unimplemented_claimed_capability
+        ));
+    }
     if criteria.technical_gates.require_original_sha256_unchanged {
         if let Some(ref p) = orig_file_path {
             let after_sha = digest::sha256(&std::fs::read(p)?);
             if after_sha != orig_sha_before {
-                tech_failures.push("Original file SHA-256 changed during analysis/render".to_string());
+                tech_failures
+                    .push("Original file SHA-256 changed during analysis/render".to_string());
             }
         }
     }
     if criteria.technical_gates.require_deterministic_repeat_render && dry_a != dry_b {
-        tech_failures.push("Repeated source-free dry renders were not sample-identical".to_string());
+        tech_failures
+            .push("Repeated source-free dry renders were not sample-identical".to_string());
     }
-    if criteria.technical_gates.require_all_samples_finite
-        && dry_a.iter().any(|s| !s.is_finite())
-    {
+    if criteria.technical_gates.require_all_samples_finite && dry_a.iter().any(|s| !s.is_finite()) {
         tech_failures.push("Dry output contains NaN or Inf sample".to_string());
     }
     let peak = dry_a
@@ -936,7 +1008,9 @@ fn evaluate_case(
             peak, criteria.technical_gates.max_abs_sample_headroom
         ));
     }
-    if criteria.technical_gates.require_exact_frame_count_preservation
+    if criteria
+        .technical_gates
+        .require_exact_frame_count_preservation
         && dry_a.len() != samples.len()
     {
         tech_failures.push(format!(
@@ -949,7 +1023,11 @@ fn evaluate_case(
     let dry_rms = if dry_a.is_empty() {
         0.0
     } else {
-        (dry_a.iter().map(|&s| f64::from(s) * f64::from(s)).sum::<f64>() / dry_a.len() as f64)
+        (dry_a
+            .iter()
+            .map(|&s| f64::from(s) * f64::from(s))
+            .sum::<f64>()
+            / dry_a.len() as f64)
             .sqrt()
     };
     if !is_silence_case && dry_rms < criteria.technical_gates.min_non_silent_rms {
@@ -1004,7 +1082,8 @@ fn evaluate_case(
         cfg.plugin_slot.enabled = false;
         let post = pipeline::run_post_dry_pipeline(&dry_a, rate, &cfg, sources, mics, surfaces);
         if post.samples != dry_a {
-            tech_failures.push("Bypassed Stages 3-5 did not return bit-identical dry output".to_string());
+            tech_failures
+                .push("Bypassed Stages 3-5 did not return bit-identical dry output".to_string());
         }
     }
 
@@ -1073,7 +1152,11 @@ fn evaluate_case(
         };
         let fv_rate = cue_fv_rate.max(audio_fv_rate);
         false_voicing_silent_rate = Some(fv_rate);
-        if fv_rate > criteria.musical_targets.false_voicing.max_false_voicing_silent_rate
+        if fv_rate
+            > criteria
+                .musical_targets
+                .false_voicing
+                .max_false_voicing_silent_rate
             || !cues.notes.is_empty()
             || dry_rms > 1e-6
         {
@@ -1102,8 +1185,22 @@ fn evaluate_case(
                 || r < criteria.musical_targets.pitched_notes.min_recall
             {
                 musical_failures.push(format!(
-                    "Pitched note audio score below target (precision={:.3}, recall={:.3}; required >= {:.2})",
-                    p, r, criteria.musical_targets.pitched_notes.min_precision
+                    "Pitched note onset score below target (precision={:.3}, recall={:.3}; required >= {:.2}/{:.2})",
+                    p,
+                    r,
+                    criteria.musical_targets.pitched_notes.min_precision,
+                    criteria.musical_targets.pitched_notes.min_recall
+                ));
+            }
+            if op < criteria.musical_targets.pitched_notes.min_precision
+                || or < criteria.musical_targets.pitched_notes.min_recall
+            {
+                musical_failures.push(format!(
+                    "Pitched note offset score below target (offset_precision={:.3}, offset_recall={:.3}; required >= {:.2}/{:.2})",
+                    op,
+                    or,
+                    criteria.musical_targets.pitched_notes.min_precision,
+                    criteria.musical_targets.pitched_notes.min_recall
                 ));
             }
             if let Some((frame_acc, octave_err)) = score_continuous_voiced_pitch(
@@ -1198,6 +1295,14 @@ fn evaluate_case(
         "FAIL"
     };
 
+    let executed_application_surfaces = vec!["cli".to_string()];
+    let unverified_application_surfaces: Vec<String> = case
+        .required_application_surfaces
+        .iter()
+        .filter(|s| s.as_str() != "cli")
+        .cloned()
+        .collect();
+
     let technical_status = if tech_failures.is_empty() {
         "PASS"
     } else {
@@ -1205,7 +1310,7 @@ fn evaluate_case(
     };
     let overall = if technical_status == "FAIL" || musical_status == "FAIL" {
         "FAIL"
-    } else if musical_status == "NOT RUN" {
+    } else if musical_status == "NOT RUN" || !unverified_application_surfaces.is_empty() {
         "NOT RUN"
     } else {
         "PASS"
@@ -1214,6 +1319,12 @@ fn evaluate_case(
     let mut detail_parts = Vec::new();
     detail_parts.extend(tech_failures);
     detail_parts.extend(musical_failures);
+    if !unverified_application_surfaces.is_empty() {
+        detail_parts.push(format!(
+            "Required application surface(s) not executed in CLI run: {}",
+            unverified_application_surfaces.join(", ")
+        ));
+    }
     let detail = if detail_parts.is_empty() {
         format!(
             "Technical gates passed; musical status {}; human listening remains NOT RUN.",
@@ -1229,7 +1340,7 @@ fn evaluate_case(
         display_family: case.display_family.clone(),
         provenance_class: case.provenance_class.clone(),
         partition: case.partition.clone(),
-        analyzer_used: "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)".to_string(),
+        analyzer_used: analyzer_used_label.to_string(),
         renderer_model_id: source_entry.regen_model.model_id.to_string(),
         technical_status: technical_status.to_string(),
         musical_status: musical_status.to_string(),
@@ -1251,6 +1362,8 @@ fn evaluate_case(
         unpitched_recall,
         false_voicing_unvoiced_rate,
         false_voicing_silent_rate,
+        executed_application_surfaces,
+        unverified_application_surfaces,
         artifacts_dir: Some(case_dir.display().to_string()),
     })
 }
@@ -1288,6 +1401,13 @@ fn blocked_case_result(
         unpitched_recall: None,
         false_voicing_unvoiced_rate: None,
         false_voicing_silent_rate: None,
+        executed_application_surfaces: vec!["cli".to_string()],
+        unverified_application_surfaces: case
+            .required_application_surfaces
+            .iter()
+            .filter(|s| s.as_str() != "cli")
+            .cloned()
+            .collect(),
         artifacts_dir: None,
     }
 }
@@ -1298,10 +1418,8 @@ mod tests {
 
     #[test]
     fn missing_real_recording_blocks_without_synthetic_fallback() {
-        let dir = std::env::temp_dir().join(format!(
-            "spectracraft-qual-missing-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("spectracraft-qual-missing-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let manifest_path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("source-qualification")
@@ -1326,10 +1444,8 @@ mod tests {
 
     #[test]
     fn synthetic_guitar_and_silence_controls_pass_technical_gates() {
-        let dir = std::env::temp_dir().join(format!(
-            "spectracraft-qual-ctrl-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("spectracraft-qual-ctrl-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let manifest_path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("source-qualification")
@@ -1440,8 +1556,7 @@ mod tests {
             max_raw_octave_error_rate: 0.01,
             count_unresolved_as_incorrect: true,
         };
-        let (prec, rec, _, _) =
-            score_pitched_events_from_audio(&exp_refs, &frames, &note_criteria);
+        let (prec, rec, _, _) = score_pitched_events_from_audio(&exp_refs, &frames, &note_criteria);
         assert!(
             rec < 0.95 || prec < 0.95,
             "Octave-shifted dry audio must fail pitched event scoring (p={prec}, r={rec})"
@@ -1449,6 +1564,9 @@ mod tests {
         let (acc, oct_err) =
             score_continuous_voiced_pitch(&exp_refs, &frames, &cont_criteria).expect("cont score");
         assert!(acc < 0.6, "Expected low continuous accuracy, got {acc}");
-        assert!(oct_err > 0.3, "Expected high raw octave error rate, got {oct_err}");
+        assert!(
+            oct_err > 0.3,
+            "Expected high raw octave error rate, got {oct_err}"
+        );
     }
 }

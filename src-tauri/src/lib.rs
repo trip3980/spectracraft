@@ -1,4 +1,4 @@
-//! Full native Tauri 2 desktop and mobile shell over the canonical `spectracraft-mono` Rust core.
+//! Tauri 2 mobile-only shell (Android and iOS) over the canonical `spectracraft-mono` Rust core.
 //!
 //! Audit H1, H5, H13, H14, H15, M10, M15:
 //! - Executes the entire SpectraCraft workstation workflow natively via Tauri IPC with ZERO Node/Express bridge.
@@ -16,7 +16,7 @@ use spectracraft_mono::{
     acoustic_math,
     capture::DryReviewStatus,
     daw_bridge::{
-        export_for_editor, markers_from_performance, EditorTarget, ExportBitDepth,
+        export_for_editor_protected, markers_from_performance, EditorTarget, ExportBitDepth,
         InterchangeExportRequest, StemTrack,
     },
     digest, edge, gap,
@@ -80,7 +80,10 @@ fn sanitize_tauri_error(raw: impl std::fmt::Display) -> String {
             msg = msg.replace(&cwd_str, "<app>");
         }
     }
-    msg.chars().filter(|c| !c.is_control() || *c == '\n').take(320).collect()
+    msg.chars()
+        .filter(|c| !c.is_control() || *c == '\n')
+        .take(320)
+        .collect()
 }
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
@@ -166,7 +169,9 @@ impl ScopedHandleRegistry {
             ));
         }
         if !canonical.is_file() {
-            return Err(TauriError::invalid("Media handle must reference a regular file."));
+            return Err(TauriError::invalid(
+                "Media handle must reference a regular file.",
+            ));
         }
         let key = format!("tauri-media://{}", next_uid("m"));
         self.handles.insert(key.clone(), canonical);
@@ -188,12 +193,12 @@ impl ScopedHandleRegistry {
                 "Direct host filesystem paths are forbidden; use an opaque tauri-media:// handle.",
             ));
         }
-        let path = self
-            .handles
-            .get(clean)
-            .ok_or_else(|| TauriError::not_found("Requested media handle is unknown or expired."))?;
-        let canonical = std::fs::canonicalize(path)
-            .map_err(|_| TauriError::not_found("Requested media artifact is no longer available."))?;
+        let path = self.handles.get(clean).ok_or_else(|| {
+            TauriError::not_found("Requested media handle is unknown or expired.")
+        })?;
+        let canonical = std::fs::canonicalize(path).map_err(|_| {
+            TauriError::not_found("Requested media artifact is no longer available.")
+        })?;
         if !canonical.starts_with(&self.workspace_root) {
             return Err(TauriError::new(
                 "PATH_OUT_OF_SCOPE",
@@ -216,32 +221,61 @@ struct TauriSessionRecord {
     cues_runs: HashMap<String, (PathBuf, PathBuf)>, // run_id -> (dry_wav, cues_json)
     cues_order: VecDeque<String>,
     evicted_cues_runs: HashSet<String>,
+    active_dry_run_id: Option<String>,
+    pinned_cues_runs: HashSet<String>,
     pipeline_runs: HashMap<String, PathBuf>,
+    pipeline_run_parents: HashMap<String, String>, // pipeline_run_id -> parent cues_run_id or "baseline"
     pipeline_order: VecDeque<String>,
     evicted_pipeline_runs: HashSet<String>,
     report_runs: HashMap<String, PathBuf>,
     report_order: VecDeque<String>,
-    report_exports: HashMap<String, (String, String, report_export::ExportReceipt)>, // "reportId:ext" -> (handle, filename, receipt)
+    report_exports: HashMap<String, (String, String, technical_report::ExportReceipt)>, // "reportId:ext" -> (handle, filename, receipt)
 }
 
 impl TauriSessionRecord {
+    fn normalize_parent_key(cues_run_id: Option<&str>) -> String {
+        let clean = cues_run_id.unwrap_or("").trim();
+        if clean.is_empty() {
+            "baseline".to_string()
+        } else {
+            clean.to_string()
+        }
+    }
+
     fn record_cues_run(&mut self, run_id: String, dry_wav: PathBuf, cues_json: PathBuf) {
         self.cues_runs.insert(run_id.clone(), (dry_wav, cues_json));
-        self.cues_order.push_back(run_id);
+        self.cues_order.retain(|x| x != &run_id);
+        self.cues_order.push_back(run_id.clone());
+        self.active_dry_run_id = Some(run_id);
         while self.cues_order.len() > MAX_RUNS_PER_SESSION {
-            if let Some(evicted) = self.cues_order.pop_front() {
+            let evict_idx = self.cues_order.iter().position(|cand| {
+                self.active_dry_run_id.as_deref() != Some(cand.as_str())
+                    && !self.pinned_cues_runs.contains(cand)
+            });
+            let Some(idx) = evict_idx else {
+                break;
+            };
+            if let Some(evicted) = self.cues_order.remove(idx) {
                 self.cues_runs.remove(&evicted);
                 self.evicted_cues_runs.insert(evicted);
             }
         }
     }
 
-    fn record_pipeline_run(&mut self, run_id: String, wav_path: PathBuf) {
+    fn record_pipeline_run(
+        &mut self,
+        run_id: String,
+        parent_cues_run_id: Option<&str>,
+        wav_path: PathBuf,
+    ) {
+        let parent_key = Self::normalize_parent_key(parent_cues_run_id);
         self.pipeline_runs.insert(run_id.clone(), wav_path);
+        self.pipeline_run_parents.insert(run_id.clone(), parent_key);
         self.pipeline_order.push_back(run_id);
         while self.pipeline_order.len() > MAX_RUNS_PER_SESSION {
             if let Some(evicted) = self.pipeline_order.pop_front() {
                 self.pipeline_runs.remove(&evicted);
+                self.pipeline_run_parents.remove(&evicted);
                 self.evicted_pipeline_runs.insert(evicted);
             }
         }
@@ -263,7 +297,10 @@ impl TauriSessionRecord {
         }
     }
 
-    fn resolve_cues_run(&self, cues_run_id: Option<&str>) -> Result<(PathBuf, PathBuf), TauriError> {
+    fn resolve_cues_run(
+        &self,
+        cues_run_id: Option<&str>,
+    ) -> Result<(PathBuf, PathBuf), TauriError> {
         let clean = cues_run_id.unwrap_or("").trim();
         if clean.is_empty() {
             return Ok((self.dry_wav.clone(), self.cues_json.clone()));
@@ -281,7 +318,10 @@ impl TauriSessionRecord {
         )))
     }
 
-    fn resolve_pipeline_run(&self, pipeline_run_id: Option<&str>) -> Result<Option<PathBuf>, TauriError> {
+    fn resolve_pipeline_run(
+        &self,
+        pipeline_run_id: Option<&str>,
+    ) -> Result<Option<PathBuf>, TauriError> {
         let clean = pipeline_run_id.unwrap_or("").trim();
         if clean.is_empty() {
             return Ok(None);
@@ -297,6 +337,32 @@ impl TauriSessionRecord {
         Err(TauriError::not_found(format!(
             "Requested pipeline revision '{clean}' was not found in this session."
         )))
+    }
+
+    /// Resolve a pipeline revision and strictly verify its recorded parent dry revision matches
+    /// the requested `cues_run_id` (or `"baseline"` when empty) (Audit H06).
+    fn resolve_pipeline_run_for_dry(
+        &self,
+        pipeline_run_id: Option<&str>,
+        cues_run_id: Option<&str>,
+    ) -> Result<Option<PathBuf>, TauriError> {
+        let clean = pipeline_run_id.unwrap_or("").trim();
+        if clean.is_empty() {
+            return Ok(None);
+        }
+        let resolved = self.resolve_pipeline_run(Some(clean))?;
+        let expected_parent = Self::normalize_parent_key(cues_run_id);
+        let recorded_parent = self.pipeline_run_parents.get(clean).map(String::as_str);
+        if recorded_parent != Some(expected_parent.as_str()) {
+            return Err(TauriError::new(
+                "ARTIFACT_LINEAGE_MISMATCH",
+                format!(
+                    "Pipeline run '{clean}' belongs to dry revision '{}', not '{expected_parent}'. Re-render Stages 3-5 before exporting or reporting.",
+                    recorded_parent.unwrap_or("unknown")
+                ),
+            ));
+        }
+        Ok(resolved)
     }
 }
 
@@ -381,7 +447,9 @@ fn sanitize_display_filename(raw: &str) -> String {
         .unwrap_or("uploaded-audio.wav");
     let clean: String = base
         .chars()
-        .filter(|c| !c.is_control() && !matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*'))
+        .filter(|c| {
+            !c.is_control() && !matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
+        })
         .take(120)
         .collect();
     let trimmed = clean.trim();
@@ -462,12 +530,23 @@ pub fn parse_studio_rig_config(
     }
     if let Some(dims) = cfg.get("dimensions_m").and_then(|v| v.as_array()) {
         if dims.len() != 3 {
-            return Err(TauriError::invalid("dimensions_m must contain exactly 3 finite numbers"));
+            return Err(TauriError::invalid(
+                "dimensions_m must contain exactly 3 finite numbers",
+            ));
         }
         rig.dimensions_m = [
-            dims[0].as_f64().ok_or_else(|| TauriError::invalid("dimensions_m[0] must be a number"))? as f32,
-            dims[1].as_f64().ok_or_else(|| TauriError::invalid("dimensions_m[1] must be a number"))? as f32,
-            dims[2].as_f64().ok_or_else(|| TauriError::invalid("dimensions_m[2] must be a number"))? as f32,
+            dims[0]
+                .as_f64()
+                .ok_or_else(|| TauriError::invalid("dimensions_m[0] must be a number"))?
+                as f32,
+            dims[1]
+                .as_f64()
+                .ok_or_else(|| TauriError::invalid("dimensions_m[1] must be a number"))?
+                as f32,
+            dims[2]
+                .as_f64()
+                .ok_or_else(|| TauriError::invalid("dimensions_m[2] must be a number"))?
+                as f32,
         ];
     }
     if let Some(idx) = cfg.get("source_index").and_then(|v| v.as_u64()) {
@@ -475,12 +554,23 @@ pub fn parse_studio_rig_config(
     }
     if let Some(off) = cfg.get("source_offset_m").and_then(|v| v.as_array()) {
         if off.len() != 3 {
-            return Err(TauriError::invalid("source_offset_m must contain exactly 3 finite numbers"));
+            return Err(TauriError::invalid(
+                "source_offset_m must contain exactly 3 finite numbers",
+            ));
         }
         rig.source_offset_m = [
-            off[0].as_f64().ok_or_else(|| TauriError::invalid("source_offset_m[0] must be a number"))? as f32,
-            off[1].as_f64().ok_or_else(|| TauriError::invalid("source_offset_m[1] must be a number"))? as f32,
-            off[2].as_f64().ok_or_else(|| TauriError::invalid("source_offset_m[2] must be a number"))? as f32,
+            off[0]
+                .as_f64()
+                .ok_or_else(|| TauriError::invalid("source_offset_m[0] must be a number"))?
+                as f32,
+            off[1]
+                .as_f64()
+                .ok_or_else(|| TauriError::invalid("source_offset_m[1] must be a number"))?
+                as f32,
+            off[2]
+                .as_f64()
+                .ok_or_else(|| TauriError::invalid("source_offset_m[2] must be a number"))?
+                as f32,
         ];
     }
     if let Some(v) = cfg.get("source_lock_center_xy").and_then(|v| v.as_bool()) {
@@ -491,12 +581,14 @@ pub fn parse_studio_rig_config(
     }
     if let Some(faces) = cfg.get("surface_faces").and_then(|v| v.as_array()) {
         if faces.len() != 6 {
-            return Err(TauriError::invalid("surface_faces must contain exactly 6 surface indices"));
+            return Err(TauriError::invalid(
+                "surface_faces must contain exactly 6 surface indices",
+            ));
         }
         for (i, f) in faces.iter().enumerate() {
-            let sidx = f
-                .as_u64()
-                .ok_or_else(|| TauriError::invalid("surface_faces entries must be non-negative integers"))?;
+            let sidx = f.as_u64().ok_or_else(|| {
+                TauriError::invalid("surface_faces entries must be non-negative integers")
+            })?;
             rig.surface_faces[i] = sidx as usize;
         }
     }
@@ -505,7 +597,9 @@ pub fn parse_studio_rig_config(
     }
     if let Some(mic_arr) = cfg.get("mics").and_then(|v| v.as_array()) {
         if mic_arr.is_empty() {
-            return Err(TauriError::invalid("StudioRig.mics cannot be empty (at least 1 mic slot is required)"));
+            return Err(TauriError::invalid(
+                "StudioRig.mics cannot be empty (at least 1 mic slot is required)",
+            ));
         }
         if mic_arr.len() > studio_catalog::StudioRig::MAX_MIC_SLOTS {
             return Err(TauriError::invalid(format!(
@@ -529,19 +623,40 @@ pub fn parse_studio_rig_config(
             }
             if let Some(off) = mv.get("offset_m").and_then(|v| v.as_array()) {
                 if off.len() != 3 {
-                    return Err(TauriError::invalid("mic offset_m must contain exactly 3 finite numbers"));
+                    return Err(TauriError::invalid(
+                        "mic offset_m must contain exactly 3 finite numbers",
+                    ));
                 }
-                slot.offset_m = [
-                    off[0].as_f64().ok_or_else(|| TauriError::invalid("mic offset_m[0] must be a number"))? as f32,
-                    off[1].as_f64().ok_or_else(|| TauriError::invalid("mic offset_m[1] must be a number"))? as f32,
-                    off[2].as_f64().ok_or_else(|| TauriError::invalid("mic offset_m[2] must be a number"))? as f32,
-                ];
+                slot.offset_m =
+                    [
+                        off[0].as_f64().ok_or_else(|| {
+                            TauriError::invalid("mic offset_m[0] must be a number")
+                        })? as f32,
+                        off[1].as_f64().ok_or_else(|| {
+                            TauriError::invalid("mic offset_m[1] must be a number")
+                        })? as f32,
+                        off[2].as_f64().ok_or_else(|| {
+                            TauriError::invalid("mic offset_m[2] must be a number")
+                        })? as f32,
+                    ];
             }
             if let Some(aim) = mv.get("aim") {
-                slot.aim.tilt_x_deg = aim.get("tilt_x_deg").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
-                slot.aim.roll_y_deg = aim.get("roll_y_deg").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
-                slot.aim.heading_z_deg = aim.get("heading_z_deg").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
-                slot.aim.follow_source = aim.get("follow_source").and_then(|v| v.as_bool()).unwrap_or(false);
+                slot.aim.tilt_x_deg = aim
+                    .get("tilt_x_deg")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0) as f32;
+                slot.aim.roll_y_deg = aim
+                    .get("roll_y_deg")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0) as f32;
+                slot.aim.heading_z_deg = aim
+                    .get("heading_z_deg")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0) as f32;
+                slot.aim.follow_source = aim
+                    .get("follow_source")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
             }
             if let Some(en) = mv.get("enabled").and_then(|v| v.as_bool()) {
                 slot.enabled = en;
@@ -757,7 +872,12 @@ struct DawTargetInfo {
 #[derive(Deserialize)]
 struct NoteEditPatch {
     index: usize,
-    #[serde(default, alias = "gainScale", alias = "gain_scale", alias = "levelScale")]
+    #[serde(
+        default,
+        alias = "gainScale",
+        alias = "gain_scale",
+        alias = "levelScale"
+    )]
     level_scale: Option<f64>,
     #[serde(default, alias = "rePicks")]
     re_picks: Option<Vec<RepickPatch>>,
@@ -995,15 +1115,24 @@ fn analyze_studio_rig(rig_config: serde_json::Value) -> Result<serde_json::Value
 }
 
 #[tauri::command]
-fn load_reference_session(state: State<'_, ManagedAppState>) -> Result<serde_json::Value, TauriError> {
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
+fn load_reference_session(
+    state: State<'_, ManagedAppState>,
+) -> Result<serde_json::Value, TauriError> {
     let session_id = "slow-solo-ref".to_string();
-    let work_dir = guard.registry.workspace_root().join(&session_id);
+    let workspace_root = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        guard.registry.workspace_root().to_path_buf()
+    };
+    let work_dir = workspace_root.join(&session_id);
     let verify_dir = work_dir.join("verify");
     let source_wav = work_dir.join("reference-six-note.wav");
     let dry_wav = verify_dir.join("dry-candidate.wav");
     let cues_json = verify_dir.join("cues.json");
 
+    // Heavy DSP & disk I/O runs strictly off-lock (Audit M05).
     if !source_wav.exists() {
         ensure_private_dir(&work_dir).map_err(|e| TauriError::internal(e.to_string()))?;
         let (samples, _) = qa::six_note();
@@ -1038,13 +1167,20 @@ fn load_reference_session(state: State<'_, ManagedAppState>) -> Result<serde_jso
         cues_runs: HashMap::new(),
         cues_order: VecDeque::new(),
         evicted_cues_runs: HashSet::new(),
+        active_dry_run_id: None,
+        pinned_cues_runs: HashSet::new(),
         pipeline_runs: HashMap::new(),
+        pipeline_run_parents: HashMap::new(),
         pipeline_order: VecDeque::new(),
         evicted_pipeline_runs: HashSet::new(),
         report_runs: HashMap::new(),
         report_order: VecDeque::new(),
         report_exports: HashMap::new(),
     };
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let payload = build_session_payload(&rec, verification, cues, &mut guard.registry)?;
     guard.insert_session(rec);
     Ok(payload)
@@ -1069,14 +1205,21 @@ fn import_wav(
     let display_name = sanitize_display_filename(&file_name);
     let session_id = next_uid("upload");
 
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
-    let work_dir = guard.registry.workspace_root().join(&session_id);
+    let workspace_root = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        guard.registry.workspace_root().to_path_buf()
+    };
+    let work_dir = workspace_root.join(&session_id);
     let verify_dir = work_dir.join("verify");
     let source_wav = work_dir.join("source.wav");
     ensure_private_dir(&work_dir).map_err(|e| TauriError::internal(e.to_string()))?;
     write_private_file(&source_wav, &wav_bytes, true)
         .map_err(|e| TauriError::internal(e.to_string()))?;
 
+    // Run guitar_verify off-lock so cancel_job & media reads never stall (Audit M05).
     if let Err(err) = qa::guitar_verify(&source_wav, &verify_dir) {
         let _ = std::fs::remove_dir_all(&work_dir);
         return Err(TauriError::invalid(format!(
@@ -1109,13 +1252,20 @@ fn import_wav(
         cues_runs: HashMap::new(),
         cues_order: VecDeque::new(),
         evicted_cues_runs: HashSet::new(),
+        active_dry_run_id: None,
+        pinned_cues_runs: HashSet::new(),
         pipeline_runs: HashMap::new(),
+        pipeline_run_parents: HashMap::new(),
         pipeline_order: VecDeque::new(),
         evicted_pipeline_runs: HashSet::new(),
         report_runs: HashMap::new(),
         report_order: VecDeque::new(),
         report_exports: HashMap::new(),
     };
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let payload = build_session_payload(&rec, verification, cues, &mut guard.registry)?;
     guard.insert_session(rec);
     Ok(payload)
@@ -1128,14 +1278,20 @@ fn get_reference_shape(
     cues_run_id: Option<String>,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
-    let guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
-    let rec = guard
-        .sessions
-        .get(&session_id)
-        .ok_or_else(|| TauriError::not_found("Session not found"))?;
-    let (_dry, cues_path) = rec.resolve_cues_run(cues_run_id.as_deref())?;
+    let (source_wav, cues_path) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let rec = guard
+            .sessions
+            .get(&session_id)
+            .ok_or_else(|| TauriError::not_found("Session not found"))?;
+        let (_dry, cues_path) = rec.resolve_cues_run(cues_run_id.as_deref())?;
+        (rec.source_wav.clone(), cues_path)
+    };
     let (spec, samples) =
-        qa::read_audio(&rec.source_wav).map_err(|e| TauriError::internal(e.to_string()))?;
+        qa::read_audio(&source_wav).map_err(|e| TauriError::internal(e.to_string()))?;
     let perf: Performance = serde_json::from_reader(
         std::fs::File::open(&cues_path).map_err(|e| TauriError::internal(e.to_string()))?,
     )
@@ -1156,18 +1312,28 @@ fn analyze_layers(
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
     if !start_s.is_finite() || !end_s.is_finite() {
-        return Err(TauriError::invalid("start_s and end_s must be finite numbers."));
+        return Err(TauriError::invalid(
+            "start_s and end_s must be finite numbers.",
+        ));
     }
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
-    let rec = guard
-        .sessions
-        .get(&session_id)
-        .ok_or_else(|| TauriError::not_found("Session not found"))?;
-    let source_wav = rec.source_wav.clone();
-    let layer_dir = rec.work_dir.join("layers").join(next_uid("lay"));
+    let (source_wav, layer_dir) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let rec = guard
+            .sessions
+            .get(&session_id)
+            .ok_or_else(|| TauriError::not_found("Session not found"))?;
+        (
+            rec.source_wav.clone(),
+            rec.work_dir.join("layers").join(next_uid("lay")),
+        )
+    };
     ensure_private_dir(&layer_dir).map_err(|e| TauriError::internal(e.to_string()))?;
 
-    let (spec, full) = qa::read_audio(&source_wav).map_err(|e| TauriError::internal(e.to_string()))?;
+    let (spec, full) =
+        qa::read_audio(&source_wav).map_err(|e| TauriError::internal(e.to_string()))?;
     if spec.channels != 1 {
         return Err(TauriError::invalid("Expected mono WAV for layer analysis"));
     }
@@ -1178,7 +1344,9 @@ fn analyze_layers(
     let s0 = (clamped_start * rate as f64).floor() as usize;
     let s1 = ((clamped_end * rate as f64).ceil() as usize).min(full.len());
     if s1.saturating_sub(s0) < (rate as f64 * 0.2) as usize {
-        return Err(TauriError::invalid("Selected layer window must be at least 0.2 seconds."));
+        return Err(TauriError::invalid(
+            "Selected layer window must be at least 0.2 seconds.",
+        ));
     }
     let slice = &full[s0..s1];
     let packet = edge::analyze(
@@ -1191,29 +1359,44 @@ fn analyze_layers(
     )
     .map_err(|e| TauriError::internal(e.to_string()))?;
 
-    let rendered = workspace::render(&packet, 734).map_err(|e| TauriError::internal(e.to_string()))?;
+    let rendered =
+        workspace::render(&packet, 734).map_err(|e| TauriError::internal(e.to_string()))?;
     let gain = rendered.headroom(&[]);
 
     let run_id = next_uid("lay");
-    let mut stems = Vec::with_capacity(4);
     let stem_specs: [(&str, &str, &str, &str); 4] = [
-        ("pitch", "pitch", "Pitch", "Tracked tonal fundamentals & harmonic contour"),
-        ("ring", "ringing", "Ringing", "Sustained body resonance and decay tail"),
-        ("texture", "texture", "Texture", "Broadband surface & residual articulation"),
-        ("accent", "breath_accent", "Breath / Accent", "Attack transients & breath bursts"),
+        (
+            "pitch",
+            "pitch",
+            "Pitch",
+            "Tracked tonal fundamentals & harmonic contour",
+        ),
+        (
+            "ring",
+            "ringing",
+            "Ringing",
+            "Sustained body resonance and decay tail",
+        ),
+        (
+            "texture",
+            "texture",
+            "Texture",
+            "Broadband surface & residual articulation",
+        ),
+        (
+            "accent",
+            "breath_accent",
+            "Breath / Accent",
+            "Attack transients & breath bursts",
+        ),
     ];
+    let mut written_stems = Vec::with_capacity(4);
     for ((file_slug, id, label, desc), stem) in stem_specs.iter().zip(&rendered.stems) {
         let out_wav = layer_dir.join(format!("{file_slug}.wav"));
         let scaled: Vec<f32> = stem.iter().map(|v| v * gain).collect();
         write_wav_f32_atomic_with_hash(&out_wav, rate, &scaled)
             .map_err(|e| TauriError::internal(e.to_string()))?;
-        let h = guard.registry.register(&out_wav)?;
-        stems.push(serde_json::json!({
-            "id": id,
-            "label": label,
-            "description": desc,
-            "url": h,
-        }));
+        written_stems.push((*id, *label, *desc, out_wav));
     }
     let mix: Vec<f32> = rendered
         .mix(&Default::default())
@@ -1224,13 +1407,28 @@ fn analyze_layers(
     let mix_wav = layer_dir.join("mix.wav");
     write_wav_f32_atomic_with_hash(&mix_wav, rate, &mix)
         .map_err(|e| TauriError::internal(e.to_string()))?;
-    let mix_handle = guard.registry.register(&mix_wav)?;
 
     let analysis_json_path = layer_dir.join("analysis.json");
     let analysis_bytes =
         serde_json::to_vec_pretty(&packet).map_err(|e| TauriError::internal(e.to_string()))?;
     report_export::atomic_write_bytes(&analysis_json_path, &analysis_bytes)
         .map_err(|e| TauriError::internal(e.to_string()))?;
+
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let mut stems = Vec::with_capacity(4);
+    for (id, label, desc, out_wav) in written_stems {
+        let h = guard.registry.register(&out_wav)?;
+        stems.push(serde_json::json!({
+            "id": id,
+            "label": label,
+            "description": desc,
+            "url": h,
+        }));
+    }
+    let mix_handle = guard.registry.register(&mix_wav)?;
     let analysis_handle = guard.registry.register(&analysis_json_path)?;
 
     Ok(serde_json::json!({
@@ -1250,8 +1448,11 @@ fn render_cues(
     patches: Vec<NoteEditPatch>,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
     let (base_cues_path, work_dir) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
         let rec = guard
             .sessions
             .get(&session_id)
@@ -1275,7 +1476,9 @@ fn render_cues(
                             1.0
                         };
                         if (scale - 1.0).abs() > 1e-6 {
-                            if let Some(steps) = obj.get_mut("level_steps").and_then(|v| v.as_array_mut()) {
+                            if let Some(steps) =
+                                obj.get_mut("level_steps").and_then(|v| v.as_array_mut())
+                            {
                                 for v in steps.iter_mut() {
                                     if let Some(lv) = v.as_f64() {
                                         *v = serde_json::json!((lv * scale).clamp(0.0, 3.85));
@@ -1326,7 +1529,8 @@ fn render_cues(
     ensure_private_dir(&run_dir).map_err(|e| TauriError::internal(e.to_string()))?;
     let edited_cues_path = run_dir.join("cues.json");
     let dry_out_path = run_dir.join("dry.wav");
-    let cues_bytes = serde_json::to_vec_pretty(&cues_val).map_err(|e| TauriError::internal(e.to_string()))?;
+    let cues_bytes =
+        serde_json::to_vec_pretty(&cues_val).map_err(|e| TauriError::internal(e.to_string()))?;
     report_export::atomic_write_bytes(&edited_cues_path, &cues_bytes)
         .map_err(|e| TauriError::internal(e.to_string()))?;
 
@@ -1338,6 +1542,10 @@ fn render_cues(
         &std::fs::read(&dry_out_path).map_err(|e| TauriError::internal(e.to_string()))?,
     );
 
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let dry_handle = guard.registry.register(&dry_out_path)?;
     let cues_handle = guard.registry.register(&edited_cues_path)?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
@@ -1361,8 +1569,11 @@ fn regenerate_source(
     voicing: Option<serde_json::Value>,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
     let (cues_path, work_dir) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
         let rec = guard
             .sessions
             .get(&session_id)
@@ -1397,6 +1608,10 @@ fn regenerate_source(
         .map_err(|e| TauriError::internal(e.to_string()))?
         .sha256;
 
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let wav_handle = guard.registry.register(&out_wav)?;
     let cues_handle = guard.registry.register(&cues_path)?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
@@ -1432,8 +1647,11 @@ fn dry_region_edit(
     commit: bool,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
     let (dry_path, cues_path, work_dir) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
         let rec = guard
             .sessions
             .get(&session_id)
@@ -1471,14 +1689,19 @@ fn dry_region_edit(
     let edited_sha = write_wav_f32_atomic_with_hash(&out_edited, spec.sample_rate, &res.edited_dry)
         .map_err(|e| TauriError::internal(e.to_string()))?
         .sha256;
-    let before_sha = write_wav_f32_atomic_with_hash(&out_before, spec.sample_rate, &res.before_slice)
-        .map_err(|e| TauriError::internal(e.to_string()))?
-        .sha256;
+    let before_sha =
+        write_wav_f32_atomic_with_hash(&out_before, spec.sample_rate, &res.before_slice)
+            .map_err(|e| TauriError::internal(e.to_string()))?
+            .sha256;
     let after_sha = write_wav_f32_atomic_with_hash(&out_after, spec.sample_rate, &res.after_slice)
         .map_err(|e| TauriError::internal(e.to_string()))?
         .sha256;
     let spectral = measure_spectral_summary(&res.edited_dry, spec.sample_rate);
 
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let edited_handle = guard.registry.register(&out_edited)?;
     let before_handle = guard.registry.register(&out_before)?;
     let after_handle = guard.registry.register(&out_after)?;
@@ -1522,8 +1745,11 @@ fn pipeline_render(
     preamp_drive: Option<f64>,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
     let (dry_path, work_dir) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
         let rec = guard
             .sessions
             .get(&session_id)
@@ -1576,9 +1802,13 @@ fn pipeline_render(
     let spectral = measure_spectral_summary(&out_res.samples, spec.sample_rate);
     let acoustic_analysis = acoustic_math::analyze_studio_rig(&rig, &sources, &mics, &surfaces);
 
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let wav_handle = guard.registry.register(&out_wav)?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
-        rec.record_pipeline_run(run_id.clone(), out_wav);
+        rec.record_pipeline_run(run_id.clone(), cues_run_id.as_deref(), out_wav);
     }
 
     Ok(serde_json::json!({
@@ -1601,10 +1831,15 @@ fn repair_gap(
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
     if !start_s.is_finite() || !gap_ms.is_finite() {
-        return Err(TauriError::invalid("start_s and gap_ms must be finite numbers."));
+        return Err(TauriError::invalid(
+            "start_s and gap_ms must be finite numbers.",
+        ));
     }
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
     let (source_wav, work_dir) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
         let rec = guard
             .sessions
             .get(&session_id)
@@ -1630,6 +1865,10 @@ fn repair_gap(
             let repaired_sha = digest::sha256(
                 &std::fs::read(&out_wav).map_err(|e| TauriError::internal(e.to_string()))?,
             );
+            let mut guard = state
+                .0
+                .lock()
+                .map_err(|_| TauriError::internal("State lock poisoned"))?;
             let wav_handle = guard.registry.register(&out_wav)?;
             Ok(serde_json::json!({
                 "runId": run_id,
@@ -1678,8 +1917,11 @@ fn render_variants(
             "Stage 4 variants require passing the 5/5 human dry listening check first.",
         ));
     }
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
     let (source_wav, cues_path, work_dir) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
         let rec = guard
             .sessions
             .get(&session_id)
@@ -1697,6 +1939,10 @@ fn render_variants(
     )
     .map_err(|e| TauriError::invalid(e.to_string()))?;
 
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     if let Some(exports) = manifest.get_mut("exports").and_then(|v| v.as_array_mut()) {
         for item in exports {
             if let Some(file_rel) = item.get("file").and_then(|v| v.as_str()).map(str::to_owned) {
@@ -1721,21 +1967,33 @@ fn generate_technical_report(
     pipeline_label: String,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
     let (source_wav, after_wav, work_dir) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
         let rec = guard
             .sessions
             .get(&session_id)
             .ok_or_else(|| TauriError::not_found("Session not found"))?;
         let (dry, _cues) = rec.resolve_cues_run(Some(&cues_run_id))?;
-        let pipe_opt = rec.resolve_pipeline_run(Some(&pipeline_run_id))?;
-        (rec.source_wav.clone(), pipe_opt.unwrap_or(dry), rec.work_dir.clone())
+        let pipe_opt =
+            rec.resolve_pipeline_run_for_dry(Some(&pipeline_run_id), Some(&cues_run_id))?;
+        (
+            rec.source_wav.clone(),
+            pipe_opt.unwrap_or(dry),
+            rec.work_dir.clone(),
+        )
     };
 
-    let (sb, before) = qa::read_audio(&source_wav).map_err(|e| TauriError::internal(e.to_string()))?;
-    let (sa, after) = qa::read_audio(&after_wav).map_err(|e| TauriError::internal(e.to_string()))?;
+    let (sb, before) =
+        qa::read_audio(&source_wav).map_err(|e| TauriError::internal(e.to_string()))?;
+    let (sa, after) =
+        qa::read_audio(&after_wav).map_err(|e| TauriError::internal(e.to_string()))?;
     if sb.sample_rate != sa.sample_rate {
-        return Err(TauriError::invalid("Sample rate mismatch between before and after WAVs."));
+        return Err(TauriError::invalid(
+            "Sample rate mismatch between before and after WAVs.",
+        ));
     }
     let report = technical_report::build_technical_report(
         &before,
@@ -1750,9 +2008,14 @@ fn generate_technical_report(
     let report_dir = work_dir.join("reports").join(&report_id);
     ensure_private_dir(&report_dir).map_err(|e| TauriError::internal(e.to_string()))?;
     let report_json = report_dir.join("report.json");
-    let bytes = serde_json::to_vec_pretty(&report).map_err(|e| TauriError::internal(e.to_string()))?;
+    let bytes =
+        serde_json::to_vec_pretty(&report).map_err(|e| TauriError::internal(e.to_string()))?;
     report_export::atomic_write_bytes(&report_json, &bytes)
         .map_err(|e| TauriError::internal(e.to_string()))?;
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
         rec.record_report_run(report_id.clone(), report_json);
     }
@@ -1775,12 +2038,19 @@ fn export_technical_report(
         "pdf" => "pdf",
         "markdown" | "md" => "md",
         "docx" => "docx",
-        _ => return Err(TauriError::invalid("Unsupported report format (expected pdf, markdown, or docx).")),
+        _ => {
+            return Err(TauriError::invalid(
+                "Unsupported report format (expected pdf, markdown, or docx).",
+            ))
+        }
     };
 
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
     let cache_key = format!("{report_id}:{ext}");
     let report_json = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
         let rec = guard
             .sessions
             .get(&session_id)
@@ -1816,10 +2086,16 @@ fn export_technical_report(
         .join(&filename);
     let receipt = report_export::export_report(&report, &out_path, &fmt)
         .map_err(|e| TauriError::internal(e.to_string()))?;
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let handle = guard.registry.register(&out_path)?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
-        rec.report_exports
-            .insert(cache_key, (handle.clone(), filename.clone(), receipt.clone()));
+        rec.report_exports.insert(
+            cache_key,
+            (handle.clone(), filename.clone(), receipt.clone()),
+        );
     }
 
     Ok(serde_json::json!({
@@ -1841,24 +2117,37 @@ fn export_daw_interchange(
     pipeline_run_id: String,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
-    let editor_target = EditorTarget::from_id(&target)
-        .ok_or_else(|| TauriError::invalid("Unsupported DAW target (expected audition, logic, daw, or soundcraft)"))?;
+    let editor_target = EditorTarget::from_id(&target).ok_or_else(|| {
+        TauriError::invalid("Unsupported DAW target (expected audition, logic, daw, or soundcraft)")
+    })?;
     let depth = ExportBitDepth::from_id(&bit_depth)
         .ok_or_else(|| TauriError::invalid("Unsupported bit depth (expected 24 or 32)"))?;
 
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
-    let (dry_wav, final_wav, cues_path, title, out_dir) = {
+    let (source_wav, dry_wav, final_wav, cues_path, title, out_dir) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
         let rec = guard
             .sessions
             .get(&session_id)
             .ok_or_else(|| TauriError::not_found("Session not found"))?;
         let (dry, cues) = rec.resolve_cues_run(Some(&cues_run_id))?;
-        let pipe_opt = rec.resolve_pipeline_run(Some(&pipeline_run_id))?;
-        let out_dir = rec
-            .work_dir
-            .join("daw-interchange")
-            .join(format!("{}-{}", editor_target.id(), next_uid("daw")));
-        (dry.clone(), pipe_opt.unwrap_or(dry), cues, rec.label.clone(), out_dir)
+        let pipe_opt =
+            rec.resolve_pipeline_run_for_dry(Some(&pipeline_run_id), Some(&cues_run_id))?;
+        let out_dir = rec.work_dir.join("daw-interchange").join(format!(
+            "{}-{}",
+            editor_target.id(),
+            next_uid("daw")
+        ));
+        (
+            rec.source_wav.clone(),
+            dry.clone(),
+            pipe_opt.unwrap_or(dry),
+            cues,
+            rec.label.clone(),
+            out_dir,
+        )
     };
 
     let (dry_spec, dry_samples) =
@@ -1866,10 +2155,14 @@ fn export_daw_interchange(
     let (final_spec, final_samples) =
         qa::read_audio(&final_wav).map_err(|e| TauriError::internal(e.to_string()))?;
     if dry_spec.channels != 1 || final_spec.channels != 1 {
-        return Err(TauriError::invalid("Expected mono WAV stems for DAW interchange export"));
+        return Err(TauriError::invalid(
+            "Expected mono WAV stems for DAW interchange export",
+        ));
     }
     if dry_spec.sample_rate != final_spec.sample_rate {
-        return Err(TauriError::invalid("Sample rate mismatch between dry and final stems"));
+        return Err(TauriError::invalid(
+            "Sample rate mismatch between dry and final stems",
+        ));
     }
 
     let markers = std::fs::File::open(&cues_path)
@@ -1892,6 +2185,7 @@ fn export_daw_interchange(
     ];
 
     // Audit M10: Never fabricate a default AudioPipelineEngine snapshot when no live snapshot exists.
+    // Audit H02: Protect original source recording during staged DAW bundle export.
     let req = InterchangeExportRequest {
         session_title: &sanitize_ipc_title(&title),
         sample_rate: dry_spec.sample_rate,
@@ -1904,9 +2198,13 @@ fn export_daw_interchange(
             "Engine state snapshot was not supplied for this export; no default engine state was fabricated.",
         ),
     };
-    let receipt =
-        export_for_editor(&out_dir, &req).map_err(|e| TauriError::internal(e.to_string()))?;
+    let receipt = export_for_editor_protected(&out_dir, &req, Some(&source_wav))
+        .map_err(|e| TauriError::internal(e.to_string()))?;
 
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let mut files = Vec::with_capacity(receipt.assets.len());
     for asset in &receipt.assets {
         let abs = out_dir.join(&asset.relative_path);
@@ -2002,7 +2300,10 @@ fn read_scoped_media(
     state: State<'_, ManagedAppState>,
 ) -> Result<Vec<u8>, TauriError> {
     let path = {
-        let guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
         guard.registry.resolve(&handle)?
     };
     let meta = std::fs::metadata(&path)
@@ -2028,7 +2329,10 @@ fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {
         _ => return Err(TauriError::not_found("Unknown help document ID.")),
     };
     let candidate = Path::new(rel_path);
-    if candidate.components().any(|c| matches!(c, Component::ParentDir)) {
+    if candidate
+        .components()
+        .any(|c| matches!(c, Component::ParentDir))
+    {
         return Err(TauriError::invalid("Invalid document path."));
     }
     let content = std::env::current_dir()
@@ -2043,7 +2347,9 @@ fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {
             }
         })
         .unwrap_or_else(|| {
-            format!("# {title}\n\nDocument `{rel_path}` is bundled with the SpectraCraft repository.")
+            format!(
+                "# {title}\n\nDocument `{rel_path}` is bundled with the SpectraCraft repository."
+            )
         });
     Ok(serde_json::json!({
         "id": doc_id.trim(),
@@ -2054,8 +2360,99 @@ fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {
 }
 
 #[tauri::command(rename_all = "camelCase")]
+fn activate_dry_revision(
+    session_id: String,
+    cues_run_id: Option<String>,
+    pinned_run_ids: Option<Vec<String>>,
+    state: State<'_, ManagedAppState>,
+) -> Result<serde_json::Value, TauriError> {
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let rec = guard
+        .sessions
+        .get_mut(&session_id)
+        .ok_or_else(|| TauriError::not_found("Session not found"))?;
+    let clean = cues_run_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let (dry_path, _cues_path) = rec.resolve_cues_run(clean)?;
+    rec.active_dry_run_id = clean.map(str::to_string);
+    if let Some(pins) = pinned_run_ids {
+        rec.pinned_cues_runs = pins
+            .into_iter()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty() && rec.cues_runs.contains_key(s))
+            .collect();
+    }
+    let dry_sha = std::fs::read(&dry_path).ok().map(|b| digest::sha256(&b));
+    Ok(serde_json::json!({
+        "ok": true,
+        "activeDryRunId": rec.active_dry_run_id,
+        "drySha256": dry_sha,
+    }))
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn restore_session(
+    session_id: String,
+    state: State<'_, ManagedAppState>,
+) -> Result<serde_json::Value, TauriError> {
+    let (rec_snapshot, verify_dir, cues_json) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let rec = guard
+            .sessions
+            .get(&session_id)
+            .ok_or_else(|| TauriError::not_found("Session not found"))?;
+        (
+            (
+                rec.id.clone(),
+                rec.label.clone(),
+                rec.is_reference,
+                rec.source_wav.clone(),
+                rec.dry_wav.clone(),
+                rec.active_dry_run_id.clone(),
+            ),
+            rec.verify_dir.clone(),
+            rec.cues_json.clone(),
+        )
+    };
+    let verification: serde_json::Value = serde_json::from_reader(
+        std::fs::File::open(verify_dir.join("verification.json"))
+            .map_err(|e| TauriError::internal(e.to_string()))?,
+    )
+    .map_err(|e| TauriError::internal(e.to_string()))?;
+    let cues: serde_json::Value = serde_json::from_reader(
+        std::fs::File::open(&cues_json).map_err(|e| TauriError::internal(e.to_string()))?,
+    )
+    .map_err(|e| TauriError::internal(e.to_string()))?;
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let rec = guard
+        .sessions
+        .get(&session_id)
+        .ok_or_else(|| TauriError::not_found("Session not found"))?;
+    let mut payload = build_session_payload(rec, verification, cues, &mut guard.registry)?;
+    if let Some(obj) = payload.as_object_mut() {
+        obj.insert("activeDryRunId".into(), serde_json::json!(rec_snapshot.5));
+        obj.insert("restored".into(), serde_json::json!(true));
+    }
+    Ok(payload)
+}
+
+#[tauri::command(rename_all = "camelCase")]
 fn cancel_job(job_id: String, state: State<'_, ManagedAppState>) -> Result<bool, TauriError> {
-    let mut guard = state.0.lock().map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let clean = job_id.trim();
     if clean.is_empty() {
         return Ok(false);
@@ -2101,6 +2498,8 @@ pub fn run() {
             generate_technical_report,
             export_technical_report,
             export_daw_interchange,
+            activate_dry_revision,
+            restore_session,
             get_settings,
             save_settings,
             reset_settings,
@@ -2118,10 +2517,36 @@ pub fn run() {
 mod tests {
     use super::*;
 
+    fn test_session_record(id: &str) -> TauriSessionRecord {
+        TauriSessionRecord {
+            id: id.into(),
+            label: "Test".into(),
+            is_reference: false,
+            source_wav: PathBuf::from("/tmp/src.wav"),
+            verify_dir: PathBuf::from("/tmp/v"),
+            work_dir: PathBuf::from("/tmp/w"),
+            dry_wav: PathBuf::from("/tmp/dry.wav"),
+            cues_json: PathBuf::from("/tmp/cues.json"),
+            cues_runs: HashMap::new(),
+            cues_order: VecDeque::new(),
+            evicted_cues_runs: HashSet::new(),
+            active_dry_run_id: None,
+            pinned_cues_runs: HashSet::new(),
+            pipeline_runs: HashMap::new(),
+            pipeline_run_parents: HashMap::new(),
+            pipeline_order: VecDeque::new(),
+            evicted_pipeline_runs: HashSet::new(),
+            report_runs: HashMap::new(),
+            report_order: VecDeque::new(),
+            report_exports: HashMap::new(),
+        }
+    }
+
     #[test]
     fn m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files() {
         let root = std::env::temp_dir().join(format!("sc_tauri_scope_{}", std::process::id()));
-        let outside = std::env::temp_dir().join(format!("sc_tauri_outside_{}.wav", std::process::id()));
+        let outside =
+            std::env::temp_dir().join(format!("sc_tauri_outside_{}.wav", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let inside = root.join("take.wav");
@@ -2161,59 +2586,104 @@ mod tests {
 
     #[test]
     fn h5_strict_run_resolution_rejects_unknown_and_evicted_run_ids() {
-        let rec = TauriSessionRecord {
-            id: "s1".into(),
-            label: "Test".into(),
-            is_reference: false,
-            source_wav: PathBuf::from("/tmp/src.wav"),
-            verify_dir: PathBuf::from("/tmp/v"),
-            work_dir: PathBuf::from("/tmp/w"),
-            dry_wav: PathBuf::from("/tmp/dry.wav"),
-            cues_json: PathBuf::from("/tmp/cues.json"),
-            cues_runs: HashMap::new(),
-            cues_order: VecDeque::new(),
-            evicted_cues_runs: HashSet::from(["cues-old".to_string()]),
-            pipeline_runs: HashMap::new(),
-            pipeline_order: VecDeque::new(),
-            evicted_pipeline_runs: HashSet::from(["pipe-old".to_string()]),
-            report_runs: HashMap::new(),
-            report_order: VecDeque::new(),
-            report_exports: HashMap::new(),
-        };
+        let mut rec = test_session_record("s1");
+        rec.evicted_cues_runs.insert("cues-old".to_string());
+        rec.evicted_pipeline_runs.insert("pipe-old".to_string());
 
-        assert_eq!(rec.resolve_cues_run(Some("unknown")).unwrap_err().code, "ARTIFACT_NOT_FOUND");
-        assert_eq!(rec.resolve_cues_run(Some("cues-old")).unwrap_err().code, "ARTIFACT_EXPIRED");
-        assert_eq!(rec.resolve_pipeline_run(Some("pipe-old")).unwrap_err().code, "ARTIFACT_EXPIRED");
+        assert_eq!(
+            rec.resolve_cues_run(Some("unknown")).unwrap_err().code,
+            "ARTIFACT_NOT_FOUND"
+        );
+        assert_eq!(
+            rec.resolve_cues_run(Some("cues-old")).unwrap_err().code,
+            "ARTIFACT_EXPIRED"
+        );
+        assert_eq!(
+            rec.resolve_pipeline_run(Some("pipe-old")).unwrap_err().code,
+            "ARTIFACT_EXPIRED"
+        );
+    }
+
+    #[test]
+    fn h06_pipeline_parent_lineage_rejects_mismatched_dry_revision() {
+        let mut rec = test_session_record("s-lineage");
+        rec.record_cues_run(
+            "dry-a".into(),
+            PathBuf::from("/tmp/dry-a.wav"),
+            PathBuf::from("/tmp/cues-a.json"),
+        );
+        rec.record_cues_run(
+            "dry-b".into(),
+            PathBuf::from("/tmp/dry-b.wav"),
+            PathBuf::from("/tmp/cues-b.json"),
+        );
+        rec.record_pipeline_run(
+            "pipe-from-a".into(),
+            Some("dry-a"),
+            PathBuf::from("/tmp/pipe-a.wav"),
+        );
+        rec.record_pipeline_run(
+            "pipe-from-base".into(),
+            None,
+            PathBuf::from("/tmp/pipe-base.wav"),
+        );
+
+        assert!(rec
+            .resolve_pipeline_run_for_dry(Some("pipe-from-a"), Some("dry-a"))
+            .is_ok());
+        assert_eq!(
+            rec.resolve_pipeline_run_for_dry(Some("pipe-from-a"), Some("dry-b"))
+                .unwrap_err()
+                .code,
+            "ARTIFACT_LINEAGE_MISMATCH"
+        );
+        // Empty cues_run_id normalizes to "baseline" and rejects pipeline built from "dry-a"
+        assert_eq!(
+            rec.resolve_pipeline_run_for_dry(Some("pipe-from-a"), Some(""))
+                .unwrap_err()
+                .code,
+            "ARTIFACT_LINEAGE_MISMATCH"
+        );
+        assert!(rec
+            .resolve_pipeline_run_for_dry(Some("pipe-from-base"), Some(""))
+            .is_ok());
+    }
+
+    #[test]
+    fn h06_pinned_dry_revision_survives_lru_eviction() {
+        let mut rec = test_session_record("s-pin");
+        rec.record_cues_run(
+            "dry-pinned".into(),
+            PathBuf::from("/tmp/dp.wav"),
+            PathBuf::from("/tmp/cp.json"),
+        );
+        rec.pinned_cues_runs.insert("dry-pinned".to_string());
+        for i in 0..(MAX_RUNS_PER_SESSION + 5) {
+            let rid = format!("dry-{i}");
+            rec.record_cues_run(
+                rid,
+                PathBuf::from("/tmp/d.wav"),
+                PathBuf::from("/tmp/c.json"),
+            );
+        }
+        assert!(rec.resolve_cues_run(Some("dry-pinned")).is_ok());
     }
 
     #[test]
     fn bounded_report_runs_evict_oldest_entries_and_exports() {
-        let mut rec = TauriSessionRecord {
-            id: "s-rep".into(),
-            label: "Report Cap".into(),
-            is_reference: false,
-            source_wav: PathBuf::from("/tmp/src.wav"),
-            verify_dir: PathBuf::from("/tmp/v"),
-            work_dir: PathBuf::from("/tmp/w"),
-            dry_wav: PathBuf::from("/tmp/dry.wav"),
-            cues_json: PathBuf::from("/tmp/cues.json"),
-            cues_runs: HashMap::new(),
-            cues_order: VecDeque::new(),
-            evicted_cues_runs: HashSet::new(),
-            pipeline_runs: HashMap::new(),
-            pipeline_order: VecDeque::new(),
-            evicted_pipeline_runs: HashSet::new(),
-            report_runs: HashMap::new(),
-            report_order: VecDeque::new(),
-            report_exports: HashMap::new(),
-        };
+        let mut rec = test_session_record("s-rep");
         for i in 0..(MAX_RUNS_PER_SESSION + 3) {
             let rid = format!("rep-{i}");
-            rec.record_report_run(rid, PathBuf::from(format!("/tmp/nonexistent-{i}/report.json")));
+            rec.record_report_run(
+                rid,
+                PathBuf::from(format!("/tmp/nonexistent-{i}/report.json")),
+            );
         }
         assert_eq!(rec.report_runs.len(), MAX_RUNS_PER_SESSION);
         assert!(!rec.report_runs.contains_key("rep-0"));
-        assert!(rec.report_runs.contains_key(&format!("rep-{}", MAX_RUNS_PER_SESSION + 2)));
+        assert!(rec
+            .report_runs
+            .contains_key(&format!("rep-{}", MAX_RUNS_PER_SESSION + 2)));
     }
 
     #[test]

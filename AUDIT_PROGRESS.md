@@ -236,6 +236,35 @@ Remaining failure, uncertainty, or NOT RUN scope:
 Next concrete action: Run the post-removal core/plugin-ffi/isolation checks, full cargo test --locked, GPUI tests/clippy/fmt, and cargo deny on a local Rust 1.95+ / 1.100.0 host or GitHub Actions CI.
 ```
 
+## Evidence record (Latest Pass — 2026-11-30 Reliability Recovery for Audit `f2bda0e`, Phases 0–6)
+
+```text
+Finding ID: Audit f2bda0e Reliability Recovery (Phases 0–6: H01–H13, M01–M09, L01)
+Bible requirement IDs: SC-STATE-02, SC-STATE-03, SC-STATE-04, SC-PROJECT-01, SC-PROJECT-02, SC-EDIT-01, SC-EDIT-02, SC-EDIT-03, SC-DSP-03, SC-DSP-05, SC-MEDIA-01, SC-PERF-01, SC-SEC-01, SC-SEC-02, SC-STORE-02, SC-STORE-03, SC-EXPORT-01, SC-EXPORT-02, SC-VERIFY-01, SC-VERIFY-03
+Implementation status:
+  - Verified (Rust Core + TS/Express/Security): H01 (core Clippy/CI), H02 (canonical/symlink/hardlink/DAW-staged overwrite protection), H03 (epoch/load_seq guard + Undo/Preset race fix), H04 (producing dry/post-dry metadata snapshot), H05 (pinned stage1BasesById, no unrelated fallback), H06 (server active-dry pin & unconditional pipeline parent lineage), H07 (ProjectFileV2 nested validation + unresolved when no open session + server restore), H08 (common-span comparison in technical_report), H09 (low-register bass & unpitched percussion analyzers), H10 (strict qualification WAV/capability/offset/surface gates), H11 (tracked Rust child registry + shutdown wait), H12 (Cloud Run fail-closed auth), M01 (Smooth/ReduceNoise mode-weight delta), M02 (GentleEq biquad tail drain + tail_complete/tail_capped), M03 (DiskQuotaReservationManager + active-session pins), M04 (in-memory-only Bearer/admin unlock & /api/media transport routing), M07 (honest PluginDescriptor::canonical + Stage 5 block-partition/offline parity), M08 (focused audit_recovery_regressions + auditRecovery.test.ts), M09 (cargo-deny + --locked in CI), L01 (UTF-16 surrogate-safe truncation & RFC 6266 Content-Disposition).
+  - Implemented (Host-Toolchain-Blocked in headless container): GPUI desktop Phase 4 edits (H02, H04, H08 proportional artifact sub-rect, H13 native numeric Stage 3/4 scene & multi-mic controls, M05 off-thread utility worker, M06 overview visual cache-miss refill) and Tauri mobile Phase 4 edits (H02, H06 active-dry/lineage/restore, M05 Mutex release across heavy DSP/IO).
+Remediation verification:
+  - PASS: node --import tsx --test src/lib/*.test.ts (88/88 passed, 0 failed)
+  - PASS: cargo fmt --all --check && cargo fmt --manifest-path src-tauri/Cargo.toml --check (Rust 1.100.0)
+  - PASS: cargo clippy --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi -- -D warnings (0 warnings)
+  - PASS: cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host (7/7 passed)
+  - PASS: cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi source_qualification (6/6 passed)
+  - PASS: cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi region_edit (6/6 passed)
+  - PASS: cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi pipeline (12/12 passed)
+  - PASS: cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi technical_report (3/3 passed)
+  - PASS: cargo test --locked -p spectracraft-mono --test audit_recovery_regressions (11/11 passed)
+  - PASS (honest gate behavior): cargo run --locked -p spectracraft-mono --bin spectracraft-qa -- qualify-sources spectracraft-mono/source-qualification/manifest.json spectracraft-mono/source-qualification/criteria.json /tmp/sc-qual-out -> pass=5 (synthetic controls incl. bass & percussion), fail=0, blocked=1 (missing external real recording, non-CLI surfaces explicitly reported unverified), not_run=0
+  - PASS: npm run update:manifest && npm run verify:manifest, npm run lint (tsc --noEmit), npm run build (Vite production build)
+  - NOT RUN / BLOCKED:
+    * cargo test/clippy --locked -p spectracraft-gpui — blocked in headless Linux container (missing pkg-config, libwayland-dev, libxcb*, libxkbcommon-dev, libasound2-dev, libfontconfig1-dev, libvulkan-dev; verified exact error in wayland-sys v0.31.11 build script).
+    * cargo check/test --locked --manifest-path src-tauri/Cargo.toml — blocked in headless Linux container (missing pkg-config, libgtk-3-dev, libwebkit2gtk-4.1-dev, libsoup-3.0-dev).
+    * cargo deny check & cargo audit — binaries not installed in container (wired in GitHub Actions CI).
+    * Real-recording qualification & human listening review, Windows/macOS/Android/iOS native builds, physical GPU/audio hardware tests, and external DAW SDK wrappers — require external host/corpus/human reviewer.
+Baseline audit commit: f2bda0e60fbcb7ba02c7200c85496c13c13345d2
+Tested implementation commit: working tree (no .git directory in container)
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

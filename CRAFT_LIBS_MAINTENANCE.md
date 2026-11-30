@@ -6,7 +6,7 @@ SpectraCraft uses crates from [`storytold/craft-libs`](https://github.com/storyt
 
 ## 1. Current Pinned Dependencies
 
-Declared in `spectracraft-mono/Cargo.toml` (allowed in `spectracraft-mono/deny.toml` under `[sources].allow-git`):
+Declared in root `Cargo.toml` under `[workspace.dependencies]` (inherited by `spectracraft-mono/Cargo.toml`, and allowed in both `spectracraft-mono/deny.toml` and root `deny.toml` under `[sources].allow-git`):
 
 ```toml
 craft-atomic   = { git = "https://github.com/storytold/craft-libs", rev = "05b99ee5dcd64f2c954a693ef361301214ddc3c7" }
@@ -78,7 +78,7 @@ git ls-remote --tags --heads https://github.com/storytold/craft-libs.git
 ### Step 2 — Deliberate Pin Bump
 
 1. Diff upstream changes for the exact consumed symbols listed in Section 2 (`crates/pdf/src/classic.rs`, `crates/atomic/src/lib.rs`, `crates/settings/src/lib.rs`).
-2. Update the explicit `tag = "vX.Y.Z"` (or `rev = "<commit>"`) for `craft-pdf`, `craft-atomic`, and `craft-settings` in `spectracraft-mono/Cargo.toml` and update `CRAFT_LIBS_PIN_KIND` / `CRAFT_LIBS_PIN` in `spectracraft-mono/src/report_export.rs`.
+2. Update the explicit `tag = "vX.Y.Z"` (or `rev = "<commit>"`) for `craft-pdf`, `craft-atomic`, and `craft-settings` in root `Cargo.toml` (`[workspace.dependencies]`) and update `CRAFT_LIBS_PIN_KIND` / `CRAFT_LIBS_PIN` in `spectracraft-mono/src/report_export.rs`.
 3. Refresh the lockfile deliberately:
    ```sh
    cargo update -p craft-pdf -p craft-atomic -p craft-settings

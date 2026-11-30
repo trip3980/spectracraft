@@ -11,11 +11,11 @@ pub struct StereoMetrics {
     pub mono_vs_pooled_channel_power_db: Option<f64>,
 }
 pub fn stereo(x: &[f32]) -> Result<StereoMetrics> {
-    if x.is_empty() || x.len() % 2 != 0 || x.iter().any(|v| !v.is_finite()) {
+    if x.is_empty() || !x.len().is_multiple_of(2) || x.iter().any(|v| !v.is_finite()) {
         return Err("Expected finite interleaved stereo".into());
     }
     let (mut l, mut r, mut cross, mut mono, mut peak) = (0., 0., 0., 0., 0_f64);
-    for pair in x.chunks_exact(2) {
+    for pair in x.as_chunks::<2>().0 {
         let (a, b) = (pair[0] as f64, pair[1] as f64);
         l += a * a;
         r += b * b;
@@ -761,7 +761,9 @@ pub fn cue_passes(input: &Path, out: &Path) -> Result<serde_json::Value> {
         return Err("Expected original stereo vocal source".into());
     }
     let mono: Vec<_> = x[40 * 48000 * 2..50 * 48000 * 2]
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|v| (v[0] + v[1]) * 0.5)
         .collect();
     let packet = crate::cue_passes::analyze(&mono, 48000)?;

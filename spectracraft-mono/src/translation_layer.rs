@@ -596,15 +596,15 @@ pub fn extract_spectral_envelope_trajectory(
         for c in &mut cep {
             *c *= inv_n;
         }
-        for q in 0..win_len {
+        for (q, val) in cep.iter_mut().enumerate() {
             let dist = q.min(win_len - q);
             if dist > lifter_quef {
-                cep[q] = Complex::new(0.0, 0.0);
+                *val = Complex::new(0.0, 0.0);
             } else if dist > lifter_quef / 2 {
                 let t = (dist - lifter_quef / 2) as f64
                     / ((lifter_quef - lifter_quef / 2).max(1) as f64);
                 let w = 0.5 * (1.0 + (PI * t).cos());
-                cep[q] *= w;
+                *val *= w;
             }
         }
         fft.process(&mut cep);

@@ -7,8 +7,11 @@
 
 use spectracraft_mono::app_jobs::{CancellationToken, JobError, JobOutcome, JobRequest, JobRunner};
 use spectracraft_mono::app_session::{
-    ArtifactId, AudioArtifact, CompletionGuard, DryJobSpec, PostDryJobSpec, RegionEditJobSpec,
+    ArtifactId, AudioArtifact, CompletionGuard, DryJobSpec, ExportReceiptInfo, PostDryJobSpec,
+    RegionEditJobSpec, SessionPresetFile,
 };
+use spectracraft_mono::daw_bridge::InterchangeReceipt;
+use spectracraft_mono::technical_report::ExportReceipt;
 use spectracraft_mono::visualization::{
     FrequencyScale, SpectrogramTile, SpectrogramTileCache, SpectrogramTileKey, Visual,
 };
@@ -16,6 +19,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
@@ -24,6 +29,34 @@ pub const MAX_CACHED_TILES: usize = 64;
 pub const MAX_CACHED_TILE_BYTES: usize = 32 * 1024 * 1024;
 /// Bounded overview visual cache capacity (Audit R22).
 pub const MAX_CACHED_VISUALS: usize = 16;
+
+/// Off-thread export/report/preset outcomes (Audit M05: zero synchronous UI-thread disk/DSP work).
+pub enum UtilityOutcome {
+    WavExported {
+        path: PathBuf,
+        target_label: String,
+        result: Result<ExportReceiptInfo, String>,
+    },
+    ReportExported {
+        dir: PathBuf,
+        result: Result<ExportReceipt, String>,
+    },
+    DawBundleExported {
+        dir: PathBuf,
+        target_name: String,
+        result: Result<InterchangeReceipt, String>,
+    },
+    PresetSaved {
+        path: PathBuf,
+        result: Result<(), String>,
+    },
+    PresetLoaded {
+        path: PathBuf,
+        result: Result<SessionPresetFile, String>,
+    },
+}
+
+type UtilityTask = Box<dyn FnOnce() -> UtilityOutcome + Send + 'static>;
 
 #[derive(Default)]
 struct WakeState {
@@ -107,7 +140,8 @@ pub struct TileViewportRequest {
     pub scale: FrequencyScale,
 }
 
-/// Bridges `JobRunner`, bounded `SpectrogramTileCache`, and overview `Visual` cache for GPUI.
+/// Bridges `JobRunner`, bounded `SpectrogramTileCache`, overview `Visual` cache, and an
+/// off-thread utility I/O worker for GPUI (Audit M05, M06).
 pub struct GpuiJobBridge {
     runner: JobRunner,
     wakeup: Arc<WorkerWakeup>,
@@ -115,7 +149,12 @@ pub struct GpuiJobBridge {
     in_flight_tiles: HashSet<SpectrogramTileKey>,
     visuals: HashMap<ArtifactId, Visual>,
     visual_order: VecDeque<ArtifactId>,
+    in_flight_visuals: HashSet<ArtifactId>,
     active_cancel: Option<CancellationToken>,
+    utility_tx: Option<mpsc::Sender<UtilityTask>>,
+    utility_outcomes: Arc<Mutex<VecDeque<UtilityOutcome>>>,
+    utility_in_flight: Arc<AtomicUsize>,
+    utility_handle: Option<std::thread::JoinHandle<()>>,
 }
 
 impl GpuiJobBridge {
@@ -129,6 +168,27 @@ impl GpuiJobBridge {
                 wakeup_cb.notify();
             })),
         );
+
+        let (utility_tx, utility_rx) = mpsc::channel::<UtilityTask>();
+        let utility_outcomes = Arc::new(Mutex::new(VecDeque::new()));
+        let utility_in_flight = Arc::new(AtomicUsize::new(0));
+        let u_outcomes = Arc::clone(&utility_outcomes);
+        let u_in_flight = Arc::clone(&utility_in_flight);
+        let u_wakeup = Arc::clone(&wakeup);
+        let utility_handle = std::thread::Builder::new()
+            .name("spectracraft-gpui-utility".into())
+            .spawn(move || {
+                while let Ok(task) = utility_rx.recv() {
+                    let outcome = task();
+                    if let Ok(mut q) = u_outcomes.lock() {
+                        q.push_back(outcome);
+                    }
+                    u_in_flight.fetch_sub(1, Ordering::AcqRel);
+                    u_wakeup.notify();
+                }
+            })
+            .ok();
+
         Self {
             runner,
             wakeup,
@@ -136,7 +196,12 @@ impl GpuiJobBridge {
             in_flight_tiles: HashSet::new(),
             visuals: HashMap::new(),
             visual_order: VecDeque::new(),
+            in_flight_visuals: HashSet::new(),
             active_cancel: None,
+            utility_tx: Some(utility_tx),
+            utility_outcomes,
+            utility_in_flight,
+            utility_handle,
         }
     }
 
@@ -145,7 +210,7 @@ impl GpuiJobBridge {
     }
 
     pub fn in_flight_count(&self) -> usize {
-        self.runner.in_flight_count()
+        self.runner.in_flight_count() + self.utility_in_flight.load(Ordering::Acquire)
     }
 
     pub fn queued_count(&self) -> usize {
@@ -160,9 +225,33 @@ impl GpuiJobBridge {
         self.visuals.get(&artifact_id)
     }
 
+    /// Look up an overview visual in the bounded LRU cache; on cache miss (e.g. after undo/redo
+    /// back to an evicted revision), re-request computation off-thread once per artifact (Audit M06).
+    pub fn get_or_request_overview_visual(
+        &mut self,
+        artifact: &Arc<AudioArtifact>,
+        max_hz: f32,
+    ) -> Option<&Visual> {
+        let id = artifact.id;
+        if self.visuals.contains_key(&id) {
+            self.visual_order.retain(|v| *v != id);
+            self.visual_order.push_back(id);
+            return self.visuals.get(&id);
+        }
+        if !self.in_flight_visuals.contains(&id)
+            && self
+                .submit_overview_visual(Arc::clone(artifact), max_hz)
+                .is_ok()
+        {
+            self.in_flight_visuals.insert(id);
+        }
+        None
+    }
+
     pub fn clear_visuals(&mut self) {
         self.visuals.clear();
         self.visual_order.clear();
+        self.in_flight_visuals.clear();
         self.tile_cache.clear();
         self.in_flight_tiles.clear();
     }
@@ -173,6 +262,30 @@ impl GpuiJobBridge {
         }
         self.runner.cancel_all_pending();
         self.in_flight_tiles.clear();
+        self.in_flight_visuals.clear();
+    }
+
+    /// Enqueue an off-thread file export, report generation, DAW bundle export, or preset I/O job (Audit M05).
+    pub fn submit_utility_job<F>(&self, job: F) -> Result<(), String>
+    where
+        F: FnOnce() -> UtilityOutcome + Send + 'static,
+    {
+        let Some(tx) = &self.utility_tx else {
+            return Err("Background utility worker is shut down".to_owned());
+        };
+        self.utility_in_flight.fetch_add(1, Ordering::AcqRel);
+        if tx.send(Box::new(job)).is_err() {
+            self.utility_in_flight.fetch_sub(1, Ordering::AcqRel);
+            return Err("Failed to enqueue background utility job".to_owned());
+        }
+        Ok(())
+    }
+
+    pub fn drain_utility_outcomes(&self) -> Vec<UtilityOutcome> {
+        let Ok(mut q) = self.utility_outcomes.lock() else {
+            return Vec::new();
+        };
+        q.drain(..).collect()
     }
 
     pub fn submit_load_wav(
@@ -214,12 +327,17 @@ impl GpuiJobBridge {
         artifact: Arc<AudioArtifact>,
         max_hz: f32,
     ) -> Result<(), JobError> {
+        let id = artifact.id;
         let cancel = CancellationToken::new();
-        self.runner.submit(JobRequest::OverviewVisual {
+        let res = self.runner.submit(JobRequest::OverviewVisual {
             artifact,
             max_hz,
             cancel,
-        })
+        });
+        if res.is_ok() {
+            self.in_flight_visuals.insert(id);
+        }
+        res
     }
 
     /// Look up a spectrogram tile in the bounded LRU cache without blocking the UI thread.
@@ -244,8 +362,8 @@ impl GpuiJobBridge {
         if let Some(hit) = self.tile_cache.get(&key) {
             return Some(hit);
         }
-        if !self.in_flight_tiles.contains(&key) {
-            if self
+        if !self.in_flight_tiles.contains(&key)
+            && self
                 .runner
                 .submit(JobRequest::SpectrogramTile {
                     artifact: artifact.clone(),
@@ -253,9 +371,8 @@ impl GpuiJobBridge {
                     cancel: CancellationToken::new(),
                 })
                 .is_ok()
-            {
-                self.in_flight_tiles.insert(key);
-            }
+        {
+            self.in_flight_tiles.insert(key);
         }
         None
     }
@@ -272,6 +389,7 @@ impl GpuiJobBridge {
                     visual,
                     ..
                 } => {
+                    self.in_flight_visuals.remove(&artifact_id);
                     self.visuals.insert(artifact_id, visual);
                     self.visual_order.retain(|id| *id != artifact_id);
                     self.visual_order.push_back(artifact_id);
@@ -288,6 +406,12 @@ impl GpuiJobBridge {
                 JobOutcome::SpectrogramTileCancelled { key } => {
                     self.in_flight_tiles.remove(&key);
                 }
+                JobOutcome::Failed { label, error } => {
+                    if label.to_ascii_lowercase().contains("overview") {
+                        self.in_flight_visuals.clear();
+                    }
+                    session_outcomes.push(JobOutcome::Failed { label, error });
+                }
                 other => session_outcomes.push(other),
             }
         }
@@ -296,8 +420,12 @@ impl GpuiJobBridge {
 
     pub fn shutdown(&mut self) {
         self.cancel_pending();
+        self.utility_tx.take();
         self.wakeup.close();
         self.runner.shutdown();
+        if let Some(h) = self.utility_handle.take() {
+            let _ = h.join();
+        }
     }
 }
 

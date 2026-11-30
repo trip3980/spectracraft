@@ -136,7 +136,9 @@ pub fn load_wav(path: &Path) -> Result<(u32, Vec<f32>)> {
         hound::SampleFormat::Float => {
             for sample in wav.samples::<f32>() {
                 if x.len() >= max_frames {
-                    return Err(format!("WAV exceeds maximum duration of {MAX_SECONDS} seconds").into());
+                    return Err(
+                        format!("WAV exceeds maximum duration of {MAX_SECONDS} seconds").into(),
+                    );
                 }
                 x.push(sample?);
             }
@@ -145,7 +147,9 @@ pub fn load_wav(path: &Path) -> Result<(u32, Vec<f32>)> {
             let scale = 2_f32.powi(i32::from(s.bits_per_sample) - 1);
             for sample in wav.samples::<i32>() {
                 if x.len() >= max_frames {
-                    return Err(format!("WAV exceeds maximum duration of {MAX_SECONDS} seconds").into());
+                    return Err(
+                        format!("WAV exceeds maximum duration of {MAX_SECONDS} seconds").into(),
+                    );
                 }
                 x.push(sample? as f32 / scale);
             }
@@ -656,10 +660,8 @@ mod tests {
 
     #[test]
     fn write_wav_preserves_float32_samples_atomically_without_auto_normalization() {
-        let dir = std::env::temp_dir().join(format!(
-            "spectracraft-lib-wav-test-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("spectracraft-lib-wav-test-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let raw_path = dir.join("exact-float32.wav");
         let norm_path = dir.join("normalized-float32.wav");
@@ -672,7 +674,10 @@ mod tests {
 
         let mut reader = hound::WavReader::open(&raw_path).unwrap();
         let read_back: Vec<f32> = reader.samples::<f32>().map(|s| s.unwrap()).collect();
-        assert_eq!(read_back, samples, "written float32 samples must match input bit-for-bit");
+        assert_eq!(
+            read_back, samples,
+            "written float32 samples must match input bit-for-bit"
+        );
 
         // No-overwrite guarantee
         assert!(
@@ -688,9 +693,11 @@ mod tests {
             .samples::<f32>()
             .map(|s| s.unwrap().abs())
             .fold(0.0_f32, f32::max);
-        assert!((norm_peak - 0.89).abs() < 1e-4, "expected 0.89 peak, got {norm_peak}");
+        assert!(
+            (norm_peak - 0.89).abs() < 1e-4,
+            "expected 0.89 peak, got {norm_peak}"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
-

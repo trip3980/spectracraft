@@ -92,9 +92,9 @@ export const EMBEDDED_DOCS: EmbeddedDocMeta[] = [
   },
   {
     id: 'platform',
-    title: 'Desktop Platform Notes',
+    title: 'Cross-Platform Architecture & Build Notes',
     filename: 'PLATFORM.md',
-    description: 'Cross-platform Linux, Windows, and macOS desktop workstation notes.',
+    description: 'Native GPUI desktop (Linux, Windows, macOS), Tauri mobile (Android, iOS), and plugin-ffi boundaries.',
   },
   {
     id: 'plugin',

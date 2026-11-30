@@ -1698,7 +1698,7 @@ impl StudioRig {
             return;
         }
         let n = self.mics.len() + 1;
-        let offset_x = if n % 2 == 0 { 0.45 } else { -0.45 };
+        let offset_x = if n.is_multiple_of(2) { 0.45 } else { -0.45 };
         let mut slot = MicSlot {
             label: format!("Mic {n}"),
             catalog_index: 10, // Neumann KM 184 approx
@@ -2177,9 +2177,9 @@ pub fn render_capture_6band_with_tail(
     // Always reserve >= 80 ms of zero-excitation drainage past the last reflection so LR4
     // crossover IIRs, fractional-delay kernels, and downstream mic FIR/proximity filters drain cleanly.
     let filter_drain_s = 0.08_f64;
-    let tail_samples =
-        ((plan.last_path_s.max(0.0) + extra_tail_s.max(0.0) + filter_drain_s) * fs).ceil() as usize
-            + 16;
+    let tail_samples = ((plan.last_path_s.max(0.0) + extra_tail_s.max(0.0) + filter_drain_s) * fs)
+        .ceil() as usize
+        + 16;
     let out_len = input.len() + tail_samples.min(rate.max(1) as usize * 12);
     render_capture_6band_len(input, rate, plan, out_len)
 }

@@ -174,7 +174,10 @@ pub fn accent(input: &Path, out: &Path) -> Result<serde_json::Value> {
     )
 }
 
-pub fn line_panels(panels: &[(&str, Vec<(String, Vec<[f64; 2]>)>, [f64; 4])]) -> Result<String> {
+pub type LineSeries = (String, Vec<[f64; 2]>);
+pub type LinePanelSpec<'a> = (&'a str, Vec<LineSeries>, [f64; 4]);
+
+pub fn line_panels(panels: &[LinePanelSpec<'_>]) -> Result<String> {
     let mut svg=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"{}\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/><g font-family=\"sans-serif\">",panels.len()*300);
     for (i, (title, series, range)) in panels.iter().enumerate() {
         let top = 45 + i * 300;

@@ -554,7 +554,11 @@ impl Biquad {
         }
     }
     fn highpass(rate: f64, hz: f64, q: f64) -> Self {
-        let rate = if rate.is_finite() { rate.max(100.0) } else { 48_000.0 };
+        let rate = if rate.is_finite() {
+            rate.max(100.0)
+        } else {
+            48_000.0
+        };
         let hz = if hz.is_finite() { hz } else { 20.0 };
         let q = if q.is_finite() { q.max(0.1) } else { 0.707 };
         let w = std::f64::consts::TAU * hz.clamp(10., rate * 0.45) / rate;
@@ -570,7 +574,11 @@ impl Biquad {
         )
     }
     fn lowpass(rate: f64, hz: f64, q: f64) -> Self {
-        let rate = if rate.is_finite() { rate.max(100.0) } else { 48_000.0 };
+        let rate = if rate.is_finite() {
+            rate.max(100.0)
+        } else {
+            48_000.0
+        };
         let hz = if hz.is_finite() { hz } else { 10_000.0 };
         let q = if q.is_finite() { q.max(0.1) } else { 0.707 };
         let w = std::f64::consts::TAU * hz.clamp(20., rate * 0.46) / rate;
@@ -586,7 +594,11 @@ impl Biquad {
         )
     }
     fn peaking(rate: f64, hz: f64, q: f64, gain_db: f64) -> Self {
-        let rate = if rate.is_finite() { rate.max(100.0) } else { 48_000.0 };
+        let rate = if rate.is_finite() {
+            rate.max(100.0)
+        } else {
+            48_000.0
+        };
         let hz = if hz.is_finite() { hz } else { 1000.0 };
         let q = if q.is_finite() { q.max(0.1) } else { 0.707 };
         let gain_db = if gain_db.is_finite() {
@@ -608,7 +620,11 @@ impl Biquad {
         )
     }
     fn high_shelf(rate: f64, hz: f64, q: f64, gain_db: f64) -> Self {
-        let rate = if rate.is_finite() { rate.max(100.0) } else { 48_000.0 };
+        let rate = if rate.is_finite() {
+            rate.max(100.0)
+        } else {
+            48_000.0
+        };
         let hz = if hz.is_finite() { hz } else { 8000.0 };
         let q = if q.is_finite() { q.max(0.1) } else { 0.707 };
         let gain_db = if gain_db.is_finite() {
@@ -947,7 +963,12 @@ fn trim_silent_tail(buf: &mut Vec<f32>, min_len: usize, threshold_lin: f32) {
     buf.truncate(final_len);
 }
 
-fn trim_silent_tail_stereo(left: &mut Vec<f32>, right: &mut Vec<f32>, min_len: usize, threshold_lin: f32) {
+fn trim_silent_tail_stereo(
+    left: &mut Vec<f32>,
+    right: &mut Vec<f32>,
+    min_len: usize,
+    threshold_lin: f32,
+) {
     let n = left.len().min(right.len());
     if n <= min_len {
         return;
@@ -1006,9 +1027,9 @@ pub fn render_studio_rig_with_timing(
         crate::studio_catalog::render_capture_6band(input, rate, &plan)
     };
     let fdn_scale = match timing {
-        crate::studio_catalog::Timing::Physical => {
-            (crate::studio_catalog::DIRECT_REF_DISTANCE_M / plan.distance_m.max(0.20)).clamp(0.0, 2.0)
-        }
+        crate::studio_catalog::Timing::Physical => (crate::studio_catalog::DIRECT_REF_DISTANCE_M
+            / plan.distance_m.max(0.20))
+        .clamp(0.0, 2.0),
         crate::studio_catalog::Timing::AlignDirect => 1.0,
     };
     if let Some(mut fdn) = fdn_opt {
@@ -1115,9 +1136,9 @@ pub fn render_studio_rig_stereo_with_timing(
         crate::studio_catalog::render_capture_6band(input, rate, &plan)
     };
     let fdn_scale = match timing {
-        crate::studio_catalog::Timing::Physical => {
-            (crate::studio_catalog::DIRECT_REF_DISTANCE_M / plan.distance_m.max(0.20)).clamp(0.0, 2.0)
-        }
+        crate::studio_catalog::Timing::Physical => (crate::studio_catalog::DIRECT_REF_DISTANCE_M
+            / plan.distance_m.max(0.20))
+        .clamp(0.0, 2.0),
         crate::studio_catalog::Timing::AlignDirect => 1.0,
     };
     let mut left = early.clone();

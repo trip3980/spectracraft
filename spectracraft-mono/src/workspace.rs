@@ -89,10 +89,11 @@ impl Rendered {
             return Err("Invalid layer edit range".into());
         }
         let gain = 10_f32.powf(db / 20.);
-        for i in start..end {
+        for (offset, sample) in self.stems[layer][start..end].iter_mut().enumerate() {
+            let i = start + offset;
             let u = ((i - start).min(end - 1 - i) as f64 / fade as f64).min(1.);
             let w = (0.5 - 0.5 * (std::f64::consts::PI * u).cos()) as f32;
-            self.stems[layer][i] *= 1. + (gain - 1.) * w;
+            *sample *= 1. + (gain - 1.) * w;
         }
         Ok(())
     }

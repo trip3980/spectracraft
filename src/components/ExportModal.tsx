@@ -132,12 +132,28 @@ export function ExportModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-      <div className="w-[580px] max-w-full max-h-[90vh] overflow-y-auto bg-[#262626] border border-[#444444] text-[#dcdcdc] flex flex-col">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="export-modal-title"
+      className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-[580px] max-w-full max-h-[90vh] overflow-y-auto bg-[#262626] border border-[#444444] text-[#dcdcdc] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="h-8 px-3 bg-[#2e2e2e] border-b border-[#3e3e3e] flex items-center justify-between shrink-0">
-          <span className="font-medium text-[12px]">Export — {session.label}</span>
-          <button type="button" onClick={onClose} className="text-[#9a9a9a] hover:text-white">
-            <X className="w-4 h-4" />
+          <h2 id="export-modal-title" className="font-medium text-[12px]">
+            Export — {session.label}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Export"
+            className="text-[#9a9a9a] hover:text-white"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 

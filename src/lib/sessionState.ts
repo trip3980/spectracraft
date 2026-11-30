@@ -53,6 +53,8 @@ export interface AudioRevisionHistoryState {
   future: DryRevision[];
   /** Authoritative Stage 1 base revision (used for Stage 2 bypass). */
   stage1Base: DryRevision | null;
+  /** Pinned lookup of Stage 1 bases by ID so undo/redo never substitutes an unrelated base (Audit H05). */
+  stage1BasesById?: Record<string, DryRevision>;
   /** Whether Stage 2 surgical dry edits are currently bypassed. */
   stage2Bypassed: boolean;
 }
@@ -116,7 +118,7 @@ export type ProjectLoadResult =
       ok: true;
       kind: 'project_v2';
       project: ProjectFileV2;
-      assetMatch: 'exact' | 'source_mismatch';
+      assetMatch: 'exact' | 'unresolved' | 'source_mismatch';
       warnings: string[];
     }
   | {
@@ -182,6 +184,7 @@ export function createInitialAudioHistory(): AudioRevisionHistoryState {
     present: null,
     future: [],
     stage1Base: null,
+    stage1BasesById: {},
     stage2Bypassed: false,
   };
 }
@@ -198,6 +201,7 @@ export function initAudioHistoryWithBase(base: DryRevision): AudioRevisionHistor
     present: normalized,
     future: [],
     stage1Base: normalized,
+    stage1BasesById: { [normalized.id]: normalized },
     stage2Bypassed: false,
   };
 }
@@ -205,7 +209,7 @@ export function initAudioHistoryWithBase(base: DryRevision): AudioRevisionHistor
 /**
  * Push a new Stage 1 dry regeneration (cue edit or source voicing change).
  * Updates `stage1Base` while still recording the prior dry revision on the undo stack
- * so the user can undo back across regenerations cleanly.
+ * and pinning all Stage 1 bases by ID so undo/redo never loses lineage (Audit H05).
  */
 export function pushStage1DryRevision(
   state: AudioRevisionHistoryState,
@@ -218,18 +222,24 @@ export function pushStage1DryRevision(
     isStage2Edit: false,
   };
   const past = state.present ? [...state.past.slice(-29), state.present] : state.past;
+  const bases = { ...(state.stage1BasesById ?? {}) };
+  if (state.stage1Base && !state.stage1Base.isStage2Edit) {
+    bases[state.stage1Base.id] = state.stage1Base;
+  }
+  bases[rev.id] = rev;
   return {
     past,
     present: rev,
     future: [],
     stage1Base: rev,
+    stage1BasesById: bases,
     stage2Bypassed: false,
   };
 }
 
 /**
  * Push a committed Stage 2 surgical dry edit. Preserves `stage1Base` so Stage 2 bypass
- * can deterministically audition/export the unedited Stage 1 dry audio (Audit H7).
+ * can deterministically audition/export the unedited Stage 1 dry audio (Audit H7, H05).
  */
 export function pushStage2DryEditRevision(
   state: AudioRevisionHistoryState,
@@ -243,26 +253,40 @@ export function pushStage2DryEditRevision(
     isStage2Edit: true,
   };
   const past = state.present ? [...state.past.slice(-29), state.present] : state.past;
+  const bases = { ...(state.stage1BasesById ?? {}) };
+  if (state.stage1Base && !state.stage1Base.isStage2Edit) {
+    bases[state.stage1Base.id] = state.stage1Base;
+  }
   return {
     past,
     present: rev,
     future: [],
-    stage1Base: state.stage1Base ?? state.present ?? rev,
+    stage1Base: state.stage1Base ?? (state.present && !state.present.isStage2Edit ? state.present : null),
+    stage1BasesById: bases,
     stage2Bypassed: false,
   };
 }
 
+/**
+ * Resolve ONLY the exact Stage 1 base matching `target.stage1BaseId` (Audit H05).
+ * Never substitutes an unrelated Stage 1 regeneration if the original base was evicted.
+ */
 function resolveStage1BaseForRevision(
   target: DryRevision,
   candidates: readonly (DryRevision | null)[],
+  stage1BasesById?: Record<string, DryRevision>,
 ): DryRevision | null {
   if (!target.isStage2Edit) return target;
+  const pinned = stage1BasesById?.[target.stage1BaseId];
+  if (pinned && pinned.id === target.stage1BaseId) {
+    return pinned;
+  }
   for (const cand of candidates) {
     if (cand && cand.id === target.stage1BaseId) {
       return cand;
     }
   }
-  return candidates.find((c): c is DryRevision => c !== null && !c.isStage2Edit) ?? target;
+  return null;
 }
 
 export function undoAudioRevision(state: AudioRevisionHistoryState): AudioRevisionHistoryState {
@@ -270,17 +294,17 @@ export function undoAudioRevision(state: AudioRevisionHistoryState): AudioRevisi
   const previous = state.past[state.past.length - 1];
   const nextPast = state.past.slice(0, -1);
   const nextFuture = [state.present, ...state.future.slice(0, 29)];
-  const nextBase = resolveStage1BaseForRevision(previous, [
+  const nextBase = resolveStage1BaseForRevision(
     previous,
-    ...nextPast,
-    ...nextFuture,
-    state.stage1Base,
-  ]);
+    [previous, ...nextPast, ...nextFuture, state.stage1Base],
+    state.stage1BasesById,
+  );
   return {
     past: nextPast,
     present: previous,
     future: nextFuture,
     stage1Base: nextBase,
+    stage1BasesById: state.stage1BasesById,
     stage2Bypassed: false,
   };
 }
@@ -290,17 +314,17 @@ export function redoAudioRevision(state: AudioRevisionHistoryState): AudioRevisi
   const next = state.future[0];
   const nextFuture = state.future.slice(1);
   const nextPast = [...state.past.slice(-29), state.present];
-  const nextBase = resolveStage1BaseForRevision(next, [
+  const nextBase = resolveStage1BaseForRevision(
     next,
-    ...nextPast,
-    ...nextFuture,
-    state.stage1Base,
-  ]);
+    [next, ...nextPast, ...nextFuture, state.stage1Base],
+    state.stage1BasesById,
+  );
   return {
     past: nextPast,
     present: next,
     future: nextFuture,
     stage1Base: nextBase,
+    stage1BasesById: state.stage1BasesById,
     stage2Bypassed: false,
   };
 }
@@ -309,6 +333,9 @@ export function setStage2Bypass(
   state: AudioRevisionHistoryState,
   bypassed: boolean,
 ): AudioRevisionHistoryState {
+  if (bypassed && !state.stage1Base) {
+    return state;
+  }
   if (state.stage2Bypassed === bypassed) return state;
   return { ...state, stage2Bypassed: bypassed };
 }
@@ -423,20 +450,98 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+function isFiniteNumber(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
 function isValidDryRevisionObject(v: unknown): boolean {
   if (!isPlainObject(v)) return false;
   return (
     typeof v.id === 'string' &&
     v.id.length > 0 &&
+    typeof v.stage1BaseId === 'string' &&
+    v.stage1BaseId.length > 0 &&
     typeof v.drySha256 === 'string' &&
-    v.drySha256.length > 0
+    v.drySha256.length > 0 &&
+    typeof v.dryWavUrl === 'string' &&
+    typeof v.cuesJsonUrl === 'string' &&
+    (v.cuesRunId === null || typeof v.cuesRunId === 'string') &&
+    typeof v.isStage2Edit === 'boolean' &&
+    typeof v.label === 'string'
   );
 }
 
+function isValidVoicingObject(v: unknown): boolean {
+  if (!isPlainObject(v)) return false;
+  for (const val of Object.values(v)) {
+    if (typeof val === 'number' && !Number.isFinite(val)) return false;
+  }
+  return (
+    typeof v.characterTarget === 'string' &&
+    typeof v.signalPath === 'string' &&
+    typeof v.sourceVariant === 'string' &&
+    typeof v.straightenMode === 'string' &&
+    typeof v.straightenPreserveBends === 'boolean' &&
+    isFiniteNumber(v.profileGuidanceStrength)
+  );
+}
+
+function isValidCuesObject(v: unknown): boolean {
+  if (!isPlainObject(v)) return false;
+  if (v.cuesSha256 !== null && typeof v.cuesSha256 !== 'string') return false;
+  if (v.activeCuesRunId !== null && typeof v.activeCuesRunId !== 'string') return false;
+  if (!isPlainObject(v.patches)) return false;
+  for (const patch of Object.values(v.patches)) {
+    if (!isPlainObject(patch)) return false;
+    if (!isFiniteNumber(patch.noteIndex) || !Number.isInteger(patch.noteIndex) || patch.noteIndex < 0) {
+      return false;
+    }
+    for (const [k, val] of Object.entries(patch)) {
+      if (k === 'noteIndex' || val === undefined) continue;
+      if (typeof val === 'number' && !Number.isFinite(val)) return false;
+    }
+  }
+  return true;
+}
+
+function isValidDryRegionsArray(v: unknown): boolean {
+  if (!Array.isArray(v)) return false;
+  for (const region of v) {
+    if (!isPlainObject(region)) return false;
+    if (
+      typeof region.id !== 'string' ||
+      !region.id ||
+      !isFiniteNumber(region.startS) ||
+      !isFiniteNumber(region.endS) ||
+      region.startS < 0 ||
+      region.endS <= region.startS ||
+      typeof region.action !== 'string' ||
+      !region.action
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isValidPipelineStagesObject(v: unknown): boolean {
+  if (!isPlainObject(v)) return false;
+  if (typeof v.micEnabled !== 'boolean' || typeof v.roomEnabled !== 'boolean') return false;
+  if (!isPlainObject(v.pluginSlot)) return false;
+  if (typeof v.pluginSlot.enabled !== 'boolean' || typeof v.pluginSlot.pluginId !== 'string') {
+    return false;
+  }
+  for (const val of Object.values(v.pluginSlot)) {
+    if (typeof val === 'number' && !Number.isFinite(val)) return false;
+  }
+  return true;
+}
+
 /**
- * Validate and classify a loaded project JSON file (Audit H6).
+ * Validate and classify a loaded project JSON file (Audit H6, H07).
  * Explicitly distinguishes full v2 projects from legacy v1 settings-only presets,
- * and flags source SHA-256 mismatches so settings are never silently applied onto wrong audio.
+ * validates all nested structures before UI mutation, and never reports `exact`
+ * when no open session SHA-256 is available (`unresolved`).
  */
 export function parseAndValidateProjectFile(
   rawText: string,
@@ -453,7 +558,7 @@ export function parseAndValidateProjectFile(
     };
   }
 
-  if (!parsed || typeof parsed !== 'object') {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return {
       ok: false,
       code: 'CORRUPT_PROJECT',
@@ -468,7 +573,7 @@ export function parseAndValidateProjectFile(
     return {
       ok: true,
       kind: 'settings_preset_v1',
-      rig: (obj.rig as Partial<StudioRigState>) ?? null,
+      rig: isPlainObject(obj.rig) ? (obj.rig as Partial<StudioRigState>) : null,
       warnings: [
         'This is a v1 settings-only preset file and does not contain audio provenance, cues, or Stage 2 edits. Only rig settings can be imported.',
       ],
@@ -484,36 +589,75 @@ export function parseAndValidateProjectFile(
   }
 
   const source = isPlainObject(obj.source) ? obj.source : null;
+  const cues = obj.cues;
   const stage1 = isPlainObject(obj.stage1) ? obj.stage1 : null;
   const stage2 = isPlainObject(obj.stage2) ? obj.stage2 : null;
   const postDry = isPlainObject(obj.postDry) ? obj.postDry : null;
+  const approval = obj.approval;
+
+  const validApproval =
+    approval === null ||
+    approval === undefined ||
+    (isPlainObject(approval) &&
+      typeof approval.approvedDryRevisionId === 'string' &&
+      approval.approvedDryRevisionId.length > 0 &&
+      typeof approval.approvedDrySha256 === 'string' &&
+      approval.approvedDrySha256.length > 0 &&
+      typeof approval.approvedAt === 'string');
+
   if (
     !source ||
+    typeof source.sessionId !== 'string' ||
     typeof source.sourceSha256 !== 'string' ||
     !source.sourceSha256 ||
     typeof source.label !== 'string' ||
+    !isFiniteNumber(source.sampleRate) ||
+    source.sampleRate <= 0 ||
+    !isFiniteNumber(source.durationS) ||
+    source.durationS < 0 ||
+    !isValidCuesObject(cues) ||
     !stage1 ||
+    !isFiniteNumber(stage1.sourceIndex) ||
+    !Number.isInteger(stage1.sourceIndex) ||
+    stage1.sourceIndex < 0 ||
+    !isValidVoicingObject(stage1.voicing) ||
     !isValidDryRevisionObject(stage1.baseDryRevision) ||
     !stage2 ||
     !isValidDryRevisionObject(stage2.activeDryRevision) ||
+    typeof stage2.stage2Bypassed !== 'boolean' ||
+    !isValidDryRegionsArray(stage2.regions) ||
+    !Array.isArray(stage2.editTransactions) ||
     !postDry ||
-    !isPlainObject(postDry.rig)
+    !isPlainObject(postDry.rig) ||
+    !Array.isArray(postDry.rig.mics) ||
+    !isValidPipelineStagesObject(postDry.pipelineStages) ||
+    !validApproval
   ) {
     return {
       ok: false,
       code: 'CORRUPT_PROJECT',
-      error: 'Project v2 file is missing required valid source, stage1, stage2, or postDry object records.',
+      error:
+        'Project v2 file failed nested schema validation (source, cues, stage1, stage2, postDry, or approval record is missing or malformed).',
     };
   }
 
   const project = parsed as ProjectFileV2;
   const warnings: string[] = [];
-  let assetMatch: 'exact' | 'source_mismatch' = 'exact';
-  if (currentSourceSha256 && project.source.sourceSha256 !== currentSourceSha256) {
+  let assetMatch: 'exact' | 'unresolved' | 'source_mismatch';
+  const normalizedCurrent = typeof currentSourceSha256 === 'string' ? currentSourceSha256.trim() : '';
+
+  if (!normalizedCurrent) {
+    assetMatch = 'unresolved';
+    warnings.push(
+      `No matching open audio session is loaded yet (project expects source SHA-256 ${project.source.sourceSha256.slice(0, 12)} / ${project.source.label}). Open or restore that source WAV before applying edits.`,
+    );
+  } else if (project.source.sourceSha256 !== normalizedCurrent) {
     assetMatch = 'source_mismatch';
     warnings.push(
-      `Source audio SHA-256 mismatch: project expects ${project.source.sourceSha256.slice(0, 12)} (${project.source.label}), while the open session is ${currentSourceSha256.slice(0, 12)}. Relink or open the original source WAV before restoring edits.`,
+      `Source audio SHA-256 mismatch: project expects ${project.source.sourceSha256.slice(0, 12)} (${project.source.label}), while the open session is ${normalizedCurrent.slice(0, 12)}. Relink or open the original source WAV before restoring edits.`,
     );
+  } else {
+    assetMatch = 'exact';
   }
 
   return {
@@ -524,3 +668,4 @@ export function parseAndValidateProjectFile(
     warnings,
   };
 }
+

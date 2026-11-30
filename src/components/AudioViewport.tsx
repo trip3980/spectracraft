@@ -115,19 +115,25 @@ export function AudioViewport({
 
   useEffect(() => {
     const el = containerRef.current;
+    const trackWrap = resTrackWrapRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => {
-      setResizeTick((t) => t + 1);
-      if (resTrackWrapRef.current) {
-        const r = resTrackWrapRef.current.getBoundingClientRect();
-        setResSize({ w: Math.max(120, r.width), h: Math.max(60, r.height) });
+    const ro = new ResizeObserver((entries) => {
+      let containerResized = false;
+      for (const entry of entries) {
+        if (entry.target === el) {
+          containerResized = true;
+        } else if (entry.target === trackWrap) {
+          const w = Math.max(120, entry.contentRect.width);
+          const h = Math.max(60, entry.contentRect.height);
+          setResSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+        }
+      }
+      if (containerResized) {
+        setResizeTick((t) => t + 1);
       }
     });
     ro.observe(el);
-    if (resTrackWrapRef.current) {
-      const r = resTrackWrapRef.current.getBoundingClientRect();
-      setResSize({ w: Math.max(120, r.width), h: Math.max(60, r.height) });
-    }
+    if (trackWrap) ro.observe(trackWrap);
     return () => ro.disconnect();
   }, []);
 

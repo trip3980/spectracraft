@@ -534,6 +534,15 @@ impl Default for DisplayState {
     }
 }
 
+/// Immutable Stage 1 producing configuration attached to a dry artifact (and inherited by Stage 2 edits).
+#[derive(Clone, Debug, PartialEq)]
+pub struct DryProducingConfig {
+    pub source_idx: usize,
+    pub source_id: String,
+    pub voicing: VoicingControls,
+    pub config_digest: String,
+}
+
 /// Copy-on-write reversible snapshot for actual-audio Undo/Redo.
 #[derive(Clone)]
 pub struct SessionSnapshot {
@@ -548,9 +557,11 @@ pub struct SessionSnapshot {
     pub marquee_hz: Option<[f64; 2]>,
     pub region_edit_draft: DryRegionEdit,
     pub dry: Option<Arc<AudioArtifact>>,
+    pub dry_producing_config: Option<DryProducingConfig>,
     pub dry_excerpt_span: Option<[usize; 2]>,
     pub performance: Option<Arc<Performance>>,
     pub capture: Option<Arc<AudioArtifact>>,
+    pub capture_producing_config: Option<PostDryPipelineConfig>,
     pub capture_summary: Option<PipelineStageSummary>,
     pub capture_stale: bool,
     pub dry_review: DryReviewRecord,
@@ -723,8 +734,10 @@ pub struct AppSession {
     pub source: Option<Arc<AudioArtifact>>,
     pub performance: Option<Arc<Performance>>,
     pub dry: Option<Arc<AudioArtifact>>,
+    pub dry_producing_config: Option<DryProducingConfig>,
     pub dry_excerpt_span: Option<[usize; 2]>,
     pub capture: Option<Arc<AudioArtifact>>,
+    pub capture_producing_config: Option<PostDryPipelineConfig>,
     pub capture_summary: Option<PipelineStageSummary>,
     pub capture_stale: bool,
 
@@ -774,8 +787,10 @@ impl AppSession {
             source: None,
             performance: None,
             dry: None,
+            dry_producing_config: None,
             dry_excerpt_span: None,
             capture: None,
+            capture_producing_config: None,
             capture_summary: None,
             capture_stale: false,
             selected_source_idx,
@@ -873,10 +888,15 @@ impl AppSession {
     }
 
     /// Returns true if the current dry artifact was produced with the active source & voicing.
+    /// Stage 2 surgical edits inherit their Stage 1 base producing config rather than bypassing staleness (Audit H04).
     pub fn dry_matches_current_config(&self) -> bool {
-        match &self.dry {
-            Some(dry) => dry.origin == AudioOrigin::Stage2SurgicalDry || dry.config_digest == self.dry_config_digest(),
-            None => false,
+        let Some(dry) = &self.dry else {
+            return false;
+        };
+        let current_digest = self.dry_config_digest();
+        match &self.dry_producing_config {
+            Some(prod) => prod.config_digest == current_digest,
+            None => dry.config_digest == current_digest,
         }
     }
 
@@ -943,7 +963,7 @@ impl AppSession {
         }
     }
 
-    /// Validate guard and publish an asynchronously loaded WAV source artifact (Audit R06).
+    /// Validate guard and publish an asynchronously loaded WAV source artifact (Audit R06, H03).
     pub fn publish_loaded_wav(
         &mut self,
         guard: &CompletionGuard,
@@ -955,6 +975,12 @@ impl AppSession {
             return Err(StaleCompletionError::SessionMismatch {
                 expected: self.session_id,
                 got: guard.session_id,
+            });
+        }
+        if guard.epoch != self.epoch {
+            return Err(StaleCompletionError::EpochMismatch {
+                expected: self.epoch,
+                got: guard.epoch,
             });
         }
         if guard.request_seq < self.latest_load_seq {
@@ -978,8 +1004,10 @@ impl AppSession {
         self.source = Some(Arc::new(artifact));
         self.performance = None;
         self.dry = None;
+        self.dry_producing_config = None;
         self.dry_excerpt_span = None;
         self.capture = None;
+        self.capture_producing_config = None;
         self.capture_summary = None;
         self.capture_stale = false;
         self.selection = None;
@@ -1004,9 +1032,11 @@ impl AppSession {
             marquee_hz: self.marquee_hz,
             region_edit_draft: self.region_edit_draft.clone(),
             dry: self.dry.clone(),
+            dry_producing_config: self.dry_producing_config.clone(),
             dry_excerpt_span: self.dry_excerpt_span,
             performance: self.performance.clone(),
             capture: self.capture.clone(),
+            capture_producing_config: self.capture_producing_config.clone(),
             capture_summary: self.capture_summary.clone(),
             capture_stale: self.capture_stale,
             dry_review: self.dry_review.clone(),
@@ -1014,9 +1044,10 @@ impl AppSession {
     }
 
     fn restore_snapshot(&mut self, snap: SessionSnapshot) {
-        // Advance session epoch on Undo/Redo restore so any in-flight job from before
-        // restoration loses publication authority (Audit R06).
+        // Advance session epoch and latest_load_seq on Undo/Redo restore so any in-flight
+        // load or DSP job from before restoration loses publication authority (Audit R06, H03).
         self.epoch = self.epoch.wrapping_add(1).max(1);
+        self.latest_load_seq = self.allocate_request_seq();
         self.selected_source_idx = snap
             .selected_source_idx
             .min(self.sources.len().saturating_sub(1));
@@ -1030,9 +1061,11 @@ impl AppSession {
         self.marquee_hz = snap.marquee_hz;
         self.region_edit_draft = snap.region_edit_draft;
         self.dry = snap.dry;
+        self.dry_producing_config = snap.dry_producing_config;
         self.dry_excerpt_span = snap.dry_excerpt_span;
         self.performance = snap.performance;
         self.capture = snap.capture;
+        self.capture_producing_config = snap.capture_producing_config;
         self.capture_summary = snap.capture_summary;
         self.capture_stale = snap.capture_stale;
         self.dry_review = snap.dry_review;
@@ -1149,6 +1182,21 @@ impl AppSession {
             slot.catalog_index = clamped;
         }
         self.recompute_capture_staleness();
+    }
+
+    /// Replace the Stage 3/4 studio rig geometry, multi-mic slots, or surface materials after
+    /// strict `StudioRig::validate` bounds checking, recording an Undo snapshot (Audit H13).
+    pub fn set_rig(&mut self, mut rig: StudioRig) -> Result<(), String> {
+        rig.source_index = self.selected_source_idx;
+        rig.validate(self.sources.len(), self.mics.len(), self.surfaces.len())
+            .map_err(|e| e.to_string())?;
+        if self.rig == rig {
+            return Ok(());
+        }
+        self.history.push(self.snapshot());
+        self.rig = rig;
+        self.recompute_capture_staleness();
+        Ok(())
     }
 
     pub fn set_plugin_slot(&mut self, plugin_slot: PluginSlotConfig) {
@@ -1295,6 +1343,12 @@ impl AppSession {
         self.history.push(self.snapshot());
         self.performance = Some(Arc::new(performance));
         self.dry_excerpt_span = Some([0, arc.frames]);
+        self.dry_producing_config = Some(DryProducingConfig {
+            source_idx: self.selected_source_idx,
+            source_id: self.current_source_entry().id.clone(),
+            voicing: self.voicing.clone(),
+            config_digest: guard.config_digest.clone(),
+        });
         self.dry = Some(arc.clone());
         self.last_region_edit = None;
         // Revision-bound approval: new dry revision invalidates prior checklist approval.
@@ -1512,12 +1566,55 @@ impl AppSession {
         let arc = Arc::new(artifact);
 
         self.capture = Some(arc.clone());
+        self.capture_producing_config = Some(self.post_dry_config());
         self.capture_summary = Some(output.summary);
         self.capture_stale = false;
         Ok(arc)
     }
 
     // ---------- Atomic export & honest preset persistence ----------
+
+    /// Shared non-destructive export preflight protecting the loaded original source WAV
+    /// across WAV, DAW bundle, report, and preset exports (Audit H02).
+    pub fn preflight_export_paths(&self, destinations: &[PathBuf]) -> Result<(), String> {
+        let Some(src_path) = &self.source_path else {
+            return Ok(());
+        };
+        for dst in destinations {
+            if paths_refer_to_same_file(src_path, dst) {
+                return Err(
+                    "Refusing to overwrite the original source recording; choose a new export path"
+                        .to_owned(),
+                );
+            }
+        }
+        Ok(())
+    }
+
+    /// Preflight all target files inside a DAW interchange bundle directory against the
+    /// loaded original source recording before creating or modifying any files (Audit H02).
+    pub fn preflight_daw_bundle_export(
+        &self,
+        out_dir: &Path,
+        target: crate::daw_bridge::EditorTarget,
+        stem_slugs: &[&str],
+    ) -> Result<(), String> {
+        let mut planned = Vec::with_capacity(stem_slugs.len() + 8);
+        let stem_subdir = target.stem_subdir();
+        for slug in stem_slugs {
+            planned.push(out_dir.join(stem_subdir).join(format!("{slug}.wav")));
+        }
+        for meta in [
+            "spectracraft-state.json",
+            "interchange-receipt.json",
+            "markers.csv",
+            "markers.json",
+            "README.txt",
+        ] {
+            planned.push(out_dir.join(meta));
+        }
+        self.preflight_export_paths(&planned)
+    }
 
     /// Atomically export the explicitly selected current artifact via `craft-atomic`
     /// (`pipeline::write_wav_f32_atomic_with_hash`).
@@ -1527,14 +1624,7 @@ impl AppSession {
         target: ExportTarget,
         out_path: &Path,
     ) -> Result<ExportReceiptInfo, String> {
-        if let Some(src_path) = &self.source_path {
-            if paths_match(src_path, out_path) {
-                return Err(
-                    "Refusing to overwrite the original source recording; choose a new export path"
-                        .to_owned(),
-                );
-            }
-        }
+        self.preflight_export_paths(&[out_path.to_path_buf()])?;
         let artifact = match target {
             ExportTarget::Dry => self
                 .dry
@@ -1569,10 +1659,9 @@ impl AppSession {
         })
     }
 
-    /// Save current settings atomically, explicitly labeled as `SaveKind::SettingsPreset`
-    /// (since no raw audio PCM is embedded in the JSON file).
-    pub fn save_preset_atomic(&self, out_path: &Path) -> Result<(), String> {
-        let doc = SessionPresetFile {
+    /// Build the in-memory `SessionPresetFile` snapshot for off-thread serialization (Audit M05).
+    pub fn build_preset_file(&self) -> SessionPresetFile {
+        SessionPresetFile {
             version: 2,
             kind: SaveKind::SettingsPreset,
             source_path: self.source_path.as_ref().map(|p| p.display().to_string()),
@@ -1590,7 +1679,14 @@ impl AppSession {
             marquee_hz: self.marquee_hz,
             region_edit_draft: self.region_edit_draft.clone(),
             dry_checklist: self.dry_review.checklist,
-        };
+        }
+    }
+
+    /// Save current settings atomically, explicitly labeled as `SaveKind::SettingsPreset`
+    /// (since no raw audio PCM is embedded in the JSON file).
+    pub fn save_preset_atomic(&self, out_path: &Path) -> Result<(), String> {
+        self.preflight_export_paths(&[out_path.to_path_buf()])?;
+        let doc = self.build_preset_file();
         let bytes =
             serde_json::to_vec_pretty(&doc).map_err(|e| format!("Preset serialize error: {e}"))?;
         pipeline::write_bytes_atomic(out_path, &bytes)
@@ -1605,6 +1701,11 @@ impl AppSession {
         let raw = std::fs::read_to_string(path).map_err(|e| format!("Preset read error: {e}"))?;
         let doc: SessionPresetFile =
             serde_json::from_str(&raw).map_err(|e| format!("Preset parse error: {e}"))?;
+        self.apply_preset_file(doc)
+    }
+
+    /// Validate and apply an already-parsed `SessionPresetFile` (used by off-thread loaders, Audit M05).
+    pub fn apply_preset_file(&mut self, doc: SessionPresetFile) -> Result<SaveKind, String> {
         if doc.version != 2 {
             return Err(format!("Unsupported preset schema version {}", doc.version));
         }
@@ -1656,14 +1757,8 @@ impl AppSession {
             || !doc.region_edit_draft.end_s.is_finite()
             || !doc.region_edit_draft.strength.is_finite()
             || !doc.region_edit_draft.crossfade_ms.is_finite()
-            || doc
-                .region_edit_draft
-                .min_hz
-                .is_some_and(|v| !v.is_finite())
-            || doc
-                .region_edit_draft
-                .max_hz
-                .is_some_and(|v| !v.is_finite())
+            || doc.region_edit_draft.min_hz.is_some_and(|v| !v.is_finite())
+            || doc.region_edit_draft.max_hz.is_some_and(|v| !v.is_finite())
         {
             return Err("Preset region edit draft parameters must be finite".to_owned());
         }
@@ -1678,6 +1773,7 @@ impl AppSession {
 
         self.history.push(self.snapshot());
         self.epoch = self.epoch.wrapping_add(1).max(1);
+        self.latest_load_seq = self.allocate_request_seq();
         self.selected_source_idx = source_idx;
         self.voicing = voicing;
         self.mic_enabled = doc.mic_enabled;
@@ -1721,6 +1817,58 @@ impl AppSession {
         }
     }
 
+    /// Build a DAW [`pipeline::EngineStateSnapshot`] bound strictly to the immutable producing
+    /// configuration of the exported audio artifacts rather than pending UI controls (Audit H04).
+    pub fn exported_engine_state_snapshot(
+        &self,
+        include_capture: bool,
+    ) -> Result<pipeline::EngineStateSnapshot, String> {
+        if self.dry.is_none() {
+            return Err(
+                "No dry artifact available; regenerate Stage 1 before exporting DAW state"
+                    .to_owned(),
+            );
+        }
+        let dry_prod = self.dry_producing_config.as_ref().ok_or_else(|| {
+            "Dry producing configuration metadata missing for exported revision".to_owned()
+        })?;
+        let mut post_dry = if include_capture {
+            if self.capture_stale {
+                return Err(
+                    "Post-dry capture is stale; re-render Stages 3-5 before exporting capture state"
+                        .to_owned(),
+                );
+            }
+            if self.capture.is_none() {
+                return Err("No post-dry capture artifact available to export".to_owned());
+            }
+            self.capture_producing_config.clone().ok_or_else(|| {
+                "Capture producing configuration metadata missing for exported revision".to_owned()
+            })?
+        } else {
+            let mut dry_only = PostDryPipelineConfig {
+                mic_enabled: false,
+                preamp_drive: 0.0,
+                room_enabled: false,
+                rig: StudioRig::sm7b_foam_reference(),
+                plugin_slot: PluginSlotConfig::default(),
+            };
+            dry_only.rig.source_index = dry_prod
+                .source_idx
+                .min(self.sources.len().saturating_sub(1));
+            dry_only
+        };
+        post_dry.rig.source_index = dry_prod
+            .source_idx
+            .min(self.sources.len().saturating_sub(1));
+        post_dry.rig.clamp_all();
+        Ok(pipeline::EngineStateSnapshot {
+            version: 1,
+            voicing: dry_prod.voicing.clone(),
+            post_dry,
+        })
+    }
+
     /// Apply a validated DAW plugin [`pipeline::EngineStateSnapshot`] onto the live session,
     /// pushing undo history, advancing `SessionEpoch`, and marking post-dry captures stale.
     pub fn apply_engine_state_snapshot(
@@ -1728,7 +1876,10 @@ impl AppSession {
         mut state: pipeline::EngineStateSnapshot,
     ) -> Result<(), String> {
         if state.version != 1 {
-            return Err(format!("Unsupported engine state version {}", state.version));
+            return Err(format!(
+                "Unsupported engine state version {}",
+                state.version
+            ));
         }
         if !state.post_dry.preamp_drive.is_finite() {
             return Err("Engine state preamp_drive must be finite".to_owned());
@@ -1761,6 +1912,7 @@ impl AppSession {
 
         self.history.push(self.snapshot());
         self.epoch = self.epoch.wrapping_add(1).max(1);
+        self.latest_load_seq = self.allocate_request_seq();
         self.selected_source_idx = state
             .post_dry
             .rig
@@ -1777,12 +1929,59 @@ impl AppSession {
     }
 }
 
-fn paths_match(a: &Path, b: &Path) -> bool {
+/// Resolve a path for overwrite comparison even when the leaf file does not exist yet
+/// (canonicalizes the deepest existing ancestor directory and reattaches remaining components).
+fn normalize_for_overwrite_check(path: &Path) -> PathBuf {
+    if let Ok(canon) = std::fs::canonicalize(path) {
+        return canon;
+    }
+    let abs = if path.is_absolute() {
+        path.to_path_buf()
+    } else if let Ok(cwd) = std::env::current_dir() {
+        cwd.join(path)
+    } else {
+        path.to_path_buf()
+    };
+    let mut tail: Vec<std::ffi::OsString> = Vec::new();
+    let mut cur = abs.as_path();
+    loop {
+        if let Ok(canon_parent) = std::fs::canonicalize(cur) {
+            let mut resolved = canon_parent;
+            for part in tail.into_iter().rev() {
+                resolved.push(part);
+            }
+            return resolved;
+        }
+        let Some(name) = cur.file_name() else {
+            return abs;
+        };
+        tail.push(name.to_os_string());
+        match cur.parent() {
+            Some(p) if !p.as_os_str().is_empty() && p != cur => cur = p,
+            _ => return abs,
+        }
+    }
+}
+
+/// Returns true if two paths point to the same file (via exact path, canonical path,
+/// symlinked parent alias, or same filesystem inode on Unix).
+pub fn paths_refer_to_same_file(a: &Path, b: &Path) -> bool {
     if a == b {
         return true;
     }
-    match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
-        (Ok(ca), Ok(cb)) => ca == cb,
-        _ => false,
+    let na = normalize_for_overwrite_check(a);
+    let nb = normalize_for_overwrite_check(b);
+    if na == nb {
+        return true;
     }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if let (Ok(ma), Ok(mb)) = (std::fs::metadata(&na), std::fs::metadata(&nb)) {
+            if ma.dev() == mb.dev() && ma.ino() == mb.ino() {
+                return true;
+            }
+        }
+    }
+    false
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { buildBitDepthBuffer } from './audioCanvas.ts';
 import { dbToSafeLinearGain } from './contract.ts';
+import { getTransport } from './transport.ts';
 
 export type TakeMode = 'original' | 'regenerated' | 'captured' | 'difference';
 
@@ -162,9 +163,7 @@ export function useAudioEngine({
 
   const decodeWavUrl = useCallback(
     async (url: string, signal?: AbortSignal): Promise<AudioBuffer> => {
-      const res = await fetch(url, signal ? { signal } : undefined);
-      if (!res.ok) throw new Error(`Failed to fetch WAV (${res.status})`);
-      const arr = await res.arrayBuffer();
+      const arr = await getTransport().readMediaBytes(url, signal);
       if (signal?.aborted) {
         throw new DOMException('Audio decode aborted', 'AbortError');
       }

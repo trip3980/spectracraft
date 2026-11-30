@@ -151,7 +151,11 @@ export function HelpModal({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="px-4 py-2 bg-[#12161f] border-b border-[#252d3c] flex items-center gap-1.5 shrink-0">
+        <div
+          role="tablist"
+          aria-label="Help sections"
+          className="px-4 py-2 bg-[#12161f] border-b border-[#252d3c] flex items-center gap-1.5 shrink-0"
+        >
           {(
             [
               ['search', 'Search & Jump to Tool', Search],
@@ -163,6 +167,8 @@ export function HelpModal({
             <button
               key={id}
               type="button"
+              role="tab"
+              aria-selected={activeTab === id}
               data-testid={`help-tab-${id}`}
               onClick={() => setActiveTab(id)}
               className={`px-3 py-1.5 text-[11.5px] border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
@@ -171,7 +177,7 @@ export function HelpModal({
                   : 'bg-[#171c26] border-[#2a3345] text-[#9aa8be] hover:text-[#e6edf8]'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{label}</span>
             </button>
           ))}
@@ -182,15 +188,20 @@ export function HelpModal({
           {activeTab === 'search' && (
             <div className="flex-1 min-h-0 flex flex-col p-4 gap-3">
               <div className="flex items-center gap-2 bg-[#10141c] border border-[#36445c] px-3 h-9 shrink-0 focus-within:border-[#4b90e2]">
-                <Search className="w-4 h-4 text-[#7c94b8] shrink-0" />
+                <Search className="w-4 h-4 text-[#7c94b8] shrink-0" aria-hidden="true" />
                 <input
                   ref={searchInputRef}
-                  type="text"
+                  type="search"
+                  aria-label="Search SpectraCraft help topics"
                   data-testid="help-search-input"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && searchResults.length > 0) {
+                      // Guard IME composition confirmation (incl. Safari keyCode 229)
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) {
+                        return;
+                      }
                       e.preventDefault();
                       handleSelectTopic(searchResults[0]);
                     }
