@@ -1,9 +1,9 @@
-# Stage 4 Locked Platform & CI Roles (see PLATFORM.md & SPECTRACRAFT_BIBLE.md Section 22):
+# Permanent Native-Rust-Only Platform & CI Roles (see PLATFORM.md & SPECTRACRAFT_BIBLE.md Sections 01 & 22):
 # - Sole Native Desktop (Windows, Linux, macOS): apps/spectracraft-gpui (`native-gpui-desktop`)
 # - Mobile Packaging Only (Android, iOS): src-tauri excluded (`mobile-core-cross-check` + `tauri-check`)
 # - Core / CLI / DAW Plugin Host (`plugin-ffi`): strictly GPUI-free (`rust-core-tests` + isolation gate)
-# - Optional Secondary Browser/Express Workbench & Mobile WebView UI: `frontend-checks`
-name: SpectraCraft CI (Independent Platform & Verification Gates)
+# - Zero web, React, Express, or TypeScript build gates.
+name: SpectraCraft CI (Native Rust Platform & Verification Gates)
 
 on:
   push:
@@ -17,20 +17,6 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
-  frontend-checks:
-    name: Frontend TypeCheck, Unit Tests & Production Build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: node --import tsx --test src/lib/*.test.ts
-      - run: npm run build
-
   rust-core-tests:
     name: Rust Core Library, DAW Plugin Host, CLI & Verification Tests
     runs-on: ubuntu-latest
@@ -46,13 +32,29 @@ jobs:
         run: |
           cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
           cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host
-      - name: Enforce GPUI/desktop isolation gate on core & DAW plugin-ffi dependency tree
+      - name: Verify optional bench & loudness features compile and pass feature-gated tests
+        run: |
+          cargo check --locked -p spectracraft-mono --features bench,loudness
+          cargo test --locked -p spectracraft-mono --lib --features bench bench::tests
+          cargo test --locked -p spectracraft-mono --lib --features loudness metrics::
+          cargo test --locked -p spectracraft-mono --test native_audio_integration --features loudness
+      - name: Enforce strict Clippy gate on core library, CLI binaries & tests
+        run: cargo clippy --locked -p spectracraft-mono --lib --bins --tests --features bench,plugin-ffi,loudness,docx -- -D warnings
+      - name: Enforce GPUI/desktop & optional-feature isolation gate on core & DAW plugin-ffi dependency tree
         shell: bash
         run: |
           TREE="$(cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi)"
           echo "$TREE"
-          if printf '%s\n' "$TREE" | grep -Eq '(^|[[:space:]])(gpui|gpui_platform|eframe|egui|rodio|rfd)[[:space:]]v'; then
-            echo "ERROR: Forbidden UI/desktop/audio-device crate found in core/plugin-ffi dependency tree"
+          if printf '%s\n' "$TREE" | grep -Eq '(^|[[:space:]])(gpui|gpui_platform|eframe|egui|rodio|rfd|ebur128|zip|quick-xml|claxon|craft-docx|craft-wordmodel)[[:space:]]v'; then
+            echo "ERROR: Forbidden UI/desktop/audio-device/optional crate found in core/plugin-ffi dependency tree"
+            exit 1
+          fi
+      - name: Enforce workspace GPUI framework guardrail (forbid craft-ui / egui / eframe)
+        shell: bash
+        run: |
+          WS_TREE="$(cargo tree --locked --workspace --all-features)"
+          if printf '%s\n' "$WS_TREE" | grep -Eq '(^|[[:space:]])(egui|eframe|ecolor|epaint|craft-ui|craft-window)[[:space:]]v'; then
+            echo "ERROR: egui/craft-ui detected in workspace dependency tree; native desktop must stay strictly on Zed GPUI"
             exit 1
           fi
       - name: Run core library, CLI, and audio verification tests
@@ -171,10 +173,24 @@ jobs:
           node-version: "22"
       - name: Verify SOURCE-SHA256.json freshness and path semantics
         run: node scripts/verify-source-manifest.mjs
-      - name: Check Rust crate advisories via deny.toml
+      - name: Check workspace default Rust crate advisories via deny.toml
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
           arguments: --locked
           command-arguments: advisories
           manifest-path: Cargo.toml
+      - name: Check core optional-feature (bench/playback/dialogs/plugin-ffi) advisories
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          arguments: --locked --all-features
+          command-arguments: -c spectracraft-mono/deny.toml advisories
+          manifest-path: spectracraft-mono/Cargo.toml
+      - name: Check separate Tauri mobile shell advisories
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          arguments: --locked
+          command-arguments: advisories
+          manifest-path: src-tauri/Cargo.toml

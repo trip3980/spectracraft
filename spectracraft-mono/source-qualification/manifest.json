@@ -59,7 +59,7 @@
         [20.0, 27.0],
         [25.0, 26.0]
       ],
-      "required_application_surfaces": ["cli", "desktop_gpui", "web_bridge", "tauri_packaged"],
+      "required_application_surfaces": ["cli", "desktop_gpui", "tauri_packaged"],
       "expected_events": [],
       "notes": "Development/regression baseline only. Supply decoded local mono WAV via SPECTRACRAFT_MONNIAUX_WAV and record its exact decoded-WAV SHA-256 and frame count before running; missing asset MUST report BLOCKED."
     },

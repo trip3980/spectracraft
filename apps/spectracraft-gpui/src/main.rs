@@ -17,10 +17,12 @@ mod inspector;
 mod transport;
 
 use app::{SpectraCraftGpuiApp, register_keybindings};
+use bridge::BridgeShutdownHandle;
 use gpui::{App, AppContext, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
 use gpui_platform::application;
 use spectracraft_mono::platform;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 enum LaunchMode {
     PrintPlatformInfo,
@@ -67,42 +69,63 @@ fn main() {
             initial_wav,
             load_reference,
         } => {
+            let shutdown_handles: Arc<Mutex<Vec<BridgeShutdownHandle>>> =
+                Arc::new(Mutex::new(Vec::new()));
+            let shutdown_sink = Arc::clone(&shutdown_handles);
+
             application().run(move |cx: &mut App| {
                 register_keybindings(cx);
 
                 let bounds = Bounds::centered(None, size(px(1320.0), px(860.0)), cx);
                 let initial_wav_for_window = initial_wav.clone();
+                let sink_for_app = Arc::clone(&shutdown_sink);
 
-                cx.open_window(
-                    WindowOptions {
-                        window_bounds: Some(WindowBounds::Windowed(bounds)),
-                        titlebar: Some(TitlebarOptions {
-                            title: Some("SpectraCraft — Native GPUI Workstation".into()),
+                let window_handle = cx
+                    .open_window(
+                        WindowOptions {
+                            window_bounds: Some(WindowBounds::Windowed(bounds)),
+                            titlebar: Some(TitlebarOptions {
+                                title: Some("SpectraCraft — Native GPUI Workstation".into()),
+                                ..Default::default()
+                            }),
+                            focus: true,
                             ..Default::default()
-                        }),
-                        focus: true,
-                        ..Default::default()
-                    },
-                    move |_window, cx| {
-                        cx.new(|cx| {
-                            let mut app = SpectraCraftGpuiApp::new(cx);
-                            if let Some(wav_path) = initial_wav_for_window {
-                                app.open_wav_path(wav_path, cx);
-                            } else if load_reference {
-                                app.load_builtin_reference(cx);
-                            }
-                            app
-                        })
-                    },
-                )
-                .expect("failed to open SpectraCraft GPUI workstation window");
+                        },
+                        move |_window, cx| {
+                            cx.new(|cx| {
+                                let mut app = SpectraCraftGpuiApp::new(cx);
+                                app.attach_shutdown_sink(Arc::clone(&sink_for_app));
+                                if let Some(wav_path) = initial_wav_for_window {
+                                    app.open_wav_path(wav_path, cx);
+                                } else if load_reference {
+                                    app.load_builtin_reference(cx);
+                                }
+                                app
+                            })
+                        },
+                    )
+                    .expect("failed to open SpectraCraft GPUI workstation window");
 
-                cx.on_window_closed(|cx, _window_id| {
+                let weak_app = window_handle.entity(cx).ok().map(|e| e.downgrade());
+                cx.on_window_closed(move |cx, _window_id| {
+                    if let Some(weak) = &weak_app {
+                        let _ = weak.update(cx, |app, _cx| {
+                            app.schedule_shutdown();
+                        });
+                    }
                     cx.quit();
                 })
                 .detach();
                 cx.activate(true);
             });
+
+            // Join all background worker handles strictly outside the GPUI UI event loop
+            // while retaining ownership until every writer finishes cleanly (F10).
+            if let Ok(mut handles) = shutdown_handles.lock() {
+                for handle in handles.drain(..) {
+                    handle.join();
+                }
+            }
         }
     }
 }

@@ -101,12 +101,8 @@ fn max_narrowband_prominence_db(
     let mut scratch = Vec::with_capacity(32);
     for k in k_lo..=k_hi {
         scratch.clear();
-        for b in (k - 16)..(k - 4) {
-            scratch.push(avg_psd[b]);
-        }
-        for b in (k + 5)..=(k + 16) {
-            scratch.push(avg_psd[b]);
-        }
+        scratch.extend_from_slice(&avg_psd[(k - 16)..(k - 4)]);
+        scratch.extend_from_slice(&avg_psd[(k + 5)..=(k + 16)]);
         scratch.sort_by(f64::total_cmp);
         let med = scratch[scratch.len() / 2].max(1e-24);
         let prom_db = 10.0 * (avg_psd[k] / med).max(1e-12).log10();
@@ -132,19 +128,20 @@ fn check_parseval_slices(samples: &[f32], label: &str) {
 }
 
 fn full_post_dry_cfg() -> PostDryPipelineConfig {
-    let mut cfg = PostDryPipelineConfig::default();
-    cfg.mic_enabled = true;
-    cfg.room_enabled = true;
-    cfg.rig = StudioRig::sm7b_foam_reference();
-    cfg.plugin_slot = PluginSlotConfig {
-        enabled: true,
-        plugin_id: PluginId::PhaseLimiter,
-        eq_low_db: 0.0,
-        eq_high_db: 0.0,
-        amount: 0.0, // unity drive, limiter active at -1.0 dBFS ceiling
-        ceiling_dbfs: -1.0,
-    };
-    cfg
+    PostDryPipelineConfig {
+        mic_enabled: true,
+        room_enabled: true,
+        rig: StudioRig::sm7b_foam_reference(),
+        plugin_slot: PluginSlotConfig {
+            enabled: true,
+            plugin_id: PluginId::PhaseLimiter,
+            eq_low_db: 0.0,
+            eq_high_db: 0.0,
+            amount: 0.0, // unity drive, limiter active at -1.0 dBFS ceiling
+            ceiling_dbfs: -1.0,
+        },
+        ..Default::default()
+    }
 }
 
 #[test]
@@ -303,8 +300,8 @@ fn band_rms_db(samples: &[f32], rate: u32, f_lo: f64, f_hi: f64) -> f64 {
         }
         fft.process(&mut buf);
         let mut band_e = 0.0_f64;
-        for k in k_lo..=k_hi {
-            band_e += 2.0 * buf[k].norm_sqr() / (nfft as f64 * win_pow);
+        for bin in &buf[k_lo..=k_hi] {
+            band_e += 2.0 * bin.norm_sqr() / (nfft as f64 * win_pow);
         }
         acc += band_e;
         frames += 1;
@@ -882,8 +879,8 @@ fn tone_thd_and_spurious_db(samples: &[f32], rate: u32, f_hz: f64) -> (f64, f64)
     let mut fund_e = 0.0_f64;
     let mut non_fund_e = 0.0_f64;
     let mut worst_spur = 0.0_f64;
-    for k in 1..=(nfft / 2) {
-        let p = buf[k].norm_sqr();
+    for (k, bin) in buf.iter().enumerate().take(nfft / 2 + 1).skip(1) {
+        let p = bin.norm_sqr();
         if k.abs_diff(k0) <= guard {
             fund_e += p;
         } else {
@@ -1003,8 +1000,8 @@ fn test_05_pure_tones_critical_frequencies() {
     let k_sub_max = (3500.0 / df).floor() as usize;
     let mut max_alias_p = 0.0_f64;
     let mut max_alias_hz = 0.0_f64;
-    for k in 4..=k_sub_max {
-        let p = buf[k].norm_sqr();
+    for (k, bin) in buf.iter().enumerate().take(k_sub_max + 1).skip(4) {
+        let p = bin.norm_sqr();
         if p > max_alias_p {
             max_alias_p = p;
             max_alias_hz = k as f64 * df;

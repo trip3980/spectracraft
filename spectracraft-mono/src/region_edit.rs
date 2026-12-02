@@ -608,6 +608,7 @@ mod tests {
                 },
             ],
             frame_evidence: vec![],
+            voice_track: None,
         };
 
         let base_voicing = VoicingControls::default();
@@ -671,6 +672,7 @@ mod tests {
                 shape: Shape::default(),
             }],
             frame_evidence: vec![],
+            voice_track: None,
         };
         let base_voicing = VoicingControls::default();
         let cached_dry = perf
@@ -758,6 +760,7 @@ mod tests {
                 shape: Shape::default(),
             }],
             frame_evidence: vec![],
+            voice_track: None,
         };
         let base_voicing = VoicingControls::default();
         let cached_dry = perf
@@ -845,6 +848,7 @@ mod tests {
                 shape: Shape::default(),
             }],
             frame_evidence: vec![],
+            voice_track: None,
         };
         let base_voicing = VoicingControls::default();
         let cached_dry = vec![0.0_f32; rate as usize];

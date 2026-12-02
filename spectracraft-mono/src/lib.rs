@@ -31,6 +31,7 @@ pub mod report_export;
 pub mod research_diagnostics;
 #[cfg(feature = "bench")]
 pub mod room_bench;
+pub mod session_ledger;
 pub mod settings_store;
 pub mod shape_profile;
 pub mod source_qualification;
@@ -40,6 +41,7 @@ pub mod technical_report;
 pub mod translation_layer;
 pub mod update_manager;
 pub mod visualization;
+pub mod voice_model;
 pub mod workspace;
 use rustfft::{num_complex::Complex, FftPlanner};
 use serde::{Deserialize, Serialize};

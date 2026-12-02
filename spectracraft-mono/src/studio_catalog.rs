@@ -335,6 +335,29 @@ pub struct SourcePhysicsConstraint {
 }
 
 impl SourceRegenKind {
+    /// Canonical machine identifier matching `capture-reference/sources.json`.
+    pub const fn id_str(self) -> &'static str {
+        match self {
+            Self::Neutral => "neutral",
+            Self::PluckedElectric => "plucked_electric",
+            Self::PluckedAcoustic => "plucked_acoustic",
+            Self::PluckedBass => "plucked_bass",
+            Self::BowedLow => "bowed_low",
+            Self::BowedHigh => "bowed_high",
+            Self::WoodwindFlute => "woodwind_flute",
+            Self::WoodwindReed => "woodwind_reed",
+            Self::BrassBright => "brass_bright",
+            Self::BrassWarm => "brass_warm",
+            Self::VoiceMale => "voice_male",
+            Self::VoiceFemale => "voice_female",
+            Self::VoiceEnsemble => "voice_ensemble",
+            Self::KeyboardStruck => "keyboard_struck",
+            Self::KeyboardOrgan => "keyboard_organ",
+            Self::Percussion => "percussion",
+            Self::AmpCabinet => "amp_cabinet",
+        }
+    }
+
     /// Single source of truth for both Rust DSP synthesis and UI disclosure.
     pub const fn physics_constraint(self) -> SourcePhysicsConstraint {
         match self {
@@ -2137,11 +2160,10 @@ impl SixBandSplit {
     }
     #[inline]
     fn split(&mut self, x: f64) -> [f64; 6] {
-        let mut lp = [0.0_f64; 5];
-        for i in 0..5 {
-            self.state[i] += self.alphas[i] * (x - self.state[i]);
-            lp[i] = self.state[i];
+        for (st, &alpha) in self.state.iter_mut().zip(&self.alphas) {
+            *st += alpha * (x - *st);
         }
+        let lp = self.state;
         let _ = self.cutoffs_hz;
         [
             lp[0],
@@ -2856,6 +2878,7 @@ mod tests {
                 shape: crate::reperform::Shape::default(),
             }],
             frame_evidence: vec![],
+            voice_track: None,
         };
         let dry = perf
             .synthesize_dry_for_source(&parsed[0])

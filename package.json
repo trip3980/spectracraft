@@ -1,21 +1,15 @@
 {
-  "name": "spectracraft-ui",
-  "description": "SpectraCraft web/mobile UI surface (sole native desktop: apps/spectracraft-gpui; mobile shell: src-tauri)",
+  "name": "spectracraft-scripts",
+  "description": "SpectraCraft native Rust task & SOURCE-SHA256.json manifest helpers (sole native desktop: apps/spectracraft-gpui; mobile shell: src-tauri; zero web or TypeScript surface)",
   "private": true,
   "version": "0.1.0",
   "license": "Apache-2.0",
   "type": "module",
-  "engines": {
-    "node": ">=22.18.0"
-  },
   "scripts": {
-    "dev": "tsx server.ts",
-    "start": "node server.ts",
-    "build": "vite build",
-    "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
-    "test:ts": "tsx --test src/lib/*.test.ts",
+    "dev": "node scripts/preview-status.mjs",
+    "start": "node scripts/preview-status.mjs",
+    "build": "node scripts/verify-source-manifest.mjs",
+    "lint": "node scripts/verify-source-manifest.mjs",
     "verify:manifest": "node scripts/verify-source-manifest.mjs",
     "update:manifest": "node scripts/verify-source-manifest.mjs --write",
     "gpui:check": "cargo check --locked -p spectracraft-gpui",
@@ -29,23 +23,6 @@
     "tauri:ios:build": "cargo tauri ios build",
     "tauri:android:init": "cargo tauri android init",
     "tauri:android:build": "cargo tauri android build"
-  },
-  "dependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "@vitejs/plugin-react": "^6.1.1",
-    "express": "^4.21.2",
-    "lucide-react": "^0.546.0",
-    "react": "^19.0.1",
-    "react-dom": "^19.0.1",
-    "vite": "^8.3.0"
-  },
-  "devDependencies": {
-    "@types/express": "^4.17.21",
-    "@types/node": "^22.14.0",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "tailwindcss": "^4.3.3",
-    "tsx": "^4.21.0",
-    "typescript": "^7.0.2"
   }
 }
+

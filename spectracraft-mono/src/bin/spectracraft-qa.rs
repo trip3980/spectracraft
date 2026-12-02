@@ -103,6 +103,9 @@ fn studio_catalogs() -> Result<()> {
                 "regen_model": {
                     "model_id": s.regen_model.model_id,
                     "model_label": s.regen_model.model_label,
+                    "family_kind": s.regen_model.family_kind.id_str(),
+                    "analysis_capability": spectracraft_mono::reperform::source_analysis_capability(&s),
+                    "analyzer_label": spectracraft_mono::reperform::source_analysis_capability(&s).analyzer_label(),
                     "description": s.regen_model.description,
                     "physics_constraint": {
                         "attack_ms": s.regen_model.family_kind.physics_constraint().attack_ms,
@@ -559,14 +562,19 @@ fn render_dry_source(
         &samples,
     )?
     .sha256;
+    let cues_sha256 = performance.evidence_sha256()?;
+    let analysis_cap = spectracraft_mono::reperform::source_analysis_capability(source);
     print_json(&serde_json::json!({
         "sha256": sha256,
+        "cues_sha256": cues_sha256,
         "source_index": idx,
         "source_id": source.id,
         "source_name": source.name,
         "synthesis_model_hint": source.synthesis_model_hint,
         "regen_model_id": source.regen_model.model_id,
         "regen_model_label": source.regen_model.model_label,
+        "analysis_capability": analysis_cap,
+        "analyzer_label": analysis_cap.analyzer_label(),
         "voicing": voicing,
         "original_audio_opened": false,
         "samples": samples.len(),
@@ -970,6 +978,7 @@ fn export_report_cmd(report_json: &Path, out_path: &Path, format: &str) -> Resul
     print_json(&receipt)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn export_daw_cmd(
     target_id: &str,
     dry_wav: &Path,
@@ -1061,6 +1070,9 @@ fn run() -> Result<()> {
         ["guitar-boundaries",root] => {let result=qa::guitar_boundaries(Path::new(root))?;print_json(&result)?;if result["passed"]!=true{return Err("Archived boundary parity failed".into());}Ok(())}
         ["guitar-legacy",root] => print_json(&qa::guitar_legacy(Path::new(root))?),
         ["guitar-verify",input,out] => print_json(&qa::guitar_verify(Path::new(input),Path::new(out))?),
+        ["guitar-verify",input,out,source_idx] => print_json(&qa::verify_for_source(Path::new(input),Path::new(out),Some(source_idx.parse()?))?),
+        ["analyze-source-cues",input,source_idx,out_cues] => print_json(&qa::analyze_for_source_wav(Path::new(input),source_idx.parse()?,Path::new(out_cues),None)?),
+        ["analyze-source-cues",input,source_idx,out_cues,reuse_guitar] => print_json(&qa::analyze_for_source_wav(Path::new(input),source_idx.parse()?,Path::new(out_cues),Some(Path::new(reuse_guitar)))?),
         ["guitar-variants",input,cues,out,selection] => print_json(&qa::export_guitar_variants(Path::new(input),Path::new(cues),Path::new(out),selection,spectracraft_mono::capture::DryReviewStatus::NotReviewed)?),
         ["guitar-variants",input,cues,out,selection,"--human-approved"] => print_json(&qa::export_guitar_variants(Path::new(input),Path::new(cues),Path::new(out),selection,spectracraft_mono::capture::DryReviewStatus::ApprovedByHuman)?),
         ["guitar-pitch-check",reference,candidate,start_s,end_s] => print_json(&qa::guitar_pitch_check(Path::new(reference),Path::new(candidate),start_s.parse()?,end_s.parse()?)?),
@@ -1154,6 +1166,27 @@ fn run() -> Result<()> {
             Path::new(out),
             Some(Path::new(voicing_cfg)),
         ),
+        ["inspect-cues", cues] => print_json(&qa::inspect_cues_file(Path::new(cues))?),
+        ["render-patched-cues", in_cues, patches, out_cues, out_dry, source_idx, voicing_cfg] => {
+            let src_opt = if *source_idx == "-" {
+                None
+            } else {
+                Some(source_idx.parse()?)
+            };
+            let voicing_opt = if *voicing_cfg == "-" {
+                None
+            } else {
+                Some(Path::new(voicing_cfg))
+            };
+            print_json(&qa::render_patched_cues_wav(
+                Path::new(in_cues),
+                Path::new(patches),
+                Path::new(out_cues),
+                Path::new(out_dry),
+                src_opt,
+                voicing_opt,
+            )?)
+        }
         ["dry-region-edit", cues, dry, cfg, out_edited, out_before, out_after] => dry_region_edit(
             Path::new(cues),
             Path::new(dry),
@@ -1327,6 +1360,18 @@ fn run() -> Result<()> {
             }
             Ok(())
         }
+        ["measure", input] => {
+            let (spec, samples) = qa::read_audio(Path::new(input))?;
+            let sha = spectracraft_mono::app_session::sha256_f32_slice(&samples);
+            let report = spectracraft_mono::metrics::compute_artifact_measurement(
+                0,
+                sha,
+                &samples,
+                spec.channels,
+                spec.sample_rate,
+            )?;
+            print_json(&report)
+        }
         ["spectrogram", input, out] => {
             let (spec, samples) = qa::read_audio(Path::new(input))?;
             if spec.channels != 1 {
@@ -1335,7 +1380,7 @@ fn run() -> Result<()> {
             qa::write_new(Path::new(out), qa::spectrogram_svg(&samples, spec.sample_rate)?.as_bytes())
         }
         _ => Err(concat!(
-            "Usage: spectracraft-qa stereo INPUT | engineering INPUT | spectrogram INPUT OUTPUT.svg | ",
+            "Usage: spectracraft-qa stereo INPUT | engineering INPUT | measure INPUT | spectrogram INPUT OUTPUT.svg | ",
             "qualify-sources MANIFEST.json CRITERIA.json OUT_DIR [--case ID] | ",
             "six-note OUTPUT.wav | gap-grid INPUT | gap-corpus INPUT_DIR | compare-pcm LEFT RIGHT | ",
             "hash FILE | audit-migration RETIRED_DIR CRATE | source-inventory CRATE | verify-source CRATE MANIFEST | ",

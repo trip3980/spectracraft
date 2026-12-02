@@ -948,7 +948,38 @@ fn apply_stage3_mic_response(
 pub const MAX_OFFLINE_TAIL_SECONDS: f64 = 10.0;
 
 /// Target decay threshold for dynamic offline room-tail preservation (dB below impulse peak).
-pub const TAIL_DECAY_THRESHOLD_DB: f64 = 90.0;
+pub const TAIL_DECAY_THRESHOLD_DB: f64 = 96.0;
+
+/// Declared linear residual tail floor (-96 dBFS = 10^(-96/20)) used to judge tail completion.
+pub const TAIL_FLOOR_LIN: f32 = 1.584_893_2e-5;
+
+/// Tail-preservation status reported by Stage 3–4 microphone and room rendering (Audit F15).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CaptureTailStatus {
+    /// True when the rendered buffer decayed below `-96 dBFS` without truncating active tail energy.
+    pub tail_complete: bool,
+    /// True when the room tail hit `MAX_OFFLINE_TAIL_SECONDS` while audible residual remained.
+    pub tail_capped: bool,
+}
+
+impl Default for CaptureTailStatus {
+    fn default() -> Self {
+        Self {
+            tail_complete: true,
+            tail_capped: false,
+        }
+    }
+}
+
+fn trailing_window_peak(buf: &[f32], window: usize) -> f32 {
+    let start = buf.len().saturating_sub(window.max(1));
+    buf[start..]
+        .iter()
+        .copied()
+        .filter(|s| s.is_finite())
+        .map(f32::abs)
+        .fold(0.0_f32, f32::max)
+}
 
 fn trim_silent_tail(buf: &mut Vec<f32>, min_len: usize, threshold_lin: f32) {
     if buf.len() <= min_len {
@@ -986,11 +1017,9 @@ fn trim_silent_tail_stereo(
 }
 
 /// Render a mono dry performance through the active `StudioRig` with explicit timing mode
-/// (`Timing::Physical` for canonical calibrated distance attenuation & propagation delay, or
-/// `Timing::AlignDirect` for aligned/level-matched monitoring), Stage 3 mic EQ toggle,
-/// oversampled preamp drive, and dynamic un-truncated room decay tail preservation.
+/// and tail-completeness diagnostics (Audit F15).
 #[allow(clippy::too_many_arguments)]
-pub fn render_studio_rig_with_timing(
+pub fn render_studio_rig_with_timing_and_status(
     input: &[f32],
     rate: u32,
     rig: &crate::studio_catalog::StudioRig,
@@ -1001,18 +1030,26 @@ pub fn render_studio_rig_with_timing(
     apply_mic_eq: bool,
     preamp_drive: f64,
     preserve_tail: bool,
-) -> Vec<f32> {
+) -> (Vec<f32>, CaptureTailStatus) {
     if input.is_empty() {
-        return Vec::new();
+        return (Vec::new(), CaptureTailStatus::default());
     }
     let plan = crate::studio_catalog::capture_paths_6band(rig, sources, mics, surfaces, 4, timing);
     let fdn_opt = build_closed_room_fdn(rate, rig, surfaces, &plan);
     let fs = f64::from(rate.max(1));
     let min_physical_len = input.len() + ((plan.last_path_s.max(0.0) * fs).ceil() as usize);
+    let mut fdn_hit_cap = false;
     let mut roomed = if preserve_tail {
         let fdn_tail_s = fdn_opt
             .as_ref()
-            .map(|f| f.recommended_tail_seconds(TAIL_DECAY_THRESHOLD_DB, MAX_OFFLINE_TAIL_SECONDS))
+            .map(|f| {
+                // Add 6 dB Eyring estimation margin so uncapped rooms reliably finish below -96 dBFS.
+                let needed = f.unbounded_tail_seconds(TAIL_DECAY_THRESHOLD_DB + 6.0);
+                if needed > MAX_OFFLINE_TAIL_SECONDS {
+                    fdn_hit_cap = true;
+                }
+                needed.min(MAX_OFFLINE_TAIL_SECONDS)
+            })
             .unwrap_or(0.0);
         // Reserve extra zero-excitation drainage headroom when Stage 3 mic FIR + proximity IIR
         // are active so stateful mic filters settle cleanly below -96 dBFS (Audit R08).
@@ -1032,6 +1069,7 @@ pub fn render_studio_rig_with_timing(
         .clamp(0.0, 2.0),
         crate::studio_catalog::Timing::AlignDirect => 1.0,
     };
+    let mut fdn_residual_peak = 0.0_f64;
     if let Some(mut fdn) = fdn_opt {
         for (i, dst) in roomed.iter_mut().enumerate() {
             let dry_s = input.get(i).copied().unwrap_or(0.0);
@@ -1045,18 +1083,63 @@ pub fn render_studio_rig_with_timing(
                 *dst += late as f32;
             }
         }
+        fdn_residual_peak = fdn.residual_peak() * fdn_scale;
     }
     let mut out = if !apply_mic_eq {
         roomed
     } else {
         apply_stage3_mic_response(&roomed, rate, rig, mics, &plan, preamp_drive)
     };
+    let trailing_peak = trailing_window_peak(&out, 64);
+    let early_paths_truncated = !preserve_tail
+        && plan.last_path_s > 0.0
+        && trailing_window_peak(input, ((plan.last_path_s * fs).ceil() as usize).max(64))
+            > TAIL_FLOOR_LIN;
+    let residual_above_floor = trailing_peak > TAIL_FLOOR_LIN
+        || fdn_residual_peak > f64::from(TAIL_FLOOR_LIN)
+        || early_paths_truncated;
+    let status = CaptureTailStatus {
+        tail_complete: !residual_above_floor,
+        tail_capped: fdn_hit_cap && residual_above_floor,
+    };
     if preserve_tail {
         // Trim only truly inaudible trailing silence (< -96 dBFS) beyond dry + early reflections.
         let min_len = min_physical_len.min(out.len());
-        trim_silent_tail(&mut out, min_len, 1.58e-5);
+        trim_silent_tail(&mut out, min_len, TAIL_FLOOR_LIN);
     }
-    out
+    (out, status)
+}
+
+/// Render a mono dry performance through the active `StudioRig` with explicit timing mode
+/// (`Timing::Physical` for canonical calibrated distance attenuation & propagation delay, or
+/// `Timing::AlignDirect` for aligned/level-matched monitoring), Stage 3 mic EQ toggle,
+/// oversampled preamp drive, and dynamic un-truncated room decay tail preservation.
+#[allow(clippy::too_many_arguments)]
+pub fn render_studio_rig_with_timing(
+    input: &[f32],
+    rate: u32,
+    rig: &crate::studio_catalog::StudioRig,
+    sources: &[crate::studio_catalog::SourceEntry],
+    mics: &[crate::studio_catalog::MicEntry],
+    surfaces: &[crate::studio_catalog::SurfaceEntry],
+    timing: crate::studio_catalog::Timing,
+    apply_mic_eq: bool,
+    preamp_drive: f64,
+    preserve_tail: bool,
+) -> Vec<f32> {
+    render_studio_rig_with_timing_and_status(
+        input,
+        rate,
+        rig,
+        sources,
+        mics,
+        surfaces,
+        timing,
+        apply_mic_eq,
+        preamp_drive,
+        preserve_tail,
+    )
+    .0
 }
 
 /// Render a mono dry performance through the active `StudioRig`.
@@ -1094,10 +1177,10 @@ pub fn render_studio_rig_with_options(
     )
 }
 
-/// Render a dry performance into true stereo `[left, right]` with explicit timing mode,
-/// decorrelated Householder FDN stereo late-room bloom, and dynamic un-truncated room decay.
+/// Render a dry performance into true stereo `[left, right]` with explicit timing mode
+/// and tail-completeness diagnostics (Audit F15).
 #[allow(clippy::too_many_arguments)]
-pub fn render_studio_rig_stereo_with_timing(
+pub fn render_studio_rig_stereo_with_timing_and_status(
     input: &[f32],
     rate: u32,
     rig: &crate::studio_catalog::StudioRig,
@@ -1108,21 +1191,31 @@ pub fn render_studio_rig_stereo_with_timing(
     apply_mic_eq: bool,
     preamp_drive: f64,
     preserve_tail: bool,
-) -> StereoAudio {
+) -> (StereoAudio, CaptureTailStatus) {
     if input.is_empty() {
-        return StereoAudio {
-            left: Vec::new(),
-            right: Vec::new(),
-        };
+        return (
+            StereoAudio {
+                left: Vec::new(),
+                right: Vec::new(),
+            },
+            CaptureTailStatus::default(),
+        );
     }
     let plan = crate::studio_catalog::capture_paths_6band(rig, sources, mics, surfaces, 4, timing);
     let fdn_opt = build_closed_room_fdn(rate, rig, surfaces, &plan);
     let fs = f64::from(rate.max(1));
     let min_physical_len = input.len() + ((plan.last_path_s.max(0.0) * fs).ceil() as usize);
+    let mut fdn_hit_cap = false;
     let early = if preserve_tail {
         let fdn_tail_s = fdn_opt
             .as_ref()
-            .map(|f| f.recommended_tail_seconds(TAIL_DECAY_THRESHOLD_DB, MAX_OFFLINE_TAIL_SECONDS))
+            .map(|f| {
+                let needed = f.unbounded_tail_seconds(TAIL_DECAY_THRESHOLD_DB + 6.0);
+                if needed > MAX_OFFLINE_TAIL_SECONDS {
+                    fdn_hit_cap = true;
+                }
+                needed.min(MAX_OFFLINE_TAIL_SECONDS)
+            })
             .unwrap_or(0.0);
         // Reserve matching mic FIR + proximity drainage headroom so stereo parity matches mono.
         let mic_drain_s = if apply_mic_eq { 0.12 } else { 0.04 };
@@ -1143,6 +1236,7 @@ pub fn render_studio_rig_stereo_with_timing(
     };
     let mut left = early.clone();
     let mut right = early;
+    let mut fdn_residual_peak = 0.0_f64;
     if let Some(mut fdn) = fdn_opt {
         for i in 0..left.len() {
             let dry_s = input.get(i).copied().unwrap_or(0.0);
@@ -1159,6 +1253,7 @@ pub fn render_studio_rig_stereo_with_timing(
                 right[i] += (late_r * fdn_scale) as f32;
             }
         }
+        fdn_residual_peak = fdn.residual_peak() * fdn_scale;
     }
     let (mut out_l, mut out_r) = if !apply_mic_eq {
         (left, right)
@@ -1168,14 +1263,93 @@ pub fn render_studio_rig_stereo_with_timing(
             apply_stage3_mic_response(&right, rate, rig, mics, &plan, preamp_drive),
         )
     };
+    let trailing_peak = trailing_window_peak(&out_l, 64).max(trailing_window_peak(&out_r, 64));
+    let early_paths_truncated = !preserve_tail
+        && plan.last_path_s > 0.0
+        && trailing_window_peak(input, ((plan.last_path_s * fs).ceil() as usize).max(64))
+            > TAIL_FLOOR_LIN;
+    let residual_above_floor = trailing_peak > TAIL_FLOOR_LIN
+        || fdn_residual_peak > f64::from(TAIL_FLOOR_LIN)
+        || early_paths_truncated;
+    let status = CaptureTailStatus {
+        tail_complete: !residual_above_floor,
+        tail_capped: fdn_hit_cap && residual_above_floor,
+    };
     if preserve_tail {
         let min_len = min_physical_len.min(out_l.len());
-        trim_silent_tail_stereo(&mut out_l, &mut out_r, min_len, 1.58e-5);
+        trim_silent_tail_stereo(&mut out_l, &mut out_r, min_len, TAIL_FLOOR_LIN);
     }
-    StereoAudio {
-        left: out_l,
-        right: out_r,
-    }
+    (
+        StereoAudio {
+            left: out_l,
+            right: out_r,
+        },
+        status,
+    )
+}
+
+/// Render a dry performance into true stereo `[left, right]` with explicit timing mode,
+/// decorrelated Householder FDN stereo late-room bloom, and dynamic un-truncated room decay.
+#[allow(clippy::too_many_arguments)]
+pub fn render_studio_rig_stereo_with_timing(
+    input: &[f32],
+    rate: u32,
+    rig: &crate::studio_catalog::StudioRig,
+    sources: &[crate::studio_catalog::SourceEntry],
+    mics: &[crate::studio_catalog::MicEntry],
+    surfaces: &[crate::studio_catalog::SurfaceEntry],
+    timing: crate::studio_catalog::Timing,
+    apply_mic_eq: bool,
+    preamp_drive: f64,
+    preserve_tail: bool,
+) -> StereoAudio {
+    render_studio_rig_stereo_with_timing_and_status(
+        input,
+        rate,
+        rig,
+        sources,
+        mics,
+        surfaces,
+        timing,
+        apply_mic_eq,
+        preamp_drive,
+        preserve_tail,
+    )
+    .0
+}
+
+/// Render a dry performance into true stereo `[left, right]` with canonical physical timing when
+/// `preserve_tail` is true or aligned fixed-block monitoring when `preserve_tail` is false,
+/// returning tail-completeness diagnostics alongside the stereo buffer (Audit F15).
+#[allow(clippy::too_many_arguments)]
+pub fn render_studio_rig_stereo_with_options_and_status(
+    input: &[f32],
+    rate: u32,
+    rig: &crate::studio_catalog::StudioRig,
+    sources: &[crate::studio_catalog::SourceEntry],
+    mics: &[crate::studio_catalog::MicEntry],
+    surfaces: &[crate::studio_catalog::SurfaceEntry],
+    apply_mic_eq: bool,
+    preamp_drive: f64,
+    preserve_tail: bool,
+) -> (StereoAudio, CaptureTailStatus) {
+    let timing = if preserve_tail {
+        crate::studio_catalog::Timing::Physical
+    } else {
+        crate::studio_catalog::Timing::AlignDirect
+    };
+    render_studio_rig_stereo_with_timing_and_status(
+        input,
+        rate,
+        rig,
+        sources,
+        mics,
+        surfaces,
+        timing,
+        apply_mic_eq,
+        preamp_drive,
+        preserve_tail,
+    )
 }
 
 /// Render a dry performance into true stereo `[left, right]` with canonical physical timing when
@@ -1192,23 +1366,18 @@ pub fn render_studio_rig_stereo_with_options(
     preamp_drive: f64,
     preserve_tail: bool,
 ) -> StereoAudio {
-    let timing = if preserve_tail {
-        crate::studio_catalog::Timing::Physical
-    } else {
-        crate::studio_catalog::Timing::AlignDirect
-    };
-    render_studio_rig_stereo_with_timing(
+    render_studio_rig_stereo_with_options_and_status(
         input,
         rate,
         rig,
         sources,
         mics,
         surfaces,
-        timing,
         apply_mic_eq,
         preamp_drive,
         preserve_tail,
     )
+    .0
 }
 
 /// Render a dry performance through the active `StudioRig` for fixed-block aligned monitoring

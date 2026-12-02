@@ -8,7 +8,7 @@
 //!   - Stage 5: Optional Plugin / Processing Slot before final output (OFF / empty by default)
 //!
 //! Crash-safe file output uses pinned `craft_atomic::atomic_write` from `storytold/craft-libs`
-//! (MIT OR Apache-2.0, pinned rev 05b99ee5dcd64f2c954a693ef361301214ddc3c7) via `report_export.rs`.
+//! (MIT OR Apache-2.0, pinned rev e9331148a476be40bbef463848ad81d11f7d8913) via `report_export.rs`.
 
 use crate::{
     capture, digest,
@@ -119,7 +119,7 @@ impl Default for PostDryPipelineConfig {
     }
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PipelineStageSummary {
     pub dry_sha256: String,
     pub output_sha256: String,
@@ -373,6 +373,8 @@ pub fn run_post_dry_pipeline_with_options(
     let mut bypassed_stages = Vec::new();
 
     // Stages 3 & 4: Optional Microphone + Optional Space/Room
+    let mut capture_tail_complete = true;
+    let mut capture_tail_capped = false;
     let mut signal: Vec<f32> = if !cfg.mic_enabled && !cfg.room_enabled {
         bypassed_stages.push("microphone".into());
         bypassed_stages.push("space_room".into());
@@ -418,7 +420,7 @@ pub fn run_post_dry_pipeline_with_options(
             for &mi in &active_indices {
                 let mut slot_rig = effective_rig.clone();
                 slot_rig.selected_mic = mi;
-                let rendered = capture::render_studio_rig_with_timing(
+                let (rendered, status) = capture::render_studio_rig_with_timing_and_status(
                     dry_samples,
                     rate,
                     &slot_rig,
@@ -430,6 +432,8 @@ pub fn run_post_dry_pipeline_with_options(
                     eff_preamp,
                     preserve_tail,
                 );
+                capture_tail_complete &= status.tail_complete;
+                capture_tail_capped |= status.tail_capped;
                 per_mic_outputs.push(rendered);
             }
             let out_len = if preserve_tail {
@@ -454,12 +458,14 @@ pub fn run_post_dry_pipeline_with_options(
 
     // Stage 5: Optional Plugin / Processing Slot (before final output)
     let plugin_active = cfg.plugin_slot.enabled && cfg.plugin_slot.plugin_id != PluginId::None;
-    let (tail_complete, tail_capped) = if !plugin_active {
+    let (plugin_tail_complete, plugin_tail_capped) = if !plugin_active {
         bypassed_stages.push("plugin_slot".into());
         (true, false)
     } else {
         apply_plugin_slot_with_tail(&mut signal, rate, &cfg.plugin_slot, preserve_tail)
     };
+    let tail_complete = capture_tail_complete && plugin_tail_complete;
+    let tail_capped = capture_tail_capped || plugin_tail_capped;
 
     let output_sha256 = hash_f32_samples(&signal);
     let bit_identical_to_dry = signal == dry_samples;
@@ -511,6 +517,8 @@ pub fn run_post_dry_pipeline_stereo(
     let dry_sha256 = hash_f32_samples(dry_samples);
     let mut bypassed_stages = Vec::new();
 
+    let mut capture_tail_complete = true;
+    let mut capture_tail_capped = false;
     let mut stereo = if !cfg.mic_enabled && !cfg.room_enabled {
         bypassed_stages.push("microphone".into());
         bypassed_stages.push("space_room".into());
@@ -553,7 +561,7 @@ pub fn run_post_dry_pipeline_stereo(
         } else if active_indices.len() == 1 {
             let mut slot_rig = effective_rig.clone();
             slot_rig.selected_mic = active_indices[0];
-            capture::render_studio_rig_stereo_with_options(
+            let (st, status) = capture::render_studio_rig_stereo_with_options_and_status(
                 dry_samples,
                 rate,
                 &slot_rig,
@@ -563,7 +571,10 @@ pub fn run_post_dry_pipeline_stereo(
                 cfg.mic_enabled,
                 eff_preamp,
                 preserve_tail,
-            )
+            );
+            capture_tail_complete &= status.tail_complete;
+            capture_tail_capped |= status.tail_capped;
+            st
         } else {
             let indices = active_indices;
             // Multi-mic stereo array: preserve physical inter-mic arrival delay relative to
@@ -584,7 +595,7 @@ pub fn run_post_dry_pipeline_stereo(
                 min_dist = min_dist.min(dist);
                 let mut slot_rig = effective_rig.clone();
                 slot_rig.selected_mic = mi;
-                let st = capture::render_studio_rig_stereo_with_options(
+                let (st, status) = capture::render_studio_rig_stereo_with_options_and_status(
                     dry_samples,
                     rate,
                     &slot_rig,
@@ -595,6 +606,8 @@ pub fn run_post_dry_pipeline_stereo(
                     eff_preamp,
                     preserve_tail,
                 );
+                capture_tail_complete &= status.tail_complete;
+                capture_tail_capped |= status.tail_capped;
                 per_mic.push((mi, dist, f64::from(off[0]), st));
             }
             // When preserve_tail is true, render_studio_rig_stereo_with_options already applies
@@ -646,7 +659,7 @@ pub fn run_post_dry_pipeline_stereo(
     };
 
     let plugin_active = cfg.plugin_slot.enabled && cfg.plugin_slot.plugin_id != PluginId::None;
-    let (tail_complete, tail_capped) = if !plugin_active {
+    let (plugin_tail_complete, plugin_tail_capped) = if !plugin_active {
         bypassed_stages.push("plugin_slot".into());
         (true, false)
     } else {
@@ -658,6 +671,8 @@ pub fn run_post_dry_pipeline_stereo(
             preserve_tail,
         )
     };
+    let tail_complete = capture_tail_complete && plugin_tail_complete;
+    let tail_capped = capture_tail_capped || plugin_tail_capped;
 
     let loudness =
         crate::acoustics_physics::measure_loudness_bs1770(&[&stereo.left, &stereo.right], rate);
@@ -1290,6 +1305,11 @@ impl AudioPipelineEngine {
         self.cues.as_ref()
     }
 
+    /// Deterministic SHA-256 digest of the immutable Stage 1 evidence currently cached in the engine.
+    pub fn cues_evidence_sha256(&self) -> Option<String> {
+        self.cues.as_ref().and_then(|c| c.evidence_sha256().ok())
+    }
+
     pub fn dry_buffer(&self) -> Option<&[f32]> {
         self.dry_buffer.as_deref()
     }
@@ -1319,9 +1339,11 @@ impl AudioPipelineEngine {
             )
             .into());
         }
-        let cues = reperform::analyze_guitar(reference_mono, self.sample_rate)?;
-        let dry =
-            cues.synthesize_dry_for_source_with_voicing(self.active_source(), &self.voicing)?;
+        let source = self.active_source().clone();
+        let (cues, _analyzer_label) =
+            reperform::analyze_for_source(reference_mono, self.sample_rate, &source)?;
+        cues.validate_source_free_packet()?;
+        let dry = cues.synthesize_dry_for_source_with_voicing(&source, &self.voicing)?;
         self.cues = Some(cues);
         self.dry_buffer = Some(dry);
         Ok(self.dry_buffer.as_deref().unwrap_or(&[]))
@@ -1333,6 +1355,7 @@ impl AudioPipelineEngine {
             .cues
             .as_ref()
             .ok_or("No extracted performance cues available; run Stage 1 first")?;
+        cues.validate_source_free_packet()?;
         let dry =
             cues.synthesize_dry_for_source_with_voicing(self.active_source(), &self.voicing)?;
         self.dry_buffer = Some(dry);
@@ -1621,9 +1644,11 @@ mod tests {
 
         // Compare two different colored mic catalog entries with Stage 3 bypassed and Stage 4 enabled:
         // both MUST produce bit-identical flat omni room-only output regardless of catalog_index.
-        let mut cfg_a = PostDryPipelineConfig::default();
-        cfg_a.mic_enabled = false;
-        cfg_a.room_enabled = true;
+        let mut cfg_a = PostDryPipelineConfig {
+            mic_enabled: false,
+            room_enabled: true,
+            ..Default::default()
+        };
         cfg_a.rig.mics[0].catalog_index = 0; // SM7B dynamic
         let out_a = run_post_dry_pipeline(&dry, rate, &cfg_a, &sources, &mics, &surfaces);
 
@@ -1846,8 +1871,10 @@ mod tests {
             .is_err());
 
         // Out-of-bounds selected_mic and non-finite coordinates must fail validation
-        let mut bad_sel = StudioRig::default();
-        bad_sel.selected_mic = 9;
+        let bad_sel = StudioRig {
+            selected_mic: 9,
+            ..Default::default()
+        };
         assert!(bad_sel
             .validate(sources.len(), mics.len(), surfaces.len())
             .is_err());
@@ -1867,9 +1894,11 @@ mod tests {
         let dry: Vec<f32> = (0..2400)
             .map(|i| (0.4 * (TAU * 440.0 * i as f64 / f64::from(rate)).sin()) as f32)
             .collect();
-        let mut cfg = PostDryPipelineConfig::default();
-        cfg.mic_enabled = true;
-        cfg.room_enabled = true;
+        let mut cfg = PostDryPipelineConfig {
+            mic_enabled: true,
+            room_enabled: true,
+            ..Default::default()
+        };
         cfg.rig.mics[0].enabled = false;
         let out = run_post_dry_pipeline(&dry, rate, &cfg, &sources, &mics, &surfaces);
         assert!(out.samples.iter().all(|&s| s == 0.0));
@@ -1895,9 +1924,11 @@ mod tests {
         }
 
         // Room-only neutral omni capture at 0.40 m vs 0.80 m (Direct preset: pure direct path, no mic EQ)
-        let mut near_cfg = PostDryPipelineConfig::default();
-        near_cfg.mic_enabled = false;
-        near_cfg.room_enabled = true;
+        let mut near_cfg = PostDryPipelineConfig {
+            mic_enabled: false,
+            room_enabled: true,
+            ..Default::default()
+        };
         near_cfg.rig.apply_preset(RoomPreset::Direct);
         near_cfg.rig.mics[0].pattern_override = Some(Pattern::Omni);
         near_cfg.rig.mics[0].offset_m = [0.0, 0.40, 0.0];
@@ -1952,9 +1983,11 @@ mod tests {
             })
             .collect();
 
-        let mut cfg = PostDryPipelineConfig::default();
-        cfg.mic_enabled = false;
-        cfg.room_enabled = true;
+        let mut cfg = PostDryPipelineConfig {
+            mic_enabled: false,
+            room_enabled: true,
+            ..Default::default()
+        };
         let concrete_idx = surfaces
             .iter()
             .position(|s| s.id.contains("concrete") || s.id.contains("plaster"))
@@ -2028,6 +2061,170 @@ mod tests {
         assert!(
             (ratio - (0.95 / 0.20)).abs() < 0.25,
             "offline stereo PhaseLimiter must preserve L/R balance (~4.75), got {ratio:.3}"
+        );
+    }
+
+    #[test]
+    fn f02_production_pipeline_engine_uses_source_aware_analyzer_for_low_bass() {
+        let rate = 48_000_u32;
+        let mut engine = AudioPipelineEngine::new(rate).expect("engine init");
+        let bass_idx = engine
+            .sources
+            .iter()
+            .position(|s| s.id == "strings___plucked_&_fretted_bass_guitar__4_string_")
+            .expect("bass guitar in catalog");
+        let mut state = engine.snapshot_state();
+        state.post_dry.rig.source_index = bass_idx;
+        engine.apply_state(state).expect("select electric bass");
+
+        // Two-note low-register bass fixture (E1 = 41.20 Hz, A1 = 55.00 Hz)
+        let mut bass_sig = vec![0.0_f32; rate as usize * 2];
+        for (onset, offset, hz) in [(0.15_f64, 0.90_f64, 41.20_f64), (1.00, 1.75, 55.00)] {
+            let start = (onset * f64::from(rate)) as usize;
+            let end = (offset * f64::from(rate)) as usize;
+            for (k, sample) in bass_sig[start..end].iter_mut().enumerate() {
+                let lt = k as f64 / f64::from(rate);
+                let env = (lt / 0.012).min(1.0) * (-lt / 0.55).exp();
+                *sample +=
+                    (0.35 * env * ((TAU * hz * lt).sin() + 0.35 * (TAU * 2.0 * hz * lt).sin()))
+                        as f32;
+            }
+        }
+
+        let dry = engine
+            .regenerate_dry_from_reference(&bass_sig)
+            .expect("Stage 1 bass regen via production AudioPipelineEngine");
+        assert_eq!(dry.len(), bass_sig.len());
+        let rms = (dry
+            .iter()
+            .map(|&v| f64::from(v) * f64::from(v))
+            .sum::<f64>()
+            / dry.len() as f64)
+            .sqrt();
+        assert!(
+            rms > 0.02,
+            "expected nonzero low-bass dry synthesis, got rms={rms:.5}"
+        );
+        let cues = engine.cues.as_ref().expect("cues cached");
+        assert_eq!(
+            cues.notes().len(),
+            2,
+            "production AudioPipelineEngine must detect both 41.2/55 Hz bass notes, got {}",
+            cues.notes().len()
+        );
+    }
+
+    #[test]
+    fn f15_room_tail_completeness_and_cap_propagate_through_mono_and_stereo_summaries() {
+        let rate = 16_000_u32;
+        let sources = crate::studio_catalog::source_catalog();
+        let mics = crate::studio_catalog::mic_catalog();
+        let surfaces = crate::studio_catalog::surface_catalog();
+        let reflective_idx = surfaces
+            .iter()
+            .position(|s| s.id == "marble_slab")
+            .expect("marble_slab surface in catalog");
+
+        // Endpoint impulse right at the end of a short dry clip.
+        let mut dry = vec![0.0_f32; 256];
+        dry[255] = 0.9;
+
+        // Longer zero-padded reference using the exact same timing mode.
+        let mut padded = dry.clone();
+        padded.resize(dry.len() + (rate as usize) * 14, 0.0);
+
+        // Case 1: Large highly reflective concrete hall whose -96 dBFS tail exceeds the 10 s cap.
+        let mut reflective_cfg = PostDryPipelineConfig {
+            mic_enabled: false,
+            room_enabled: true,
+            ..PostDryPipelineConfig::default()
+        };
+        reflective_cfg.rig.room_preset = RoomPreset::Large;
+        reflective_cfg.rig.dimensions_m = [16.0, 14.0, 8.0];
+        reflective_cfg.rig.surface_faces = [reflective_idx; 6];
+        reflective_cfg
+            .rig
+            .validate(sources.len(), mics.len(), surfaces.len())
+            .expect("valid reflective rig");
+
+        let mono_ref = run_post_dry_pipeline_with_options(
+            &padded,
+            rate,
+            &reflective_cfg,
+            &sources,
+            &mics,
+            &surfaces,
+            crate::studio_catalog::Timing::Physical,
+            false,
+        );
+        let mono_out = run_post_dry_pipeline_with_options(
+            &dry,
+            rate,
+            &reflective_cfg,
+            &sources,
+            &mics,
+            &surfaces,
+            crate::studio_catalog::Timing::Physical,
+            true,
+        );
+        let mono_truncated_peak = mono_ref
+            .samples
+            .get(mono_out.samples.len()..)
+            .unwrap_or(&[])
+            .iter()
+            .map(|v| v.abs())
+            .fold(0.0_f32, f32::max);
+        assert!(
+            mono_truncated_peak < capture::TAIL_FLOOR_LIN
+                || (!mono_out.summary.tail_complete && mono_out.summary.tail_capped),
+            "mono reflective room truncated peak={mono_truncated_peak:.6} must either be < -96 dBFS or flag tail_complete=false & tail_capped=true (got complete={}, capped={})",
+            mono_out.summary.tail_complete,
+            mono_out.summary.tail_capped
+        );
+        assert!(
+            !mono_out.summary.tail_complete && mono_out.summary.tail_capped,
+            "large concrete hall exceeding 10 s cap must explicitly report incomplete & capped mono tail"
+        );
+
+        let stereo_out = run_post_dry_pipeline_stereo(
+            &dry,
+            rate,
+            &reflective_cfg,
+            &sources,
+            &mics,
+            &surfaces,
+            true,
+        );
+        assert!(
+            !stereo_out.summary.tail_complete && stereo_out.summary.tail_capped,
+            "large concrete hall exceeding 10 s cap must explicitly report incomplete & capped stereo tail"
+        );
+
+        // Case 2: Padded studio booth whose tail decays completely well under 10 s.
+        let padded_cfg = PostDryPipelineConfig {
+            mic_enabled: true,
+            room_enabled: true,
+            ..PostDryPipelineConfig::default()
+        };
+        let booth_mono = run_post_dry_pipeline_with_options(
+            &dry,
+            rate,
+            &padded_cfg,
+            &sources,
+            &mics,
+            &surfaces,
+            crate::studio_catalog::Timing::Physical,
+            true,
+        );
+        assert!(
+            booth_mono.summary.tail_complete && !booth_mono.summary.tail_capped,
+            "padded booth must drain cleanly below -96 dBFS with tail_complete=true, tail_capped=false"
+        );
+        let booth_stereo =
+            run_post_dry_pipeline_stereo(&dry, rate, &padded_cfg, &sources, &mics, &surfaces, true);
+        assert!(
+            booth_stereo.summary.tail_complete && !booth_stereo.summary.tail_capped,
+            "padded booth stereo must drain cleanly below -96 dBFS with tail_complete=true, tail_capped=false"
         );
     }
 }

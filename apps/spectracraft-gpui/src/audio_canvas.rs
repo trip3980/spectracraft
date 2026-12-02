@@ -138,8 +138,10 @@ pub fn artifact_visible_subrect(
     if vis_t1 <= vis_t0 {
         return None;
     }
-    let screen_f0 = ((vis_t0 - view_range[0]) / span).clamp(0.0, 1.0) as f32;
-    let screen_f1 = ((vis_t1 - view_range[0]) / span).clamp(screen_f0, 1.0) as f32;
+    let screen_f0_f64 = ((vis_t0 - view_range[0]) / span).clamp(0.0, 1.0);
+    let screen_f1_f64 = ((vis_t1 - view_range[0]) / span).clamp(screen_f0_f64, 1.0);
+    let screen_f0 = screen_f0_f64 as f32;
+    let screen_f1 = screen_f1_f64 as f32;
     let art_x = inner_x + screen_f0 * inner_w;
     let art_w = ((screen_f1 - screen_f0) * inner_w).max(1.0);
     let frac_start = (vis_t0 / duration_secs).clamp(0.0, 1.0);

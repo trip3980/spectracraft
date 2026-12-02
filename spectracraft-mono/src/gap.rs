@@ -317,12 +317,12 @@ mod independent_oracle {
             let mut a = vec![vec![0.; n]; n + p + n];
             let mut b = vec![0.; a.len()];
             for row in 0..n + p {
-                for k in 0..=p {
+                for (k, &coeff) in coefficients.iter().enumerate().take(p + 1) {
                     let index = p + row - k;
                     if (p..p + n).contains(&index) {
-                        a[row][index - p] = coefficients[k];
+                        a[row][index - p] = coeff;
                     } else {
-                        b[row] -= coefficients[k] * base[index];
+                        b[row] -= coeff * base[index];
                     }
                 }
             }

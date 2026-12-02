@@ -23,7 +23,7 @@ use crate::pipeline::{
     PostDryPipelineConfig,
 };
 use crate::region_edit::{DryRegionEdit, RegionEditOutput, RegionFixAction};
-use crate::reperform::{Performance, VoicingControls};
+use crate::reperform::{self, Performance, SourceAnalysisCapability, VoicingControls};
 use crate::studio_catalog::{
     mic_catalog, source_catalog, surface_catalog, MicEntry, RoomPreset, SourceEntry, StudioRig,
     SurfaceEntry, Unit,
@@ -383,6 +383,195 @@ impl SessionPresetFile {
     }
 }
 
+/// Canonical manifest (`project.json`) for a standalone native project bundle (`SaveKind::FullSession`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeProjectManifest {
+    pub version: u32,
+    pub kind: SaveKind,
+    pub source_name: String,
+    #[serde(default)]
+    pub original_source_path: Option<String>,
+    pub source_sample_rate: u32,
+    pub source_pcm_sha256: String,
+    #[serde(default)]
+    pub dry_origin: Option<AudioOrigin>,
+    #[serde(default)]
+    pub dry_pcm_sha256: Option<String>,
+    #[serde(default)]
+    pub dry_excerpt_span: Option<[usize; 2]>,
+    #[serde(default)]
+    pub dry_producing_source_id: Option<String>,
+    #[serde(default)]
+    pub dry_producing_voicing: Option<VoicingControls>,
+    #[serde(default)]
+    pub evidence_sha256: Option<String>,
+    #[serde(default)]
+    pub evidence_capability: Option<SourceAnalysisCapability>,
+    #[serde(default)]
+    pub capture_pcm_sha256: Option<String>,
+    #[serde(default)]
+    pub capture_stale: bool,
+    #[serde(default)]
+    pub capture_producing_config: Option<PostDryPipelineConfig>,
+    #[serde(default)]
+    pub capture_summary: Option<PipelineStageSummary>,
+    pub preset: SessionPresetFile,
+}
+
+/// Immutable off-thread payload for writing a full native project bundle atomically via `craft-atomic`.
+#[derive(Clone)]
+pub struct NativeProjectSaveSpec {
+    pub dir: PathBuf,
+    pub manifest: NativeProjectManifest,
+    pub source: Arc<AudioArtifact>,
+    pub dry: Option<Arc<AudioArtifact>>,
+    pub performance: Option<Arc<Performance>>,
+    pub capture: Option<Arc<AudioArtifact>>,
+}
+
+impl NativeProjectSaveSpec {
+    /// Atomically write all audio assets, source-free cues, and `project.json` (last) to `self.dir`.
+    pub fn write_atomic(&self) -> Result<PathBuf, String> {
+        std::fs::create_dir_all(&self.dir)
+            .map_err(|e| format!("Failed to create project directory: {e}"))?;
+
+        pipeline::write_wav_f32_atomic_with_hash(
+            &self.dir.join("source.wav"),
+            self.source.sample_rate,
+            &self.source.samples,
+        )
+        .map_err(|e| format!("Atomic project source.wav write failed: {e}"))?;
+
+        if let (Some(dry), Some(perf)) = (&self.dry, &self.performance) {
+            pipeline::write_wav_f32_atomic_with_hash(
+                &self.dir.join("dry.wav"),
+                dry.sample_rate,
+                &dry.samples,
+            )
+            .map_err(|e| format!("Atomic project dry.wav write failed: {e}"))?;
+            let cue_bytes = serde_json::to_vec_pretty(perf.as_ref())
+                .map_err(|e| format!("Project cues serialize error: {e}"))?;
+            pipeline::write_bytes_atomic(&self.dir.join("cues.json"), &cue_bytes)
+                .map_err(|e| format!("Atomic project cues.json write failed: {e}"))?;
+        }
+
+        if let Some(cap) = &self.capture {
+            pipeline::write_wav_f32_atomic_with_hash(
+                &self.dir.join("capture.wav"),
+                cap.sample_rate,
+                &cap.samples,
+            )
+            .map_err(|e| format!("Atomic project capture.wav write failed: {e}"))?;
+        }
+
+        let manifest_path = self.dir.join("project.json");
+        let manifest_bytes = serde_json::to_vec_pretty(&self.manifest)
+            .map_err(|e| format!("Project manifest serialize error: {e}"))?;
+        pipeline::write_bytes_atomic(&manifest_path, &manifest_bytes)
+            .map_err(|e| format!("Atomic project.json write failed: {e}"))?;
+        Ok(manifest_path)
+    }
+}
+
+/// Decoded and SHA-256-verified full native project bundle ready for all-or-nothing session restore.
+pub struct LoadedNativeProject {
+    pub dir: PathBuf,
+    pub manifest: NativeProjectManifest,
+    pub source_samples: Vec<f32>,
+    pub dry_samples_and_rate: Option<(Vec<f32>, u32)>,
+    pub performance: Option<Performance>,
+    pub capture_samples_and_rate: Option<(Vec<f32>, u32)>,
+}
+
+impl LoadedNativeProject {
+    /// Read, decode, and verify all SHA-256 digests in a native project directory off-thread.
+    pub fn read_from_dir(dir: &Path) -> Result<Self, String> {
+        let manifest_path = if dir.is_file() {
+            dir.to_path_buf()
+        } else {
+            dir.join("project.json")
+        };
+        let bundle_dir = manifest_path
+            .parent()
+            .ok_or_else(|| "Invalid project path".to_owned())?
+            .to_path_buf();
+
+        let raw = std::fs::read_to_string(&manifest_path)
+            .map_err(|e| format!("Failed to read {}: {e}", manifest_path.display()))?;
+        let manifest: NativeProjectManifest = serde_json::from_str(&raw)
+            .map_err(|e| format!("Invalid project.json manifest: {e}"))?;
+        if manifest.version != 1 {
+            return Err(format!(
+                "Unsupported project schema version {}",
+                manifest.version
+            ));
+        }
+        if manifest.kind != SaveKind::FullSession || manifest.preset.kind != SaveKind::FullSession {
+            return Err("Project manifest must declare kind 'full_session'".to_owned());
+        }
+
+        let (src_art, _) = load_validated_wav_artifact(&bundle_dir.join("source.wav"), 1)?;
+        if src_art.sample_rate != manifest.source_sample_rate {
+            return Err(format!(
+                "Project source.wav sample rate mismatch (got {}, expected {})",
+                src_art.sample_rate, manifest.source_sample_rate
+            ));
+        }
+        if src_art.sha256 != manifest.source_pcm_sha256 {
+            return Err("Project source.wav PCM SHA-256 mismatch".to_owned());
+        }
+
+        let (dry_samples_and_rate, performance) =
+            if let Some(expected_dry_sha) = &manifest.dry_pcm_sha256 {
+                let (dry_art, _) = load_validated_wav_artifact(&bundle_dir.join("dry.wav"), 2)?;
+                if &dry_art.sha256 != expected_dry_sha {
+                    return Err("Project dry.wav PCM SHA-256 mismatch".to_owned());
+                }
+                let cues_raw = std::fs::read_to_string(bundle_dir.join("cues.json"))
+                    .map_err(|e| format!("Missing or unreadable project cues.json: {e}"))?;
+                let perf: Performance = serde_json::from_str(&cues_raw)
+                    .map_err(|e| format!("Invalid project cues.json: {e}"))?;
+                perf.validate_source_free_packet()
+                    .map_err(|e| format!("Project cues failed source-free validation: {e}"))?;
+                let ev_sha = perf
+                    .evidence_sha256()
+                    .map_err(|e| format!("Project cues digest failed: {e}"))?;
+                if let Some(expected_ev) = &manifest.evidence_sha256 {
+                    if &ev_sha != expected_ev {
+                        return Err("Project cues.json evidence SHA-256 mismatch".to_owned());
+                    }
+                }
+                (
+                    Some((dry_art.samples.to_vec(), dry_art.sample_rate)),
+                    Some(perf),
+                )
+            } else {
+                (None, None)
+            };
+
+        let capture_samples_and_rate = if let Some(expected_cap_sha) = &manifest.capture_pcm_sha256
+        {
+            let (cap_art, _) = load_validated_wav_artifact(&bundle_dir.join("capture.wav"), 3)?;
+            if &cap_art.sha256 != expected_cap_sha {
+                return Err("Project capture.wav PCM SHA-256 mismatch".to_owned());
+            }
+            Some((cap_art.samples.to_vec(), cap_art.sample_rate))
+        } else {
+            None
+        };
+
+        Ok(Self {
+            dir: bundle_dir,
+            manifest,
+            source_samples: src_art.samples.to_vec(),
+            dry_samples_and_rate,
+            performance,
+            capture_samples_and_rate,
+        })
+    }
+}
+
 /// Receipt returned after an atomic WAV export.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExportReceiptInfo {
@@ -470,6 +659,8 @@ impl std::fmt::Display for StaleCompletionError {
 impl std::error::Error for StaleCompletionError {}
 
 /// Immutable snapshot of all inputs required to execute Stage 1 dry regeneration off-thread.
+/// When `existing_evidence` is `Some`, rendering-only changes (such as voicing updates)
+/// synthesize strictly from the existing immutable evidence packet without reanalyzing original PCM.
 #[derive(Clone)]
 pub struct DryJobSpec {
     pub guard: CompletionGuard,
@@ -478,6 +669,7 @@ pub struct DryJobSpec {
     pub excerpt_span: [usize; 2],
     pub source_entry: SourceEntry,
     pub voicing: VoicingControls,
+    pub existing_evidence: Option<Arc<Performance>>,
 }
 
 /// Immutable snapshot of all inputs required to execute Stage 2 surgical region editing off-thread.
@@ -576,6 +768,8 @@ pub struct SessionSnapshot {
     pub dry_producing_config: Option<DryProducingConfig>,
     pub dry_excerpt_span: Option<[usize; 2]>,
     pub performance: Option<Arc<Performance>>,
+    pub evidence_sha256: Option<String>,
+    pub evidence_capability: Option<SourceAnalysisCapability>,
     pub capture: Option<Arc<AudioArtifact>>,
     pub capture_producing_config: Option<PostDryPipelineConfig>,
     pub capture_summary: Option<PipelineStageSummary>,
@@ -606,6 +800,7 @@ impl PartialEq for SessionSnapshot {
             && self.marquee_hz == other.marquee_hz
             && self.region_edit_draft == other.region_edit_draft
             && dry_same
+            && self.evidence_sha256 == other.evidence_sha256
             && cap_same
             && self.capture_stale == other.capture_stale
             && self.dry_review == other.dry_review
@@ -749,6 +944,8 @@ pub struct AppSession {
     pub source_name: Option<String>,
     pub source: Option<Arc<AudioArtifact>>,
     pub performance: Option<Arc<Performance>>,
+    pub evidence_sha256: Option<String>,
+    pub evidence_capability: Option<SourceAnalysisCapability>,
     pub dry: Option<Arc<AudioArtifact>>,
     pub dry_producing_config: Option<DryProducingConfig>,
     pub dry_excerpt_span: Option<[usize; 2]>,
@@ -758,6 +955,7 @@ pub struct AppSession {
     pub capture_stale: bool,
 
     pub selected_source_idx: usize,
+    pub selected_note_idx: usize,
     pub voicing: VoicingControls,
     pub mic_enabled: bool,
     pub preamp_drive: f64,
@@ -802,6 +1000,8 @@ impl AppSession {
             source_name: None,
             source: None,
             performance: None,
+            evidence_sha256: None,
+            evidence_capability: None,
             dry: None,
             dry_producing_config: None,
             dry_excerpt_span: None,
@@ -810,6 +1010,7 @@ impl AppSession {
             capture_summary: None,
             capture_stale: false,
             selected_source_idx,
+            selected_note_idx: 0,
             voicing: VoicingControls::default(),
             mic_enabled: false,
             preamp_drive: 0.0,
@@ -1019,6 +1220,8 @@ impl AppSession {
         self.source_name = Some(name);
         self.source = Some(Arc::new(artifact));
         self.performance = None;
+        self.evidence_sha256 = None;
+        self.evidence_capability = None;
         self.dry = None;
         self.dry_producing_config = None;
         self.dry_excerpt_span = None;
@@ -1026,6 +1229,7 @@ impl AppSession {
         self.capture_producing_config = None;
         self.capture_summary = None;
         self.capture_stale = false;
+        self.selected_note_idx = 0;
         self.selection = None;
         self.marquee_hz = None;
         self.last_region_edit = None;
@@ -1033,6 +1237,34 @@ impl AppSession {
         self.history.clear();
         self.display.take = DisplayTake::Original;
         self.display.view_range = [0.0, dur];
+    }
+
+    /// Close the active session cleanly, advancing `SessionEpoch` and clearing loaded audio,
+    /// dry/capture revisions, undo history, and human review state without touching disk.
+    pub fn close_session(&mut self) {
+        self.epoch = self.epoch.wrapping_add(1).max(1);
+        self.latest_load_seq = self.allocate_request_seq();
+        self.source_path = None;
+        self.source_name = None;
+        self.source = None;
+        self.performance = None;
+        self.evidence_sha256 = None;
+        self.evidence_capability = None;
+        self.dry = None;
+        self.dry_producing_config = None;
+        self.dry_excerpt_span = None;
+        self.capture = None;
+        self.capture_producing_config = None;
+        self.capture_summary = None;
+        self.capture_stale = false;
+        self.selected_note_idx = 0;
+        self.selection = None;
+        self.marquee_hz = None;
+        self.last_region_edit = None;
+        self.dry_review.clear();
+        self.history.clear();
+        self.display.take = DisplayTake::Original;
+        self.display.view_range = [0.0, 1.0];
     }
 
     pub fn snapshot(&self) -> SessionSnapshot {
@@ -1051,6 +1283,8 @@ impl AppSession {
             dry_producing_config: self.dry_producing_config.clone(),
             dry_excerpt_span: self.dry_excerpt_span,
             performance: self.performance.clone(),
+            evidence_sha256: self.evidence_sha256.clone(),
+            evidence_capability: self.evidence_capability,
             capture: self.capture.clone(),
             capture_producing_config: self.capture_producing_config.clone(),
             capture_summary: self.capture_summary.clone(),
@@ -1080,6 +1314,8 @@ impl AppSession {
         self.dry_producing_config = snap.dry_producing_config;
         self.dry_excerpt_span = snap.dry_excerpt_span;
         self.performance = snap.performance;
+        self.evidence_sha256 = snap.evidence_sha256;
+        self.evidence_capability = snap.evidence_capability;
         self.capture = snap.capture;
         self.capture_producing_config = snap.capture_producing_config;
         self.capture_summary = snap.capture_summary;
@@ -1275,7 +1511,91 @@ impl AppSession {
     // ---------- Async job request & validated publication boundary ----------
 
     /// Prepare a Stage 1 dry regeneration job bound to the active source and session epoch.
+    /// Automatically reuses the existing immutable `Performance` evidence when only rendering
+    /// settings (e.g. `voicing`) changed and the source excerpt & analyzer capability match (`SC-LIB-005`).
     pub fn begin_dry_request(&mut self) -> Result<DryJobSpec, String> {
+        self.begin_dry_request_inner(false)
+    }
+
+    /// Prepare a Stage 1 dry regeneration job forcing fresh cue extraction from the loaded source.
+    pub fn begin_dry_request_force_reanalyze(&mut self) -> Result<DryJobSpec, String> {
+        self.begin_dry_request_inner(true)
+    }
+
+    /// Number of detected notes in the active source-free `Performance` packet.
+    pub fn note_count(&self) -> usize {
+        self.performance.as_ref().map_or(0, |p| p.notes().len())
+    }
+
+    /// Step the selected Stage 1 note index across detected `Performance` notes.
+    pub fn step_selected_note(&mut self, delta: isize) {
+        let count = self.note_count();
+        if count == 0 {
+            self.selected_note_idx = 0;
+            return;
+        }
+        self.selected_note_idx =
+            (self.selected_note_idx as isize + delta).rem_euclid(count as isize) as usize;
+    }
+
+    /// Return the canonical summary for the currently selected Stage 1 note cue, if any.
+    pub fn selected_note_summary(&self) -> Option<reperform::NoteSummaryReport> {
+        let perf = self.performance.as_ref()?;
+        let summaries = perf.summarize_notes();
+        if summaries.is_empty() {
+            return None;
+        }
+        let idx = self.selected_note_idx.min(summaries.len() - 1);
+        summaries.into_iter().nth(idx)
+    }
+
+    /// Apply a canonical Stage 1 `NoteEditPatch` (`level_scale` / additive `re_picks`) to the
+    /// active source-free `Performance` packet and return a `DryJobSpec` that re-synthesizes
+    /// Stage 1 dry audio off-thread with zero original PCM opened.
+    pub fn begin_note_patch_dry_request(
+        &mut self,
+        patch: reperform::NoteEditPatch,
+    ) -> Result<DryJobSpec, String> {
+        let source = self
+            .source
+            .clone()
+            .ok_or_else(|| "Import a WAV file before editing Stage 1 note cues".to_owned())?;
+        let perf = self
+            .performance
+            .as_ref()
+            .ok_or_else(|| "Regenerate Stage 1 dry audio before editing note cues".to_owned())?;
+        if perf.notes().is_empty() {
+            return Err("No discrete pitched note cues detected in active dry take".to_owned());
+        }
+
+        let mut patched = (**perf).clone();
+        patched
+            .apply_note_patches(std::slice::from_ref(&patch))
+            .map_err(|e| format!("Note cue patch rejected: {e}"))?;
+
+        let seq = self.allocate_request_seq();
+        self.latest_dry_seq = seq;
+        let excerpt_span = self.dry_excerpt_span.unwrap_or([0, source.frames.max(1)]);
+        let guard = CompletionGuard {
+            session_id: self.session_id,
+            epoch: self.epoch,
+            request_seq: seq,
+            expected_parent_id: Some(source.id),
+            config_digest: self.dry_config_digest(),
+        };
+
+        Ok(DryJobSpec {
+            guard,
+            source_samples: source.samples.clone(),
+            sample_rate: source.sample_rate,
+            excerpt_span,
+            source_entry: self.current_source_entry().clone(),
+            voicing: self.voicing.clone(),
+            existing_evidence: Some(Arc::new(patched)),
+        })
+    }
+
+    fn begin_dry_request_inner(&mut self, force_reanalyze: bool) -> Result<DryJobSpec, String> {
         let source = self
             .source
             .clone()
@@ -1285,6 +1605,18 @@ impl AppSession {
 
         let max_frames = (f64::from(source.sample_rate) * MAX_REGEN_SECONDS).round() as usize;
         let end = source.frames.min(max_frames.max(1));
+        let excerpt_span = [0, end];
+        let source_entry = self.current_source_entry().clone();
+        let needed_cap = reperform::source_analysis_capability(&source_entry);
+
+        let existing_evidence = if !force_reanalyze
+            && self.evidence_capability == Some(needed_cap)
+            && self.dry_excerpt_span == Some(excerpt_span)
+        {
+            self.performance.clone()
+        } else {
+            None
+        };
 
         let guard = CompletionGuard {
             session_id: self.session_id,
@@ -1298,9 +1630,10 @@ impl AppSession {
             guard,
             source_samples: source.samples.clone(),
             sample_rate: source.sample_rate,
-            excerpt_span: [0, end],
-            source_entry: self.current_source_entry().clone(),
+            excerpt_span,
+            source_entry,
             voicing: self.voicing.clone(),
+            existing_evidence,
         })
     }
 
@@ -1344,6 +1677,13 @@ impl AppSession {
             });
         }
 
+        performance
+            .validate_source_free_packet()
+            .map_err(|e| StaleCompletionError::InvalidArtifact(e.to_string()))?;
+        let ev_sha = performance
+            .evidence_sha256()
+            .map_err(|e| StaleCompletionError::InvalidArtifact(e.to_string()))?;
+
         let id = self.allocate_artifact_id();
         let artifact = AudioArtifact::new_mono(
             id,
@@ -1358,6 +1698,10 @@ impl AppSession {
 
         self.history.push(self.snapshot());
         self.performance = Some(Arc::new(performance));
+        self.evidence_sha256 = Some(ev_sha);
+        self.evidence_capability = Some(reperform::source_analysis_capability(
+            self.current_source_entry(),
+        ));
         self.dry_excerpt_span = Some([0, arc.frames]);
         self.dry_producing_config = Some(DryProducingConfig {
             source_idx: self.selected_source_idx,
@@ -1809,6 +2153,283 @@ impl AppSession {
         }
         self.recompute_capture_staleness();
         Ok(doc.kind)
+    }
+
+    /// Build a full native project bundle save specification (`SaveKind::FullSession`) for
+    /// off-thread atomic serialization, preflighting all destination files so the original
+    /// source recording can never be overwritten.
+    pub fn build_project_save_spec(&self, dir: &Path) -> Result<NativeProjectSaveSpec, String> {
+        let source = self
+            .source
+            .clone()
+            .ok_or_else(|| "Load or generate audio before saving a native project".to_owned())?;
+        let planned = [
+            dir.join("project.json"),
+            dir.join("source.wav"),
+            dir.join("dry.wav"),
+            dir.join("cues.json"),
+            dir.join("capture.wav"),
+        ];
+        self.preflight_export_paths(&planned)?;
+
+        let mut preset = self.build_preset_file();
+        preset.kind = SaveKind::FullSession;
+
+        let (dry_for_save, perf_for_save) = match (&self.dry, &self.performance) {
+            (Some(d), Some(p)) => (Some(d.clone()), Some(p.clone())),
+            _ => (None, None),
+        };
+
+        let manifest = NativeProjectManifest {
+            version: 1,
+            kind: SaveKind::FullSession,
+            source_name: self
+                .source_name
+                .clone()
+                .unwrap_or_else(|| "source.wav".to_owned()),
+            original_source_path: self.source_path.as_ref().map(|p| p.display().to_string()),
+            source_sample_rate: source.sample_rate,
+            source_pcm_sha256: source.sha256.clone(),
+            dry_origin: dry_for_save.as_ref().map(|d| d.origin),
+            dry_pcm_sha256: dry_for_save.as_ref().map(|d| d.sha256.clone()),
+            dry_excerpt_span: self.dry_excerpt_span,
+            dry_producing_source_id: self
+                .dry_producing_config
+                .as_ref()
+                .map(|c| c.source_id.clone()),
+            dry_producing_voicing: self
+                .dry_producing_config
+                .as_ref()
+                .map(|c| c.voicing.clone()),
+            evidence_sha256: self.evidence_sha256.clone(),
+            evidence_capability: self.evidence_capability,
+            capture_pcm_sha256: self.capture.as_ref().map(|c| c.sha256.clone()),
+            capture_stale: self.capture_stale,
+            capture_producing_config: self.capture_producing_config.clone(),
+            capture_summary: self.capture_summary.clone(),
+            preset,
+        };
+
+        Ok(NativeProjectSaveSpec {
+            dir: dir.to_path_buf(),
+            manifest,
+            source,
+            dry: dry_for_save,
+            performance: perf_for_save,
+            capture: self.capture.clone(),
+        })
+    }
+
+    /// Validate and atomically restore a decoded `LoadedNativeProject` (`SaveKind::FullSession`),
+    /// preserving verified audio artifacts, source-free `Performance` cues, rig/stage parameters,
+    /// and revision-bound `SC-GOV-04` human dry approval.
+    pub fn apply_loaded_project(&mut self, loaded: LoadedNativeProject) -> Result<(), String> {
+        let doc = loaded.manifest.preset;
+        if doc.version != 2 || doc.kind != SaveKind::FullSession {
+            return Err("Invalid preset header inside native project bundle".to_owned());
+        }
+        let Some(source_idx) = self
+            .sources
+            .iter()
+            .position(|s| s.id == doc.selected_source_id)
+        else {
+            return Err(format!(
+                "Unknown source catalog ID '{}' in project bundle",
+                doc.selected_source_id
+            ));
+        };
+        if !doc.preamp_drive.is_finite()
+            || !doc.voicing.profile_guidance_strength.is_finite()
+            || doc
+                .voicing
+                .noise_reduction_override
+                .is_some_and(|v| !v.is_finite())
+            || doc
+                .voicing
+                .smooth_hf_override
+                .is_some_and(|v| !v.is_finite())
+        {
+            return Err("Project voicing/preamp parameters must be finite".to_owned());
+        }
+        doc.plugin_slot
+            .validate()
+            .map_err(|e| format!("Invalid plugin slot in project bundle: {e}"))?;
+        let mut validated_rig = doc.rig;
+        validated_rig.source_index = source_idx;
+        validated_rig
+            .validate(self.sources.len(), self.mics.len(), self.surfaces.len())
+            .map_err(|e| format!("Invalid studio rig in project bundle: {e}"))?;
+
+        let mut voicing = doc.voicing;
+        voicing.profile_guidance_strength = voicing.profile_guidance_strength.clamp(0.0, 1.0);
+
+        let src_id = self.allocate_artifact_id();
+        let src_cfg_hash = digest::sha256(
+            format!(
+                "project-source:{}:{}hz",
+                loaded.manifest.source_name, loaded.manifest.source_sample_rate
+            )
+            .as_bytes(),
+        );
+        let src_art = Arc::new(AudioArtifact::new_mono(
+            src_id,
+            AudioOrigin::OriginalSource,
+            loaded.manifest.source_sample_rate,
+            loaded.source_samples,
+            None,
+            src_cfg_hash,
+        )?);
+
+        let (dry_art, perf_arc, ev_sha, dry_prod) =
+            if let (Some((dry_samples, dry_rate)), Some(perf)) =
+                (loaded.dry_samples_and_rate, loaded.performance)
+            {
+                let dry_id = self.allocate_artifact_id();
+                let origin = match loaded.manifest.dry_origin {
+                    Some(AudioOrigin::Stage2SurgicalDry) => AudioOrigin::Stage2SurgicalDry,
+                    _ => AudioOrigin::Stage1Dry,
+                };
+                let prod_src_id = loaded
+                    .manifest
+                    .dry_producing_source_id
+                    .unwrap_or_else(|| doc.selected_source_id.clone());
+                let prod_src_idx = self
+                    .sources
+                    .iter()
+                    .position(|s| s.id == prod_src_id)
+                    .unwrap_or(source_idx);
+                let prod_voicing = loaded
+                    .manifest
+                    .dry_producing_voicing
+                    .unwrap_or_else(|| voicing.clone());
+                #[derive(Serialize)]
+                struct DryCfg<'a> {
+                    source_id: &'a str,
+                    voicing: &'a VoicingControls,
+                }
+                let prod_digest = config_digest(&DryCfg {
+                    source_id: &prod_src_id,
+                    voicing: &prod_voicing,
+                });
+                let d_art = Arc::new(AudioArtifact::new_mono(
+                    dry_id,
+                    origin,
+                    dry_rate,
+                    dry_samples,
+                    Some(src_id),
+                    prod_digest.clone(),
+                )?);
+                let ev = perf
+                    .evidence_sha256()
+                    .map_err(|e| format!("Evidence digest error: {e}"))?;
+                (
+                    Some(d_art),
+                    Some(Arc::new(perf)),
+                    Some(ev),
+                    Some(DryProducingConfig {
+                        source_idx: prod_src_idx,
+                        source_id: prod_src_id,
+                        voicing: prod_voicing,
+                        config_digest: prod_digest,
+                    }),
+                )
+            } else {
+                (None, None, None, None)
+            };
+
+        let cap_art = if let Some((cap_samples, cap_rate)) = loaded.capture_samples_and_rate {
+            let cap_id = self.allocate_artifact_id();
+            let cap_cfg_digest = loaded
+                .manifest
+                .capture_producing_config
+                .as_ref()
+                .map(|cfg| {
+                    let mut eff = cfg.clone();
+                    if !eff.mic_enabled {
+                        eff.preamp_drive = 0.0;
+                    }
+                    if !eff.mic_enabled && !eff.room_enabled {
+                        eff.rig = StudioRig::sm7b_foam_reference();
+                    }
+                    if !eff.plugin_slot.enabled
+                        || eff.plugin_slot.plugin_id == pipeline::PluginId::None
+                    {
+                        eff.plugin_slot = PluginSlotConfig::default();
+                    }
+                    config_digest(&eff)
+                })
+                .unwrap_or_else(|| "restored-capture".to_owned());
+            Some(Arc::new(AudioArtifact::new_mono(
+                cap_id,
+                AudioOrigin::PostDryCapture,
+                cap_rate,
+                cap_samples,
+                dry_art.as_ref().map(|d| d.id),
+                cap_cfg_digest,
+            )?))
+        } else {
+            None
+        };
+
+        self.epoch = self.epoch.wrapping_add(1).max(1);
+        self.latest_load_seq = self.allocate_request_seq();
+        self.source_path = Some(loaded.dir.join("source.wav"));
+        self.source_name = Some(loaded.manifest.source_name);
+        self.source = Some(src_art.clone());
+        self.dry = dry_art;
+        self.dry_producing_config = dry_prod;
+        self.dry_excerpt_span = loaded.manifest.dry_excerpt_span;
+        self.performance = perf_arc;
+        self.evidence_sha256 = ev_sha;
+        self.evidence_capability = loaded.manifest.evidence_capability;
+        self.capture = cap_art;
+        self.capture_producing_config = loaded.manifest.capture_producing_config;
+        self.capture_summary = loaded.manifest.capture_summary;
+        self.selected_source_idx = source_idx;
+        self.selected_note_idx = 0;
+        self.voicing = voicing;
+        self.mic_enabled = doc.mic_enabled;
+        self.preamp_drive = doc.preamp_drive.clamp(0.0, 1.0);
+        self.room_enabled = doc.room_enabled;
+        self.rig = validated_rig;
+        self.plugin_slot = doc.plugin_slot;
+        self.selection = doc.selection;
+        self.marquee_hz = doc.marquee_hz;
+        self.region_edit_draft = doc.region_edit_draft;
+        self.last_region_edit = None;
+        self.history.clear();
+
+        let cur_dry_sha = self.dry.as_ref().map(|d| d.sha256.as_str());
+        if cur_dry_sha.is_some()
+            && cur_dry_sha == doc.approved_dry_sha256.as_deref()
+            && doc.dry_checklist.all_passed()
+        {
+            self.dry_review = DryReviewRecord {
+                checklist: doc.dry_checklist,
+                approved_dry_sha256: doc.approved_dry_sha256,
+            };
+        } else {
+            self.dry_review.clear();
+        }
+        self.recompute_capture_staleness();
+        if loaded.manifest.capture_stale {
+            self.capture_stale = true;
+        }
+
+        self.display.take = if self.capture.is_some() && !self.capture_stale {
+            DisplayTake::Capture
+        } else if self.dry.is_some() {
+            DisplayTake::Dry
+        } else {
+            DisplayTake::Original
+        };
+        let dur = self
+            .active_display_artifact()
+            .unwrap_or(src_art)
+            .duration_s()
+            .max(0.01);
+        self.display.view_range = [0.0, dur];
+        Ok(())
     }
 
     /// Build a live, UI-free DAW plugin [`pipeline::EngineStateSnapshot`] directly from the

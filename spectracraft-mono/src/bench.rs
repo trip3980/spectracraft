@@ -85,11 +85,13 @@ pub fn assets(root: &Path, pack: &str, scope: &str, needles: &[&str]) -> Result<
         .into());
     }
     let mut remaining_budget = MAX_TOTAL_DECOMPRESSED_BYTES;
-    let names: Vec<_> = zip
-        .file_names()
-        .filter(|n| n.contains(scope) && !n.contains("__MACOSX"))
-        .map(str::to_owned)
-        .collect();
+    let mut names = Vec::new();
+    for entry_name in zip.file_names() {
+        let name = entry_name?;
+        if name.contains(scope) && !name.contains("__MACOSX") {
+            names.push(name.into_owned());
+        }
+    }
     let mut refs = BTreeSet::new();
     for preset in names.iter().filter(|n| n.ends_with(".dspreset")) {
         let bytes = read_entry_bounded(&mut zip, preset, &mut remaining_budget)?;
@@ -352,14 +354,25 @@ pub fn six_samples(root: &Path) -> Result<serde_json::Value> {
 }
 pub fn independent(root: &Path) -> Result<serde_json::Value> {
     let mut zip = zip::ZipArchive::new(std::fs::File::open(root.join("mecate.dslibrary"))?)?;
-    let names: Vec<_> = zip
-        .file_names()
-        .filter(|n| n.ends_with(".dspreset"))
-        .map(str::to_owned)
-        .collect();
+    if zip.len() > MAX_ARCHIVE_ENTRIES {
+        return Err(format!(
+            "Benchmark archive exceeds maximum entry count ({} > {})",
+            zip.len(),
+            MAX_ARCHIVE_ENTRIES
+        )
+        .into());
+    }
+    let mut remaining_budget = MAX_TOTAL_DECOMPRESSED_BYTES;
+    let mut names = Vec::new();
+    for entry_name in zip.file_names() {
+        let name = entry_name?;
+        if name.ends_with(".dspreset") {
+            names.push(name.into_owned());
+        }
+    }
     let mut refs = BTreeSet::new();
     for name in names {
-        let bytes = read_entry(&mut zip, &name)?;
+        let bytes = read_entry_bounded(&mut zip, &name, &mut remaining_budget)?;
         let text = std::str::from_utf8(&bytes)?
             .trim_start_matches('\u{feff}')
             .trim();
@@ -402,7 +415,7 @@ pub fn independent(root: &Path) -> Result<serde_json::Value> {
             return Err(format!("FLAC sample not mapped by preset: {name}").into());
         }
         eprintln!("Independent FLAC: {voice} {note}");
-        let bytes = read_entry(&mut zip, &name)?;
+        let bytes = read_entry_bounded(&mut zip, &name, &mut remaining_budget)?;
         let mut reader = claxon::FlacReader::new(Cursor::new(bytes))?;
         let info = reader.streaminfo();
         if !(1..=2).contains(&info.channels)
@@ -778,4 +791,49 @@ pub fn sampler_run(root: &Path, out: &Path, mode: &str) -> Result<serde_json::Va
         }
     }
     Ok(rows.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+    use zip::write::SimpleFileOptions;
+
+    fn build_zip_bytes(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut cursor = Cursor::new(Vec::new());
+        {
+            let mut writer = zip::ZipWriter::new(&mut cursor);
+            let opts =
+                SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+            for (name, data) in entries {
+                writer.start_file(*name, opts).expect("start zip entry");
+                writer.write_all(data).expect("write zip entry");
+            }
+            writer.finish().expect("finish zip archive");
+        }
+        cursor.into_inner()
+    }
+
+    #[test]
+    fn read_entry_bounded_enforces_shared_cumulative_budget_and_path_safety() {
+        let archive_bytes = build_zip_bytes(&[("a.txt", b"hello-1234"), ("b.txt", b"world-5678")]);
+        let mut archive = zip::ZipArchive::new(Cursor::new(archive_bytes)).expect("open zip");
+
+        // Unsafe entry names are rejected before opening.
+        let mut budget = 1024_u64;
+        assert!(read_entry_bounded(&mut archive, "../escape.txt", &mut budget).is_err());
+        assert!(read_entry_bounded(&mut archive, "/abs.txt", &mut budget).is_err());
+        assert!(read_entry_bounded(&mut archive, "bad\0name", &mut budget).is_err());
+
+        // Shared cumulative budget allows first 10-byte entry and blocks second when only 15 bytes remain.
+        let mut tight_budget = 15_u64;
+        let first =
+            read_entry_bounded(&mut archive, "a.txt", &mut tight_budget).expect("first entry fits");
+        assert_eq!(first, b"hello-1234");
+        assert_eq!(tight_budget, 5);
+        assert!(
+            read_entry_bounded(&mut archive, "b.txt", &mut tight_budget).is_err(),
+            "second entry must be rejected when remaining cumulative budget is exhausted"
+        );
+    }
 }

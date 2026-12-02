@@ -300,32 +300,6 @@ pub fn capture_experiments(input: &Path, out: &Path) -> Result<serde_json::Value
     report.insert("source_unchanged".into(), true.into());
     Ok(report.into())
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn fir_and_loudness_controls() {
-        let a = vec![1., 2., 3.];
-        let b = vec![0.5, -0.25];
-        let y = convolve(&a, &b);
-        for (a, b) in y.iter().zip([0.5, 0.75, 1., -0.75]) {
-            assert!((a - b).abs() < 1e-12);
-        }
-        let (h, a) = panel_ir(1, false).unwrap();
-        let (g, b) = panel_ir(2, true).unwrap();
-        assert_eq!(a, b);
-        assert_eq!(h[0], 1.);
-        assert_eq!(g[0], 1.);
-        assert_ne!(h, g);
-        let x: Vec<_> = (0..132300)
-            .map(|i| 0.1 * (std::f64::consts::TAU * 1000. * i as f64 / 44100.).sin())
-            .collect();
-        let (l, p) = meter(&x, 44100).unwrap();
-        let (m, q) = meter(&x.iter().map(|v| v * 0.5).collect::<Vec<_>>(), 44100).unwrap();
-        assert!((l - m - 6.0205999).abs() < 1e-5);
-        assert!((p - q - 6.0205999).abs() < 1e-5);
-    }
-}
 
 pub fn reference_match(input: &Path, out: &Path) -> Result<serde_json::Value> {
     let bytes = std::fs::read(input)?;
@@ -413,7 +387,13 @@ pub fn reference_match(input: &Path, out: &Path) -> Result<serde_json::Value> {
         let q = &candidates[i];
         let lo = (3.48 * 44100.) as usize;
         let hi = (5.53 * 44100.) as usize;
-        let levels = |x: &[f64]| x.chunks_exact(882).map(dsp::rms).collect::<Vec<_>>();
+        let levels = |x: &[f64]| {
+            x.as_chunks::<882>()
+                .0
+                .iter()
+                .map(|c| dsp::rms(c))
+                .collect::<Vec<_>>()
+        };
         serde_json::json!({"training_error_db":q.0,"heldout_error_db":score(&q.2,3.48,5.53),"relative_mic_xyz_ft_and_assumed_wall_amplitude":q.1,"heldout_sample_correlation":correlation(&reference[lo..hi],&q.2[lo..hi]),"heldout_20ms_level_correlation":correlation(&levels(&reference[lo..hi]),&levels(&q.2[lo..hi])),"reflection_delay_ms":q.3})
     };
     let [dx, dy, dz, strength] = candidates[reflected].1.unwrap();
@@ -618,4 +598,31 @@ pub fn reference_figures(input: &Path, folder: &Path) -> Result<()> {
         3.48,
     )?;
     qa::write_new(&folder.join("levels.svg"), svg.as_bytes())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn fir_and_loudness_controls() {
+        let a = vec![1., 2., 3.];
+        let b = vec![0.5, -0.25];
+        let y = convolve(&a, &b);
+        for (a, b) in y.iter().zip([0.5, 0.75, 1., -0.75]) {
+            assert!((a - b).abs() < 1e-12);
+        }
+        let (h, a) = panel_ir(1, false).unwrap();
+        let (g, b) = panel_ir(2, true).unwrap();
+        assert_eq!(a, b);
+        assert_eq!(h[0], 1.);
+        assert_eq!(g[0], 1.);
+        assert_ne!(h, g);
+        let x: Vec<_> = (0..132300)
+            .map(|i| 0.1 * (std::f64::consts::TAU * 1000. * i as f64 / 44100.).sin())
+            .collect();
+        let (l, p) = meter(&x, 44100).unwrap();
+        let (m, q) = meter(&x.iter().map(|v| v * 0.5).collect::<Vec<_>>(), 44100).unwrap();
+        assert!((l - m - 6.0205999).abs() < 1e-5);
+        assert!((p - q - 6.0205999).abs() < 1e-5);
+    }
 }

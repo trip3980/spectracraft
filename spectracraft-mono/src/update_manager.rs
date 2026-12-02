@@ -1,7 +1,8 @@
 //! Lightweight, non-blocking update check & controlled three-choice update manager.
 //!
 //! Covers:
-//! - Pinned `storytold/craft-libs` Git dependencies (`craft-pdf`, `craft-atomic`, `craft-settings`)
+//! - Pinned `storytold/craft-libs` headless Git dependencies (`craft-pdf`, `craft-atomic`,
+//!   `craft-wordmodel`, `craft-docx`, `craft-midi`, `craft-settings`; `craft-ui` / `egui` excluded for GPUI)
 //! - Direct crates.io dependencies declared in `spectracraft-mono/Cargo.toml`
 //!
 //! Transactional & Staging Policy (Audit H12, M9):
@@ -960,7 +961,7 @@ pub fn run_update_check(
         direct_deps,
         shared_artcraft_adopted,
         shared_artcraft_unused,
-        incorporation_policy: "Only shared ArtCraft crates already pinned by SpectraCraft (craft-pdf, craft-atomic, craft-settings) are incorporated behind thin wrappers (report_export.rs, settings_store.rs); unused ArtCraft crates remain unlinked.".into(),
+        incorporation_policy: "Only headless ArtCraft crates pinned by SpectraCraft (craft-pdf, craft-atomic, craft-wordmodel, craft-docx, craft-midi, craft-settings) are incorporated behind thin wrappers (report_export.rs, settings_store.rs); craft-ui / egui crates remain strictly excluded so native desktop stays on GPUI.".into(),
     }
 }
 
@@ -1029,17 +1030,15 @@ pub fn apply_download_later(
     let cargo = cargo_bin();
 
     if changed {
+        let mut upd_args: Vec<&str> = Vec::with_capacity(1 + CRAFT_LIBS_PINS.len() * 2);
+        upd_args.push("update");
+        for pin in CRAFT_LIBS_PINS {
+            upd_args.push("-p");
+            upd_args.push(pin.crate_name);
+        }
         let upd = run_command_with_timeout(
             &cargo,
-            &[
-                "update",
-                "-p",
-                "craft-pdf",
-                "-p",
-                "craft-atomic",
-                "-p",
-                "craft-settings",
-            ],
+            &upd_args,
             &stage.root,
             &[("CARGO_TARGET_DIR", target_dir.as_path())],
             UPDATE_CMD_TIMEOUT,
@@ -1165,17 +1164,15 @@ pub fn apply_update_now(
     let cargo = cargo_bin();
 
     if pin_changed {
+        let mut upd_args: Vec<&str> = Vec::with_capacity(1 + CRAFT_LIBS_PINS.len() * 2);
+        upd_args.push("update");
+        for pin in CRAFT_LIBS_PINS {
+            upd_args.push("-p");
+            upd_args.push(pin.crate_name);
+        }
         let upd = match run_command_with_timeout(
             &cargo,
-            &[
-                "update",
-                "-p",
-                "craft-pdf",
-                "-p",
-                "craft-atomic",
-                "-p",
-                "craft-settings",
-            ],
+            &upd_args,
             &stage.root,
             &[("CARGO_TARGET_DIR", target_dir.as_path())],
             UPDATE_CMD_TIMEOUT,

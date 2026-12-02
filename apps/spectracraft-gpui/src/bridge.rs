@@ -7,10 +7,11 @@
 
 use spectracraft_mono::app_jobs::{CancellationToken, JobError, JobOutcome, JobRequest, JobRunner};
 use spectracraft_mono::app_session::{
-    ArtifactId, AudioArtifact, CompletionGuard, DryJobSpec, ExportReceiptInfo, PostDryJobSpec,
-    RegionEditJobSpec, SessionPresetFile,
+    ArtifactId, AudioArtifact, CompletionGuard, DryJobSpec, ExportReceiptInfo, LoadedNativeProject,
+    PostDryJobSpec, RegionEditJobSpec, SessionPresetFile,
 };
 use spectracraft_mono::daw_bridge::InterchangeReceipt;
+use spectracraft_mono::metrics::ArtifactMeasurement;
 use spectracraft_mono::technical_report::ExportReceipt;
 use spectracraft_mono::visualization::{
     FrequencyScale, SpectrogramTile, SpectrogramTileCache, SpectrogramTileKey, Visual,
@@ -19,7 +20,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
@@ -29,8 +30,10 @@ pub const MAX_CACHED_TILES: usize = 64;
 pub const MAX_CACHED_TILE_BYTES: usize = 32 * 1024 * 1024;
 /// Bounded overview visual cache capacity (Audit R22).
 pub const MAX_CACHED_VISUALS: usize = 16;
+/// Bounded observational measurement cache capacity (P2, `SC-LIB-012`).
+pub const MAX_CACHED_MEASUREMENTS: usize = 16;
 
-/// Off-thread export/report/preset outcomes (Audit M05: zero synchronous UI-thread disk/DSP work).
+/// Off-thread export/report/preset/project outcomes (Audit M05: zero synchronous UI-thread disk/DSP work).
 pub enum UtilityOutcome {
     WavExported {
         path: PathBuf,
@@ -52,8 +55,48 @@ pub enum UtilityOutcome {
     },
     PresetLoaded {
         path: PathBuf,
-        result: Result<SessionPresetFile, String>,
+        session_epoch: u64,
+        request_seq: u64,
+        result: Result<Box<SessionPresetFile>, String>,
     },
+    ProjectSaved {
+        dir: PathBuf,
+        result: Result<PathBuf, String>,
+    },
+    ProjectLoaded {
+        dir: PathBuf,
+        session_epoch: u64,
+        request_seq: u64,
+        result: Result<Box<LoadedNativeProject>, String>,
+    },
+}
+
+/// Owned worker handles extracted by `GpuiJobBridge::begin_shutdown` so the caller can
+/// wait for every worker thread to exit outside the UI event callback without detaching writers.
+pub struct BridgeShutdownHandle {
+    runner: Option<JobRunner>,
+    utility_handle: Option<std::thread::JoinHandle<()>>,
+}
+
+impl BridgeShutdownHandle {
+    pub fn join(mut self) {
+        self.join_inner();
+    }
+
+    fn join_inner(&mut self) {
+        if let Some(mut runner) = self.runner.take() {
+            runner.shutdown();
+        }
+        if let Some(h) = self.utility_handle.take() {
+            let _ = h.join();
+        }
+    }
+}
+
+impl Drop for BridgeShutdownHandle {
+    fn drop(&mut self) {
+        self.join_inner();
+    }
 }
 
 type UtilityTask = Box<dyn FnOnce() -> UtilityOutcome + Send + 'static>;
@@ -141,19 +184,23 @@ pub struct TileViewportRequest {
 }
 
 /// Bridges `JobRunner`, bounded `SpectrogramTileCache`, overview `Visual` cache, and an
-/// off-thread utility I/O worker for GPUI (Audit M05, M06).
+/// off-thread utility I/O worker for GPUI (Audit M05, M06, F10, F11).
 pub struct GpuiJobBridge {
-    runner: JobRunner,
+    runner: Option<JobRunner>,
     wakeup: Arc<WorkerWakeup>,
     tile_cache: SpectrogramTileCache,
     in_flight_tiles: HashSet<SpectrogramTileKey>,
     visuals: HashMap<ArtifactId, Visual>,
     visual_order: VecDeque<ArtifactId>,
-    in_flight_visuals: HashSet<ArtifactId>,
+    in_flight_visuals: HashMap<ArtifactId, usize>,
+    measurements: HashMap<(ArtifactId, String), Arc<ArtifactMeasurement>>,
+    measurement_order: VecDeque<(ArtifactId, String)>,
+    in_flight_measurements: HashSet<(ArtifactId, String)>,
     active_cancel: Option<CancellationToken>,
     utility_tx: Option<mpsc::Sender<UtilityTask>>,
     utility_outcomes: Arc<Mutex<VecDeque<UtilityOutcome>>>,
     utility_in_flight: Arc<AtomicUsize>,
+    utility_closed: Arc<AtomicBool>,
     utility_handle: Option<std::thread::JoinHandle<()>>,
 }
 
@@ -172,35 +219,47 @@ impl GpuiJobBridge {
         let (utility_tx, utility_rx) = mpsc::channel::<UtilityTask>();
         let utility_outcomes = Arc::new(Mutex::new(VecDeque::new()));
         let utility_in_flight = Arc::new(AtomicUsize::new(0));
+        let utility_closed = Arc::new(AtomicBool::new(false));
         let u_outcomes = Arc::clone(&utility_outcomes);
         let u_in_flight = Arc::clone(&utility_in_flight);
+        let u_closed = Arc::clone(&utility_closed);
         let u_wakeup = Arc::clone(&wakeup);
         let utility_handle = std::thread::Builder::new()
             .name("spectracraft-gpui-utility".into())
             .spawn(move || {
                 while let Ok(task) = utility_rx.recv() {
+                    if u_closed.load(Ordering::Acquire) {
+                        u_in_flight.fetch_sub(1, Ordering::AcqRel);
+                        continue;
+                    }
                     let outcome = task();
-                    if let Ok(mut q) = u_outcomes.lock() {
-                        q.push_back(outcome);
+                    if !u_closed.load(Ordering::Acquire) {
+                        if let Ok(mut q) = u_outcomes.lock() {
+                            q.push_back(outcome);
+                        }
+                        u_wakeup.notify();
                     }
                     u_in_flight.fetch_sub(1, Ordering::AcqRel);
-                    u_wakeup.notify();
                 }
             })
             .ok();
 
         Self {
-            runner,
+            runner: Some(runner),
             wakeup,
             tile_cache: SpectrogramTileCache::new(MAX_CACHED_TILES, MAX_CACHED_TILE_BYTES),
             in_flight_tiles: HashSet::new(),
             visuals: HashMap::new(),
             visual_order: VecDeque::new(),
-            in_flight_visuals: HashSet::new(),
+            in_flight_visuals: HashMap::new(),
+            measurements: HashMap::new(),
+            measurement_order: VecDeque::new(),
+            in_flight_measurements: HashSet::new(),
             active_cancel: None,
             utility_tx: Some(utility_tx),
             utility_outcomes,
             utility_in_flight,
+            utility_closed,
             utility_handle,
         }
     }
@@ -210,11 +269,12 @@ impl GpuiJobBridge {
     }
 
     pub fn in_flight_count(&self) -> usize {
-        self.runner.in_flight_count() + self.utility_in_flight.load(Ordering::Acquire)
+        self.runner.as_ref().map_or(0, JobRunner::in_flight_count)
+            + self.utility_in_flight.load(Ordering::Acquire)
     }
 
     pub fn queued_count(&self) -> usize {
-        self.runner.queued_count()
+        self.runner.as_ref().map_or(0, JobRunner::queued_count)
     }
 
     pub fn tile_cache(&self) -> &SpectrogramTileCache {
@@ -222,7 +282,7 @@ impl GpuiJobBridge {
     }
 
     /// Look up an overview visual in the bounded LRU cache; on cache miss (e.g. after undo/redo
-    /// back to an evicted revision), re-request computation off-thread once per artifact (Audit M06).
+    /// back to an evicted revision), re-request computation off-thread once per artifact (Audit M06, F11).
     pub fn get_or_request_overview_visual(
         &mut self,
         artifact: &Arc<AudioArtifact>,
@@ -234,12 +294,35 @@ impl GpuiJobBridge {
             self.visual_order.push_back(id);
             return self.visuals.get(&id);
         }
-        if !self.in_flight_visuals.contains(&id)
-            && self
-                .submit_overview_visual(Arc::clone(artifact), max_hz)
+        if !self.in_flight_visuals.contains_key(&id) {
+            let _ = self.submit_overview_visual(Arc::clone(artifact), max_hz);
+        }
+        None
+    }
+
+    /// Look up a revision-bound observational measurement in the bounded LRU cache without
+    /// blocking the UI thread (`SC-LIB-012`). On cache miss, enqueues an off-thread
+    /// `JobRequest::ComputeMeasurement` once per `(artifact_id, sha256)` pair.
+    pub fn get_or_request_measurement(
+        &mut self,
+        artifact: &Arc<AudioArtifact>,
+    ) -> Option<Arc<ArtifactMeasurement>> {
+        let key = (artifact.id, artifact.sha256.clone());
+        if let Some(hit) = self.measurements.get(&key).cloned() {
+            self.measurement_order.retain(|k| k != &key);
+            self.measurement_order.push_back(key);
+            return Some(hit);
+        }
+        if !self.in_flight_measurements.contains(&key)
+            && let Ok(runner) = self.runner_ref()
+            && runner
+                .submit(JobRequest::ComputeMeasurement {
+                    artifact: Arc::clone(artifact),
+                    cancel: CancellationToken::new(),
+                })
                 .is_ok()
         {
-            self.in_flight_visuals.insert(id);
+            self.in_flight_measurements.insert(key);
         }
         None
     }
@@ -250,22 +333,31 @@ impl GpuiJobBridge {
         self.in_flight_visuals.clear();
         self.tile_cache.clear();
         self.in_flight_tiles.clear();
+        self.measurements.clear();
+        self.measurement_order.clear();
+        self.in_flight_measurements.clear();
     }
 
     pub fn cancel_pending(&mut self) {
         if let Some(tok) = self.active_cancel.take() {
             tok.cancel();
         }
-        self.runner.cancel_all_pending();
+        if let Some(runner) = &self.runner {
+            runner.cancel_all_pending();
+        }
         self.in_flight_tiles.clear();
         self.in_flight_visuals.clear();
+        self.in_flight_measurements.clear();
     }
 
-    /// Enqueue an off-thread file export, report generation, DAW bundle export, or preset I/O job (Audit M05).
+    /// Enqueue an off-thread file export, report generation, DAW bundle export, or preset I/O job (Audit M05, F10).
     pub fn submit_utility_job<F>(&self, job: F) -> Result<(), String>
     where
         F: FnOnce() -> UtilityOutcome + Send + 'static,
     {
+        if self.utility_closed.load(Ordering::Acquire) {
+            return Err("Background utility worker is shut down".to_owned());
+        }
         let Some(tx) = &self.utility_tx else {
             return Err("Background utility worker is shut down".to_owned());
         };
@@ -284,6 +376,14 @@ impl GpuiJobBridge {
         q.drain(..).collect()
     }
 
+    fn runner_ref(&self) -> Result<&JobRunner, JobError> {
+        self.runner.as_ref().ok_or_else(|| JobError {
+            stage: "runner",
+            message: "JobRunner is shutting down".to_owned(),
+            cancelled: true,
+        })
+    }
+
     pub fn submit_load_wav(
         &mut self,
         guard: CompletionGuard,
@@ -293,7 +393,7 @@ impl GpuiJobBridge {
         self.cancel_pending();
         let cancel = CancellationToken::new();
         self.active_cancel = Some(cancel.clone());
-        self.runner.submit(JobRequest::LoadWav {
+        self.runner_ref()?.submit(JobRequest::LoadWav {
             guard: Some(guard),
             path,
             artifact_id,
@@ -304,18 +404,21 @@ impl GpuiJobBridge {
     pub fn submit_dry_regen(&mut self, spec: DryJobSpec) -> Result<(), JobError> {
         let cancel = CancellationToken::new();
         self.active_cancel = Some(cancel.clone());
-        self.runner.submit(JobRequest::DryRegen { spec, cancel })
+        self.runner_ref()?
+            .submit(JobRequest::DryRegen { spec, cancel })
     }
 
     pub fn submit_region_edit(&mut self, spec: RegionEditJobSpec) -> Result<(), JobError> {
         let cancel = CancellationToken::new();
         self.active_cancel = Some(cancel.clone());
-        self.runner.submit(JobRequest::RegionEdit { spec, cancel })
+        self.runner_ref()?
+            .submit(JobRequest::RegionEdit { spec, cancel })
     }
 
     pub fn submit_post_dry(&mut self, spec: PostDryJobSpec) -> Result<(), JobError> {
         let cancel = CancellationToken::new();
-        self.runner.submit(JobRequest::PostDry { spec, cancel })
+        self.runner_ref()?
+            .submit(JobRequest::PostDry { spec, cancel })
     }
 
     pub fn submit_overview_visual(
@@ -325,13 +428,13 @@ impl GpuiJobBridge {
     ) -> Result<(), JobError> {
         let id = artifact.id;
         let cancel = CancellationToken::new();
-        let res = self.runner.submit(JobRequest::OverviewVisual {
+        let res = self.runner_ref()?.submit(JobRequest::OverviewVisual {
             artifact,
             max_hz,
             cancel,
         });
         if res.is_ok() {
-            self.in_flight_visuals.insert(id);
+            *self.in_flight_visuals.entry(id).or_insert(0) += 1;
         }
         res
     }
@@ -359,8 +462,8 @@ impl GpuiJobBridge {
             return Some(hit);
         }
         if !self.in_flight_tiles.contains(&key)
-            && self
-                .runner
+            && let Ok(runner) = self.runner_ref()
+            && runner
                 .submit(JobRequest::SpectrogramTile {
                     artifact: artifact.clone(),
                     key,
@@ -373,10 +476,22 @@ impl GpuiJobBridge {
         None
     }
 
+    fn decrement_in_flight_visual(&mut self, artifact_id: ArtifactId) {
+        if let Some(count) = self.in_flight_visuals.get_mut(&artifact_id) {
+            *count = count.saturating_sub(1);
+            if *count == 0 {
+                self.in_flight_visuals.remove(&artifact_id);
+            }
+        }
+    }
+
     /// Drain completed outcomes, caching any visualization or spectrogram tiles internally
     /// and returning session-level completions for publication through `AppSession`.
     pub fn drain_outcomes(&mut self) -> Vec<JobOutcome> {
-        let raw = self.runner.drain_outcomes();
+        let Some(runner) = &self.runner else {
+            return Vec::new();
+        };
+        let raw = runner.drain_outcomes();
         let mut session_outcomes = Vec::new();
         for outcome in raw {
             match outcome {
@@ -385,7 +500,7 @@ impl GpuiJobBridge {
                     visual,
                     ..
                 } => {
-                    self.in_flight_visuals.remove(&artifact_id);
+                    self.decrement_in_flight_visual(artifact_id);
                     self.visuals.insert(artifact_id, visual);
                     self.visual_order.retain(|id| *id != artifact_id);
                     self.visual_order.push_back(artifact_id);
@@ -395,6 +510,9 @@ impl GpuiJobBridge {
                         }
                     }
                 }
+                JobOutcome::OverviewVisualCancelled { artifact_id } => {
+                    self.decrement_in_flight_visual(artifact_id);
+                }
                 JobOutcome::SpectrogramTileReady { tile } => {
                     self.in_flight_tiles.remove(&tile.key);
                     self.tile_cache.insert_computed(tile);
@@ -402,11 +520,36 @@ impl GpuiJobBridge {
                 JobOutcome::SpectrogramTileCancelled { key } => {
                     self.in_flight_tiles.remove(&key);
                 }
-                JobOutcome::Failed { label, error } => {
-                    if label.to_ascii_lowercase().contains("overview") {
-                        self.in_flight_visuals.clear();
+                JobOutcome::MeasurementReady {
+                    artifact_id,
+                    artifact_sha256,
+                    measurement,
+                } => {
+                    let key = (artifact_id, artifact_sha256);
+                    self.in_flight_measurements.remove(&key);
+                    self.measurements.insert(key.clone(), measurement);
+                    self.measurement_order.retain(|k| k != &key);
+                    self.measurement_order.push_back(key);
+                    while self.measurement_order.len() > MAX_CACHED_MEASUREMENTS {
+                        if let Some(evicted) = self.measurement_order.pop_front() {
+                            self.measurements.remove(&evicted);
+                        }
                     }
-                    session_outcomes.push(JobOutcome::Failed { label, error });
+                }
+                JobOutcome::MeasurementCancelled {
+                    artifact_id,
+                    artifact_sha256,
+                } => {
+                    self.in_flight_measurements
+                        .remove(&(artifact_id, artifact_sha256));
+                }
+                JobOutcome::Failed { guard, error } => {
+                    if error.stage == "overview_visual" {
+                        self.in_flight_visuals.clear();
+                    } else if error.stage == "measurement" {
+                        self.in_flight_measurements.clear();
+                    }
+                    session_outcomes.push(JobOutcome::Failed { guard, error });
                 }
                 other => session_outcomes.push(other),
             }
@@ -414,14 +557,25 @@ impl GpuiJobBridge {
         session_outcomes
     }
 
-    pub fn shutdown(&mut self) {
+    /// Stop accepting new work, cancel queued jobs, and extract worker handles without blocking
+    /// the UI event callback. Caller must join the returned `BridgeShutdownHandle` outside the UI
+    /// loop (its `Drop` also joins so active writers are never detached).
+    pub fn begin_shutdown(&mut self) -> BridgeShutdownHandle {
+        self.utility_closed.store(true, Ordering::Release);
         self.cancel_pending();
         self.utility_tx.take();
         self.wakeup.close();
-        self.runner.shutdown();
-        if let Some(h) = self.utility_handle.take() {
-            let _ = h.join();
+        if let Some(runner) = &self.runner {
+            runner.begin_shutdown();
         }
+        BridgeShutdownHandle {
+            runner: self.runner.take(),
+            utility_handle: self.utility_handle.take(),
+        }
+    }
+
+    pub fn shutdown(&mut self) {
+        self.begin_shutdown().join();
     }
 }
 
@@ -434,5 +588,209 @@ impl Default for GpuiJobBridge {
 impl Drop for GpuiJobBridge {
     fn drop(&mut self) {
         self.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use spectracraft_mono::app_session::AudioOrigin;
+    use std::sync::atomic::AtomicBool;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn f11_overview_visual_a_b_a_never_sticks_in_flight_after_cancel_or_switch() {
+        let mut bridge = GpuiJobBridge::new();
+        let art_a = Arc::new(
+            AudioArtifact::new_mono(
+                101,
+                AudioOrigin::OriginalSource,
+                48_000,
+                vec![0.1_f32; 4800],
+                None,
+                "a".into(),
+            )
+            .unwrap(),
+        );
+        let art_b = Arc::new(
+            AudioArtifact::new_mono(
+                202,
+                AudioOrigin::Stage1Dry,
+                48_000,
+                vec![0.2_f32; 4800],
+                None,
+                "b".into(),
+            )
+            .unwrap(),
+        );
+
+        assert!(
+            bridge
+                .get_or_request_overview_visual(&art_a, 8000.0)
+                .is_none()
+        );
+        assert!(
+            bridge
+                .get_or_request_overview_visual(&art_b, 8000.0)
+                .is_none()
+        );
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < deadline {
+            let _ = bridge.drain_outcomes();
+            if bridge.visuals.contains_key(&101) && bridge.visuals.contains_key(&202) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(
+            bridge
+                .get_or_request_overview_visual(&art_a, 8000.0)
+                .is_some(),
+            "artifact A overview must complete without being cancelled by B"
+        );
+        assert!(
+            bridge
+                .get_or_request_overview_visual(&art_b, 8000.0)
+                .is_some(),
+            "artifact B overview must complete"
+        );
+        assert!(bridge.in_flight_visuals.is_empty());
+
+        // Clear cache, submit A, immediately cancel, drain, then revisit A: must re-request and finish.
+        bridge.clear_visuals();
+        assert!(
+            bridge
+                .get_or_request_overview_visual(&art_a, 8000.0)
+                .is_none()
+        );
+        bridge.cancel_pending();
+        let _ = bridge.drain_outcomes();
+        assert!(
+            !bridge.in_flight_visuals.contains_key(&101),
+            "cancelled overview marker must be cleared"
+        );
+        assert!(
+            bridge
+                .get_or_request_overview_visual(&art_a, 8000.0)
+                .is_none()
+        );
+        let deadline2 = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < deadline2 {
+            let _ = bridge.drain_outcomes();
+            if bridge.visuals.contains_key(&101) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(
+            bridge
+                .get_or_request_overview_visual(&art_a, 8000.0)
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn f10_begin_shutdown_stops_admission_skips_queued_utility_and_joins_cleanly() {
+        let mut bridge = GpuiJobBridge::new();
+        let (started_tx, started_rx) = mpsc::channel::<()>();
+        let (release_tx, release_rx) = mpsc::channel::<()>();
+        let queued_ran = Arc::new(AtomicBool::new(false));
+        let queued_ran_clone = Arc::clone(&queued_ran);
+
+        bridge
+            .submit_utility_job(move || {
+                let _ = started_tx.send(());
+                let _ = release_rx.recv_timeout(Duration::from_secs(3));
+                UtilityOutcome::PresetSaved {
+                    path: PathBuf::from("first.json"),
+                    result: Ok(()),
+                }
+            })
+            .unwrap();
+        started_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("first utility task should start");
+
+        bridge
+            .submit_utility_job(move || {
+                queued_ran_clone.store(true, Ordering::SeqCst);
+                UtilityOutcome::PresetSaved {
+                    path: PathBuf::from("second.json"),
+                    result: Ok(()),
+                }
+            })
+            .unwrap();
+
+        // begin_shutdown must return immediately without blocking on the active writer.
+        let handle = bridge.begin_shutdown();
+        assert!(
+            bridge
+                .submit_utility_job(|| UtilityOutcome::PresetSaved {
+                    path: PathBuf::from("rejected.json"),
+                    result: Ok(()),
+                })
+                .is_err(),
+            "new utility submissions must be rejected after begin_shutdown"
+        );
+
+        // Release active task and wait via owned shutdown handle.
+        let _ = release_tx.send(());
+        handle.join();
+
+        assert!(
+            !queued_ran.load(Ordering::SeqCst),
+            "queued utility task must be skipped once shutdown begins"
+        );
+        assert!(
+            bridge.drain_utility_outcomes().is_empty(),
+            "late utility outcome after shutdown must not publish"
+        );
+    }
+
+    #[test]
+    fn p2_measurement_cache_completes_off_thread_and_recovers_after_cancel() {
+        let mut bridge = GpuiJobBridge::new();
+        let rate = 48_000_u32;
+        let samples: Vec<f32> = (0..rate as usize)
+            .map(|i| {
+                (0.2 * (std::f64::consts::TAU * 1000.0 * i as f64 / f64::from(rate)).sin()) as f32
+            })
+            .collect();
+        let art = Arc::new(
+            AudioArtifact::new_mono(
+                505,
+                AudioOrigin::Stage1Dry,
+                rate,
+                samples,
+                None,
+                "sine".into(),
+            )
+            .unwrap(),
+        );
+        let key = (art.id, art.sha256.clone());
+
+        assert!(bridge.get_or_request_measurement(&art).is_none());
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < deadline {
+            let _ = bridge.drain_outcomes();
+            if bridge.measurements.contains_key(&key) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let m = bridge
+            .get_or_request_measurement(&art)
+            .expect("measurement must complete off-thread and cache");
+        assert_eq!(m.artifact_id, art.id);
+        assert_eq!(m.artifact_sha256, art.sha256);
+        assert!(m.loudness.available, "GPUI enables narrow loudness feature");
+        assert!(m.loudness.integrated_lufs.is_some());
+        assert!(bridge.in_flight_measurements.is_empty());
+
+        bridge.clear_visuals();
+        assert!(bridge.get_or_request_measurement(&art).is_none());
+        bridge.cancel_pending();
+        let _ = bridge.drain_outcomes();
+        assert!(!bridge.in_flight_measurements.contains(&key));
     }
 }

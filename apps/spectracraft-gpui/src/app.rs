@@ -11,7 +11,7 @@
 use crate::audio_canvas::{
     AudioCanvasData, TileTextureCache, audio_canvas_element, x_to_time_secs,
 };
-use crate::bridge::{GpuiJobBridge, TileViewportRequest, UtilityOutcome};
+use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
 use crate::inspector::render_inspector;
 use crate::transport::TransportController;
 use gpui::{
@@ -21,7 +21,8 @@ use gpui::{
 };
 use spectracraft_mono::app_jobs::JobOutcome;
 use spectracraft_mono::app_session::{
-    AppSession, AudioArtifact, AudioOrigin, DisplayTake, ExportTarget, SessionPresetFile,
+    AppSession, AudioArtifact, AudioOrigin, DisplayTake, ExportTarget, LoadedNativeProject,
+    SessionPresetFile,
 };
 use spectracraft_mono::daw_bridge::{
     self, EditorTarget, ExportBitDepth, InterchangeExportRequest, StemTrack,
@@ -30,7 +31,7 @@ use spectracraft_mono::pipeline::{self, PluginId};
 use spectracraft_mono::platform;
 use spectracraft_mono::qa;
 use spectracraft_mono::region_edit::RegionFixAction;
-use spectracraft_mono::reperform::CharacterTarget;
+use spectracraft_mono::reperform::{CharacterTarget, NoteEditPatch, RepickPatch, StraightenMode};
 use spectracraft_mono::report_export;
 use spectracraft_mono::settings_store::{self, SpectraCraftSettings};
 use spectracraft_mono::studio_catalog::{MicAim, MicSlot, Pattern, RoomPreset};
@@ -39,7 +40,7 @@ use spectracraft_mono::visualization::{FrequencyScale, Peaks};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 actions!(
@@ -89,11 +90,14 @@ pub struct SpectraCraftGpuiApp {
     pub daw_bit_depth: ExportBitDepth,
     pub status_line: String,
     pub error_banner: Option<String>,
+    pub last_dry_evidence_reused: Option<bool>,
     focus_handle: FocusHandle,
     last_canvas_bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
     drag_anchor_secs: Option<f64>,
     is_dragging_selection: bool,
     peaks_cache: Option<(u64, Arc<Peaks>)>,
+    preset_request_seq: u64,
+    shutdown_sink: Option<Arc<Mutex<Vec<BridgeShutdownHandle>>>>,
 }
 
 impl Focusable for SpectraCraftGpuiApp {
@@ -141,11 +145,120 @@ impl SpectraCraftGpuiApp {
                 "Native GPUI Workstation Ready — Open a mono/stereo WAV (8–96 kHz) or click Demo Ref to begin."
                     .to_owned(),
             error_banner: None,
+            last_dry_evidence_reused: None,
             focus_handle,
             last_canvas_bounds: Rc::new(RefCell::new(None)),
             drag_anchor_secs: None,
             is_dragging_selection: false,
             peaks_cache: None,
+            preset_request_seq: 0,
+            shutdown_sink: None,
+        }
+    }
+
+    pub fn attach_shutdown_sink(&mut self, sink: Arc<Mutex<Vec<BridgeShutdownHandle>>>) {
+        self.shutdown_sink = Some(sink);
+    }
+
+    /// Initiate non-blocking worker shutdown inside UI callbacks and transfer thread ownership
+    /// to the outer process sink so workers are joined cleanly after the event loop exits (F10).
+    pub fn schedule_shutdown(&mut self) {
+        let _ = self.transport.stop();
+        let handle = self.bridge.begin_shutdown();
+        if let Some(sink) = &self.shutdown_sink
+            && let Ok(mut guard) = sink.lock()
+        {
+            guard.push(handle);
+        } else {
+            // No outer process sink (e.g. headless test): drop joins cleanly.
+            drop(handle);
+        }
+    }
+
+    /// Apply a completed off-thread preset load only if both the session epoch and latest preset
+    /// request sequence still match (F09). Returns `true` when applied, `false` when rejected/stale.
+    pub fn apply_preset_loaded_outcome(
+        &mut self,
+        path: PathBuf,
+        session_epoch: u64,
+        request_seq: u64,
+        result: Result<SessionPresetFile, String>,
+    ) -> bool {
+        if session_epoch != self.session.epoch() || request_seq != self.preset_request_seq {
+            self.status_line = format!(
+                "Ignored stale preset load from {} (session or preset request superseded).",
+                path.display()
+            );
+            return false;
+        }
+        match result {
+            Ok(doc) => match self.session.apply_preset_file(doc) {
+                Ok(kind) => {
+                    self.error_banner = None;
+                    self.status_line = format!(
+                        "Loaded {kind:?} from {} (dry audio & unverified approvals not faked).",
+                        path.display()
+                    );
+                    true
+                }
+                Err(err) => {
+                    self.error_banner = Some(err);
+                    false
+                }
+            },
+            Err(err) => {
+                self.error_banner = Some(err);
+                false
+            }
+        }
+    }
+
+    /// Apply a completed off-thread full native project load only if both the session epoch and
+    /// latest request sequence still match (`F09` stale-load protection).
+    pub fn apply_project_loaded_outcome(
+        &mut self,
+        dir: PathBuf,
+        session_epoch: u64,
+        request_seq: u64,
+        result: Result<LoadedNativeProject, String>,
+    ) -> bool {
+        if session_epoch != self.session.epoch() || request_seq != self.preset_request_seq {
+            self.status_line = format!(
+                "Ignored stale project load from {} (session or request superseded).",
+                dir.display()
+            );
+            return false;
+        }
+        match result {
+            Ok(loaded) => match self.session.apply_loaded_project(loaded) {
+                Ok(()) => {
+                    self.bridge.cancel_pending();
+                    self.transport.stop();
+                    self.bridge.clear_visuals();
+                    self.texture_cache.clear();
+                    self.peaks_cache = None;
+                    self.last_dry_evidence_reused = None;
+                    let max_hz = self.session.display.display_max_hz;
+                    if let Some(active) = self.session.active_display_artifact() {
+                        let _ = self.bridge.submit_overview_visual(active, max_hz);
+                    }
+                    self.error_banner = None;
+                    self.status_line = format!(
+                        "Reopened native project from {} (SHA-256 verified, active take: {}).",
+                        dir.display(),
+                        self.session.display.take.label()
+                    );
+                    true
+                }
+                Err(err) => {
+                    self.error_banner = Some(err);
+                    false
+                }
+            },
+            Err(err) => {
+                self.error_banner = Some(err);
+                false
+            }
         }
     }
 
@@ -203,6 +316,7 @@ impl SpectraCraftGpuiApp {
                             self.bridge.clear_visuals();
                             self.texture_cache.clear();
                             self.peaks_cache = None;
+                            self.last_dry_evidence_reused = None;
                             let max_hz = self.session.display.display_max_hz;
                             if let Some(src) = self.session.source.clone() {
                                 let _ = self.bridge.submit_overview_visual(src, max_hz);
@@ -304,8 +418,11 @@ impl SpectraCraftGpuiApp {
                     }
                 }
                 JobOutcome::OverviewVisualReady { .. }
+                | JobOutcome::OverviewVisualCancelled { .. }
                 | JobOutcome::SpectrogramTileReady { .. }
-                | JobOutcome::SpectrogramTileCancelled { .. } => {}
+                | JobOutcome::SpectrogramTileCancelled { .. }
+                | JobOutcome::MeasurementReady { .. }
+                | JobOutcome::MeasurementCancelled { .. } => {}
             }
         }
         // Drain off-thread export/report/DAW/preset outcomes (Audit M05).
@@ -363,19 +480,46 @@ impl SpectraCraftGpuiApp {
                     }
                     Err(err) => self.error_banner = Some(err),
                 },
-                UtilityOutcome::PresetLoaded { path, result } => match result {
-                    Ok(doc) => match self.session.apply_preset_file(doc) {
-                        Ok(kind) => {
-                            self.error_banner = None;
-                            self.status_line = format!(
-                                "Loaded {kind:?} from {} (dry audio & unverified approvals not faked).",
-                                path.display()
-                            );
-                        }
-                        Err(err) => self.error_banner = Some(err),
-                    },
+                UtilityOutcome::PresetLoaded {
+                    path,
+                    session_epoch,
+                    request_seq,
+                    result,
+                } => {
+                    let _ = self.apply_preset_loaded_outcome(
+                        path,
+                        session_epoch,
+                        request_seq,
+                        result.map(|doc| *doc),
+                    );
+                }
+                UtilityOutcome::ProjectSaved { dir, result } => match result {
+                    Ok(manifest_path) => {
+                        self.error_banner = None;
+                        self.status_line = format!(
+                            "Saved native project bundle to {} ({}).",
+                            dir.display(),
+                            manifest_path
+                                .file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("project.json")
+                        );
+                    }
                     Err(err) => self.error_banner = Some(err),
                 },
+                UtilityOutcome::ProjectLoaded {
+                    dir,
+                    session_epoch,
+                    request_seq,
+                    result,
+                } => {
+                    let _ = self.apply_project_loaded_outcome(
+                        dir,
+                        session_epoch,
+                        request_seq,
+                        result.map(|proj| *proj),
+                    );
+                }
             }
         }
         cx.notify();
@@ -423,6 +567,7 @@ impl SpectraCraftGpuiApp {
                 self.bridge.clear_visuals();
                 self.texture_cache.clear();
                 self.peaks_cache = None;
+                self.last_dry_evidence_reused = None;
                 let max_hz = self.session.display.display_max_hz;
                 let ref_path = platform::temp_dir().join("spectracraft-six-note-reference.wav");
                 let label = "Built-in Six-Note Reference (48 kHz)".to_owned();
@@ -445,8 +590,32 @@ impl SpectraCraftGpuiApp {
     pub fn trigger_dry_regeneration(&mut self, cx: &mut Context<Self>) {
         match self.session.begin_dry_request() {
             Ok(spec) => {
+                let reused = spec.existing_evidence.is_some();
+                self.last_dry_evidence_reused = Some(reused);
                 self.error_banner = None;
-                self.status_line = "Running Stage 1 dry regeneration off-thread...".to_owned();
+                self.status_line = if reused {
+                    "Running Stage 1 dry regeneration off-thread (reusing verified cue evidence)..."
+                        .to_owned()
+                } else {
+                    "Running Stage 1 dry analysis + regeneration off-thread...".to_owned()
+                };
+                if let Err(err) = self.bridge.submit_dry_regen(spec) {
+                    self.error_banner = Some(err.to_string());
+                }
+            }
+            Err(err) => self.error_banner = Some(err),
+        }
+        cx.notify();
+    }
+
+    pub fn trigger_dry_regeneration_force_reanalyze(&mut self, cx: &mut Context<Self>) {
+        match self.session.begin_dry_request_force_reanalyze() {
+            Ok(spec) => {
+                self.last_dry_evidence_reused = Some(false);
+                self.error_banner = None;
+                self.status_line =
+                    "Forcing fresh Stage 1 cue extraction + dry regeneration off-thread..."
+                        .to_owned();
                 if let Err(err) = self.bridge.submit_dry_regen(spec) {
                     self.error_banner = Some(err.to_string());
                 }
@@ -500,7 +669,10 @@ impl SpectraCraftGpuiApp {
             ExportTarget::CurrentCapture => "spectracraft_capture.wav",
         };
         if let Some(path) = platform::dialogs::save_wav_file(default_name) {
-            if let Err(err) = self.session.preflight_export_paths(&[path.clone()]) {
+            if let Err(err) = self
+                .session
+                .preflight_export_paths(std::slice::from_ref(&path))
+            {
                 self.error_banner = Some(err);
                 cx.notify();
                 return;
@@ -560,7 +732,10 @@ impl SpectraCraftGpuiApp {
     /// Save settings preset off the UI thread (Audit M05, H02).
     pub fn trigger_save_preset_dialog(&mut self, cx: &mut Context<Self>) {
         if let Some(path) = platform::dialogs::save_session_file("spectracraft_preset.json") {
-            if let Err(err) = self.session.preflight_export_paths(&[path.clone()]) {
+            if let Err(err) = self
+                .session
+                .preflight_export_paths(std::slice::from_ref(&path))
+            {
                 self.error_banner = Some(err);
                 cx.notify();
                 return;
@@ -582,22 +757,107 @@ impl SpectraCraftGpuiApp {
         }
     }
 
-    /// Read & parse settings preset JSON off the UI thread, then validate & apply on completion (Audit M05).
+    /// Read & parse settings preset JSON off the UI thread, then validate & apply on completion (Audit M05, F09).
     pub fn trigger_load_preset_dialog(&mut self, cx: &mut Context<Self>) {
         if let Some(path) = platform::dialogs::pick_session_file() {
+            self.preset_request_seq = self.preset_request_seq.wrapping_add(1);
+            let session_epoch = self.session.epoch();
+            let request_seq = self.preset_request_seq;
             let path_for_job = path.clone();
             self.error_banner = None;
             self.status_line = format!("Loading preset off-thread from {}...", path.display());
             if let Err(err) = self.bridge.submit_utility_job(move || {
-                let res = SessionPresetFile::read_from_path(&path_for_job);
+                let res = SessionPresetFile::read_from_path(&path_for_job).map(Box::new);
                 UtilityOutcome::PresetLoaded {
                     path: path_for_job,
+                    session_epoch,
+                    request_seq,
                     result: res,
                 }
             }) {
                 self.error_banner = Some(err);
             }
             cx.notify();
+        }
+    }
+
+    /// Close the active session cleanly, cancelling pending background jobs and stopping audio playback.
+    pub fn close_current_session(&mut self, cx: &mut Context<Self>) {
+        self.bridge.cancel_pending();
+        let _ = self.transport.stop();
+        self.bridge.clear_visuals();
+        self.texture_cache.clear();
+        self.peaks_cache = None;
+        self.last_dry_evidence_reused = None;
+        self.error_banner = None;
+        self.session.close_session();
+        self.status_line =
+            "Session closed — Open WAV, Open Project, or click Demo Ref to begin.".to_owned();
+        cx.notify();
+    }
+
+    /// Save full native project bundle (`SaveKind::FullSession`) off-thread to a folder.
+    pub fn save_project_to_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {
+        let spec = match self.session.build_project_save_spec(&dir) {
+            Ok(s) => s,
+            Err(err) => {
+                self.error_banner = Some(err);
+                cx.notify();
+                return;
+            }
+        };
+        let dir_for_job = dir.clone();
+        self.error_banner = None;
+        self.status_line = format!(
+            "Saving native project bundle off-thread to {}...",
+            dir.display()
+        );
+        if let Err(err) = self.bridge.submit_utility_job(move || {
+            let res = spec.write_atomic();
+            UtilityOutcome::ProjectSaved {
+                dir: dir_for_job,
+                result: res,
+            }
+        }) {
+            self.error_banner = Some(err);
+        }
+        cx.notify();
+    }
+
+    pub fn trigger_save_project_dialog(&mut self, cx: &mut Context<Self>) {
+        if let Some(dir) = platform::dialogs::pick_export_folder() {
+            self.save_project_to_dir(dir, cx);
+        }
+    }
+
+    /// Reopen a full native project bundle (`SaveKind::FullSession`) off-thread from a folder.
+    pub fn open_project_from_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {
+        self.preset_request_seq = self.preset_request_seq.wrapping_add(1);
+        let session_epoch = self.session.epoch();
+        let request_seq = self.preset_request_seq;
+        let dir_for_job = dir.clone();
+        self.error_banner = None;
+        self.status_line = format!(
+            "Opening native project bundle off-thread from {}...",
+            dir.display()
+        );
+        if let Err(err) = self.bridge.submit_utility_job(move || {
+            let res = LoadedNativeProject::read_from_dir(&dir_for_job).map(Box::new);
+            UtilityOutcome::ProjectLoaded {
+                dir: dir_for_job,
+                session_epoch,
+                request_seq,
+                result: res,
+            }
+        }) {
+            self.error_banner = Some(err);
+        }
+        cx.notify();
+    }
+
+    pub fn trigger_open_project_dialog(&mut self, cx: &mut Context<Self>) {
+        if let Some(dir) = platform::dialogs::pick_export_folder() {
+            self.open_project_from_dir(dir, cx);
         }
     }
 
@@ -648,15 +908,12 @@ impl SpectraCraftGpuiApp {
             stage_label,
         ) {
             Ok(report) => {
-                let is_pdf = out_path
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
-                let res = if is_pdf {
-                    report_export::export_report_pdf_craft(&report, out_path)
-                } else {
-                    report_export::export_report(&report, out_path, "markdown")
+                let fmt = match out_path.extension().and_then(|e| e.to_str()) {
+                    Some(ext) if ext.eq_ignore_ascii_case("pdf") => "pdf",
+                    Some(ext) if ext.eq_ignore_ascii_case("docx") => "docx",
+                    _ => "markdown",
                 };
+                let res = report_export::export_report(&report, out_path, fmt);
                 match res {
                     Ok(receipt) => {
                         self.error_banner = None;
@@ -678,7 +935,10 @@ impl SpectraCraftGpuiApp {
     /// Generate blind Before/After technical report & PDF/Markdown off the UI thread (Audit M05, H02).
     pub fn trigger_export_report_dialog(&mut self, cx: &mut Context<Self>) {
         if let Some(path) = platform::dialogs::save_report_file("spectracraft_report.pdf") {
-            if let Err(err) = self.session.preflight_export_paths(&[path.clone()]) {
+            if let Err(err) = self
+                .session
+                .preflight_export_paths(std::slice::from_ref(&path))
+            {
                 self.error_banner = Some(err);
                 cx.notify();
                 return;
@@ -725,16 +985,13 @@ impl SpectraCraftGpuiApp {
                 )
                 .map_err(|e| e.to_string())
                 .and_then(|report| {
-                    let is_pdf = path_for_job
-                        .extension()
-                        .and_then(|e| e.to_str())
-                        .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
-                    if is_pdf {
-                        report_export::export_report_pdf_craft(&report, &path_for_job)
-                    } else {
-                        report_export::export_report(&report, &path_for_job, "markdown")
-                    }
-                    .map_err(|e| e.to_string())
+                    let fmt = match path_for_job.extension().and_then(|e| e.to_str()) {
+                        Some(ext) if ext.eq_ignore_ascii_case("pdf") => "pdf",
+                        Some(ext) if ext.eq_ignore_ascii_case("docx") => "docx",
+                        _ => "markdown",
+                    };
+                    report_export::export_report(&report, &path_for_job, fmt)
+                        .map_err(|e| e.to_string())
                 });
                 UtilityOutcome::ReportExported {
                     dir: path_for_job,
@@ -802,11 +1059,15 @@ impl SpectraCraftGpuiApp {
             .source_name
             .clone()
             .unwrap_or_else(|| "SpectraCraft Session".to_owned());
+        let producing_source_id = self
+            .session
+            .dry_producing_config
+            .as_ref()
+            .map(|c| c.source_id.as_str())
+            .unwrap_or_else(|| self.session.current_source_entry().id.as_str());
         let sig_note = format!(
             "source_id={} dry_sha256={} capture_included={}",
-            self.session.current_source_entry().id,
-            dry.sha256,
-            include_capture
+            producing_source_id, dry.sha256, include_capture
         );
         let req = InterchangeExportRequest {
             session_title: &title,
@@ -880,11 +1141,15 @@ impl SpectraCraftGpuiApp {
                 .source_name
                 .clone()
                 .unwrap_or_else(|| "SpectraCraft Session".to_owned());
+            let producing_source_id = self
+                .session
+                .dry_producing_config
+                .as_ref()
+                .map(|c| c.source_id.as_str())
+                .unwrap_or_else(|| self.session.current_source_entry().id.as_str());
             let sig_note = format!(
                 "source_id={} dry_sha256={} capture_included={}",
-                self.session.current_source_entry().id,
-                dry.sha256,
-                include_capture
+                producing_source_id, dry.sha256, include_capture
             );
             let target = self.daw_target;
             let bit_depth = self.daw_bit_depth;
@@ -955,6 +1220,105 @@ impl SpectraCraftGpuiApp {
         let mut voicing = self.session.voicing.clone();
         voicing.character_target = target;
         self.session.set_voicing(voicing);
+        cx.notify();
+    }
+
+    pub fn step_profile_guidance(&mut self, delta: f64, cx: &mut Context<Self>) {
+        if !delta.is_finite() {
+            return;
+        }
+        let mut voicing = self.session.voicing.clone();
+        voicing.profile_guidance_strength =
+            (voicing.profile_guidance_strength + delta).clamp(0.0, 1.0);
+        self.session.set_voicing(voicing);
+        cx.notify();
+    }
+
+    pub fn cycle_straighten_mode(&mut self, cx: &mut Context<Self>) {
+        let mut voicing = self.session.voicing.clone();
+        voicing.straighten_mode = match voicing.straighten_mode {
+            StraightenMode::Off => StraightenMode::Light,
+            StraightenMode::Light => StraightenMode::Moderate,
+            StraightenMode::Moderate => StraightenMode::Off,
+        };
+        self.session.set_voicing(voicing);
+        cx.notify();
+    }
+
+    pub fn step_selected_note(&mut self, delta: isize, cx: &mut Context<Self>) {
+        self.session.step_selected_note(delta);
+        if let Some(n) = self.session.selected_note_summary() {
+            let dur = self
+                .session
+                .active_display_artifact()
+                .map(|a| a.duration_s())
+                .unwrap_or(0.0);
+            if dur > 0.0 {
+                self.transport.seek(n.start, dur);
+            }
+        }
+        cx.notify();
+    }
+
+    pub fn scale_selected_note_level(&mut self, scale: f64, cx: &mut Context<Self>) {
+        let Some(note) = self.session.selected_note_summary() else {
+            return;
+        };
+        let patch = NoteEditPatch {
+            index: note.index,
+            level_scale: Some(scale),
+            re_picks: None,
+            repick: None,
+        };
+        match self.session.begin_note_patch_dry_request(patch) {
+            Ok(spec) => {
+                self.last_dry_evidence_reused = Some(true);
+                self.error_banner = None;
+                self.status_line = format!(
+                    "Re-synthesizing Stage 1 dry off-thread after Note {} level patch...",
+                    note.index + 1
+                );
+                if let Err(err) = self.bridge.submit_dry_regen(spec) {
+                    self.error_banner = Some(err.to_string());
+                }
+            }
+            Err(err) => self.error_banner = Some(err),
+        }
+        cx.notify();
+    }
+
+    pub fn toggle_selected_note_repick(&mut self, cx: &mut Context<Self>) {
+        let Some(note) = self.session.selected_note_summary() else {
+            return;
+        };
+        let next_repicks = if note.re_picks.is_empty() && note.duration_s > 0.04 {
+            vec![RepickPatch {
+                offset_s: (note.duration_s * 0.5).clamp(0.02, note.duration_s - 0.01),
+                strength: 0.65,
+            }]
+        } else {
+            Vec::new()
+        };
+        let patch = NoteEditPatch {
+            index: note.index,
+            level_scale: None,
+            re_picks: Some(next_repicks),
+            repick: None,
+        };
+        match self.session.begin_note_patch_dry_request(patch) {
+            Ok(spec) => {
+                self.last_dry_evidence_reused = Some(true);
+                self.error_banner = None;
+                self.status_line = format!(
+                    "Re-synthesizing Stage 1 dry off-thread after Note {} additive re-pick toggle...",
+                    note.index + 1
+                );
+                if let Err(err) = self.bridge.submit_dry_regen(spec) {
+                    self.error_banner = Some(err.to_string());
+                }
+            }
+            Err(err) => self.error_banner = Some(err),
+        }
         cx.notify();
     }
 
@@ -1043,6 +1407,11 @@ impl SpectraCraftGpuiApp {
             return;
         }
         let mut rig = self.session.rig.clone();
+        if axis < 2 {
+            rig.source_lock_center_xy = false;
+        } else {
+            rig.source_lock_height_5ft = false;
+        }
         let mut pos = rig.source_pos_m();
         pos[axis] += delta_m;
         rig.set_source_pos_m(pos);
@@ -1062,6 +1431,39 @@ impl SpectraCraftGpuiApp {
         let idx = rig.selected_mic.min(rig.mics.len().saturating_sub(1));
         if let Some(slot) = rig.mics.get_mut(idx) {
             slot.offset_m[axis] = (slot.offset_m[axis] + delta_m).clamp(-10.0, 10.0);
+        }
+        if let Err(err) = self.session.set_rig(rig) {
+            self.error_banner = Some(err);
+        } else {
+            self.error_banner = None;
+        }
+        cx.notify();
+    }
+
+    /// Adjust the selected microphone's yaw (`heading_z_deg`) and pitch (`tilt_x_deg`)
+    /// directly via validated `StudioRig` state, disabling auto-follow so manual aim persists (F18).
+    pub fn step_active_mic_aim(
+        &mut self,
+        heading_delta_deg: f32,
+        tilt_delta_deg: f32,
+        cx: &mut Context<Self>,
+    ) {
+        if !heading_delta_deg.is_finite() || !tilt_delta_deg.is_finite() {
+            return;
+        }
+        let mut rig = self.session.rig.clone();
+        let idx = rig.selected_mic.min(rig.mics.len().saturating_sub(1));
+        if let Some(slot) = rig.mics.get_mut(idx) {
+            slot.aim.follow_source = false;
+            let mut yaw = slot.aim.heading_z_deg + heading_delta_deg;
+            while yaw > 180.0 {
+                yaw -= 360.0;
+            }
+            while yaw < -180.0 {
+                yaw += 360.0;
+            }
+            slot.aim.heading_z_deg = yaw.clamp(-180.0, 180.0);
+            slot.aim.tilt_x_deg = (slot.aim.tilt_x_deg + tilt_delta_deg).clamp(-89.0, 89.0);
         }
         if let Err(err) = self.session.set_rig(rig) {
             self.error_banner = Some(err);
@@ -1117,7 +1519,11 @@ impl SpectraCraftGpuiApp {
             return;
         }
         let next_num = rig.mics.len() + 1;
-        let offset_x = if next_num % 2 == 0 { 0.35 } else { -0.35 };
+        let offset_x = if next_num.is_multiple_of(2) {
+            0.35
+        } else {
+            -0.35
+        };
         rig.mics.push(MicSlot {
             label: format!("Mic {next_num}"),
             catalog_index: 0,
@@ -1527,6 +1933,11 @@ impl Render for SpectraCraftGpuiApp {
             )
         };
 
+        // Strictly observational measurement cache lookup/submission (never alters audio/settings).
+        let active_measurement = active_artifact
+            .as_ref()
+            .and_then(|art| self.bridge.get_or_request_measurement(art));
+
         let accent_hex = match self.session.display.take {
             DisplayTake::Original => 0x378ef0,
             DisplayTake::Dry => 0x34d399,
@@ -1592,6 +2003,14 @@ impl Render for SpectraCraftGpuiApp {
                         false,
                         cx,
                         |this, cx| this.load_builtin_reference(cx),
+                    ))
+                    .child(Self::header_btn(
+                        "close-session",
+                        "Close",
+                        false,
+                        self.session.source.is_none(),
+                        cx,
+                        |this, cx| this.close_current_session(cx),
                     )),
             )
             .child(
@@ -1805,7 +2224,8 @@ impl Render for SpectraCraftGpuiApp {
             .on_action(cx.listener(|this, _: &SelectCaptureTake, _, cx| {
                 this.select_take(DisplayTake::Capture, cx);
             }))
-            .on_action(cx.listener(|_this, _: &QuitApp, _, cx| {
+            .on_action(cx.listener(|this, _: &QuitApp, _, cx| {
+                this.schedule_shutdown();
                 cx.quit();
             }))
             .flex()
@@ -1826,7 +2246,7 @@ impl Render for SpectraCraftGpuiApp {
                 .flex_row()
                 .size_full()
                 .child(workspace)
-                .child(render_inspector(self, cx)),
+                .child(render_inspector(self, active_measurement.as_deref(), cx)),
         )
     }
 }
@@ -1990,5 +2410,275 @@ mod tests {
         });
 
         let _ = std::fs::remove_dir_all(&out_dir);
+    }
+
+    #[gpui::test]
+    fn f09_f18_f20_stale_preset_rejected_scene_controls_and_producing_source_signature(
+        cx: &mut TestAppContext,
+    ) {
+        let out_dir = std::env::temp_dir().join(format!(
+            "spectracraft-gpui-f09-f18-f20-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let _ = std::fs::create_dir_all(&out_dir);
+        let view = cx.new(SpectraCraftGpuiApp::new);
+
+        view.update(cx, |app, cx| {
+            app.load_builtin_reference(cx);
+
+            // F18: Source Y/Z and Mic Yaw/Pitch mutate StudioRig with Undo/Redo & stage digest updates.
+            let before_pos = app.session.rig.source_pos_m();
+            let before_digest = app.session.post_dry_config_digest();
+            app.step_source_offset(1, 0.25, cx);
+            app.step_source_offset(2, 0.20, cx);
+            let after_pos = app.session.rig.source_pos_m();
+            assert!((after_pos[1] - before_pos[1]).abs() > 0.05);
+            assert!((after_pos[2] - before_pos[2]).abs() > 0.05);
+
+            app.step_active_mic_aim(20.0, -10.0, cx);
+            let mic0 = &app.session.rig.mics[app.session.rig.selected_mic];
+            assert!(!mic0.aim.follow_source);
+            assert!((mic0.aim.heading_z_deg - 20.0).abs() < 1e-3);
+            assert!((mic0.aim.tilt_x_deg - (-10.0)).abs() < 1e-3);
+            assert_ne!(app.session.post_dry_config_digest(), before_digest);
+            app.perform_undo(cx);
+            assert!(app.session.rig.mics[app.session.rig.selected_mic].aim.follow_source);
+
+            // F09: Stale preset completion after epoch or request_seq advance must be rejected.
+            let mut preset_doc = app.session.build_preset_file();
+            preset_doc.preamp_drive = 0.75;
+            let stale_epoch = app.session.epoch();
+            app.preset_request_seq = 2;
+            assert!(
+                !app.apply_preset_loaded_outcome(
+                    PathBuf::from("stale_seq.json"),
+                    stale_epoch,
+                    1,
+                    Ok(preset_doc.clone()),
+                ),
+                "older request_seq must be rejected"
+            );
+            assert!(app.session.preamp_drive.abs() < 1e-6);
+
+            // Advance epoch via new source load; earlier epoch must also be rejected.
+            app.load_builtin_reference(cx);
+            assert!(
+                !app.apply_preset_loaded_outcome(
+                    PathBuf::from("stale_epoch.json"),
+                    stale_epoch,
+                    app.preset_request_seq,
+                    Ok(preset_doc),
+                ),
+                "stale session_epoch after source replacement must be rejected"
+            );
+            assert!(app.session.preamp_drive.abs() < 1e-6);
+
+            // F20: Render Stage 1 with source A, switch pending selector to B, export DAW bundle ->
+            // receipt/manifest source_signature_note must record producing source A, not pending B.
+            let producing_id = app.session.current_source_entry().id.clone();
+            let spec = app.session.begin_dry_request().unwrap();
+            let JobOutcome::DryReady {
+                guard,
+                performance,
+                samples,
+            } = execute_job(JobRequest::DryRegen {
+                spec,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap()
+            else {
+                panic!("expected DryReady");
+            };
+            app.session
+                .publish_dry_result(&guard, performance, samples)
+                .unwrap();
+
+            app.step_source_index(1, cx);
+            let pending_id = app.session.current_source_entry().id.clone();
+            assert_ne!(producing_id, pending_id);
+
+            let daw_dir = out_dir.join("daw_f20");
+            app.export_daw_bundle_to_dir(&daw_dir, cx);
+            assert!(app.error_banner.is_none(), "err: {:?}", app.error_banner);
+            let receipt_json = std::fs::read_to_string(daw_dir.join("interchange-receipt.json"))
+                .expect("read interchange receipt");
+            assert!(
+                receipt_json.contains(&format!("source_id={producing_id}")),
+                "DAW signature note must record producing source {producing_id}, got: {receipt_json}"
+            );
+            assert!(
+                !receipt_json.contains(&format!("source_id={pending_id}")),
+                "DAW signature note must NOT record unrendered pending source {pending_id}"
+            );
+        });
+
+        let _ = std::fs::remove_dir_all(&out_dir);
+    }
+
+    #[gpui::test]
+    fn gpui_full_standalone_journey_import_generate_edit_undo_export_save_close_reopen_play(
+        cx: &mut TestAppContext,
+    ) {
+        let work_dir = std::env::temp_dir().join(format!(
+            "spectracraft-gpui-journey-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let _ = std::fs::create_dir_all(&work_dir);
+        let src_wav = temp_wav("standalone_journey", 220.0);
+        let view = cx.new(SpectraCraftGpuiApp::new);
+
+        view.update(cx, |app, cx| {
+            // 1. IMPORT: Load validated mono WAV into authoritative AppSession
+            let src_id = app.session.allocate_artifact_id();
+            let (src_art, src_name) = load_validated_wav_artifact(&src_wav, src_id).unwrap();
+            let imported_src_sha = src_art.sha256.clone();
+            app.session
+                .load_source_artifact(src_wav.clone(), src_name, src_art);
+            assert!(app.session.source.is_some());
+
+            // 2. GENERATE: Run Stage 1 Dry Regeneration via shared execute_job
+            let dry_spec = app.session.begin_dry_request().unwrap();
+            let JobOutcome::DryReady {
+                guard,
+                performance,
+                samples,
+            } = execute_job(JobRequest::DryRegen {
+                spec: dry_spec,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap()
+            else {
+                panic!("expected DryReady");
+            };
+            let dry1 = app
+                .session
+                .publish_dry_result(&guard, performance, samples)
+                .unwrap();
+            let dry1_sha = dry1.sha256.clone();
+
+            // 3. EDIT (a): Stage 1 note cue patch via shared Performance::apply_note_patches (when notes exist)
+            if let Some(note) = app.session.selected_note_summary() {
+                let patch_spec = app
+                    .session
+                    .begin_note_patch_dry_request(NoteEditPatch {
+                        index: note.index,
+                        level_scale: Some(0.85),
+                        re_picks: None,
+                        repick: None,
+                    })
+                    .unwrap();
+                assert!(
+                    patch_spec.existing_evidence.is_some(),
+                    "note patch must synthesize strictly from source-free Performance packet"
+                );
+                let JobOutcome::DryReady {
+                    guard: pg,
+                    performance: pp,
+                    samples: ps,
+                } = execute_job(JobRequest::DryRegen {
+                    spec: patch_spec,
+                    cancel: CancellationToken::new(),
+                })
+                .unwrap()
+                else {
+                    panic!("expected DryReady from note patch");
+                };
+                app.session.publish_dry_result(&pg, pp, ps).unwrap();
+                // Undo note patch back to dry1 so we also verify Stage 2 surgical edit + undo
+                app.perform_undo(cx);
+                assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry1_sha);
+            }
+
+            // 3. EDIT (b): Stage 2 surgical region edit on Dry timeline
+            app.select_middle_quarter(cx);
+            app.set_region_action(RegionFixAction::Smooth, cx);
+            let reg_spec = app.session.begin_region_edit_request().unwrap();
+            let JobOutcome::RegionEditReady {
+                guard: rg,
+                output: ro,
+            } = execute_job(JobRequest::RegionEdit {
+                spec: reg_spec,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap()
+            else {
+                panic!("expected RegionEditReady");
+            };
+            let dry2 = app.session.publish_region_edit_result(&rg, ro).unwrap();
+            let dry2_sha = dry2.sha256.clone();
+
+            // 4. UNDO & REDO: Restore dry1, then redo back to dry2 and complete SC-GOV-04 review
+            app.perform_undo(cx);
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry1_sha);
+            app.perform_redo(cx);
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry2_sha);
+            for i in 0..5 {
+                app.toggle_checklist_item(i, cx);
+            }
+            assert_eq!(
+                app.session.dry_review_status(),
+                spectracraft_mono::capture::DryReviewStatus::ApprovedByHuman
+            );
+
+            // 5. EXPORT: Atomic Dry WAV export via craft-atomic
+            let exported_wav = work_dir.join("exported_dry.wav");
+            let receipt = app
+                .session
+                .export_artifact_atomic(ExportTarget::Dry, &exported_wav)
+                .unwrap();
+            assert_eq!(receipt.artifact_sha256, dry2_sha);
+            assert!(exported_wav.exists());
+
+            // 6. SAVE: Full native project bundle (`SaveKind::FullSession`)
+            let proj_dir = work_dir.join("saved_project.scproj");
+            let save_spec = app.session.build_project_save_spec(&proj_dir).unwrap();
+            let manifest_path = save_spec.write_atomic().unwrap();
+            assert!(manifest_path.exists());
+
+            // 7. CLOSE: Tear down active session cleanly
+            app.close_current_session(cx);
+            assert!(app.session.source.is_none());
+            assert!(app.session.dry.is_none());
+            assert!(app.session.performance.is_none());
+
+            // 8. REOPEN: Decode & SHA-256 verify project bundle, then restore atomically
+            let loaded = LoadedNativeProject::read_from_dir(&proj_dir).unwrap();
+            let cur_epoch = app.session.epoch();
+            app.preset_request_seq = 77;
+            assert!(app.apply_project_loaded_outcome(proj_dir.clone(), cur_epoch, 77, Ok(loaded),));
+            assert_eq!(
+                app.session.source.as_ref().unwrap().sha256,
+                imported_src_sha
+            );
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry2_sha);
+            assert_eq!(app.session.display.take, DisplayTake::Dry);
+            assert_eq!(
+                app.session.dry_review_status(),
+                spectracraft_mono::capture::DryReviewStatus::ApprovedByHuman,
+                "human review bound to exact dry SHA-256 must survive project save/close/reopen"
+            );
+
+            // 9. PLAY / TRANSPORT: Seek & verify active take artifact is wired to TransportController
+            let active = app
+                .session
+                .active_display_artifact()
+                .expect("reopened dry take ready for playback");
+            app.transport.seek(0.125, active.duration_s());
+            assert!((app.transport.position_secs(active.duration_s()) - 0.125).abs() < 1e-6);
+            // Attempt audio playback (succeeds on host ALSA/WASAPI/CoreAudio; cleanly reports missing audio device in headless container without mutating session)
+            let _ = app.transport.toggle(Some(&active), app.session.selection);
+            let _ = app.transport.stop();
+        });
+
+        let _ = std::fs::remove_dir_all(&work_dir);
+        let _ = std::fs::remove_dir_all(src_wav.parent().unwrap());
     }
 }

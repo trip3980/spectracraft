@@ -1,5 +1,22 @@
 [workspace]
 
+[workspace.package]
+license = "Apache-2.0"
+repository = "https://github.com/storytold/spectracraft"
+rust-version = "1.95"
+
+[workspace.dependencies]
+craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-docx = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-midi = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
+craft-pdf = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
+craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-wordmodel = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+hound = "=3.5.1"
+rustfft = "=6.4.1"
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = { version = "=1.0.150", features = ["float_roundtrip"] }
+
 [package]
 name = "spectracraft-tauri"
 version = "0.1.0"
@@ -19,4 +36,4 @@ tauri-build = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
-spectracraft-mono = { path = "../spectracraft-mono", default-features = false }
+spectracraft-mono = { path = "../spectracraft-mono", default-features = false, features = ["docx", "loudness"] }

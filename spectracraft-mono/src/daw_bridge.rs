@@ -17,11 +17,14 @@ use crate::{
         write_wav_f32_atomic_with_hash, write_wav_i24_tpdf_atomic_with_hash, EngineStateSnapshot,
     },
     reperform::{EvidenceStatus, Performance},
-    report_export::atomic_write_bytes,
+    report_export::{atomic_write_bytes, encode_session_markers_smf_craft, SmfCueSpec},
     Result,
 };
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static STAGE_NONCE: AtomicU64 = AtomicU64::new(1);
 
 /// Supported external audio-editor / DAW interchange targets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -384,8 +387,13 @@ pub fn export_with_adapter_protected(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
+    let nonce = STAGE_NONCE.fetch_add(1, Ordering::Relaxed);
     let stage_dir = stage_parent.join(format!(
-        ".spectracraft-daw-stage-{}-{nanos}",
+        ".spectracraft-daw-stage-{}-{nanos}-{nonce}",
+        std::process::id()
+    ));
+    let backup_dir = stage_parent.join(format!(
+        ".spectracraft-daw-backup-{}-{nanos}-{nonce}",
         std::process::id()
     ));
     let stage_stem_dir = stage_dir.join(stem_dir_rel);
@@ -442,6 +450,39 @@ pub fn export_with_adapter_protected(
         let editor_assets = adapter.emit_editor_files(&stage_dir, &ctx)?;
         assets.extend(editor_assets);
 
+        // Emit universal 960-PPQ Standard MIDI File (`cues-markers.mid`) via isolated `craft-midi`
+        // wrapper so Logic Pro, SoundCraft, Audition, and standard DAWs can import tempo-locked
+        // cue markers and note guides directly alongside lossless WAV stems.
+        let smf_cues: Vec<SmfCueSpec> = req
+            .markers
+            .iter()
+            .map(|m| {
+                let midi_note = match m.kind {
+                    MarkerKind::Onset | MarkerKind::CuePoint => Some(60),
+                    MarkerKind::SurgicalRegion => Some(64),
+                    MarkerKind::UncertainFrame => None,
+                };
+                SmfCueSpec {
+                    name: if m.comment.trim().is_empty() {
+                        m.name.clone()
+                    } else {
+                        format!("{} ({})", m.name, m.comment)
+                    },
+                    start_s: m.start_s,
+                    duration_s: m.duration_s,
+                    midi_note,
+                    velocity: 92,
+                }
+            })
+            .collect();
+        let smf_bytes = encode_session_markers_smf_craft(&clean_session_title, &smf_cues)?;
+        assets.push(write_asset(
+            &stage_dir,
+            "cues-markers.mid",
+            "midi_cues_smf",
+            &smf_bytes,
+        )?);
+
         let receipt = InterchangeReceipt {
             schema_version: 1,
             target_id: target.id().to_string(),
@@ -477,27 +518,180 @@ pub fn export_with_adapter_protected(
             }
         }
 
-        // Commit staged files into out_dir.
-        if !out_dir.exists() && std::fs::rename(&stage_dir, out_dir).is_ok() {
-            return Ok(receipt);
-        }
-        std::fs::create_dir_all(out_dir)?;
-        for rel in &commit_rel_paths {
-            let staged_file = stage_dir.join(rel);
-            let final_dst = out_dir.join(rel);
-            if let Some(parent) = final_dst.parent() {
-                std::fs::create_dir_all(parent)?;
-            }
-            if std::fs::rename(&staged_file, &final_dst).is_err() {
-                let bytes = std::fs::read(&staged_file)?;
-                atomic_write_bytes(&final_dst, &bytes)?;
-            }
-        }
+        // Transactional commit into out_dir (Audit F08): atomic single-rename for fresh
+        // destinations, or preflight + full backup/rollback when replacing an existing bundle.
+        commit_staged_bundle(&stage_dir, out_dir, &commit_rel_paths, &backup_dir)?;
         Ok(receipt)
     })();
 
     let _ = std::fs::remove_dir_all(&stage_dir);
     staged_result
+}
+
+/// Commit a fully staged bundle into `out_dir` transactionally (Audit F08).
+///
+/// - For a non-existent destination, publishes via a single directory rename.
+/// - For an existing destination, validates every target path before mutation, backs up every
+///   overwritten file into `backup_dir`, and rolls back every overwritten/created entry if any
+///   commit step fails. `backup_dir` is removed only after commit succeeds or rollback finishes
+///   without error, so recovery data is never destroyed prematurely.
+fn commit_staged_bundle(
+    stage_dir: &Path,
+    out_dir: &Path,
+    commit_rel_paths: &[String],
+    backup_dir: &Path,
+) -> Result<()> {
+    if !out_dir.exists() && std::fs::rename(stage_dir, out_dir).is_ok() {
+        return Ok(());
+    }
+    if out_dir.exists() && !out_dir.is_dir() {
+        return Err(format!(
+            "DAW export destination '{}' exists and is not a directory",
+            out_dir.display()
+        )
+        .into());
+    }
+
+    // Preflight: ensure no planned destination file path collides with an existing directory.
+    for rel in commit_rel_paths {
+        let final_dst = out_dir.join(rel);
+        let dst_is_dir = std::fs::symlink_metadata(&final_dst)
+            .map(|m| m.is_dir())
+            .unwrap_or(false)
+            || final_dst.is_dir();
+        if dst_is_dir {
+            return Err(format!(
+                "Cannot overwrite directory '{}' with DAW bundle file '{rel}'",
+                final_dst.display()
+            )
+            .into());
+        }
+    }
+
+    let out_dir_existed = out_dir.exists();
+    if !out_dir_existed {
+        std::fs::create_dir_all(out_dir)?;
+    }
+
+    let mut committed: Vec<(PathBuf, Option<PathBuf>)> = Vec::with_capacity(commit_rel_paths.len());
+    let mut created_dirs: Vec<PathBuf> = Vec::new();
+
+    let commit_err = (|| -> Result<()> {
+        for rel in commit_rel_paths {
+            let staged_file = stage_dir.join(rel);
+            let final_dst = out_dir.join(rel);
+            if !staged_file.is_file() {
+                return Err(format!(
+                    "Staged DAW bundle artifact '{}' is missing before commit",
+                    staged_file.display()
+                )
+                .into());
+            }
+            let dst_meta = std::fs::symlink_metadata(&final_dst).ok();
+            if dst_meta.as_ref().is_some_and(|m| m.is_dir()) || final_dst.is_dir() {
+                return Err(format!(
+                    "Cannot overwrite directory '{}' with DAW bundle file '{rel}'",
+                    final_dst.display()
+                )
+                .into());
+            }
+
+            if dst_meta.is_some() {
+                let backup_file = backup_dir.join(rel);
+                if let Some(parent) = backup_file.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                std::fs::copy(&final_dst, &backup_file)?;
+                committed.push((final_dst.clone(), Some(backup_file)));
+            } else {
+                if let Some(parent) = final_dst.parent() {
+                    if !parent.exists() {
+                        // Record each newly created directory component under out_dir.
+                        let mut missing = Vec::new();
+                        let mut cur = parent;
+                        while !cur.exists() && cur != out_dir {
+                            missing.push(cur.to_path_buf());
+                            match cur.parent() {
+                                Some(p) => cur = p,
+                                None => break,
+                            }
+                        }
+                        std::fs::create_dir_all(parent)?;
+                        for dir in missing.into_iter().rev() {
+                            created_dirs.push(dir);
+                        }
+                    }
+                }
+                committed.push((final_dst.clone(), None));
+            }
+
+            if std::fs::rename(&staged_file, &final_dst).is_err() {
+                let bytes = std::fs::read(&staged_file)?;
+                atomic_write_bytes(&final_dst, &bytes)?;
+            }
+        }
+        Ok(())
+    })();
+
+    match commit_err {
+        Ok(()) => {
+            let _ = std::fs::remove_dir_all(backup_dir);
+            Ok(())
+        }
+        Err(err) => {
+            let mut rollback_errors: Vec<String> = Vec::new();
+            for (dst, backup_opt) in committed.into_iter().rev() {
+                match backup_opt {
+                    Some(bak) => {
+                        if std::fs::rename(&bak, &dst).is_err() {
+                            match std::fs::read(&bak) {
+                                Ok(bytes) => {
+                                    if let Err(rb_err) = atomic_write_bytes(&dst, &bytes) {
+                                        rollback_errors.push(format!(
+                                            "restore '{}' from '{}': {rb_err}",
+                                            dst.display(),
+                                            bak.display()
+                                        ));
+                                    }
+                                }
+                                Err(rb_err) => {
+                                    rollback_errors
+                                        .push(format!("read backup '{}': {rb_err}", bak.display()));
+                                }
+                            }
+                        }
+                    }
+                    None => {
+                        if dst.exists() {
+                            if let Err(rb_err) = std::fs::remove_file(&dst) {
+                                rollback_errors.push(format!(
+                                    "remove newly written '{}': {rb_err}",
+                                    dst.display()
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+            for dir in created_dirs.into_iter().rev() {
+                let _ = std::fs::remove_dir(&dir);
+            }
+            if !out_dir_existed {
+                let _ = std::fs::remove_dir(out_dir);
+            }
+            if rollback_errors.is_empty() {
+                let _ = std::fs::remove_dir_all(backup_dir);
+                Err(err)
+            } else {
+                Err(format!(
+                    "DAW bundle commit failed ({err}); rollback incomplete (recovery backup retained at '{}'): {}",
+                    backup_dir.display(),
+                    rollback_errors.join("; ")
+                )
+                .into())
+            }
+        }
+    }
 }
 
 fn write_asset(out_dir: &Path, rel_path: &str, role: &str, bytes: &[u8]) -> Result<WrittenAsset> {
@@ -1052,6 +1246,12 @@ mod tests {
             assert_eq!(receipt.marker_count, 2);
             assert!(!receipt.original_audio_opened);
             assert!(out_dir.join("interchange-receipt.json").is_file());
+            let smf_raw = std::fs::read(out_dir.join("cues-markers.mid")).unwrap();
+            assert!(smf_raw.starts_with(b"MThd"));
+            let (smf_markers, smf_notes) =
+                crate::report_export::inspect_smf_summary(&smf_raw).unwrap();
+            assert_eq!(smf_markers, 2);
+            assert_eq!(smf_notes, 1);
 
             // Verify EngineStateSnapshot round-trip from exported preset JSON.
             let state_raw = std::fs::read(out_dir.join("spectracraft-state.json")).unwrap();
@@ -1137,5 +1337,160 @@ mod tests {
             sanitize_display_text("My\r\nTake\x00", "Fallback", 64),
             "My  Take"
         );
+    }
+
+    #[test]
+    fn f08_existing_destination_export_preserves_bundle_on_directory_collision() {
+        let rate = 48_000;
+        let dry_a: Vec<f32> = (0..1024)
+            .map(|i| 0.25 * (2.0 * std::f32::consts::PI * 220.0 * i as f32 / rate as f32).sin())
+            .collect();
+        let dry_b: Vec<f32> = (0..1024)
+            .map(|i| 0.40 * (2.0 * std::f32::consts::PI * 440.0 * i as f32 / rate as f32).sin())
+            .collect();
+        let engine = AudioPipelineEngine::new(rate).unwrap();
+        let snapshot = engine.snapshot_state();
+        let markers = vec![SessionMarker {
+            name: "Note 01".into(),
+            start_s: 0.005,
+            duration_s: 0.010,
+            kind: MarkerKind::Onset,
+            comment: "A3".into(),
+        }];
+
+        let base = std::env::temp_dir().join(format!(
+            "spectracraft-f08-dir-collision-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let out_dir = base.join("bundle");
+
+        // Export bundle A cleanly.
+        let stems_a = vec![StemTrack {
+            name: "Dry A",
+            slug: "dry-take",
+            samples: &dry_a,
+        }];
+        let req_a = InterchangeExportRequest {
+            session_title: "Bundle A",
+            sample_rate: rate,
+            bit_depth: ExportBitDepth::Float32,
+            target: EditorTarget::GenericDaw,
+            stems: &stems_a,
+            markers: &markers,
+            engine_state: Some(&snapshot),
+            source_signature_note: Some("Bundle A signature"),
+        };
+        export_for_editor(&out_dir, &req_a).expect("export bundle A");
+
+        // Snapshot all files from bundle A except markers.csv (which we turn into a directory).
+        let preserved_files = [
+            "stems/dry-take.wav",
+            "spectracraft-state.json",
+            "daw-interchange.json",
+            "interchange-receipt.json",
+        ];
+        let snapshots_a: Vec<(&str, Vec<u8>)> = preserved_files
+            .iter()
+            .map(|rel| (*rel, std::fs::read(out_dir.join(rel)).unwrap()))
+            .collect();
+
+        // Replace markers.csv with a directory so bundle B cannot overwrite it.
+        std::fs::remove_file(out_dir.join("markers.csv")).unwrap();
+        std::fs::create_dir(out_dir.join("markers.csv")).unwrap();
+
+        let stems_b = vec![StemTrack {
+            name: "Dry B",
+            slug: "dry-take",
+            samples: &dry_b,
+        }];
+        let req_b = InterchangeExportRequest {
+            session_title: "Bundle B",
+            sample_rate: rate,
+            bit_depth: ExportBitDepth::Float32,
+            target: EditorTarget::GenericDaw,
+            stems: &stems_b,
+            markers: &markers,
+            engine_state: Some(&snapshot),
+            source_signature_note: Some("Bundle B signature"),
+        };
+        let err = export_for_editor(&out_dir, &req_b)
+            .expect_err("export B must fail when markers.csv is a directory");
+        assert!(
+            err.to_string().contains("markers.csv"),
+            "unexpected error: {err}"
+        );
+
+        // Every existing file from bundle A and its receipt must remain byte-identical.
+        for (rel, expected_bytes) in snapshots_a {
+            let actual = std::fs::read(out_dir.join(rel)).unwrap();
+            assert_eq!(
+                actual, expected_bytes,
+                "bundle A artifact '{rel}' was mutated after failed export B"
+            );
+        }
+        assert!(out_dir.join("markers.csv").is_dir());
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn f08_transactional_commit_rolls_back_already_overwritten_files() {
+        let base = std::env::temp_dir().join(format!(
+            "spectracraft-f08-mid-commit-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let out_dir = base.join("out");
+        let stage_dir = base.join("stage");
+        let backup_dir = base.join("backup");
+        std::fs::create_dir_all(out_dir.join("stems")).unwrap();
+        std::fs::create_dir_all(stage_dir.join("stems")).unwrap();
+
+        let original_wav = b"ORIGINAL-BUNDLE-A-WAV-BYTES".to_vec();
+        let original_receipt = b"{\"session_title\":\"Bundle A\"}".to_vec();
+        std::fs::write(out_dir.join("stems/dry-take.wav"), &original_wav).unwrap();
+        std::fs::write(out_dir.join("interchange-receipt.json"), &original_receipt).unwrap();
+
+        // Stage two valid files and reference a third missing file so commit fails mid-transaction.
+        std::fs::write(
+            stage_dir.join("stems/dry-take.wav"),
+            b"OVERWRITTEN-BUNDLE-B-WAV-BYTES",
+        )
+        .unwrap();
+        std::fs::write(stage_dir.join("new-extra.txt"), b"SHOULD-BE-REMOVED").unwrap();
+
+        let rels = vec![
+            "stems/dry-take.wav".to_string(),
+            "new-extra.txt".to_string(),
+            "missing-staged-file.csv".to_string(),
+        ];
+        let err = commit_staged_bundle(&stage_dir, &out_dir, &rels, &backup_dir)
+            .expect_err("mid-commit missing staged file must fail");
+        assert!(
+            err.to_string().contains("missing-staged-file.csv"),
+            "unexpected error: {err}"
+        );
+
+        assert_eq!(
+            std::fs::read(out_dir.join("stems/dry-take.wav")).unwrap(),
+            original_wav,
+            "overwritten file must be rolled back byte-identically"
+        );
+        assert_eq!(
+            std::fs::read(out_dir.join("interchange-receipt.json")).unwrap(),
+            original_receipt,
+            "untouched receipt must stay byte-identical"
+        );
+        assert!(
+            !out_dir.join("new-extra.txt").exists(),
+            "newly written file must be removed on rollback"
+        );
+        assert!(
+            !backup_dir.exists(),
+            "backup directory must be cleaned up after clean rollback"
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

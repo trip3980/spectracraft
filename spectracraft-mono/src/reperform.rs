@@ -67,6 +67,8 @@ pub struct Performance {
     pub(crate) notes: Vec<Note>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) frame_evidence: Vec<FrameEvidence>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) voice_track: Option<crate::voice_model::VoiceTrack>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -86,11 +88,51 @@ pub struct Note {
     pub shape: Shape,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Strike {
     pub offset_s: f64,
     pub strength: f64,
+}
+
+/// Canonical surgical cue-patch strike entry shared across GPUI desktop, Tauri mobile, and CLI.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
+pub struct RepickPatch {
+    pub offset_s: f64,
+    pub strength: f64,
+}
+
+/// Canonical surgical note-level cue patch shared across GPUI desktop, Tauri mobile, and CLI.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct NoteEditPatch {
+    pub index: usize,
+    #[serde(
+        default,
+        alias = "gainScale",
+        alias = "gain_scale",
+        alias = "levelScale"
+    )]
+    pub level_scale: Option<f64>,
+    #[serde(default, alias = "rePicks")]
+    pub re_picks: Option<Vec<RepickPatch>>,
+    #[serde(default)]
+    pub repick: Option<RepickPatch>,
+}
+
+/// Canonical per-note summary serialized identically across GPUI desktop, Tauri mobile, and CLI.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+pub struct NoteSummaryReport {
+    pub index: usize,
+    pub start: f64,
+    pub end: f64,
+    pub duration_s: f64,
+    pub median_hz: f64,
+    pub min_hz: f64,
+    pub max_hz: f64,
+    pub peak_level: f64,
+    pub re_picks: Vec<Strike>,
+    pub frames: usize,
+    pub uncertain_overlap_count: usize,
 }
 
 fn is_false(v: &bool) -> bool {
@@ -106,12 +148,14 @@ pub struct Shape {
     pub unpitched_transient: bool,
 }
 
-/// Explicit source-family analysis capability classification (Audit H09).
+/// Explicit source-family analysis capability classification (Audit H09, Decision D07).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SourceAnalysisCapability {
     GuitarPitched,
     LowRegisterBassPitched,
+    BowedLowWidePitched,
+    SoloVoice,
     UnpitchedPercussionTransient,
     Unsupported,
 }
@@ -122,6 +166,10 @@ impl SourceAnalysisCapability {
             Self::GuitarPitched => "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
             Self::LowRegisterBassPitched => {
                 "reperform::analyze_low_register_bass (28-420 Hz, 22 Hz HPF)"
+            }
+            Self::BowedLowWidePitched => "reperform::analyze_bowed_low (50-1600 Hz, 40 Hz HPF)",
+            Self::SoloVoice => {
+                "voice_model::analyze_solo_voice_performance (60-1100 Hz gender-agnostic YIN + 24-band spectral envelope + 4-band aperiodicity)"
             }
             Self::UnpitchedPercussionTransient => {
                 "reperform::analyze_unpitched_percussion (envelope transient hits, unpitched)"
@@ -135,19 +183,32 @@ impl SourceAnalysisCapability {
 pub fn source_analysis_capability(
     source: &crate::studio_catalog::SourceEntry,
 ) -> SourceAnalysisCapability {
-    use crate::studio_catalog::SourceRegenKind;
+    use crate::studio_catalog::{SourceRegenKind, SourceSymbol};
+    // Child/treble and non-binary/androgynous solo voices sit under the "Other / Ensemble"
+    // display group in source-profiles-138.json; route them to the gender-agnostic SoloVoice
+    // (60-1100 Hz) capability while rejecting true multi-voice / multi-instrument ensembles.
+    if matches!(
+        source.id.as_str(),
+        "other___ensemble_child___treble_voice" | "other___ensemble_non_binary___androgynous_voice"
+    ) {
+        return SourceAnalysisCapability::SoloVoice;
+    }
+    if source.symbol == SourceSymbol::Ensemble {
+        return SourceAnalysisCapability::Unsupported;
+    }
     match source.regen_model.family_kind {
-        SourceRegenKind::PluckedBass | SourceRegenKind::BowedLow => {
-            SourceAnalysisCapability::LowRegisterBassPitched
+        SourceRegenKind::PluckedBass => SourceAnalysisCapability::LowRegisterBassPitched,
+        SourceRegenKind::BowedLow => SourceAnalysisCapability::BowedLowWidePitched,
+        SourceRegenKind::VoiceMale | SourceRegenKind::VoiceFemale => {
+            SourceAnalysisCapability::SoloVoice
         }
+        // Vocal ensembles / choirs are polyphonic multi-voice sources outside solo-voice scope.
+        SourceRegenKind::VoiceEnsemble => SourceAnalysisCapability::Unsupported,
         SourceRegenKind::Percussion => SourceAnalysisCapability::UnpitchedPercussionTransient,
         SourceRegenKind::Neutral
         | SourceRegenKind::PluckedElectric
         | SourceRegenKind::PluckedAcoustic
         | SourceRegenKind::AmpCabinet
-        | SourceRegenKind::VoiceMale
-        | SourceRegenKind::VoiceFemale
-        | SourceRegenKind::VoiceEnsemble
         | SourceRegenKind::BowedHigh
         | SourceRegenKind::WoodwindFlute
         | SourceRegenKind::WoodwindReed
@@ -177,10 +238,17 @@ pub fn capability_supports_requirement(cap: SourceAnalysisCapability, requiremen
                 cap,
                 SourceAnalysisCapability::GuitarPitched
                     | SourceAnalysisCapability::LowRegisterBassPitched
+                    | SourceAnalysisCapability::BowedLowWidePitched
+                    | SourceAnalysisCapability::SoloVoice
             )
         }
+        "solo_voice_harmonic_stochastic" => matches!(cap, SourceAnalysisCapability::SoloVoice),
         "low_register_sub_75hz_probe" => {
-            matches!(cap, SourceAnalysisCapability::LowRegisterBassPitched)
+            matches!(
+                cap,
+                SourceAnalysisCapability::LowRegisterBassPitched
+                    | SourceAnalysisCapability::BowedLowWidePitched
+            )
         }
         "unpitched_transient_hits" => {
             matches!(cap, SourceAnalysisCapability::UnpitchedPercussionTransient)
@@ -371,6 +439,193 @@ impl Performance {
     }
     pub fn frame_evidence(&self) -> &[FrameEvidence] {
         &self.frame_evidence
+    }
+    pub fn voice_track(&self) -> Option<&crate::voice_model::VoiceTrack> {
+        self.voice_track.as_ref()
+    }
+    /// Apply bounded note-level `level_scale` and `re_picks` surgical patches directly to a typed
+    /// `Performance` packet and re-validate the source-free contract (`Step 0 Unification`).
+    pub fn apply_note_patches(&mut self, patches: &[NoteEditPatch]) -> Result<()> {
+        for patch in patches {
+            let Some(note) = self.notes.get_mut(patch.index) else {
+                continue;
+            };
+            if let Some(raw_scale) = patch.level_scale {
+                let scale = if raw_scale.is_finite() {
+                    raw_scale.clamp(0.0, 2.0)
+                } else {
+                    1.0
+                };
+                if (scale - 1.0).abs() > 1e-6 {
+                    for lv in &mut note.level_steps {
+                        if lv.is_finite() {
+                            *lv = (*lv * scale).clamp(0.0, 3.85);
+                        }
+                    }
+                }
+            }
+            let dur = (note.end - note.start).max(0.0);
+            let incoming: Option<Vec<RepickPatch>> = if let Some(ref list) = patch.re_picks {
+                Some(list.clone())
+            } else {
+                patch.repick.map(|rp| vec![rp])
+            };
+            if let Some(list) = incoming {
+                let mut clean: Vec<Strike> = list
+                    .into_iter()
+                    .take(64)
+                    .filter(|s| {
+                        s.offset_s.is_finite()
+                            && s.strength.is_finite()
+                            && s.offset_s >= 0.0
+                            && s.offset_s < dur
+                            && s.strength >= 0.0
+                            && s.strength <= 1.5
+                    })
+                    .map(|s| Strike {
+                        offset_s: s.offset_s,
+                        strength: s.strength,
+                    })
+                    .collect();
+                clean.sort_by(|a, b| a.offset_s.total_cmp(&b.offset_s));
+                note.re_picks = if clean.is_empty() { None } else { Some(clean) };
+            }
+        }
+        self.validate_source_free_packet()
+    }
+    /// Summarize all notes in this `Performance` packet with median/min/max Hz, peak level,
+    /// additive re-picks, and overlapping uncertain-frame counts.
+    pub fn summarize_notes(&self) -> Vec<NoteSummaryReport> {
+        self.notes
+            .iter()
+            .enumerate()
+            .map(|(index, note)| {
+                let mut hzs: Vec<f64> = note
+                    .hz
+                    .iter()
+                    .copied()
+                    .filter(|x| x.is_finite() && *x > 0.0)
+                    .collect();
+                hzs.sort_by(f64::total_cmp);
+                let median_hz = if hzs.is_empty() {
+                    0.0
+                } else {
+                    hzs[hzs.len() / 2]
+                };
+                let min_hz = hzs.first().copied().unwrap_or(0.0);
+                let max_hz = hzs.last().copied().unwrap_or(0.0);
+                let peak_level = note
+                    .level_steps
+                    .iter()
+                    .copied()
+                    .filter(|x| x.is_finite())
+                    .fold(0.0_f64, f64::max);
+                let uncertain_overlap_count = self
+                    .frame_evidence
+                    .iter()
+                    .filter(|f| {
+                        f.status == EvidenceStatus::Uncertain
+                            && f.time_s >= note.start
+                            && f.time_s <= note.end
+                    })
+                    .count();
+                NoteSummaryReport {
+                    index,
+                    start: note.start,
+                    end: note.end,
+                    duration_s: (note.end - note.start).max(0.0),
+                    median_hz,
+                    min_hz,
+                    max_hz,
+                    peak_level,
+                    re_picks: note.re_picks.clone().unwrap_or_default(),
+                    frames: hzs.len(),
+                    uncertain_overlap_count,
+                }
+            })
+            .collect()
+    }
+    /// Extract bounded transition/diagnostic frame evidence (25.0–26.0 s reference window when
+    /// present, otherwise up to 120 uncertain/out-of-target or representative frames).
+    pub fn transition_evidence(&self) -> Vec<FrameEvidence> {
+        let in_window: Vec<FrameEvidence> = self
+            .frame_evidence
+            .iter()
+            .filter(|f| (25.0..=26.0).contains(&f.time_s))
+            .cloned()
+            .collect();
+        if !in_window.is_empty() {
+            return in_window;
+        }
+        let interesting: Vec<FrameEvidence> = self
+            .frame_evidence
+            .iter()
+            .filter(|f| {
+                matches!(
+                    f.status,
+                    EvidenceStatus::Uncertain | EvidenceStatus::OutOfTarget
+                )
+            })
+            .take(120)
+            .cloned()
+            .collect();
+        if !interesting.is_empty() {
+            interesting
+        } else {
+            self.frame_evidence.iter().take(120).cloned().collect()
+        }
+    }
+    /// Deterministic SHA-256 digest of this immutable source-free evidence packet (`SC-LIB-005`).
+    pub fn evidence_sha256(&self) -> Result<String> {
+        let bytes = serde_json::to_vec(self)?;
+        Ok(crate::digest::sha256(&bytes))
+    }
+    /// Validate that this `Performance` packet is bounded, finite, and strictly adheres to the
+    /// source-free parameter contract before synthesis or serialization reuse (`SC-LIB-004`).
+    pub fn validate_source_free_packet(&self) -> Result<()> {
+        if !valid_rate(self.rate)
+            || self.samples == 0
+            || self.samples > self.rate as usize * 90
+            || !self.hop_s.is_finite()
+            || !(0.001..=0.100).contains(&self.hop_s)
+        {
+            return Err("Invalid Performance rate, duration, or hop_s".into());
+        }
+        if self.notes.len() > 18_000 || self.frame_evidence.len() > 120_000 {
+            return Err("Performance packet exceeds supported note/frame bounds".into());
+        }
+        let nyquist = f64::from(self.rate) * 0.5;
+        let max_dur = self.samples as f64 / f64::from(self.rate) + 0.25;
+        for (idx, note) in self.notes.iter().enumerate() {
+            if !note.start.is_finite()
+                || !note.end.is_finite()
+                || note.start < 0.0
+                || note.end < note.start
+                || note.end > max_dur
+            {
+                return Err(format!("Note {idx} has invalid timing bounds").into());
+            }
+            if note
+                .hz
+                .iter()
+                .any(|&h| !h.is_finite() || h <= 0.0 || h >= nyquist)
+            {
+                return Err(format!("Note {idx} has non-finite or out-of-range frequency").into());
+            }
+            if note
+                .level_steps
+                .iter()
+                .any(|&l| !l.is_finite() || !(0.0..=10.0).contains(&l))
+            {
+                return Err(
+                    format!("Note {idx} has non-finite or out-of-range level_steps").into(),
+                );
+            }
+        }
+        if let Some(track) = &self.voice_track {
+            track.validate_source_free()?;
+        }
+        Ok(())
     }
     pub fn summary(&self) -> PerformanceSummary {
         let mut supported = 0;
@@ -586,11 +841,39 @@ impl Performance {
     /// Stage 1 DDSP-Style Harmonic-Plus-Noise Dry Synthesizer with practical character,
     /// signal-path, source-variant, loose-profile guidance, and mild bend-preserving
     /// straightening controls. Driven 100% by extracted cues (zero original audio blended).
+    pub fn reusable_analysis_capability(&self) -> Option<SourceAnalysisCapability> {
+        if self.voice_track.is_some() {
+            return Some(SourceAnalysisCapability::SoloVoice);
+        }
+        if (self.hop_s - 0.002).abs() < 1e-9
+            || (!self.notes.is_empty() && self.notes.iter().all(|n| n.shape.unpitched_transient))
+        {
+            return Some(SourceAnalysisCapability::UnpitchedPercussionTransient);
+        }
+        if (self.hop_s - 0.004).abs() < 1e-9 {
+            return Some(SourceAnalysisCapability::GuitarPitched);
+        }
+        None
+    }
+
     pub fn synthesize_dry_for_source_with_voicing(
         &self,
         source: &crate::studio_catalog::SourceEntry,
         voicing: &VoicingControls,
     ) -> Result<Vec<f32>> {
+        let cap = source_analysis_capability(source);
+        if cap == SourceAnalysisCapability::Unsupported {
+            return Err(format!(
+                "Polyphonic multi-voice source '{}' ({}) is outside SpectraCraft's single-source Stage 1 scope; select a solo voice profile.",
+                source.name, source.id
+            )
+            .into());
+        }
+        if cap == SourceAnalysisCapability::SoloVoice {
+            if let Some(track) = &self.voice_track {
+                return crate::voice_model::synthesize_solo_voice(track, voicing);
+            }
+        }
         use crate::studio_catalog::SourceRegenKind;
         let kind = source.regen_model.family_kind;
         let default_voicing = voicing.is_neutral_default();
@@ -1082,13 +1365,17 @@ pub fn analyze_for_source(
     let perf = match cap {
         SourceAnalysisCapability::GuitarPitched => analyze_guitar(input, rate)?,
         SourceAnalysisCapability::LowRegisterBassPitched => analyze_low_register_bass(input, rate)?,
+        SourceAnalysisCapability::BowedLowWidePitched => analyze_bowed_low(input, rate)?,
+        SourceAnalysisCapability::SoloVoice => {
+            crate::voice_model::analyze_solo_voice_performance(input, rate)?
+        }
         SourceAnalysisCapability::UnpitchedPercussionTransient => {
             analyze_unpitched_percussion(input, rate)?
         }
         SourceAnalysisCapability::Unsupported => {
             return Err(format!(
-                "Source '{}' has no implemented Stage 1 analyzer capability",
-                source.id
+                "Polyphonic multi-voice source '{}' ({}) is outside SpectraCraft's single-source Stage 1 scope; select a solo voice profile.",
+                source.name, source.id
             )
             .into());
         }
@@ -1097,28 +1384,43 @@ pub fn analyze_for_source(
 }
 
 /// Low-register pitched bass cue extractor (28-420 Hz, 22 Hz HPF, source-free).
-/// Designed for 4/5-string electric bass, upright bass, and low bowed strings without
-/// modifying the authoritative guitar analyzer (`analyze_guitar`).
+/// Designed for 4/5-string electric bass and upright bass without modifying the
+/// authoritative guitar analyzer (`analyze_guitar`).
 pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance> {
+    analyze_yin_pitched_band(input, rate, 6000.0, 30, 480, 28.0, 420.0, 22.0, 0.24)
+}
+
+/// Wide-register bowed-low cue extractor (50-1600 Hz, 40 Hz HPF, source-free) for cello
+/// (down to C2 ~65.4 Hz) and viola (up through 880+ Hz) without ceiling clipping or octave
+/// folding (Audit F12).
+pub fn analyze_bowed_low(input: &[f32], rate: u32) -> Result<Performance> {
+    analyze_yin_pitched_band(input, rate, 12000.0, 60, 600, 50.0, 1600.0, 40.0, 0.22)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn analyze_yin_pitched_band(
+    input: &[f32],
+    rate: u32,
+    fs: f64,
+    hop_ds: usize,
+    win_ds: usize,
+    min_f0: f64,
+    max_f0: f64,
+    hp_hz: f64,
+    cmndf_threshold: f64,
+) -> Result<Performance> {
     if !valid_rate(rate)
         || input.is_empty()
         || input.len() > rate as usize * 90
         || input.iter().any(|v| !v.is_finite() || v.abs() > 4.)
     {
-        return Err("Invalid low-register bass input".into());
+        return Err("Invalid pitched-band input".into());
     }
-    const FS: f64 = 6000.0;
-    const HOP_S: f64 = 0.005;
-    const H: usize = 30; // 5 ms at 6 kHz
-    const WIN: usize = 480; // 80 ms at 6 kHz (half = 240 -> 25 Hz lag floor)
-    const MIN_F0: f64 = 28.0;
-    const MAX_F0: f64 = 420.0;
-
-    let ratio = f64::from(rate) / FS;
+    let hop_s = hop_ds as f64 / fs;
+    let ratio = f64::from(rate) / fs;
     let cutoff = 0.42 / ratio.max(1.0);
     let mut smooth_dc = 0.0_f64;
-    // 22 Hz DC/rumble filter preserves B0 (30.87 Hz), E1 (41.20 Hz), and A1 (55.00 Hz).
-    let hp = 1.0 - (-TAU * 22.0 / FS).exp();
+    let hp = 1.0 - (-TAU * hp_hz / fs).exp();
     let ds_len = (input.len() as f64 / ratio).ceil() as usize;
     let mut s = Vec::with_capacity(ds_len + 1);
     for i in 0..ds_len {
@@ -1144,21 +1446,22 @@ pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance
         s.push(v - smooth_dc);
     }
 
-    let frame_count = s.len().div_ceil(H);
-    let half = WIN / 2;
-    let min_lag = ((FS / MAX_F0).floor() as usize).max(4);
-    let max_lag = ((FS / MIN_F0).ceil() as usize).min(half.saturating_sub(1));
+    let frame_count = s.len().div_ceil(hop_ds);
+    let half = win_ds / 2;
+    let min_lag = ((fs / max_f0).floor() as usize).max(4);
+    let max_lag = ((fs / min_f0).ceil() as usize).min(half.saturating_sub(1));
     let mut diff = vec![0.0_f64; max_lag + 1];
     let mut cmndf = vec![1.0_f64; max_lag + 1];
+    let rms_half_win = ((fs * 0.006).round() as usize).max(16);
 
     let mut frame_rms = Vec::with_capacity(frame_count);
     let mut frame_f0: Vec<Option<f64>> = Vec::with_capacity(frame_count);
 
     for i in 0..frame_count {
-        let center = i * H;
+        let center = i * hop_ds;
         // 12 ms local RMS gate for crisp onset/offset detection
-        let r_lo = center.saturating_sub(36);
-        let r_hi = (center + 36).min(s.len());
+        let r_lo = center.saturating_sub(rms_half_win);
+        let r_hi = (center + rms_half_win).min(s.len());
         let rms = if r_hi > r_lo {
             (s[r_lo..r_hi].iter().map(|v| v * v).sum::<f64>() / (r_hi - r_lo) as f64).sqrt()
         } else {
@@ -1171,11 +1474,11 @@ pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance
             continue;
         }
         let win_start = center.saturating_sub(half);
-        if win_start + WIN > s.len() {
+        if win_start + win_ds > s.len() {
             frame_f0.push(None);
             continue;
         }
-        let win = &s[win_start..win_start + WIN];
+        let win = &s[win_start..win_start + win_ds];
         for tau in 1..=max_lag {
             let mut sum = 0.0;
             for k in 0..half {
@@ -1196,7 +1499,7 @@ pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance
         let mut best_tau: Option<usize> = None;
         let mut tau = min_lag;
         while tau <= max_lag {
-            if cmndf[tau] < 0.24 {
+            if cmndf[tau] < cmndf_threshold {
                 while tau < max_lag && cmndf[tau + 1] < cmndf[tau] {
                     tau += 1;
                 }
@@ -1219,8 +1522,8 @@ pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance
             } else {
                 t0 as f64
             };
-            let hz = FS / refined;
-            if (MIN_F0..=MAX_F0).contains(&hz) {
+            let hz = fs / refined;
+            if (min_f0..=max_f0).contains(&hz) {
                 Some(hz)
             } else {
                 None
@@ -1230,7 +1533,7 @@ pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance
     }
 
     // Backfill up to 8 attack/release frames inside high-RMS intervals from adjacent valid F0
-    // so 80 ms YIN window centering never trims bass onsets or offsets.
+    // so YIN window centering never trims note onsets or offsets.
     for _ in 0..8 {
         let prev = frame_f0.clone();
         for i in 0..frame_count {
@@ -1254,7 +1557,7 @@ pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance
             EvidenceStatus::Uncertain
         };
         frame_evidence.push(FrameEvidence {
-            time_s: i as f64 * HOP_S,
+            time_s: i as f64 * hop_s,
             level_rms: frame_rms[i],
             status,
             selected_hz: frame_f0[i],
@@ -1291,8 +1594,8 @@ pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance
             }
         }
         if hz_vec.len() >= 8 {
-            let start_s = (start_idx as f64 * HOP_S).clamp(0.0, duration_s);
-            let end_s = (j as f64 * HOP_S).min(duration_s);
+            let start_s = (start_idx as f64 * hop_s).clamp(0.0, duration_s);
+            let end_s = (j as f64 * hop_s).min(duration_s);
             if end_s > start_s + 0.030 {
                 notes.push(Note {
                     string_id: None,
@@ -1312,9 +1615,10 @@ pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance
     Ok(Performance {
         rate,
         samples: input.len(),
-        hop_s: HOP_S,
+        hop_s,
         notes,
         frame_evidence,
+        voice_track: None,
     })
 }
 
@@ -1370,8 +1674,8 @@ pub fn analyze_unpitched_percussion(input: &[f32], rate: u32) -> Result<Performa
     let mut notes = Vec::new();
     let min_gap_frames = 8usize; // 40 ms refractory
     let mut last_onset: Option<usize> = None;
-    for i in 1..energies.len() {
-        let prev = energies[i - 1];
+    for i in 0..energies.len() {
+        let prev = if i == 0 { 0.0 } else { energies[i - 1] };
         let curr = energies[i];
         if curr > 0.025 && curr > prev * 2.5 && last_onset.is_none_or(|l| i >= l + min_gap_frames) {
             last_onset = Some(i);
@@ -1420,6 +1724,7 @@ pub fn analyze_unpitched_percussion(input: &[f32], rate: u32) -> Result<Performa
         hop_s: HOP_S,
         notes,
         frame_evidence,
+        voice_track: None,
     })
 }
 
@@ -1789,6 +2094,7 @@ pub fn analyze_guitar(input: &[f32], rate: u32) -> Result<Performance> {
             hop_s: HOP_S,
             notes: Vec::new(),
             frame_evidence,
+            voice_track: None,
         });
     }
     // Low enough to retain quiet attacks (~-30 dB vs peak) while staying above silence floor.
@@ -2210,6 +2516,7 @@ pub fn analyze_guitar(input: &[f32], rate: u32) -> Result<Performance> {
         hop_s: HOP_S,
         notes,
         frame_evidence,
+        voice_track: None,
     };
     let check = perf.synthesize_dry()?;
     let peak = check.iter().map(|v| v.abs()).fold(0_f32, f32::max);
@@ -2839,6 +3146,7 @@ pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {
             hop_s: 0.005,
             notes: vec![],
             frame_evidence: vec![],
+            voice_track: None,
         });
     }
     let mut base = vec![0.; n];
@@ -3033,6 +3341,7 @@ pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {
         hop_s: 0.005,
         notes,
         frame_evidence: vec![],
+        voice_track: None,
     })
 }
 
@@ -3617,6 +3926,17 @@ pub fn measure_spectral_summary(samples: &[f32], rate: u32) -> SpectralSummary {
     }
 }
 
+/// Deterministic zero-centered white noise sample in `[-1.0, +1.0]` using the upper 32 bits
+/// of a 64-bit LCG (fixes 31-bit shift negative-only bias).
+#[inline]
+pub(crate) fn next_centered_white_noise(noise_state: &mut u64) -> f64 {
+    *noise_state = noise_state
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
+    let u = (*noise_state >> 32) as u32;
+    (f64::from(u) / f64::from(u32::MAX)) * 2.0 - 1.0
+}
+
 #[cfg(test)]
 mod source_regen_tests {
     use super::*;
@@ -3695,6 +4015,7 @@ mod source_regen_tests {
                 make_note(1.25, 0.50, 1400.0),
             ],
             frame_evidence: vec![],
+            voice_track: None,
         };
 
         let y_cello = perf
@@ -3792,6 +4113,7 @@ mod source_regen_tests {
                 shape: Shape::default(),
             }],
             frame_evidence: vec![],
+            voice_track: None,
         };
 
         let render_prompt = |rig: &studio_catalog::StudioRig| -> Vec<f32> {
@@ -3801,8 +4123,10 @@ mod source_regen_tests {
             capture::render_studio_rig(&dry, rate, rig, &sources, &mics, &surfaces)
         };
 
-        let mut base_rig = studio_catalog::StudioRig::default();
-        base_rig.source_index = cello_idx;
+        let base_rig = studio_catalog::StudioRig {
+            source_index: cello_idx,
+            ..Default::default()
+        };
         let out_base = render_prompt(&base_rig);
 
         // 1. Changing Source updates prompt output
@@ -3962,6 +4286,7 @@ mod source_regen_tests {
                 shape: Shape::default(),
             }],
             frame_evidence,
+            voice_track: None,
         };
 
         let y_piano = perf.synthesize_dry_for_source(piano).expect("piano render");
@@ -4077,6 +4402,7 @@ mod source_regen_tests {
                 },
             ],
             frame_evidence: vec![],
+            voice_track: None,
         };
 
         // 1. Character targets produce distinct waveforms (Natural vs Analog vs Digital)
@@ -4158,6 +4484,7 @@ mod source_regen_tests {
                 shape: Shape::default(),
             }],
             frame_evidence: vec![],
+            voice_track: None,
         };
         let repicked_bend = Performance {
             rate,
@@ -4177,6 +4504,7 @@ mod source_regen_tests {
                 shape: Shape::default(),
             }],
             frame_evidence: vec![],
+            voice_track: None,
         };
 
         let y_bend = pure_bend.synthesize_dry().unwrap();
@@ -4222,6 +4550,7 @@ mod source_regen_tests {
             hop_s,
             notes: vec![note_s0.clone()],
             frame_evidence: vec![],
+            voice_track: None,
         }
         .synthesize_dry()
         .unwrap();
@@ -4231,6 +4560,7 @@ mod source_regen_tests {
             hop_s,
             notes: vec![note_s1.clone()],
             frame_evidence: vec![],
+            voice_track: None,
         }
         .synthesize_dry()
         .unwrap();
@@ -4240,6 +4570,7 @@ mod source_regen_tests {
             hop_s,
             notes: vec![note_s0.clone(), note_s1],
             frame_evidence: vec![],
+            voice_track: None,
         }
         .synthesize_dry()
         .unwrap();
@@ -4264,6 +4595,7 @@ mod source_regen_tests {
             hop_s,
             notes: vec![note_s0, shared_second.clone()],
             frame_evidence: vec![],
+            voice_track: None,
         }
         .synthesize_dry()
         .unwrap();
@@ -4273,6 +4605,7 @@ mod source_regen_tests {
             hop_s,
             notes: vec![shared_second],
             frame_evidence: vec![],
+            voice_track: None,
         }
         .synthesize_dry()
         .unwrap();
@@ -4323,15 +4656,161 @@ mod source_regen_tests {
             "expected zero-centered mean, got {mean}"
         );
     }
-}
 
-/// Deterministic zero-centered white noise sample in `[-1.0, +1.0]` using the upper 32 bits
-/// of a 64-bit LCG (fixes 31-bit shift negative-only bias).
-#[inline]
-pub(crate) fn next_centered_white_noise(noise_state: &mut u64) -> f64 {
-    *noise_state = noise_state
-        .wrapping_mul(6364136223846793005)
-        .wrapping_add(1442695040888963407);
-    let u = (*noise_state >> 32) as u32;
-    (f64::from(u) / f64::from(u32::MAX)) * 2.0 - 1.0
+    #[test]
+    fn f12_bowed_low_viola_and_cello_preserve_raw_pitch_without_octave_folding() {
+        let rate = 48_000_u32;
+        let sources = crate::studio_catalog::load_source_catalog_from_disk_or_embedded();
+        let viola = sources
+            .iter()
+            .find(|s| s.name == "Viola")
+            .expect("Viola in source catalog");
+        let cello = sources
+            .iter()
+            .find(|s| s.name == "Cello")
+            .expect("Cello in source catalog");
+        assert_eq!(
+            source_analysis_capability(viola),
+            SourceAnalysisCapability::BowedLowWidePitched
+        );
+        assert_eq!(
+            source_analysis_capability(cello),
+            SourceAnalysisCapability::BowedLowWidePitched
+        );
+
+        // 4 viola notes across 220 / 440 / 660 / 880 Hz (plus cello 65.41 Hz below)
+        let expected_hz = [220.0_f64, 440.0, 660.0, 880.0];
+        let mut sig = vec![0.0_f32; rate as usize * 3];
+        for (idx, &hz) in expected_hz.iter().enumerate() {
+            let start = ((0.15 + idx as f64 * 0.65) * f64::from(rate)) as usize;
+            let end = start + (0.45 * f64::from(rate)) as usize;
+            for (k, sample) in sig[start..end].iter_mut().enumerate() {
+                let lt = k as f64 / f64::from(rate);
+                let env = (lt / 0.02).min(1.0);
+                *sample += (0.30
+                    * env
+                    * ((TAU * hz * lt).sin()
+                        + 0.45 * (TAU * 2.0 * hz * lt).sin()
+                        + 0.20 * (TAU * 3.0 * hz * lt).sin())) as f32;
+            }
+        }
+        let (perf, _label) = analyze_for_source(&sig, rate, viola).expect("viola analysis");
+        assert_eq!(
+            perf.notes.len(),
+            4,
+            "expected all 4 viola notes (220/440/660/880 Hz), got {}",
+            perf.notes.len()
+        );
+        for (note, &exp_hz) in perf.notes.iter().zip(expected_hz.iter()) {
+            let mut hzs = note.hz.clone();
+            hzs.sort_by(|a, b| a.total_cmp(b));
+            let med = hzs[hzs.len() / 2];
+            let cents = 1200.0 * (med / exp_hz).log2().abs();
+            assert!(
+                cents < 25.0,
+                "viola note expected {exp_hz} Hz, got {med:.2} Hz ({cents:.1} cents)"
+            );
+        }
+
+        // Verify cello C2 (65.41 Hz) also resolves accurately through BowedLowWidePitched
+        let mut cello_sig = vec![0.0_f32; rate as usize];
+        let start = (0.10 * f64::from(rate)) as usize;
+        let end = (0.80 * f64::from(rate)) as usize;
+        for (k, sample) in cello_sig[start..end].iter_mut().enumerate() {
+            let lt = k as f64 / f64::from(rate);
+            *sample = (0.35 * ((TAU * 65.41 * lt).sin() + 0.4 * (TAU * 130.82 * lt).sin())) as f32;
+        }
+        let (cello_perf, _) = analyze_for_source(&cello_sig, rate, cello).expect("cello C2");
+        assert_eq!(cello_perf.notes.len(), 1);
+        let mut c_hzs = cello_perf.notes[0].hz.clone();
+        c_hzs.sort_by(|a, b| a.total_cmp(b));
+        let c_med = c_hzs[c_hzs.len() / 2];
+        assert!(
+            1200.0 * (c_med / 65.41).log2().abs() < 25.0,
+            "cello C2 expected 65.41 Hz, got {c_med:.2} Hz"
+        );
+    }
+
+    #[test]
+    fn f13_percussion_hit_at_frame_zero_matches_shifted_hit() {
+        let rate = 48_000_u32;
+        let len = rate as usize;
+        let mut hit_at_zero = vec![0.0_f32; len];
+        let mut hit_shifted = vec![0.0_f32; len];
+        let shift = (0.10 * f64::from(rate)) as usize;
+        let hit_len = (0.08 * f64::from(rate)) as usize;
+        let mut rng = 0x517c_c1b7_2722_0a95_u64;
+        for k in 0..hit_len {
+            let lt = k as f64 / f64::from(rate);
+            let u = next_centered_white_noise(&mut rng);
+            let v = (0.45 * (-lt / 0.015).exp() * u) as f32;
+            hit_at_zero[k] = v;
+            hit_shifted[shift + k] = v;
+        }
+
+        let p0 = analyze_unpitched_percussion(&hit_at_zero, rate).expect("frame-0 hit");
+        let p1 = analyze_unpitched_percussion(&hit_shifted, rate).expect("100ms shifted hit");
+        assert_eq!(p0.samples, len);
+        assert_eq!(p1.samples, len);
+        assert_eq!(p0.notes.len(), 1, "frame-0 percussion hit must be detected");
+        assert_eq!(p1.notes.len(), 1, "shifted percussion hit must be detected");
+        assert!(p0.notes[0].start <= 0.005, "start={}", p0.notes[0].start);
+        assert!(
+            (p1.notes[0].start - 0.10).abs() <= 0.010,
+            "shifted start={}",
+            p1.notes[0].start
+        );
+        let dur0 = p0.notes[0].end - p0.notes[0].start;
+        let dur1 = p1.notes[0].end - p1.notes[0].start;
+        assert!(
+            (dur0 - dur1).abs() <= 0.015,
+            "frame-0 duration {dur0:.3}s should match shifted duration {dur1:.3}s"
+        );
+    }
+
+    #[test]
+    fn unified_cue_patching_and_note_summarization_roundtrip() {
+        let mut perf = Performance {
+            rate: 48_000,
+            samples: 48_000,
+            hop_s: 0.004,
+            notes: vec![Note {
+                string_id: Some(0),
+                re_picks: None,
+                start: 0.10,
+                end: 0.60,
+                hz: vec![220.0, 222.0, 224.0],
+                level_steps: vec![0.20, 0.30, 0.25],
+                _accent: None,
+                shape: Shape::default(),
+            }],
+            frame_evidence: vec![FrameEvidence {
+                time_s: 0.25,
+                level_rms: 0.1,
+                status: EvidenceStatus::Uncertain,
+                selected_hz: Some(222.0),
+                tonal_fraction: 0.7,
+                hypotheses: vec![],
+            }],
+            voice_track: None,
+        };
+        let patch: NoteEditPatch = serde_json::from_value(serde_json::json!({
+            "index": 0,
+            "gainScale": 1.5,
+            "rePicks": [
+                { "offset_s": 0.30, "strength": 0.7 },
+                { "offset_s": 0.12, "strength": 0.5 },
+                { "offset_s": 9.99, "strength": 0.5 }
+            ]
+        }))
+        .unwrap();
+        perf.apply_note_patches(&[patch]).unwrap();
+        let summaries = perf.summarize_notes();
+        assert_eq!(summaries.len(), 1);
+        assert!((summaries[0].peak_level - 0.45).abs() < 1e-9);
+        assert_eq!(summaries[0].re_picks.len(), 2);
+        assert!((summaries[0].re_picks[0].offset_s - 0.12).abs() < 1e-9);
+        assert_eq!(summaries[0].uncertain_overlap_count, 1);
+        assert_eq!(perf.transition_evidence().len(), 1);
+    }
 }

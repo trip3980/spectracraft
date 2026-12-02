@@ -1,21 +1,24 @@
 # SpectraCraft
 
-A single-source audio workstation that regenerates a clean dry performance from a reference track, lets you surgically refine it, optionally places it in a chosen microphone and room environment, and exports standard audio/marker interchange bundles to external DAWs and audio editors.
+> **SpectraCraft is a native Rust program only; no web or TypeScript surface is supported.** (See [`SPECTRACRAFT_BIBLE.md`](./SPECTRACRAFT_BIBLE.md) Section 01 — Permanent Product Definition.)
+
+A native Rust single-source audio workstation that regenerates a clean dry performance from a reference track, lets you surgically refine it, optionally places it in a chosen microphone and room environment, and exports standard audio/marker interchange bundles to external DAWs and audio editors.
 
 Repository: <https://github.com/storytold/spectracraft>
 
 ## Authoritative Specification & Architecture Docs
 
 - **[`SPECTRACRAFT_SPEC.md`](./SPECTRACRAFT_SPEC.md)** — Canonical Rust architecture, five-stage pipeline contract, acoustic mathematics, UI boundaries, Candidate review policy (Section 14), and verification requirements.
-- **[`SPECTRACRAFT_BIBLE.md`](./SPECTRACRAFT_BIBLE.md)** — Expanded governing document (Sections 00–22, 40+ stable `SC-*` enforcement requirement IDs, Stage 4 platform/role decisions, Rust-first engine boundary, and Section 09 Security & Robustness Checklist).
+- **[`SPECTRACRAFT_BIBLE.md`](./SPECTRACRAFT_BIBLE.md)** — Expanded governing document (Sections 00–22, 40+ stable `SC-*` enforcement requirement IDs, permanent native-Rust-only product rule, Stage 4 platform/role decisions, and Section 09 Security & Robustness Checklist).
 - **[`AUDIT_PROGRESS.md`](./AUDIT_PROGRESS.md)** — Implementation and verification evidence ledger tracking all 33 baseline audit findings (`H1–H15`, `M1–M18`) with independent implementation and verification dimensions.
 - **[`spectracraft-mono/source-qualification/PROTOCOL.md`](./spectracraft-mono/source-qualification/PROTOCOL.md)** — Recorded-source qualification protocol, versioned fixture manifest, frozen criteria, and generated 138-source coverage matrix.
 - **[`GEMINI.md`](./GEMINI.md)** & **[`.agents/skills/security-robustness-check/SKILL.md`](./.agents/skills/security-robustness-check/SKILL.md)** — Repository guide and standing pre-export security & robustness checklist.
-- **[`PLATFORM.md`](./PLATFORM.md)** — Cross-platform shell architecture & GitHub CI matrix (sole native GPUI desktop for Windows/Linux/macOS, Tauri 2 mobile-only shell for Android/iOS, GPUI-free `plugin-ffi` host, and optional secondary Browser/Express workbench).
+- **[`PLATFORM.md`](./PLATFORM.md)** — Cross-platform shell architecture & GitHub CI matrix (sole native GPUI desktop for Windows/Linux/macOS, Tauri 2 mobile-only shell for Android/iOS, and GPUI-free `plugin-ffi` host).
 - **[`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md)** — UI-free `AudioPipelineEngine`, `DawPluginHost`, `PLUGIN_PARAMS`, zero-allocation `RealtimeStage5Processor`, C-ABI `--features plugin-ffi` (`include/spectracraft_plugin.h`), and thin DAW/editor interchange layer (`daw_bridge.rs`).
 - **[`spectracraft-mono/DESIGN-CONTRACT.md`](./spectracraft-mono/DESIGN-CONTRACT.md)** — Historical dry-listening checklist & visual/audio separation notes; reconciled under [`SPECTRACRAFT_SPEC.md`](./SPECTRACRAFT_SPEC.md) §14 and `SC-GOV-04` so valid `Candidate` audition and stage export remain available without falsely claiming human listening approval.
 - **[`CRAFT_LIBS_MAINTENANCE.md`](./CRAFT_LIBS_MAINTENANCE.md)** — Pinned `storytold/craft-libs` Git dependency policy and thin adapter isolation (`report_export.rs`, `settings_store.rs`, `update_manager.rs`).
 - **[`docs/GPUI_INTEGRATION.md`](./docs/GPUI_INTEGRATION.md)** — Primary native GPUI desktop foundation (`apps/spectracraft-gpui/`), MSRV/workspace isolation, performance budgets, and verification ledger.
+- **[`docs/audio-integration/README.md`](./docs/audio-integration/README.md)** — Native Rust audio integration specification (`SC-LIB-*`), phased implementation plan, dependency decisions, verification matrix, and persistent recall/status records.
 - **[`CONTRIBUTING.md`](./CONTRIBUTING.md)** & **[`SECURITY.md`](./SECURITY.md)** — Contributor verification workflow, invariant checklist, and private vulnerability reporting policy.
 - **[`spectracraft-mono/THIRD-PARTY.md`](./spectracraft-mono/THIRD-PARTY.md)** — Third-party crate and reference attributions.
 
@@ -36,7 +39,7 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 - **Stage 1 physics unchanged**: Persistent-state physics, additive re-pick, and continuous-bend behavior remain strictly intact.
 - **Zero original PCM in Stage 1–5 outputs**: Regenerated stages never blend original PCM, source phase, or copied residuals into processed outputs.
 - **Blind Before/After reporting isolation**: Before and After analyzers inspect only their own single WAV input; comparison summaries are computed strictly from numeric deltas.
-- **Thin `craft-libs` adapters**: All `craft-pdf`, `craft-atomic`, and `craft-settings` calls stay isolated behind thin adapters (`report_export.rs`, `settings_store.rs`, `update_manager.rs`) pinned to explicit commits in `Cargo.lock`.
+- **Thin `craft-libs` adapters**: All `craft-pdf`, `craft-atomic`, `craft-docx`, `craft-wordmodel`, `craft-midi`, and `craft-settings` calls stay isolated behind thin adapters (`report_export.rs`, `settings_store.rs`, `update_manager.rs`) pinned to explicit commits in `Cargo.lock`.
 - **Independent stage bypass & display isolation**: Optional stages (3–5) default to bypassed (bit-identical to dry), and visual navigation/zooming never alters audio or render fingerprints.
 
 ## Workspace Layout
@@ -48,24 +51,24 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 ├── include/
 │   └── spectracraft_plugin.h          # C99/C++11 ABI header for VST3, AUv3, AAX, CLAP, and JUCE DAW plugin bridges
 ├── apps/spectracraft-gpui/            # Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; opt-in member, Rust 1.100.0)
-├── package.json                       # Optional secondary Browser/Express workbench + GPUI / Plugin / Tauri mobile scripts
-├── server.ts                          # Optional secondary local Express + Vite dev/API workbench bridge (portable os.tmpdir paths)
-├── src/                               # React + TypeScript UI (shared by Tauri mobile WebView and optional secondary browser workbench)
+├── package.json                       # Zero-dependency Cargo & SOURCE-SHA256.json task helper scripts (no web or TypeScript build)
 ├── src-tauri/                         # Tauri 2 mobile-only packaging shell (Android & iOS; excluded from root Cargo workspace)
 │   ├── Cargo.toml                     # Standalone crate linking spectracraft-mono (default-features = false)
 │   ├── tauri.conf.json                # Mobile bundle config
+│   ├── mobile-shell/                  # Minimal static mobile container shell (zero TypeScript/React/Express)
 │   ├── capabilities/default.json      # Tauri 2 ACL permissions
 │   ├── icons/                         # App icons (32x32, 128x128, 512x512)
-│   └── src/                           # Thin IPC bridge (lib.rs with mobile_entry_point + main.rs)
+│   └── src/                           # Thin Rust IPC bridge (lib.rs with mobile_entry_point + main.rs)
 └── spectracraft-mono/                 # Native Rust DSP core, DAW plugin host, CLI, and QA engine
     ├── src/
     │   ├── lib.rs                     # Core DSP library & module exports
     │   ├── pipeline.rs                # 5-stage pipeline, AudioPipelineEngine, EngineStateSnapshot
     │   ├── plugin_host.rs             # DawPluginHost, PLUGIN_PARAMS (18 params), RealtimeStage5Processor, opt-in plugin-ffi
-    │   ├── app_session.rs             # Framework-neutral session, provenance, Undo/Redo, EngineStateSnapshot bridge
+    │   ├── app_session.rs             # Framework-neutral session, project save/load, provenance, Undo/Redo, EngineStateSnapshot bridge
+    │   ├── session_ledger.rs          # Disk-backed multi-revision ledger & all-or-nothing restore contract
     │   ├── daw_bridge.rs              # Thin DAW/editor interchange layer (Audition, Logic Pro, DAW, SoundCraft)
     │   ├── technical_report.rs        # Blind Before/After analyzer & stacked comparison plots
-    │   ├── report_export.rs           # Thin adapter for craft-pdf & craft-atomic
+    │   ├── report_export.rs           # Thin adapter for craft-pdf, craft-docx, craft-midi & craft-atomic
     │   ├── settings_store.rs          # Thin adapter for craft-settings (config.toml)
     │   ├── update_manager.rs          # Non-blocking launch update check & 3-choice verification flow
     │   ├── platform.rs                # OS abstraction layer
@@ -83,7 +86,6 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 | --- | --- |
 | **Core Rust CLI / QA / DAW Plugin Host** | **Rust 1.95+** (`rustup`, `cargo`, `rustfmt`, `clippy`). Zero Python, FFmpeg, or UI runtime dependencies. |
 | **Native GPUI Desktop (Sole Native Desktop)** (`apps/spectracraft-gpui`) | **Rust 1.100.0** (pinned in `apps/spectracraft-gpui/rust-toolchain.toml`); on Linux: `pkg-config`, `libasound2-dev`, `libx11-dev`, `libxcb-*`, `libxkbcommon-*`, `libgl1-mesa-dev`, `libfontconfig1-dev`, `libwayland-dev`, `libvulkan-dev`, `libgtk-3-dev`; on Windows: Visual Studio C++ Build Tools; on macOS: Xcode Command Line Tools. |
-| **Optional Secondary Browser/Express Workbench & Mobile WebView UI** | **Node.js 22.18+** (native TypeScript execution for `npm start`) and `npm` with `package-lock.json` (`npm ci`). |
 | **Tauri 2 Mobile (iOS)** | macOS host, **Xcode 15+**, CocoaPods (`brew install cocoapods`), Tauri 2 CLI (`cargo install tauri-cli --version "^2"`), Rust targets `aarch64-apple-ios` & `aarch64-apple-ios-sim`, Apple Developer Team ID for device signing. |
 | **Tauri 2 Mobile (Android)** | **Android Studio**, Android SDK (API 26+), Android NDK (`NDK_HOME`), Java 17 (`JAVA_HOME`), Tauri 2 CLI, Rust targets `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, keystore for release signing. |
 
@@ -97,23 +99,18 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 cargo build --release --locked
 ```
 
-This produces `target/release/spectracraft-mono` and `target/release/spectracraft-qa`. To launch the optional local React + Express workstation bridge against the compiled Rust binaries from a fresh clone:
-
-```sh
-npm install
-npm run dev
-```
+This produces `target/release/spectracraft-mono` and `target/release/spectracraft-qa`.
 
 ### 2. Native Desktop Workstation (`apps/spectracraft-gpui` via GPUI — Sole Native Desktop)
 
-SpectraCraft's sole native desktop workstation is `apps/spectracraft-gpui/` (Linux, Windows, macOS); the legacy `egui`/`eframe` desktop (`spectracraft-desktop`) was retired in Stage 3 of workspace unification. `apps/spectracraft-gpui/` is an opt-in member of the root Cargo workspace sharing the single root `Cargo.lock` and `[workspace.dependencies]` pins, while `default-members = ["spectracraft-mono"]` and the CI `cargo tree` isolation gate (`SC-WORKSPACE-01`) ensure plain `cargo` commands, mobile targets (`src-tauri/`), and DAW plugin hosts stay strictly GPUI-free. It shares `spectracraft-mono`'s authoritative session, background worker pool, spectrogram tile cache, `rodio` playback clock, blind PDF/Markdown reports, and DAW bundle exports:
+SpectraCraft's sole native desktop workstation is `apps/spectracraft-gpui/` (Linux, Windows, macOS). `apps/spectracraft-gpui/` is an opt-in member of the root Cargo workspace sharing the single root `Cargo.lock` and `[workspace.dependencies]` pins, while `default-members = ["spectracraft-mono"]` and the CI `cargo tree` isolation gate (`SC-WORKSPACE-01`) ensure plain `cargo` commands, mobile targets (`src-tauri/`), and DAW plugin hosts stay strictly GPUI-free. It shares `spectracraft-mono`'s authoritative `AppSession`, native project save/reopen (`project.json`), background worker pool (`JobRunner`), spectrogram tile cache, `rodio` playback clock, blind PDF/DOCX/Markdown reports, and DAW bundle exports:
 
 ```sh
 # Check, test, run, or build the native GPUI desktop workstation (Rust 1.100.0)
-npm run gpui:check    # cargo check --locked -p spectracraft-gpui
-npm run gpui:test     # cargo test --locked -p spectracraft-gpui
-npm run gpui:run -- [optional-input.wav]
-npm run gpui:build    # cargo build --locked --release -p spectracraft-gpui
+cargo check --locked -p spectracraft-gpui
+cargo test --locked -p spectracraft-gpui
+cargo run --locked -p spectracraft-gpui -- [optional-input.wav]
+cargo build --locked --release -p spectracraft-gpui
 ```
 
 > **Packaging note:** `spectracraft-gpui` outputs standalone native executables (`target/release/spectracraft-gpui`). Use platform packagers (`cargo-deb`, `cargo-packager`, `cargo-bundle`, Inno Setup / WiX) for distributable desktop installers.
@@ -125,28 +122,28 @@ See [`docs/GPUI_INTEGRATION.md`](./docs/GPUI_INTEGRATION.md) for MSRV reconcilia
 For **VST3**, **AU / AUv3**, **AAX**, **CLAP**, and **JUCE** plugin wrappers, `spectracraft-mono::plugin_host` exposes `DawPluginHost`, `PluginDescriptor`, the 18-parameter `PLUGIN_PARAMS` automation table, the zero-allocation `RealtimeStage5Processor` (with PDC `latency_samples()`), and the opt-in C99/C++11 FFI (`include/spectracraft_plugin.h`):
 
 ```sh
-npm run plugin:check
-npm run plugin:test
+cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
+cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host
 ```
 
 See [`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md) for full lifecycle mapping, ARA2 vs. real-time callback boundaries, and C-ABI symbol contracts. Compiled `.vst3`/`.component`/`.aaxplugin`/`.clap` bundles are external SDK targets and are not committed binaries.
 
 ### 4. Tauri 2 Mobile Shell (iOS & Android — Mobile-Only)
 
-`src-tauri/` remains excluded from the root Cargo workspace (`exclude = ["src-tauri"]`) and serves as SpectraCraft's **mobile-only** shell for iOS and Android over `spectracraft-mono` (`default-features = false`, GPUI-free). Desktop builds use native GPUI (`apps/spectracraft-gpui`). `src-tauri/src/lib.rs` wires the Stage 1–5 workstation workflow directly via native IPC (`#[cfg_attr(mobile, tauri::mobile_entry_point)]`) with a strict CSP (`src-tauri/tauri.conf.json`), least-privilege capability (`src-tauri/capabilities/default.json`), and Rust-owned `ScopedHandleRegistry` (`tauri-media://<id>`). Signing identities / keystores are intentionally not committed.
+`src-tauri/` remains excluded from the root Cargo workspace (`exclude = ["src-tauri"]`) and serves as SpectraCraft's **mobile-only** shell for iOS and Android over `spectracraft-mono` (`default-features = false`, GPUI-free). Desktop builds use native GPUI (`apps/spectracraft-gpui`). `src-tauri/src/lib.rs` wires the Stage 1–5 workstation workflow directly via native Rust IPC (`#[cfg_attr(mobile, tauri::mobile_entry_point)]`) backed by `spectracraft_mono::session_ledger::RevisionLedger`, with a strict CSP (`src-tauri/tauri.conf.json`), least-privilege capability (`src-tauri/capabilities/default.json`), and Rust-owned `ScopedHandleRegistry` (`tauri-media://<id>`). Signing identities / keystores are intentionally not committed.
 
 ```sh
 # iOS (macOS + Xcode 15+ + CocoaPods required)
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim
-npm run tauri:ios:init
+cargo tauri ios init
 cargo tauri ios dev          # Simulator / connected device
-npm run tauri:ios:build      # IPA / Xcode archive (configure Apple Team ID in Xcode or tauri.conf.json)
+cargo tauri ios build        # IPA / Xcode archive (configure Apple Team ID in Xcode or tauri.conf.json)
 
 # Android (Android SDK API 26+ + Android NDK + Java 17 required)
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
-npm run tauri:android:init
+cargo tauri android init
 cargo tauri android dev      # Emulator / connected device
-npm run tauri:android:build  # APK / AAB (configure release keystore before Play Store distribution)
+cargo tauri android build    # APK / AAB (configure release keystore before Play Store distribution)
 ```
 
 ### 5. Installer & Platform Build Status (Source Tree vs. Local Host / CI)
@@ -179,7 +176,7 @@ target/release/spectracraft-qa export-daw daw        dry.wav final.wav out-daw/ 
 target/release/spectracraft-qa export-daw soundcraft dry.wav final.wav out-soundcraft/ cues.json "Session Title" 24
 ```
 
-You can also trigger any of the four targets directly from the workstation **Export** dialog (`POST /api/sessions/:id/daw-export`) or the Tauri IPC command `export_daw_interchange`. See [`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md) for the full adapter interface and future VST3/AU/AAX host boundary.
+You can also trigger any of the four targets directly from the native GPUI **Export, Project & Preset** inspector card or the Tauri mobile IPC command `export_daw_interchange`. See [`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md) for the full adapter interface and VST3/AU/AAX host boundary.
 
 ---
 
@@ -189,38 +186,30 @@ You can also trigger any of the four targets directly from the workstation **Exp
 # Rust core, CLI, DAW interchange, blind report 20 Hz–20 kHz sweep, and solo-instrument tests
 cargo test --locked
 cargo fmt --all --check
-cargo clippy --locked --lib --bins --tests
-cargo audit
+cargo clippy --locked --lib --bins --tests -- -D warnings
+cargo deny --locked check advisories
 
 # Native GPUI desktop tests & lint (Rust 1.100.0)
 cargo test --locked -p spectracraft-gpui
 cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings
 cargo fmt -p spectracraft-gpui -- --check
 
-# Source integrity fingerprint verification (regenerate after Rust source edits)
-npm run verify:manifest
-target/release/spectracraft-qa verify-source spectracraft-mono spectracraft-mono/SOURCE-SHA256.json
+# Tauri 2 mobile Rust crate checks
+cargo check --locked --manifest-path src-tauri/Cargo.toml
+cargo test --locked --manifest-path src-tauri/Cargo.toml
 
-# Frontend TypeScript check, unit tests, and production bundle
-npm ci
-npm run lint
-npm run test:ts
-npm run build
+# Source integrity fingerprint verification (regenerate after Rust source edits)
+node scripts/verify-source-manifest.mjs
+target/release/spectracraft-qa verify-source spectracraft-mono spectracraft-mono/SOURCE-SHA256.json
 ```
 
-## Express Bridge Security & Capability Alignment
+## Native Capability & Input Matrix
 
-When running the optional browser bridge (`server.ts`):
-- **Loopback by default**: binds to `127.0.0.1` unless `--host <addr>` or `SPECTRACRAFT_HOST` is explicitly supplied.
-- **Remote & maintenance protection**: non-loopback binds or `SPECTRACRAFT_REMOTE_MODE=1` require `SPECTRACRAFT_AUTH_TOKEN` (`Authorization: Bearer ...`); privileged maintenance endpoints support `SPECTRACRAFT_ADMIN_TOKEN`; `/api/updates/action` is disabled in `NODE_ENV=production` unless `SPECTRACRAFT_ENABLE_DEV_UPDATES=1`.
-- **Origin & proxy hardening**: mutating requests validate full `scheme://host:port` origins and ignore `X-Forwarded-Host` unless `SPECTRACRAFT_TRUST_PROXY=1`; configure explicit origins with `SPECTRACRAFT_ALLOWED_ORIGINS`.
-- **Concurrent server safety**: session storage acquires an exclusive `.server-owner.lock`; a second live instance isolates itself in a per-PID directory without deleting the first instance's artifacts.
-
-| Workflow | Channels | Sample Rates | Max Duration | Formats / Notes |
+| Surface | Channels | Sample Rates | Max Duration | Formats / Notes |
 | --- | --- | --- | --- | --- |
-| **Web Upload & Stage 1–5** | Mono only | 8–96 kHz | 90 s | PCM 8/16/24/32-bit, IEEE Float 32-bit, `WAVE_FORMAT_EXTENSIBLE` (zero implicit resampling) |
-| **Editable Layers Slicer** | Mono only | 8–96 kHz | 29.5 s window | Matches full upload WAV matrix; emits conversion provenance (`sourceEncoding`, `convertedToFloat32`) |
-| **Native GPUI Desktop** (`apps/spectracraft-gpui`) | Mono or stereo (explicitly folded to mono) | 8–96 kHz | 600 s import / 30 s Stage 1 excerpt | Bounded background worker renders Stages 1–5 & spectrogram tiles off the UI thread; dry review binds to `dry.sha256` |
+| **Native GPUI Desktop** (`apps/spectracraft-gpui`) | Mono or stereo (explicitly folded to mono) | 8–96 kHz | 600 s import / 30 s Stage 1 excerpt | Bounded background worker renders Stages 1–5, spectrogram tiles, and native `project.json` bundles off the UI thread; dry review binds to `dry.sha256` |
+| **Tauri 2 Mobile IPC** (`src-tauri`) | Mono or stereo (explicitly folded to mono) | 8–96 kHz | 90 s mobile session budget | Sandboxed `app_cache_dir`/`app_data_dir`, owner-only permissions (`0o700`/`0o600`), `RevisionLedger` CAS & all-or-nothing restore |
+| **Core CLI / QA** (`spectracraft-mono`, `spectracraft-qa`) | Mono (or explicit mono conversion) | 8–96 kHz | Unbounded offline file I/O | Deterministic WAV/JSON/PDF/DOCX/MIDI/DAW export via `craft-atomic` |
 
 ## CLI Quick Reference
 

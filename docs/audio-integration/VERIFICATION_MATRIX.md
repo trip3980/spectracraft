@@ -1,0 +1,102 @@
+# Native Rust integration verification matrix
+
+Initial state: every product verification item is NOT_RUN. Source inspection during document preparation is recorded separately. The implementer must attach actual evidence before marking a check PASS.
+
+## Evidence rules
+
+Each result must identify the tested commit, relevant uncommitted diff identity, command/procedure, platform/toolchain/features, input/fixture identity, outcome, retained output path, and requirement IDs. A result from a modified tree must not be attributed solely to the base commit.
+
+Use `PASS`, `FAIL`, `BLOCKED`, or `NOT_RUN` for verification. A genuinely inapplicable subcase may use `N/A` with a predeclared reason; an unimplemented claimed capability cannot become N/A merely to avoid failure. Preserve historical outcomes with supersession links. Rerun affected checks after relevant implementation changes.
+
+## Required checks
+
+| ID | Check and trigger | Required evidence | Requirements |
+| --- | --- | --- | --- |
+| V01 | Native ownership and reachable code | Trace actual production calls to owned Rust algorithms; inspect changed dependency/features; demonstrate no foreign processing executable, C++/Python bridge, plugin-host substitution, placeholder, or unused integration module | SC-LIB-001, SC-LIB-003, SC-LIB-015, SC-LIB-016 |
+| V02 | Input and metadata boundaries | Empty/short input, invalid rate, NaN/Inf, inconsistent lengths, unsupported channels, frame-versus-element accounting; original bytes unchanged; explicit derivative identity for authorized conversions | SC-LIB-007, SC-LIB-018 |
+| V03 | Shared production/qualification route | For the same source identity and settings, compare selected implementation, effective analysis parameters, serialized evidence, and generated output through worker, engine, CLI, and qualification paths; preserve independent annotations/scoring outside the implementation under test | SC-LIB-003, SC-LIB-006, SC-LIB-016 |
+| V04 | Parameter-only fresh rendering | Analyze a fixture, serialize approved parameters, release source buffers, then render in a fresh Rust process without source-file access; inspect schema and payload semantics for hidden PCM, measured phase, residuals, attacks, encoded fragments, or source-opening paths | SC-LIB-004, SC-LIB-005, SC-LIB-015 |
+| V05 | Evidence immutability | Change voicing, microphone, room, and downstream settings; verify unchanged evidence hash and new appropriate render identity; explicit reanalysis creates a separate evidence revision | SC-LIB-005, SC-LIB-008, SC-LIB-013 |
+| V06 | Frame and timing integrity | Exact full-render frame count/rate/origin; explicit excerpt metadata; boundary attacks, short final window, algorithmic latency, tail policy, FFT normalization, and no silent padding/truncation | SC-LIB-007, SC-LIB-018 |
+| V07 | Cancellation and stale completion | Controlled overlap of jobs; replace source, Undo, cancel during long processing, and submit superseding parameters; reject stale results and guarantee terminal status without session corruption | SC-LIB-008, SC-LIB-012, SC-LIB-013 |
+| V08 | Display isolation | Open/close measurements, refresh meters, hover, zoom, freeze, resize, and scroll; verify unchanged audio/evidence hashes, effective settings, and active revision; verify no unintended transport commands, an unchanged paused playhead, and normal audio-clock progression during active playback | SC-LIB-009, SC-LIB-011 |
+| V09 | Stage scope and bypass | Exercise each bypass with settings retained; verify generated dry remains the Stage 2 target and all samples outside accepted edit bounds remain bit-identical; original monitoring never enters processed output | SC-LIB-002, SC-LIB-010 |
+| V10 | Save/reload and compatibility | Preserve evidence, configuration, implementation/version, seed, metadata, parents, and artifact identity; reject corrupt/oversized data; report unknown implementation/schema; retain readability and prior artifacts after disabling a capability | SC-LIB-005, SC-LIB-008, SC-LIB-013 |
+| V11 | Measurement correctness | Known peak/RMS/spectrum fixtures; silence and short-duration validity; rate/channel variants; applicable EBU loudness/true-peak vectors; JSON-safe undefined values; measurements leave stored audio unchanged | SC-LIB-007, SC-LIB-011, SC-LIB-018 |
+| V12 | Musical boundary regressions | Guitar chords and ringing, low-register bass, bowed upper range, repeated attacks, slides/vibrato, frame-zero percussion, ghost notes, near-silence and quiet endings; verify observations and generated behavior | SC-LIB-002, SC-LIB-006, SC-LIB-014, SC-LIB-018 |
+| V13 | Resource and worker behavior | Declared durations/rates/channels/hardware; measure time, peak memory, parameter size, cancellation response, bounded queue/cache behavior; no heavy work on GPUI callbacks or long session locks | SC-LIB-009, SC-LIB-012 |
+| V14 | Recording-based fidelity | Licensed independently annotated development and held-out recordings; independent musical scoring; declared source/conditions; frozen metrics; retained generated audio and reports; expected labels never derived from the analyzer under test; scope-specific failures remain visible | SC-LIB-006, SC-LIB-014, SC-LIB-016 |
+| V15 | Determinism and generated phase/noise | Same seed/configuration/build gives declared repeatability; record scope of determinism; inspect phase continuity and seeded independent noise; compare statistics across seeds without claiming cross-platform bit identity | SC-LIB-004, SC-LIB-008, SC-LIB-018 |
+| V16 | Feature and platform boundaries | Core/default and `plugin-ffi` remain GPUI/device/UI-free; native desktop builds on tested supported host; additional target/device outcomes recorded independently | SC-LIB-001, SC-LIB-009, SC-LIB-012 |
+| V17 | Actual application workflow | Import supported source, obtain evidence, save parameters, render fresh dry, publish revision, inspect measurements, compare/play/export, save/reopen; include failures and Candidate status | SC-LIB-008, SC-LIB-011, SC-LIB-013, SC-LIB-016 |
+| V18 | Human review and honest recall | Retain reviewer/procedure/revision identity; separate raw and gain-matched audition; record remaining uncertainty; synchronize RECALL/STATUS/audit without converting unperformed checks into PASS | SC-LIB-014, SC-LIB-017 |
+
+The fresh-process check is a test arrangement using SpectraCraft's own Rust code. The application must not gain a subprocess DSP backend. Process isolation alone cannot prove freshness because a malicious or mistaken packet could hide source audio; schema and semantic review remain required.
+
+## Preserve current qualification criteria
+
+The inspected `source-qualification/criteria.json` is version `1.0.0`. Recheck the current file before implementation. The existing numerical targets below apply only where the protocol declares the corresponding metric applicable. Sources: [R14](SOURCES.md).
+
+| Existing metric | Inspected target |
+| --- | --- |
+| Pitched-note precision and recall | Each at least 0.95 |
+| Pitched-note onset tolerance | 50 ms |
+| Pitch tolerance | 50 cents; no octave folding |
+| Offset tolerance | The configured combination of 50 ms minimum and 0.20 duration fraction |
+| Continuous voiced-pitch accuracy | At least 0.95 within the declared 50-cent tolerance |
+| Raw octave-error rate | At most 0.01; unresolved frames count as incorrect |
+| False voicing on unvoiced/silent regions | At most 0.01 for each declared measure |
+| Unpitched-hit precision and recall | Each at least 0.95, with 30 ms onset tolerance and ghost notes included |
+| Technical gates | Unchanged original SHA-256; parameter round trip; deterministic repeat rendering; finite samples; declared headroom; exact frame count; applicable non-silence and bypass checks |
+
+Do not silently add dynamic time warping, pitch correction, octave folding, per-note gain fitting, or hidden normalization to improve scores. Any new envelope, partial-trajectory, noise-statistics, or perceptual measure needs a written definition, applicability rule, and frozen target before held-out evaluation.
+
+The existing criteria include a minimum non-silent RMS gate. Apply that gate only to appropriate non-silent cases; quiet legitimate content and silence need deliberate protocol handling rather than automatic deletion or hidden gain changes.
+
+## Recording matrix
+
+Generate rows from the current source catalog rather than inventing or hard-coding a replacement catalog. Each case must carry source profile, implemented capability, recording provenance/license, file hash, rate/channels/frames, annotations, development-versus-held-out role, applicable metrics, and listening status.
+
+| Scope | Include in scoped evaluation |
+| --- | --- |
+| Human male/female solo voices | Actual low/high registers, vowels, consonants/breath, transitions, vibrato/glides, silence, quiet endings; no fixed pitch assumptions from labels |
+| Plucked strings and guitar | Chords, repicks, sustained ringing, soft attacks, decay, dynamics, low-register bass where claimed |
+| Bowed strings | Sustains, bow changes, vibrato, register transitions, quiet content, simultaneous structures where claimed |
+| Woodwinds and brass | Breath/noise balance, sustained notes, articulated transitions, register changes, vibrato, muted/soft cases where claimed |
+| Keyboards and pitched percussion | Concurrent notes, inharmonic components, attack/decay detail, long ringing where claimed |
+| Unpitched percussion | Frame-zero hits, ghost notes, rolls/repeated hits, isolated and overlapping decays |
+| Ensembles and other unsupported structures | Explicitly scoped implementation and separate evidence, or an honest unsupported result |
+
+Missing recordings remain BLOCKED. Missing human review remains NOT RUN. Synthetic controls establish engineering behavior and must never be relabeled as real-recording qualification. A single pleasing guitar example is not evidence for all strings or voices.
+
+## Suggested command sequence
+
+Run commands from the repository root using the toolchains declared by the current repository. Record actual failures and missing SDKs. Do not silently change toolchains, downgrade pins, remove tests, or replace native work with a browser build.
+
+```bash
+git status --short
+git rev-parse HEAD
+rustc --version
+cargo --version
+cargo test --locked -p spectracraft-mono --lib --tests
+cargo check --locked -p spectracraft-mono --no-default-features --features plugin-ffi
+cargo test --locked -p spectracraft-mono --features bench
+cargo check --locked -p spectracraft-gpui
+cargo test --locked -p spectracraft-gpui
+cargo fmt --all -- --check
+node scripts/verify-source-manifest.mjs
+```
+
+Run the affected crate's Clippy gate and the applicable existing CI checks. Run the source-qualification command with real configured cases:
+
+```bash
+cargo run --locked -p spectracraft-mono --bin spectracraft-qa -- qualify-sources spectracraft-mono/source-qualification/manifest.json spectracraft-mono/source-qualification/criteria.json target/qualification-evidence/native-integration
+```
+
+Verify the current CLI usage before executing the command. Run a case filter only with an actual manifest case ID. Add focused Rust tests for changed behavior using the repository's existing test organization; do not create an unrelated test framework or introduce Python verification dependencies.
+
+## Evidence record fields
+
+For each check, retain: evidence ID; check and requirement IDs; tested commit; working-tree/diff identity; command or listening procedure; fixture hashes; toolchain/platform/features; actual outcome; summary; artifact/log paths; relevant limitations; and superseded-evidence IDs where applicable.
+
+Aggregate phase PASS requires successful evidence for the phase's required scope. A documented blocker may permit independent implementation to continue, but a documented blocker does not count as a passing check.

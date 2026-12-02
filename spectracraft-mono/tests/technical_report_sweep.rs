@@ -67,17 +67,19 @@ fn mandatory_10s_sine_sweep_before_after_report_and_export() {
     let sources = source_catalog();
     let mics = mic_catalog();
     let surfaces = surface_catalog();
-    let mut cfg = PostDryPipelineConfig::default();
-    cfg.mic_enabled = true;
-    cfg.room_enabled = true;
-    cfg.rig = StudioRig::sm7b_foam_reference();
-    cfg.plugin_slot = PluginSlotConfig {
-        enabled: true,
-        plugin_id: PluginId::PhaseLimiter,
-        eq_low_db: 0.0,
-        eq_high_db: 0.0,
-        amount: 0.0,
-        ceiling_dbfs: -1.0,
+    let cfg = PostDryPipelineConfig {
+        mic_enabled: true,
+        room_enabled: true,
+        rig: StudioRig::sm7b_foam_reference(),
+        plugin_slot: PluginSlotConfig {
+            enabled: true,
+            plugin_id: PluginId::PhaseLimiter,
+            eq_low_db: 0.0,
+            eq_high_db: 0.0,
+            amount: 0.0,
+            ceiling_dbfs: -1.0,
+        },
+        ..Default::default()
     };
     let rendered =
         pipeline::run_post_dry_pipeline(&body_f32, RATE, &cfg, &sources, &mics, &surfaces);
@@ -265,7 +267,7 @@ fn mandatory_10s_sine_sweep_before_after_report_and_export() {
     assert!(pdf_lossy.contains("/Im2 Do"));
     assert!(pdf_lossy.contains("/Im3 Do"));
 
-    // Markdown export + documented DOCX fallback
+    // Markdown export + native craft-docx OOXML .docx export (plus minimal-build fallback helper)
     let md_path = tmp_dir.join("sweep-technical-report.md");
     let md_receipt = export_report(&report, &md_path, "markdown").expect("markdown export");
     assert_eq!(md_receipt.actual_format, "markdown");
@@ -274,11 +276,44 @@ fn mandatory_10s_sine_sweep_before_after_report_and_export() {
     assert!(md_text.contains("## 1. Comparison Summary"));
     assert!(md_text.contains("Body peaks at 100/200 Hz"));
 
+    #[cfg(feature = "docx")]
+    {
+        let docx_path = tmp_dir.join("sweep-technical-report.docx");
+        let docx_receipt = export_report(&report, &docx_path, "docx").expect("craft-docx export");
+        assert_eq!(docx_receipt.actual_format, "docx");
+        assert_eq!(docx_receipt.extension, "docx");
+        assert!(!docx_receipt.fallback_used);
+        assert!(docx_receipt.engine.contains("craft-docx"));
+        let docx_bytes = std::fs::read(&docx_path).expect("read exported DOCX");
+        assert!(
+            docx_bytes.starts_with(b"PK\x03\x04"),
+            "Exported DOCX must be a valid OOXML ZIP package"
+        );
+        assert!(
+            docx_bytes.len() > 2_000,
+            "DOCX package should contain structured tables and metadata (got {} bytes)",
+            docx_bytes.len()
+        );
+        let (parsed_title, block_count) =
+            spectracraft_mono::report_export::inspect_docx_package_summary(&docx_bytes)
+                .expect("round-trip read exported DOCX via craft-docx");
+        assert!(parsed_title.contains("10s Log Sine Sweep"));
+        assert!(
+            block_count >= 10,
+            "Expected structured headings and tables in DOCX body, got {block_count}"
+        );
+    }
+
+    // Also verify the minimal `--no-default-features` Markdown fallback path explicitly
     let docx_fallback_path = tmp_dir.join("sweep-technical-report-docx-fallback.md");
-    let docx_receipt =
-        export_report(&report, &docx_fallback_path, "docx").expect("docx fallback export");
-    assert!(docx_receipt.fallback_used);
-    assert!(docx_receipt
+    let fallback_receipt = spectracraft_mono::report_export::export_report_markdown(
+        &report,
+        &docx_fallback_path,
+        "docx",
+    )
+    .expect("docx markdown fallback export");
+    assert!(fallback_receipt.fallback_used);
+    assert!(fallback_receipt
         .fallback_note
         .as_deref()
         .unwrap_or("")

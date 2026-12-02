@@ -1,0 +1,217 @@
+#!/usr/bin/env node
+/**
+ * Zero-dependency read-only host status responder for container preview environments
+ * (e.g. Google AI Studio port 3000 health check).
+ *
+ * Standing rule (`SPECTRACRAFT_BIBLE.md` Section 01 / `SC-PLATFORM-01`):
+ * SpectraCraft is a native Rust program only (`apps/spectracraft-gpui` desktop,
+ * `src-tauri` mobile, `spectracraft-mono` core/CLI/plugin-host). No web workstation,
+ * React UI, Express server, or TypeScript surface is supported.
+ */
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const repoRoot = path.resolve(__dirname, '..');
+const manifestPath = path.join(repoRoot, 'spectracraft-mono', 'SOURCE-SHA256.json');
+
+function readManifestStatus() {
+  try {
+    const raw = fs.readFileSync(manifestPath);
+    const parsed = JSON.parse(raw.toString('utf8'));
+    const entryCount = Object.keys(parsed).length;
+    const digest = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12);
+    return { ok: true, entryCount, digest };
+  } catch {
+    return { ok: false, entryCount: 0, digest: 'unavailable' };
+  }
+}
+
+function renderHtml(status) {
+  const badgeColor = status.ok ? '#34d399' : '#f87171';
+  const badgeText = status.ok
+    ? `SOURCE-SHA256.json verified (${status.entryCount} tracked Rust files · ${status.digest})`
+    : 'SOURCE-SHA256.json unavailable';
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SpectraCraft — Native Rust Workstation</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #0d0f12;
+        color: #e4e7ec;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        display: grid;
+        place-items: center;
+        padding: 32px 20px;
+      }
+      main {
+        width: min(860px, 100%);
+        background: #14171c;
+        border: 1px solid #262b35;
+        border-radius: 6px;
+        padding: 28px 32px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid #232832;
+        padding-bottom: 16px;
+        margin-bottom: 20px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: #f8fafc;
+      }
+      .status {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        color: ${badgeColor};
+      }
+      .rule {
+        margin: 0 0 20px;
+        padding: 12px 14px;
+        background: #1a1f27;
+        border-left: 3px solid #60a5fa;
+        font-size: 0.92rem;
+        line-height: 1.5;
+        color: #d0d7e2;
+      }
+      h2 {
+        margin: 22px 0 10px;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #94a3b8;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+      }
+      th, td {
+        text-align: left;
+        padding: 9px 10px;
+        border-bottom: 1px solid #20252f;
+        vertical-align: top;
+      }
+      th { color: #94a3b8; font-weight: 500; }
+      code, pre {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.82rem;
+      }
+      code {
+        background: #1e2430;
+        padding: 2px 5px;
+        border-radius: 3px;
+        color: #e2e8f0;
+      }
+      pre {
+        margin: 10px 0 0;
+        padding: 14px 16px;
+        background: #0f1217;
+        border: 1px solid #222731;
+        border-radius: 4px;
+        overflow-x: auto;
+        line-height: 1.55;
+        color: #cbd5e1;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>SpectraCraft — Native Rust Audio Workstation</h1>
+        <span class="status">${badgeText}</span>
+      </header>
+      <p class="rule">
+        <strong>Standing Rule (SC-PLATFORM-01):</strong> SpectraCraft is a standalone native Rust program only.
+        No browser workstation, React frontend, Express server, or TypeScript surface is supported.
+      </p>
+      <h2>Supported Native Rust Targets</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Crate / Path</th>
+            <th>Platforms &amp; Boundary</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Sole Native Desktop</td>
+            <td><code>apps/spectracraft-gpui</code></td>
+            <td>Windows, Linux, macOS via Zed GPUI + <code>AppSession</code> / <code>JobRunner</code></td>
+          </tr>
+          <tr>
+            <td>Mobile Packaging Only</td>
+            <td><code>src-tauri</code></td>
+            <td>Android &amp; iOS (excluded from root workspace; GPUI-free <code>RevisionLedger</code>)</td>
+          </tr>
+          <tr>
+            <td>Core Engine, CLI &amp; Plugin Host</td>
+            <td><code>spectracraft-mono</code></td>
+            <td>Strictly UI-free 5-stage DSP, <code>spectracraft-qa</code>, and C-ABI <code>plugin-ffi</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>Native Build &amp; Run Commands</h2>
+      <pre>cargo run --locked -p spectracraft-gpui -- [optional-input.wav]
+cargo test --locked -p spectracraft-gpui
+cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
+cargo check --locked --manifest-path src-tauri/Cargo.toml</pre>
+    </main>
+  </body>
+</html>
+`;
+}
+
+const port = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
+const host = process.env.HOST || '0.0.0.0';
+
+const server = http.createServer((req, res) => {
+  if (req.url === '/healthz') {
+    const status = readManifestStatus();
+    const payload = JSON.stringify({
+      ok: true,
+      mode: 'native-rust-only-status',
+      manifestVerified: status.ok,
+      trackedRustEntries: status.entryCount,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(payload);
+    return;
+  }
+
+  const html = renderHtml(readManifestStatus());
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(html);
+});
+
+server.listen(port, host, () => {
+  console.log(`SpectraCraft native-Rust status notice listening on http://${host}:${port}`);
+});

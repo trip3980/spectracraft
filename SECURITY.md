@@ -2,13 +2,13 @@
 
 ## Scope
 
-SpectraCraft processes untrusted local audio files (WAV), preset/session JSON files, DAW interchange bundles, optional C-ABI plugin host FFI calls (`--features plugin-ffi`), and optional localhost HTTP/Tauri IPC commands.
+SpectraCraft is a native Rust program that processes untrusted local audio files (WAV), preset/project JSON files, DAW interchange bundles, optional C-ABI plugin host FFI calls (`--features plugin-ffi`), and mobile Tauri IPC commands.
 
 Security-sensitive areas include:
 - `spectracraft-mono/src/plugin_host.rs` & `include/spectracraft_plugin.h` (C-ABI FFI null-pointer/size validation and panic boundaries)
-- `spectracraft-mono/src/app_session.rs`, `daw_bridge.rs`, `report_export.rs`, `settings_store.rs`, `update_manager.rs` (atomic writes, path safety, bounded reads, update rollback)
-- `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` (WebView CSP, ACL capabilities, `ScopedHandleRegistry`)
-- `server.ts` & `src/lib/serverSecurity.ts` (loopback default binding, Bearer auth in remote mode, Origin validation, disk quotas, file-handle leases)
+- `spectracraft-mono/src/{app_session,session_ledger,daw_bridge,report_export,settings_store,update_manager}.rs` (atomic writes, SHA-256 verification, path safety, bounded reads, update rollback)
+- `apps/spectracraft-gpui/src/{app,bridge}.rs` (native desktop dialog path safety, epoch/guard fencing, off-thread I/O)
+- `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` (mobile sandbox confinement, CSP, ACL capabilities, `ScopedHandleRegistry`)
 
 ## Reporting a Vulnerability
 

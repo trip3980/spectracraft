@@ -1,7 +1,7 @@
 //! Frozen numerical acceptance measurements; these are not listening verdicts.
-use crate::{dsp, Result};
+use crate::{dsp, valid_rate, Result};
 use rustfft::{num_complex::Complex, FftPlanner};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 pub fn welch(x: &[f32], rate: u32, segment: usize) -> Result<(Vec<f64>, Vec<f64>)> {
     if rate == 0 || x.is_empty() || x.iter().any(|v| !v.is_finite()) || segment < 2 {
         return Err("Invalid Welch input".into());
@@ -503,4 +503,457 @@ pub fn verify_flute_report(report: &serde_json::Value) -> Result<serde_json::Val
         failures.push("Source preservation not verified".into());
     }
     Ok(serde_json::json!({"passed":failures.is_empty(),"failures":failures}))
+}
+
+/// Schema version for [`ArtifactMeasurement`].
+pub const ARTIFACT_MEASUREMENT_VERSION: u32 = 1;
+
+/// Honest validity status for observational native audio measurements (`SC-LIB-012`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MeasurementValidity {
+    Valid,
+    Silent,
+    InsufficientDuration,
+    UnsupportedConfig,
+}
+
+/// Hann-windowed spectral energy distribution across standard mixing/review bands.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SpectralDistribution {
+    /// Percentage of total spectral power below 250 Hz.
+    pub low_pct: f64,
+    /// Percentage of total spectral power in `[250 Hz, 4000 Hz)`.
+    pub mid_pct: f64,
+    /// Percentage of total spectral power at or above 4000 Hz.
+    pub high_pct: f64,
+    /// Power-weighted spectral centroid in Hz (`None` when silent).
+    pub centroid_hz: Option<f64>,
+    pub fft_size: usize,
+    pub window: String,
+}
+
+/// Observational ITU-R BS.1770-4 / EBU R128 loudness and true-peak report (`SC-LIB-012`).
+/// Populated via the narrow optional `loudness` (`ebur128 = 0.1.10`) feature when enabled.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LoudnessMeasurement {
+    pub available: bool,
+    pub validity: MeasurementValidity,
+    pub integrated_lufs: Option<f64>,
+    pub short_term_max_lufs: Option<f64>,
+    pub loudness_range_lu: Option<f64>,
+    pub true_peak_dbfs: Option<f64>,
+    pub backend: String,
+    pub note: Option<String>,
+}
+
+/// Revision-bound observational measurement for an immutable audio buffer (`SC-LIB-012`, P2).
+/// Strictly observational: never alters audio buffers, settings, or transport clocks.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ArtifactMeasurement {
+    pub schema_version: u32,
+    pub artifact_id: u64,
+    pub artifact_sha256: String,
+    pub sample_rate: u32,
+    pub channels: u16,
+    pub frames: usize,
+    pub duration_s: f64,
+    pub validity: MeasurementValidity,
+    pub sample_peak_linear: f64,
+    pub sample_peak_dbfs: Option<f64>,
+    pub rms_linear: f64,
+    pub rms_dbfs: Option<f64>,
+    pub crest_factor_db: Option<f64>,
+    pub dc_offset: f64,
+    pub spectral: Option<SpectralDistribution>,
+    pub loudness: LoudnessMeasurement,
+}
+
+fn finite_opt(v: f64) -> Option<f64> {
+    v.is_finite().then_some(v)
+}
+
+fn linear_to_dbfs(val: f64) -> Option<f64> {
+    if !val.is_finite() || val <= 1e-12 {
+        None
+    } else {
+        finite_opt(20.0 * val.log10())
+    }
+}
+
+#[cfg(feature = "loudness")]
+fn compute_ebur128_loudness(
+    samples: &[f32],
+    channels: u16,
+    sample_rate: u32,
+    duration_s: f64,
+    is_silent: bool,
+) -> LoudnessMeasurement {
+    const BACKEND: &str = "ebur128 0.1.10 (ITU-R BS.1770-4 / EBU R128)";
+    if is_silent {
+        return LoudnessMeasurement {
+            available: true,
+            validity: MeasurementValidity::Silent,
+            integrated_lufs: None,
+            short_term_max_lufs: None,
+            loudness_range_lu: None,
+            true_peak_dbfs: None,
+            backend: BACKEND.to_owned(),
+            note: Some("Digital silence (below -70 LUFS EBU R128 absolute gate)".to_owned()),
+        };
+    }
+
+    let mode = ebur128::Mode::I | ebur128::Mode::S | ebur128::Mode::LRA | ebur128::Mode::TRUE_PEAK;
+    let Ok(mut meter) = ebur128::EbuR128::new(u32::from(channels), sample_rate, mode) else {
+        return LoudnessMeasurement {
+            available: false,
+            validity: MeasurementValidity::UnsupportedConfig,
+            integrated_lufs: None,
+            short_term_max_lufs: None,
+            loudness_range_lu: None,
+            true_peak_dbfs: None,
+            backend: BACKEND.to_owned(),
+            note: Some("ebur128 rejected sample_rate/channel configuration".to_owned()),
+        };
+    };
+
+    // Feed in 100 ms chunks so we can also observe peak 3.0 s short-term loudness.
+    let ch = usize::from(channels);
+    let chunk_frames = ((sample_rate as usize) / 10).max(1);
+    let chunk_samples = chunk_frames * ch;
+    let mut short_term_max: Option<f64> = None;
+    let mut fed_frames = 0_usize;
+
+    for chunk in samples.chunks(chunk_samples) {
+        if meter.add_frames_f32(chunk).is_err() {
+            return LoudnessMeasurement {
+                available: false,
+                validity: MeasurementValidity::UnsupportedConfig,
+                integrated_lufs: None,
+                short_term_max_lufs: None,
+                loudness_range_lu: None,
+                true_peak_dbfs: None,
+                backend: BACKEND.to_owned(),
+                note: Some("ebur128 frame ingestion failed".to_owned()),
+            };
+        }
+        fed_frames += chunk.len() / ch;
+        if fed_frames as f64 / f64::from(sample_rate) >= 3.0 {
+            if let Ok(st) = meter.loudness_shortterm() {
+                if st.is_finite() {
+                    short_term_max = Some(short_term_max.map_or(st, |prev| prev.max(st)));
+                }
+            }
+        }
+    }
+
+    let mut max_tp_lin = 0.0_f64;
+    for c in 0..u32::from(channels) {
+        if let Ok(tp) = meter.true_peak(c) {
+            if tp.is_finite() {
+                max_tp_lin = max_tp_lin.max(tp);
+            }
+        }
+    }
+    let true_peak_dbfs = linear_to_dbfs(max_tp_lin);
+
+    // EBU R128 momentary gating requires at least 400 ms.
+    if duration_s < 0.4 {
+        return LoudnessMeasurement {
+            available: true,
+            validity: MeasurementValidity::InsufficientDuration,
+            integrated_lufs: None,
+            short_term_max_lufs: None,
+            loudness_range_lu: None,
+            true_peak_dbfs,
+            backend: BACKEND.to_owned(),
+            note: Some(format!(
+                "Duration {:.0} ms is shorter than the 400 ms EBU R128 momentary window; sample/true peak remain valid",
+                duration_s * 1000.0
+            )),
+        };
+    }
+
+    let integrated_lufs = meter
+        .loudness_global()
+        .ok()
+        .and_then(|v| (v.is_finite() && v > -120.0).then_some(v));
+    let loudness_range_lu = if duration_s >= 3.0 {
+        meter
+            .loudness_range()
+            .ok()
+            .and_then(|v| (v.is_finite() && v >= 0.0).then_some(v))
+    } else {
+        None
+    };
+
+    let (validity, note) = if integrated_lufs.is_some() {
+        (MeasurementValidity::Valid, None)
+    } else {
+        (
+            MeasurementValidity::Silent,
+            Some("Signal fell below the -70 LUFS EBU R128 absolute gate".to_owned()),
+        )
+    };
+
+    LoudnessMeasurement {
+        available: true,
+        validity,
+        integrated_lufs,
+        short_term_max_lufs: short_term_max,
+        loudness_range_lu,
+        true_peak_dbfs,
+        backend: BACKEND.to_owned(),
+        note,
+    }
+}
+
+#[cfg(not(feature = "loudness"))]
+fn compute_ebur128_loudness(
+    _samples: &[f32],
+    _channels: u16,
+    _sample_rate: u32,
+    _duration_s: f64,
+    is_silent: bool,
+) -> LoudnessMeasurement {
+    LoudnessMeasurement {
+        available: false,
+        validity: if is_silent {
+            MeasurementValidity::Silent
+        } else {
+            MeasurementValidity::UnsupportedConfig
+        },
+        integrated_lufs: None,
+        short_term_max_lufs: None,
+        loudness_range_lu: None,
+        true_peak_dbfs: None,
+        backend: "unavailable (compile with --features loudness for EBU R128)".to_owned(),
+        note: Some(
+            "EBU R128 loudness and true-peak require the narrow `loudness` crate feature"
+                .to_owned(),
+        ),
+    }
+}
+
+/// Compute observational, revision-bound measurements (sample peak, RMS, crest factor, DC offset,
+/// Hann-windowed spectral band distribution, and optional EBU R128 loudness/true peak) for an
+/// interleaved mono or stereo PCM buffer. Never mutates audio or emits NaN/Inf.
+pub fn compute_artifact_measurement(
+    artifact_id: u64,
+    artifact_sha256: String,
+    samples: &[f32],
+    channels: u16,
+    sample_rate: u32,
+) -> Result<ArtifactMeasurement> {
+    if !valid_rate(sample_rate) {
+        return Err(
+            format!("Unsupported sample rate {sample_rate} Hz (expected 8,000–96,000 Hz)").into(),
+        );
+    }
+    if !(1..=2).contains(&channels) {
+        return Err(format!("Unsupported channel count {channels} (expected 1 or 2)").into());
+    }
+    if samples.is_empty() || !samples.len().is_multiple_of(usize::from(channels)) {
+        return Err("Measurement buffer is empty or not aligned to channel count".into());
+    }
+    if samples.iter().any(|v| !v.is_finite()) {
+        return Err("Measurement buffer contains non-finite (NaN/Inf) samples".into());
+    }
+
+    let ch = usize::from(channels);
+    let frames = samples.len() / ch;
+    let duration_s = frames as f64 / f64::from(sample_rate);
+
+    let mut peak_lin = 0.0_f64;
+    let mut sum_sq = 0.0_f64;
+    let mut sum_dc = 0.0_f64;
+    for &s in samples {
+        let v = f64::from(s);
+        peak_lin = peak_lin.max(v.abs());
+        sum_sq += v * v;
+        sum_dc += v;
+    }
+    let rms_lin = (sum_sq / samples.len() as f64).sqrt();
+    let dc_offset = sum_dc / samples.len() as f64;
+    let is_silent = peak_lin <= 1e-9 || rms_lin <= 1e-12;
+
+    let sample_peak_dbfs = linear_to_dbfs(peak_lin);
+    let rms_dbfs = linear_to_dbfs(rms_lin);
+    let crest_factor_db = match (sample_peak_dbfs, rms_dbfs) {
+        (Some(p), Some(r)) => finite_opt((p - r).max(0.0)),
+        _ => None,
+    };
+
+    // Build mono sum strictly for spectral Welch analysis when stereo.
+    let mono_view: std::borrow::Cow<'_, [f32]> = if channels == 1 {
+        std::borrow::Cow::Borrowed(samples)
+    } else {
+        let mut mono = Vec::with_capacity(frames);
+        for &[l, r] in samples.as_chunks::<2>().0 {
+            mono.push(0.5 * (l + r));
+        }
+        std::borrow::Cow::Owned(mono)
+    };
+
+    let spectral = if !is_silent && frames >= 16 {
+        let fft_size = frames.min(4096).next_power_of_two().min(frames).max(16);
+        // Ensure even/power-of-two segment <= frames.
+        let seg = if fft_size > frames {
+            (fft_size / 2).max(2)
+        } else {
+            fft_size
+        };
+        if let Ok((freqs, power)) = welch(&mono_view, sample_rate, seg) {
+            let mut low = 0.0_f64;
+            let mut mid = 0.0_f64;
+            let mut high = 0.0_f64;
+            let mut weighted_f = 0.0_f64;
+            for (&hz, &p) in freqs.iter().zip(&power).skip(1) {
+                if p <= 0.0 || !p.is_finite() {
+                    continue;
+                }
+                if hz < 250.0 {
+                    low += p;
+                } else if hz < 4000.0 {
+                    mid += p;
+                } else {
+                    high += p;
+                }
+                weighted_f += hz * p;
+            }
+            let total = low + mid + high;
+            if total > 1e-24 {
+                Some(SpectralDistribution {
+                    low_pct: 100.0 * low / total,
+                    mid_pct: 100.0 * mid / total,
+                    high_pct: 100.0 * high / total,
+                    centroid_hz: finite_opt(weighted_f / total),
+                    fft_size: seg,
+                    window: "hann".to_owned(),
+                })
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    let loudness = compute_ebur128_loudness(samples, channels, sample_rate, duration_s, is_silent);
+    let validity = if is_silent {
+        MeasurementValidity::Silent
+    } else if duration_s < 0.4 {
+        MeasurementValidity::InsufficientDuration
+    } else {
+        MeasurementValidity::Valid
+    };
+
+    Ok(ArtifactMeasurement {
+        schema_version: ARTIFACT_MEASUREMENT_VERSION,
+        artifact_id,
+        artifact_sha256,
+        sample_rate,
+        channels,
+        frames,
+        duration_s,
+        validity,
+        sample_peak_linear: peak_lin,
+        sample_peak_dbfs,
+        rms_linear: rms_lin,
+        rms_dbfs,
+        crest_factor_db,
+        dc_offset,
+        spectral,
+        loudness,
+    })
+}
+
+#[cfg(test)]
+mod artifact_measurement_tests {
+    use super::*;
+    use std::f64::consts::TAU;
+
+    fn sine_wave(rate: u32, dur_s: f64, hz: f64, peak: f64) -> Vec<f32> {
+        let n = (f64::from(rate) * dur_s).round() as usize;
+        (0..n)
+            .map(|i| (peak * (TAU * hz * i as f64 / f64::from(rate)).sin()) as f32)
+            .collect()
+    }
+
+    #[test]
+    fn v11_artifact_measurement_known_sine_silence_short_and_malformed() {
+        let rate = 48_000_u32;
+        // 1 kHz sine at -20 dBFS peak (peak = 0.1, RMS = 0.1 / sqrt(2) ~ -23.01 dBFS, crest ~ 3.01 dB).
+        let sig = sine_wave(rate, 2.0, 1000.0, 0.1);
+        let m = compute_artifact_measurement(7, "sha-1k".into(), &sig, 1, rate).unwrap();
+        assert_eq!(m.validity, MeasurementValidity::Valid);
+        assert_eq!(m.artifact_id, 7);
+        assert_eq!(m.artifact_sha256, "sha-1k");
+        assert!((m.sample_peak_dbfs.unwrap() - (-20.0)).abs() < 0.05);
+        assert!((m.rms_dbfs.unwrap() - (-23.01)).abs() < 0.05);
+        assert!((m.crest_factor_db.unwrap() - 3.01).abs() < 0.05);
+        let spec = m.spectral.as_ref().expect("spectral distribution");
+        assert!(spec.mid_pct > 95.0, "1 kHz sine must sit in mid band");
+        assert!((spec.centroid_hz.unwrap() - 1000.0).abs() < 35.0);
+
+        // JSON must serialize cleanly with zero NaN/Inf.
+        let json = serde_json::to_string(&m).unwrap();
+        assert!(!json.contains("NaN") && !json.contains("Infinity"));
+
+        #[cfg(feature = "loudness")]
+        {
+            assert!(m.loudness.available);
+            assert_eq!(m.loudness.validity, MeasurementValidity::Valid);
+            // ITU-R BS.1770-4 / EBU R128 calibration: K-weighting gain at 997 Hz (~+0.691 dB)
+            // cancels the -0.691 offset, so a mono 1 kHz sine at -20 dBFS peak (-23.01 dBFS RMS)
+            // measures -23.01 LUFS.
+            let lufs = m.loudness.integrated_lufs.expect("integrated LUFS");
+            assert!(
+                (lufs - (-23.01)).abs() < 0.15,
+                "expected ~-23.01 LUFS for mono 1 kHz -20 dBFS peak sine, got {lufs:.2}"
+            );
+            let tp = m.loudness.true_peak_dbfs.expect("true peak dBTP");
+            assert!(
+                (tp - (-20.0)).abs() < 0.15,
+                "expected ~-20.0 dBTP, got {tp:.2}"
+            );
+        }
+
+        // Digital silence: honest Silent validity, None dBFS/LUFS, zero NaN/Inf.
+        let silence = vec![0.0_f32; rate as usize];
+        let ms = compute_artifact_measurement(8, "sha-sil".into(), &silence, 1, rate).unwrap();
+        assert_eq!(ms.validity, MeasurementValidity::Silent);
+        assert!(ms.sample_peak_dbfs.is_none());
+        assert!(ms.rms_dbfs.is_none());
+        assert!(ms.loudness.integrated_lufs.is_none());
+
+        // Short 50 ms clip: honest InsufficientDuration while still reporting valid sample peak/RMS!
+        let short = sine_wave(rate, 0.05, 1000.0, 0.25);
+        let mshort = compute_artifact_measurement(9, "sha-short".into(), &short, 1, rate).unwrap();
+        assert_eq!(mshort.validity, MeasurementValidity::InsufficientDuration);
+        assert!(mshort.sample_peak_dbfs.is_some());
+        assert!(mshort.rms_dbfs.is_some());
+        assert!(mshort.loudness.integrated_lufs.is_none());
+
+        // Stereo & 44.1 kHz / 96 kHz rates supported cleanly.
+        for r in [44_100_u32, 96_000_u32] {
+            let mono = sine_wave(r, 1.0, 440.0, 0.2);
+            let mut stereo = Vec::with_capacity(mono.len() * 2);
+            for s in mono {
+                stereo.push(s);
+                stereo.push(s);
+            }
+            let mst = compute_artifact_measurement(10, "sha-st".into(), &stereo, 2, r).unwrap();
+            assert_eq!(mst.channels, 2);
+            assert_eq!(mst.sample_rate, r);
+            assert_eq!(mst.validity, MeasurementValidity::Valid);
+        }
+
+        // Non-finite samples and bad channel counts rejected.
+        assert!(compute_artifact_measurement(11, "bad".into(), &[f32::NAN; 100], 1, rate).is_err());
+        assert!(compute_artifact_measurement(12, "bad".into(), &[0.0; 100], 0, rate).is_err());
+        assert!(compute_artifact_measurement(13, "bad".into(), &[0.0; 100], 1, 200).is_err());
+    }
 }

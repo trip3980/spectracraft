@@ -58,13 +58,13 @@ impl HostPlatform {
     }
 }
 
-/// Native frontend shell connected to the shared `spectracraft-mono` Rust engine.
+/// Native or headless shell connected to the shared `spectracraft-mono` Rust engine.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FrontendShell {
     GpuiDesktop,
     TauriMobile,
-    WebBridge,
+    HeadlessCli,
 }
 
 impl FrontendShell {
@@ -72,7 +72,7 @@ impl FrontendShell {
         match self {
             Self::GpuiDesktop => "Native GPUI Desktop",
             Self::TauriMobile => "Tauri 2 Mobile (Shared Rust Core)",
-            Self::WebBridge => "Express / Browser Bridge",
+            Self::HeadlessCli => "Headless Rust CLI",
         }
     }
 }
@@ -155,7 +155,7 @@ pub const fn recommended_shell_for(platform: HostPlatform) -> FrontendShell {
     } else if platform.is_mobile() {
         FrontendShell::TauriMobile
     } else {
-        FrontendShell::WebBridge
+        FrontendShell::HeadlessCli
     }
 }
 
@@ -401,7 +401,10 @@ pub mod dialogs {
     pub fn save_report_file(default_name: &str) -> Option<PathBuf> {
         rfd::FileDialog::new()
             .set_file_name(default_name)
-            .add_filter("SpectraCraft Report (PDF / Markdown)", &["pdf", "md"])
+            .add_filter(
+                "SpectraCraft Report (PDF / DOCX / Markdown)",
+                &["pdf", "docx", "md"],
+            )
             .save_file()
     }
 }

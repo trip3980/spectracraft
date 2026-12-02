@@ -1,0 +1,67 @@
+{
+  "package": "SpectraCraft native Rust audio integration handoff",
+  "package_version": "1.0.0",
+  "created_at": "2026-12-01",
+  "repository": "https://github.com/trip3980/spectracraft",
+  "inspected_commit": "3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e",
+  "scope": "Repository-ready instructions and durable context; no DSP implementation or executed product verification.",
+  "integrity_policy": "SHA-256 describes delivered file bytes. Preserve this manifest as an import receipt; evolving repository files may legitimately differ.",
+  "self_excluded_from_hashes": true,
+  "files": [
+    {
+      "path": "APPLY_INSTRUCTIONS.md",
+      "bytes": 6029,
+      "sha256": "aa6fe5d1b8d8dc46e9448799b41f588532e10ebb5d5f7c9d62312be626ecb867"
+    },
+    {
+      "path": "GOOGLE_AI_STUDIO_PROMPT.md",
+      "bytes": 13876,
+      "sha256": "5e1ccd84b37e1b94c22dd87fba405d99c1f16e4ffbb2fe32f2dc55bd8152c216"
+    },
+    {
+      "path": "GEMINI_AUDIO_INTEGRATION_SNIPPET.md",
+      "bytes": 2136,
+      "sha256": "9afb11fe3509aab198dbb79a2ea42dece7d18f3b37caed611c8157334c95041e"
+    },
+    {
+      "path": "docs/audio-integration/README.md",
+      "bytes": 3349,
+      "sha256": "bfbe768cb023b16e77d88aa65f828f52922603dcac1330d03332e01e18a8a246"
+    },
+    {
+      "path": "docs/audio-integration/INTEGRATION_SPEC.md",
+      "bytes": 18338,
+      "sha256": "9dc112c375a0e30985c82132428a2de76adb20064b802ff6a3cbe58644af5de6"
+    },
+    {
+      "path": "docs/audio-integration/IMPLEMENTATION_PLAN.md",
+      "bytes": 18671,
+      "sha256": "bbe14918f5b9d316f7f5a548b17b43373e567b595f8cff5c3e19866949f6989f"
+    },
+    {
+      "path": "docs/audio-integration/DEPENDENCY_DECISIONS.md",
+      "bytes": 8449,
+      "sha256": "66355836dce7ff400adc28ee2b32b1001abee4793407e6eea745b00a16879f71"
+    },
+    {
+      "path": "docs/audio-integration/VERIFICATION_MATRIX.md",
+      "bytes": 11905,
+      "sha256": "9cbb22ce347eb15f47a1325b33fd350411563efb3ab0337ffa8d5d573bf5a79c"
+    },
+    {
+      "path": "docs/audio-integration/RECALL.md",
+      "bytes": 3879,
+      "sha256": "a696d25652efa54d983f13c579d64d862a93650f2aed869e12a3c0553e88c195"
+    },
+    {
+      "path": "docs/audio-integration/STATUS.json",
+      "bytes": 15411,
+      "sha256": "50d1b83c3f02d97338871da5bd0a4d0ad5b02633615061d7f9855ebede5e213b"
+    },
+    {
+      "path": "docs/audio-integration/SOURCES.md",
+      "bytes": 7800,
+      "sha256": "990606d4b25ed8ba704cbf881722d5909027a693a4a312cbd27e8ff35f7983f6"
+    }
+  ]
+}

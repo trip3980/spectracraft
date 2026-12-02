@@ -14,7 +14,7 @@ gpui.workspace = true
 gpui_platform.workspace = true
 image = { version = "0.25.1", default-features = false }
 smallvec = "1.6"
-spectracraft-mono = { path = "../../spectracraft-mono", default-features = false, features = ["playback", "dialogs"] }
+spectracraft-mono = { path = "../../spectracraft-mono", default-features = false, features = ["playback", "dialogs", "loudness", "docx"] }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }

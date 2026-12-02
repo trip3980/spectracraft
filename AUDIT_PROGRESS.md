@@ -265,6 +265,139 @@ Baseline audit commit: f2bda0e60fbcb7ba02c7200c85496c13c13345d2
 Tested implementation commit: working tree (no .git directory in container)
 ```
 
+## Evidence record (Latest Pass — 2026-12-01 Follow-Up Audit `3dfce5e` Repair Plan, Phases 0–5: F01–F20)
+
+```text
+Finding ID: Audit 3dfce5e Follow-Up Repair Plan (Phases 0–5: F01–F20)
+Bible requirement IDs: SC-VERIFY-01, SC-VERIFY-03, SC-DSP-02, SC-DSP-03, SC-DSP-05, SC-STATE-02, SC-STATE-03, SC-STATE-04, SC-PROJECT-01, SC-PROJECT-02, SC-EDIT-01, SC-EDIT-02, SC-EXPORT-01, SC-EXPORT-02, SC-PERF-01, SC-STORE-03, SC-PLATFORM-01, SC-PLATFORM-02
+Baseline audit commit: 3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e
+Tested implementation commit: working tree (no .git directory in container)
+Implementation status:
+  - Verified (Rust Core + TS + Live Express Routes + Manifest):
+    * F02 (Source-aware analyzer dispatch via reperform::analyze_for_source across pipeline.rs, app_jobs.rs, qa.rs, spectracraft-qa, server.ts; Implemented in src-tauri/src/lib.rs)
+    * F03 (ProjectFileV2 strict nested validator rejecting empty mics / invalid fields + NoteEditPatch schema alignment + collectReachableDryRunIds + initAudioHistoryFromProject in sessionState.ts)
+    * F04 (Persisted manifest v2 including slow-solo-work + strict exact-revision GET /api/sessions/:id/restore + serverWorkflow.test.ts restart-restore proof; Implemented in src-tauri/src/lib.rs)
+    * F05 (Monotonic headGeneration CAS returning 409 REVISION_SUPERSEDED across /activate-dry, /cues, /regenerate-source, /dry-region-edit + client sync; Implemented in src-tauri/src/lib.rs)
+    * F06 (Retained undo/redo dry revision pinning via syncRetainedDryPins + MAX_RUN_ENTRIES_PER_SESSION = 36 + Tauri parity)
+    * F07 (Post-verify actual disk quota check returning 507 DISK_QUOTA_EXCEEDED + workDir cleanup + SPECTRACRAFT_BIN_DIR override)
+    * F08 (Transactional staged DAW bundle commit with sibling backup & rollback on failure in daw_bridge.rs)
+    * F11 (Per-artifact/max_hz overview visual coalescing + OverviewVisualCancelled in app_jobs.rs; GPUI bridge parity implemented)
+    * F12 (Dedicated BowedLowWidePitched analyzer reperform::analyze_bowed_low for Viola/Cello 50–1600 Hz, 40 Hz HPF, 12 kHz YIN)
+    * F13 (Frame-0 unpitched percussion onset detection in reperform.rs & source_qualification.rs)
+    * F14 (Unconditional mono-channel gate & true per-channel frame count in source_qualification.rs)
+    * F15 (HouseholderFdn unbounded_tail_seconds / residual_peak & CaptureTailStatus propagation through mono/stereo pipeline summaries)
+    * F16 (Upgraded bench-only zip = "=9.9.0" in spectracraft-mono/Cargo.toml + root Cargo.lock; expanded desktop-ci.yml advisories to root, spectracraft-mono --all-features, and src-tauri)
+    * F17 (Shared cumulative read_entry_bounded archive decompression budget + MAX_ARCHIVE_ENTRIES in bench.rs + bench CI gate)
+    * F19 (Pinned packageManager "npm@10.9.9" & engines in package.json + documented in PLATFORM.md)
+  - Implemented (Host-Toolchain-Blocked in headless container; verified against pinned Zed GPUI crate source + rustfmt):
+    * F01 (audio_canvas.rs f32/f64 clamp + bridge.rs JobOutcome::Failed { guard, error })
+    * F09 (Epoch + monotonic preset_request_seq guard on off-thread GPUI preset load in app.rs)
+    * F10 (Non-blocking begin_shutdown + owned BridgeShutdownHandle joined outside GPUI event loop in app_jobs.rs, bridge.rs, app.rs, main.rs; live cancel token in src-tauri/src/lib.rs)
+    * F11 GPUI side (bridge.rs per-artifact in_flight_visuals + OverviewVisualCancelled + unit test)
+    * F18 (Validated native GPUI source Y/Z & active mic Yaw/Pitch controls in app.rs, inspector.rs + PLATFORM.md)
+    * F20 (GPUI DAW bundle source_signature_note bound to dry_producing_config.source_id in app.rs)
+    * Tauri mobile parity for F02, F04, F05, F06, F10 in src-tauri/src/lib.rs
+Remediation verification:
+  - PASS: cargo test --locked (spectracraft-mono --lib: 150 passed, 0 failed; all 14 integration test targets: 54 passed, 0 failed, 1 intentional ignored real-archive test -> 204 passed, 0 failed, 1 ignored total)
+  - PASS: cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi (0 warnings)
+  - PASS: cargo clippy --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi -- -D warnings (0 warnings)
+  - PASS: cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host (7/7 passed)
+  - PASS: cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi isolation gate (0 gpui/gpui_platform/eframe/egui/rodio/rfd)
+  - PASS: cargo test --locked -p spectracraft-mono --lib --features bench bench::tests (2/2 passed)
+  - PASS: cargo build --locked --release -p spectracraft-mono --bins (clean release binaries)
+  - PASS: cargo fmt --all --check && cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+  - PASS: SPECTRACRAFT_BIN_DIR=/tmp/target-sc/release npx --yes tsx --test src/lib/*.test.ts (92/92 passed, 0 failed, 0 skipped — includes live Express HTTP 507/409/restart-restore E2E!)
+  - PASS (honest gate behavior): /tmp/target-sc/release/spectracraft-qa qualify-sources spectracraft-mono/source-qualification/manifest.json spectracraft-mono/source-qualification/criteria.json /tmp/sc-qual-3dfce5e -> pass=5, fail=0, blocked=1 (external real recording absent), not_run=0
+  - PASS: npm run update:manifest && npm run verify:manifest (66/66 entries) + /tmp/target-sc/release/spectracraft-qa verify-source spectracraft-mono spectracraft-mono/SOURCE-SHA256.json
+  - PASS: npm run lint (tsc --noEmit) & npm run build (Vite production build)
+  - NOT RUN / BLOCKED:
+    * cargo test/clippy --locked -p spectracraft-gpui — blocked in headless Linux container (missing pkg-config + Wayland/XCB/XKB/Vulkan/ALSA/Fontconfig dev packages; macOS/Windows cross-checks blocked by missing libclang.so & mingw windres).
+    * cargo check/test --locked --manifest-path src-tauri/Cargo.toml — blocked in headless Linux container (missing pkg-config + libgtk-3-dev + libwebkit2gtk-4.1-dev).
+    * cargo deny check advisories (root, spectracraft-mono --all-features, src-tauri) — cargo-deny binary not present in container (wired in .github/workflows/desktop-ci.yml).
+    * External real-recording qualification, human listening review, Windows/macOS/Android/iOS native builds, physical GPU/audio hardware testing, and external VST3/AU/AAX/CLAP wrappers.
+Next concrete action: Run GitHub Actions desktop-ci.yml (or native Linux/Windows/macOS Rust 1.100.0 + Tauri + cargo-deny hosts) on this revision to promote GPUI (F01, F09, F10, F11, F18, F20), Tauri (F02, F04–F06, F10), and all-features/src-tauri advisory gates from Implemented to Verified.
+```
+
+## Follow-Up Evidence Record — Native Rust Audio Integration & Full-Repository Integrity Check (`docs/audio-integration/` Phases P0–P3, P5 + 4-Surface UI Parity)
+
+```text
+Finding ID: Native Rust Audio Integration & Full-Surface Integrity Check (P0, P1, P2, P3, P5; SC-LIB-001 through SC-LIB-018)
+Bible requirement IDs: SC-ENGINE-01, SC-STAGE1-01..07, SC-STAGE2-01..04, SC-STAGE345-01..05, SC-GOV-04, SC-WORKSPACE-01, SC-LIB-001..018
+Implementation status:
+  - Verified (Rust Core + CLI + Express Bridge + TypeScript + Live Chromium Web Workstation UI):
+    * P0: Extracted 12-file handoff package byte-exact (PACKAGE_MANIFEST.json SHA-256 1bfdb0421cbec956cace2387c983323e3faac252fdd19d48124a922f09d422b9 preserved untouched); reconciled against local F01-F20 shared routing; cross-linked in GEMINI.md, README.md, and SPECTRACRAFT_BIBLE.md.
+    * P1 (Shared route & capability-aware immutable evidence reuse): Added Performance::evidence_sha256(), Performance::reusable_analysis_capability(), and Performance::validate_source_free_packet() (reperform.rs, qa.rs, pipeline.rs); wired DryJobSpec::existing_evidence, AppSession::evidence_sha256, AppSession::evidence_capability (app_session.rs, app_jobs.rs), spectracraft-qa render-dry-source cues_sha256/analysis_capability/analyzer_label, server.ts POST /api/sessions/:id/regenerate-source (evidenceReused, cuesSha256), and StudioInspector.tsx ("Ev <sha> · Evidence reused" vs "Fresh analysis").
+    * P2 (Observational native measurements): Added narrow optional loudness = ["dep:ebur128"] feature in spectracraft-mono/Cargo.toml (keeping default and plugin-ffi 100% ebur128-free); implemented ArtifactMeasurement and compute_artifact_measurement (metrics.rs), JobRequest::ComputeMeasurement (app_jobs.rs), spectracraft-qa measure INPUT (spectracraft-qa.rs),confined read-only GET /api/sessions/:id/measurement (server.ts), transport.getTakeMeasurement (transport.ts), and compact read-only Signal Measurements strip in StudioInspector.tsx (LUFS, TP dBTP, LRA, validity).
+    * P3 (Owned Rust solo-voice reconstruction & single-source ensemble boundary): Recorded Decision D07 in docs/audio-integration/DEPENDENCY_DECISIONS.md and implemented spectracraft-mono/src/voice_model.rs (gender-agnostic 60-1100 Hz YIN CMNDF, explicit Voiced/Unvoiced/Uncertain/Silence states, 24-band Bark/ERB relative-dB spectral envelope, 4-band harmonic/aperiodicity ratio, band-limited < 0.45 * fs harmonic oscillator bank + seeded overlap-add shaped noise). Routed all 18 single solo-voice catalog profiles (VoiceMale 0..7, VoiceFemale 8..15, Child / Treble Voice 131, Non-Binary / Androgynous Voice 132) to SourceAnalysisCapability::SoloVoice and all 5 multi-source ensembles (133..137: Vocal Duo, A Cappella Quartet, Chamber Choir, String Quartet, Small Acoustic Combo) to SourceAnalysisCapability::Unsupported across Rust, coverage-matrix.json (138/138), localCatalogLoader.ts, studioRig.ts, and StudioInspector.tsx ("Ensemble Unsupported" disabled button + scope notice + Help topics solo-voice-stage1 & signal-measurements).
+  - Implemented (Host-Toolchain-Blocked in headless container; rustfmt verified):
+    * GPUI Desktop parity in apps/spectracraft-gpui/{Cargo.toml, src/bridge.rs, src/app.rs, src/inspector.rs}: off-thread measurement cache (GpuiJobBridge::get_or_request_measurement), read-only Signal Measurements card, Stage 1 capability + "Dry <sha> · Ev <sha>" readout, and "Ensemble Unsupported" disablement.
+    * Tauri Mobile parity in src-tauri/src/lib.rs: capability metadata in get_studio_catalogs, capability-aware reuse + Unsupported rejection in regenerate_source, get_take_measurement IPC command, and "audio-integration" help doc alignment.
+  - Pending / Gated:
+    * P4 non-voice family expansions (woodwinds, brass, keyboards/pitched percussion) — gated behind P3 real-recording and human listening review per docs/audio-integration/IMPLEMENTATION_PLAN.md.
+Remediation verification:
+  - PASS: cargo test --locked -p spectracraft-mono --lib --features loudness (154 passed, 0 failed)
+  - PASS: cargo test --locked -p spectracraft-mono --test native_audio_integration --features loudness (6 passed, 0 failed; V01-V15)
+  - PASS: cargo test --locked -p spectracraft-mono --test app_session_jobs --test audit_recovery_regressions --test boundaries --features loudness (17 passed, 0 failed)
+  - PASS: cargo check/clippy (-D warnings)/test (plugin_host 7/7)/tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi (0 warnings, 0 gpui/rodio/rfd/ebur128/zip/quick-xml/claxon)
+  - PASS: cargo clippy --locked -p spectracraft-mono --lib --bins --tests --features loudness (0 errors, 0 warnings in touched modules)
+  - PASS: cargo test --locked -p spectracraft-mono --lib --features bench bench::tests (2/2 passed)
+  - PASS: cargo build --locked --release -p spectracraft-mono --bins --features loudness + spectracraft-qa measure JSON verification (-14.65 LUFS / -4.03 dBTP on vocal control; null dB/LUFS on digital silence)
+  - PASS (engineering controls) / BLOCKED (absent external real WAV): spectracraft-qa qualify-sources -> pass=5, fail=0, blocked=1, not_run=0 (ctrl_vocal_sustained_vowel 1.0 precision/recall/frame-accuracy, 0.0 octave/false-voicing error via voice_model)
+  - PASS: cargo fmt --all --check && cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+  - PASS: node scripts/generate-source-qualification-matrix.mjs (138/138 entries) + npm run update:manifest && npm run verify:manifest (68/68 entries, SOURCE-SHA256.json SHA-256 a28eb9b176e1f6e6d3903e6004a97150ea4f8e4399b0711795ed4d260ceeac1e) + spectracraft-qa verify-source
+  - PASS: SPECTRACRAFT_BIN_DIR=/tmp/target-sc/release npx --yes tsx --test src/lib/*.test.ts (94/94 passed, 0 failed — including 1:1 138-entry Rust/TS catalog parity & live Express HTTP P1/P2/P3 E2E in audioIntegrationParity.test.ts)
+  - PASS: Live Chromium browser verification via playwright-cli (1440x900, 2 rounds, .playwright-cli/r2-desktop-verified.png: 0 console/HTTP errors, Female Soprano Voice Fresh analysis -> Analog / Warm Evidence reused with identical Ev c1f02b47ac, observational Signal Measurements LUFS -20.8 / TP -3.7 dBTP / LRA 1.1 LU / Valid, and Vocal Duo Ensemble Unsupported disabled state)
+  - PASS: npm run lint (tsc --noEmit) & npm run build (Vite production build)
+  - NOT RUN / BLOCKED:
+    * V14 licensed real-recording solo-voice and electric-guitar qualification (BLOCKED pending external VocalSet / Monniaux WAV corpora).
+    * V16 / V17 native spectracraft-gpui and src-tauri compilation & interactive window checks (BLOCKED in headless Linux container lacking Wayland/XCB/Vulkan/ALSA/GTK3/WebKit2GTK dev packages).
+    * cargo deny check advisories (NOT RUN in container — cargo-deny binary absent; wired in GitHub Actions desktop-ci.yml).
+    * V18 human raw and gain-matched listening review (NOT RUN).
+Next concrete action: See docs/audio-integration/RECALL.md and docs/audio-integration/STATUS.json (record_revision 4) — run native desktop GPUI and Tauri checks on Linux/Windows/macOS, stage licensed solo-voice + guitar corpora for V14, and record human listening verdicts for V18 before starting P4.
+```
+
+```text
+Audit / Reinforcement pass: Cross-Stack Reinforcement, CI Compile-Blocker Remediation & Zero-Warning Hardening (2026-12-01)
+Bible requirement IDs: SC-ARCH-01..04, SC-STG-01, SC-GOV-01..04, SC-LIB-001..018
+Implementation status: Implemented
+Remediation verification: PASS (core, CLI, Express, Web Workstation UI & strict Clippy); BLOCKED (native GPUI/Tauri host compile & external real recordings); NOT RUN (human listening review & cargo-deny binary)
+Uncommitted changes / source identity: spectracraft-mono/SOURCE-SHA256.json SHA-256 fb39c727520f7b4ac5d1adb19a1c13eebeb81bd4ec9d5a4291ab2f62816ff142 (PACKAGE_MANIFEST.json SHA-256 1bfdb0421cbec956cace2387c983323e3faac252fdd19d48124a922f09d422b9 untouched)
+Changed files:
+  - apps/spectracraft-gpui/src/inspector.rs (fixed E0599 CI compile blocker on Performance::evidence_sha256() Result<String, _> unwrap; aligned Multi-Source Ensemble copy across all 5 ensembles)
+  - src-tauri/src/lib.rs (fixed regenerate_source !Send / !Serialize Result<String, Box<dyn Error>> CI compile blocker on perf.evidence_sha256(); upgraded render_cues to resolve cues_run_id and synthesize with source_index + VoicingControls)
+  - .github/workflows/desktop-ci.yml (added --features bench,loudness check + metrics/native_audio_integration --features loudness tests, strict cargo clippy --features bench,plugin-ffi,loudness -- -D warnings gate, and ebur128/zip/quick-xml/claxon exclusion check on plugin-ffi)
+  - spectracraft-mono/src/{gap.rs,studio_catalog.rs,translation_layer.rs,source_qualification.rs,reperform.rs,pipeline.rs,room_bench.rs,qa.rs,bin/spectracraft-qa.rs} & spectracraft-mono/tests/{audio_engineering_suite.rs,solo_instrument_verification.rs,audit_recovery_regressions.rs,technical_report_sweep.rs} (eliminated all 18 Clippy lints across lib, bins, and tests with zero DSP/behavioral changes)
+  - server.ts, src/lib/transport.ts, src/App.tsx, src/lib/transport.test.ts, src/lib/audioIntegrationParity.test.ts (dynamic Rust binary resolution in runRust/health/audit, bounded 64-entry LRU measurementCache pruned on eviction, and source/voicing/cuesRunId preservation in Stage 1 cue edits)
+Verification results:
+  - PASS: cargo clippy --locked --offline -p spectracraft-mono --lib --bins --tests --features bench,plugin-ffi,loudness -- -D warnings (0 warnings, 0 errors)
+  - PASS: cargo fmt --all --check + rustfmt --check --edition 2021 src-tauri/src/lib.rs + rustfmt --check --edition 2024 apps/spectracraft-gpui/src/*.rs
+  - PASS: cargo test --locked --offline -p spectracraft-mono --lib --features loudness (154/154), --test native_audio_integration --features loudness (6/6), --test native_audio_integration (6/6), --lib --no-default-features --features plugin-ffi plugin_host (7/7)
+  - PASS: cargo build --locked --offline --release -p spectracraft-mono --bins --features loudness + npm run verify:manifest (68/68) + spectracraft-qa verify-source
+  - PASS: SPECTRACRAFT_BIN_DIR=/tmp/target-sc/release npx --yes tsx --test src/lib/*.test.ts (94/94 passed, including cached measurement parity & Solo Voice Stage 1 cue edit preservation)
+  - PASS: Live Chromium verification (.playwright-cli/reinforce-r1-desktop.png & .playwright-cli/reinforce-r1-loaded.png: 0 console/HTTP errors, LUFS -21.1 / TP -1.5 dBTP / LRA 1.2 LU / Valid readout) + npm run lint + npm run build
+```
+
+## Evidence record (Latest Pass — 2026-12-01 Shared Rust Unification & Permanent Native-Rust-Only Migration)
+
+```text
+Finding ID: Shared Rust Unification + Permanent Native-Rust-Only Migration (Stages 1–5; H1, H6, M16, M17, SC-PLATFORM-01)
+Bible requirement IDs: SC-GOV-01, SC-GOV-04, SC-STATE-01, SC-STATE-02, SC-PROJECT-01, SC-PROJECT-02, SC-EDIT-01, SC-PLATFORM-01, SC-WORKSPACE-01, SC-VERIFY-01, SC-VERIFY-03
+Implementation status: Verified (Core plugin-ffi, cargo tree isolation, native GPUI desktop check/clippy/standalone 9-step journey test, Tauri mobile crate check, SOURCE-SHA256.json 69/69, TypeScript/Express/React removal) | Host-Blocked (Windows/macOS/Android/iOS builds, physical GPU/audio devices, real-recording corpora, human listening review)
+Remediation verification:
+  - PASS: cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi (0 errors, 0 warnings)
+  - PASS: cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi (0 gpui/gpui_platform/eframe/egui/rodio/rfd/ebur128/zip/quick-xml/claxon/craft-docx/craft-wordmodel crates)
+  - PASS: cargo check --locked -p spectracraft-gpui & cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings (0 errors, 0 warnings)
+  - PASS: cargo test --locked -p spectracraft-gpui --bin spectracraft-gpui app::tests::gpui_full_standalone_journey_import_generate_edit_undo_export_save_close_reopen_play -- --exact (1 passed; 0 failed)
+  - PASS: cargo check --locked --manifest-path src-tauri/Cargo.toml (0 errors, 0 warnings over static src-tauri/mobile-shell/index.html)
+  - PASS: node scripts/verify-source-manifest.mjs (69/69 match, SHA-256 01d6780479c0a0540cf39f08e8ec68a6b65b9c856fdfe13f0a78b3fe2b32c744) & active TypeScript file count = 0
+  - INTERRUPTED: src-tauri --exact unit test task-711 (container reset before scripts/preview-status.mjs port-3000 responder was wired)
+Changed files:
+  - Added: spectracraft-mono/src/session_ledger.rs, src-tauri/mobile-shell/index.html, scripts/preview-status.mjs
+  - Updated Rust: spectracraft-mono/src/{lib.rs,platform.rs,reperform.rs,qa.rs,pipeline.rs,app_session.rs,bin/spectracraft-qa.rs}, apps/spectracraft-gpui/src/{bridge.rs,inspector.rs,app.rs}, src-tauri/src/lib.rs, src-tauri/tauri.conf.json
+  - Removed legacy web/TypeScript surface (52 files): server.ts, vite.config.ts, tsconfig.json, index.html, package-lock.json, public/, and entire src/ directory
+  - Updated docs/CI/scripts: SPECTRACRAFT_BIBLE.md, README.md, PLATFORM.md, CONTRIBUTING.md, GEMINI.md, SECURITY.md, CRAFT_LIBS_MAINTENANCE.md, docs/GPUI_INTEGRATION.md, .github/workflows/desktop-ci.yml, .github/PULL_REQUEST_TEMPLATE.md, .github/ISSUE_TEMPLATE/bug_report.md, package.json, .env.example, spectracraft-mono/SOURCE-SHA256.json
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

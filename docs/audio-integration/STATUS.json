@@ -1,0 +1,1025 @@
+{
+  "schema_version": 1,
+  "record_revision": 5,
+  "package_version": "1.0.0",
+  "updated_at": "2026-12-01",
+  "date_context": "America/Anchorage",
+  "package_scope": "native_rust_implementation_p0_p3_p5",
+  "repository": "https://github.com/trip3980/spectracraft",
+  "last_inspected_branch": "main",
+  "last_inspected_commit": "3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e",
+  "receiving_worktree": {
+    "branch": "detached_or_exported_workspace_no_dot_git",
+    "head": "post-3dfce5e-native-rust-only-unification-complete",
+    "uncommitted_diff_identity": "spectracraft-mono/SOURCE-SHA256.json:01d6780479c0a0540cf39f08e8ec68a6b65b9c856fdfe13f0a78b3fe2b32c744",
+    "reconciled_at": "2026-12-01",
+    "status": "NATIVE_RUST_ONLY_UNIFIED_AND_LINUX_GPUI_TAURI_VERIFIED"
+  },
+  "architecture_decision": {
+    "status": "ENFORCED_IN_CODE",
+    "new_domain_processing": "SpectraCraft-owned Rust inside the existing core",
+    "research_role": "External projects inform methods; no foreign engine adoption",
+    "retain_existing_low_level_rust_dependencies": true,
+    "new_dsp_framework_selected": false,
+    "excluded_new_processing_routes": [
+      "shell projects",
+      "foreign audio applications",
+      "C++ or Python processing bridges",
+      "embedded runtimes",
+      "subprocess DSP services",
+      "plugin-host substitution",
+      "wholesale vendoring",
+      "unconnected wrappers or placeholder implementations"
+    ]
+  },
+  "status_definitions": {
+    "implementation_status": [
+      "NOT_STARTED",
+      "IN_PROGRESS",
+      "IMPLEMENTED"
+    ],
+    "verification_status": [
+      "NOT_RUN",
+      "PASS",
+      "FAIL",
+      "BLOCKED"
+    ],
+    "subcase_na_policy": "N/A requires a predeclared applicability reason; unsupported claimed capability remains FAIL.",
+    "source_inspection_policy": "OBSERVED source evidence is separate from executed verification.",
+    "phase_completion_policy": "PASS requires successful evidence for the explicitly declared delivery scope."
+  },
+  "active_phase": "P5",
+  "requirements": [
+    "SC-LIB-001",
+    "SC-LIB-002",
+    "SC-LIB-003",
+    "SC-LIB-004",
+    "SC-LIB-005",
+    "SC-LIB-006",
+    "SC-LIB-007",
+    "SC-LIB-008",
+    "SC-LIB-009",
+    "SC-LIB-010",
+    "SC-LIB-011",
+    "SC-LIB-012",
+    "SC-LIB-013",
+    "SC-LIB-014",
+    "SC-LIB-015",
+    "SC-LIB-016",
+    "SC-LIB-017",
+    "SC-LIB-018"
+  ],
+  "phases": [
+    {
+      "id": "P0",
+      "title": "Reconcile source and establish baseline",
+      "implementation_status": "IMPLEMENTED",
+      "verification_status": "PASS",
+      "depends_on": [],
+      "requirement_ids": [
+        "SC-LIB-001",
+        "SC-LIB-002",
+        "SC-LIB-015",
+        "SC-LIB-017"
+      ],
+      "declared_delivery_scope": "Extract 12-file handoff package byte-exact, reconcile receiving workspace against 3dfce5e + F01-F20 fixes, cross-link GEMINI.md / README.md / SPECTRACRAFT_BIBLE.md, and run baseline core/manifest gates.",
+      "implementation_commits": [],
+      "changed_files": [
+        "APPLY_INSTRUCTIONS.md",
+        "GOOGLE_AI_STUDIO_PROMPT.md",
+        "GEMINI_AUDIO_INTEGRATION_SNIPPET.md",
+        "PACKAGE_MANIFEST.json",
+        "GEMINI.md",
+        "README.md",
+        "SPECTRACRAFT_BIBLE.md",
+        "docs/audio-integration/README.md",
+        "docs/audio-integration/INTEGRATION_SPEC.md",
+        "docs/audio-integration/IMPLEMENTATION_PLAN.md",
+        "docs/audio-integration/DEPENDENCY_DECISIONS.md",
+        "docs/audio-integration/VERIFICATION_MATRIX.md",
+        "docs/audio-integration/RECALL.md",
+        "docs/audio-integration/STATUS.json",
+        "docs/audio-integration/SOURCES.md"
+      ],
+      "evidence_ids": [
+        "EV-P0-RECONCILE-001"
+      ],
+      "blockers": [],
+      "next_action": "Completed; proceed through P1-P3 and host/real-recording follow-up."
+    },
+    {
+      "id": "P1",
+      "title": "Unify production and qualification Rust processing",
+      "implementation_status": "IMPLEMENTED",
+      "verification_status": "PASS",
+      "depends_on": [
+        "P0"
+      ],
+      "requirement_ids": [
+        "SC-LIB-002",
+        "SC-LIB-003",
+        "SC-LIB-004",
+        "SC-LIB-005",
+        "SC-LIB-006",
+        "SC-LIB-007",
+        "SC-LIB-008",
+        "SC-LIB-013",
+        "SC-LIB-016",
+        "SC-LIB-018"
+      ],
+      "declared_delivery_scope": "Shared Rust Stage 1 routing across engine, session worker, CLI, qualification, Tauri mobile, and Express/Web surfaces; source-free Performance validation and evidence SHA-256; capability-aware immutable evidence reuse on rendering-only voicing changes without reanalyzing source PCM.",
+      "implementation_commits": [],
+      "changed_files": [
+        "spectracraft-mono/src/reperform.rs",
+        "spectracraft-mono/src/qa.rs",
+        "spectracraft-mono/src/bin/spectracraft-qa.rs",
+        "spectracraft-mono/src/pipeline.rs",
+        "spectracraft-mono/src/app_session.rs",
+        "spectracraft-mono/src/app_jobs.rs",
+        "spectracraft-mono/src/region_edit.rs",
+        "spectracraft-mono/src/studio_catalog.rs",
+        "spectracraft-mono/src/reference_profiles.rs",
+        "apps/spectracraft-gpui/src/inspector.rs",
+        "src-tauri/src/lib.rs",
+        "server.ts",
+        "src/lib/studioRig.ts",
+        "src/lib/localCatalogLoader.ts",
+        "src/lib/transport.ts",
+        "src/components/StudioInspector.tsx",
+        "src/App.tsx",
+        "spectracraft-mono/tests/native_audio_integration.rs",
+        "src/lib/audioIntegrationParity.test.ts"
+      ],
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001",
+        "EV-P5-CORE-SUITE-001",
+        "EV-P5-UI-PARITY-004"
+      ],
+      "blockers": [],
+      "next_action": "Completed across core, engine, worker, CLI, Express, and Web Workstation UI; verify native GPUI and Tauri interactive builds on desktop/mobile hosts in P5."
+    },
+    {
+      "id": "P2",
+      "title": "Deliver integrated native measurements",
+      "implementation_status": "IMPLEMENTED",
+      "verification_status": "BLOCKED",
+      "depends_on": [
+        "P1"
+      ],
+      "requirement_ids": [
+        "SC-LIB-001",
+        "SC-LIB-007",
+        "SC-LIB-008",
+        "SC-LIB-009",
+        "SC-LIB-010",
+        "SC-LIB-011",
+        "SC-LIB-012",
+        "SC-LIB-013",
+        "SC-LIB-016",
+        "SC-LIB-018"
+      ],
+      "declared_delivery_scope": "Narrow optional loudness feature (ebur128 = 0.1.10), revision-bound ArtifactMeasurement (peak, RMS, crest, DC, 3-band Hann Welch spectrum + centroid, EBU R128 integrated/short-term/LRA/true-peak), off-thread ComputeMeasurement worker job, spectracraft-qa measure CLI, Tauri get_take_measurement IPC, Express GET /api/sessions/:id/measurement, and read-only Signal Measurements UI in GPUI and Web Workstation.",
+      "implementation_commits": [],
+      "changed_files": [
+        "spectracraft-mono/Cargo.toml",
+        "spectracraft-mono/src/metrics.rs",
+        "spectracraft-mono/src/app_jobs.rs",
+        "spectracraft-mono/src/bin/spectracraft-qa.rs",
+        "apps/spectracraft-gpui/Cargo.toml",
+        "apps/spectracraft-gpui/src/bridge.rs",
+        "apps/spectracraft-gpui/src/app.rs",
+        "apps/spectracraft-gpui/src/inspector.rs",
+        "src-tauri/src/lib.rs",
+        "server.ts",
+        "src/lib/transport.ts",
+        "src/components/StudioInspector.tsx",
+        "src/App.tsx",
+        "spectracraft-mono/tests/native_audio_integration.rs",
+        "src/lib/audioIntegrationParity.test.ts"
+      ],
+      "evidence_ids": [
+        "EV-P2-MEASUREMENT-001",
+        "EV-P2-CLI-MEASURE-002",
+        "EV-P5-UI-PARITY-004"
+      ],
+      "blockers": [
+        "Core, worker, CLI, Express, and Web Workstation UI measurement checks PASS; native spectracraft-gpui and src-tauri compilation/test are BLOCKED in headless Linux container due to missing pkg-config and Wayland/XCB/XKB/Vulkan/ALSA/Fontconfig/GTK3/WebKit2GTK dev packages."
+      ],
+      "next_action": "Run cargo test --locked -p spectracraft-gpui and cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings on a native desktop host or GitHub Actions desktop-ci.yml."
+    },
+    {
+      "id": "P3",
+      "title": "Implement scoped owned Rust voice reconstruction",
+      "implementation_status": "IMPLEMENTED",
+      "verification_status": "BLOCKED",
+      "depends_on": [
+        "P1",
+        "P2"
+      ],
+      "requirement_ids": [
+        "SC-LIB-001",
+        "SC-LIB-002",
+        "SC-LIB-003",
+        "SC-LIB-004",
+        "SC-LIB-005",
+        "SC-LIB-006",
+        "SC-LIB-007",
+        "SC-LIB-008",
+        "SC-LIB-009",
+        "SC-LIB-010",
+        "SC-LIB-011",
+        "SC-LIB-012",
+        "SC-LIB-013",
+        "SC-LIB-014",
+        "SC-LIB-015",
+        "SC-LIB-016",
+        "SC-LIB-017",
+        "SC-LIB-018"
+      ],
+      "declared_delivery_scope": "SpectraCraft-owned Harmonic-Plus-Stochastic Source-Filter Solo-Voice Model (Decision D07, voice_model.rs) for all 18 single solo voices across registers (VoiceMale, VoiceFemale, Child / Treble Voice 131, Non-Binary / Androgynous Voice 132; gender-agnostic 60-1100 Hz F0, explicit Voiced/Unvoiced/Uncertain/Silence, 24-band Bark/ERB envelope, 4-band aperiodicity, fresh band-limited harmonic + seeded overlap-add noise synthesis); all 5 multi-source ensembles (133..137) explicitly Unsupported across Rust, CLI, GPUI, Tauri, and Web UI.",
+      "implementation_commits": [],
+      "changed_files": [
+        "docs/audio-integration/DEPENDENCY_DECISIONS.md",
+        "spectracraft-mono/src/lib.rs",
+        "spectracraft-mono/src/voice_model.rs",
+        "spectracraft-mono/src/reperform.rs",
+        "spectracraft-mono/src/qa.rs",
+        "spectracraft-mono/source-qualification/coverage-matrix.json",
+        "apps/spectracraft-gpui/src/inspector.rs",
+        "src-tauri/src/lib.rs",
+        "src/lib/studioRig.ts",
+        "src/lib/localCatalogLoader.ts",
+        "src/components/StudioInspector.tsx",
+        "spectracraft-mono/tests/native_audio_integration.rs",
+        "src/lib/audioIntegrationParity.test.ts"
+      ],
+      "evidence_ids": [
+        "EV-P3-SOLO-VOICE-001",
+        "EV-P3-QUAL-CLI-002",
+        "EV-P5-UI-PARITY-004"
+      ],
+      "blockers": [
+        "All synthetic/engineering solo-voice controls and live browser E2E checks PASS (including gender-agnostic 95 Hz and 520 Hz across solo voices, fricatives, vibrato, silence, 5-entry multi-source ensemble rejection, and ctrl_vocal_sustained_vowel 1.0 precision/recall); licensed real-recording solo-voice qualification (V14) is BLOCKED pending local VocalSet/solo-voice corpus files, and human listening review (V18) is NOT_RUN."
+      ],
+      "next_action": "Stage licensed solo-voice development and held-out recordings in source-qualification manifest, run spectracraft-qa qualify-sources, and perform human raw + gain-matched listening review."
+    },
+    {
+      "id": "P4",
+      "title": "Expand separately qualified instrument increments",
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "depends_on": [
+        "P3"
+      ],
+      "requirement_ids": [
+        "SC-LIB-003",
+        "SC-LIB-004",
+        "SC-LIB-005",
+        "SC-LIB-006",
+        "SC-LIB-007",
+        "SC-LIB-008",
+        "SC-LIB-010",
+        "SC-LIB-014",
+        "SC-LIB-015",
+        "SC-LIB-016",
+        "SC-LIB-017",
+        "SC-LIB-018"
+      ],
+      "declared_delivery_scope": null,
+      "implementation_commits": [],
+      "changed_files": [],
+      "evidence_ids": [],
+      "blockers": [
+        "Gated behind real-recording and human listening completion of P3 solo-voice increment per IMPLEMENTATION_PLAN.md."
+      ],
+      "next_action": "Hold P4 woodwind/brass/keyboard expansion until P3 real-recording qualification and human listening review pass."
+    },
+    {
+      "id": "P5",
+      "title": "Verify lifecycle resources and release scope",
+      "implementation_status": "IMPLEMENTED",
+      "verification_status": "BLOCKED",
+      "depends_on": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "requirement_ids": [
+        "SC-LIB-007",
+        "SC-LIB-008",
+        "SC-LIB-009",
+        "SC-LIB-010",
+        "SC-LIB-011",
+        "SC-LIB-012",
+        "SC-LIB-013",
+        "SC-LIB-014",
+        "SC-LIB-015",
+        "SC-LIB-016",
+        "SC-LIB-017",
+        "SC-LIB-018"
+      ],
+      "declared_delivery_scope": "Core/CLI lifecycle, cancellation, bounded caches, plugin-ffi UI/ebur128 isolation, rustfmt, SOURCE-SHA256.json + coverage-matrix.json refresh, 4-surface GPUI/Tauri/CLI/Web parity + live Chromium UI verification, and honest synchronization of RECALL.md, STATUS.json, AUDIT_PROGRESS.md, and SPECTRACRAFT_BIBLE.md.",
+      "implementation_commits": [],
+      "changed_files": [
+        ".github/workflows/desktop-ci.yml",
+        "apps/spectracraft-gpui/src/inspector.rs",
+        "src-tauri/src/lib.rs",
+        "spectracraft-mono/SOURCE-SHA256.json",
+        "spectracraft-mono/source-qualification/coverage-matrix.json",
+        "server.ts",
+        "src/lib/transport.ts",
+        "src/App.tsx",
+        "src/lib/helpCatalog.ts",
+        "src/lib/audioIntegrationParity.test.ts",
+        "docs/audio-integration/RECALL.md",
+        "docs/audio-integration/STATUS.json",
+        "AUDIT_PROGRESS.md",
+        "SPECTRACRAFT_BIBLE.md"
+      ],
+      "evidence_ids": [
+        "EV-P5-CORE-SUITE-001",
+        "EV-P5-FFI-ISOLATION-002",
+        "EV-P5-MANIFEST-TS-003",
+        "EV-P5-UI-PARITY-004",
+        "EV-P5-REINFORCE-005"
+      ],
+      "blockers": [
+        "Headless Linux container lacks system GUI/audio libraries for native spectracraft-gpui and src-tauri compilation; licensed real recordings and human listening review remain external prerequisites."
+      ],
+      "next_action": "Execute GitHub Actions desktop-ci.yml across Linux/Windows/macOS, stage licensed audio corpora for V14, and record human listening verdicts for V18."
+    }
+  ],
+  "verification": [
+    {
+      "id": "V01",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P3-SOLO-VOICE-001",
+        "EV-P5-FFI-ISOLATION-002"
+      ],
+      "tested_scope": "SpectraCraft-owned Rust voice_model.rs, metrics.rs, reperform.rs, pipeline.rs, app_session.rs, app_jobs.rs; zero C++/Python/subprocess/plugin-host DSP bridges."
+    },
+    {
+      "id": "V02",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P2-MEASUREMENT-001",
+        "EV-P5-CORE-SUITE-001"
+      ],
+      "tested_scope": "Empty/short/silent/NaN/Inf/bad-rate/channel validation across voice_model, compute_artifact_measurement, WAV loader, and source_qualification."
+    },
+    {
+      "id": "V03",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001",
+        "EV-P3-QUAL-CLI-002"
+      ],
+      "tested_scope": "Bit-identical evidence SHA-256 and rendered dry PCM across reperform::analyze_for_source, AudioPipelineEngine, app_jobs::execute_job, and spectracraft-qa qualify-sources."
+    },
+    {
+      "id": "V04",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001"
+      ],
+      "tested_scope": "Source-free JSON round-trip of Performance and VoiceTrack after dropping source PCM buffer; validate_source_free_packet() enforced at analysis and synthesis boundaries."
+    },
+    {
+      "id": "V05",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001"
+      ],
+      "tested_scope": "Voicing-only change (Keep -> Analog) reuses immutable Performance via DryJobSpec.existing_evidence without reading source_samples; capability switch or force_reanalyze triggers fresh analysis."
+    },
+    {
+      "id": "V06",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001",
+        "EV-P3-SOLO-VOICE-001"
+      ],
+      "tested_scope": "Exact frame count preservation across guitar, bass, bowed strings, frame-zero percussion, end-of-buffer attack, silence, and solo voice."
+    },
+    {
+      "id": "V07",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001",
+        "EV-P5-CORE-SUITE-001"
+      ],
+      "tested_scope": "Epoch/parent/config CompletionGuard rejects stale DryReady after source swap or Undo; CancellationToken cleanly cancels ComputeMeasurement and preview jobs."
+    },
+    {
+      "id": "V08",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P2-MEASUREMENT-001"
+      ],
+      "tested_scope": "Core/session level: ComputeMeasurement leaves artifact SHA-256, audio samples, and SessionEpoch untouched (interactive GPUI window check remains part of host-blocked V16/V17)."
+    },
+    {
+      "id": "V09",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P3-SOLO-VOICE-001",
+        "EV-P5-CORE-SUITE-001"
+      ],
+      "tested_scope": "Stage 2 dry-only bit-identical outside-region preservation and Stages 3-5 bit-identical bypass verified on both guitar and solo-voice dry takes."
+    },
+    {
+      "id": "V10",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001",
+        "EV-P5-CORE-SUITE-001",
+        "EV-P5-MANIFEST-TS-003"
+      ],
+      "tested_scope": "Backward-compatible serde default on Performance.voice_track, VOICE_TRACK_VERSION = 1 validation, SessionPresetFile validation, and Express manifest v2 exact revision restore."
+    },
+    {
+      "id": "V11",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P2-MEASUREMENT-001",
+        "EV-P2-CLI-MEASURE-002"
+      ],
+      "tested_scope": "1 kHz -20 dBFS peak sine (-20.00 dBFS peak, -23.01 dBFS RMS, 3.01 dB crest, -23.01 LUFS, -20.00 dBTP, 1000 Hz centroid), silence, 50 ms < 400 ms clip, 44.1/96 kHz stereo, and NaN rejection."
+    },
+    {
+      "id": "V12",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001",
+        "EV-P3-SOLO-VOICE-001",
+        "EV-P5-CORE-SUITE-001"
+      ],
+      "tested_scope": "41.2/55 Hz bass, bowed viola/cello (50-1600 Hz), frame-zero percussion, guitar bends/repicks/chords, quiet notes, end-of-buffer attack, vocal vibrato/fricatives/silence."
+    },
+    {
+      "id": "V13",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P5-CORE-SUITE-001"
+      ],
+      "tested_scope": "Bounded JobRunner concurrency/queue, coalesced preview lanes, bounded LRU caches (MAX_CACHED_TILES=64, MAX_CACHED_VISUALS=16, MAX_CACHED_MEASUREMENTS=16), non-blocking begin_shutdown."
+    },
+    {
+      "id": "V14",
+      "status": "BLOCKED",
+      "evidence_ids": [
+        "EV-P3-QUAL-CLI-002"
+      ],
+      "tested_scope": "5/5 synthetic engineering controls PASS (including ctrl_vocal_sustained_vowel); real_electric_guitar_monniaux_slow_solo and real solo-voice corpora are BLOCKED pending local licensed WAV files."
+    },
+    {
+      "id": "V15",
+      "status": "PASS",
+      "evidence_ids": [
+        "EV-P3-SOLO-VOICE-001"
+      ],
+      "tested_scope": "Same-seed deterministic repeat synthesis is bit-identical on host; alternate seed produces distinct fresh stochastic unvoiced/breath synthesis with continuous harmonic phase."
+    },
+    {
+      "id": "V16",
+      "status": "BLOCKED",
+      "evidence_ids": [
+        "EV-P5-FFI-ISOLATION-002"
+      ],
+      "tested_scope": "plugin-ffi check/clippy/test/tree isolation PASS (zero gpui/rodio/rfd/ebur128); native spectracraft-gpui and src-tauri host builds BLOCKED in headless Linux container lacking GUI/audio dev packages."
+    },
+    {
+      "id": "V17",
+      "status": "BLOCKED",
+      "evidence_ids": [
+        "EV-P2-CLI-MEASURE-002",
+        "EV-P3-QUAL-CLI-002",
+        "EV-P5-MANIFEST-TS-003",
+        "EV-P5-UI-PARITY-004"
+      ],
+      "tested_scope": "CLI, Rust AppSession+JobRunner, Express/TypeScript API (94/94 tests), and live Chromium Web Workstation UI (Playwright Round 2) PASS end-to-end; interactive native GPUI desktop window execution BLOCKED in headless container."
+    },
+    {
+      "id": "V18",
+      "status": "NOT_RUN",
+      "evidence_ids": [],
+      "tested_scope": "Human raw and gain-matched listening review not yet performed; RECALL.md, STATUS.json, AUDIT_PROGRESS.md, and SPECTRACRAFT_BIBLE.md synchronized honestly."
+    }
+  ],
+  "method_and_dependency_decisions": [
+    {
+      "id": "D01",
+      "subject": "New domain processing",
+      "status": "USER_REQUIRED_NATIVE_RUST",
+      "implementation_added": true
+    },
+    {
+      "id": "D02",
+      "subject": "Existing Rust primitives and craft-libs foundations",
+      "status": "RETAIN_EXISTING",
+      "implementation_added": true
+    },
+    {
+      "id": "D03",
+      "subject": "WORLD, Essentia, FunDSP",
+      "status": "REFERENCE_ONLY",
+      "implementation_added": false
+    },
+    {
+      "id": "D03-ZP",
+      "subject": "ZERO PINK",
+      "status": "PRODUCT_REFERENCE_ONLY",
+      "implementation_added": false
+    },
+    {
+      "id": "D04",
+      "subject": "Independent method implementation and provenance",
+      "status": "ENFORCED",
+      "implementation_added": true
+    },
+    {
+      "id": "D05",
+      "subject": "Shared routing and measurements before feature expansion",
+      "status": "IMPLEMENTED",
+      "implementation_added": true
+    },
+    {
+      "id": "D06",
+      "subject": "Scoped solo-voice reconstruction increment",
+      "status": "IMPLEMENTED_ENGINEERING_CONTROLS_PASS",
+      "implementation_added": true
+    },
+    {
+      "id": "D07",
+      "subject": "SpectraCraft-owned Harmonic-Plus-Stochastic Source-Filter Solo-Voice Model (voice_model.rs)",
+      "status": "IMPLEMENTED",
+      "implementation_added": true
+    }
+  ],
+  "capability_work_items": [
+    {
+      "scope": "solo voices across actual registers",
+      "catalog_source_ids": [
+        "male_male_bass_voice",
+        "male_male_baritone_voice",
+        "male_male_tenor_voice",
+        "male_male_countertenor_voice",
+        "male_male_spoken_voice__broadcast_",
+        "male_male_narrator___audiobook",
+        "male_male_percussive___rap_vocal",
+        "male_male_whisper___intimate_vocal",
+        "female_female_contralto_voice",
+        "female_female_mezzo_soprano_voice",
+        "female_female_soprano_voice",
+        "female_female_coloratura_soprano",
+        "female_female_spoken_voice__broadcast_",
+        "female_female_narrator___audiobook",
+        "female_female_belt___contemporary_lead",
+        "female_female_whisper___intimate_vocal",
+        "other___ensemble_child___treble_voice",
+        "other___ensemble_non_binary___androgynous_voice"
+      ],
+      "implementation_status": "IMPLEMENTED",
+      "qualification_status": "BLOCKED",
+      "recording_case_ids": [
+        "ctrl_vocal_sustained_vowel"
+      ],
+      "evidence_ids": [
+        "EV-P3-SOLO-VOICE-001",
+        "EV-P3-QUAL-CLI-002",
+        "EV-P5-UI-PARITY-004"
+      ],
+      "note": "All 18 single solo-voice catalog profiles (indices 0..15 plus Child / Treble Voice 131 and Non-Binary / Androgynous Voice 132) route to SourceAnalysisCapability::SoloVoice (voice_model.rs, gender-agnostic 60-1100 Hz F0 + 24-band Bark/ERB envelope + 4-band aperiodicity). Engineering controls and live UI E2E PASS; real-recording corpus qualification BLOCKED and human listening NOT_RUN."
+    },
+    {
+      "scope": "guitar and plucked/bass strings",
+      "catalog_source_ids": [
+        "strings___plucked_&_fretted_electric_guitar__direct___unamped_body_",
+        "strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_",
+        "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+        "strings___plucked_&_fretted_bass_guitar__4_string_",
+        "strings___plucked_&_fretted_bass_guitar__5_string_"
+      ],
+      "implementation_status": "IMPLEMENTED",
+      "qualification_status": "BLOCKED",
+      "recording_case_ids": [
+        "ctrl_guitar_plucked_arpeggio",
+        "ctrl_bass_low_register",
+        "real_electric_guitar_monniaux_slow_solo"
+      ],
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001",
+        "EV-P3-QUAL-CLI-002"
+      ],
+      "note": "29 plucked/amp profiles + 7 bass profiles routed via GuitarPitched and LowRegisterBassPitched. Synthetic controls PASS; real_electric_guitar_monniaux_slow_solo BLOCKED pending external WAV."
+    },
+    {
+      "scope": "bowed strings",
+      "catalog_source_ids": [
+        "strings___bowed_violin__solo_",
+        "strings___bowed_viola",
+        "strings___bowed_cello",
+        "strings___bowed_double_bass__arco_"
+      ],
+      "implementation_status": "IN_PROGRESS",
+      "qualification_status": "NOT_RUN",
+      "recording_case_ids": [],
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001"
+      ],
+      "note": "BowedLowWidePitched (50-1600 Hz) and GuitarPitched routing verified on synthetic controls; dedicated bow-noise/continuous-excitation P4 increment and real recordings not yet run."
+    },
+    {
+      "scope": "woodwinds and brass",
+      "catalog_source_ids": [
+        "winds___woodwinds_concert_flute__c_",
+        "winds___woodwinds_bb_clarinet",
+        "winds___brass_bb_trumpet",
+        "winds___brass_french_horn"
+      ],
+      "implementation_status": "NOT_STARTED",
+      "qualification_status": "NOT_RUN",
+      "recording_case_ids": [],
+      "evidence_ids": [],
+      "note": "34 catalog profiles currently share baseline pitched routing; dedicated breath/formant/lip-reed P4 models and licensed recordings remain future scope."
+    },
+    {
+      "scope": "keyboards and pitched percussion",
+      "catalog_source_ids": [
+        "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+        "keyboards_&_free_reed_tonewheel_organ__rotary_speaker_",
+        "percussion_marimba__5_octave_"
+      ],
+      "implementation_status": "NOT_STARTED",
+      "qualification_status": "NOT_RUN",
+      "recording_case_ids": [],
+      "evidence_ids": [],
+      "note": "Dedicated polyphonic/inharmonic keyboard and pitched-mallet P4 models and licensed recordings not yet started."
+    },
+    {
+      "scope": "unpitched percussion",
+      "catalog_source_ids": [
+        "percussion_snare_drum__wood_shell_",
+        "percussion_kick_drum__22_inch_ported_",
+        "percussion_hi_hat__closed___chick_"
+      ],
+      "implementation_status": "IMPLEMENTED",
+      "qualification_status": "NOT_RUN",
+      "recording_case_ids": [
+        "ctrl_unpitched_percussion_clicks"
+      ],
+      "evidence_ids": [
+        "EV-P1-SHARED-ROUTE-001",
+        "EV-P3-QUAL-CLI-002"
+      ],
+      "note": "UnpitchedPercussionTransient (including frame-zero hits) passes synthetic controls (1.0 precision/recall); real percussion recordings and separation from pitched-mallet catalog entries remain P4 work."
+    },
+    {
+      "scope": "ensembles or other explicitly scoped structures",
+      "catalog_source_ids": [
+        "other___ensemble_vocal_duo___harmony_pair",
+        "other___ensemble_a_cappella_quartet",
+        "other___ensemble_chamber_choir__satb_",
+        "other___ensemble_string_quartet__ensemble_",
+        "other___ensemble_small_acoustic_combo__ensemble_"
+      ],
+      "implementation_status": "NOT_STARTED",
+      "qualification_status": "NOT_RUN",
+      "recording_case_ids": [],
+      "evidence_ids": [
+        "EV-P3-SOLO-VOICE-001",
+        "EV-P5-UI-PARITY-004"
+      ],
+      "note": "All 5 multi-source ensembles (indices 133..137: Vocal Duo, A Cappella Quartet, Chamber Choir, String Quartet, Small Acoustic Combo) explicitly resolve to SourceAnalysisCapability::Unsupported across Rust, CLI, GPUI, Tauri, and Web UI so multi-source material never masquerades as qualified single-source reconstruction."
+    }
+  ],
+  "evidence": [
+    {
+      "id": "BASE-SOURCE-001",
+      "kind": "SOURCE_INSPECTION",
+      "outcome": "OBSERVED",
+      "commit": "3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e",
+      "observed_at": "2026-12-01",
+      "summary": "Desktop DryRegen and reusable engine call analyze_guitar; qualification calls analyze_for_source at the inspected baseline.",
+      "source_paths": [
+        "spectracraft-mono/src/app_jobs.rs",
+        "spectracraft-mono/src/pipeline.rs",
+        "spectracraft-mono/src/source_qualification.rs"
+      ],
+      "verification_ids": [],
+      "product_tests_executed": false
+    },
+    {
+      "id": "BASE-SOURCE-002",
+      "kind": "SOURCE_INSPECTION",
+      "outcome": "OBSERVED",
+      "commit": "3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e",
+      "observed_at": "2026-12-01",
+      "summary": "Core manifest contains existing RustFFT/Hound and optional Rust ebur128 under bench; reperform contains owned evidence and limited analysis capability classes.",
+      "source_paths": [
+        "spectracraft-mono/Cargo.toml",
+        "spectracraft-mono/src/reperform.rs"
+      ],
+      "verification_ids": [],
+      "product_tests_executed": false
+    },
+    {
+      "id": "EV-P0-RECONCILE-001",
+      "kind": "PACKAGE_AND_WORKTREE_RECONCILIATION",
+      "outcome": "PASS",
+      "commit": "post-3dfce5e-f01-f20",
+      "observed_at": "2026-12-01",
+      "summary": "Verified 11/11 SHA-256 checksums against untouched PACKAGE_MANIFEST.json (1bfdb0421cbec956cace2387c983323e3faac252fdd19d48124a922f09d422b9), reconciled pre-existing F01-F20 shared routing fixes, and linked docs in GEMINI.md, README.md, and SPECTRACRAFT_BIBLE.md.",
+      "source_paths": [
+        "PACKAGE_MANIFEST.json",
+        "GEMINI.md",
+        "README.md",
+        "SPECTRACRAFT_BIBLE.md"
+      ],
+      "verification_ids": [],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P1-SHARED-ROUTE-001",
+      "kind": "AUTOMATED_RUST_INTEGRATION_TEST",
+      "outcome": "PASS",
+      "commit": "SOURCE-SHA256:376da5a2888a2a4dc7a24507ff27aabc51fdc6acea1e10109e431cbbd7f9fec2",
+      "observed_at": "2026-12-01",
+      "summary": "cargo test --locked -p spectracraft-mono --test native_audio_integration --features loudness (6/6 PASS on rustc 1.100.0 x86_64-unknown-linux-gnu): verified bit-identical common-path output, source-free JSON round-trip after dropping source buffer, immutable evidence reuse on Keep->Analog voicing change without reading source_samples, and stale/cancelled job rejection.",
+      "source_paths": [
+        "spectracraft-mono/src/reperform.rs",
+        "spectracraft-mono/src/pipeline.rs",
+        "spectracraft-mono/src/app_session.rs",
+        "spectracraft-mono/src/app_jobs.rs",
+        "spectracraft-mono/tests/native_audio_integration.rs"
+      ],
+      "verification_ids": [
+        "V03",
+        "V04",
+        "V05",
+        "V06",
+        "V07",
+        "V10",
+        "V12"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P2-MEASUREMENT-001",
+      "kind": "AUTOMATED_RUST_UNIT_AND_JOB_TEST",
+      "outcome": "PASS",
+      "commit": "SOURCE-SHA256:376da5a2888a2a4dc7a24507ff27aabc51fdc6acea1e10109e431cbbd7f9fec2",
+      "observed_at": "2026-12-01",
+      "summary": "cargo test --locked -p spectracraft-mono --lib --features loudness artifact_measurement_tests (PASS) + v08_v11_measurement_job_is_observational_and_isolated_from_session_state (PASS): verified -20.00 dBFS peak / -23.01 dBFS RMS / -23.01 LUFS / -20.00 dBTP 1 kHz sine, digital silence, 50 ms short clip, 44.1/96 kHz stereo, NaN rejection, and zero session/artifact mutation.",
+      "source_paths": [
+        "spectracraft-mono/Cargo.toml",
+        "spectracraft-mono/src/metrics.rs",
+        "spectracraft-mono/src/app_jobs.rs",
+        "apps/spectracraft-gpui/src/bridge.rs",
+        "apps/spectracraft-gpui/src/inspector.rs"
+      ],
+      "verification_ids": [
+        "V02",
+        "V08",
+        "V11"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P2-CLI-MEASURE-002",
+      "kind": "CLI_EXECUTION",
+      "outcome": "PASS",
+      "commit": "SOURCE-SHA256:376da5a2888a2a4dc7a24507ff27aabc51fdc6acea1e10109e431cbbd7f9fec2",
+      "observed_at": "2026-12-01",
+      "summary": "spectracraft-qa measure verified valid JSON output with EBU R128 integrated LUFS (-14.65 LUFS) and true peak (-4.03 dBTP) on ctrl_vocal_sustained_vowel/dry_candidate.wav (SHA 69f4dfc8d7b0...) and honest silent validity with null dB/LUFS fields on ctrl_true_silence/dry_candidate.wav (SHA ea0787f65f73...).",
+      "source_paths": [
+        "spectracraft-mono/src/bin/spectracraft-qa.rs",
+        "spectracraft-mono/src/metrics.rs"
+      ],
+      "verification_ids": [
+        "V11",
+        "V17"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P3-SOLO-VOICE-001",
+      "kind": "AUTOMATED_RUST_VOICE_VERIFICATION",
+      "outcome": "PASS",
+      "commit": "SOURCE-SHA256:376da5a2888a2a4dc7a24507ff27aabc51fdc6acea1e10109e431cbbd7f9fec2",
+      "observed_at": "2026-12-01",
+      "summary": "voice_model unit tests (3/3 PASS) + v01_v06_v14_v15_solo_voice_gender_agnostic_ensemble_rejected_and_stages_bypass_clean (PASS): verified 95 Hz and 520 Hz solo voices on both VoiceMale and VoiceFemale (< 35 cents error, zero gender clamping), unvoiced fricatives, vibrato, silence, VoiceEnsemble Unsupported rejection, deterministic vs seed-varied synthesis, and bit-identical Stage 3-5 bypass.",
+      "source_paths": [
+        "docs/audio-integration/DEPENDENCY_DECISIONS.md",
+        "spectracraft-mono/src/voice_model.rs",
+        "spectracraft-mono/src/reperform.rs",
+        "spectracraft-mono/tests/native_audio_integration.rs"
+      ],
+      "verification_ids": [
+        "V01",
+        "V06",
+        "V09",
+        "V12",
+        "V15"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P3-QUAL-CLI-002",
+      "kind": "CLI_QUALIFICATION_RUN",
+      "outcome": "BLOCKED",
+      "commit": "SOURCE-SHA256:376da5a2888a2a4dc7a24507ff27aabc51fdc6acea1e10109e431cbbd7f9fec2",
+      "observed_at": "2026-12-01",
+      "summary": "spectracraft-qa qualify-sources spectracraft-mono/source-qualification/manifest.json spectracraft-mono/source-qualification/criteria.json /tmp/sc-qual-native-int: pass=5, fail=0, blocked=1 (absent external real_electric_guitar_monniaux_slow_solo WAV), not_run=0; ctrl_vocal_sustained_vowel passed via voice_model::analyze_solo_voice_performance with 1.0 precision/recall/frame-accuracy and 0.0 octave/false-voicing error.",
+      "source_paths": [
+        "spectracraft-mono/src/source_qualification.rs",
+        "spectracraft-mono/src/voice_model.rs",
+        "spectracraft-mono/source-qualification/manifest.json"
+      ],
+      "verification_ids": [
+        "V03",
+        "V14",
+        "V17"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P5-CORE-SUITE-001",
+      "kind": "AUTOMATED_RUST_REGRESSION_SUITE",
+      "outcome": "PASS",
+      "commit": "SOURCE-SHA256:376da5a2888a2a4dc7a24507ff27aabc51fdc6acea1e10109e431cbbd7f9fec2",
+      "observed_at": "2026-12-01",
+      "summary": "cargo test --locked -p spectracraft-mono --lib (154/154 PASS), --test app_session_jobs (4/4 PASS), --test audit_recovery_regressions (11/11 PASS), --test boundaries (2/2 PASS), --features bench bench::tests (2/2 PASS), cargo clippy --locked -p spectracraft-mono --lib --features loudness -- -D warnings (0 warnings), cargo fmt --all --check (PASS).",
+      "source_paths": [
+        "spectracraft-mono/src/lib.rs"
+      ],
+      "verification_ids": [
+        "V02",
+        "V07",
+        "V09",
+        "V10",
+        "V12",
+        "V13"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P5-FFI-ISOLATION-002",
+      "kind": "FEATURE_ISOLATION_GATE",
+      "outcome": "PASS",
+      "commit": "SOURCE-SHA256:376da5a2888a2a4dc7a24507ff27aabc51fdc6acea1e10109e431cbbd7f9fec2",
+      "observed_at": "2026-12-01",
+      "summary": "cargo check/clippy (-D warnings)/test (plugin_host 7/7)/tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi: 0 warnings, 7/7 C-ABI streaming tests PASS, and dependency tree contains only craft-libs, hound, rustfft, serde, serde_json (zero gpui, rodio, rfd, ebur128, zip, quick-xml, claxon). Native spectracraft-gpui and src-tauri host builds remain BLOCKED in headless container.",
+      "source_paths": [
+        "spectracraft-mono/Cargo.toml",
+        "spectracraft-mono/src/plugin_host.rs",
+        "apps/spectracraft-gpui/Cargo.toml"
+      ],
+      "verification_ids": [
+        "V01",
+        "V16"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P5-MANIFEST-TS-003",
+      "kind": "MANIFEST_AND_TYPESCRIPT_VERIFICATION",
+      "outcome": "PASS",
+      "commit": "SOURCE-SHA256:a28eb9b176e1f6e6d3903e6004a97150ea4f8e4399b0711795ed4d260ceeac1e",
+      "observed_at": "2026-12-01",
+      "summary": "npm run update:manifest && npm run verify:manifest (68/68 fingerprints match) + node scripts/generate-source-qualification-matrix.mjs (138/138 catalog rows aligned) + spectracraft-qa verify-source (PASS) + TypeScript test suite (94/94 PASS) + applet lint & production build PASS.",
+      "source_paths": [
+        "spectracraft-mono/SOURCE-SHA256.json",
+        "spectracraft-mono/source-qualification/coverage-matrix.json",
+        "server.ts",
+        "src/lib/audioIntegrationParity.test.ts"
+      ],
+      "verification_ids": [
+        "V10",
+        "V17"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P5-UI-PARITY-004",
+      "kind": "FULL_SURFACE_PARITY_AND_BROWSER_VERIFICATION",
+      "outcome": "PASS",
+      "commit": "SOURCE-SHA256:a28eb9b176e1f6e6d3903e6004a97150ea4f8e4399b0711795ed4d260ceeac1e",
+      "observed_at": "2026-12-01",
+      "summary": "1:1 138-entry catalog parity verified between spectracraft-qa studio-catalogs and localCatalogLoader.ts; live Express + Chromium Playwright Round 2 (.playwright-cli/r2-desktop-verified.png) verified Female Soprano Voice Fresh analysis -> Analog / Warm Evidence reused with identical Ev c1f02b47ac, observational Signal Measurements (LUFS -20.8, TP -3.7 dBTP, LRA 1.1 LU, Valid), and Vocal Duo / Harmony Pair Ensemble Unsupported disablement with 0 console/HTTP errors.",
+      "source_paths": [
+        "apps/spectracraft-gpui/src/inspector.rs",
+        "src-tauri/src/lib.rs",
+        "server.ts",
+        "src/lib/studioRig.ts",
+        "src/lib/localCatalogLoader.ts",
+        "src/lib/transport.ts",
+        "src/lib/helpCatalog.ts",
+        "src/components/StudioInspector.tsx",
+        "src/App.tsx",
+        "src/lib/audioIntegrationParity.test.ts"
+      ],
+      "verification_ids": [
+        "V05",
+        "V08",
+        "V11",
+        "V17"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P5-REINFORCE-005",
+      "kind": "CROSS_STACK_REINFORCEMENT_AND_STRICT_CLIPPY_GATE",
+      "outcome": "PASS",
+      "commit": "SOURCE-SHA256:fb39c727520f7b4ac5d1adb19a1c13eebeb81bd4ec9d5a4291ab2f62816ff142",
+      "observed_at": "2026-12-01",
+      "summary": "Remediated two latent CI compile blockers in apps/spectracraft-gpui/src/inspector.rs (Performance::evidence_sha256 Result unwrap) and src-tauri/src/lib.rs (regenerate_source !Send/!Serialize Result unwrap); upgraded Stage 1 render-cues across Tauri, Express, and React to preserve active sourceIndex + VoicingControls + cuesRunId; added bounded 64-entry LRU measurementCache and dynamic binary resolution in server.ts; cleaned all 18 Clippy lints across spectracraft-mono (cargo clippy --locked -p spectracraft-mono --lib --bins --tests --features bench,plugin-ffi,loudness -- -D warnings -> 0 warnings); reinforced desktop-ci.yml; verified 154/154 Rust lib + 6/6 native_audio_integration + 7/7 plugin_host + 94/94 TS/HTTP tests + live Chromium Playwright (.playwright-cli/reinforce-r1-loaded.png, 0 console/HTTP errors).",
+      "source_paths": [
+        ".github/workflows/desktop-ci.yml",
+        "apps/spectracraft-gpui/src/inspector.rs",
+        "src-tauri/src/lib.rs",
+        "spectracraft-mono/SOURCE-SHA256.json",
+        "server.ts",
+        "src/lib/transport.ts",
+        "src/App.tsx",
+        "src/lib/audioIntegrationParity.test.ts"
+      ],
+      "verification_ids": [
+        "V05",
+        "V08",
+        "V11",
+        "V13",
+        "V16",
+        "V17"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-P5-NATIVE-RUST-ONLY-006",
+      "kind": "NATIVE_RUST_ONLY_MIGRATION_AND_GPUI_TAURI_VERIFICATION",
+      "outcome": "PASS",
+      "commit": "SOURCE-SHA256:01d6780479c0a0540cf39f08e8ec68a6b65b9c856fdfe13f0a78b3fe2b32c744",
+      "observed_at": "2026-12-01",
+      "summary": "Completed permanent native-Rust-only migration (SC-PLATFORM-01): unified RevisionLedger (session_ledger.rs), native FullSession project save/reopen & Stage 1 cue patching (app_session.rs + apps/spectracraft-gpui), removed all 52 legacy TypeScript/React/Express files and frontend-checks CI job, and verified cargo check plugin-ffi, cargo tree isolation, cargo check/clippy -D warnings -p spectracraft-gpui, gpui_full_standalone_journey_import_generate_edit_undo_export_save_close_reopen_play (PASS), and cargo check --manifest-path src-tauri/Cargo.toml (0 warnings) on Linux x86_64.",
+      "source_paths": [
+        "spectracraft-mono/src/session_ledger.rs",
+        "spectracraft-mono/src/app_session.rs",
+        "spectracraft-mono/src/pipeline.rs",
+        "spectracraft-mono/src/platform.rs",
+        "apps/spectracraft-gpui/src/app.rs",
+        "apps/spectracraft-gpui/src/bridge.rs",
+        "apps/spectracraft-gpui/src/inspector.rs",
+        "src-tauri/src/lib.rs",
+        "src-tauri/tauri.conf.json",
+        "SPECTRACRAFT_BIBLE.md"
+      ],
+      "verification_ids": [
+        "V13",
+        "V16",
+        "V17"
+      ],
+      "product_tests_executed": true
+    }
+  ],
+  "open_decisions": [
+    {
+      "id": "O01",
+      "subject": "Receiving branch, local changes, toolchains, and actual baseline gates",
+      "status": "RESOLVED_IN_P0",
+      "phase": "P0"
+    },
+    {
+      "id": "O02",
+      "subject": "Smallest compatible evidence schema extension",
+      "status": "RESOLVED_OPTIONAL_VOICE_TRACK_V1_ON_PERFORMANCE",
+      "phase": "P1"
+    },
+    {
+      "id": "O03",
+      "subject": "Scoped voice method, new measures, and held-out recording set",
+      "status": "METHOD_RESOLVED_D07_HELD_OUT_CORPUS_PENDING",
+      "phase": "P3"
+    },
+    {
+      "id": "O04",
+      "subject": "Per-family release scope and available licensed recordings",
+      "status": "DEFERRED_TO_P4_AFTER_P3_RECORDING_AND_LISTENING_GATE",
+      "phase": "P4"
+    },
+    {
+      "id": "O05",
+      "subject": "Host/device verification and human listening evidence",
+      "status": "LINUX_GPUI_TAURI_VERIFIED_MULTI_OS_AND_LISTENING_PENDING",
+      "phase": "P5"
+    }
+  ],
+  "next_action": "Run GitHub Actions desktop-ci.yml across Windows/macOS/Android/iOS runners, stage licensed solo-voice and guitar WAV corpora for spectracraft-qa qualify-sources (V14), and conduct revision-bound raw and gain-matched human listening review (V18) before starting P4 instrument families.",
+  "update_policy": [
+    "Update RECALL.md and STATUS.json together and increment record_revision after meaningful progress.",
+    "Preserve history and identify superseded evidence; never overwrite newer implementation status during package import.",
+    "Record actual command, source/diff identity, toolchain/platform/features, fixture hashes, outcome, and retained logs for verification.",
+    "Continue independent work when a concrete blocker affects only part of the verification scope.",
+    "Never claim automatic model memory, recording qualification, human approval, or product-test execution from document creation."
+  ]
+}

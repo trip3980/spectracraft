@@ -1,14 +1,16 @@
 # Contributing to SpectraCraft
 
+> **SpectraCraft is a native Rust program only; no web or TypeScript surface is supported.**
+
 Thank you for helping improve **SpectraCraft**. Please read the authoritative project specification ([`SPECTRACRAFT_SPEC.md`](./SPECTRACRAFT_SPEC.md)) and operational guide ([`SPECTRACRAFT_BIBLE.md`](./SPECTRACRAFT_BIBLE.md)) before opening a pull request.
 
 ## Non-Negotiable Architecture Rules
 
 1. **Preserve the Five-Stage Pipeline Order**:
    `Stage 1: Dry Regeneration -> Stage 2: Surgical Region Editing (dry only) -> Stage 3: Optional Microphone -> Stage 4: Optional Space/Room -> Stage 5: Optional Plugin Slot`
-2. **Rust-First Engine Boundary**:
-   - All DSP, Stage 1 persistent-state physics, additive re-pick, continuous pitch bends, blind Before/After reporting, and DAW plugin hosting live strictly in `spectracraft-mono/`.
-   - UI surfaces stay thin control/viewer shells over `spectracraft-mono`: `apps/spectracraft-gpui/` is the sole native desktop (Windows/Linux/macOS), `src-tauri/` is mobile-only packaging (Android/iOS, excluded from root workspace), and `server.ts` + `src/` provide an optional secondary Browser/Express workbench (plus the mobile WebView UI).
+2. **Native Rust Only (`SC-PLATFORM-01`)**:
+   - All DSP, Stage 1 persistent-state physics, additive re-pick, continuous pitch bends, blind Before/After reporting, session/revision ledgers, and DAW plugin hosting live strictly in `spectracraft-mono/`.
+   - Native shells stay thin Rust control/viewer surfaces over `spectracraft-mono`: `apps/spectracraft-gpui/` is the sole native desktop (Windows/Linux/macOS) and `src-tauri/` is mobile-only packaging (Android/iOS, excluded from root workspace). Never add or re-introduce browser, React, Express, or TypeScript surfaces.
 3. **Dependency Tree Isolation (`SC-WORKSPACE-01`)**:
    - `apps/spectracraft-gpui/` is an opt-in workspace member sharing the single root `Cargo.lock` while `default-members = ["spectracraft-mono"]` ensures plain `cargo` commands never pull GPUI.
    - Core, DAW plugin-host (`spectracraft-mono --no-default-features --features plugin-ffi`), CLI, and mobile (`src-tauri/`) dependency trees MUST remain 100% free of `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, and `rfd` (enforced by the CI `cargo tree` isolation gate).
@@ -26,7 +28,7 @@ cargo test --locked
 cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
 cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host
 cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi
-cargo clippy --locked --lib --bins --tests
+cargo clippy --locked --lib --bins --tests -- -D warnings
 cargo fmt --all --check
 
 # Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; opt-in member, Rust 1.100.0 per apps/spectracraft-gpui/rust-toolchain.toml)
@@ -35,15 +37,13 @@ cargo test --locked -p spectracraft-gpui
 cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings
 cargo fmt -p spectracraft-gpui -- --check
 
-# Source Integrity Manifest (required after any Rust source change under spectracraft-mono/)
-npm run update:manifest
-npm run verify:manifest
+# Tauri 2 Mobile-Only Rust Shell (Android/iOS; excluded from root workspace)
+cargo check --locked --manifest-path src-tauri/Cargo.toml
+cargo test --locked --manifest-path src-tauri/Cargo.toml
 
-# Frontend / Tauri WebView Surface (Node.js 22.18+)
-npm ci
-npm run lint
-npm run test:ts
-npm run build
+# Source Integrity Manifest (required after any Rust source change under spectracraft-mono/)
+node scripts/verify-source-manifest.mjs --write
+node scripts/verify-source-manifest.mjs
 ```
 
 ## Evidence & Honest Reporting

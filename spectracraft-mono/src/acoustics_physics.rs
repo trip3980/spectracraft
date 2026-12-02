@@ -659,21 +659,52 @@ impl LateRoomFdn {
         self.rt60_max_s
     }
 
-    /// Recommended offline decay tail duration (seconds) to reach `-threshold_db`
-    /// (e.g. `threshold_db = 90.0` for `-90 dBFS`), bounded by `max_tail_s`.
-    pub fn recommended_tail_seconds(&self, threshold_db: f64, max_tail_s: f64) -> f64 {
+    /// Unbounded offline decay tail duration (seconds) needed to reach `-threshold_db`.
+    pub fn unbounded_tail_seconds(&self, threshold_db: f64) -> f64 {
         let target_db = if threshold_db.is_finite() {
             threshold_db.clamp(24.0, 120.0)
         } else {
             90.0
         };
+        (self.predelay_s + self.rt60_max_s * (target_db / 60.0)).max(0.15)
+    }
+
+    /// Recommended offline decay tail duration (seconds) to reach `-threshold_db`
+    /// (e.g. `threshold_db = 90.0` for `-90 dBFS`), bounded by `max_tail_s`.
+    pub fn recommended_tail_seconds(&self, threshold_db: f64, max_tail_s: f64) -> f64 {
         let cap_s = if max_tail_s.is_finite() {
             max_tail_s.max(0.5)
         } else {
             10.0
         };
-        let needed = self.predelay_s + self.rt60_max_s * (target_db / 60.0);
-        needed.clamp(0.15, cap_s)
+        self.unbounded_tail_seconds(threshold_db).min(cap_s)
+    }
+
+    /// Upper-bound peak amplitude remaining inside the FDN predelay, delay lines, and damping
+    /// filters (scaled by `wet_gain`) after rendering finishes (Audit F15).
+    pub fn residual_peak(&self) -> f64 {
+        let mut peak = 0.0_f64;
+        for &s in &self.predelay {
+            let a = s.abs();
+            if a.is_finite() && a > peak {
+                peak = a;
+            }
+        }
+        for line in &self.delays {
+            for &s in line {
+                let a = s.abs();
+                if a.is_finite() && a > peak {
+                    peak = a;
+                }
+            }
+        }
+        for &s in &self.lp_state {
+            let a = s.abs();
+            if a.is_finite() && a > peak {
+                peak = a;
+            }
+        }
+        peak * self.wet_gain.abs()
     }
 
     /// Process one input sample and return the diffuse late-room contribution ONLY

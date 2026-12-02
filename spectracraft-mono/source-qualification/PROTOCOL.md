@@ -9,7 +9,7 @@ This directory defines the reproducible qualification protocol, frozen acceptanc
 
 - **Catalog inventory**: Generated exclusively from `spectracraft-mono/capture-reference/source-profiles-138.json` via `node scripts/generate-source-qualification-matrix.mjs` (138 entries, 11 display families, 17 `SourceRegenKind` renderer classes). Never maintain a second handwritten catalog list.
 - **No synthetic-for-real substitution**: Synthetic controls verify DSP/pipeline engineering mechanics; they never establish real-recording qualification. Missing local real recordings produce `BLOCKED` or `NOT RUN` and never silently select another file or synthetic signal.
-- **Separate status dimensions**: Catalog presence, renderer availability, synthetic-control status, real-recording technical status, real-recording musical status, application-surface status (`cli`, `desktop_gpui`, `web_bridge`, `tauri_packaged`), and human listening review (`NOT RUN` until an actual human reviewer accepts the exact output hash) remain strictly independent.
+- **Separate status dimensions**: Catalog presence, renderer availability, synthetic-control status, real-recording technical status, real-recording musical status, application-surface status (`cli`, `desktop_gpui`, `tauri_packaged`), and human listening review (`NOT RUN` until an actual human reviewer accepts the exact output hash) remain strictly independent.
 - **No Python dependency**: All analysis, rendering, and scoring execute in Rust (`spectracraft-mono/src/source_qualification.rs` via `spectracraft-qa qualify-sources`).
 
 ## 2. Primary Real-Recording Sources & Partitioning

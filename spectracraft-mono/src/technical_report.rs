@@ -8,9 +8,9 @@
 //! - `build_comparison_summary(&before, &after)` runs strictly AFTER both blind reports
 //!   exist and lists only significant numeric deltas without narrative invention.
 //! - Stage 1 dry physics, additive re-pick, and continuous-bend behavior are never altered.
-//! - All `storytold/craft-libs` calls (`craft-pdf`, `craft-atomic`) are isolated inside
-//!   the thin `crate::report_export` compatibility layer so future pin bumps affect only
-//!   that module.
+//! - All `storytold/craft-libs` calls (`craft-pdf`, `craft-atomic`, `craft-wordmodel`, `craft-docx`)
+//!   are isolated inside the thin `crate::report_export` compatibility layer so future pin bumps
+//!   affect only that module while native desktop stays on GPUI.
 
 use crate::{acoustics_physics, research_diagnostics, translation_layer, Result};
 use rustfft::{num_complex::Complex, FftPlanner};
@@ -18,6 +18,8 @@ use serde::{Deserialize, Serialize};
 use std::f64::consts::TAU;
 use std::fmt::Write as _;
 
+#[cfg(feature = "docx")]
+pub use crate::report_export::export_report_docx_craft;
 pub use crate::report_export::{export_report, export_report_markdown, export_report_pdf_craft};
 
 /// Standard ISO 28 one-third-octave center frequencies (Hz) spanning 25 Hz .. 16 kHz.

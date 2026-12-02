@@ -11,11 +11,14 @@
 
 use crate::app::SpectraCraftGpuiApp;
 use gpui::{Context, IntoElement, SharedString, div, prelude::*, px, rgb};
-use spectracraft_mono::app_session::ExportTarget;
+use spectracraft_mono::app_session::{DisplayTake, ExportTarget};
 use spectracraft_mono::capture::DryReviewStatus;
+use spectracraft_mono::metrics::{ArtifactMeasurement, MeasurementValidity};
 use spectracraft_mono::pipeline::PluginId;
 use spectracraft_mono::region_edit::RegionFixAction;
-use spectracraft_mono::reperform::CharacterTarget;
+use spectracraft_mono::reperform::{
+    CharacterTarget, SourceAnalysisCapability, StraightenMode, source_analysis_capability,
+};
 use spectracraft_mono::studio_catalog::RoomPreset;
 
 fn section_card(title: &str, badge: Option<(&str, u32)>) -> gpui::Div {
@@ -101,18 +104,47 @@ fn action_btn(
 
 pub fn render_inspector(
     app: &SpectraCraftGpuiApp,
+    measurement: Option<&ArtifactMeasurement>,
     cx: &mut Context<SpectraCraftGpuiApp>,
 ) -> impl IntoElement {
     let has_source = app.session.source.is_some();
     let has_dry = app.session.dry.is_some();
     let has_capture = app.session.capture.is_some();
     let capture_stale = app.session.capture_stale;
-    let source_name = app.session.current_source_entry().name.clone();
+    let source_entry = app.session.current_source_entry();
+    let source_name = source_entry.name.clone();
+    let source_cap = source_analysis_capability(source_entry);
+    let source_unsupported = source_cap == SourceAnalysisCapability::Unsupported;
+    let source_cap_label = match source_cap {
+        SourceAnalysisCapability::SoloVoice => {
+            "Capability: Solo Voice Harmonic+Stochastic (60-1100 Hz, Gender-Agnostic)"
+        }
+        SourceAnalysisCapability::GuitarPitched => {
+            "Capability: Guitar / Pitched Modal (75-1400 Hz)"
+        }
+        SourceAnalysisCapability::LowRegisterBassPitched => {
+            "Capability: Low-Register Bass (28-420 Hz)"
+        }
+        SourceAnalysisCapability::BowedLowWidePitched => "Capability: Bowed Low Wide (50-1600 Hz)",
+        SourceAnalysisCapability::UnpitchedPercussionTransient => {
+            "Capability: Unpitched Percussion Transient"
+        }
+        SourceAnalysisCapability::Unsupported => {
+            "Capability: Unsupported Multi-Source Ensemble (Single-Source Scope Only)"
+        }
+    };
     let dry_sha_short = app
         .session
         .dry
         .as_ref()
         .map(|d| d.sha256.chars().take(12).collect::<String>())
+        .unwrap_or_else(|| "none".to_owned());
+    let evidence_sha_short = app
+        .session
+        .performance
+        .as_ref()
+        .and_then(|p| p.evidence_sha256().ok())
+        .map(|s| s.chars().take(10).collect::<String>())
         .unwrap_or_else(|| "none".to_owned());
     let cap_sha_short = app
         .session
@@ -124,7 +156,9 @@ pub fn render_inspector(
     let checklist = app.session.dry_review.checklist;
 
     // Stage 1 card
-    let dry_badge = if !has_dry {
+    let dry_badge = if source_unsupported {
+        ("Unsupported", 0xef4444)
+    } else if !has_dry {
         ("Pending", 0x9ca3af)
     } else if !app.session.dry_matches_current_config() {
         ("Dry Outdated", 0xf59e0b)
@@ -158,6 +192,24 @@ pub fn render_inspector(
                         })),
                 ),
         )
+        .child(
+            div()
+                .text_xs()
+                .text_color(if source_unsupported {
+                    rgb(0xfca5a5)
+                } else {
+                    rgb(0x8dbef7)
+                })
+                .child(source_cap_label),
+        )
+        .when(source_unsupported, |el| {
+            el.child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(0xf87171))
+                    .child("Multi-source ensembles are outside single-source Stage 1 scope; select a solo source profile."),
+            )
+        })
         .child(
             div()
                 .flex()
@@ -201,21 +253,145 @@ pub fn render_inspector(
                 .flex()
                 .items_center()
                 .justify_between()
-                .child(action_btn(
-                    "run-stage1",
-                    "Regenerate Dry",
-                    false,
-                    !has_source,
-                    cx,
-                    |this, cx| this.trigger_dry_regeneration(cx),
-                ))
+                .gap(px(4.0))
+                .child(div().text_xs().text_color(rgb(0xa1a1ac)).child(format!(
+                    "Guidance: {:.0}% | Pitch: {}",
+                    app.session.voicing.profile_guidance_strength * 100.0,
+                    match app.session.voicing.straighten_mode {
+                        StraightenMode::Off => "Off",
+                        StraightenMode::Light => "Light",
+                        StraightenMode::Moderate => "Moderate",
+                    }
+                )))
+                .child(
+                    div()
+                        .flex()
+                        .gap(px(3.0))
+                        .child(action_btn("guide-dn", "G-", false, false, cx, |t, cx| {
+                            t.step_profile_guidance(-0.1, cx);
+                        }))
+                        .child(action_btn("guide-up", "G+", false, false, cx, |t, cx| {
+                            t.step_profile_guidance(0.1, cx);
+                        }))
+                        .child(action_btn(
+                            "stab-cycle",
+                            "Stabilize",
+                            app.session.voicing.straighten_mode != StraightenMode::Off,
+                            false,
+                            cx,
+                            |t, cx| t.cycle_straighten_mode(cx),
+                        )),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(4.0))
+                .child(
+                    div()
+                        .flex()
+                        .gap(px(4.0))
+                        .child(action_btn(
+                            "run-stage1",
+                            if source_unsupported {
+                                "Ensemble Unsupported"
+                            } else {
+                                "Regenerate Dry"
+                            },
+                            false,
+                            !has_source || source_unsupported,
+                            cx,
+                            |this, cx| this.trigger_dry_regeneration(cx),
+                        ))
+                        .child(action_btn(
+                            "run-stage1-fresh",
+                            "Re-Analyze",
+                            false,
+                            !has_source || source_unsupported,
+                            cx,
+                            |this, cx| this.trigger_dry_regeneration_force_reanalyze(cx),
+                        )),
+                )
                 .child(
                     div()
                         .text_xs()
                         .text_color(rgb(0xa1a1ac))
-                        .child(format!("SHA: {dry_sha_short}")),
+                        .child(format!(
+                            "Dry {dry_sha_short} · Ev {evidence_sha_short}{}",
+                            match app.last_dry_evidence_reused {
+                                Some(true) => " (reused)",
+                                Some(false) => " (fresh)",
+                                None => "",
+                            }
+                        )),
                 ),
-        );
+        )
+        .when(has_dry && app.session.note_count() > 0, |el| {
+            let note_count = app.session.note_count();
+            let note_info = if let Some(n) = app.session.selected_note_summary() {
+                format!(
+                    "Note {}/{} ({:.1} Hz, {:.2}-{:.2}s{})",
+                    n.index + 1,
+                    note_count,
+                    n.median_hz,
+                    n.start,
+                    n.end,
+                    if n.re_picks.is_empty() {
+                        ""
+                    } else {
+                        " +repick"
+                    }
+                )
+            } else {
+                format!("Notes: {note_count}")
+            };
+            el.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(3.0))
+                    .pt(px(2.0))
+                    .child(div().text_xs().text_color(rgb(0x9ca3af)).child(note_info))
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(3.0))
+                            .child(action_btn(
+                                "note-prev",
+                                "<",
+                                false,
+                                note_count <= 1,
+                                cx,
+                                |t, cx| t.step_selected_note(-1, cx),
+                            ))
+                            .child(action_btn(
+                                "note-next",
+                                ">",
+                                false,
+                                note_count <= 1,
+                                cx,
+                                |t, cx| t.step_selected_note(1, cx),
+                            ))
+                            .child(action_btn("note-lvl-dn", "Lvl-", false, false, cx, |t, cx| {
+                                t.scale_selected_note_level(0.85, cx);
+                            }))
+                            .child(action_btn("note-lvl-up", "Lvl+", false, false, cx, |t, cx| {
+                                t.scale_selected_note_level(1.15, cx);
+                            }))
+                            .child(action_btn(
+                                "note-repick",
+                                "Re-Pick",
+                                false,
+                                false,
+                                cx,
+                                |t, cx| t.toggle_selected_note_repick(cx),
+                            )),
+                    ),
+            )
+        });
 
     // Dry Listening Review Gate (SC-GOV-04)
     let review_badge = if review_status == DryReviewStatus::ApprovedByHuman {
@@ -553,6 +729,9 @@ pub fn render_inspector(
             let slot_idx = rig.selected_mic.min(rig.mics.len().saturating_sub(1));
             let active_slot = rig.mics.get(slot_idx);
             let [mx, my, mz] = active_slot.map(|m| m.offset_m).unwrap_or([0.0, 0.35, 0.0]);
+            let (mic_yaw, mic_pitch, mic_follow) = active_slot
+                .map(|m| (m.aim.heading_z_deg, m.aim.tilt_x_deg, m.aim.follow_source))
+                .unwrap_or((0.0, 0.0, true));
             let pat_label = active_slot
                 .and_then(|m| m.pattern_override)
                 .map(|p| p.label())
@@ -592,14 +771,9 @@ pub fn render_inspector(
                 .bg(rgb(0x191a21))
                 .border_1()
                 .border_color(rgb(0x2d2e38))
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(0x9ca3af))
-                        .child(format!(
-                            "Room (m): W {rw:.1} × D {rd:.1} × H {rh:.1} | Src ({sx:.2}, {sy:.2}, {sz:.2})"
-                        )),
-                )
+                .child(div().text_xs().text_color(rgb(0x9ca3af)).child(format!(
+                    "Room (m): W {rw:.1} × D {rd:.1} × H {rh:.1} | Src ({sx:.2}, {sy:.2}, {sz:.2})"
+                )))
                 .child(
                     div()
                         .flex()
@@ -623,12 +797,66 @@ pub fn render_inspector(
                         .child(action_btn("room-h-up", "H+", false, false, cx, |t, cx| {
                             t.step_room_dim(2, 0.3, cx);
                         }))
-                        .child(action_btn("src-x-dn", "SrcX-", false, false, cx, |t, cx| {
-                            t.step_source_offset(0, -0.2, cx);
-                        }))
-                        .child(action_btn("src-x-up", "SrcX+", false, false, cx, |t, cx| {
-                            t.step_source_offset(0, 0.2, cx);
-                        })),
+                        .child(action_btn(
+                            "src-x-dn",
+                            "SrcX-",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_source_offset(0, -0.2, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "src-x-up",
+                            "SrcX+",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_source_offset(0, 0.2, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "src-y-dn",
+                            "SrcY-",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_source_offset(1, -0.2, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "src-y-up",
+                            "SrcY+",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_source_offset(1, 0.2, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "src-z-dn",
+                            "SrcZ-",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_source_offset(2, -0.15, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "src-z-up",
+                            "SrcZ+",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_source_offset(2, 0.15, cx);
+                            },
+                        )),
                 )
                 .child(
                     div()
@@ -636,30 +864,61 @@ pub fn render_inspector(
                         .items_center()
                         .justify_between()
                         .child(div().text_xs().text_color(rgb(0x9ca3af)).child(format!(
-                            "Mic Slot {}/{} ({:.2}, {:.2}, {:.2}m) · {}",
+                            "Mic {}/{} ({:.2},{:.2},{:.2}m) · Aim {:+.0}°/{:+.0}°{} · {}",
                             slot_idx + 1,
                             rig.mics.len(),
                             mx,
                             my,
                             mz,
+                            mic_yaw,
+                            mic_pitch,
+                            if mic_follow { " auto" } else { "" },
                             pat_label
                         )))
                         .child(
                             div()
                                 .flex()
                                 .gap(px(3.0))
-                                .child(action_btn("slot-prev", "<", false, rig.mics.len() <= 1, cx, |t, cx| {
-                                    t.step_selected_mic_slot(-1, cx);
-                                }))
-                                .child(action_btn("slot-next", ">", false, rig.mics.len() <= 1, cx, |t, cx| {
-                                    t.step_selected_mic_slot(1, cx);
-                                }))
-                                .child(action_btn("slot-add", "+Mic", false, rig.mics.len() >= 4, cx, |t, cx| {
-                                    t.add_mic_slot(cx);
-                                }))
-                                .child(action_btn("slot-del", "-Mic", false, rig.mics.len() <= 1, cx, |t, cx| {
-                                    t.remove_active_mic_slot(cx);
-                                })),
+                                .child(action_btn(
+                                    "slot-prev",
+                                    "<",
+                                    false,
+                                    rig.mics.len() <= 1,
+                                    cx,
+                                    |t, cx| {
+                                        t.step_selected_mic_slot(-1, cx);
+                                    },
+                                ))
+                                .child(action_btn(
+                                    "slot-next",
+                                    ">",
+                                    false,
+                                    rig.mics.len() <= 1,
+                                    cx,
+                                    |t, cx| {
+                                        t.step_selected_mic_slot(1, cx);
+                                    },
+                                ))
+                                .child(action_btn(
+                                    "slot-add",
+                                    "+Mic",
+                                    false,
+                                    rig.mics.len() >= 4,
+                                    cx,
+                                    |t, cx| {
+                                        t.add_mic_slot(cx);
+                                    },
+                                ))
+                                .child(action_btn(
+                                    "slot-del",
+                                    "-Mic",
+                                    false,
+                                    rig.mics.len() <= 1,
+                                    cx,
+                                    |t, cx| {
+                                        t.remove_active_mic_slot(cx);
+                                    },
+                                )),
                         ),
                 )
                 .child(
@@ -673,28 +932,89 @@ pub fn render_inspector(
                         .child(action_btn("mic-x-up", "X+", false, false, cx, |t, cx| {
                             t.step_active_mic_offset(0, 0.1, cx);
                         }))
-                        .child(action_btn("mic-y-dn", "Dist-", false, false, cx, |t, cx| {
-                            t.step_active_mic_offset(1, -0.1, cx);
-                        }))
-                        .child(action_btn("mic-y-up", "Dist+", false, false, cx, |t, cx| {
-                            t.step_active_mic_offset(1, 0.1, cx);
-                        }))
+                        .child(action_btn(
+                            "mic-y-dn",
+                            "Dist-",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_active_mic_offset(1, -0.1, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "mic-y-up",
+                            "Dist+",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_active_mic_offset(1, 0.1, cx);
+                            },
+                        ))
                         .child(action_btn("mic-z-dn", "Z-", false, false, cx, |t, cx| {
                             t.step_active_mic_offset(2, -0.1, cx);
                         }))
                         .child(action_btn("mic-z-up", "Z+", false, false, cx, |t, cx| {
                             t.step_active_mic_offset(2, 0.1, cx);
                         }))
-                        .child(action_btn("mic-pat", "Pattern", false, false, cx, |t, cx| {
-                            t.cycle_active_mic_pattern(cx);
-                        })),
+                        .child(action_btn(
+                            "mic-yaw-dn",
+                            "Yaw-",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_active_mic_aim(-10.0, 0.0, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "mic-yaw-up",
+                            "Yaw+",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_active_mic_aim(10.0, 0.0, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "mic-pitch-dn",
+                            "Pitch-",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_active_mic_aim(0.0, -5.0, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "mic-pitch-up",
+                            "Pitch+",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.step_active_mic_aim(0.0, 5.0, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "mic-pat",
+                            "Pattern",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| {
+                                t.cycle_active_mic_pattern(cx);
+                            },
+                        )),
                 )
                 .child(face_row)
                 .child(
                     div()
                         .text_xs()
                         .text_color(rgb(0x6b7280))
-                        .child("Native numeric scene & multi-mic controls (3D WebGL viewport is browser-workbench-only)."),
+                        .child("Native numeric scene, room face & multi-mic controls."),
                 )
         })
         .child(
@@ -849,8 +1169,30 @@ pub fn render_inspector(
                 ),
         );
 
-    // Export & Settings Preset card
-    let export_card = section_card("Atomic Export & Settings Preset", None)
+    // Export, Native Project Bundle & Settings Preset card
+    let export_card = section_card("Atomic Export, Project & Preset", None)
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(4.0))
+                .child(action_btn(
+                    "save-project",
+                    "Save Project...",
+                    false,
+                    !has_source,
+                    cx,
+                    |this, cx| this.trigger_save_project_dialog(cx),
+                ))
+                .child(action_btn(
+                    "open-project",
+                    "Open Project...",
+                    false,
+                    false,
+                    cx,
+                    |this, cx| this.trigger_open_project_dialog(cx),
+                )),
+        )
         .child(
             div()
                 .flex()
@@ -906,7 +1248,7 @@ pub fn render_inspector(
                 .gap(px(4.0))
                 .child(action_btn(
                     "export-report",
-                    "Blind Report (PDF/MD)",
+                    "Blind Report (PDF/DOCX/MD)",
                     false,
                     !has_dry,
                     cx,
@@ -947,8 +1289,107 @@ pub fn render_inspector(
             div()
                 .text_xs()
                 .text_color(rgb(0x8e8f9c))
-                .child("Presets sync seamlessly with Tauri (iOS/Android/Desktop). WAV & reports use craft-atomic."),
+                .child("Projects save SHA-256 verified audio + cues; presets sync with Tauri mobile. All writes use craft-atomic."),
         );
+
+    // Observational Signal Measurements card (P2, SC-LIB-012 — strictly read-only)
+    let active_take_label = match app.session.display.take {
+        DisplayTake::Original => "Original",
+        DisplayTake::Dry => "Stage 1-2 Dry",
+        DisplayTake::Capture => "Stages 3-5 Capture",
+    };
+    let has_active_artifact = app.session.active_display_artifact().is_some();
+    let measurement_badge = match (has_active_artifact, measurement) {
+        (false, _) => Some(("NO AUDIO", 0x6c6d78)),
+        (true, None) => Some(("MEASURING...", 0x378ef0)),
+        (true, Some(m)) => match m.validity {
+            MeasurementValidity::Valid => Some(("VALID", 0x34d399)),
+            MeasurementValidity::Silent => Some(("SILENT", 0x8e8f9c)),
+            MeasurementValidity::InsufficientDuration => Some(("< 400 MS", 0xf59e0b)),
+            MeasurementValidity::UnsupportedConfig => Some(("UNSUPPORTED", 0xef4444)),
+        },
+    };
+    let (levels_line, loudness_line, spectral_line) = if let Some(m) = measurement {
+        let fmt_opt = |v: Option<f64>, unit: &str| match v {
+            Some(val) if val.is_finite() => format!("{val:+.1} {unit}"),
+            _ => "—".to_owned(),
+        };
+        let fmt_pos = |v: Option<f64>, unit: &str| match v {
+            Some(val) if val.is_finite() => format!("{val:.1} {unit}"),
+            _ => "—".to_owned(),
+        };
+        let levels = format!(
+            "Peak {} | RMS {} | Crest {}",
+            fmt_opt(m.sample_peak_dbfs, "dBFS"),
+            fmt_opt(m.rms_dbfs, "dBFS"),
+            fmt_pos(m.crest_factor_db, "dB"),
+        );
+        let loudness = if m.loudness.available {
+            format!(
+                "EBU R128: {} | TP {} | LRA {}",
+                fmt_opt(m.loudness.integrated_lufs, "LUFS"),
+                fmt_opt(m.loudness.true_peak_dbfs, "dBTP"),
+                fmt_pos(m.loudness.loudness_range_lu, "LU"),
+            )
+        } else {
+            format!(
+                "Loudness: {}",
+                m.loudness
+                    .note
+                    .as_deref()
+                    .unwrap_or("Unavailable in this build")
+            )
+        };
+        let spectral = if let Some(spec) = &m.spectral {
+            let centroid = spec
+                .centroid_hz
+                .filter(|v| v.is_finite())
+                .map(|v| format!("{v:.0} Hz"))
+                .unwrap_or_else(|| "—".to_owned());
+            format!(
+                "Bands L {:.0}% / M {:.0}% / H {:.0}% | Centroid {}",
+                spec.low_pct, spec.mid_pct, spec.high_pct, centroid
+            )
+        } else {
+            "Spectral bands: unavailable (silent or short)".to_owned()
+        };
+        (levels, loudness, spectral)
+    } else if has_active_artifact {
+        (
+            "Computing sample peak, RMS, and crest factor off-thread...".to_owned(),
+            "EBU R128 loudness pending...".to_owned(),
+            "Spectral band distribution pending...".to_owned(),
+        )
+    } else {
+        (
+            "Load a WAV take to inspect observational metrics.".to_owned(),
+            "EBU R128 loudness: idle".to_owned(),
+            "Spectral bands: idle".to_owned(),
+        )
+    };
+    let measurement_card = section_card(
+        &format!("Signal Measurements ({active_take_label})"),
+        measurement_badge,
+    )
+    .child(div().text_xs().text_color(rgb(0xd4d4dc)).child(levels_line))
+    .child(
+        div()
+            .text_xs()
+            .text_color(rgb(0xb8b9c6))
+            .child(loudness_line),
+    )
+    .child(
+        div()
+            .text_xs()
+            .text_color(rgb(0x9b9ca9))
+            .child(spectral_line),
+    )
+    .child(
+        div()
+            .text_xs()
+            .text_color(rgb(0x7c7d8a))
+            .child("Observational only — never alters audio buffers or transport."),
+    );
 
     div()
         .w(px(336.0))
@@ -964,5 +1405,6 @@ pub fn render_inspector(
         .child(review_card)
         .child(stage2)
         .child(stage345)
+        .child(measurement_card)
         .child(export_card)
 }

@@ -335,12 +335,16 @@ fn r08_preserve_tail_drains_crossover_and_mic_impulse_cleanly() {
     let mut padded_buf = vec![0.0_f32; 4800 + rate as usize];
     padded_buf[4799] = 0.5;
 
-    let mut cfg = PostDryPipelineConfig::default();
-    cfg.mic_enabled = true;
-    cfg.room_enabled = true;
-    cfg.rig = StudioRig::default();
-    cfg.rig.source_index = 1;
-    cfg.rig.room_preset = RoomPreset::Small;
+    let cfg = PostDryPipelineConfig {
+        mic_enabled: true,
+        room_enabled: true,
+        rig: StudioRig {
+            source_index: 1,
+            room_preset: RoomPreset::Small,
+            ..StudioRig::default()
+        },
+        ..Default::default()
+    };
 
     let tail_out = run_post_dry_pipeline_with_options(
         &short_buf,
@@ -383,12 +387,16 @@ fn r16_stereo_mic_itd_is_not_double_applied() {
     let mut impulse = vec![0.0_f32; 4800];
     impulse[400] = 0.8;
 
-    let mut cfg = PostDryPipelineConfig::default();
-    cfg.mic_enabled = true;
-    cfg.room_enabled = false;
-    cfg.rig = StudioRig::default();
-    cfg.rig.source_index = 1;
-    cfg.rig.room_preset = RoomPreset::Direct;
+    let mut cfg = PostDryPipelineConfig {
+        mic_enabled: true,
+        room_enabled: false,
+        rig: StudioRig {
+            source_index: 1,
+            room_preset: RoomPreset::Direct,
+            ..StudioRig::default()
+        },
+        ..Default::default()
+    };
     cfg.rig.mics = vec![
         MicSlot {
             label: "Near Left".into(),

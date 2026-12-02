@@ -180,80 +180,6 @@ pub fn spectrogram_svg(x: &[f32], rate: u32) -> Result<String> {
     svg.push_str("</svg>");
     Ok(svg)
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn planted_pre_echo_is_gain_invariant() {
-        let mut x = vec![0.; 96000];
-        for i in 0..480 {
-            let v = (std::f64::consts::TAU * 3000. * i as f64 / 48000.).sin() as f32;
-            x[48000 + i] = v;
-            x[47040 + i] = v * 0.1;
-        }
-        let a = pre_onset_ratio(&x, 48000, 960, 480).unwrap().unwrap();
-        assert!((a + 20.).abs() < 1e-6);
-        for v in &mut x {
-            *v *= 0.5;
-        }
-        assert!((pre_onset_ratio(&x, 48000, 960, 480).unwrap().unwrap() - a).abs() < 1e-10);
-        x[..48000].fill(0.);
-        assert_eq!(pre_onset_ratio(&x, 48000, 960, 480).unwrap(), None);
-    }
-    #[test]
-    fn stereo_and_silence_have_explicit_undefined_metrics() {
-        let m = stereo(&[1., -1., -1., 1.]).unwrap();
-        assert_eq!(m.lr_normalized_dot, Some(-1.));
-        assert_eq!(m.mono_vs_pooled_channel_power_db, None);
-        let s = stereo(&[0.; 8]).unwrap();
-        assert_eq!(s.sample_peak_dbfs, None);
-        assert!(serde_json::to_string(&s).is_ok());
-        assert!(stereo(&[f32::NAN, 0.]).is_err());
-    }
-    #[test]
-    fn known_ir_level_and_delay_are_independent() {
-        for delay in [960, 1920] {
-            for db in [0., 12.] {
-                let mut h = vec![0.; 24000];
-                h[0] = 1.;
-                h[delay] = 10_f32.powf(-db / 20.);
-                for g in [0.1, 0.7, 1.] {
-                    let v: Vec<_> = h.iter().map(|v| v * g).collect();
-                    let m = impulse(&v, 48000).unwrap();
-                    assert!((m.direct_to_reflected_db.unwrap() - db as f64).abs() < 1e-5);
-                    assert_eq!(m.first_reflection_ms, Some(delay as f64 / 48.));
-                }
-            }
-        }
-        assert_eq!(
-            impulse(&[1., 0.], 48000).unwrap().direct_to_reflected_db,
-            None
-        );
-    }
-    #[test]
-    fn electrical_response_matches_analytic_control() {
-        let mut h = vec![Complex::new(0_f64, 0.); 8];
-        h[0].re = 0.75;
-        h[1].re = 0.25;
-        FftPlanner::new().plan_fft_forward(8).process(&mut h);
-        for k in [0, 1, 2, 4] {
-            let expected = (0.75_f64.powi(2)
-                + 0.25_f64.powi(2)
-                + 2. * 0.75 * 0.25 * (std::f64::consts::TAU * k as f64 / 8.).cos())
-            .sqrt();
-            assert!((h[k].norm() - expected).abs() < 1e-12);
-        }
-    }
-    #[test]
-    fn fixture_matches_original_recipe_and_silence_bounds() {
-        let (x, m) = six_note();
-        assert_eq!(x.len(), 192000);
-        assert!(x[..12000].iter().all(|v| *v == 0));
-        assert!(x[184800..].iter().all(|v| *v == 0));
-        assert_eq!(m["notes"].as_array().unwrap().len(), 6);
-        assert_eq!(six_note().0, x);
-    }
-}
 
 /// Replays the retired local-gap corpus and fixed stress grids without decoding
 /// through external tools. Targets are erased before fitting; originals score only.
@@ -1095,27 +1021,243 @@ pub fn guitar_pitch_check(
 /// independent pitch & envelope check (full track + 20-27 s + 25-26 s evidence),
 /// writes level-matched A/B WAV and same-scale waveforms/spectrograms + report.md.
 pub fn guitar_verify(input: &Path, out: &Path) -> Result<serde_json::Value> {
-    use crate::reperform::{independent_pitch_check, EvidenceStatus, Performance};
+    verify_for_source(input, out, None)
+}
+
+/// Validated result of capability-aware Stage 1 cue preparation or reuse (`Step 0 Unification`).
+pub struct PreparedSourceCues {
+    pub performance: crate::reperform::Performance,
+    pub effective_cues_path: std::path::PathBuf,
+    pub cues_sha256: String,
+    pub source_index: usize,
+    pub source_id: String,
+    pub capability: crate::reperform::SourceAnalysisCapability,
+    pub analyzer_used: &'static str,
+    pub reused_existing: bool,
+}
+
+/// Shared capability-aware Stage 1 cue preparation/reuse helper used across CLI, Express, and Tauri.
+/// Validates `Unsupported` rejection, checks `reusable_analysis_capability()`, enforces
+/// `validate_source_free_packet()`, writes atomically via `craft-atomic`, and reloads strictly
+/// from serialized cue bytes before returning (zero original PCM retention).
+pub fn prepare_or_reuse_source_performance(
+    input: &Path,
+    source_index: usize,
+    out_cues: &Path,
+    reuse_cues: Option<&Path>,
+    force_reanalyze: bool,
+) -> Result<PreparedSourceCues> {
+    let sources = crate::studio_catalog::load_source_catalog_from_disk_or_embedded();
+    let idx = source_index.min(sources.len().saturating_sub(1));
+    let source_entry = sources.get(idx).ok_or("Source catalog is empty")?;
+    let cap = crate::reperform::source_analysis_capability(source_entry);
+
+    if cap == crate::reperform::SourceAnalysisCapability::Unsupported {
+        return Err(format!(
+            "Multi-source ensemble '{}' ({}) is outside SpectraCraft's single-source Stage 1 scope; select a solo source profile.",
+            source_entry.name, source_entry.id
+        )
+        .into());
+    }
+
+    if !force_reanalyze {
+        if let Some(existing) = reuse_cues.filter(|p| p.exists()) {
+            if let Ok(bytes) = std::fs::read(existing) {
+                if let Ok(perf) = serde_json::from_slice::<crate::reperform::Performance>(&bytes) {
+                    if perf.reusable_analysis_capability() == Some(cap)
+                        && perf.validate_source_free_packet().is_ok()
+                    {
+                        let cues_sha256 = crate::digest::sha256(&bytes);
+                        if existing != out_cues {
+                            crate::report_export::atomic_write_bytes(out_cues, &bytes)?;
+                        }
+                        return Ok(PreparedSourceCues {
+                            performance: perf,
+                            effective_cues_path: out_cues.to_path_buf(),
+                            cues_sha256,
+                            source_index: idx,
+                            source_id: source_entry.id.clone(),
+                            capability: cap,
+                            analyzer_used: cap.analyzer_label(),
+                            reused_existing: true,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    let (spec, samples) = read_audio(input)?;
+    if spec.channels != 1 {
+        return Err(format!(
+            "Expected mono WAV for source analysis, got {} channels",
+            spec.channels
+        )
+        .into());
+    }
+    let (cues, analyzer_used) =
+        crate::reperform::analyze_for_source(&samples, spec.sample_rate, source_entry)?;
+    cues.validate_source_free_packet()?;
+    let bytes = serde_json::to_vec_pretty(&cues)?;
+    let cues_sha256 = crate::digest::sha256(&bytes);
+    crate::report_export::atomic_write_bytes(out_cues, &bytes)?;
+    let reloaded: crate::reperform::Performance = serde_json::from_slice(&bytes)?;
+    Ok(PreparedSourceCues {
+        performance: reloaded,
+        effective_cues_path: out_cues.to_path_buf(),
+        cues_sha256,
+        source_index: idx,
+        source_id: source_entry.id.clone(),
+        capability: cap,
+        analyzer_used,
+        reused_existing: false,
+    })
+}
+
+/// Source-aware Stage 1 cue extraction to JSON (`cues.json`) for CLI/HTTP/Tauri production paths (F02).
+pub fn analyze_for_source_wav(
+    input: &Path,
+    source_index: usize,
+    out_cues: &Path,
+    reuse_guitar_cues: Option<&Path>,
+) -> Result<serde_json::Value> {
+    let prep = prepare_or_reuse_source_performance(
+        input,
+        source_index,
+        out_cues,
+        reuse_guitar_cues,
+        false,
+    )?;
+    Ok(serde_json::json!({
+        "source_index": prep.source_index,
+        "source_id": prep.source_id,
+        "capability": prep.capability,
+        "analyzer_used": prep.analyzer_used,
+        "reused_existing": prep.reused_existing,
+        "note_count": prep.performance.notes().len(),
+        "cues_sha256": prep.cues_sha256,
+    }))
+}
+
+/// Inspect a serialized `Performance` cue file using the canonical Rust note summarizer and
+/// transition evidence extractor (`Step 0 Unification`).
+pub fn inspect_cues_file(cues_path: &Path) -> Result<serde_json::Value> {
+    let bytes = std::fs::read(cues_path)?;
+    if bytes.len() > 16 * 1024 * 1024 {
+        return Err("Cue file exceeds 16 MiB safety limit".into());
+    }
+    let cues_sha256 = crate::digest::sha256(&bytes);
+    let perf: crate::reperform::Performance = serde_json::from_slice(&bytes)?;
+    perf.validate_source_free_packet()?;
+    let duration_s = perf.samples() as f64 / f64::from(perf.rate().max(1));
+    Ok(serde_json::json!({
+        "cues_sha256": cues_sha256,
+        "sample_rate": perf.rate(),
+        "samples": perf.samples(),
+        "duration_s": duration_s,
+        "note_count": perf.notes().len(),
+        "notes": perf.summarize_notes(),
+        "transition_evidence": perf.transition_evidence(),
+    }))
+}
+
+/// Apply typed `NoteEditPatch` entries to an existing `Performance` cue file, write the patched
+/// `cues.json` atomically, synthesize the dry WAV (preserving optional `source_index` & `voicing`),
+/// and return canonical hashes + note summaries (`Step 0 Unification`).
+pub fn render_patched_cues_wav(
+    in_cues: &Path,
+    patches_json: &Path,
+    out_cues: &Path,
+    out_dry_wav: &Path,
+    source_index: Option<usize>,
+    voicing_json: Option<&Path>,
+) -> Result<serde_json::Value> {
+    let in_bytes = std::fs::read(in_cues)?;
+    if in_bytes.len() > 16 * 1024 * 1024 {
+        return Err("Cue file exceeds 16 MiB safety limit".into());
+    }
+    let mut perf: crate::reperform::Performance = serde_json::from_slice(&in_bytes)?;
+    let patches: Vec<crate::reperform::NoteEditPatch> =
+        serde_json::from_reader(std::fs::File::open(patches_json)?)?;
+    if patches.len() > 2_000 {
+        return Err("Expected at most 2000 note patches".into());
+    }
+    perf.apply_note_patches(&patches)?;
+    let out_cues_bytes = serde_json::to_vec_pretty(&perf)?;
+    let cues_sha256 = crate::digest::sha256(&out_cues_bytes);
+    crate::report_export::atomic_write_bytes(out_cues, &out_cues_bytes)?;
+
+    // Reload strictly from serialized cue bytes before synthesis (zero original PCM).
+    let reloaded: crate::reperform::Performance = serde_json::from_slice(&out_cues_bytes)?;
+    let dry_sha256 = if let Some(src_idx) = source_index {
+        let sources = crate::studio_catalog::load_source_catalog_from_disk_or_embedded();
+        let idx = src_idx.min(sources.len().saturating_sub(1));
+        let source = sources.get(idx).ok_or("Source catalog is empty")?;
+        let voicing: crate::reperform::VoicingControls = match voicing_json {
+            Some(p) => serde_json::from_reader(std::fs::File::open(p)?)?,
+            None => crate::reperform::VoicingControls::default(),
+        };
+        let samples = reloaded.synthesize_dry_for_source_with_voicing(source, &voicing)?;
+        crate::pipeline::write_wav_f32_atomic_with_hash(out_dry_wav, reloaded.rate(), &samples)?
+            .sha256
+    } else {
+        reloaded.write_dry_wav(out_dry_wav)?;
+        crate::digest::sha256(&std::fs::read(out_dry_wav)?)
+    };
+    let duration_s = reloaded.samples() as f64 / f64::from(reloaded.rate().max(1));
+    Ok(serde_json::json!({
+        "dry_sha256": dry_sha256,
+        "cues_sha256": cues_sha256,
+        "sample_rate": reloaded.rate(),
+        "samples": reloaded.samples(),
+        "duration_s": duration_s,
+        "notes": reloaded.summarize_notes(),
+        "transition_evidence": reloaded.transition_evidence(),
+        "original_audio_opened": false,
+    }))
+}
+
+pub fn verify_for_source(
+    input: &Path,
+    out: &Path,
+    source_index: Option<usize>,
+) -> Result<serde_json::Value> {
+    use crate::reperform::{independent_pitch_check, EvidenceStatus, Performance, VoicingControls};
     use std::fmt::Write as _;
 
     let before_bytes = std::fs::read(input)?;
     let source_sha256 = crate::digest::sha256(&before_bytes);
     let (spec, source) = read_audio(input)?;
     if spec.channels != 1 {
-        return Err("Expected mono WAV for guitar verification".into());
+        return Err("Expected mono WAV for source verification".into());
     }
     let rate = spec.sample_rate;
     let duration_s = source.len() as f64 / f64::from(rate);
 
-    let cues = crate::reperform::analyze_guitar(&source, rate)?;
+    let sources = crate::studio_catalog::load_source_catalog_from_disk_or_embedded();
+    let selected_source =
+        source_index.and_then(|idx| sources.get(idx.min(sources.len().saturating_sub(1))));
+    let cues = if let Some(entry) = selected_source {
+        let (perf, _label) = crate::reperform::analyze_for_source(&source, rate, entry)?;
+        perf
+    } else {
+        crate::reperform::analyze_guitar(&source, rate)?
+    };
     std::fs::create_dir(out)?;
     let cues_path = out.join("cues.json");
     write_new(&cues_path, &serde_json::to_vec_pretty(&cues)?)?;
 
     // Strict source-free cue-only rerun check from disk.
     let reloaded: Performance = serde_json::from_reader(std::fs::File::open(&cues_path)?)?;
-    let dry_a = reloaded.synthesize_dry()?;
-    let dry_b = reloaded.synthesize_dry()?;
+    let (dry_a, dry_b) = if let Some(entry) = selected_source {
+        let voicing = VoicingControls::default();
+        (
+            reloaded.synthesize_dry_for_source_with_voicing(entry, &voicing)?,
+            reloaded.synthesize_dry_for_source_with_voicing(entry, &voicing)?,
+        )
+    } else {
+        (reloaded.synthesize_dry()?, reloaded.synthesize_dry()?)
+    };
     let cue_only_rerun_identical = dry_a == dry_b;
     let full_duration_match = dry_a.len() == source.len();
     let all_finite = dry_a.iter().all(|v| v.is_finite());
@@ -1130,7 +1272,11 @@ pub fn guitar_verify(input: &Path, out: &Path) -> Result<serde_json::Value> {
     }
 
     let dry_path = out.join("dry-candidate.wav");
-    reloaded.write_dry_wav(&dry_path)?;
+    if selected_source.is_some() {
+        crate::write_wav(rate, &dry_a, &dry_path)?;
+    } else {
+        reloaded.write_dry_wav(&dry_path)?;
+    }
     let dry_sha256 = crate::digest::sha256(&std::fs::read(&dry_path)?);
 
     // Independent pitch and envelope checks (never folds octave errors or counts unresolved as pass).
@@ -1616,4 +1762,79 @@ pub fn export_guitar_variants(
     write_new(&out.join("technical-report.md"), md.as_bytes())?;
 
     Ok(manifest)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn planted_pre_echo_is_gain_invariant() {
+        let mut x = vec![0.; 96000];
+        for i in 0..480 {
+            let v = (std::f64::consts::TAU * 3000. * i as f64 / 48000.).sin() as f32;
+            x[48000 + i] = v;
+            x[47040 + i] = v * 0.1;
+        }
+        let a = pre_onset_ratio(&x, 48000, 960, 480).unwrap().unwrap();
+        assert!((a + 20.).abs() < 1e-6);
+        for v in &mut x {
+            *v *= 0.5;
+        }
+        assert!((pre_onset_ratio(&x, 48000, 960, 480).unwrap().unwrap() - a).abs() < 1e-10);
+        x[..48000].fill(0.);
+        assert_eq!(pre_onset_ratio(&x, 48000, 960, 480).unwrap(), None);
+    }
+    #[test]
+    fn stereo_and_silence_have_explicit_undefined_metrics() {
+        let m = stereo(&[1., -1., -1., 1.]).unwrap();
+        assert_eq!(m.lr_normalized_dot, Some(-1.));
+        assert_eq!(m.mono_vs_pooled_channel_power_db, None);
+        let s = stereo(&[0.; 8]).unwrap();
+        assert_eq!(s.sample_peak_dbfs, None);
+        assert!(serde_json::to_string(&s).is_ok());
+        assert!(stereo(&[f32::NAN, 0.]).is_err());
+    }
+    #[test]
+    fn known_ir_level_and_delay_are_independent() {
+        for delay in [960, 1920] {
+            for db in [0., 12.] {
+                let mut h = vec![0.; 24000];
+                h[0] = 1.;
+                h[delay] = 10_f32.powf(-db / 20.);
+                for g in [0.1, 0.7, 1.] {
+                    let v: Vec<_> = h.iter().map(|v| v * g).collect();
+                    let m = impulse(&v, 48000).unwrap();
+                    assert!((m.direct_to_reflected_db.unwrap() - db as f64).abs() < 1e-5);
+                    assert_eq!(m.first_reflection_ms, Some(delay as f64 / 48.));
+                }
+            }
+        }
+        assert_eq!(
+            impulse(&[1., 0.], 48000).unwrap().direct_to_reflected_db,
+            None
+        );
+    }
+    #[test]
+    fn electrical_response_matches_analytic_control() {
+        let mut h = vec![Complex::new(0_f64, 0.); 8];
+        h[0].re = 0.75;
+        h[1].re = 0.25;
+        FftPlanner::new().plan_fft_forward(8).process(&mut h);
+        for k in [0, 1, 2, 4] {
+            let expected = (0.75_f64.powi(2)
+                + 0.25_f64.powi(2)
+                + 2. * 0.75 * 0.25 * (std::f64::consts::TAU * k as f64 / 8.).cos())
+            .sqrt();
+            assert!((h[k].norm() - expected).abs() < 1e-12);
+        }
+    }
+    #[test]
+    fn fixture_matches_original_recipe_and_silence_bounds() {
+        let (x, m) = six_note();
+        assert_eq!(x.len(), 192000);
+        assert!(x[..12000].iter().all(|v| *v == 0));
+        assert!(x[184800..].iter().all(|v| *v == 0));
+        assert_eq!(m["notes"].as_array().unwrap().len(), 6);
+        assert_eq!(six_note().0, x);
+    }
 }

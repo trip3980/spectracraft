@@ -574,6 +574,7 @@ mod tests {
             hop_s: 0.005,
             notes: vec![],
             frame_evidence: vec![],
+            voice_track: None,
         };
         let silent = vec![0.0_f32; 48_000];
         let est_empty = estimate_signal_character(&silent, 48_000, &empty, &[-60.0; 6], 0.0);
@@ -607,6 +608,7 @@ mod tests {
                 shape: Shape::default(),
             }],
             frame_evidence: vec![],
+            voice_track: None,
         };
         let est_clean = estimate_signal_character(
             &clean,

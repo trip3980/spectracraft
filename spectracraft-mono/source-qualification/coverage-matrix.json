@@ -34,7 +34,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -68,7 +67,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -106,11 +104,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (5500 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (5500 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -142,11 +139,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (5200 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (5200 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -178,11 +174,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (62 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (62 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -214,11 +209,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (62 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (62 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -250,7 +244,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -284,7 +277,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -318,7 +310,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -352,7 +343,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -386,7 +376,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -420,7 +409,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -454,7 +442,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -488,7 +475,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -502,7 +488,7 @@
       "symbol": "guitar",
       "renderer_model_id": "plucked_bass_string",
       "renderer_class": "plucked_bass",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "low_register_bass_28_420hz_hp22hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "repeated_plucks",
@@ -524,12 +510,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (41 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 15,
@@ -540,7 +523,7 @@
       "symbol": "guitar",
       "renderer_model_id": "plucked_bass_string",
       "renderer_class": "plucked_bass",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "low_register_bass_28_420hz_hp22hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "repeated_plucks",
@@ -560,12 +543,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (31 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 16,
@@ -576,7 +556,7 @@
       "symbol": "guitar",
       "renderer_model_id": "plucked_bass_string",
       "renderer_class": "plucked_bass",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "low_register_bass_28_420hz_hp22hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "repeated_plucks",
@@ -596,12 +576,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (41 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 17,
@@ -632,11 +609,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1568 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1568 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -668,7 +644,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -702,7 +677,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -736,7 +710,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -770,7 +743,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -804,12 +776,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (33 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (3136 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (33 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (3136 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -842,11 +813,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (3136 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (3136 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -858,7 +828,7 @@
       "symbol": "bowed",
       "renderer_model_id": "bowed_cello_low",
       "renderer_class": "bowed_low",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "bowed_low_wide_50_1600hz_hp40hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "sustained_bowing",
@@ -879,7 +849,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -893,7 +862,7 @@
       "symbol": "bowed",
       "renderer_model_id": "bowed_cello_low",
       "renderer_class": "bowed_low",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "bowed_low_wide_50_1600hz_hp40hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "sustained_bowing",
@@ -914,12 +883,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (65 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 26,
@@ -930,16 +896,15 @@
       "symbol": "bowed",
       "renderer_model_id": "plucked_bass_string",
       "renderer_class": "plucked_bass",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "low_register_bass_28_420hz_hp22hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
-        "sustained_bowing",
-        "bow_changes",
-        "legato",
-        "vibrato",
-        "glissandi",
-        "dynamics",
-        "double_stops"
+        "repeated_plucks",
+        "slides",
+        "bends",
+        "quiet_attacks",
+        "chords",
+        "overlapping_decay"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -951,12 +916,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (41 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 27,
@@ -967,7 +929,7 @@
       "symbol": "bowed",
       "renderer_model_id": "bowed_cello_low",
       "renderer_class": "bowed_low",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "bowed_low_wide_50_1600hz_hp40hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "sustained_bowing",
@@ -988,11 +950,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (41 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (41 Hz) extends below active analyzer 50 Hz floor."
       ]
     },
     {
@@ -1025,11 +986,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (2637 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (2637 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1062,11 +1022,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (2637 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (2637 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1078,7 +1037,7 @@
       "symbol": "bowed",
       "renderer_model_id": "bowed_cello_low",
       "renderer_class": "bowed_low",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "bowed_low_wide_50_1600hz_hp40hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "sustained_bowing",
@@ -1099,12 +1058,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (73 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 31,
@@ -1136,11 +1092,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1760 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1760 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1173,11 +1128,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1568 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1568 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1189,7 +1143,7 @@
       "symbol": "bowed",
       "renderer_model_id": "bowed_cello_low",
       "renderer_class": "bowed_low",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "bowed_low_wide_50_1600hz_hp40hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "sustained_bowing",
@@ -1210,7 +1164,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -1243,11 +1196,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (2093 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (2093 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1278,11 +1230,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (4186 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (4186 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1313,11 +1264,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1568 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1568 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1348,7 +1298,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -1381,11 +1330,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (2349 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (2349 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1416,11 +1364,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (2093 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (2093 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1451,11 +1398,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1568 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1568 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1486,11 +1432,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1568 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1568 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1520,11 +1465,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1760 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1760 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1555,11 +1499,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (2093 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (2093 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1589,11 +1532,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1568 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1568 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1623,7 +1565,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -1655,11 +1596,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1568 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1568 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1689,11 +1629,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1480 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1480 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -1723,11 +1662,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (73 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (73 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -1757,11 +1695,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (58 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (58 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -1791,11 +1728,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (29 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (29 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -1825,7 +1761,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -1857,7 +1792,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -1889,7 +1823,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -1922,7 +1855,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -1955,7 +1887,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -1988,11 +1919,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (1568 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (1568 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -2023,7 +1953,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -2056,7 +1985,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -2089,11 +2017,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (62 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (62 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -2124,7 +2051,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -2157,11 +2083,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (58 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (58 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -2192,7 +2117,6 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": []
@@ -2225,11 +2149,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (58 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (58 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -2260,11 +2183,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (65 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (65 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -2295,11 +2217,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (29 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (29 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -2330,11 +2251,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (29 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (29 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -2347,7 +2267,7 @@
       "renderer_model_id": "woodwind_reed",
       "renderer_class": "woodwind_reed",
       "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
-      "scope_status": "explicit_scope_limited_no_full_mix_separation",
+      "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "soft_and_strong_attacks",
         "lip_slurs",
@@ -2365,12 +2285,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Single-source invariant: catalog label cannot authorize full-mix separation; multi-instrument mixes are out of scope.",
-        "Published fundamental (69 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Published fundamental (69 Hz) extends below active analyzer 75 Hz floor."
       ]
     },
     {
@@ -2382,7 +2300,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -2404,13 +2322,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (4500 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 69,
@@ -2421,7 +2335,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -2441,13 +2355,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (5500 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 70,
@@ -2458,7 +2368,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -2478,14 +2388,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (40 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (3500 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 71,
@@ -2496,7 +2401,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -2516,14 +2421,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (50 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (2800 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 72,
@@ -2534,7 +2434,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -2554,13 +2454,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (2200 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 73,
@@ -2571,7 +2467,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -2591,14 +2487,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (65 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (1800 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 74,
@@ -2609,7 +2500,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -2629,13 +2520,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (16000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 75,
@@ -2646,7 +2533,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -2666,13 +2553,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (16000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 76,
@@ -2683,7 +2566,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -2703,13 +2586,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (16000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 77,
@@ -2720,7 +2599,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "explicit_scope_limited_no_full_mix_separation",
       "claimed_behavior": [
         "rhythm",
@@ -2740,14 +2619,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Single-source invariant: catalog label cannot authorize full-mix separation; multi-instrument mixes are out of scope.",
-        "Published fundamental (40 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (16000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
+        "Single-source invariant: multi-piece kit label cannot authorize stem separation; transient extractor models combined envelope hits only."
       ]
     },
     {
@@ -2759,7 +2634,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "repeated_strikes",
@@ -2777,11 +2652,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (65 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass."
+        "Currently routed to unpitched percussion transient extractor; pitched mallet/timpani F0 contour tracking is not yet split out."
       ]
     },
     {
@@ -2793,7 +2667,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -2813,13 +2687,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (35 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 80,
@@ -2830,7 +2700,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "repeated_strikes",
@@ -2848,12 +2718,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (65 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (2093 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Currently routed to unpitched percussion transient extractor; pitched mallet/timpani F0 contour tracking is not yet split out."
       ]
     },
     {
@@ -2865,7 +2733,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "repeated_strikes",
@@ -2883,10 +2751,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": []
+      "limitations": [
+        "Currently routed to unpitched percussion transient extractor; pitched mallet/timpani F0 contour tracking is not yet split out."
+      ]
     },
     {
       "catalog_index": 82,
@@ -2897,7 +2766,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "repeated_strikes",
@@ -2915,11 +2784,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (4186 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Currently routed to unpitched percussion transient extractor; pitched mallet/timpani F0 contour tracking is not yet split out."
       ]
     },
     {
@@ -2931,7 +2799,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "repeated_strikes",
@@ -2949,11 +2817,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (4186 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Currently routed to unpitched percussion transient extractor; pitched mallet/timpani F0 contour tracking is not yet split out."
       ]
     },
     {
@@ -2965,7 +2832,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "repeated_strikes",
@@ -2983,10 +2850,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": []
+      "limitations": [
+        "Currently routed to unpitched percussion transient extractor; pitched mallet/timpani F0 contour tracking is not yet split out."
+      ]
     },
     {
       "catalog_index": 85,
@@ -2997,7 +2865,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -3017,14 +2885,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (60 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (4000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 86,
@@ -3035,7 +2898,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -3055,13 +2918,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (3500 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 87,
@@ -3072,7 +2931,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -3092,13 +2951,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (2200 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 88,
@@ -3109,7 +2964,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -3129,13 +2984,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (3000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 89,
@@ -3146,7 +2997,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -3166,13 +3017,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (3500 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 90,
@@ -3183,7 +3030,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -3203,14 +3050,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (70 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (2500 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 91,
@@ -3221,7 +3063,7 @@
       "symbol": "percussion",
       "renderer_model_id": "percussion_resonant",
       "renderer_class": "percussion",
-      "analyzer_capability": "unsupported_unpitched_transient_extractor",
+      "analyzer_capability": "unpitched_percussion_transient_hits",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "rhythm",
@@ -3241,13 +3083,9 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
-      "limitations": [
-        "Published fundamental (16000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Unpitched percussion requires dedicated transient/spectral-evolution extraction; pitched 75-1400 Hz F0 tracking is N/A."
-      ]
+      "limitations": []
     },
     {
       "catalog_index": 92,
@@ -3278,12 +3116,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (28 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (4186 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (28 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (4186 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3315,12 +3152,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (28 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (4186 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (28 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (4186 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3352,12 +3188,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (28 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (4186 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (28 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (4186 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3389,12 +3224,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (44 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (2794 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (44 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (2794 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3426,11 +3260,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (4186 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (4186 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3462,12 +3295,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (41 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (2093 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (41 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (2093 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3499,12 +3331,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (44 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (2093 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (44 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (2093 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3536,12 +3367,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (44 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (2637 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (44 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (2637 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3572,12 +3402,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (33 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (4186 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (33 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (4186 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3608,12 +3437,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (33 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (4186 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (33 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (4186 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3644,12 +3472,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (65 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (2093 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (65 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (2093 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3681,12 +3508,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (73 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (1760 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (73 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (1760 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3717,11 +3543,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (2093 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Published fundamental (2093 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3750,12 +3575,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (5400 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments."
+        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments.",
+        "Published fundamental (5400 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3784,12 +3608,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (5400 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments."
+        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments.",
+        "Published fundamental (5400 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3818,12 +3641,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (5400 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments."
+        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments.",
+        "Published fundamental (5400 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3852,12 +3674,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (5400 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments."
+        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments.",
+        "Published fundamental (5400 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3886,12 +3707,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (5200 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments."
+        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments.",
+        "Published fundamental (5200 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3920,13 +3740,12 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (70 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (5000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments."
+        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments.",
+        "Published fundamental (70 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (5000 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -3938,12 +3757,15 @@
       "symbol": "amp",
       "renderer_model_id": "plucked_bass_string",
       "renderer_class": "plucked_bass",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "low_register_bass_28_420hz_hp22hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
-        "documented_source_and_chain_conditions",
-        "preserved_performed_gestures",
-        "disclosed_cabinet_approximation"
+        "repeated_plucks",
+        "slides",
+        "bends",
+        "quiet_attacks",
+        "chords",
+        "overlapping_decay"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -3955,13 +3777,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (38 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (3500 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments."
+        "Published fundamental (3500 Hz) extends above active analyzer 420 Hz ceiling."
       ]
     },
     {
@@ -3973,12 +3792,15 @@
       "symbol": "amp",
       "renderer_model_id": "plucked_bass_string",
       "renderer_class": "plucked_bass",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "low_register_bass_28_420hz_hp22hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
-        "documented_source_and_chain_conditions",
-        "preserved_performed_gestures",
-        "disclosed_cabinet_approximation"
+        "repeated_plucks",
+        "slides",
+        "bends",
+        "quiet_attacks",
+        "chords",
+        "overlapping_decay"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -3990,13 +3812,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (41 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (4200 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments."
+        "Published fundamental (4200 Hz) extends above active analyzer 420 Hz ceiling."
       ]
     },
     {
@@ -4008,12 +3827,15 @@
       "symbol": "amp",
       "renderer_model_id": "plucked_bass_string",
       "renderer_class": "plucked_bass",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
+      "analyzer_capability": "low_register_bass_28_420hz_hp22hz",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
-        "documented_source_and_chain_conditions",
-        "preserved_performed_gestures",
-        "disclosed_cabinet_approximation"
+        "repeated_plucks",
+        "slides",
+        "bends",
+        "quiet_attacks",
+        "chords",
+        "overlapping_decay"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -4025,13 +3847,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (38 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (4000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments."
+        "Published fundamental (4000 Hz) extends above active analyzer 420 Hz ceiling."
       ]
     },
     {
@@ -4060,13 +3879,12 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (55 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (14000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments."
+        "Cabinet/amplifier entries represent modeled recording-chain conditions, not independent acoustic instruments.",
+        "Published fundamental (55 Hz) extends below active analyzer 75 Hz floor.",
+        "Published fundamental (14000 Hz) extends above active analyzer 1400 Hz ceiling."
       ]
     },
     {
@@ -4078,7 +3896,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_male_formant",
       "renderer_class": "voice_male",
-      "analyzer_capability": "pitched_contour_only_fixed_formants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "low_and_high_registers",
@@ -4100,11 +3918,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Fixed vocal formants do not establish preservation of changing vowels, lyrics, consonants, or breath transitions."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4116,7 +3933,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_male_formant",
       "renderer_class": "voice_male",
-      "analyzer_capability": "pitched_contour_only_fixed_formants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "low_and_high_registers",
@@ -4138,11 +3955,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Fixed vocal formants do not establish preservation of changing vowels, lyrics, consonants, or breath transitions."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4154,7 +3970,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_male_formant",
       "renderer_class": "voice_male",
-      "analyzer_capability": "pitched_contour_only_fixed_formants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "low_and_high_registers",
@@ -4176,11 +3992,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Fixed vocal formants do not establish preservation of changing vowels, lyrics, consonants, or breath transitions."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4192,7 +4007,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_male_formant",
       "renderer_class": "voice_male",
-      "analyzer_capability": "pitched_contour_only_fixed_formants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "low_and_high_registers",
@@ -4214,11 +4029,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Fixed vocal formants do not establish preservation of changing vowels, lyrics, consonants, or breath transitions."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4230,7 +4044,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_male_formant",
       "renderer_class": "voice_male",
-      "analyzer_capability": "unsupported_speech_whisper_consonants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "complete_words",
@@ -4251,11 +4065,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Current pitched-note cue representation & fixed vocal formants do not establish preservation of changing vowels, lyrics, sibilants, plosives, or whispers."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4267,7 +4080,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_male_formant",
       "renderer_class": "voice_male",
-      "analyzer_capability": "unsupported_speech_whisper_consonants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "complete_words",
@@ -4288,11 +4101,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Current pitched-note cue representation & fixed vocal formants do not establish preservation of changing vowels, lyrics, sibilants, plosives, or whispers."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4304,7 +4116,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_male_formant",
       "renderer_class": "voice_male",
-      "analyzer_capability": "unsupported_speech_whisper_consonants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "complete_words",
@@ -4325,11 +4137,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Current pitched-note cue representation & fixed vocal formants do not establish preservation of changing vowels, lyrics, sibilants, plosives, or whispers."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4341,7 +4152,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_male_formant",
       "renderer_class": "voice_male",
-      "analyzer_capability": "unsupported_speech_whisper_consonants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "complete_words",
@@ -4362,12 +4173,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (6000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Current pitched-note cue representation & fixed vocal formants do not establish preservation of changing vowels, lyrics, sibilants, plosives, or whispers."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims.",
+        "Published fundamental (6000 Hz) extends above active analyzer 1100 Hz ceiling."
       ]
     },
     {
@@ -4379,7 +4189,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_female_formant",
       "renderer_class": "voice_female",
-      "analyzer_capability": "pitched_contour_only_fixed_formants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "low_and_high_registers",
@@ -4401,11 +4211,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Fixed vocal formants do not establish preservation of changing vowels, lyrics, consonants, or breath transitions."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4417,7 +4226,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_female_formant",
       "renderer_class": "voice_female",
-      "analyzer_capability": "pitched_contour_only_fixed_formants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "low_and_high_registers",
@@ -4439,11 +4248,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Fixed vocal formants do not establish preservation of changing vowels, lyrics, consonants, or breath transitions."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4455,7 +4263,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_female_formant",
       "renderer_class": "voice_female",
-      "analyzer_capability": "pitched_contour_only_fixed_formants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "low_and_high_registers",
@@ -4479,11 +4287,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Fixed vocal formants do not establish preservation of changing vowels, lyrics, consonants, or breath transitions."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4495,7 +4302,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_female_formant",
       "renderer_class": "voice_female",
-      "analyzer_capability": "pitched_contour_only_fixed_formants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "low_and_high_registers",
@@ -4517,11 +4324,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Fixed vocal formants do not establish preservation of changing vowels, lyrics, consonants, or breath transitions."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims.",
+        "Published fundamental (1397 Hz) extends above active analyzer 1100 Hz ceiling."
       ]
     },
     {
@@ -4533,7 +4340,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_female_formant",
       "renderer_class": "voice_female",
-      "analyzer_capability": "unsupported_speech_whisper_consonants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "complete_words",
@@ -4554,11 +4361,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Current pitched-note cue representation & fixed vocal formants do not establish preservation of changing vowels, lyrics, sibilants, plosives, or whispers."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4570,7 +4376,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_female_formant",
       "renderer_class": "voice_female",
-      "analyzer_capability": "unsupported_speech_whisper_consonants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "complete_words",
@@ -4591,11 +4397,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Current pitched-note cue representation & fixed vocal formants do not establish preservation of changing vowels, lyrics, sibilants, plosives, or whispers."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4607,7 +4412,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_female_formant",
       "renderer_class": "voice_female",
-      "analyzer_capability": "pitched_contour_only_fixed_formants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "low_and_high_registers",
@@ -4629,11 +4434,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Fixed vocal formants do not establish preservation of changing vowels, lyrics, consonants, or breath transitions."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4645,7 +4449,7 @@
       "symbol": "voice",
       "renderer_model_id": "voice_female_formant",
       "renderer_class": "voice_female",
-      "analyzer_capability": "unsupported_speech_whisper_consonants",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
       "scope_status": "single_source_supported_target",
       "claimed_behavior": [
         "complete_words",
@@ -4666,12 +4470,11 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Published fundamental (7000 Hz) extends above current guitar analyzer 1400 Hz ceiling.",
-        "Current pitched-note cue representation & fixed vocal formants do not establish preservation of changing vowels, lyrics, sibilants, plosives, or whispers."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims.",
+        "Published fundamental (7000 Hz) extends above active analyzer 1100 Hz ceiling."
       ]
     },
     {
@@ -4683,11 +4486,17 @@
       "symbol": "ensemble",
       "renderer_model_id": "voice_treble_ensemble",
       "renderer_class": "voice_ensemble",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
-      "scope_status": "unspecified_or_auxiliary_scope",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
+      "scope_status": "single_source_supported_target",
       "claimed_behavior": [
-        "explicit_scope_disclosure",
-        "honest_uncertainty"
+        "low_and_high_registers",
+        "register_transitions",
+        "sustained_and_changing_vowels",
+        "lyrics_consonants",
+        "breath",
+        "vibrato",
+        "slides",
+        "soft_entrances_dynamics"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -4699,11 +4508,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Single-source invariant: catalog label cannot authorize full-mix separation; multi-instrument mixes are out of scope."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4715,11 +4523,17 @@
       "symbol": "ensemble",
       "renderer_model_id": "voice_treble_ensemble",
       "renderer_class": "voice_ensemble",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
-      "scope_status": "unspecified_or_auxiliary_scope",
+      "analyzer_capability": "solo_voice_60_1100hz_harmonic_stochastic",
+      "scope_status": "single_source_supported_target",
       "claimed_behavior": [
-        "explicit_scope_disclosure",
-        "honest_uncertainty"
+        "low_and_high_registers",
+        "register_transitions",
+        "sustained_and_changing_vowels",
+        "lyrics_consonants",
+        "breath",
+        "vibrato",
+        "slides",
+        "soft_entrances_dynamics"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -4731,11 +4545,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Single-source invariant: catalog label cannot authorize full-mix separation; multi-instrument mixes are out of scope."
+        "Gender-agnostic solo-voice harmonic+stochastic reconstruction (60-1100 Hz YIN + 24-band spectral envelope + 4-band aperiodicity) requires real-recording singing/speech/whisper qualification and human listening review before recording-qualified claims."
       ]
     },
     {
@@ -4747,11 +4560,11 @@
       "symbol": "ensemble",
       "renderer_model_id": "voice_treble_ensemble",
       "renderer_class": "voice_ensemble",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
-      "scope_status": "unspecified_or_auxiliary_scope",
+      "analyzer_capability": "unsupported_source_capability",
+      "scope_status": "explicit_scope_limited_no_full_mix_separation",
       "claimed_behavior": [
         "explicit_scope_disclosure",
-        "honest_uncertainty"
+        "single_source_boundary_rejection"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -4763,11 +4576,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Single-source invariant: catalog label cannot authorize full-mix separation; multi-instrument mixes are out of scope."
+        "Multi-voice and multi-instrument ensembles are outside Stage 1 single-source scope; source regeneration explicitly declines ensemble entries."
       ]
     },
     {
@@ -4779,11 +4591,11 @@
       "symbol": "ensemble",
       "renderer_model_id": "voice_treble_ensemble",
       "renderer_class": "voice_ensemble",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
-      "scope_status": "unspecified_or_auxiliary_scope",
+      "analyzer_capability": "unsupported_source_capability",
+      "scope_status": "explicit_scope_limited_no_full_mix_separation",
       "claimed_behavior": [
         "explicit_scope_disclosure",
-        "honest_uncertainty"
+        "single_source_boundary_rejection"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -4795,11 +4607,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Single-source invariant: catalog label cannot authorize full-mix separation; multi-instrument mixes are out of scope."
+        "Multi-voice and multi-instrument ensembles are outside Stage 1 single-source scope; source regeneration explicitly declines ensemble entries."
       ]
     },
     {
@@ -4811,11 +4622,11 @@
       "symbol": "ensemble",
       "renderer_model_id": "voice_treble_ensemble",
       "renderer_class": "voice_ensemble",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
-      "scope_status": "unspecified_or_auxiliary_scope",
+      "analyzer_capability": "unsupported_source_capability",
+      "scope_status": "explicit_scope_limited_no_full_mix_separation",
       "claimed_behavior": [
         "explicit_scope_disclosure",
-        "honest_uncertainty"
+        "single_source_boundary_rejection"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -4827,11 +4638,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Single-source invariant: catalog label cannot authorize full-mix separation; multi-instrument mixes are out of scope."
+        "Multi-voice and multi-instrument ensembles are outside Stage 1 single-source scope; source regeneration explicitly declines ensemble entries."
       ]
     },
     {
@@ -4843,11 +4653,11 @@
       "symbol": "ensemble",
       "renderer_model_id": "bowed_cello_low",
       "renderer_class": "bowed_low",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
-      "scope_status": "unspecified_or_auxiliary_scope",
+      "analyzer_capability": "unsupported_source_capability",
+      "scope_status": "explicit_scope_limited_no_full_mix_separation",
       "claimed_behavior": [
         "explicit_scope_disclosure",
-        "honest_uncertainty"
+        "single_source_boundary_rejection"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -4859,13 +4669,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Single-source invariant: catalog label cannot authorize full-mix separation; multi-instrument mixes are out of scope.",
-        "Published fundamental (65 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (3136 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Multi-voice and multi-instrument ensembles are outside Stage 1 single-source scope; source regeneration explicitly declines ensemble entries."
       ]
     },
     {
@@ -4877,11 +4684,11 @@
       "symbol": "ensemble",
       "renderer_model_id": "plucked_acoustic_wood",
       "renderer_class": "plucked_acoustic",
-      "analyzer_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz",
-      "scope_status": "unspecified_or_auxiliary_scope",
+      "analyzer_capability": "unsupported_source_capability",
+      "scope_status": "explicit_scope_limited_no_full_mix_separation",
       "claimed_behavior": [
         "explicit_scope_disclosure",
-        "honest_uncertainty"
+        "single_source_boundary_rejection"
       ],
       "real_recording_cases": [],
       "synthetic_control_cases": [],
@@ -4893,13 +4700,10 @@
       "application_surfaces": {
         "cli": "NOT RUN",
         "desktop_gpui": "NOT RUN",
-        "web_bridge": "NOT RUN",
         "tauri_packaged": "NOT RUN"
       },
       "limitations": [
-        "Single-source invariant: catalog label cannot authorize full-mix separation; multi-instrument mixes are out of scope.",
-        "Published fundamental (41 Hz) extends below current guitar analyzer 75 Hz floor / 65 Hz high-pass.",
-        "Published fundamental (4186 Hz) extends above current guitar analyzer 1400 Hz ceiling."
+        "Multi-voice and multi-instrument ensembles are outside Stage 1 single-source scope; source regeneration explicitly declines ensemble entries."
       ]
     }
   ]

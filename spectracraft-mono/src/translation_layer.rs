@@ -753,13 +753,13 @@ mod tests {
         let n = rate as usize * 3;
         let freqs = [196.0, 220.0, 246.94, 293.66, 329.63, 392.0];
         let mut clean = vec![0.0_f32; n];
-        for i in 0..n {
+        for (i, sample) in clean.iter_mut().enumerate() {
             let t = i as f64 / fs;
             let step = ((t / 0.5).floor() as usize).min(freqs.len() - 1);
             let local_t = t - step as f64 * 0.5;
             let env = (-local_t / 0.35).exp();
             let f0 = freqs[step];
-            clean[i] =
+            *sample =
                 (0.35 * env * ((TAU * f0 * t).sin() + 0.4 * (TAU * 2.0 * f0 * t).sin())) as f32;
         }
 

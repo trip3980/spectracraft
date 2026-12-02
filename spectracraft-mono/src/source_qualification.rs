@@ -658,8 +658,8 @@ fn detect_energy_onsets_s(samples: &[f32], rate: u32) -> Vec<f64> {
     let mut onsets = Vec::new();
     let min_gap_frames = 8; // 40 ms refractory
     let mut last_idx: Option<usize> = None;
-    for i in 1..energies.len() {
-        let prev = energies[i - 1];
+    for i in 0..energies.len() {
+        let prev = if i == 0 { 0.0 } else { energies[i - 1] };
         let curr = energies[i];
         if curr > 0.025 && curr > prev * 2.5 && last_idx.is_none_or(|l| i >= l + min_gap_frames) {
             onsets.push((i * hop) as f64 / f64::from(rate));
@@ -910,14 +910,42 @@ fn evaluate_case(
                 }
             }
             let (spec, buf) = qa::read_audio(&wav_path)?;
-            let expected_ch = case.expected_channels.unwrap_or(1);
-            if spec.channels != expected_ch {
+            if spec.channels == 0 || !buf.len().is_multiple_of(usize::from(spec.channels)) {
                 return Ok(blocked_case_result(
                     case,
                     source_entry,
                     format!(
-                        "Expected explicit {expected_ch}-channel WAV derivative, got {} channels; silent channel conversion forbidden.",
-                        spec.channels
+                        "Malformed WAV channel layout for '{}': channels={}, scalar_samples={}",
+                        wav_path.display(),
+                        spec.channels,
+                        buf.len()
+                    ),
+                ));
+            }
+            let actual_frames = buf.len() / usize::from(spec.channels);
+            if let Some(expected_ch) = case.expected_channels {
+                if spec.channels != expected_ch {
+                    return Ok(blocked_case_result(
+                        case,
+                        source_entry,
+                        format!(
+                            "Expected explicit {expected_ch}-channel WAV metadata, got {} channels; silent channel conversion forbidden.",
+                            spec.channels
+                        ),
+                    ));
+                }
+            }
+            // Audit F14: the current mono qualification engine unconditionally requires 1-channel input,
+            // even when case metadata declares expected_channels == 2.
+            if spec.channels != 1 {
+                return Ok(blocked_case_result(
+                    case,
+                    source_entry,
+                    format!(
+                        "Mono qualification engine requires 1-channel WAV input, got {} channels (frames={}, expected_channels={:?}); silent stereo downmix or interleaved mono processing is forbidden.",
+                        spec.channels,
+                        actual_frames,
+                        case.expected_channels
                     ),
                 ));
             }
@@ -936,7 +964,7 @@ fn evaluate_case(
                 }
             }
             if let Some(expected_frames) = case.expected_frame_count {
-                if buf.len() != expected_frames {
+                if actual_frames != expected_frames {
                     return Ok(blocked_case_result(
                         case,
                         source_entry,
@@ -944,7 +972,7 @@ fn evaluate_case(
                             "Original WAV frame_count mismatch for '{}': expected {} frames, got {} frames",
                             wav_path.display(),
                             expected_frames,
-                            buf.len()
+                            actual_frames
                         ),
                     ));
                 }
@@ -1535,9 +1563,9 @@ mod tests {
         for (onset, offset, hz) in [(0.15, 0.65, 220.0), (0.75, 1.25, 660.0)] {
             let s = (onset * rate as f64) as usize;
             let e = (offset * rate as f64) as usize;
-            for i in s..e {
-                let lt = (i - s) as f64 / rate as f64;
-                bad_dry[i] = (0.3 * (TAU * hz * lt).sin()) as f32;
+            for (offset_idx, sample) in bad_dry[s..e].iter_mut().enumerate() {
+                let lt = offset_idx as f64 / rate as f64;
+                *sample = (0.3 * (TAU * hz * lt).sin()) as f32;
             }
         }
         let frames = compute_audio_pitch_frames(&bad_dry, rate);
@@ -1568,5 +1596,73 @@ mod tests {
             oct_err > 0.3,
             "Expected high raw octave error rate, got {oct_err}"
         );
+    }
+
+    #[test]
+    fn f14_stereo_wav_with_expected_channels_2_is_unconditionally_blocked() {
+        let dir = std::env::temp_dir().join(format!(
+            "spectracraft-qual-f14-stereo-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let stereo_wav = dir.join("stereo_silence.wav");
+        let spec = hound::WavSpec {
+            channels: 2,
+            sample_rate: 48_000,
+            bits_per_sample: 32,
+            sample_format: hound::SampleFormat::Float,
+        };
+        {
+            let mut w = hound::WavWriter::create(&stereo_wav, spec).unwrap();
+            for _ in 0..(48_000 * 2) {
+                w.write_sample(0.0_f32).unwrap();
+            }
+            w.finalize().unwrap();
+        }
+        let case = FixtureCase {
+            case_id: "f14_stereo_silence_probe".to_string(),
+            source_catalog_id:
+                "strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_"
+                    .to_string(),
+            display_family: "Electric Guitar".to_string(),
+            provenance_class: "real_recording".to_string(),
+            partition: "control".to_string(),
+            performance_group: "stereo_reject".to_string(),
+            required_capabilities: vec!["deterministic_dry_render".to_string()],
+            dataset: None,
+            source_url: None,
+            asset_identifier: None,
+            attribution: None,
+            license: None,
+            performer_identity: None,
+            upstream_original_sha256: None,
+            local_wav_env_var: None,
+            local_wav_path: Some(stereo_wav.display().to_string()),
+            expected_wav_sha256: None,
+            expected_sample_rate: Some(48_000),
+            expected_channels: Some(2),
+            expected_frame_count: Some(48_000),
+            required_application_surfaces: vec!["cli".to_string()],
+            expected_events: Vec::new(),
+            notes: None,
+        };
+        let criteria_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("source-qualification")
+            .join("criteria.json");
+        let criteria: QualificationCriteria =
+            serde_json::from_str(&std::fs::read_to_string(criteria_path).unwrap()).unwrap();
+        let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
+        let mics = mic_catalog();
+        let surfaces = surface_catalog();
+
+        let res = evaluate_case(&case, &criteria, &sources, &mics, &surfaces, &dir).unwrap();
+        assert_eq!(
+            res.overall_automated_status, "BLOCKED",
+            "stereo input must be blocked even when expected_channels=2, got: {} ({})",
+            res.overall_automated_status, res.detail
+        );
+        assert!(res.detail.contains("1-channel"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

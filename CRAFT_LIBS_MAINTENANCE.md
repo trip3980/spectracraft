@@ -9,12 +9,16 @@ SpectraCraft uses crates from [`storytold/craft-libs`](https://github.com/storyt
 Declared in root `Cargo.toml` under `[workspace.dependencies]` (inherited by `spectracraft-mono/Cargo.toml`, and allowed in both `spectracraft-mono/deny.toml` and root `deny.toml` under `[sources].allow-git`):
 
 ```toml
-craft-atomic   = { git = "https://github.com/storytold/craft-libs", rev = "05b99ee5dcd64f2c954a693ef361301214ddc3c7" }
-craft-pdf      = { git = "https://github.com/storytold/craft-libs", rev = "05b99ee5dcd64f2c954a693ef361301214ddc3c7", default-features = false }
-craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "05b99ee5dcd64f2c954a693ef361301214ddc3c7" }
+craft-atomic    = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-docx      = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-midi      = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
+craft-pdf       = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
+craft-settings  = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-wordmodel = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
 ```
 
 - **Never track a floating branch** (`branch = "main"` is forbidden).
+- **Strict GPUI Framework Guardrail**: Never link `craft-ui`, `craft-ui-*`, `craft-window`, or any `features = ["ui"]` from `craft-libs` (upstream `craft-ui` targets `egui`/`eframe`). SpectraCraft's sole native desktop (`apps/spectracraft-gpui`) stays 100% on Zed's **GPUI**.
 - `storytold/craft-libs` does not currently publish semver Git tags; therefore pins use an explicit commit `rev`. Once release tags exist (e.g. `v0.1.0`), replace `rev = "..."` with `tag = "v0.1.0"`.
 - Builds never auto-update `craft-libs` and never fail merely because a newer tag or commit exists upstream.
 
@@ -23,20 +27,23 @@ craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "05b99
 ## 2. Thin Compatibility Isolation Surfaces (`report_export.rs` & `settings_store.rs`)
 
 All direct calls into `craft-libs` crates are isolated inside two thin internal wrapper modules:
-- **`spectracraft-mono/src/report_export.rs`** — isolates `craft_pdf` and `craft_atomic`.
+- **`spectracraft-mono/src/report_export.rs`** — isolates `craft_pdf`, `craft_atomic`, `craft_wordmodel` + `craft_docx` (feature `docx`), and `craft_midi`.
 - **`spectracraft-mono/src/settings_store.rs`** — isolates `craft_settings` (local, versioned, uncommitted `config.toml` that preserves unknown ArtCraft suite keys).
 
-No other SpectraCraft module imports `craft_pdf`, `craft_atomic`, or `craft_settings`.
+No other SpectraCraft module imports `craft_pdf`, `craft_atomic`, `craft_wordmodel`, `craft_docx`, `craft_midi`, or `craft_settings`.
 
 ### Exact Upstream Symbols Currently Consumed
 
 | Crate | Wrapper Module | Symbols Consumed |
 | --- | --- | --- |
 | `craft-pdf` (`default-features = false`) | `report_export.rs` | `craft_pdf::classic::Writer::{with_capacity, object, stream, finish}`, `craft_pdf::classic::Error` |
-| `craft-atomic` | `report_export.rs` | `craft_atomic::atomic_write(path: &Path, contents: &[u8]) -> std::io::Result<()>` |
+| `craft-atomic` | `report_export.rs` | `craft_atomic::{atomic_write, write_new}` |
+| `craft-wordmodel` (default feature `docx`) | `report_export.rs` | `craft_wordmodel::{Document, CoreProps, Block, Paragraph, ParaProps, CharProps, Rgb, TextColor, Table, Row, Cell, para_block}` |
+| `craft-docx` (default feature `docx`) | `report_export.rs` | `craft_docx::{set_application_name, write, read, DocxError}` |
+| `craft-midi` (`default-features = false`) | `report_export.rs` | `craft_midi::{PPQ, Smf, SmfTrack, Sequence, Note, write_smf, read_smf}` |
 | `craft-settings` | `settings_store.rs` | `craft_settings::{Settings, Location, SettingsStore, DocumentMut, MigrateError}` |
 
-If a future `craft-libs` release changes any of these signatures, only `report_export.rs` or `settings_store.rs` needs to be adapted; the blind report analyzer (`technical_report.rs`), Stage 1 dry physics (`string_state.rs`, `reperform.rs`), pipeline (`pipeline.rs`), UI viewer (`TechnicalReportModal.tsx`), and CLI (`spectracraft-qa.rs`) remain untouched.
+If a future `craft-libs` release changes any of these signatures, only `report_export.rs` or `settings_store.rs` needs to be adapted; the blind report analyzer (`technical_report.rs`), Stage 1 dry physics (`string_state.rs`, `reperform.rs`), pipeline (`pipeline.rs`), native GPUI desktop (`apps/spectracraft-gpui`), and CLI (`spectracraft-qa.rs`) remain untouched.
 
 ---
 
@@ -77,11 +84,11 @@ git ls-remote --tags --heads https://github.com/storytold/craft-libs.git
 
 ### Step 2 — Deliberate Pin Bump
 
-1. Diff upstream changes for the exact consumed symbols listed in Section 2 (`crates/pdf/src/classic.rs`, `crates/atomic/src/lib.rs`, `crates/settings/src/lib.rs`).
-2. Update the explicit `tag = "vX.Y.Z"` (or `rev = "<commit>"`) for `craft-pdf`, `craft-atomic`, and `craft-settings` in root `Cargo.toml` (`[workspace.dependencies]`) and update `CRAFT_LIBS_PIN_KIND` / `CRAFT_LIBS_PIN` in `spectracraft-mono/src/report_export.rs`.
+1. Diff upstream changes for the exact consumed symbols listed in Section 2 (`crates/pdf/src/classic.rs`, `crates/atomic/src/lib.rs`, `crates/wordmodel/src/`, `crates/docx/src/`, `crates/midi/src/`, `crates/settings/src/lib.rs`).
+2. Update the explicit `tag = "vX.Y.Z"` (or `rev = "<commit>"`) for `craft-pdf`, `craft-atomic`, `craft-wordmodel`, `craft-docx`, `craft-midi`, and `craft-settings` in root `Cargo.toml` (`[workspace.dependencies]`, plus `src-tauri/Cargo.toml`) and update `CRAFT_LIBS_PIN_KIND` / `CRAFT_LIBS_PIN` in `spectracraft-mono/src/report_export.rs`.
 3. Refresh the lockfile deliberately:
    ```sh
-   cargo update -p craft-pdf -p craft-atomic -p craft-settings
+   cargo update -p craft-pdf -p craft-atomic -p craft-wordmodel -p craft-docx -p craft-midi -p craft-settings
    ```
 4. If an upstream API changed, update only `spectracraft-mono/src/report_export.rs` or `spectracraft-mono/src/settings_store.rs`. Do not touch Stage 1 dry physics (`string_state.rs`, `reperform.rs`, `cue_passes.rs`).
 
@@ -102,13 +109,12 @@ cargo test --locked --release -p spectracraft-mono --test technical_report_sweep
 cargo test --locked -p spectracraft-mono --lib
 cargo clippy --locked --lib --bins --tests
 
-# 4. TypeScript unit tests + web build
-npx --yes tsx --test src/lib/*.test.ts
-npm run lint
-npm run build
+# 4. Native GPUI desktop check & tests
+cargo check --locked -p spectracraft-gpui
+cargo test --locked -p spectracraft-gpui
 ```
 
-Finally, verify in the running dark-mode viewer that waveform, spectrograms, difference spectrogram, 1/3-octave bars, upper-band plot, PDF export (`craft-pdf`), and DOCX fallback remain readable.
+Finally, verify in the native GPUI desktop workstation (`apps/spectracraft-gpui`) that waveform/spectrogram tiles, PDF export (`craft-pdf`), DOCX export (`craft-docx`), and Markdown fallback remain readable.
 
 ---
 
@@ -119,10 +125,11 @@ If SpectraCraft later shares document models, timelines, preferences, or desktop
 | Shared Crate | Domain | Current Status | Integration Guidance |
 | --- | --- | --- | --- |
 | `craft-pdf` | Dark-mode PDF white papers & embedded plots | **Active** (`report_export.rs`) | Keep all calls behind `report_export.rs`. |
-| `craft-atomic` | Crash-safe atomic file writes | **Active** (`report_export.rs`) | Route all WAV/JSON/PDF/MD writes through `report_export::atomic_write_bytes`. |
-| `craft-wordmodel` | Shared structured document model | Stable future integration point | Adopt before enabling native DOCX export instead of building a custom document AST. |
-| `craft-docx` | Word (`.docx`) export | Deferred (Markdown fallback active) | Wire inside `report_export.rs` once `craft-wordmodel`/`craft-opc` dependency budget is approved. |
-| `craft-timeline` | Shared timeline tracks, clips, markers | Stable future integration point | Adopt if SpectraCraft expands into multi-clip timelines shared with FilmCraft. |
-| `craft-ui` | Shared ArtCraft desktop widgets & theme | Not adopted (native desktop uses GPUI) | Keep desktop UI on GPUI (`apps/spectracraft-gpui`; legacy `egui` desktop retired in Stage 3); revisit only if `craft-libs` adds GPUI widgets. |
+| `craft-atomic` | Crash-safe atomic file writes | **Active** (`report_export.rs`) | Route all WAV/JSON/PDF/DOCX/MIDI/MD writes through `report_export::atomic_write_bytes`. |
+| `craft-wordmodel` | Shared structured document model | **Active** (`report_export.rs`, feature `docx`) | Builds structured headings, metadata, and tables for native OOXML `.docx` reports. |
+| `craft-docx` | Word (`.docx`) export | **Active** (`report_export.rs`, feature `docx`) | Exports OOXML `.docx` white papers natively; minimal `--no-default-features` C-ABI builds keep Markdown fallback. |
+| `craft-midi` | Standard MIDI File (960-PPQ SMF) cues | **Active** (`report_export.rs`) | Emits sample-accurate SMF Format-1 `cues-markers.mid` files in DAW interchange bundles. |
+| `craft-timeline` | Shared timeline tracks, clips, markers | Stable future integration point | Adopt headless models only (never `features = ["ui"]`) if SpectraCraft expands into multi-clip timelines. |
+| `craft-ui` | Shared ArtCraft desktop widgets & theme | **Excluded** (native desktop uses GPUI) | Strictly keep desktop UI on Zed **GPUI** (`apps/spectracraft-gpui`); never link `craft-ui*`, `craft-window`, or `egui`/`eframe`. |
 | `craft-settings` | Cross-app settings & preference storage | **Active** (`settings_store.rs`) | Stores local uncommitted `config.toml` with versioned schema & unknown-key preservation. |
 | `craft-audio` / `craft-audio-dsp` | Shared audio container / utility DSP | Evaluate selectively | Never replace or alter SpectraCraft Stage 1 dry physics invariants. |
