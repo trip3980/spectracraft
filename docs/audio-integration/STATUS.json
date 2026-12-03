@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "record_revision": 12,
+  "record_revision": 13,
   "package_version": "1.0.0",
   "updated_at": "2026-12-03",
   "date_context": "America/Anchorage",
@@ -10,10 +10,10 @@
   "last_inspected_commit": "eac3062d190266166ff3d3c2a30ab34e9b2a12b2",
   "receiving_worktree": {
     "branch": "detached_or_exported_workspace_no_dot_git",
-    "head": "post-eac3062-rev12-checkpoint6-source-neutral-15cap-and-qualification-v1.2.0",
-    "uncommitted_diff_identity": "Cargo.lock:abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc; src-tauri/Cargo.lock:95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558; spectracraft-mono/SOURCE-SHA256.json:fbb990fdde068328aad29f251e83fb4ce7bd1dd493a84b1c3b63868a46460868; spectracraft-mono/source-qualification/manifest.json:3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd; spectracraft-mono/source-qualification/coverage-matrix.json:d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6",
+    "head": "post-eac3062-rev13-checkpoint7-multipitch-eval-crossfamily-dsp-and-gpui-refinement",
+    "uncommitted_diff_identity": "Cargo.lock:abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc; src-tauri/Cargo.lock:95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558; spectracraft-mono/SOURCE-SHA256.json:06391b336173682a800f308ef807ea5b0dc019f6c3496c72586f9157f5332d9b; spectracraft-mono/source-qualification/manifest.json:3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd; spectracraft-mono/source-qualification/coverage-matrix.json:d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6; checkpoints/checkpoint7-qualification-evidence-pack.tar.gz:5e124b10fb6256e09e238bc87a84e21cb8972c420a35caed70129072219641a3",
     "reconciled_at": "2026-12-03",
-    "status": "AUTOMATED_LINUX_CORE_INTEGRATION_GPUI_AND_TAURI_FRESH_PASS_V14_SEPARATED_11_OF_11_CONTROLS_PASS_11_REAL_TECH_PASS_2_GUITARSET_MUSICAL_FAIL_9_REAL_NOT_RUN_CARGO_DENY_UNMAINTAINED_FAIL_EXTERNAL_GATES_PENDING"
+    "status": "AUTOMATED_LINUX_CORE_177_INTEGRATION_64_PLUS_1_GPUI_14_AND_TAURI_10_FRESH_PASS_V14_SEPARATED_11_OF_11_CONTROLS_PASS_11_REAL_TECH_PASS_CROSSFAMILY_CONTOUR_IMPROVED_2_GUITARSET_POLYPHONIC_MUSICAL_FAIL_9_REAL_NOT_RUN_EVIDENCE_PACK_RETAINED"
   },
   "architecture_decision": {
     "status": "ENFORCED_IN_CODE",
@@ -343,14 +343,15 @@
         "EV-CONTROLLED-DEPS-AND-QUAL-MANIFEST-010",
         "EV-REAL-CORPUS-QUAL-011",
         "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
-        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013",
+        "EV-CHECKPOINT7-CONTINUATION-PRIORITIES-1-TO-5-014"
       ],
       "blockers": [
-        "V14 real-recording qualification executed individually across 22 manifest.json v1.2.0 cases (11/11 synthetic controls PASS separately; 11/11 real recordings asset_provenance_status=PASS and technical_status=PASS): real_guitarset_04_jazz1_200_b_solo_mic (development: precision=0.8000, recall=0.9231, offset_precision=0.7467, offset_recall=0.8615, frame_accuracy=0.8730, octave_error=0.0, false_voicing_unvoiced=0.1023) and untouched validation real_guitarset_00_bn1_129_eb_solo_mic (precision=0.6761, recall=0.6761, offset_precision=0.3944, offset_recall=0.3944, frame_accuracy=0.5751, octave_error=0.0433, false_voicing_unvoiced=0.2361) evaluate musical_status=FAIL; 9 unannotated real cases remain musical_status=NOT RUN.",
-        "Full dependency validation cargo-deny advisories/bans/licenses/sources remains FAIL (exit 1) under unmaintained = \"all\": no matching vulnerability advisories detected in the checked graph, 0 yanked, 0 wildcards, and 5/4/1 upstream transitive unmaintained advisories traced in CRAFT_LIBS_MAINTENANCE.md §5.",
+        "V14 real-recording qualification executed across all 22 manifest.json v1.2.0 cases under independent scorer v2.0.0 (11/11 synthetic controls PASS separately; 11/11 real recordings asset_provenance_status=PASS and technical_status=PASS; all 121 WAV/cue/mismatch/annotation/scorer artifacts preserved in checkpoints/checkpoint7-qualification-evidence-pack.tar.gz): real_guitarset_04_jazz1_200_b_solo_mic (development: mono precision=0.8000/recall=0.9231, multi-pitch K=4 precision=0.5876/recall=0.8769) and untouched validation real_guitarset_00_bn1_129_eb_solo_mic (mono precision=0.6761/recall=0.6761, multi-pitch K=4 precision=0.4167/recall=0.4225) evaluate musical_status=FAIL due to polyphonic guitar chords and sympathetic resonance; 9 unannotated real cases remain musical_status=NOT RUN despite strong reference-vs-dry contour improvements on violin (50c 0.1212->0.6500), cello (50c 0.9811, false_excitation 0.0211->0.0060), flute (50c 0.9856, env_corr 0.9500), and clarinet (50c 1.0000, env_corr 0.9821).",
+        "Full dependency validation cargo-deny advisories/bans/licenses/sources remains FAIL under unmaintained = \"all\" on unchanged Cargo.lock (abca9566...) and src-tauri/Cargo.lock (95da492d...): 0 vulnerability advisories, 0 yanked, 0 wildcards, and 5/4/1 upstream transitive unmaintained advisories traced in CRAFT_LIBS_MAINTENANCE.md §5 (cargo-deny binary NOT_RUN in current container).",
         "Multi-OS Windows/macOS/Android/iOS & physical GPU/audio/dialog surface runs (V16/V17=NOT_RUN) and human listening review (V18=NOT_RUN) remain external gates."
       ],
-      "next_action": "Proceed in source-neutral order (acoustic analysis -> musical interpretation -> physical reconstruction -> comparison/refinement -> independent verification) on real recordings against held-out validation without relaxing criteria.json, add independent annotations and brass/keyboard/percussion real recordings, run multi-OS desktop-ci.yml and physical GPU/audio/dialog checks, and record V18 human listening verdicts."
+      "next_action": "Design polyphonic multi-string guitar chord/sympathetic-string decomposition on development 04_Jazz1 against held-out validation 00_BN1 without relaxing criteria.json, attach independent note/F0 annotations and brass/keyboard/percussion real recordings, run multi-OS desktop-ci.yml and physical GPU/audio/dialog checks, and record V18 human listening verdicts."
     }
   ],
   "verification": [
@@ -396,9 +397,10 @@
       "status": "PASS",
       "evidence_ids": [
         "EV-P1-SHARED-ROUTE-001",
-        "EV-EAC3062-RECOVERED-007"
+        "EV-EAC3062-RECOVERED-007",
+        "EV-CHECKPOINT7-CONTINUATION-PRIORITIES-1-TO-5-014"
       ],
-      "tested_scope": "Voicing-only change and Stage 1 NoteEditPatch (DryRenderInstructions) preserve immutable Performance and evidence_sha256 without reading source_samples; capability switch or force_reanalyze triggers fresh analysis."
+      "tested_scope": "Voicing-only change and composable Stage 1 NoteEditPatch (pitch_offset_cents, bend-preserving pitch_center_blend, damping_scale, level_scale, repick, muted, and reversible Reset Note / Reset All across both non-voice Performance and SoloVoice VoiceTrack) preserve immutable Performance/VoiceTrack and evidence_sha256 without reading source_samples; capability switch or force_reanalyze triggers fresh analysis."
     },
     {
       "id": "V06",
@@ -422,9 +424,10 @@
       "id": "V08",
       "status": "PASS",
       "evidence_ids": [
-        "EV-P2-MEASUREMENT-001"
+        "EV-P2-MEASUREMENT-001",
+        "EV-CHECKPOINT7-CONTINUATION-PRIORITIES-1-TO-5-014"
       ],
-      "tested_scope": "Core/session level: ComputeMeasurement leaves artifact SHA-256, audio samples, and SessionEpoch untouched (interactive GPUI window check remains part of host-blocked V16/V17)."
+      "tested_scope": "Core/session & headless GPUI level: ComputeMeasurement, Overview Bar toggle, and simultaneous Original+Dry split comparison toggle leave artifact SHA-256, evidence_sha256, audio samples, and SessionEpoch untouched (interactive GPU window check remains part of host-blocked V16/V17)."
     },
     {
       "id": "V09",
@@ -479,9 +482,10 @@
         "EV-P3-QUAL-CLI-002",
         "EV-REAL-CORPUS-QUAL-011",
         "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
-        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013",
+        "EV-CHECKPOINT7-CONTINUATION-PRIORITIES-1-TO-5-014"
       ],
-      "tested_scope": "Executed all 22 manifest.json v1.2.0 cases individually via spectracraft-qa qualify-sources --case <ID> (pass_count=11, fail_count=2, blocked_count=0, not_run_count=9) plus solo_instrument_verification -- --ignored (PASS 1/1 on Monniaux electric guitar Slow_solo_20110108_ch0_mono.wav). Reported separately: (a) Synthetic controls: 11/11 PASS (incl. ctrl_brass_tuba_low_register, ctrl_woodwind_piccolo_high_register, ctrl_percussion_vibraphone_pitched; 1.0 precision/recall/offset/frame_accuracy, 0.0 octave/false_voicing). (b) Real recordings: 11/11 asset_provenance_status=PASS, technical_status=PASS, application_surface_status=PARTIAL (cli only); 2 annotated GuitarSet recordings musical_status=FAIL — development real_guitarset_04_jazz1_200_b_solo_mic (precision=0.8000, recall=0.9231, offset_precision=0.7467, offset_recall=0.8615, frame_accuracy=0.8730, octave_error=0.0, false_voicing_unvoiced=0.1023) and untouched validation real_guitarset_00_bn1_129_eb_solo_mic (precision=0.6761, recall=0.6761, offset_precision=0.3944, offset_recall=0.3944, frame_accuracy=0.5751, octave_error=0.0433, false_voicing_unvoiced=0.2361); 9 unannotated real recordings musical_status=NOT RUN; human_review_status=NOT RUN across all 22 cases."
+      "tested_scope": "Evaluated checkpoint5 vs checkpoint6 under identical scorers (v1.0.0, v1.1.0, v2.0.0), implemented Priority 2 multi-pitch (K=4, zero octave folding, zero DTW) + contour + causal resonance-vs-false-excitation evaluator and Priority 3 cross-family fixes, and executed all 22 manifest.json v1.2.0 cases under v2.0.0 (pass_count=11, fail_count=2, blocked_count=0, not_run_count=9; all 121 WAV/cue/mismatch/annotation/scorer files preserved in checkpoints/checkpoint7-qualification-evidence-pack.tar.gz) plus solo_instrument_verification -- --ignored (1/1 PASS on Monniaux electric guitar). Reported separately: (a) Synthetic controls: 11/11 PASS. (b) Real recordings: 11/11 asset_provenance_status=PASS, technical_status=PASS; 7/11 guitar + solo-voice cases 100% bit-identical to checkpoint6; bowed/woodwind contour gains verified under identical v2.0.0 scorer (violin 50c 0.1212->0.6500 & median 1584.09c->2.60c; validation cello 50c 0.9811 & false_excitation 0.0211->0.0060; flute 50c 0.9856 & env_corr 0.9500; validation clarinet 50c 1.0000 & env_corr 0.9821); 2 annotated GuitarSet polyphonic recordings remain musical_status=FAIL; 9 unannotated real recordings remain musical_status=NOT RUN; human_review_status=NOT RUN."
     },
     {
       "id": "V15",
@@ -490,7 +494,8 @@
         "EV-P3-SOLO-VOICE-001",
         "EV-REAL-CORPUS-QUAL-011",
         "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
-        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013",
+        "EV-CHECKPOINT7-CONTINUATION-PRIORITIES-1-TO-5-014"
       ],
       "tested_scope": "Same-seed deterministic repeat synthesis verified bit-identical across all 11 synthetic controls and all 11 real recordings on host; alternate seed produces distinct fresh stochastic unvoiced/breath synthesis with continuous harmonic phase."
     },
@@ -505,9 +510,10 @@
         "EV-CONTROLLED-DEPS-AND-QUAL-MANIFEST-010",
         "EV-REAL-CORPUS-QUAL-011",
         "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
-        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013",
+        "EV-CHECKPOINT7-CONTINUATION-PRIORITIES-1-TO-5-014"
       ],
-      "tested_scope": "Automated Linux x86_64 freshly verified in record_revision 12 on rustc 1.100.0 against final reperform.rs 9421967cc7eb...: spectracraft-mono --lib (174/174), all 15 individual integration suites (64/64 + 1 ignored + 1/1 real-archive --ignored), Clippy -D warnings, plugin-ffi test (7/7) + UI-free cargo tree + aarch64-linux-android cross-check, spectracraft-gpui check + workspace GPUI guardrail + Clippy -D warnings + 12/12 tests + native binary build (97 MiB, SHA-256 6eadd278...), and src-tauri check + Clippy -D warnings + 10/10 tests. Full cargo-deny dependency validation remains FAIL on upstream unmaintained advisories (0 vulnerability advisories). Multi-OS Windows/macOS/Android/iOS builds and physical GPU/audio/dialog checks remain NOT_RUN."
+      "tested_scope": "Automated Linux x86_64 freshly verified in record_revision 13 on rustc 1.100.0 against SOURCE-SHA256.json 06391b33...: spectracraft-mono --lib (177/177), all 15 integration suites (64/64 + 1/1 real-archive --ignored), Clippy -D warnings, plugin-ffi test (7/7) + UI-free cargo tree + aarch64-linux-android cross-check, spectracraft-gpui check + Clippy -D warnings + 14/14 tests + native binary build (97 MiB), and src-tauri check + Clippy -D warnings + 10/10 tests. Full cargo-deny dependency validation remains FAIL on upstream unmaintained advisories on unchanged Cargo.lock/src-tauri/Cargo.lock (0 vulnerability advisories; cargo-deny CLI NOT_RUN in current container). Multi-OS Windows/macOS/Android/iOS builds and physical GPU/audio/dialog checks remain NOT_RUN."
     },
     {
       "id": "V17",
@@ -521,15 +527,16 @@
         "EV-EAC3062-TAURI-CLIPPY-AND-DEPS-009",
         "EV-REAL-CORPUS-QUAL-011",
         "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
-        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013",
+        "EV-CHECKPOINT7-CONTINUATION-PRIORITIES-1-TO-5-014"
       ],
-      "tested_scope": "Automated Linux x86_64 headless freshly verified in record_revision 12: CLI individual 22-case qualification (11 real + 11 synthetic), real-archive solo_instrument_verification (Monniaux electric guitar), AppSession+JobRunner (7/7), GPUI async worker/utility journey (12/12 PASS), and Tauri 3-phase restore & capability_descriptor IPC (10/10 PASS). Interactive desktop GPU window/native file dialogs (desktop_gpui) and packaged Android/iOS mobile device execution (tauri_packaged) remain NOT_RUN."
+      "tested_scope": "Automated Linux x86_64 headless freshly verified in record_revision 13: CLI 22-case v2.0.0 qualification + evidence pack, real-archive solo_instrument_verification (Monniaux electric guitar), AppSession+JobRunner (7/7 incl. composable per-note pitch/center/damping/level refinement, Reset Note, Undo/Redo, .scproj round-trip), GPUI async worker/canvas/refinement journey (14/14 PASS incl. cascading Category->Family->Source, Overview Bar, split Original+Dry compare, and reversible Manual Note Refinement), and Tauri IPC (10/10 PASS). Interactive desktop GPU window/native file dialogs (desktop_gpui) and packaged Android/iOS mobile device execution (tauri_packaged) remain NOT_RUN."
     },
     {
       "id": "V18",
       "status": "NOT_RUN",
       "evidence_ids": [],
-      "tested_scope": "Human raw and gain-matched listening review not yet performed; RECALL.md, STATUS.json, VERIFICATION_MATRIX.md, and AUDIT_PROGRESS.md synchronized honestly at record_revision 12."
+      "tested_scope": "Human raw and gain-matched listening review not yet performed; RECALL.md, STATUS.json, VERIFICATION_MATRIX.md, and AUDIT_PROGRESS.md synchronized honestly at record_revision 13."
     }
   ],
   "method_and_dependency_decisions": [
@@ -1254,6 +1261,43 @@
         "V17"
       ],
       "product_tests_executed": true
+    },
+    {
+      "id": "EV-CHECKPOINT7-CONTINUATION-PRIORITIES-1-TO-5-014",
+      "kind": "IDENTICAL_SCORER_ATTRIBUTION_MULTIPITCH_CONTOUR_EVAL_CROSSFAMILY_DSP_EVIDENCE_PACK_AND_GPUI_REFINEMENT",
+      "outcome": "FAIL",
+      "commit": "Cargo.lock:abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc; src-tauri/Cargo.lock:95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558; SOURCE-SHA256:06391b336173682a800f308ef807ea5b0dc019f6c3496c72586f9157f5332d9b; evidence-pack:5e124b10fb6256e09e238bc87a84e21cb8972c420a35caed70129072219641a3",
+      "observed_at": "2026-12-03",
+      "summary": "Published untouched checkpoint6 baseline (6b8dd0da...); executed Priority 1 identical-scorer attribution across checkpoint5 vs checkpoint6 under v1.0.0, v1.1.0, and v2.0.0 before engine edits (priority1-checkpoint5-vs-checkpoint6-identical-scorer-attribution.json f54c96e9...); implemented Priority 2 exact FFT+prefix-sum YIN, K=4 multi-pitch evaluator + mismatch-table.{json,tsv}, continuous contour correlation, and ±20 ms causal resonance-vs-false-excitation separation; implemented Priority 3 cross-family fixes (1/2..1/6 rational subharmonic + {1,5,7} prime prominence guard, sustained non-plucked level calibration + steady modal carrier, adaptive pre-onset-guarded YIN + <=10ms edge backfill + <=15ms micro-gap bridge) improving violin 50c 0.1212->0.6500 (median 1584.09c->2.60c), validation cello false_excitation 0.0211->0.0060 (50c 0.9811), flute env_corr 0.9168->0.9500 (50c 0.9856), and validation clarinet env_corr 0.7844->0.9821 (50c 1.0000) with 7/11 guitar+voice 100% bit-identical; packaged Priority 4 checkpoints/checkpoint7-qualification-evidence-pack.tar.gz (5e124b10..., 121/121 files extraction-verified); implemented Priority 5 native Rust + GPUI refinement workspace (NoteEditPatch pitch_offset_cents, bend-preserving pitch_center_blend, damping_scale, muted across non-voice & SoloVoice, cascading Category->Family->Source, Overview Bar, split Original+Dry compare, Manual Note Refinement card + Reset Note/All); and verified rustc 1.100.0 spectracraft-mono --lib (177/177), 15/15 integration suites (64/64 + 1/1 real-archive), plugin-ffi (7/7 + UI-free tree), spectracraft-gpui (14/14 + 97 MiB binary), src-tauri (10/10), 0 Clippy warnings across all 3 crates, cargo fmt, and SOURCE-SHA256.json (69/69).",
+      "source_paths": [
+        "spectracraft-mono/src/source_qualification.rs",
+        "spectracraft-mono/src/bin/spectracraft-qa.rs",
+        "spectracraft-mono/src/reperform.rs",
+        "spectracraft-mono/src/voice_model.rs",
+        "spectracraft-mono/src/studio_catalog.rs",
+        "spectracraft-mono/src/app_session.rs",
+        "spectracraft-mono/tests/app_session_jobs.rs",
+        "apps/spectracraft-gpui/src/audio_canvas.rs",
+        "apps/spectracraft-gpui/src/inspector.rs",
+        "apps/spectracraft-gpui/src/app.rs",
+        "spectracraft-mono/SOURCE-SHA256.json",
+        "docs/checkpoints/checkpoint7/priority1-checkpoint5-vs-checkpoint6-identical-scorer-attribution.json",
+        "docs/checkpoints/checkpoint7/priority3-checkpoint5-vs-checkpoint7-identical-scorer-comparison.json",
+        "docs/checkpoints/checkpoint7/qualification-report-v1.2.0-v2scorer.json"
+      ],
+      "verification_ids": [
+        "V01",
+        "V03",
+        "V05",
+        "V08",
+        "V10",
+        "V12",
+        "V14",
+        "V15",
+        "V16",
+        "V17"
+      ],
+      "product_tests_executed": true
     }
   ],
   "open_decisions": [
@@ -1284,11 +1328,11 @@
     {
       "id": "O05",
       "subject": "Host/device verification and human listening evidence",
-      "status": "LINUX_CLI_REAL_CORPUS_EXECUTED_MULTI_OS_DEVICES_AND_LISTENING_PENDING",
+      "status": "LINUX_CLI_REAL_CORPUS_AND_EVIDENCE_PACK_EXECUTED_MULTI_OS_DEVICES_AND_LISTENING_PENDING",
       "phase": "P5"
     }
   ],
-  "next_action": "Design multi-pitch/sympathetic-string polyphonic guitar tracking and scoring against held-out validation (00_BN1-129-Eb_solo_mic) without relaxing criteria.json, add independent note/F0 annotations for the 9 unannotated real recordings, execute multi-OS desktop-ci.yml and interactive GPUI display/audio/file-dialog checks (V16/V17), coordinate upstream craft-libs/zed migrations for the 5 cargo-deny unmaintained advisories, and perform V18 human listening review.",
+  "next_action": "Design polyphonic multi-string guitar chord and sympathetic-string decomposition on development 04_Jazz1 against held-out validation (00_BN1-129-Eb_solo_mic) without relaxing criteria.json, attach independent note/F0 annotations for the 9 unannotated real recordings and acquire licensed brass/keyboard/percussion corpora, execute multi-OS desktop-ci.yml and interactive GPUI display/audio/file-dialog checks (V16/V17), coordinate upstream craft-libs/zed migrations for the 5 cargo-deny unmaintained advisories, and perform V18 human listening review.",
   "update_policy": [
     "Update RECALL.md and STATUS.json together and increment record_revision after meaningful progress.",
     "Preserve history and identify superseded evidence; never overwrite newer implementation status during package import.",

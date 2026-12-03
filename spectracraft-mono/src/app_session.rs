@@ -960,6 +960,8 @@ pub struct DisplayState {
     pub display_max_hz: f32,
     pub show_waveform: bool,
     pub show_spectrogram: bool,
+    pub compare_original_and_dry: bool,
+    pub show_overview_bar: bool,
     pub unit: Unit,
     pub scale: FrequencyScale,
 }
@@ -972,6 +974,8 @@ impl Default for DisplayState {
             display_max_hz: 12_000.0,
             show_waveform: true,
             show_spectrogram: true,
+            compare_original_and_dry: false,
+            show_overview_bar: true,
             unit: Unit::Feet,
             scale: FrequencyScale::Linear,
         }
@@ -1674,6 +1678,63 @@ impl AppSession {
         self.recompute_capture_staleness();
     }
 
+    /// Cascading navigation Step 1: switch to the first catalog entry in `category` if not already in `category`.
+    pub fn select_source_category(&mut self, category: crate::studio_catalog::SourceCategory) {
+        if self.current_source_entry().category == category {
+            return;
+        }
+        if let Some((idx, _)) = self
+            .sources
+            .iter()
+            .enumerate()
+            .find(|(_, s)| s.category == category)
+        {
+            self.set_source_index(idx);
+        }
+    }
+
+    /// Cascading navigation Step 2: cycle distinct `family` groups within the current `SourceCategory`.
+    pub fn step_source_family_in_category(&mut self, delta: isize) {
+        let cur = self.current_source_entry();
+        let category = cur.category;
+        let families =
+            crate::studio_catalog::catalog_families_for_category(&self.sources, category);
+        if families.len() <= 1 {
+            return;
+        }
+        let pos = families.iter().position(|f| f == &cur.family).unwrap_or(0);
+        let next_pos = (pos as isize + delta).rem_euclid(families.len() as isize) as usize;
+        let target_family = &families[next_pos];
+        if let Some((idx, _)) = crate::studio_catalog::catalog_sources_for_category_and_family(
+            &self.sources,
+            category,
+            target_family,
+        )
+        .first()
+        {
+            self.set_source_index(*idx);
+        }
+    }
+
+    /// Cascading navigation Step 3: cycle sources within the current `(SourceCategory, family)` group.
+    pub fn step_source_within_family(&mut self, delta: isize) {
+        let cur = self.current_source_entry();
+        let members = crate::studio_catalog::catalog_sources_for_category_and_family(
+            &self.sources,
+            cur.category,
+            &cur.family,
+        );
+        if members.len() <= 1 {
+            return;
+        }
+        let pos = members
+            .iter()
+            .position(|(idx, _)| *idx == self.selected_source_idx)
+            .unwrap_or(0);
+        let next_pos = (pos as isize + delta).rem_euclid(members.len() as isize) as usize;
+        self.set_source_index(members[next_pos].0);
+    }
+
     pub fn set_voicing(&mut self, voicing: VoicingControls) {
         if self.voicing == voicing {
             return;
@@ -1916,6 +1977,120 @@ impl AppSession {
             voicing: self.voicing.clone(),
             existing_evidence: Some(perf),
             render_instructions: instr_opt,
+        })
+    }
+
+    /// Number of notes with active derived `DryRenderInstructions` refinements.
+    pub fn active_refinement_count(&self) -> usize {
+        self.render_instructions
+            .as_ref()
+            .map_or(0, |instr| instr.note_patches.len())
+    }
+
+    /// Short 12-hex-char SHA-256 of active derived `DryRenderInstructions`, or `None` when pure Stage 1.
+    pub fn render_instructions_sha256_short(&self) -> Option<String> {
+        let instr = self
+            .render_instructions
+            .as_ref()
+            .filter(|i| !i.is_empty())?;
+        instr
+            .instructions_sha256()
+            .ok()
+            .map(|s| s.chars().take(12).collect())
+    }
+
+    /// Remove any manual refinement patch on `note_index` without mutating immutable `Performance`
+    /// evidence (`A03`), returning a `DryJobSpec` that re-renders dry audio cleanly.
+    pub fn begin_reset_note_patch_dry_request(
+        &mut self,
+        note_index: usize,
+    ) -> Result<DryJobSpec, String> {
+        let source = self
+            .source
+            .clone()
+            .ok_or_else(|| "Import a WAV file before resetting note refinements".to_owned())?;
+        let perf = self.performance.clone().ok_or_else(|| {
+            "Regenerate Stage 1 dry audio before resetting note refinements".to_owned()
+        })?;
+        if note_index >= perf.notes().len() {
+            return Err(format!(
+                "Note index {note_index} out of bounds for {} detected notes",
+                perf.notes().len()
+            ));
+        }
+        let mut next_instr = match self.render_instructions.as_deref().cloned() {
+            Some(instr) => instr,
+            None => return Err("No manual note refinements are active".to_owned()),
+        };
+        if !next_instr.remove_patch(note_index) {
+            return Err(format!(
+                "Note {} has no manual refinement to reset",
+                note_index + 1
+            ));
+        }
+        let instr_opt = if next_instr.is_empty() {
+            None
+        } else {
+            Some(Arc::new(next_instr))
+        };
+        let seq = self.allocate_request_seq();
+        self.latest_dry_seq = seq;
+        let excerpt_span = self.dry_excerpt_span.unwrap_or([0, source.frames.max(1)]);
+        let guard = CompletionGuard {
+            session_id: self.session_id,
+            epoch: self.epoch,
+            request_seq: seq,
+            expected_parent_id: Some(source.id),
+            config_digest: self.dry_config_digest_for(instr_opt.as_deref()),
+        };
+        Ok(DryJobSpec {
+            guard,
+            source_samples: source.samples.clone(),
+            sample_rate: source.sample_rate,
+            excerpt_span,
+            source_entry: self.current_source_entry().clone(),
+            voicing: self.voicing.clone(),
+            existing_evidence: Some(perf),
+            render_instructions: instr_opt,
+        })
+    }
+
+    /// Clear all manual `DryRenderInstructions` patches and re-synthesize pure unrefined Stage 1 dry
+    /// audio from immutable `Performance` evidence (`A03`).
+    pub fn begin_reset_all_refinements_dry_request(&mut self) -> Result<DryJobSpec, String> {
+        let source = self
+            .source
+            .clone()
+            .ok_or_else(|| "Import a WAV file before resetting refinements".to_owned())?;
+        let perf = self.performance.clone().ok_or_else(|| {
+            "Regenerate Stage 1 dry audio before resetting refinements".to_owned()
+        })?;
+        if self
+            .render_instructions
+            .as_ref()
+            .is_none_or(|i| i.is_empty())
+        {
+            return Err("No manual note refinements are active".to_owned());
+        }
+        let seq = self.allocate_request_seq();
+        self.latest_dry_seq = seq;
+        let excerpt_span = self.dry_excerpt_span.unwrap_or([0, source.frames.max(1)]);
+        let guard = CompletionGuard {
+            session_id: self.session_id,
+            epoch: self.epoch,
+            request_seq: seq,
+            expected_parent_id: Some(source.id),
+            config_digest: self.dry_config_digest_for(None),
+        };
+        Ok(DryJobSpec {
+            guard,
+            source_samples: source.samples.clone(),
+            sample_rate: source.sample_rate,
+            excerpt_span,
+            source_entry: self.current_source_entry().clone(),
+            voicing: self.voicing.clone(),
+            existing_evidence: Some(perf),
+            render_instructions: None,
         })
     }
 
@@ -3106,8 +3281,7 @@ mod project_transaction_tests {
             .begin_note_patch_dry_request(reperform::NoteEditPatch {
                 index: 0,
                 level_scale: Some(0.65),
-                re_picks: None,
-                repick: None,
+                ..Default::default()
             })
             .unwrap();
         let dry2 = patch_spec

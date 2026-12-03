@@ -1380,6 +1380,20 @@ fn run() -> Result<()> {
                 Path::new(out_matrix),
             )?)
         }
+        ["compare-scorer-baselines", manifest, criteria, out_json] => print_json(
+            &spectracraft_mono::source_qualification::run_identical_scorer_baseline_attribution(
+                Path::new(manifest),
+                Path::new(criteria),
+                Path::new(out_json),
+            )?,
+        ),
+        ["package-qualification-evidence", manifest, criteria, out_dir] => print_json(
+            &spectracraft_mono::source_qualification::package_qualification_evidence(
+                Path::new(manifest),
+                Path::new(criteria),
+                Path::new(out_dir),
+            )?,
+        ),
         ["measure", input] => {
             let (spec, samples) = qa::read_audio(Path::new(input))?;
             let sha = spectracraft_mono::app_session::sha256_f32_slice(&samples);

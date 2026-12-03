@@ -33,13 +33,32 @@ import zlib
 UA = "SpectraCraftQualificationReacquire/1.0 (https://github.com/trip3980/spectracraft)"
 
 
+import time
+import urllib.error
+
+
 def http_get(url: str, byte_range: str | None = None, timeout: int = 60) -> bytes:
     headers = {"User-Agent": UA}
     if byte_range is not None:
         headers["Range"] = byte_range
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+    last_err: Exception | None = None
+    for attempt in range(5):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as err:
+            last_err = err
+            if err.code not in (429, 500, 502, 503, 504) or attempt == 4:
+                raise
+            time.sleep(1.5 * (attempt + 1))
+        except (urllib.error.URLError, TimeoutError) as err:
+            last_err = err
+            if attempt == 4:
+                raise
+            time.sleep(1.5 * (attempt + 1))
+    assert last_err is not None
+    raise last_err
 
 
 def sha256_hex(data: bytes) -> str:

@@ -577,6 +577,49 @@ Freshly executed commands & exit codes (Linux x86_64, rustc 1.100.0; transcripts
 Next concrete action: Proceed in source-neutral order (acoustic analysis -> musical interpretation -> physical reconstruction -> comparison/refinement -> independent verification) on real recordings against held-out validation without relaxing criteria.json, acquire independent annotations and brass/keyboard/percussion real recordings, run multi-OS/device checks (V16/V17), and complete V18 human listening review.
 ```
 
+### Checkpoint6 Continuation Contract — Identical-Scorer Attribution, Multi-Pitch/Contour/Resonance Evaluator, Cross-Family DSP Fixes, Evidence Pack & GPUI Refinement Workspace (`record_revision: 13` — 2026-12-03)
+
+```text
+Finding IDs: Priority 1 Identical-Scorer Attribution (checkpoint5 vs checkpoint6), Priority 2 Multi-Pitch (K=4) & Pitch-Contour & Resonance-vs-False-Excitation Evaluator, Priority 3 Cross-Family Reconstruction Fixes (Violin/Cello/Flute/Clarinet), Priority 4 Separate Qualification Evidence Pack, Priority 5 Native Rust + GPUI Refinement Workspace, Standing Security & Robustness Audit, V01-V18
+Bible requirement IDs: SC-PLATFORM-01, SC-PIPE-01..05, SC-SOURCE-01..04, SC-SYNTH-01..04, SC-EDIT-01..04, SC-GOV-04, SC-SEC-01..15
+Implementation status: Implemented (Identical-scorer attribution matrix; independent v2.0.0 multi-pitch/contour/resonance-vs-excitation evaluator; 3 cross-family reconstruction fixes with 0% guitar/voice drift; separate 121-file qualification evidence archive; immutable-evidence derived NoteEditPatch + cascading Category->Family->Source + split Original/Dry + Overview Bar + GPUI Manual Note Refinement workspace)
+Remediation verification:
+  - Automated Linux x86_64 core, integration, GPUI, Tauri & feature-isolation gates: PASS (freshly executed on rustc 1.100.0: 177/177 core lib, 64/64 + 1/1 real-archive integration, 7/7 plugin-ffi, 14/14 GPUI + 97 MiB binary, 10/10 Tauri, 0 warnings across all 3 crates under -D warnings, cargo fmt PASS, SOURCE-SHA256.json 69/69 PASS)
+  - Priority 1 Identical-Scorer Attribution (checkpoint5 vs checkpoint6 before engine edits): PASS (docs/checkpoints/checkpoint7/priority1-checkpoint5-vs-checkpoint6-identical-scorer-attribution.json, SHA-256 f54c96e965ba057c1c0af942c938e23a5b7838ecc1911d7e7d5bbe24df7cfe84)
+  - Priority 4 Separate Recoverable Qualification Evidence Pack: PASS (checkpoints/checkpoint7-qualification-evidence-pack.tar.gz, SHA-256 5e124b10fb6256e09e238bc87a84e21cb8972c420a35caed70129072219641a3, 121/121 files extraction-verified; zero loose .wav files in workspace)
+  - V14 Real-recording musical qualification (frozen criteria.json 32e0ac43..., scorer v2.0.0): FAIL (11/11 synthetic controls PASS separately; 11/11 real recordings asset_provenance_status=PASS and technical_status=PASS; 2 annotated GuitarSet polyphonic recordings musical_status=FAIL; 9 unannotated real recordings musical_status=NOT RUN)
+  - Standing Security & Robustness Checklist (Critical 1-5, High 6-11, Medium 12-15): PASS on source/runtime checks; cargo-deny CLI binary NOT RUN in this container (unchanged Cargo.lock abca9566... and src-tauri/Cargo.lock 95da492d... retain documented upstream unmaintained FAIL state with 0 vulnerability advisories)
+  - Multi-OS / physical GPU / audio / dialog / packaged Android & iOS / V18 human listening: NOT RUN
+Tested source & checkpoint identities:
+  - Baseline archive (untouched, published pre-implementation): checkpoints/checkpoint6-verified-handoff.tar.gz (6b8dd0dafa890cc51ce5e5f72bf1b09f3abbe37e170da89d14fac0ba74f20b01; ledger checkpoints/PUBLISHED_CHECKPOINT6_BASELINE.json fb4bbab324db5a989a495ecc59956e3aa292fdb8a38b1492cb48adb5a5d5ff27)
+  - Qualification evidence archive (separate): checkpoints/checkpoint7-qualification-evidence-pack.tar.gz (5e124b10fb6256e09e238bc87a84e21cb8972c420a35caed70129072219641a3; 121 internal hashes in docs/checkpoints/checkpoint7/qualification-evidence-pack-files.sha256 47ba62df13e0fd84c807f41a1b052c1712360dc7f788287fcd6d2033aab4662d)
+  - Cargo.lock (unchanged): abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc
+  - src-tauri/Cargo.lock (unchanged): 95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558
+  - spectracraft-mono/SOURCE-SHA256.json (69/69): 06391b336173682a800f308ef807ea5b0dc019f6c3496c72586f9157f5332d9b
+  - spectracraft-mono/source-qualification/criteria.json (unchanged): 32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96
+  - spectracraft-mono/source-qualification/manifest.json (v1.2.0, unchanged): 3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd
+  - spectracraft-mono/source-qualification/coverage-matrix.json (138 rows, unchanged): d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6
+Changed Rust files & adapters vs checkpoint6:
+  - spectracraft-mono/src/source_qualification.rs (e4e97e08d81e57af3b0a699c419723ab3145571e80e723b8ea6a7bbf1acd4442)
+  - spectracraft-mono/src/bin/spectracraft-qa.rs (de20342cf3ddbdffb4dd60a5ee9b856ab7b5dba2c025dedd885829dcca7983bf)
+  - spectracraft-mono/src/reperform.rs (831bbf09f30dccd0884292e8b97dcd9aacbb84e206250728bc1352f2a1390ee4)
+  - spectracraft-mono/src/voice_model.rs (40f6c588ad20391f8dc83fdd898ca34e77769eb7a9d7f150af0fce315f12787b)
+  - spectracraft-mono/src/studio_catalog.rs (43be8ff5b04ad332043c87c48410211786bc76d6f68537e984af19d83ab7acfc)
+  - spectracraft-mono/src/app_session.rs (7aeb04b2acad1db2320819ed79047112eff6d18db517b67bf411bfcf3d3d626a)
+  - spectracraft-mono/tests/app_session_jobs.rs (692347bc2b602771f60cf62db2c892d753c50e464292873751f701fb956dae36)
+  - apps/spectracraft-gpui/src/audio_canvas.rs (38b32db0e05ce2bbfb59056c3033ab0ac40c601d58e99721dde354a3df42d40f)
+  - apps/spectracraft-gpui/src/inspector.rs (08aac0ffe724b68b7acf4ab80489288649a803b93a1a8eaf4fc5ce13ff1f4229)
+  - apps/spectracraft-gpui/src/app.rs (109f71d0b375aa2989527af963dfaeb870bb5820b7463611e50d7a791ba885e0)
+Summary of Priorities 1-5 & Standing Security Check:
+  - Priority 1 (Identical-Scorer Attribution): Evaluated checkpoint5 vs checkpoint6 across all 11 real recordings under identical v1.0.0, v1.1.0, and v2.0.0 scorers prior to engine changes. Proved 6/11 bit-identical (Monniaux, 04_Jazz1, 4 VocalSet), +1.4% multi-pitch recall on 00_BN1 (0.4085->0.4225), dramatic flute gain (50c 0.4833->0.9856, median 1202.31c->1.29c), and exposed violin bridge-hill 2*f0/3*f0 octave error on BowedHighPitched (50c 0.6459->0.1212).
+  - Priority 2 (Multi-Pitch, Contour & Resonance-vs-Excitation): Implemented exact f64 FFT + prefix-sum YIN (algebraically identical, 45x faster), K=4 un-notched Hann-peak + physical harmonic subtraction multi-pitch evaluator (zero octave folding, zero DTW), per-event mismatch-table.{json,tsv}, continuous reference-vs-dry contour correlation (50c/25c, MAE/median cents, pitch_velocity_correlation, 10 ms envelope_correlation), and ±20 ms timestamp-aligned causal post-offset resonance decay vs false excitation separation.
+  - Priority 3 (Cross-Family Reconstruction Fixes, 0% Held-Out Tuning): Added 1/2..1/6 rational subharmonic + prime-harmonic {1,5,7} prominence guard, sustained non-plucked level calibration + steady modal carrier, and adaptive pre-onset-guarded YIN + <=10 ms edge backfill + <=15 ms micro-gap bridge. Results under identical v2.0.0 scorer (priority3-checkpoint5-vs-checkpoint7-identical-scorer-comparison.json, 91d4fbfd...): violin_track190 50c 0.1212->0.6500 (5.36x), median 1584.09c->2.60c, false_excitation 0.0117->0.0000; validation cello 50c 0.9811 (0.66c), pitch_velocity_corr 0.4423->0.5269, false_excitation 0.0211->0.0060 (3.5x reduction; 0.0551 physical resonance separated); flute_track161 50c 0.9856 (1.29c), env_corr 0.9168->0.9500, false_excitation 0.0000; validation clarinet_track200 50c 1.0000 (0.44c), pitch_velocity_corr 0.2090->0.2308, env_corr 0.7844->0.9821; all 7/11 guitar + solo-voice cases 100% bit-identical.
+  - Priority 4 (Recoverable Evidence Package): Retained all 22 dry_candidate.wav, cues.json, case-report.json, mismatch-table.{json,tsv}, annotations, scorer-identity.json, and original-recordings-hashes.json in checkpoints/checkpoint7-qualification-evidence-pack.tar.gz (5e124b10...) and summary docs/checkpoints/checkpoint7/qualification-report-v1.2.0-v2scorer.json (98d2eb8b...).
+  - Priority 5 (Native Rust + GPUI Refinement Workspace): Added reversible per-note pitch_offset_cents, bend-preserving pitch_center_blend (>115c slides preserved at 0.20x pull), damping_scale, and muted on NoteEditPatch across both Performance::apply_note_patches and voice_model::derive_voice_track_for_render without mutating Performance/VoiceTrack evidence; cascading Category->Family->Source selection; display-only 24 px Overview Bar and split Original+Dry comparison view; GPUI Manual Note Refinement card with Reset Note / Reset All; never active during automated qualification.
+  - Security & Robustness Check: Critical 1-5 PASS (0 secrets, 100% native Rust, RIFF/SHA-256 validation, zero original PCM leakage, private cleaned temp dirs); High 6-11 PASS on code/FFI/IPC/CSP/DAW sanitization (cargo-deny CLI NOT RUN in container; lockfiles unchanged); Medium 12-15 PASS (gitignored configs, minimal logging, bounded caches, desktop/Tauri path confinement).
+Next concrete action: Design polyphonic multi-string guitar chord/sympathetic-string decomposition on development 04_Jazz1 against held-out validation 00_BN1 without relaxing criteria.json, attach independent F0/note ground-truth sidecars for voice/bowed/woodwind/brass/keyboard/percussion corpora, run multi-OS desktop-ci.yml + interactive GPU/audio/dialog/mobile hardware checks (V16/V17), and complete V18 human listening review.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

@@ -24,11 +24,69 @@ pub struct AudioCanvasData {
     pub tile_image: Option<Arc<RenderImage>>,
     pub show_waveform: bool,
     pub show_spectrogram: bool,
+    pub show_overview_bar: bool,
+    pub compare_peaks: Option<Arc<Peaks>>,
+    pub compare_tile_image: Option<Arc<RenderImage>>,
+    pub compare_duration_secs: f64,
+    pub compare_accent_hex: u32,
     pub duration_secs: f64,
     pub view_range: [f64; 2],
     pub playhead_secs: f64,
     pub selection: Option<[f64; 2]>,
     pub accent_hex: u32,
+}
+
+/// Deterministic vertical lane geometry inside the padded audio canvas.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CanvasLaneLayout {
+    pub overview_rect: Option<(f32, f32)>,
+    pub compare_lane: Option<(f32, f32)>,
+    pub primary_lane: (f32, f32),
+    pub main_top_y: f32,
+    pub main_total_h: f32,
+}
+
+/// Partition `[inner_y, inner_y + inner_h]` into an optional top overview strip and either
+/// a single primary lane or two equal time-aligned comparison lanes (`Original` top, `Dry` bottom).
+pub fn compute_canvas_lane_rects(
+    inner_y: f32,
+    inner_h: f32,
+    show_overview: bool,
+    split_compare: bool,
+) -> CanvasLaneLayout {
+    let (overview_rect, main_y, main_h) = if show_overview && inner_h >= 120.0 {
+        let ov_h = 24.0_f32;
+        let gap = 6.0_f32;
+        (
+            Some((inner_y, ov_h)),
+            inner_y + ov_h + gap,
+            (inner_h - ov_h - gap).max(40.0),
+        )
+    } else {
+        (None, inner_y, inner_h.max(1.0))
+    };
+
+    if split_compare && main_h >= 96.0 {
+        let split_gap = 8.0_f32;
+        let half = ((main_h - split_gap) * 0.5).max(36.0);
+        let bot_y = main_y + half + split_gap;
+        let bot_h = (main_y + main_h - bot_y).max(36.0);
+        CanvasLaneLayout {
+            overview_rect,
+            compare_lane: Some((main_y, half)),
+            primary_lane: (bot_y, bot_h),
+            main_top_y: main_y,
+            main_total_h: main_h,
+        }
+    } else {
+        CanvasLaneLayout {
+            overview_rect,
+            compare_lane: None,
+            primary_lane: (main_y, main_h),
+            main_top_y: main_y,
+            main_total_h: main_h,
+        }
+    }
 }
 
 /// Bounded GPU `RenderImage` cache keyed by `SpectrogramTileKey` so tile RGBA->BGRA conversion
@@ -149,7 +207,151 @@ pub fn artifact_visible_subrect(
     Some((art_x, art_w, frac_start, frac_end))
 }
 
-/// Paint the custom GPUI audio canvas (spectrogram tile + waveform envelope + selection + playhead).
+#[allow(clippy::too_many_arguments)]
+fn paint_take_lane(
+    window: &mut Window,
+    inner_x: f32,
+    inner_w: f32,
+    lane_y: f32,
+    lane_h: f32,
+    show_waveform: bool,
+    show_spectrogram: bool,
+    view_range: [f64; 2],
+    duration_secs: f64,
+    peaks_opt: Option<&Arc<Peaks>>,
+    tile_opt: Option<Arc<RenderImage>>,
+    accent_hex: u32,
+    lane_border_hex: u32,
+) {
+    let both = show_waveform && show_spectrogram;
+    let (wave_y, wave_h, spec_y, spec_h) = if both {
+        let gap = 5.0_f32;
+        let wh = (lane_h * 0.36).clamp(24.0, (lane_h - gap - 24.0).max(24.0));
+        let sh = (lane_h - wh - gap).max(20.0);
+        (lane_y, wh, lane_y + wh + gap, sh)
+    } else if show_waveform {
+        (lane_y, lane_h, lane_y, 0.0)
+    } else {
+        (lane_y, 0.0, lane_y, lane_h)
+    };
+
+    if show_waveform && wave_h > 4.0 {
+        let wf_bounds = Bounds {
+            origin: point(px(inner_x), px(wave_y)),
+            size: size(px(inner_w), px(wave_h)),
+        };
+        window.paint_quad(quad(
+            wf_bounds,
+            px(3.0),
+            rgb(0x17181f),
+            px(1.0),
+            rgb(lane_border_hex),
+            Default::default(),
+        ));
+
+        let mid_y = wave_y + wave_h * 0.5;
+        window.paint_quad(quad(
+            Bounds {
+                origin: point(px(inner_x), px(mid_y)),
+                size: size(px(inner_w), px(1.0)),
+            },
+            px(0.0),
+            rgb(0x2f313d),
+            px(0.0),
+            gpui::transparent_black(),
+            Default::default(),
+        ));
+
+        if let Some(peaks) = peaks_opt
+            && !peaks.is_empty()
+            && let Some((art_x, art_w, v0, v1)) =
+                artifact_visible_subrect(view_range, duration_secs, inner_x, inner_w)
+        {
+            let total = peaks.len();
+            let i0 = ((v0 * total as f64).floor() as usize).min(total.saturating_sub(1));
+            let i1 = ((v1 * total as f64).ceil() as usize).clamp(i0 + 1, total);
+            let visible = &peaks[i0..i1];
+            let bars = (art_w as usize / 2).clamp(1, visible.len().min(600));
+            let bar_w = (art_w / bars as f32).max(1.0);
+            let half_h = wave_h * 0.44;
+            let wave_color = rgb(accent_hex);
+
+            for b in 0..bars {
+                let a = b * visible.len() / bars;
+                let e = ((b + 1) * visible.len() / bars).clamp(a + 1, visible.len());
+                let (lo, hi) = visible[a..e]
+                    .iter()
+                    .fold((0.0_f32, 0.0_f32), |(acc_lo, acc_hi), &(l, h)| {
+                        (acc_lo.min(l), acc_hi.max(h))
+                    });
+                let y_top = mid_y - hi.clamp(-1.0, 1.0) * half_h;
+                let y_bot = mid_y - lo.clamp(-1.0, 1.0) * half_h;
+                let h_px = (y_bot - y_top).max(1.5);
+                let x_px = art_x + b as f32 * bar_w;
+                window.paint_quad(quad(
+                    Bounds {
+                        origin: point(px(x_px), px(y_top)),
+                        size: size(px((bar_w - 0.5).max(1.0)), px(h_px)),
+                    },
+                    px(0.0),
+                    wave_color,
+                    px(0.0),
+                    gpui::transparent_black(),
+                    Default::default(),
+                ));
+            }
+
+            let art_end_x = art_x + art_w;
+            if art_end_x + 1.0 < inner_x + inner_w {
+                window.paint_quad(quad(
+                    Bounds {
+                        origin: point(px(art_end_x), px(wave_y)),
+                        size: size(px((inner_x + inner_w) - art_end_x), px(wave_h)),
+                    },
+                    px(0.0),
+                    rgba(0x0b0c1088),
+                    px(0.0),
+                    gpui::transparent_black(),
+                    Default::default(),
+                ));
+            }
+        }
+    }
+
+    if show_spectrogram && spec_h > 4.0 {
+        let sp_bounds = Bounds {
+            origin: point(px(inner_x), px(spec_y)),
+            size: size(px(inner_w), px(spec_h)),
+        };
+        window.paint_quad(quad(
+            sp_bounds,
+            px(3.0),
+            rgb(0x0f1420),
+            px(1.0),
+            rgb(lane_border_hex),
+            Default::default(),
+        ));
+        if let Some(render_img) = tile_opt
+            && let Some((art_x, art_w, _, _)) =
+                artifact_visible_subrect(view_range, duration_secs, inner_x, inner_w)
+        {
+            let img_bounds = Bounds {
+                origin: point(px(art_x), px(spec_y)),
+                size: size(px(art_w), px(spec_h)),
+            };
+            let _ = window.paint_image(
+                img_bounds,
+                img_bounds,
+                Corners::default(),
+                render_img,
+                0,
+                false,
+            );
+        }
+    }
+}
+
+/// Paint the custom GPUI audio canvas (optional overview strip + single or split Original/Dry lanes + selection + playhead).
 pub fn audio_canvas_element(
     data: AudioCanvasData,
     on_bounds: impl Fn(Bounds<Pixels>) + 'static,
@@ -177,146 +379,131 @@ pub fn audio_canvas_element(
             let inner_x = f32::from(bounds.origin.x) + pad;
             let inner_y = f32::from(bounds.origin.y) + pad;
 
-            let both = data.show_waveform && data.show_spectrogram;
-            let (wave_y, wave_h, spec_y, spec_h) = if both {
-                let wh = (inner_h * 0.36).max(40.0);
-                let gap = 8.0_f32;
-                let sh = (inner_h - wh - gap).max(40.0);
-                (inner_y, wh, inner_y + wh + gap, sh)
-            } else if data.show_waveform {
-                (inner_y, inner_h, inner_y, 0.0)
-            } else {
-                (inner_y, 0.0, inner_y, inner_h)
-            };
+            let split_compare = data.compare_peaks.is_some() || data.compare_tile_image.is_some();
+            let layout =
+                compute_canvas_lane_rects(inner_y, inner_h, data.show_overview_bar, split_compare);
 
-            // 1. Waveform peak envelope bars (pure cached Peaks slice; zero DSP/FFT).
-            if data.show_waveform && wave_h > 4.0 {
-                let wf_bounds = Bounds {
-                    origin: point(px(inner_x), px(wave_y)),
-                    size: size(px(inner_w), px(wave_h)),
-                };
-                window.paint_quad(quad(
-                    wf_bounds,
-                    px(3.0),
-                    rgb(0x17181f),
-                    px(1.0),
-                    rgb(0x2a2b34),
-                    Default::default(),
-                ));
-
-                // Center 0-amplitude hairline
-                let mid_y = wave_y + wave_h * 0.5;
+            // 0. Full-recording Overview Bar (`[0.0, full_dur]`) with zoom viewport bracket & playhead.
+            if let Some((ov_y, ov_h)) = layout.overview_rect {
                 window.paint_quad(quad(
                     Bounds {
-                        origin: point(px(inner_x), px(mid_y)),
-                        size: size(px(inner_w), px(1.0)),
+                        origin: point(px(inner_x), px(ov_y)),
+                        size: size(px(inner_w), px(ov_h)),
                     },
-                    px(0.0),
-                    rgb(0x2f313d),
-                    px(0.0),
-                    gpui::transparent_black(),
+                    px(3.0),
+                    rgb(0x161821),
+                    px(1.0),
+                    rgb(0x2c2e3a),
                     Default::default(),
                 ));
-
-                if let Some(peaks) = &data.peaks
+                let full_dur = data
+                    .duration_secs
+                    .max(data.compare_duration_secs)
+                    .max(data.view_range[1])
+                    .max(1e-3);
+                let ov_peaks = data.peaks.as_ref().or(data.compare_peaks.as_ref());
+                if let Some(peaks) = ov_peaks
                     && !peaks.is_empty()
-                    && let Some((art_x, art_w, v0, v1)) = artifact_visible_subrect(
-                        data.view_range,
-                        data.duration_secs,
-                        inner_x,
-                        inner_w,
-                    )
                 {
-                    let total = peaks.len();
-                    let i0 = ((v0 * total as f64).floor() as usize).min(total.saturating_sub(1));
-                    let i1 = ((v1 * total as f64).ceil() as usize).clamp(i0 + 1, total);
-                    let visible = &peaks[i0..i1];
-                    let bars = (art_w as usize / 2).clamp(1, visible.len().min(600));
-                    let bar_w = (art_w / bars as f32).max(1.0);
-                    let half_h = wave_h * 0.44;
-                    let wave_color = rgb(data.accent_hex);
-
+                    let mid_y = ov_y + ov_h * 0.5;
+                    let half_h = ov_h * 0.42;
+                    let bars = (inner_w as usize / 3).clamp(1, peaks.len().min(320));
+                    let bar_w = (inner_w / bars as f32).max(1.0);
                     for b in 0..bars {
-                        let a = b * visible.len() / bars;
-                        let e = ((b + 1) * visible.len() / bars).clamp(a + 1, visible.len());
-                        let (lo, hi) = visible[a..e]
+                        let a = b * peaks.len() / bars;
+                        let e = ((b + 1) * peaks.len() / bars).clamp(a + 1, peaks.len());
+                        let (lo, hi) = peaks[a..e]
                             .iter()
-                            .fold((0.0_f32, 0.0_f32), |(acc_lo, acc_hi), &(l, h)| {
-                                (acc_lo.min(l), acc_hi.max(h))
+                            .fold((0.0_f32, 0.0_f32), |(al, ah), &(l, h)| {
+                                (al.min(l), ah.max(h))
                             });
                         let y_top = mid_y - hi.clamp(-1.0, 1.0) * half_h;
                         let y_bot = mid_y - lo.clamp(-1.0, 1.0) * half_h;
-                        let h_px = (y_bot - y_top).max(1.5);
-                        let x_px = art_x + b as f32 * bar_w;
                         window.paint_quad(quad(
                             Bounds {
-                                origin: point(px(x_px), px(y_top)),
-                                size: size(px((bar_w - 0.5).max(1.0)), px(h_px)),
+                                origin: point(px(inner_x + b as f32 * bar_w), px(y_top)),
+                                size: size(
+                                    px((bar_w - 0.5).max(1.0)),
+                                    px((y_bot - y_top).max(1.0)),
+                                ),
                             },
                             px(0.0),
-                            wave_color,
-                            px(0.0),
-                            gpui::transparent_black(),
-                            Default::default(),
-                        ));
-                    }
-
-                    // Shade unrendered timeline tail beyond artifact duration so excerpt span is honest.
-                    let art_end_x = art_x + art_w;
-                    if art_end_x + 1.0 < inner_x + inner_w {
-                        window.paint_quad(quad(
-                            Bounds {
-                                origin: point(px(art_end_x), px(wave_y)),
-                                size: size(px((inner_x + inner_w) - art_end_x), px(wave_h)),
-                            },
-                            px(0.0),
-                            rgba(0x0b0c1088),
+                            rgb(0x64748b),
                             px(0.0),
                             gpui::transparent_black(),
                             Default::default(),
                         ));
                     }
                 }
-            }
-
-            // 2. Cached Spectrogram Tile texture (single GPU texture blit; zero FFTs on redraw).
-            if data.show_spectrogram && spec_h > 4.0 {
-                let sp_bounds = Bounds {
-                    origin: point(px(inner_x), px(spec_y)),
-                    size: size(px(inner_w), px(spec_h)),
-                };
+                // Active zoom viewport bracket in overview strip
+                let vf0 = (data.view_range[0] / full_dur).clamp(0.0, 1.0) as f32;
+                let vf1 = (data.view_range[1] / full_dur).clamp(f64::from(vf0), 1.0) as f32;
+                let vx = inner_x + vf0 * inner_w;
+                let vw = ((vf1 - vf0) * inner_w).max(4.0);
                 window.paint_quad(quad(
-                    sp_bounds,
-                    px(3.0),
-                    rgb(0x0f1420),
+                    Bounds {
+                        origin: point(px(vx), px(ov_y)),
+                        size: size(px(vw), px(ov_h)),
+                    },
+                    px(2.0),
+                    rgba(0x7cc4fa24),
                     px(1.0),
-                    rgb(0x2a2b34),
+                    rgb(0x7cc4fa),
                     Default::default(),
                 ));
-                if let Some(render_img) = data.tile_image.clone()
-                    && let Some((art_x, art_w, _, _)) = artifact_visible_subrect(
-                        data.view_range,
-                        data.duration_secs,
-                        inner_x,
-                        inner_w,
-                    )
-                {
-                    let img_bounds = Bounds {
-                        origin: point(px(art_x), px(spec_y)),
-                        size: size(px(art_w), px(spec_h)),
-                    };
-                    let _ = window.paint_image(
-                        img_bounds,
-                        img_bounds,
-                        Corners::default(),
-                        render_img,
-                        0,
-                        false,
-                    );
+                if let Some(pfrac) = time_secs_to_frac(data.playhead_secs, [0.0, full_dur]) {
+                    window.paint_quad(quad(
+                        Bounds {
+                            origin: point(px(inner_x + pfrac * inner_w), px(ov_y)),
+                            size: size(px(1.5), px(ov_h)),
+                        },
+                        px(0.0),
+                        rgb(0xf59e0b),
+                        px(0.0),
+                        gpui::transparent_black(),
+                        Default::default(),
+                    ));
                 }
             }
 
-            // 3. Stage 2 Selection Overlay (bounded region highlight).
+            // 1. Optional Top Comparison Lane (`Original Reference`, time-aligned to `view_range`).
+            if let Some((cmp_y, cmp_h)) = layout.compare_lane {
+                paint_take_lane(
+                    window,
+                    inner_x,
+                    inner_w,
+                    cmp_y,
+                    cmp_h,
+                    data.show_waveform,
+                    data.show_spectrogram,
+                    data.view_range,
+                    data.compare_duration_secs,
+                    data.compare_peaks.as_ref(),
+                    data.compare_tile_image.clone(),
+                    data.compare_accent_hex,
+                    0x2e4a70,
+                );
+            }
+
+            // 2. Primary Take Lane (`Dry` in comparison mode, or currently selected take).
+            let (pri_y, pri_h) = layout.primary_lane;
+            paint_take_lane(
+                window,
+                inner_x,
+                inner_w,
+                pri_y,
+                pri_h,
+                data.show_waveform,
+                data.show_spectrogram,
+                data.view_range,
+                data.duration_secs,
+                data.peaks.as_ref(),
+                data.tile_image.clone(),
+                data.accent_hex,
+                0x2a2b34,
+            );
+
+            // 3. Stage 2 Selection Overlay spanning aligned comparison + primary lanes.
             if let Some([s0, s1]) = data.selection {
                 let span = (data.view_range[1] - data.view_range[0]).max(1e-6);
                 let f0 = ((s0 - data.view_range[0]) / span).clamp(0.0, 1.0) as f32;
@@ -326,8 +513,8 @@ pub fn audio_canvas_element(
                     let sel_w = ((f1 - f0) * inner_w).max(2.0);
                     window.paint_quad(quad(
                         Bounds {
-                            origin: point(px(sel_x), px(inner_y)),
-                            size: size(px(sel_w), px(inner_h)),
+                            origin: point(px(sel_x), px(layout.main_top_y)),
+                            size: size(px(sel_w), px(layout.main_total_h)),
                         },
                         px(2.0),
                         rgba(0x378ef038),
@@ -338,13 +525,13 @@ pub fn audio_canvas_element(
                 }
             }
 
-            // 4. Lightweight Playhead Line (authoritative clock overlay).
+            // 4. Lightweight Playhead Line spanning aligned comparison + primary lanes.
             if let Some(frac) = time_secs_to_frac(data.playhead_secs, data.view_range) {
                 let px_x = inner_x + frac * inner_w;
                 window.paint_quad(quad(
                     Bounds {
-                        origin: point(px(px_x), px(inner_y)),
-                        size: size(px(2.0), px(inner_h)),
+                        origin: point(px(px_x), px(layout.main_top_y)),
+                        size: size(px(2.0), px(layout.main_total_h)),
                     },
                     px(0.0),
                     rgb(0xf59e0b),
@@ -384,5 +571,22 @@ mod tests {
 
         // Viewing strictly past the artifact end returns None instead of stretching the last frame.
         assert!(artifact_visible_subrect([35.0, 60.0], 30.0, 10.0, 400.0).is_none());
+    }
+
+    #[test]
+    fn overview_and_split_compare_lane_layout_partitions_cleanly() {
+        let single = compute_canvas_lane_rects(10.0, 300.0, true, false);
+        assert_eq!(single.overview_rect, Some((10.0, 24.0)));
+        assert!(single.compare_lane.is_none());
+        assert!((single.primary_lane.0 - 40.0).abs() < 1e-4);
+        assert!((single.primary_lane.1 - 270.0).abs() < 1e-4);
+
+        let split = compute_canvas_lane_rects(10.0, 300.0, true, true);
+        assert_eq!(split.overview_rect, Some((10.0, 24.0)));
+        let (cy, ch) = split.compare_lane.expect("compare lane present");
+        let (py, ph) = split.primary_lane;
+        assert!((cy - 40.0).abs() < 1e-4);
+        assert!((ch - ph).abs() < 1e-4);
+        assert!(py > cy + ch);
     }
 }

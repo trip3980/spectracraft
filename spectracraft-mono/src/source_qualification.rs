@@ -7,7 +7,7 @@
 //! - Missing local recording assets (`BLOCKED`, never silently substituted)
 
 use crate::{
-    digest,
+    digest, dsp,
     pipeline::{self, PostDryPipelineConfig},
     qa,
     region_edit::{self, DryRegionEdit, RegionFixAction},
@@ -15,6 +15,7 @@ use crate::{
     studio_catalog::{self, mic_catalog, surface_catalog, SourceEntry},
     write_wav, Result,
 };
+use rustfft::{num_complex::Complex, FftPlanner};
 use serde::{Deserialize, Serialize};
 use std::{
     f64::consts::TAU,
@@ -176,6 +177,140 @@ pub struct StatusRulesCriteria {
     pub unperformed_human_listening: String,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScorerVersion {
+    /// Exact `checkpoint5` monophonic YIN scorer (`60 ms` window, `32-2000 Hz`, no pre-onset half-window guard).
+    V1_0Checkpoint5Mono,
+    /// Exact `checkpoint6` capability-bounded monophonic YIN scorer (`60/85 ms` window, `rms_half < 5e-3` guard).
+    V1_1Checkpoint6Mono,
+    /// `checkpoint7` scorer: preserves `V1_1Checkpoint6Mono` primary frozen-criteria gates while adding
+    /// independent multi-pitch salience, reference-vs-dry contour fidelity, and resonance-vs-excitation separation.
+    V2_0MultiPitchAndContour,
+}
+
+impl ScorerVersion {
+    pub const fn version_id(self) -> &'static str {
+        match self {
+            Self::V1_0Checkpoint5Mono => "v1.0.0-checkpoint5-mono",
+            Self::V1_1Checkpoint6Mono => "v1.1.0-checkpoint6-mono",
+            Self::V2_0MultiPitchAndContour => "v2.0.0-multipitch-contour-resonance",
+        }
+    }
+
+    pub const fn algorithm_summary(self) -> &'static str {
+        match self {
+            Self::V1_0Checkpoint5Mono => {
+                "Monophonic YIN CMNDF (60 ms window, 10 ms hop, fixed 32-2000 Hz bounds, full-window RMS >= 5e-3 only)"
+            }
+            Self::V1_1Checkpoint6Mono => {
+                "Capability-bounded monophonic YIN CMNDF (60/85 ms window, 10 ms hop, capability F0 bounds, full + first-half RMS >= 5e-3 pre-onset silence guard)"
+            }
+            Self::V2_0MultiPitchAndContour => {
+                "Primary gate: v1.1.0 capability-bounded YIN CMNDF; Diagnostic suite: iterative harmonic-salience multi-pitch (K<=4, zero octave folding), reference-vs-dry pitch/velocity/envelope contour comparator, and causal decaying physical resonance vs false excitation classifier"
+            }
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ScorerIdentity {
+    pub scorer_version: String,
+    pub primary_gate_scorer_version: String,
+    pub criteria_version: String,
+    pub criteria_sha256: String,
+    pub allow_octave_folding: bool,
+    pub uses_dtw: bool,
+    pub manual_refinement_applied: bool,
+    pub auto_pitch_correction_applied: bool,
+    pub algorithm_summary: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MultiPitchEvaluationReport {
+    pub max_polyphony: usize,
+    pub expected_event_count: usize,
+    pub detected_event_count: usize,
+    pub multi_pitch_precision: Option<f64>,
+    pub multi_pitch_recall: Option<f64>,
+    pub multi_pitch_offset_precision: Option<f64>,
+    pub multi_pitch_offset_recall: Option<f64>,
+    pub polyphonic_overlap_expected_count: usize,
+    pub polyphonic_overlap_matched_count: usize,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ContourEvaluationReport {
+    pub comparison_basis: String,
+    pub total_frames: usize,
+    pub reference_voiced_frames: usize,
+    pub dry_voiced_frames: usize,
+    pub both_voiced_frames: usize,
+    pub voicing_agreement_rate: f64,
+    pub contour_within_50c_rate: Option<f64>,
+    pub contour_within_25c_rate: Option<f64>,
+    pub contour_cents_mae: Option<f64>,
+    pub contour_median_abs_cents: Option<f64>,
+    pub contour_raw_octave_error_rate: Option<f64>,
+    pub pitch_velocity_correlation: Option<f64>,
+    pub envelope_correlation: Option<f64>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ResonanceExcitationReport {
+    pub evaluation_basis: String,
+    pub outside_nominal_frames: usize,
+    pub total_outside_voiced_frames: usize,
+    pub total_outside_voiced_rate: Option<f64>,
+    pub physical_resonance_frames: usize,
+    pub physical_resonance_rate: Option<f64>,
+    pub false_excitation_frames: usize,
+    pub false_excitation_rate: Option<f64>,
+    pub unprompted_attack_frames: usize,
+    pub spurious_pitch_frames: usize,
+    pub silent_hallucination_frames: usize,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct NoteMismatchEntry {
+    pub expected_index: usize,
+    pub kind: String,
+    pub expected_onset_s: f64,
+    pub expected_offset_s: f64,
+    pub expected_hz: Option<f64>,
+    pub overlaps_simultaneous_note: bool,
+    pub mono_matched: bool,
+    pub mono_detected_onset_s: Option<f64>,
+    pub mono_detected_offset_s: Option<f64>,
+    pub mono_detected_hz: Option<f64>,
+    pub mono_onset_err_ms: Option<f64>,
+    pub mono_offset_err_ms: Option<f64>,
+    pub mono_cents_err: Option<f64>,
+    pub multi_pitch_matched: bool,
+    pub multi_detected_onset_s: Option<f64>,
+    pub multi_detected_offset_s: Option<f64>,
+    pub multi_detected_hz: Option<f64>,
+    pub classification: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct UnmatchedDetectedEntry {
+    pub detector: String,
+    pub detected_index: usize,
+    pub start_s: f64,
+    pub end_s: f64,
+    pub median_hz: f64,
+    pub classification: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CaseMismatchTable {
+    pub case_id: String,
+    pub scorer_version: String,
+    pub expected_notes: Vec<NoteMismatchEntry>,
+    pub unmatched_detected_notes: Vec<UnmatchedDetectedEntry>,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct CaseQualificationResult {
     pub case_id: String,
@@ -207,6 +342,14 @@ pub struct CaseQualificationResult {
     pub unpitched_recall: Option<f64>,
     pub false_voicing_unvoiced_rate: Option<f64>,
     pub false_voicing_silent_rate: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub multi_pitch: Option<MultiPitchEvaluationReport>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contour: Option<ContourEvaluationReport>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resonance_vs_excitation: Option<ResonanceExcitationReport>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mismatch_table_path: Option<String>,
     #[serde(default)]
     pub executed_application_surfaces: Vec<String>,
     #[serde(default)]
@@ -219,6 +362,7 @@ pub struct QualificationRunReport {
     pub schema_version: String,
     pub manifest_version: String,
     pub criteria_version: String,
+    pub scorer_identity: ScorerIdentity,
     pub total_cases: usize,
     pub pass_count: usize,
     pub fail_count: usize,
@@ -553,7 +697,15 @@ fn cents_diff(a_hz: f64, b_hz: f64) -> f64 {
 
 /// Independent YIN-style CMNDF frame pitch estimator operating strictly on rendered audio.
 /// Performs no octave folding, no pitch correction, and no DTW.
-fn estimate_audio_frame_f0_hz(frame: &[f32], rate: u32, min_hz: f64, max_hz: f64) -> Option<f64> {
+#[cfg(test)]
+#[allow(dead_code)]
+fn estimate_audio_frame_f0_hz_with_guard(
+    frame: &[f32],
+    rate: u32,
+    min_hz: f64,
+    max_hz: f64,
+    require_first_half_rms: bool,
+) -> Option<f64> {
     let n = frame.len();
     let half = n / 2;
     if n < 64 || half < 32 || rate == 0 {
@@ -568,17 +720,19 @@ fn estimate_audio_frame_f0_hz(frame: &[f32], rate: u32, min_hz: f64, max_hz: f64
     if rms < 5e-3 {
         return None;
     }
-    // YIN integrates diff[tau] over `frame[..half]`. If `frame[..half]` is pre-onset silence while
-    // a note enters in `frame[half..n]`, `diff[1..k]` is identically 0.0 and would hallucinate
-    // high-frequency pitch before physical note onset. Require active energy in the reference half.
-    let rms_half = (frame[..half]
-        .iter()
-        .map(|&s| f64::from(s) * f64::from(s))
-        .sum::<f64>()
-        / half as f64)
-        .sqrt();
-    if rms_half < 5e-3 {
-        return None;
+    if require_first_half_rms {
+        // YIN integrates diff[tau] over `frame[..half]`. If `frame[..half]` is pre-onset silence while
+        // a note enters in `frame[half..n]`, `diff[1..k]` is identically 0.0 and would hallucinate
+        // high-frequency pitch before physical note onset. Require active energy in the reference half.
+        let rms_half = (frame[..half]
+            .iter()
+            .map(|&s| f64::from(s) * f64::from(s))
+            .sum::<f64>()
+            / half as f64)
+            .sqrt();
+        if rms_half < 5e-3 {
+            return None;
+        }
     }
 
     let fs = f64::from(rate);
@@ -650,41 +804,10 @@ struct DetectedAudioNote {
     median_hz: f64,
 }
 
-fn compute_audio_pitch_frames_with_bounds(
-    dry: &[f32],
-    rate: u32,
-    win_ms: usize,
-    min_hz: f64,
-    max_hz: f64,
-) -> Vec<(f64, Option<f64>)> {
-    let hop = ((rate as usize) / 100).max(1); // 10 ms hop
-    let win = ((rate as usize) * win_ms / 1000).max(256);
-    let mut frames = Vec::new();
-    let mut pos = 0usize;
-    while pos + win <= dry.len() {
-        let center_s = (pos + win / 2) as f64 / f64::from(rate);
-        let f0 = estimate_audio_frame_f0_hz(&dry[pos..pos + win], rate, min_hz, max_hz);
-        frames.push((center_s, f0));
-        pos += hop;
-    }
-    frames
-}
-
-#[cfg(test)]
-fn compute_audio_pitch_frames(dry: &[f32], rate: u32) -> Vec<(f64, Option<f64>)> {
-    compute_audio_pitch_frames_with_bounds(dry, rate, 60, 32.0, 2000.0)
-}
-
-/// Independent capability-aware YIN frame pitch stream on rendered `dry` audio.
-/// Preserves the exact 60 ms (`32–2000 Hz`) window for standard mid-register capabilities
-/// (including `GuitarPitched` and `SoloVoice`), while extending to an 85 ms window (`26 Hz` floor)
-/// and/or `4300 Hz` ceiling when the capability covers sub-35 Hz or >2000 Hz fundamentals.
-fn compute_audio_pitch_frames_for_capability(
-    dry: &[f32],
-    rate: u32,
+fn capability_scorer_window_and_bounds(
     source_cap: reperform::SourceAnalysisCapability,
-) -> Vec<(f64, Option<f64>)> {
-    let (win_ms, min_hz, max_hz) = match source_cap.f0_bounds_hz() {
+) -> (usize, f64, f64) {
+    match source_cap.f0_bounds_hz() {
         Some((floor, ceil)) => {
             let need_deep_win = floor < 35.0;
             let win_ms = if need_deep_win { 85 } else { 60 };
@@ -693,8 +816,174 @@ fn compute_audio_pitch_frames_for_capability(
             (win_ms, min_hz, max_hz)
         }
         None => (60, 32.0, 2000.0),
-    };
-    compute_audio_pitch_frames_with_bounds(dry, rate, win_ms, min_hz, max_hz)
+    }
+}
+
+fn compute_audio_pitch_frames_with_bounds(
+    dry: &[f32],
+    rate: u32,
+    win_ms: usize,
+    min_hz: f64,
+    max_hz: f64,
+    require_first_half_rms: bool,
+) -> Vec<(f64, Option<f64>)> {
+    let hop = ((rate as usize) / 100).max(1); // 10 ms hop
+    let win = ((rate as usize) * win_ms / 1000).max(256);
+    let half = win / 2;
+    if dry.len() < win || win < 64 || half < 32 || rate == 0 {
+        return Vec::new();
+    }
+    let fs = f64::from(rate);
+    let min_lag = ((fs / max_hz).floor() as usize).max(2);
+    let max_lag = ((fs / min_hz).ceil() as usize).min(half.saturating_sub(1));
+    if min_lag >= max_lag {
+        return dry
+            .windows(win)
+            .step_by(hop)
+            .enumerate()
+            .map(|(k, _)| ((k * hop + half) as f64 / fs, None))
+            .collect();
+    }
+
+    // Exact algebraic YIN difference function via f64 FFT linear cross-correlation:
+    // For a[0..half] = frame[0..half] (zero-padded to N >= win) and b[0..win] = frame[0..win],
+    // circular correlation R[tau] = (1/N) * IFFT(conj(FFT(a)) * FFT(b))[tau] equals
+    // sum_{i=0..half-1} frame[i] * frame[i + tau] with zero wraparound for all 0 <= tau <= half.
+    let nfft = win.next_power_of_two();
+    let inv_nfft = 1.0 / (nfft as f64);
+    let mut planner = FftPlanner::<f64>::new();
+    let fft_fwd = planner.plan_fft_forward(nfft);
+    let fft_inv = planner.plan_fft_inverse(nfft);
+    let scratch_len = fft_fwd
+        .get_inplace_scratch_len()
+        .max(fft_inv.get_inplace_scratch_len());
+    let mut fft_a = vec![Complex::new(0.0, 0.0); nfft];
+    let mut fft_b = vec![Complex::new(0.0, 0.0); nfft];
+    let mut scratch = vec![Complex::new(0.0, 0.0); scratch_len];
+    let mut ps = vec![0.0_f64; win + 1];
+    let mut diff = vec![0.0_f64; max_lag + 1];
+    let mut cmndf = vec![1.0_f64; max_lag + 1];
+
+    let mut frames = Vec::with_capacity((dry.len() - win) / hop + 1);
+    let mut pos = 0usize;
+    while pos + win <= dry.len() {
+        let center_s = (pos + half) as f64 / fs;
+        let frame = &dry[pos..pos + win];
+        ps[0] = 0.0;
+        for (i, &s) in frame.iter().enumerate() {
+            let x = f64::from(s);
+            ps[i + 1] = ps[i] + x * x;
+        }
+        let rms = (ps[win] / win as f64).sqrt();
+        let rms_half = (ps[half] / half as f64).sqrt();
+        if rms < 5e-3 || (require_first_half_rms && rms_half < 5e-3) {
+            frames.push((center_s, None));
+            pos += hop;
+            continue;
+        }
+
+        for i in 0..half {
+            let x = f64::from(frame[i]);
+            fft_a[i] = Complex::new(x, 0.0);
+            fft_b[i] = Complex::new(x, 0.0);
+        }
+        for i in half..win {
+            fft_a[i] = Complex::new(0.0, 0.0);
+            fft_b[i] = Complex::new(f64::from(frame[i]), 0.0);
+        }
+        fft_a[win..].fill(Complex::new(0.0, 0.0));
+        fft_b[win..].fill(Complex::new(0.0, 0.0));
+
+        fft_fwd.process_with_scratch(&mut fft_a, &mut scratch);
+        fft_fwd.process_with_scratch(&mut fft_b, &mut scratch);
+        for k in 0..nfft {
+            fft_b[k] = fft_a[k].conj() * fft_b[k];
+        }
+        fft_inv.process_with_scratch(&mut fft_b, &mut scratch);
+
+        let e0 = ps[half];
+        cmndf[0] = 1.0;
+        let mut running = 0.0_f64;
+        for tau in 1..=max_lag {
+            let e_tau = ps[tau + half] - ps[tau];
+            let r_tau = fft_b[tau].re * inv_nfft;
+            let d = (e0 + e_tau - 2.0 * r_tau).max(0.0);
+            diff[tau] = d;
+            running += d;
+            cmndf[tau] = if running > 1e-18 {
+                d * (tau as f64) / running
+            } else {
+                1.0
+            };
+        }
+
+        let threshold = 0.22;
+        let mut best_tau: Option<usize> = None;
+        let mut tau = min_lag;
+        while tau <= max_lag {
+            if cmndf[tau] < threshold {
+                while tau < max_lag && cmndf[tau + 1] < cmndf[tau] {
+                    tau += 1;
+                }
+                best_tau = Some(tau);
+                break;
+            }
+            tau += 1;
+        }
+
+        let f0 = best_tau.and_then(|tau0| {
+            let refined = if tau0 > min_lag && tau0 < max_lag {
+                let y0 = cmndf[tau0 - 1];
+                let y1 = cmndf[tau0];
+                let y2 = cmndf[tau0 + 1];
+                let denom = y0 - 2.0 * y1 + y2;
+                if denom.abs() > 1e-12 {
+                    (tau0 as f64) + (0.5 * (y0 - y2) / denom).clamp(-0.5, 0.5)
+                } else {
+                    tau0 as f64
+                }
+            } else {
+                tau0 as f64
+            };
+            (refined > 0.0).then_some(fs / refined)
+        });
+
+        frames.push((center_s, f0));
+        pos += hop;
+    }
+    frames
+}
+
+#[cfg(test)]
+fn compute_audio_pitch_frames(dry: &[f32], rate: u32) -> Vec<(f64, Option<f64>)> {
+    compute_audio_pitch_frames_with_bounds(dry, rate, 60, 32.0, 2000.0, true)
+}
+
+/// Independent capability-aware YIN frame pitch stream on rendered `dry` audio under a specific
+/// [`ScorerVersion`], allowing identical-scorer evaluation across `checkpoint5`, `checkpoint6`, and `checkpoint7`.
+fn compute_audio_pitch_frames_for_scorer(
+    dry: &[f32],
+    rate: u32,
+    source_cap: reperform::SourceAnalysisCapability,
+    version: ScorerVersion,
+) -> Vec<(f64, Option<f64>)> {
+    match version {
+        ScorerVersion::V1_0Checkpoint5Mono => {
+            compute_audio_pitch_frames_with_bounds(dry, rate, 60, 32.0, 2000.0, false)
+        }
+        ScorerVersion::V1_1Checkpoint6Mono | ScorerVersion::V2_0MultiPitchAndContour => {
+            let (win_ms, min_hz, max_hz) = capability_scorer_window_and_bounds(source_cap);
+            compute_audio_pitch_frames_with_bounds(dry, rate, win_ms, min_hz, max_hz, true)
+        }
+    }
+}
+
+fn compute_audio_pitch_frames_for_capability(
+    dry: &[f32],
+    rate: u32,
+    source_cap: reperform::SourceAnalysisCapability,
+) -> Vec<(f64, Option<f64>)> {
+    compute_audio_pitch_frames_for_scorer(dry, rate, source_cap, ScorerVersion::V1_1Checkpoint6Mono)
 }
 
 /// Segment independent monophonic pitched events directly from rendered dry audio (no cue trust).
@@ -914,6 +1203,1097 @@ fn score_unvoiced_false_voicing_rate(
     Some(false_voiced as f64 / unvoiced_total as f64)
 }
 
+const MULTI_PITCH_MAX_POLYPHONY: usize = 4;
+
+/// Independent iterative harmonic-salience multi-pitch frame estimator operating strictly on PCM audio.
+/// Extracts up to `MULTI_PITCH_MAX_POLYPHONY` simultaneous fundamentals per 10 ms hop without
+/// reading engine cues, performing octave folding, or applying DTW.
+fn estimate_multi_pitch_frames(
+    audio: &[f32],
+    rate: u32,
+    source_cap: reperform::SourceAnalysisCapability,
+) -> Vec<(f64, Vec<f64>)> {
+    if rate == 0 || audio.is_empty() {
+        return Vec::new();
+    }
+    let (win_ms, min_hz, max_hz) = capability_scorer_window_and_bounds(source_cap);
+    let hop = ((rate as usize) / 100).max(1);
+    let win = ((rate as usize) * win_ms / 1000).max(256);
+    if audio.len() < win {
+        return Vec::new();
+    }
+    let nfft = (win * 4).next_power_of_two().max(8192);
+    let fs = f64::from(rate);
+    let df = fs / nfft as f64;
+    let max_eval_hz = (max_hz * 4.0).clamp(5000.0, 12_000.0).min(fs * 0.45);
+    let max_bin = ((max_eval_hz / df).floor() as usize).min(nfft / 2 - 1);
+    let hann = dsp::hann(win);
+    let win_scale = 2.0 / hann.iter().sum::<f64>().max(1e-9);
+    let pad_bins = (nfft / win).max(2);
+    let fft = FftPlanner::<f64>::new().plan_fft_forward(nfft);
+    let mut fft_buf = vec![Complex::new(0.0, 0.0); nfft];
+    let mut fft_scratch = vec![Complex::new(0.0, 0.0); fft.get_inplace_scratch_len()];
+    let mut res_mag = vec![0.0_f64; max_bin + 2];
+
+    let mut f0_grid = Vec::new();
+    let mut g_hz = min_hz.max(24.0);
+    let step_ratio = 2.0_f64.powf(1.0 / 48.0); // 25 cents
+    while g_hz <= max_hz {
+        f0_grid.push(g_hz);
+        g_hz *= step_ratio;
+    }
+
+    let main_lobe_hz = 2.2 * fs / win as f64;
+    let mut out = Vec::with_capacity((audio.len() - win) / hop + 1);
+    let half = win / 2;
+    let mut pos = 0usize;
+    while pos + win <= audio.len() {
+        let center_s = (pos + half) as f64 / fs;
+        let slice = &audio[pos..pos + win];
+        let rms = (slice
+            .iter()
+            .map(|&s| f64::from(s) * f64::from(s))
+            .sum::<f64>()
+            / win as f64)
+            .sqrt();
+        let rms_half = (slice[..half]
+            .iter()
+            .map(|&s| f64::from(s) * f64::from(s))
+            .sum::<f64>()
+            / half as f64)
+            .sqrt();
+        if rms < 5e-3 || rms_half < 5e-3 {
+            out.push((center_s, Vec::new()));
+            pos += hop;
+            continue;
+        }
+
+        let mean = slice.iter().map(|&s| f64::from(s)).sum::<f64>() / win as f64;
+        for (i, &s) in slice.iter().enumerate() {
+            fft_buf[i] = Complex::new((f64::from(s) - mean) * hann[i], 0.0);
+        }
+        fft_buf[win..].fill(Complex::new(0.0, 0.0));
+        fft.process_with_scratch(&mut fft_buf, &mut fft_scratch);
+
+        let mut init_max = 0.0_f64;
+        let mut init_power = 0.0_f64;
+        for (b, slot) in res_mag.iter_mut().enumerate().take(max_bin + 2) {
+            let m = if b == 0 {
+                0.0
+            } else {
+                fft_buf[b].norm() * win_scale
+            };
+            *slot = m;
+            if b >= 1 && b <= max_bin {
+                init_max = init_max.max(m);
+                init_power += m * m;
+            }
+        }
+        if init_max < 2.5e-3 || init_power < 1e-9 {
+            out.push((center_s, Vec::new()));
+            pos += hop;
+            continue;
+        }
+
+        // Guard against broadband aperiodic noise: require top spectral peaks to concentrate energy.
+        let mut sorted_bins = res_mag[1..=max_bin].to_vec();
+        sorted_bins.sort_by(|a, b| b.total_cmp(a));
+        let top_bins = (pad_bins * 16).clamp(16, sorted_bins.len());
+        let top_power: f64 = sorted_bins[..top_bins].iter().map(|v| v * v).sum();
+        let median_bin = sorted_bins[sorted_bins.len() / 2].max(1e-12);
+        if top_power / init_power < 0.42 || init_max / median_bin < 6.0 {
+            out.push((center_s, Vec::new()));
+            pos += hop;
+            continue;
+        }
+
+        // Extract genuine spectral local maxima ONCE on the un-notched Hann spectrum so
+        // iterative harmonic subtraction never fabricates cliff peaks at notch boundaries.
+        let min_partial = init_max * 0.035;
+        let mut peaks: Vec<(f64, f64)> = Vec::new(); // (refined_hz, residual_amp)
+        for b in 2..max_bin {
+            let m = res_mag[b];
+            if m >= min_partial && m > res_mag[b - 1] && m >= res_mag[b + 1] {
+                let pk_hz = dsp::refined_bin(&res_mag, b) * df;
+                if pk_hz >= min_hz * 0.85 && pk_hz <= max_eval_hz {
+                    peaks.push((pk_hz, m));
+                }
+            }
+        }
+        if peaks.is_empty() {
+            out.push((center_s, Vec::new()));
+            pos += hop;
+            continue;
+        }
+        let init_peak_power: f64 = peaks.iter().map(|&(_, a)| a * a).sum::<f64>().max(1e-12);
+
+        let mut selected_f0s: Vec<f64> = Vec::new();
+        let mut first_voice_score = 0.0_f64;
+        for voice_idx in 0..MULTI_PITCH_MAX_POLYPHONY {
+            let res_peak_power: f64 = peaks.iter().map(|&(_, a)| a * a).sum();
+            let res_max = peaks.iter().map(|&(_, a)| a).fold(0.0_f64, f64::max);
+            if res_peak_power < init_peak_power * 0.04 || res_max < init_max * 0.10 {
+                break;
+            }
+
+            let mut best_cand: Option<(f64, f64)> = None;
+            for &cand_f0 in &f0_grid {
+                if selected_f0s
+                    .iter()
+                    .any(|&prev| cents_diff(cand_f0, prev) < 85.0)
+                {
+                    continue;
+                }
+                let collides_overtone = selected_f0s
+                    .iter()
+                    .any(|&prev| (2..=6).any(|m| cents_diff(cand_f0, prev * m as f64) < 42.0));
+
+                let max_h = ((max_eval_hz / cand_f0).floor() as usize).clamp(1, 8);
+                let mut odd_sal = 0.0_f64;
+                let mut even_sal = 0.0_f64;
+                let mut h1_amp = 0.0_f64;
+                let mut h2_amp = 0.0_f64;
+                let mut h3_amp = 0.0_f64;
+                let mut hits = 0usize;
+                let mut ref_num = 0.0_f64;
+                let mut ref_den = 0.0_f64;
+
+                for h in 1..=max_h {
+                    let target = cand_f0 * h as f64;
+                    let mut best_pk: Option<(f64, f64)> = None;
+                    for &(pk_hz, pk_amp) in &peaks {
+                        if pk_amp < min_partial {
+                            continue;
+                        }
+                        if (pk_hz - target).abs() <= (target * 0.022).max(main_lobe_hz * 0.65)
+                            && cents_diff(pk_hz, target) <= 34.0
+                            && best_pk.is_none_or(|(_, ba)| pk_amp > ba)
+                        {
+                            best_pk = Some((pk_hz, pk_amp));
+                        }
+                    }
+                    if let Some((pk_hz, pk_val)) = best_pk {
+                        let w = 1.0 / (h as f64).powf(0.52);
+                        let sal = pk_val * w;
+                        if h == 1 {
+                            h1_amp = pk_val;
+                        } else if h == 2 {
+                            h2_amp = pk_val;
+                        } else if h == 3 {
+                            h3_amp = pk_val;
+                        }
+                        if h % 2 == 1 {
+                            odd_sal += sal;
+                        } else {
+                            even_sal += sal;
+                        }
+                        hits += 1;
+                        ref_num += (pk_hz / h as f64) * sal;
+                        ref_den += sal;
+                    }
+                }
+
+                let strong_single_f0 = h1_amp >= res_max * 0.62 && h1_amp >= init_max * 0.14;
+                let valid_missing_f0 = voice_idx == 0
+                    && h2_amp >= init_max * 0.15
+                    && h3_amp >= init_max * 0.12
+                    && hits >= 3;
+                if hits == 0
+                    || (!strong_single_f0 && hits < 2)
+                    || (h1_amp < init_max * 0.08 && !valid_missing_f0)
+                {
+                    continue;
+                }
+                if voice_idx > 0 && h1_amp < init_max * 0.12 {
+                    continue;
+                }
+                if collides_overtone && (h1_amp < init_max * 0.20 || hits < 2) {
+                    continue;
+                }
+
+                let raw_sal = odd_sal + even_sal;
+                let odd_share = odd_sal / raw_sal.max(1e-12);
+                let subharm_guard = if odd_share < 0.16 {
+                    0.18
+                } else if odd_share < 0.26 {
+                    0.62
+                } else {
+                    1.0
+                };
+
+                // Anti-octave-up guard: penalize `cand_f0` if odd half-harmonics (`0.5, 1.5, 2.5 * cand_f0`)
+                // carry real unexplained spectral peak energy (meaning true fundamental is `cand_f0 / 2`).
+                let mut half_odd_sal = 0.0_f64;
+                if cand_f0 * 0.5 >= min_hz {
+                    for half_h in [0.5, 1.5, 2.5, 3.5] {
+                        let target = cand_f0 * half_h;
+                        if target > max_eval_hz {
+                            break;
+                        }
+                        let mut pk = 0.0_f64;
+                        for &(pk_hz, pk_amp) in &peaks {
+                            if pk_amp >= min_partial && cents_diff(pk_hz, target) <= 34.0 {
+                                pk = pk.max(pk_amp);
+                            }
+                        }
+                        if pk >= min_partial {
+                            half_odd_sal += pk / (2.0 * half_h).powf(0.52);
+                        }
+                    }
+                }
+                let octave_up_guard = if half_odd_sal > raw_sal * 0.22 {
+                    0.28
+                } else {
+                    1.0
+                };
+
+                let score = raw_sal * subharm_guard * octave_up_guard;
+                let f0_ref = if ref_den > 0.0 {
+                    (ref_num / ref_den).clamp(min_hz, max_hz)
+                } else {
+                    cand_f0
+                };
+                if best_cand.is_none_or(|(_, bs)| score > bs) {
+                    best_cand = Some((f0_ref, score));
+                }
+            }
+
+            let min_req_score = if voice_idx == 0 {
+                init_max * 0.24
+            } else {
+                (init_max * 0.32).max(first_voice_score * 0.26)
+            };
+            let Some((winner_hz, winner_score)) = best_cand else {
+                break;
+            };
+            if winner_score < min_req_score {
+                break;
+            }
+            if voice_idx == 0 {
+                first_voice_score = winner_score;
+            }
+            selected_f0s.push(winner_hz);
+
+            // Subtract energy explained by harmonics `1..=12` of `winner_hz`: remove `h=1` completely,
+            // and subtract physical harmonic roll-off from `h>=2` so unshared partials vanish below
+            // `min_partial` while genuine octave-doubled voices retain excess energy.
+            let winner_h1 = peaks
+                .iter()
+                .filter(|&&(hz, _)| {
+                    (hz - winner_hz).abs() <= (winner_hz * 0.022).max(main_lobe_hz)
+                        || cents_diff(hz, winner_hz) <= 38.0
+                })
+                .map(|&(_, a)| a)
+                .fold(0.0_f64, f64::max)
+                .max(init_max * 0.25);
+            for (pk_hz, pk_amp) in &mut peaks {
+                for h in 1..=12usize {
+                    let fh = winner_hz * h as f64;
+                    if fh > max_eval_hz * 1.03 {
+                        break;
+                    }
+                    let hz_tol = (fh * 0.024).max(main_lobe_hz * 1.25);
+                    if (*pk_hz - fh).abs() <= hz_tol || cents_diff(*pk_hz, fh) <= 40.0 {
+                        if h == 1 {
+                            *pk_amp = 0.0;
+                        } else {
+                            let explained = winner_h1 * 1.25 / (h as f64).powf(0.65);
+                            *pk_amp = (*pk_amp - explained).max(0.0);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        selected_f0s.sort_by(f64::total_cmp);
+        out.push((center_s, selected_f0s));
+        pos += hop;
+    }
+    out
+}
+
+/// Link frame-level multi-pitch detections into overlapping note events (supporting chords/dyads).
+fn detect_multi_pitch_events(frames: &[(f64, Vec<f64>)]) -> Vec<DetectedAudioNote> {
+    struct ActiveTrack {
+        start_s: f64,
+        end_s: f64,
+        hzs: Vec<f64>,
+        last_hz: f64,
+        gap_frames: usize,
+    }
+
+    let mut completed: Vec<DetectedAudioNote> = Vec::new();
+    let mut active: Vec<ActiveTrack> = Vec::new();
+
+    let finalize_track = |tr: ActiveTrack, out: &mut Vec<DetectedAudioNote>| {
+        if tr.hzs.len() >= 5 && (tr.end_s - tr.start_s) >= 0.045 {
+            let mut sorted = tr.hzs;
+            sorted.sort_by(f64::total_cmp);
+            out.push(DetectedAudioNote {
+                start_s: tr.start_s,
+                end_s: tr.end_s,
+                median_hz: sorted[sorted.len() / 2],
+            });
+        }
+    };
+
+    for &(t, ref f0s) in frames {
+        let mut matched_f0 = vec![false; f0s.len()];
+        let mut matched_tr = vec![false; active.len()];
+
+        // Greedily associate closest `(track, f0)` pairs within <= 58 cents.
+        loop {
+            let mut best_pair: Option<(usize, usize, f64)> = None;
+            for (ti, tr) in active.iter().enumerate() {
+                if matched_tr[ti] {
+                    continue;
+                }
+                for (fi, &hz) in f0s.iter().enumerate() {
+                    if matched_f0[fi] {
+                        continue;
+                    }
+                    let c = cents_diff(hz, tr.last_hz);
+                    if c <= 58.0 && best_pair.is_none_or(|(_, _, bc)| c < bc) {
+                        best_pair = Some((ti, fi, c));
+                    }
+                }
+            }
+            let Some((ti, fi, _)) = best_pair else {
+                break;
+            };
+            matched_tr[ti] = true;
+            matched_f0[fi] = true;
+            active[ti].end_s = t + 0.020;
+            active[ti].last_hz = f0s[fi];
+            active[ti].hzs.push(f0s[fi]);
+            active[ti].gap_frames = 0;
+        }
+
+        // Advance gap counter on unmatched active tracks and flush tracks that ended.
+        let mut surviving = Vec::with_capacity(active.len() + f0s.len());
+        for (ti, mut tr) in active.into_iter().enumerate() {
+            if matched_tr[ti] {
+                surviving.push(tr);
+            } else {
+                tr.gap_frames += 1;
+                if tr.gap_frames >= 2 {
+                    finalize_track(tr, &mut completed);
+                } else {
+                    surviving.push(tr);
+                }
+            }
+        }
+
+        // Spawn new tracks for newly entering voices.
+        for (fi, &hz) in f0s.iter().enumerate() {
+            if !matched_f0[fi] {
+                surviving.push(ActiveTrack {
+                    start_s: (t - 0.020).max(0.0),
+                    end_s: t + 0.020,
+                    hzs: vec![hz],
+                    last_hz: hz,
+                    gap_frames: 0,
+                });
+            }
+        }
+        active = surviving;
+    }
+
+    for tr in active {
+        finalize_track(tr, &mut completed);
+    }
+    completed.sort_by(|a, b| {
+        a.start_s
+            .total_cmp(&b.start_s)
+            .then_with(|| a.median_hz.total_cmp(&b.median_hz))
+    });
+    completed
+}
+
+fn match_notes_detailed(
+    expected: &[&ExpectedEvent],
+    detected: &[DetectedAudioNote],
+    criteria: &PitchedNoteCriteria,
+) -> (Vec<Option<usize>>, Vec<bool>, usize, usize) {
+    let onset_tol_s = criteria.onset_tolerance_ms / 1000.0;
+    let mut used = vec![false; detected.len()];
+    let mut exp_to_det = vec![None; expected.len()];
+    let mut matched_onset = 0usize;
+    let mut matched_offset = 0usize;
+
+    for (ei, exp) in expected.iter().enumerate() {
+        let Some(exp_hz) = exp.hz else {
+            continue;
+        };
+        let mut best: Option<(usize, f64)> = None;
+        for (di, note) in detected.iter().enumerate() {
+            if used[di] {
+                continue;
+            }
+            let onset_err = (note.start_s - exp.onset_s).abs();
+            if onset_err > onset_tol_s {
+                continue;
+            }
+            let cents = cents_diff(note.median_hz, exp_hz);
+            if cents <= criteria.pitch_tolerance_cents {
+                let cost = onset_err * 1000.0 + cents;
+                if best.is_none_or(|(_, bc)| cost < bc) {
+                    best = Some((di, cost));
+                }
+            }
+        }
+        if let Some((di, _)) = best {
+            used[di] = true;
+            exp_to_det[ei] = Some(di);
+            matched_onset += 1;
+            let dur = (exp.offset_s - exp.onset_s).max(0.0);
+            let off_tol = (criteria.offset_tolerance_min_ms / 1000.0)
+                .max(dur * criteria.offset_tolerance_duration_fraction);
+            if (detected[di].end_s - exp.offset_s).abs() <= off_tol {
+                matched_offset += 1;
+            }
+        }
+    }
+    (exp_to_det, used, matched_onset, matched_offset)
+}
+
+fn evaluate_multi_pitch_and_mismatch_table(
+    case_id: &str,
+    scorer_version: ScorerVersion,
+    expected: &[&ExpectedEvent],
+    mono_frames: &[(f64, Option<f64>)],
+    multi_frames: &[(f64, Vec<f64>)],
+    criteria: &PitchedNoteCriteria,
+) -> (MultiPitchEvaluationReport, CaseMismatchTable) {
+    let mono_detected = detect_audio_pitched_events(mono_frames);
+    let multi_detected = detect_multi_pitch_events(multi_frames);
+
+    let (mono_map, mono_used, _, _) = match_notes_detailed(expected, &mono_detected, criteria);
+    let (multi_map, multi_used, multi_on, multi_off) =
+        match_notes_detailed(expected, &multi_detected, criteria);
+
+    let overlaps: Vec<bool> = expected
+        .iter()
+        .enumerate()
+        .map(|(i, a)| {
+            expected.iter().enumerate().any(|(j, b)| {
+                i != j && a.onset_s < b.offset_s - 0.025 && b.onset_s < a.offset_s - 0.025
+            })
+        })
+        .collect();
+
+    let poly_exp_count = overlaps.iter().filter(|&&o| o).count();
+    let poly_matched_count = overlaps
+        .iter()
+        .enumerate()
+        .filter(|&(i, &o)| o && multi_map[i].is_some())
+        .count();
+
+    let (mp_prec, mp_rec, mp_off_prec, mp_off_rec) = if expected.is_empty() {
+        (None, None, None, None)
+    } else if multi_detected.is_empty() {
+        (Some(1.0), Some(0.0), Some(1.0), Some(0.0))
+    } else {
+        (
+            Some(multi_on as f64 / multi_detected.len() as f64),
+            Some(multi_on as f64 / expected.len() as f64),
+            Some(multi_off as f64 / multi_detected.len() as f64),
+            Some(multi_off as f64 / expected.len() as f64),
+        )
+    };
+
+    let onset_tol_s = criteria.onset_tolerance_ms / 1000.0;
+    let mut expected_rows = Vec::with_capacity(expected.len());
+    for (ei, exp) in expected.iter().enumerate() {
+        let dur = (exp.offset_s - exp.onset_s).max(0.0);
+        let off_tol = (criteria.offset_tolerance_min_ms / 1000.0)
+            .max(dur * criteria.offset_tolerance_duration_fraction);
+        let mono_det = mono_map[ei].map(|di| &mono_detected[di]);
+        let multi_det = multi_map[ei].map(|di| &multi_detected[di]);
+
+        let classification = if let Some(md) = mono_det {
+            let off_delta = md.end_s - exp.offset_s;
+            if off_delta.abs() <= off_tol {
+                "matched_exact"
+            } else if off_delta > off_tol {
+                "matched_onset_post_offset_resonance"
+            } else {
+                "matched_onset_early_cutoff"
+            }
+        } else if multi_det.is_some() {
+            if overlaps[ei] {
+                "polyphonic_masked_in_mono_matched_in_multipitch"
+            } else {
+                "matched_in_multipitch_only"
+            }
+        } else if let Some(exp_hz) = exp.hz {
+            let has_oct = mono_detected.iter().any(|d| {
+                (d.start_s - exp.onset_s).abs() <= onset_tol_s
+                    && (cents_diff(d.median_hz, exp_hz * 2.0) <= criteria.pitch_tolerance_cents
+                        || cents_diff(d.median_hz, exp_hz * 0.5) <= criteria.pitch_tolerance_cents)
+            });
+            if has_oct {
+                "octave_error"
+            } else {
+                "missed_event"
+            }
+        } else {
+            "missed_event"
+        };
+
+        expected_rows.push(NoteMismatchEntry {
+            expected_index: ei,
+            kind: exp.kind.clone(),
+            expected_onset_s: exp.onset_s,
+            expected_offset_s: exp.offset_s,
+            expected_hz: exp.hz,
+            overlaps_simultaneous_note: overlaps[ei],
+            mono_matched: mono_det.is_some(),
+            mono_detected_onset_s: mono_det.map(|d| d.start_s),
+            mono_detected_offset_s: mono_det.map(|d| d.end_s),
+            mono_detected_hz: mono_det.map(|d| d.median_hz),
+            mono_onset_err_ms: mono_det.map(|d| (d.start_s - exp.onset_s) * 1000.0),
+            mono_offset_err_ms: mono_det.map(|d| (d.end_s - exp.offset_s) * 1000.0),
+            mono_cents_err: mono_det
+                .zip(exp.hz)
+                .map(|(d, eh)| cents_diff(d.median_hz, eh)),
+            multi_pitch_matched: multi_det.is_some(),
+            multi_detected_onset_s: multi_det.map(|d| d.start_s),
+            multi_detected_offset_s: multi_det.map(|d| d.end_s),
+            multi_detected_hz: multi_det.map(|d| d.median_hz),
+            classification: classification.to_string(),
+        });
+    }
+
+    let mut unmatched_rows = Vec::new();
+    for (di, det) in mono_detected.iter().enumerate() {
+        if mono_used[di] {
+            continue;
+        }
+        let continues_active = expected.iter().any(|e| {
+            e.hz.is_some_and(|eh| {
+                det.start_s >= e.onset_s
+                    && det.start_s <= e.offset_s + 0.050
+                    && cents_diff(det.median_hz, eh) <= 65.0
+            })
+        });
+        let post_offset_resonance = expected.iter().any(|e| {
+            e.hz.is_some_and(|eh| {
+                det.start_s > e.offset_s
+                    && det.start_s <= e.offset_s + 1.25
+                    && (cents_diff(det.median_hz, eh) <= 65.0
+                        || cents_diff(det.median_hz, eh * 2.0) <= 65.0)
+            })
+        });
+        let cls = if continues_active {
+            "over_segmented_continuation"
+        } else if post_offset_resonance {
+            "post_offset_sympathetic_resonance"
+        } else {
+            "spurious_false_excitation"
+        };
+        unmatched_rows.push(UnmatchedDetectedEntry {
+            detector: "mono_yin_v1_1".to_string(),
+            detected_index: di,
+            start_s: det.start_s,
+            end_s: det.end_s,
+            median_hz: det.median_hz,
+            classification: cls.to_string(),
+        });
+    }
+    for (di, det) in multi_detected.iter().enumerate() {
+        if multi_used[di] {
+            continue;
+        }
+        let post_offset_resonance = expected.iter().any(|e| {
+            e.hz.is_some_and(|eh| {
+                det.start_s >= e.onset_s
+                    && det.start_s <= e.offset_s + 1.25
+                    && (cents_diff(det.median_hz, eh) <= 65.0
+                        || cents_diff(det.median_hz, eh * 2.0) <= 65.0)
+            })
+        });
+        unmatched_rows.push(UnmatchedDetectedEntry {
+            detector: "multi_pitch_salience_v2_0".to_string(),
+            detected_index: di,
+            start_s: det.start_s,
+            end_s: det.end_s,
+            median_hz: det.median_hz,
+            classification: if post_offset_resonance {
+                "post_offset_or_sustained_partial_resonance".to_string()
+            } else {
+                "spurious_false_excitation".to_string()
+            },
+        });
+    }
+
+    (
+        MultiPitchEvaluationReport {
+            max_polyphony: MULTI_PITCH_MAX_POLYPHONY,
+            expected_event_count: expected.len(),
+            detected_event_count: multi_detected.len(),
+            multi_pitch_precision: mp_prec,
+            multi_pitch_recall: mp_rec,
+            multi_pitch_offset_precision: mp_off_prec,
+            multi_pitch_offset_recall: mp_off_rec,
+            polyphonic_overlap_expected_count: poly_exp_count,
+            polyphonic_overlap_matched_count: poly_matched_count,
+        },
+        CaseMismatchTable {
+            case_id: case_id.to_string(),
+            scorer_version: scorer_version.version_id().to_string(),
+            expected_notes: expected_rows,
+            unmatched_detected_notes: unmatched_rows,
+        },
+    )
+}
+
+fn pearson_corr(xs: &[f64], ys: &[f64]) -> Option<f64> {
+    if xs.len() != ys.len() || xs.len() < 3 {
+        return None;
+    }
+    let n = xs.len() as f64;
+    let mx = xs.iter().sum::<f64>() / n;
+    let my = ys.iter().sum::<f64>() / n;
+    let mut num = 0.0_f64;
+    let mut vx = 0.0_f64;
+    let mut vy = 0.0_f64;
+    for (&x, &y) in xs.iter().zip(ys.iter()) {
+        let dx = x - mx;
+        let dy = y - my;
+        num += dx * dy;
+        vx += dx * dx;
+        vy += dy * dy;
+    }
+    let den = (vx * vy).sqrt();
+    if den <= 1e-15 {
+        return None;
+    }
+    Some((num / den).clamp(-1.0, 1.0))
+}
+
+/// Independent continuous pitch-contour, expression-velocity (bend/vibrato), and envelope comparator
+/// between original `reference` PCM and rendered `dry` PCM (kept distinct from human ground-truth JAMS).
+pub fn evaluate_reference_vs_dry_contour(
+    reference: &[f32],
+    dry: &[f32],
+    rate: u32,
+    source_cap: reperform::SourceAnalysisCapability,
+) -> ContourEvaluationReport {
+    let ref_frames = compute_audio_pitch_frames_for_capability(reference, rate, source_cap);
+    let dry_frames = compute_audio_pitch_frames_for_capability(dry, rate, source_cap);
+    let len = ref_frames.len().min(dry_frames.len());
+
+    let mut ref_voiced = 0usize;
+    let mut dry_voiced = 0usize;
+    let mut both_voiced = 0usize;
+    let mut agree_voicing = 0usize;
+    let mut within_50c = 0usize;
+    let mut within_25c = 0usize;
+    let mut oct_errors = 0usize;
+    let mut non_oct_cents: Vec<f64> = Vec::new();
+    let mut all_cents: Vec<f64> = Vec::new();
+
+    for i in 0..len {
+        let r_opt = ref_frames[i].1;
+        let d_opt = dry_frames[i].1;
+        if r_opt.is_some() {
+            ref_voiced += 1;
+        }
+        if d_opt.is_some() {
+            dry_voiced += 1;
+        }
+        if r_opt.is_some() == d_opt.is_some() {
+            agree_voicing += 1;
+        }
+        if let (Some(r), Some(d)) = (r_opt, d_opt) {
+            both_voiced += 1;
+            let c = cents_diff(d, r);
+            all_cents.push(c);
+            if c <= 50.0 {
+                within_50c += 1;
+            }
+            if c <= 25.0 {
+                within_25c += 1;
+            }
+            if (c - 1200.0).abs() <= 100.0 || (c - 2400.0).abs() <= 120.0 {
+                oct_errors += 1;
+            } else {
+                non_oct_cents.push(c);
+            }
+        }
+    }
+
+    // Evaluate bend/vibrato/transition pitch-velocity correlation on expressive contiguous voiced runs.
+    let mut vel_ref = Vec::new();
+    let mut vel_dry = Vec::new();
+    let mut idx = 0usize;
+    while idx < len {
+        if ref_frames[idx].1.is_none() || dry_frames[idx].1.is_none() {
+            idx += 1;
+            continue;
+        }
+        let start = idx;
+        while idx < len && ref_frames[idx].1.is_some() && dry_frames[idx].1.is_some() {
+            idx += 1;
+        }
+        let end = idx;
+        if end - start >= 6 {
+            let r_run: Vec<f64> = (start..end).map(|k| ref_frames[k].1.unwrap()).collect();
+            let d_run: Vec<f64> = (start..end).map(|k| dry_frames[k].1.unwrap()).collect();
+            let r_min = r_run.iter().copied().fold(f64::INFINITY, f64::min);
+            let r_max = r_run.iter().copied().fold(0.0_f64, f64::max);
+            let span_cents = cents_diff(r_max, r_min);
+            // Include expressive runs (>= 16 cents span: vibrato, bends, slides, expressive portamento)
+            // that are free of octave jumps inside the run.
+            if (16.0..=700.0).contains(&span_cents) {
+                for k in 0..(r_run.len() - 2) {
+                    let dr = 1200.0 * (r_run[k + 2] / r_run[k]).log2();
+                    let dd = 1200.0 * (d_run[k + 2] / d_run[k]).log2();
+                    if dr.abs() <= 250.0 && dd.abs() <= 250.0 {
+                        vel_ref.push(dr);
+                        vel_dry.push(dd);
+                    }
+                }
+            }
+        }
+    }
+    let pitch_velocity_correlation = if vel_ref.len() >= 4 {
+        // If reference has real motion (`std > 1.5c`) while dry is flat (`std <= 1e-6`), report 0.0
+        // rather than `None` so stair-step quantization / vibrato erasure is explicitly caught!
+        let n = vel_ref.len() as f64;
+        let mr = vel_ref.iter().sum::<f64>() / n;
+        let vr = vel_ref.iter().map(|v| (v - mr).powi(2)).sum::<f64>() / n;
+        let md = vel_dry.iter().sum::<f64>() / n;
+        let vd = vel_dry.iter().map(|v| (v - md).powi(2)).sum::<f64>() / n;
+        if vr.sqrt() >= 1.5 && vd.sqrt() < 0.15 {
+            Some(0.0)
+        } else {
+            pearson_corr(&vel_ref, &vel_dry)
+        }
+    } else {
+        None
+    };
+
+    // 10 ms RMS envelope correlation
+    let hop = ((rate as usize) / 100).max(1);
+    let n_env = reference.len().min(dry.len()) / hop;
+    let mut ref_env = Vec::with_capacity(n_env);
+    let mut dry_env = Vec::with_capacity(n_env);
+    for k in 0..n_env {
+        let a = k * hop;
+        let b = a + hop;
+        let r_rms = (reference[a..b]
+            .iter()
+            .map(|&s| f64::from(s) * f64::from(s))
+            .sum::<f64>()
+            / hop as f64)
+            .sqrt();
+        let d_rms = (dry[a..b]
+            .iter()
+            .map(|&s| f64::from(s) * f64::from(s))
+            .sum::<f64>()
+            / hop as f64)
+            .sqrt();
+        ref_env.push(r_rms);
+        dry_env.push(d_rms);
+    }
+
+    let contour_median_abs_cents = if !all_cents.is_empty() {
+        all_cents.sort_by(f64::total_cmp);
+        Some(all_cents[all_cents.len() / 2])
+    } else {
+        None
+    };
+
+    ContourEvaluationReport {
+        comparison_basis:
+            "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)"
+                .to_string(),
+        total_frames: len,
+        reference_voiced_frames: ref_voiced,
+        dry_voiced_frames: dry_voiced,
+        both_voiced_frames: both_voiced,
+        voicing_agreement_rate: if len > 0 {
+            agree_voicing as f64 / len as f64
+        } else {
+            1.0
+        },
+        contour_within_50c_rate: (both_voiced > 0).then(|| within_50c as f64 / both_voiced as f64),
+        contour_within_25c_rate: (both_voiced > 0).then(|| within_25c as f64 / both_voiced as f64),
+        contour_cents_mae: (!non_oct_cents.is_empty())
+            .then(|| non_oct_cents.iter().sum::<f64>() / non_oct_cents.len() as f64),
+        contour_median_abs_cents,
+        contour_raw_octave_error_rate: (both_voiced > 0)
+            .then(|| oct_errors as f64 / both_voiced as f64),
+        pitch_velocity_correlation,
+        envelope_correlation: pearson_corr(&ref_env, &dry_env),
+    }
+}
+
+/// Separate legitimate physical resonance (causal, monotonically decaying post-offset modal/sympathetic
+/// release corroborated by reference acoustic energy) from false excitation (unprompted energy attacks,
+/// spurious unrelated pitches, or hallucinations during reference silence).
+pub fn evaluate_resonance_vs_false_excitation(
+    pitched_expected: &[&ExpectedEvent],
+    reference: &[f32],
+    dry: &[f32],
+    rate: u32,
+    source_cap: reperform::SourceAnalysisCapability,
+    dry_mono_frames: &[(f64, Option<f64>)],
+    dry_multi_frames: &[(f64, Vec<f64>)],
+) -> ResonanceExcitationReport {
+    let rms_at = |buf: &[f32], t_s: f64| -> f64 {
+        if rate == 0 || buf.is_empty() {
+            return 0.0;
+        }
+        let half = ((rate as usize) / 50).max(1); // +/- 20 ms (40 ms acoustic support)
+        let center = ((t_s * f64::from(rate)).round() as usize).min(buf.len() - 1);
+        let lo = center.saturating_sub(half);
+        let hi = (center + half).min(buf.len());
+        if hi <= lo {
+            return 0.0;
+        }
+        (buf[lo..hi]
+            .iter()
+            .map(|&s| f64::from(s) * f64::from(s))
+            .sum::<f64>()
+            / (hi - lo) as f64)
+            .sqrt()
+    };
+
+    const REF_SILENCE_RMS: f64 = 2.0e-3;
+    let mut outside_total = 0usize;
+    let mut total_voiced = 0usize;
+    let mut resonance_frames = 0usize;
+    let mut false_exc_frames = 0usize;
+    let mut unprompted_attack = 0usize;
+    let mut spurious_pitch = 0usize;
+    let mut silent_hallucination = 0usize;
+
+    if !pitched_expected.is_empty() {
+        let mut min_dry_rms_since_offset = vec![f64::INFINITY; pitched_expected.len()];
+        let mut mp_cursor = 0usize;
+        for &(t, mono_opt) in dry_mono_frames {
+            while mp_cursor + 1 < dry_multi_frames.len()
+                && (dry_multi_frames[mp_cursor + 1].0 - t).abs()
+                    <= (dry_multi_frames[mp_cursor].0 - t).abs()
+            {
+                mp_cursor += 1;
+            }
+            let d_rms = rms_at(dry, t);
+            for (ei, exp) in pitched_expected.iter().enumerate() {
+                if t >= exp.offset_s && t <= exp.offset_s + 1.50 {
+                    min_dry_rms_since_offset[ei] = min_dry_rms_since_offset[ei].min(d_rms);
+                }
+            }
+
+            let inside_nominal = pitched_expected
+                .iter()
+                .any(|e| t >= (e.onset_s - 0.030).max(0.0) && t <= e.offset_s + 0.065);
+            if inside_nominal {
+                continue;
+            }
+            outside_total += 1;
+
+            let active_hz: Option<f64> = mono_opt.or_else(|| {
+                dry_multi_frames
+                    .get(mp_cursor)
+                    .filter(|&&(mt, _)| (mt - t).abs() <= 0.008)
+                    .and_then(|(_, v)| v.first().copied())
+            });
+            let Some(hz) = active_hz else {
+                continue;
+            };
+            total_voiced += 1;
+
+            let r_rms = rms_at(reference, t);
+            if r_rms < REF_SILENCE_RMS {
+                false_exc_frames += 1;
+                silent_hallucination += 1;
+                continue;
+            }
+
+            // Check if `hz` is a causal decaying continuation of a recently ended expected note.
+            let mut matched_causal = false;
+            let mut had_pitch_match_but_reattacked = false;
+            for (ei, exp) in pitched_expected.iter().enumerate() {
+                let Some(exp_hz) = exp.hz else {
+                    continue;
+                };
+                if t > exp.offset_s && t <= exp.offset_s + 1.50 {
+                    let pitch_matches =
+                        cents_diff(hz, exp_hz) <= 60.0 || cents_diff(hz, exp_hz * 2.0) <= 55.0;
+                    if pitch_matches {
+                        let min_seen = min_dry_rms_since_offset[ei];
+                        // Allow <= +2.8 dB (1.38x) modal beating ripple; > +2.8 dB rise is a new excitation!
+                        if d_rms <= min_seen * 1.38 + 1.5e-3 {
+                            matched_causal = true;
+                            break;
+                        } else {
+                            had_pitch_match_but_reattacked = true;
+                        }
+                    }
+                }
+            }
+
+            if matched_causal {
+                resonance_frames += 1;
+            } else {
+                false_exc_frames += 1;
+                if had_pitch_match_but_reattacked {
+                    unprompted_attack += 1;
+                } else {
+                    spurious_pitch += 1;
+                }
+            }
+        }
+        return ResonanceExcitationReport {
+            evaluation_basis: "external_annotation_post_offset_vs_false_excitation".to_string(),
+            outside_nominal_frames: outside_total,
+            total_outside_voiced_frames: total_voiced,
+            total_outside_voiced_rate: (outside_total > 0)
+                .then(|| total_voiced as f64 / outside_total as f64),
+            physical_resonance_frames: resonance_frames,
+            physical_resonance_rate: (outside_total > 0)
+                .then(|| resonance_frames as f64 / outside_total as f64),
+            false_excitation_frames: false_exc_frames,
+            false_excitation_rate: (outside_total > 0)
+                .then(|| false_exc_frames as f64 / outside_total as f64),
+            unprompted_attack_frames: unprompted_attack,
+            spurious_pitch_frames: spurious_pitch,
+            silent_hallucination_frames: silent_hallucination,
+        };
+    }
+
+    // Unannotated / control fallback: compare dry voicing against reference unvoiced/silent intervals.
+    let ref_frames = compute_audio_pitch_frames_for_capability(reference, rate, source_cap);
+    let len = ref_frames.len().min(dry_mono_frames.len());
+    let mut last_ref_voiced: Option<(f64, f64, f64)> = None; // (time_s, hz, min_dry_rms)
+    for i in 0..len {
+        let (t, r_opt) = ref_frames[i];
+        let d_opt = dry_mono_frames[i].1;
+        let d_rms = rms_at(dry, t);
+        if let Some(r_hz) = r_opt {
+            last_ref_voiced = Some((t, r_hz, d_rms));
+            continue;
+        }
+        if let Some((_, _, ref mut min_r)) = last_ref_voiced {
+            *min_r = (*min_r).min(d_rms);
+        }
+        outside_total += 1;
+        let Some(d_hz) = d_opt else {
+            continue;
+        };
+        total_voiced += 1;
+        let r_rms = rms_at(reference, t);
+        if r_rms < REF_SILENCE_RMS {
+            false_exc_frames += 1;
+            silent_hallucination += 1;
+            continue;
+        }
+        if let Some((last_t, last_hz, min_r)) = last_ref_voiced {
+            if t - last_t <= 0.35
+                && cents_diff(d_hz, last_hz) <= 60.0
+                && d_rms <= min_r * 1.38 + 1.5e-3
+            {
+                resonance_frames += 1;
+            } else {
+                false_exc_frames += 1;
+                if cents_diff(d_hz, last_hz) <= 60.0 {
+                    unprompted_attack += 1;
+                } else {
+                    spurious_pitch += 1;
+                }
+            }
+        } else {
+            false_exc_frames += 1;
+            spurious_pitch += 1;
+        }
+    }
+
+    ResonanceExcitationReport {
+        evaluation_basis: "acoustic_reference_unvoiced_vs_dry_decay_and_excitation".to_string(),
+        outside_nominal_frames: outside_total,
+        total_outside_voiced_frames: total_voiced,
+        total_outside_voiced_rate: (outside_total > 0)
+            .then(|| total_voiced as f64 / outside_total as f64),
+        physical_resonance_frames: resonance_frames,
+        physical_resonance_rate: (outside_total > 0)
+            .then(|| resonance_frames as f64 / outside_total as f64),
+        false_excitation_frames: false_exc_frames,
+        false_excitation_rate: (outside_total > 0)
+            .then(|| false_exc_frames as f64 / outside_total as f64),
+        unprompted_attack_frames: unprompted_attack,
+        spurious_pitch_frames: spurious_pitch,
+        silent_hallucination_frames: silent_hallucination,
+    }
+}
+
+fn sanitize_tsv_cell(s: &str) -> String {
+    let cleaned: String = s
+        .chars()
+        .map(|c| {
+            if c == '\t' || c == '\r' || c == '\n' || c.is_control() {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    if matches!(cleaned.chars().next(), Some('=' | '+' | '-' | '@')) {
+        format!("'{cleaned}")
+    } else {
+        cleaned
+    }
+}
+
+fn format_mismatch_table_tsv(table: &CaseMismatchTable) -> String {
+    let mut lines = Vec::new();
+    lines.push(
+        "section\tindex_or_detector\tkind\tonset_s\toffset_s\thz\toverlaps\tmono_matched\tmono_onset_s\tmono_offset_s\tmono_hz\tmono_onset_err_ms\tmono_offset_err_ms\tmono_cents_err\tmulti_matched\tmulti_onset_s\tmulti_offset_s\tmulti_hz\tclassification"
+            .to_string(),
+    );
+    let opt_f = |v: Option<f64>| v.map_or_else(|| "-".to_string(), |x| format!("{x:.4}"));
+    for row in &table.expected_notes {
+        lines.push(format!(
+            "expected\t{}\t{}\t{:.6}\t{:.6}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            row.expected_index,
+            sanitize_tsv_cell(&row.kind),
+            row.expected_onset_s,
+            row.expected_offset_s,
+            opt_f(row.expected_hz),
+            row.overlaps_simultaneous_note,
+            row.mono_matched,
+            opt_f(row.mono_detected_onset_s),
+            opt_f(row.mono_detected_offset_s),
+            opt_f(row.mono_detected_hz),
+            opt_f(row.mono_onset_err_ms),
+            opt_f(row.mono_offset_err_ms),
+            opt_f(row.mono_cents_err),
+            row.multi_pitch_matched,
+            opt_f(row.multi_detected_onset_s),
+            opt_f(row.multi_detected_offset_s),
+            opt_f(row.multi_detected_hz),
+            sanitize_tsv_cell(&row.classification),
+        ));
+    }
+    for u in &table.unmatched_detected_notes {
+        lines.push(format!(
+            "unmatched_detected\t{}:{}\tpitched\t{:.6}\t{:.6}\t{:.4}\tfalse\tfalse\t-\t-\t-\t-\t-\t-\tfalse\t-\t-\t-\t{}",
+            sanitize_tsv_cell(&u.detector),
+            u.detected_index,
+            u.start_s,
+            u.end_s,
+            u.median_hz,
+            sanitize_tsv_cell(&u.classification),
+        ));
+    }
+    let mut out = lines.join("\n");
+    out.push('\n');
+    out
+}
+
 /// Independent RMS-envelope transient detector for unpitched percussion scoring.
 fn detect_energy_onsets_s(samples: &[f32], rate: u32) -> Vec<f64> {
     let hop = ((rate as usize) / 200).max(1); // 5 ms hop
@@ -1008,16 +2388,59 @@ fn f32_slice_sha256(samples: &[f32]) -> String {
     digest::sha256(&bytes)
 }
 
+pub fn build_scorer_identity(
+    version: ScorerVersion,
+    criteria_version: &str,
+    criteria_sha256: &str,
+    allow_octave_folding: bool,
+) -> ScorerIdentity {
+    ScorerIdentity {
+        scorer_version: version.version_id().to_string(),
+        primary_gate_scorer_version: match version {
+            ScorerVersion::V1_0Checkpoint5Mono => ScorerVersion::V1_0Checkpoint5Mono,
+            ScorerVersion::V1_1Checkpoint6Mono | ScorerVersion::V2_0MultiPitchAndContour => {
+                ScorerVersion::V1_1Checkpoint6Mono
+            }
+        }
+        .version_id()
+        .to_string(),
+        criteria_version: criteria_version.to_string(),
+        criteria_sha256: criteria_sha256.to_string(),
+        allow_octave_folding,
+        uses_dtw: false,
+        manual_refinement_applied: false,
+        auto_pitch_correction_applied: false,
+        algorithm_summary: version.algorithm_summary().to_string(),
+    }
+}
+
 pub fn run_qualification_campaign(
     manifest_path: &Path,
     criteria_path: &Path,
     out_dir: &Path,
     case_filter: Option<&str>,
 ) -> Result<QualificationRunReport> {
+    run_qualification_campaign_with_scorer(
+        manifest_path,
+        criteria_path,
+        out_dir,
+        case_filter,
+        ScorerVersion::V2_0MultiPitchAndContour,
+    )
+}
+
+pub fn run_qualification_campaign_with_scorer(
+    manifest_path: &Path,
+    criteria_path: &Path,
+    out_dir: &Path,
+    case_filter: Option<&str>,
+    scorer_version: ScorerVersion,
+) -> Result<QualificationRunReport> {
     let manifest: QualificationManifest =
         serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;
-    let criteria: QualificationCriteria =
-        serde_json::from_str(&std::fs::read_to_string(criteria_path)?)?;
+    let criteria_bytes = std::fs::read(criteria_path)?;
+    let criteria_sha = digest::sha256(&criteria_bytes);
+    let criteria: QualificationCriteria = serde_json::from_slice(&criteria_bytes)?;
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
     let mics = mic_catalog();
     let surfaces = surface_catalog();
@@ -1031,7 +2454,15 @@ pub fn run_qualification_campaign(
                 continue;
             }
         }
-        let res = evaluate_case(case, &criteria, &sources, &mics, &surfaces, out_dir)?;
+        let res = evaluate_case(
+            case,
+            &criteria,
+            &sources,
+            &mics,
+            &surfaces,
+            out_dir,
+            scorer_version,
+        )?;
         results.push(res);
     }
 
@@ -1058,10 +2489,18 @@ pub fn run_qualification_campaign(
         .filter(|r| r.overall_automated_status == "NOT RUN")
         .count();
 
+    let scorer_identity = build_scorer_identity(
+        scorer_version,
+        &criteria.criteria_version,
+        &criteria_sha,
+        criteria.musical_targets.pitched_notes.allow_octave_folding,
+    );
+
     let report = QualificationRunReport {
         schema_version: "1.0.0".to_string(),
         manifest_version: manifest.manifest_version,
         criteria_version: criteria.criteria_version,
+        scorer_identity,
         total_cases: results.len(),
         pass_count,
         fail_count,
@@ -1082,6 +2521,7 @@ pub fn run_qualification_campaign(
     Ok(report)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn evaluate_case(
     case: &FixtureCase,
     criteria: &QualificationCriteria,
@@ -1089,6 +2529,7 @@ fn evaluate_case(
     mics: &[studio_catalog::MicEntry],
     surfaces: &[studio_catalog::SurfaceEntry],
     out_dir: &Path,
+    scorer_version: ScorerVersion,
 ) -> Result<CaseQualificationResult> {
     let Some((source_idx, source_entry)) = find_catalog_source(sources, &case.source_catalog_id)
     else {
@@ -1136,6 +2577,10 @@ fn evaluate_case(
             unpitched_recall: None,
             false_voicing_unvoiced_rate: None,
             false_voicing_silent_rate: None,
+            multi_pitch: None,
+            contour: None,
+            resonance_vs_excitation: None,
+            mismatch_table_path: None,
             executed_application_surfaces: vec!["cli".to_string()],
             unverified_application_surfaces: unverified,
             artifacts_dir: None,
@@ -1274,16 +2719,21 @@ fn evaluate_case(
         .cloned()
         .collect();
 
-    // Execute shared Rust source-aware analysis + dry synthesis
+    // Execute shared Rust source-aware analysis + dry synthesis.
+    // Qualification invariant: NEVER apply manual `DryRenderInstructions` or automatic pitch
+    // straightening (`StraightenMode::Off`, `instructions: None`).
     let (cues, analyzer_used_label) = reperform::analyze_for_source(&samples, rate, source_entry)?;
     let cues_json = serde_json::to_string_pretty(&cues)?;
     let cue_sha = digest::sha256(cues_json.as_bytes());
     let voicing = VoicingControls::default();
+    debug_assert_eq!(voicing.straighten_mode, reperform::StraightenMode::Off);
 
-    // Source-free round-trip render from serialized cues only
+    // Source-free round-trip render from serialized cues only (`instructions = None`)
     let cues_reloaded: Performance = serde_json::from_str(&cues_json)?;
-    let dry_a = cues_reloaded.synthesize_dry_for_source_with_voicing(source_entry, &voicing)?;
-    let dry_b = cues_reloaded.synthesize_dry_for_source_with_voicing(source_entry, &voicing)?;
+    let dry_a =
+        cues_reloaded.synthesize_dry_with_instructions(source_entry, &voicing, None, None)?;
+    let dry_b =
+        cues_reloaded.synthesize_dry_with_instructions(source_entry, &voicing, None, None)?;
 
     // Technical gates
     let mut tech_failures = Vec::new();
@@ -1423,7 +2873,65 @@ fn evaluate_case(
         .filter(|e| e.kind == "unpitched")
         .collect();
 
-    let audio_pitch_frames = compute_audio_pitch_frames_for_capability(&dry_a, rate, source_cap);
+    let audio_pitch_frames =
+        compute_audio_pitch_frames_for_scorer(&dry_a, rate, source_cap, scorer_version);
+    let (multi_pitch_report, contour_report, resonance_report, mismatch_table_path) =
+        if scorer_version == ScorerVersion::V2_0MultiPitchAndContour {
+            let multi_frames = estimate_multi_pitch_frames(&dry_a, rate, source_cap);
+            let (mp_rep, mismatch_tbl) = evaluate_multi_pitch_and_mismatch_table(
+                &case.case_id,
+                scorer_version,
+                &pitched_expected,
+                &audio_pitch_frames,
+                &multi_frames,
+                &criteria.musical_targets.pitched_notes,
+            );
+            let cont_rep = if !is_silence_case
+                && source_cap != reperform::SourceAnalysisCapability::UnpitchedPercussionTransient
+            {
+                Some(evaluate_reference_vs_dry_contour(
+                    &samples, &dry_a, rate, source_cap,
+                ))
+            } else {
+                None
+            };
+            let res_rep = evaluate_resonance_vs_false_excitation(
+                &pitched_expected,
+                &samples,
+                &dry_a,
+                rate,
+                source_cap,
+                &audio_pitch_frames,
+                &multi_frames,
+            );
+
+            let mismatch_json_path = case_dir.join("mismatch-table.json");
+            let mismatch_tsv_path = case_dir.join("mismatch-table.tsv");
+            let mut tbl_json = serde_json::to_string_pretty(&mismatch_tbl)?;
+            tbl_json.push('\n');
+            std::fs::write(&mismatch_json_path, tbl_json)?;
+            std::fs::write(&mismatch_tsv_path, format_mismatch_table_tsv(&mismatch_tbl))?;
+
+            let diag_bundle = serde_json::json!({
+                "case_id": case.case_id,
+                "scorer_version": scorer_version.version_id(),
+                "multi_pitch": mp_rep,
+                "contour": cont_rep,
+                "resonance_vs_excitation": res_rep,
+            });
+            let mut diag_json = serde_json::to_string_pretty(&diag_bundle)?;
+            diag_json.push('\n');
+            std::fs::write(case_dir.join("contour-and-resonance.json"), diag_json)?;
+
+            (
+                Some(mp_rep),
+                cont_rep,
+                Some(res_rep),
+                Some(mismatch_json_path.display().to_string()),
+            )
+        } else {
+            (None, None, None, None)
+        };
 
     let mut pitched_precision = None;
     let mut pitched_recall = None;
@@ -1683,6 +3191,10 @@ fn evaluate_case(
         unpitched_recall,
         false_voicing_unvoiced_rate,
         false_voicing_silent_rate,
+        multi_pitch: multi_pitch_report,
+        contour: contour_report,
+        resonance_vs_excitation: resonance_report,
+        mismatch_table_path,
         executed_application_surfaces,
         unverified_application_surfaces,
         artifacts_dir: Some(case_dir.display().to_string()),
@@ -1730,10 +3242,383 @@ fn blocked_case_result(
         unpitched_recall: None,
         false_voicing_unvoiced_rate: None,
         false_voicing_silent_rate: None,
+        multi_pitch: None,
+        contour: None,
+        resonance_vs_excitation: None,
+        mismatch_table_path: None,
         executed_application_surfaces: vec!["cli".to_string()],
         unverified_application_surfaces: unverified,
         artifacts_dir: None,
     }
+}
+
+/// Evaluate rendered audio buffers under an explicit [`ScorerVersion`] so `checkpoint5` (`GuitarPitched`
+/// prototype routing on non-guitar families), `checkpoint6`, and `checkpoint7` audio can be compared
+/// under **identical independent scorer versions** before attributing score deltas to reconstruction.
+pub fn score_rendered_audio_under_identical_scorers(
+    case: &FixtureCase,
+    reference: &[f32],
+    dry: &[f32],
+    rate: u32,
+    source_cap: reperform::SourceAnalysisCapability,
+    criteria: &QualificationCriteria,
+) -> serde_json::Value {
+    let pitched_expected: Vec<&ExpectedEvent> = case
+        .expected_events
+        .iter()
+        .filter(|e| e.kind == "pitched")
+        .collect();
+
+    let eval_mono_from_frames =
+        |ver: ScorerVersion, frames: &[(f64, Option<f64>)]| -> serde_json::Value {
+            if pitched_expected.is_empty() {
+                let fv_unvoiced = score_unvoiced_false_voicing_rate(&[], frames);
+                return serde_json::json!({
+                    "scorer_version": ver.version_id(),
+                    "pitched_precision": null,
+                    "pitched_recall": null,
+                    "pitched_offset_precision": null,
+                    "pitched_offset_recall": null,
+                    "continuous_pitch_frame_accuracy": null,
+                    "continuous_pitch_octave_error_rate": null,
+                    "false_voicing_unvoiced_rate": fv_unvoiced,
+                });
+            }
+            let (p, r, op, or) = score_pitched_events_from_audio(
+                &pitched_expected,
+                frames,
+                &criteria.musical_targets.pitched_notes,
+            );
+            let cont = score_continuous_voiced_pitch(
+                &pitched_expected,
+                frames,
+                &criteria.musical_targets.continuous_voiced_pitch,
+            );
+            let fv = score_unvoiced_false_voicing_rate(&pitched_expected, frames);
+            serde_json::json!({
+                "scorer_version": ver.version_id(),
+                "pitched_precision": p,
+                "pitched_recall": r,
+                "pitched_offset_precision": op,
+                "pitched_offset_recall": or,
+                "continuous_pitch_frame_accuracy": cont.map(|x| x.0),
+                "continuous_pitch_octave_error_rate": cont.map(|x| x.1),
+                "false_voicing_unvoiced_rate": fv,
+            })
+        };
+
+    let v1_0_frames = compute_audio_pitch_frames_for_scorer(
+        dry,
+        rate,
+        source_cap,
+        ScorerVersion::V1_0Checkpoint5Mono,
+    );
+    let v1_1_frames = compute_audio_pitch_frames_for_scorer(
+        dry,
+        rate,
+        source_cap,
+        ScorerVersion::V1_1Checkpoint6Mono,
+    );
+    let v1_0 = eval_mono_from_frames(ScorerVersion::V1_0Checkpoint5Mono, &v1_0_frames);
+    let v1_1 = eval_mono_from_frames(ScorerVersion::V1_1Checkpoint6Mono, &v1_1_frames);
+    let mp_frames = estimate_multi_pitch_frames(dry, rate, source_cap);
+    let (mp_rep, _) = evaluate_multi_pitch_and_mismatch_table(
+        &case.case_id,
+        ScorerVersion::V2_0MultiPitchAndContour,
+        &pitched_expected,
+        &v1_1_frames,
+        &mp_frames,
+        &criteria.musical_targets.pitched_notes,
+    );
+    let contour = evaluate_reference_vs_dry_contour(reference, dry, rate, source_cap);
+    let resonance = evaluate_resonance_vs_false_excitation(
+        &pitched_expected,
+        reference,
+        dry,
+        rate,
+        source_cap,
+        &v1_1_frames,
+        &mp_frames,
+    );
+
+    serde_json::json!({
+        "dry_output_sha256": f32_slice_sha256(dry),
+        "scorer_v1_0_checkpoint5_mono": v1_0,
+        "scorer_v1_1_checkpoint6_mono": v1_1,
+        "scorer_v2_0_multipitch_contour": {
+            "scorer_version": ScorerVersion::V2_0MultiPitchAndContour.version_id(),
+            "multi_pitch": mp_rep,
+            "contour": contour,
+            "resonance_vs_excitation": resonance,
+        }
+    })
+}
+
+/// Priority 1 Baseline Attribution Runner:
+/// Evaluates `checkpoint5` audio (where non-guitar bowed/woodwind real recordings routed through
+/// prototype `analyze_guitar` while guitar/voice routed identically) AND current workspace audio
+/// using **identical independent scorer versions** (`v1.0.0`, `v1.1.0`, and `v2.0.0`).
+pub fn run_identical_scorer_baseline_attribution(
+    manifest_path: &Path,
+    criteria_path: &Path,
+    out_json_path: &Path,
+) -> Result<serde_json::Value> {
+    let manifest: QualificationManifest =
+        serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;
+    let criteria_bytes = std::fs::read(criteria_path)?;
+    let criteria_sha = digest::sha256(&criteria_bytes);
+    let criteria: QualificationCriteria = serde_json::from_slice(&criteria_bytes)?;
+    let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
+    let voicing = VoicingControls::default();
+
+    let mut rows = Vec::new();
+    for case in &manifest.cases {
+        if case.provenance_class != "real_recording" {
+            continue;
+        }
+        let Some((_, source_entry)) = find_catalog_source(&sources, &case.source_catalog_id) else {
+            continue;
+        };
+        let Some(wav_path) = resolve_local_wav_path(case) else {
+            rows.push(serde_json::json!({
+                "case_id": case.case_id,
+                "status": "BLOCKED_MISSING_LOCAL_WAV"
+            }));
+            continue;
+        };
+        if !wav_path.exists() {
+            rows.push(serde_json::json!({
+                "case_id": case.case_id,
+                "status": "BLOCKED_MISSING_LOCAL_WAV"
+            }));
+            continue;
+        };
+        let (spec, samples) = qa::read_audio(&wav_path)?;
+        if spec.channels != 1 {
+            continue;
+        }
+        let rate = spec.sample_rate;
+        let source_cap = reperform::source_analysis_capability(source_entry);
+
+        // Reconstruct exact `checkpoint5` audio:
+        // In `checkpoint5`, `SoloVoice` used `analyze_solo_voice_performance`, `LowRegisterBassPitched`
+        // used `analyze_low_register_bass`, and all guitar + violin + cello + flute + clarinet real
+        // cases routed through `reperform::analyze_guitar`!
+        let (cp5_cues, cp5_analyzer) = match source_cap {
+            reperform::SourceAnalysisCapability::SoloVoice => (
+                crate::voice_model::analyze_solo_voice_performance(&samples, rate)?,
+                "voice_model::analyze_solo_voice_performance (checkpoint5)",
+            ),
+            reperform::SourceAnalysisCapability::LowRegisterBassPitched => (
+                reperform::analyze_low_register_bass(&samples, rate)?,
+                "reperform::analyze_low_register_bass (checkpoint5)",
+            ),
+            _ => (
+                reperform::analyze_guitar(&samples, rate)?,
+                "reperform::analyze_guitar (checkpoint5 prototype routing)",
+            ),
+        };
+        let cp5_cues_json = serde_json::to_string_pretty(&cp5_cues)?;
+        let cp5_cue_sha = digest::sha256(cp5_cues_json.as_bytes());
+        let cp5_dry =
+            cp5_cues.synthesize_dry_with_instructions(source_entry, &voicing, None, None)?;
+
+        // Current engine audio (`checkpoint6` / `checkpoint7` depending on workspace revision)
+        let (cur_cues, cur_analyzer) = reperform::analyze_for_source(&samples, rate, source_entry)?;
+        let cur_cues_json = serde_json::to_string_pretty(&cur_cues)?;
+        let cur_cue_sha = digest::sha256(cur_cues_json.as_bytes());
+        let cur_dry = if cur_cue_sha == cp5_cue_sha {
+            cp5_dry.clone()
+        } else {
+            cur_cues.synthesize_dry_with_instructions(source_entry, &voicing, None, None)?
+        };
+
+        let audio_identical = cp5_dry == cur_dry;
+        let cp5_eval = score_rendered_audio_under_identical_scorers(
+            case, &samples, &cp5_dry, rate, source_cap, &criteria,
+        );
+        let cur_eval = if audio_identical {
+            cp5_eval.clone()
+        } else {
+            score_rendered_audio_under_identical_scorers(
+                case, &samples, &cur_dry, rate, source_cap, &criteria,
+            )
+        };
+
+        rows.push(serde_json::json!({
+            "case_id": case.case_id,
+            "partition": case.partition,
+            "display_family": case.display_family,
+            "source_capability": source_cap.id_str(),
+            "audio_bit_identical_between_cp5_and_current": audio_identical,
+            "checkpoint5_audio": {
+                "analyzer_used": cp5_analyzer,
+                "cue_packet_sha256": cp5_cue_sha,
+                "scores_by_identical_scorer": cp5_eval,
+            },
+            "current_audio": {
+                "analyzer_used": cur_analyzer,
+                "cue_packet_sha256": cur_cue_sha,
+                "scores_by_identical_scorer": cur_eval,
+            }
+        }));
+    }
+
+    let doc = serde_json::json!({
+        "schema_version": "1.0.0",
+        "criteria_sha256": criteria_sha,
+        "purpose": "Priority 1 identical-scorer attribution: evaluates checkpoint5 audio and current audio under identical independent scorer versions (v1.0.0, v1.1.0, v2.0.0) so scorer-boundary changes are never misattributed to reconstruction improvements.",
+        "real_recording_cases": rows,
+    });
+    if let Some(parent) = out_json_path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut text = serde_json::to_string_pretty(&doc)?;
+    text.push('\n');
+    crate::report_export::atomic_write_bytes(out_json_path, text.as_bytes())?;
+    Ok(doc)
+}
+
+fn collect_files_recursive_sorted(root: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
+    if !root.exists() {
+        return Ok(());
+    }
+    let mut entries: Vec<_> = std::fs::read_dir(root)?.collect::<std::result::Result<_, _>>()?;
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let p = entry.path();
+        let ft = entry.file_type()?;
+        if ft.is_dir() {
+            collect_files_recursive_sorted(&p, out)?;
+        } else if ft.is_file() {
+            out.push(p);
+        }
+    }
+    Ok(())
+}
+
+/// Priority 4 Separate Recoverable Qualification Evidence Packager:
+/// Runs the full qualification campaign with `ScorerVersion::V2_0MultiPitchAndContour` and preserves
+/// all `dry_candidate.wav` files, `cues.json`, per-case `mismatch-table.{json,tsv}`,
+/// `contour-and-resonance.json`, copied non-audio publisher `annotations/`, `scorer-identity.json`,
+/// `original-recordings-hashes.json`, and a complete `evidence-files.sha256` manifest.
+pub fn package_qualification_evidence(
+    manifest_path: &Path,
+    criteria_path: &Path,
+    package_dir: &Path,
+) -> Result<serde_json::Value> {
+    std::fs::create_dir_all(package_dir)?;
+    let cases_dir = package_dir.join("cases");
+    std::fs::create_dir_all(&cases_dir)?;
+
+    let report = run_qualification_campaign_with_scorer(
+        manifest_path,
+        criteria_path,
+        &cases_dir,
+        None,
+        ScorerVersion::V2_0MultiPitchAndContour,
+    )?;
+
+    // Copy qualification report + scorer identity to top level of evidence package
+    let mut report_text = serde_json::to_string_pretty(&report)?;
+    report_text.push('\n');
+    std::fs::write(package_dir.join("qualification-report.json"), &report_text)?;
+
+    let mut scorer_text = serde_json::to_string_pretty(&report.scorer_identity)?;
+    scorer_text.push('\n');
+    std::fs::write(package_dir.join("scorer-identity.json"), &scorer_text)?;
+
+    // Copy manifest.json, criteria.json, and non-audio annotation/reference files
+    let annotations_dir = package_dir.join("annotations");
+    std::fs::create_dir_all(&annotations_dir)?;
+    std::fs::copy(manifest_path, annotations_dir.join("manifest.json"))?;
+    std::fs::copy(criteria_path, annotations_dir.join("criteria.json"))?;
+    if let Some(qual_root) = manifest_path.parent() {
+        let refs_src = qual_root.join("references");
+        if refs_src.is_dir() {
+            let refs_dst = annotations_dir.join("references");
+            std::fs::create_dir_all(&refs_dst)?;
+            let mut ref_files = Vec::new();
+            collect_files_recursive_sorted(&refs_src, &mut ref_files)?;
+            for rf in ref_files {
+                if let Some(fname) = rf.file_name() {
+                    std::fs::copy(&rf, refs_dst.join(fname))?;
+                }
+            }
+        }
+    }
+
+    // Write `original-recordings-hashes.json` (provenance + verified SHA-256 digests, without redistributing third-party audio)
+    let manifest: QualificationManifest =
+        serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;
+    let mut recording_hashes = Vec::new();
+    for case in &manifest.cases {
+        let res = report.cases.iter().find(|r| r.case_id == case.case_id);
+        recording_hashes.push(serde_json::json!({
+            "case_id": case.case_id,
+            "provenance_class": case.provenance_class,
+            "partition": case.partition,
+            "dataset": case.dataset,
+            "source_url": case.source_url,
+            "asset_identifier": case.asset_identifier,
+            "license": case.license,
+            "publisher_checksum": case.publisher_checksum,
+            "annotation_reference": case.annotation_reference,
+            "annotation_sha256": case.annotation_sha256,
+            "upstream_original_sha256": case.upstream_original_sha256,
+            "expected_wav_sha256": case.expected_wav_sha256,
+            "verified_original_sha256_at_run": res.and_then(|r| r.original_sha256.clone()),
+            "cue_packet_sha256": res.and_then(|r| r.cue_packet_sha256.clone()),
+            "dry_output_sha256": res.and_then(|r| r.dry_output_sha256.clone()),
+            "sample_rate": res.and_then(|r| r.sample_rate),
+            "frame_count": res.and_then(|r| r.frame_count),
+        }));
+    }
+    let mut orig_hashes_text = serde_json::to_string_pretty(&serde_json::json!({
+        "schema_version": "1.0.0",
+        "manifest_version": manifest.manifest_version,
+        "scorer_version": report.scorer_identity.scorer_version,
+        "cases": recording_hashes,
+    }))?;
+    orig_hashes_text.push('\n');
+    std::fs::write(
+        package_dir.join("original-recordings-hashes.json"),
+        &orig_hashes_text,
+    )?;
+
+    // Generate complete deterministic `evidence-files.sha256` over all packaged files
+    let sha_manifest_path = package_dir.join("evidence-files.sha256");
+    if sha_manifest_path.exists() {
+        let _ = std::fs::remove_file(&sha_manifest_path);
+    }
+    let mut all_files = Vec::new();
+    collect_files_recursive_sorted(package_dir, &mut all_files)?;
+    let mut sha_lines = Vec::with_capacity(all_files.len());
+    for f in &all_files {
+        let rel = f
+            .strip_prefix(package_dir)
+            .unwrap_or(f)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let h = digest::sha256(&std::fs::read(f)?);
+        sha_lines.push(format!("{h}  {rel}"));
+    }
+    sha_lines.sort();
+    let mut sha_body = sha_lines.join("\n");
+    sha_body.push('\n');
+    std::fs::write(&sha_manifest_path, &sha_body)?;
+
+    Ok(serde_json::json!({
+        "package_dir": package_dir.display().to_string(),
+        "scorer_version": report.scorer_identity.scorer_version,
+        "total_cases": report.total_cases,
+        "pass_count": report.pass_count,
+        "fail_count": report.fail_count,
+        "blocked_count": report.blocked_count,
+        "not_run_count": report.not_run_count,
+        "packaged_file_count": sha_lines.len(),
+        "evidence_manifest_sha256": digest::sha256(sha_body.as_bytes()),
+    }))
 }
 
 fn source_symbol_key_str(sym: studio_catalog::SourceSymbol) -> &'static str {
@@ -2092,7 +3977,16 @@ mod tests {
         let mics = mic_catalog();
         let surfaces = surface_catalog();
 
-        let res = evaluate_case(&case, &criteria, &sources, &mics, &surfaces, &dir).unwrap();
+        let res = evaluate_case(
+            &case,
+            &criteria,
+            &sources,
+            &mics,
+            &surfaces,
+            &dir,
+            ScorerVersion::V2_0MultiPitchAndContour,
+        )
+        .unwrap();
         assert_eq!(res.asset_provenance_status, "BLOCKED");
         assert_eq!(res.application_surface_status, "NOT RUN");
         assert_eq!(
@@ -2502,5 +4396,325 @@ mod tests {
             &criteria.musical_targets.unpitched_hits,
         );
         assert_eq!((up, ur), (1.0, 1.0));
+    }
+
+    #[test]
+    fn priority1_and_2_multipitch_contour_and_resonance_vs_false_excitation_audit() {
+        let rate = 48_000_u32;
+        let fs = f64::from(rate);
+        let criteria_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("source-qualification")
+            .join("criteria.json");
+        let criteria: QualificationCriteria =
+            serde_json::from_str(&std::fs::read_to_string(criteria_path).unwrap()).unwrap();
+
+        // 1. Priority 1: Identical audio evaluated under V1_0 vs V1_1 isolates pre-onset YIN boundary delta
+        let mut onset_sig = vec![0.0_f32; rate as usize * 2];
+        let on_i = (0.40 * fs) as usize;
+        let off_i = (0.95 * fs) as usize;
+        for (i, slot) in onset_sig[on_i..off_i].iter_mut().enumerate() {
+            let lt = i as f64 / fs;
+            *slot = (0.32 * (TAU * 330.0 * lt).sin() + 0.16 * (TAU * 660.0 * lt).sin()) as f32;
+        }
+        let v1_0_frames = compute_audio_pitch_frames_for_scorer(
+            &onset_sig,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+            ScorerVersion::V1_0Checkpoint5Mono,
+        );
+        let v1_1_frames = compute_audio_pitch_frames_for_scorer(
+            &onset_sig,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+            ScorerVersion::V1_1Checkpoint6Mono,
+        );
+        let v1_0_pre = v1_0_frames
+            .iter()
+            .filter(|&&(t, f0)| t < 0.395 && f0.is_some())
+            .count();
+        let v1_1_pre = v1_1_frames
+            .iter()
+            .filter(|&&(t, f0)| t < 0.395 && f0.is_some())
+            .count();
+        assert!(
+            v1_1_pre == 0 && v1_0_pre >= v1_1_pre,
+            "V1_1 pre-onset guard eliminates pre-onset window smear on identical audio (v1_0={v1_0_pre}, v1_1={v1_1_pre})"
+        );
+
+        // 2. Priority 2(a): Multi-pitch simultaneous triad (C4 + E4 + G4) passes without octave folding,
+        // while octave-corrupted triad (G5 instead of G4) fails!
+        let mut triad_good = vec![0.0_f32; rate as usize * 2];
+        let mut triad_oct_bad = vec![0.0_f32; rate as usize * 2];
+        let ts = (0.25 * fs) as usize;
+        let te = (1.05 * fs) as usize;
+        for i in 0..(te - ts) {
+            let lt = i as f64 / fs;
+            let env = (lt / 0.010).min(1.0) * (((te - ts - i) as f64) / (0.015 * fs)).min(1.0);
+            let voice = |f0: f64| {
+                (TAU * f0 * lt).sin()
+                    + 0.42 * (TAU * 2.0 * f0 * lt).sin()
+                    + 0.20 * (TAU * 3.0 * f0 * lt).sin()
+            };
+            triad_good[ts + i] =
+                (0.14 * env * (voice(261.63) + voice(329.63) + voice(392.00))) as f32;
+            triad_oct_bad[ts + i] =
+                (0.14 * env * (voice(261.63) + voice(329.63) + voice(784.00))) as f32;
+        }
+        let exp_triad = [
+            ExpectedEvent {
+                kind: "pitched".to_string(),
+                onset_s: 0.25,
+                offset_s: 1.05,
+                hz: Some(261.63),
+            },
+            ExpectedEvent {
+                kind: "pitched".to_string(),
+                onset_s: 0.25,
+                offset_s: 1.05,
+                hz: Some(329.63),
+            },
+            ExpectedEvent {
+                kind: "pitched".to_string(),
+                onset_s: 0.25,
+                offset_s: 1.05,
+                hz: Some(392.00),
+            },
+        ];
+        let exp_refs: Vec<&ExpectedEvent> = exp_triad.iter().collect();
+        let mp_good_frames = estimate_multi_pitch_frames(
+            &triad_good,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+        );
+        let mono_good_frames = compute_audio_pitch_frames(&triad_good, rate);
+        let (mp_good, _) = evaluate_multi_pitch_and_mismatch_table(
+            "triad_good",
+            ScorerVersion::V2_0MultiPitchAndContour,
+            &exp_refs,
+            &mono_good_frames,
+            &mp_good_frames,
+            &criteria.musical_targets.pitched_notes,
+        );
+        assert_eq!(mp_good.multi_pitch_recall, Some(1.0));
+        assert_eq!(mp_good.multi_pitch_precision, Some(1.0));
+        assert_eq!(mp_good.polyphonic_overlap_matched_count, 3);
+
+        let mp_bad_frames = estimate_multi_pitch_frames(
+            &triad_oct_bad,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+        );
+        let mono_bad_frames = compute_audio_pitch_frames(&triad_oct_bad, rate);
+        let (mp_bad, bad_tbl) = evaluate_multi_pitch_and_mismatch_table(
+            "triad_oct_bad",
+            ScorerVersion::V2_0MultiPitchAndContour,
+            &exp_refs,
+            &mono_bad_frames,
+            &mp_bad_frames,
+            &criteria.musical_targets.pitched_notes,
+        );
+        assert!(
+            mp_bad.multi_pitch_recall.unwrap() < 0.75,
+            "Octave-shifted voice in triad must NOT match without octave folding: {:?}",
+            mp_bad
+        );
+        assert!(!bad_tbl.unmatched_detected_notes.is_empty());
+
+        // 3. Priority 2(b): Contour evaluator preserves expressive bend/vibrato velocity correlation
+        // and catches stair-stepped / flattened pitch!
+        let mut ref_bend = vec![0.0_f32; rate as usize * 2];
+        let mut dry_faithful = vec![0.0_f32; rate as usize * 2];
+        let mut dry_flattened = vec![0.0_f32; rate as usize * 2];
+        let mut ph_ref = 0.0_f64;
+        let mut ph_faith = 0.0_f64;
+        for i in 0..(te - ts) {
+            let lt = i as f64 / fs;
+            let frac = i as f64 / (te - ts) as f64;
+            let cents_expr = 160.0 * frac + 22.0 * (TAU * 5.5 * lt).sin();
+            let hz_ref = 220.0 * 2.0_f64.powf(cents_expr / 1200.0);
+            let hz_faith = 220.0 * 2.0_f64.powf((cents_expr + 2.0) / 1200.0);
+            ph_ref += TAU * hz_ref / fs;
+            ph_faith += TAU * hz_faith / fs;
+            ref_bend[ts + i] = (0.28 * (ph_ref.sin() + 0.35 * (2.0 * ph_ref).sin())) as f32;
+            dry_faithful[ts + i] = (0.28 * (ph_faith.sin() + 0.35 * (2.0 * ph_faith).sin())) as f32;
+            dry_flattened[ts + i] =
+                (0.28 * ((TAU * 220.0 * lt).sin() + 0.35 * (TAU * 440.0 * lt).sin())) as f32;
+        }
+        let cont_good = evaluate_reference_vs_dry_contour(
+            &ref_bend,
+            &dry_faithful,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+        );
+        let cont_flat = evaluate_reference_vs_dry_contour(
+            &ref_bend,
+            &dry_flattened,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+        );
+        assert!(
+            cont_good.pitch_velocity_correlation.unwrap_or(0.0) > 0.85,
+            "Faithful bend+vibrato must have high velocity correlation, got {:?}",
+            cont_good.pitch_velocity_correlation
+        );
+        assert!(
+            cont_flat.pitch_velocity_correlation.unwrap_or(1.0) < 0.15,
+            "Flattened/quantized pitch must fail velocity correlation, got {:?}",
+            cont_flat.pitch_velocity_correlation
+        );
+
+        // 4. Priority 2(c): Physical resonance vs false excitation separation
+        let mut ref_ring = vec![0.0_f32; rate as usize * 2];
+        let mut dry_resonance_only = vec![0.0_f32; rate as usize * 2];
+        let mut dry_with_false_blip = vec![0.0_f32; rate as usize * 2];
+        let n_on = (0.20 * fs) as usize;
+        let n_nom_off = (0.70 * fs) as usize;
+        let n_tail_end = (1.25 * fs) as usize;
+        for i in n_on..n_tail_end {
+            let lt = (i - n_on) as f64 / fs;
+            let env = if i < n_nom_off {
+                0.30 * (-lt / 0.65).exp()
+            } else {
+                let tail_t = (i - n_nom_off) as f64 / fs;
+                0.30 * (-0.50 / 0.65_f64).exp() * (-tail_t / 0.22).exp()
+            };
+            let s = (env * ((TAU * 220.0 * lt).sin() + 0.30 * (TAU * 440.0 * lt).sin())) as f32;
+            ref_ring[i] = s;
+            dry_resonance_only[i] = s;
+            dry_with_false_blip[i] = s;
+        }
+        // Inject a spurious unprompted 370 Hz excitation blip at 1.45-1.75 s (during reference silence)
+        let bs = (1.45 * fs) as usize;
+        let be = (1.75 * fs) as usize;
+        for (i, slot) in dry_with_false_blip[bs..be].iter_mut().enumerate() {
+            let lt = i as f64 / fs;
+            *slot = (0.24 * (TAU * 370.0 * lt).sin()) as f32;
+        }
+        let exp_single = [ExpectedEvent {
+            kind: "pitched".to_string(),
+            onset_s: 0.20,
+            offset_s: 0.70,
+            hz: Some(220.0),
+        }];
+        let exp_single_refs: Vec<&ExpectedEvent> = exp_single.iter().collect();
+
+        let res_clean_mono = compute_audio_pitch_frames(&dry_resonance_only, rate);
+        let res_clean_mp = estimate_multi_pitch_frames(
+            &dry_resonance_only,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+        );
+        let rep_clean = evaluate_resonance_vs_false_excitation(
+            &exp_single_refs,
+            &ref_ring,
+            &dry_resonance_only,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+            &res_clean_mono,
+            &res_clean_mp,
+        );
+        assert!(
+            rep_clean.physical_resonance_frames > 0 && rep_clean.false_excitation_frames == 0,
+            "Causal decaying post-offset tail must classify as physical resonance with 0 false excitation: {:?}",
+            rep_clean
+        );
+
+        let res_blip_mono = compute_audio_pitch_frames(&dry_with_false_blip, rate);
+        let res_blip_mp = estimate_multi_pitch_frames(
+            &dry_with_false_blip,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+        );
+        let rep_blip = evaluate_resonance_vs_false_excitation(
+            &exp_single_refs,
+            &ref_ring,
+            &dry_with_false_blip,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+            &res_blip_mono,
+            &res_blip_mp,
+        );
+        assert!(
+            rep_blip.false_excitation_frames >= 15 && rep_blip.silent_hallucination_frames >= 15,
+            "Spurious post-offset blip must classify as false excitation: {:?}",
+            rep_blip
+        );
+    }
+
+    #[test]
+    fn priority5_manual_refinements_alter_session_dry_audio_without_affecting_qualification_campaign(
+    ) {
+        let rate = 48_000u32;
+        let fs = f64::from(rate);
+        let mut samples = vec![0.0_f32; (rate as f64 * 1.3) as usize];
+        let s0 = (0.15 * fs) as usize;
+        let s1 = (0.95 * fs) as usize;
+        for (i, slot) in samples[s0..s1].iter_mut().enumerate() {
+            let lt = i as f64 / fs;
+            let env = (lt / 0.008).min(1.0) * (-lt / 0.55).exp();
+            let sig = (TAU * 220.0 * lt).sin()
+                + 0.45 * (TAU * 440.0 * lt).sin()
+                + 0.22 * (TAU * 660.0 * lt).sin();
+            *slot = (0.35 * env * sig) as f32;
+        }
+        let sources = studio_catalog::source_catalog();
+        let (_, entry) = studio_catalog::find_source_by_id(
+            &sources,
+            "strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_",
+        )
+        .unwrap();
+        let voicing = reperform::VoicingControls::default();
+
+        let (perf, _) = reperform::analyze_for_source(&samples, rate, entry).unwrap();
+        let pure_dry = perf
+            .synthesize_dry_with_instructions(entry, &voicing, None, None)
+            .unwrap();
+        let ev_before = perf.evidence_sha256().unwrap();
+        assert!(!perf.notes().is_empty());
+
+        let mut instr = reperform::DryRenderInstructions::new(ev_before.clone());
+        instr
+            .upsert_patch(
+                &perf,
+                reperform::NoteEditPatch {
+                    index: 0,
+                    pitch_offset_cents: Some(100.0),
+                    pitch_center_blend: Some(0.45),
+                    damping_scale: Some(1.30),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let refined_dry = perf
+            .synthesize_dry_with_instructions(entry, &voicing, Some(&instr), None)
+            .unwrap();
+        assert_eq!(perf.evidence_sha256().unwrap(), ev_before);
+
+        let pure_frames = compute_audio_pitch_frames(&pure_dry, rate);
+        let refined_frames = compute_audio_pitch_frames(&refined_dry, rate);
+        let median_voiced = |frames: &[(f64, Option<f64>)]| -> f64 {
+            let mut v: Vec<f64> = frames
+                .iter()
+                .filter(|(t, _)| *t >= 0.25 && *t <= 0.75)
+                .filter_map(|(_, hz)| *hz)
+                .collect();
+            v.sort_by(|a, b| a.total_cmp(b));
+            v[v.len() / 2]
+        };
+        let cents_shift: f64 =
+            1200.0 * (median_voiced(&refined_frames) / median_voiced(&pure_frames)).log2();
+        assert!(
+            (cents_shift - 100.0).abs() < 18.0,
+            "Expected ~+100c deliberate refinement shift on synthesized dry take, got {cents_shift:.2}c"
+        );
+
+        // Removing the patch restores bit-identical unrefined Stage 1 audio while keeping evidence untouched.
+        assert!(instr.remove_patch(0));
+        assert!(instr.is_empty());
+        let restored_dry = perf
+            .synthesize_dry_with_instructions(entry, &voicing, Some(&instr), None)
+            .unwrap();
+        assert_eq!(pure_dry, restored_dry);
+        assert_eq!(perf.evidence_sha256().unwrap(), ev_before);
     }
 }

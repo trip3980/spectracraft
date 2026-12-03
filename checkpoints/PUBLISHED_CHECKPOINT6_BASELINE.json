@@ -1,0 +1,21 @@
+{
+  "published_at_utc": "2026-12-03T18:45:00Z",
+  "baseline_checkpoint": "checkpoint6",
+  "record_revision": 12,
+  "archive_path": "checkpoints/checkpoint6-verified-handoff.tar.gz",
+  "archive_sha256": "6b8dd0dafa890cc51ce5e5f72bf1b09f3abbe37e170da89d14fac0ba74f20b01",
+  "final_file_manifest_path": "docs/checkpoints/checkpoint6/checkpoint6-final-files.sha256",
+  "source_sha256_manifest_digest": "fbb990fdde068328aad29f251e83fb4ce7bd1dd493a84b1c3b63868a46460868",
+  "status_json_sha256": "f21b82fa3ecb58f3de0fb03f34c872abfe1e60801f01dbee3e0359eec12104f9",
+  "audit_progress_sha256": "8fe61a4c712ee18736ee248dc083eb68ec6caac86176ca40e4ff25c7c66afc63",
+  "verified_baseline_counts": {
+    "core_lib_tests_passed": 174,
+    "core_integration_tests_passed": 64,
+    "core_integration_suites_passed": 15,
+    "gpui_tests_passed": 12,
+    "tauri_tests_passed": 10,
+    "catalog_sources": 138,
+    "capability_classes": 15
+  },
+  "preservation_contract": "Published and verified untouched prior to SPECTRACRAFT CHECKPOINT6 CONTINUATION CONTRACT implementation."
+}

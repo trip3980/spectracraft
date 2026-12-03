@@ -835,6 +835,44 @@ pub fn get_validated_source(
     })
 }
 
+/// Return distinct [`SourceCategory`] values present in `sources` in canonical catalog order.
+pub fn catalog_categories(sources: &[SourceEntry]) -> Vec<SourceCategory> {
+    let mut out = Vec::with_capacity(SourceCategory::ALL.len());
+    for cat in SourceCategory::ALL {
+        if sources.iter().any(|s| s.category == cat) {
+            out.push(cat);
+        }
+    }
+    out
+}
+
+/// Return distinct `family` names within `category` in first-appearance catalog order.
+pub fn catalog_families_for_category(
+    sources: &[SourceEntry],
+    category: SourceCategory,
+) -> Vec<String> {
+    let mut families: Vec<String> = Vec::new();
+    for entry in sources.iter().filter(|s| s.category == category) {
+        if !families.iter().any(|f| f == &entry.family) {
+            families.push(entry.family.clone());
+        }
+    }
+    families
+}
+
+/// Return `(catalog_index, &SourceEntry)` pairs matching `(category, family)` in catalog order.
+pub fn catalog_sources_for_category_and_family<'a>(
+    sources: &'a [SourceEntry],
+    category: SourceCategory,
+    family: &str,
+) -> Vec<(usize, &'a SourceEntry)> {
+    sources
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| s.category == category && s.family == family)
+        .collect()
+}
+
 /// Full offline 138-source frequency & resonance catalog from `capture-reference/source-profiles-138.json`.
 /// Zero runtime network access; published ranges are reference only and never clamp cues.
 pub fn source_catalog() -> Vec<SourceEntry> {

@@ -987,34 +987,112 @@ pub fn derive_voice_track_for_render(
 ) -> VoiceTrack {
     let mut derived = track.clone();
 
+    let nyquist_guard = (f64::from(derived.sample_rate) * 0.44).max(SOLO_VOICE_MIN_F0_HZ);
     if let Some(instr) = instructions {
         for patch in &instr.note_patches {
             let Some(note) = notes.get(patch.index) else {
                 continue;
             };
-            if let Some(raw_scale) = patch.level_scale {
-                let scale = if raw_scale.is_finite() {
-                    raw_scale.clamp(0.0, 2.0)
+            let lo = note.start - 1e-6;
+            let hi = note.end + 1e-6;
+            let span = (note.end - note.start).max(1e-3);
+
+            if patch.muted == Some(true) {
+                for fr in &mut derived.frames {
+                    let t = f64::from(fr.time_s);
+                    if t >= lo && t <= hi {
+                        fr.rms = 0.0;
+                        fr.state = VoiceFrameState::Silence;
+                        fr.f0_hz = None;
+                        fr.voicing_confidence = 0.0;
+                    }
+                }
+                continue;
+            }
+
+            let level_scale = patch
+                .level_scale
+                .filter(|v| v.is_finite())
+                .map(|v| v.clamp(0.0, 2.0))
+                .unwrap_or(1.0);
+            let damping_scale = patch
+                .damping_scale
+                .filter(|v| v.is_finite())
+                .map(|v| v.clamp(0.25, 4.0))
+                .unwrap_or(1.0);
+            let center_blend = patch
+                .pitch_center_blend
+                .filter(|v| v.is_finite())
+                .map(|v| v.clamp(0.0, 1.0))
+                .unwrap_or(0.0);
+            let offset_cents = patch
+                .pitch_offset_cents
+                .filter(|v| v.is_finite())
+                .map(|v| v.clamp(-2400.0, 2400.0))
+                .unwrap_or(0.0);
+            let pitch_ratio = 2.0_f64.powf(offset_cents / 1200.0);
+
+            let note_fallback_hz = note.hz.first().copied().unwrap_or(0.0);
+            let note_median_f0 = if center_blend > 1e-6 {
+                let mut voiced_f0s: Vec<f64> = derived
+                    .frames
+                    .iter()
+                    .filter(|fr| {
+                        let t = f64::from(fr.time_s);
+                        t >= lo && t <= hi && fr.state == VoiceFrameState::Voiced
+                    })
+                    .filter_map(|fr| fr.f0_hz.map(f64::from))
+                    .filter(|&hz| hz.is_finite() && hz > 0.0)
+                    .collect();
+                if voiced_f0s.is_empty() {
+                    note_fallback_hz
+                } else {
+                    voiced_f0s.sort_by(|a, b| a.total_cmp(b));
+                    voiced_f0s[voiced_f0s.len() / 2]
+                }
+            } else {
+                note_fallback_hz
+            };
+
+            for fr in &mut derived.frames {
+                let t = f64::from(fr.time_s);
+                if t < lo || t > hi {
+                    continue;
+                }
+                let frac = ((t - note.start) / span).clamp(0.0, 1.0);
+                let damp_env = if (damping_scale - 1.0).abs() > 1e-6 {
+                    (1.0 - (damping_scale - 1.0) * 0.28 * frac).clamp(0.18, 1.55)
                 } else {
                     1.0
                 };
-                if (scale - 1.0).abs() > 1e-6 {
-                    let lo = note.start - 1e-6;
-                    let hi = note.end + 1e-6;
-                    for fr in &mut derived.frames {
-                        let t = f64::from(fr.time_s);
-                        if t >= lo && t <= hi {
-                            let scaled = (f64::from(fr.rms) * scale).clamp(0.0, 3.85) as f32;
-                            if scaled <= 1e-7 {
-                                fr.rms = 0.0;
-                                fr.state = VoiceFrameState::Silence;
-                                fr.f0_hz = None;
-                                fr.voicing_confidence = 0.0;
-                            } else {
-                                fr.rms = scaled;
-                            }
-                        }
+                let eff_scale = level_scale * damp_env;
+                if (eff_scale - 1.0).abs() > 1e-6 {
+                    let scaled = (f64::from(fr.rms) * eff_scale).clamp(0.0, 3.85) as f32;
+                    if scaled <= 1e-7 {
+                        fr.rms = 0.0;
+                        fr.state = VoiceFrameState::Silence;
+                        fr.f0_hz = None;
+                        fr.voicing_confidence = 0.0;
+                        continue;
                     }
+                    fr.rms = scaled;
+                }
+                if let Some(raw_f0) = fr.f0_hz {
+                    let mut hz = f64::from(raw_f0);
+                    if center_blend > 1e-6 && note_median_f0 > 0.0 && hz > 0.0 {
+                        let dev_cents = 1200.0 * (hz / note_median_f0).log2().abs();
+                        // Preserve wide expressive vocal slides (> 115 cents) while stabilizing wobble.
+                        let eff_pull = if dev_cents > 115.0 {
+                            center_blend * 0.20
+                        } else {
+                            center_blend
+                        };
+                        hz += (note_median_f0 - hz) * eff_pull;
+                    }
+                    if offset_cents.abs() > 1e-6 {
+                        hz *= pitch_ratio;
+                    }
+                    fr.f0_hz = Some(hz.clamp(SOLO_VOICE_MIN_F0_HZ * 0.82, nyquist_guard) as f32);
                 }
             }
         }
@@ -1929,8 +2007,7 @@ mod tests {
             note_patches: vec![NoteEditPatch {
                 index: 0,
                 level_scale: Some(0.0),
-                re_picks: None,
-                repick: None,
+                ..Default::default()
             }],
         };
         let muted_dry = synthesize_solo_voice_with_instructions(

@@ -502,11 +502,13 @@ fn a01_a02_a03_transactional_project_save_reopen_resave_and_immutable_evidence()
         .begin_note_patch_dry_request(NoteEditPatch {
             index: 0,
             level_scale: Some(0.80),
+            pitch_offset_cents: Some(25.0),
+            damping_scale: Some(1.15),
             re_picks: Some(vec![RepickPatch {
                 offset_s: 0.12,
                 strength: 0.65,
             }]),
-            repick: None,
+            ..Default::default()
         })
         .unwrap();
     let JobOutcome::DryReady {
@@ -578,8 +580,9 @@ fn a01_a02_a03_transactional_project_save_reopen_resave_and_immutable_evidence()
         .begin_note_patch_dry_request(NoteEditPatch {
             index: 0,
             level_scale: Some(0.50),
-            re_picks: None,
-            repick: None,
+            pitch_offset_cents: Some(-50.0),
+            pitch_center_blend: Some(0.35),
+            ..Default::default()
         })
         .unwrap();
     let JobOutcome::DryReady {
@@ -599,6 +602,32 @@ fn a01_a02_a03_transactional_project_save_reopen_resave_and_immutable_evidence()
         .publish_dry_result_with_instructions(&pg2, pp2, pinstr2, ps2)
         .unwrap();
     assert_ne!(dry_v2.sha256, dry_v3.sha256);
+    assert_eq!(session.active_refinement_count(), 1);
+    assert!(session.render_instructions_sha256_short().is_some());
+
+    // Reversible reset of Note 0 restores pure Stage 1 (`dry_v1`) while Undo returns `dry_v3`!
+    let reset_spec = session.begin_reset_note_patch_dry_request(0).unwrap();
+    let JobOutcome::DryReady {
+        guard: rg,
+        performance: rp,
+        render_instructions: rinstr,
+        samples: rs,
+    } = execute_job(JobRequest::DryRegen {
+        spec: reset_spec,
+        cancel: CancellationToken::new(),
+    })
+    .unwrap()
+    else {
+        panic!("expected DryReady from note reset");
+    };
+    let dry_reset = session
+        .publish_dry_result_with_instructions(&rg, rp, rinstr, rs)
+        .unwrap();
+    assert_eq!(dry_reset.sha256, dry_v1.sha256);
+    assert_eq!(session.active_refinement_count(), 0);
+    assert!(session.undo());
+    assert_eq!(session.dry.as_ref().unwrap().sha256, dry_v3.sha256);
+    assert_eq!(session.active_refinement_count(), 1);
 
     // Same-folder project resave spec succeeds!
     let save_v2 = session

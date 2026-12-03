@@ -1,0 +1,1602 @@
+{
+  "criteria_sha256": "32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96",
+  "purpose": "Priority 1 identical-scorer attribution: evaluates checkpoint5 audio and current audio under identical independent scorer versions (v1.0.0, v1.1.0, v2.0.0) so scorer-boundary changes are never misattributed to reconstruction improvements.",
+  "real_recording_cases": [
+    {
+      "audio_bit_identical_between_cp5_and_current": true,
+      "case_id": "real_monniaux_slow_solo_20110108",
+      "checkpoint5_audio": {
+        "analyzer_used": "reperform::analyze_guitar (checkpoint5 prototype routing)",
+        "cue_packet_sha256": "72d092f86acc6c1a4e354446ece15be1cc7e8a0be8fae0b3b385520096611883",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "3c2c814474ed4292d1bf9ab169840102a7ca25abe48902e783f158a36b6b2c03",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.8248882265275708,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.8169398907103825,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 3111,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 174.8175084053999,
+              "contour_median_abs_cents": 1.3437718270699148,
+              "contour_raw_octave_error_rate": 0.04468016714882674,
+              "contour_within_25c_rate": 0.8775313404050145,
+              "contour_within_50c_rate": 0.8981035036965606,
+              "dry_voiced_frames": 3289,
+              "envelope_correlation": 0.8745750446763766,
+              "pitch_velocity_correlation": 0.7540800462094726,
+              "reference_voiced_frames": 3280,
+              "total_frames": 4026,
+              "voicing_agreement_rate": 0.9138102334823647
+            },
+            "multi_pitch": {
+              "detected_event_count": 145,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 128,
+              "false_excitation_rate": 0.17158176943699732,
+              "outside_nominal_frames": 746,
+              "physical_resonance_frames": 50,
+              "physical_resonance_rate": 0.06702412868632708,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 99,
+              "total_outside_voiced_frames": 178,
+              "total_outside_voiced_rate": 0.2386058981233244,
+              "unprompted_attack_frames": 29
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
+        "cue_packet_sha256": "72d092f86acc6c1a4e354446ece15be1cc7e8a0be8fae0b3b385520096611883",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "3c2c814474ed4292d1bf9ab169840102a7ca25abe48902e783f158a36b6b2c03",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.8248882265275708,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.8169398907103825,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 3111,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 174.8175084053999,
+              "contour_median_abs_cents": 1.3437718270699148,
+              "contour_raw_octave_error_rate": 0.04468016714882674,
+              "contour_within_25c_rate": 0.8775313404050145,
+              "contour_within_50c_rate": 0.8981035036965606,
+              "dry_voiced_frames": 3289,
+              "envelope_correlation": 0.8745750446763766,
+              "pitch_velocity_correlation": 0.7540800462094726,
+              "reference_voiced_frames": 3280,
+              "total_frames": 4026,
+              "voicing_agreement_rate": 0.9138102334823647
+            },
+            "multi_pitch": {
+              "detected_event_count": 145,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 128,
+              "false_excitation_rate": 0.17158176943699732,
+              "outside_nominal_frames": 746,
+              "physical_resonance_frames": 50,
+              "physical_resonance_rate": 0.06702412868632708,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 99,
+              "total_outside_voiced_frames": 178,
+              "total_outside_voiced_rate": 0.2386058981233244,
+              "unprompted_attack_frames": 29
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Strings — Plucked & Fretted",
+      "partition": "development",
+      "source_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz"
+    },
+    {
+      "audio_bit_identical_between_cp5_and_current": true,
+      "case_id": "real_guitarset_04_jazz1_200_b_solo_mic",
+      "checkpoint5_audio": {
+        "analyzer_used": "reperform::analyze_guitar (checkpoint5 prototype routing)",
+        "cue_packet_sha256": "1ecf3395d4414bf0cbaed96073a369021572ce031cbb2a6a5aadd831d29a760f",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "b64d6c64e35359a592e5d26ecfda9aacf227eabb703a2df1dc3de461dce99f3b",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": 0.87422934648582,
+            "continuous_pitch_octave_error_rate": 0.0,
+            "false_voicing_unvoiced_rate": 0.13023255813953488,
+            "pitched_offset_precision": 0.7466666666666667,
+            "pitched_offset_recall": 0.8615384615384616,
+            "pitched_precision": 0.8,
+            "pitched_recall": 0.9230769230769231,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": 0.872996300863132,
+            "continuous_pitch_octave_error_rate": 0.0,
+            "false_voicing_unvoiced_rate": 0.10232558139534884,
+            "pitched_offset_precision": 0.7466666666666667,
+            "pitched_offset_recall": 0.8615384615384616,
+            "pitched_precision": 0.8,
+            "pitched_recall": 0.9230769230769231,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 858,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 137.25191388078065,
+              "contour_median_abs_cents": 10.486795551021887,
+              "contour_raw_octave_error_rate": 0.038461538461538464,
+              "contour_within_25c_rate": 0.8508158508158508,
+              "contour_within_50c_rate": 0.8822843822843823,
+              "dry_voiced_frames": 975,
+              "envelope_correlation": 0.9434297184283007,
+              "pitch_velocity_correlation": 0.7261542244446689,
+              "reference_voiced_frames": 918,
+              "total_frames": 1435,
+              "voicing_agreement_rate": 0.8766550522648083
+            },
+            "multi_pitch": {
+              "detected_event_count": 69,
+              "expected_event_count": 65,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": 0.6956521739130435,
+              "multi_pitch_offset_recall": 0.7384615384615385,
+              "multi_pitch_precision": 0.7536231884057971,
+              "multi_pitch_recall": 0.8,
+              "polyphonic_overlap_expected_count": 8,
+              "polyphonic_overlap_matched_count": 7
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
+              "false_excitation_frames": 20,
+              "false_excitation_rate": 0.09302325581395349,
+              "outside_nominal_frames": 215,
+              "physical_resonance_frames": 11,
+              "physical_resonance_rate": 0.05116279069767442,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 20,
+              "total_outside_voiced_frames": 31,
+              "total_outside_voiced_rate": 0.14418604651162792,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
+        "cue_packet_sha256": "1ecf3395d4414bf0cbaed96073a369021572ce031cbb2a6a5aadd831d29a760f",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "b64d6c64e35359a592e5d26ecfda9aacf227eabb703a2df1dc3de461dce99f3b",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": 0.87422934648582,
+            "continuous_pitch_octave_error_rate": 0.0,
+            "false_voicing_unvoiced_rate": 0.13023255813953488,
+            "pitched_offset_precision": 0.7466666666666667,
+            "pitched_offset_recall": 0.8615384615384616,
+            "pitched_precision": 0.8,
+            "pitched_recall": 0.9230769230769231,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": 0.872996300863132,
+            "continuous_pitch_octave_error_rate": 0.0,
+            "false_voicing_unvoiced_rate": 0.10232558139534884,
+            "pitched_offset_precision": 0.7466666666666667,
+            "pitched_offset_recall": 0.8615384615384616,
+            "pitched_precision": 0.8,
+            "pitched_recall": 0.9230769230769231,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 858,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 137.25191388078065,
+              "contour_median_abs_cents": 10.486795551021887,
+              "contour_raw_octave_error_rate": 0.038461538461538464,
+              "contour_within_25c_rate": 0.8508158508158508,
+              "contour_within_50c_rate": 0.8822843822843823,
+              "dry_voiced_frames": 975,
+              "envelope_correlation": 0.9434297184283007,
+              "pitch_velocity_correlation": 0.7261542244446689,
+              "reference_voiced_frames": 918,
+              "total_frames": 1435,
+              "voicing_agreement_rate": 0.8766550522648083
+            },
+            "multi_pitch": {
+              "detected_event_count": 69,
+              "expected_event_count": 65,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": 0.6956521739130435,
+              "multi_pitch_offset_recall": 0.7384615384615385,
+              "multi_pitch_precision": 0.7536231884057971,
+              "multi_pitch_recall": 0.8,
+              "polyphonic_overlap_expected_count": 8,
+              "polyphonic_overlap_matched_count": 7
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
+              "false_excitation_frames": 20,
+              "false_excitation_rate": 0.09302325581395349,
+              "outside_nominal_frames": 215,
+              "physical_resonance_frames": 11,
+              "physical_resonance_rate": 0.05116279069767442,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 20,
+              "total_outside_voiced_frames": 31,
+              "total_outside_voiced_rate": 0.14418604651162792,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Strings — Plucked & Fretted",
+      "partition": "development",
+      "source_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz"
+    },
+    {
+      "audio_bit_identical_between_cp5_and_current": true,
+      "case_id": "real_guitarset_00_bn1_129_eb_solo_mic",
+      "checkpoint5_audio": {
+        "analyzer_used": "reperform::analyze_guitar (checkpoint5 prototype routing)",
+        "cue_packet_sha256": "8211cbfa77e60feb3b30b4f4ffa90685983099286cf5fdee2ca9963e591b08e5",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "f12d3d9dc609518af390ccee00da9735b997fde2e9eb705cc395ba4e766587a3",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": 0.5784457478005866,
+            "continuous_pitch_octave_error_rate": 0.04325513196480939,
+            "false_voicing_unvoiced_rate": 0.25,
+            "pitched_offset_precision": 0.3888888888888889,
+            "pitched_offset_recall": 0.39436619718309857,
+            "pitched_precision": 0.6666666666666666,
+            "pitched_recall": 0.676056338028169,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": 0.5751466275659824,
+            "continuous_pitch_octave_error_rate": 0.04325513196480939,
+            "false_voicing_unvoiced_rate": 0.2361111111111111,
+            "pitched_offset_precision": 0.39436619718309857,
+            "pitched_offset_recall": 0.39436619718309857,
+            "pitched_precision": 0.676056338028169,
+            "pitched_recall": 0.676056338028169,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 1726,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 320.84842459113173,
+              "contour_median_abs_cents": 12.473269584003821,
+              "contour_raw_octave_error_rate": 0.093279258400927,
+              "contour_within_25c_rate": 0.7323290845886443,
+              "contour_within_50c_rate": 0.7560834298957126,
+              "dry_voiced_frames": 1863,
+              "envelope_correlation": 0.9366680041690145,
+              "pitch_velocity_correlation": 0.8005261979461067,
+              "reference_voiced_frames": 1854,
+              "total_frames": 2227,
+              "voicing_agreement_rate": 0.8810058374494836
+            },
+            "multi_pitch": {
+              "detected_event_count": 63,
+              "expected_event_count": 71,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": 0.2698412698412698,
+              "multi_pitch_offset_recall": 0.23943661971830985,
+              "multi_pitch_precision": 0.5873015873015873,
+              "multi_pitch_recall": 0.5211267605633803,
+              "polyphonic_overlap_expected_count": 52,
+              "polyphonic_overlap_matched_count": 29
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
+              "false_excitation_frames": 17,
+              "false_excitation_rate": 0.2361111111111111,
+              "outside_nominal_frames": 72,
+              "physical_resonance_frames": 0,
+              "physical_resonance_rate": 0.0,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 17,
+              "total_outside_voiced_frames": 17,
+              "total_outside_voiced_rate": 0.2361111111111111,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
+        "cue_packet_sha256": "8211cbfa77e60feb3b30b4f4ffa90685983099286cf5fdee2ca9963e591b08e5",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "f12d3d9dc609518af390ccee00da9735b997fde2e9eb705cc395ba4e766587a3",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": 0.5784457478005866,
+            "continuous_pitch_octave_error_rate": 0.04325513196480939,
+            "false_voicing_unvoiced_rate": 0.25,
+            "pitched_offset_precision": 0.3888888888888889,
+            "pitched_offset_recall": 0.39436619718309857,
+            "pitched_precision": 0.6666666666666666,
+            "pitched_recall": 0.676056338028169,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": 0.5751466275659824,
+            "continuous_pitch_octave_error_rate": 0.04325513196480939,
+            "false_voicing_unvoiced_rate": 0.2361111111111111,
+            "pitched_offset_precision": 0.39436619718309857,
+            "pitched_offset_recall": 0.39436619718309857,
+            "pitched_precision": 0.676056338028169,
+            "pitched_recall": 0.676056338028169,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 1726,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 320.84842459113173,
+              "contour_median_abs_cents": 12.473269584003821,
+              "contour_raw_octave_error_rate": 0.093279258400927,
+              "contour_within_25c_rate": 0.7323290845886443,
+              "contour_within_50c_rate": 0.7560834298957126,
+              "dry_voiced_frames": 1863,
+              "envelope_correlation": 0.9366680041690145,
+              "pitch_velocity_correlation": 0.8005261979461067,
+              "reference_voiced_frames": 1854,
+              "total_frames": 2227,
+              "voicing_agreement_rate": 0.8810058374494836
+            },
+            "multi_pitch": {
+              "detected_event_count": 63,
+              "expected_event_count": 71,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": 0.2698412698412698,
+              "multi_pitch_offset_recall": 0.23943661971830985,
+              "multi_pitch_precision": 0.5873015873015873,
+              "multi_pitch_recall": 0.5211267605633803,
+              "polyphonic_overlap_expected_count": 52,
+              "polyphonic_overlap_matched_count": 29
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
+              "false_excitation_frames": 17,
+              "false_excitation_rate": 0.2361111111111111,
+              "outside_nominal_frames": 72,
+              "physical_resonance_frames": 0,
+              "physical_resonance_rate": 0.0,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 17,
+              "total_outside_voiced_frames": 17,
+              "total_outside_voiced_rate": 0.2361111111111111,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Strings — Plucked & Fretted",
+      "partition": "validation",
+      "source_capability": "pitched_guitar_analyzer_75_1400hz_hp65hz"
+    },
+    {
+      "audio_bit_identical_between_cp5_and_current": true,
+      "case_id": "real_vocalset_male4_caro_straight",
+      "checkpoint5_audio": {
+        "analyzer_used": "voice_model::analyze_solo_voice_performance (checkpoint5)",
+        "cue_packet_sha256": "30db4aa5920b4ac16dcce2a2405ff43330653b2225402ca5f64b8b5408e24d04",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "085d5ef291f849741a997d687be35e98311e3766c73f5e269fcd3fb4be270db5",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.7714109673444239,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.7695625385089341,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 2492,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 2.1671277096094714,
+              "contour_median_abs_cents": 1.3495186742057226,
+              "contour_raw_octave_error_rate": 0.0056179775280898875,
+              "contour_within_25c_rate": 0.9923756019261637,
+              "contour_within_50c_rate": 0.9935794542536116,
+              "dry_voiced_frames": 2498,
+              "envelope_correlation": 0.9920298078524217,
+              "pitch_velocity_correlation": 0.8560244747074967,
+              "reference_voiced_frames": 2710,
+              "total_frames": 3246,
+              "voicing_agreement_rate": 0.9309919901417129
+            },
+            "multi_pitch": {
+              "detected_event_count": 201,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 0,
+              "false_excitation_rate": 0.0,
+              "outside_nominal_frames": 536,
+              "physical_resonance_frames": 6,
+              "physical_resonance_rate": 0.011194029850746268,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 0,
+              "total_outside_voiced_frames": 6,
+              "total_outside_voiced_rate": 0.011194029850746268,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "voice_model::analyze_solo_voice_performance (60-1100 Hz gender-agnostic YIN + 24-band spectral envelope + 4-band aperiodicity)",
+        "cue_packet_sha256": "30db4aa5920b4ac16dcce2a2405ff43330653b2225402ca5f64b8b5408e24d04",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "085d5ef291f849741a997d687be35e98311e3766c73f5e269fcd3fb4be270db5",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.7714109673444239,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.7695625385089341,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 2492,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 2.1671277096094714,
+              "contour_median_abs_cents": 1.3495186742057226,
+              "contour_raw_octave_error_rate": 0.0056179775280898875,
+              "contour_within_25c_rate": 0.9923756019261637,
+              "contour_within_50c_rate": 0.9935794542536116,
+              "dry_voiced_frames": 2498,
+              "envelope_correlation": 0.9920298078524217,
+              "pitch_velocity_correlation": 0.8560244747074967,
+              "reference_voiced_frames": 2710,
+              "total_frames": 3246,
+              "voicing_agreement_rate": 0.9309919901417129
+            },
+            "multi_pitch": {
+              "detected_event_count": 201,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 0,
+              "false_excitation_rate": 0.0,
+              "outside_nominal_frames": 536,
+              "physical_resonance_frames": 6,
+              "physical_resonance_rate": 0.011194029850746268,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 0,
+              "total_outside_voiced_frames": 6,
+              "total_outside_voiced_rate": 0.011194029850746268,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Male",
+      "partition": "development",
+      "source_capability": "solo_voice_60_1100hz_harmonic_stochastic"
+    },
+    {
+      "audio_bit_identical_between_cp5_and_current": true,
+      "case_id": "real_vocalset_male10_dona_vibrato",
+      "checkpoint5_audio": {
+        "analyzer_used": "voice_model::analyze_solo_voice_performance (checkpoint5)",
+        "cue_packet_sha256": "1c47a7ab8f2d6bf6bf4eee3333e8a01df1f8a49c1c5ebfe82765640a063cf416",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "44671facf78227661b69ca46bc8621d1424d00a79e97f920b52dde429d61c7c8",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.3159216474133601,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.31441486690105475,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 626,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 47.12045080495424,
+              "contour_median_abs_cents": 4.941276595643717,
+              "contour_raw_octave_error_rate": 0.019169329073482427,
+              "contour_within_25c_rate": 0.9329073482428115,
+              "contour_within_50c_rate": 0.950479233226837,
+              "dry_voiced_frames": 626,
+              "envelope_correlation": 0.9735984397666996,
+              "pitch_velocity_correlation": 0.6104158283404938,
+              "reference_voiced_frames": 1269,
+              "total_frames": 1991,
+              "voicing_agreement_rate": 0.6770467101958815
+            },
+            "multi_pitch": {
+              "detected_event_count": 311,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 0,
+              "false_excitation_rate": 0.0,
+              "outside_nominal_frames": 722,
+              "physical_resonance_frames": 0,
+              "physical_resonance_rate": 0.0,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 0,
+              "total_outside_voiced_frames": 0,
+              "total_outside_voiced_rate": 0.0,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "voice_model::analyze_solo_voice_performance (60-1100 Hz gender-agnostic YIN + 24-band spectral envelope + 4-band aperiodicity)",
+        "cue_packet_sha256": "1c47a7ab8f2d6bf6bf4eee3333e8a01df1f8a49c1c5ebfe82765640a063cf416",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "44671facf78227661b69ca46bc8621d1424d00a79e97f920b52dde429d61c7c8",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.3159216474133601,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.31441486690105475,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 626,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 47.12045080495424,
+              "contour_median_abs_cents": 4.941276595643717,
+              "contour_raw_octave_error_rate": 0.019169329073482427,
+              "contour_within_25c_rate": 0.9329073482428115,
+              "contour_within_50c_rate": 0.950479233226837,
+              "dry_voiced_frames": 626,
+              "envelope_correlation": 0.9735984397666996,
+              "pitch_velocity_correlation": 0.6104158283404938,
+              "reference_voiced_frames": 1269,
+              "total_frames": 1991,
+              "voicing_agreement_rate": 0.6770467101958815
+            },
+            "multi_pitch": {
+              "detected_event_count": 311,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 0,
+              "false_excitation_rate": 0.0,
+              "outside_nominal_frames": 722,
+              "physical_resonance_frames": 0,
+              "physical_resonance_rate": 0.0,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 0,
+              "total_outside_voiced_frames": 0,
+              "total_outside_voiced_rate": 0.0,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Male",
+      "partition": "validation",
+      "source_capability": "solo_voice_60_1100hz_harmonic_stochastic"
+    },
+    {
+      "audio_bit_identical_between_cp5_and_current": true,
+      "case_id": "real_vocalset_female1_caro_vibrato",
+      "checkpoint5_audio": {
+        "analyzer_used": "voice_model::analyze_solo_voice_performance (checkpoint5)",
+        "cue_packet_sha256": "ef48f0608ecbec0259862d59b650d66ca3066dd2f9b749216a8abca70b438bc9",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "91ad5102af6f5e259d26ede4a2543d1a2c6293441fb40549e78df05930722a9c",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.6041064198958935,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.597165991902834,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 2055,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 15.22118127889682,
+              "contour_median_abs_cents": 11.415696197422408,
+              "contour_raw_octave_error_rate": 0.00583941605839416,
+              "contour_within_25c_rate": 0.8540145985401459,
+              "contour_within_50c_rate": 0.9639902676399027,
+              "dry_voiced_frames": 2065,
+              "envelope_correlation": 0.989388779187094,
+              "pitch_velocity_correlation": 0.8527885601068191,
+              "reference_voiced_frames": 2719,
+              "total_frames": 3458,
+              "voicing_agreement_rate": 0.8050896471949104
+            },
+            "multi_pitch": {
+              "detected_event_count": 154,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 5,
+              "false_excitation_rate": 0.006765899864682003,
+              "outside_nominal_frames": 739,
+              "physical_resonance_frames": 5,
+              "physical_resonance_rate": 0.006765899864682003,
+              "silent_hallucination_frames": 1,
+              "spurious_pitch_frames": 4,
+              "total_outside_voiced_frames": 10,
+              "total_outside_voiced_rate": 0.013531799729364006,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "voice_model::analyze_solo_voice_performance (60-1100 Hz gender-agnostic YIN + 24-band spectral envelope + 4-band aperiodicity)",
+        "cue_packet_sha256": "ef48f0608ecbec0259862d59b650d66ca3066dd2f9b749216a8abca70b438bc9",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "91ad5102af6f5e259d26ede4a2543d1a2c6293441fb40549e78df05930722a9c",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.6041064198958935,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.597165991902834,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 2055,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 15.22118127889682,
+              "contour_median_abs_cents": 11.415696197422408,
+              "contour_raw_octave_error_rate": 0.00583941605839416,
+              "contour_within_25c_rate": 0.8540145985401459,
+              "contour_within_50c_rate": 0.9639902676399027,
+              "dry_voiced_frames": 2065,
+              "envelope_correlation": 0.989388779187094,
+              "pitch_velocity_correlation": 0.8527885601068191,
+              "reference_voiced_frames": 2719,
+              "total_frames": 3458,
+              "voicing_agreement_rate": 0.8050896471949104
+            },
+            "multi_pitch": {
+              "detected_event_count": 154,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 5,
+              "false_excitation_rate": 0.006765899864682003,
+              "outside_nominal_frames": 739,
+              "physical_resonance_frames": 5,
+              "physical_resonance_rate": 0.006765899864682003,
+              "silent_hallucination_frames": 1,
+              "spurious_pitch_frames": 4,
+              "total_outside_voiced_frames": 10,
+              "total_outside_voiced_rate": 0.013531799729364006,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Female",
+      "partition": "development",
+      "source_capability": "solo_voice_60_1100hz_harmonic_stochastic"
+    },
+    {
+      "audio_bit_identical_between_cp5_and_current": true,
+      "case_id": "real_vocalset_female9_dona_straight",
+      "checkpoint5_audio": {
+        "analyzer_used": "voice_model::analyze_solo_voice_performance (checkpoint5)",
+        "cue_packet_sha256": "f49ca773e3364bcccc18cee5308ccb800b46217ed0333cfc3a56472325c50eb8",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "1c5a715f0873d47fc0e0b026b864097c55b309c18c859ff3e6f7294f0a3c757c",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.6889002036659878,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.6756619144602851,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 1317,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 7.35330600842958,
+              "contour_median_abs_cents": 3.268605905058214,
+              "contour_raw_octave_error_rate": 0.0387243735763098,
+              "contour_within_25c_rate": 0.9384965831435079,
+              "contour_within_50c_rate": 0.9597570235383447,
+              "dry_voiced_frames": 1327,
+              "envelope_correlation": 0.9840239313812263,
+              "pitch_velocity_correlation": 0.9027352698724689,
+              "reference_voiced_frames": 1411,
+              "total_frames": 1964,
+              "voicing_agreement_rate": 0.9470468431771895
+            },
+            "multi_pitch": {
+              "detected_event_count": 41,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 1,
+              "false_excitation_rate": 0.0018083182640144665,
+              "outside_nominal_frames": 553,
+              "physical_resonance_frames": 9,
+              "physical_resonance_rate": 0.0162748643761302,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 1,
+              "total_outside_voiced_frames": 10,
+              "total_outside_voiced_rate": 0.018083182640144666,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "voice_model::analyze_solo_voice_performance (60-1100 Hz gender-agnostic YIN + 24-band spectral envelope + 4-band aperiodicity)",
+        "cue_packet_sha256": "f49ca773e3364bcccc18cee5308ccb800b46217ed0333cfc3a56472325c50eb8",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "1c5a715f0873d47fc0e0b026b864097c55b309c18c859ff3e6f7294f0a3c757c",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.6889002036659878,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.6756619144602851,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 1317,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 7.35330600842958,
+              "contour_median_abs_cents": 3.268605905058214,
+              "contour_raw_octave_error_rate": 0.0387243735763098,
+              "contour_within_25c_rate": 0.9384965831435079,
+              "contour_within_50c_rate": 0.9597570235383447,
+              "dry_voiced_frames": 1327,
+              "envelope_correlation": 0.9840239313812263,
+              "pitch_velocity_correlation": 0.9027352698724689,
+              "reference_voiced_frames": 1411,
+              "total_frames": 1964,
+              "voicing_agreement_rate": 0.9470468431771895
+            },
+            "multi_pitch": {
+              "detected_event_count": 41,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 1,
+              "false_excitation_rate": 0.0018083182640144665,
+              "outside_nominal_frames": 553,
+              "physical_resonance_frames": 9,
+              "physical_resonance_rate": 0.0162748643761302,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 1,
+              "total_outside_voiced_frames": 10,
+              "total_outside_voiced_rate": 0.018083182640144666,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Female",
+      "partition": "validation",
+      "source_capability": "solo_voice_60_1100hz_harmonic_stochastic"
+    },
+    {
+      "audio_bit_identical_between_cp5_and_current": false,
+      "case_id": "real_medley_solos_violin_track190",
+      "checkpoint5_audio": {
+        "analyzer_used": "reperform::analyze_guitar (checkpoint5 prototype routing)",
+        "cue_packet_sha256": "e09dfa7fd6ef31f4e7893a93a5f8ee2c9e2625dde3ea0463089bcc5e5cf7d813",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "b7e9c6eed7c7bd3cde36b09dcf0827ce590a930a2007eadf91536b8dfed7b9f6",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.2328767123287671,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.1815068493150685,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 45,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 1553.2788473150981,
+              "contour_median_abs_cents": 1584.420256306143,
+              "contour_raw_octave_error_rate": 0.0,
+              "contour_within_25c_rate": 0.15555555555555556,
+              "contour_within_50c_rate": 0.15555555555555556,
+              "dry_voiced_frames": 53,
+              "envelope_correlation": 0.658758547281765,
+              "pitch_velocity_correlation": null,
+              "reference_voiced_frames": 121,
+              "total_frames": 292,
+              "voicing_agreement_rate": 0.7123287671232876
+            },
+            "multi_pitch": {
+              "detected_event_count": 6,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 6,
+              "false_excitation_rate": 0.03508771929824561,
+              "outside_nominal_frames": 171,
+              "physical_resonance_frames": 2,
+              "physical_resonance_rate": 0.011695906432748537,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 5,
+              "total_outside_voiced_frames": 8,
+              "total_outside_voiced_rate": 0.04678362573099415,
+              "unprompted_attack_frames": 1
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "reperform::analyze_pitched_with_config (bowed high strings, 125-3200 Hz, 95 Hz HPF)",
+        "cue_packet_sha256": "0a6fc6ae01e998b31ad050822209d72f51701830d15d244afa6adb2653cb1bad",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "47f05e4b9312e24a3f08dc2b45a6978698f1ca9def5cfd0825b29fcc6b506646",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.09931506849315068,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.0684931506849315,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 20,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 476.95548148628023,
+              "contour_median_abs_cents": 2.5986604001432045,
+              "contour_raw_octave_error_rate": 0.05,
+              "contour_within_25c_rate": 0.65,
+              "contour_within_50c_rate": 0.65,
+              "dry_voiced_frames": 20,
+              "envelope_correlation": 0.3151077382432759,
+              "pitch_velocity_correlation": null,
+              "reference_voiced_frames": 121,
+              "total_frames": 292,
+              "voicing_agreement_rate": 0.6541095890410958
+            },
+            "multi_pitch": {
+              "detected_event_count": 0,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 0,
+              "false_excitation_rate": 0.0,
+              "outside_nominal_frames": 171,
+              "physical_resonance_frames": 0,
+              "physical_resonance_rate": 0.0,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 0,
+              "total_outside_voiced_frames": 0,
+              "total_outside_voiced_rate": 0.0,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Strings — Bowed",
+      "partition": "development",
+      "source_capability": "bowed_high_pitched_125_3200hz_hp95hz"
+    },
+    {
+      "audio_bit_identical_between_cp5_and_current": false,
+      "case_id": "real_pamies_vila_cello_human_player",
+      "checkpoint5_audio": {
+        "analyzer_used": "reperform::analyze_guitar (checkpoint5 prototype routing)",
+        "cue_packet_sha256": "c37580f488985cb4e370361c67d2e76121e435267ac6a23a9021347977bfffdb",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "6eda0480ccd5a6c0dbb4e0a70980186356f53d09224094bff39fa5fb61fb530d",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.784841795437822,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.7824871228844739,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 5140,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 296.35727166423254,
+              "contour_median_abs_cents": 3.7082622584020437,
+              "contour_raw_octave_error_rate": 0.14610894941634242,
+              "contour_within_25c_rate": 0.7077821011673152,
+              "contour_within_50c_rate": 0.7180933852140078,
+              "dry_voiced_frames": 5317,
+              "envelope_correlation": 0.7582440910969808,
+              "pitch_velocity_correlation": 0.7581308029926314,
+              "reference_voiced_frames": 5471,
+              "total_frames": 6795,
+              "voicing_agreement_rate": 0.9252391464311994
+            },
+            "multi_pitch": {
+              "detected_event_count": 123,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 113,
+              "false_excitation_rate": 0.08534743202416918,
+              "outside_nominal_frames": 1324,
+              "physical_resonance_frames": 64,
+              "physical_resonance_rate": 0.04833836858006042,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 98,
+              "total_outside_voiced_frames": 177,
+              "total_outside_voiced_rate": 0.1336858006042296,
+              "unprompted_attack_frames": 15
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
+        "cue_packet_sha256": "aa75da6fe83cd1adf881907daf9f8273e515b9d100e674edbebc339ee51c9afd",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "142fe51a2568f489a7f6ee2701d03fe457ab3616ca7fc3c0778eda9bd5f98362",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.7480500367917586,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.744223693892568,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 4976,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 9.989195324622258,
+              "contour_median_abs_cents": 0.6622783695370017,
+              "contour_raw_octave_error_rate": 0.014067524115755627,
+              "contour_within_25c_rate": 0.9786977491961415,
+              "contour_within_50c_rate": 0.9811093247588425,
+              "dry_voiced_frames": 5057,
+              "envelope_correlation": 0.9370571884210657,
+              "pitch_velocity_correlation": 0.5269105896184285,
+              "reference_voiced_frames": 5471,
+              "total_frames": 6795,
+              "voicing_agreement_rate": 0.9152317880794701
+            },
+            "multi_pitch": {
+              "detected_event_count": 134,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 8,
+              "false_excitation_rate": 0.006042296072507553,
+              "outside_nominal_frames": 1324,
+              "physical_resonance_frames": 73,
+              "physical_resonance_rate": 0.05513595166163142,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 1,
+              "total_outside_voiced_frames": 81,
+              "total_outside_voiced_rate": 0.06117824773413897,
+              "unprompted_attack_frames": 7
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Strings — Bowed",
+      "partition": "validation",
+      "source_capability": "bowed_low_wide_36_1600hz_hp28hz"
+    },
+    {
+      "audio_bit_identical_between_cp5_and_current": false,
+      "case_id": "real_medley_solos_flute_track161",
+      "checkpoint5_audio": {
+        "analyzer_used": "reperform::analyze_guitar (checkpoint5 prototype routing)",
+        "cue_packet_sha256": "596f869e9f923a583b22e366158d5b4a4a5ea1e78d6213c19fa669befd69305f",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "04ec12350784b67773b37f64c0b76fddd8e2239f6887cf21643dba42bb99df50",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.702054794520548,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.684931506849315,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 200,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 2.9004970619454107,
+              "contour_median_abs_cents": 1.2645937235904976,
+              "contour_raw_octave_error_rate": 0.01,
+              "contour_within_25c_rate": 0.98,
+              "contour_within_50c_rate": 0.985,
+              "dry_voiced_frames": 200,
+              "envelope_correlation": 0.7878174686732011,
+              "pitch_velocity_correlation": 0.7837252213384485,
+              "reference_voiced_frames": 212,
+              "total_frames": 292,
+              "voicing_agreement_rate": 0.958904109589041
+            },
+            "multi_pitch": {
+              "detected_event_count": 2,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 0,
+              "false_excitation_rate": 0.0,
+              "outside_nominal_frames": 80,
+              "physical_resonance_frames": 0,
+              "physical_resonance_rate": 0.0,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 0,
+              "total_outside_voiced_frames": 0,
+              "total_outside_voiced_rate": 0.0,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "reperform::analyze_pitched_with_config (flutes/recorders/whistles, 120-4200 Hz, 95 Hz HPF)",
+        "cue_packet_sha256": "cc4f41648d81e5eb01828e010bbcefc0d65759d70fbf746ee0cad7458e993ec2",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "2fff70f29244df53821794fc7ef1984d5512f8dc513114555edde1f974b065bc",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.7226027397260274,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.7123287671232876,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 208,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 5.075620814390774,
+              "contour_median_abs_cents": 1.291805172116351,
+              "contour_raw_octave_error_rate": 0.0,
+              "contour_within_25c_rate": 0.9615384615384616,
+              "contour_within_50c_rate": 0.9855769230769231,
+              "dry_voiced_frames": 208,
+              "envelope_correlation": 0.9500109403814686,
+              "pitch_velocity_correlation": 0.6919499039818084,
+              "reference_voiced_frames": 212,
+              "total_frames": 292,
+              "voicing_agreement_rate": 0.9863013698630136
+            },
+            "multi_pitch": {
+              "detected_event_count": 2,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 0,
+              "false_excitation_rate": 0.0,
+              "outside_nominal_frames": 80,
+              "physical_resonance_frames": 0,
+              "physical_resonance_rate": 0.0,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 0,
+              "total_outside_voiced_frames": 0,
+              "total_outside_voiced_rate": 0.0,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Winds — Woodwinds",
+      "partition": "development",
+      "source_capability": "woodwind_flute_pitched_120_4200hz_hp95hz"
+    },
+    {
+      "audio_bit_identical_between_cp5_and_current": false,
+      "case_id": "real_medley_solos_clarinet_track200",
+      "checkpoint5_audio": {
+        "analyzer_used": "reperform::analyze_guitar (checkpoint5 prototype routing)",
+        "cue_packet_sha256": "5ee771d7c6e5503b0640f9e3c9eb553938123e391619be2b5d3f7fb478f3c23c",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "67e7047e3a22a66ffe4eaa7e076048afc2e1ce4b3523445191a6ea51600eaf1d",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.5684931506849316,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.5605536332179931,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 150,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 2.213008686499344,
+              "contour_median_abs_cents": 0.45889094992558555,
+              "contour_raw_octave_error_rate": 0.0,
+              "contour_within_25c_rate": 0.9866666666666667,
+              "contour_within_50c_rate": 1.0,
+              "dry_voiced_frames": 162,
+              "envelope_correlation": 0.7825766548216742,
+              "pitch_velocity_correlation": 0.325262099467452,
+              "reference_voiced_frames": 151,
+              "total_frames": 289,
+              "voicing_agreement_rate": 0.9550173010380623
+            },
+            "multi_pitch": {
+              "detected_event_count": 3,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 11,
+              "false_excitation_rate": 0.07971014492753623,
+              "outside_nominal_frames": 138,
+              "physical_resonance_frames": 1,
+              "physical_resonance_rate": 0.007246376811594203,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 11,
+              "total_outside_voiced_frames": 12,
+              "total_outside_voiced_rate": 0.08695652173913043,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "current_audio": {
+        "analyzer_used": "reperform::analyze_pitched_with_config (single/double reeds & saxophones, 28-1800 Hz, 22 Hz HPF)",
+        "cue_packet_sha256": "53a1713cfa00b2cf1c0324f186fe63cd2c3001aa6c0b86ab9b33c7c64dbc9a0f",
+        "scores_by_identical_scorer": {
+          "dry_output_sha256": "72d029c86fd800da345a531499b5601b77bd0cb8ed11928bc99cc65e57167963",
+          "scorer_v1_0_checkpoint5_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.5342465753424658,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.0.0-checkpoint5-mono"
+          },
+          "scorer_v1_1_checkpoint6_mono": {
+            "continuous_pitch_frame_accuracy": null,
+            "continuous_pitch_octave_error_rate": null,
+            "false_voicing_unvoiced_rate": 0.5259515570934256,
+            "pitched_offset_precision": null,
+            "pitched_offset_recall": null,
+            "pitched_precision": null,
+            "pitched_recall": null,
+            "scorer_version": "v1.1.0-checkpoint6-mono"
+          },
+          "scorer_v2_0_multipitch_contour": {
+            "contour": {
+              "both_voiced_frames": 150,
+              "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+              "contour_cents_mae": 2.2289120927631303,
+              "contour_median_abs_cents": 0.44170024540032937,
+              "contour_raw_octave_error_rate": 0.0,
+              "contour_within_25c_rate": 0.9933333333333333,
+              "contour_within_50c_rate": 1.0,
+              "dry_voiced_frames": 152,
+              "envelope_correlation": 0.9820853624767326,
+              "pitch_velocity_correlation": 0.2307916378574174,
+              "reference_voiced_frames": 151,
+              "total_frames": 289,
+              "voicing_agreement_rate": 0.9896193771626297
+            },
+            "multi_pitch": {
+              "detected_event_count": 3,
+              "expected_event_count": 0,
+              "max_polyphony": 4,
+              "multi_pitch_offset_precision": null,
+              "multi_pitch_offset_recall": null,
+              "multi_pitch_precision": null,
+              "multi_pitch_recall": null,
+              "polyphonic_overlap_expected_count": 0,
+              "polyphonic_overlap_matched_count": 0
+            },
+            "resonance_vs_excitation": {
+              "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
+              "false_excitation_frames": 1,
+              "false_excitation_rate": 0.007246376811594203,
+              "outside_nominal_frames": 138,
+              "physical_resonance_frames": 1,
+              "physical_resonance_rate": 0.007246376811594203,
+              "silent_hallucination_frames": 0,
+              "spurious_pitch_frames": 1,
+              "total_outside_voiced_frames": 2,
+              "total_outside_voiced_rate": 0.014492753623188406,
+              "unprompted_attack_frames": 0
+            },
+            "scorer_version": "v2.0.0-multipitch-contour-resonance"
+          }
+        }
+      },
+      "display_family": "Winds — Woodwinds",
+      "partition": "validation",
+      "source_capability": "woodwind_reed_pitched_28_1800hz_hp22hz"
+    }
+  ],
+  "schema_version": "1.0.0"
+}

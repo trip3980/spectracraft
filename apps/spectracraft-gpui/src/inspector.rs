@@ -19,7 +19,7 @@ use spectracraft_mono::region_edit::RegionFixAction;
 use spectracraft_mono::reperform::{
     CharacterTarget, SourceAnalysisCapability, StraightenMode, source_analysis_capability,
 };
-use spectracraft_mono::studio_catalog::RoomPreset;
+use spectracraft_mono::studio_catalog::{RoomPreset, SourceCategory};
 
 fn section_card(title: &str, badge: Option<(&str, u32)>) -> gpui::Div {
     let mut header = div()
@@ -165,7 +165,70 @@ pub fn render_inspector(
     } else {
         ("Dry Ready", 0x34d399)
     };
+    let source_category = source_entry.category;
+    let source_family = source_entry.family.clone();
     let stage1 = section_card("Stage 1 - Dry Regeneration", Some(dry_badge))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(4.0))
+                .child(div().text_xs().text_color(rgb(0xa1a1ac)).child("Category:"))
+                .child(
+                    div()
+                        .flex()
+                        .gap(px(3.0))
+                        .child(action_btn(
+                            "cat-unknown",
+                            "Unknown",
+                            source_category == SourceCategory::Unknown,
+                            false,
+                            cx,
+                            |this, cx| this.select_source_category(SourceCategory::Unknown, cx),
+                        ))
+                        .child(action_btn(
+                            "cat-instr",
+                            "Instrument",
+                            source_category == SourceCategory::Instrument,
+                            false,
+                            cx,
+                            |this, cx| this.select_source_category(SourceCategory::Instrument, cx),
+                        ))
+                        .child(action_btn(
+                            "cat-human",
+                            "Human",
+                            source_category == SourceCategory::Human,
+                            false,
+                            cx,
+                            |this, cx| this.select_source_category(SourceCategory::Human, cx),
+                        )),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(4.0))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(0xa1a1ac))
+                        .child(format!("Family: {source_family}")),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .gap(px(3.0))
+                        .child(action_btn("fam-prev", "<", false, false, cx, |this, cx| {
+                            this.step_source_family(-1, cx);
+                        }))
+                        .child(action_btn("fam-next", ">", false, false, cx, |this, cx| {
+                            this.step_source_family(1, cx);
+                        })),
+                ),
+        )
         .child(
             div()
                 .flex()
@@ -181,11 +244,31 @@ pub fn render_inspector(
                 .child(
                     div()
                         .flex()
-                        .gap(px(4.0))
-                        .child(action_btn("src-prev", "<", false, false, cx, |this, cx| {
+                        .gap(px(3.0))
+                        .child(action_btn(
+                            "src-fam-prev",
+                            "<",
+                            false,
+                            false,
+                            cx,
+                            |this, cx| {
+                                this.step_source_within_family(-1, cx);
+                            },
+                        ))
+                        .child(action_btn(
+                            "src-fam-next",
+                            ">",
+                            false,
+                            false,
+                            cx,
+                            |this, cx| {
+                                this.step_source_within_family(1, cx);
+                            },
+                        ))
+                        .child(action_btn("src-prev", "All-", false, false, cx, |this, cx| {
                             this.step_source_index(-1, cx);
                         }))
-                        .child(action_btn("src-next", ">", false, false, cx, |this, cx| {
+                        .child(action_btn("src-next", "All+", false, false, cx, |this, cx| {
                             this.step_source_index(1, cx);
                         })),
                 ),
@@ -325,71 +408,248 @@ pub fn render_inspector(
                             }
                         )),
                 ),
-        )
-        .when(has_dry && app.session.note_count() > 0, |el| {
-            let note_count = app.session.note_count();
-            let note_info = if let Some(n) = app.session.selected_note_summary() {
-                format!(
-                    "Note {}/{} ({:.1} Hz, {:.2}-{:.2}s{})",
-                    n.index + 1,
-                    note_count,
-                    n.median_hz,
-                    n.start,
-                    n.end,
-                    if n.re_picks.is_empty() {
-                        ""
-                    } else {
-                        " +repick"
-                    }
-                )
+        );
+
+    // Separate Manual Note Refinement Card (Derived DryRenderInstructions; never mutates Performance evidence)
+    let refined_notes = app.session.active_refinement_count();
+    let instr_sha_text = app
+        .session
+        .render_instructions_sha256_short()
+        .unwrap_or_else(|| "none (pure Stage 1)".to_owned());
+    let refine_badge_label = if refined_notes > 0 {
+        format!("Refined ({refined_notes})")
+    } else {
+        "Pure Stage 1".to_owned()
+    };
+    let refine_badge_color = if refined_notes > 0 {
+        0x7cc4fa
+    } else {
+        0x9ca3af
+    };
+    let note_count = app.session.note_count();
+    let selected_note = app.session.selected_note_summary();
+    let can_refine_note = has_dry && selected_note.is_some();
+    let selected_note_muted = selected_note.as_ref().is_some_and(|n| n.muted);
+    let note_header_text = if let Some(n) = &selected_note {
+        format!(
+            "Note {}/{} ({:.1} Hz, {:.2}-{:.2}s | {:+.0}c | C:{:.0}% | D:{:.2}x{})",
+            n.index + 1,
+            note_count,
+            n.median_hz,
+            n.start,
+            n.end,
+            n.pitch_offset_cents,
+            n.pitch_center_blend * 100.0,
+            n.damping_scale,
+            if n.muted {
+                " | MUTED"
+            } else if !n.re_picks.is_empty() {
+                " | +repick"
             } else {
-                format!("Notes: {note_count}")
-            };
-            el.child(
+                ""
+            }
+        )
+    } else if has_dry {
+        "No discrete pitched note cues in active dry take.".to_owned()
+    } else {
+        "Regenerate Stage 1 dry audio to inspect & refine notes.".to_owned()
+    };
+
+    let refinement_card = section_card(
+        "Manual Note Refinement (Derived)",
+        Some((&refine_badge_label, refine_badge_color)),
+    )
+    .child(div().text_xs().text_color(rgb(0xa1a1ac)).child(format!(
+        "Ev {evidence_sha_short} (immutable) · Instr {instr_sha_text}"
+    )))
+    .child(
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(3.0))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(0xd4d4dc))
+                    .child(note_header_text),
+            )
+            .child(
                 div()
                     .flex()
-                    .items_center()
-                    .justify_between()
                     .gap(px(3.0))
-                    .pt(px(2.0))
-                    .child(div().text_xs().text_color(rgb(0x9ca3af)).child(note_info))
-                    .child(
-                        div()
-                            .flex()
-                            .gap(px(3.0))
-                            .child(action_btn(
-                                "note-prev",
-                                "<",
-                                false,
-                                note_count <= 1,
-                                cx,
-                                |t, cx| t.step_selected_note(-1, cx),
-                            ))
-                            .child(action_btn(
-                                "note-next",
-                                ">",
-                                false,
-                                note_count <= 1,
-                                cx,
-                                |t, cx| t.step_selected_note(1, cx),
-                            ))
-                            .child(action_btn("note-lvl-dn", "Lvl-", false, false, cx, |t, cx| {
-                                t.scale_selected_note_level(0.85, cx);
-                            }))
-                            .child(action_btn("note-lvl-up", "Lvl+", false, false, cx, |t, cx| {
-                                t.scale_selected_note_level(1.15, cx);
-                            }))
-                            .child(action_btn(
-                                "note-repick",
-                                "Re-Pick",
-                                false,
-                                !source_cap.supports_note_repick(),
-                                cx,
-                                |t, cx| t.toggle_selected_note_repick(cx),
-                            )),
-                    ),
+                    .child(action_btn(
+                        "note-prev",
+                        "<",
+                        false,
+                        note_count <= 1,
+                        cx,
+                        |t, cx| t.step_selected_note(-1, cx),
+                    ))
+                    .child(action_btn(
+                        "note-next",
+                        ">",
+                        false,
+                        note_count <= 1,
+                        cx,
+                        |t, cx| t.step_selected_note(1, cx),
+                    ))
+                    .child(action_btn(
+                        "note-sel-region",
+                        "Region",
+                        false,
+                        !can_refine_note,
+                        cx,
+                        |t, cx| t.select_note_region(cx),
+                    )),
+            ),
+    )
+    .child(
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(px(3.0))
+            .child(action_btn(
+                "note-cents-m100",
+                "-100c",
+                false,
+                !can_refine_note,
+                cx,
+                |t, cx| t.adjust_selected_note_pitch_cents(-100.0, cx),
+            ))
+            .child(action_btn(
+                "note-cents-m10",
+                "-10c",
+                false,
+                !can_refine_note,
+                cx,
+                |t, cx| t.adjust_selected_note_pitch_cents(-10.0, cx),
+            ))
+            .child(action_btn(
+                "note-cents-p10",
+                "+10c",
+                false,
+                !can_refine_note,
+                cx,
+                |t, cx| t.adjust_selected_note_pitch_cents(10.0, cx),
+            ))
+            .child(action_btn(
+                "note-cents-p100",
+                "+100c",
+                false,
+                !can_refine_note,
+                cx,
+                |t, cx| t.adjust_selected_note_pitch_cents(100.0, cx),
+            ))
+            .child(action_btn(
+                "note-pull-dn",
+                "Pull-",
+                false,
+                !can_refine_note,
+                cx,
+                |t, cx| t.step_selected_note_center_blend(-0.20, cx),
+            ))
+            .child(action_btn(
+                "note-pull-up",
+                "Pull+",
+                false,
+                !can_refine_note,
+                cx,
+                |t, cx| t.step_selected_note_center_blend(0.20, cx),
+            )),
+    )
+    .child(
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(px(3.0))
+            .child(action_btn(
+                "note-lvl-dn",
+                "Lvl-",
+                false,
+                !can_refine_note,
+                cx,
+                |t, cx| t.scale_selected_note_level(0.85, cx),
+            ))
+            .child(action_btn(
+                "note-lvl-up",
+                "Lvl+",
+                false,
+                !can_refine_note,
+                cx,
+                |t, cx| t.scale_selected_note_level(1.15, cx),
+            ))
+            .child(action_btn(
+                "note-ring-up",
+                "Ring+",
+                false,
+                !can_refine_note,
+                cx,
+                |t, cx| t.scale_selected_note_damping(0.80, cx),
+            ))
+            .child(action_btn(
+                "note-damp-up",
+                "Damp+",
+                false,
+                !can_refine_note,
+                cx,
+                |t, cx| t.scale_selected_note_damping(1.25, cx),
+            ))
+            .child(action_btn(
+                "note-repick",
+                "Re-Pick",
+                false,
+                !can_refine_note || !source_cap.supports_note_repick(),
+                cx,
+                |t, cx| t.toggle_selected_note_repick(cx),
+            ))
+            .child(action_btn(
+                "note-mute",
+                if selected_note_muted {
+                    "Unmute"
+                } else {
+                    "Mute"
+                },
+                selected_note_muted,
+                !can_refine_note,
+                cx,
+                |t, cx| t.toggle_selected_note_mute(cx),
+            )),
+    )
+    .child(
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(4.0))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(0x7c7d8a))
+                    .child("Reversible musical shaping only — never alters cue evidence."),
             )
-        });
+            .child(
+                div()
+                    .flex()
+                    .gap(px(3.0))
+                    .child(action_btn(
+                        "note-reset-one",
+                        "Reset Note",
+                        false,
+                        !can_refine_note || refined_notes == 0,
+                        cx,
+                        |t, cx| t.reset_selected_note_refinement(cx),
+                    ))
+                    .child(action_btn(
+                        "note-reset-all",
+                        "Reset All",
+                        false,
+                        !has_dry || refined_notes == 0,
+                        cx,
+                        |t, cx| t.reset_all_note_refinements(cx),
+                    )),
+            ),
+    );
 
     // Dry Listening Review Gate (SC-GOV-04)
     let review_badge = if review_status == DryReviewStatus::ApprovedByHuman {
@@ -1390,16 +1650,17 @@ pub fn render_inspector(
     );
 
     div()
-        .w(px(336.0))
+        .w(px(356.0))
         .h_full()
         .flex()
         .flex_col()
-        .gap(px(8.0))
-        .p(px(10.0))
+        .gap(px(6.0))
+        .p(px(8.0))
         .bg(rgb(0x1f1f24))
         .border_l_1()
         .border_color(rgb(0x3a3a44))
         .child(stage1)
+        .child(refinement_card)
         .child(review_card)
         .child(stage2)
         .child(stage345)
