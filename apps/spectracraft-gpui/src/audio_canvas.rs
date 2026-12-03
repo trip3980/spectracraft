@@ -13,7 +13,9 @@ use gpui::{
 };
 use image::{Frame, RgbaImage};
 use smallvec::smallvec;
-use spectracraft_mono::visualization::{Peaks, SpectrogramTile, SpectrogramTileKey};
+use spectracraft_mono::visualization::{
+    FrequencyScale, Peaks, SpectrogramTile, SpectrogramTileKey, freq_hz_to_y_frac,
+};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 
@@ -24,10 +26,15 @@ pub struct AudioCanvasData {
     pub tile_image: Option<Arc<RenderImage>>,
     pub show_waveform: bool,
     pub show_spectrogram: bool,
+    pub wave_spec_blend: f32,
     pub show_overview_bar: bool,
+    pub scale: FrequencyScale,
+    pub display_max_hz: f32,
+    pub nyquist_hz: f32,
     pub compare_peaks: Option<Arc<Peaks>>,
     pub compare_tile_image: Option<Arc<RenderImage>>,
     pub compare_duration_secs: f64,
+    pub compare_nyquist_hz: f32,
     pub compare_accent_hex: u32,
     pub duration_secs: f64,
     pub view_range: [f64; 2],
@@ -207,6 +214,95 @@ pub fn artifact_visible_subrect(
     Some((art_x, art_w, frac_start, frac_end))
 }
 
+/// Partition a single take lane `[lane_y, lane_y + lane_h]` into `(wave_y, wave_h, spec_y, spec_h)`
+/// using continuous `wave_spec_blend` (`0.0` = pure spectrogram, `1.0` = pure waveform).
+pub fn compute_wave_spec_sublanes(
+    lane_y: f32,
+    lane_h: f32,
+    show_waveform: bool,
+    show_spectrogram: bool,
+    wave_spec_blend: f32,
+) -> (f32, f32, f32, f32) {
+    let blend = if wave_spec_blend.is_finite() {
+        wave_spec_blend.clamp(0.0, 1.0)
+    } else {
+        0.36
+    };
+    if show_waveform && show_spectrogram {
+        if blend <= 0.02 {
+            (lane_y, 0.0, lane_y, lane_h)
+        } else if blend >= 0.98 {
+            (lane_y, lane_h, lane_y, 0.0)
+        } else {
+            let gap = 5.0_f32;
+            let usable = (lane_h - gap).max(36.0);
+            let wh = (usable * blend).clamp(18.0, (usable - 18.0).max(18.0));
+            let sh = (lane_h - wh - gap).max(18.0);
+            (lane_y, wh, lane_y + wh + gap, sh)
+        }
+    } else if show_waveform {
+        (lane_y, lane_h, lane_y, 0.0)
+    } else {
+        (lane_y, 0.0, lane_y, lane_h)
+    }
+}
+
+/// Map a window-space pointer `(px_x, px_y)` inside `bounds` to `(time_s, Option<spec_y_frac_top_0_bottom_1>, in_compare_lane)`.
+#[allow(clippy::too_many_arguments)]
+pub fn canvas_point_to_time_and_spec_y(
+    bounds: Bounds<Pixels>,
+    px_x: f32,
+    px_y: f32,
+    view_range: [f64; 2],
+    show_overview_bar: bool,
+    split_compare: bool,
+    show_waveform: bool,
+    show_spectrogram: bool,
+    wave_spec_blend: f32,
+) -> (f64, Option<f32>, bool) {
+    let pad = 6.0_f32;
+    let inner_x = f32::from(bounds.origin.x) + pad;
+    let inner_y = f32::from(bounds.origin.y) + pad;
+    let inner_w = (f32::from(bounds.size.width) - pad * 2.0).max(1.0);
+    let inner_h = (f32::from(bounds.size.height) - pad * 2.0).max(1.0);
+    let time_s = x_to_time_secs(px_x, inner_x, inner_w, view_range);
+    let layout = compute_canvas_lane_rects(inner_y, inner_h, show_overview_bar, split_compare);
+
+    if let Some((cmp_y, cmp_h)) = layout.compare_lane
+        && px_y >= cmp_y
+        && px_y <= cmp_y + cmp_h
+    {
+        let (_, _, spec_y, spec_h) = compute_wave_spec_sublanes(
+            cmp_y,
+            cmp_h,
+            show_waveform,
+            show_spectrogram,
+            wave_spec_blend,
+        );
+        let spec_frac = if show_spectrogram && spec_h > 4.0 && px_y >= spec_y && px_y <= spec_y + spec_h {
+            Some(((px_y - spec_y) / spec_h).clamp(0.0, 1.0))
+        } else {
+            None
+        };
+        return (time_s, spec_frac, true);
+    }
+
+    let (pri_y, pri_h) = layout.primary_lane;
+    let (_, _, spec_y, spec_h) = compute_wave_spec_sublanes(
+        pri_y,
+        pri_h,
+        show_waveform,
+        show_spectrogram,
+        wave_spec_blend,
+    );
+    let spec_frac = if show_spectrogram && spec_h > 4.0 && px_y >= spec_y && px_y <= spec_y + spec_h {
+        Some(((px_y - spec_y) / spec_h).clamp(0.0, 1.0))
+    } else {
+        None
+    };
+    (time_s, spec_frac, false)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn paint_take_lane(
     window: &mut Window,
@@ -216,6 +312,10 @@ fn paint_take_lane(
     lane_h: f32,
     show_waveform: bool,
     show_spectrogram: bool,
+    wave_spec_blend: f32,
+    scale: FrequencyScale,
+    display_max_hz: f32,
+    nyquist_hz: f32,
     view_range: [f64; 2],
     duration_secs: f64,
     peaks_opt: Option<&Arc<Peaks>>,
@@ -223,17 +323,13 @@ fn paint_take_lane(
     accent_hex: u32,
     lane_border_hex: u32,
 ) {
-    let both = show_waveform && show_spectrogram;
-    let (wave_y, wave_h, spec_y, spec_h) = if both {
-        let gap = 5.0_f32;
-        let wh = (lane_h * 0.36).clamp(24.0, (lane_h - gap - 24.0).max(24.0));
-        let sh = (lane_h - wh - gap).max(20.0);
-        (lane_y, wh, lane_y + wh + gap, sh)
-    } else if show_waveform {
-        (lane_y, lane_h, lane_y, 0.0)
-    } else {
-        (lane_y, 0.0, lane_y, lane_h)
-    };
+    let (wave_y, wave_h, spec_y, spec_h) = compute_wave_spec_sublanes(
+        lane_y,
+        lane_h,
+        show_waveform,
+        show_spectrogram,
+        wave_spec_blend,
+    );
 
     if show_waveform && wave_h > 4.0 {
         let wf_bounds = Bounds {
@@ -347,6 +443,24 @@ fn paint_take_lane(
                 0,
                 false,
             );
+        }
+        // Explicit > Nyquist boundary line when display ceiling exceeds Nyquist.
+        if nyquist_hz > 0.0 && display_max_hz > nyquist_hz + 1.0 {
+            let nyq_y_frac = freq_hz_to_y_frac(nyquist_hz, display_max_hz, scale);
+            let nyq_y = spec_y + nyq_y_frac * spec_h;
+            if nyq_y > spec_y + 1.0 && nyq_y < spec_y + spec_h - 1.0 {
+                window.paint_quad(quad(
+                    Bounds {
+                        origin: point(px(inner_x + 1.0), px(nyq_y)),
+                        size: size(px((inner_w - 2.0).max(1.0)), px(1.0)),
+                    },
+                    px(0.0),
+                    rgba(0xf59e0b88),
+                    px(0.0),
+                    gpui::transparent_black(),
+                    Default::default(),
+                ));
+            }
         }
     }
 }
@@ -476,6 +590,10 @@ pub fn audio_canvas_element(
                     cmp_h,
                     data.show_waveform,
                     data.show_spectrogram,
+                    data.wave_spec_blend,
+                    data.scale,
+                    data.display_max_hz,
+                    data.compare_nyquist_hz,
                     data.view_range,
                     data.compare_duration_secs,
                     data.compare_peaks.as_ref(),
@@ -495,6 +613,10 @@ pub fn audio_canvas_element(
                 pri_h,
                 data.show_waveform,
                 data.show_spectrogram,
+                data.wave_spec_blend,
+                data.scale,
+                data.display_max_hz,
+                data.nyquist_hz,
                 data.view_range,
                 data.duration_secs,
                 data.peaks.as_ref(),

@@ -43,9 +43,16 @@ pub fn to_dbfs(amplitude: f32) -> f32 {
     20.0 * amplitude.max(1e-10).log10()
 }
 
-/// Map a dBFS spectrogram value onto the SpectraCraft perceptual dark-mode RGB ramp.
-/// Non-finite (`NaN`) cells mark frequency bands above Nyquist and render in neutral dark slate.
+/// Map a dBFS spectrogram value onto the SpectraCraft perceptual dark-mode RGB ramp using the
+/// canonical `-90.0 dBFS` floor. Non-finite (`NaN`) cells mark frequency bands above Nyquist
+/// and render in neutral dark slate (`[36, 36, 44]`).
 pub fn spectrum_color_rgb(dbfs: f32) -> [u8; 3] {
+    spectrum_color_rgb_with_floor(dbfs, SPECTRUM_BOTTOM)
+}
+
+/// Map a dBFS spectrogram value onto the SpectraCraft perceptual dark-mode RGB ramp using an
+/// explicit display floor (`-120.0..=-35.0 dBFS`). Strictly display-only (`V08`).
+pub fn spectrum_color_rgb_with_floor(dbfs: f32, floor_db: f32) -> [u8; 3] {
     if !dbfs.is_finite() {
         return [36, 36, 44];
     }
@@ -56,13 +63,172 @@ pub fn spectrum_color_rgb(dbfs: f32) -> [u8; 3] {
         [202., 172., 76.],
         [255., 248., 213.],
     ];
-    let a = ((dbfs.clamp(SPECTRUM_BOTTOM, SPECTRUM_TOP) - SPECTRUM_BOTTOM)
-        / (SPECTRUM_TOP - SPECTRUM_BOTTOM))
-        * 4.0;
+    let safe_floor = if floor_db.is_finite() {
+        floor_db.clamp(-120.0, -35.0)
+    } else {
+        SPECTRUM_BOTTOM
+    };
+    let span = (SPECTRUM_TOP - safe_floor).max(1.0);
+    let a = ((dbfs.clamp(safe_floor, SPECTRUM_TOP) - safe_floor) / span) * 4.0;
     let lo = (a.floor() as usize).min(3);
     let f = a - lo as f32;
     let c = |i| ((1.0 - f) * COLORS[lo][i] + f * COLORS[lo + 1][i]) as u8;
     [c(0), c(1), c(2)]
+}
+
+/// Convert Hz (`>= 0`) to perceptual Mel scale (`2595 * log10(1 + hz / 700)`).
+pub fn hz_to_mel(hz: f32) -> f32 {
+    2595.0 * (1.0 + hz.max(0.0) / 700.0).log10()
+}
+
+/// Convert perceptual Mel value (`>= 0`) back to Hz.
+pub fn mel_to_hz(mel: f32) -> f32 {
+    700.0 * (10.0_f32.powf(mel.max(0.0) / 2595.0) - 1.0)
+}
+
+/// Map normalized vertical spectrogram position (`0.0` = bottom / low Hz, `1.0` = top / `max_hz`)
+/// into frequency in Hz under the active `FrequencyScale`.
+pub fn y_frac_to_freq_hz(frac_from_bottom: f32, max_hz: f32, scale: FrequencyScale) -> f32 {
+    let f = if frac_from_bottom.is_finite() {
+        frac_from_bottom.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let ceiling = if max_hz.is_finite() {
+        max_hz.max(500.0)
+    } else {
+        12_000.0
+    };
+    match scale {
+        FrequencyScale::Linear => f * ceiling,
+        FrequencyScale::Log => {
+            let min_log_hz = 20.0_f32.min(ceiling * 0.5).max(1.0);
+            let ratio = (ceiling / min_log_hz).max(1.01);
+            min_log_hz * ratio.powf(f)
+        }
+        FrequencyScale::Mel => {
+            let max_mel = hz_to_mel(ceiling);
+            mel_to_hz(f * max_mel).clamp(0.0, ceiling)
+        }
+    }
+}
+
+/// Inverse of `y_frac_to_freq_hz`: map `freq_hz` (`0..=max_hz`) to `[0.0, 1.0]` from bottom.
+pub fn freq_hz_to_y_frac(freq_hz: f32, max_hz: f32, scale: FrequencyScale) -> f32 {
+    let ceiling = if max_hz.is_finite() {
+        max_hz.max(500.0)
+    } else {
+        12_000.0
+    };
+    let hz = if freq_hz.is_finite() {
+        freq_hz.clamp(0.0, ceiling)
+    } else {
+        0.0
+    };
+    match scale {
+        FrequencyScale::Linear => (hz / ceiling).clamp(0.0, 1.0),
+        FrequencyScale::Log => {
+            let min_log_hz = 20.0_f32.min(ceiling * 0.5).max(1.0);
+            if hz <= min_log_hz {
+                0.0
+            } else {
+                ((hz / min_log_hz).ln() / (ceiling / min_log_hz).max(1.01).ln()).clamp(0.0, 1.0)
+            }
+        }
+        FrequencyScale::Mel => {
+            let max_mel = hz_to_mel(ceiling).max(1e-3);
+            (hz_to_mel(hz) / max_mel).clamp(0.0, 1.0)
+        }
+    }
+}
+
+/// Format an acoustic frequency in Hz into `(midi_note_number, note_name, cents_offset)`.
+pub fn hz_to_midi_pitch_readout(freq_hz: f32) -> Option<(i32, String, f32)> {
+    if !freq_hz.is_finite() || !(16.0..=24_000.0).contains(&freq_hz) {
+        return None;
+    }
+    const NAMES: [&str; 12] = [
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+    ];
+    let exact_midi = 69.0_f32 + 12.0 * (freq_hz / 440.0).log2();
+    let midi = exact_midi.round() as i32;
+    let cents = (exact_midi - midi as f32) * 100.0;
+    let pc = midi.rem_euclid(12) as usize;
+    let octave = midi.div_euclid(12) - 1;
+    Some((midi, format!("{}{octave}", NAMES[pc]), cents))
+}
+
+/// Live observational cursor measurement at a timeline timestamp and optional spectrogram hover frequency.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CursorMeasurementReadout {
+    pub time_s: f64,
+    pub frame_idx: usize,
+    pub sample_value: f32,
+    pub window_rms_dbfs: f32,
+    pub window_peak_dbfs: f32,
+    pub nyquist_hz: f32,
+    pub freq_hz: Option<f32>,
+    pub above_nyquist: bool,
+    pub midi_note: Option<i32>,
+    pub note_name: Option<String>,
+    pub cents_offset: Option<f32>,
+}
+
+/// Compute instantaneous and 20 ms local RMS/peak measurements at `time_s` without mutating audio.
+pub fn measure_cursor_at(
+    samples: &[f32],
+    sample_rate: u32,
+    time_s: f64,
+    hover_freq_hz: Option<f32>,
+) -> Option<CursorMeasurementReadout> {
+    if samples.is_empty() || sample_rate == 0 || !time_s.is_finite() {
+        return None;
+    }
+    let nyquist_hz = sample_rate as f32 * 0.5;
+    let max_idx = samples.len() - 1;
+    let frame_idx = ((time_s.max(0.0) * f64::from(sample_rate)).round() as usize).min(max_idx);
+    let clamped_time_s = frame_idx as f64 / f64::from(sample_rate);
+    let sample_value = samples[frame_idx];
+
+    let half_win = ((sample_rate as usize) / 100).max(8); // ~20 ms total window
+    let w0 = frame_idx.saturating_sub(half_win);
+    let w1 = (frame_idx + half_win + 1).min(samples.len());
+    let win = &samples[w0..w1];
+    let mut sum_sq = 0.0_f64;
+    let mut peak = 0.0_f32;
+    for &v in win {
+        if v.is_finite() {
+            sum_sq += f64::from(v) * f64::from(v);
+            peak = peak.max(v.abs());
+        }
+    }
+    let rms = ((sum_sq / win.len().max(1) as f64).sqrt()) as f32;
+    let window_rms_dbfs = to_dbfs(rms);
+    let window_peak_dbfs = to_dbfs(peak);
+
+    let clean_freq = hover_freq_hz.filter(|f| f.is_finite() && *f >= 0.0);
+    let above_nyquist = clean_freq.is_some_and(|f| f > nyquist_hz);
+    let (midi_note, note_name, cents_offset) = match clean_freq {
+        Some(f) if !above_nyquist => match hz_to_midi_pitch_readout(f) {
+            Some((m, n, c)) => (Some(m), Some(n), Some(c)),
+            None => (None, None, None),
+        },
+        _ => (None, None, None),
+    };
+
+    Some(CursorMeasurementReadout {
+        time_s: clamped_time_s,
+        frame_idx,
+        sample_value,
+        window_rms_dbfs,
+        window_peak_dbfs,
+        nyquist_hz,
+        freq_hz: clean_freq,
+        above_nyquist,
+        midi_note,
+        note_name,
+        cents_offset,
+    })
 }
 
 /// Precomputed overview spectrogram grid (row 0 = top / `max_hz`, row `SPECTRUM_H - 1` = DC).
@@ -197,11 +363,47 @@ impl Visual {
     }
 }
 
-/// Frequency-axis mapping for cached spectrogram tiles.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// Frequency-axis mapping for cached spectrogram tiles (strictly display-only, `V08`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum FrequencyScale {
     Linear,
     Log,
+    Mel,
+}
+
+impl FrequencyScale {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Linear => "Linear",
+            Self::Log => "Log",
+            Self::Mel => "Mel",
+        }
+    }
+
+    pub const fn short_label(self) -> &'static str {
+        match self {
+            Self::Linear => "Lin",
+            Self::Log => "Log",
+            Self::Mel => "Mel",
+        }
+    }
+
+    pub const fn as_pref_str(self) -> &'static str {
+        match self {
+            Self::Linear => "linear",
+            Self::Log => "log",
+            Self::Mel => "mel",
+        }
+    }
+
+    pub fn from_pref_str(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "log" => Self::Log,
+            "mel" => Self::Mel,
+            _ => Self::Linear,
+        }
+    }
 }
 
 /// Complete cache identity for a rendered spectrogram tile.
@@ -218,12 +420,30 @@ pub struct SpectrogramTileKey {
     pub width: u32,
     pub height: u32,
     pub max_hz_milli: u32,
+    pub floor_db_deci: i16,
     pub scale: FrequencyScale,
 }
 
 impl SpectrogramTileKey {
     pub fn max_hz(self) -> f32 {
         (self.max_hz_milli as f32 / 1000.0).max(500.0)
+    }
+
+    pub fn floor_db(self) -> f32 {
+        if self.floor_db_deci == 0 {
+            SPECTRUM_BOTTOM
+        } else {
+            (f32::from(self.floor_db_deci) / 10.0).clamp(-120.0, -35.0)
+        }
+    }
+
+    pub fn floor_db_to_deci(floor_db: f32) -> i16 {
+        let clamped = if floor_db.is_finite() {
+            floor_db.clamp(-120.0, -35.0)
+        } else {
+            SPECTRUM_BOTTOM
+        };
+        (clamped * 10.0).round() as i16
     }
 
     pub fn recommended_fft_size(sample_rate: u32) -> usize {
@@ -255,14 +475,15 @@ pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> Spe
     let height = key.height.max(1) as usize;
     let nyquist_hz = key.sample_rate as f32 * 0.5;
     let max_hz = key.max_hz();
+    let floor_db = key.floor_db();
     let start = key.frame_start.min(samples.len());
     let end = key.frame_end.clamp(start, samples.len());
     let slice_len = end.saturating_sub(start);
 
     if slice_len == 0 || key.sample_rate == 0 {
-        let dbfs = vec![SPECTRUM_BOTTOM; width * height];
+        let dbfs = vec![floor_db; width * height];
         let mut rgba = Vec::with_capacity(width * height * 4);
-        let [r, g, b] = spectrum_color_rgb(SPECTRUM_BOTTOM);
+        let [r, g, b] = spectrum_color_rgb_with_floor(floor_db, floor_db);
         for _ in 0..(width * height) {
             rgba.extend_from_slice(&[r, g, b, 255]);
         }
@@ -280,22 +501,11 @@ pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> Spe
         .collect();
     let norm = 2.0 / window.iter().sum::<f32>();
     let hz_to_bin = n as f32 / key.sample_rate as f32;
-    let min_log_hz = 20.0_f32.min(max_hz * 0.5).max(1.0);
-
-    let row_freq = |frac_from_bottom: f32| -> f32 {
-        match key.scale {
-            FrequencyScale::Linear => frac_from_bottom * max_hz,
-            FrequencyScale::Log => {
-                let ratio = (max_hz / min_log_hz).max(1.01);
-                min_log_hz * ratio.powf(frac_from_bottom.clamp(0.0, 1.0))
-            }
-        }
-    };
 
     let bands: Vec<Option<std::ops::Range<usize>>> = (0..height)
         .map(|y| {
-            let f_lo = row_freq((height - 1 - y) as f32 / height as f32);
-            let f_hi = row_freq((height - y) as f32 / height as f32);
+            let f_lo = y_frac_to_freq_hz((height - 1 - y) as f32 / height as f32, max_hz, key.scale);
+            let f_hi = y_frac_to_freq_hz((height - y) as f32 / height as f32, max_hz, key.scale);
             if f_lo >= nyquist_hz {
                 return None;
             }
@@ -306,7 +516,7 @@ pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> Spe
         })
         .collect();
 
-    let mut dbfs = vec![SPECTRUM_BOTTOM; width * height];
+    let mut dbfs = vec![floor_db; width * height];
     let fft = FftPlanner::<f32>::new().plan_fft_forward(n);
     let mut block = vec![Complex32::default(); n];
     let mut scratch = vec![Complex32::default(); fft.get_inplace_scratch_len()];
@@ -340,7 +550,7 @@ pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> Spe
 
     let mut rgba = Vec::with_capacity(width * height * 4);
     for &db in &dbfs {
-        let [r, g, b] = spectrum_color_rgb(db);
+        let [r, g, b] = spectrum_color_rgb_with_floor(db, floor_db);
         rgba.extend_from_slice(&[r, g, b, 255]);
     }
 
@@ -556,6 +766,33 @@ mod tests {
     }
 
     #[test]
+    fn mel_scale_floor_and_cursor_measurement_roundtrip_cleanly() {
+        for scale in [FrequencyScale::Linear, FrequencyScale::Log, FrequencyScale::Mel] {
+            let hz = y_frac_to_freq_hz(0.55, 16_000.0, scale);
+            let frac = freq_hz_to_y_frac(hz, 16_000.0, scale);
+            assert!(
+                (frac - 0.55).abs() < 1e-3,
+                "scale {scale:?} failed roundtrip: {hz} Hz -> {frac}"
+            );
+        }
+        let wave = sine_wave(48_000, 440.0, 0.5, 0.25);
+        let cur = measure_cursor_at(&wave, 48_000, 0.10, Some(440.0)).unwrap();
+        assert_eq!(cur.frame_idx, 4_800);
+        assert_eq!(cur.midi_note, Some(69));
+        assert_eq!(cur.note_name.as_deref(), Some("A4"));
+        assert!(cur.cents_offset.unwrap().abs() < 0.05);
+        assert!(!cur.above_nyquist);
+        assert!(
+            (cur.window_peak_dbfs - (-6.02)).abs() < 0.25,
+            "expected ~-6.02 dBFS peak, got {}",
+            cur.window_peak_dbfs
+        );
+        let above = measure_cursor_at(&wave, 8_000, 0.05, Some(6_500.0)).unwrap();
+        assert!(above.above_nyquist);
+        assert!(above.midi_note.is_none());
+    }
+
+    #[test]
     fn tile_cache_does_zero_ffts_on_playhead_redraw_and_enforces_lru_eviction() {
         let wave = sine_wave(48_000, 880.0, 0.5, 0.5);
         let key_a = SpectrogramTileKey {
@@ -568,6 +805,7 @@ mod tests {
             width: 128,
             height: 64,
             max_hz_milli: 12_000_000,
+            floor_db_deci: -900,
             scale: FrequencyScale::Linear,
         };
         let mut cache = SpectrogramTileCache::new(2, 512 * 1024);

@@ -184,6 +184,7 @@ pub struct TileViewportRequest {
     pub height: u32,
     pub max_hz: f32,
     pub scale: FrequencyScale,
+    pub floor_db: f32,
 }
 
 /// Bridges `JobRunner`, bounded `SpectrogramTileCache`, overview `Visual` cache, and an
@@ -419,6 +420,13 @@ impl GpuiJobBridge {
             .submit(JobRequest::DryRegen { spec, cancel })
     }
 
+    pub fn submit_candidate_preview(&mut self, spec: DryJobSpec) -> Result<(), JobError> {
+        let cancel = CancellationToken::new();
+        self.active_cancel = Some(cancel.clone());
+        self.runner_ref()?
+            .submit(JobRequest::CandidateDryPreview { spec, cancel })
+    }
+
     pub fn submit_region_edit(&mut self, spec: RegionEditJobSpec) -> Result<(), JobError> {
         let cancel = CancellationToken::new();
         self.active_cancel = Some(cancel.clone());
@@ -468,6 +476,7 @@ impl GpuiJobBridge {
             height: req.height.clamp(48, 192),
             max_hz_milli: (req.max_hz.max(500.0) * 1000.0).round() as u32,
             scale: req.scale,
+            floor_db_deci: SpectrogramTileKey::floor_db_to_deci(req.floor_db),
         };
         if let Some(hit) = self.tile_cache.get(&key) {
             return Some(hit);

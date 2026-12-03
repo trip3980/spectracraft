@@ -6,8 +6,8 @@
 //! superseding requests, and every worker thread is cleanly joined on shutdown / drop.
 
 use crate::app_session::{
-    load_validated_wav_artifact, ArtifactId, AudioArtifact, CompletionGuard, DryJobSpec,
-    PostDryJobSpec, RegionEditJobSpec,
+    load_validated_wav_artifact_with_inspection, ArtifactId, AudioArtifact, CompletionGuard,
+    DryJobSpec, ImportInspectionSummary, PostDryJobSpec, RegionEditJobSpec,
 };
 use crate::metrics::{self, ArtifactMeasurement};
 use crate::pipeline::{self, PipelineRenderOutput};
@@ -71,6 +71,7 @@ fn overview_max_hz_milli(max_hz: f32) -> u32 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum CoalesceLane {
     None,
+    CandidatePreview,
     PostDry,
     OverviewVisual(ArtifactId, u32),
 }
@@ -84,6 +85,10 @@ pub enum JobRequest {
         cancel: CancellationToken,
     },
     DryRegen {
+        spec: DryJobSpec,
+        cancel: CancellationToken,
+    },
+    CandidateDryPreview {
         spec: DryJobSpec,
         cancel: CancellationToken,
     },
@@ -114,6 +119,7 @@ pub enum JobRequest {
 impl JobRequest {
     fn coalesce_lane(&self) -> CoalesceLane {
         match self {
+            Self::CandidateDryPreview { .. } => CoalesceLane::CandidatePreview,
             Self::PostDry { .. } => CoalesceLane::PostDry,
             Self::OverviewVisual {
                 artifact, max_hz, ..
@@ -126,6 +132,7 @@ impl JobRequest {
         match self {
             Self::LoadWav { cancel, .. }
             | Self::DryRegen { cancel, .. }
+            | Self::CandidateDryPreview { cancel, .. }
             | Self::RegionEdit { cancel, .. }
             | Self::PostDry { cancel, .. }
             | Self::OverviewVisual { cancel, .. }
@@ -142,8 +149,15 @@ pub enum JobOutcome {
         path: PathBuf,
         name: String,
         artifact: AudioArtifact,
+        inspection: ImportInspectionSummary,
     },
     DryReady {
+        guard: CompletionGuard,
+        performance: Performance,
+        render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
+        samples: Vec<f32>,
+    },
+    CandidatePreviewReady {
         guard: CompletionGuard,
         performance: Performance,
         render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
@@ -190,6 +204,7 @@ struct QueueState {
     pending: VecDeque<JobRequest>,
     shutdown: bool,
     max_pending: usize,
+    latest_candidate_preview_cancel: Option<CancellationToken>,
     latest_post_dry_cancel: Option<CancellationToken>,
     latest_visual_cancels: HashMap<(ArtifactId, u32), CancellationToken>,
 }
@@ -225,6 +240,7 @@ impl JobRunner {
                 pending: VecDeque::with_capacity(max_pending),
                 shutdown: false,
                 max_pending,
+                latest_candidate_preview_cancel: None,
                 latest_post_dry_cancel: None,
                 latest_visual_cancels: HashMap::new(),
             }),
@@ -308,6 +324,14 @@ impl JobRunner {
             let lane = req.coalesce_lane();
             if lane != CoalesceLane::None {
                 match lane {
+                    CoalesceLane::CandidatePreview => {
+                        if let Some(prev) = guard
+                            .latest_candidate_preview_cancel
+                            .replace(req.cancel_token().clone())
+                        {
+                            prev.cancel();
+                        }
+                    }
                     CoalesceLane::PostDry => {
                         if let Some(prev) = guard
                             .latest_post_dry_cancel
@@ -407,6 +431,9 @@ impl JobRunner {
         {
             let (lock, _) = &*self.shared;
             if let Ok(mut guard) = lock.lock() {
+                if let Some(tok) = guard.latest_candidate_preview_cancel.take() {
+                    tok.cancel();
+                }
                 if let Some(tok) = guard.latest_post_dry_cancel.take() {
                     tok.cancel();
                 }
@@ -469,6 +496,9 @@ impl JobRunner {
             let (lock, cvar) = &*self.shared;
             if let Ok(mut guard) = lock.lock() {
                 guard.shutdown = true;
+                if let Some(tok) = guard.latest_candidate_preview_cancel.take() {
+                    tok.cancel();
+                }
                 if let Some(tok) = guard.latest_post_dry_cancel.take() {
                     tok.cancel();
                 }
@@ -609,8 +639,8 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                     },
                 });
             }
-            match load_validated_wav_artifact(&path, artifact_id) {
-                Ok((artifact, name)) => {
+            match load_validated_wav_artifact_with_inspection(&path, artifact_id) {
+                Ok((artifact, name, inspection)) => {
                     if cancel.is_cancelled() {
                         return Some(JobOutcome::Failed {
                             guard,
@@ -626,6 +656,7 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                         path,
                         name,
                         artifact,
+                        inspection,
                     })
                 }
                 Err(message) => Some(JobOutcome::Failed {
@@ -638,101 +669,8 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                 }),
             }
         }
-        JobRequest::DryRegen { spec, cancel } => {
-            if cancel.is_cancelled() {
-                return Some(JobOutcome::Failed {
-                    guard: Some(spec.guard),
-                    error: JobError {
-                        stage: "dry_regen",
-                        message: "Cancelled before Stage 1 synthesis".to_owned(),
-                        cancelled: true,
-                    },
-                });
-            }
-            let perf = if let Some(existing) = spec.existing_evidence {
-                if let Err(e) = existing.validate_source_free_packet() {
-                    return Some(JobOutcome::Failed {
-                        guard: Some(spec.guard),
-                        error: JobError {
-                            stage: "dry_regen",
-                            message: format!("Existing evidence packet validation failed: {e}"),
-                            cancelled: false,
-                        },
-                    });
-                }
-                (*existing).clone()
-            } else {
-                let [s0, s1] = spec.excerpt_span;
-                let end = s1.min(spec.source_samples.len());
-                let start = s0.min(end);
-                let excerpt = &spec.source_samples[start..end];
-                match reperform::analyze_for_source_cancellable(
-                    excerpt,
-                    spec.sample_rate,
-                    &spec.source_entry,
-                    Some(&cancel),
-                ) {
-                    Ok((p, _analyzer_label)) => p,
-                    Err(e) => {
-                        let was_cancelled = cancel.is_cancelled();
-                        return Some(JobOutcome::Failed {
-                            guard: Some(spec.guard),
-                            error: JobError {
-                                stage: "dry_regen",
-                                message: format!("Stage 1 cue analysis failed: {e}"),
-                                cancelled: was_cancelled,
-                            },
-                        });
-                    }
-                }
-            };
-            if cancel.is_cancelled() {
-                return Some(JobOutcome::Failed {
-                    guard: Some(spec.guard),
-                    error: JobError {
-                        stage: "dry_regen",
-                        message: "Cancelled after cue analysis".to_owned(),
-                        cancelled: true,
-                    },
-                });
-            }
-            match perf.synthesize_dry_with_instructions(
-                &spec.source_entry,
-                &spec.voicing,
-                spec.render_instructions.as_deref(),
-                Some(&cancel),
-            ) {
-                Ok(samples) => {
-                    if cancel.is_cancelled() {
-                        return Some(JobOutcome::Failed {
-                            guard: Some(spec.guard),
-                            error: JobError {
-                                stage: "dry_regen",
-                                message: "Cancelled after synthesis".to_owned(),
-                                cancelled: true,
-                            },
-                        });
-                    }
-                    Some(JobOutcome::DryReady {
-                        guard: spec.guard,
-                        performance: perf,
-                        render_instructions: spec.render_instructions,
-                        samples,
-                    })
-                }
-                Err(e) => {
-                    let was_cancelled = cancel.is_cancelled();
-                    Some(JobOutcome::Failed {
-                        guard: Some(spec.guard),
-                        error: JobError {
-                            stage: "dry_regen",
-                            message: format!("Stage 1 synthesis failed: {e}"),
-                            cancelled: was_cancelled,
-                        },
-                    })
-                }
-            }
-        }
+        JobRequest::DryRegen { spec, cancel } => execute_dry_job(spec, cancel, false),
+        JobRequest::CandidateDryPreview { spec, cancel } => execute_dry_job(spec, cancel, true),
         JobRequest::RegionEdit { spec, cancel } => {
             if cancel.is_cancelled() {
                 return Some(JobOutcome::Failed {
@@ -877,6 +815,120 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
     }
 }
 
+fn execute_dry_job(
+    spec: DryJobSpec,
+    cancel: CancellationToken,
+    is_candidate_preview: bool,
+) -> Option<JobOutcome> {
+    let stage = if is_candidate_preview {
+        "candidate_preview"
+    } else {
+        "dry_regen"
+    };
+    if cancel.is_cancelled() {
+        return Some(JobOutcome::Failed {
+            guard: Some(spec.guard),
+            error: JobError {
+                stage,
+                message: "Cancelled before Stage 1 synthesis".to_owned(),
+                cancelled: true,
+            },
+        });
+    }
+    let perf = if let Some(existing) = spec.existing_evidence {
+        if let Err(e) = existing.validate_source_free_packet() {
+            return Some(JobOutcome::Failed {
+                guard: Some(spec.guard),
+                error: JobError {
+                    stage,
+                    message: format!("Existing evidence packet validation failed: {e}"),
+                    cancelled: false,
+                },
+            });
+        }
+        (*existing).clone()
+    } else {
+        let [s0, s1] = spec.excerpt_span;
+        let end = s1.min(spec.source_samples.len());
+        let start = s0.min(end);
+        let excerpt = &spec.source_samples[start..end];
+        match reperform::analyze_for_source_cancellable(
+            excerpt,
+            spec.sample_rate,
+            &spec.source_entry,
+            Some(&cancel),
+        ) {
+            Ok((p, _analyzer_label)) => p,
+            Err(e) => {
+                let was_cancelled = cancel.is_cancelled();
+                return Some(JobOutcome::Failed {
+                    guard: Some(spec.guard),
+                    error: JobError {
+                        stage,
+                        message: format!("Stage 1 cue analysis failed: {e}"),
+                        cancelled: was_cancelled,
+                    },
+                });
+            }
+        }
+    };
+    if cancel.is_cancelled() {
+        return Some(JobOutcome::Failed {
+            guard: Some(spec.guard),
+            error: JobError {
+                stage,
+                message: "Cancelled after cue analysis".to_owned(),
+                cancelled: true,
+            },
+        });
+    }
+    match perf.synthesize_dry_with_instructions(
+        &spec.source_entry,
+        &spec.voicing,
+        spec.render_instructions.as_deref(),
+        Some(&cancel),
+    ) {
+        Ok(samples) => {
+            if cancel.is_cancelled() {
+                return Some(JobOutcome::Failed {
+                    guard: Some(spec.guard),
+                    error: JobError {
+                        stage,
+                        message: "Cancelled after synthesis".to_owned(),
+                        cancelled: true,
+                    },
+                });
+            }
+            if is_candidate_preview {
+                Some(JobOutcome::CandidatePreviewReady {
+                    guard: spec.guard,
+                    performance: perf,
+                    render_instructions: spec.render_instructions,
+                    samples,
+                })
+            } else {
+                Some(JobOutcome::DryReady {
+                    guard: spec.guard,
+                    performance: perf,
+                    render_instructions: spec.render_instructions,
+                    samples,
+                })
+            }
+        }
+        Err(e) => {
+            let was_cancelled = cancel.is_cancelled();
+            Some(JobOutcome::Failed {
+                guard: Some(spec.guard),
+                error: JobError {
+                    stage,
+                    message: format!("Stage 1 synthesis failed: {e}"),
+                    cancelled: was_cancelled,
+                },
+            })
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -916,6 +968,7 @@ mod tests {
             height: 32,
             max_hz_milli: 8_000_000,
             scale: FrequencyScale::Linear,
+            floor_db_deci: -900,
         };
         // Pre-cancel so even if worker dequeues it immediately, it returns SpectrogramTileCancelled.
         let tok = CancellationToken::new();

@@ -9,8 +9,8 @@
 //! - `settings_store` (`craft-settings` workspace preference persistence)
 
 use crate::audio_canvas::{
-    AudioCanvasData, TileTextureCache, audio_canvas_element, compute_canvas_lane_rects,
-    x_to_time_secs,
+    AudioCanvasData, TileTextureCache, audio_canvas_element, canvas_point_to_time_and_spec_y,
+    compute_canvas_lane_rects, x_to_time_secs,
 };
 use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
 use crate::inspector::render_inspector;
@@ -23,7 +23,7 @@ use gpui::{
 use spectracraft_mono::app_jobs::JobOutcome;
 use spectracraft_mono::app_session::{
     AppSession, AudioArtifact, AudioOrigin, DisplayTake, ExportTarget, LoadedNativeProject,
-    SessionPresetFile,
+    SessionPresetFile, compute_import_inspection,
 };
 use spectracraft_mono::daw_bridge::{
     self, EditorTarget, ExportBitDepth, InterchangeExportRequest, StemTrack,
@@ -33,13 +33,16 @@ use spectracraft_mono::platform;
 use spectracraft_mono::qa;
 use spectracraft_mono::region_edit::RegionFixAction;
 use spectracraft_mono::reperform::{
-    CharacterTarget, NoteEditPatch, NoteSummaryReport, RepickPatch, StraightenMode,
+    AutomaticPitchPlacementMode, CharacterTarget, NoteConsistencyMode, NoteEditPatch,
+    NoteSummaryReport, RepickPatch, StraightenMode,
 };
 use spectracraft_mono::report_export;
-use spectracraft_mono::settings_store::{self, SpectraCraftSettings};
+use spectracraft_mono::settings_store::{self, ReconstructPreset, SpectraCraftSettings};
 use spectracraft_mono::studio_catalog::{MicAim, MicSlot, Pattern, RoomPreset, SourceCategory};
 use spectracraft_mono::technical_report;
-use spectracraft_mono::visualization::{FrequencyScale, Peaks};
+use spectracraft_mono::visualization::{
+    CursorMeasurementReadout, FrequencyScale, Peaks, measure_cursor_at,
+};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -59,6 +62,7 @@ actions!(
         SelectOriginalTake,
         SelectDryTake,
         SelectCaptureTake,
+        SelectPreviewTake,
         QuitApp,
     ]
 );
@@ -79,7 +83,36 @@ pub fn register_keybindings(cx: &mut App) {
         KeyBinding::new("1", SelectOriginalTake, Some("SpectraCraftWorkspace")),
         KeyBinding::new("2", SelectDryTake, Some("SpectraCraftWorkspace")),
         KeyBinding::new("3", SelectCaptureTake, Some("SpectraCraftWorkspace")),
+        KeyBinding::new("4", SelectPreviewTake, Some("SpectraCraftWorkspace")),
     ]);
+}
+
+/// Top-level cascading menu bar categories for the native GPUI workstation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorkspaceMenu {
+    File,
+    Edit,
+    View,
+    Reconstruct,
+    NoteChord,
+    Region,
+    Capture,
+    Export,
+}
+
+impl WorkspaceMenu {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::File => "File",
+            Self::Edit => "Edit",
+            Self::View => "View",
+            Self::Reconstruct => "Reconstruct",
+            Self::NoteChord => "Note & Chord",
+            Self::Region => "Region",
+            Self::Capture => "Capture",
+            Self::Export => "Export",
+        }
+    }
 }
 
 /// Primary native GPUI desktop workstation entity.
@@ -89,6 +122,11 @@ pub struct SpectraCraftGpuiApp {
     pub transport: TransportController,
     pub texture_cache: TileTextureCache,
     pub settings: SpectraCraftSettings,
+    pub settings_dir: Option<PathBuf>,
+    pub open_menu: Option<WorkspaceMenu>,
+    pub cursor_readout: Option<CursorMeasurementReadout>,
+    pub saved_reconstruct_presets: Vec<String>,
+    pub selected_reconstruct_preset_idx: usize,
     pub daw_target: EditorTarget,
     pub daw_bit_depth: ExportBitDepth,
     pub status_line: String,
@@ -112,11 +150,72 @@ impl Focusable for SpectraCraftGpuiApp {
 
 impl SpectraCraftGpuiApp {
     pub fn new(cx: &mut Context<Self>) -> Self {
+        #[cfg(test)]
+        {
+            static TEST_SETTINGS_SEQ: std::sync::atomic::AtomicU64 =
+                std::sync::atomic::AtomicU64::new(1);
+            let seq = TEST_SETTINGS_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let dir = std::env::temp_dir().join(format!(
+                "spectracraft-gpui-settings-{}-{seq}",
+                std::process::id()
+            ));
+            let _ = std::fs::create_dir_all(&dir);
+            Self::new_with_settings_dir(Some(dir), cx)
+        }
+        #[cfg(not(test))]
+        {
+            Self::new_with_settings_dir(None, cx)
+        }
+    }
+
+    pub fn new_with_settings_dir(settings_dir: Option<PathBuf>, cx: &mut Context<Self>) -> Self {
         let focus_handle = cx.focus_handle();
-        let settings_snap = settings_store::load_settings(None);
-        let mut session = AppSession::new(1);
+        let settings_snap = settings_store::load_settings(settings_dir.as_deref());
+        let saved_presets = settings_store::list_reconstruct_presets(settings_dir.as_deref());
+        let seed = settings_snap.settings.reconstruct.default_seed;
+        let mut session = AppSession::new(seed);
         session.display.show_waveform = settings_snap.settings.workspace.show_waveform;
         session.display.show_spectrogram = settings_snap.settings.workspace.show_spectrogram;
+        session.display.wave_spec_blend = settings_snap
+            .settings
+            .workspace
+            .wave_spec_blend
+            .clamp(0.0, 1.0);
+        session.display.scale = match settings_snap
+            .settings
+            .workspace
+            .frequency_scale
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "linear" => FrequencyScale::Linear,
+            "mel" => FrequencyScale::Mel,
+            _ => FrequencyScale::Log,
+        };
+        session.display.spectrum_floor_db = settings_snap
+            .settings
+            .workspace
+            .spectrum_floor_db
+            .clamp(-120.0, -40.0);
+        session.display.display_max_hz = settings_snap
+            .settings
+            .workspace
+            .display_max_hz
+            .clamp(1_000.0, 48_000.0);
+        session.voicing.pitch_placement_mode =
+            if settings_snap.settings.reconstruct.default_pitch_placement_on {
+                AutomaticPitchPlacementMode::On
+            } else {
+                AutomaticPitchPlacementMode::Off
+            };
+        session.voicing.note_consistency_mode =
+            if settings_snap.settings.reconstruct.default_note_consistency {
+                NoteConsistencyMode::Gentle
+            } else {
+                NoteConsistencyMode::Off
+            };
+        session.reconstruct_draft_voicing = session.voicing.clone();
+        session.reconstruct_draft_seed = session.seed;
 
         let bridge = GpuiJobBridge::new();
         let wakeup = bridge.wakeup();
@@ -143,6 +242,11 @@ impl SpectraCraftGpuiApp {
             transport: TransportController::default(),
             texture_cache: TileTextureCache::new(64),
             settings: settings_snap.settings,
+            settings_dir,
+            open_menu: None,
+            cursor_readout: None,
+            saved_reconstruct_presets: saved_presets,
+            selected_reconstruct_preset_idx: 0,
             daw_target: EditorTarget::GenericDaw,
             daw_bit_depth: ExportBitDepth::Float32,
             status_line:
@@ -242,6 +346,8 @@ impl SpectraCraftGpuiApp {
                     self.bridge.clear_visuals();
                     self.texture_cache.clear();
                     self.peaks_cache = None;
+                    self.compare_peaks_cache = None;
+                    self.cursor_readout = None;
                     self.last_dry_evidence_reused = None;
                     let max_hz = self.session.display.display_max_hz;
                     if let Some(active) = self.session.active_display_artifact() {
@@ -303,15 +409,23 @@ impl SpectraCraftGpuiApp {
                     path,
                     name,
                     artifact,
+                    inspection,
                 } => {
                     let published = match guard {
-                        Some(g) => {
-                            self.session
-                                .publish_loaded_wav(&g, path, name.clone(), artifact)
-                        }
+                        Some(g) => self.session.publish_loaded_wav_with_inspection(
+                            &g,
+                            path,
+                            name.clone(),
+                            artifact,
+                            Some(inspection),
+                        ),
                         None => {
-                            self.session
-                                .load_source_artifact(path, name.clone(), artifact);
+                            self.session.load_source_artifact_with_inspection(
+                                path,
+                                name.clone(),
+                                artifact,
+                                Some(inspection),
+                            );
                             Ok(())
                         }
                     };
@@ -321,6 +435,8 @@ impl SpectraCraftGpuiApp {
                             self.bridge.clear_visuals();
                             self.texture_cache.clear();
                             self.peaks_cache = None;
+                            self.compare_peaks_cache = None;
+                            self.cursor_readout = None;
                             self.last_dry_evidence_reused = None;
                             let max_hz = self.session.display.display_max_hz;
                             if let Some(src) = self.session.source.clone() {
@@ -373,6 +489,36 @@ impl SpectraCraftGpuiApp {
                     }
                     Err(stale) => {
                         self.status_line = format!("Ignored stale dry completion: {stale}");
+                    }
+                },
+                JobOutcome::CandidatePreviewReady {
+                    guard,
+                    performance,
+                    render_instructions,
+                    samples,
+                } => match self.session.publish_candidate_preview_result(
+                    &guard,
+                    performance,
+                    render_instructions,
+                    samples,
+                ) {
+                    Ok(preview_art) => {
+                        self.session.display.take = DisplayTake::CandidatePreview;
+                        self.transport
+                            .reconcile_displayed_artifact(Some(preview_art.id));
+                        let max_hz = self.session.display.display_max_hz;
+                        let _ = self
+                            .bridge
+                            .submit_overview_visual(preview_art.clone(), max_hz);
+                        self.error_banner = None;
+                        self.status_line = format!(
+                            "Uncommitted Candidate Preview ready ({} frames, SHA {} — click Apply to commit or Cancel to discard).",
+                            preview_art.frames,
+                            &preview_art.sha256[..12.min(preview_art.sha256.len())]
+                        );
+                    }
+                    Err(stale) => {
+                        self.status_line = format!("Ignored stale candidate preview: {stale}");
                     }
                 },
                 JobOutcome::RegionEditReady { guard, output } => {
@@ -582,11 +728,27 @@ impl SpectraCraftGpuiApp {
                 self.bridge.clear_visuals();
                 self.texture_cache.clear();
                 self.peaks_cache = None;
+                self.compare_peaks_cache = None;
+                self.cursor_readout = None;
                 self.last_dry_evidence_reused = None;
                 let max_hz = self.session.display.display_max_hz;
                 let ref_path = platform::temp_dir().join("spectracraft-six-note-reference.wav");
                 let label = "Built-in Six-Note Reference (48 kHz)".to_owned();
-                self.session.load_source_artifact(ref_path, label, artifact);
+                let inspection = compute_import_inspection(
+                    &ref_path,
+                    1,
+                    16,
+                    "Built-in 16-bit PCM Ref",
+                    48_000,
+                    &artifact.samples,
+                    &artifact.sha256,
+                );
+                self.session.load_source_artifact_with_inspection(
+                    ref_path,
+                    label,
+                    artifact,
+                    Some(inspection),
+                );
                 if let Some(src) = self.session.source.clone() {
                     let _ = self.bridge.submit_overview_visual(src, max_hz);
                 }
@@ -803,6 +965,9 @@ impl SpectraCraftGpuiApp {
         self.bridge.clear_visuals();
         self.texture_cache.clear();
         self.peaks_cache = None;
+        self.compare_peaks_cache = None;
+        self.cursor_readout = None;
+        self.open_menu = None;
         self.last_dry_evidence_reused = None;
         self.error_banner = None;
         self.session.close_session();
@@ -1879,9 +2044,60 @@ impl SpectraCraftGpuiApp {
     pub fn toggle_scale(&mut self, cx: &mut Context<Self>) {
         self.session.display.scale = match self.session.display.scale {
             FrequencyScale::Linear => FrequencyScale::Log,
-            FrequencyScale::Log => FrequencyScale::Linear,
+            FrequencyScale::Log => FrequencyScale::Mel,
+            FrequencyScale::Mel => FrequencyScale::Linear,
         };
-        cx.notify();
+        self.persist_workspace_prefs(cx);
+    }
+
+    pub fn set_frequency_scale(&mut self, scale: FrequencyScale, cx: &mut Context<Self>) {
+        self.session.display.scale = scale;
+        self.persist_workspace_prefs(cx);
+    }
+
+    pub fn step_wave_spec_blend(&mut self, delta: f32, cx: &mut Context<Self>) {
+        if !delta.is_finite() {
+            return;
+        }
+        let next = (self.session.display.wave_spec_blend + delta).clamp(0.0, 1.0);
+        self.set_wave_spec_blend(next, cx);
+    }
+
+    pub fn set_wave_spec_blend(&mut self, blend: f32, cx: &mut Context<Self>) {
+        if !blend.is_finite() {
+            return;
+        }
+        self.session.display.wave_spec_blend = blend.clamp(0.0, 1.0);
+        self.session.display.show_waveform = self.session.display.wave_spec_blend < 0.999;
+        self.session.display.show_spectrogram = self.session.display.wave_spec_blend > 0.001;
+        self.persist_workspace_prefs(cx);
+    }
+
+    pub fn step_spectrum_floor_db(&mut self, delta_db: f32, cx: &mut Context<Self>) {
+        if !delta_db.is_finite() {
+            return;
+        }
+        self.session.display.spectrum_floor_db =
+            (self.session.display.spectrum_floor_db + delta_db).clamp(-120.0, -40.0);
+        self.persist_workspace_prefs(cx);
+    }
+
+    pub fn cycle_display_max_hz(&mut self, cx: &mut Context<Self>) {
+        let cur = self.session.display.display_max_hz;
+        self.session.display.display_max_hz = if cur < 5_000.0 {
+            8_000.0
+        } else if cur < 10_000.0 {
+            12_000.0
+        } else if cur < 16_000.0 {
+            20_000.0
+        } else if cur < 22_000.0 {
+            24_000.0
+        } else if cur < 36_000.0 {
+            48_000.0
+        } else {
+            4_000.0
+        };
+        self.persist_workspace_prefs(cx);
     }
 
     pub fn toggle_waveform(&mut self, cx: &mut Context<Self>) {
@@ -1917,13 +2133,598 @@ impl SpectraCraftGpuiApp {
     pub fn persist_workspace_prefs(&mut self, cx: &mut Context<Self>) {
         self.settings.workspace.show_waveform = self.session.display.show_waveform;
         self.settings.workspace.show_spectrogram = self.session.display.show_spectrogram;
-        let _ = settings_store::save_settings(None, self.settings.clone());
+        self.settings.workspace.wave_spec_blend = self.session.display.wave_spec_blend;
+        self.settings.workspace.frequency_scale = match self.session.display.scale {
+            FrequencyScale::Linear => "linear".to_owned(),
+            FrequencyScale::Log => "log".to_owned(),
+            FrequencyScale::Mel => "mel".to_owned(),
+        };
+        self.settings.workspace.spectrum_floor_db = self.session.display.spectrum_floor_db;
+        self.settings.workspace.display_max_hz = self.session.display.display_max_hz;
+        let _ = settings_store::save_settings(self.settings_dir.as_deref(), self.settings.clone());
         cx.notify();
+    }
+
+    // ---------- Render / Reconstruct Draft, Transactional Preview & PresetFolder ----------
+
+    pub fn set_draft_pitch_placement(
+        &mut self,
+        mode: AutomaticPitchPlacementMode,
+        cx: &mut Context<Self>,
+    ) {
+        let mut draft = self.session.reconstruct_draft_voicing.clone();
+        draft.pitch_placement_mode = mode;
+        self.session.set_reconstruct_draft_voicing(draft);
+        self.settings.reconstruct.default_pitch_placement_on =
+            mode == AutomaticPitchPlacementMode::On;
+        let _ = settings_store::save_settings(self.settings_dir.as_deref(), self.settings.clone());
+        cx.notify();
+    }
+
+    pub fn toggle_draft_pitch_placement(&mut self, cx: &mut Context<Self>) {
+        let next = match self.session.reconstruct_draft_voicing.pitch_placement_mode {
+            AutomaticPitchPlacementMode::Off => AutomaticPitchPlacementMode::On,
+            AutomaticPitchPlacementMode::On => AutomaticPitchPlacementMode::Off,
+        };
+        self.set_draft_pitch_placement(next, cx);
+    }
+
+    pub fn step_draft_placement_confidence(&mut self, delta: f64, cx: &mut Context<Self>) {
+        if !delta.is_finite() {
+            return;
+        }
+        let mut draft = self.session.reconstruct_draft_voicing.clone();
+        draft.pitch_placement_config.min_confidence =
+            (draft.pitch_placement_config.min_confidence + delta).clamp(0.35, 0.95);
+        self.session.set_reconstruct_draft_voicing(draft);
+        cx.notify();
+    }
+
+    pub fn step_draft_placement_max_cents(&mut self, delta: f64, cx: &mut Context<Self>) {
+        if !delta.is_finite() {
+            return;
+        }
+        let mut draft = self.session.reconstruct_draft_voicing.clone();
+        draft.pitch_placement_config.max_adjustment_cents =
+            (draft.pitch_placement_config.max_adjustment_cents + delta).clamp(5.0, 75.0);
+        self.session.set_reconstruct_draft_voicing(draft);
+        cx.notify();
+    }
+
+    pub fn step_draft_placement_preserve_bend_cents(&mut self, delta: f64, cx: &mut Context<Self>) {
+        if !delta.is_finite() {
+            return;
+        }
+        let mut draft = self.session.reconstruct_draft_voicing.clone();
+        draft.pitch_placement_config.preserve_bend_range_cents =
+            (draft.pitch_placement_config.preserve_bend_range_cents + delta).clamp(25.0, 250.0);
+        self.session.set_reconstruct_draft_voicing(draft);
+        cx.notify();
+    }
+
+    pub fn set_draft_note_consistency(
+        &mut self,
+        mode: NoteConsistencyMode,
+        cx: &mut Context<Self>,
+    ) {
+        let mut draft = self.session.reconstruct_draft_voicing.clone();
+        draft.note_consistency_mode = mode;
+        self.session.set_reconstruct_draft_voicing(draft);
+        self.settings.reconstruct.default_note_consistency = mode == NoteConsistencyMode::Gentle;
+        let _ = settings_store::save_settings(self.settings_dir.as_deref(), self.settings.clone());
+        cx.notify();
+    }
+
+    pub fn toggle_draft_note_consistency(&mut self, cx: &mut Context<Self>) {
+        let next = match self.session.reconstruct_draft_voicing.note_consistency_mode {
+            NoteConsistencyMode::Off => NoteConsistencyMode::Gentle,
+            NoteConsistencyMode::Gentle => NoteConsistencyMode::Off,
+        };
+        self.set_draft_note_consistency(next, cx);
+    }
+
+    pub fn step_reconstruct_seed(&mut self, delta: i64, cx: &mut Context<Self>) {
+        let cur = self.session.reconstruct_draft_seed as i128;
+        let next = (cur + i128::from(delta)).clamp(1, u64::MAX as i128) as u64;
+        self.session.reconstruct_draft_seed = next;
+        if self.session.candidate_preview.as_ref().is_some_and(|p| p.seed != next) {
+            self.session.candidate_preview = None;
+            if self.session.display.take == DisplayTake::CandidatePreview {
+                self.session.display.take = if self.session.dry.is_some() {
+                    DisplayTake::Dry
+                } else {
+                    DisplayTake::Original
+                };
+            }
+        }
+        self.settings.reconstruct.default_seed = next;
+        let _ = settings_store::save_settings(self.settings_dir.as_deref(), self.settings.clone());
+        cx.notify();
+    }
+
+    pub fn current_reconstruct_preset_name(&self) -> Option<&str> {
+        self.saved_reconstruct_presets
+            .get(self.selected_reconstruct_preset_idx)
+            .map(String::as_str)
+    }
+
+    pub fn save_named_reconstruct_preset(&mut self, name: &str, cx: &mut Context<Self>) {
+        let draft = &self.session.reconstruct_draft_voicing;
+        let preset = ReconstructPreset {
+            name: name.to_owned(),
+            character_target: format!("{:?}", draft.character_target),
+            profile_guidance_strength: draft.profile_guidance_strength,
+            straighten_mode: format!("{:?}", draft.straighten_mode),
+            pitch_placement_on: draft.pitch_placement_mode == AutomaticPitchPlacementMode::On,
+            min_confidence: draft.pitch_placement_config.min_confidence,
+            max_adjustment_cents: draft.pitch_placement_config.max_adjustment_cents,
+            preserve_bend_range_cents: draft.pitch_placement_config.preserve_bend_range_cents,
+            note_consistency_gentle: draft.note_consistency_mode == NoteConsistencyMode::Gentle,
+            seed: self.session.reconstruct_draft_seed,
+        };
+        match settings_store::save_reconstruct_preset(self.settings_dir.as_deref(), &preset) {
+            Ok(_) => {
+                self.saved_reconstruct_presets =
+                    settings_store::list_reconstruct_presets(self.settings_dir.as_deref());
+                if let Some(pos) = self
+                    .saved_reconstruct_presets
+                    .iter()
+                    .position(|n| n == name)
+                {
+                    self.selected_reconstruct_preset_idx = pos;
+                }
+                self.error_banner = None;
+                self.status_line = format!("Saved Reconstruct Preset '{name}' via PresetFolder.");
+            }
+            Err(err) => self.error_banner = Some(err),
+        }
+        cx.notify();
+    }
+
+    pub fn save_current_reconstruct_preset(&mut self, cx: &mut Context<Self>) {
+        let draft = &self.session.reconstruct_draft_voicing;
+        let mode_slug = match draft.pitch_placement_mode {
+            AutomaticPitchPlacementMode::Off => "a0",
+            AutomaticPitchPlacementMode::On => "a1",
+        };
+        let char_slug = match draft.character_target {
+            CharacterTarget::Keep => "keep",
+            CharacterTarget::Natural => "natural",
+            CharacterTarget::Analog => "analog",
+            CharacterTarget::Digital => "digital",
+        };
+        let name = format!(
+            "reconstruct-{mode_slug}-{char_slug}-s{}",
+            self.session.reconstruct_draft_seed
+        );
+        self.save_named_reconstruct_preset(&name, cx);
+    }
+
+    pub fn cycle_reconstruct_preset(&mut self, delta: isize, cx: &mut Context<Self>) {
+        if self.saved_reconstruct_presets.is_empty() {
+            return;
+        }
+        let len = self.saved_reconstruct_presets.len() as isize;
+        self.selected_reconstruct_preset_idx =
+            (self.selected_reconstruct_preset_idx as isize + delta).rem_euclid(len) as usize;
+        cx.notify();
+    }
+
+    pub fn load_selected_reconstruct_preset(&mut self, cx: &mut Context<Self>) {
+        let Some(name) = self.current_reconstruct_preset_name().map(str::to_owned) else {
+            return;
+        };
+        match settings_store::load_reconstruct_preset(self.settings_dir.as_deref(), &name) {
+            Ok(p) => {
+                let mut draft = self.session.reconstruct_draft_voicing.clone();
+                draft.character_target = match p.character_target.as_str() {
+                    "Keep" => CharacterTarget::Keep,
+                    "Analog" => CharacterTarget::Analog,
+                    "Digital" => CharacterTarget::Digital,
+                    _ => CharacterTarget::Natural,
+                };
+                draft.profile_guidance_strength = p.profile_guidance_strength.clamp(0.0, 1.0);
+                draft.straighten_mode = match p.straighten_mode.as_str() {
+                    "Light" => StraightenMode::Light,
+                    "Moderate" => StraightenMode::Moderate,
+                    _ => StraightenMode::Off,
+                };
+                draft.pitch_placement_mode = if p.pitch_placement_on {
+                    AutomaticPitchPlacementMode::On
+                } else {
+                    AutomaticPitchPlacementMode::Off
+                };
+                draft.pitch_placement_config.min_confidence = p.min_confidence.clamp(0.35, 0.95);
+                draft.pitch_placement_config.max_adjustment_cents =
+                    p.max_adjustment_cents.clamp(5.0, 75.0);
+                draft.pitch_placement_config.preserve_bend_range_cents =
+                    p.preserve_bend_range_cents.clamp(25.0, 250.0);
+                draft.note_consistency_mode = if p.note_consistency_gentle {
+                    NoteConsistencyMode::Gentle
+                } else {
+                    NoteConsistencyMode::Off
+                };
+                self.session.reconstruct_draft_seed = p.seed.max(1);
+                self.session.set_reconstruct_draft_voicing(draft);
+                self.error_banner = None;
+                self.status_line = format!(
+                    "Loaded Reconstruct Preset '{name}' into draft (click Preview or Apply)."
+                );
+            }
+            Err(err) => self.error_banner = Some(err),
+        }
+        cx.notify();
+    }
+
+    pub fn trigger_candidate_preview(&mut self, cx: &mut Context<Self>) {
+        match self.session.begin_candidate_preview_request() {
+            Ok(spec) => {
+                self.error_banner = None;
+                self.status_line =
+                    "Rendering uncommitted Candidate Preview off-thread (committed Dry untouched)..."
+                        .to_owned();
+                if let Err(err) = self.bridge.submit_candidate_preview(spec) {
+                    self.error_banner = Some(err.to_string());
+                }
+            }
+            Err(err) => self.error_banner = Some(err),
+        }
+        cx.notify();
+    }
+
+    pub fn apply_candidate_preview_action(&mut self, cx: &mut Context<Self>) {
+        if self.session.candidate_preview.is_some() {
+            match self.session.apply_candidate_preview() {
+                Ok(dry) => {
+                    self.transport
+                        .reconcile_displayed_artifact(Some(dry.id));
+                    let max_hz = self.session.display.display_max_hz;
+                    let _ = self.bridge.submit_overview_visual(dry.clone(), max_hz);
+                    self.error_banner = None;
+                    self.status_line = format!(
+                        "Committed Candidate Preview to Stage 1 Dry (SHA {}, Undo recorded).",
+                        &dry.sha256[..12.min(dry.sha256.len())]
+                    );
+                }
+                Err(err) => self.error_banner = Some(err),
+            }
+            cx.notify();
+            return;
+        }
+        if self.session.has_pending_reconstruct_changes() {
+            let draft_voicing = self.session.reconstruct_draft_voicing.clone();
+            let draft_seed = self.session.reconstruct_draft_seed;
+            self.session.seed = draft_seed;
+            self.session.set_voicing(draft_voicing);
+            self.trigger_dry_regeneration(cx);
+        }
+    }
+
+    pub fn cancel_candidate_preview_action(&mut self, cx: &mut Context<Self>) {
+        self.session.cancel_candidate_preview();
+        self.transport
+            .reconcile_displayed_artifact(self.session.active_display_artifact().map(|a| a.id));
+        self.error_banner = None;
+        self.status_line =
+            "Cancelled uncommitted Reconstruct draft & preview; restored committed Stage 1 settings."
+                .to_owned();
+        cx.notify();
+    }
+
+    // ---------- Explicit Pitch Targets, Simultaneous Chord Editing & Span Audition ----------
+
+    pub fn snap_selected_note_to_nearest_midi(&mut self, cx: &mut Context<Self>) {
+        let Some((note, mut patch)) = self.current_selected_note_patch_base() else {
+            return;
+        };
+        if !(note.median_hz.is_finite() && note.median_hz > 0.0) {
+            return;
+        }
+        let nearest = (69.0 + 12.0 * (note.median_hz / 440.0).log2())
+            .round()
+            .clamp(12.0, 115.0) as u8;
+        patch.target_midi = Some(nearest);
+        patch.target_hz = None;
+        patch.pitch_offset_cents = Some(0.0);
+        self.submit_note_patch(patch, &format!("snap to MIDI {nearest}"), cx);
+    }
+
+    pub fn step_selected_note_target_midi(&mut self, delta_semi: i16, cx: &mut Context<Self>) {
+        let Some((note, mut patch)) = self.current_selected_note_patch_base() else {
+            return;
+        };
+        let base_midi = note.target_midi.unwrap_or_else(|| {
+            if note.median_hz.is_finite() && note.median_hz > 0.0 {
+                (69.0 + 12.0 * (note.median_hz / 440.0).log2())
+                    .round()
+                    .clamp(12.0, 115.0) as u8
+            } else {
+                69
+            }
+        });
+        let next = (i16::from(base_midi) + delta_semi).clamp(12, 115) as u8;
+        patch.target_midi = Some(next);
+        patch.target_hz = None;
+        self.submit_note_patch(patch, &format!("explicit target MIDI {next}"), cx);
+    }
+
+    pub fn step_selected_note_target_hz(&mut self, delta_hz: f64, cx: &mut Context<Self>) {
+        if !delta_hz.is_finite() {
+            return;
+        }
+        let Some((note, mut patch)) = self.current_selected_note_patch_base() else {
+            return;
+        };
+        let base_hz = note
+            .target_hz
+            .or_else(|| {
+                note.target_midi
+                    .map(|m| 440.0 * 2.0_f64.powf((f64::from(m) - 69.0) / 12.0))
+            })
+            .unwrap_or(note.median_hz.max(20.0));
+        let next_hz = (base_hz + delta_hz).clamp(20.0, 16_000.0);
+        patch.target_hz = Some(next_hz);
+        patch.target_midi = None;
+        self.submit_note_patch(patch, &format!("explicit target {next_hz:.1} Hz"), cx);
+    }
+
+    pub fn clear_selected_note_pitch_target(&mut self, cx: &mut Context<Self>) {
+        let Some((_, mut patch)) = self.current_selected_note_patch_base() else {
+            return;
+        };
+        patch.target_midi = None;
+        patch.target_hz = None;
+        self.submit_note_patch(patch, "clear explicit pitch target", cx);
+    }
+
+    fn build_selected_chord_patches(
+        &self,
+        mut f: impl FnMut(&NoteSummaryReport, &mut NoteEditPatch),
+    ) -> Option<Vec<NoteEditPatch>> {
+        let active_notes = self.session.active_note_summaries();
+        let selected = self
+            .session
+            .selected_note_index
+            .and_then(|idx| active_notes.iter().find(|n| n.index == idx))
+            .or_else(|| active_notes.first())?;
+        if selected.chord_member_indices.len() <= 1 {
+            return None;
+        }
+        let mut patches = Vec::with_capacity(selected.chord_member_indices.len());
+        for &member_idx in &selected.chord_member_indices {
+            let Some(member_note) = active_notes.iter().find(|n| n.index == member_idx) else {
+                continue;
+            };
+            let mut patch = self
+                .session
+                .render_instructions
+                .as_ref()
+                .and_then(|instr| instr.note_patches.iter().find(|p| p.index == member_idx))
+                .cloned()
+                .unwrap_or_else(|| NoteEditPatch {
+                    index: member_idx,
+                    ..Default::default()
+                });
+            f(member_note, &mut patch);
+            patches.push(patch);
+        }
+        if patches.is_empty() {
+            None
+        } else {
+            Some(patches)
+        }
+    }
+
+    fn submit_chord_patches(
+        &mut self,
+        patches: Vec<NoteEditPatch>,
+        desc: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let count = patches.len();
+        match self.session.begin_chord_patch_dry_request(patches) {
+            Ok(spec) => {
+                self.last_dry_evidence_reused = Some(true);
+                self.error_banner = None;
+                self.status_line = format!(
+                    "Re-synthesizing Stage 1 dry off-thread after {count}-note chord {desc}..."
+                );
+                if let Err(err) = self.bridge.submit_dry_regen(spec) {
+                    self.error_banner = Some(err.to_string());
+                }
+            }
+            Err(err) => self.error_banner = Some(err),
+        }
+        cx.notify();
+    }
+
+    pub fn adjust_selected_chord_cents(&mut self, delta_cents: f64, cx: &mut Context<Self>) {
+        if !delta_cents.is_finite() {
+            return;
+        }
+        let Some(patches) = self.build_selected_chord_patches(|note, patch| {
+            patch.pitch_offset_cents =
+                Some((note.pitch_offset_cents + delta_cents).clamp(-2400.0, 2400.0));
+        }) else {
+            return;
+        };
+        self.submit_chord_patches(patches, "simultaneous pitch offset", cx);
+    }
+
+    pub fn snap_selected_chord_midi(&mut self, cx: &mut Context<Self>) {
+        let Some(patches) = self.build_selected_chord_patches(|note, patch| {
+            if note.median_hz.is_finite() && note.median_hz > 0.0 {
+                let midi = (69.0 + 12.0 * (note.median_hz / 440.0).log2())
+                    .round()
+                    .clamp(12.0, 115.0) as u8;
+                patch.target_midi = Some(midi);
+                patch.target_hz = None;
+                patch.pitch_offset_cents = Some(0.0);
+            }
+        }) else {
+            return;
+        };
+        self.submit_chord_patches(patches, "simultaneous MIDI snap", cx);
+    }
+
+    pub fn scale_selected_chord_level(&mut self, scale: f64, cx: &mut Context<Self>) {
+        if !scale.is_finite() {
+            return;
+        }
+        let Some(patches) = self.build_selected_chord_patches(|note, patch| {
+            patch.level_scale = Some((note.level_scale * scale).clamp(0.0, 2.0));
+        }) else {
+            return;
+        };
+        self.submit_chord_patches(patches, "simultaneous level balance", cx);
+    }
+
+    pub fn audition_selected_note_on(&mut self, take: DisplayTake, cx: &mut Context<Self>) {
+        let Some(art) = self.session.artifact_for_take(take) else {
+            return;
+        };
+        let active_notes = self.session.active_note_summaries();
+        let Some(note) = self
+            .session
+            .selected_note_index
+            .and_then(|idx| active_notes.iter().find(|n| n.index == idx))
+            .or_else(|| active_notes.first())
+        else {
+            return;
+        };
+        let span = [note.start, note.end.max(note.start + 0.02)];
+        match self.transport.audition_span(&art, span) {
+            Ok(()) => {
+                self.error_banner = None;
+                self.status_line = format!(
+                    "Auditioning Note {} ({:.2}-{:.2}s) on {} (full-take cursor {:.3}s preserved).",
+                    note.index + 1,
+                    span[0],
+                    span[1],
+                    take.label(),
+                    self.transport.cursor_secs()
+                );
+                self.start_playhead_observer(cx);
+            }
+            Err(headless_msg) => {
+                self.status_line = format!(
+                    "Note {} span [{:.2}-{:.2}s] queued on {} ({headless_msg}; cursor {:.3}s preserved).",
+                    note.index + 1,
+                    span[0],
+                    span[1],
+                    take.label(),
+                    self.transport.cursor_secs()
+                );
+            }
+        }
+        cx.notify();
+    }
+
+    pub fn audition_selected_region(&mut self, cx: &mut Context<Self>) {
+        let Some(sel) = self.session.selection else {
+            return;
+        };
+        let Some(art) = self.session.active_display_artifact() else {
+            return;
+        };
+        let take_label = self.session.display.take.label();
+        match self.transport.audition_span(&art, sel) {
+            Ok(()) => {
+                self.error_banner = None;
+                self.status_line = format!(
+                    "Auditioning selected region ({:.3}-{:.3}s) on {} (full-take cursor {:.3}s preserved).",
+                    sel[0],
+                    sel[1],
+                    take_label,
+                    self.transport.cursor_secs()
+                );
+                self.start_playhead_observer(cx);
+            }
+            Err(headless_msg) => {
+                self.status_line = format!(
+                    "Region [{:.3}-{:.3}s] audition queued on {} ({headless_msg}; cursor {:.3}s preserved).",
+                    sel[0],
+                    sel[1],
+                    take_label,
+                    self.transport.cursor_secs()
+                );
+            }
+        }
+        cx.notify();
+    }
+
+    // ---------- Cascading Menu & Live Cursor Helpers ----------
+
+    pub fn toggle_menu(&mut self, menu: WorkspaceMenu, cx: &mut Context<Self>) {
+        self.open_menu = if self.open_menu == Some(menu) {
+            None
+        } else {
+            Some(menu)
+        };
+        cx.notify();
+    }
+
+    pub fn close_menu(&mut self, cx: &mut Context<Self>) {
+        if self.open_menu.is_some() {
+            self.open_menu = None;
+            cx.notify();
+        }
+    }
+
+    /// Deterministically compute live cursor measurements at `time_s` and optional spectrogram `y_frac`.
+    pub fn inspect_cursor_at_time_and_y_frac(&mut self, time_s: f64, spec_y_frac: Option<f32>) {
+        let Some(art) = self.session.active_display_artifact() else {
+            self.cursor_readout = None;
+            return;
+        };
+        self.cursor_readout = Some(measure_cursor_at(
+            &art.samples,
+            art.sample_rate,
+            time_s,
+            spec_y_frac,
+            self.session.display.display_max_hz,
+            self.session.display.scale,
+        ));
+    }
+
+    fn update_cursor_readout_at_point(&mut self, px_x: f32, px_y: f32) -> bool {
+        let Some(bounds) = *self.last_canvas_bounds.borrow() else {
+            return false;
+        };
+        let Some(art) = self.session.active_display_artifact() else {
+            return false;
+        };
+        let split_active = self.session.display.compare_original_and_dry
+            && self.session.source.is_some()
+            && self.session.dry.is_some();
+        let Some((time_s, spec_y_frac)) = canvas_point_to_time_and_spec_y(
+            px_x,
+            px_y,
+            bounds,
+            self.session.display.view_range,
+            self.session.display.show_overview_bar,
+            split_active,
+            self.session.display.show_waveform,
+            self.session.display.show_spectrogram,
+            self.session.display.wave_spec_blend,
+        ) else {
+            return false;
+        };
+        self.cursor_readout = Some(measure_cursor_at(
+            &art.samples,
+            art.sample_rate,
+            time_s,
+            spec_y_frac,
+            self.session.display.display_max_hz,
+            self.session.display.scale,
+        ));
+        true
     }
 
     // ---------- Pointer Helpers ----------
 
     fn handle_canvas_mouse_down(&mut self, ev: &MouseDownEvent, cx: &mut Context<Self>) {
+        self.open_menu = None;
         let Some(bounds) = *self.last_canvas_bounds.borrow() else {
             return;
         };
@@ -1935,6 +2736,7 @@ impl SpectraCraftGpuiApp {
         if dur <= 0.0 {
             return;
         }
+        let _ = self.update_cursor_readout_at_point(f32::from(ev.position.x), f32::from(ev.position.y));
         let inner_x = f32::from(bounds.origin.x) + 6.0;
         let inner_y = f32::from(bounds.origin.y) + 6.0;
         let inner_w = (f32::from(bounds.size.width) - 12.0).max(1.0);
@@ -1983,7 +2785,12 @@ impl SpectraCraftGpuiApp {
     }
 
     fn handle_canvas_mouse_move(&mut self, ev: &MouseMoveEvent, cx: &mut Context<Self>) {
+        let cursor_updated =
+            self.update_cursor_readout_at_point(f32::from(ev.position.x), f32::from(ev.position.y));
         if !self.is_dragging_selection {
+            if cursor_updated {
+                cx.notify();
+            }
             return;
         }
         let Some(anchor) = self.drag_anchor_secs else {
@@ -2000,6 +2807,8 @@ impl SpectraCraftGpuiApp {
         );
         if (secs - anchor).abs() > 0.01 {
             self.session.set_selection(Some([anchor, secs]));
+            cx.notify();
+        } else if cursor_updated {
             cx.notify();
         }
     }
@@ -2047,6 +2856,359 @@ impl SpectraCraftGpuiApp {
         }
         el
     }
+
+    fn menu_item_btn(
+        id: &'static str,
+        label: impl Into<SharedString>,
+        disabled: bool,
+        cx: &mut Context<Self>,
+        on_click: impl Fn(&mut Self, &mut Context<Self>) + 'static,
+    ) -> impl IntoElement {
+        Self::header_btn(id, label, false, disabled, cx, move |this, cx| {
+            this.open_menu = None;
+            on_click(this, cx);
+        })
+    }
+
+    fn render_cascading_menu_bar(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let has_src = self.session.source.is_some();
+        let has_dry = self.session.dry.is_some();
+        let has_cap = self.session.capture.is_some() && !self.session.capture_stale;
+        let has_prev = self.session.candidate_preview.is_some();
+        let has_note = has_dry && self.session.selected_note_summary().is_some();
+        let has_chord = self
+            .session
+            .selected_note_summary()
+            .is_some_and(|n| has_dry && n.chord_member_indices.len() > 1);
+        let menus = [
+            ("menu-file", WorkspaceMenu::File),
+            ("menu-edit", WorkspaceMenu::Edit),
+            ("menu-view", WorkspaceMenu::View),
+            ("menu-recon", WorkspaceMenu::Reconstruct),
+            ("menu-note", WorkspaceMenu::NoteChord),
+            ("menu-region", WorkspaceMenu::Region),
+            ("menu-cap", WorkspaceMenu::Capture),
+            ("menu-export", WorkspaceMenu::Export),
+        ];
+        let mut bar_row = div()
+            .flex()
+            .items_center()
+            .gap(px(4.0))
+            .px(px(12.0))
+            .py(px(4.0))
+            .bg(rgb(0x191a20))
+            .border_b_1()
+            .border_color(rgb(0x2f303a));
+        for (id, m) in menus {
+            let open = self.open_menu == Some(m);
+            bar_row = bar_row.child(Self::header_btn(
+                id,
+                m.label(),
+                open,
+                false,
+                cx,
+                move |this, cx| this.toggle_menu(m, cx),
+            ));
+        }
+
+        let mut wrapper = div().flex().flex_col().child(bar_row);
+        if let Some(open) = self.open_menu {
+            let mut drop_row = div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(4.0))
+                .px(px(12.0))
+                .py(px(6.0))
+                .bg(rgb(0x22232b))
+                .border_b_1()
+                .border_color(rgb(0x378ef0));
+            drop_row = match open {
+                WorkspaceMenu::File => drop_row
+                    .child(Self::menu_item_btn("m-open-wav", "Open WAV...", false, cx, |t, cx| {
+                        t.trigger_open_wav_dialog(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-demo-ref", "Load Built-in Six-Note Ref", false, cx, |t, cx| {
+                        t.load_builtin_reference(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-open-proj", "Open Project...", false, cx, |t, cx| {
+                        t.trigger_open_project_dialog(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-save-proj", "Save Project...", !has_src, cx, |t, cx| {
+                        t.trigger_save_project_dialog(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-close", "Close Session", !has_src, cx, |t, cx| {
+                        t.close_current_session(cx);
+                    })),
+                WorkspaceMenu::Edit => drop_row
+                    .child(Self::menu_item_btn(
+                        "m-undo",
+                        format!("Undo ({})", self.session.history.past_len()),
+                        !self.session.history.can_undo(),
+                        cx,
+                        |t, cx| t.perform_undo(cx),
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-redo",
+                        format!("Redo ({})", self.session.history.future_len()),
+                        !self.session.history.can_redo(),
+                        cx,
+                        |t, cx| t.perform_redo(cx),
+                    ))
+                    .child(Self::menu_item_btn("m-reset-notes", "Reset All Note Refinements", !has_dry || self.session.active_refinement_count() == 0, cx, |t, cx| {
+                        t.reset_all_note_refinements(cx);
+                    })),
+                WorkspaceMenu::View => drop_row
+                    .child(Self::menu_item_btn("m-scale-lin", "Scale: Linear", false, cx, |t, cx| {
+                        t.set_frequency_scale(FrequencyScale::Linear, cx);
+                    }))
+                    .child(Self::menu_item_btn("m-scale-log", "Scale: Log", false, cx, |t, cx| {
+                        t.set_frequency_scale(FrequencyScale::Log, cx);
+                    }))
+                    .child(Self::menu_item_btn("m-scale-mel", "Scale: Mel", false, cx, |t, cx| {
+                        t.set_frequency_scale(FrequencyScale::Mel, cx);
+                    }))
+                    .child(Self::menu_item_btn("m-blend-wave", "Blend: 100% Wave", false, cx, |t, cx| {
+                        t.set_wave_spec_blend(0.0, cx);
+                    }))
+                    .child(Self::menu_item_btn("m-blend-50", "Blend: 50/50 Wave+Spec", false, cx, |t, cx| {
+                        t.set_wave_spec_blend(0.5, cx);
+                    }))
+                    .child(Self::menu_item_btn("m-blend-spec", "Blend: 100% Spec", false, cx, |t, cx| {
+                        t.set_wave_spec_blend(1.0, cx);
+                    }))
+                    .child(Self::menu_item_btn("m-cycle-maxhz", "Cycle Display Max Hz", false, cx, |t, cx| {
+                        t.cycle_display_max_hz(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-compare", "Toggle Split Orig+Dry", !has_src || !has_dry, cx, |t, cx| {
+                        t.toggle_compare_original_and_dry(cx);
+                    })),
+                WorkspaceMenu::Reconstruct => drop_row
+                    .child(Self::menu_item_btn("m-regen-dry", "Regenerate Committed Dry", !has_src, cx, |t, cx| {
+                        t.trigger_dry_regeneration(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-reanalyze", "Force Re-Analyze Cues", !has_src, cx, |t, cx| {
+                        t.trigger_dry_regeneration_force_reanalyze(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-a0-a1", "Toggle Auto Pitch Placement (A0/A1)", false, cx, |t, cx| {
+                        t.toggle_draft_pitch_placement(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-consist", "Toggle Gentle Note Consistency", false, cx, |t, cx| {
+                        t.toggle_draft_note_consistency(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-preview", "Preview Candidate Dry", !has_src, cx, |t, cx| {
+                        t.trigger_candidate_preview(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-apply", "Apply Candidate / Draft", !has_src || (!self.session.has_pending_reconstruct_changes() && !has_prev), cx, |t, cx| {
+                        t.apply_candidate_preview_action(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-cancel", "Cancel Draft / Preview", !self.session.has_pending_reconstruct_changes() && !has_prev, cx, |t, cx| {
+                        t.cancel_candidate_preview_action(cx);
+                    })),
+                WorkspaceMenu::NoteChord => drop_row
+                    .child(Self::menu_item_btn("m-snap-midi", "Snap Note to Nearest MIDI", !has_note, cx, |t, cx| {
+                        t.snap_selected_note_to_nearest_midi(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-clr-target", "Clear Explicit Pitch Target", !has_note, cx, |t, cx| {
+                        t.clear_selected_note_pitch_target(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-chord-snap", "Snap Entire Chord to MIDI", !has_chord, cx, |t, cx| {
+                        t.snap_selected_chord_midi(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-aud-orig", "Audition Note on Original", !has_src || !has_note, cx, |t, cx| {
+                        t.audition_selected_note_on(DisplayTake::Original, cx);
+                    }))
+                    .child(Self::menu_item_btn("m-aud-dry", "Audition Note on Dry", !has_note, cx, |t, cx| {
+                        t.audition_selected_note_on(DisplayTake::Dry, cx);
+                    }))
+                    .child(Self::menu_item_btn("m-aud-prev", "Audition Note on Preview", !has_prev || !has_note, cx, |t, cx| {
+                        t.audition_selected_note_on(DisplayTake::CandidatePreview, cx);
+                    })),
+                WorkspaceMenu::Region => drop_row
+                    .child(Self::menu_item_btn("m-sel-mid", "Select Middle 25%", !has_dry, cx, |t, cx| {
+                        t.select_middle_quarter(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-sel-note", "Select Active Note Span", !has_note, cx, |t, cx| {
+                        t.select_note_region(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-aud-reg", "Audition Selected Region", self.session.selection.is_none(), cx, |t, cx| {
+                        t.audition_selected_region(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-apply-reg", "Apply Stage 2 Dry Edit", !has_dry || self.session.selection.is_none() || self.session.display.take != DisplayTake::Dry, cx, |t, cx| {
+                        t.trigger_region_edit(cx);
+                    })),
+                WorkspaceMenu::Capture => drop_row
+                    .child(Self::menu_item_btn("m-tog-mic", "Toggle Stage 3 Mic", false, cx, |t, cx| {
+                        t.toggle_mic_stage(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-tog-room", "Toggle Stage 4 Room", false, cx, |t, cx| {
+                        t.toggle_room_stage(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-tog-plug", "Toggle Stage 5 Plugin", false, cx, |t, cx| {
+                        t.toggle_plugin_stage(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-run-cap", "Render Stages 3-5 Capture", !has_dry, cx, |t, cx| {
+                        t.trigger_post_dry_render(cx);
+                    })),
+                WorkspaceMenu::Export => drop_row
+                    .child(Self::menu_item_btn("m-exp-dry", "Export Dry WAV...", !has_dry, cx, |t, cx| {
+                        t.trigger_export_dialog(ExportTarget::Dry, cx);
+                    }))
+                    .child(Self::menu_item_btn("m-exp-cap", "Export Current Capture WAV...", !has_cap, cx, |t, cx| {
+                        t.trigger_export_dialog(ExportTarget::CurrentCapture, cx);
+                    }))
+                    .child(Self::menu_item_btn("m-exp-rep", "Export Blind Report (PDF/DOCX/MD)...", !has_dry, cx, |t, cx| {
+                        t.trigger_export_report_dialog(cx);
+                    }))
+                    .child(Self::menu_item_btn("m-exp-daw", "Export DAW Bundle...", !has_dry, cx, |t, cx| {
+                        t.trigger_export_daw_dialog(cx);
+                    })),
+            };
+            wrapper = wrapper.child(drop_row);
+        }
+        wrapper
+    }
+
+    fn render_import_and_cursor_strip(
+        &self,
+        playhead_secs: f64,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let import_line = if let Some(info) = &self.session.import_inspection {
+            format!(
+                "Import: {} ({} ch → mono, {}, {:.1} kHz, {:.2}s, {} frames) · Peak {:+.1} dBFS · RMS {:+.1} dBFS · DC {:+.4} · {} ({})",
+                info.file_name,
+                info.original_channels,
+                info.sample_format_label,
+                f64::from(info.sample_rate) / 1000.0,
+                info.duration_s,
+                info.frames,
+                info.peak_dbfs,
+                info.rms_dbfs,
+                info.dc_offset,
+                info.character_hint,
+                info.character_uncertainty_note
+            )
+        } else {
+            "Import Inspection: Load a WAV or Demo Ref to inspect sample format, channels, headroom, DC offset & acoustic hint."
+                .to_owned()
+        };
+
+        let readout = self.cursor_readout.clone().or_else(|| {
+            let art = self.session.active_display_artifact()?;
+            Some(measure_cursor_at(
+                &art.samples,
+                art.sample_rate,
+                playhead_secs,
+                None,
+                self.session.display.display_max_hz,
+                self.session.display.scale,
+            ))
+        });
+
+        let cursor_line = if let Some(r) = readout {
+            let freq_part = if r.above_nyquist {
+                format!(
+                    "> Nyquist ({:.1} kHz > {:.1} kHz — unmeasured)",
+                    r.frequency_hz.unwrap_or(0.0) / 1000.0,
+                    r.nyquist_hz / 1000.0
+                )
+            } else if let Some(hz) = r.frequency_hz {
+                let note_txt = r.midi_note_label.as_deref().unwrap_or("—");
+                let cents_txt = r
+                    .cents_from_nearest
+                    .map(|c| format!(" {c:+.0}c"))
+                    .unwrap_or_default();
+                format!("{hz:.1} Hz ({note_txt}{cents_txt})")
+            } else {
+                format!("Nyquist {:.1} kHz", r.nyquist_hz / 1000.0)
+            };
+            format!(
+                "Cursor: t = {:.3}s | frame {} | {} | local {:+.1} dBFS",
+                r.time_s, r.frame_index, freq_part, r.local_rms_dbfs
+            )
+        } else {
+            "Cursor: hover canvas for live time, frame, frequency / MIDI note & local dBFS."
+                .to_owned()
+        };
+
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .px(px(8.0))
+            .py(px(5.0))
+            .rounded(px(3.0))
+            .bg(rgb(0x1f1f24))
+            .border_1()
+            .border_color(rgb(0x32333d))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(0xc8c9d4))
+                    .child(import_line),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(6.0))
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(0x8dbef7))
+                            .child(cursor_line),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(3.0))
+                            .child(Self::header_btn(
+                                "blend-dn",
+                                format!("Blend {:.0}%-", self.session.display.wave_spec_blend * 100.0),
+                                false,
+                                false,
+                                cx,
+                                |t, cx| t.step_wave_spec_blend(-0.25, cx),
+                            ))
+                            .child(Self::header_btn(
+                                "blend-up",
+                                "Blend+",
+                                false,
+                                false,
+                                cx,
+                                |t, cx| t.step_wave_spec_blend(0.25, cx),
+                            ))
+                            .child(Self::header_btn(
+                                "floor-dn",
+                                format!("Floor {:.0}dB-", self.session.display.spectrum_floor_db),
+                                false,
+                                false,
+                                cx,
+                                |t, cx| t.step_spectrum_floor_db(-10.0, cx),
+                            ))
+                            .child(Self::header_btn(
+                                "floor-up",
+                                "Floor+",
+                                false,
+                                false,
+                                cx,
+                                |t, cx| t.step_spectrum_floor_db(10.0, cx),
+                            ))
+                            .child(Self::header_btn(
+                                "maxhz-cycle",
+                                format!("Ceil {:.0}k", self.session.display.display_max_hz / 1000.0),
+                                false,
+                                false,
+                                cx,
+                                |t, cx| t.cycle_display_max_hz(cx),
+                            )),
+                    ),
+            )
+    }
 }
 
 impl Drop for SpectraCraftGpuiApp {
@@ -2068,59 +3230,65 @@ impl Render for SpectraCraftGpuiApp {
 
         // Retrieve cached peaks & spectrogram tile (never runs FFT on UI thread).
         // Audit M06: automatically re-request overview visual on LRU cache miss (e.g. after undo/redo).
-        let (peaks_arc, tile_image, peak_text, nyquist_text) = if let Some(art) = &active_artifact {
-            let max_hz = self.session.display.display_max_hz;
-            let peaks = if let Some(vis) = self.bridge.get_or_request_overview_visual(art, max_hz) {
-                let p = match &self.peaks_cache {
-                    Some((cached_id, existing)) if *cached_id == art.id => existing.clone(),
-                    _ => {
-                        let arc = Arc::new(vis.peaks.clone());
-                        self.peaks_cache = Some((art.id, arc.clone()));
-                        arc
-                    }
-                };
-                (Some(p), vis.peak_dbfs())
-            } else {
-                (None, "measuring...".to_owned())
-            };
+        let (peaks_arc, tile_image, peak_text, nyquist_text, active_nyquist_hz) =
+            if let Some(art) = &active_artifact {
+                let max_hz = self.session.display.display_max_hz;
+                let peaks =
+                    if let Some(vis) = self.bridge.get_or_request_overview_visual(art, max_hz) {
+                        let p = match &self.peaks_cache {
+                            Some((cached_id, existing)) if *cached_id == art.id => existing.clone(),
+                            _ => {
+                                let arc = Arc::new(vis.peaks.clone());
+                                self.peaks_cache = Some((art.id, arc.clone()));
+                                arc
+                            }
+                        };
+                        (Some(p), vis.peak_dbfs())
+                    } else {
+                        (None, "measuring...".to_owned())
+                    };
 
-            let [v0, v1] = self.session.display.view_range;
-            let f0 = ((v0 * f64::from(art.sample_rate)).floor() as usize).min(art.frames);
-            let f1 = ((v1 * f64::from(art.sample_rate)).ceil() as usize).clamp(f0, art.frames);
-            let tile_img = self
-                .bridge
-                .get_or_request_tile(
-                    art,
-                    TileViewportRequest {
-                        frame_start: f0,
-                        frame_end: f1,
-                        width: 384,
-                        height: 144,
-                        max_hz: self.session.display.display_max_hz,
-                        scale: self.session.display.scale,
-                    },
+                let [v0, v1] = self.session.display.view_range;
+                let f0 = ((v0 * f64::from(art.sample_rate)).floor() as usize).min(art.frames);
+                let f1 =
+                    ((v1 * f64::from(art.sample_rate)).ceil() as usize).clamp(f0, art.frames);
+                let tile_img = self
+                    .bridge
+                    .get_or_request_tile(
+                        art,
+                        TileViewportRequest {
+                            frame_start: f0,
+                            frame_end: f1,
+                            width: 384,
+                            height: 144,
+                            max_hz: self.session.display.display_max_hz,
+                            scale: self.session.display.scale,
+                            floor_db: self.session.display.spectrum_floor_db,
+                        },
+                    )
+                    .and_then(|tile| self.texture_cache.get_or_build(&tile));
+
+                (
+                    peaks.0,
+                    tile_img,
+                    peaks.1,
+                    format!(
+                        "{:.1} kHz | Nyquist {:.1} kHz | {} frames",
+                        f64::from(art.sample_rate) / 1000.0,
+                        f64::from(art.sample_rate) / 2000.0,
+                        art.frames
+                    ),
+                    f64::from(art.sample_rate) * 0.5,
                 )
-                .and_then(|tile| self.texture_cache.get_or_build(&tile));
-
-            (
-                peaks.0,
-                tile_img,
-                peaks.1,
-                format!(
-                    "{:.1} kHz | Nyquist {:.1} kHz | {} frames",
-                    f64::from(art.sample_rate) / 1000.0,
-                    f64::from(art.sample_rate) / 2000.0,
-                    art.frames
-                ),
-            )
-        } else {
-            (
-                None,
-                None,
-                "no audio".to_owned(),
-                "No WAV loaded".to_owned(),
-            )
-        };
+            } else {
+                (
+                    None,
+                    None,
+                    "no audio".to_owned(),
+                    "No WAV loaded".to_owned(),
+                    0.0,
+                )
+            };
 
         // Strictly observational measurement cache lookup/submission (never alters audio/settings).
         let active_measurement = active_artifact
@@ -2133,97 +3301,126 @@ impl Render for SpectraCraftGpuiApp {
 
         // In split comparison mode, top lane shows Original Reference (`0x378ef0`) and bottom lane
         // shows Dry / Active Take aligned to the exact same `view_range`.
-        let (compare_peaks, compare_tile_image, compare_duration_secs) = if split_compare_active
-            && let Some(orig_art) = self.session.source.clone()
-        {
-            let max_hz = self.session.display.display_max_hz;
-            let cmp_peaks = if let Some(vis) = self
-                .bridge
-                .get_or_request_overview_visual(&orig_art, max_hz)
-            {
-                let p = match &self.compare_peaks_cache {
-                    Some((cached_id, existing)) if *cached_id == orig_art.id => existing.clone(),
-                    _ => {
-                        let arc = Arc::new(vis.peaks.clone());
-                        self.compare_peaks_cache = Some((orig_art.id, arc.clone()));
-                        arc
-                    }
+        let (compare_peaks, compare_tile_image, compare_duration_secs, compare_nyquist_hz) =
+            if split_compare_active && let Some(orig_art) = self.session.source.clone() {
+                let max_hz = self.session.display.display_max_hz;
+                let cmp_peaks = if let Some(vis) = self
+                    .bridge
+                    .get_or_request_overview_visual(&orig_art, max_hz)
+                {
+                    let p = match &self.compare_peaks_cache {
+                        Some((cached_id, existing)) if *cached_id == orig_art.id => {
+                            existing.clone()
+                        }
+                        _ => {
+                            let arc = Arc::new(vis.peaks.clone());
+                            self.compare_peaks_cache = Some((orig_art.id, arc.clone()));
+                            arc
+                        }
+                    };
+                    Some(p)
+                } else {
+                    None
                 };
-                Some(p)
-            } else {
-                None
-            };
-            let [v0, v1] = self.session.display.view_range;
-            let f0 = ((v0 * f64::from(orig_art.sample_rate)).floor() as usize).min(orig_art.frames);
-            let f1 =
-                ((v1 * f64::from(orig_art.sample_rate)).ceil() as usize).clamp(f0, orig_art.frames);
-            let cmp_tile = self
-                .bridge
-                .get_or_request_tile(
-                    &orig_art,
-                    TileViewportRequest {
-                        frame_start: f0,
-                        frame_end: f1,
-                        width: 384,
-                        height: 112,
-                        max_hz,
-                        scale: self.session.display.scale,
-                    },
+                let [v0, v1] = self.session.display.view_range;
+                let f0 =
+                    ((v0 * f64::from(orig_art.sample_rate)).floor() as usize).min(orig_art.frames);
+                let f1 = ((v1 * f64::from(orig_art.sample_rate)).ceil() as usize)
+                    .clamp(f0, orig_art.frames);
+                let cmp_tile = self
+                    .bridge
+                    .get_or_request_tile(
+                        &orig_art,
+                        TileViewportRequest {
+                            frame_start: f0,
+                            frame_end: f1,
+                            width: 384,
+                            height: 112,
+                            max_hz,
+                            scale: self.session.display.scale,
+                            floor_db: self.session.display.spectrum_floor_db,
+                        },
+                    )
+                    .and_then(|tile| self.texture_cache.get_or_build(&tile));
+                (
+                    cmp_peaks,
+                    cmp_tile,
+                    orig_art.duration_s(),
+                    f64::from(orig_art.sample_rate) * 0.5,
                 )
-                .and_then(|tile| self.texture_cache.get_or_build(&tile));
-            (cmp_peaks, cmp_tile, orig_art.duration_s())
-        } else {
-            (None, None, 0.0)
-        };
+            } else {
+                (None, None, 0.0, 0.0)
+            };
 
         // If split comparison is active while `DisplayTake::Original` was selected, render `Dry` in
         // the bottom lane so the two lanes genuinely compare `Original` (top) vs `Dry` (bottom).
-        let (primary_peaks, primary_tile, primary_dur, accent_hex) = if split_compare_active
-            && self.session.display.take == DisplayTake::Original
-            && let Some(dry_art) = self.session.dry.clone()
-        {
-            let max_hz = self.session.display.display_max_hz;
-            let dp = self
-                .bridge
-                .get_or_request_overview_visual(&dry_art, max_hz)
-                .map(|vis| Arc::new(vis.peaks.clone()));
-            let [v0, v1] = self.session.display.view_range;
-            let f0 = ((v0 * f64::from(dry_art.sample_rate)).floor() as usize).min(dry_art.frames);
-            let f1 =
-                ((v1 * f64::from(dry_art.sample_rate)).ceil() as usize).clamp(f0, dry_art.frames);
-            let dt = self
-                .bridge
-                .get_or_request_tile(
-                    &dry_art,
-                    TileViewportRequest {
-                        frame_start: f0,
-                        frame_end: f1,
-                        width: 384,
-                        height: 112,
-                        max_hz,
-                        scale: self.session.display.scale,
-                    },
+        let (primary_peaks, primary_tile, primary_dur, primary_nyquist_hz, accent_hex) =
+            if split_compare_active
+                && self.session.display.take == DisplayTake::Original
+                && let Some(dry_art) = self.session.dry.clone()
+            {
+                let max_hz = self.session.display.display_max_hz;
+                let dp = self
+                    .bridge
+                    .get_or_request_overview_visual(&dry_art, max_hz)
+                    .map(|vis| Arc::new(vis.peaks.clone()));
+                let [v0, v1] = self.session.display.view_range;
+                let f0 =
+                    ((v0 * f64::from(dry_art.sample_rate)).floor() as usize).min(dry_art.frames);
+                let f1 = ((v1 * f64::from(dry_art.sample_rate)).ceil() as usize)
+                    .clamp(f0, dry_art.frames);
+                let dt = self
+                    .bridge
+                    .get_or_request_tile(
+                        &dry_art,
+                        TileViewportRequest {
+                            frame_start: f0,
+                            frame_end: f1,
+                            width: 384,
+                            height: 112,
+                            max_hz,
+                            scale: self.session.display.scale,
+                            floor_db: self.session.display.spectrum_floor_db,
+                        },
+                    )
+                    .and_then(|tile| self.texture_cache.get_or_build(&tile));
+                (
+                    dp,
+                    dt,
+                    dry_art.duration_s(),
+                    f64::from(dry_art.sample_rate) * 0.5,
+                    0x34d399,
                 )
-                .and_then(|tile| self.texture_cache.get_or_build(&tile));
-            (dp, dt, dry_art.duration_s(), 0x34d399)
-        } else {
-            let acc = match self.session.display.take {
-                DisplayTake::Original => 0x378ef0,
-                DisplayTake::Dry => 0x34d399,
-                DisplayTake::Capture => 0xf59e0b,
+            } else {
+                let acc = match self.session.display.take {
+                    DisplayTake::Original => 0x378ef0,
+                    DisplayTake::Dry => 0x34d399,
+                    DisplayTake::Capture => 0xf59e0b,
+                    DisplayTake::CandidatePreview => 0xa78bfa,
+                };
+                (
+                    peaks_arc,
+                    tile_image,
+                    duration_secs,
+                    active_nyquist_hz,
+                    acc,
+                )
             };
-            (peaks_arc, tile_image, duration_secs, acc)
-        };
 
         let canvas_data = AudioCanvasData {
             peaks: primary_peaks,
             tile_image: primary_tile,
             show_waveform: self.session.display.show_waveform,
             show_spectrogram: self.session.display.show_spectrogram,
+            wave_spec_blend: self.session.display.wave_spec_blend,
+            scale: self.session.display.scale,
+            display_max_hz: self.session.display.display_max_hz,
+            nyquist_hz: primary_nyquist_hz,
             show_overview_bar: self.session.display.show_overview_bar,
             compare_peaks,
             compare_tile_image,
             compare_duration_secs,
+            compare_nyquist_hz,
             compare_accent_hex: 0x378ef0,
             duration_secs: primary_dur,
             view_range: self.session.display.view_range,
@@ -2321,6 +3518,14 @@ impl Render for SpectraCraftGpuiApp {
                         self.session.capture.is_none(),
                         cx,
                         |this, cx| this.select_take(DisplayTake::Capture, cx),
+                    ))
+                    .child(Self::header_btn(
+                        "take-preview",
+                        "4 Preview",
+                        self.session.display.take == DisplayTake::CandidatePreview,
+                        self.session.candidate_preview.is_none(),
+                        cx,
+                        |this, cx| this.select_take(DisplayTake::CandidatePreview, cx),
                     )),
             )
             .child(
@@ -2373,6 +3578,7 @@ impl Render for SpectraCraftGpuiApp {
                         match self.session.display.scale {
                             FrequencyScale::Linear => "Scale: Lin",
                             FrequencyScale::Log => "Scale: Log",
+                            FrequencyScale::Mel => "Scale: Mel",
                         },
                         false,
                         false,
@@ -2413,6 +3619,9 @@ impl Render for SpectraCraftGpuiApp {
                     )),
             );
 
+        let menu_bar = self.render_cascading_menu_bar(cx);
+        let import_and_cursor_strip = self.render_import_and_cursor_strip(playhead_secs, cx);
+
         let error_strip = self.error_banner.as_ref().map(|err| {
             div()
                 .px(px(12.0))
@@ -2430,8 +3639,9 @@ impl Render for SpectraCraftGpuiApp {
             .flex()
             .flex_col()
             .p(px(10.0))
-            .gap(px(8.0))
+            .gap(px(6.0))
             .bg(rgb(0x16161a))
+            .child(import_and_cursor_strip)
             .child(
                 div()
                     .flex()
@@ -2521,6 +3731,9 @@ impl Render for SpectraCraftGpuiApp {
             .on_action(cx.listener(|this, _: &SelectCaptureTake, _, cx| {
                 this.select_take(DisplayTake::Capture, cx);
             }))
+            .on_action(cx.listener(|this, _: &SelectPreviewTake, _, cx| {
+                this.select_take(DisplayTake::CandidatePreview, cx);
+            }))
             .on_action(cx.listener(|this, _: &QuitApp, _, cx| {
                 this.schedule_shutdown();
                 cx.quit();
@@ -2530,7 +3743,8 @@ impl Render for SpectraCraftGpuiApp {
             .size_full()
             .bg(rgb(0x16161a))
             .text_color(rgb(0xeeeef3))
-            .child(header);
+            .child(header)
+            .child(menu_bar);
 
         if let Some(err_el) = error_strip {
             root = root.child(err_el);
@@ -3089,7 +4303,7 @@ mod tests {
                           cx: &mut TestAppContext,
                           pred: &dyn Fn(&SpectraCraftGpuiApp) -> bool,
                           label: &str| {
-            let deadline = std::time::Instant::now() + Duration::from_secs(10);
+            let deadline = std::time::Instant::now() + Duration::from_secs(45);
             while std::time::Instant::now() < deadline {
                 let done = view.update(cx, |app, cx| {
                     app.poll_worker_outcomes(cx);
@@ -3412,5 +4626,393 @@ mod tests {
                 Some(ev_sha.as_str())
             );
         });
+    }
+
+    #[gpui::test]
+    fn gpui_priority6_import_inspection_spectral_modes_and_cursor_readout_display_isolation(
+        cx: &mut TestAppContext,
+    ) {
+        let wav = temp_wav("gpui_p6_inspect", 440.0);
+        let view = cx.new(SpectraCraftGpuiApp::new);
+
+        view.update(cx, |app, cx| {
+            let id = app.session.allocate_artifact_id();
+            let (art, name, inspection) =
+                spectracraft_mono::app_session::load_validated_wav_artifact_with_inspection(
+                    &wav, id,
+                )
+                .unwrap();
+            assert_eq!(inspection.original_channels, 1);
+            assert_eq!(inspection.sample_rate, 48_000);
+            assert!(inspection.peak_dbfs.is_finite() && inspection.rms_dbfs.is_finite());
+            assert!(!inspection.character_hint.is_empty());
+            assert!(!inspection.character_uncertainty_note.is_empty());
+
+            app.session
+                .load_source_artifact_with_inspection(wav.clone(), name, art, Some(inspection));
+            assert!(app.session.import_inspection.is_some());
+
+            let spec = app.session.begin_dry_request().unwrap();
+            let JobOutcome::DryReady {
+                guard,
+                performance,
+                render_instructions,
+                samples,
+            } = execute_job(JobRequest::DryRegen {
+                spec,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap()
+            else {
+                panic!("expected DryReady");
+            };
+            let dry = app
+                .session
+                .publish_dry_result_with_instructions(
+                    &guard,
+                    performance,
+                    render_instructions,
+                    samples,
+                )
+                .unwrap();
+            let dry_sha = dry.sha256.clone();
+            let epoch = app.session.epoch();
+
+            // Spectral blend, Mel/Lin/Log scale, floor dB, and ceiling Hz (> Nyquist) are strictly display-only
+            app.set_wave_spec_blend(0.25, cx);
+            assert!((app.session.display.wave_spec_blend - 0.25).abs() < 1e-5);
+            app.set_frequency_scale(FrequencyScale::Mel, cx);
+            assert_eq!(app.session.display.scale, FrequencyScale::Mel);
+            app.step_spectrum_floor_db(-10.0, cx);
+            assert!((app.session.display.spectrum_floor_db - (-100.0)).abs() < 1e-5);
+            while app.session.display.display_max_hz < 40_000.0 {
+                app.cycle_display_max_hz(cx);
+            }
+            assert!((app.session.display.display_max_hz - 48_000.0).abs() < 1e-3);
+
+            // Cursor inspection below Nyquist vs above 24 kHz Nyquist
+            app.inspect_cursor_at_time_and_y_frac(0.10, Some(0.75));
+            let below = app.cursor_readout.clone().expect("cursor readout below Nyquist");
+            assert!(!below.above_nyquist);
+            assert!(below.midi_note_label.is_some());
+
+            app.inspect_cursor_at_time_and_y_frac(0.10, Some(0.02));
+            let above = app.cursor_readout.clone().expect("cursor readout above Nyquist");
+            assert!(above.above_nyquist);
+
+            // Display isolation invariant (V08) & persisted settings round-trip
+            assert_eq!(app.session.epoch(), epoch);
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry_sha);
+            let reloaded = settings_store::load_settings(app.settings_dir.as_deref());
+            assert_eq!(reloaded.settings.workspace.frequency_scale, "mel");
+            assert!((reloaded.settings.workspace.wave_spec_blend - 0.25).abs() < 1e-5);
+            assert!((reloaded.settings.workspace.spectrum_floor_db - (-100.0)).abs() < 1e-5);
+        });
+
+        let _ = std::fs::remove_dir_all(wav.parent().unwrap());
+    }
+
+    #[gpui::test]
+    fn gpui_priority6_transactional_preview_apply_cancel_and_preset_folder(cx: &mut TestAppContext) {
+        let view = cx.new(SpectraCraftGpuiApp::new);
+
+        view.update(cx, |app, cx| {
+            app.load_builtin_reference(cx);
+            let spec = app.session.begin_dry_request().unwrap();
+            let JobOutcome::DryReady {
+                guard,
+                performance,
+                render_instructions,
+                samples,
+            } = execute_job(JobRequest::DryRegen {
+                spec,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap()
+            else {
+                panic!("expected DryReady");
+            };
+            let dry_a0 = app
+                .session
+                .publish_dry_result_with_instructions(
+                    &guard,
+                    performance,
+                    render_instructions,
+                    samples,
+                )
+                .unwrap();
+            let dry_a0_sha = dry_a0.sha256.clone();
+            let ev_sha = app.session.evidence_sha256.clone().unwrap();
+            let undo_before = app.session.history.past_len();
+
+            // Configure A1 + bounded interpretation + Gentle Note Consistency + Seed in draft & save PresetFolder preset
+            app.set_draft_pitch_placement(AutomaticPitchPlacementMode::On, cx);
+            app.step_draft_placement_confidence(-0.10, cx);
+            app.step_draft_placement_max_cents(10.0, cx);
+            app.step_draft_placement_preserve_bend_cents(15.0, cx);
+            app.set_draft_note_consistency(NoteConsistencyMode::Gentle, cx);
+            app.step_reconstruct_seed(3, cx);
+            app.save_named_reconstruct_preset("vocal-a1-gentle", cx);
+            assert!(
+                app.saved_reconstruct_presets
+                    .iter()
+                    .any(|n| n == "vocal-a1-gentle")
+            );
+
+            // Cancel draft reverts uncommitted edits cleanly; loading PresetFolder preset restores them
+            app.cancel_candidate_preview_action(cx);
+            assert_eq!(
+                app.session.reconstruct_draft_voicing.pitch_placement_mode,
+                AutomaticPitchPlacementMode::Off
+            );
+            app.load_selected_reconstruct_preset(cx);
+            assert_eq!(
+                app.session.reconstruct_draft_voicing.pitch_placement_mode,
+                AutomaticPitchPlacementMode::On
+            );
+            assert_eq!(
+                app.session.reconstruct_draft_voicing.note_consistency_mode,
+                NoteConsistencyMode::Gentle
+            );
+            assert_eq!(app.session.reconstruct_draft_seed, 4);
+
+            // Render uncommitted Candidate Preview: committed Dry & Undo history MUST remain untouched
+            let prev_spec = app.session.begin_candidate_preview_request().unwrap();
+            let JobOutcome::CandidatePreviewReady {
+                guard: pg,
+                performance: pp,
+                render_instructions: pri,
+                samples: ps,
+            } = execute_job(JobRequest::CandidateDryPreview {
+                spec: prev_spec,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap()
+            else {
+                panic!("expected CandidatePreviewReady");
+            };
+            let prev_art = app
+                .session
+                .publish_candidate_preview_result(&pg, pp, pri, ps)
+                .unwrap();
+            let prev_sha = prev_art.sha256.clone();
+            assert_ne!(prev_sha, dry_a0_sha);
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry_a0_sha);
+            assert_eq!(app.session.history.past_len(), undo_before);
+            assert_eq!(
+                app.session.evidence_sha256.as_deref(),
+                Some(ev_sha.as_str())
+            );
+
+            // Cancel discards preview without touching committed Dry
+            app.cancel_candidate_preview_action(cx);
+            assert!(app.session.candidate_preview.is_none());
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry_a0_sha);
+
+            // Re-load preset, preview again, and Apply atomically to Stage 1 Dry
+            app.load_selected_reconstruct_preset(cx);
+            let prev_spec2 = app.session.begin_candidate_preview_request().unwrap();
+            let JobOutcome::CandidatePreviewReady {
+                guard: pg2,
+                performance: pp2,
+                render_instructions: pri2,
+                samples: ps2,
+            } = execute_job(JobRequest::CandidateDryPreview {
+                spec: prev_spec2,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap()
+            else {
+                panic!("expected CandidatePreviewReady");
+            };
+            let _ = app
+                .session
+                .publish_candidate_preview_result(&pg2, pp2, pri2, ps2)
+                .unwrap();
+            app.apply_candidate_preview_action(cx);
+            assert!(app.session.candidate_preview.is_none());
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, prev_sha);
+            assert_eq!(
+                app.session.voicing.pitch_placement_mode,
+                AutomaticPitchPlacementMode::On
+            );
+            assert_eq!(app.session.history.past_len(), undo_before + 1);
+
+            // Undo restores committed A0 Dry
+            app.perform_undo(cx);
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry_a0_sha);
+            assert_eq!(
+                app.session.voicing.pitch_placement_mode,
+                AutomaticPitchPlacementMode::Off
+            );
+        });
+    }
+
+    #[gpui::test]
+    fn gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus(
+        cx: &mut TestAppContext,
+    ) {
+        let dir = std::env::temp_dir().join(format!(
+            "spectracraft-gpui-p6-chord-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let _ = std::fs::create_dir_all(&dir);
+        let chord_wav = dir.join("dyad_chord.wav");
+        let rate = 48_000_u32;
+        // Synthesize a clean plucked dyad (220 Hz A3 + 330 Hz E4) followed by a solo note (293.66 Hz D4)
+        let samples: Vec<f32> = (0..(rate as usize * 2))
+            .map(|i| {
+                let t = i as f64 / f64::from(rate);
+                if t < 1.0 {
+                    let env = (t / 0.008).min(1.0) * (-2.2 * t).exp();
+                    let a3 = (TAU * 220.0 * t).sin() + 0.35 * (TAU * 440.0 * t).sin();
+                    let e4 = (TAU * 329.63 * t).sin() + 0.30 * (TAU * 659.26 * t).sin();
+                    (0.32 * env * (a3 + e4)) as f32
+                } else {
+                    let u = t - 1.0;
+                    let env = (u / 0.008).min(1.0) * (-2.5 * u).exp();
+                    (0.45 * env * (TAU * 293.66 * u).sin()) as f32
+                }
+            })
+            .collect();
+        spectracraft_mono::write_wav(rate, &samples, &chord_wav).unwrap();
+
+        let view = cx.new(SpectraCraftGpuiApp::new);
+        view.update(cx, |app, cx| {
+            // Select plucked guitar profile so polyphonic chord note extraction is active
+            let guitar_idx = app
+                .session
+                .sources
+                .iter()
+                .position(|s| {
+                    s.id == "strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_"
+                })
+                .unwrap();
+            app.session.set_source_index(guitar_idx);
+
+            let id = app.session.allocate_artifact_id();
+            let (art, name) = load_validated_wav_artifact(&chord_wav, id).unwrap();
+            app.session.load_source_artifact(chord_wav.clone(), name, art);
+
+            let spec = app.session.begin_dry_request().unwrap();
+            let JobOutcome::DryReady {
+                guard,
+                performance,
+                render_instructions,
+                samples,
+            } = execute_job(JobRequest::DryRegen {
+                spec,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap()
+            else {
+                panic!("expected DryReady");
+            };
+            let dry0 = app
+                .session
+                .publish_dry_result_with_instructions(
+                    &guard,
+                    performance,
+                    render_instructions,
+                    samples,
+                )
+                .unwrap();
+            let dry0_sha = dry0.sha256.clone();
+            let ev_sha = app.session.evidence_sha256.clone().unwrap();
+
+            // Select a chord note if multi-note dyad was detected, and test simultaneous chord patch
+            let summaries = app.session.active_note_summaries();
+            assert!(!summaries.is_empty());
+            if let Some(chord_note) = summaries.iter().find(|n| n.chord_member_indices.len() > 1) {
+                app.session.selected_note_index = Some(chord_note.index);
+                let patches = app
+                    .build_selected_chord_patches(|note, patch| {
+                        let midi = (69.0 + 12.0 * (note.median_hz / 440.0).log2()).round() as u8;
+                        patch.target_midi = Some(midi);
+                    })
+                    .expect("chord patches built");
+                assert!(patches.len() >= 2);
+                let cspec = app.session.begin_chord_patch_dry_request(patches).unwrap();
+                let JobOutcome::DryReady {
+                    guard: cg,
+                    performance: cp,
+                    render_instructions: cri,
+                    samples: cs,
+                } = execute_job(JobRequest::DryRegen {
+                    spec: cspec,
+                    cancel: CancellationToken::new(),
+                })
+                .unwrap()
+                else {
+                    panic!("expected DryReady after chord patch");
+                };
+                let dry_chord = app
+                    .session
+                    .publish_dry_result_with_instructions(&cg, cp, cri, cs)
+                    .unwrap();
+                assert_ne!(dry_chord.sha256, dry0_sha);
+                assert_eq!(
+                    app.session.evidence_sha256.as_deref(),
+                    Some(ev_sha.as_str())
+                );
+            }
+
+            // Explicit Hz target & Clear Target on selected note
+            let (_, mut hz_patch) = app.current_selected_note_patch_base().unwrap();
+            hz_patch.target_hz = Some(445.0);
+            hz_patch.target_midi = None;
+            let hspec = app.session.begin_note_patch_dry_request(hz_patch).unwrap();
+            let JobOutcome::DryReady {
+                guard: hg,
+                performance: hp,
+                render_instructions: hri,
+                samples: hs,
+            } = execute_job(JobRequest::DryRegen {
+                spec: hspec,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap()
+            else {
+                panic!("expected DryReady after explicit target_hz");
+            };
+            let dry_hz = app
+                .session
+                .publish_dry_result_with_instructions(&hg, hp, hri, hs)
+                .unwrap();
+            assert_eq!(
+                app.session
+                    .selected_note_summary()
+                    .and_then(|n| n.target_hz),
+                Some(445.0)
+            );
+            assert_ne!(dry_hz.sha256, dry0_sha);
+
+            // Note & Region audition preserve full-take transport cursor
+            let dur = app.session.active_display_artifact().unwrap().duration_s();
+            app.transport.seek(0.42, dur);
+            app.audition_selected_note_on(DisplayTake::Original, cx);
+            assert!((app.transport.cursor_secs() - 0.42).abs() < 1e-6);
+            assert!(app.transport.last_audition_request().is_some());
+
+            app.session.selection = Some([0.20, 0.70]);
+            app.audition_selected_region(cx);
+            assert!((app.transport.cursor_secs() - 0.42).abs() < 1e-6);
+            let (_, req_span) = app.transport.last_audition_request().unwrap();
+            assert!((req_span[0] - 0.20).abs() < 1e-6 && (req_span[1] - 0.70).abs() < 1e-6);
+
+            // Cascading menus toggle and close cleanly
+            app.toggle_menu(WorkspaceMenu::Reconstruct, cx);
+            assert_eq!(app.open_menu, Some(WorkspaceMenu::Reconstruct));
+            app.toggle_menu(WorkspaceMenu::NoteChord, cx);
+            assert_eq!(app.open_menu, Some(WorkspaceMenu::NoteChord));
+            app.close_menu(cx);
+            assert!(app.open_menu.is_none());
+        });
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

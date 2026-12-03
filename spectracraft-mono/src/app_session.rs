@@ -157,12 +157,110 @@ impl AudioArtifact {
 /// Upper byte bound for a single imported WAV file (600 s * 96 kHz * stereo * f32 = ~461 MiB + header headroom).
 const MAX_IMPORT_FILE_BYTES: u64 = 512 * 1024 * 1024;
 
-/// Load and validate a local WAV file into an immutable `AudioArtifact` without modifying disk.
-/// Supports mono or stereo (downmixed to mono with equal 0.5 weights) at 8-96 kHz up to 600 s.
-pub fn load_validated_wav_artifact(
+/// Rich automatic file and acoustic inspection summary computed on WAV import.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ImportInspectionSummary {
+    pub file_name: String,
+    pub sha256: String,
+    pub sample_rate: u32,
+    pub nyquist_hz: f64,
+    pub original_channels: u16,
+    pub bits_per_sample: u16,
+    pub sample_format_label: String,
+    pub frames: usize,
+    pub duration_s: f64,
+    pub peak_dbfs: f64,
+    pub rms_dbfs: f64,
+    pub dc_offset: f64,
+    pub headroom_db: f64,
+    pub crest_db: f64,
+    pub zero_crossing_hz: f64,
+    pub character_hint: String,
+    pub uncertainty_note: String,
+}
+
+/// Compute deterministic acoustic and metadata summary for an imported `AudioArtifact`.
+pub fn compute_import_inspection(
+    file_name: &str,
+    artifact: &AudioArtifact,
+    original_channels: u16,
+    bits_per_sample: u16,
+    sample_format_label: &str,
+) -> ImportInspectionSummary {
+    let n = artifact.samples.len().max(1);
+    let mut peak = 0.0_f64;
+    let mut sum_sq = 0.0_f64;
+    let mut sum = 0.0_f64;
+    let mut zc = 0_usize;
+    let mut prev = 0.0_f32;
+    for (idx, &s) in artifact.samples.iter().enumerate() {
+        let vf = f64::from(s);
+        let a = vf.abs();
+        if a > peak {
+            peak = a;
+        }
+        sum_sq += vf * vf;
+        sum += vf;
+        if idx > 0 && ((s >= 0.0 && prev < 0.0) || (s < 0.0 && prev >= 0.0)) {
+            zc += 1;
+        }
+        prev = s;
+    }
+    let rms = (sum_sq / n as f64).sqrt();
+    let dc_offset = sum / n as f64;
+    let peak_dbfs = if peak > 1e-12 {
+        (20.0 * peak.log10()).max(-140.0)
+    } else {
+        -140.0
+    };
+    let rms_dbfs = if rms > 1e-12 {
+        (20.0 * rms.log10()).max(-140.0)
+    } else {
+        -140.0
+    };
+    let headroom_db = (-peak_dbfs).max(-24.0);
+    let crest_db = (peak_dbfs - rms_dbfs).max(0.0);
+    let dur = artifact.duration_s().max(1e-6);
+    let zc_hz = (zc as f64) / (2.0 * dur);
+    let character_hint = if rms_dbfs < -65.0 {
+        "Near-silent / room tone".to_owned()
+    } else if crest_db > 19.0 && zc_hz > 1600.0 {
+        "Transient-rich / percussive or bright pluck".to_owned()
+    } else if zc_hz < 170.0 {
+        "Low-register harmonic (bass / cello / low brass range)".to_owned()
+    } else if zc_hz < 680.0 {
+        "Mid-register harmonic (voice / guitar / reed range)".to_owned()
+    } else if zc_hz < 2200.0 {
+        "Upper-register harmonic (violin / flute / high voice range)".to_owned()
+    } else {
+        "Bright / broadband acoustic content".to_owned()
+    };
+    ImportInspectionSummary {
+        file_name: file_name.to_owned(),
+        sha256: artifact.sha256.clone(),
+        sample_rate: artifact.sample_rate,
+        nyquist_hz: f64::from(artifact.sample_rate) * 0.5,
+        original_channels: original_channels.max(1),
+        bits_per_sample,
+        sample_format_label: sample_format_label.to_owned(),
+        frames: artifact.frames,
+        duration_s: artifact.duration_s(),
+        peak_dbfs,
+        rms_dbfs,
+        dc_offset,
+        headroom_db,
+        crest_db,
+        zero_crossing_hz: zc_hz,
+        character_hint,
+        uncertainty_note: "Loose acoustic hint only (uncertain zero-crossing/crest heuristic; engineer selects source profile)".to_owned(),
+    }
+}
+
+/// Load and validate a local WAV file into an immutable `AudioArtifact` plus rich header/level inspection.
+pub fn load_validated_wav_artifact_with_inspection(
     path: &Path,
     artifact_id: ArtifactId,
-) -> Result<(AudioArtifact, String), String> {
+) -> Result<(AudioArtifact, String, ImportInspectionSummary), String> {
     if path.to_string_lossy().chars().any(|c| c.is_control()) {
         return Err("Invalid WAV path containing control characters".to_owned());
     }
@@ -183,6 +281,10 @@ pub fn load_validated_wav_artifact(
     let max_frames = spec.sample_rate as usize * MAX_IMPORT_SECONDS as usize;
     let channels = spec.channels as usize;
     let mut mono = Vec::with_capacity(initial_cap.min(max_frames));
+    let sample_format_label = match spec.sample_format {
+        hound::SampleFormat::Float => format!("{}-bit IEEE Float", spec.bits_per_sample),
+        hound::SampleFormat::Int => format!("{}-bit PCM Int", spec.bits_per_sample),
+    };
 
     match spec.sample_format {
         hound::SampleFormat::Float => {
@@ -266,6 +368,23 @@ pub fn load_validated_wav_artifact(
         None,
         cfg_hash,
     )?;
+    let inspection = compute_import_inspection(
+        &name,
+        &artifact,
+        spec.channels,
+        spec.bits_per_sample,
+        &sample_format_label,
+    );
+    Ok((artifact, name, inspection))
+}
+
+/// Load and validate a local WAV file into an immutable `AudioArtifact` without modifying disk.
+/// Supports mono or stereo (downmixed to mono with equal 0.5 weights) at 8-96 kHz up to 600 s.
+pub fn load_validated_wav_artifact(
+    path: &Path,
+    artifact_id: ArtifactId,
+) -> Result<(AudioArtifact, String), String> {
+    let (artifact, name, _) = load_validated_wav_artifact_with_inspection(path, artifact_id)?;
     Ok((artifact, name))
 }
 
@@ -776,8 +895,13 @@ impl LoadedNativeProject {
                     None
                 };
 
-                let summaries: Arc<[reperform::NoteSummaryReport]> =
-                    Arc::from(perf.summarize_notes_with_instructions(instr.as_ref()));
+                let prod_voicing = manifest
+                    .dry_producing_voicing
+                    .as_ref()
+                    .unwrap_or(&manifest.preset.voicing);
+                let summaries: Arc<[reperform::NoteSummaryReport]> = Arc::from(
+                    perf.summarize_notes_with_context(prod_voicing, instr.as_ref()),
+                );
                 (Some(dry_art), Some(perf), instr, Some(ev_sha), summaries)
             } else {
                 (None, None, None, None, Arc::from([]))
@@ -938,6 +1062,7 @@ pub struct PostDryJobSpec {
 pub enum DisplayTake {
     Original,
     Dry,
+    CandidatePreview,
     Capture,
 }
 
@@ -946,6 +1071,7 @@ impl DisplayTake {
         match self {
             Self::Original => "Original",
             Self::Dry => "Dry",
+            Self::CandidatePreview => "Candidate Preview",
             Self::Capture => "Capture",
         }
     }
@@ -960,6 +1086,8 @@ pub struct DisplayState {
     pub display_max_hz: f32,
     pub show_waveform: bool,
     pub show_spectrogram: bool,
+    pub wave_spec_blend: f32,
+    pub spectrum_floor_db: f32,
     pub compare_original_and_dry: bool,
     pub show_overview_bar: bool,
     pub unit: Unit,
@@ -974,6 +1102,8 @@ impl Default for DisplayState {
             display_max_hz: 12_000.0,
             show_waveform: true,
             show_spectrogram: true,
+            wave_spec_blend: 0.36,
+            spectrum_floor_db: -90.0,
             compare_original_and_dry: false,
             show_overview_bar: true,
             unit: Unit::Feet,
@@ -988,6 +1118,23 @@ pub struct DryProducingConfig {
     pub source_idx: usize,
     pub source_id: String,
     pub voicing: VoicingControls,
+    pub config_digest: String,
+}
+
+/// Uncommitted Stage 1 candidate preview artifact held transactionally outside `session.dry`
+/// and `SessionHistory` until the engineer explicitly clicks `Apply` or `Cancel`.
+#[derive(Clone)]
+pub struct CandidateDryPreview {
+    pub artifact: Arc<AudioArtifact>,
+    pub performance: Arc<Performance>,
+    pub evidence_sha256: String,
+    pub evidence_capability: SourceAnalysisCapability,
+    pub excerpt_span: [usize; 2],
+    pub source_idx: usize,
+    pub source_id: String,
+    pub voicing: VoicingControls,
+    pub render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
+    pub note_summaries: Arc<[reperform::NoteSummaryReport]>,
     pub config_digest: String,
 }
 
@@ -1176,6 +1323,7 @@ pub struct AppSession {
     next_request_seq: u64,
     latest_load_seq: u64,
     latest_dry_seq: u64,
+    latest_preview_seq: u64,
     latest_region_seq: u64,
     latest_post_dry_seq: u64,
 
@@ -1188,6 +1336,7 @@ pub struct AppSession {
     pub project_bundle_dir: Option<PathBuf>,
     pub source_name: Option<String>,
     pub source: Option<Arc<AudioArtifact>>,
+    pub import_inspection: Option<ImportInspectionSummary>,
     pub performance: Option<Arc<Performance>>,
     pub render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
     note_summaries: Arc<[reperform::NoteSummaryReport]>,
@@ -1196,6 +1345,7 @@ pub struct AppSession {
     pub dry: Option<Arc<AudioArtifact>>,
     pub dry_producing_config: Option<DryProducingConfig>,
     pub dry_excerpt_span: Option<[usize; 2]>,
+    pub candidate_preview: Option<CandidateDryPreview>,
     pub capture: Option<Arc<AudioArtifact>>,
     pub capture_producing_config: Option<PostDryPipelineConfig>,
     pub capture_summary: Option<PipelineStageSummary>,
@@ -1204,6 +1354,8 @@ pub struct AppSession {
     pub selected_source_idx: usize,
     pub selected_note_idx: usize,
     pub voicing: VoicingControls,
+    pub reconstruct_draft_voicing: VoicingControls,
+    pub reconstruct_draft_seed: u64,
     pub mic_enabled: bool,
     pub preamp_drive: f64,
     pub room_enabled: bool,
@@ -1235,6 +1387,7 @@ impl AppSession {
             next_request_seq: 1,
             latest_load_seq: 0,
             latest_dry_seq: 0,
+            latest_preview_seq: 0,
             latest_region_seq: 0,
             latest_post_dry_seq: 0,
             sources,
@@ -1245,6 +1398,7 @@ impl AppSession {
             project_bundle_dir: None,
             source_name: None,
             source: None,
+            import_inspection: None,
             performance: None,
             render_instructions: None,
             note_summaries: Arc::from([]),
@@ -1253,6 +1407,7 @@ impl AppSession {
             dry: None,
             dry_producing_config: None,
             dry_excerpt_span: None,
+            candidate_preview: None,
             capture: None,
             capture_producing_config: None,
             capture_summary: None,
@@ -1260,6 +1415,8 @@ impl AppSession {
             selected_source_idx,
             selected_note_idx: 0,
             voicing: VoicingControls::default(),
+            reconstruct_draft_voicing: VoicingControls::default(),
+            reconstruct_draft_seed: 1,
             mic_enabled: false,
             preamp_drive: 0.0,
             room_enabled: false,
@@ -1423,11 +1580,15 @@ impl AppSession {
     }
 
     /// Returns the currently displayed artifact for visualization and auditioning.
-    /// Never substitutes Original when Dry or Capture is requested and unavailable.
+    /// Never substitutes Original when Dry, CandidatePreview, or Capture is requested and unavailable.
     pub fn artifact_for_take(&self, take: DisplayTake) -> Option<Arc<AudioArtifact>> {
         match take {
             DisplayTake::Original => self.source.clone(),
             DisplayTake::Dry => self.dry.clone(),
+            DisplayTake::CandidatePreview => self
+                .candidate_preview
+                .as_ref()
+                .map(|cand| cand.artifact.clone()),
             DisplayTake::Capture => self.capture.clone(),
         }
     }
@@ -1458,6 +1619,18 @@ impl AppSession {
         name: String,
         artifact: AudioArtifact,
     ) -> Result<(), StaleCompletionError> {
+        self.publish_loaded_wav_with_inspection(guard, path, name, artifact, None)
+    }
+
+    /// Validate guard and publish an asynchronously loaded WAV source artifact with header inspection.
+    pub fn publish_loaded_wav_with_inspection(
+        &mut self,
+        guard: &CompletionGuard,
+        path: PathBuf,
+        name: String,
+        artifact: AudioArtifact,
+        inspection: Option<ImportInspectionSummary>,
+    ) -> Result<(), StaleCompletionError> {
         if guard.session_id != self.session_id {
             return Err(StaleCompletionError::SessionMismatch {
                 expected: self.session_id,
@@ -1476,21 +1649,36 @@ impl AppSession {
                 got: guard.request_seq,
             });
         }
-        self.load_source_artifact(path, name, artifact);
+        self.load_source_artifact_with_inspection(path, name, artifact, inspection);
         Ok(())
     }
 
     /// Load a validated source WAV artifact, bumping `SessionEpoch` and `latest_load_seq` so
     /// all prior in-flight imports and DSP jobs are rejected at the publication boundary.
     pub fn load_source_artifact(&mut self, path: PathBuf, name: String, artifact: AudioArtifact) {
+        self.load_source_artifact_with_inspection(path, name, artifact, None);
+    }
+
+    /// Load a validated source WAV artifact with optional pre-computed WAV header inspection.
+    pub fn load_source_artifact_with_inspection(
+        &mut self,
+        path: PathBuf,
+        name: String,
+        artifact: AudioArtifact,
+        inspection: Option<ImportInspectionSummary>,
+    ) {
         self.epoch = self.epoch.wrapping_add(1).max(1);
         self.latest_load_seq = self.allocate_request_seq();
         let dur = artifact.duration_s().max(0.01);
+        let computed_inspection = inspection.unwrap_or_else(|| {
+            compute_import_inspection(&name, &artifact, artifact.channels, 32, "32-bit IEEE Float")
+        });
         self.original_source_path = Some(path.clone());
         self.source_path = Some(path);
         self.project_bundle_dir = None;
         self.source_name = Some(name);
         self.source = Some(Arc::new(artifact));
+        self.import_inspection = Some(computed_inspection);
         self.performance = None;
         self.render_instructions = None;
         self.note_summaries = Arc::from([]);
@@ -1499,6 +1687,7 @@ impl AppSession {
         self.dry = None;
         self.dry_producing_config = None;
         self.dry_excerpt_span = None;
+        self.candidate_preview = None;
         self.capture = None;
         self.capture_producing_config = None;
         self.capture_summary = None;
@@ -1523,6 +1712,7 @@ impl AppSession {
         self.project_bundle_dir = None;
         self.source_name = None;
         self.source = None;
+        self.import_inspection = None;
         self.performance = None;
         self.render_instructions = None;
         self.note_summaries = Arc::from([]);
@@ -1531,6 +1721,7 @@ impl AppSession {
         self.dry = None;
         self.dry_producing_config = None;
         self.dry_excerpt_span = None;
+        self.candidate_preview = None;
         self.capture = None;
         self.capture_producing_config = None;
         self.capture_summary = None;
@@ -1605,7 +1796,8 @@ impl AppSession {
         self.selected_source_idx = snap
             .selected_source_idx
             .min(self.sources.len().saturating_sub(1));
-        self.voicing = snap.voicing;
+        self.voicing = snap.voicing.clone();
+        self.reconstruct_draft_voicing = snap.voicing;
         self.mic_enabled = snap.mic_enabled;
         self.preamp_drive = snap.preamp_drive;
         self.room_enabled = snap.room_enabled;
@@ -1617,6 +1809,7 @@ impl AppSession {
         self.dry = snap.dry;
         self.dry_producing_config = snap.dry_producing_config;
         self.dry_excerpt_span = snap.dry_excerpt_span;
+        self.candidate_preview = None;
         self.performance = snap.performance;
         self.render_instructions = snap.render_instructions;
         self.note_summaries = snap.note_summaries;
@@ -1627,6 +1820,13 @@ impl AppSession {
         self.capture_summary = snap.capture_summary;
         self.capture_stale = snap.capture_stale;
         self.dry_review = snap.dry_review;
+        if self.display.take == DisplayTake::CandidatePreview {
+            self.display.take = if self.dry.is_some() {
+                DisplayTake::Dry
+            } else {
+                DisplayTake::Original
+            };
+        }
         self.recompute_capture_staleness();
     }
 
@@ -1737,10 +1937,40 @@ impl AppSession {
 
     pub fn set_voicing(&mut self, voicing: VoicingControls) {
         if self.voicing == voicing {
+            self.reconstruct_draft_voicing = voicing;
             return;
         }
         self.history.push(self.snapshot());
-        self.voicing = voicing;
+        self.voicing = voicing.clone();
+        self.reconstruct_draft_voicing = voicing;
+        if let Some(perf) = &self.performance {
+            self.note_summaries = Arc::from(perf.summarize_notes_with_context(
+                &self.voicing,
+                self.render_instructions.as_deref(),
+            ));
+        }
+    }
+
+    /// Update the uncommitted Render/Reconstruct draft voicing without mutating `session.voicing`,
+    /// `session.dry`, or `SessionHistory` (used prior to transactional `Preview` / `Apply`).
+    pub fn set_reconstruct_draft_voicing(&mut self, mut draft: VoicingControls) {
+        if !draft.profile_guidance_strength.is_finite() {
+            draft.profile_guidance_strength = 0.0;
+        }
+        draft.profile_guidance_strength = draft.profile_guidance_strength.clamp(0.0, 1.0);
+        draft.pitch_placement_min_confidence =
+            draft.pitch_placement_min_confidence.clamp(0.35, 0.95);
+        draft.pitch_placement_max_cents = draft.pitch_placement_max_cents.clamp(5.0, 75.0);
+        draft.pitch_placement_preserve_bend_cents = draft
+            .pitch_placement_preserve_bend_cents
+            .clamp(25.0, 250.0);
+        self.reconstruct_draft_voicing = draft;
+    }
+
+    /// Returns true if uncommitted Render/Reconstruct draft voicing differs from committed `session.voicing`
+    /// or an uncommitted `candidate_preview` is pending `Apply` / `Cancel`.
+    pub fn has_pending_reconstruct_changes(&self) -> bool {
+        self.candidate_preview.is_some() || self.reconstruct_draft_voicing != self.voicing
     }
 
     pub fn set_mic_enabled(&mut self, enabled: bool) {
@@ -1903,10 +2133,20 @@ impl AppSession {
 
     /// Return the cached canonical summary for the currently selected Stage 1 note cue in O(1) (`A13`).
     pub fn selected_note_summary(&self) -> Option<reperform::NoteSummaryReport> {
+        if self.display.take == DisplayTake::CandidatePreview {
+            if let Some(cand) = &self.candidate_preview {
+                if !cand.note_summaries.is_empty() {
+                    let idx = self.selected_note_idx.min(cand.note_summaries.len() - 1);
+                    return cand.note_summaries.get(idx).cloned();
+                }
+            }
+        }
         if self.note_summaries.is_empty() {
             let perf = self.performance.as_ref()?;
-            let summaries =
-                perf.summarize_notes_with_instructions(self.render_instructions.as_deref());
+            let summaries = perf.summarize_notes_with_context(
+                &self.voicing,
+                self.render_instructions.as_deref(),
+            );
             if summaries.is_empty() {
                 return None;
             }
@@ -1917,9 +2157,20 @@ impl AppSession {
         self.note_summaries.get(idx).cloned()
     }
 
-    /// Record a Stage 1 `NoteEditPatch` (`level_scale` / additive `re_picks`) in a new
-    /// `DryRenderInstructions` overlay without mutating `Performance` evidence (`A03`), and
-    /// return a `DryJobSpec` that re-synthesizes Stage 1 dry audio off-thread with zero original PCM opened.
+    /// Return all cached note summaries for the active take (or candidate preview when viewing CandidatePreview).
+    pub fn active_note_summaries(&self) -> &[reperform::NoteSummaryReport] {
+        if self.display.take == DisplayTake::CandidatePreview {
+            if let Some(cand) = &self.candidate_preview {
+                return &cand.note_summaries;
+            }
+        }
+        &self.note_summaries
+    }
+
+    /// Record a Stage 1 `NoteEditPatch` (`level_scale` / additive `re_picks` / `pitch_offset_cents` /
+    /// `target_midi` / `target_hz` / `pitch_center_blend`) in a new `DryRenderInstructions` overlay
+    /// without mutating `Performance` evidence (`A03`), and return a `DryJobSpec` that re-synthesizes
+    /// Stage 1 dry audio off-thread with zero original PCM opened.
     pub fn begin_note_patch_dry_request(
         &mut self,
         patch: reperform::NoteEditPatch,
@@ -1957,6 +2208,129 @@ impl AppSession {
             Some(Arc::new(next_instr))
         };
 
+        let seq = self.allocate_request_seq();
+        self.latest_dry_seq = seq;
+        let excerpt_span = self.dry_excerpt_span.unwrap_or([0, source.frames.max(1)]);
+        let guard = CompletionGuard {
+            session_id: self.session_id,
+            epoch: self.epoch,
+            request_seq: seq,
+            expected_parent_id: Some(source.id),
+            config_digest: self.dry_config_digest_for(instr_opt.as_deref()),
+        };
+
+        Ok(DryJobSpec {
+            guard,
+            source_samples: source.samples.clone(),
+            sample_rate: source.sample_rate,
+            excerpt_span,
+            source_entry: self.current_source_entry().clone(),
+            voicing: self.voicing.clone(),
+            existing_evidence: Some(perf),
+            render_instructions: instr_opt,
+        })
+    }
+
+    /// Apply a coordinated simultaneous chord edit across all overlapping chord members of
+    /// `anchor_note_index` without mutating immutable `Performance` evidence (`A03`).
+    pub fn begin_chord_patch_dry_request(
+        &mut self,
+        anchor_note_index: usize,
+        delta_cents: Option<f64>,
+        anchor_target_midi: Option<u8>,
+        level_scale_factor: Option<f64>,
+    ) -> Result<DryJobSpec, String> {
+        let source = self
+            .source
+            .clone()
+            .ok_or_else(|| "Import a WAV file before editing chord cues".to_owned())?;
+        let perf = self
+            .performance
+            .clone()
+            .ok_or_else(|| "Regenerate Stage 1 dry audio before editing chord cues".to_owned())?;
+        if anchor_note_index >= perf.notes().len() {
+            return Err(format!(
+                "Chord anchor note index {anchor_note_index} out of bounds for {} detected notes",
+                perf.notes().len()
+            ));
+        }
+        let members = perf.overlapping_chord_notes(anchor_note_index);
+        if members.is_empty() {
+            return Err("No chord members found for selected note".to_owned());
+        }
+
+        let ev_sha = match &self.evidence_sha256 {
+            Some(sha) => sha.clone(),
+            None => perf
+                .evidence_sha256()
+                .map_err(|e| format!("Failed to compute evidence digest: {e}"))?,
+        };
+        let mut next_instr = self
+            .render_instructions
+            .as_deref()
+            .cloned()
+            .unwrap_or_else(|| reperform::DryRenderInstructions::new(ev_sha));
+
+        let summaries = perf.summarize_notes_with_context(&self.voicing, Some(&next_instr));
+        let anchor_semitone_delta: i32 = if let Some(t_midi) = anchor_target_midi {
+            let cur_midi = summaries
+                .get(anchor_note_index)
+                .map(|s| {
+                    let hz = s.effective_median_pitch_hz.max(20.0);
+                    (69.0 + 12.0 * (hz / 440.0).log2()).round() as i32
+                })
+                .unwrap_or(i32::from(t_midi));
+            i32::from(t_midi) - cur_midi
+        } else {
+            0
+        };
+
+        for idx in members {
+            let mut patch = next_instr
+                .patch_for_note(idx)
+                .cloned()
+                .unwrap_or(reperform::NoteEditPatch {
+                    index: idx,
+                    ..Default::default()
+                });
+            if let Some(dc) = delta_cents {
+                let next_c = (patch.pitch_offset_cents.unwrap_or(0.0) + dc).clamp(-1200.0, 1200.0);
+                patch.pitch_offset_cents = if next_c.abs() < 1e-6 {
+                    None
+                } else {
+                    Some(next_c)
+                };
+            }
+            if let Some(t_midi) = anchor_target_midi {
+                if idx == anchor_note_index {
+                    patch.target_midi = Some(t_midi.clamp(12, 114));
+                    patch.target_hz = None;
+                } else if let Some(member_sum) = summaries.get(idx) {
+                    let hz = member_sum.effective_median_pitch_hz.max(20.0);
+                    let cur_midi = (69.0 + 12.0 * (hz / 440.0).log2()).round() as i32;
+                    let shifted = (cur_midi + anchor_semitone_delta).clamp(12, 114) as u8;
+                    patch.target_midi = Some(shifted);
+                    patch.target_hz = None;
+                }
+            }
+            if let Some(factor) = level_scale_factor {
+                let next_lvl = (patch.level_scale.unwrap_or(1.0) * factor).clamp(0.0, 2.0);
+                patch.level_scale = if (next_lvl - 1.0).abs() < 1e-6 {
+                    None
+                } else {
+                    Some(next_lvl)
+                };
+            }
+            next_instr
+                .upsert_patch(&perf, patch)
+                .map_err(|e| format!("Chord member patch rejected: {e}"))?;
+        }
+
+        let instr_opt = if next_instr.is_empty() {
+            None
+        } else {
+            Some(Arc::new(next_instr))
+        };
         let seq = self.allocate_request_seq();
         self.latest_dry_seq = seq;
         let excerpt_span = self.dry_excerpt_span.unwrap_or([0, source.frames.max(1)]);
@@ -2218,8 +2592,9 @@ impl AppSession {
         )
         .map_err(StaleCompletionError::InvalidArtifact)?;
         let arc = Arc::new(artifact);
-        let summaries: Arc<[reperform::NoteSummaryReport]> =
-            Arc::from(performance.summarize_notes_with_instructions(clean_instr.as_deref()));
+        let summaries: Arc<[reperform::NoteSummaryReport]> = Arc::from(
+            performance.summarize_notes_with_context(&self.voicing, clean_instr.as_deref()),
+        );
 
         self.history.push(self.snapshot());
         self.performance = Some(Arc::new(performance));
@@ -2236,6 +2611,8 @@ impl AppSession {
             voicing: self.voicing.clone(),
             config_digest: guard.config_digest.clone(),
         });
+        self.reconstruct_draft_voicing = self.voicing.clone();
+        self.candidate_preview = None;
         self.dry = Some(arc.clone());
         self.last_region_edit = None;
         // Revision-bound approval: new dry revision invalidates prior checklist approval.
@@ -2243,6 +2620,215 @@ impl AppSession {
         self.recompute_capture_staleness();
         self.display.take = DisplayTake::Dry;
         Ok(arc)
+    }
+
+    /// Prepare an uncommitted transactional Stage 1 candidate preview job using
+    /// `reconstruct_draft_voicing` without mutating `session.voicing`, `session.dry`,
+    /// `session.dry_review`, or `SessionHistory`.
+    pub fn begin_candidate_preview_request(&mut self) -> Result<DryJobSpec, String> {
+        let source = self.source.clone().ok_or_else(|| {
+            "Import a WAV file before previewing Stage 1 reconstruction".to_owned()
+        })?;
+        let seq = self.allocate_request_seq();
+        self.latest_preview_seq = seq;
+
+        let max_frames = (f64::from(source.sample_rate) * MAX_REGEN_SECONDS).round() as usize;
+        let end = source.frames.min(max_frames.max(1));
+        let excerpt_span = [0, end];
+        let source_entry = self.current_source_entry().clone();
+        let needed_cap = reperform::source_analysis_capability(&source_entry);
+        if needed_cap == reperform::SourceAnalysisCapability::Unsupported {
+            return Err(format!(
+                "Multi-source ensemble '{}' ({}) is outside SpectraCraft's single-source Stage 1 scope; select a solo source profile.",
+                source_entry.name, source_entry.id
+            ));
+        }
+
+        let (existing_evidence, render_instructions) = if self.evidence_capability
+            == Some(needed_cap)
+            && self.dry_excerpt_span == Some(excerpt_span)
+        {
+            (self.performance.clone(), self.render_instructions.clone())
+        } else if let Some(cand) = &self.candidate_preview {
+            if cand.evidence_capability == needed_cap && cand.excerpt_span == excerpt_span {
+                (Some(cand.performance.clone()), None)
+            } else {
+                (None, None)
+            }
+        } else {
+            (None, None)
+        };
+
+        let cfg_digest = Self::dry_config_digest_parts(
+            &source_entry.id,
+            &self.reconstruct_draft_voicing,
+            render_instructions.as_deref(),
+        );
+        let guard = CompletionGuard {
+            session_id: self.session_id,
+            epoch: self.epoch,
+            request_seq: seq,
+            expected_parent_id: Some(source.id),
+            config_digest: cfg_digest,
+        };
+
+        Ok(DryJobSpec {
+            guard,
+            source_samples: source.samples.clone(),
+            sample_rate: source.sample_rate,
+            excerpt_span,
+            source_entry,
+            voicing: self.reconstruct_draft_voicing.clone(),
+            existing_evidence,
+            render_instructions,
+        })
+    }
+
+    /// Publish an uncommitted candidate dry preview onto `self.candidate_preview` and switch
+    /// display/auditioning to `DisplayTake::CandidatePreview` without mutating `self.dry`,
+    /// `self.voicing`, `self.dry_review`, or `self.history`.
+    pub fn publish_candidate_preview_result(
+        &mut self,
+        guard: &CompletionGuard,
+        performance: Performance,
+        render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
+        samples: Vec<f32>,
+    ) -> Result<Arc<AudioArtifact>, StaleCompletionError> {
+        let clean_instr = render_instructions.filter(|i| !i.is_empty());
+        if guard.session_id != self.session_id {
+            return Err(StaleCompletionError::SessionMismatch {
+                expected: self.session_id,
+                got: guard.session_id,
+            });
+        }
+        if guard.epoch != self.epoch {
+            return Err(StaleCompletionError::EpochMismatch {
+                expected: self.epoch,
+                got: guard.epoch,
+            });
+        }
+        if guard.request_seq < self.latest_preview_seq {
+            return Err(StaleCompletionError::SupersededRequest {
+                latest: self.latest_preview_seq,
+                got: guard.request_seq,
+            });
+        }
+        let expected_parent = self.source.as_ref().map(|s| s.id);
+        if guard.expected_parent_id != expected_parent {
+            return Err(StaleCompletionError::ParentMismatch {
+                expected: expected_parent,
+                got: guard.expected_parent_id,
+            });
+        }
+        let expected_cfg = Self::dry_config_digest_parts(
+            &self.current_source_entry().id,
+            &self.reconstruct_draft_voicing,
+            clean_instr.as_deref(),
+        );
+        if guard.config_digest != expected_cfg {
+            return Err(StaleCompletionError::ConfigChanged {
+                expected: expected_cfg,
+                got: guard.config_digest.clone(),
+            });
+        }
+
+        performance
+            .validate_source_free_packet()
+            .map_err(|e| StaleCompletionError::InvalidArtifact(e.to_string()))?;
+        let ev_sha = performance
+            .evidence_sha256()
+            .map_err(|e| StaleCompletionError::InvalidArtifact(e.to_string()))?;
+        if let Some(instr) = clean_instr.as_deref() {
+            instr
+                .validate_for(&performance, Some(&ev_sha))
+                .map_err(|e| StaleCompletionError::InvalidArtifact(e.to_string()))?;
+        }
+
+        let id = self.allocate_artifact_id();
+        let artifact = AudioArtifact::new_mono(
+            id,
+            AudioOrigin::Stage1Dry,
+            performance.rate(),
+            samples,
+            expected_parent,
+            guard.config_digest.clone(),
+        )
+        .map_err(StaleCompletionError::InvalidArtifact)?;
+        let arc = Arc::new(artifact);
+        let summaries: Arc<[reperform::NoteSummaryReport]> = Arc::from(
+            performance.summarize_notes_with_context(
+                &self.reconstruct_draft_voicing,
+                clean_instr.as_deref(),
+            ),
+        );
+        let cap = reperform::source_analysis_capability(self.current_source_entry());
+        let excerpt_span = [0, arc.frames];
+
+        self.candidate_preview = Some(CandidateDryPreview {
+            artifact: arc.clone(),
+            performance: Arc::new(performance),
+            evidence_sha256: ev_sha,
+            evidence_capability: cap,
+            excerpt_span,
+            source_idx: self.selected_source_idx,
+            source_id: self.current_source_entry().id.clone(),
+            voicing: self.reconstruct_draft_voicing.clone(),
+            render_instructions: clean_instr,
+            note_summaries: summaries,
+            config_digest: guard.config_digest.clone(),
+        });
+        self.display.take = DisplayTake::CandidatePreview;
+        Ok(arc)
+    }
+
+    /// Commit `self.candidate_preview` atomically into `self.dry`, pushing `SessionHistory`
+    /// and updating `self.voicing` while invalidating stale dry approval.
+    pub fn apply_candidate_preview(&mut self) -> Result<Arc<AudioArtifact>, String> {
+        let cand = self
+            .candidate_preview
+            .take()
+            .ok_or_else(|| "No uncommitted candidate preview available to apply".to_owned())?;
+        self.history.push(self.snapshot());
+        self.selected_source_idx = cand
+            .source_idx
+            .min(self.sources.len().saturating_sub(1));
+        self.rig.source_index = self.selected_source_idx;
+        self.voicing = cand.voicing.clone();
+        self.reconstruct_draft_voicing = cand.voicing.clone();
+        self.performance = Some(cand.performance);
+        self.render_instructions = cand.render_instructions;
+        self.note_summaries = cand.note_summaries;
+        self.evidence_sha256 = Some(cand.evidence_sha256);
+        self.evidence_capability = Some(cand.evidence_capability);
+        self.dry_excerpt_span = Some(cand.excerpt_span);
+        self.dry_producing_config = Some(DryProducingConfig {
+            source_idx: self.selected_source_idx,
+            source_id: cand.source_id,
+            voicing: cand.voicing,
+            config_digest: cand.config_digest,
+        });
+        let committed = cand.artifact;
+        self.dry = Some(committed.clone());
+        self.last_region_edit = None;
+        self.dry_review.clear();
+        self.recompute_capture_staleness();
+        self.display.take = DisplayTake::Dry;
+        Ok(committed)
+    }
+
+    /// Discard any uncommitted `candidate_preview` and revert `reconstruct_draft_voicing` to
+    /// committed `self.voicing` without mutating `self.dry`, `self.dry_review`, or `self.history`.
+    pub fn cancel_candidate_preview(&mut self) {
+        self.latest_preview_seq = self.allocate_request_seq();
+        self.candidate_preview = None;
+        self.reconstruct_draft_voicing = self.voicing.clone();
+        if self.display.take == DisplayTake::CandidatePreview {
+            self.display.take = if self.dry.is_some() {
+                DisplayTake::Dry
+            } else {
+                DisplayTake::Original
+            };
+        }
     }
 
     /// Prepare a Stage 2 surgical region edit job. Strictly requires cached Stage 1/2 dry audio.
@@ -2359,6 +2945,7 @@ impl AppSession {
         let arc = Arc::new(artifact);
 
         self.history.push(self.snapshot());
+        self.candidate_preview = None;
         self.dry = Some(arc.clone());
         self.last_region_edit = Some(RegionEditSummary {
             start_sample: output.start_sample,
@@ -2671,7 +3258,9 @@ impl AppSession {
         self.epoch = self.epoch.wrapping_add(1).max(1);
         self.latest_load_seq = self.allocate_request_seq();
         self.selected_source_idx = source_idx;
-        self.voicing = voicing;
+        self.voicing = voicing.clone();
+        self.reconstruct_draft_voicing = voicing;
+        self.candidate_preview = None;
         self.mic_enabled = doc.mic_enabled;
         self.preamp_drive = doc.preamp_drive.clamp(0.0, 1.0);
         self.room_enabled = doc.room_enabled;
@@ -2680,6 +3269,12 @@ impl AppSession {
         self.selection = doc.selection;
         self.marquee_hz = doc.marquee_hz;
         self.region_edit_draft = doc.region_edit_draft;
+        if let Some(perf) = &self.performance {
+            self.note_summaries = Arc::from(perf.summarize_notes_with_context(
+                &self.voicing,
+                self.render_instructions.as_deref(),
+            ));
+        }
 
         // Only retain approval if the loaded preset matches the EXACT active dry SHA-256 already in memory.
         let current_dry_hash = self.dry.as_ref().map(|d| d.sha256.as_str());
@@ -2980,14 +3575,23 @@ impl AppSession {
 
         self.epoch = self.epoch.wrapping_add(1).max(1);
         self.latest_load_seq = self.allocate_request_seq();
+        let restored_inspection = compute_import_inspection(
+            &loaded.manifest.source_name,
+            &src_art,
+            src_art.channels,
+            32,
+            "32-bit IEEE Float (Project Bundle)",
+        );
         self.project_bundle_dir = Some(loaded.dir);
         self.source_path = Some(bundle_source);
         self.original_source_path = orig_external;
         self.source_name = Some(loaded.manifest.source_name);
         self.source = Some(src_art.clone());
+        self.import_inspection = Some(restored_inspection);
         self.dry = dry_art;
         self.dry_producing_config = dry_prod;
         self.dry_excerpt_span = loaded.manifest.dry_excerpt_span;
+        self.candidate_preview = None;
         self.performance = perf_arc;
         self.render_instructions = instr_arc;
         self.note_summaries = note_summaries;
@@ -2998,7 +3602,8 @@ impl AppSession {
         self.capture_summary = loaded.manifest.capture_summary;
         self.selected_source_idx = source_idx;
         self.selected_note_idx = 0;
-        self.voicing = voicing;
+        self.voicing = voicing.clone();
+        self.reconstruct_draft_voicing = voicing;
         self.mic_enabled = doc.mic_enabled;
         self.preamp_drive = doc.preamp_drive.clamp(0.0, 1.0);
         self.room_enabled = doc.room_enabled;
@@ -3159,14 +3764,33 @@ impl AppSession {
             .rig
             .source_index
             .min(self.sources.len().saturating_sub(1));
-        self.voicing = state.voicing;
+        self.voicing = state.voicing.clone();
+        self.reconstruct_draft_voicing = state.voicing;
+        self.candidate_preview = None;
         self.mic_enabled = state.post_dry.mic_enabled;
         self.preamp_drive = state.post_dry.preamp_drive.clamp(0.0, 1.0);
         self.room_enabled = state.post_dry.room_enabled;
         self.rig = state.post_dry.rig;
         self.plugin_slot = state.post_dry.plugin_slot;
+        if let Some(perf) = &self.performance {
+            self.note_summaries = Arc::from(perf.summarize_notes_with_context(
+                &self.voicing,
+                self.render_instructions.as_deref(),
+            ));
+        }
         self.recompute_capture_staleness();
         Ok(())
+    }
+}
+
+fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
+    let s = path.to_string_lossy();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{rest}"))
+    } else if let Some(rest) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        path
     }
 }
 
@@ -3174,20 +3798,20 @@ impl AppSession {
 /// (canonicalizes the deepest existing ancestor directory and reattaches remaining components).
 fn normalize_for_overwrite_check(path: &Path) -> PathBuf {
     if let Ok(canon) = std::fs::canonicalize(path) {
-        return canon;
+        return strip_windows_verbatim_prefix(canon);
     }
-    let abs = if path.is_absolute() {
+    let abs = strip_windows_verbatim_prefix(if path.is_absolute() {
         path.to_path_buf()
     } else if let Ok(cwd) = std::env::current_dir() {
         cwd.join(path)
     } else {
         path.to_path_buf()
-    };
+    });
     let mut tail: Vec<std::ffi::OsString> = Vec::new();
     let mut cur = abs.as_path();
     loop {
         if let Ok(canon_parent) = std::fs::canonicalize(cur) {
-            let mut resolved = canon_parent;
+            let mut resolved = strip_windows_verbatim_prefix(canon_parent);
             for part in tail.into_iter().rev() {
                 resolved.push(part);
             }

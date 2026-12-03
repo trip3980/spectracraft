@@ -45,11 +45,21 @@ pub struct TransportController {
     active: Option<AudioPlayback>,
     active_artifact_id: Option<ArtifactId>,
     cursor_secs: f64,
+    saved_full_take_cursor_secs: Option<f64>,
+    last_audition_request: Option<(ArtifactId, [f64; 2])>,
 }
 
 impl TransportController {
     pub fn is_playing(&self) -> bool {
         self.active.as_ref().is_some_and(|p| !p.is_finished())
+    }
+
+    pub fn cursor_secs(&self) -> f64 {
+        self.cursor_secs
+    }
+
+    pub fn last_audition_request(&self) -> Option<(ArtifactId, [f64; 2])> {
+        self.last_audition_request
     }
 
     /// Reconcile active playback when the displayed/accepted revision changes (e.g. Undo,
@@ -73,11 +83,15 @@ impl TransportController {
             if play.is_finished() {
                 if let Some(done) = self.active.take() {
                     let final_pos = done.stop(safe_dur);
-                    self.cursor_secs = if final_pos.is_finite() {
-                        final_pos.clamp(0.0, safe_dur)
+                    if let Some(saved) = self.saved_full_take_cursor_secs.take() {
+                        self.cursor_secs = saved.clamp(0.0, safe_dur);
                     } else {
-                        safe_dur
-                    };
+                        self.cursor_secs = if final_pos.is_finite() {
+                            final_pos.clamp(0.0, safe_dur)
+                        } else {
+                            safe_dur
+                        };
+                    }
                 }
                 self.active_artifact_id = None;
             } else {
@@ -90,7 +104,7 @@ impl TransportController {
         self.cursor_secs
     }
 
-    /// Set cursor position explicitly (stops active stream if playing; restarts if desired by caller).
+    /// Set cursor position explicitly (stops active stream if playing; clears any saved audition cursor).
     pub fn seek(&mut self, secs: f64, duration_secs: f64) {
         let safe_dur = if duration_secs.is_finite() && duration_secs > 0.0 {
             duration_secs
@@ -102,6 +116,7 @@ impl TransportController {
         } else {
             0.0
         };
+        self.saved_full_take_cursor_secs = None;
         if let Some(play) = self.active.take() {
             let _ = play.stop(clamped);
         }
@@ -109,17 +124,40 @@ impl TransportController {
         self.cursor_secs = clamped;
     }
 
-    /// Stop active audio playback and retain the authoritative stop position.
+    /// Stop active audio playback and retain the authoritative stop position
+    /// (or restore the full-take cursor if stopping a bounded note/region audition).
     pub fn stop(&mut self) -> f64 {
         if let Some(play) = self.active.take() {
             let pos = play.stop(self.cursor_secs);
-            self.cursor_secs = pos;
+            if let Some(saved) = self.saved_full_take_cursor_secs.take() {
+                self.cursor_secs = saved;
+            } else {
+                self.cursor_secs = pos;
+            }
+        } else if let Some(saved) = self.saved_full_take_cursor_secs.take() {
+            self.cursor_secs = saved;
         }
         self.active_artifact_id = None;
         self.cursor_secs
     }
 
-    /// Start playback of `artifact` from the current cursor position (or `range` if provided).
+    fn start_stream_guarded(
+        rate: u32,
+        samples: &[f32],
+        start_sample: usize,
+        end_sample: Option<usize>,
+        start_s: f64,
+    ) -> Result<AudioPlayback, String> {
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            AudioPlayback::play_mono_slice(rate, samples, start_sample, end_sample, start_s)
+        })) {
+            Ok(Ok(playback)) => Ok(playback),
+            Ok(Err(err)) => Err(format!("Audio output unavailable ({err})")),
+            Err(_) => Err("Audio output driver panicked during initialization".to_owned()),
+        }
+    }
+
+    /// Start playback of `artifact` from the current cursor position (or `selection` if provided).
     /// Returns `Ok(())` when the native OS audio stream started, or an honest error message when
     /// no audio output device is available.
     pub fn play_artifact(
@@ -127,6 +165,7 @@ impl TransportController {
         artifact: &Arc<AudioArtifact>,
         selection: Option<[f64; 2]>,
     ) -> Result<(), String> {
+        self.saved_full_take_cursor_secs = None;
         self.stop();
         let rate = artifact.sample_rate;
         let duration = artifact.duration_s();
@@ -135,20 +174,68 @@ impl TransportController {
         let end_sample =
             end_opt.map(|e| ((e * f64::from(rate)).round() as usize).min(artifact.frames));
 
-        match AudioPlayback::play_mono_slice(
+        let playback = Self::start_stream_guarded(
             rate,
             &artifact.samples,
             start_sample,
             end_sample,
             start_s,
+        )?;
+        self.cursor_secs = start_s;
+        self.active = Some(playback);
+        self.active_artifact_id = Some(artifact.id);
+        Ok(())
+    }
+
+    /// Audition a bounded `[start_s, end_s]` note or region span on `artifact` while preserving
+    /// the engineer's full-take cursor position on completion, stop, or headless audio unavailability.
+    pub fn audition_span(
+        &mut self,
+        artifact: &Arc<AudioArtifact>,
+        span_s: [f64; 2],
+    ) -> Result<(), String> {
+        let prior_cursor = self.saved_full_take_cursor_secs.unwrap_or(self.cursor_secs);
+        if let Some(play) = self.active.take() {
+            let _ = play.stop(prior_cursor);
+        }
+        self.active_artifact_id = None;
+
+        let duration = artifact.duration_s();
+        if !span_s[0].is_finite() || !span_s[1].is_finite() || duration <= 0.0 {
+            self.cursor_secs = prior_cursor;
+            return Err("Invalid audition time span".to_owned());
+        }
+        let lo = span_s[0].min(span_s[1]).clamp(0.0, duration);
+        let hi = span_s[0].max(span_s[1]).clamp(lo, duration);
+        if hi <= lo + 0.005 {
+            self.cursor_secs = prior_cursor;
+            return Err("Audition span is shorter than 5 ms or outside take bounds".to_owned());
+        }
+        self.last_audition_request = Some((artifact.id, [lo, hi]));
+        self.saved_full_take_cursor_secs = Some(prior_cursor);
+
+        let rate = artifact.sample_rate;
+        let start_sample = ((lo * f64::from(rate)).round() as usize).min(artifact.frames);
+        let end_sample = ((hi * f64::from(rate)).round() as usize).min(artifact.frames);
+
+        match Self::start_stream_guarded(
+            rate,
+            &artifact.samples,
+            start_sample,
+            Some(end_sample),
+            lo,
         ) {
             Ok(playback) => {
-                self.cursor_secs = start_s;
+                self.cursor_secs = lo;
                 self.active = Some(playback);
                 self.active_artifact_id = Some(artifact.id);
                 Ok(())
             }
-            Err(err) => Err(format!("Audio output unavailable ({err})")),
+            Err(err) => {
+                self.saved_full_take_cursor_secs = None;
+                self.cursor_secs = prior_cursor;
+                Err(err)
+            }
         }
     }
 
@@ -179,6 +266,7 @@ impl Drop for TransportController {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use spectracraft_mono::app_session::AudioOrigin;
 
     #[test]
     fn selection_beyond_artifact_duration_clamps_without_panic() {
@@ -196,5 +284,32 @@ mod tests {
         let (start3, end3) = resolve_playback_window(1.0, 0.0, Some([0.8, 0.2]));
         assert!((start3 - 0.2).abs() < 1e-9);
         assert_eq!(end3, Some(0.8));
+    }
+
+    #[test]
+    fn note_and_region_audition_preserves_full_take_cursor() {
+        let mut tc = TransportController::default();
+        let art = Arc::new(
+            AudioArtifact::new_mono(
+                77,
+                AudioOrigin::Stage1Dry,
+                48_000,
+                vec![0.05_f32; 96_000],
+                None,
+                "cfg".into(),
+            )
+            .unwrap(),
+        );
+        tc.seek(1.37, art.duration_s());
+        assert!((tc.cursor_secs() - 1.37).abs() < 1e-9);
+
+        let res = tc.audition_span(&art, [0.25, 0.65]);
+        assert_eq!(tc.last_audition_request(), Some((77, [0.25, 0.65])));
+        if res.is_ok() {
+            let restored = tc.stop();
+            assert!((restored - 1.37).abs() < 1e-9);
+        } else {
+            assert!((tc.cursor_secs() - 1.37).abs() < 1e-9);
+        }
     }
 }

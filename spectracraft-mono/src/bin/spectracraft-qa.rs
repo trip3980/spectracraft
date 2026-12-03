@@ -56,6 +56,19 @@ fn parse_room_preset(s: &str) -> studio_catalog::RoomPreset {
     }
 }
 
+fn parse_pitch_placement_mode(
+    s: &str,
+) -> Result<spectracraft_mono::reperform::PitchPlacementMode> {
+    match s.to_ascii_lowercase().as_str() {
+        "off" | "a0" => Ok(spectracraft_mono::reperform::PitchPlacementMode::Off),
+        "on" | "a1" => Ok(spectracraft_mono::reperform::PitchPlacementMode::On),
+        other => Err(format!(
+            "Invalid --pitch-placement mode '{other}'; expected 'off' (A0) or 'on' (A1)"
+        )
+        .into()),
+    }
+}
+
 fn source_symbol_key(sym: studio_catalog::SourceSymbol) -> &'static str {
     match sym {
         studio_catalog::SourceSymbol::Unknown => "unknown",
@@ -1357,6 +1370,26 @@ fn run() -> Result<()> {
             }
             Ok(())
         }
+        ["qualify-sources", manifest, criteria, out_dir, "--pitch-placement", mode_str] => {
+            let mode = parse_pitch_placement_mode(mode_str)?;
+            let report = spectracraft_mono::source_qualification::run_qualification_campaign_with_options(
+                Path::new(manifest),
+                Path::new(criteria),
+                Path::new(out_dir),
+                None,
+                spectracraft_mono::source_qualification::ScorerVersion::V2_1PitchCoverage,
+                mode,
+            )?;
+            print_json(&report)?;
+            if !report.all_required_automated_passed {
+                return Err(format!(
+                    "Source qualification (--pitch-placement {}) did not pass all required automated cases (pass={}, fail={}, blocked={}, not_run={})",
+                    mode.as_str(), report.pass_count, report.fail_count, report.blocked_count, report.not_run_count
+                )
+                .into());
+            }
+            Ok(())
+        }
         ["qualify-sources", manifest, criteria, out_dir, "--case", case_id] => {
             let report = spectracraft_mono::source_qualification::run_qualification_campaign(
                 Path::new(manifest),
@@ -1369,6 +1402,26 @@ fn run() -> Result<()> {
                 return Err(format!(
                     "Source qualification case '{case_id}' did not pass (pass={}, fail={}, blocked={}, not_run={})",
                     report.pass_count, report.fail_count, report.blocked_count, report.not_run_count
+                )
+                .into());
+            }
+            Ok(())
+        }
+        ["qualify-sources", manifest, criteria, out_dir, "--case", case_id, "--pitch-placement", mode_str] => {
+            let mode = parse_pitch_placement_mode(mode_str)?;
+            let report = spectracraft_mono::source_qualification::run_qualification_campaign_with_options(
+                Path::new(manifest),
+                Path::new(criteria),
+                Path::new(out_dir),
+                Some(case_id),
+                spectracraft_mono::source_qualification::ScorerVersion::V2_1PitchCoverage,
+                mode,
+            )?;
+            print_json(&report)?;
+            if !report.all_required_automated_passed {
+                return Err(format!(
+                    "Source qualification case '{case_id}' (--pitch-placement {}) did not pass (pass={}, fail={}, blocked={}, not_run={})",
+                    mode.as_str(), report.pass_count, report.fail_count, report.blocked_count, report.not_run_count
                 )
                 .into());
             }
@@ -1387,6 +1440,27 @@ fn run() -> Result<()> {
                 Path::new(out_json),
             )?,
         ),
+        ["compare-historical-dirs", manifest, criteria, rest @ ..] if rest.len() >= 2 => {
+            let out_json = rest[rest.len() - 1];
+            let mut labeled_dirs = Vec::with_capacity(rest.len() - 1);
+            for spec in &rest[..rest.len() - 1] {
+                let Some((label, dir_str)) = spec.split_once('=') else {
+                    return Err(format!(
+                        "Invalid historical revision spec '{spec}'; expected LABEL=CASES_DIR"
+                    )
+                    .into());
+                };
+                labeled_dirs.push((label.to_string(), std::path::PathBuf::from(dir_str)));
+            }
+            print_json(
+                &spectracraft_mono::source_qualification::evaluate_verified_historical_artifact_dirs(
+                    Path::new(manifest),
+                    Path::new(criteria),
+                    &labeled_dirs,
+                    Path::new(out_json),
+                )?,
+            )
+        }
         ["package-qualification-evidence", manifest, criteria, out_dir] => print_json(
             &spectracraft_mono::source_qualification::package_qualification_evidence(
                 Path::new(manifest),
@@ -1394,6 +1468,17 @@ fn run() -> Result<()> {
                 Path::new(out_dir),
             )?,
         ),
+        ["package-qualification-evidence", manifest, criteria, out_dir, "--pitch-placement", mode_str] => {
+            let mode = parse_pitch_placement_mode(mode_str)?;
+            print_json(
+                &spectracraft_mono::source_qualification::package_qualification_evidence_with_placement(
+                    Path::new(manifest),
+                    Path::new(criteria),
+                    Path::new(out_dir),
+                    mode,
+                )?,
+            )
+        }
         ["measure", input] => {
             let (spec, samples) = qa::read_audio(Path::new(input))?;
             let sha = spectracraft_mono::app_session::sha256_f32_slice(&samples);
@@ -1415,7 +1500,9 @@ fn run() -> Result<()> {
         }
         _ => Err(concat!(
             "Usage: spectracraft-qa stereo INPUT | engineering INPUT | measure INPUT | spectrogram INPUT OUTPUT.svg | ",
-            "qualify-sources MANIFEST.json CRITERIA.json OUT_DIR [--case ID] | generate-coverage-matrix MANIFEST.json OUT_MATRIX.json | ",
+            "qualify-sources MANIFEST.json CRITERIA.json OUT_DIR [--case ID] [--pitch-placement off|on] | ",
+            "package-qualification-evidence MANIFEST.json CRITERIA.json OUT_DIR [--pitch-placement off|on] | ",
+            "generate-coverage-matrix MANIFEST.json OUT_MATRIX.json | ",
             "six-note OUTPUT.wav | gap-grid INPUT | gap-corpus INPUT_DIR | compare-pcm LEFT RIGHT | ",
             "hash FILE | audit-migration RETIRED_DIR CRATE | source-inventory CRATE | verify-source CRATE MANIFEST | ",
             "preflight CRATE [PLATFORM core|desktop skip|advisories] | guitar-legacy|guitar-boundaries GUITAR_ROOT | ",

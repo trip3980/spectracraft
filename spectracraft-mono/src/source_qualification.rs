@@ -187,6 +187,12 @@ pub enum ScorerVersion {
     /// `checkpoint7` scorer: preserves `V1_1Checkpoint6Mono` primary frozen-criteria gates while adding
     /// independent multi-pitch salience, reference-vs-dry contour fidelity, and resonance-vs-excitation separation.
     V2_0MultiPitchAndContour,
+    /// `checkpoint8` scorer: preserves all `v1.0.0`, `v1.1.0`, and `v2.0.0` metrics while adding explicit
+    /// independent pitch-coverage decomposition (`reference_voiced_frames`, `reconstructed_voiced_frames`,
+    /// `jointly_voiced_frames`, `correct_jointly_voiced_frames`, `missed_reference_voicing`,
+    /// `false_reconstructed_voicing`, conditional pitch accuracy vs `correct_reference_pitch_coverage`,
+    /// and explicit `null` handling on silence / zero-denominator cases).
+    V2_1PitchCoverage,
 }
 
 impl ScorerVersion {
@@ -195,7 +201,15 @@ impl ScorerVersion {
             Self::V1_0Checkpoint5Mono => "v1.0.0-checkpoint5-mono",
             Self::V1_1Checkpoint6Mono => "v1.1.0-checkpoint6-mono",
             Self::V2_0MultiPitchAndContour => "v2.0.0-multipitch-contour-resonance",
+            Self::V2_1PitchCoverage => "v2.1.0-multipitch-contour-coverage-resonance",
         }
+    }
+
+    pub const fn includes_v2_diagnostics(self) -> bool {
+        matches!(
+            self,
+            Self::V2_0MultiPitchAndContour | Self::V2_1PitchCoverage
+        )
     }
 
     pub const fn algorithm_summary(self) -> &'static str {
@@ -209,8 +223,15 @@ impl ScorerVersion {
             Self::V2_0MultiPitchAndContour => {
                 "Primary gate: v1.1.0 capability-bounded YIN CMNDF; Diagnostic suite: iterative harmonic-salience multi-pitch (K<=4, zero octave folding), reference-vs-dry pitch/velocity/envelope contour comparator, and causal decaying physical resonance vs false excitation classifier"
             }
+            Self::V2_1PitchCoverage => {
+                "Primary gate: v1.1.0 capability-bounded YIN CMNDF; Diagnostic suite: iterative harmonic-salience multi-pitch (K<=4, zero octave folding), explicit pitch-coverage decomposition (reference/reconstructed/jointly/correct voiced frames, missed reference voicing, false reconstructed voicing, conditional pitch accuracy vs total reference pitch coverage, explicit null on zero denominator), reference-vs-dry contour comparator, and causal decaying physical resonance vs false excitation classifier"
+            }
         }
     }
+}
+
+fn default_pitch_placement_label() -> String {
+    "off".to_string()
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -223,6 +244,8 @@ pub struct ScorerIdentity {
     pub uses_dtw: bool,
     pub manual_refinement_applied: bool,
     pub auto_pitch_correction_applied: bool,
+    #[serde(default = "default_pitch_placement_label")]
+    pub pitch_placement_mode: String,
     pub algorithm_summary: String,
 }
 
@@ -239,6 +262,25 @@ pub struct MultiPitchEvaluationReport {
     pub polyphonic_overlap_matched_count: usize,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PitchCoverageReport {
+    pub comparison_basis: String,
+    pub pitch_tolerance_cents: f64,
+    pub zero_denominator_policy: String,
+    pub total_frames: usize,
+    pub reference_voiced_frames: usize,
+    pub reconstructed_voiced_frames: usize,
+    pub jointly_voiced_frames: usize,
+    pub correct_jointly_voiced_frames: usize,
+    pub missed_reference_voicing: usize,
+    pub false_reconstructed_voicing: usize,
+    pub reference_unvoiced_frames: usize,
+    pub conditional_pitch_accuracy: Option<f64>,
+    pub correct_reference_pitch_coverage: Option<f64>,
+    pub missed_reference_voicing_rate: Option<f64>,
+    pub false_reconstructed_voicing_rate: Option<f64>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ContourEvaluationReport {
     pub comparison_basis: String,
@@ -246,7 +288,14 @@ pub struct ContourEvaluationReport {
     pub reference_voiced_frames: usize,
     pub dry_voiced_frames: usize,
     pub both_voiced_frames: usize,
+    pub reconstructed_voiced_frames: usize,
+    pub jointly_voiced_frames: usize,
+    pub correct_jointly_voiced_frames: usize,
+    pub missed_reference_voicing: usize,
+    pub false_reconstructed_voicing: usize,
     pub voicing_agreement_rate: f64,
+    pub conditional_pitch_accuracy: Option<f64>,
+    pub correct_reference_pitch_coverage: Option<f64>,
     pub contour_within_50c_rate: Option<f64>,
     pub contour_within_25c_rate: Option<f64>,
     pub contour_cents_mae: Option<f64>,
@@ -344,6 +393,8 @@ pub struct CaseQualificationResult {
     pub false_voicing_silent_rate: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub multi_pitch: Option<MultiPitchEvaluationReport>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pitch_coverage: Option<PitchCoverageReport>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub contour: Option<ContourEvaluationReport>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -971,7 +1022,9 @@ fn compute_audio_pitch_frames_for_scorer(
         ScorerVersion::V1_0Checkpoint5Mono => {
             compute_audio_pitch_frames_with_bounds(dry, rate, 60, 32.0, 2000.0, false)
         }
-        ScorerVersion::V1_1Checkpoint6Mono | ScorerVersion::V2_0MultiPitchAndContour => {
+        ScorerVersion::V1_1Checkpoint6Mono
+        | ScorerVersion::V2_0MultiPitchAndContour
+        | ScorerVersion::V2_1PitchCoverage => {
             let (win_ms, min_hz, max_hz) = capability_scorer_window_and_bounds(source_cap);
             compute_audio_pitch_frames_with_bounds(dry, rate, win_ms, min_hz, max_hz, true)
         }
@@ -1872,6 +1925,82 @@ fn pearson_corr(xs: &[f64], ys: &[f64]) -> Option<f64> {
     Some((num / den).clamp(-1.0, 1.0))
 }
 
+/// Explicit frame-level pitch-coverage decomposition from aligned `(reference, reconstructed)` F0 streams.
+///
+/// Enforces:
+/// - `missed_reference_voicing = reference_voiced_frames - jointly_voiced_frames`
+/// - `false_reconstructed_voicing = reconstructed_voiced_frames - jointly_voiced_frames`
+/// - `conditional_pitch_accuracy = correct_jointly_voiced_frames / jointly_voiced_frames` (`None` when `0`)
+/// - `correct_reference_pitch_coverage = correct_jointly_voiced_frames / reference_voiced_frames` (`None` when `0`)
+pub fn evaluate_pitch_coverage_from_frames(
+    ref_frames: &[(f64, Option<f64>)],
+    rec_frames: &[(f64, Option<f64>)],
+    pitch_tolerance_cents: f64,
+) -> PitchCoverageReport {
+    let total_frames = ref_frames.len().min(rec_frames.len());
+    let mut reference_voiced_frames = 0usize;
+    let mut reconstructed_voiced_frames = 0usize;
+    let mut jointly_voiced_frames = 0usize;
+    let mut correct_jointly_voiced_frames = 0usize;
+
+    for i in 0..total_frames {
+        let r_opt = ref_frames[i].1;
+        let d_opt = rec_frames[i].1;
+        if r_opt.is_some() {
+            reference_voiced_frames += 1;
+        }
+        if d_opt.is_some() {
+            reconstructed_voiced_frames += 1;
+        }
+        if let (Some(r), Some(d)) = (r_opt, d_opt) {
+            jointly_voiced_frames += 1;
+            if cents_diff(d, r) <= pitch_tolerance_cents {
+                correct_jointly_voiced_frames += 1;
+            }
+        }
+    }
+
+    let missed_reference_voicing = reference_voiced_frames.saturating_sub(jointly_voiced_frames);
+    let false_reconstructed_voicing =
+        reconstructed_voiced_frames.saturating_sub(jointly_voiced_frames);
+    let reference_unvoiced_frames = total_frames.saturating_sub(reference_voiced_frames);
+
+    PitchCoverageReport {
+        comparison_basis:
+            "independent_acoustic_reference_vs_reconstructed_yin_v1_1_no_octave_folding".to_string(),
+        pitch_tolerance_cents,
+        zero_denominator_policy:
+            "explicit_null_when_denominator_zero_no_nan_no_octave_folding".to_string(),
+        total_frames,
+        reference_voiced_frames,
+        reconstructed_voiced_frames,
+        jointly_voiced_frames,
+        correct_jointly_voiced_frames,
+        missed_reference_voicing,
+        false_reconstructed_voicing,
+        reference_unvoiced_frames,
+        conditional_pitch_accuracy: (jointly_voiced_frames > 0)
+            .then(|| correct_jointly_voiced_frames as f64 / jointly_voiced_frames as f64),
+        correct_reference_pitch_coverage: (reference_voiced_frames > 0)
+            .then(|| correct_jointly_voiced_frames as f64 / reference_voiced_frames as f64),
+        missed_reference_voicing_rate: (reference_voiced_frames > 0)
+            .then(|| missed_reference_voicing as f64 / reference_voiced_frames as f64),
+        false_reconstructed_voicing_rate: (reference_unvoiced_frames > 0)
+            .then(|| false_reconstructed_voicing as f64 / reference_unvoiced_frames as f64),
+    }
+}
+
+pub fn evaluate_pitch_coverage(
+    reference: &[f32],
+    dry: &[f32],
+    rate: u32,
+    source_cap: reperform::SourceAnalysisCapability,
+) -> PitchCoverageReport {
+    let ref_frames = compute_audio_pitch_frames_for_capability(reference, rate, source_cap);
+    let dry_frames = compute_audio_pitch_frames_for_capability(dry, rate, source_cap);
+    evaluate_pitch_coverage_from_frames(&ref_frames, &dry_frames, 50.0)
+}
+
 /// Independent continuous pitch-contour, expression-velocity (bend/vibrato), and envelope comparator
 /// between original `reference` PCM and rendered `dry` PCM (kept distinct from human ground-truth JAMS).
 pub fn evaluate_reference_vs_dry_contour(
@@ -1882,13 +2011,14 @@ pub fn evaluate_reference_vs_dry_contour(
 ) -> ContourEvaluationReport {
     let ref_frames = compute_audio_pitch_frames_for_capability(reference, rate, source_cap);
     let dry_frames = compute_audio_pitch_frames_for_capability(dry, rate, source_cap);
-    let len = ref_frames.len().min(dry_frames.len());
+    let coverage = evaluate_pitch_coverage_from_frames(&ref_frames, &dry_frames, 50.0);
+    let len = coverage.total_frames;
+    let ref_voiced = coverage.reference_voiced_frames;
+    let dry_voiced = coverage.reconstructed_voiced_frames;
+    let both_voiced = coverage.jointly_voiced_frames;
+    let within_50c = coverage.correct_jointly_voiced_frames;
 
-    let mut ref_voiced = 0usize;
-    let mut dry_voiced = 0usize;
-    let mut both_voiced = 0usize;
     let mut agree_voicing = 0usize;
-    let mut within_50c = 0usize;
     let mut within_25c = 0usize;
     let mut oct_errors = 0usize;
     let mut non_oct_cents: Vec<f64> = Vec::new();
@@ -1897,22 +2027,12 @@ pub fn evaluate_reference_vs_dry_contour(
     for i in 0..len {
         let r_opt = ref_frames[i].1;
         let d_opt = dry_frames[i].1;
-        if r_opt.is_some() {
-            ref_voiced += 1;
-        }
-        if d_opt.is_some() {
-            dry_voiced += 1;
-        }
         if r_opt.is_some() == d_opt.is_some() {
             agree_voicing += 1;
         }
         if let (Some(r), Some(d)) = (r_opt, d_opt) {
-            both_voiced += 1;
             let c = cents_diff(d, r);
             all_cents.push(c);
-            if c <= 50.0 {
-                within_50c += 1;
-            }
             if c <= 25.0 {
                 within_25c += 1;
             }
@@ -1959,8 +2079,6 @@ pub fn evaluate_reference_vs_dry_contour(
         }
     }
     let pitch_velocity_correlation = if vel_ref.len() >= 4 {
-        // If reference has real motion (`std > 1.5c`) while dry is flat (`std <= 1e-6`), report 0.0
-        // rather than `None` so stair-step quantization / vibrato erasure is explicitly caught!
         let n = vel_ref.len() as f64;
         let mr = vel_ref.iter().sum::<f64>() / n;
         let vr = vel_ref.iter().map(|v| (v - mr).powi(2)).sum::<f64>() / n;
@@ -2014,11 +2132,18 @@ pub fn evaluate_reference_vs_dry_contour(
         reference_voiced_frames: ref_voiced,
         dry_voiced_frames: dry_voiced,
         both_voiced_frames: both_voiced,
+        reconstructed_voiced_frames: dry_voiced,
+        jointly_voiced_frames: both_voiced,
+        correct_jointly_voiced_frames: within_50c,
+        missed_reference_voicing: coverage.missed_reference_voicing,
+        false_reconstructed_voicing: coverage.false_reconstructed_voicing,
         voicing_agreement_rate: if len > 0 {
             agree_voicing as f64 / len as f64
         } else {
             1.0
         },
+        conditional_pitch_accuracy: coverage.conditional_pitch_accuracy,
+        correct_reference_pitch_coverage: coverage.correct_reference_pitch_coverage,
         contour_within_50c_rate: (both_voiced > 0).then(|| within_50c as f64 / both_voiced as f64),
         contour_within_25c_rate: (both_voiced > 0).then(|| within_25c as f64 / both_voiced as f64),
         contour_cents_mae: (!non_oct_cents.is_empty())
@@ -2394,13 +2519,29 @@ pub fn build_scorer_identity(
     criteria_sha256: &str,
     allow_octave_folding: bool,
 ) -> ScorerIdentity {
+    build_scorer_identity_with_placement(
+        version,
+        criteria_version,
+        criteria_sha256,
+        allow_octave_folding,
+        reperform::PitchPlacementMode::Off,
+    )
+}
+
+pub fn build_scorer_identity_with_placement(
+    version: ScorerVersion,
+    criteria_version: &str,
+    criteria_sha256: &str,
+    allow_octave_folding: bool,
+    pitch_placement_mode: reperform::PitchPlacementMode,
+) -> ScorerIdentity {
     ScorerIdentity {
         scorer_version: version.version_id().to_string(),
         primary_gate_scorer_version: match version {
             ScorerVersion::V1_0Checkpoint5Mono => ScorerVersion::V1_0Checkpoint5Mono,
-            ScorerVersion::V1_1Checkpoint6Mono | ScorerVersion::V2_0MultiPitchAndContour => {
-                ScorerVersion::V1_1Checkpoint6Mono
-            }
+            ScorerVersion::V1_1Checkpoint6Mono
+            | ScorerVersion::V2_0MultiPitchAndContour
+            | ScorerVersion::V2_1PitchCoverage => ScorerVersion::V1_1Checkpoint6Mono,
         }
         .version_id()
         .to_string(),
@@ -2409,7 +2550,8 @@ pub fn build_scorer_identity(
         allow_octave_folding,
         uses_dtw: false,
         manual_refinement_applied: false,
-        auto_pitch_correction_applied: false,
+        auto_pitch_correction_applied: pitch_placement_mode == reperform::PitchPlacementMode::On,
+        pitch_placement_mode: pitch_placement_mode.as_str().to_string(),
         algorithm_summary: version.algorithm_summary().to_string(),
     }
 }
@@ -2420,12 +2562,13 @@ pub fn run_qualification_campaign(
     out_dir: &Path,
     case_filter: Option<&str>,
 ) -> Result<QualificationRunReport> {
-    run_qualification_campaign_with_scorer(
+    run_qualification_campaign_with_options(
         manifest_path,
         criteria_path,
         out_dir,
         case_filter,
-        ScorerVersion::V2_0MultiPitchAndContour,
+        ScorerVersion::V2_1PitchCoverage,
+        reperform::PitchPlacementMode::Off,
     )
 }
 
@@ -2435,6 +2578,24 @@ pub fn run_qualification_campaign_with_scorer(
     out_dir: &Path,
     case_filter: Option<&str>,
     scorer_version: ScorerVersion,
+) -> Result<QualificationRunReport> {
+    run_qualification_campaign_with_options(
+        manifest_path,
+        criteria_path,
+        out_dir,
+        case_filter,
+        scorer_version,
+        reperform::PitchPlacementMode::Off,
+    )
+}
+
+pub fn run_qualification_campaign_with_options(
+    manifest_path: &Path,
+    criteria_path: &Path,
+    out_dir: &Path,
+    case_filter: Option<&str>,
+    scorer_version: ScorerVersion,
+    pitch_placement_mode: reperform::PitchPlacementMode,
 ) -> Result<QualificationRunReport> {
     let manifest: QualificationManifest =
         serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;
@@ -2462,6 +2623,7 @@ pub fn run_qualification_campaign_with_scorer(
             &surfaces,
             out_dir,
             scorer_version,
+            pitch_placement_mode,
         )?;
         results.push(res);
     }
@@ -2489,11 +2651,12 @@ pub fn run_qualification_campaign_with_scorer(
         .filter(|r| r.overall_automated_status == "NOT RUN")
         .count();
 
-    let scorer_identity = build_scorer_identity(
+    let scorer_identity = build_scorer_identity_with_placement(
         scorer_version,
         &criteria.criteria_version,
         &criteria_sha,
         criteria.musical_targets.pitched_notes.allow_octave_folding,
+        pitch_placement_mode,
     );
 
     let report = QualificationRunReport {
@@ -2530,6 +2693,7 @@ fn evaluate_case(
     surfaces: &[studio_catalog::SurfaceEntry],
     out_dir: &Path,
     scorer_version: ScorerVersion,
+    pitch_placement_mode: reperform::PitchPlacementMode,
 ) -> Result<CaseQualificationResult> {
     let Some((source_idx, source_entry)) = find_catalog_source(sources, &case.source_catalog_id)
     else {
@@ -2578,6 +2742,7 @@ fn evaluate_case(
             false_voicing_unvoiced_rate: None,
             false_voicing_silent_rate: None,
             multi_pitch: None,
+            pitch_coverage: None,
             contour: None,
             resonance_vs_excitation: None,
             mismatch_table_path: None,
@@ -2720,12 +2885,16 @@ fn evaluate_case(
         .collect();
 
     // Execute shared Rust source-aware analysis + dry synthesis.
-    // Qualification invariant: NEVER apply manual `DryRenderInstructions` or automatic pitch
-    // straightening (`StraightenMode::Off`, `instructions: None`).
+    // Qualification invariant: NEVER apply manual `DryRenderInstructions` or `StraightenMode`
+    // smoothing (`StraightenMode::Off`, `instructions: None`); qualify `PitchPlacementMode::Off` (A0)
+    // and `PitchPlacementMode::On` (A1) independently and transparently.
     let (cues, analyzer_used_label) = reperform::analyze_for_source(&samples, rate, source_entry)?;
     let cues_json = serde_json::to_string_pretty(&cues)?;
     let cue_sha = digest::sha256(cues_json.as_bytes());
-    let voicing = VoicingControls::default();
+    let voicing = VoicingControls {
+        pitch_placement_mode,
+        ..VoicingControls::default()
+    };
     debug_assert_eq!(voicing.straighten_mode, reperform::StraightenMode::Off);
 
     // Source-free round-trip render from serialized cues only (`instructions = None`)
@@ -2875,8 +3044,8 @@ fn evaluate_case(
 
     let audio_pitch_frames =
         compute_audio_pitch_frames_for_scorer(&dry_a, rate, source_cap, scorer_version);
-    let (multi_pitch_report, contour_report, resonance_report, mismatch_table_path) =
-        if scorer_version == ScorerVersion::V2_0MultiPitchAndContour {
+    let (multi_pitch_report, pitch_coverage_report, contour_report, resonance_report, mismatch_table_path) =
+        if scorer_version.includes_v2_diagnostics() {
             let multi_frames = estimate_multi_pitch_frames(&dry_a, rate, source_cap);
             let (mp_rep, mismatch_tbl) = evaluate_multi_pitch_and_mismatch_table(
                 &case.case_id,
@@ -2886,6 +3055,13 @@ fn evaluate_case(
                 &multi_frames,
                 &criteria.musical_targets.pitched_notes,
             );
+            let cov_rep = if source_cap
+                != reperform::SourceAnalysisCapability::UnpitchedPercussionTransient
+            {
+                Some(evaluate_pitch_coverage(&samples, &dry_a, rate, source_cap))
+            } else {
+                None
+            };
             let cont_rep = if !is_silence_case
                 && source_cap != reperform::SourceAnalysisCapability::UnpitchedPercussionTransient
             {
@@ -2916,6 +3092,7 @@ fn evaluate_case(
                 "case_id": case.case_id,
                 "scorer_version": scorer_version.version_id(),
                 "multi_pitch": mp_rep,
+                "pitch_coverage": cov_rep,
                 "contour": cont_rep,
                 "resonance_vs_excitation": res_rep,
             });
@@ -2925,12 +3102,13 @@ fn evaluate_case(
 
             (
                 Some(mp_rep),
+                cov_rep,
                 cont_rep,
                 Some(res_rep),
                 Some(mismatch_json_path.display().to_string()),
             )
         } else {
-            (None, None, None, None)
+            (None, None, None, None, None)
         };
 
     let mut pitched_precision = None;
@@ -3192,6 +3370,7 @@ fn evaluate_case(
         false_voicing_unvoiced_rate,
         false_voicing_silent_rate,
         multi_pitch: multi_pitch_report,
+        pitch_coverage: pitch_coverage_report,
         contour: contour_report,
         resonance_vs_excitation: resonance_report,
         mismatch_table_path,
@@ -3243,6 +3422,7 @@ fn blocked_case_result(
         false_voicing_unvoiced_rate: None,
         false_voicing_silent_rate: None,
         multi_pitch: None,
+        pitch_coverage: None,
         contour: None,
         resonance_vs_excitation: None,
         mismatch_table_path: None,
@@ -3324,12 +3504,13 @@ pub fn score_rendered_audio_under_identical_scorers(
     let mp_frames = estimate_multi_pitch_frames(dry, rate, source_cap);
     let (mp_rep, _) = evaluate_multi_pitch_and_mismatch_table(
         &case.case_id,
-        ScorerVersion::V2_0MultiPitchAndContour,
+        ScorerVersion::V2_1PitchCoverage,
         &pitched_expected,
         &v1_1_frames,
         &mp_frames,
         &criteria.musical_targets.pitched_notes,
     );
+    let pitch_coverage = evaluate_pitch_coverage(reference, dry, rate, source_cap);
     let contour = evaluate_reference_vs_dry_contour(reference, dry, rate, source_cap);
     let resonance = evaluate_resonance_vs_false_excitation(
         &pitched_expected,
@@ -3347,17 +3528,25 @@ pub fn score_rendered_audio_under_identical_scorers(
         "scorer_v1_1_checkpoint6_mono": v1_1,
         "scorer_v2_0_multipitch_contour": {
             "scorer_version": ScorerVersion::V2_0MultiPitchAndContour.version_id(),
+            "multi_pitch": mp_rep.clone(),
+            "contour": contour.clone(),
+            "resonance_vs_excitation": resonance.clone(),
+        },
+        "scorer_v2_1_pitch_coverage": {
+            "scorer_version": ScorerVersion::V2_1PitchCoverage.version_id(),
             "multi_pitch": mp_rep,
+            "pitch_coverage": pitch_coverage,
             "contour": contour,
             "resonance_vs_excitation": resonance,
         }
     })
 }
 
-/// Priority 1 Baseline Attribution Runner:
-/// Evaluates `checkpoint5` audio (where non-guitar bowed/woodwind real recordings routed through
-/// prototype `analyze_guitar` while guitar/voice routed identically) AND current workspace audio
-/// using **identical independent scorer versions** (`v1.0.0`, `v1.1.0`, and `v2.0.0`).
+/// Separate In-Process Routing Diagnostic (`verified_historical_audio_reproduction = false`):
+/// Compares routing through legacy `analyze_guitar` vs `analyze_for_source` using the CURRENT
+/// renderer. Per Priority 2, this MUST NOT be labeled as verified historical audio reproduction;
+/// use [`evaluate_verified_historical_artifact_dirs`] on retained WAVs or independently compiled
+/// historical source revisions (`checkpoint5`, `checkpoint6`, `checkpoint7`) for true historical attribution.
 pub fn run_identical_scorer_baseline_attribution(
     manifest_path: &Path,
     criteria_path: &Path,
@@ -3400,45 +3589,41 @@ pub fn run_identical_scorer_baseline_attribution(
         let rate = spec.sample_rate;
         let source_cap = reperform::source_analysis_capability(source_entry);
 
-        // Reconstruct exact `checkpoint5` audio:
-        // In `checkpoint5`, `SoloVoice` used `analyze_solo_voice_performance`, `LowRegisterBassPitched`
-        // used `analyze_low_register_bass`, and all guitar + violin + cello + flute + clarinet real
-        // cases routed through `reperform::analyze_guitar`!
-        let (cp5_cues, cp5_analyzer) = match source_cap {
+        // Separate routing diagnostic ONLY (synthesized through CURRENT renderer, NOT historical binary):
+        let (legacy_route_cues, legacy_route_analyzer) = match source_cap {
             reperform::SourceAnalysisCapability::SoloVoice => (
                 crate::voice_model::analyze_solo_voice_performance(&samples, rate)?,
-                "voice_model::analyze_solo_voice_performance (checkpoint5)",
+                "voice_model::analyze_solo_voice_performance (current binary routing diagnostic)",
             ),
             reperform::SourceAnalysisCapability::LowRegisterBassPitched => (
                 reperform::analyze_low_register_bass(&samples, rate)?,
-                "reperform::analyze_low_register_bass (checkpoint5)",
+                "reperform::analyze_low_register_bass (current binary routing diagnostic)",
             ),
             _ => (
                 reperform::analyze_guitar(&samples, rate)?,
-                "reperform::analyze_guitar (checkpoint5 prototype routing)",
+                "reperform::analyze_guitar (prototype routing through current renderer — diagnostic only)",
             ),
         };
-        let cp5_cues_json = serde_json::to_string_pretty(&cp5_cues)?;
-        let cp5_cue_sha = digest::sha256(cp5_cues_json.as_bytes());
-        let cp5_dry =
-            cp5_cues.synthesize_dry_with_instructions(source_entry, &voicing, None, None)?;
+        let legacy_cues_json = serde_json::to_string_pretty(&legacy_route_cues)?;
+        let legacy_cue_sha = digest::sha256(legacy_cues_json.as_bytes());
+        let legacy_dry =
+            legacy_route_cues.synthesize_dry_with_instructions(source_entry, &voicing, None, None)?;
 
-        // Current engine audio (`checkpoint6` / `checkpoint7` depending on workspace revision)
         let (cur_cues, cur_analyzer) = reperform::analyze_for_source(&samples, rate, source_entry)?;
         let cur_cues_json = serde_json::to_string_pretty(&cur_cues)?;
         let cur_cue_sha = digest::sha256(cur_cues_json.as_bytes());
-        let cur_dry = if cur_cue_sha == cp5_cue_sha {
-            cp5_dry.clone()
+        let cur_dry = if cur_cue_sha == legacy_cue_sha {
+            legacy_dry.clone()
         } else {
             cur_cues.synthesize_dry_with_instructions(source_entry, &voicing, None, None)?
         };
 
-        let audio_identical = cp5_dry == cur_dry;
-        let cp5_eval = score_rendered_audio_under_identical_scorers(
-            case, &samples, &cp5_dry, rate, source_cap, &criteria,
+        let audio_identical = legacy_dry == cur_dry;
+        let legacy_eval = score_rendered_audio_under_identical_scorers(
+            case, &samples, &legacy_dry, rate, source_cap, &criteria,
         );
         let cur_eval = if audio_identical {
-            cp5_eval.clone()
+            legacy_eval.clone()
         } else {
             score_rendered_audio_under_identical_scorers(
                 case, &samples, &cur_dry, rate, source_cap, &criteria,
@@ -3450,11 +3635,12 @@ pub fn run_identical_scorer_baseline_attribution(
             "partition": case.partition,
             "display_family": case.display_family,
             "source_capability": source_cap.id_str(),
-            "audio_bit_identical_between_cp5_and_current": audio_identical,
-            "checkpoint5_audio": {
-                "analyzer_used": cp5_analyzer,
-                "cue_packet_sha256": cp5_cue_sha,
-                "scores_by_identical_scorer": cp5_eval,
+            "verified_historical_audio_reproduction": false,
+            "audio_bit_identical_between_legacy_route_and_current": audio_identical,
+            "legacy_routing_through_current_renderer_diagnostic": {
+                "analyzer_used": legacy_route_analyzer,
+                "cue_packet_sha256": legacy_cue_sha,
+                "scores_by_identical_scorer": legacy_eval,
             },
             "current_audio": {
                 "analyzer_used": cur_analyzer,
@@ -3465,9 +3651,145 @@ pub fn run_identical_scorer_baseline_attribution(
     }
 
     let doc = serde_json::json!({
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
+        "mode": "routing_diagnostic_through_current_renderer",
+        "verified_historical_audio_reproduction": false,
         "criteria_sha256": criteria_sha,
-        "purpose": "Priority 1 identical-scorer attribution: evaluates checkpoint5 audio and current audio under identical independent scorer versions (v1.0.0, v1.1.0, v2.0.0) so scorer-boundary changes are never misattributed to reconstruction improvements.",
+        "purpose": "Separate routing diagnostic: compares prototype guitar-routing vs capability-aware routing through the CURRENT renderer. Not a historical binary audio reproduction; see evaluate_verified_historical_artifact_dirs for independently compiled historical revisions.",
+        "real_recording_cases": rows,
+    });
+    if let Some(parent) = out_json_path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut text = serde_json::to_string_pretty(&doc)?;
+    text.push('\n');
+    crate::report_export::atomic_write_bytes(out_json_path, text.as_bytes())?;
+    Ok(doc)
+}
+
+/// Priority 2 Verified Historical Baseline Attribution:
+/// Evaluates genuine historical `dry_candidate.wav` and `cues.json` artifacts retained in evidence
+/// archives or produced by independently compiled historical source revisions (`checkpoint5`,
+/// `checkpoint6`, `checkpoint7`, etc.) under **identical independent scorer versions** (`v1.0.0`,
+/// `v1.1.0`, `v2.0.0`, and `v2.1.0`), verifying `cue_packet_sha256`, `dry_wav_file_sha256`, and
+/// `dry_output_sha256` without routing historical cues through the current renderer.
+pub fn evaluate_verified_historical_artifact_dirs(
+    manifest_path: &Path,
+    criteria_path: &Path,
+    labeled_dirs: &[(String, PathBuf)],
+    out_json_path: &Path,
+) -> Result<serde_json::Value> {
+    if labeled_dirs.is_empty() {
+        return Err("At least one labeled historical cases directory is required".into());
+    }
+    let manifest: QualificationManifest =
+        serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;
+    let criteria_bytes = std::fs::read(criteria_path)?;
+    let criteria_sha = digest::sha256(&criteria_bytes);
+    let criteria: QualificationCriteria = serde_json::from_slice(&criteria_bytes)?;
+    let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
+
+    let mut rows = Vec::new();
+    for case in &manifest.cases {
+        if case.provenance_class != "real_recording" {
+            continue;
+        }
+        let Some((_, source_entry)) = find_catalog_source(&sources, &case.source_catalog_id) else {
+            continue;
+        };
+        let Some(wav_path) = resolve_local_wav_path(case) else {
+            return Err(format!(
+                "Missing local reference WAV for real recording '{}'; historical verification requires verified reference audio.",
+                case.case_id
+            )
+            .into());
+        };
+        let raw_orig = std::fs::read(&wav_path)?;
+        let orig_sha = digest::sha256(&raw_orig);
+        if let Some(exp) = &case.expected_wav_sha256 {
+            if !exp.eq_ignore_ascii_case(&orig_sha) {
+                return Err(format!(
+                    "Reference WAV SHA-256 mismatch on '{}': expected {}, got {}",
+                    case.case_id, exp, orig_sha
+                )
+                .into());
+            }
+        }
+        let (ref_spec, ref_samples) = qa::read_audio(&wav_path)?;
+        if ref_spec.channels != 1 {
+            return Err(format!("Expected 1-channel reference WAV for '{}'", case.case_id).into());
+        }
+        let rate = ref_spec.sample_rate;
+        let source_cap = reperform::source_analysis_capability(source_entry);
+
+        let mut rev_entries = serde_json::Map::new();
+        for (label, cases_root) in labeled_dirs {
+            let case_dir = cases_root.join(&case.case_id);
+            let cues_path = case_dir.join("cues.json");
+            let dry_wav_path = case_dir.join("dry_candidate.wav");
+            if !cues_path.is_file() || !dry_wav_path.is_file() {
+                return Err(format!(
+                    "Missing historical artifact for revision '{label}' case '{}' at '{}'",
+                    case.case_id,
+                    case_dir.display()
+                )
+                .into());
+            }
+            let cues_bytes = std::fs::read(&cues_path)?;
+            let cue_sha = digest::sha256(&cues_bytes);
+            let wav_file_bytes = std::fs::read(&dry_wav_path)?;
+            let wav_file_sha = digest::sha256(&wav_file_bytes);
+            let (dry_spec, dry_samples) = qa::read_audio(&dry_wav_path)?;
+            if dry_spec.channels != 1 || dry_spec.sample_rate != rate {
+                return Err(format!(
+                    "Historical dry WAV spec mismatch for '{label}' case '{}': {} ch @ {} Hz (expected 1 ch @ {} Hz)",
+                    case.case_id, dry_spec.channels, dry_spec.sample_rate, rate
+                )
+                .into());
+            }
+            let dry_pcm_sha = f32_slice_sha256(&dry_samples);
+            let scores = score_rendered_audio_under_identical_scorers(
+                case,
+                &ref_samples,
+                &dry_samples,
+                rate,
+                source_cap,
+                &criteria,
+            );
+            rev_entries.insert(
+                label.clone(),
+                serde_json::json!({
+                    "case_dir": case_dir.display().to_string(),
+                    "cue_packet_sha256": cue_sha,
+                    "dry_wav_file_sha256": wav_file_sha,
+                    "dry_output_sha256": dry_pcm_sha,
+                    "frame_count": dry_samples.len(),
+                    "scores_by_identical_scorer": scores,
+                }),
+            );
+        }
+
+        rows.push(serde_json::json!({
+            "case_id": case.case_id,
+            "partition": case.partition,
+            "display_family": case.display_family,
+            "source_capability": source_cap.id_str(),
+            "verified_original_sha256": orig_sha,
+            "revisions": rev_entries,
+        }));
+    }
+
+    let doc = serde_json::json!({
+        "schema_version": "2.1.0",
+        "mode": "verified_historical_audio_reproduction",
+        "verified_historical_audio_reproduction": true,
+        "criteria_sha256": criteria_sha,
+        "scorer_version_primary": ScorerVersion::V2_1PitchCoverage.version_id(),
+        "revisions_compared": labeled_dirs.iter().map(|(l, p)| serde_json::json!({
+            "revision_label": l,
+            "cases_dir": p.display().to_string(),
+        })).collect::<Vec<_>>(),
+        "purpose": "Priority 2 & Priority 3 verified historical baseline attribution: evaluates independently compiled or retained historical dry_candidate.wav artifacts across revisions under identical independent scorers (v1.0.0, v1.1.0, v2.0.0, v2.1.0) without routing historical cues through the current renderer.",
         "real_recording_cases": rows,
     });
     if let Some(parent) = out_json_path.parent() {
@@ -3497,8 +3819,8 @@ fn collect_files_recursive_sorted(root: &Path, out: &mut Vec<PathBuf>) -> Result
     Ok(())
 }
 
-/// Priority 4 Separate Recoverable Qualification Evidence Packager:
-/// Runs the full qualification campaign with `ScorerVersion::V2_0MultiPitchAndContour` and preserves
+/// Priority 1 & 4 Separate Recoverable Qualification Evidence Packager:
+/// Runs the full qualification campaign with `ScorerVersion::V2_1PitchCoverage` and preserves
 /// all `dry_candidate.wav` files, `cues.json`, per-case `mismatch-table.{json,tsv}`,
 /// `contour-and-resonance.json`, copied non-audio publisher `annotations/`, `scorer-identity.json`,
 /// `original-recordings-hashes.json`, and a complete `evidence-files.sha256` manifest.
@@ -3507,16 +3829,31 @@ pub fn package_qualification_evidence(
     criteria_path: &Path,
     package_dir: &Path,
 ) -> Result<serde_json::Value> {
+    package_qualification_evidence_with_placement(
+        manifest_path,
+        criteria_path,
+        package_dir,
+        reperform::PitchPlacementMode::Off,
+    )
+}
+
+pub fn package_qualification_evidence_with_placement(
+    manifest_path: &Path,
+    criteria_path: &Path,
+    package_dir: &Path,
+    pitch_placement_mode: reperform::PitchPlacementMode,
+) -> Result<serde_json::Value> {
     std::fs::create_dir_all(package_dir)?;
     let cases_dir = package_dir.join("cases");
     std::fs::create_dir_all(&cases_dir)?;
 
-    let report = run_qualification_campaign_with_scorer(
+    let report = run_qualification_campaign_with_options(
         manifest_path,
         criteria_path,
         &cases_dir,
         None,
-        ScorerVersion::V2_0MultiPitchAndContour,
+        ScorerVersion::V2_1PitchCoverage,
+        pitch_placement_mode,
     )?;
 
     // Copy qualification report + scorer identity to top level of evidence package
@@ -3578,6 +3915,7 @@ pub fn package_qualification_evidence(
         "schema_version": "1.0.0",
         "manifest_version": manifest.manifest_version,
         "scorer_version": report.scorer_identity.scorer_version,
+        "pitch_placement_mode": report.scorer_identity.pitch_placement_mode,
         "cases": recording_hashes,
     }))?;
     orig_hashes_text.push('\n');
@@ -3611,6 +3949,7 @@ pub fn package_qualification_evidence(
     Ok(serde_json::json!({
         "package_dir": package_dir.display().to_string(),
         "scorer_version": report.scorer_identity.scorer_version,
+        "pitch_placement_mode": report.scorer_identity.pitch_placement_mode,
         "total_cases": report.total_cases,
         "pass_count": report.pass_count,
         "fail_count": report.fail_count,
@@ -3985,6 +4324,7 @@ mod tests {
             &surfaces,
             &dir,
             ScorerVersion::V2_0MultiPitchAndContour,
+            reperform::PitchPlacementMode::Off,
         )
         .unwrap();
         assert_eq!(res.asset_provenance_status, "BLOCKED");
@@ -4716,5 +5056,125 @@ mod tests {
             .unwrap();
         assert_eq!(pure_dry, restored_dry);
         assert_eq!(perf.evidence_sha256().unwrap(), ev_before);
+    }
+
+    #[test]
+    fn priority3_pitch_coverage_separates_conditional_accuracy_from_total_coverage_and_handles_silence(
+    ) {
+        // 1. Partial-dropout stream: reference has 100 voiced frames at 440 Hz; reconstructed voices
+        // only 40 of those frames (all exact 440 Hz) plus 5 false frames during unvoiced silence.
+        let mut ref_frames = Vec::new();
+        let mut rec_frames = Vec::new();
+        for i in 0..150usize {
+            let t = i as f64 * 0.010;
+            let r = if i < 100 { Some(440.0) } else { None };
+            let d = if i < 40 {
+                Some(440.0)
+            } else if (110..115).contains(&i) {
+                Some(330.0)
+            } else {
+                None
+            };
+            ref_frames.push((t, r));
+            rec_frames.push((t, d));
+        }
+        let cov = evaluate_pitch_coverage_from_frames(&ref_frames, &rec_frames, 50.0);
+        assert_eq!(cov.total_frames, 150);
+        assert_eq!(cov.reference_voiced_frames, 100);
+        assert_eq!(cov.reconstructed_voiced_frames, 45);
+        assert_eq!(cov.jointly_voiced_frames, 40);
+        assert_eq!(cov.correct_jointly_voiced_frames, 40);
+        assert_eq!(cov.missed_reference_voicing, 60);
+        assert_eq!(cov.false_reconstructed_voicing, 5);
+        // Conditional accuracy is 1.0 (40/40), whereas total reference coverage is ONLY 0.40 (40/100)!
+        assert_eq!(cov.conditional_pitch_accuracy, Some(1.0));
+        assert_eq!(cov.correct_reference_pitch_coverage, Some(0.40));
+        assert_eq!(
+            cov.correct_reference_pitch_coverage,
+            Some(cov.correct_jointly_voiced_frames as f64 / cov.reference_voiced_frames as f64)
+        );
+        assert_eq!(cov.missed_reference_voicing_rate, Some(0.60));
+        assert_eq!(cov.false_reconstructed_voicing_rate, Some(5.0 / 50.0));
+
+        // 2. True silence / zero-denominator handling: reference_voiced_frames == 0 and jointly_voiced_frames == 0
+        // MUST yield `None` (JSON `null`), never NaN or division-by-zero, while still counting false reconstructed voicing!
+        let silent_ref: Vec<(f64, Option<f64>)> = (0..50).map(|i| (i as f64 * 0.01, None)).collect();
+        let hallucinated_rec: Vec<(f64, Option<f64>)> = (0..50)
+            .map(|i| (i as f64 * 0.01, if i < 3 { Some(220.0) } else { None }))
+            .collect();
+        let cov_sil = evaluate_pitch_coverage_from_frames(&silent_ref, &hallucinated_rec, 50.0);
+        assert_eq!(cov_sil.reference_voiced_frames, 0);
+        assert_eq!(cov_sil.reconstructed_voiced_frames, 3);
+        assert_eq!(cov_sil.jointly_voiced_frames, 0);
+        assert_eq!(cov_sil.correct_jointly_voiced_frames, 0);
+        assert_eq!(cov_sil.missed_reference_voicing, 0);
+        assert_eq!(cov_sil.false_reconstructed_voicing, 3);
+        assert_eq!(cov_sil.conditional_pitch_accuracy, None);
+        assert_eq!(cov_sil.correct_reference_pitch_coverage, None);
+        assert_eq!(cov_sil.missed_reference_voicing_rate, None);
+        assert_eq!(cov_sil.false_reconstructed_voicing_rate, Some(3.0 / 50.0));
+    }
+
+    #[test]
+    fn priority5_scorer_identity_and_campaign_separate_a0_and_a1_with_immutable_cue_hashes() {
+        let id_off = build_scorer_identity_with_placement(
+            ScorerVersion::V2_1PitchCoverage,
+            "1.1.0",
+            "abc",
+            false,
+            reperform::PitchPlacementMode::Off,
+        );
+        assert_eq!(id_off.pitch_placement_mode, "off");
+        assert!(!id_off.auto_pitch_correction_applied);
+
+        let id_on = build_scorer_identity_with_placement(
+            ScorerVersion::V2_1PitchCoverage,
+            "1.1.0",
+            "abc",
+            false,
+            reperform::PitchPlacementMode::On,
+        );
+        assert_eq!(id_on.pitch_placement_mode, "on");
+        assert!(id_on.auto_pitch_correction_applied);
+
+        let manifest_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("source-qualification")
+            .join("manifest.json");
+        let criteria_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("source-qualification")
+            .join("criteria.json");
+        let tmp_dir = std::env::temp_dir().join(format!(
+            "spectracraft_p5_qual_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&tmp_dir);
+        let rep_a0 = run_qualification_campaign_with_options(
+            &manifest_path,
+            &criteria_path,
+            &tmp_dir.join("a0"),
+            Some("ctrl_woodwind_flute_sustained"),
+            ScorerVersion::V2_1PitchCoverage,
+            reperform::PitchPlacementMode::Off,
+        )
+        .unwrap();
+        let rep_a1 = run_qualification_campaign_with_options(
+            &manifest_path,
+            &criteria_path,
+            &tmp_dir.join("a1"),
+            Some("ctrl_woodwind_flute_sustained"),
+            ScorerVersion::V2_1PitchCoverage,
+            reperform::PitchPlacementMode::On,
+        )
+        .unwrap();
+        assert_eq!(rep_a0.scorer_identity.pitch_placement_mode, "off");
+        assert_eq!(rep_a1.scorer_identity.pitch_placement_mode, "on");
+        assert_eq!(
+            rep_a0.cases[0].cue_packet_sha256,
+            rep_a1.cases[0].cue_packet_sha256,
+            "A0 and A1 qualification runs must share identical immutable cue_packet_sha256"
+        );
+        assert_eq!(rep_a0.cases[0].overall_automated_status, "PASS");
+        assert_eq!(rep_a1.cases[0].overall_automated_status, "PASS");
+        let _ = std::fs::remove_dir_all(&tmp_dir);
     }
 }

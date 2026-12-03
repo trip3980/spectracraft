@@ -505,6 +505,7 @@ fn r20_r21_tile_cache_accounting_cancelled_outcome_and_bypassed_digest_stability
         height: 32,
         max_hz_milli: 12_000_000,
         scale: FrequencyScale::Log,
+        floor_db_deci: -900,
     };
     let tile = Arc::new(compute_spectrogram_tile(&samples, key));
     assert_eq!(cache.fft_compute_count(), 0);

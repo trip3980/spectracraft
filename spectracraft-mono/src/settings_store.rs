@@ -11,12 +11,21 @@
 //! - `craft_settings::Settings` trait (`APP_ID`, `SCHEMA_VERSION`, `migrate`)
 //! - `craft_settings::Location` (`Location::Auto`, `Location::Dir`, `Location::Memory`)
 //! - `craft_settings::SettingsStore` (`open`, `get`, `set`, `flush`, `path`, `is_read_only`)
+//! - `craft_settings::presets::PresetFolder` (`new`, `list`, `save`, `load`, `delete`)
 //! - `craft_settings::DocumentMut` / `craft_settings::MigrateError`
 
-use crate::Result;
+use crate::reperform::VoicingControls;
+use crate::{Error, Result};
+use craft_settings::presets::PresetFolder;
 use craft_settings::{DocumentMut, Location, MigrateError, Settings, SettingsStore};
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+
+fn settings_io_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
 
 /// Shared ArtCraft-scoped preferences. Kept in its own `[artcraft]` TOML table so
 /// suite-wide schema updates can be adopted cleanly without rewriting SpectraCraft keys.
@@ -117,13 +126,20 @@ impl Default for IntegrationPrefs {
     }
 }
 
-/// ArtCraft-style workspace panel & tool visibility preferences (`[workspace]`).
-/// Calm Adobe/ArtCraft defaults: Left Tool Palette + Main Audio Canvas + Right Tabbed Panel.
+/// ArtCraft-style workspace panel, spectral display, and blend preferences (`[workspace]`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WorkspacePrefs {
     pub show_waveform: bool,
     pub show_spectrogram: bool,
+    /// Continuous waveform/spectrogram height & visibility blend (`0.0` = Spec only, `1.0` = Wave only, `0.36` = balanced split).
+    pub wave_spec_blend: f32,
+    /// Display-only frequency axis scale (`"linear" | "log" | "mel"`).
+    pub frequency_scale: String,
+    /// Display-only spectrogram dynamic-range floor in dBFS (`-120.0..=-35.0`, default `-90.0`).
+    pub spectrum_floor_db: f32,
+    /// Display-only spectrogram frequency ceiling in Hz (`500.0..=48000.0`, default `12000.0`).
+    pub display_max_hz: f32,
     pub show_inspector: bool,
     pub show_right_panel: bool,
     pub right_panel_tab: String,
@@ -139,6 +155,10 @@ impl Default for WorkspacePrefs {
         Self {
             show_waveform: true,
             show_spectrogram: true,
+            wave_spec_blend: 0.36,
+            frequency_scale: "linear".into(),
+            spectrum_floor_db: -90.0,
+            display_max_hz: 12_000.0,
             show_inspector: true,
             show_right_panel: true,
             right_panel_tab: "inspector".into(),
@@ -148,6 +168,50 @@ impl Default for WorkspacePrefs {
             show_transport: false,
             spatial_mode: "plans".into(),
         }
+    }
+}
+
+/// Persisted defaults for Stage 1 Render / Reconstruct (`[reconstruct]`).
+/// Applied only to newly initialized sessions; never mutates active running jobs.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct ReconstructPrefs {
+    pub default_pitch_placement_on: bool,
+    pub default_note_consistency: bool,
+    pub default_seed: u64,
+}
+
+/// Named Stage 1 Render / Reconstruct preset stored in `<config>/presets/reconstruct/<name>.json`
+/// via `craft_settings::presets::PresetFolder` (intentionally omits `format` and `version` fields
+/// because `PresetFolder` manages the envelope keys).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ReconstructPreset {
+    pub label: String,
+    pub voicing: VoicingControls,
+    #[serde(default)]
+    pub seed: u64,
+}
+
+impl ReconstructPreset {
+    pub fn sanitized(mut self) -> Self {
+        self.label = self
+            .label
+            .trim()
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(64)
+            .collect();
+        if self.label.is_empty() {
+            self.label = "Preset".into();
+        }
+        if !self.voicing.profile_guidance_strength.is_finite() {
+            self.voicing.profile_guidance_strength = 0.25;
+        } else {
+            self.voicing.profile_guidance_strength =
+                self.voicing.profile_guidance_strength.clamp(0.0, 1.0);
+        }
+        self.voicing.pitch_placement = self.voicing.pitch_placement.clamped();
+        self
     }
 }
 
@@ -161,6 +225,7 @@ pub struct SpectraCraftSettings {
     pub updates: UpdatePrefs,
     pub report: ReportPrefs,
     pub workspace: WorkspacePrefs,
+    pub reconstruct: ReconstructPrefs,
     pub paths: PathPrefs,
     pub integration: IntegrationPrefs,
 }
@@ -200,6 +265,27 @@ impl SpectraCraftSettings {
             env_clean
         } else {
             "GEMINI_API_KEY".into()
+        };
+        self.workspace.wave_spec_blend = if self.workspace.wave_spec_blend.is_finite() {
+            self.workspace.wave_spec_blend.clamp(0.0, 1.0)
+        } else {
+            0.36
+        };
+        self.workspace.frequency_scale =
+            match self.workspace.frequency_scale.to_ascii_lowercase().as_str() {
+                "log" => "log".into(),
+                "mel" => "mel".into(),
+                _ => "linear".into(),
+            };
+        self.workspace.spectrum_floor_db = if self.workspace.spectrum_floor_db.is_finite() {
+            self.workspace.spectrum_floor_db.clamp(-120.0, -35.0)
+        } else {
+            -90.0
+        };
+        self.workspace.display_max_hz = if self.workspace.display_max_hz.is_finite() {
+            self.workspace.display_max_hz.clamp(500.0, 48_000.0)
+        } else {
+            12_000.0
         };
         self.workspace.spatial_mode =
             match self.workspace.spatial_mode.to_ascii_lowercase().as_str() {
@@ -257,6 +343,14 @@ fn resolve_location(dir_override: Option<&Path>) -> Location {
     }
 }
 
+fn resolve_config_dir_locked(dir_override: Option<&Path>) -> Option<PathBuf> {
+    if let Some(d) = dir_override {
+        return Some(d.to_path_buf());
+    }
+    let (store, _) = SettingsStore::<SpectraCraftSettings>::open(Location::Auto);
+    store.path().and_then(|p| p.parent().map(Path::to_path_buf))
+}
+
 /// Allowlist of host environment variable names that SpectraCraft is permitted to
 /// inspect for presence (boolean only; values are never read or serialized).
 pub fn is_allowed_ai_assist_env_var(env_var: &str) -> bool {
@@ -283,7 +377,8 @@ fn snapshot_from_store(
     rule: String,
     source: String,
 ) -> SettingsSnapshot {
-    let settings = store.get().clone();
+    let mut settings = store.get().clone();
+    settings.sanitize();
     let ai_assist_key_present = check_env_key_present(&settings.integration.ai_assist_env_var);
     SettingsSnapshot {
         app_id: SpectraCraftSettings::APP_ID,
@@ -300,6 +395,9 @@ fn snapshot_from_store(
 
 /// Load current SpectraCraft settings from the local uncommitted `craft-settings` store.
 pub fn load_settings(dir_override: Option<&Path>) -> SettingsSnapshot {
+    let _guard = settings_io_lock()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
     let (store, report) =
         SettingsStore::<SpectraCraftSettings>::open(resolve_location(dir_override));
     snapshot_from_store(&store, report.rule, format!("{:?}", report.source))
@@ -310,6 +408,9 @@ pub fn save_settings(
     dir_override: Option<&Path>,
     mut next: SpectraCraftSettings,
 ) -> Result<SettingsSnapshot> {
+    let _guard = settings_io_lock()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
     next.sanitize();
     let (mut store, report) =
         SettingsStore::<SpectraCraftSettings>::open(resolve_location(dir_override));
@@ -327,6 +428,9 @@ pub fn mutate_settings(
     dir_override: Option<&Path>,
     f: impl FnOnce(&mut SpectraCraftSettings),
 ) -> Result<SettingsSnapshot> {
+    let _guard = settings_io_lock()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
     let (mut store, report) =
         SettingsStore::<SpectraCraftSettings>::open(resolve_location(dir_override));
     let mut next = store.get().clone();
@@ -346,9 +450,65 @@ pub fn reset_settings(dir_override: Option<&Path>) -> Result<SettingsSnapshot> {
     save_settings(dir_override, SpectraCraftSettings::default())
 }
 
+/// List saved Stage 1 Render / Reconstruct presets managed by `craft_settings::presets::PresetFolder`.
+pub fn list_reconstruct_presets(dir_override: Option<&Path>) -> Vec<String> {
+    let _guard = settings_io_lock()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    let cfg_dir = resolve_config_dir_locked(dir_override);
+    let folder = PresetFolder::<ReconstructPreset>::new(cfg_dir.as_deref(), "reconstruct");
+    folder.list()
+}
+
+/// Atomically save a Stage 1 Render / Reconstruct preset via `craft_settings::presets::PresetFolder`.
+pub fn save_reconstruct_preset(
+    dir_override: Option<&Path>,
+    name: &str,
+    preset: &ReconstructPreset,
+) -> Result<()> {
+    let _guard = settings_io_lock()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    let cfg_dir = resolve_config_dir_locked(dir_override);
+    let folder = PresetFolder::<ReconstructPreset>::new(cfg_dir.as_deref(), "reconstruct");
+    let clean = preset.clone().sanitized();
+    folder
+        .save(name, &clean)
+        .map_err(|e| Error::Invalid(format!("Reconstruct preset save failed: {e}")))
+}
+
+/// Load a Stage 1 Render / Reconstruct preset by name via `craft_settings::presets::PresetFolder`.
+pub fn load_reconstruct_preset(
+    dir_override: Option<&Path>,
+    name: &str,
+) -> Result<ReconstructPreset> {
+    let _guard = settings_io_lock()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    let cfg_dir = resolve_config_dir_locked(dir_override);
+    let folder = PresetFolder::<ReconstructPreset>::new(cfg_dir.as_deref(), "reconstruct");
+    let loaded = folder
+        .load(name)
+        .map_err(|e| Error::Invalid(format!("Reconstruct preset load failed: {e}")))?;
+    Ok(loaded.sanitized())
+}
+
+/// Delete a Stage 1 Render / Reconstruct preset by name via `craft_settings::presets::PresetFolder`.
+pub fn delete_reconstruct_preset(dir_override: Option<&Path>, name: &str) -> Result<()> {
+    let _guard = settings_io_lock()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    let cfg_dir = resolve_config_dir_locked(dir_override);
+    let folder = PresetFolder::<ReconstructPreset>::new(cfg_dir.as_deref(), "reconstruct");
+    folder
+        .delete(name)
+        .map_err(|e| Error::Invalid(format!("Reconstruct preset delete failed: {e}")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::reperform::PitchPlacementMode;
 
     fn temp_settings_dir(tag: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!(
@@ -373,6 +533,9 @@ mod tests {
         assert_eq!(initial.settings.report.default_export_format, "pdf");
         assert!(initial.settings.workspace.show_waveform);
         assert!(initial.settings.workspace.show_spectrogram);
+        assert!((initial.settings.workspace.wave_spec_blend - 0.36).abs() < 1e-5);
+        assert_eq!(initial.settings.workspace.frequency_scale, "linear");
+        assert!((initial.settings.workspace.spectrum_floor_db - (-90.0)).abs() < 1e-5);
         assert!(initial.settings.workspace.show_tool_rail);
         assert!(initial.settings.workspace.show_right_panel);
         assert_eq!(initial.settings.workspace.right_panel_tab, "inspector");
@@ -384,6 +547,10 @@ mod tests {
         edited.report.default_export_format = "markdown".into();
         edited.updates.check_on_launch = false;
         edited.updates.dismissed_notice_id = Some("craft-libs:v0.2.0".into());
+        edited.workspace.wave_spec_blend = 0.65;
+        edited.workspace.frequency_scale = "mel".into();
+        edited.workspace.spectrum_floor_db = -105.0;
+        edited.workspace.display_max_hz = 16_000.0;
         edited.workspace.show_tool_rail = false;
         edited.workspace.show_right_panel = false;
         edited.workspace.right_panel_tab = "report".into();
@@ -391,6 +558,9 @@ mod tests {
         edited.workspace.show_diagnostics_dock = true;
         edited.workspace.show_transport = true;
         edited.workspace.spatial_mode = "split".into();
+        edited.reconstruct.default_pitch_placement_on = true;
+        edited.reconstruct.default_note_consistency = true;
+        edited.reconstruct.default_seed = 42;
         edited.paths.last_export_dir = "/tmp/exports".into();
         save_settings(Some(&dir), edited.clone()).unwrap();
 
@@ -406,6 +576,33 @@ mod tests {
         assert!(reset.settings.workspace.show_right_panel);
         assert_eq!(reset.settings.workspace.right_panel_tab, "inspector");
         assert!(!reset.settings.workspace.show_room_views);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn craft_settings_preset_folder_roundtrips_reconstruct_presets() {
+        let dir = temp_settings_dir("preset_folder");
+        assert!(list_reconstruct_presets(Some(&dir)).is_empty());
+
+        let mut voicing = VoicingControls::default();
+        voicing.pitch_placement.mode = PitchPlacementMode::On;
+        voicing.pitch_placement.note_consistency = true;
+        voicing.profile_guidance_strength = 0.45;
+        let preset = ReconstructPreset {
+            label: "Context A1 + Consistency".into(),
+            voicing: voicing.clone(),
+            seed: 777,
+        };
+        save_reconstruct_preset(Some(&dir), "Studio A1", &preset).unwrap();
+        assert_eq!(list_reconstruct_presets(Some(&dir)), vec!["Studio A1"]);
+
+        let loaded = load_reconstruct_preset(Some(&dir), "studio a1").unwrap();
+        assert_eq!(loaded.voicing.pitch_placement.mode, PitchPlacementMode::On);
+        assert!(loaded.voicing.pitch_placement.note_consistency);
+        assert_eq!(loaded.seed, 777);
+
+        delete_reconstruct_preset(Some(&dir), "Studio A1").unwrap();
+        assert!(list_reconstruct_presets(Some(&dir)).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

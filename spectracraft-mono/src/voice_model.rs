@@ -320,6 +320,31 @@ fn sample_aperiodicity(ap: &[f32; VOICE_APERIODICITY_BANDS], hz: f64) -> f64 {
     f64::from(ap[3]).clamp(0.0, 1.0)
 }
 
+/// Compute the Parseval energy-weighted effective aperiodicity across the 24 Bark envelope bands
+/// so high-frequency room/breath aperiodicity in -45 dB bands cannot inflate low-formant vowel noise
+/// while unvoiced sibilants/fricatives retain full stochastic energy.
+fn effective_energy_aperiodicity(
+    env_db: &[f32; VOICE_ENVELOPE_BANDS],
+    ap: &[f32; VOICE_APERIODICITY_BANDS],
+) -> f64 {
+    let centers = band_centers_hz();
+    let mut tot_pw = 0.0_f64;
+    let mut aper_pw = 0.0_f64;
+    for b in 0..VOICE_ENVELOPE_BANDS {
+        let bw = (VOICE_BAND_EDGES_HZ[b + 1] - VOICE_BAND_EDGES_HZ[b]).max(1.0);
+        let mag = 10.0_f64.powf(f64::from(env_db[b]).clamp(-80.0, 0.0) / 20.0);
+        let pw = bw * mag * mag;
+        let band_ap = sample_aperiodicity(ap, centers[b]);
+        tot_pw += pw;
+        aper_pw += pw * band_ap;
+    }
+    if tot_pw > 1e-24 {
+        (aper_pw / tot_pw).clamp(0.0, 1.0)
+    } else {
+        0.25 * (f64::from(ap[0]) + f64::from(ap[1]) + f64::from(ap[2]) + f64::from(ap[3]))
+    }
+}
+
 fn aperiodicity_band_index(hz: f64) -> usize {
     if hz < APERIODICITY_SPLIT_HZ[0] {
         0
@@ -549,7 +574,46 @@ fn yin_estimate(frame: &[f64], rate: u32) -> Option<(f64, f64)> {
     if !(SOLO_VOICE_MIN_F0_HZ * 0.95..=SOLO_VOICE_MAX_F0_HZ * 1.05).contains(&f0) {
         return None;
     }
-    Some((f0, cmndf[best_tau].clamp(0.0, 1.0)))
+    let mut best_cmndf = cmndf[best_tau].clamp(0.0, 1.0);
+
+    // Fast-vibrato stationarity refinement: for f0 >= ~200 Hz (`best_tau <= frame.len() / 5`),
+    // a 40 ms window spans 8–30 cycles across which expressive vibrato or glides shift lag,
+    // artificially inflating 40 ms CMNDF. Re-measure centered ~16 ms CMNDF around `best_tau`
+    // when 40 ms CMNDF is borderline (`0.20..0.38`) while keeping 40 ms subharmonic protection.
+    if (0.20..0.38).contains(&best_cmndf) && best_tau <= frame.len() / 5 {
+        let short_len = ((fs * 0.016).round() as usize)
+            .max(best_tau * 3 + 8)
+            .min(frame.len());
+        let short_max_tau = (best_tau + (best_tau / 6).max(3)).min(short_len / 2);
+        if short_max_tau > best_tau && short_len > short_max_tau + 16 {
+            let s0 = (frame.len() - short_len) / 2;
+            let s_slice = &frame[s0..s0 + short_len];
+            let sw = short_len - short_max_tau;
+            let mut s_run = 0.0_f64;
+            let mut s_min = 1.0_f64;
+            let check_lo = best_tau.saturating_sub((best_tau / 8).max(2)).max(tau_min);
+            let check_hi = (best_tau + (best_tau / 8).max(2)).min(short_max_tau);
+            for t_idx in 1..=check_hi {
+                let mut d_sum = 0.0_f64;
+                for j in 0..sw {
+                    let d = s_slice[j] - s_slice[j + t_idx];
+                    d_sum += d * d;
+                }
+                s_run += d_sum;
+                if t_idx >= check_lo && s_run > 1e-18 {
+                    let c_val = d_sum * (t_idx as f64) / s_run;
+                    if c_val < s_min {
+                        s_min = c_val;
+                    }
+                }
+            }
+            if s_min < best_cmndf {
+                best_cmndf = (0.35 * best_cmndf + 0.65 * s_min).clamp(0.0, 1.0);
+            }
+        }
+    }
+
+    Some((f0, best_cmndf))
 }
 
 fn analyze_solo_voice_inner(
@@ -690,26 +754,26 @@ fn analyze_solo_voice_inner(
             };
         }
         let max_band = band_power.iter().copied().fold(1e-20_f64, f64::max);
-        let raw_db: [f64; VOICE_ENVELOPE_BANDS] = std::array::from_fn(|b| {
+        let mut raw_db: [f64; VOICE_ENVELOPE_BANDS] = std::array::from_fn(|b| {
             (20.0 * (band_power[b].max(1e-20) / max_band).log10()).clamp(-80.0, 0.0)
         });
-        let mut env_db = [0.0_f32; VOICE_ENVELOPE_BANDS];
-        for b in 0..VOICE_ENVELOPE_BANDS {
-            let prev = raw_db[b.saturating_sub(1)];
-            let cur = raw_db[b];
-            let next = raw_db[(b + 1).min(VOICE_ENVELOPE_BANDS - 1)];
-            env_db[b] = (0.18 * prev + 0.64 * cur + 0.18 * next).clamp(-80.0, 0.0) as f32;
-        }
-        let env_peak = env_db.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-        if env_peak.is_finite() {
-            for v in &mut env_db {
-                *v = (*v - env_peak).clamp(-80.0, 0.0);
-            }
-        }
 
         // Sub-floor policy (A11): non-zero frames below the deliberate `-80 dBFS` floor retain
         // their measured `rms` and spectral envelope as `Uncertain` while abstaining from pitch.
         if rms < VOICE_SYNTHESIS_FLOOR_RMS {
+            let mut env_db = [0.0_f32; VOICE_ENVELOPE_BANDS];
+            for b in 0..VOICE_ENVELOPE_BANDS {
+                let prev = raw_db[b.saturating_sub(1)];
+                let cur = raw_db[b];
+                let next = raw_db[(b + 1).min(VOICE_ENVELOPE_BANDS - 1)];
+                env_db[b] = (0.18 * prev + 0.64 * cur + 0.18 * next).clamp(-80.0, 0.0) as f32;
+            }
+            let env_peak = env_db.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            if env_peak.is_finite() {
+                for v in &mut env_db {
+                    *v = (*v - env_peak).clamp(-80.0, 0.0);
+                }
+            }
             frames.push(VoiceFrame {
                 time_s,
                 state: VoiceFrameState::Uncertain,
@@ -733,46 +797,123 @@ fn analyze_solo_voice_inner(
         }
 
         let yin = yin_estimate(&yin_scratch, rate);
-        let (state, f0_hz, confidence, aperiodicity) = match yin {
-            Some((f0, cmndf_min)) if cmndf_min < 0.22 && hf_ratio < 0.88 => {
-                let mut band_tot = [0.0_f64; VOICE_APERIODICITY_BANDS];
-                let mut band_aper = [0.0_f64; VOICE_APERIODICITY_BANDS];
-                let harm_bw = (f0 * 0.22).max(bin_hz * 1.6);
-                for (k, &mag) in mags.iter().enumerate().skip(1) {
-                    let hz = k as f64 * bin_hz;
-                    if hz > f64::from(rate) * 0.45 {
-                        break;
-                    }
-                    let b = aperiodicity_band_index(hz);
-                    let e = mag * mag;
-                    band_tot[b] += e;
-                    let nearest_k = (hz / f0).round().max(1.0);
-                    let dist = (hz - nearest_k * f0).abs();
-                    if dist > harm_bw {
-                        band_aper[b] += e;
+
+        // Bridge inter-harmonic empty Bark bands for high-F0 voices (`f0 >= 165 Hz`) so vibrato
+        // does not ride down -30 dB picket-fence valleys between narrow low-frequency Bark bands.
+        if let Some((f0_est, cmndf_est)) = yin {
+            if cmndf_est < 0.36 && f0_est >= 165.0 {
+                let nyq = f64::from(rate) * 0.45;
+                let max_h = ((nyq / f0_est).floor() as usize).clamp(1, 64);
+                let mut has_harm = [false; VOICE_ENVELOPE_BANDS];
+                for h in 1..=max_h {
+                    let fh = h as f64 * f0_est;
+                    for b in 0..VOICE_ENVELOPE_BANDS {
+                        if fh >= VOICE_BAND_EDGES_HZ[b] && fh <= VOICE_BAND_EDGES_HZ[b + 1] {
+                            has_harm[b] = true;
+                        }
                     }
                 }
-                let ap: [f32; VOICE_APERIODICITY_BANDS] = std::array::from_fn(|b| {
-                    let spec_ap = if band_tot[b] > 1e-18 {
-                        (band_aper[b] / band_tot[b]).clamp(0.0, 1.0)
-                    } else {
-                        (cmndf_min * 0.5).clamp(0.02, 0.40)
-                    };
-                    let blended = (0.75 * spec_ap + 0.25 * cmndf_min).clamp(0.01, 0.98);
-                    blended as f32
-                });
+                let centers = band_centers_hz();
+                let orig_raw = raw_db;
+                for b in 0..VOICE_ENVELOPE_BANDS {
+                    if has_harm[b] || centers[b] > 5500.0 {
+                        continue;
+                    }
+                    let lo_b = (0..b).rev().find(|&k| has_harm[k]);
+                    let hi_b = ((b + 1)..VOICE_ENVELOPE_BANDS).find(|&k| has_harm[k]);
+                    if let (Some(lb), Some(hb)) = (lo_b, hi_b) {
+                        let t = ((centers[b].ln() - centers[lb].ln())
+                            / (centers[hb].ln() - centers[lb].ln()).max(1e-9))
+                        .clamp(0.0, 1.0);
+                        let bridged = orig_raw[lb] * (1.0 - t) + orig_raw[hb] * t;
+                        raw_db[b] = raw_db[b].max(bridged);
+                    }
+                }
+            }
+        }
+
+        let mut env_db = [0.0_f32; VOICE_ENVELOPE_BANDS];
+        for b in 0..VOICE_ENVELOPE_BANDS {
+            let prev = raw_db[b.saturating_sub(1)];
+            let cur = raw_db[b];
+            let next = raw_db[(b + 1).min(VOICE_ENVELOPE_BANDS - 1)];
+            env_db[b] = (0.18 * prev + 0.64 * cur + 0.18 * next).clamp(-80.0, 0.0) as f32;
+        }
+        let env_peak = env_db.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        if env_peak.is_finite() {
+            for v in &mut env_db {
+                *v = (*v - env_peak).clamp(-80.0, 0.0);
+            }
+        }
+
+        let compute_ap = |f0: f64, cmndf_min: f64| -> [f32; VOICE_APERIODICITY_BANDS] {
+            let mut band_tot = [0.0_f64; VOICE_APERIODICITY_BANDS];
+            let mut band_aper = [0.0_f64; VOICE_APERIODICITY_BANDS];
+            let harm_bw = (f0 * 0.22).max(bin_hz * 1.6);
+            for (k, &mag) in mags.iter().enumerate().skip(1) {
+                let hz = k as f64 * bin_hz;
+                if hz > f64::from(rate) * 0.45 {
+                    break;
+                }
+                let b = aperiodicity_band_index(hz);
+                let e = mag * mag;
+                band_tot[b] += e;
+                let nearest_k = (hz / f0).round().max(1.0);
+                let dist = (hz - nearest_k * f0).abs();
+                if dist > harm_bw {
+                    band_aper[b] += e;
+                }
+            }
+            std::array::from_fn(|b| {
+                let spec_ap = if band_tot[b] > 1e-18 {
+                    (band_aper[b] / band_tot[b]).clamp(0.0, 1.0)
+                } else {
+                    (cmndf_min * 0.5).clamp(0.02, 0.40)
+                };
+                let blended = (0.78 * spec_ap + 0.22 * cmndf_min).clamp(0.01, 0.98);
+                blended as f32
+            })
+        };
+
+        let cand_diag = yin.map(|(f0, _)| {
+            measure_voice_harmonic_diagnostics(
+                &mags,
+                bin_hz,
+                rate,
+                total_energy,
+                &yin_scratch,
+                f0,
+            )
+        });
+
+        let (state, f0_hz, confidence, aperiodicity) = match (yin, cand_diag) {
+            (Some((f0, cmndf_min)), _) if cmndf_min < 0.24 && hf_ratio < 0.88 => (
+                VoiceFrameState::Voiced,
+                Some(f0 as f32),
+                (1.0 - cmndf_min).clamp(0.0, 1.0) as f32,
+                compute_ap(f0, cmndf_min),
+            ),
+            // Strong multi-harmonic vocal resonance during breathy/vibrato/chest transitions:
+            // require >= 3 resolved harmonics + >= 52% harmonic energy share + positive lag autocorr.
+            (Some((f0, cmndf_min)), Some(d))
+                if cmndf_min < 0.34
+                    && hf_ratio < 0.65
+                    && d.harmonic_count >= 3
+                    && d.explained_fraction >= 0.52
+                    && d.autocorr >= 0.55 =>
+            {
                 (
                     VoiceFrameState::Voiced,
                     Some(f0 as f32),
-                    (1.0 - cmndf_min).clamp(0.0, 1.0) as f32,
-                    ap,
+                    (1.0 - cmndf_min).clamp(0.55, 1.0) as f32,
+                    compute_ap(f0, cmndf_min),
                 )
             }
-            Some((f0, cmndf_min)) if cmndf_min < 0.36 && hf_ratio < 0.78 => (
+            (Some((f0, cmndf_min)), _) if cmndf_min < 0.38 && hf_ratio < 0.78 => (
                 VoiceFrameState::Uncertain,
                 Some(f0 as f32),
                 (1.0 - cmndf_min).clamp(0.0, 0.65) as f32,
-                [0.60, 0.72, 0.85, 0.92],
+                compute_ap(f0, cmndf_min),
             ),
             _ => (
                 VoiceFrameState::Unvoiced,
@@ -783,17 +924,7 @@ fn analyze_solo_voice_inner(
         };
 
         if compute_diagnostics {
-            let diag = f0_hz.map(|hz| {
-                measure_voice_harmonic_diagnostics(
-                    &mags,
-                    bin_hz,
-                    rate,
-                    total_energy,
-                    &yin_scratch,
-                    f64::from(hz),
-                )
-            });
-            diagnostics.push(diag);
+            diagnostics.push(if f0_hz.is_some() { cand_diag } else { None });
         }
 
         frames.push(VoiceFrame {
@@ -805,6 +936,48 @@ fn analyze_solo_voice_inner(
             spectral_envelope_db: env_db,
             aperiodicity,
         });
+    }
+
+    // Bridge isolated 1–2 frame `Uncertain` micro-dips inside contiguous sustained `Voiced` phrases
+    // when the `Uncertain` frame already carries a coherent F0 within < 95 cents of both neighbors.
+    if frames.len() >= 4 {
+        let mut idx = 1;
+        while idx + 1 < frames.len() {
+            if frames[idx].state == VoiceFrameState::Uncertain && frames[idx].f0_hz.is_some() {
+                let end_u = if idx + 2 < frames.len()
+                    && frames[idx + 1].state == VoiceFrameState::Uncertain
+                    && frames[idx + 1].f0_hz.is_some()
+                {
+                    idx + 2
+                } else {
+                    idx + 1
+                };
+                if end_u < frames.len()
+                    && frames[idx - 1].state == VoiceFrameState::Voiced
+                    && frames[end_u].state == VoiceFrameState::Voiced
+                {
+                    if let (Some(l_f0), Some(r_f0)) = (frames[idx - 1].f0_hz, frames[end_u].f0_hz) {
+                        let span_c = (1200.0 * (f64::from(r_f0) / f64::from(l_f0)).log2()).abs();
+                        let inner_ok = (idx..end_u).all(|k| {
+                            f64::from(frames[k].rms) >= VOICE_SYNTHESIS_FLOOR_RMS * 4.0
+                                && frames[k].voicing_confidence >= 0.60
+                                && frames[k].f0_hz.is_some_and(| u_f0 | {
+                                    (1200.0 * (f64::from(u_f0) / f64::from(l_f0)).log2()).abs()
+                                        < 95.0
+                                })
+                        });
+                        if span_c < 110.0 && inner_ok {
+                            for slot in &mut frames[idx..end_u] {
+                                slot.state = VoiceFrameState::Voiced;
+                            }
+                        }
+                    }
+                }
+                idx = end_u;
+            } else {
+                idx += 1;
+            }
+        }
     }
 
     // 3-frame median pitch stabilizer strictly across contiguous Voiced frames (never invents voicing).
@@ -985,9 +1158,51 @@ pub fn derive_voice_track_for_render(
     voicing: &VoicingControls,
     instructions: Option<&DryRenderInstructions>,
 ) -> VoiceTrack {
+    derive_voice_track_for_render_with_context(track, notes, &[], voicing, instructions)
+}
+
+/// Derive a synthesis-ready [`VoiceTrack`] applying `A1` / `Note Consistency` contextual cents shifts
+/// (strictly on already-`Voiced` frames, never fabricating pitch on `Uncertain`/`Unvoiced`/`Silence` frames)
+/// followed by authoritative [`DryRenderInstructions`] overrides (`target_hz`/`target_midi`, `pitch_offset_cents`,
+/// `pitch_center_blend`, `level_scale`, `damping_scale`, `muted`).
+pub fn derive_voice_track_for_render_with_context(
+    track: &VoiceTrack,
+    notes: &[Note],
+    contextual_shifts_cents: &[f64],
+    voicing: &VoicingControls,
+    instructions: Option<&DryRenderInstructions>,
+) -> VoiceTrack {
     let mut derived = track.clone();
+    if let Some(seed_override) = voicing.render_seed_override {
+        derived.seed = seed_override;
+    }
 
     let nyquist_guard = (f64::from(derived.sample_rate) * 0.44).max(SOLO_VOICE_MIN_F0_HZ);
+    if contextual_shifts_cents.iter().any(|c| c.abs() >= 1e-6) {
+        for (note_idx, note) in notes.iter().enumerate() {
+            let shift_c = contextual_shifts_cents
+                .get(note_idx)
+                .copied()
+                .unwrap_or(0.0);
+            if shift_c.abs() < 1e-6 {
+                continue;
+            }
+            let ratio = 2.0_f64.powf(shift_c / 1200.0);
+            let lo = note.start - 1e-6;
+            let hi = note.end + 1e-6;
+            for fr in &mut derived.frames {
+                let t = f64::from(fr.time_s);
+                if t >= lo && t <= hi && fr.state == VoiceFrameState::Voiced {
+                    if let Some(f0) = fr.f0_hz {
+                        let shifted = (f64::from(f0) * ratio)
+                            .clamp(SOLO_VOICE_MIN_F0_HZ * 0.82, nyquist_guard);
+                        fr.f0_hz = Some(shifted as f32);
+                    }
+                }
+            }
+        }
+    }
+
     if let Some(instr) = instructions {
         for patch in &instr.note_patches {
             let Some(note) = notes.get(patch.index) else {
@@ -1020,6 +1235,10 @@ pub fn derive_voice_track_for_render(
                 .filter(|v| v.is_finite())
                 .map(|v| v.clamp(0.25, 4.0))
                 .unwrap_or(1.0);
+            let explicit_target_hz = patch
+                .resolved_explicit_target_hz()
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .map(|v| v.clamp(SOLO_VOICE_MIN_F0_HZ * 0.82, nyquist_guard));
             let center_blend = patch
                 .pitch_center_blend
                 .filter(|v| v.is_finite())
@@ -1033,7 +1252,7 @@ pub fn derive_voice_track_for_render(
             let pitch_ratio = 2.0_f64.powf(offset_cents / 1200.0);
 
             let note_fallback_hz = note.hz.first().copied().unwrap_or(0.0);
-            let note_median_f0 = if center_blend > 1e-6 {
+            let note_median_f0 = if center_blend > 1e-6 || explicit_target_hz.is_some() {
                 let mut voiced_f0s: Vec<f64> = derived
                     .frames
                     .iter()
@@ -1052,6 +1271,10 @@ pub fn derive_voice_track_for_render(
                 }
             } else {
                 note_fallback_hz
+            };
+            let target_ratio = match explicit_target_hz {
+                Some(thz) if note_median_f0 > 0.0 => thz / note_median_f0,
+                _ => 1.0,
             };
 
             for fr in &mut derived.frames {
@@ -1078,16 +1301,17 @@ pub fn derive_voice_track_for_render(
                     fr.rms = scaled;
                 }
                 if let Some(raw_f0) = fr.f0_hz {
-                    let mut hz = f64::from(raw_f0);
-                    if center_blend > 1e-6 && note_median_f0 > 0.0 && hz > 0.0 {
-                        let dev_cents = 1200.0 * (hz / note_median_f0).log2().abs();
+                    let mut hz = f64::from(raw_f0) * target_ratio;
+                    let eff_med = note_median_f0 * target_ratio;
+                    if center_blend > 1e-6 && eff_med > 0.0 && hz > 0.0 {
+                        let dev_cents = 1200.0 * (hz / eff_med).log2().abs();
                         // Preserve wide expressive vocal slides (> 115 cents) while stabilizing wobble.
                         let eff_pull = if dev_cents > 115.0 {
                             center_blend * 0.20
                         } else {
                             center_blend
                         };
-                        hz += (note_median_f0 - hz) * eff_pull;
+                        hz += (eff_med - hz) * eff_pull;
                     }
                     if offset_cents.abs() > 1e-6 {
                         hz *= pitch_ratio;
@@ -1331,7 +1555,8 @@ pub fn apply_voice_region_directive(
 /// Freshly synthesize solo-voice dry audio strictly from `track` and `voicing` controls
 /// using `track.seed` (zero original PCM, zero source phase, zero copied residuals).
 pub fn synthesize_solo_voice(track: &VoiceTrack, voicing: &VoicingControls) -> Result<Vec<f32>> {
-    synthesize_solo_voice_with_seed_cancellable(track, voicing, track.seed, None)
+    let seed = voicing.render_seed_override.unwrap_or(track.seed);
+    synthesize_solo_voice_with_seed_cancellable(track, voicing, seed, None)
 }
 
 /// Freshly synthesize solo-voice dry audio with `voicing` controls, optional rendering
@@ -1343,8 +1568,27 @@ pub fn synthesize_solo_voice_with_instructions(
     instructions: Option<&DryRenderInstructions>,
     cancel: Option<&CancellationToken>,
 ) -> Result<Vec<f32>> {
+    synthesize_solo_voice_with_context(track, notes, &[], voicing, instructions, cancel)
+}
+
+/// Freshly synthesize solo-voice dry audio with `A0`/`A1` contextual shifts, `voicing` controls,
+/// optional `instructions`, and cooperative `cancel` checks.
+pub fn synthesize_solo_voice_with_context(
+    track: &VoiceTrack,
+    notes: &[Note],
+    contextual_shifts_cents: &[f64],
+    voicing: &VoicingControls,
+    instructions: Option<&DryRenderInstructions>,
+    cancel: Option<&CancellationToken>,
+) -> Result<Vec<f32>> {
     track.validate_source_free()?;
-    let effective = derive_voice_track_for_render(track, notes, voicing, instructions);
+    let effective = derive_voice_track_for_render_with_context(
+        track,
+        notes,
+        contextual_shifts_cents,
+        voicing,
+        instructions,
+    );
     synthesize_solo_voice_with_seed_cancellable(&effective, voicing, effective.seed, cancel)
 }
 
@@ -1459,14 +1703,10 @@ pub fn synthesize_solo_voice_with_seed_cancellable(
             if !is_p || fr.rms <= 0.0 {
                 return 0.0;
             }
-            let ap_mean = 0.25
-                * (f64::from(fr.aperiodicity[0])
-                    + f64::from(fr.aperiodicity[1])
-                    + f64::from(fr.aperiodicity[2])
-                    + f64::from(fr.aperiodicity[3]));
-            let periodic_share = (1.0 - ap_mean).clamp(0.0, 1.0).sqrt();
+            let ap_eff = effective_energy_aperiodicity(&fr.spectral_envelope_db, &fr.aperiodicity);
+            let periodic_share = (1.0 - ap_eff).clamp(0.0, 1.0).sqrt();
             let conf_scale = if fr.state == VoiceFrameState::Uncertain {
-                0.55 * f64::from(fr.voicing_confidence)
+                (0.78 * f64::from(fr.voicing_confidence)).clamp(0.35, 0.85)
             } else {
                 1.0
             };
@@ -1583,12 +1823,8 @@ pub fn synthesize_solo_voice_with_seed_cancellable(
                 + f64::from(fb.aperiodicity[b]) * alpha) as f32;
         }
 
-        let ap_mean = 0.25
-            * (f64::from(ap_interp[0])
-                + f64::from(ap_interp[1])
-                + f64::from(ap_interp[2])
-                + f64::from(ap_interp[3]));
-        let target_stoch_rms = rms_interp * ap_mean.clamp(0.0, 1.0).sqrt() * noise_scale;
+        let ap_eff = effective_energy_aperiodicity(&env_interp, &ap_interp);
+        let target_stoch_rms = rms_interp * ap_eff.clamp(0.0, 1.0).sqrt() * noise_scale;
         if target_stoch_rms <= 1e-6 {
             continue;
         }

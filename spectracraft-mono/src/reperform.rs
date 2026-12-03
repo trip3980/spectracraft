@@ -133,6 +133,22 @@ pub struct NoteEditPatch {
         alias = "pitchOffsetCents"
     )]
     pub pitch_offset_cents: Option<f64>,
+    /// Explicit concert-pitch MIDI note target (`12..=127`, `A4 = 69 = 440.0 Hz`).
+    /// Shifts the note's median center to the target MIDI frequency while preserving internal vibrato/bend contour.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        alias = "targetMidi"
+    )]
+    pub target_midi: Option<u8>,
+    /// Explicit fundamental frequency target in Hz (`[20.0, 20000.0]`, below Nyquist).
+    /// Takes precedence over `target_midi` when both are specified; preserves internal vibrato/bend contour.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        alias = "targetHz"
+    )]
+    pub target_hz: Option<f64>,
     /// Optional user-controlled pull (`[0.0, 1.0]`) toward the note's median pitch center
     /// while preserving macroscopic bends/slides (`> 110` cents). `None` by default.
     #[serde(
@@ -153,12 +169,45 @@ pub struct NoteEditPatch {
     pub muted: Option<bool>,
 }
 
+/// Convert concert MIDI note (`12..=127`, `69 = A4 = 440 Hz`) to Hz.
+#[inline]
+pub fn midi_note_to_hz(midi: u8) -> f64 {
+    440.0 * 2.0_f64.powf((f64::from(midi) - 69.0) / 12.0)
+}
+
+/// Convert a positive frequency in Hz to `(nearest_midi, cents_deviation)` when within `12..=127`.
+#[inline]
+pub fn hz_to_nearest_midi_cents(hz: f64) -> Option<(u8, f64)> {
+    if !hz.is_finite() || hz <= 0.0 {
+        return None;
+    }
+    let exact = 69.0 + 12.0 * (hz / 440.0).log2();
+    let rounded = exact.round().clamp(12.0, 127.0);
+    let midi = rounded as u8;
+    let target = midi_note_to_hz(midi);
+    let cents = 1200.0 * (hz / target).log2();
+    Some((midi, cents))
+}
+
 impl NoteEditPatch {
+    pub fn resolved_explicit_target_hz(&self) -> Option<f64> {
+        self.target_hz
+            .or_else(|| self.target_midi.map(midi_note_to_hz))
+    }
+
+    pub fn has_authoritative_pitch_override(&self) -> bool {
+        self.target_hz.is_some()
+            || self.target_midi.is_some()
+            || self.pitch_offset_cents.is_some_and(|c| c.abs() >= 1e-6)
+    }
+
     pub fn has_any_directive(&self) -> bool {
         self.level_scale.is_some()
             || self.re_picks.is_some()
             || self.repick.is_some()
             || self.pitch_offset_cents.is_some()
+            || self.target_midi.is_some()
+            || self.target_hz.is_some()
             || self.pitch_center_blend.is_some()
             || self.damping_scale.is_some()
             || self.muted.is_some()
@@ -171,7 +220,9 @@ impl NoteEditPatch {
             (Some(list), None) => list.is_empty() && base_repicks_empty,
             _ => false,
         };
-        let pitch_neutral = self.pitch_offset_cents.is_none_or(|c| c.abs() < 1e-6);
+        let pitch_neutral = self.pitch_offset_cents.is_none_or(|c| c.abs() < 1e-6)
+            && self.target_midi.is_none()
+            && self.target_hz.is_none();
         let blend_neutral = self.pitch_center_blend.is_none_or(|b| b.abs() < 1e-6);
         let damp_neutral = self.damping_scale.is_none_or(|d| (d - 1.0).abs() < 1e-6);
         let mute_neutral = !self.muted.unwrap_or(false);
@@ -288,6 +339,11 @@ impl DryRenderInstructions {
             let cl = c.clamp(-2400.0, 2400.0);
             (cl.abs() >= 1e-6).then_some(cl)
         });
+        let max_nyquist_hz = (f64::from(perf.rate) * 0.48).max(400.0);
+        let norm_target_midi = patch.target_midi.map(|m| m.clamp(12, 127));
+        let norm_target_hz = patch
+            .target_hz
+            .map(|h| h.clamp(20.0, max_nyquist_hz.min(20_000.0)));
         let norm_blend = patch.pitch_center_blend.and_then(|b| {
             let cl = b.clamp(0.0, 1.0);
             (cl >= 1e-6).then_some(cl)
@@ -314,6 +370,18 @@ impl DryRenderInstructions {
             if patch.pitch_offset_cents.is_some() {
                 existing.pitch_offset_cents = norm_pitch;
             }
+            if patch.target_midi.is_some() {
+                existing.target_midi = norm_target_midi;
+                if patch.target_hz.is_none() {
+                    existing.target_hz = None;
+                }
+            }
+            if patch.target_hz.is_some() {
+                existing.target_hz = norm_target_hz;
+                if patch.target_midi.is_none() {
+                    existing.target_midi = None;
+                }
+            }
             if patch.pitch_center_blend.is_some() {
                 existing.pitch_center_blend = norm_blend;
             }
@@ -333,6 +401,8 @@ impl DryRenderInstructions {
                 re_picks: normalized_repicks,
                 repick: None,
                 pitch_offset_cents: norm_pitch,
+                target_midi: norm_target_midi,
+                target_hz: norm_target_hz,
                 pitch_center_blend: norm_blend,
                 damping_scale: norm_damp,
                 muted: patch.muted.and_then(|m| m.then_some(true)),
@@ -357,7 +427,7 @@ fn validate_note_patch_for_performance(perf: &Performance, patch: &NoteEditPatch
     }
     if !patch.has_any_directive() {
         return Err(
-            "Note patch must specify at least one refinement field (level_scale, re_picks, pitch_offset_cents, pitch_center_blend, damping_scale, or muted)"
+            "Note patch must specify at least one refinement field (level_scale, re_picks, pitch_offset_cents, target_midi, target_hz, pitch_center_blend, damping_scale, or muted)"
                 .into(),
         );
     }
@@ -375,6 +445,34 @@ fn validate_note_patch_for_performance(perf: &Performance, patch: &NoteEditPatch
         if perf.notes[patch.index].shape.unpitched_transient && cents.abs() > 1e-6 {
             return Err(
                 "Pitch offset is only supported on pitched notes, not unpitched percussion transients"
+                    .into(),
+            );
+        }
+    }
+    let max_nyquist_hz = (f64::from(perf.rate) * 0.48).max(400.0);
+    if let Some(midi) = patch.target_midi {
+        if !(12..=127).contains(&midi) {
+            return Err("Note patch target_midi must be within [12, 127]".into());
+        }
+        if perf.notes[patch.index].shape.unpitched_transient {
+            return Err(
+                "Explicit target_midi is only supported on pitched notes, not unpitched percussion transients"
+                    .into(),
+            );
+        }
+        if midi_note_to_hz(midi) > max_nyquist_hz {
+            return Err("Note patch target_midi exceeds sample-rate Nyquist limit".into());
+        }
+    }
+    if let Some(thz) = patch.target_hz {
+        if !thz.is_finite() || !(20.0..=max_nyquist_hz.min(20_000.0)).contains(&thz) {
+            return Err(
+                "Note patch target_hz must be finite within [20.0 Hz, Nyquist*0.96]".into(),
+            );
+        }
+        if perf.notes[patch.index].shape.unpitched_transient {
+            return Err(
+                "Explicit target_hz is only supported on pitched notes, not unpitched percussion transients"
                     .into(),
             );
         }
@@ -429,6 +527,8 @@ fn default_unit_scale() -> f64 {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct NoteSummaryReport {
     pub index: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub string_id: Option<usize>,
     pub start: f64,
     pub end: f64,
     pub duration_s: f64,
@@ -443,12 +543,19 @@ pub struct NoteSummaryReport {
     pub level_scale: f64,
     #[serde(default)]
     pub pitch_offset_cents: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_midi: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_hz: Option<f64>,
     #[serde(default)]
     pub pitch_center_blend: f64,
     #[serde(default = "default_unit_scale")]
     pub damping_scale: f64,
     #[serde(default)]
     pub muted: bool,
+    /// Indices of simultaneous pitched notes overlapping this note by >= 25 ms (polyphonic chord/dyad group).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chord_member_indices: Vec<usize>,
 }
 
 fn is_false(v: &bool) -> bool {
@@ -1428,6 +1535,27 @@ impl Performance {
             }
 
             if !note.shape.unpitched_transient && !note.hz.is_empty() {
+                if let Some(target_hz_raw) = patch.resolved_explicit_target_hz() {
+                    let target_hz = target_hz_raw.clamp(20.0, max_nyquist_hz);
+                    let mut sorted: Vec<f64> = note
+                        .hz
+                        .iter()
+                        .copied()
+                        .filter(|v| v.is_finite() && *v > 0.0)
+                        .collect();
+                    sorted.sort_by(f64::total_cmp);
+                    if !sorted.is_empty() {
+                        let base_med = sorted[sorted.len() / 2];
+                        if base_med > 0.0 {
+                            let target_ratio = target_hz / base_med;
+                            for hz in &mut note.hz {
+                                if hz.is_finite() && *hz > 0.0 {
+                                    *hz = (*hz * target_ratio).clamp(20.0, max_nyquist_hz);
+                                }
+                            }
+                        }
+                    }
+                }
                 if let Some(blend_raw) = patch.pitch_center_blend {
                     let blend = blend_raw.clamp(0.0, 1.0);
                     if blend > 1e-6 {
@@ -1540,13 +1668,16 @@ impl Performance {
                 if let Some(track) = self.voice_track.as_mut() {
                     let lo = note_start - 1e-6;
                     let hi = note_end + 1e-6;
+                    let explicit_target = patch
+                        .resolved_explicit_target_hz()
+                        .map(|h| h.clamp(20.0, max_nyquist_hz));
                     let pitch_ratio = patch
                         .pitch_offset_cents
                         .map(|c| 2.0_f64.powf(c.clamp(-2400.0, 2400.0) / 1200.0))
                         .unwrap_or(1.0);
                     let blend = patch.pitch_center_blend.unwrap_or(0.0).clamp(0.0, 1.0);
                     let damp = patch.damping_scale.unwrap_or(1.0).clamp(0.25, 4.0);
-                    let mut note_f0s: Vec<f64> = if blend > 1e-6 {
+                    let mut note_f0s: Vec<f64> = if blend > 1e-6 || explicit_target.is_some() {
                         track
                             .frames
                             .iter()
@@ -1565,6 +1696,10 @@ impl Performance {
                         0.0
                     } else {
                         note_f0s[note_f0s.len() / 2]
+                    };
+                    let target_ratio = match explicit_target {
+                        Some(thz) if med_f0 > 0.0 => thz / med_f0,
+                        _ => 1.0,
                     };
 
                     for fr in &mut track.frames {
@@ -1591,9 +1726,10 @@ impl Performance {
                                 fr.rms = (f64::from(fr.rms) * env_tilt).clamp(1e-6, 3.85) as f32;
                             }
                             if let Some(f0) = fr.f0_hz {
-                                let mut f_val = f64::from(f0);
-                                if blend > 1e-6 && med_f0 > 0.0 {
-                                    f_val = med_f0 * (f_val / med_f0).powf(1.0 - blend);
+                                let mut f_val = f64::from(f0) * target_ratio;
+                                let eff_med = med_f0 * target_ratio;
+                                if blend > 1e-6 && eff_med > 0.0 {
+                                    f_val = eff_med * (f_val / eff_med).powf(1.0 - blend);
                                 }
                                 if (pitch_ratio - 1.0).abs() > 1e-6 {
                                     f_val *= pitch_ratio;
@@ -1611,6 +1747,374 @@ impl Performance {
         self.validate_source_free_packet()
     }
 
+    /// Return sorted note indices (including `note_index`) that overlap `notes[note_index]` by
+    /// `>= 25 ms` on pitched material, exposing simultaneous chord/dyad members on single-source
+    /// polyphonic passages (guitar chords, double-stops, keyboard voicings).
+    pub fn overlapping_chord_notes(&self, note_index: usize) -> Vec<usize> {
+        let Some(anchor) = self.notes.get(note_index) else {
+            return Vec::new();
+        };
+        if anchor.shape.unpitched_transient {
+            return vec![note_index];
+        }
+        let min_overlap = (self.hop_s * 3.0).max(0.025);
+        self.notes
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, cand)| {
+                if cand.shape.unpitched_transient {
+                    return None;
+                }
+                if idx == note_index {
+                    return Some(idx);
+                }
+                let ov_start = anchor.start.max(cand.start);
+                let ov_end = anchor.end.min(cand.end);
+                (ov_end - ov_start >= min_overlap).then_some(idx)
+            })
+            .collect()
+    }
+
+    /// Compute derived per-note pitch shifts in cents for Automatic Pitch Placement (`A1`) and/or
+    /// optional `Note Consistency` (`SPECTRACRAFT_SPEC.md` §04) without mutating `self`.
+    ///
+    /// Invariants enforced:
+    /// - `A0` (`PitchPlacementMode::Off` and `!note_consistency_enabled`) returns all `0.0` shifts.
+    /// - Measured `Performance` and `EvidenceStatus::Uncertain` frames are never mutated or promoted.
+    /// - Notes with authoritative manual pitch overrides (`target_hz`, `target_midi`, `pitch_offset_cents`,
+    ///   or `muted`) receive `0.0` contextual shift so manual overrides remain authoritative in both `A0` and `A1`.
+    /// - Expressive bends, slides, and portamento (`macro_span_cents > preserve_bend_slide_threshold_cents`)
+    ///   receive `0.0` shift, and placed notes are shifted multiplicatively so internal vibrato is preserved.
+    pub fn compute_contextual_pitch_shifts_cents(
+        &self,
+        voicing: &VoicingControls,
+        instructions: Option<&DryRenderInstructions>,
+    ) -> Vec<f64> {
+        let n = self.notes.len();
+        let mut shifts = vec![0.0_f64; n];
+        let cfg = voicing.pitch_interpretation.validated();
+        let run_a1 = voicing.pitch_placement_mode == PitchPlacementMode::On;
+        let run_consistency = cfg.note_consistency_enabled && cfg.note_consistency_strength > 1e-6;
+        if n == 0 || (!run_a1 && !run_consistency) {
+            return shifts;
+        }
+
+        struct NoteCtx {
+            pitched: bool,
+            manual_override: bool,
+            med_hz: f64,
+            macro_span_cents: f64,
+            dur_s: f64,
+            confidence: f64,
+            uncertain_frac: f64,
+        }
+
+        let mut ctx = Vec::with_capacity(n);
+        for (idx, note) in self.notes.iter().enumerate() {
+            let patch_opt =
+                instructions.and_then(|ins| ins.note_patches.iter().find(|p| p.index == idx));
+            let manual_override = patch_opt
+                .is_some_and(|p| p.muted.unwrap_or(false) || p.has_authoritative_pitch_override());
+            if note.shape.unpitched_transient || note.hz.is_empty() {
+                ctx.push(NoteCtx {
+                    pitched: false,
+                    manual_override,
+                    med_hz: 0.0,
+                    macro_span_cents: 0.0,
+                    dur_s: 0.0,
+                    confidence: 0.0,
+                    uncertain_frac: 1.0,
+                });
+                continue;
+            }
+            let mut sorted: Vec<f64> = note
+                .hz
+                .iter()
+                .copied()
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .collect();
+            sorted.sort_by(f64::total_cmp);
+            if sorted.is_empty() {
+                ctx.push(NoteCtx {
+                    pitched: false,
+                    manual_override,
+                    med_hz: 0.0,
+                    macro_span_cents: 0.0,
+                    dur_s: 0.0,
+                    confidence: 0.0,
+                    uncertain_frac: 1.0,
+                });
+                continue;
+            }
+            let med_hz = sorted[sorted.len() / 2];
+            let p15 = sorted[sorted.len() / 7];
+            let p85 = sorted[(sorted.len() * 6) / 7];
+            let macro_span_cents = (1200.0 * (p85 / p15.max(1e-6)).log2()).abs();
+            let dur_s = (note.end - note.start).max(self.hop_s);
+
+            let (confidence, uncertain_frac) = if !self.frame_evidence.is_empty() {
+                let mut total_fe = 0usize;
+                let mut supp_fe = 0usize;
+                let mut unc_fe = 0usize;
+                let mut tonal_sum = 0.0_f64;
+                for fe in &self.frame_evidence {
+                    if fe.time_s >= note.start - 1e-6 && fe.time_s <= note.end + 1e-6 {
+                        total_fe += 1;
+                        match fe.status {
+                            EvidenceStatus::Supported => {
+                                supp_fe += 1;
+                                tonal_sum += fe.tonal_fraction.clamp(0.0, 1.0);
+                            }
+                            EvidenceStatus::Uncertain => unc_fe += 1,
+                            EvidenceStatus::OutOfTarget | EvidenceStatus::Silence => {}
+                        }
+                    }
+                }
+                if total_fe > 0 {
+                    let supp_ratio = supp_fe as f64 / total_fe as f64;
+                    let mean_tonal = if supp_fe > 0 {
+                        tonal_sum / supp_fe as f64
+                    } else {
+                        0.0
+                    };
+                    (
+                        (0.55 * supp_ratio + 0.45 * mean_tonal).clamp(0.0, 1.0),
+                        unc_fe as f64 / total_fe as f64,
+                    )
+                } else {
+                    (0.75, 0.0)
+                }
+            } else {
+                (0.75, 0.0)
+            };
+
+            ctx.push(NoteCtx {
+                pitched: true,
+                manual_override,
+                med_hz,
+                macro_span_cents,
+                dur_s,
+                confidence,
+                uncertain_frac,
+            });
+        }
+
+        if run_a1 {
+            // Estimate whole-track concert tuning offset `[-35, +35]` cents and 12-pitch-class weights
+            // strictly from high-confidence, non-bend pitched notes across the entire take.
+            let mut tuning_samples: Vec<(f64, f64)> = Vec::new();
+            for c in &ctx {
+                if c.pitched
+                    && c.confidence >= cfg.min_placement_confidence
+                    && c.uncertain_frac <= 0.45
+                    && c.macro_span_cents <= cfg.preserve_bend_slide_threshold_cents
+                {
+                    if let Some((_, cents_dev)) = hz_to_nearest_midi_cents(c.med_hz) {
+                        if cents_dev.abs() <= 42.0 {
+                            tuning_samples.push((cents_dev, c.dur_s * c.confidence));
+                        }
+                    }
+                }
+            }
+            let track_tuning_cents = if !tuning_samples.is_empty() {
+                tuning_samples.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let total_w: f64 = tuning_samples.iter().map(|s| s.1).sum();
+                let mut acc = 0.0_f64;
+                let mut med_c = 0.0_f64;
+                for &(cent, w) in &tuning_samples {
+                    acc += w;
+                    if acc >= total_w * 0.5 {
+                        med_c = cent;
+                        break;
+                    }
+                }
+                med_c.clamp(-35.0, 35.0)
+            } else {
+                0.0
+            };
+
+            let mut pc_weights = [0.0_f64; 12];
+            for c in &ctx {
+                if c.pitched
+                    && c.confidence >= cfg.min_placement_confidence
+                    && c.uncertain_frac <= 0.45
+                    && c.macro_span_cents <= cfg.preserve_bend_slide_threshold_cents
+                {
+                    let ref_a4 = 440.0 * 2.0_f64.powf(track_tuning_cents / 1200.0);
+                    let exact_midi = 69.0 + 12.0 * (c.med_hz / ref_a4).log2();
+                    let nearest = exact_midi.round().clamp(12.0, 127.0) as usize;
+                    pc_weights[nearest % 12] += c.dur_s * c.confidence;
+                }
+            }
+            let max_pc_w = pc_weights.iter().copied().fold(0.0_f64, f64::max).max(1e-6);
+
+            let ref_a4 = 440.0 * 2.0_f64.powf(track_tuning_cents / 1200.0);
+            for i in 0..n {
+                let c = &ctx[i];
+                if !c.pitched
+                    || c.manual_override
+                    || c.confidence < cfg.min_placement_confidence
+                    || c.uncertain_frac > 0.45
+                    || c.macro_span_cents > cfg.preserve_bend_slide_threshold_cents
+                {
+                    continue;
+                }
+                let exact_midi = 69.0 + 12.0 * (c.med_hz / ref_a4).log2();
+                let base_m = exact_midi.round().clamp(12.0, 127.0) as i32;
+                let chord_peers = self.overlapping_chord_notes(i);
+
+                let mut best_target_m = base_m;
+                let mut best_score = f64::NEG_INFINITY;
+                for cand_m in (base_m - 1)..=(base_m + 1) {
+                    if !(12..=127).contains(&cand_m) {
+                        continue;
+                    }
+                    let cand_hz = ref_a4 * 2.0_f64.powf(f64::from(cand_m - 69) / 12.0);
+                    let delta_c = 1200.0 * (cand_hz / c.med_hz).log2();
+                    if delta_c.abs() > cfg.max_placement_pull_cents {
+                        continue;
+                    }
+                    // Primary evidence term: Gaussian proximity to measured pitch (sigma = 38 cents).
+                    let prox = (-(delta_c / 38.0).powi(2)).exp();
+                    let pc = (cand_m as usize) % 12;
+                    let direct_pc = pc_weights[pc] / max_pc_w;
+                    // Harmonic fifth/fourth/major-minor third support in whole-track pitch-class profile.
+                    let tonal_rel = (0.40 * pc_weights[(pc + 5) % 12]
+                        + 0.40 * pc_weights[(pc + 7) % 12]
+                        + 0.25 * pc_weights[(pc + 3) % 12]
+                        + 0.25 * pc_weights[(pc + 4) % 12]
+                        + 0.25 * pc_weights[(pc + 8) % 12]
+                        + 0.25 * pc_weights[(pc + 9) % 12])
+                        / max_pc_w;
+
+                    // Nearest-neighbor melodic step coherence with adjacent supported notes.
+                    let mut neighbor_bonus = 0.0_f64;
+                    for nb_idx in [i.checked_sub(1), (i + 1 < n).then_some(i + 1)]
+                        .into_iter()
+                        .flatten()
+                    {
+                        if ctx[nb_idx].pitched && ctx[nb_idx].confidence >= cfg.min_placement_confidence
+                        {
+                            let nb_m = (69.0 + 12.0 * (ctx[nb_idx].med_hz / ref_a4).log2()).round()
+                                as i32;
+                            let step = (cand_m - nb_m).abs();
+                            if matches!(step, 0 | 1 | 2 | 3 | 4 | 5 | 7 | 12) {
+                                neighbor_bonus += 0.08;
+                            }
+                        }
+                    }
+
+                    // Simultaneous polyphonic chord interval coherence (`3, 4, 5, 7, 8, 9, 12` semitones).
+                    let mut chord_bonus = 0.0_f64;
+                    for &peer_idx in &chord_peers {
+                        if peer_idx == i || !ctx[peer_idx].pitched {
+                            continue;
+                        }
+                        let peer_m = (69.0 + 12.0 * (ctx[peer_idx].med_hz / ref_a4).log2()).round()
+                            as i32;
+                        let iv = (cand_m - peer_m).abs() % 12;
+                        if matches!(iv, 3 | 4 | 5 | 7 | 8 | 9 | 0) && cand_m != peer_m {
+                            chord_bonus += 0.16 * ctx[peer_idx].confidence;
+                        } else if iv == 1 {
+                            chord_bonus -= 0.10;
+                        }
+                    }
+
+                    let score = 0.64 * prox
+                        + 0.16 * direct_pc
+                        + 0.08 * tonal_rel.min(1.0)
+                        + neighbor_bonus
+                        + chord_bonus;
+                    if score > best_score {
+                        best_score = score;
+                        best_target_m = cand_m;
+                    }
+                }
+
+                let target_hz = ref_a4 * 2.0_f64.powf(f64::from(best_target_m - 69) / 12.0);
+                let raw_delta = 1200.0 * (target_hz / c.med_hz).log2();
+                if raw_delta.abs() <= cfg.max_placement_pull_cents {
+                    let conf_gain = ((c.confidence - cfg.min_placement_confidence)
+                        / (1.0 - cfg.min_placement_confidence).max(0.05))
+                    .clamp(0.45, 0.94);
+                    shifts[i] = (raw_delta * conf_gain)
+                        .clamp(-cfg.max_placement_pull_cents, cfg.max_placement_pull_cents);
+                }
+            }
+        }
+
+        if run_consistency {
+            // Optional gentle Note Consistency (`SPECTRACRAFT_SPEC.md` §04): align repeated occurrences
+            // of the same nominal pitch across the phrase toward their weighted median center while
+            // preserving bends/slides/vibrato and respecting manual overrides.
+            let mut by_midi: BTreeMap<i32, Vec<(usize, f64, f64)>> = BTreeMap::new();
+            for i in 0..n {
+                let c = &ctx[i];
+                if !c.pitched
+                    || c.manual_override
+                    || c.uncertain_frac > 0.45
+                    || c.macro_span_cents > cfg.preserve_bend_slide_threshold_cents
+                {
+                    continue;
+                }
+                let eff_hz = c.med_hz * 2.0_f64.powf(shifts[i] / 1200.0);
+                let bucket = (69.0 + 12.0 * (eff_hz / 440.0).log2()).round() as i32;
+                by_midi
+                    .entry(bucket)
+                    .or_default()
+                    .push((i, eff_hz, c.dur_s * c.confidence.max(0.25)));
+            }
+            let pull = (cfg.note_consistency_strength * 0.65).clamp(0.0, 0.75);
+            for (_, mut group) in by_midi {
+                if group.len() < 2 {
+                    continue;
+                }
+                group.sort_by(|a, b| a.1.total_cmp(&b.1));
+                let tot_w: f64 = group.iter().map(|g| g.2).sum();
+                let mut acc = 0.0_f64;
+                let mut group_med = group[group.len() / 2].1;
+                for (k, &(_, hz, w)) in group.iter().enumerate() {
+                    acc += w;
+                    if (acc - tot_w * 0.5).abs() <= 1e-9 && k + 1 < group.len() {
+                        group_med = (hz * group[k + 1].1).sqrt();
+                        break;
+                    }
+                    if acc >= tot_w * 0.5 {
+                        group_med = hz;
+                        break;
+                    }
+                }
+                for &(idx, eff_hz, _) in &group {
+                    let diff_c = 1200.0 * (group_med / eff_hz).log2();
+                    if diff_c.abs() <= 42.0 {
+                        shifts[idx] = (shifts[idx] + diff_c * pull).clamp(-100.0, 100.0);
+                    }
+                }
+            }
+        }
+
+        shifts
+    }
+
+    fn apply_contextual_pitch_shifts_in_place(&mut self, shifts_cents: &[f64]) {
+        if shifts_cents.iter().all(|c| c.abs() < 1e-6) {
+            return;
+        }
+        let max_nyquist_hz = (f64::from(self.rate) * 0.48).max(400.0);
+        for (idx, note) in self.notes.iter_mut().enumerate() {
+            let shift = shifts_cents.get(idx).copied().unwrap_or(0.0);
+            if shift.abs() < 1e-6 || note.shape.unpitched_transient || note.hz.is_empty() {
+                continue;
+            }
+            let ratio = 2.0_f64.powf(shift / 1200.0);
+            for hz in &mut note.hz {
+                if hz.is_finite() && *hz > 0.0 {
+                    *hz = (*hz * ratio).clamp(20.0, max_nyquist_hz);
+                }
+            }
+        }
+    }
+
     /// Summarize all notes in this `Performance` packet with median/min/max Hz, peak level,
     /// additive re-picks, and overlapping uncertain-frame counts (`O(frames + notes log frames)`).
     pub fn summarize_notes(&self) -> Vec<NoteSummaryReport> {
@@ -1622,6 +2126,16 @@ impl Performance {
         &self,
         instructions: Option<&DryRenderInstructions>,
     ) -> Vec<NoteSummaryReport> {
+        self.summarize_notes_with_context(&VoicingControls::default(), instructions)
+    }
+
+    /// Summarize all notes with both [`VoicingControls`] (`A0`/`A1` + `Note Consistency`) and
+    /// [`DryRenderInstructions`] (`NoteEditPatch` manual overrides) overlaid non-destructively.
+    pub fn summarize_notes_with_context(
+        &self,
+        voicing: &VoicingControls,
+        instructions: Option<&DryRenderInstructions>,
+    ) -> Vec<NoteSummaryReport> {
         let mut uncertain_times: Vec<f64> = self
             .frame_evidence
             .iter()
@@ -1631,6 +2145,7 @@ impl Performance {
             .collect();
         uncertain_times.sort_by(f64::total_cmp);
         let max_nyquist_hz = (f64::from(self.rate) * 0.48).max(400.0);
+        let ctx_shifts = self.compute_contextual_pitch_shifts_cents(voicing, instructions);
 
         self.notes
             .iter()
@@ -1651,6 +2166,9 @@ impl Performance {
                     .and_then(|p| p.pitch_offset_cents)
                     .map(|c| c.clamp(-2400.0, 2400.0))
                     .unwrap_or(0.0);
+                let target_midi = patch_opt.and_then(|p| p.target_midi);
+                let target_hz = patch_opt.and_then(|p| p.target_hz);
+                let explicit_target_hz = patch_opt.and_then(NoteEditPatch::resolved_explicit_target_hz);
                 let pitch_center_blend = patch_opt
                     .and_then(|p| p.pitch_center_blend)
                     .map(|b| b.clamp(0.0, 1.0))
@@ -1673,9 +2191,26 @@ impl Performance {
                     hzs[hzs.len() / 2]
                 };
                 if !note.shape.unpitched_transient && base_med > 0.0 {
-                    if pitch_center_blend > 1e-6 {
+                    let ctx_c = ctx_shifts.get(index).copied().unwrap_or(0.0);
+                    if ctx_c.abs() > 1e-6 {
+                        let ratio = 2.0_f64.powf(ctx_c / 1200.0);
                         for h in &mut hzs {
-                            *h = (base_med * (*h / base_med).powf(1.0 - pitch_center_blend))
+                            *h = (*h * ratio).clamp(20.0, max_nyquist_hz);
+                        }
+                    }
+                    if let Some(thz) = explicit_target_hz {
+                        let cur_med = hzs[hzs.len() / 2];
+                        if cur_med > 0.0 {
+                            let tr = thz.clamp(20.0, max_nyquist_hz) / cur_med;
+                            for h in &mut hzs {
+                                *h = (*h * tr).clamp(20.0, max_nyquist_hz);
+                            }
+                        }
+                    }
+                    if pitch_center_blend > 1e-6 {
+                        let cur_med = hzs[hzs.len() / 2];
+                        for h in &mut hzs {
+                            *h = (cur_med * (*h / cur_med.max(1e-6)).powf(1.0 - pitch_center_blend))
                                 .clamp(20.0, max_nyquist_hz);
                         }
                     }
@@ -1748,9 +2283,11 @@ impl Performance {
                 let lo_idx = uncertain_times.partition_point(|&t| t < note.start);
                 let hi_idx = uncertain_times.partition_point(|&t| t <= note.end);
                 let uncertain_overlap_count = hi_idx.saturating_sub(lo_idx);
+                let chord_member_indices = self.overlapping_chord_notes(index);
 
                 NoteSummaryReport {
                     index,
+                    string_id: note.string_id,
                     start: note.start,
                     end: note.end,
                     duration_s: dur,
@@ -1763,9 +2300,12 @@ impl Performance {
                     uncertain_overlap_count,
                     level_scale,
                     pitch_offset_cents,
+                    target_midi,
+                    target_hz,
                     pitch_center_blend,
                     damping_scale,
                     muted,
+                    chord_member_indices,
                 }
             })
             .collect()
@@ -2181,22 +2721,31 @@ impl Performance {
         }
         if cap == SourceAnalysisCapability::SoloVoice {
             if let Some(track) = &self.voice_track {
-                return crate::voice_model::synthesize_solo_voice_with_instructions(
+                let ctx_shifts = self.compute_contextual_pitch_shifts_cents(voicing, instructions);
+                return crate::voice_model::synthesize_solo_voice_with_context(
                     track,
                     &self.notes,
+                    &ctx_shifts,
                     voicing,
                     instructions,
                     cancel,
                 );
             }
         }
-        let effective_perf: Cow<'_, Performance> = match instructions {
-            Some(instr) if !instr.is_empty() => {
-                let mut cloned = self.clone();
-                cloned.apply_note_patches(&instr.note_patches)?;
-                Cow::Owned(cloned)
+        let ctx_shifts = self.compute_contextual_pitch_shifts_cents(voicing, instructions);
+        let has_ctx_shifts = ctx_shifts.iter().any(|c| c.abs() >= 1e-6);
+        let has_patches = instructions.is_some_and(|instr| !instr.is_empty());
+        let effective_perf: Cow<'_, Performance> = if has_ctx_shifts || has_patches {
+            let mut cloned = self.clone();
+            if has_ctx_shifts {
+                cloned.apply_contextual_pitch_shifts_in_place(&ctx_shifts);
             }
-            _ => Cow::Borrowed(self),
+            if let Some(instr) = instructions.filter(|i| !i.is_empty()) {
+                cloned.apply_note_patches(&instr.note_patches)?;
+            }
+            Cow::Owned(cloned)
+        } else {
+            Cow::Borrowed(self)
         };
         effective_perf.synthesize_non_voice_dry_cancellable(source, voicing, cancel)
     }
@@ -2259,7 +2808,9 @@ impl Performance {
 
         let mut y = vec![0.0_f64; self.samples];
         let mut total = 0;
-        let mut noise_state: u64 = 0x517c_c1b7_2722_0a95;
+        let mut noise_state: u64 = voicing
+            .render_seed_override
+            .unwrap_or(0x517c_c1b7_2722_0a95);
         let mut lp_noise = 0.0_f64;
 
         let inv_rate = 1.0 / rate;
@@ -4549,7 +5100,7 @@ fn analyze_pitched_with_config(
                                 best_k = k;
                             }
                         }
-                        if best_k == 0 || best_v < max_spec * 0.0022 {
+                        if best_k == 0 || best_v < max_spec * 0.015 {
                             return false;
                         }
                         let fl = local_floor_at_scratch(
@@ -4559,27 +5110,32 @@ fn analyze_pitched_with_config(
                             pad_bins,
                             &mut floor_scratch,
                         );
-                        best_v >= fl * 2.8
+                        best_v >= fl * 3.0
                     });
                 if !prime_spec_support && max_h >= 5 {
                     odd_factor *= 0.45;
                 }
                 let h1_significant = harm_pw[1] >= matched_pw * 0.04;
+                let coprime23_pw = harm_pw[1]
+                    + harm_pw.get(5).copied().unwrap_or(0.0)
+                    + harm_pw.get(7).copied().unwrap_or(0.0);
                 if !h1_significant
                     && max_h >= 2
-                    && (2..=6.min(max_h)).any(|m| {
+                    && ((2..=6.min(max_h)).any(|m| {
                         let mult_pw: f64 = (1..=max_h)
                             .filter(|&h| h % m == 0)
                             .map(|h| harm_pw[h])
                             .sum();
                         mult_pw >= matched_pw * 0.86
-                    })
+                    }) || (max_h >= 3 && coprime23_pw < matched_pw * 0.035))
                 {
                     odd_factor *= 0.22;
                 }
 
                 let mut sub_odd_power = 0.0;
                 let mut sub_odd_count = 0usize;
+                let mut sub_h1_power = 0.0;
+                let mut sub_prime_odd_count = 0usize;
                 if f0_ref * 0.5 >= cfg.min_f0 {
                     for half_h in [0.5, 1.5, 2.5, 3.5, 4.5] {
                         let target = half_h * f0_ref;
@@ -4592,20 +5148,41 @@ fn analyze_pitched_with_config(
                             .filter(|&&(p_hz, _, _)| (p_hz - target).abs() <= tol)
                             .max_by(|a, b| a.1.total_cmp(&b.1))
                         {
-                            sub_odd_power += amp * amp;
+                            let pw = amp * amp;
+                            sub_odd_power += pw;
                             sub_odd_count += 1;
+                            if (half_h - 0.5).abs() < 1e-6 {
+                                sub_h1_power = pw;
+                            } else if half_h >= 2.4 {
+                                sub_prime_odd_count += 1;
+                            }
                         }
                     }
                 }
                 let sub_odd_share = sub_odd_power / total_peak_power;
-                let sub_guard =
-                    if sub_odd_share > 0.14 || (sub_odd_count >= 2 && sub_odd_share > 0.05) {
-                        0.50
-                    } else if sub_odd_share > 0.06 {
-                        0.75
-                    } else {
-                        1.0
-                    };
+                let sub_h1_share = sub_h1_power / total_peak_power;
+                let sub_ac = if f0_ref * 0.5 >= cfg.min_f0 {
+                    nsdf_at(f0_ref * 0.5)
+                } else {
+                    0.0
+                };
+                // Only penalize f0_ref as an octave-up lock when 0.5 * f0_ref itself has real
+                // fundamental energy OR higher prime sub-harmonics (2.5/3.5 * f0_ref) + NSDF
+                // periodicity support a missing-fundamental sub-octave (avoiding false 1.5 * f0_ref
+                // penalties from sympathetic/double-stop perfect fourths at 0.75 * f0_ref).
+                let sub_octave_plausible = sub_h1_share >= 0.015
+                    || (!h1_significant
+                        && sub_prime_odd_count >= 1
+                        && sub_ac >= ac * 0.88);
+                let sub_guard = if sub_octave_plausible
+                    && (sub_odd_share > 0.14 || (sub_odd_count >= 2 && sub_odd_share > 0.05))
+                {
+                    0.50
+                } else if sub_octave_plausible && sub_odd_share > 0.06 {
+                    0.75
+                } else {
+                    1.0
+                };
 
                 let density = (harmonic_count.min(5) as f64) / (max_h.clamp(1, 5) as f64);
                 let h1_bonus = if h1_present { 0.04 } else { 0.0 };
@@ -4708,21 +5285,30 @@ fn analyze_pitched_with_config(
         if let Some(alt) = competing {
             let ratio = alt.score / best.score.max(1e-9);
             if ratio >= 0.86 && best.explained_fraction < 0.72 {
-                let chosen = prev_hz.and_then(|p| {
-                    let d0 = cents_diff(best.hz, p).abs();
-                    let d1 = cents_diff(alt.hz, p).abs();
-                    if d0 < 45.0 && d1 > 120.0 && best.explained_fraction >= 0.56 {
-                        Some(best.hz)
-                    } else if d1 < 45.0
-                        && d0 > 120.0
-                        && alt.explained_fraction >= 0.56
-                        && ratio >= 0.93
-                    {
-                        Some(alt.hz)
-                    } else {
-                        None
-                    }
-                });
+                let chosen = prev_hz
+                    .and_then(|p| {
+                        let d0 = cents_diff(best.hz, p).abs();
+                        let d1 = cents_diff(alt.hz, p).abs();
+                        if d0 < 65.0 && d1 > 110.0 && best.explained_fraction >= 0.44 {
+                            Some(best.hz)
+                        } else if d1 < 65.0
+                            && d0 > 110.0
+                            && alt.explained_fraction >= 0.44
+                            && ratio >= 0.90
+                        {
+                            Some(alt.hz)
+                        } else {
+                            None
+                        }
+                    })
+                    .or_else(|| {
+                        (best.score >= 0.58
+                            && best.harmonic_count >= 4
+                            && best.explained_fraction >= 0.46
+                            && best.autocorr >= 0.42
+                            && ratio < 0.96)
+                            .then_some(best.hz)
+                    });
                 if let Some(hz) = chosen {
                     status[i] = EvidenceStatus::Supported;
                     selected[i] = Some(hz);
@@ -4804,12 +5390,20 @@ fn analyze_pitched_with_config(
             j += 1;
         }
         let gap_len = j - a;
-        let non_silent =
-            (a..j).all(|k| status[k] == EvidenceStatus::Uncertain && levels[k] >= silence_floor);
+        let bridgeable = if gap_len <= 3 {
+            (a..j).all(|k| status[k] == EvidenceStatus::Uncertain && levels[k] >= silence_floor)
+        } else if gap_len <= 5 {
+            (a..j).all(|k| {
+                status[k] != EvidenceStatus::Silence
+                    && levels[k] >= silence_floor * 2.0
+                    && frame_tonal[k] >= 0.55
+            })
+        } else {
+            false
+        };
         if a > 0
             && j < frame_count
-            && gap_len <= 3
-            && non_silent
+            && bridgeable
             && cents_diff(f[a - 1], f[j]).abs() < 100.0
         {
             let (l, r) = (f[a - 1], f[j]);
@@ -4960,6 +5554,33 @@ fn analyze_pitched_with_config(
             }
         }
     }
+    // Clean single-frame boundary glitches at run start/end where window truncation caused a >150-cent jump.
+    for i in 0..frame_count {
+        if f[i] <= 0.0 {
+            continue;
+        }
+        let at_start = i == 0 || f[i - 1] <= 0.0;
+        let at_end = i + 1 >= frame_count || f[i + 1] <= 0.0;
+        if at_start
+            && i + 2 < frame_count
+            && f[i + 1] > 0.0
+            && f[i + 2] > 0.0
+            && cents_diff(f[i + 1], f[i + 2]).abs() < 60.0
+            && cents_diff(f[i], f[i + 1]).abs() > 150.0
+        {
+            f[i] = f[i + 1];
+            selected[i] = Some(f[i + 1]);
+        } else if at_end
+            && i >= 2
+            && f[i - 1] > 0.0
+            && f[i - 2] > 0.0
+            && cents_diff(f[i - 1], f[i - 2]).abs() < 60.0
+            && cents_diff(f[i], f[i - 1]).abs() > 150.0
+        {
+            f[i] = f[i - 1];
+            selected[i] = Some(f[i - 1]);
+        }
+    }
 
     let frame_evidence: Vec<FrameEvidence> = (0..frame_count)
         .map(|i| FrameEvidence {
@@ -4979,6 +5600,10 @@ fn analyze_pitched_with_config(
         let hi = (i + 2).min(frame_count - 1);
         *slot = db_env[lo..=hi].iter().sum::<f64>() / (hi - lo + 1) as f64;
     }
+
+    let source_sustained_kind = source_for_headroom
+        .map(|src| src.regen_model.family_kind)
+        .filter(|&k| is_continuously_driven_kind(k));
 
     let mut notes: Vec<Note> = Vec::new();
     let mut i = 0;
@@ -5032,9 +5657,6 @@ fn analyze_pitched_with_config(
             if b - a < 6 {
                 continue;
             }
-            let source_sustained_kind = source_for_headroom
-                .map(|src| src.regen_model.family_kind)
-                .filter(|&k| is_continuously_driven_kind(k));
             let mut repicks: Vec<Strike> = Vec::new();
             if source_sustained_kind.is_none() {
                 let mut last_strike = a;
@@ -5093,6 +5715,35 @@ fn analyze_pitched_with_config(
     }
 
     let note_len = notes.len();
+    let pad_bins = (nfft / win).max(2);
+    let local_harm_amp_prom = |frame_i: usize, target_hz: f64| -> (f64, f64) {
+        let sp = &frame_specs[frame_i];
+        let bin = ((target_hz / df).round() as usize).clamp(2, max_bin - 1);
+        let peak = sp[bin - 1..=bin + 1].iter().copied().fold(0.0, f64::max);
+        let guard = (2 * pad_bins).max(4);
+        let span = (4 * pad_bins).max(16);
+        let side_med = |lo: usize, hi: usize| -> Option<f64> {
+            if lo >= hi {
+                return None;
+            }
+            let mut v = sp[lo..hi].to_vec();
+            v.sort_by(f64::total_cmp);
+            Some(v[v.len() / 2])
+        };
+        let left = side_med(bin.saturating_sub(span).max(1), bin.saturating_sub(guard));
+        let right = side_med(
+            (bin + guard + 1).min(max_bin),
+            (bin + span + 1).min(max_bin + 1),
+        );
+        let fl = match (left, right) {
+            (Some(a), Some(b)) => a.min(b),
+            (Some(a), None) | (None, Some(a)) => a,
+            (None, None) => 1e-12,
+        }
+        .max(1e-12);
+        (peak, peak / fl)
+    };
+
     for idx in 0..note_len.saturating_sub(1) {
         let prev_end_f = (notes[idx].end / HOP_S).round() as usize;
         let next_start_f = (notes[idx + 1].start / HOP_S).round() as usize;
@@ -5106,7 +5757,10 @@ fn analyze_pitched_with_config(
         }
         let prev_hz = dsp::median(&notes[idx].hz[p_len.saturating_sub(8)..p_len - 2]);
         let next_hz = dsp::median(&notes[idx + 1].hz[2..n_len.min(8)]);
-        if cents_diff(prev_hz, next_hz).abs() < 110.0 {
+        let overall_next_hz = dsp::median(&notes[idx + 1].hz);
+        if cents_diff(prev_hz, next_hz).abs() < 110.0
+            || cents_diff(prev_hz, overall_next_hz).abs() < 110.0
+        {
             continue;
         }
         let probe_harmonics: Vec<usize> = (1..=5)
@@ -5119,37 +5773,9 @@ fn analyze_pitched_with_config(
             continue;
         }
         let ref_frame = prev_end_f.saturating_sub(6).min(frame_count - 1);
-        let pad_bins = (nfft / win).max(2);
-        let harm_amp = |frame_i: usize, h: usize| -> (f64, f64) {
-            let sp = &frame_specs[frame_i];
-            let bin = ((h as f64 * prev_hz / df).round() as usize).clamp(2, max_bin - 1);
-            let peak = sp[bin - 1..=bin + 1].iter().copied().fold(0.0, f64::max);
-            let guard = (2 * pad_bins).max(4);
-            let span = (4 * pad_bins).max(16);
-            let side_med = |lo: usize, hi: usize| -> Option<f64> {
-                if lo >= hi {
-                    return None;
-                }
-                let mut v = sp[lo..hi].to_vec();
-                v.sort_by(f64::total_cmp);
-                Some(v[v.len() / 2])
-            };
-            let left = side_med(bin.saturating_sub(span).max(1), bin.saturating_sub(guard));
-            let right = side_med(
-                (bin + guard + 1).min(max_bin),
-                (bin + span + 1).min(max_bin + 1),
-            );
-            let fl = match (left, right) {
-                (Some(a), Some(b)) => a.min(b),
-                (Some(a), None) | (None, Some(a)) => a,
-                (None, None) => 1e-12,
-            }
-            .max(1e-12);
-            (peak, peak / fl)
-        };
         let ref_amp: f64 = probe_harmonics
             .iter()
-            .map(|&h| harm_amp(ref_frame, h).0)
+            .map(|&h| local_harm_amp_prom(ref_frame, h as f64 * prev_hz).0)
             .sum();
         if ref_amp < 1e-4 {
             continue;
@@ -5160,10 +5786,14 @@ fn analyze_pitched_with_config(
         let mut miss_run = 0usize;
         for step in 0..max_ext {
             let fi = prev_end_f + step;
+            // Never extend in unison over a frame where the primary track returned to `prev_hz`.
+            if f[fi] > 0.0 && cents_diff(f[fi], prev_hz).abs() < 90.0 {
+                break;
+            }
             let mut amp_sum = 0.0;
             let mut supported_h = 0usize;
             for &h in &probe_harmonics {
-                let (a, prom) = harm_amp(fi, h);
+                let (a, prom) = local_harm_amp_prom(fi, h as f64 * prev_hz);
                 let min_prom = if req_harmonics == 1 { 7.5 } else { 4.8 };
                 if prom >= min_prom && a >= ref_amp * 0.07 {
                     amp_sum += a;
@@ -5196,6 +5826,198 @@ fn analyze_pitched_with_config(
                     .level_steps
                     .push((0.55 * last_lvl * ratio * taper).clamp(0.0, 2.5));
             }
+        }
+    }
+
+    // Extract supported simultaneous double-stop / dyad secondary notes (`string_id = Some(1)`)
+    // on polyphonic-capable single-source capabilities (bowed strings, plucked extended, keyboards).
+    let supports_dyad_voice = source_for_headroom
+        .map(source_analysis_capability)
+        .is_some_and(|cap| {
+            matches!(
+                cap,
+                SourceAnalysisCapability::BowedHighPitched
+                    | SourceAnalysisCapability::PluckedExtendedPitched
+                    | SourceAnalysisCapability::KeyboardStruckPitched
+                    | SourceAnalysisCapability::KeyboardSustainedPitched
+            )
+        });
+    if supports_dyad_voice {
+        let mut f2 = vec![0.0_f64; frame_count];
+        let mut f2_ratio = vec![0.0_f64; frame_count];
+        let mut prev_f2: Option<f64> = None;
+        for fi in 0..frame_count {
+            let f1 = f[fi];
+            if f1 <= 0.0 || levels[fi] < silence_floor * 2.0 {
+                prev_f2 = None;
+                continue;
+            }
+            let mut prim_pw = 0.0_f64;
+            for k in 1..=6usize {
+                let fk = k as f64 * f1;
+                if fk >= max_eval_hz {
+                    break;
+                }
+                let (a, _) = local_harm_amp_prom(fi, fk);
+                prim_pw += a * a;
+            }
+            if prim_pw <= 1e-12 {
+                prev_f2 = None;
+                continue;
+            }
+            // Consider explicit spectral hypotheses first, plus continued tracking of an active
+            // secondary string (`prev_f2`) if its unshared harmonics remain prominent.
+            let mut cand_hzs: Vec<f64> = frame_hyps[fi]
+                .iter()
+                .filter(|h| h.score >= 0.34)
+                .map(|h| h.hz)
+                .collect();
+            if let Some(pf2) = prev_f2 {
+                if cand_hzs.iter().all(|&c| cents_diff(c, pf2).abs() > 35.0) {
+                    cand_hzs.push(pf2);
+                }
+            }
+            let mut best_sec: Option<(f64, f64, f64)> = None;
+            for cand in cand_hzs {
+                if !(cfg.min_f0..=cfg.max_f0).contains(&cand) {
+                    continue;
+                }
+                // Reject unison, harmonics, and subharmonics of `f1`.
+                let harmonically_related = (1..=5usize).any(|k| {
+                    cents_diff(cand, f1 * k as f64).abs() < 95.0
+                        || cents_diff(cand * k as f64, f1).abs() < 95.0
+                });
+                if harmonically_related {
+                    continue;
+                }
+                let (h1_amp, h1_prom) = local_harm_amp_prom(fi, cand);
+                let h1_unshared = (1..=8usize).all(|k| (cand - k as f64 * f1).abs() > 35.0);
+                if !h1_unshared || h1_prom < 3.6 {
+                    continue;
+                }
+                let mut unshared_count = 0usize;
+                let mut unshared_pw = 0.0_f64;
+                for m in 1..=6usize {
+                    let fm = m as f64 * cand;
+                    if fm >= max_eval_hz {
+                        break;
+                    }
+                    if (1..=8usize).all(|k| (fm - k as f64 * f1).abs() > 35.0) {
+                        let (a, prom) = local_harm_amp_prom(fi, fm);
+                        if prom >= 4.2 && a >= h1_amp * 0.25 {
+                            unshared_count += 1;
+                            unshared_pw += a * a;
+                        }
+                    }
+                }
+                let pw_ratio = unshared_pw / prim_pw;
+                if unshared_count >= 2 && pw_ratio >= 0.08 {
+                    let cont_bonus = prev_f2
+                        .map(|pf2| {
+                            if cents_diff(cand, pf2).abs() <= 45.0 {
+                                1.25
+                            } else {
+                                1.0
+                            }
+                        })
+                        .unwrap_or(1.0);
+                    let rank = pw_ratio * cont_bonus;
+                    if best_sec.is_none_or(|(_, _, br)| rank > br) {
+                        best_sec = Some((cand, pw_ratio.sqrt().clamp(0.15, 0.85), rank));
+                    }
+                }
+            }
+            if let Some((sec_hz, amp_ratio, _)) = best_sec {
+                f2[fi] = sec_hz;
+                f2_ratio[fi] = amp_ratio;
+                prev_f2 = Some(sec_hz);
+            } else {
+                prev_f2 = None;
+            }
+        }
+        // Bridge <= 3-frame micro-dips in sustained secondary double-stop tracks.
+        let mut j2 = 0usize;
+        while j2 < frame_count {
+            if f2[j2] > 0.0 {
+                j2 += 1;
+                continue;
+            }
+            let a = j2;
+            while j2 < frame_count && f2[j2] == 0.0 {
+                j2 += 1;
+            }
+            let gap = j2 - a;
+            if a > 0
+                && j2 < frame_count
+                && gap <= 3
+                && (a..j2).all(|k| f[k] > 0.0)
+                && cents_diff(f2[a - 1], f2[j2]).abs() < 65.0
+            {
+                for offset in 0..gap {
+                    let frac = (offset + 1) as f64 / (gap + 1) as f64;
+                    f2[a + offset] = f2[a - 1] + (f2[j2] - f2[a - 1]) * frac;
+                    f2_ratio[a + offset] =
+                        f2_ratio[a - 1] + (f2_ratio[j2] - f2_ratio[a - 1]) * frac;
+                }
+            }
+        }
+        let mut s_idx = 0usize;
+        let mut added_secondary = false;
+        while s_idx < frame_count {
+            if f2[s_idx] <= 0.0 {
+                s_idx += 1;
+                continue;
+            }
+            let a = s_idx;
+            while s_idx < frame_count && f2[s_idx] > 0.0 {
+                s_idx += 1;
+            }
+            let b = s_idx;
+            if b - a < 16 {
+                continue;
+            }
+            let mean_rate = (a..b - 1)
+                .map(|k| cents_diff(f2[k + 1], f2[k]).abs() / HOP_S)
+                .sum::<f64>()
+                / (b - a - 1) as f64;
+            if mean_rate > 3500.0 {
+                continue;
+            }
+            let sec_raw: Vec<f64> = (a..b)
+                .map(|k| raw_levels[k] * f2_ratio[k] / (1.0 + f2_ratio[k] * f2_ratio[k]).sqrt())
+                .collect();
+            let mut l_sorted = sec_raw.clone();
+            l_sorted.sort_by(f64::total_cmp);
+            let accent = l_sorted[((l_sorted.len() - 1) * 73) / 100];
+            let mut sec_note = Note {
+                string_id: Some(1),
+                re_picks: None,
+                start: a as f64 * HOP_S,
+                end: b as f64 * HOP_S,
+                hz: f2[a..b].to_vec(),
+                level_steps: vec![accent; b - a],
+                _accent: Some(accent),
+                shape: Shape::default(),
+            };
+            sec_note.level_steps = if let Some(kind) = source_sustained_kind {
+                calibrate_sustained_level_steps(&sec_note, &sec_raw, rate, kind)
+            } else {
+                calibrate_level_steps(&sec_note, &sec_raw, rate, HOP_S)
+            };
+            notes.push(sec_note);
+            added_secondary = true;
+        }
+        if added_secondary {
+            for n in &mut notes {
+                if n.string_id.is_none() {
+                    n.string_id = Some(0);
+                }
+            }
+            notes.sort_by(|a, b| {
+                a.start
+                    .total_cmp(&b.start)
+                    .then_with(|| a.string_id.cmp(&b.string_id))
+            });
         }
     }
 
@@ -6378,7 +7200,100 @@ pub enum StraightenMode {
     Moderate,
 }
 
-/// Practical Stage-1 DDSP voicing, character, path, loose-profile guidance, and light straightening controls.
+/// Engineer-controlled Automatic Pitch Placement mode (`Priority 5`).
+/// - `Off` (`A0`, default): context-neutral acoustic interpretation.
+/// - `On` (`A1`): evidence-constrained nearest-neighbor and chord placement using whole-track musical context.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PitchPlacementMode {
+    #[default]
+    Off,
+    On,
+}
+
+impl PitchPlacementMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::On => "on",
+        }
+    }
+}
+
+fn default_min_placement_confidence() -> f64 {
+    0.55
+}
+fn default_max_placement_pull_cents() -> f64 {
+    48.0
+}
+fn default_preserve_bend_slide_threshold_cents() -> f64 {
+    85.0
+}
+fn default_note_consistency_strength() -> f64 {
+    0.35
+}
+
+/// Bounded, validated interpretation parameters for `A1` Automatic Pitch Placement and optional
+/// `Note Consistency` (`SPECTRACRAFT_SPEC.md` §04).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PitchInterpretationConfig {
+    #[serde(default = "default_min_placement_confidence")]
+    pub min_placement_confidence: f64,
+    #[serde(default = "default_max_placement_pull_cents")]
+    pub max_placement_pull_cents: f64,
+    #[serde(default = "default_preserve_bend_slide_threshold_cents")]
+    pub preserve_bend_slide_threshold_cents: f64,
+    #[serde(default)]
+    pub note_consistency_enabled: bool,
+    #[serde(default = "default_note_consistency_strength")]
+    pub note_consistency_strength: f64,
+}
+
+impl Default for PitchInterpretationConfig {
+    fn default() -> Self {
+        Self {
+            min_placement_confidence: default_min_placement_confidence(),
+            max_placement_pull_cents: default_max_placement_pull_cents(),
+            preserve_bend_slide_threshold_cents: default_preserve_bend_slide_threshold_cents(),
+            note_consistency_enabled: false,
+            note_consistency_strength: default_note_consistency_strength(),
+        }
+    }
+}
+
+impl PitchInterpretationConfig {
+    pub fn validated(self) -> Self {
+        Self {
+            min_placement_confidence: if self.min_placement_confidence.is_finite() {
+                self.min_placement_confidence.clamp(0.25, 0.95)
+            } else {
+                default_min_placement_confidence()
+            },
+            max_placement_pull_cents: if self.max_placement_pull_cents.is_finite() {
+                self.max_placement_pull_cents.clamp(5.0, 100.0)
+            } else {
+                default_max_placement_pull_cents()
+            },
+            preserve_bend_slide_threshold_cents: if self
+                .preserve_bend_slide_threshold_cents
+                .is_finite()
+            {
+                self.preserve_bend_slide_threshold_cents.clamp(35.0, 250.0)
+            } else {
+                default_preserve_bend_slide_threshold_cents()
+            },
+            note_consistency_enabled: self.note_consistency_enabled,
+            note_consistency_strength: if self.note_consistency_strength.is_finite() {
+                self.note_consistency_strength.clamp(0.0, 1.0)
+            } else {
+                default_note_consistency_strength()
+            },
+        }
+    }
+}
+
+/// Practical Stage-1 DDSP voicing, character, path, loose-profile guidance, light straightening,
+/// and optional `A0`/`A1` Automatic Pitch Placement + `Note Consistency` controls.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct VoicingControls {
     #[serde(default)]
@@ -6398,6 +7313,15 @@ pub struct VoicingControls {
     pub noise_reduction_override: Option<f64>,
     #[serde(default)]
     pub smooth_hf_override: Option<f64>,
+    /// Automatic Pitch Placement (`Off` = `A0` default; `On` = `A1` whole-track contextual placement).
+    #[serde(default)]
+    pub pitch_placement_mode: PitchPlacementMode,
+    /// Validated interpretation thresholds and optional `Note Consistency` (`Off` by default).
+    #[serde(default)]
+    pub pitch_interpretation: PitchInterpretationConfig,
+    /// Optional deterministic Stage 1 synthesis seed override (`None` uses canonical engine seed).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub render_seed_override: Option<u64>,
 }
 
 fn default_true() -> bool {
@@ -6418,6 +7342,9 @@ impl Default for VoicingControls {
             profile_guidance_strength: 0.75,
             noise_reduction_override: None,
             smooth_hf_override: None,
+            pitch_placement_mode: PitchPlacementMode::Off,
+            pitch_interpretation: PitchInterpretationConfig::default(),
+            render_seed_override: None,
         }
     }
 }
@@ -6430,6 +7357,9 @@ impl VoicingControls {
             && self.straighten_mode == StraightenMode::Off
             && self.noise_reduction_override.is_none()
             && self.smooth_hf_override.is_none()
+            && self.pitch_placement_mode == PitchPlacementMode::Off
+            && !self.pitch_interpretation.note_consistency_enabled
+            && self.render_seed_override.is_none()
     }
 }
 
@@ -8177,5 +9107,234 @@ mod source_regen_tests {
             vc_perf.notes[0].start
         );
         assert!(cents_diff(dsp::median(&vc_perf.notes[0].hz), 73.42).abs() < 25.0);
+    }
+
+    #[test]
+    fn priority5_automatic_pitch_placement_invariants_uncertainty_bends_and_manual_authority() {
+        let rate = 48_000_u32;
+        let sources = crate::studio_catalog::source_catalog();
+        let flute = sources
+            .iter()
+            .find(|s| {
+                source_analysis_capability(s) == SourceAnalysisCapability::WoodwindReedPitched
+            })
+            .expect("woodwind source");
+
+        // Build a synthetic Performance with:
+        //   Note 0: C5 (523.25 Hz, Supported frame evidence, clean)
+        //   Note 1: E5 slightly flat by -28 cents (~648.68 Hz vs 659.26 Hz, Supported, with +-22c vibrato)
+        //   Note 2: G5 (783.99 Hz, Supported, clean)
+        //   Note 3: Uncertain low-confidence note (466.16 Hz - 24c, EvidenceStatus::Uncertain frames)
+        //   Note 4: Expressive 220-cent upward slide (523.25 Hz -> 594.26 Hz, Supported)
+        //   Note 5: Simultaneous chord companion with Note 0 (G4 392.00 Hz, string_id = Some(1))
+        let make_hz = |base_hz: f64, frames: usize, vib_cents: f64, slide_cents: f64| -> Vec<f64> {
+            (0..frames)
+                .map(|i| {
+                    let u = i as f64 / (frames.saturating_sub(1).max(1)) as f64;
+                    let c = slide_cents * u + vib_cents * (TAU * 5.5 * (i as f64 * 0.01)).sin();
+                    base_hz * 2.0_f64.powf(c / 1200.0)
+                })
+                .collect()
+        };
+        let make_lvl = |frames: usize| vec![0.18_f64; frames];
+        let mut frame_evidence = Vec::new();
+        for f_idx in 0..300usize {
+            let t = f_idx as f64 * 0.010;
+            let (status, tonal_fraction, selected_hz) = if (1.58..=1.92).contains(&t) {
+                (EvidenceStatus::Uncertain, 0.28, Some(459.74))
+            } else if (0.08..=0.52).contains(&t)
+                || (0.58..=1.02).contains(&t)
+                || (1.08..=1.52).contains(&t)
+                || (1.98..=2.52).contains(&t)
+            {
+                (EvidenceStatus::Supported, 0.92, Some(523.25))
+            } else {
+                (EvidenceStatus::Silence, 0.0, None)
+            };
+            frame_evidence.push(FrameEvidence {
+                time_s: t,
+                level_rms: if status == EvidenceStatus::Silence {
+                    0.0
+                } else {
+                    0.18
+                },
+                status,
+                selected_hz,
+                tonal_fraction,
+                hypotheses: Vec::new(),
+            });
+        }
+
+        let perf = Performance {
+            rate,
+            samples: rate as usize * 3,
+            hop_s: 0.010,
+            notes: vec![
+                Note {
+                    string_id: Some(0),
+                    re_picks: None,
+                    start: 0.10,
+                    end: 0.50,
+                    hz: make_hz(523.251, 41, 0.0, 0.0),
+                    level_steps: make_lvl(41),
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+                Note {
+                    string_id: Some(0),
+                    re_picks: None,
+                    start: 0.60,
+                    end: 1.00,
+                    hz: make_hz(659.255 * 2.0_f64.powf(-28.0 / 1200.0), 41, 22.0, 0.0),
+                    level_steps: make_lvl(41),
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+                Note {
+                    string_id: Some(0),
+                    re_picks: None,
+                    start: 1.10,
+                    end: 1.50,
+                    hz: make_hz(783.991, 41, 0.0, 0.0),
+                    level_steps: make_lvl(41),
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+                Note {
+                    string_id: Some(0),
+                    re_picks: None,
+                    start: 1.60,
+                    end: 1.90,
+                    hz: make_hz(466.164 * 2.0_f64.powf(-24.0 / 1200.0), 31, 0.0, 0.0),
+                    level_steps: make_lvl(31),
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+                Note {
+                    string_id: Some(0),
+                    re_picks: None,
+                    start: 2.00,
+                    end: 2.50,
+                    hz: make_hz(523.251 * 2.0_f64.powf(-25.0 / 1200.0), 51, 0.0, 220.0),
+                    level_steps: make_lvl(51),
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+                Note {
+                    string_id: Some(1),
+                    re_picks: None,
+                    start: 0.12,
+                    end: 0.48,
+                    hz: make_hz(391.995, 37, 0.0, 0.0),
+                    level_steps: make_lvl(37),
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+            ],
+            frame_evidence,
+            voice_track: None,
+        };
+
+        let ev_sha_before = perf.evidence_sha256().unwrap();
+        // Simultaneous chord detection returns the sorted chord group ([0, 5]) and [1] for solo note 1.
+        assert_eq!(perf.overlapping_chord_notes(0), vec![0, 5]);
+        assert_eq!(perf.overlapping_chord_notes(5), vec![0, 5]);
+        assert_eq!(perf.overlapping_chord_notes(1), vec![1]);
+
+        // 1. A0 (`Off`) produces zero contextual shifts and bit-identical dry audio to default VoicingControls.
+        let v_a0 = VoicingControls::default();
+        assert_eq!(v_a0.pitch_placement_mode, PitchPlacementMode::Off);
+        assert_eq!(
+            perf.compute_contextual_pitch_shifts_cents(&v_a0, None),
+            vec![0.0; 6]
+        );
+        let dry_default = perf.synthesize_dry_for_source(flute).unwrap();
+        let dry_a0 = perf
+            .synthesize_dry_with_instructions(flute, &v_a0, None, None)
+            .unwrap();
+        assert_eq!(dry_default, dry_a0);
+
+        // 2. A1 (`On`) gently pulls Note 1 (-28c flat E5) upward toward E5 (> +10c, <= max_pull),
+        //    leaves Uncertain Note 3 at EXACTLY 0.0c, and leaves wide 220c slide Note 4 at EXACTLY 0.0c!
+        let v_a1 = VoicingControls {
+            pitch_placement_mode: PitchPlacementMode::On,
+            ..VoicingControls::default()
+        };
+        let shifts_a1 = perf.compute_contextual_pitch_shifts_cents(&v_a1, None);
+        assert!(
+            shifts_a1[1] > 10.0 && shifts_a1[1] <= 35.0,
+            "Expected gentle upward contextual pull on -28c E5 in C-major triad context, got {:.2}c",
+            shifts_a1[1]
+        );
+        assert_eq!(
+            shifts_a1[3], 0.0,
+            "Uncertain low-confidence note must NEVER be shifted by Automatic Pitch Placement"
+        );
+        assert_eq!(
+            shifts_a1[4], 0.0,
+            "Expressive >115c slide must NEVER be shifted or flattened by Automatic Pitch Placement"
+        );
+
+        // Verify vibrato excursion and Uncertain frame counts remain intact in contextual summary & dry render!
+        let sum_a1 = perf.summarize_notes_with_context(&v_a1, None);
+        let vib_span_cents = 1200.0 * (sum_a1[1].max_hz / sum_a1[1].min_hz).log2();
+        assert!(
+            vib_span_cents > 38.0,
+            "Expressive +-22c vibrato (~44c peak-to-peak) must remain intact under A1, got {vib_span_cents:.2}c"
+        );
+        assert!(
+            sum_a1[3].uncertain_overlap_count >= 25,
+            "Uncertain frame count must remain explicitly preserved, got {}",
+            sum_a1[3].uncertain_overlap_count
+        );
+        let dry_a1 = perf
+            .synthesize_dry_with_instructions(flute, &v_a1, None, None)
+            .unwrap();
+        assert_ne!(dry_a0, dry_a1);
+        assert_eq!(perf.evidence_sha256().unwrap(), ev_sha_before);
+
+        // 3. Authoritative manual override (`target_midi = Some(76)` = E5 = 659.255 Hz) wins in BOTH A0 and A1!
+        let mut instr = DryRenderInstructions::new(ev_sha_before.clone());
+        instr
+            .upsert_patch(
+                &perf,
+                NoteEditPatch {
+                    index: 1,
+                    target_midi: Some(76),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let shifts_a1_manual = perf.compute_contextual_pitch_shifts_cents(&v_a1, Some(&instr));
+        assert_eq!(
+            shifts_a1_manual[1], 0.0,
+            "Manual target_midi override must suppress automatic contextual shift completely"
+        );
+        let sum_a0_manual = perf.summarize_notes_with_context(&v_a0, Some(&instr));
+        let sum_a1_manual = perf.summarize_notes_with_context(&v_a1, Some(&instr));
+        let med_a0 = sum_a0_manual[1].median_hz;
+        let med_a1 = sum_a1_manual[1].median_hz;
+        assert!(
+            cents_diff(med_a0, 659.255).abs() < 2.5 && (med_a0 - med_a1).abs() < 1e-6,
+            "Authoritative target_midi=76 must produce identical E5 center in both A0 ({med_a0:.3} Hz) and A1 ({med_a1:.3} Hz)"
+        );
+
+        // 4. Optional Note Consistency aligns repeated pitch-class notes gently without touching Uncertain or bends.
+        let mut perf_repeat = perf.clone();
+        perf_repeat.notes[2].hz = make_hz(523.251 * 2.0_f64.powf(18.0 / 1200.0), 41, 0.0, 0.0); // repeated C5 +18c sharp
+        let v_cons = VoicingControls {
+            pitch_placement_mode: PitchPlacementMode::Off,
+            pitch_interpretation: PitchInterpretationConfig {
+                note_consistency_enabled: true,
+                note_consistency_strength: 0.75,
+                ..PitchInterpretationConfig::default()
+            },
+            ..VoicingControls::default()
+        };
+        let cons_shifts = perf_repeat.compute_contextual_pitch_shifts_cents(&v_cons, None);
+        assert!(cons_shifts[0] > 2.0 && cons_shifts[2] < -2.0);
+        assert_eq!(cons_shifts[3], 0.0);
+        assert_eq!(cons_shifts[4], 0.0);
+        assert_eq!(perf.evidence_sha256().unwrap(), ev_sha_before);
     }
 }

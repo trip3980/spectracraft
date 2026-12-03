@@ -2,7 +2,7 @@
 
 ## Authority and scope
 
-The canonical [SPECTRACRAFT_SPEC.md](SPECTRACRAFT_SPEC.md) remains authoritative. The [SPECTRACRAFT_BIBLE.md](SPECTRACRAFT_BIBLE.md) supplies operational requirements (Sections 00–20) and the stable `SC-*` identifiers referenced below.
+The canonical [SPECTRACRAFT_SPEC.md](SPECTRACRAFT_SPEC.md) remains authoritative. The [SPECTRACRAFT_BIBLE.md](SPECTRACRAFT_BIBLE.md) supplies operational requirements (Sections 00–20) and the stable `SC-*` identifiers referenced below. Under the permanent **ArtCraft-First Governance Rule (`SC-CRAFT-01`)**, every pass must inspect the pinned `storytold/craft-libs` (`e9331148a476be40bbef463848ad81d11f7d8913`) workspace first, reuse compatible headless `craft-*` foundations (`craft-atomic`, `craft-settings` `SettingsStore`/`PresetFolder`/`Remembered`, `craft-midi`, `craft-pdf`, `craft-wordmodel`, `craft-docx` via `report_export.rs` and `settings_store.rs`) before generating new code, preserve Zed GPUI (`apps/spectracraft-gpui`) and existing `Cargo.lock` pins, and never pull `egui`/`eframe`-coupled crates (`craft-ui*`, `craft-window`, `craft-menu`, `craft-keymap`, `craft-layers`, `craft-timeline`).
 
 This ledger preserves the original **33 audit findings: H1–H15 and M1–M18**. The original audit reviewed commit [`9fbd775800b039f77cb6c9a901a458a0dadb715a`](https://github.com/trip3980/spectracraft/tree/9fbd775800b039f77cb6c9a901a458a0dadb715a) on November 26, 2026. No Critical exploit was confirmed. High findings include release blockers, data-integrity failures, and explicitly qualified network exposure.
 

@@ -67,6 +67,8 @@ jobs:
   native-gpui-desktop:
     name: Sole Native GPUI Desktop (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    env:
+      RUST_MIN_STACK: 8388608
     strategy:
       fail-fast: false
       matrix:

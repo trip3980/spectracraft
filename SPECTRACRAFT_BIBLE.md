@@ -30,6 +30,11 @@ Before writing any code, stop at the first rung that satisfies the request:
 - The SpectraCraft invariants (dry-first, shape as reference, no original samples blended, stage bypass, display isolation, uncertainty preserved)
 - Tests for risky audio or state logic
 
+### Permanent ArtCraft-First Foundation Rule (`SC-CRAFT-01`)
+- **Inspect Pinned ArtCraft Foundations First**: Before introducing new comparison geometry, cache management, settings/preset persistence, atomic staging, MIDI/cue serialization, or report export code, inspect the pinned `storytold/craft-libs` (`e9331148a476be40bbef463848ad81d11f7d8913`) workspace and `CRAFT_LIBS_MAINTENANCE.md`.
+- **Reuse Compatible Headless Crates via Adapter Boundary**: Route all `craft-*` usage (`craft-atomic`, `craft-settings` including `SettingsStore`, `PresetFolder`, and `Remembered`, `craft-midi`, `craft-pdf`, `craft-wordmodel`, `craft-docx`) through `spectracraft-mono/src/report_export.rs` and `spectracraft-mono/src/settings_store.rs` rather than duplicating crash-safe I/O, TOML settings/presets, SMF writing, or blind PDF/DOCX builders.
+- **Preserve Zed GPUI & Existing Pins**: Keep `apps/spectracraft-gpui` on Zed GPUI (`ed8dc1be...`) and preserve existing `Cargo.lock` pins unless an explicit dependency pass authorizes a bump. Never link `egui`/`eframe`-dependent crates (`craft-ui*`, `craft-window`, `craft-menu`, `craft-keymap`, `craft-layers`, `craft-timeline`) into `spectracraft-mono` or `spectracraft-gpui`.
+
 ### Standing Change Hygiene
 - Prefer editing existing files over creating new ones.
 - Mark any deliberate shortcut with a short comment explaining the upgrade path.
