@@ -1,0 +1,144 @@
+{
+  "baseline_reference": "checkpoint5 (record_revision 11, manifest v1.1.2)",
+  "current_revision": "checkpoint6 (record_revision 12, manifest v1.2.0, SOURCE-SHA256 fbb990fdde068328aad29f251e83fb4ce7bd1dd493a84b1c3b63868a46460868)",
+  "criteria_sha256_unchanged": "32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96",
+  "annotated_real_recordings": {
+    "real_guitarset_04_jazz1_200_b_solo_mic": {
+      "partition": "development",
+      "checkpoint5": {
+        "musical_status": "FAIL",
+        "pitched_precision": 0.8,
+        "pitched_recall": 0.9230769230769231,
+        "pitched_offset_precision": 0.7466666666666667,
+        "pitched_offset_recall": 0.8615384615384616,
+        "continuous_pitch_frame_accuracy": 0.8742,
+        "continuous_pitch_octave_error_rate": 0.0,
+        "false_voicing_unvoiced_rate": 0.1302
+      },
+      "checkpoint6": {
+        "musical_status": "FAIL",
+        "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
+        "cue_packet_sha256": "1ecf3395d4414bf0cbaed96073a369021572ce031cbb2a6a5aadd831d29a760f",
+        "dry_output_sha256": "b64d6c64e35359a592e5d26ecfda9aacf227eabb703a2df1dc3de461dce99f3b",
+        "pitched_precision": 0.8,
+        "pitched_recall": 0.9230769230769231,
+        "pitched_offset_precision": 0.7466666666666667,
+        "pitched_offset_recall": 0.8615384615384616,
+        "continuous_pitch_frame_accuracy": 0.872996300863132,
+        "continuous_pitch_octave_error_rate": 0.0,
+        "false_voicing_unvoiced_rate": 0.10232558139534884
+      },
+      "note": "analyze_guitar unchanged; precision (0.8000), recall (0.9231), offset_precision (0.7467), offset_recall (0.8615), and octave_error (0.0) identical; minor continuous-frame/unvoiced delta reflects source-neutral independent YIN scorer pitch-bound alignment."
+    },
+    "real_guitarset_00_bn1_129_eb_solo_mic": {
+      "partition": "validation",
+      "checkpoint5": {
+        "musical_status": "FAIL",
+        "pitched_precision": 0.6667,
+        "pitched_recall": 0.676056338028169,
+        "pitched_offset_precision": 0.3889,
+        "pitched_offset_recall": 0.39436619718309857,
+        "continuous_pitch_frame_accuracy": 0.5784,
+        "continuous_pitch_octave_error_rate": 0.0433,
+        "false_voicing_unvoiced_rate": 0.25
+      },
+      "checkpoint6": {
+        "musical_status": "FAIL",
+        "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
+        "cue_packet_sha256": "8211cbfa77e60feb3b30b4f4ffa90685983099286cf5fdee2ca9963e591b08e5",
+        "dry_output_sha256": "f12d3d9dc609518af390ccee00da9735b997fde2e9eb705cc395ba4e766587a3",
+        "pitched_precision": 0.676056338028169,
+        "pitched_recall": 0.676056338028169,
+        "pitched_offset_precision": 0.39436619718309857,
+        "pitched_offset_recall": 0.39436619718309857,
+        "continuous_pitch_frame_accuracy": 0.5751466275659824,
+        "continuous_pitch_octave_error_rate": 0.04325513196480939,
+        "false_voicing_unvoiced_rate": 0.2361111111111111
+      },
+      "note": "Held-out validation remains FAIL across precision (0.6761), recall (0.6761), offset_precision (0.3944), offset_recall (0.3944), frame_accuracy (0.5751), octave_error (0.0433), and false_voicing_unvoiced (0.2361) due to polyphonic chords and sympathetic open-string resonance."
+    }
+  },
+  "unannotated_real_recordings": [
+    {
+      "case_id": "real_monniaux_slow_solo_20110108",
+      "partition": "development",
+      "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "cue_packet_sha256": "72d092f86acc6c1a4e354446ece15be1cc7e8a0be8fae0b3b385520096611883",
+      "dry_output_sha256": "3c2c814474ed4292d1bf9ab169840102a7ca25abe48902e783f158a36b6b2c03"
+    },
+    {
+      "case_id": "real_vocalset_male4_caro_straight",
+      "partition": "development",
+      "analyzer_used": "voice_model::analyze_solo_voice_performance (60-1100 Hz gender-agnostic YIN + 24-band spectral envelope + 4-band aperiodicity)",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "cue_packet_sha256": "30db4aa5920b4ac16dcce2a2405ff43330653b2225402ca5f64b8b5408e24d04",
+      "dry_output_sha256": "085d5ef291f849741a997d687be35e98311e3766c73f5e269fcd3fb4be270db5"
+    },
+    {
+      "case_id": "real_vocalset_male10_dona_vibrato",
+      "partition": "validation",
+      "analyzer_used": "voice_model::analyze_solo_voice_performance (60-1100 Hz gender-agnostic YIN + 24-band spectral envelope + 4-band aperiodicity)",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "cue_packet_sha256": "1c47a7ab8f2d6bf6bf4eee3333e8a01df1f8a49c1c5ebfe82765640a063cf416",
+      "dry_output_sha256": "44671facf78227661b69ca46bc8621d1424d00a79e97f920b52dde429d61c7c8"
+    },
+    {
+      "case_id": "real_vocalset_female1_caro_vibrato",
+      "partition": "development",
+      "analyzer_used": "voice_model::analyze_solo_voice_performance (60-1100 Hz gender-agnostic YIN + 24-band spectral envelope + 4-band aperiodicity)",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "cue_packet_sha256": "ef48f0608ecbec0259862d59b650d66ca3066dd2f9b749216a8abca70b438bc9",
+      "dry_output_sha256": "91ad5102af6f5e259d26ede4a2543d1a2c6293441fb40549e78df05930722a9c"
+    },
+    {
+      "case_id": "real_vocalset_female9_dona_straight",
+      "partition": "validation",
+      "analyzer_used": "voice_model::analyze_solo_voice_performance (60-1100 Hz gender-agnostic YIN + 24-band spectral envelope + 4-band aperiodicity)",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "cue_packet_sha256": "f49ca773e3364bcccc18cee5308ccb800b46217ed0333cfc3a56472325c50eb8",
+      "dry_output_sha256": "1c5a715f0873d47fc0e0b026b864097c55b309c18c859ff3e6f7294f0a3c757c"
+    },
+    {
+      "case_id": "real_medley_solos_violin_track190",
+      "partition": "development",
+      "analyzer_used": "reperform::analyze_pitched_with_config (bowed high strings, 125-3200 Hz, 95 Hz HPF)",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "cue_packet_sha256": "8b0953d1fe2ffbc375d19b879f60841371fccb94389295d2829580d6ce6f84d0",
+      "dry_output_sha256": "864034fe53eae691d36af01bc08d00213415b3d5662a50c0603a1c4a43ab2cea"
+    },
+    {
+      "case_id": "real_pamies_vila_cello_human_player",
+      "partition": "validation",
+      "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "cue_packet_sha256": "db52f9136c0477dc09583e3c237e6863bd2cefd2780d185de9543265e8a91003",
+      "dry_output_sha256": "ed6f3bc2fde2ac7be235d9d3a9b22cbf469c2a0fb85974acd7049eb94095a366"
+    },
+    {
+      "case_id": "real_medley_solos_flute_track161",
+      "partition": "development",
+      "analyzer_used": "reperform::analyze_pitched_with_config (flutes/recorders/whistles, 120-4200 Hz, 95 Hz HPF)",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "cue_packet_sha256": "234cb00f3220b285400569610f00009b3674ab86bf4088218bea97e852e7fda7",
+      "dry_output_sha256": "d9b1227c6621cda40b923a9a2fbb1529f7a041a614cb649d857f8fbbe7630861"
+    },
+    {
+      "case_id": "real_medley_solos_clarinet_track200",
+      "partition": "validation",
+      "analyzer_used": "reperform::analyze_pitched_with_config (single/double reeds & saxophones, 28-1800 Hz, 22 Hz HPF)",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "cue_packet_sha256": "3c93592e2c53bc0e8416387092564e94bd44044c979e08f382192075f98a6e48",
+      "dry_output_sha256": "1b82b5ecf209564317fac19ac5a4bec4cd0155a76edc92b3f1475288db436695"
+    }
+  ]
+}

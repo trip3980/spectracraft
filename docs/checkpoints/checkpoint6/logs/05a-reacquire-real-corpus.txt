@@ -1,0 +1,2 @@
+Verified and populated 11 real-recording fixtures in /tmp/real-corpus-cache
+exit_code=0

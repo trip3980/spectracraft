@@ -1,0 +1,10 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 8.38s
+     Running unittests src/lib.rs (/tmp/target-sc/debug/build/spectracraft-mono/b01bd4eb14275fb4/out/spectracraft_mono-b01bd4eb14275fb4)
+
+running 1 test
+test reperform::source_regen_tests::section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 173 filtered out; finished in 14.30s
+
+exit_code=0

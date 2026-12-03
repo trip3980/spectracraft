@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "record_revision": 11,
+  "record_revision": 12,
   "package_version": "1.0.0",
-  "updated_at": "2026-12-02",
+  "updated_at": "2026-12-03",
   "date_context": "America/Anchorage",
   "package_scope": "native_rust_implementation_p0_p3_p5",
   "repository": "https://github.com/trip3980/spectracraft",
@@ -10,10 +10,10 @@
   "last_inspected_commit": "eac3062d190266166ff3d3c2a30ab34e9b2a12b2",
   "receiving_worktree": {
     "branch": "detached_or_exported_workspace_no_dot_git",
-    "head": "post-eac3062-rev11-evidence-review-and-qualification-v1.1.2",
-    "uncommitted_diff_identity": "Cargo.lock:abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc; src-tauri/Cargo.lock:95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558; spectracraft-mono/SOURCE-SHA256.json:13f0a8073ce1457ef4b315703238d18066f997faa45287acc2120e51073ea049; spectracraft-mono/source-qualification/manifest.json:b582e9afe46badffdf0669592a703454a3436a554be84cdabb7326ce4e370ccb",
-    "reconciled_at": "2026-12-02",
-    "status": "AUTOMATED_LINUX_CORE_FRESH_AND_GPUI_TAURI_IMPORTED_PASS_CARGO_DENY_FULL_FAIL_ON_UNMAINTAINED_V14_SEPARATED_8_OF_8_CONTROLS_PASS_11_REAL_TECH_PASS_2_GUITARSET_MUSICAL_FAIL_EXTERNAL_GATES_PENDING"
+    "head": "post-eac3062-rev12-checkpoint6-source-neutral-15cap-and-qualification-v1.2.0",
+    "uncommitted_diff_identity": "Cargo.lock:abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc; src-tauri/Cargo.lock:95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558; spectracraft-mono/SOURCE-SHA256.json:fbb990fdde068328aad29f251e83fb4ce7bd1dd493a84b1c3b63868a46460868; spectracraft-mono/source-qualification/manifest.json:3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd; spectracraft-mono/source-qualification/coverage-matrix.json:d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6",
+    "reconciled_at": "2026-12-03",
+    "status": "AUTOMATED_LINUX_CORE_INTEGRATION_GPUI_AND_TAURI_FRESH_PASS_V14_SEPARATED_11_OF_11_CONTROLS_PASS_11_REAL_TECH_PASS_2_GUITARSET_MUSICAL_FAIL_9_REAL_NOT_RUN_CARGO_DENY_UNMAINTAINED_FAIL_EXTERNAL_GATES_PENDING"
   },
   "architecture_decision": {
     "status": "ENFORCED_IN_CODE",
@@ -342,14 +342,15 @@
         "EV-EAC3062-TAURI-CLIPPY-AND-DEPS-009",
         "EV-CONTROLLED-DEPS-AND-QUAL-MANIFEST-010",
         "EV-REAL-CORPUS-QUAL-011",
-        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012"
+        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
       "blockers": [
-        "V14 real-recording qualification executed across 11 real recordings (11/11 technical_status=PASS; reported separately from 8/8 PASS synthetic controls): real_guitarset_04_jazz1_200_b_solo_mic (reclassified to development: recall 0.7231 -> 0.9231, offset_recall 0.6308 -> 0.8615, precision 0.7581 -> 0.8000, false_voicing_unvoiced 0.1302) and untouched validation real_guitarset_00_bn1_129_eb_solo_mic (precision=0.6667, recall=0.6761, offset_precision=0.3889, offset_recall=0.3944, frame_accuracy=0.5784, octave_error=0.0433, false_voicing_unvoiced=0.2500) evaluate musical_status=FAIL; 9 unannotated real cases remain musical_status=NOT RUN.",
-        "Full dependency validation cargo-deny 0.22.2 advisories/bans/licenses/sources remains FAIL (exit 1) under unmaintained = \"all\": no matching vulnerability advisories detected in the checked graph (RustSec advisory-db 9f3c50ad6a9b0dd1c74c5a15e16df52c7e29604c), 0 yanked, 0 wildcards, and 5/4/1 upstream transitive unmaintained advisories traced in CRAFT_LIBS_MAINTENANCE.md §5.",
+        "V14 real-recording qualification executed individually across 22 manifest.json v1.2.0 cases (11/11 synthetic controls PASS separately; 11/11 real recordings asset_provenance_status=PASS and technical_status=PASS): real_guitarset_04_jazz1_200_b_solo_mic (development: precision=0.8000, recall=0.9231, offset_precision=0.7467, offset_recall=0.8615, frame_accuracy=0.8730, octave_error=0.0, false_voicing_unvoiced=0.1023) and untouched validation real_guitarset_00_bn1_129_eb_solo_mic (precision=0.6761, recall=0.6761, offset_precision=0.3944, offset_recall=0.3944, frame_accuracy=0.5751, octave_error=0.0433, false_voicing_unvoiced=0.2361) evaluate musical_status=FAIL; 9 unannotated real cases remain musical_status=NOT RUN.",
+        "Full dependency validation cargo-deny advisories/bans/licenses/sources remains FAIL (exit 1) under unmaintained = \"all\": no matching vulnerability advisories detected in the checked graph, 0 yanked, 0 wildcards, and 5/4/1 upstream transitive unmaintained advisories traced in CRAFT_LIBS_MAINTENANCE.md §5.",
         "Multi-OS Windows/macOS/Android/iOS & physical GPU/audio/dialog surface runs (V16/V17=NOT_RUN) and human listening review (V18=NOT_RUN) remain external gates."
       ],
-      "next_action": "Design multi-pitch/sympathetic-string guitar analysis and scoring against held-out validation without relaxing criteria.json, add independent annotations for remaining real corpora, run multi-OS desktop-ci.yml and physical GPU/audio/dialog checks, coordinate upstream craft-libs/zed migrations, and record V18 human listening verdicts."
+      "next_action": "Proceed in source-neutral order (acoustic analysis -> musical interpretation -> physical reconstruction -> comparison/refinement -> independent verification) on real recordings against held-out validation without relaxing criteria.json, add independent annotations and brass/keyboard/percussion real recordings, run multi-OS desktop-ci.yml and physical GPU/audio/dialog checks, and record V18 human listening verdicts."
     }
   ],
   "verification": [
@@ -477,9 +478,10 @@
       "evidence_ids": [
         "EV-P3-QUAL-CLI-002",
         "EV-REAL-CORPUS-QUAL-011",
-        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012"
+        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
-      "tested_scope": "Executed all 19 manifest.json v1.1.2 cases via spectracraft-qa qualify-sources (exit 1: pass_count=8, fail_count=2, blocked_count=0, not_run_count=9) plus solo_instrument_verification -- --ignored (PASS 1/1 on Monniaux electric guitar Slow_solo_20110108_ch0_mono.wav). Reported separately: (a) Synthetic controls: 8/8 PASS (monophonic scorer explicitly non-chordal). (b) Real recordings: 11/11 asset_provenance_status=PASS, technical_status=PASS, application_surface_status=PARTIAL (cli only); 2 annotated GuitarSet recordings musical_status=FAIL — development real_guitarset_04_jazz1_200_b_solo_mic (14.400s, 65 JAMS notes: pre-fix recall=0.7231/offset_recall=0.6308 -> post-1-semitone-fix precision=0.8000, recall=0.9231, offset_precision=0.7467, offset_recall=0.8615, frame_accuracy=0.8742, false_voicing_unvoiced=0.1302) and untouched validation real_guitarset_00_bn1_129_eb_solo_mic (22.324s, 71 JAMS notes: precision=0.6667, recall=0.6761, offset_precision=0.3889, offset_recall=0.3944, frame_accuracy=0.5784, octave_error=0.0433, false_voicing_unvoiced=0.2500); 9 unannotated real recordings musical_status=NOT RUN; human_review_status=NOT RUN across all cases."
+      "tested_scope": "Executed all 22 manifest.json v1.2.0 cases individually via spectracraft-qa qualify-sources --case <ID> (pass_count=11, fail_count=2, blocked_count=0, not_run_count=9) plus solo_instrument_verification -- --ignored (PASS 1/1 on Monniaux electric guitar Slow_solo_20110108_ch0_mono.wav). Reported separately: (a) Synthetic controls: 11/11 PASS (incl. ctrl_brass_tuba_low_register, ctrl_woodwind_piccolo_high_register, ctrl_percussion_vibraphone_pitched; 1.0 precision/recall/offset/frame_accuracy, 0.0 octave/false_voicing). (b) Real recordings: 11/11 asset_provenance_status=PASS, technical_status=PASS, application_surface_status=PARTIAL (cli only); 2 annotated GuitarSet recordings musical_status=FAIL — development real_guitarset_04_jazz1_200_b_solo_mic (precision=0.8000, recall=0.9231, offset_precision=0.7467, offset_recall=0.8615, frame_accuracy=0.8730, octave_error=0.0, false_voicing_unvoiced=0.1023) and untouched validation real_guitarset_00_bn1_129_eb_solo_mic (precision=0.6761, recall=0.6761, offset_precision=0.3944, offset_recall=0.3944, frame_accuracy=0.5751, octave_error=0.0433, false_voicing_unvoiced=0.2361); 9 unannotated real recordings musical_status=NOT RUN; human_review_status=NOT RUN across all 22 cases."
     },
     {
       "id": "V15",
@@ -487,9 +489,10 @@
       "evidence_ids": [
         "EV-P3-SOLO-VOICE-001",
         "EV-REAL-CORPUS-QUAL-011",
-        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012"
+        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
-      "tested_scope": "Same-seed deterministic repeat synthesis verified bit-identical across all 8 synthetic controls and all 11 real recordings on host; alternate seed produces distinct fresh stochastic unvoiced/breath synthesis with continuous harmonic phase."
+      "tested_scope": "Same-seed deterministic repeat synthesis verified bit-identical across all 11 synthetic controls and all 11 real recordings on host; alternate seed produces distinct fresh stochastic unvoiced/breath synthesis with continuous harmonic phase."
     },
     {
       "id": "V16",
@@ -501,9 +504,10 @@
         "EV-EAC3062-TAURI-CLIPPY-AND-DEPS-009",
         "EV-CONTROLLED-DEPS-AND-QUAL-MANIFEST-010",
         "EV-REAL-CORPUS-QUAL-011",
-        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012"
+        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
-      "tested_scope": "Automated Linux x86_64 PASS (fresh vs imported separated): freshly verified in record_revision 11 — mono Clippy -D warnings (loudness & plugin-ffi), plugin-ffi test (7/7) + UI-free cargo tree (exit 0, forbidden-UI grep exit 1), source_qualification (8/8), reperform (11/11), native_audio_integration (7/7), and cargo-deny 0.22.2 bans/licenses/sources (exit 0 across 3 graphs); imported historical PASS on unmodified GPUI/Tauri sources — spectracraft-gpui Clippy & tests (12/12) and src-tauri Clippy & tests (10/10). Full cargo-deny 0.22.2 dependency validation remains FAIL (exit 1 on upstream unmaintained crates: root 5, mono 4, tauri 1; no matching vulnerability advisories detected in the checked graph against RustSec advisory-db 9f3c50ad6a9b0dd1c74c5a15e16df52c7e29604c). Multi-OS Windows/macOS/Android/iOS builds and physical GPU/audio/dialog checks remain NOT_RUN."
+      "tested_scope": "Automated Linux x86_64 freshly verified in record_revision 12 on rustc 1.100.0 against final reperform.rs 9421967cc7eb...: spectracraft-mono --lib (174/174), all 15 individual integration suites (64/64 + 1 ignored + 1/1 real-archive --ignored), Clippy -D warnings, plugin-ffi test (7/7) + UI-free cargo tree + aarch64-linux-android cross-check, spectracraft-gpui check + workspace GPUI guardrail + Clippy -D warnings + 12/12 tests + native binary build (97 MiB, SHA-256 6eadd278...), and src-tauri check + Clippy -D warnings + 10/10 tests. Full cargo-deny dependency validation remains FAIL on upstream unmaintained advisories (0 vulnerability advisories). Multi-OS Windows/macOS/Android/iOS builds and physical GPU/audio/dialog checks remain NOT_RUN."
     },
     {
       "id": "V17",
@@ -516,15 +520,16 @@
         "EV-EAC3062-NATIVE-CHECKS-008",
         "EV-EAC3062-TAURI-CLIPPY-AND-DEPS-009",
         "EV-REAL-CORPUS-QUAL-011",
-        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012"
+        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
-      "tested_scope": "Automated Linux x86_64 headless PASS: freshly executed CLI qualification (11 real + 8 synthetic) & real-archive solo_instrument_verification (Monniaux electric guitar Slow solo), plus imported historical AppSession+JobRunner, GPUI async worker/utility journey (12/12 PASS), and Tauri 3-phase restore (10/10 PASS). Interactive desktop GPU window/native file dialogs (desktop_gpui) and packaged Android/iOS mobile device execution (tauri_packaged) remain NOT_RUN."
+      "tested_scope": "Automated Linux x86_64 headless freshly verified in record_revision 12: CLI individual 22-case qualification (11 real + 11 synthetic), real-archive solo_instrument_verification (Monniaux electric guitar), AppSession+JobRunner (7/7), GPUI async worker/utility journey (12/12 PASS), and Tauri 3-phase restore & capability_descriptor IPC (10/10 PASS). Interactive desktop GPU window/native file dialogs (desktop_gpui) and packaged Android/iOS mobile device execution (tauri_packaged) remain NOT_RUN."
     },
     {
       "id": "V18",
       "status": "NOT_RUN",
       "evidence_ids": [],
-      "tested_scope": "Human raw and gain-matched listening review not yet performed; RECALL.md, STATUS.json, VERIFICATION_MATRIX.md, AUDIT_PROGRESS.md, and SPECTRACRAFT_BIBLE.md synchronized honestly at record_revision 11."
+      "tested_scope": "Human raw and gain-matched listening review not yet performed; RECALL.md, STATUS.json, VERIFICATION_MATRIX.md, and AUDIT_PROGRESS.md synchronized honestly at record_revision 12."
     }
   ],
   "method_and_dependency_decisions": [
@@ -613,7 +618,8 @@
         "EV-P3-SOLO-VOICE-001",
         "EV-P3-QUAL-CLI-002",
         "EV-P5-UI-PARITY-004",
-        "EV-REAL-CORPUS-QUAL-011"
+        "EV-REAL-CORPUS-QUAL-011",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
       "note": "All 18 single solo-voice catalog profiles route to SourceAnalysisCapability::SoloVoice (voice_model.rs). Synthetic control PASS; 4 real VocalSet recordings (mapped per readme-anon.txt: male4 bass, male10 bass-baritone, female1 soprano, female9 soprano) executed asset_provenance_status=PASS and technical_status=PASS on CLI, while independent vocal note/F0 scoring (musical_status=NOT RUN), non-CLI surfaces, and human listening (V18=NOT_RUN) remain open."
     },
@@ -640,9 +646,10 @@
         "EV-P1-SHARED-ROUTE-001",
         "EV-P3-QUAL-CLI-002",
         "EV-REAL-CORPUS-QUAL-011",
-        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012"
+        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
-      "note": "29 plucked/amp profiles + 7 bass profiles routed via GuitarPitched and LowRegisterBassPitched. Synthetic controls (3/3) PASS separately; real_monniaux_slow_solo_20110108 (electric guitar) passed technical gates + solo_instrument_verification -- --ignored (musical_status=NOT RUN, unannotated); development real_guitarset_04_jazz1_200_b_solo_mic (14.400s, 65 JAMS notes) improved recall 0.7231 -> 0.9231 and offset_recall 0.6308 -> 0.8615 after 1-semitone plateau-step fix and remains musical_status=FAIL (precision=0.8000, false_voicing_unvoiced=0.1302); untouched validation real_guitarset_00_bn1_129_eb_solo_mic (22.324s, 71 JAMS notes) passed technical gates and evaluated musical_status=FAIL (precision=0.6667, recall=0.6761, offset_precision=0.3889, offset_recall=0.3944, frame_accuracy=0.5784, octave_error=0.0433, false_voicing_unvoiced=0.2500)."
+      "note": "17 guitar profiles (GuitarPitched, 75-1400 Hz, 65 Hz HPF), 11 extended plucked profiles (PluckedExtendedPitched, 30-3200 Hz, 24 Hz HPF), and 7 bass profiles (LowRegisterBassPitched, 28-420 Hz, 22 Hz HPF). Synthetic controls (3/3) PASS separately; real_monniaux_slow_solo_20110108 passed technical gates + solo_instrument_verification -- --ignored (musical_status=NOT RUN, unannotated); development real_guitarset_04_jazz1_200_b_solo_mic (14.400s, 65 JAMS notes) remains musical_status=FAIL (precision=0.8000, recall=0.9231, offset_precision=0.7467, offset_recall=0.8615, frame_accuracy=0.8730, octave_error=0.0, false_voicing_unvoiced=0.1023); untouched validation real_guitarset_00_bn1_129_eb_solo_mic (22.324s, 71 JAMS notes) passed technical gates and evaluated musical_status=FAIL (precision=0.6761, recall=0.6761, offset_precision=0.3944, offset_recall=0.3944, frame_accuracy=0.5751, octave_error=0.0433, false_voicing_unvoiced=0.2361)."
     },
     {
       "scope": "bowed strings",
@@ -662,9 +669,10 @@
       "evidence_ids": [
         "EV-P1-SHARED-ROUTE-001",
         "EV-REAL-CORPUS-QUAL-011",
-        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012"
+        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
-      "note": "BowedLowWidePitched (50-1600 Hz) and GuitarPitched routing pass synthetic ctrl_bowed_cello_sustained (reported separately) and executed asset_provenance_status=PASS and technical_status=PASS on Medley-solos-DB violin (anonymized performer) and Pàmies-Vilà 2024 cello (Zenodo 10696680; G2/D3/A3 open strings per publisher ReadMe, C2 unused); dedicated bow-noise/continuous-excitation P4 increment, musical annotations (musical_status=NOT RUN), and human listening remain open."
+      "note": "5 high bowed profiles route via BowedHighPitched (125-3200 Hz, 95 Hz HPF) and 5 low/wide bowed profiles route via BowedLowWidePitched (36-1600 Hz, 28 Hz HPF); zero bowed profiles route via GuitarPitched. Synthetic ctrl_bowed_cello_sustained PASS (reported separately); Medley-solos-DB violin and Pàmies-Vilà 2024 cello executed asset_provenance_status=PASS and technical_status=PASS with source-family analyzers; dedicated bow-noise/continuous-excitation P4 increment, musical annotations (musical_status=NOT RUN), and human listening remain open."
     },
     {
       "scope": "woodwinds and brass",
@@ -672,33 +680,45 @@
         "winds___woodwinds_concert_flute__c_",
         "winds___woodwinds_bb_clarinet",
         "winds___brass_bb_trumpet",
-        "winds___brass_french_horn"
+        "winds___brass_french_horn",
+        "winds___brass_bbb_tuba",
+        "winds___woodwinds_piccolo"
       ],
-      "implementation_status": "NOT_STARTED",
+      "implementation_status": "IN_PROGRESS",
       "qualification_status": "NOT_RUN",
       "recording_case_ids": [
         "ctrl_woodwind_flute_sustained",
+        "ctrl_woodwind_piccolo_high_register",
+        "ctrl_brass_tuba_low_register",
         "real_medley_solos_flute_track161",
         "real_medley_solos_clarinet_track200"
       ],
       "evidence_ids": [
         "EV-REAL-CORPUS-QUAL-011",
-        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012"
+        "EV-CHECKPOINT4-REVIEW-AND-SEMITONE-FIX-012",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
-      "note": "34 catalog profiles currently share baseline pitched routing; synthetic ctrl_woodwind_flute_sustained passes (reported separately); Medley-solos-DB flute (song_id=161) and clarinet (song_id=200) executed asset_provenance_status=PASS and technical_status=PASS (anonymized publisher performers; 2 distinct tracks/instruments, not verified independent performers; musical_status=NOT RUN). Dedicated breath/formant/lip-reed P4 models remain future scope."
+      "note": "34 catalog profiles route via WoodwindFlutePitched (10 entries, 120-4200 Hz, 95 Hz HPF), WoodwindReedPitched (11 entries, 28-1800 Hz, 22 Hz HPF), and BrassPitched (13 entries, 28-1600 Hz, 22 Hz HPF, wide-window onset/offset recovery verified across 9 low-brass edge cases). Synthetic controls (3/3: flute, piccolo, BBb tuba) PASS separately; Medley-solos-DB flute (song_id=161) and clarinet (song_id=200) executed asset_provenance_status=PASS and technical_status=PASS (musical_status=NOT RUN). Dedicated breath/formant/lip-reed P4 models and real brass corpus remain future scope."
     },
     {
-      "scope": "keyboards and pitched percussion",
+      "scope": "keyboards, pitched percussion, and neutral single-source",
       "catalog_source_ids": [
         "keyboards_&_free_reed_concert_grand_piano__lid_open_",
         "keyboards_&_free_reed_tonewheel_organ__rotary_speaker_",
-        "percussion_marimba__5_octave_"
+        "percussion_marimba__5_octave_",
+        "percussion_vibraphone",
+        "unknown_unknown___unspecified_source"
       ],
-      "implementation_status": "NOT_STARTED",
+      "implementation_status": "IN_PROGRESS",
       "qualification_status": "NOT_RUN",
-      "recording_case_ids": [],
-      "evidence_ids": [],
-      "note": "Dedicated polyphonic/inharmonic keyboard and pitched-mallet P4 models and licensed recordings not yet started."
+      "recording_case_ids": [
+        "ctrl_percussion_vibraphone_pitched",
+        "ctrl_true_silence"
+      ],
+      "evidence_ids": [
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
+      ],
+      "note": "6 keyboard struck profiles route via KeyboardStruckPitched (27.5-4200 Hz, 22 Hz HPF), 5 sustained keyboard/free-reed profiles via KeyboardSustainedPitched (32-4200 Hz, 25 Hz HPF), 6 pitched-mallet/bell/timpani profiles via PitchedPercussionModal (55-4200 Hz, 42 Hz HPF), and default index 0 (unknown_unknown___unspecified_source) routes via NeutralSingleSourcePitched (32-2200 Hz, 24 Hz HPF). Synthetic ctrl_percussion_vibraphone_pitched and ctrl_true_silence PASS; polyphonic/inharmonic P4 models and licensed real recordings remain open."
     },
     {
       "scope": "unpitched percussion",
@@ -714,9 +734,10 @@
       ],
       "evidence_ids": [
         "EV-P1-SHARED-ROUTE-001",
-        "EV-P3-QUAL-CLI-002"
+        "EV-P3-QUAL-CLI-002",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
-      "note": "UnpitchedPercussionTransient (including frame-zero hits) passes synthetic controls (1.0 precision/recall); real percussion recordings and separation from pitched-mallet catalog entries remain P4 work."
+      "note": "18 unpitched drum/cymbal/shaker entries route via UnpitchedPercussionTransient (cleanly separated from the 6 PitchedPercussionModal mallet/bell/timpani entries) and pass synthetic controls (1.0 precision/recall); licensed real percussion recordings and human listening remain open."
     },
     {
       "scope": "ensembles or other explicitly scoped structures",
@@ -732,9 +753,10 @@
       "recording_case_ids": [],
       "evidence_ids": [
         "EV-P3-SOLO-VOICE-001",
-        "EV-P5-UI-PARITY-004"
+        "EV-P5-UI-PARITY-004",
+        "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013"
       ],
-      "note": "All 5 multi-source ensembles (indices 133..137: Vocal Duo, A Cappella Quartet, Chamber Choir, String Quartet, Small Acoustic Combo) explicitly resolve to SourceAnalysisCapability::Unsupported across Rust, CLI, GPUI, Tauri, and Web UI so multi-source material never masquerades as qualified single-source reconstruction."
+      "note": "All 5 multi-source ensembles (indices 133..137: Vocal Duo, A Cappella Quartet, Chamber Choir, String Quartet, Small Acoustic Combo) explicitly resolve to SourceAnalysisCapability::Unsupported across Rust core, CLI, GPUI desktop, and Tauri mobile so multi-source material never masquerades as qualified single-source reconstruction."
     }
   ],
   "evidence": [
@@ -1183,6 +1205,49 @@
       "verification_ids": [
         "V03",
         "V04",
+        "V14",
+        "V15",
+        "V16",
+        "V17"
+      ],
+      "product_tests_executed": true
+    },
+    {
+      "id": "EV-CHECKPOINT6-RECOVERY-AND-SOURCE-NEUTRAL-VERIFICATION-013",
+      "kind": "CHECKPOINT6_PRESERVATION_SOURCE_NEUTRAL_15CAP_VERIFICATION_AND_INDIVIDUAL_22_CASE_QUALIFICATION",
+      "outcome": "FAIL",
+      "commit": "Cargo.lock:abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc; src-tauri/Cargo.lock:95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558; SOURCE-SHA256:fbb990fdde068328aad29f251e83fb4ce7bd1dd493a84b1c3b63868a46460868; manifest.json:3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd; coverage-matrix.json:d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6",
+      "observed_at": "2026-12-03",
+      "summary": "Preserved recovered workspace in checkpoints/checkpoint6b-recovered-source.tar.gz (03dc735ced1b5e27a2cfa03bd9018145b622104ca20e9c719149bd20f65b02a3, 270/270 files verified) before compilation; verified Section 3 wide-window harmonic-comb boundary recovery across 9 edge-case scenarios in reperform.rs (9421967cc7eb..., fixing Supported-run mean_rate_cents_per_s chirp check and preserving checkpoints/checkpoint6c-post-section3-engine.tar.gz 9461742d0f35...); executed fresh pinned rustc 1.100.0 gates under CARGO_BUILD_JOBS=1 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 across spectracraft-mono (--lib 174/174 PASS, 15/15 individual integration suites 64/64 PASS + 1 ignored + 1/1 real-archive --ignored, native_audio_integration --features loudness 7/7 PASS, plugin-ffi 7/7 + UI-free cargo tree + aarch64-linux-android cross-check, strict Clippy -D warnings, fmt), apps/spectracraft-gpui (check, workspace GPUI guardrail, strict Clippy -D warnings, fmt, 12/12 tests PASS, native executable build 97 MiB SHA-256 6eadd278...), and src-tauri (check, strict Clippy -D warnings, fmt, 10/10 tests PASS); and executed all 22 manifest.json v1.2.0 cases individually (docs/checkpoints/checkpoint6/qualification-cases/01..22-*.json & qualification-report-v1.2.0.json): 11/11 synthetic controls PASS separately, 11/11 real recordings technical_status=PASS, 2 annotated GuitarSet recordings musical_status=FAIL (04_Jazz1 development prec=0.8000/rec=0.9231; 00_BN1 validation prec=0.6761/rec=0.6761), 9 unannotated real recordings musical_status=NOT RUN, human_review_status=NOT RUN.",
+      "source_paths": [
+        "spectracraft-mono/src/reperform.rs",
+        "spectracraft-mono/src/studio_catalog.rs",
+        "spectracraft-mono/src/app_session.rs",
+        "spectracraft-mono/src/qa.rs",
+        "spectracraft-mono/src/bin/spectracraft-qa.rs",
+        "spectracraft-mono/src/source_qualification.rs",
+        "spectracraft-mono/tests/app_session_jobs.rs",
+        "apps/spectracraft-gpui/src/inspector.rs",
+        "src-tauri/src/lib.rs",
+        "spectracraft-mono/source-qualification/manifest.json",
+        "spectracraft-mono/source-qualification/coverage-matrix.json",
+        "spectracraft-mono/SOURCE-SHA256.json",
+        "docs/checkpoints/checkpoint6/qualification-report-v1.2.0.json"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02",
+        "V03",
+        "V04",
+        "V05",
+        "V06",
+        "V07",
+        "V08",
+        "V09",
+        "V10",
+        "V11",
+        "V12",
+        "V13",
         "V14",
         "V15",
         "V16",

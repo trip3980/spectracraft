@@ -1,0 +1,13 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 1.79s
+     Running tests/solo_instrument_verification.rs (/tmp/target-sc/debug/build/spectracraft-mono/50ad62b13a226c44/out/solo_instrument_verification-50ad62b13a226c44)
+
+running 4 tests
+test controlled_solo_instrument_real_archive_verification ... ignored, Requires locally supplied SPECTRACRAFT_ARCHIVE_WAV (real recording; never substitutes synthetic fallback)
+test controlled_solo_instrument_synthetic_engineering_control ... ok
+test known_geometry_ir_and_independent_snr_estimator_fixtures ... ok
+test signature_verification_fails_on_foreign_or_mismatched_signatures ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 48.76s
+
+exit_code=0

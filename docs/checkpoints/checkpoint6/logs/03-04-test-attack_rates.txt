@@ -1,0 +1,11 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 1.79s
+     Running tests/attack_rates.rs (/tmp/target-sc/debug/build/spectracraft-mono/e91c31565e943ba6/out/attack_rates-e91c31565e943ba6)
+
+running 2 tests
+test attack_packet_roundtrip_renders_all_layers_without_source_pcm ... ok
+test quiet_attacks_work_at_native_rates_without_changing_the_strike ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+exit_code=0

@@ -1,0 +1,24 @@
+   Compiling uuid v1.29.3
+   Compiling zbus v5.19.0
+   Compiling zip v9.9.0
+   Compiling collections v0.1.0 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
+   Compiling accesskit v0.24.1
+   Compiling zbus v6.5.0
+   Compiling http_client v0.1.0 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
+   Compiling craft-zip v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling ashpd v0.13.13
+   Compiling gpui v0.2.2 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
+   Compiling oo7 v0.6.0 (https://github.com/zed-industries/oo7?rev=731c1215edb6905876c6137ab300428c7b8d7c13#731c1215)
+   Compiling craft-opc v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling ashpd v0.11.1
+   Compiling notify-rust v4.19.0
+   Compiling rfd v0.15.4
+   Compiling gpui_linux v0.1.0 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
+   Compiling craft-docx v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling gpui_platform v0.1.0 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
+   Compiling spectracraft-gpui v0.1.0 (/app/applet/apps/spectracraft-gpui)
+    Finished `dev` profile [unoptimized] target(s) in 1m 29s
+-rwxr-xr-x 2 root root 97M Dec  3 17:57 /tmp/target-sc/debug/spectracraft-gpui
+6eadd278bcf9056e96ba39b2e78433ccfc4fbeaf21cd5438c5ebe20ff3e9e9f8  /tmp/target-sc/debug/spectracraft-gpui
+exit_code=0

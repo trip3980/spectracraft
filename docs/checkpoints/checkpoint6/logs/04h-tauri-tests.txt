@@ -1,0 +1,308 @@
+warning: unused workspace dependency `craft-atomic`
+ --> Cargo.toml:9:1
+  |
+9 | craft-atomic = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+  | ^^^^^^^^^^^^
+  |
+  = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-atomic`
+warning: unused workspace dependency `craft-docx`
+  --> Cargo.toml:10:1
+   |
+10 | craft-docx = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-docx`
+warning: unused workspace dependency `craft-midi`
+  --> Cargo.toml:11:1
+   |
+11 | craft-midi = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913"...
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-midi`
+warning: unused workspace dependency `craft-pdf`
+  --> Cargo.toml:12:1
+   |
+12 | craft-pdf = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913",...
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-pdf`
+warning: unused workspace dependency `craft-settings`
+  --> Cargo.toml:13:1
+   |
+13 | craft-settings = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8...
+   | ^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-settings`
+warning: unused workspace dependency `craft-wordmodel`
+  --> Cargo.toml:14:1
+   |
+14 | craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d...
+   | ^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-wordmodel`
+warning: unused workspace dependency `hound`
+  --> Cargo.toml:15:1
+   |
+15 | hound = "=3.5.1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `hound`
+warning: unused workspace dependency `rustfft`
+  --> Cargo.toml:16:1
+   |
+16 | rustfft = "=6.4.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `rustfft`
+warning: unused workspace dependency `serde`
+  --> Cargo.toml:17:1
+   |
+17 | serde = { version = "=1.0.228", features = ["derive"] }
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `serde`
+warning: unused workspace dependency `serde_json`
+  --> Cargo.toml:18:1
+   |
+18 | serde_json = { version = "=1.0.150", features = ["float_roundtrip"] }
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `serde_json`
+warning: unused field `license` in `workspace.package`
+ --> Cargo.toml:4:1
+  |
+4 | license = "Apache-2.0"
+  | ^^^^^^^
+  |
+  = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.license`
+warning: unused field `repository` in `workspace.package`
+ --> Cargo.toml:5:1
+  |
+5 | repository = "https://github.com/storytold/spectracraft"
+  | ^^^^^^^^^^
+  |
+help: consider removing the field `workspace.package.repository`
+warning: unused field `rust-version` in `workspace.package`
+ --> Cargo.toml:6:1
+  |
+6 | rust-version = "1.95"
+  | ^^^^^^^^^^^^
+  |
+help: consider removing the field `workspace.package.rust-version`
+warning: workspace (manifest) generated 13 warnings
+   Compiling serde_core v1.0.228
+   Compiling serde v1.0.228
+   Compiling smallvec v1.16.6
+   Compiling zerofrom v0.1.8
+   Compiling stable_deref_trait v1.2.1
+   Compiling yoke v0.8.4
+   Compiling glib-sys v0.22.11
+   Compiling zerovec v0.11.9
+   Compiling either v1.19.0
+   Compiling writeable v0.6.4
+   Compiling gobject-sys v0.22.9
+   Compiling litemap v0.8.3
+   Compiling gio-sys v0.22.11
+   Compiling tinystr v0.8.5
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling icu_locale_core v2.3.0
+   Compiling zerotrie v0.2.5
+   Compiling pin-project-lite v0.2.19
+   Compiling icu_provider v2.3.1
+   Compiling bitflags v2.13.2
+   Compiling futures-core v0.3.34
+   Compiling slab v0.4.12
+   Compiling futures-task v0.3.34
+   Compiling futures-util v0.3.34
+   Compiling potential_utf v0.1.6
+   Compiling futures-executor v0.3.34
+   Compiling futures-channel v0.3.34
+   Compiling glib v0.22.11
+   Compiling pango-sys v0.22.11
+   Compiling cairo-sys-rs v0.22.9
+   Compiling gdk-pixbuf-sys v0.22.9
+   Compiling icu_collections v2.3.0
+   Compiling gdk-sys v0.19.0
+   Compiling utf16_iter v1.1.0
+   Compiling futures-io v0.3.34
+   Compiling write16 v1.0.0
+   Compiling icu_normalizer v2.3.0
+   Compiling gio v0.22.11
+   Compiling icu_properties v2.3.0
+   Compiling num-traits v0.2.19
+   Compiling serde_json v1.0.150
+   Compiling atk-sys v0.19.0
+   Compiling gdk-pixbuf v0.22.11
+   Compiling pango v0.22.9
+   Compiling cairo-rs v0.22.11
+   Compiling gdk v0.19.0
+   Compiling memoffset v0.9.1
+   Compiling libm v0.2.16
+   Compiling gtk-sys v0.19.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling percent-encoding v2.3.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling core_maths v0.1.1
+   Compiling field-offset v0.3.6
+   Compiling atk v0.19.0
+   Compiling idna_adapter v1.2.2
+   Compiling quick-xml v0.41.0
+   Compiling once_cell v1.21.4
+   Compiling cmov v0.5.4
+   Compiling ctutils v0.4.8
+   Compiling craft-xml v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling time v0.3.55
+   Compiling idna v1.1.0
+   Compiling gtk v0.19.0
+   Compiling soup3-sys v0.9.0
+   Compiling calendrical_calculations v0.2.4
+   Compiling javascriptcore-rs-sys v2.0.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling form_urlencoded v1.2.3
+   Compiling fixed_decimal v0.7.3
+   Compiling simd-adler32 v0.3.10
+   Compiling iana-time-zone v0.1.65
+   Compiling chrono v0.4.45
+   Compiling miniz_oxide v0.9.1
+   Compiling zeroize v1.9.2
+   Compiling url v2.5.9
+   Compiling icu_calendar v2.3.0
+   Compiling x11 v2.21.0
+   Compiling icu_locale_fallback_data v2.3.0
+   Compiling digest v0.11.3
+   Compiling dpi v0.1.2
+   Compiling uuid v1.29.3
+   Compiling parking v2.2.1
+   Compiling event-listener v5.4.2
+   Compiling cfb v0.14.0
+   Compiling icu_locale_fallback v2.3.0
+   Compiling gdkx11-sys v0.19.0
+   Compiling constant_time_eq v0.6.2
+   Compiling icu_time v2.3.0
+   Compiling flate2 v1.1.11
+   Compiling icu_decimal v2.3.0
+   Compiling icu_plurals v2.3.0
+   Compiling javascriptcore-rs v2.0.0
+   Compiling webkit2gtk-sys v3.0.0
+   Compiling soup3 v0.9.0
+   Compiling jsonptr v0.8.2
+   Compiling erased-serde v0.4.11
+   Compiling inout v0.2.6
+   Compiling phf_shared v0.14.0
+   Compiling icu_pattern v0.5.1
+   Compiling arrayvec v0.7.9
+   Compiling typed-path v0.13.0
+   Compiling unicode-bidi v0.3.18
+   Compiling raw-window-handle v0.6.2
+   Compiling zip v9.9.0
+   Compiling polycool v0.4.0
+   Compiling icu_datetime v2.3.0
+   Compiling phf v0.14.0
+   Compiling cipher v0.5.2
+   Compiling serde-untagged v0.1.9
+   Compiling json-patch v5.0.0
+   Compiling webkit2gtk v3.0.0
+   Compiling cookie v0.18.3
+   Compiling icu_provider_adapters v2.3.0
+   Compiling x11-dl v2.21.0
+   Compiling libdbus-sys v0.2.7
+   Compiling infer v0.22.0
+   Compiling getrandom v0.3.4
+   Compiling event-listener-strategy v0.5.4
+   Compiling urlpattern v0.6.0
+   Compiling concurrent-queue v2.5.0
+   Compiling crossbeam-channel v0.5.17
+   Compiling plist v1.10.5
+   Compiling num-integer v0.1.47
+   Compiling serde_with v3.22.0
+   Compiling parking_lot_core v0.9.12
+   Compiling icu_provider_blob v2.3.0
+   Compiling roxmltree v0.21.2
+   Compiling sys-locale v0.3.2
+   Compiling cpubits v0.1.1
+   Compiling semver v1.0.28
+   Compiling tauri-utils v2.11.0
+   Compiling aes v0.9.4
+   Compiling craft-i18n v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling dlopen2 v0.8.2
+   Compiling craft-math v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling parking_lot v0.12.5
+   Compiling async-channel v2.5.0
+   Compiling dbus v0.9.12
+   Compiling kurbo v0.13.1
+   Compiling craft-zip v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling gdkx11 v0.19.0
+   Compiling sha2 v0.11.3
+   Compiling hmac v0.13.0
+   Compiling sha1 v0.11.0
+   Compiling gdkwayland-sys v0.19.0
+   Compiling unicode-segmentation v1.13.3
+   Compiling dasp_sample v0.11.0
+   Compiling craft-cfb v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling strength_reduce v0.2.4
+   Compiling transpose v0.2.3
+   Compiling craft-offcrypto v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling dasp_frame v0.11.0
+   Compiling craft-wordmodel v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling tao v0.38.0
+   Compiling wry v0.58.2
+   Compiling craft-opc v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling craft-drawingml v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling craft-host v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling tauri-runtime v2.13.0
+   Compiling primal-check v0.3.4
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling num-complex v0.4.6
+   Compiling keyboard-types v0.8.3
+   Compiling craft-atomic v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling bitflags v1.3.2
+   Compiling ebur128 v0.1.10
+   Compiling craft-settings v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling serialize-to-javascript v0.1.2
+   Compiling muda v0.22.0
+   Compiling rustfft v6.4.1
+   Compiling tauri-runtime-wry v2.13.0
+   Compiling craft-docx v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling tokio v1.54.1
+   Compiling craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling craft-midi v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+   Compiling mime v0.3.18
+   Compiling hound v3.5.1
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling tauri v2.13.0
+   Compiling spectracraft-tauri v0.1.0 (/app/applet/src-tauri)
+    Finished `test` profile [unoptimized] target(s) in 3m 47s
+     Running unittests src/lib.rs (/tmp/target-sc-tauri/debug/build/spectracraft-tauri/93edef2a567046c6/out/spectracraft_tauri_lib-93edef2a567046c6)
+
+running 10 tests
+test tests::a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state ... ok
+test tests::bounded_report_runs_evict_oldest_entries_and_exports ... ok
+test tests::f04_tauri_session_manifest_rehydrates_after_restart_and_resolves_exact_revision ... ok
+test tests::f05_f10_head_generation_guard_and_live_cancellation_token ... ok
+test tests::h06_pinned_dry_revision_survives_lru_eviction ... ok
+test tests::h06_pipeline_parent_lineage_rejects_mismatched_dry_revision ... ok
+test tests::h13_parse_studio_rig_config_rejects_empty_mics_and_oob_selected_mic ... ok
+test tests::h5_strict_run_resolution_rejects_unknown_and_evicted_run_ids ... ok
+test tests::m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files ... ok
+test tests::r02_note_edit_patch_accepts_frontend_level_scale_and_re_picks ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running unittests src/main.rs (/tmp/target-sc-tauri/debug/build/spectracraft-tauri/b0cb35c451ed3405/out/spectracraft_tauri-b0cb35c451ed3405)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests spectracraft_tauri_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit_code=0

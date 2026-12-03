@@ -1,0 +1,16 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 30.95s
+     Running tests/app_session_jobs.rs (/tmp/target-sc/debug/build/spectracraft-mono/674e60ba6a13bf6b/out/app_session_jobs-674e60ba6a13bf6b)
+
+running 7 tests
+test a01_a02_a03_transactional_project_save_reopen_resave_and_immutable_evidence ... ok
+test a15_cancelled_dry_regen_aborts_promptly_and_reports_cancelled ... ok
+test default_session_is_neutral_unspecified_and_rejects_unsupported_ensemble_before_job_submit ... ok
+test end_to_end_parity_bypass_identity_undo_redo_and_export_guards ... ok
+test runner_bounds_concurrency_coalesces_previews_and_shuts_down_cleanly ... ok
+test stale_result_rejected_on_source_swap_and_config_change ... ok
+test wav_loader_rejects_directories_control_chars_and_undersized_files ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.20s
+
+exit_code=0

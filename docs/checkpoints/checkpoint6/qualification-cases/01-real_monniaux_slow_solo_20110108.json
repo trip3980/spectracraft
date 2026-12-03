@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.2.0",
+  "criteria_version": "1.0.0",
+  "total_cases": 1,
+  "pass_count": 0,
+  "fail_count": 0,
+  "blocked_count": 0,
+  "not_run_count": 1,
+  "all_required_automated_passed": false,
+  "human_review_status": "NOT RUN",
+  "cases": [
+    {
+      "case_id": "real_monniaux_slow_solo_20110108",
+      "source_catalog_id": "strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_",
+      "display_family": "Strings — Plucked & Fretted",
+      "provenance_class": "real_recording",
+      "partition": "development",
+      "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
+      "renderer_model_id": "amp_cabinet_voiced",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "application_surface_status": "PARTIAL",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "NOT RUN",
+      "detail": "Required application surface(s) not executed in CLI run: desktop_gpui, tauri_packaged",
+      "sample_rate": 44100,
+      "frame_count": 1777728,
+      "original_sha256": "9001becdbe7d45e944bb5c3da09066819f9880babab40bea09e591480c598bf3",
+      "cue_packet_sha256": "72d092f86acc6c1a4e354446ece15be1cc7e8a0be8fae0b3b385520096611883",
+      "dry_output_sha256": "3c2c814474ed4292d1bf9ab169840102a7ca25abe48902e783f158a36b6b2c03",
+      "pitched_precision": null,
+      "pitched_recall": null,
+      "pitched_offset_precision": null,
+      "pitched_offset_recall": null,
+      "continuous_pitch_frame_accuracy": null,
+      "continuous_pitch_octave_error_rate": null,
+      "unpitched_precision": null,
+      "unpitched_recall": null,
+      "false_voicing_unvoiced_rate": null,
+      "false_voicing_silent_rate": null,
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "artifacts_dir": "/tmp/qual-single-out/real_monniaux_slow_solo_20110108"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 1.54s
+     Running tests/cli.rs (/tmp/target-sc/debug/build/spectracraft-mono/22c067bc2fc936c3/out/cli-22c067bc2fc936c3)
+
+running 2 tests
+test editable_layers_render_from_packet_and_reject_overwrite ... ok
+test renders_export_without_source_at_render_time ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+
+exit_code=0

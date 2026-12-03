@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.2.0",
+  "criteria_version": "1.0.0",
+  "total_cases": 1,
+  "pass_count": 1,
+  "fail_count": 0,
+  "blocked_count": 0,
+  "not_run_count": 0,
+  "all_required_automated_passed": true,
+  "human_review_status": "NOT RUN",
+  "cases": [
+    {
+      "case_id": "ctrl_guitar_semitone_legato",
+      "source_catalog_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+      "display_family": "Strings — Plucked & Fretted",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
+      "renderer_model_id": "plucked_acoustic_wood",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "PASS",
+      "application_surface_status": "PASS",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "PASS",
+      "detail": "Technical gates passed; musical status PASS; human listening remains NOT RUN.",
+      "sample_rate": 48000,
+      "frame_count": 96000,
+      "original_sha256": "6710a4285d72c1815ba3b8189df0a0d64c7c9a0b88e8dd5c7d3caab726489ae9",
+      "cue_packet_sha256": "1d4f686e8bcb26ac8e56e49d23bd909bb14d6ae440ebb61b1a51b991467274f2",
+      "dry_output_sha256": "1262a55bc968c5e2c0d2cae55150417c996434f1aa3b30a179f54d6df87c88d0",
+      "pitched_precision": 1.0,
+      "pitched_recall": 1.0,
+      "pitched_offset_precision": 1.0,
+      "pitched_offset_recall": 1.0,
+      "continuous_pitch_frame_accuracy": 1.0,
+      "continuous_pitch_octave_error_rate": 0.0,
+      "unpitched_precision": null,
+      "unpitched_recall": null,
+      "false_voicing_unvoiced_rate": 0.0,
+      "false_voicing_silent_rate": null,
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [],
+      "artifacts_dir": "/tmp/qual-single-out/ctrl_guitar_semitone_legato"
+    }
+  ]
+}

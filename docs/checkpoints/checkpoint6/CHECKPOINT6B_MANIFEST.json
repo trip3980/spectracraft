@@ -1,0 +1,31 @@
+{
+  "checkpoint_id": "checkpoint6b",
+  "created_at": "2026-12-03T17:09:00Z",
+  "archive_path": "checkpoints/checkpoint6b-recovered-source.tar.gz",
+  "archive_sha256": "03dc735ced1b5e27a2cfa03bd9018145b622104ca20e9c719149bd20f65b02a3",
+  "extracted_file_count": 270,
+  "extraction_verified_count": 270,
+  "file_checksum_manifest": "docs/checkpoints/checkpoint6/checkpoint6b-files.sha256",
+  "lockfiles": {
+    "Cargo.lock": "abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc",
+    "src-tauri/Cargo.lock": "95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558"
+  },
+  "qualification_files": {
+    "spectracraft-mono/source-qualification/criteria.json": "32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96",
+    "spectracraft-mono/source-qualification/manifest.json": "3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd",
+    "spectracraft-mono/source-qualification/coverage-matrix.json": "d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6"
+  },
+  "survived_production_modifications": {
+    "spectracraft-mono/src/reperform.rs": "f9374725eb634b4200b3e18ab13d2084799198b52217d4110781688e7e32d41d",
+    "spectracraft-mono/src/studio_catalog.rs": "1191b6420d3d57d7bd0202e272c1796b24ba1dc5e7769f563a05feccd80c76b1",
+    "spectracraft-mono/src/app_session.rs": "103e02a29464ccb43974f61bb2dc629e903223f4894bfa76a33dcb42fa32d121",
+    "spectracraft-mono/src/qa.rs": "188c36376e8d5425060ea59a5123707f4db57b7f1e3defbdfa72bfd51c4d31b2",
+    "spectracraft-mono/src/bin/spectracraft-qa.rs": "f64b2b2d4dacfaf4d42705b2e6a2d6222e1a782531bdbe7ae0520b7657139889",
+    "spectracraft-mono/src/source_qualification.rs": "50677c2d6ae9bd28e6a228b6e5e2e6a23805150c2aebf04551c817299c61a24d",
+    "spectracraft-mono/tests/app_session_jobs.rs": "8b14966055fc9e3d5e1e0fb6bf644be32dcbcbd031059bc1e105dda4281c911c",
+    "apps/spectracraft-gpui/src/inspector.rs": "85df37f065092081fd9d531861c959158eb9b19a5072d4144e036091b4bc0092",
+    "src-tauri/src/lib.rs": "a04a3ba8971053985af28a83df451b797ea51a76196dda918ae899ab7a8c4652"
+  },
+  "pre_refresh_source_sha256_json": "13f0a8073ce1457ef4b315703238d18066f997faa45287acc2120e51073ea049",
+  "notes": "All 9 source-neutral Stage 1 capability, wide-window harmonic-comb boundary recovery, qualification v1.2.0, GPUI inspector, and Tauri IPC modifications survived in workspace files. Ephemeral gitignored evidence/ and *.log files from the crashed container did not persist; checkpoints/ and docs/checkpoints/checkpoint6/*.txt|*.json are tracked outside .gitignore so AI Studio workspace export/Download ZIP retains them."
+}

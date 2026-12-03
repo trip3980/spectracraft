@@ -535,6 +535,48 @@ Remaining failure, BLOCKED, or NOT_RUN scope:
 Next concrete action: Design multi-pitch/sympathetic-string polyphonic guitar tracking & scoring against held-out validation without relaxing criteria.json, add independent annotations for solo-voice/bowed/woodwind corpora, run multi-OS desktop-ci.yml + physical GPU/audio/dialog checks, and complete V18 human listening review.
 ```
 
+### Checkpoint6 Preservation, Source-Neutral 15-Capability Verification & Individual 22-Case Qualification (`record_revision: 12` — 2026-12-03)
+
+```text
+Finding IDs: Source-Neutral Stage 1 Capability Dispatch (138 entries / 15 classes), Section 3 Wide-Window Harmonic-Comb Boundary Recovery, Independent Scorer Audit, V01-V18
+Bible requirement IDs: SC-PLATFORM-01, SC-PIPE-01..05, SC-SOURCE-01..04, SC-SYNTH-01..04, SC-GOV-04, SC-SEC-01..15
+Implementation status: Implemented (Source-neutral 15-capability architecture, neutral index-0 default, CatalogRangeSemantics passband separation, Section 3 sub-50 Hz boundary recovery, GPUI/Tauri/CLI parity)
+Remediation verification:
+  - Automated Linux x86_64 core, integration, GPUI, Tauri & feature-isolation gates: PASS (freshly executed on rustc 1.100.0 against final reperform.rs 9421967cc7eb...)
+  - Prior interrupted broad build (`cargo test --locked -p spectracraft-mono --tests --no-run` on 2026-12-03): INTERRUPTED (historical; resolved via CARGO_BUILD_JOBS=1 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 individual target execution)
+  - V14 Real-recording musical qualification: FAIL (11/11 synthetic controls PASS separately; 11/11 real recordings technical_status=PASS; 2 annotated GuitarSet recordings musical_status=FAIL; 9 unannotated real recordings musical_status=NOT RUN)
+  - Full dependency validation (cargo-deny unmaintained = "all"): FAIL (upstream unmaintained advisories; 0 vulnerability advisories; non-advisory bans/licenses/sources PASS)
+  - Multi-OS / physical GPU / audio / dialog / packaged Android & iOS / V18 human listening: NOT RUN
+Tested source & checkpoint identities:
+  - Baseline commit: eac3062d190266166ff3d3c2a30ab34e9b2a12b2
+  - Pre-compilation archive: checkpoints/checkpoint6b-recovered-source.tar.gz (03dc735ced1b5e27a2cfa03bd9018145b622104ca20e9c719149bd20f65b02a3, 270/270 files verified)
+  - Post-Section-3 engine archive: checkpoints/checkpoint6c-post-section3-engine.tar.gz (9461742d0f356152c2e490a8b0f48f8c500c18772abee32f8b42f1e1a218a44d; diff in docs/checkpoints/checkpoint6/section3-reperform.patch)
+  - Cargo.lock (unchanged): abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc
+  - src-tauri/Cargo.lock (unchanged): 95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558
+  - spectracraft-mono/SOURCE-SHA256.json (69/69): fbb990fdde068328aad29f251e83fb4ce7bd1dd493a84b1c3b63868a46460868
+  - spectracraft-mono/source-qualification/criteria.json (unchanged): 32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96
+  - spectracraft-mono/source-qualification/manifest.json (v1.2.0, 22 cases): 3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd
+  - spectracraft-mono/source-qualification/coverage-matrix.json (138 rows): d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6
+Changed production & test Rust files vs checkpoint5:
+  - spectracraft-mono/src/reperform.rs (9421967cc7eb234e04c2052ec5de11a63468fca9453e9e1138856ae5d9ccf4c4)
+  - spectracraft-mono/src/studio_catalog.rs (1191b6420d3d57d7bd0202e272c1796b24ba1dc5e7769f563a05feccd80c76b1)
+  - spectracraft-mono/src/app_session.rs (103e02a29464ccb43974f61bb2dc629e903223f4894bfa76a33dcb42fa32d121)
+  - spectracraft-mono/src/qa.rs (188c36376e8d5425060ea59a5123707f4db57b7f1e3defbdfa72bfd51c4d31b2)
+  - spectracraft-mono/src/bin/spectracraft-qa.rs (f64b2b2d4dacfaf4d42705b2e6a2d6222e1a782531bdbe7ae0520b7657139889)
+  - spectracraft-mono/src/source_qualification.rs (50677c2d6ae9bd28e6a228b6e5e2e6a23805150c2aebf04551c817299c61a24d)
+  - spectracraft-mono/tests/app_session_jobs.rs (8b14966055fc9e3d5e1e0fb6bf644be32dcbcbd031059bc1e105dda4281c911c)
+  - apps/spectracraft-gpui/src/inspector.rs (85df37f065092081fd9d531861c959158eb9b19a5072d4144e036091b4bc0092)
+  - src-tauri/src/lib.rs (a04a3ba8971053985af28a83df451b797ea51a76196dda918ae899ab7a8c4652)
+Freshly executed commands & exit codes (Linux x86_64, rustc 1.100.0; transcripts in docs/checkpoints/checkpoint6/logs/):
+  - PASS (exit 0): spectracraft-mono --lib (174/174, 02b-mono-lib-full-174.txt) + Clippy -D warnings & fmt (02c-mono-clippy-fmt.txt)
+  - PASS (exit 0): All 15 individual integration test targets (64/64 passed, 1 ignored; 03-01..03-15) + native_audio_integration --features loudness (7/7, 03-02b) + solo_instrument_verification -- --ignored on Monniaux WAV (1/1, 05b) + plugin-ffi (7/7), UI-free cargo tree, aarch64-linux-android cross-check, bench (2/2), loudness metrics (3/3), no-default-features solo (3/3) (03-16)
+  - PASS (exit 0): spectracraft-gpui check + workspace GPUI guardrail (04a), Clippy -D warnings + fmt (04b), 12/12 tests (04c), native binary build (97 MiB, SHA-256 6eadd278..., 04d)
+  - PASS (exit 0): src-tauri check (04f), Clippy -D warnings + fmt (04g), 10/10 tests (04h)
+  - PASS (exit 0): spectracraft-qa verify-source & node scripts/verify-source-manifest.mjs (69/69) + generate-coverage-matrix (138 rows) (06a)
+  - EXECUTED INDIVIDUALLY (22/22 retained in docs/checkpoints/checkpoint6/qualification-cases/01..22-*.json & qualification-report-v1.2.0.json): 11/11 synthetic controls PASS (rc=0); 11/11 real recordings technical_status=PASS (rc=1 due to musical FAIL or unverified surfaces/annotations: 04_Jazz1 development FAIL prec=0.8000/rec=0.9231/off_prec=0.7467/off_rec=0.8615/frame_acc=0.8730; 00_BN1 validation FAIL prec=0.6761/rec=0.6761/off_prec=0.3944/off_rec=0.3944/frame_acc=0.5751/oct=0.0433/fv_unv=0.2361; 9 unannotated real recordings musical_status=NOT RUN; human_review_status=NOT RUN).
+Next concrete action: Proceed in source-neutral order (acoustic analysis -> musical interpretation -> physical reconstruction -> comparison/refinement -> independent verification) on real recordings against held-out validation without relaxing criteria.json, acquire independent annotations and brass/keyboard/percussion real recordings, run multi-OS/device checks (V16/V17), and complete V18 human listening review.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.2.0",
+  "criteria_version": "1.0.0",
+  "total_cases": 1,
+  "pass_count": 1,
+  "fail_count": 0,
+  "blocked_count": 0,
+  "not_run_count": 0,
+  "all_required_automated_passed": true,
+  "human_review_status": "NOT RUN",
+  "cases": [
+    {
+      "case_id": "ctrl_percussion_vibraphone_pitched",
+      "source_catalog_id": "percussion_vibraphone",
+      "display_family": "Percussion",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "analyzer_used": "reperform::analyze_pitched_with_config (tuned mallet/timpani/chimes, 55-4200 Hz, 42 Hz HPF)",
+      "renderer_model_id": "percussion_resonant",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "PASS",
+      "application_surface_status": "PASS",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "PASS",
+      "detail": "Technical gates passed; musical status PASS; human listening remains NOT RUN.",
+      "sample_rate": 48000,
+      "frame_count": 120000,
+      "original_sha256": "98f2f7ba42b793946c167d072e86bb36c3dd97204a0108305f2e08b948efc989",
+      "cue_packet_sha256": "087f96396f51db3071076ca481d3ae46d2b0c7cdbb0293310d8a28d97bb25deb",
+      "dry_output_sha256": "85836692c6bc5710e13c49e9a44f8a3c40f7e538d8c9397c2dc5d04ad2f74703",
+      "pitched_precision": 1.0,
+      "pitched_recall": 1.0,
+      "pitched_offset_precision": 1.0,
+      "pitched_offset_recall": 1.0,
+      "continuous_pitch_frame_accuracy": 1.0,
+      "continuous_pitch_octave_error_rate": 0.0,
+      "unpitched_precision": null,
+      "unpitched_recall": null,
+      "false_voicing_unvoiced_rate": 0.0,
+      "false_voicing_silent_rate": null,
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [],
+      "artifacts_dir": "/tmp/qual-single-out/ctrl_percussion_vibraphone_pitched"
+    }
+  ]
+}

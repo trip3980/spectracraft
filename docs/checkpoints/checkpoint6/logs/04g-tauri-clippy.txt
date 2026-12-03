@@ -1,0 +1,97 @@
+warning: unused workspace dependency `craft-atomic`
+ --> Cargo.toml:9:1
+  |
+9 | craft-atomic = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+  | ^^^^^^^^^^^^
+  |
+  = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-atomic`
+warning: unused workspace dependency `craft-docx`
+  --> Cargo.toml:10:1
+   |
+10 | craft-docx = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-docx`
+warning: unused workspace dependency `craft-midi`
+  --> Cargo.toml:11:1
+   |
+11 | craft-midi = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913"...
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-midi`
+warning: unused workspace dependency `craft-pdf`
+  --> Cargo.toml:12:1
+   |
+12 | craft-pdf = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913",...
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-pdf`
+warning: unused workspace dependency `craft-settings`
+  --> Cargo.toml:13:1
+   |
+13 | craft-settings = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8...
+   | ^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-settings`
+warning: unused workspace dependency `craft-wordmodel`
+  --> Cargo.toml:14:1
+   |
+14 | craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d...
+   | ^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-wordmodel`
+warning: unused workspace dependency `hound`
+  --> Cargo.toml:15:1
+   |
+15 | hound = "=3.5.1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `hound`
+warning: unused workspace dependency `rustfft`
+  --> Cargo.toml:16:1
+   |
+16 | rustfft = "=6.4.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `rustfft`
+warning: unused workspace dependency `serde`
+  --> Cargo.toml:17:1
+   |
+17 | serde = { version = "=1.0.228", features = ["derive"] }
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `serde`
+warning: unused workspace dependency `serde_json`
+  --> Cargo.toml:18:1
+   |
+18 | serde_json = { version = "=1.0.150", features = ["float_roundtrip"] }
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `serde_json`
+warning: unused field `license` in `workspace.package`
+ --> Cargo.toml:4:1
+  |
+4 | license = "Apache-2.0"
+  | ^^^^^^^
+  |
+  = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.license`
+warning: unused field `repository` in `workspace.package`
+ --> Cargo.toml:5:1
+  |
+5 | repository = "https://github.com/storytold/spectracraft"
+  | ^^^^^^^^^^
+  |
+help: consider removing the field `workspace.package.repository`
+warning: unused field `rust-version` in `workspace.package`
+ --> Cargo.toml:6:1
+  |
+6 | rust-version = "1.95"
+  | ^^^^^^^^^^^^
+  |
+help: consider removing the field `workspace.package.rust-version`
+warning: workspace (manifest) generated 13 warnings
+   Compiling spectracraft-tauri v0.1.0 (/app/applet/src-tauri)
+    Finished `dev` profile [unoptimized] target(s) in 4.36s
+exit_code=0

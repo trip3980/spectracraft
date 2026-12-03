@@ -1,0 +1,11 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 1.82s
+     Running tests/sample_rates.rs (/tmp/target-sc/debug/build/spectracraft-mono/8e9c90e5ab80b8ed/out/sample_rates-8e9c90e5ab80b8ed)
+
+running 2 tests
+test invalid_analysis_inputs_fail_and_silent_packet_is_strict_json ... ok
+test original_sample_rate_pitch_noise_and_silence_gates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.49s
+
+exit_code=0

@@ -1,0 +1,17 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 2.20s
+     Running tests/audio_engineering_suite.rs (/tmp/target-sc/debug/build/spectracraft-mono/cd71067bc1344162/out/audio_engineering_suite-cd71067bc1344162)
+
+running 8 tests
+test test_01_white_noise_full_band ... ok
+test test_02_brown_noise_1_over_f2 ... ok
+test test_03_sine_sweep_20hz_to_20khz ... ok
+test test_04_inverse_sweep_impulse_response ... ok
+test test_05_pure_tones_critical_frequencies ... ok
+test test_06_click_impulse_train ... ok
+test test_07_digital_silence ... ok
+test test_08_near_full_scale_pink_noise_limiter_lufs ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 94.46s
+
+exit_code=0

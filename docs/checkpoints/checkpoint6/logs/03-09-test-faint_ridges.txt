@@ -1,0 +1,10 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 1.52s
+     Running tests/faint_ridges.rs (/tmp/target-sc/debug/build/spectracraft-mono/dce8edbe5cbc9fa1/out/faint_ridges-dce8edbe5cbc9fa1)
+
+running 1 test
+test crossing_ridges_are_evidenced_without_bridging_or_false_lines ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.40s
+
+exit_code=0

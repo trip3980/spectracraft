@@ -1,0 +1,17 @@
+All source fingerprints match
+All 69 source fingerprints in spectracraft-mono/SOURCE-SHA256.json match.
+{
+  "capability_class_count": 15,
+  "display_family_count": 11,
+  "out_path": "spectracraft-mono/source-qualification/coverage-matrix.json",
+  "renderer_class_count": 17,
+  "sha256": "d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6",
+  "source_count": 138
+}
+fbb990fdde068328aad29f251e83fb4ce7bd1dd493a84b1c3b63868a46460868  spectracraft-mono/SOURCE-SHA256.json
+d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6  spectracraft-mono/source-qualification/coverage-matrix.json
+3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd  spectracraft-mono/source-qualification/manifest.json
+32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96  spectracraft-mono/source-qualification/criteria.json
+abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc  Cargo.lock
+95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558  src-tauri/Cargo.lock
+exit_code=0

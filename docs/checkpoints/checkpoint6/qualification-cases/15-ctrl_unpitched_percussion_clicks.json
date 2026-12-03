@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.2.0",
+  "criteria_version": "1.0.0",
+  "total_cases": 1,
+  "pass_count": 1,
+  "fail_count": 0,
+  "blocked_count": 0,
+  "not_run_count": 0,
+  "all_required_automated_passed": true,
+  "human_review_status": "NOT RUN",
+  "cases": [
+    {
+      "case_id": "ctrl_unpitched_percussion_clicks",
+      "source_catalog_id": "percussion_snare_drum__wood_shell_",
+      "display_family": "Percussion",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "analyzer_used": "reperform::analyze_unpitched_percussion (envelope transient hits, unpitched)",
+      "renderer_model_id": "percussion_resonant",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "PASS",
+      "application_surface_status": "PASS",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "PASS",
+      "detail": "Technical gates passed; musical status PASS; human listening remains NOT RUN.",
+      "sample_rate": 48000,
+      "frame_count": 96000,
+      "original_sha256": "ac44d07a54adfe6e9d2f4d1cedd3d3caf74661a3b1ba06052d54da324fb29064",
+      "cue_packet_sha256": "bd6d05a58f0b8bd8824ea8894a985005b0a0977b94932fa20bcbf08b289d063b",
+      "dry_output_sha256": "f04a74e4b350c3f8e1a1aef21c8190ad693aee9b41bdfcab5f48c06ea84e34cf",
+      "pitched_precision": null,
+      "pitched_recall": null,
+      "pitched_offset_precision": null,
+      "pitched_offset_recall": null,
+      "continuous_pitch_frame_accuracy": null,
+      "continuous_pitch_octave_error_rate": null,
+      "unpitched_precision": 1.0,
+      "unpitched_recall": 1.0,
+      "false_voicing_unvoiced_rate": 0.0,
+      "false_voicing_silent_rate": null,
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [],
+      "artifacts_dir": "/tmp/qual-single-out/ctrl_unpitched_percussion_clicks"
+    }
+  ]
+}

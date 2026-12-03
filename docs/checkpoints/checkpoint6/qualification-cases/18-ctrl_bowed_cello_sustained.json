@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.2.0",
+  "criteria_version": "1.0.0",
+  "total_cases": 1,
+  "pass_count": 1,
+  "fail_count": 0,
+  "blocked_count": 0,
+  "not_run_count": 0,
+  "all_required_automated_passed": true,
+  "human_review_status": "NOT RUN",
+  "cases": [
+    {
+      "case_id": "ctrl_bowed_cello_sustained",
+      "source_catalog_id": "strings___bowed_cello",
+      "display_family": "Strings — Bowed",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
+      "renderer_model_id": "bowed_cello_low",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "PASS",
+      "application_surface_status": "PASS",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "PASS",
+      "detail": "Technical gates passed; musical status PASS; human listening remains NOT RUN.",
+      "sample_rate": 48000,
+      "frame_count": 120000,
+      "original_sha256": "b2ce41bc9b75ea38f111ff5a61afb4006a40674db845c19943aa68f4c3c63cc0",
+      "cue_packet_sha256": "025c00ea3c5e2959467d32a467d5f6307973ef2f7d5fef19aede041e1998b43e",
+      "dry_output_sha256": "abf586972a421499554d5a1b76c4417883282849f16eddfc292b2a2733a766ff",
+      "pitched_precision": 1.0,
+      "pitched_recall": 1.0,
+      "pitched_offset_precision": 1.0,
+      "pitched_offset_recall": 1.0,
+      "continuous_pitch_frame_accuracy": 1.0,
+      "continuous_pitch_octave_error_rate": 0.0,
+      "unpitched_precision": null,
+      "unpitched_recall": null,
+      "false_voicing_unvoiced_rate": 0.0,
+      "false_voicing_silent_rate": null,
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [],
+      "artifacts_dir": "/tmp/qual-single-out/ctrl_bowed_cello_sustained"
+    }
+  ]
+}

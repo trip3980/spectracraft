@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.2.0",
+  "criteria_version": "1.0.0",
+  "total_cases": 1,
+  "pass_count": 0,
+  "fail_count": 0,
+  "blocked_count": 0,
+  "not_run_count": 1,
+  "all_required_automated_passed": false,
+  "human_review_status": "NOT RUN",
+  "cases": [
+    {
+      "case_id": "real_medley_solos_clarinet_track200",
+      "source_catalog_id": "winds___woodwinds_bb_clarinet",
+      "display_family": "Winds — Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "validation",
+      "analyzer_used": "reperform::analyze_pitched_with_config (single/double reeds & saxophones, 28-1800 Hz, 22 Hz HPF)",
+      "renderer_model_id": "woodwind_reed",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "application_surface_status": "PARTIAL",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "NOT RUN",
+      "detail": "Required application surface(s) not executed in CLI run: desktop_gpui, tauri_packaged",
+      "sample_rate": 44100,
+      "frame_count": 131072,
+      "original_sha256": "f90e1474c8b36ec0b8122ee18d09012b8f7776c53167e27485dfa8ef849dc455",
+      "cue_packet_sha256": "3c93592e2c53bc0e8416387092564e94bd44044c979e08f382192075f98a6e48",
+      "dry_output_sha256": "1b82b5ecf209564317fac19ac5a4bec4cd0155a76edc92b3f1475288db436695",
+      "pitched_precision": null,
+      "pitched_recall": null,
+      "pitched_offset_precision": null,
+      "pitched_offset_recall": null,
+      "continuous_pitch_frame_accuracy": null,
+      "continuous_pitch_octave_error_rate": null,
+      "unpitched_precision": null,
+      "unpitched_recall": null,
+      "false_voicing_unvoiced_rate": null,
+      "false_voicing_silent_rate": null,
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "artifacts_dir": "/tmp/qual-single-out/real_medley_solos_clarinet_track200"
+    }
+  ]
+}

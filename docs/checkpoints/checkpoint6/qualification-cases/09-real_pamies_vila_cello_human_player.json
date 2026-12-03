@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.2.0",
+  "criteria_version": "1.0.0",
+  "total_cases": 1,
+  "pass_count": 0,
+  "fail_count": 0,
+  "blocked_count": 0,
+  "not_run_count": 1,
+  "all_required_automated_passed": false,
+  "human_review_status": "NOT RUN",
+  "cases": [
+    {
+      "case_id": "real_pamies_vila_cello_human_player",
+      "source_catalog_id": "strings___bowed_cello",
+      "display_family": "Strings — Bowed",
+      "provenance_class": "real_recording",
+      "partition": "validation",
+      "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
+      "renderer_model_id": "bowed_cello_low",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "NOT RUN",
+      "application_surface_status": "PARTIAL",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "NOT RUN",
+      "detail": "Required application surface(s) not executed in CLI run: desktop_gpui, tauri_packaged",
+      "sample_rate": 44100,
+      "frame_count": 2999169,
+      "original_sha256": "7148e1883105b782e3c311bd5c4987b4d46860df865645ba8fd966bf3a9e177a",
+      "cue_packet_sha256": "db52f9136c0477dc09583e3c237e6863bd2cefd2780d185de9543265e8a91003",
+      "dry_output_sha256": "ed6f3bc2fde2ac7be235d9d3a9b22cbf469c2a0fb85974acd7049eb94095a366",
+      "pitched_precision": null,
+      "pitched_recall": null,
+      "pitched_offset_precision": null,
+      "pitched_offset_recall": null,
+      "continuous_pitch_frame_accuracy": null,
+      "continuous_pitch_octave_error_rate": null,
+      "unpitched_precision": null,
+      "unpitched_recall": null,
+      "false_voicing_unvoiced_rate": null,
+      "false_voicing_silent_rate": null,
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "artifacts_dir": "/tmp/qual-single-out/real_pamies_vila_cello_human_player"
+    }
+  ]
+}

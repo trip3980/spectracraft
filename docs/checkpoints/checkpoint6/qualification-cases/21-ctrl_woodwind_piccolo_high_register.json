@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.2.0",
+  "criteria_version": "1.0.0",
+  "total_cases": 1,
+  "pass_count": 1,
+  "fail_count": 0,
+  "blocked_count": 0,
+  "not_run_count": 0,
+  "all_required_automated_passed": true,
+  "human_review_status": "NOT RUN",
+  "cases": [
+    {
+      "case_id": "ctrl_woodwind_piccolo_high_register",
+      "source_catalog_id": "winds___woodwinds_piccolo",
+      "display_family": "Winds — Woodwinds",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "analyzer_used": "reperform::analyze_pitched_with_config (flutes/recorders/whistles, 120-4200 Hz, 95 Hz HPF)",
+      "renderer_model_id": "woodwind_flute",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "PASS",
+      "application_surface_status": "PASS",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "PASS",
+      "detail": "Technical gates passed; musical status PASS; human listening remains NOT RUN.",
+      "sample_rate": 48000,
+      "frame_count": 110400,
+      "original_sha256": "ee00a4bfa99d8b4d83d7ab66fabb00ece40886578a2b49819233604c2961c068",
+      "cue_packet_sha256": "b32159589adb2ce4d093f560557eecc3f68ca9f31fa68246f4f64d761d059e2e",
+      "dry_output_sha256": "0d3a4d9c54bf62db64d40772ea7600213b19a226b521549b945438674d5e0933",
+      "pitched_precision": 1.0,
+      "pitched_recall": 1.0,
+      "pitched_offset_precision": 1.0,
+      "pitched_offset_recall": 1.0,
+      "continuous_pitch_frame_accuracy": 1.0,
+      "continuous_pitch_octave_error_rate": 0.0,
+      "unpitched_precision": null,
+      "unpitched_recall": null,
+      "false_voicing_unvoiced_rate": 0.0,
+      "false_voicing_silent_rate": null,
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [],
+      "artifacts_dir": "/tmp/qual-single-out/ctrl_woodwind_piccolo_high_register"
+    }
+  ]
+}

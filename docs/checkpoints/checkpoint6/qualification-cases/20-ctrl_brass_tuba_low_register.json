@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.2.0",
+  "criteria_version": "1.0.0",
+  "total_cases": 1,
+  "pass_count": 1,
+  "fail_count": 0,
+  "blocked_count": 0,
+  "not_run_count": 0,
+  "all_required_automated_passed": true,
+  "human_review_status": "NOT RUN",
+  "cases": [
+    {
+      "case_id": "ctrl_brass_tuba_low_register",
+      "source_catalog_id": "winds___brass_bbb_tuba",
+      "display_family": "Winds — Brass",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "analyzer_used": "reperform::analyze_pitched_with_config (brass low-to-high, 28-1600 Hz, 22 Hz HPF)",
+      "renderer_model_id": "brass_warm_horn",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "PASS",
+      "application_surface_status": "PASS",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "PASS",
+      "detail": "Technical gates passed; musical status PASS; human listening remains NOT RUN.",
+      "sample_rate": 48000,
+      "frame_count": 127200,
+      "original_sha256": "be43f10392a2b4ccc50f49dc5b3d8c33678c40da0a399ae512358fb3bdd81796",
+      "cue_packet_sha256": "4429a5921cb9697e7caa8f0bc5618957eb29c22ef7124ee6d44d561f610ef915",
+      "dry_output_sha256": "40e553c5a6ed33b149931071fb5936af5e82b35451a6c53dcebf02d01fd821f5",
+      "pitched_precision": 1.0,
+      "pitched_recall": 1.0,
+      "pitched_offset_precision": 1.0,
+      "pitched_offset_recall": 1.0,
+      "continuous_pitch_frame_accuracy": 1.0,
+      "continuous_pitch_octave_error_rate": 0.0,
+      "unpitched_precision": null,
+      "unpitched_recall": null,
+      "false_voicing_unvoiced_rate": 0.0,
+      "false_voicing_silent_rate": null,
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [],
+      "artifacts_dir": "/tmp/qual-single-out/ctrl_brass_tuba_low_register"
+    }
+  ]
+}

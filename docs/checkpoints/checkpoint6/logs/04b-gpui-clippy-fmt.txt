@@ -1,0 +1,48 @@
+    Checking rand_core v0.10.1
+   Compiling getrandom v0.4.3
+    Checking uuid v1.29.3
+    Checking zbus v5.19.0
+   Compiling thiserror v1.0.69
+   Compiling convert_case v0.11.0
+    Checking tempfile v3.27.0
+    Checking wait-timeout v0.2.1
+   Compiling thiserror-impl v1.0.69
+    Checking fnv v1.0.7
+    Checking quick-error v1.2.3
+    Checking bit-vec v0.10.2
+    Checking bit-set v0.11.1
+    Checking rusty-fork v0.3.1
+    Checking zip v9.9.0
+   Compiling proptest-macro v0.6.0
+   Compiling gpui v0.2.2 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
+    Checking chacha20 v0.10.2
+    Checking rand v0.10.4
+    Checking rand_xorshift v0.5.0
+    Checking crossbeam-queue v0.3.14
+    Checking atomic v0.5.3
+    Checking unarray v0.1.4
+    Checking fixedbitset v0.5.9
+    Checking pollster v0.2.5
+    Checking static_assertions v1.1.0
+    Checking core_detect v1.0.0
+    Checking proptest v1.12.0
+    Checking postage v0.5.0
+    Checking futures-concurrency v7.7.1
+    Checking collections v0.1.0 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
+    Checking accesskit v0.24.1
+    Checking zbus v6.5.0
+    Checking http_client v0.1.0 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
+    Checking craft-zip v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+    Checking ashpd v0.13.13
+    Checking oo7 v0.6.0 (https://github.com/zed-industries/oo7?rev=731c1215edb6905876c6137ab300428c7b8d7c13#731c1215)
+    Checking craft-opc v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+    Checking ashpd v0.11.1
+    Checking notify-rust v4.19.0
+    Checking rfd v0.15.4
+    Checking gpui_linux v0.1.0 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
+    Checking craft-docx v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
+    Checking spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Checking gpui_platform v0.1.0 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
+    Checking spectracraft-gpui v0.1.0 (/app/applet/apps/spectracraft-gpui)
+    Finished `dev` profile [unoptimized] target(s) in 53.14s
+exit_code=0

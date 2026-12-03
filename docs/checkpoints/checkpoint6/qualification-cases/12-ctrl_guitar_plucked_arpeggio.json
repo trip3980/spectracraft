@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.2.0",
+  "criteria_version": "1.0.0",
+  "total_cases": 1,
+  "pass_count": 1,
+  "fail_count": 0,
+  "blocked_count": 0,
+  "not_run_count": 0,
+  "all_required_automated_passed": true,
+  "human_review_status": "NOT RUN",
+  "cases": [
+    {
+      "case_id": "ctrl_guitar_plucked_arpeggio",
+      "source_catalog_id": "strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_",
+      "display_family": "Strings — Plucked & Fretted",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
+      "renderer_model_id": "amp_cabinet_voiced",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "PASS",
+      "application_surface_status": "PASS",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "PASS",
+      "detail": "Technical gates passed; musical status PASS; human listening remains NOT RUN.",
+      "sample_rate": 48000,
+      "frame_count": 144000,
+      "original_sha256": "efa7fce1dc05ca9b6c2b873aa75255c1d553f95f04c6723439d1b42fb8be604b",
+      "cue_packet_sha256": "c300fd0ceab8ec95f2afa5f4e69e6518f39099e053130eb4d733d074eb925dfd",
+      "dry_output_sha256": "b882152ff1bfdba2f4f17e791f8514650a2b84a567b8b55f595c0d1d34e73cf7",
+      "pitched_precision": 1.0,
+      "pitched_recall": 1.0,
+      "pitched_offset_precision": 1.0,
+      "pitched_offset_recall": 1.0,
+      "continuous_pitch_frame_accuracy": 1.0,
+      "continuous_pitch_octave_error_rate": 0.0,
+      "unpitched_precision": null,
+      "unpitched_recall": null,
+      "false_voicing_unvoiced_rate": 0.0,
+      "false_voicing_silent_rate": null,
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [],
+      "artifacts_dir": "/tmp/qual-single-out/ctrl_guitar_plucked_arpeggio"
+    }
+  ]
+}

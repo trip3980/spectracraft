@@ -1,0 +1,22 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 1.83s
+     Running tests/guitar_controls.rs (/tmp/target-sc/debug/build/spectracraft-mono/87654b3c75db67a7/out/guitar_controls-87654b3c75db67a7)
+
+running 12 tests
+test cli_export_variants_supports_individual_all_and_capture_tail_bugfix ... Prediction { distance_m: 1.2041595, first_reflection_ms: Some(3.7954319), reflected_path_db: Some(-6.9963217), last_path_ms: 206.4312 }; WAV export gain 1
+ok
+test competing_pitch_hypotheses_are_retained_and_ambiguous_dyad_abstains ... ok
+test continuous_slide_tracks_glide_without_splitting_into_stepped_artifacts ... ok
+test genuine_octave_jump_is_tracked_across_sample_rates ... ok
+test held_out_controls_pass_without_tuning_leakage ... ok
+test independent_pitch_checker_reports_unresolved_and_never_folds_octave_errors ... ok
+test overlapping_ringing_extends_prior_note_only_with_spectral_evidence ... ok
+test quiet_attack_is_preserved_alongside_loud_note ... ok
+test repeated_note_detects_repick_and_preserves_pitch ... ok
+test silence_and_out_of_target_click_and_chirp_are_separated_not_synthesized_as_guitar ... ok
+test variants_are_distinct_analog_has_no_hum_and_expressive_mutates_cues_before_capture ... ok
+test weak_fundamental_tracks_true_f0_not_upper_harmonic ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.81s
+
+exit_code=0

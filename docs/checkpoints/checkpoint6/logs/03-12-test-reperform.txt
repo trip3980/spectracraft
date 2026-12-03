@@ -1,0 +1,13 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 1.81s
+     Running tests/reperform.rs (/tmp/target-sc/debug/build/spectracraft-mono/bad04d6ec4f49f04/out/reperform-bad04d6ec4f49f04)
+
+running 4 tests
+test editable_repick_changes_only_the_expected_part_of_the_track ... ok
+test invalid_mode_is_rejected ... ok
+test local_harmonic_shaping_preserves_rest_and_later_note ... ok
+test source_analysis_and_render_are_native ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+exit_code=0

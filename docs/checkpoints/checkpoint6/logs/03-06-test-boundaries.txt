@@ -1,0 +1,11 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 1.79s
+     Running tests/boundaries.rs (/tmp/target-sc/debug/build/spectracraft-mono/544ffa133277a180/out/boundaries-544ffa133277a180)
+
+running 2 tests
+test supported_pitch_patch_preserves_every_other_cue_and_is_atomic ... ok
+test unsupported_or_cross_event_patch_is_rejected ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+exit_code=0

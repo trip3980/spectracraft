@@ -1,0 +1,4 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `dev` profile [unoptimized] target(s) in 24.73s
+02a6f3cb52da89ed1172430a48c3da545445de0c4d49aa7912c11c6761a0084a  /tmp/spectracraft-qa
+exit_code=0

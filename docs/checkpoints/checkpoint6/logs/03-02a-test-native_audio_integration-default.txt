@@ -1,0 +1,16 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 2.10s
+     Running tests/native_audio_integration.rs (/tmp/target-sc/debug/build/spectracraft-mono/19d48bcea6d88204/out/native_audio_integration-19d48bcea6d88204)
+
+running 7 tests
+test v01_v06_v14_v15_solo_voice_gender_agnostic_ensemble_rejected_and_stages_bypass_clean ... ok
+test v03_common_path_agreement_across_pipeline_jobs_and_reperform_all_classes ... ok
+test v04_a06_fresh_child_process_renders_from_cues_only_after_source_wav_deleted_and_rejects_pcm_smuggling ... ok
+test v04_source_free_serialization_roundtrip_drops_source_buffer ... ok
+test v05_voicing_only_change_reuses_immutable_evidence_without_reanalysis ... ok
+test v07_stale_and_cancelled_jobs_never_publish ... ok
+test v08_v11_measurement_job_is_observational_and_isolated_from_session_state ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.18s
+
+exit_code=0

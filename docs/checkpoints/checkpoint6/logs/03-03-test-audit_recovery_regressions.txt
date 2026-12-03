@@ -1,0 +1,20 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 1.98s
+     Running tests/audit_recovery_regressions.rs (/tmp/target-sc/debug/build/spectracraft-mono/9448db0156a9bcee/out/audit_recovery_regressions-9448db0156a9bcee)
+
+running 11 tests
+test h02_original_overwrite_protection_covers_aliases_links_and_daw_bundle ... ok
+test h03_h04_stale_load_after_undo_rejected_and_stage2_config_drift_detected ... ok
+test h08_m01_m02_common_span_report_smooth_delta_and_gentle_eq_tail ... ok
+test h09_h10_bass_percussion_controls_and_strict_qualification_gates ... ok
+test r04_preset_loader_rejects_invalid_rig_unknown_source_and_full_session_without_mutating ... ok
+test r06_guards_reject_stale_load_wav_undo_epoch_and_region_edit_config_drift ... ok
+test r07_smooth_and_reduce_noise_converge_continuously_as_strength_approaches_zero ... ok
+test r08_preserve_tail_drains_crossover_and_mic_impulse_cleanly ... ok
+test r16_stereo_mic_itd_is_not_double_applied ... ok
+test r17_r18_technical_report_short_buffers_no_panic_and_silence_abstains ... ok
+test r20_r21_tile_cache_accounting_cancelled_outcome_and_bypassed_digest_stability ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.33s
+
+exit_code=0

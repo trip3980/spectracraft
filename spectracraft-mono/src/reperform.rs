@@ -4206,14 +4206,15 @@ fn analyze_pitched_with_config(
             .map(|k| frame_hyps[k].first().map_or(0, |h| h.harmonic_count))
             .sum::<usize>() as f64
             / len as f64;
-        let max_rate_cents_per_s = if len >= 3 {
+        let mean_rate_cents_per_s = if len >= 3 {
             (a..b - 1)
                 .map(|k| cents_diff(selected[k + 1].unwrap(), selected[k].unwrap()).abs() / HOP_S)
-                .fold(0.0, f64::max)
+                .sum::<f64>()
+                / (len - 1) as f64
         } else {
             0.0
         };
-        if len < 6 || (mean_harm < 1.5 && max_rate_cents_per_s > 9000.0) {
+        if len < 6 || (mean_harm < 1.5 && mean_rate_cents_per_s > 9000.0) {
             for k in a..b {
                 status[k] = EvidenceStatus::OutOfTarget;
                 selected[k] = None;
@@ -7192,6 +7193,309 @@ mod source_regen_tests {
             let dry = perf.synthesize_dry_for_source(src).unwrap();
             assert_eq!(dry.len(), sig.len());
             assert!(dry.iter().any(|&v| v.abs() > 0.01));
+        }
+    }
+
+    #[test]
+    fn section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases() {
+        let rate = 48_000_u32;
+        let sources = crate::studio_catalog::source_catalog();
+        let tuba = crate::studio_catalog::find_source_by_id(&sources, "winds___brass_bbb_tuba")
+            .expect("tuba source entry")
+            .1;
+
+        let render_brass_tone =
+            |buf: &mut [f32],
+             s_sec: f64,
+             e_sec: f64,
+             amp: f64,
+             att_s: f64,
+             rel_s: f64,
+             mut f0_at: Box<dyn FnMut(f64) -> f64>| {
+                let s_idx = (s_sec * f64::from(rate)).round() as usize;
+                let end_idx = ((e_sec * f64::from(rate)).round() as usize).min(buf.len());
+                let dur = (e_sec - s_sec).max(1e-6);
+                let mut phase = 0.0_f64;
+                for (k, slot) in buf[s_idx..end_idx].iter_mut().enumerate() {
+                    let lt = k as f64 / f64::from(rate);
+                    let hz = f0_at(lt);
+                    phase += TAU * hz / f64::from(rate);
+                    let att = if att_s > 0.0 {
+                        (lt / att_s).clamp(0.0, 1.0)
+                    } else {
+                        1.0
+                    };
+                    let rel = if rel_s > 0.0 {
+                        ((dur - lt) / rel_s).clamp(0.0, 1.0)
+                    } else {
+                        1.0
+                    };
+                    let sample = amp
+                        * att
+                        * rel
+                        * (phase.sin()
+                            + 0.55 * (2.0 * phase).sin()
+                            + 0.30 * (3.0 * phase).sin()
+                            + 0.15 * (4.0 * phase).sin());
+                    *slot += sample as f32;
+                }
+            };
+
+        // 1. Low-frequency sustained note (36.71 Hz D1): crisp onset/offset recovery.
+        {
+            let mut sig = vec![0.0_f32; rate as usize];
+            render_brass_tone(
+                &mut sig,
+                0.150,
+                0.800,
+                0.28,
+                0.015,
+                0.020,
+                Box::new(|_| 36.71),
+            );
+            let (perf, _) = analyze_for_source(&sig, rate, tuba).unwrap();
+            assert_eq!(perf.notes.len(), 1);
+            assert!(
+                (perf.notes[0].start - 0.150).abs() <= 0.015,
+                "low-register onset error too large: start={}",
+                perf.notes[0].start
+            );
+            assert!(
+                (perf.notes[0].end - 0.800).abs() <= 0.015,
+                "low-register offset error too large: end={}",
+                perf.notes[0].end
+            );
+            assert!(cents_diff(dsp::median(&perf.notes[0].hz), 36.71).abs() < 20.0);
+        }
+
+        // 2. Short silent pause (50 ms) between identical low notes: must NOT bridge across silence.
+        {
+            let mut sig = vec![0.0_f32; rate as usize];
+            render_brass_tone(
+                &mut sig,
+                0.100,
+                0.440,
+                0.26,
+                0.012,
+                0.012,
+                Box::new(|_| 36.71),
+            );
+            render_brass_tone(
+                &mut sig,
+                0.490,
+                0.850,
+                0.26,
+                0.012,
+                0.015,
+                Box::new(|_| 36.71),
+            );
+            let (perf, _) = analyze_for_source(&sig, rate, tuba).unwrap();
+            assert_eq!(
+                perf.notes.len(),
+                2,
+                "50 ms silent pause between identical low notes must remain split, got {:?}",
+                perf.notes
+                    .iter()
+                    .map(|n| (n.start, n.end))
+                    .collect::<Vec<_>>()
+            );
+            assert!(
+                perf.notes[1].start - perf.notes[0].end >= 0.030,
+                "silent gap must not be filled by boundary recovery: n0_end={}, n1_start={}",
+                perf.notes[0].end,
+                perf.notes[1].start
+            );
+        }
+
+        // 3. Closely spaced unrelated notes (25 ms gap AND 0 ms legato step): must NOT invent continuity.
+        {
+            let mut sig = vec![0.0_f32; rate as usize * 2];
+            render_brass_tone(
+                &mut sig,
+                0.100,
+                0.450,
+                0.26,
+                0.012,
+                0.012,
+                Box::new(|_| 36.71),
+            );
+            render_brass_tone(
+                &mut sig,
+                0.475,
+                0.825,
+                0.26,
+                0.012,
+                0.012,
+                Box::new(|_| 51.91),
+            );
+            render_brass_tone(
+                &mut sig,
+                0.980,
+                1.330,
+                0.26,
+                0.012,
+                0.005,
+                Box::new(|_| 36.71),
+            );
+            render_brass_tone(
+                &mut sig,
+                1.330,
+                1.700,
+                0.28,
+                0.008,
+                0.015,
+                Box::new(|_| 55.00),
+            );
+            let (perf, _) = analyze_for_source(&sig, rate, tuba).unwrap();
+            assert_eq!(
+                perf.notes.len(),
+                4,
+                "closely spaced and legato unrelated notes must remain 4 distinct notes, got {:?}",
+                perf.notes
+                    .iter()
+                    .map(|n| (n.start, n.end, dsp::median(&n.hz)))
+                    .collect::<Vec<_>>()
+            );
+            let expected = [36.71, 51.91, 36.71, 55.00];
+            for (note, &exp_hz) in perf.notes.iter().zip(&expected) {
+                let med = dsp::median(&note.hz);
+                assert!(
+                    cents_diff(med, exp_hz).abs() < 30.0,
+                    "expected {exp_hz} Hz, got {med} Hz"
+                );
+            }
+        }
+
+        // 4. Quiet coherent fundamental (-38 dBFS peak at 41.20 Hz E1).
+        {
+            let mut sig = vec![0.0_f32; rate as usize];
+            render_brass_tone(
+                &mut sig,
+                0.150,
+                0.780,
+                0.012,
+                0.015,
+                0.020,
+                Box::new(|_| 41.20),
+            );
+            let (perf, _) = analyze_for_source(&sig, rate, tuba).unwrap();
+            assert_eq!(perf.notes.len(), 1);
+            assert!(cents_diff(dsp::median(&perf.notes[0].hz), 41.20).abs() < 25.0);
+        }
+
+        // 5. Overlapping release tail (36.71 Hz release overlapping 55.00 Hz attack at 0.500 s).
+        {
+            let mut sig = vec![0.0_f32; rate as usize];
+            render_brass_tone(
+                &mut sig,
+                0.100,
+                0.560,
+                0.24,
+                0.015,
+                0.110,
+                Box::new(|_| 36.71),
+            );
+            render_brass_tone(
+                &mut sig,
+                0.500,
+                0.880,
+                0.30,
+                0.012,
+                0.020,
+                Box::new(|_| 55.00),
+            );
+            let (perf, _) = analyze_for_source(&sig, rate, tuba).unwrap();
+            assert_eq!(
+                perf.notes.len(),
+                2,
+                "overlapping release into unrelated attack must segment into 2 notes"
+            );
+            assert!(cents_diff(dsp::median(&perf.notes[0].hz), 36.71).abs() < 30.0);
+            assert!(cents_diff(dsp::median(&perf.notes[1].hz), 55.00).abs() < 30.0);
+        }
+
+        // 6. Continuous pitch bend (43.65 Hz F1 -> 48.99 Hz G1 smooth +200 cent glide).
+        {
+            let mut sig = vec![0.0_f32; rate as usize];
+            render_brass_tone(
+                &mut sig,
+                0.120,
+                0.780,
+                0.26,
+                0.015,
+                0.020,
+                Box::new(|lt| {
+                    let u = ((lt - 0.10) / 0.45).clamp(0.0, 1.0);
+                    43.65 * 2.0_f64.powf(u * 200.0 / 1200.0)
+                }),
+            );
+            let (perf, _) = analyze_for_source(&sig, rate, tuba).unwrap();
+            assert_eq!(
+                perf.notes.len(),
+                1,
+                "smooth continuous bend must remain 1 note"
+            );
+            let n = &perf.notes[0];
+            let head = dsp::median(&n.hz[..8.min(n.hz.len())]);
+            let tail = dsp::median(&n.hz[n.hz.len().saturating_sub(8)..]);
+            assert!(
+                tail - head > 3.5,
+                "continuous bend trajectory must be preserved: head={head}, tail={tail}"
+            );
+        }
+
+        // 7. Vibrato (58.27 Hz Bb1 with 5.5 Hz +-35 cents modulation).
+        {
+            let mut sig = vec![0.0_f32; rate as usize];
+            render_brass_tone(
+                &mut sig,
+                0.120,
+                0.820,
+                0.26,
+                0.015,
+                0.020,
+                Box::new(|lt| 58.27 * 2.0_f64.powf((35.0 * (TAU * 5.5 * lt).sin()) / 1200.0)),
+            );
+            let (perf, _) = analyze_for_source(&sig, rate, tuba).unwrap();
+            assert_eq!(perf.notes.len(), 1);
+            let hz = &perf.notes[0].hz;
+            assert!(cents_diff(dsp::median(hz), 58.27).abs() < 20.0);
+            let min_hz = hz.iter().copied().fold(f64::INFINITY, f64::min);
+            let max_hz = hz.iter().copied().fold(0.0_f64, f64::max);
+            assert!(
+                max_hz - min_hz > 1.2,
+                "vibrato excursion must survive: min={min_hz}, max={max_hz}"
+            );
+        }
+
+        // 8. Unpitched broadband excitation: zero pitched notes invented.
+        {
+            let mut sig = vec![0.0_f32; rate as usize];
+            let mut lcg = 0x9E37_79B9_7F4A_7C15_u64;
+            let s_idx = (0.15 * f64::from(rate)) as usize;
+            let e_idx = (0.55 * f64::from(rate)) as usize;
+            for slot in &mut sig[s_idx..e_idx] {
+                lcg = lcg.wrapping_mul(6364136223846793005).wrapping_add(1);
+                let white = ((lcg >> 33) as f64 / (u32::MAX >> 1) as f64) - 1.0;
+                *slot = (0.18 * white) as f32;
+            }
+            let (perf, _) = analyze_for_source(&sig, rate, tuba).unwrap();
+            assert!(
+                perf.notes.is_empty(),
+                "unpitched broadband excitation must not invent pitched notes, got {}",
+                perf.notes.len()
+            );
+        }
+
+        // 9. True digital silence: zero notes and all Silence status.
+        {
+            let sig = vec![0.0_f32; rate as usize];
+            let (perf, _) = analyze_for_source(&sig, rate, tuba).unwrap();
+            assert!(perf.notes.is_empty());
+            assert!(perf
+                .frame_evidence
+                .iter()
+                .all(|fe| fe.status == EvidenceStatus::Silence));
         }
     }
 }

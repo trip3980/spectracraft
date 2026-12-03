@@ -1,0 +1,81 @@
+   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Finished `test` profile [unoptimized] target(s) in 26.92s
+     Running tests/solo_instrument_verification.rs (/tmp/target-sc/debug/build/spectracraft-mono/a35f44249c2e392c/out/solo_instrument_verification-a35f44249c2e392c)
+
+running 1 test
+test controlled_solo_instrument_real_archive_verification ... 
+================ CONTROLLED SOLO-INSTRUMENT VERIFICATION ================
+Archive Source : Real Recorded Fixture — Slow solo (2011-01-08) — Channel-0 Mono Derivative (David Monniaux (2011-01-08); CC BY-SA 3.0 / GFDL) [sha256=9001becdbe7d45e944bb5c3da09066819f9880babab40bea09e591480c598bf3]
+Extracted Cues : 131 notes (40.31 s @ 44100 Hz)
+Capture Rig    : Shure SM7B @ 2.0 ft | 10x10x10 ft padded (wedge_foam_2in) | Source center @ 5.0 ft
+Before Inst.   : Solo Plucked String (Acoustic Guitar) (84%)
+After Inst.    : Solo Plucked String (Acoustic Guitar) (84%)
+
+--- BEFORE FINDINGS (BLIND: RAW ARCHIVE ONLY) ---
+  [measured] Noise Floor | Noise floor / SNR: -56.9 dBFS (SNR 38.4 dB) (12th-percentile frame floor vs -21.2 dBFS RMS)
+  [measured] Hum & Stationary Noise | 50 / 60 Hz & stationary floor: 50 Hz: -67.3 dBFS · 60 Hz: -81.6 dBFS (Stationary power fraction 0.0%)
+  [inferred] Hum & Stationary Noise | Mains hum assessment: Detected stationary 50 Hz mains hum (Inferred from narrowband lower-quartile prominence against ±12 Hz flanks)
+  [measured] Spectral Balance | Centroid, tilt & bands: Centroid 1225 Hz · Tilt -0.3 dB/oct (Low -43.7 · Mid -22.0 · Presence -29.0 · Air -45.2 dBFS)
+  [measured] Shimmer & Phase | 4–16 kHz coherence & modulation: Coherence 0.29 · Mod index 1.13 (Measured from 2nd-order STFT phase consistency and envelope variation)
+  [inferred] Shimmer & Phase | Upper-band stability: Moderate upper-band modulation without anomalous phase dispersion (Cautious interpretation from 4–16 kHz phase/modulation metrics)
+  [measured] DC & Clipping | DC offset & full-scale clips: DC -0.00003 (-89.4 dBFS) · Clips: 0 (Sample peak -7.28 dBFS · True peak -7.27 dBTP)
+  [measured] Dynamic Range | Loudness, range & crest: -20.2 LUFS · DR 15.9 dB · Crest 13.9 dB (Dropouts: 0 · Click impulses: 0)
+  [inferred] Mic & Room Signature | Acoustic capture estimate: reverberant room signature (est. RT60 ~0.45 s); steep high-frequency rolloff (dynamic/ribbon mic or off-axis capture) (Cautious blind inference from raw envelope decay and spectral tilt)
+  [measured] Energy Conservation | Parseval FFT diagnostic: PASS (max rel err 5.73e-8) (Diagnostic check only; audio samples are never modified)
+  [inferred] Instrument Type | Blind instrument classification: Solo Plucked String (Acoustic Guitar) (conf 84%) (Family `plucked_string_guitar`; zero foreign instrument signatures detected)
+  [measured] Harmonic Structure | F0 register, HNR & partial balance: F0 668.2 Hz (485–980 Hz) · HNR 45.0 dB · Odd/Even +6.0 dB (Attack rise 7.6 dB · Decay 45.7 dB/s · 95% rolloff 3575 Hz · ~6.0 partials)
+  [inferred] Harmonic Structure | Harmonic profile assessment: Harmonic plucked-string series (median F0 668.2 Hz, range 485–980 Hz, HNR 45.0 dB, odd/even +6.0 dB, ~6.0 partials) (Voiced frame fraction 99% across active passages)
+  [inferred] Spatial Relationships | DRR, distance & elevation cues: DRR 8.0 dB · Est. dist ~3.9 ft · Est. height ~3.6 ft (Close/direct-dominated pickup (signal-inferred est. ~3.9 ft ±1.5 ft, DRR 8.0 dB; coherent 3.9 ms boundary bounce -> est. source elevation ~3.6 ft; mono heuristic))
+  [inferred] Room Type & Materials | Acoustic room & boundary signature: Small-to-medium controlled studio room (signal-inferred, uncertain) · Light-to-moderate acoustic treatment (signal-inferred, uncertain) (HF damping 23.2 dB · Early refl -13.7 dB · Eff. RT60 0.45 s)
+  [inferred] Microphone Signature | Transducer contour & SM7 audit: Shure SM7-class dynamic cardioid (sub-55 Hz rolloff -8.9 dB, >10 kHz rolloff -20.5 dB, SM7 fit 0.82) (Sub-55 Hz -8.9 dB · 200 Hz -16.0 dB · 3–6 kHz -5.2 dB · >10 kHz -20.5 dB · BW 8000 Hz)
+
+--- AFTER FINDINGS (BLIND: FINAL EXPORT ONLY) ---
+  [measured] Residual Noise | Noise floor / SNR: -107.9 dBFS (SNR 84.4 dB) (Final RMS -26.3 dBFS · Stationary fraction 0.0%)
+  [measured] Loudness & True Peak | BS.1770 LUFS & 4× True Peak: -25.81 LUFS · -6.73 dBTP (Sample peak -6.74 dBFS · DR 16.0 dB · Crest 19.5 dB)
+  [measured] Spectral Balance | Centroid, tilt & bands: Centroid 1055 Hz · Tilt -0.1 dB/oct (Low -51.1 · Mid -26.5 · Presence -39.9 · Air -48.3 dBFS)
+  [measured] Defect Audit | DC, clips, hum, dropouts, clicks: None detected (0 clips, 0 dropouts, 0 clicks, no DC, no mains hum) (DC +0.00000 · 50 Hz -120.0 dBFS · 60 Hz -120.0 dBFS)
+  [measured] Body Resonance | 100 / 200 Hz band prominence: 100 Hz: -3.71 dB · 200 Hz: -3.71 dB (Measured strictly on final export against flanking 1/3-octave bands)
+  [inferred] Body Resonance | Body contribution assessment: No prominent 100/200 Hz body-resonance peaks above flanking bands (Blind inference from final 1/3-octave contour)
+  [inferred] Room Tail | Decay & tail envelope: Est. RT60 0.37 s · End tail -84.9 dBFS (Estimated from final-export decay curve and last-5% tail floor)
+  [measured] Shimmer & Phase | 4–16 kHz coherence & modulation: Coherence 0.57 · Mod index 0.75 (Measured strictly on final export upper band)
+  [measured] Energy Conservation | Parseval FFT diagnostic: PASS (max rel err 6.53e-8) (Diagnostic check only; audio samples are never modified)
+  [inferred] Instrument Type | Blind instrument classification: Solo Plucked String (Acoustic Guitar) (conf 84%) (Family `plucked_string_guitar`; zero foreign instrument signatures detected)
+  [measured] Harmonic Structure | F0 register, HNR & partial balance: F0 658.2 Hz (332–980 Hz) · HNR 45.0 dB · Odd/Even +3.0 dB (Attack rise 7.1 dB · Decay 95.1 dB/s · 95% rolloff 1981 Hz · ~7.0 partials)
+  [inferred] Harmonic Structure | Harmonic profile assessment: Harmonic plucked-string series (median F0 658.2 Hz, range 332–980 Hz, HNR 45.0 dB, odd/even +3.0 dB, ~7.0 partials) (Voiced frame fraction 99% across active passages)
+  [inferred] Spatial Relationships | DRR, distance & elevation cues: DRR 9.0 dB · Est. dist ~2.8 ft · Est. height ~4.0 ft (Close/direct-dominated pickup (signal-inferred est. ~2.8 ft ±1.5 ft, DRR 9.0 dB; coherent 5.1 ms boundary bounce -> est. source elevation ~4.0 ft; mono heuristic))
+  [inferred] Room Type & Materials | Acoustic room & boundary signature: Small padded / foam-treated room (~10×10×10 ft class; signal-inferred, uncertain) · Padded / heavy porous acoustic absorption (wedge foam class; signal-inferred, uncertain) (HF damping 21.8 dB · Early refl -5.5 dB · Eff. RT60 0.13 s)
+  [inferred] Microphone Signature | Transducer contour & SM7 audit: Shure SM7-class dynamic cardioid (sub-55 Hz rolloff -17.3 dB, >10 kHz rolloff -8.0 dB, SM7 fit 0.82) (Sub-55 Hz -17.3 dB · 200 Hz -21.2 dB · 3–6 kHz -13.8 dB · >10 kHz -8.0 dB · BW 12500 Hz)
+
+--- COMPARISON SUMMARY (NUMERIC DELTAS) ---
+  50 Hz energy : -67.3 dBFS -> -120.0 dBFS | 50 Hz energy -52.7 dB
+  Noise floor : -56.9 dBFS -> -107.9 dBFS | Noise floor -51.0 dB
+  Body resonance (100/200 Hz) : -6.33 / -6.99 dB -> -3.71 / -3.71 dB | Body peaks at 100/200 Hz visible (100 Hz -3.71 dB, 200 Hz -3.71 dB prominence; delta +2.62/+3.28 dB)
+  Integrated loudness : -20.20 LUFS -> -25.81 LUFS | Integrated loudness -5.60 LU
+  True peak : -7.27 dBTP -> -6.73 dBTP | True peak +0.54 dBTP
+  Spectral centroid : 1225 Hz -> 1055 Hz | Spectral centroid -170 Hz
+  Air band (6–20 kHz) : -45.2 dBFS -> -48.3 dBFS | Air band energy -3.1 dB
+  Room tail RT60 : 0.45 s -> 0.13 s | Estimated room tail -0.32 s
+  Continuity & transients : 0 dropouts / 0 clicks -> 0 dropouts / 0 clicks | No unexpected dropouts or clicks (0 dropouts, 0 click transients in final output)
+
+--- SIGNATURE VERIFICATION CHECKS ---
+  [GREEN] Instrument identity preserved & zero foreign signatures — Before=`plucked_string_guitar` (84%) -> After=`plucked_string_guitar` (84%); foreign_flags=none
+  [GREEN] Original archive noise, crackle, hum & vintage mic/room signatures absent — Noise floor -56.9 -> -107.9 dBFS · SNR 38.4 -> 84.4 dB · Clicks 0 -> 0 · Dropouts 0 -> 0 · Stationary 0.0% -> 0.00% · Upper coherence 0.29 -> 0.57
+  [GREEN] Applied Shure SM7 (@ 2 ft) & 10×10×10 ft padded room signatures match — SM7 match=true (score 0.82, sub-55 -17.3 dB, >10k -8.0 dB) · Room=`Padded / heavy porous acoustic absorption (wedge foam class; signal-inferred, uncertain)` (HF damp 21.8 dB, eff RT60 0.13 s) · Spatial DRR 9.0 dB (est dist ~2.8 ft)
+  [GREEN] Harmonic content & pitch register consistent with input instrument — Median F0 668.2 -> 658.2 Hz (ratio 1.02×) · HNR 45.0 -> 45.0 dB · Odd/Even +6.0 -> +3.0 dB · Partials 6.0 -> 7.0
+=========================================================================
+
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 129.03s
+
+exit_code=0
+a4bb7820504a7a7fa5099528187e612b16397cddb06aab266bc55770b0f789bb  target/qualification-evidence/solo-instrument/real-archive-verification/final-export-sm7-padded.wav
+3f215013d120a6d97796b571f1d60b453584d3d057ca71f34677ef42b54bd019  target/qualification-evidence/solo-instrument/real-archive-verification/solo-verification-report.docx
+a3148bf949049b5ab97f2eebb58c710cb235b889ff6790f6a82bef7f36cdb1ff  target/qualification-evidence/solo-instrument/real-archive-verification/solo-verification-report-docx-explicit-fallback.md
+11abd95120b6256ebbb7c723eb40e193b04d6e1c49c1fde6db6c2bd63604ac54  target/qualification-evidence/solo-instrument/real-archive-verification/solo-verification-report.md
+0c8ceb2245d9c8cc2a967c8ce5be71ccaf6ad7a0f7fcc797d5fe3ac45c29211d  target/qualification-evidence/solo-instrument/real-archive-verification/solo-verification-report.pdf
+a298f2fa1388f49a6ba25ad2269ebb9c82a652c18631524d32fb396af5303df3  target/qualification-evidence/solo-instrument/synthetic-engineering-control/final-export-sm7-padded.wav
+e4cc49763144f7d145808a2e356ce1605e53ee2764309693a261ebbf1135bf01  target/qualification-evidence/solo-instrument/synthetic-engineering-control/solo-verification-report-docx-explicit-fallback.md
+e4cc49763144f7d145808a2e356ce1605e53ee2764309693a261ebbf1135bf01  target/qualification-evidence/solo-instrument/synthetic-engineering-control/solo-verification-report-docx-fallback.md
+23c33811e1b448cb3954fc777537eda12a74eac3f83fa52c8d80c9e7b90474f2  target/qualification-evidence/solo-instrument/synthetic-engineering-control/solo-verification-report.md
+d0178a4360e42a0f247775882a964184607f6047054b5c34598eb2768b1e5fb4  target/qualification-evidence/solo-instrument/synthetic-engineering-control/solo-verification-report.pdf
