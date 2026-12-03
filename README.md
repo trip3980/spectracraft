@@ -55,7 +55,7 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 ├── src-tauri/                         # Tauri 2 mobile-only packaging shell (Android & iOS; excluded from root Cargo workspace)
 │   ├── Cargo.toml                     # Standalone crate linking spectracraft-mono (default-features = false)
 │   ├── tauri.conf.json                # Mobile bundle config
-│   ├── mobile-shell/                  # Minimal static mobile container shell (zero TypeScript/React/Express)
+│   ├── mobile-shell/                  # Minimal static mobile placeholder shell (interactive mobile UI unfinished; zero TypeScript/React/Express)
 │   ├── capabilities/default.json      # Tauri 2 ACL permissions
 │   ├── icons/                         # App icons (32x32, 128x128, 512x512)
 │   └── src/                           # Thin Rust IPC bridge (lib.rs with mobile_entry_point + main.rs)
@@ -130,7 +130,7 @@ See [`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md) for full lifecycle mapp
 
 ### 4. Tauri 2 Mobile Shell (iOS & Android — Mobile-Only)
 
-`src-tauri/` remains excluded from the root Cargo workspace (`exclude = ["src-tauri"]`) and serves as SpectraCraft's **mobile-only** shell for iOS and Android over `spectracraft-mono` (`default-features = false`, GPUI-free). Desktop builds use native GPUI (`apps/spectracraft-gpui`). `src-tauri/src/lib.rs` wires the Stage 1–5 workstation workflow directly via native Rust IPC (`#[cfg_attr(mobile, tauri::mobile_entry_point)]`) backed by `spectracraft_mono::session_ledger::RevisionLedger`, with a strict CSP (`src-tauri/tauri.conf.json`), least-privilege capability (`src-tauri/capabilities/default.json`), and Rust-owned `ScopedHandleRegistry` (`tauri-media://<id>`). Signing identities / keystores are intentionally not committed.
+`src-tauri/` remains excluded from the root Cargo workspace (`exclude = ["src-tauri"]`) and serves as SpectraCraft's **mobile-only** packaging backend for iOS and Android over `spectracraft-mono` (`default-features = false`, GPUI-free). Desktop builds use native GPUI (`apps/spectracraft-gpui`). `src-tauri/src/lib.rs` wires the Stage 1–5 workstation IPC commands directly in native Rust (`#[cfg_attr(mobile, tauri::mobile_entry_point)]`) backed by `spectracraft_mono::session_ledger::RevisionLedger`, with a strict CSP (`src-tauri/tauri.conf.json`), least-privilege capability (`src-tauri/capabilities/default.json`), and Rust-owned `ScopedHandleRegistry` (`tauri-media://<id>`). Note: `src-tauri/mobile-shell/index.html` is currently a static packaging placeholder — interactive mobile controls and signed Android/iOS device runs remain unfinished (`NOT RUN`). Signing identities / keystores are intentionally not committed.
 
 ```sh
 # iOS (macOS + Xcode 15+ + CocoaPods required)
@@ -187,7 +187,9 @@ You can also trigger any of the four targets directly from the native GPUI **Exp
 cargo test --locked
 cargo fmt --all --check
 cargo clippy --locked --lib --bins --tests -- -D warnings
-cargo deny --locked check advisories
+cargo deny --locked --workspace --config deny.toml check advisories bans licenses sources
+cargo deny --locked --manifest-path spectracraft-mono/Cargo.toml --all-features --config spectracraft-mono/deny.toml check advisories bans licenses sources
+cargo deny --locked --manifest-path src-tauri/Cargo.toml --config spectracraft-mono/deny.toml check advisories bans licenses sources
 
 # Native GPUI desktop tests & lint (Rust 1.100.0)
 cargo test --locked -p spectracraft-gpui

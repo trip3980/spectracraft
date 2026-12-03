@@ -8,14 +8,15 @@
 #   exact pinned GPUI/Zed/wgpu Git repositories required by `apps/spectracraft-gpui`.
 #
 # Run locally:
-#   cargo deny check                                  # Workspace policy
-#   cargo deny --manifest-path spectracraft-mono/Cargo.toml check -c spectracraft-mono/deny.toml
+#   cargo deny --locked --workspace --config deny.toml check
+#   cargo deny --locked --manifest-path spectracraft-mono/Cargo.toml --config spectracraft-mono/deny.toml check
 
 [graph]
 all-features = false
 
 [advisories]
 version = 2
+unmaintained = "all"
 ignore = []
 
 [licenses]

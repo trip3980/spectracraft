@@ -420,9 +420,43 @@ fn run_controlled_solo_verification(
     assert!(md_text.contains("Instrument Type"));
     assert!(md_text.contains("Microphone Signature"));
 
-    let docx_path = out_dir.join("solo-verification-report-docx-fallback.md");
-    let docx_receipt = export_report(&report, &docx_path, "docx").expect("docx fallback export");
-    assert!(docx_receipt.fallback_used);
+    #[cfg(feature = "docx")]
+    {
+        let docx_path = out_dir.join("solo-verification-report.docx");
+        let docx_receipt = export_report(&report, &docx_path, "docx").expect("native docx export");
+        assert!(!docx_receipt.fallback_used);
+        assert_eq!(docx_receipt.actual_format, "docx");
+        assert_eq!(docx_receipt.extension, "docx");
+        let docx_bytes = std::fs::read(&docx_path).expect("read exported DOCX");
+        let (doc_title, block_count) =
+            spectracraft_mono::report_export::inspect_docx_package_summary(&docx_bytes)
+                .expect("inspect exported OOXML DOCX package");
+        assert!(!doc_title.is_empty());
+        assert!(
+            block_count >= 5,
+            "expected populated DOCX body blocks, got {block_count}"
+        );
+    }
+
+    #[cfg(not(feature = "docx"))]
+    {
+        let docx_path = out_dir.join("solo-verification-report-docx-fallback.md");
+        let docx_receipt =
+            export_report(&report, &docx_path, "docx").expect("docx markdown fallback export");
+        assert!(docx_receipt.fallback_used);
+        assert_eq!(docx_receipt.actual_format, "markdown");
+    }
+
+    // Explicitly verify the documented DOCX -> Markdown fallback formatter regardless of feature set.
+    let fallback_md_path = out_dir.join("solo-verification-report-docx-explicit-fallback.md");
+    let fallback_receipt = spectracraft_mono::report_export::export_report_markdown(
+        &report,
+        &fallback_md_path,
+        "docx",
+    )
+    .expect("explicit docx markdown fallback export");
+    assert!(fallback_receipt.fallback_used);
+    assert_eq!(fallback_receipt.actual_format, "markdown");
 }
 
 fn qualification_output_dir(subdir: &str) -> PathBuf {

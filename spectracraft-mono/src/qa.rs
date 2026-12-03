@@ -1016,10 +1016,9 @@ pub fn guitar_pitch_check(
     Ok(serde_json::to_value(report)?)
 }
 
-/// Full-track guitar verification harness: verifies source SHA-256 unchanged,
-/// extracts source-free cues, verifies bit-identical cue-only rerun, runs the
-/// independent pitch & envelope check (full track + 20-27 s + 25-26 s evidence),
-/// writes level-matched A/B WAV and same-scale waveforms/spectrograms + report.md.
+/// Guitar-specific Stage 1 regression harness (`guitar-verify` CLI fixture): verifies source
+/// SHA-256 unchanged, extracts guitar cues, verifies bit-identical cue-only rerun, and writes
+/// level-matched A/B WAV + report.md. General source-aware callers must use `verify_for_source`.
 pub fn guitar_verify(input: &Path, out: &Path) -> Result<serde_json::Value> {
     verify_for_source(input, out, None)
 }
@@ -1048,8 +1047,8 @@ pub fn prepare_or_reuse_source_performance(
     force_reanalyze: bool,
 ) -> Result<PreparedSourceCues> {
     let sources = crate::studio_catalog::load_source_catalog_from_disk_or_embedded();
-    let idx = source_index.min(sources.len().saturating_sub(1));
-    let source_entry = sources.get(idx).ok_or("Source catalog is empty")?;
+    let source_entry = crate::studio_catalog::get_validated_source(&sources, source_index)?;
+    let idx = source_index;
     let cap = crate::reperform::source_analysis_capability(source_entry);
 
     if cap == crate::reperform::SourceAnalysisCapability::Unsupported {
@@ -1177,6 +1176,7 @@ pub fn render_patched_cues_wav(
         return Err("Cue file exceeds 16 MiB safety limit".into());
     }
     let mut perf: crate::reperform::Performance = serde_json::from_slice(&in_bytes)?;
+    perf.validate_source_free_packet()?;
     let patches: Vec<crate::reperform::NoteEditPatch> =
         serde_json::from_reader(std::fs::File::open(patches_json)?)?;
     if patches.len() > 2_000 {
@@ -1189,10 +1189,10 @@ pub fn render_patched_cues_wav(
 
     // Reload strictly from serialized cue bytes before synthesis (zero original PCM).
     let reloaded: crate::reperform::Performance = serde_json::from_slice(&out_cues_bytes)?;
+    reloaded.validate_source_free_packet()?;
     let dry_sha256 = if let Some(src_idx) = source_index {
         let sources = crate::studio_catalog::load_source_catalog_from_disk_or_embedded();
-        let idx = src_idx.min(sources.len().saturating_sub(1));
-        let source = sources.get(idx).ok_or("Source catalog is empty")?;
+        let source = crate::studio_catalog::get_validated_source(&sources, src_idx)?;
         let voicing: crate::reperform::VoicingControls = match voicing_json {
             Some(p) => serde_json::from_reader(std::fs::File::open(p)?)?,
             None => crate::reperform::VoicingControls::default(),
@@ -1235,8 +1235,10 @@ pub fn verify_for_source(
     let duration_s = source.len() as f64 / f64::from(rate);
 
     let sources = crate::studio_catalog::load_source_catalog_from_disk_or_embedded();
-    let selected_source =
-        source_index.and_then(|idx| sources.get(idx.min(sources.len().saturating_sub(1))));
+    let selected_source = match source_index {
+        Some(idx) => Some(crate::studio_catalog::get_validated_source(&sources, idx)?),
+        None => None,
+    };
     let cues = if let Some(entry) = selected_source {
         let (perf, _label) = crate::reperform::analyze_for_source(&source, rate, entry)?;
         perf
@@ -1249,6 +1251,7 @@ pub fn verify_for_source(
 
     // Strict source-free cue-only rerun check from disk.
     let reloaded: Performance = serde_json::from_reader(std::fs::File::open(&cues_path)?)?;
+    reloaded.validate_source_free_packet()?;
     let (dry_a, dry_b) = if let Some(entry) = selected_source {
         let voicing = VoicingControls::default();
         (
@@ -1604,6 +1607,7 @@ pub fn export_guitar_variants(
         return Err("Expected mono WAV for guitar variant export".into());
     }
     let cues: Performance = serde_json::from_reader(std::fs::File::open(cues_path)?)?;
+    cues.validate_source_free_packet()?;
     if cues.rate() != spec.sample_rate || cues.samples() != source.len() {
         return Err("Cue packet rate and sample count must match the original WAV".into());
     }

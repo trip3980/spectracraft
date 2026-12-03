@@ -86,6 +86,7 @@ fn stale_result_rejected_on_source_swap_and_config_change() {
             guard,
             performance,
             samples,
+            ..
         } => {
             let err = session
                 .publish_dry_result(&guard, performance, samples)
@@ -108,6 +109,7 @@ fn stale_result_rejected_on_source_swap_and_config_change() {
         guard,
         performance,
         samples,
+        ..
     } = execute_job(JobRequest::DryRegen {
         spec: dry_spec_b,
         cancel: CancellationToken::new(),
@@ -155,6 +157,10 @@ fn end_to_end_parity_bypass_identity_undo_redo_and_export_guards() {
     let orig_disk_bytes = std::fs::read(&wav_path).unwrap();
 
     let mut session = AppSession::new(42);
+    assert_eq!(
+        session.current_source_entry().id,
+        spectracraft_mono::studio_catalog::DEFAULT_UNSPECIFIED_SOURCE_ID
+    );
     let id = session.allocate_artifact_id();
     let (art, name) = load_validated_wav_artifact(&wav_path, id).unwrap();
     let orig_sha = art.sha256.clone();
@@ -162,7 +168,9 @@ fn end_to_end_parity_bypass_identity_undo_redo_and_export_guards() {
 
     // Run Stage 1 via shared session + runner and compare directly against core `reperform`.
     let dry_spec = session.begin_dry_request().unwrap();
-    let direct_perf = reperform::analyze_guitar(&orig_samples, 48_000).unwrap();
+    let (direct_perf, _) =
+        reperform::analyze_for_source(&orig_samples, 48_000, session.current_source_entry())
+            .unwrap();
     let direct_dry = direct_perf
         .synthesize_dry_for_source_with_voicing(session.current_source_entry(), &session.voicing)
         .unwrap();
@@ -179,6 +187,7 @@ fn end_to_end_parity_bypass_identity_undo_redo_and_export_guards() {
         guard,
         performance,
         samples,
+        ..
     } = outcome
     else {
         panic!("expected DryReady");
@@ -383,6 +392,7 @@ fn runner_bounds_concurrency_coalesces_previews_and_shuts_down_cleanly() {
         guard,
         performance,
         samples,
+        ..
     } = execute_job(JobRequest::DryRegen {
         spec: dry_spec,
         cancel: CancellationToken::new(),
@@ -437,6 +447,305 @@ fn wav_loader_rejects_directories_control_chars_and_undersized_files() {
     let tiny = dir.join("tiny.wav");
     std::fs::write(&tiny, b"RIFF1234").unwrap();
     assert!(load_validated_wav_artifact(&tiny, 3).is_err());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a01_a02_a03_transactional_project_save_reopen_resave_and_immutable_evidence() {
+    use spectracraft_mono::app_session::LoadedNativeProject;
+    use spectracraft_mono::reperform::{NoteEditPatch, RepickPatch};
+
+    let dir = temp_dir("a01_a02_a03");
+    let ext_dir = dir.join("external_recordings");
+    std::fs::create_dir_all(&ext_dir).unwrap();
+    let orig_wav = ext_dir.join("source.wav");
+    make_plucked_test_wav(&orig_wav, 48_000, 220.0, 0.75);
+    let orig_bytes = std::fs::read(&orig_wav).unwrap();
+
+    let mut session = AppSession::new(77);
+    let id = session.allocate_artifact_id();
+    let (art, name) = load_validated_wav_artifact(&orig_wav, id).unwrap();
+    session.load_source_artifact(orig_wav.clone(), name, art);
+
+    // A02: Saving a project directly into `ext_dir` (which would overwrite `ext_dir/source.wav`) MUST fail!
+    assert!(
+        session.build_project_save_spec(&ext_dir).is_err(),
+        "must refuse project save into folder containing original recording source.wav"
+    );
+
+    // Stage 1 dry regen
+    let spec = session.begin_dry_request().unwrap();
+    let JobOutcome::DryReady {
+        guard,
+        performance,
+        render_instructions,
+        samples,
+    } = execute_job(JobRequest::DryRegen {
+        spec,
+        cancel: CancellationToken::new(),
+    })
+    .unwrap()
+    else {
+        panic!("expected DryReady");
+    };
+    let dry_v1 = session
+        .publish_dry_result_with_instructions(&guard, performance, render_instructions, samples)
+        .unwrap();
+    let ev_sha_initial = session.evidence_sha256.clone().unwrap();
+    assert!(session.render_instructions.is_none());
+    assert!(session.note_count() >= 1);
+    let initial_peak_level = session.selected_note_summary().unwrap().peak_level;
+
+    // A03: Stage 1 NoteEditPatch (`level_scale` + `re_picks`) must NOT alter `evidence_sha256`!
+    let patch_spec = session
+        .begin_note_patch_dry_request(NoteEditPatch {
+            index: 0,
+            level_scale: Some(0.80),
+            re_picks: Some(vec![RepickPatch {
+                offset_s: 0.12,
+                strength: 0.65,
+            }]),
+            repick: None,
+        })
+        .unwrap();
+    let JobOutcome::DryReady {
+        guard: pg,
+        performance: pp,
+        render_instructions: pinstr,
+        samples: ps,
+    } = execute_job(JobRequest::DryRegen {
+        spec: patch_spec,
+        cancel: CancellationToken::new(),
+    })
+    .unwrap()
+    else {
+        panic!("expected DryReady from note patch");
+    };
+    let dry_v2 = session
+        .publish_dry_result_with_instructions(&pg, pp, pinstr, ps)
+        .unwrap();
+    assert_eq!(
+        session.evidence_sha256.as_deref(),
+        Some(ev_sha_initial.as_str()),
+        "A03: note patch must preserve immutable Stage 1 evidence_sha256"
+    );
+    assert!(session.render_instructions.is_some());
+    assert_ne!(dry_v1.sha256, dry_v2.sha256);
+
+    // Undo / Redo restores both dry SHA and render_instructions cleanly
+    assert!(session.undo());
+    assert_eq!(session.dry.as_ref().unwrap().sha256, dry_v1.sha256);
+    assert!(session.render_instructions.is_none());
+    assert!(session.redo());
+    assert_eq!(session.dry.as_ref().unwrap().sha256, dry_v2.sha256);
+    assert!(session.render_instructions.is_some());
+
+    // Save Generation 1 into dedicated project folder `proj_dir`
+    let proj_dir = dir.join("guitar_project");
+    let save_v1 = session.build_project_save_spec(&proj_dir).unwrap();
+    save_v1.write_atomic().unwrap();
+    session.note_project_saved(&proj_dir);
+    assert!(proj_dir.join("instructions.json").exists());
+
+    // Close and reopen `proj_dir` into a fresh session
+    session.close_session();
+    let loaded_v1 = LoadedNativeProject::read_from_dir(&proj_dir).unwrap();
+    session.apply_loaded_project(loaded_v1).unwrap();
+    assert_eq!(
+        session.evidence_sha256.as_deref(),
+        Some(ev_sha_initial.as_str())
+    );
+    assert_eq!(session.dry.as_ref().unwrap().sha256, dry_v2.sha256);
+    assert!(session.dry_matches_current_config());
+    let reopened_summary = session.selected_note_summary().unwrap().clone();
+    assert!(
+        (reopened_summary.peak_level - initial_peak_level * 0.80).abs() < 1e-6,
+        "reopened project must preserve note summary scaled peak_level"
+    );
+    assert_eq!(reopened_summary.re_picks.len(), 1);
+
+    // A02: Ordinary WAV export to EITHER bundle `source.wav` OR external `orig_wav` MUST be rejected!
+    assert!(session
+        .export_artifact_atomic(ExportTarget::Dry, &proj_dir.join("source.wav"))
+        .is_err());
+    assert!(session
+        .export_artifact_atomic(ExportTarget::Dry, &orig_wav)
+        .is_err());
+
+    // Apply another edit after reopen and resave to the SAME project folder (`A02` + `A01`)
+    let patch_spec2 = session
+        .begin_note_patch_dry_request(NoteEditPatch {
+            index: 0,
+            level_scale: Some(0.50),
+            re_picks: None,
+            repick: None,
+        })
+        .unwrap();
+    let JobOutcome::DryReady {
+        guard: pg2,
+        performance: pp2,
+        render_instructions: pinstr2,
+        samples: ps2,
+    } = execute_job(JobRequest::DryRegen {
+        spec: patch_spec2,
+        cancel: CancellationToken::new(),
+    })
+    .unwrap()
+    else {
+        panic!("expected DryReady");
+    };
+    let dry_v3 = session
+        .publish_dry_result_with_instructions(&pg2, pp2, pinstr2, ps2)
+        .unwrap();
+    assert_ne!(dry_v2.sha256, dry_v3.sha256);
+
+    // Same-folder project resave spec succeeds!
+    let save_v2 = session
+        .build_project_save_spec(&proj_dir)
+        .expect("A02: same-folder resave of owned project bundle must be permitted");
+
+    // Verify transactional rollback (`A01`): tampering `save_v2.manifest` to become invalid or
+    // writing onto a blocked slot leaves Generation 1 (`dry_v2`) 100% readable!
+    std::fs::create_dir_all(proj_dir.join("capture.wav")).unwrap();
+    assert!(
+        save_v2.write_atomic().is_err(),
+        "save must fail cleanly when directory collides with bundle filename"
+    );
+    std::fs::remove_dir_all(proj_dir.join("capture.wav")).unwrap();
+    let still_gen1 = LoadedNativeProject::read_from_dir(&proj_dir).unwrap();
+    assert_eq!(
+        still_gen1.dry_artifact.as_ref().unwrap().sha256,
+        dry_v2.sha256,
+        "A01: failed resave must preserve previous valid generation untouched"
+    );
+
+    // Clean resave commits Generation 2 (`dry_v3`), and `cues.json` remains identical to Generation 1!
+    let cues_before = std::fs::read(proj_dir.join("cues.json")).unwrap();
+    save_v2.write_atomic().unwrap();
+    let cues_after = std::fs::read(proj_dir.join("cues.json")).unwrap();
+    assert_eq!(
+        cues_before, cues_after,
+        "A03: cues.json on disk must remain byte-for-byte immutable across note edits"
+    );
+    let loaded_v2 = LoadedNativeProject::read_from_dir(&proj_dir).unwrap();
+    assert_eq!(
+        loaded_v2.dry_artifact.as_ref().unwrap().sha256,
+        dry_v3.sha256
+    );
+
+    // External original WAV remained untouched throughout.
+    assert_eq!(std::fs::read(&orig_wav).unwrap(), orig_bytes);
+
+    #[cfg(unix)]
+    {
+        // Symlink alias to external original recording must also be rejected!
+        let alias_proj = dir.join("alias_proj");
+        std::fs::create_dir_all(&alias_proj).unwrap();
+        std::os::unix::fs::symlink(&orig_wav, alias_proj.join("source.wav")).unwrap();
+        assert!(
+            session.build_project_save_spec(&alias_proj).is_err(),
+            "A02: symlinked source.wav pointing at external original WAV must be rejected"
+        );
+    }
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a15_cancelled_dry_regen_aborts_promptly_and_reports_cancelled() {
+    let dir = temp_dir("a15_cancel");
+    let wav_path = dir.join("long_take.wav");
+    make_plucked_test_wav(&wav_path, 48_000, 196.0, 4.0);
+
+    let mut session = AppSession::new(88);
+    let id = session.allocate_artifact_id();
+    let (art, name) = load_validated_wav_artifact(&wav_path, id).unwrap();
+    session.load_source_artifact(wav_path, name, art);
+
+    let spec = session.begin_dry_request().unwrap();
+    let cancel = CancellationToken::new();
+    let cancel_trigger = cancel.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(2));
+        cancel_trigger.cancel();
+    });
+    cancel.cancel();
+
+    let outcome = execute_job(JobRequest::DryRegen { spec, cancel }).unwrap();
+    match outcome {
+        JobOutcome::Failed { error, .. } => {
+            assert!(error.cancelled, "expected cancelled=true, got {error:?}");
+        }
+        other => panic!(
+            "expected cancelled Failed outcome, got {:?}",
+            std::mem::discriminant(&other)
+        ),
+    }
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn default_session_is_neutral_unspecified_and_rejects_unsupported_ensemble_before_job_submit() {
+    let dir = temp_dir("neutral_and_ensemble_guard");
+    let wav_path = dir.join("phrase.wav");
+    let orig_samples = make_plucked_test_wav(&wav_path, 48_000, 196.0, 0.5);
+
+    let mut session = AppSession::new(99);
+    assert_eq!(session.selected_source_idx, 0);
+    assert_eq!(
+        session.current_source_entry().id,
+        spectracraft_mono::studio_catalog::DEFAULT_UNSPECIFIED_SOURCE_ID
+    );
+    assert_eq!(
+        reperform::source_analysis_capability(session.current_source_entry()),
+        reperform::SourceAnalysisCapability::NeutralSingleSourcePitched
+    );
+
+    let id = session.allocate_artifact_id();
+    let (art, name) = load_validated_wav_artifact(&wav_path, id).unwrap();
+    session.load_source_artifact(wav_path, name, art);
+
+    // Selecting an ensemble source must reject Stage 1 dry regen before job submission.
+    let choir_idx = session
+        .sources
+        .iter()
+        .position(|s| {
+            reperform::source_analysis_capability(s)
+                == reperform::SourceAnalysisCapability::Unsupported
+        })
+        .expect("catalog contains multi-source ensemble");
+    session.set_source_index(choir_idx);
+    let Err(err) = session.begin_dry_request() else {
+        panic!("ensemble source must be rejected");
+    };
+    assert!(err.contains("single-source Stage 1 scope"), "got: {err}");
+
+    // Explicitly selecting a guitar profile routes through GuitarPitched with bit-identical parity.
+    let guitar_idx = session
+        .sources
+        .iter()
+        .position(|s| {
+            reperform::source_analysis_capability(s)
+                == reperform::SourceAnalysisCapability::GuitarPitched
+        })
+        .expect("catalog contains guitar");
+    session.set_source_index(guitar_idx);
+    let spec = session.begin_dry_request().unwrap();
+    let outcome = execute_job(JobRequest::DryRegen {
+        spec,
+        cancel: CancellationToken::new(),
+    })
+    .unwrap();
+    let JobOutcome::DryReady { samples, .. } = outcome else {
+        panic!("expected DryReady");
+    };
+    let expected_guitar_perf = reperform::analyze_guitar(&orig_samples, 48_000).unwrap();
+    let expected_guitar_dry = expected_guitar_perf
+        .synthesize_dry_for_source_with_voicing(session.current_source_entry(), &session.voicing)
+        .unwrap();
+    assert_eq!(samples, expected_guitar_dry);
 
     let _ = std::fs::remove_dir_all(&dir);
 }

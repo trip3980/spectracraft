@@ -7,6 +7,8 @@
 //!   normalized difference function (CMNDF) — catalog labels (`VoiceMale` / `VoiceFemale`)
 //!   never clamp valid vocal pitch.
 //! - Explicit per-frame states: `Voiced`, `Unvoiced`, `Uncertain`, and `Silence`.
+//!   Exact digital silence is distinguished from weak/sub-floor content (`< -80 dBFS`),
+//!   preserving measured `rms` without peak-relative gating that could erase quiet vocal tails.
 //! - Source-free 24-band Bark/ERB smoothed magnitude spectral envelope (`[-80, 0] dB`) and
 //!   4-band harmonic-vs-aperiodic ratio (`0.0..=1.0`). Zero original PCM, zero source phase,
 //!   zero sampled attacks, and zero copied residual waveforms ever enter `VoiceTrack`.
@@ -14,9 +16,11 @@
 //!   harmonic oscillator bank with deterministically seeded overlap-add shaped noise.
 //! - Scope boundary: single solo voice only; vocal ensembles/choirs remain explicitly unsupported.
 
+use crate::app_jobs::CancellationToken;
+use crate::region_edit::RegionFixAction;
 use crate::reperform::{
-    CharacterTarget, EvidenceStatus, FrameEvidence, Note, Performance, PitchHypothesis, Shape,
-    SourceCharacterVariant, VoicingControls,
+    CharacterTarget, DryRenderInstructions, EvidenceStatus, FrameEvidence, Note, Performance,
+    PitchHypothesis, Shape, SourceCharacterVariant, StraightenMode, VoicingControls,
 };
 use crate::{valid_rate, Result};
 use rustfft::{num_complex::Complex, FftPlanner};
@@ -36,6 +40,11 @@ pub const DEFAULT_VOICE_SEED: u64 = 0x5350_4543_564f_4943;
 /// Gender-agnostic solo-voice fundamental bounds (Hz).
 pub const SOLO_VOICE_MIN_F0_HZ: f64 = 60.0;
 pub const SOLO_VOICE_MAX_F0_HZ: f64 = 1100.0;
+
+/// Deliberate `-80 dBFS` (`1e-4` linear RMS) pitch-reliability & stochastic synthesis floor.
+/// Frames with non-zero signal below this floor retain their measured `rms` as `Uncertain`
+/// (with `f0_hz: None`) rather than being relabeled as exact digital `Silence`.
+pub const VOICE_SYNTHESIS_FLOOR_RMS: f64 = 1.0e-4;
 
 /// 25 edges (Hz) defining 24 Bark/ERB-like spectral envelope bands up to 16 kHz.
 pub const VOICE_BAND_EDGES_HZ: [f64; VOICE_ENVELOPE_BANDS + 1] = [
@@ -71,6 +80,16 @@ pub struct VoiceFrame {
     pub aperiodicity: [f32; VOICE_APERIODICITY_BANDS],
 }
 
+/// Localized Stage 2 surgical edit directive applied over exact `VoiceTrack` frame bounds.
+#[derive(Clone, Debug)]
+pub struct VoiceRegionDirective {
+    pub start_s: f64,
+    pub end_s: f64,
+    pub band_bounds: Option<(f64, f64)>,
+    pub action: RegionFixAction,
+    pub strength: f64,
+}
+
 /// Versioned, strictly source-free solo-voice representation (`SC-LIB-004`, Decision D07).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -84,6 +103,22 @@ pub struct VoiceTrack {
 }
 
 impl VoiceTrack {
+    /// Minimum supported parameter hop (`>= 5 ms`, at least 8 samples) so dense sample-rate
+    /// frame grids (`hop_samples == 1`) can never smuggle waveform samples through `VoiceTrack`.
+    pub fn min_hop_samples_for_rate(sample_rate: u32) -> usize {
+        (sample_rate as usize / 200).max(8)
+    }
+
+    /// Maximum supported parameter hop (`<= 50 ms`).
+    pub fn max_hop_samples_for_rate(sample_rate: u32) -> usize {
+        (sample_rate as usize / 20).max(Self::min_hop_samples_for_rate(sample_rate))
+    }
+
+    /// Exact expected frame count including the terminal endpoint frame covering `original_frames`.
+    pub fn expected_frame_count(original_frames: usize, hop_samples: usize) -> usize {
+        original_frames.div_ceil(hop_samples.max(1)) + 1
+    }
+
     /// Validate that this `VoiceTrack` is well-formed, bounded, finite, and adheres to the
     /// source-free parameter contract before synthesis or persistence.
     pub fn validate_source_free(&self) -> Result<()> {
@@ -100,19 +135,53 @@ impl VoiceTrack {
         if self.original_frames == 0 || self.original_frames > self.sample_rate as usize * 90 {
             return Err("VoiceTrack original_frames out of bounds (1 sample to 90 s)".into());
         }
-        let expected_hop = (self.sample_rate as usize / 100).max(1);
-        if self.hop_samples == 0 || self.hop_samples > expected_hop * 4 {
-            return Err("VoiceTrack hop_samples out of supported bounds".into());
+        let min_hop = Self::min_hop_samples_for_rate(self.sample_rate);
+        let max_hop = Self::max_hop_samples_for_rate(self.sample_rate);
+        if !(min_hop..=max_hop).contains(&self.hop_samples) {
+            return Err(format!(
+                "VoiceTrack hop_samples {} out of supported source-free bounds ({}..={})",
+                self.hop_samples, min_hop, max_hop
+            )
+            .into());
         }
-        let max_frames = self.original_frames.div_ceil(self.hop_samples) + 4;
-        if self.frames.is_empty() || self.frames.len() > max_frames.max(8) {
-            return Err("VoiceTrack frame count out of bounds".into());
+        let expected_frames = Self::expected_frame_count(self.original_frames, self.hop_samples);
+        if self.frames.len() != expected_frames {
+            return Err(format!(
+                "VoiceTrack frame count {} does not match exact hop coverage {} for {} samples",
+                self.frames.len(),
+                expected_frames,
+                self.original_frames
+            )
+            .into());
         }
-        let nyquist = f64::from(self.sample_rate) * 0.5;
+        let rate_f64 = f64::from(self.sample_rate);
+        let nyquist = rate_f64 * 0.5;
+        let grid_tol_s = (0.5 * self.hop_samples as f64 / rate_f64).max(1.5e-3);
+        let mut prev_time_s: Option<f32> = None;
         for (idx, fr) in self.frames.iter().enumerate() {
             if !fr.time_s.is_finite() || fr.time_s < 0.0 {
                 return Err(format!("VoiceTrack frame {idx} has invalid time_s").into());
             }
+            if let Some(prev) = prev_time_s {
+                if fr.time_s < prev {
+                    return Err(format!(
+                        "VoiceTrack frame {idx} has non-monotonic time_s ({} < {})",
+                        fr.time_s, prev
+                    )
+                    .into());
+                }
+            }
+            let expected_center = (idx * self.hop_samples).min(self.original_frames);
+            let expected_t = expected_center as f64 / rate_f64;
+            if (f64::from(fr.time_s) - expected_t).abs() > grid_tol_s {
+                return Err(format!(
+                    "VoiceTrack frame {idx} time_s {:.6} diverges from hop grid {:.6}",
+                    fr.time_s, expected_t
+                )
+                .into());
+            }
+            prev_time_s = Some(fr.time_s);
+
             if !fr.voicing_confidence.is_finite() || !(0.0..=1.0).contains(&fr.voicing_confidence) {
                 return Err(
                     format!("VoiceTrack frame {idx} has invalid voicing_confidence").into(),
@@ -184,6 +253,14 @@ impl VoiceTrack {
         }
         Ok(())
     }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct VoiceHarmonicDiagnostics {
+    explained_fraction: f64,
+    harmonic_count: usize,
+    odd_harmonic_ratio: f64,
+    autocorr: f64,
 }
 
 fn splitmix64(mut z: u64) -> u64 {
@@ -273,6 +350,125 @@ fn highpass_45hz(input: &[f32], rate: u32) -> Vec<f64> {
     out
 }
 
+/// Compute normalized lag autocorrelation `r(tau) / sqrt(e0 * e_tau)` at fundamental `f0_hz`.
+fn normalized_lag_autocorr(frame: &[f64], rate: u32, f0_hz: f64) -> f64 {
+    if f0_hz <= 0.0 || frame.len() < 8 {
+        return 0.0;
+    }
+    let tau = (f64::from(rate) / f0_hz).round() as usize;
+    if tau == 0 || tau >= frame.len() {
+        return 0.0;
+    }
+    let n = frame.len() - tau;
+    let mut cross = 0.0_f64;
+    let mut e0 = 0.0_f64;
+    let mut et = 0.0_f64;
+    for j in 0..n {
+        let a = frame[j];
+        let b = frame[j + tau];
+        cross += a * b;
+        e0 += a * a;
+        et += b * b;
+    }
+    let denom = (e0 * et).sqrt();
+    if denom > 1e-18 {
+        (cross / denom).clamp(-1.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+/// Measure actual harmonic peak count, odd-harmonic power ratio, explained harmonic energy
+/// fraction, and normalized lag autocorrelation for a pitched voice frame (`A12`).
+fn measure_voice_harmonic_diagnostics(
+    mags: &[f64],
+    bin_hz: f64,
+    rate: u32,
+    total_energy: f64,
+    yin_frame: &[f64],
+    f0_hz: f64,
+) -> VoiceHarmonicDiagnostics {
+    let max_eval_hz = f64::from(rate) * 0.45;
+    let max_bin = mags.len().saturating_sub(1);
+    let max_mag = mags.iter().skip(1).copied().fold(0.0_f64, f64::max);
+    let mut harmonic_count = 0_usize;
+    let mut odd_power = 0.0_f64;
+    let mut even_power = 0.0_f64;
+    let mut covered_power = 0.0_f64;
+    let mut side_scratch = Vec::with_capacity(32);
+
+    if max_mag > 1e-12 && f0_hz > 0.0 && bin_hz > 0.0 && max_bin >= 4 {
+        for h in 1..=16_usize {
+            let target_hz = h as f64 * f0_hz;
+            if target_hz >= max_eval_hz {
+                break;
+            }
+            let k_c = (target_hz / bin_hz).round() as usize;
+            if k_c == 0 || k_c > max_bin {
+                break;
+            }
+            let lobe_lo = k_c.saturating_sub(2).max(1);
+            let lobe_hi = (k_c + 2).min(max_bin);
+            let mut peak_mag = 0.0_f64;
+            let mut lobe_energy = 0.0_f64;
+            for &m in &mags[lobe_lo..=lobe_hi] {
+                if m > peak_mag {
+                    peak_mag = m;
+                }
+                lobe_energy += m * m;
+            }
+
+            side_scratch.clear();
+            let left_lo = k_c.saturating_sub(12).max(1);
+            let left_hi = k_c.saturating_sub(3);
+            if left_lo < left_hi {
+                side_scratch.extend_from_slice(&mags[left_lo..left_hi]);
+            }
+            let right_lo = (k_c + 4).min(max_bin);
+            let right_hi = (k_c + 13).min(max_bin + 1);
+            if right_lo < right_hi {
+                side_scratch.extend_from_slice(&mags[right_lo..right_hi]);
+            }
+            let local_floor = if side_scratch.is_empty() {
+                max_mag * 1e-3
+            } else {
+                side_scratch.sort_by(f64::total_cmp);
+                side_scratch[side_scratch.len() / 2].max(max_mag * 1e-4)
+            };
+
+            if peak_mag >= max_mag * 0.015 && peak_mag > 2.5 * local_floor {
+                harmonic_count += 1;
+                if h % 2 == 1 {
+                    odd_power += lobe_energy;
+                } else {
+                    even_power += lobe_energy;
+                }
+                covered_power += lobe_energy;
+            }
+        }
+    }
+
+    let harm_total = odd_power + even_power;
+    let odd_harmonic_ratio = if harm_total > 1e-24 {
+        (odd_power / harm_total).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let explained_fraction = if total_energy > 1e-24 {
+        (covered_power / total_energy).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let autocorr = normalized_lag_autocorr(yin_frame, rate, f0_hz);
+
+    VoiceHarmonicDiagnostics {
+        explained_fraction,
+        harmonic_count,
+        odd_harmonic_ratio,
+        autocorr,
+    }
+}
+
 /// YIN CMNDF pitch estimator over gender-agnostic solo-voice range (`60–1100 Hz`).
 /// Returns `(best_f0_hz, min_cmndf)` where lower `min_cmndf` indicates stronger periodicity.
 fn yin_estimate(frame: &[f64], rate: u32) -> Option<(f64, f64)> {
@@ -356,8 +552,12 @@ fn yin_estimate(frame: &[f64], rate: u32) -> Option<(f64, f64)> {
     Some((f0, cmndf[best_tau].clamp(0.0, 1.0)))
 }
 
-/// Analyze a mono solo-voice signal into a strictly source-free [`VoiceTrack`].
-pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
+fn analyze_solo_voice_inner(
+    input: &[f32],
+    rate: u32,
+    compute_diagnostics: bool,
+    cancel: Option<&CancellationToken>,
+) -> Result<(VoiceTrack, Vec<Option<VoiceHarmonicDiagnostics>>)> {
     if !valid_rate(rate)
         || input.is_empty()
         || input.len() > rate as usize * 90
@@ -369,7 +569,7 @@ pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
     }
 
     let hp = highpass_45hz(input, rate);
-    let hop_samples = (rate as usize / 100).max(1);
+    let hop_samples = (rate as usize / 100).max(VoiceTrack::min_hop_samples_for_rate(rate));
     let target_win = ((f64::from(rate) * 0.042).round() as usize).max(512);
     let fft_len = target_win.next_power_of_two();
     let yin_len = ((f64::from(rate) * 0.040).round() as usize).max(256);
@@ -382,29 +582,48 @@ pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
     let mut mags = vec![0.0_f64; fft_len / 2 + 1];
     let bin_hz = f64::from(rate) / fft_len as f64;
 
-    let global_peak = hp.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
-    let silence_rms_thresh = (global_peak * 0.0025).max(1e-4);
-
-    let frame_count = input.len().div_ceil(hop_samples) + 1;
+    let frame_count = VoiceTrack::expected_frame_count(input.len(), hop_samples);
     let mut frames = Vec::with_capacity(frame_count);
+    let mut diagnostics = if compute_diagnostics {
+        Vec::with_capacity(frame_count)
+    } else {
+        Vec::new()
+    };
     let mut yin_scratch = vec![0.0_f64; yin_len];
 
     for frame_idx in 0..frame_count {
+        if frame_idx % 32 == 0 && cancel.is_some_and(CancellationToken::is_cancelled) {
+            return Err("Solo-voice analysis cancelled".into());
+        }
+
         let center = (frame_idx * hop_samples).min(input.len());
         let time_s = (center as f64 / f64::from(rate)) as f32;
 
-        // RMS over one 20 ms centered analysis window (responsive to attacks and silences).
+        // RMS over one 20 ms centered analysis window (responsive to attacks, quiet tails, and silences).
         let rms_half = hop_samples;
         let rms_start = center.saturating_sub(rms_half);
         let rms_end = (center + rms_half).min(hp.len());
-        let rms = if rms_end > rms_start {
-            let sum_sq: f64 = hp[rms_start..rms_end].iter().map(|v| v * v).sum();
-            (sum_sq / (rms_end - rms_start) as f64).sqrt()
+        let (hp_rms, raw_rms, raw_exact_zero) = if rms_end > rms_start {
+            let len = (rms_end - rms_start) as f64;
+            let hp_sq: f64 = hp[rms_start..rms_end].iter().map(|v| v * v).sum();
+            let mut raw_sq = 0.0_f64;
+            let mut all_zero = true;
+            for &s in &input[rms_start..rms_end] {
+                if s != 0.0 {
+                    all_zero = false;
+                    let sf = f64::from(s);
+                    raw_sq += sf * sf;
+                }
+            }
+            ((hp_sq / len).sqrt(), (raw_sq / len).sqrt(), all_zero)
         } else {
-            0.0
+            (0.0, 0.0, true)
         };
 
-        if rms < silence_rms_thresh || global_peak < 1e-4 {
+        // Exact digital silence policy (A11):
+        // Only classify as `Silence` (`rms: 0.0`) when raw input samples in the window are exact
+        // digital zeros and any residual 45 Hz IIR high-pass ringdown has decayed below -120 dBFS (`1e-6`).
+        if raw_exact_zero && hp_rms <= 1e-6 {
             frames.push(VoiceFrame {
                 time_s,
                 state: VoiceFrameState::Silence,
@@ -414,8 +633,14 @@ pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
                 spectral_envelope_db: [-80.0; VOICE_ENVELOPE_BANDS],
                 aperiodicity: [1.0; VOICE_APERIODICITY_BANDS],
             });
+            if compute_diagnostics {
+                diagnostics.push(None);
+            }
             continue;
         }
+
+        // Preserve non-zero measured energy even for sub-45 Hz / weak content.
+        let rms = if hp_rms > 0.0 { hp_rms } else { raw_rms };
 
         // Fill centered Hann-windowed FFT buffer.
         let half_fft = fft_len / 2;
@@ -468,7 +693,6 @@ pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
         let raw_db: [f64; VOICE_ENVELOPE_BANDS] = std::array::from_fn(|b| {
             (20.0 * (band_power[b].max(1e-20) / max_band).log10()).clamp(-80.0, 0.0)
         });
-        // Smooth slightly across adjacent Bark bands to capture vocal-tract envelope cleanly.
         let mut env_db = [0.0_f32; VOICE_ENVELOPE_BANDS];
         for b in 0..VOICE_ENVELOPE_BANDS {
             let prev = raw_db[b.saturating_sub(1)];
@@ -483,6 +707,24 @@ pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
             }
         }
 
+        // Sub-floor policy (A11): non-zero frames below the deliberate `-80 dBFS` floor retain
+        // their measured `rms` and spectral envelope as `Uncertain` while abstaining from pitch.
+        if rms < VOICE_SYNTHESIS_FLOOR_RMS {
+            frames.push(VoiceFrame {
+                time_s,
+                state: VoiceFrameState::Uncertain,
+                f0_hz: None,
+                voicing_confidence: 0.0,
+                rms: (rms as f32).max(f32::MIN_POSITIVE),
+                spectral_envelope_db: env_db,
+                aperiodicity: [0.85, 0.90, 0.95, 0.98],
+            });
+            if compute_diagnostics {
+                diagnostics.push(None);
+            }
+            continue;
+        }
+
         // Fill centered unwindowed slice for YIN CMNDF.
         let half_yin = yin_len / 2;
         for (i, slot) in yin_scratch.iter_mut().enumerate() {
@@ -493,7 +735,6 @@ pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
         let yin = yin_estimate(&yin_scratch, rate);
         let (state, f0_hz, confidence, aperiodicity) = match yin {
             Some((f0, cmndf_min)) if cmndf_min < 0.22 && hf_ratio < 0.88 => {
-                // Estimate 4-band harmonic vs inter-harmonic energy ratio.
                 let mut band_tot = [0.0_f64; VOICE_APERIODICITY_BANDS];
                 let mut band_aper = [0.0_f64; VOICE_APERIODICITY_BANDS];
                 let harm_bw = (f0 * 0.22).max(bin_hz * 1.6);
@@ -517,7 +758,6 @@ pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
                     } else {
                         (cmndf_min * 0.5).clamp(0.02, 0.40)
                     };
-                    // Blend spectral aperiodicity with YIN dip quality; cap clean periodic bands low.
                     let blended = (0.75 * spec_ap + 0.25 * cmndf_min).clamp(0.01, 0.98);
                     blended as f32
                 });
@@ -541,6 +781,20 @@ pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
                 [1.0; VOICE_APERIODICITY_BANDS],
             ),
         };
+
+        if compute_diagnostics {
+            let diag = f0_hz.map(|hz| {
+                measure_voice_harmonic_diagnostics(
+                    &mags,
+                    bin_hz,
+                    rate,
+                    total_energy,
+                    &yin_scratch,
+                    f64::from(hz),
+                )
+            });
+            diagnostics.push(diag);
+        }
 
         frames.push(VoiceFrame {
             time_s,
@@ -579,38 +833,72 @@ pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
         frames,
     };
     track.validate_source_free()?;
+    Ok((track, diagnostics))
+}
+
+/// Analyze a mono solo-voice signal into a strictly source-free [`VoiceTrack`].
+pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {
+    analyze_solo_voice_cancellable(input, rate, None)
+}
+
+/// Cooperative-cancellable variant of [`analyze_solo_voice`] (`A15`).
+pub fn analyze_solo_voice_cancellable(
+    input: &[f32],
+    rate: u32,
+    cancel: Option<&CancellationToken>,
+) -> Result<VoiceTrack> {
+    let (track, _) = analyze_solo_voice_inner(input, rate, false, cancel)?;
     Ok(track)
 }
 
 /// Analyze a mono solo-voice signal into a [`Performance`] carrying both the full source-free
 /// [`VoiceTrack`] and coherent note/frame evidence for qualification, region editing, and UI timelines.
 pub fn analyze_solo_voice_performance(input: &[f32], rate: u32) -> Result<Performance> {
-    let track = analyze_solo_voice(input, rate)?;
+    analyze_solo_voice_performance_cancellable(input, rate, None)
+}
+
+/// Cooperative-cancellable variant of [`analyze_solo_voice_performance`] (`A12`, `A15`).
+pub fn analyze_solo_voice_performance_cancellable(
+    input: &[f32],
+    rate: u32,
+    cancel: Option<&CancellationToken>,
+) -> Result<Performance> {
+    let (track, diagnostics) = analyze_solo_voice_inner(input, rate, true, cancel)?;
     let hop_s = track.hop_samples as f64 / f64::from(track.sample_rate);
 
     let frame_evidence: Vec<FrameEvidence> = track
         .frames
         .iter()
-        .map(|fr| {
+        .enumerate()
+        .map(|(idx, fr)| {
             let status = match fr.state {
                 VoiceFrameState::Voiced => EvidenceStatus::Supported,
                 VoiceFrameState::Uncertain => EvidenceStatus::Uncertain,
                 VoiceFrameState::Unvoiced => EvidenceStatus::OutOfTarget,
                 VoiceFrameState::Silence => EvidenceStatus::Silence,
             };
-            let hypotheses = fr
-                .f0_hz
-                .map(|hz| {
-                    vec![PitchHypothesis {
-                        hz: f64::from(hz),
-                        score: f64::from(fr.voicing_confidence),
-                        explained_fraction: (1.0 - f64::from(fr.aperiodicity[0])).clamp(0.0, 1.0),
-                        harmonic_count: 8,
-                        odd_harmonic_ratio: 0.5,
-                        autocorr: f64::from(fr.voicing_confidence),
-                    }]
-                })
-                .unwrap_or_default();
+            let diag = diagnostics.get(idx).and_then(|d| *d);
+            let hypotheses = match (fr.f0_hz, diag) {
+                (Some(hz), Some(d)) => vec![PitchHypothesis {
+                    hz: f64::from(hz),
+                    score: f64::from(fr.voicing_confidence),
+                    explained_fraction: d.explained_fraction,
+                    harmonic_count: d.harmonic_count,
+                    odd_harmonic_ratio: d.odd_harmonic_ratio,
+                    autocorr: d.autocorr,
+                    yin_confidence: Some(f64::from(fr.voicing_confidence)),
+                }],
+                (Some(hz), None) => vec![PitchHypothesis {
+                    hz: f64::from(hz),
+                    score: f64::from(fr.voicing_confidence),
+                    explained_fraction: (1.0 - f64::from(fr.aperiodicity[0])).clamp(0.0, 1.0),
+                    harmonic_count: 1,
+                    odd_harmonic_ratio: 1.0,
+                    autocorr: 0.0,
+                    yin_confidence: Some(f64::from(fr.voicing_confidence)),
+                }],
+                (None, _) => Vec::new(),
+            };
             FrameEvidence {
                 time_s: f64::from(fr.time_s),
                 level_rms: f64::from(fr.rms),
@@ -620,7 +908,9 @@ pub fn analyze_solo_voice_performance(input: &[f32], rate: u32) -> Result<Perfor
                 } else {
                     None
                 },
-                tonal_fraction: (1.0 - f64::from(fr.aperiodicity[0])).clamp(0.0, 1.0),
+                tonal_fraction: diag
+                    .map(|d| d.explained_fraction)
+                    .unwrap_or_else(|| (1.0 - f64::from(fr.aperiodicity[0])).clamp(0.0, 1.0)),
                 hypotheses,
             }
         })
@@ -686,10 +976,298 @@ pub fn analyze_solo_voice_performance(input: &[f32], rate: u32) -> Result<Perfor
     })
 }
 
+/// Derive a synthesis-ready [`VoiceTrack`] by applying non-destructive rendering instructions
+/// (per-note `level_scale`) and `VoicingControls.straighten_mode` over exact frame bounds,
+/// leaving measured evidence untouched (`A03`, `A04`).
+pub fn derive_voice_track_for_render(
+    track: &VoiceTrack,
+    notes: &[Note],
+    voicing: &VoicingControls,
+    instructions: Option<&DryRenderInstructions>,
+) -> VoiceTrack {
+    let mut derived = track.clone();
+
+    if let Some(instr) = instructions {
+        for patch in &instr.note_patches {
+            let Some(note) = notes.get(patch.index) else {
+                continue;
+            };
+            if let Some(raw_scale) = patch.level_scale {
+                let scale = if raw_scale.is_finite() {
+                    raw_scale.clamp(0.0, 2.0)
+                } else {
+                    1.0
+                };
+                if (scale - 1.0).abs() > 1e-6 {
+                    let lo = note.start - 1e-6;
+                    let hi = note.end + 1e-6;
+                    for fr in &mut derived.frames {
+                        let t = f64::from(fr.time_s);
+                        if t >= lo && t <= hi {
+                            let scaled = (f64::from(fr.rms) * scale).clamp(0.0, 3.85) as f32;
+                            if scaled <= 1e-7 {
+                                fr.rms = 0.0;
+                                fr.state = VoiceFrameState::Silence;
+                                fr.f0_hz = None;
+                                fr.voicing_confidence = 0.0;
+                            } else {
+                                fr.rms = scaled;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if voicing.straighten_mode != StraightenMode::Off {
+        apply_voice_straighten_runs(
+            &mut derived.frames,
+            voicing.straighten_mode,
+            voicing.straighten_preserve_bends,
+        );
+    }
+
+    derived
+}
+
+fn apply_voice_straighten_runs(
+    frames: &mut [VoiceFrame],
+    mode: StraightenMode,
+    preserve_bends: bool,
+) {
+    let pull = match mode {
+        StraightenMode::Off => return,
+        StraightenMode::Light => 0.38,
+        StraightenMode::Moderate => 0.70,
+    };
+    let len = frames.len();
+    let mut i = 0;
+    while i < len {
+        if frames[i].state != VoiceFrameState::Voiced || frames[i].f0_hz.is_none() {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < len && frames[i].state == VoiceFrameState::Voiced && frames[i].f0_hz.is_some() {
+            i += 1;
+        }
+        let end = i;
+        let run_len = end - start;
+        if run_len < 3 {
+            continue;
+        }
+        let orig: Vec<f64> = frames[start..end]
+            .iter()
+            .map(|f| f64::from(f.f0_hz.unwrap_or(220.0)))
+            .collect();
+        let mut sorted = orig.clone();
+        sorted.sort_by(f64::total_cmp);
+        let p15 = sorted[run_len / 7];
+        let p85 = sorted[(run_len * 6) / 7];
+        let macro_span_st = (12.0 * (p85 / p15.max(1e-6)).log2()).abs();
+        let median_hz = sorted[run_len / 2];
+        let bend_run = preserve_bends && macro_span_st > 1.2;
+
+        for k in 0..run_len {
+            let prev = orig[k.saturating_sub(1)];
+            let cur = orig[k];
+            let next = orig[(k + 1).min(run_len - 1)];
+            let local_avg = (prev + cur + next) / 3.0;
+            let updated = if bend_run {
+                let d1 = cur - prev;
+                let d2 = next - cur;
+                if d1 * d2 < 0.0 {
+                    cur + (local_avg - cur) * (pull * 0.75)
+                } else {
+                    cur
+                }
+            } else {
+                let target = 0.50 * local_avg + 0.50 * median_hz;
+                cur + (target - cur) * pull
+            };
+            frames[start + k].f0_hz = Some(updated as f32);
+        }
+    }
+}
+
+/// Apply a localized Stage 2 surgical [`VoiceRegionDirective`] over exact `VoiceTrack` frames
+/// inside `[directive.start_s, directive.end_s]` (`A04`), returning `(patched_track, affected_count)`.
+pub fn apply_voice_region_directive(
+    track: &VoiceTrack,
+    voicing: &VoicingControls,
+    directive: &VoiceRegionDirective,
+) -> (VoiceTrack, usize) {
+    let mut base = derive_voice_track_for_render(track, &[], voicing, None);
+    let strength = directive.strength.clamp(0.0, 1.0);
+    if strength <= 1e-6 {
+        return (base, 0);
+    }
+
+    let nyquist = f64::from(base.sample_rate) * 0.5;
+    let frame_matches = |fr: &VoiceFrame| -> bool {
+        let t = f64::from(fr.time_s);
+        if t < directive.start_s || t > directive.end_s || fr.state == VoiceFrameState::Silence {
+            return false;
+        }
+        let Some((flo, fhi)) = directive.band_bounds else {
+            return true;
+        };
+        if let Some(f0) = fr.f0_hz {
+            let f0_f = f64::from(f0);
+            (1..=6).any(|h| {
+                let fh = f0_f * h as f64;
+                fh >= flo && fh <= fhi
+            })
+        } else {
+            matches!(
+                directive.action,
+                RegionFixAction::ReduceNoise | RegionFixAction::Smooth
+            ) && fhi >= 60.0
+                && flo <= nyquist
+        }
+    };
+
+    let matched_indices: Vec<usize> = base
+        .frames
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, fr)| frame_matches(fr).then_some(idx))
+        .collect();
+    if matched_indices.is_empty() {
+        return (base, 0);
+    }
+
+    let mut reg_f0: Vec<f64> = matched_indices
+        .iter()
+        .filter_map(|&idx| {
+            let fr = &base.frames[idx];
+            if fr.state == VoiceFrameState::Voiced {
+                fr.f0_hz.map(f64::from)
+            } else {
+                None
+            }
+        })
+        .collect();
+    let reg_voiced_rms: Vec<f64> = matched_indices
+        .iter()
+        .filter_map(|&idx| {
+            let fr = &base.frames[idx];
+            if fr.state != VoiceFrameState::Silence && fr.rms > 0.0 {
+                Some(f64::from(fr.rms))
+            } else {
+                None
+            }
+        })
+        .collect();
+
+    if matches!(directive.action, RegionFixAction::Straighten) && reg_f0.is_empty() {
+        return (base, 0);
+    }
+
+    reg_f0.sort_by(f64::total_cmp);
+    let median_f0 = if reg_f0.is_empty() {
+        0.0
+    } else {
+        reg_f0[reg_f0.len() / 2]
+    };
+    let mean_rms = if reg_voiced_rms.is_empty() {
+        0.0
+    } else {
+        reg_voiced_rms.iter().sum::<f64>() / reg_voiced_rms.len() as f64
+    };
+
+    let orig_frames = base.frames.clone();
+    let total_len = orig_frames.len();
+    for &idx in &matched_indices {
+        let prev = &orig_frames[idx.saturating_sub(1)];
+        let cur = &orig_frames[idx];
+        let next = &orig_frames[(idx + 1).min(total_len - 1)];
+        let dst = &mut base.frames[idx];
+
+        match directive.action {
+            RegionFixAction::Straighten => {
+                if let Some(f0) = cur.f0_hz {
+                    let cur_f = f64::from(f0);
+                    let semi = (12.0 * (cur_f / median_f0.max(1e-6)).log2()).abs();
+                    if semi < 2.0 && median_f0 > 0.0 {
+                        let pull = (0.72 * strength).clamp(0.0, 0.88);
+                        dst.f0_hz = Some((cur_f + (median_f0 - cur_f) * pull) as f32);
+                    }
+                }
+            }
+            RegionFixAction::Stabilize => {
+                if let Some(cur_f0) = cur.f0_hz {
+                    let cur_f = f64::from(cur_f0);
+                    let prev_f = prev.f0_hz.map(f64::from).unwrap_or(cur_f);
+                    let next_f = next.f0_hz.map(f64::from).unwrap_or(cur_f);
+                    let avg_f = (prev_f + cur_f + next_f) / 3.0;
+                    dst.f0_hz = Some((cur_f + (avg_f - cur_f) * (0.68 * strength)) as f32);
+                }
+                if mean_rms > 0.0 && cur.rms > 0.0 {
+                    let cur_r = f64::from(cur.rms);
+                    dst.rms =
+                        (cur_r + (mean_rms - cur_r) * (0.42 * strength)).clamp(0.0, 3.85) as f32;
+                }
+            }
+            RegionFixAction::Smooth => {
+                let avg_r = (f64::from(prev.rms) + f64::from(cur.rms) + f64::from(next.rms)) / 3.0;
+                let cur_r = f64::from(cur.rms);
+                dst.rms = (cur_r + (avg_r - cur_r) * (0.68 * strength)).clamp(0.0, 3.85) as f32;
+                // Soften upper Bark bands (>= 2.25 kHz, bands 14..24) to tame vocal sibilance/harshness.
+                for (b, slot) in dst.spectral_envelope_db.iter_mut().enumerate().skip(14) {
+                    let ramp = ((b - 13) as f64 / 10.0).clamp(0.0, 1.0);
+                    let cut_db = -8.5 * strength * ramp;
+                    *slot = (f64::from(*slot) + cut_db).clamp(-80.0, 0.0) as f32;
+                }
+            }
+            RegionFixAction::ReduceNoise => {
+                let ap_scale = (1.0 - 0.72 * strength).clamp(0.10, 1.0);
+                for slot in &mut dst.aperiodicity {
+                    *slot = (f64::from(*slot) * ap_scale).clamp(0.01, 1.0) as f32;
+                }
+                if dst.state == VoiceFrameState::Unvoiced
+                    || (dst.state == VoiceFrameState::Uncertain && dst.f0_hz.is_none())
+                {
+                    let unv_scale = (1.0 - 0.65 * strength).clamp(0.05, 1.0);
+                    dst.rms = (f64::from(dst.rms) * unv_scale).clamp(0.0, 3.85) as f32;
+                }
+            }
+            RegionFixAction::NoteOnly => {}
+        }
+    }
+
+    // Count distinct contiguous affected stretches inside the region for honest reporting.
+    let mut stretches = 0_usize;
+    let mut prev_idx: Option<usize> = None;
+    for &idx in &matched_indices {
+        if prev_idx.is_none_or(|p| idx > p + 1) {
+            stretches += 1;
+        }
+        prev_idx = Some(idx);
+    }
+
+    (base, stretches.max(1))
+}
+
 /// Freshly synthesize solo-voice dry audio strictly from `track` and `voicing` controls
 /// using `track.seed` (zero original PCM, zero source phase, zero copied residuals).
 pub fn synthesize_solo_voice(track: &VoiceTrack, voicing: &VoicingControls) -> Result<Vec<f32>> {
-    synthesize_solo_voice_with_seed(track, voicing, track.seed)
+    synthesize_solo_voice_with_seed_cancellable(track, voicing, track.seed, None)
+}
+
+/// Freshly synthesize solo-voice dry audio with `voicing` controls, optional rendering
+/// `instructions`, and cooperative `cancel` checks (`A03`, `A04`, `A15`).
+pub fn synthesize_solo_voice_with_instructions(
+    track: &VoiceTrack,
+    notes: &[Note],
+    voicing: &VoicingControls,
+    instructions: Option<&DryRenderInstructions>,
+    cancel: Option<&CancellationToken>,
+) -> Result<Vec<f32>> {
+    track.validate_source_free()?;
+    let effective = derive_voice_track_for_render(track, notes, voicing, instructions);
+    synthesize_solo_voice_with_seed_cancellable(&effective, voicing, effective.seed, cancel)
 }
 
 /// Freshly synthesize solo-voice dry audio strictly from `track`, `voicing`, and an explicit
@@ -698,6 +1276,16 @@ pub fn synthesize_solo_voice_with_seed(
     track: &VoiceTrack,
     voicing: &VoicingControls,
     seed: u64,
+) -> Result<Vec<f32>> {
+    synthesize_solo_voice_with_seed_cancellable(track, voicing, seed, None)
+}
+
+/// Cooperative-cancellable synthesis core for [`VoiceTrack`] (`A15`).
+pub fn synthesize_solo_voice_with_seed_cancellable(
+    track: &VoiceTrack,
+    voicing: &VoicingControls,
+    seed: u64,
+    cancel: Option<&CancellationToken>,
 ) -> Result<Vec<f32>> {
     track.validate_source_free()?;
 
@@ -755,6 +1343,9 @@ pub fn synthesize_solo_voice_with_seed(
     let mut was_voiced = false;
 
     for (frame_idx, pair) in track.frames.windows(2).enumerate() {
+        if frame_idx % 32 == 0 && cancel.is_some_and(CancellationToken::is_cancelled) {
+            return Err("Solo-voice synthesis cancelled".into());
+        }
         let start_s = frame_idx * hop;
         if start_s >= total_samples {
             break;
@@ -883,6 +1474,9 @@ pub fn synthesize_solo_voice_with_seed(
 
     let ola_frames = total_samples.div_ceil(ola_hop) + 1;
     for ola_idx in 0..ola_frames {
+        if ola_idx % 32 == 0 && cancel.is_some_and(CancellationToken::is_cancelled) {
+            return Err("Solo-voice synthesis cancelled".into());
+        }
         let center = ola_idx * ola_hop;
         let f_pos = center as f64 / hop as f64;
         let idx0 = (f_pos.floor() as usize).min(track.frames.len() - 1);
@@ -892,7 +1486,11 @@ pub fn synthesize_solo_voice_with_seed(
         let fb = &track.frames[idx1];
 
         let rms_interp = f64::from(fa.rms) * (1.0 - alpha) + f64::from(fb.rms) * alpha;
-        if rms_interp <= 1e-6 {
+        // Gate unvoiced/sub-floor stochastic synthesis below the deliberate `-80 dBFS` floor (`1e-4`)
+        // so sub-floor `Uncertain` frames do not inject synthetic hiss into silent tails.
+        let both_subfloor_or_silent =
+            fa.f0_hz.is_none() && fb.f0_hz.is_none() && rms_interp <= VOICE_SYNTHESIS_FLOOR_RMS;
+        if rms_interp <= 1e-6 || both_subfloor_or_silent {
             continue;
         }
 
@@ -983,6 +1581,7 @@ pub fn synthesize_solo_voice_with_seed(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::reperform::{NoteEditPatch, DRY_RENDER_INSTRUCTIONS_VERSION};
 
     fn make_vowel(
         rate: u32,
@@ -1150,7 +1749,7 @@ mod tests {
     }
 
     #[test]
-    fn voice_track_validation_rejects_unsupported_version_and_malformed_data() {
+    fn voice_track_validation_rejects_unsupported_version_dense_hops_and_malformed_data() {
         let mut track = analyze_solo_voice(&vec![0.0_f32; 4800], 48_000).unwrap();
         track.version = 99;
         assert!(track.validate_source_free().is_err());
@@ -1158,5 +1757,232 @@ mod tests {
         let mut track2 = analyze_solo_voice(&vec![0.0_f32; 4800], 48_000).unwrap();
         track2.frames[0].f0_hz = Some(440.0); // silence frame must not carry f0
         assert!(track2.validate_source_free().is_err());
+
+        // A06: sample-rate dense hop (`hop_samples = 1`) must be rejected before synthesis.
+        let dense = VoiceTrack {
+            version: VOICE_TRACK_VERSION,
+            sample_rate: 48_000,
+            original_frames: 64,
+            hop_samples: 1,
+            seed: DEFAULT_VOICE_SEED,
+            frames: (0..=64)
+                .map(|i| VoiceFrame {
+                    time_s: i as f32 / 48_000.0,
+                    state: VoiceFrameState::Silence,
+                    f0_hz: None,
+                    voicing_confidence: 0.0,
+                    rms: 0.0,
+                    spectral_envelope_db: [-80.0; VOICE_ENVELOPE_BANDS],
+                    aperiodicity: [1.0; VOICE_APERIODICITY_BANDS],
+                })
+                .collect(),
+        };
+        assert!(dense.validate_source_free().is_err());
+
+        // A06: mismatched frame coverage or non-monotonic timestamps must be rejected.
+        let mut bad_count = analyze_solo_voice(&vec![0.0_f32; 4800], 48_000).unwrap();
+        bad_count.frames.pop();
+        assert!(bad_count.validate_source_free().is_err());
+
+        let mut non_mono = analyze_solo_voice(&vec![0.0_f32; 4800], 48_000).unwrap();
+        non_mono.frames[3].time_s = 0.005;
+        assert!(non_mono.validate_source_free().is_err());
+    }
+
+    #[test]
+    fn a11_loud_peak_preserves_quiet_voiced_tail_and_subfloor_retains_measured_rms() {
+        let rate = 48_000_u32;
+        // 0.35 s near-0 dBFS loud vowel followed by 0.55 s quiet -55 dBFS coherent voiced tail.
+        let mut sig = Vec::with_capacity(rate as usize);
+        let mut phase = 0.0_f64;
+        for i in 0..(rate as usize) {
+            let t = i as f64 / f64::from(rate);
+            let amp = if t < 0.35 {
+                0.78 // ~ -2 dBFS peak
+            } else if t < 0.90 {
+                0.0018 // ~ -55 dBFS tail (well above -80 dBFS floor, previously erased by 0.0025 * global_peak!)
+            } else {
+                0.0
+            };
+            phase = (phase + TAU * 220.0 / f64::from(rate)) % TAU;
+            let val = amp * (phase.sin() + 0.45 * (2.0 * phase).sin() + 0.2 * (3.0 * phase).sin());
+            sig.push(val as f32);
+        }
+        let track = analyze_solo_voice(&sig, rate).expect("analyze mixed-level voice");
+        let tail_voiced = track
+            .frames
+            .iter()
+            .filter(|f| f.time_s >= 0.42 && f.time_s <= 0.82 && f.state == VoiceFrameState::Voiced)
+            .count();
+        assert!(
+            tail_voiced >= 30,
+            "quiet -55 dBFS coherent vocal tail must remain Voiced despite loud peak, got {tail_voiced}"
+        );
+        let rendered = synthesize_solo_voice(&track, &VoicingControls::default()).unwrap();
+        let tail_slice = &rendered[(0.45 * rate as f64) as usize..(0.80 * rate as f64) as usize];
+        let tail_rms = (tail_slice
+            .iter()
+            .map(|&v| f64::from(v) * f64::from(v))
+            .sum::<f64>()
+            / tail_slice.len() as f64)
+            .sqrt();
+        assert!(
+            tail_rms > 4.0e-4,
+            "quiet vocal tail must synthesize audible energy instead of zeroing out, got {tail_rms:.6}"
+        );
+
+        // Sub-floor (~ -89 dBFS) non-zero tone must NOT be labeled digital Silence and must retain measured rms.
+        let weak_tone: Vec<f32> = (0..9600)
+            .map(|i| {
+                let t = i as f64 / f64::from(rate);
+                (5.0e-5 * (TAU * 220.0 * t).sin()) as f32
+            })
+            .collect();
+        let weak_track = analyze_solo_voice(&weak_tone, rate).expect("analyze weak subfloor tone");
+        let mid = &weak_track.frames[10];
+        assert_eq!(mid.state, VoiceFrameState::Uncertain);
+        assert!(mid.f0_hz.is_none());
+        assert!(
+            mid.rms > 1.0e-5 && mid.rms < 1.0e-4,
+            "expected measured sub-floor rms retained (~3.5e-5), got {}",
+            mid.rms
+        );
+    }
+
+    #[test]
+    fn a12_voice_performance_reports_real_measured_harmonics_and_odd_even_ratio() {
+        let rate = 48_000_u32;
+        let n = (rate as usize) / 2;
+        // Odd-only harmonic waveform (h = 1, 3, 5, 7) vs even-heavy waveform (h = 1, 2, 4, 6).
+        let odd_wave: Vec<f32> = (0..n)
+            .map(|i| {
+                let ph = TAU * 200.0 * (i as f64 / f64::from(rate));
+                (0.22
+                    * (ph.sin()
+                        + 0.55 * (3.0 * ph).sin()
+                        + 0.35 * (5.0 * ph).sin()
+                        + 0.20 * (7.0 * ph).sin())) as f32
+            })
+            .collect();
+        let even_wave: Vec<f32> = (0..n)
+            .map(|i| {
+                let ph = TAU * 200.0 * (i as f64 / f64::from(rate));
+                (0.22
+                    * (0.45 * ph.sin()
+                        + 0.85 * (2.0 * ph).sin()
+                        + 0.60 * (4.0 * ph).sin()
+                        + 0.35 * (6.0 * ph).sin())) as f32
+            })
+            .collect();
+
+        let odd_perf = analyze_solo_voice_performance(&odd_wave, rate).unwrap();
+        let even_perf = analyze_solo_voice_performance(&even_wave, rate).unwrap();
+
+        let odd_hyp = odd_perf.frame_evidence()[25]
+            .hypotheses
+            .first()
+            .expect("odd hypothesis");
+        let even_hyp = even_perf.frame_evidence()[25]
+            .hypotheses
+            .first()
+            .expect("even hypothesis");
+
+        assert_eq!(odd_hyp.harmonic_count, 4);
+        assert!(
+            odd_hyp.odd_harmonic_ratio > 0.95,
+            "odd-only wave should have odd_harmonic_ratio > 0.95, got {}",
+            odd_hyp.odd_harmonic_ratio
+        );
+        assert!(odd_hyp.autocorr > 0.90);
+        assert!(odd_hyp.yin_confidence.unwrap_or(0.0) > 0.85);
+
+        assert_eq!(even_hyp.harmonic_count, 4);
+        assert!(
+            even_hyp.odd_harmonic_ratio < 0.25,
+            "even-dominated wave should have low odd_harmonic_ratio, got {}",
+            even_hyp.odd_harmonic_ratio
+        );
+    }
+
+    #[test]
+    fn a04_a15_voice_note_gain_straighten_and_cancellation_are_effective() {
+        let rate = 48_000_u32;
+        let vibrato_sig = make_vowel(rate, 0.8, 240.0, 6.0, 55.0);
+        let perf = analyze_solo_voice_performance(&vibrato_sig, rate).unwrap();
+        let ev_before = perf.evidence_sha256().unwrap();
+        assert!(!perf.notes().is_empty());
+
+        let track = perf.voice_track().unwrap();
+        let base_dry = synthesize_solo_voice_with_instructions(
+            track,
+            perf.notes(),
+            &VoicingControls::default(),
+            None,
+            None,
+        )
+        .unwrap();
+
+        // Zero note gain silences the note while keeping measured Performance immutable.
+        let instr = DryRenderInstructions {
+            version: DRY_RENDER_INSTRUCTIONS_VERSION,
+            parent_evidence_sha256: ev_before.clone(),
+            note_patches: vec![NoteEditPatch {
+                index: 0,
+                level_scale: Some(0.0),
+                re_picks: None,
+                repick: None,
+            }],
+        };
+        let muted_dry = synthesize_solo_voice_with_instructions(
+            track,
+            perf.notes(),
+            &VoicingControls::default(),
+            Some(&instr),
+            None,
+        )
+        .unwrap();
+        let note0 = &perf.notes()[0];
+        let s0 = ((note0.start + 0.05) * f64::from(rate)) as usize;
+        let s1 = ((note0.end - 0.05) * f64::from(rate)) as usize;
+        let muted_rms = (muted_dry[s0..s1]
+            .iter()
+            .map(|&v| f64::from(v) * f64::from(v))
+            .sum::<f64>()
+            / (s1 - s0) as f64)
+            .sqrt();
+        assert!(
+            muted_rms < 1e-4,
+            "level_scale = 0.0 must silence voice note interior, got rms={muted_rms}"
+        );
+        assert_eq!(perf.evidence_sha256().unwrap(), ev_before);
+
+        // StraightenMode::Moderate alters wobbly vibrato synthesis relative to Off.
+        let straight_voicing = VoicingControls {
+            straighten_mode: StraightenMode::Moderate,
+            straighten_preserve_bends: false,
+            ..VoicingControls::default()
+        };
+        let straight_dry = synthesize_solo_voice_with_instructions(
+            track,
+            perf.notes(),
+            &straight_voicing,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_ne!(base_dry, straight_dry);
+
+        // Cooperative cancellation aborts promptly without returning partial output.
+        let tok = CancellationToken::new();
+        tok.cancel();
+        assert!(analyze_solo_voice_cancellable(&vibrato_sig, rate, Some(&tok)).is_err());
+        assert!(synthesize_solo_voice_with_instructions(
+            track,
+            perf.notes(),
+            &VoicingControls::default(),
+            None,
+            Some(&tok),
+        )
+        .is_err());
     }
 }

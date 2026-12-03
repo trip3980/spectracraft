@@ -798,6 +798,43 @@ pub fn load_source_catalog_from_disk_or_embedded() -> Vec<SourceEntry> {
     source_catalog()
 }
 
+/// Canonical neutral/unspecified single-source catalog entry ID (index 0).
+pub const DEFAULT_UNSPECIFIED_SOURCE_ID: &str = "unknown_unknown___unspecified_source";
+
+/// Return the catalog index of the neutral `Unknown / Unspecified Source` entry (defaults to `0`).
+/// Never guesses or defaults to a prototype instrument family such as guitar.
+pub fn default_unspecified_source_index(sources: &[SourceEntry]) -> usize {
+    sources
+        .iter()
+        .position(|s| s.id == DEFAULT_UNSPECIFIED_SOURCE_ID)
+        .unwrap_or(0)
+}
+
+/// Locate a source entry and its index by canonical `id`.
+pub fn find_source_by_id<'a>(
+    sources: &'a [SourceEntry],
+    id: &str,
+) -> Option<(usize, &'a SourceEntry)> {
+    sources.iter().enumerate().find(|(_, entry)| entry.id == id)
+}
+
+/// Validate an explicit `source_index` against the active source catalog without silently clamping
+/// out-of-range indices to another instrument.
+pub fn get_validated_source(
+    sources: &[SourceEntry],
+    index: usize,
+) -> std::result::Result<&SourceEntry, String> {
+    if sources.is_empty() {
+        return Err("Source catalog is empty".to_string());
+    }
+    sources.get(index).ok_or_else(|| {
+        format!(
+            "source_index {index} out of bounds for source catalog of {} entries",
+            sources.len()
+        )
+    })
+}
+
 /// Full offline 138-source frequency & resonance catalog from `capture-reference/source-profiles-138.json`.
 /// Zero runtime network access; published ranges are reference only and never clamp cues.
 pub fn source_catalog() -> Vec<SourceEntry> {
@@ -1686,8 +1723,26 @@ impl StudioRig {
             if !slot.offset_m.iter().all(|v| v.is_finite()) {
                 return Err(format!("mics[{i}].offset_m contains non-finite coordinates").into());
             }
-            if !slot.aim.heading_z_deg.is_finite() || !slot.aim.tilt_x_deg.is_finite() {
-                return Err(format!("mics[{i}].aim contains non-finite angles").into());
+            if !slot.aim.heading_z_deg.is_finite()
+                || !(-180.0..=180.0).contains(&slot.aim.heading_z_deg)
+            {
+                return Err(format!(
+                    "mics[{i}].aim.heading_z_deg must be finite and within [-180.0, 180.0] deg"
+                )
+                .into());
+            }
+            if !slot.aim.tilt_x_deg.is_finite() || !(-90.0..=90.0).contains(&slot.aim.tilt_x_deg) {
+                return Err(format!(
+                    "mics[{i}].aim.tilt_x_deg must be finite and within [-90.0, 90.0] deg"
+                )
+                .into());
+            }
+            if !slot.aim.roll_y_deg.is_finite() || !(-180.0..=180.0).contains(&slot.aim.roll_y_deg)
+            {
+                return Err(format!(
+                    "mics[{i}].aim.roll_y_deg must be finite and within [-180.0, 180.0] deg"
+                )
+                .into());
             }
         }
         Ok(())
@@ -1789,6 +1844,27 @@ impl StudioRig {
             }
             if mic.aim.follow_source {
                 mic.aim.point_at_source(mic.offset_m);
+            } else {
+                mic.aim.heading_z_deg = if mic.aim.heading_z_deg.is_finite() {
+                    let wrapped = (mic.aim.heading_z_deg + 180.0).rem_euclid(360.0) - 180.0;
+                    if wrapped == -180.0 && mic.aim.heading_z_deg > 0.0 {
+                        180.0
+                    } else {
+                        wrapped
+                    }
+                } else {
+                    0.0
+                };
+                mic.aim.tilt_x_deg = if mic.aim.tilt_x_deg.is_finite() {
+                    mic.aim.tilt_x_deg.clamp(-89.0, 89.0)
+                } else {
+                    0.0
+                };
+                mic.aim.roll_y_deg = if mic.aim.roll_y_deg.is_finite() {
+                    mic.aim.roll_y_deg.clamp(-180.0, 180.0)
+                } else {
+                    0.0
+                };
             }
         }
     }
@@ -2885,5 +2961,53 @@ mod tests {
             .expect("custom catalog entry synthesizes directly");
         assert_eq!(dry.len(), 24_000);
         assert!(dry.iter().any(|&v| v.abs() > 0.01));
+    }
+
+    #[test]
+    fn a16_studio_rig_validate_rejects_non_finite_and_out_of_range_aim_angles() {
+        let sources = source_catalog();
+        let mics = mic_catalog();
+        let surfaces = surface_catalog();
+        let base = StudioRig::default();
+        base.validate(sources.len(), mics.len(), surfaces.len())
+            .expect("default StudioRig must validate");
+
+        for bad_heading in [
+            f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            180.5,
+            -181.0,
+            1.0e9,
+        ] {
+            let mut r = base.clone();
+            r.mics[0].aim.follow_source = false;
+            r.mics[0].aim.heading_z_deg = bad_heading;
+            assert!(
+                r.validate(sources.len(), mics.len(), surfaces.len())
+                    .is_err(),
+                "heading_z_deg={bad_heading} must be rejected"
+            );
+        }
+        for bad_tilt in [f32::NAN, f32::INFINITY, 95.0, -90.5] {
+            let mut r = base.clone();
+            r.mics[0].aim.follow_source = false;
+            r.mics[0].aim.tilt_x_deg = bad_tilt;
+            assert!(
+                r.validate(sources.len(), mics.len(), surfaces.len())
+                    .is_err(),
+                "tilt_x_deg={bad_tilt} must be rejected"
+            );
+        }
+        for bad_roll in [f32::NAN, f32::NEG_INFINITY, 185.0, -200.0] {
+            let mut r = base.clone();
+            r.mics[0].aim.follow_source = false;
+            r.mics[0].aim.roll_y_deg = bad_roll;
+            assert!(
+                r.validate(sources.len(), mics.len(), surfaces.len())
+                    .is_err(),
+                "roll_y_deg={bad_roll} must be rejected"
+            );
+        }
     }
 }

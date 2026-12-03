@@ -531,6 +531,9 @@ pub struct SpectralDistribution {
     pub centroid_hz: Option<f64>,
     pub fft_size: usize,
     pub window: String,
+    /// Optional mono-sum vs per-channel energy change in dB (`<= 0 dB` when out-of-phase stereo cancels on mono fold; `None` for mono).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mono_fold_cancellation_db: Option<f64>,
 }
 
 /// Observational ITU-R BS.1770-4 / EBU R128 loudness and true-peak report (`SC-LIB-012`).
@@ -784,17 +787,6 @@ pub fn compute_artifact_measurement(
         _ => None,
     };
 
-    // Build mono sum strictly for spectral Welch analysis when stereo.
-    let mono_view: std::borrow::Cow<'_, [f32]> = if channels == 1 {
-        std::borrow::Cow::Borrowed(samples)
-    } else {
-        let mut mono = Vec::with_capacity(frames);
-        for &[l, r] in samples.as_chunks::<2>().0 {
-            mono.push(0.5 * (l + r));
-        }
-        std::borrow::Cow::Owned(mono)
-    };
-
     let spectral = if !is_silent && frames >= 16 {
         let fft_size = frames.min(4096).next_power_of_two().min(frames).max(16);
         // Ensure even/power-of-two segment <= frames.
@@ -803,7 +795,43 @@ pub fn compute_artifact_measurement(
         } else {
             fft_size
         };
-        if let Ok((freqs, power)) = welch(&mono_view, sample_rate, seg) {
+        let psd_pair: Option<(Vec<f64>, Vec<f64>, Option<f64>)> = if channels == 1 {
+            welch(samples, sample_rate, seg)
+                .ok()
+                .map(|(freqs, power)| (freqs, power, None))
+        } else {
+            let mut left = Vec::with_capacity(frames);
+            let mut right = Vec::with_capacity(frames);
+            let mut mono_sum_sq = 0.0_f64;
+            let mut chan_sum_sq = 0.0_f64;
+            for &[l, r] in samples.as_chunks::<2>().0 {
+                left.push(l);
+                right.push(r);
+                let lf = f64::from(l);
+                let rf = f64::from(r);
+                let m = 0.5 * (lf + rf);
+                mono_sum_sq += m * m;
+                chan_sum_sq += 0.5 * (lf * lf + rf * rf);
+            }
+            let mono_fold_db = if chan_sum_sq > 1e-24 {
+                let ratio = (mono_sum_sq / chan_sum_sq).sqrt().max(1e-6);
+                finite_opt(20.0 * ratio.log10())
+            } else {
+                None
+            };
+            match (
+                welch(&left, sample_rate, seg),
+                welch(&right, sample_rate, seg),
+            ) {
+                (Ok((freqs, pl)), Ok((_, pr))) if pl.len() == pr.len() => {
+                    let avg_power: Vec<f64> =
+                        pl.into_iter().zip(pr).map(|(a, b)| 0.5 * (a + b)).collect();
+                    Some((freqs, avg_power, mono_fold_db))
+                }
+                _ => None,
+            }
+        };
+        if let Some((freqs, power, mono_fold_cancellation_db)) = psd_pair {
             let mut low = 0.0_f64;
             let mut mid = 0.0_f64;
             let mut high = 0.0_f64;
@@ -830,6 +858,7 @@ pub fn compute_artifact_measurement(
                     centroid_hz: finite_opt(weighted_f / total),
                     fft_size: seg,
                     window: "hann".to_owned(),
+                    mono_fold_cancellation_db,
                 })
             } else {
                 None
@@ -955,5 +984,79 @@ mod artifact_measurement_tests {
         assert!(compute_artifact_measurement(11, "bad".into(), &[f32::NAN; 100], 1, rate).is_err());
         assert!(compute_artifact_measurement(12, "bad".into(), &[0.0; 100], 0, rate).is_err());
         assert!(compute_artifact_measurement(13, "bad".into(), &[0.0; 100], 1, 200).is_err());
+    }
+
+    #[test]
+    fn a10_stereo_antiphase_correlated_unequal_and_single_sided_psd() {
+        let rate = 48_000_u32;
+        let mono_1k = sine_wave(rate, 1.0, 1000.0, 0.25);
+
+        // 1. Antiphase stereo (`R = -L`): mono fold cancels completely, yet per-channel energy PSD
+        // MUST preserve valid spectral bands & ~1000 Hz centroid while reporting mono cancellation!
+        let mut antiphase = Vec::with_capacity(mono_1k.len() * 2);
+        for &s in &mono_1k {
+            antiphase.push(s);
+            antiphase.push(-s);
+        }
+        let m_anti =
+            compute_artifact_measurement(21, "sha-anti".into(), &antiphase, 2, rate).unwrap();
+        assert_eq!(m_anti.validity, MeasurementValidity::Valid);
+        let spec_anti = m_anti
+            .spectral
+            .as_ref()
+            .expect("antiphase stereo must still produce valid per-channel energy PSD");
+        assert!(
+            spec_anti.mid_pct > 95.0,
+            "1 kHz antiphase stereo must measure >95% mid-band energy, got {:.2}%",
+            spec_anti.mid_pct
+        );
+        assert!(
+            (spec_anti.centroid_hz.unwrap() - 1000.0).abs() < 35.0,
+            "antiphase centroid must remain near 1000 Hz, got {:?}",
+            spec_anti.centroid_hz
+        );
+        assert!(
+            spec_anti.mono_fold_cancellation_db.unwrap() <= -60.0,
+            "antiphase mono-fold diagnostic must report deep cancellation, got {:?}",
+            spec_anti.mono_fold_cancellation_db
+        );
+
+        // 2. Correlated in-phase stereo (`R = L`): zero mono-fold cancellation (~0 dB).
+        let mut correlated = Vec::with_capacity(mono_1k.len() * 2);
+        for &s in &mono_1k {
+            correlated.push(s);
+            correlated.push(s);
+        }
+        let m_corr =
+            compute_artifact_measurement(22, "sha-corr".into(), &correlated, 2, rate).unwrap();
+        let spec_corr = m_corr.spectral.as_ref().unwrap();
+        assert!((spec_corr.centroid_hz.unwrap() - 1000.0).abs() < 35.0);
+        assert!(spec_corr.mono_fold_cancellation_db.unwrap().abs() < 0.05);
+
+        // 3. Single-sided (`R = 0`) and unequal-band stereo (`L = 120 Hz`, `R = 6000 Hz`).
+        let mut single_sided = Vec::with_capacity(mono_1k.len() * 2);
+        for &s in &mono_1k {
+            single_sided.push(s);
+            single_sided.push(0.0);
+        }
+        let m_single =
+            compute_artifact_measurement(23, "sha-single".into(), &single_sided, 2, rate).unwrap();
+        let spec_single = m_single.spectral.as_ref().unwrap();
+        assert!(spec_single.mid_pct > 95.0);
+        // Single-sided mono sum `(L+0)/2` has RMS = L_rms/2, whereas per-channel RMS = L_rms/sqrt(2) -> -3.01 dB.
+        assert!((spec_single.mono_fold_cancellation_db.unwrap() - (-3.01)).abs() < 0.1);
+
+        let low_120 = sine_wave(rate, 1.0, 120.0, 0.25);
+        let high_6k = sine_wave(rate, 1.0, 6000.0, 0.25);
+        let mut split_lr = Vec::with_capacity(low_120.len() * 2);
+        for (&l, &r) in low_120.iter().zip(&high_6k) {
+            split_lr.push(l);
+            split_lr.push(r);
+        }
+        let m_split =
+            compute_artifact_measurement(24, "sha-split".into(), &split_lr, 2, rate).unwrap();
+        let spec_split = m_split.spectral.as_ref().unwrap();
+        assert!((spec_split.low_pct - 50.0).abs() < 2.0);
+        assert!((spec_split.high_pct - 50.0).abs() < 2.0);
     }
 }

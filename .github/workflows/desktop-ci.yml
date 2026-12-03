@@ -57,8 +57,10 @@ jobs:
             echo "ERROR: egui/craft-ui detected in workspace dependency tree; native desktop must stay strictly on Zed GPUI"
             exit 1
           fi
+      - name: Verify minimal no-default-features DOCX Markdown fallback path
+        run: cargo test --locked -p spectracraft-mono --no-default-features --test solo_instrument_verification
       - name: Run core library, CLI, and audio verification tests
-        run: cargo test --locked
+        run: cargo test --locked --no-fail-fast
       - name: Check formatting
         run: cargo fmt --all --check
 
@@ -173,24 +175,24 @@ jobs:
           node-version: "22"
       - name: Verify SOURCE-SHA256.json freshness and path semantics
         run: node scripts/verify-source-manifest.mjs
-      - name: Check workspace default Rust crate advisories via deny.toml
+      - name: Check workspace default Rust crate advisories, bans, licenses & sources via deny.toml
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
-          arguments: --locked
-          command-arguments: advisories
+          arguments: --locked --workspace --config deny.toml
+          command-arguments: advisories bans licenses sources
           manifest-path: Cargo.toml
-      - name: Check core optional-feature (bench/playback/dialogs/plugin-ffi) advisories
+      - name: Check core optional-feature (bench/playback/dialogs/plugin-ffi) policies
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
-          arguments: --locked --all-features
-          command-arguments: -c spectracraft-mono/deny.toml advisories
+          arguments: --locked --all-features --config spectracraft-mono/deny.toml
+          command-arguments: advisories bans licenses sources
           manifest-path: spectracraft-mono/Cargo.toml
-      - name: Check separate Tauri mobile shell advisories
+      - name: Check separate Tauri mobile shell policies
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
-          arguments: --locked
-          command-arguments: advisories
+          arguments: --locked --config spectracraft-mono/deny.toml
+          command-arguments: advisories bans licenses sources
           manifest-path: src-tauri/Cargo.toml

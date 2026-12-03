@@ -100,12 +100,14 @@ fn studio_catalogs() -> Result<()> {
                 "radiation_label": s.radiation.label(),
                 "radiation_alpha": s.radiation.directivity_alpha(),
                 "synthesis_model_hint": s.synthesis_model_hint,
+                "capability_descriptor": spectracraft_mono::reperform::describe_source_capability(&s),
                 "regen_model": {
                     "model_id": s.regen_model.model_id,
                     "model_label": s.regen_model.model_label,
                     "family_kind": s.regen_model.family_kind.id_str(),
                     "analysis_capability": spectracraft_mono::reperform::source_analysis_capability(&s),
                     "analyzer_label": spectracraft_mono::reperform::source_analysis_capability(&s).analyzer_label(),
+                    "capability_descriptor": spectracraft_mono::reperform::describe_source_capability(&s),
                     "description": s.regen_model.description,
                     "physics_constraint": {
                         "attack_ms": s.regen_model.family_kind.physics_constraint().attack_ms,
@@ -541,14 +543,15 @@ fn render_dry_source(
     voicing_path: Option<&Path>,
 ) -> Result<()> {
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
-    let idx = source_index.min(sources.len().saturating_sub(1));
-    let source = &sources[idx];
+    let source = studio_catalog::get_validated_source(&sources, source_index)?;
+    let idx = source_index;
     let file = std::fs::File::open(cues_path)?;
     if file.metadata()?.len() > 16 * 1024 * 1024 {
         return Err("Cue file is too large".into());
     }
     let performance: spectracraft_mono::reperform::Performance =
         serde_json::from_reader(std::io::BufReader::new(file))?;
+    performance.validate_source_free_packet()?;
     let voicing: spectracraft_mono::reperform::VoicingControls = match voicing_path {
         Some(p) => serde_json::from_reader(std::fs::File::open(p)?)?,
         None => spectracraft_mono::reperform::VoicingControls::default(),
@@ -599,13 +602,18 @@ fn dry_region_edit(
     }
     let performance: spectracraft_mono::reperform::Performance =
         serde_json::from_reader(std::fs::File::open(cues_path)?)?;
+    performance.validate_source_free_packet()?;
     let cfg: serde_json::Value = serde_json::from_reader(std::fs::File::open(cfg_path)?)?;
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
-    let source_idx = cfg
-        .get("source_index")
-        .and_then(|v| v.as_u64())
-        .unwrap_or(1) as usize;
-    let source = &sources[source_idx.min(sources.len().saturating_sub(1))];
+    let default_idx = studio_catalog::default_unspecified_source_index(&sources);
+    let source_idx = match cfg.get("source_index") {
+        Some(v) => v
+            .as_u64()
+            .ok_or("source_index in dry-region-edit config must be a non-negative integer")?
+            as usize,
+        None => default_idx,
+    };
+    let source = studio_catalog::get_validated_source(&sources, source_idx)?;
     let voicing: spectracraft_mono::reperform::VoicingControls = cfg
         .get("voicing")
         .and_then(|v| serde_json::from_value(v.clone()).ok())
@@ -733,6 +741,7 @@ fn studio_prompt_render(cues_path: &Path, config_path: &Path, out: &Path) -> Res
     let shape_sha256 = spectracraft_mono::digest::sha256(&cues_bytes);
     let performance: spectracraft_mono::reperform::Performance =
         serde_json::from_slice(&cues_bytes)?;
+    performance.validate_source_free_packet()?;
     let cfg: serde_json::Value = serde_json::from_reader(std::fs::File::open(config_path)?)?;
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
     let mics = studio_catalog::mic_catalog();
@@ -755,7 +764,7 @@ fn studio_prompt_render(cues_path: &Path, config_path: &Path, out: &Path) -> Res
         .and_then(|v| serde_json::from_value(v.clone()).ok())
         .unwrap_or_default();
 
-    let source = &sources[rig.source_index.min(sources.len().saturating_sub(1))];
+    let source = studio_catalog::get_validated_source(&sources, rig.source_index)?;
     let dry_samples = performance.synthesize_dry_for_source_with_voicing(source, &voicing)?;
 
     let preamp_drive = cfg
@@ -815,8 +824,12 @@ fn reference_shape(input_wav: &Path, cues_path: &Path, source_idx: Option<usize>
     }
     let performance: spectracraft_mono::reperform::Performance =
         serde_json::from_reader(std::fs::File::open(cues_path)?)?;
+    performance.validate_source_free_packet()?;
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
-    let selected = source_idx.and_then(|i| sources.get(i));
+    let selected = match source_idx {
+        Some(i) => Some(studio_catalog::get_validated_source(&sources, i)?),
+        None => None,
+    };
     let shape = spectracraft_mono::shape_profile::extract_reference_shape(
         &samples,
         spec.sample_rate,
@@ -1017,6 +1030,7 @@ fn export_daw_cmd(
     let markers = if let Some(cues_path) = cues_json {
         let perf: spectracraft_mono::reperform::Performance =
             serde_json::from_reader(std::fs::File::open(cues_path)?)?;
+        perf.validate_source_free_packet()?;
         spectracraft_mono::daw_bridge::markers_from_performance(&perf)
     } else {
         Vec::new()
@@ -1360,6 +1374,12 @@ fn run() -> Result<()> {
             }
             Ok(())
         }
+        ["generate-coverage-matrix", manifest, out_matrix] => {
+            print_json(&spectracraft_mono::source_qualification::generate_coverage_matrix_file(
+                Path::new(manifest),
+                Path::new(out_matrix),
+            )?)
+        }
         ["measure", input] => {
             let (spec, samples) = qa::read_audio(Path::new(input))?;
             let sha = spectracraft_mono::app_session::sha256_f32_slice(&samples);
@@ -1381,7 +1401,7 @@ fn run() -> Result<()> {
         }
         _ => Err(concat!(
             "Usage: spectracraft-qa stereo INPUT | engineering INPUT | measure INPUT | spectrogram INPUT OUTPUT.svg | ",
-            "qualify-sources MANIFEST.json CRITERIA.json OUT_DIR [--case ID] | ",
+            "qualify-sources MANIFEST.json CRITERIA.json OUT_DIR [--case ID] | generate-coverage-matrix MANIFEST.json OUT_MATRIX.json | ",
             "six-note OUTPUT.wav | gap-grid INPUT | gap-corpus INPUT_DIR | compare-pcm LEFT RIGHT | ",
             "hash FILE | audit-migration RETIRED_DIR CRATE | source-inventory CRATE | verify-source CRATE MANIFEST | ",
             "preflight CRATE [PLATFORM core|desktop skip|advisories] | guitar-legacy|guitar-boundaries GUITAR_ROOT | ",

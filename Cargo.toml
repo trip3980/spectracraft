@@ -22,12 +22,12 @@ rust-version = "1.95"
 # When a release tag (e.g. v0.1.0) is published, switch `rev = "..."` to `tag = "v0.1.0"`.
 # IMPORTANT: Never link `craft-ui*`, `craft-window`, or `ui` features (those pull `egui`/`eframe`);
 # SpectraCraft's native desktop stays exclusively on Zed GPUI (`apps/spectracraft-gpui`).
-craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
-craft-docx = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
-craft-midi = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
-craft-pdf = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
-craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
-craft-wordmodel = { git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-atomic = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-docx = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-midi = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
+craft-pdf = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
+craft-settings = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
 
 # Core shared crates.io pins
 hound = "=3.5.1"
@@ -37,5 +37,5 @@ serde_json = { version = "=1.0.150", features = ["float_roundtrip"] }
 
 # Opt-in Primary Native GPUI Desktop dependencies (Apache-2.0 for gpui & gpui_platform).
 # Pinned to exact verified Zed snapshot rev; never pulled into default/core/plugin/mobile builds.
-gpui = { git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf" }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf" }
+gpui = { version = "=0.2.2", git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf" }
+gpui_platform = { version = "=0.1.0", git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf" }

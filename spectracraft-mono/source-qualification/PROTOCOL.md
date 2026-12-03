@@ -28,6 +28,8 @@ Acquire locally owned or appropriately licensed recordings (do not commit third-
 - Acquisition smoke target: 2 genuine phrase recordings per display family; full target: >= 6 independent phrase recordings across >= 3 performers/origins per family partitioned into `development`, `validation`, and untouched `holdout`.
 - Every recording-qualified named source requires >= 3 real phrase cases across >= 2 independent origins, including an untouched `holdout` origin.
 - All crops, channels, resamples, codecs, or derivatives of one performance stay in one `performance_group` and one partition.
+- **No validation leakage**: Once any `validation` recording is inspected at the per-event level to diagnose errors or guide implementation/scorer adjustments (for example `real_guitarset_04_jazz1_200_b_solo_mic`), it MUST be reclassified to `"partition": "development"` (regression evidence) and replaced in `"partition": "validation"` by an untouched recording from an independent performer (`real_guitarset_00_bn1_129_eb_solo_mic`).
+- **Publisher offset policy (`GuitarSet`)**: `marl/GuitarSet` issue `#5` (`+0.309 s` annotation offset) applies strictly to comping (`_comp`) excerpts, NOT solo (`_solo`) excerpts. Verify audio-to-JAMS alignment quantitatively before interpreting scores and never shift `_solo` timestamps by `+0.309 s`.
 
 ## 3. Execution Commands (Rust Host Required)
 
@@ -57,7 +59,7 @@ SPECTRACRAFT_ARCHIVE_WAV=/path/to/verified.wav \
   cargo test --locked --manifest-path spectracraft-mono/Cargo.toml --test solo_instrument_verification -- --ignored
 ```
 
-## 4. Frozen Acceptance Criteria Summary
+## 4. Frozen Acceptance Criteria & Scorer Scope Summary
 
 See `criteria.json` (`v1.0.0`) for exact machine-readable limits:
 - **Technical gates (every applicable case)**: Original SHA-256 unchanged; source-free `CuePacket` renders deterministically without source file access; repeated renders sample-identical; finite samples within declared headroom; complete declared duration preserved; non-silent performance verified; Stage 2–5 bypass bit-identical; Stage 1 bypass uses cached dry or returns `DryUnavailable`.
@@ -66,4 +68,5 @@ See `criteria.json` (`v1.0.0`) for exact machine-readable limits:
   - Continuous voiced pitch: >= 95% reliable voiced frames within 50 cents; raw octave errors < 1% (no octave folding).
   - False voicing: < 1% in reliable unvoiced/true-silent frames (counted separately).
   - Unpitched hits: precision >= 95%, recall >= 95% (30 ms onset; ghost notes included).
+  - **Monophonic vs polyphonic/chordal scope**: `source_qualification.rs` evaluates rendered `dry_a` audio using an independent **monophonic single-F0** YIN CMNDF frame estimator (`10 ms` hop, `60 ms` window) and non-overlapping monophonic note plateau segmenter. Simultaneous polyphonic chords/dyads are **not** multi-pitch evaluated; simultaneous notes in `expected_events` are never folded or suppressed and will report reduced recall until multi-pitch polyphonic analysis and multi-pitch scoring are implemented.
   - Genuine metric inapplicability (e.g., F0 on unpitched shaker) is marked `N/A` with a predeclared reason; unsupported claimed behavior remains `FAIL` or `BLOCKED`; missing recordings remain `BLOCKED` or `NOT RUN`.

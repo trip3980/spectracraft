@@ -384,8 +384,13 @@ impl TauriAppState {
         }
     }
 
-    fn insert_session(&mut self, rec: TauriSessionRecord) {
-        rec.persist_manifest();
+    fn insert_session(&mut self, rec: TauriSessionRecord) -> Result<(), TauriError> {
+        if let Err(err) = rec.persist_manifest() {
+            if !rec.is_reference {
+                let _ = std::fs::remove_dir_all(&rec.work_dir);
+            }
+            return Err(err.into());
+        }
         let id = rec.id.clone();
         self.sessions.insert(id.clone(), rec);
         self.session_order.retain(|x| x != &id);
@@ -399,6 +404,7 @@ impl TauriAppState {
                 }
             }
         }
+        Ok(())
     }
 }
 
@@ -665,16 +671,28 @@ fn summarize_cues_via_core(cues: serde_json::Value) -> (serde_json::Value, serde
     }
 }
 
-fn build_session_payload_for_revision(
-    rec: &TauriSessionRecord,
-    mut verification: serde_json::Value,
+struct RevisionPayloadSpec<'a> {
+    verification: serde_json::Value,
     cues: serde_json::Value,
-    dry_wav_path: &Path,
-    cues_json_path: &Path,
+    dry_wav_path: &'a Path,
+    cues_json_path: &'a Path,
     active_dry_run_id: Option<String>,
     stage1_base: Option<serde_json::Value>,
+}
+
+fn build_session_payload_for_revision(
+    rec: &TauriSessionRecord,
+    spec: RevisionPayloadSpec<'_>,
     registry: &mut ScopedHandleRegistry,
 ) -> Result<serde_json::Value, TauriError> {
+    let RevisionPayloadSpec {
+        mut verification,
+        cues,
+        dry_wav_path,
+        cues_json_path,
+        active_dry_run_id,
+        stage1_base,
+    } = spec;
     let source_handle = registry.register(&rec.source_wav)?;
     let dry_handle = registry.register(dry_wav_path)?;
     let cues_handle = registry.register(cues_json_path)?;
@@ -770,12 +788,14 @@ fn build_session_payload(
 ) -> Result<serde_json::Value, TauriError> {
     build_session_payload_for_revision(
         rec,
-        verification,
-        cues,
-        &rec.dry_wav,
-        &rec.cues_json,
-        rec.active_dry_run_id().map(str::to_string),
-        None,
+        RevisionPayloadSpec {
+            verification,
+            cues,
+            dry_wav_path: &rec.dry_wav,
+            cues_json_path: &rec.cues_json,
+            active_dry_run_id: rec.active_dry_run_id().map(str::to_string),
+            stage1_base: None,
+        },
         registry,
     )
 }
@@ -870,12 +890,14 @@ fn get_studio_catalogs(_reload: Option<bool>) -> Result<serde_json::Value, Tauri
                 "radiation_label": s.radiation.label(),
                 "radiation_alpha": s.radiation.directivity_alpha(),
                 "synthesis_model_hint": s.synthesis_model_hint,
+                "capability_descriptor": reperform::describe_source_capability(&s),
                 "regen_model": {
                     "model_id": s.regen_model.model_id,
                     "model_label": s.regen_model.model_label,
                     "family_kind": s.regen_model.family_kind.id_str(),
                     "analysis_capability": reperform::source_analysis_capability(&s),
                     "analyzer_label": reperform::source_analysis_capability(&s).analyzer_label(),
+                    "capability_descriptor": reperform::describe_source_capability(&s),
                     "description": s.regen_model.description,
                     "physics_constraint": {
                         "attack_ms": s.regen_model.family_kind.physics_constraint().attack_ms,
@@ -1162,7 +1184,7 @@ async fn load_reference_session(
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let payload = build_session_payload(&rec, verification, cues, &mut guard.registry)?;
-    guard.insert_session(rec);
+    guard.insert_session(rec)?;
     Ok(payload)
 }
 
@@ -1214,7 +1236,9 @@ async fn import_wav(
             let _ = std::fs::remove_dir_all(&w_bg);
             return Err(TauriError::cancelled("WAV import cancelled."));
         }
-        if let Err(err) = qa::guitar_verify(&s_bg, &v_bg) {
+        let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
+        let default_src = studio_catalog::default_unspecified_source_index(&sources);
+        if let Err(err) = qa::verify_for_source(&s_bg, &v_bg, Some(default_src)) {
             let _ = std::fs::remove_dir_all(&w_bg);
             return Err(TauriError::invalid(format!(
                 "Rust analysis rejected this WAV: {}",
@@ -1261,7 +1285,7 @@ async fn import_wav(
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let payload = build_session_payload(&rec, verification, cues, &mut guard.registry)?;
-    guard.insert_session(rec);
+    guard.insert_session(rec)?;
     Ok(payload)
 }
 
@@ -1290,10 +1314,15 @@ fn get_reference_shape(
         std::fs::File::open(&cues_path).map_err(|e| TauriError::internal(e.to_string()))?,
     )
     .map_err(|e| TauriError::internal(e.to_string()))?;
+    perf.validate_source_free_packet().map_err(|e| {
+        TauriError::invalid(format!("Cue packet failed source-free validation: {e}"))
+    })?;
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
-    let selected = sources.get(source_index);
-    let shape = shape_profile::extract_reference_shape(&samples, spec.sample_rate, &perf, selected)
-        .map_err(|e| TauriError::internal(e.to_string()))?;
+    let selected = studio_catalog::get_validated_source(&sources, source_index)
+        .map_err(TauriError::invalid)?;
+    let shape =
+        shape_profile::extract_reference_shape(&samples, spec.sample_rate, &perf, Some(selected))
+            .map_err(|e| TauriError::internal(e.to_string()))?;
     serde_json::to_value(shape).map_err(|e| TauriError::internal(e.to_string()))
 }
 
@@ -1462,6 +1491,9 @@ async fn analyze_layers(
     }))
 }
 
+// Flat parameter list is required by `#[tauri::command(rename_all = "camelCase")]` to preserve
+// existing JSON IPC wire compatibility (`sessionId`, `patches`, `cuesRunId`, etc.) plus injected `State`.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command(rename_all = "camelCase")]
 async fn render_cues(
     session_id: String,
@@ -1500,6 +1532,8 @@ async fn render_cues(
                 .map_err(|e| TauriError::internal(e.to_string()))?,
         )
         .map_err(|e| TauriError::invalid(e.to_string()))?;
+        perf.validate_source_free_packet()
+            .map_err(|e| TauriError::invalid(format!("Base cue packet failed source-free validation: {e}")))?;
 
         perf.apply_note_patches(&patches)
             .map_err(|e| TauriError::invalid(e.to_string()))?;
@@ -1517,11 +1551,13 @@ async fn render_cues(
 
         let reloaded: Performance =
             serde_json::from_slice(&cues_bytes).map_err(|e| TauriError::invalid(e.to_string()))?;
+        reloaded
+            .validate_source_free_packet()
+            .map_err(|e| TauriError::invalid(format!("Patched cue packet failed source-free validation: {e}")))?;
         let dry_sha = if let Some(src_idx) = source_index {
             let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
-            let source = sources
-                .get(src_idx.min(sources.len().saturating_sub(1)))
-                .ok_or_else(|| TauriError::internal("Source catalog is empty."))?;
+            let source = studio_catalog::get_validated_source(&sources, src_idx)
+                .map_err(TauriError::invalid)?;
             if reperform::source_analysis_capability(source)
                 == reperform::SourceAnalysisCapability::Unsupported
             {
@@ -1575,6 +1611,7 @@ async fn render_cues(
             let _ = std::fs::remove_dir_all(&run_dir);
             return Err(err.into());
         }
+        let rollback = rec.rollback_point();
         rec.sync_retained_pins(retained_run_ids);
         rec.record_cues_run_with_meta(
             run_id.clone(),
@@ -1588,7 +1625,11 @@ async fn render_cues(
                 label: Some("Patched Cue Render".into()),
             },
         );
-        rec.persist_manifest();
+        if let Err(err) = rec.persist_manifest() {
+            rec.restore_rollback_point(rollback);
+            let _ = std::fs::remove_dir_all(&run_dir);
+            return Err(err.into());
+        }
         rec.head_generation()
     };
     let dry_handle = guard.registry.register(&dry_out_path)?;
@@ -1605,6 +1646,9 @@ async fn render_cues(
     }))
 }
 
+// Flat parameter list is required by `#[tauri::command(rename_all = "camelCase")]` to preserve
+// existing JSON IPC wire compatibility (`sessionId`, `sourceIndex`, `cuesRunId`, etc.) plus injected `State`.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command(rename_all = "camelCase")]
 async fn regenerate_source(
     session_id: String,
@@ -1737,6 +1781,7 @@ async fn regenerate_source(
             let _ = std::fs::remove_dir_all(&run_dir);
             return Err(err.into());
         }
+        let rollback = rec.rollback_point();
         rec.sync_retained_pins(retained_run_ids);
         rec.record_cues_run_with_meta(
             run_id.clone(),
@@ -1750,7 +1795,11 @@ async fn regenerate_source(
                 label: Some(format!("Stage 1 Dry ({source_name})")),
             },
         );
-        rec.persist_manifest();
+        if let Err(err) = rec.persist_manifest() {
+            rec.restore_rollback_point(rollback);
+            let _ = std::fs::remove_dir_all(&run_dir);
+            return Err(err.into());
+        }
         rec.head_generation()
     };
     let wav_handle = guard.registry.register(&out_wav)?;
@@ -1780,6 +1829,9 @@ async fn regenerate_source(
     }))
 }
 
+// Flat parameter list is required by `#[tauri::command(rename_all = "camelCase")]` to preserve
+// existing JSON IPC wire compatibility (`sessionId`, `edit`, `sourceIndex`, CAS guards, etc.) plus injected `State`.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command(rename_all = "camelCase")]
 async fn dry_region_edit(
     session_id: String,
@@ -1823,10 +1875,12 @@ async fn dry_region_edit(
             std::fs::File::open(&cues_path_bg).map_err(|e| TauriError::internal(e.to_string()))?,
         )
         .map_err(|e| TauriError::internal(e.to_string()))?;
+        perf.validate_source_free_packet().map_err(|e| {
+            TauriError::invalid(format!("Cue packet failed source-free validation: {e}"))
+        })?;
         let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
-        let source = sources
-            .get(source_index.min(sources.len().saturating_sub(1)))
-            .ok_or_else(|| TauriError::internal("Source catalog is empty."))?;
+        let source = studio_catalog::get_validated_source(&sources, source_index)
+            .map_err(TauriError::invalid)?;
         let voicing_ctrl: VoicingControls = voicing
             .and_then(|v| serde_json::from_value(v).ok())
             .unwrap_or_default();
@@ -1917,6 +1971,7 @@ async fn dry_region_edit(
             .and_then(|pid| rec.dry_run_meta(Some(pid)))
             .and_then(|m| m.stage1_base_run_id.clone())
             .or_else(|| parent_id.clone());
+        let rollback = rec.rollback_point();
         rec.sync_retained_pins(retained_run_ids);
         rec.record_cues_run_with_meta(
             run_id.clone(),
@@ -1930,7 +1985,11 @@ async fn dry_region_edit(
                 label: Some("Stage 2 Surgical Dry Edit".into()),
             },
         );
-        rec.persist_manifest();
+        if let Err(err) = rec.persist_manifest() {
+            rec.restore_rollback_point(rollback);
+            let _ = std::fs::remove_dir_all(&run_dir);
+            return Err(err.into());
+        }
         Some(rec.head_generation())
     } else {
         guard.sessions.get(&session_id).map(|r| r.head_generation())
@@ -1963,6 +2022,9 @@ async fn dry_region_edit(
     }))
 }
 
+// Flat parameter list is required by `#[tauri::command(rename_all = "camelCase")]` to preserve
+// existing JSON IPC wire compatibility (`sessionId`, `micEnabled`, `roomEnabled`, `rigConfig`, etc.) plus injected `State`.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command(rename_all = "camelCase")]
 async fn pipeline_render(
     session_id: String,
@@ -2067,8 +2129,13 @@ async fn pipeline_render(
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let wav_handle = guard.registry.register(&out_wav)?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
+        let rollback = rec.rollback_point();
         rec.record_pipeline_run(run_id.clone(), cues_run_id.as_deref(), out_wav);
-        rec.persist_manifest();
+        if let Err(err) = rec.persist_manifest() {
+            rec.restore_rollback_point(rollback);
+            let _ = std::fs::remove_dir_all(&run_dir);
+            return Err(err.into());
+        }
     }
 
     Ok(serde_json::json!({
@@ -2562,6 +2629,7 @@ async fn export_daw_interchange(
         let markers = std::fs::File::open(&cues_path)
             .ok()
             .and_then(|f| serde_json::from_reader::<_, Performance>(f).ok())
+            .filter(|perf| perf.validate_source_free_packet().is_ok())
             .map(|perf| markers_from_performance(&perf))
             .unwrap_or_default();
 
@@ -2807,7 +2875,7 @@ fn activate_dry_revision(
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn restore_session(
+async fn restore_session(
     session_id: String,
     dry_run_id: Option<String>,
     stage1_base_run_id: Option<String>,
@@ -2817,7 +2885,8 @@ fn restore_session(
 ) -> Result<serde_json::Value, TauriError> {
     let should_activate = activate.unwrap_or(false);
 
-    let (restored, verify_dir) = {
+    // Phase 1: Brief lock to resolve target revision paths without mutating state or doing disk I/O.
+    let prepared = {
         let mut guard = state
             .0
             .lock()
@@ -2825,40 +2894,43 @@ fn restore_session(
         guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
-            .get_mut(&session_id)
+            .get(&session_id)
             .ok_or_else(|| TauriError::not_found("Session not found"))?;
-        let verify_dir = rec.verify_dir.clone();
-        let res = rec.plan_and_apply_restore(
+        rec.prepare_restore(
             dry_run_id.as_deref(),
             stage1_base_run_id.as_deref(),
             should_activate,
             expected_head_generation,
-        )?;
-        (res, verify_dir)
+        )?
     };
 
-    let verification: serde_json::Value = serde_json::from_reader(
-        std::fs::File::open(verify_dir.join("verification.json"))
-            .map_err(|e| TauriError::internal(e.to_string()))?,
-    )
-    .map_err(|e| TauriError::internal(e.to_string()))?;
-    let cues: serde_json::Value = serde_json::from_reader(
-        std::fs::File::open(&restored.cues_json)
-            .map_err(|e| TauriError::internal(e.to_string()))?,
-    )
-    .map_err(|e| TauriError::internal(e.to_string()))?;
+    // Phase 2: Validate WAV headers/samples, cue-sheet schema/source-free rules, and verification.json off-lock.
+    let validated = tauri::async_runtime::spawn_blocking(move || prepared.validate_on_disk(true))
+        .await
+        .map_err(|e| {
+            TauriError::internal(format!("Session restore validation worker failed: {e}"))
+        })??;
 
+    // Phase 3: Re-acquire lock, re-verify generation, commit & persist manifest with rollback on failure.
     let mut guard = state
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
     let state_ref = &mut *guard;
+    let restored = {
+        let rec_mut = state_ref
+            .sessions
+            .get_mut(&session_id)
+            .ok_or_else(|| TauriError::not_found("Session not found"))?;
+        rec_mut.commit_restore(&validated)?
+    };
+
     let stage1_base_json =
-        if let Some((base_id, base_dry_path, base_cues_path)) = restored.stage1_base {
+        if let Some((base_id, base_dry_path, base_cues_path, base_dry_sha, base_cues_sha)) =
+            validated.stage1_base_digests
+        {
             let base_dry_handle = state_ref.registry.register(&base_dry_path)?;
             let base_cues_handle = state_ref.registry.register(&base_cues_path)?;
-            let base_dry_sha = sha256_file(&base_dry_path)?;
-            let base_cues_sha = sha256_file(&base_cues_path)?;
             Some(serde_json::json!({
                 "runId": base_id,
                 "dryWavUrl": base_dry_handle,
@@ -2870,18 +2942,25 @@ fn restore_session(
             None
         };
 
+    let verification = validated
+        .verification_json
+        .unwrap_or_else(|| serde_json::json!({}));
+    let cues = validated.cues_json_value;
+
     let rec_ro = state_ref
         .sessions
         .get(&session_id)
         .ok_or_else(|| TauriError::not_found("Session not found"))?;
     let mut payload = build_session_payload_for_revision(
         rec_ro,
-        verification,
-        cues,
-        &restored.dry_wav,
-        &restored.cues_json,
-        restored.active_dry_run_id,
-        stage1_base_json,
+        RevisionPayloadSpec {
+            verification,
+            cues,
+            dry_wav_path: &restored.dry_wav,
+            cues_json_path: &restored.cues_json,
+            active_dry_run_id: restored.active_dry_run_id,
+            stage1_base: stage1_base_json,
+        },
         &mut state_ref.registry,
     )?;
     if let Some(obj) = payload.as_object_mut() {
@@ -3231,7 +3310,9 @@ mod tests {
             );
             rec.record_cues_run("reg-edited".into(), edited_dry.clone(), base_cues);
             rec.sync_retained_pins(Some(vec!["reg-edited".into()]));
-            state.insert_session(rec);
+            state
+                .insert_session(rec)
+                .expect("persist and insert session");
         }
 
         // Simulate full restart with fresh TauriAppState pointing at the same stable workspace root
@@ -3253,12 +3334,14 @@ mod tests {
         let rec_ref = state_ref.sessions.get(&rec_clone_id).unwrap();
         let payload = build_session_payload_for_revision(
             rec_ref,
-            verification,
-            cues,
-            &resolved_dry,
-            &resolved_cues,
-            Some("reg-edited".into()),
-            None,
+            RevisionPayloadSpec {
+                verification,
+                cues,
+                dry_wav_path: &resolved_dry,
+                cues_json_path: &resolved_cues,
+                active_dry_run_id: Some("reg-edited".into()),
+                stage1_base: None,
+            },
             &mut state_ref.registry,
         )
         .unwrap();
@@ -3301,5 +3384,67 @@ mod tests {
                 .code,
             "JOB_CANCELLED"
         );
+    }
+
+    #[test]
+    fn a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state() {
+        let root = std::env::temp_dir().join(format!("sc_tauri_a07_{}", next_uid("t")));
+        let _ = std::fs::remove_dir_all(&root);
+        let work_dir = root.join("sess-a07");
+        let verify_dir = work_dir.join("verify");
+        let bad_dir = work_dir.join("cues-runs").join("corrupt-run");
+        std::fs::create_dir_all(&verify_dir).unwrap();
+        std::fs::create_dir_all(&bad_dir).unwrap();
+
+        let src_wav = work_dir.join("source.wav");
+        let base_dry = verify_dir.join("dry-candidate.wav");
+        let base_cues = verify_dir.join("cues.json");
+        let phrase: Vec<f32> = qa::six_note()
+            .0
+            .into_iter()
+            .take(4800)
+            .map(|s| f32::from(s) / 32768.0)
+            .collect();
+        write_wav_f32_atomic_with_hash(&src_wav, 48_000, &phrase).unwrap();
+        write_wav_f32_atomic_with_hash(&base_dry, 48_000, &phrase).unwrap();
+        let perf = reperform::analyze_guitar(&phrase, 48_000).unwrap();
+        report_export::atomic_write_bytes(&base_cues, &serde_json::to_vec(&perf).unwrap()).unwrap();
+        report_export::atomic_write_bytes(
+            &verify_dir.join("verification.json"),
+            br#"{"dry_candidate_sha256":"ok","cues_sha256":"ok"}"#,
+        )
+        .unwrap();
+
+        let bad_wav = bad_dir.join("dry.wav");
+        std::fs::write(&bad_wav, b"CORRUPT_WAV_BYTES").unwrap();
+
+        let mut rec = new_tauri_session_record(
+            "sess-a07".into(),
+            "Two-Phase Restore".into(),
+            false,
+            src_wav,
+            verify_dir,
+            work_dir,
+            base_dry,
+            base_cues.clone(),
+        );
+        rec.record_cues_run("corrupt-run".into(), bad_wav, base_cues);
+        rec.activate_dry_revision(None, Some(2), None)
+            .expect("activate baseline");
+        let gen_before = rec.head_generation();
+        assert_eq!(rec.active_dry_run_id(), None);
+
+        let prepared = rec
+            .prepare_restore(Some("corrupt-run"), None, true, Some(gen_before))
+            .expect("phase 1 prepare succeeds without touching disk");
+        assert_eq!(rec.head_generation(), gen_before);
+        let err = prepared
+            .validate_on_disk(true)
+            .expect_err("phase 2 off-lock disk validation must reject corrupt WAV");
+        assert_eq!(err.code, "ARTIFACT_CORRUPT");
+        assert_eq!(rec.active_dry_run_id(), None);
+        assert_eq!(rec.head_generation(), gen_before);
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

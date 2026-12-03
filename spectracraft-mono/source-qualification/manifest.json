@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
-  "manifest_version": "1.0.0",
-  "baseline_commit": "9fbd775800b039f77cb6c9a901a458a0dadb715a",
+  "manifest_version": "1.2.0",
+  "baseline_commit": "eac3062d190266166ff3d3c2a30ab34e9b2a12b2",
   "policy": "Real third-party recordings are not redistributed in Git unless license and necessity permit. Missing local assets must report BLOCKED/NOT RUN and never fall back to synthetic audio or another recording.",
   "primary_dataset_references": [
     {
@@ -23,13 +23,23 @@
       "id": "urmp",
       "url": "https://labsites.rochester.edu/air/projects/URMP.html",
       "scope": "Separately recorded individual instrumental tracks and annotations; verify access/reuse terms before acquisition"
+    },
+    {
+      "id": "medley_solos_db",
+      "url": "https://zenodo.org/records/1344103",
+      "scope": "CC BY 4.0 solo musical phrase clips (44.1 kHz 1-ch float32 WAV, anonymized track/artist metadata); deterministic ZIP HTTP-Range members from doi:10.5281/zenodo.1344103 (v1.0) cross-verified against corrected release doi:10.5281/zenodo.3464194 (v1.2)"
+    },
+    {
+      "id": "pamies_vila_cello_2024",
+      "url": "https://zenodo.org/records/10696680",
+      "scope": "CC BY 4.0 human cellist reference recording (44.1 kHz 1-ch PCM16 WAV) playing musical score in front of instrument"
     }
   ],
   "cases": [
     {
       "case_id": "real_monniaux_slow_solo_20110108",
       "source_catalog_id": "strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_",
-      "display_family": "Strings — Plucked & Fretted",
+      "display_family": "Strings \u2014 Plucked & Fretted",
       "provenance_class": "real_recording",
       "partition": "development",
       "performance_group": "david_monniaux_slow_solo_20110108",
@@ -48,29 +58,1265 @@
       "attribution": "David Monniaux (2011-01-08)",
       "license": "CC BY-SA 3.0 / GFDL",
       "performer_identity": "David Monniaux",
+      "release_identifier": "Wikimedia Commons File:Slow_solo_20110108.ogg (2011-01-08T18:56:02Z)",
+      "publisher_checksum": "sha1:e5efcb3708a44845db626914f6c93c15d945249d",
+      "conversion_lineage": "ffmpeg -bitexact -i Slow_solo_20110108.ogg -af 'pan=mono|c0=c0' -map_metadata -1 -c:a pcm_s16le Slow_solo_20110108_ch0_mono.wav",
+      "annotation_reference": null,
+      "annotation_sha256": null,
       "upstream_original_sha256": "85157aae1d4c34861d18113622efd17fb84beee8d698863ef700c44727cf455d",
       "local_wav_env_var": "SPECTRACRAFT_MONNIAUX_WAV",
       "local_wav_path": null,
-      "expected_wav_sha256": null,
-      "expected_sample_rate": null,
+      "expected_wav_sha256": "9001becdbe7d45e944bb5c3da09066819f9880babab40bea09e591480c598bf3",
+      "expected_sample_rate": 44100,
       "expected_channels": 1,
-      "expected_frame_count": null,
+      "expected_frame_count": 1777728,
       "recording_specific_diagnostic_windows_s": [
-        [20.0, 27.0],
-        [25.0, 26.0]
+        [
+          20.0,
+          27.0
+        ],
+        [
+          25.0,
+          26.0
+        ]
       ],
-      "required_application_surfaces": ["cli", "desktop_gpui", "tauri_packaged"],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
       "expected_events": [],
-      "notes": "Development/regression baseline only. Supply decoded local mono WAV via SPECTRACRAFT_MONNIAUX_WAV and record its exact decoded-WAV SHA-256 and frame count before running; missing asset MUST report BLOCKED."
+      "notes": "Development/regression baseline only. Solo electric guitar recording (Bm pentatonic scale, no backing track, per David Monniaux Wikimedia Commons description; mapped to electric-guitar catalog profile `strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_`). Upstream 2-ch Vorbis .ogg (SHA-256 85157aae...) preserved untouched; supply explicit channel-0 1-ch PCM16 WAV derivative (`ffmpeg -bitexact -i Slow_solo_20110108.ogg -af 'pan=mono|c0=c0' -map_metadata -1 -c:a pcm_s16le`) via SPECTRACRAFT_MONNIAUX_WAV (SHA-256 9001becd..., 1,777,728 frames @ 44.1 kHz = 40.311293 s). Missing asset MUST report BLOCKED."
+    },
+    {
+      "case_id": "real_guitarset_04_jazz1_200_b_solo_mic",
+      "source_catalog_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+      "display_family": "Strings \u2014 Plucked & Fretted",
+      "provenance_class": "real_recording",
+      "partition": "development",
+      "performance_group": "guitarset_player04_jazz1_200_b_solo",
+      "required_capabilities": [
+        "pitched_note_events",
+        "repeated_plucks",
+        "overlapping_ringing",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "GuitarSet (Zenodo 3371780)",
+      "source_url": "https://zenodo.org/records/3371780",
+      "asset_identifier": "audio_mono-mic.zip::04_Jazz1-200-B_solo_mic.wav",
+      "attribution": "Qingyang Xi, Rachel M. Bittner, Johan Pauwels, Xuzhou Ye, and Juan P. Bello (GuitarSet, ISMIR 2018); Player 04",
+      "license": "CC BY 4.0",
+      "performer_identity": "GuitarSet Player 04",
+      "release_identifier": "doi:10.5281/zenodo.3371780 (GuitarSet v1.1.0)",
+      "publisher_checksum": "archive_md5:275966d6610ac34999b58426beb119c3;zip_crc32:c792f89f",
+      "conversion_lineage": "none (unmodified publisher 44.1 kHz 1-ch PCM16 WAV member)",
+      "annotation_reference": "annotation.zip (md5:b39b78e63d3446f2e54ddb7a54df9b10)::04_Jazz1-200-B_solo.jams",
+      "annotation_sha256": "a7019e2939476823503fbf3a4d723ac26846f08d9f3a5fe6d1657fa0bc7cdfb7",
+      "upstream_original_sha256": "4f567c6c6501ae25086ed7423eb3f9d3c653c002d3fb75373d17bf3136730bda",
+      "local_wav_env_var": "SPECTRACRAFT_GUITARSET_04_JAZZ1_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "4f567c6c6501ae25086ed7423eb3f9d3c653c002d3fb75373d17bf3136730bda",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 635040,
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.006297,
+          "offset_s": 0.459086,
+          "hz": 370.5527
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.481104,
+          "offset_s": 0.643644,
+          "hz": 416.2923
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.222328,
+          "offset_s": 1.437113,
+          "hz": 331.7198
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.517136,
+          "offset_s": 1.7087,
+          "hz": 332.4682
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.708723,
+          "offset_s": 1.859653,
+          "hz": 295.5086
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.887136,
+          "offset_s": 2.18319,
+          "hz": 313.0169
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 3.000469,
+          "offset_s": 3.192034,
+          "hz": 332.5779
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 3.289018,
+          "offset_s": 3.410922,
+          "hz": 332.7028
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 3.414483,
+          "offset_s": 3.571217,
+          "hz": 297.6083
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 3.458995,
+          "offset_s": 3.5809,
+          "hz": 371.3169
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 3.625367,
+          "offset_s": 3.863371,
+          "hz": 295.4771
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 3.890061,
+          "offset_s": 4.070015,
+          "hz": 247.7927
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 4.192215,
+          "offset_s": 4.319925,
+          "hz": 220.957
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 4.323462,
+          "offset_s": 4.433757,
+          "hz": 247.2641
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 4.473576,
+          "offset_s": 4.647725,
+          "hz": 295.3446
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 4.77963,
+          "offset_s": 5.290469,
+          "hz": 297.294
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 5.27641,
+          "offset_s": 5.409925,
+          "hz": 247.7753
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 5.886024,
+          "offset_s": 5.996319,
+          "hz": 349.8235
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.001331,
+          "offset_s": 6.27997,
+          "hz": 369.9652
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.309947,
+          "offset_s": 6.431852,
+          "hz": 350.2499
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.433938,
+          "offset_s": 6.521013,
+          "hz": 333.5659
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.526002,
+          "offset_s": 6.613077,
+          "hz": 298.6734
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.614437,
+          "offset_s": 6.800197,
+          "hz": 332.977
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.801557,
+          "offset_s": 6.958292,
+          "hz": 295.8579
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.878972,
+          "offset_s": 7.070537,
+          "hz": 248.3699
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 7.192464,
+          "offset_s": 7.511739,
+          "hz": 312.9377
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 7.672873,
+          "offset_s": 7.817997,
+          "hz": 331.7415
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 7.823734,
+          "offset_s": 8.108179,
+          "hz": 312.593
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 8.274732,
+          "offset_s": 8.379222,
+          "hz": 279.0502
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 8.380582,
+          "offset_s": 8.589562,
+          "hz": 262.0118
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 8.845367,
+          "offset_s": 8.961467,
+          "hz": 414.0858
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 8.983167,
+          "offset_s": 9.122487,
+          "hz": 438.8688
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 9.147816,
+          "offset_s": 9.263916,
+          "hz": 495.2872
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 9.267476,
+          "offset_s": 9.360356,
+          "hz": 412.8085
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 9.362442,
+          "offset_s": 9.461127,
+          "hz": 413.5992
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 9.457657,
+          "offset_s": 9.550537,
+          "hz": 373.7245
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 9.556274,
+          "offset_s": 9.736229,
+          "hz": 331.2941
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 9.755185,
+          "offset_s": 9.836455,
+          "hz": 374.4336
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 9.85378,
+          "offset_s": 10.068564,
+          "hz": 313.7339
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.07836,
+          "offset_s": 10.20607,
+          "hz": 331.0718
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.228473,
+          "offset_s": 10.361988,
+          "hz": 373.5856
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.386591,
+          "offset_s": 10.496886,
+          "hz": 331.8522
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.5026,
+          "offset_s": 10.72319,
+          "hz": 313.3415
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.684097,
+          "offset_s": 10.794392,
+          "hz": 279.1898
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.800106,
+          "offset_s": 10.985866,
+          "hz": 247.8426
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 11.007657,
+          "offset_s": 11.100537,
+          "hz": 276.1623
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 11.112056,
+          "offset_s": 11.332646,
+          "hz": 247.3967
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 11.426795,
+          "offset_s": 11.59514,
+          "hz": 233.8184
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 11.609222,
+          "offset_s": 11.702102,
+          "hz": 197.1226
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 11.72743,
+          "offset_s": 11.85514,
+          "hz": 186.488
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 11.900038,
+          "offset_s": 12.114823,
+          "hz": 160.6682
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 12.241739,
+          "offset_s": 12.334619,
+          "hz": 233.2045
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 12.33743,
+          "offset_s": 12.459335,
+          "hz": 225.4807
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 12.43768,
+          "offset_s": 12.594415,
+          "hz": 280.0715
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 12.566909,
+          "offset_s": 12.694619,
+          "hz": 248.184
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 12.72099,
+          "offset_s": 12.842895,
+          "hz": 312.396
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 12.851829,
+          "offset_s": 13.060809,
+          "hz": 368.7028
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 13.073916,
+          "offset_s": 13.190015,
+          "hz": 461.3404
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 13.21099,
+          "offset_s": 13.37353,
+          "hz": 556.8407
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 13.38217,
+          "offset_s": 13.515684,
+          "hz": 493.9941
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 13.516319,
+          "offset_s": 13.673054,
+          "hz": 466.6958
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 13.680288,
+          "offset_s": 13.802192,
+          "hz": 390.7657
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 14.010356,
+          "offset_s": 14.103235,
+          "hz": 331.9932
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 14.128541,
+          "offset_s": 14.244641,
+          "hz": 279.3142
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 14.293167,
+          "offset_s": 14.4,
+          "hz": 295.0287
+        }
+      ],
+      "notes": "Reclassified from validation to development/regression after 65-event error analysis informed 1-semitone legato plateau segmentation. Unmodified publisher 44.1 kHz 1-ch PCM16 WAV member (635,040 frames = 14.400000 s; note 26.399955 s is companion _comp_mic.wav, never used here). Audio/JAMS alignment verified quantitatively (+10 ms peak 50-cent frame F0 agreement = 0.7938, median onset diff +12.9 ms; marl/GuitarSet issue #5 +0.309 s offset applies strictly to _comp and is NOT applied to _solo)."
+    },
+    {
+      "case_id": "real_guitarset_00_bn1_129_eb_solo_mic",
+      "source_catalog_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+      "display_family": "Strings \u2014 Plucked & Fretted",
+      "provenance_class": "real_recording",
+      "partition": "validation",
+      "performance_group": "guitarset_player00_bn1_129_eb_solo",
+      "required_capabilities": [
+        "pitched_note_events",
+        "repeated_plucks",
+        "overlapping_ringing",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "GuitarSet (Zenodo 3371780)",
+      "source_url": "https://zenodo.org/records/3371780",
+      "asset_identifier": "audio_mono-mic.zip::00_BN1-129-Eb_solo_mic.wav",
+      "attribution": "Qingyang Xi, Rachel M. Bittner, Johan Pauwels, Xuzhou Ye, and Juan P. Bello (GuitarSet, ISMIR 2018); Player 00",
+      "license": "CC BY 4.0",
+      "performer_identity": "GuitarSet Player 00",
+      "release_identifier": "doi:10.5281/zenodo.3371780 (GuitarSet v1.1.0)",
+      "publisher_checksum": "archive_md5:275966d6610ac34999b58426beb119c3;zip_crc32:d2dbc435",
+      "conversion_lineage": "none (unmodified publisher 44.1 kHz 1-ch PCM16 WAV member)",
+      "annotation_reference": "annotation.zip (md5:b39b78e63d3446f2e54ddb7a54df9b10)::00_BN1-129-Eb_solo.jams",
+      "annotation_sha256": "2258ef6f5dc58437f2807dfc0c05416ad8498cd345f95d6563b13d19283e6d54",
+      "upstream_original_sha256": "2a6057d0485d8ee2f4a04175ee085d610c0f7a13194e083b13ce803bec091d43",
+      "local_wav_env_var": "SPECTRACRAFT_GUITARSET_00_BN1_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "2a6057d0485d8ee2f4a04175ee085d610c0f7a13194e083b13ce803bec091d43",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 984506,
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.008544,
+          "offset_s": 0.182694,
+          "hz": 209.8086
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.009973,
+          "offset_s": 0.224757,
+          "hz": 116.5427
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.015052,
+          "offset_s": 0.183397,
+          "hz": 157.5234
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.186957,
+          "offset_s": 0.488816,
+          "hz": 176.4843
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.187705,
+          "offset_s": 0.477955,
+          "hz": 229.5449
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.497365,
+          "offset_s": 0.921129,
+          "hz": 166.8481
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.498816,
+          "offset_s": 0.847116,
+          "hz": 166.1179
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.928091,
+          "offset_s": 1.026776,
+          "hz": 166.215
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.02741,
+          "offset_s": 1.43376,
+          "hz": 175.4068
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.438023,
+          "offset_s": 1.681832,
+          "hz": 221.952
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.43868,
+          "offset_s": 1.804395,
+          "hz": 164.9589
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.682467,
+          "offset_s": 1.897252,
+          "hz": 234.2208
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.906776,
+          "offset_s": 2.754304,
+          "hz": 221.1434
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 2.31351,
+          "offset_s": 2.905619,
+          "hz": 176.1799
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 2.789995,
+          "offset_s": 4.194803,
+          "hz": 221.2777
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 3.239633,
+          "offset_s": 3.715642,
+          "hz": 295.5091
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 3.716367,
+          "offset_s": 4.203986,
+          "hz": 295.4231
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 4.226299,
+          "offset_s": 6.27546,
+          "hz": 234.1963
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 4.460789,
+          "offset_s": 5.012263,
+          "hz": 294.2327
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 4.916458,
+          "offset_s": 5.351832,
+          "hz": 351.7158
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 5.38859,
+          "offset_s": 6.514757,
+          "hz": 294.8529
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 5.807705,
+          "offset_s": 6.272104,
+          "hz": 467.6519
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 5.822943,
+          "offset_s": 6.031923,
+          "hz": 350.8603
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.072218,
+          "offset_s": 6.525007,
+          "hz": 350.64
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.540744,
+          "offset_s": 6.952898,
+          "hz": 394.8738
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.545029,
+          "offset_s": 6.881719,
+          "hz": 311.4496
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.553079,
+          "offset_s": 6.930404,
+          "hz": 526.8005
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.901946,
+          "offset_s": 7.006435,
+          "hz": 294.6452
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 6.980154,
+          "offset_s": 8.123737,
+          "hz": 349.7477
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 7.456912,
+          "offset_s": 7.665891,
+          "hz": 468.0543
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 7.665982,
+          "offset_s": 7.886571,
+          "hz": 524.9046
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 7.887637,
+          "offset_s": 8.137252,
+          "hz": 466.665
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 8.346685,
+          "offset_s": 8.544054,
+          "hz": 466.8798
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 8.605415,
+          "offset_s": 8.779565,
+          "hz": 441.8764
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 8.835778,
+          "offset_s": 10.03741,
+          "hz": 196.3923
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 9.800426,
+          "offset_s": 10.241605,
+          "hz": 393.4386
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.05478,
+          "offset_s": 10.455324,
+          "hz": 196.4365
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.278385,
+          "offset_s": 10.684735,
+          "hz": 394.7394
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.481129,
+          "offset_s": 13.012104,
+          "hz": 196.3032
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.7258,
+          "offset_s": 10.94639,
+          "hz": 351.7964
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 10.975075,
+          "offset_s": 11.172444,
+          "hz": 394.8225
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 11.201832,
+          "offset_s": 11.457252,
+          "hz": 351.7711
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 11.477002,
+          "offset_s": 11.593102,
+          "hz": 312.2898
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 11.598091,
+          "offset_s": 11.8419,
+          "hz": 312.4731
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 11.862921,
+          "offset_s": 12.100925,
+          "hz": 295.3019
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 12.127932,
+          "offset_s": 12.302082,
+          "hz": 312.6531
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 12.343782,
+          "offset_s": 12.541152,
+          "hz": 350.9434
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 12.576345,
+          "offset_s": 12.744689,
+          "hz": 312.5874
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 12.746957,
+          "offset_s": 13.106866,
+          "hz": 294.1713
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 13.063011,
+          "offset_s": 13.463556,
+          "hz": 262.6713
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 13.530063,
+          "offset_s": 14.186027,
+          "hz": 234.1939
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 14.228952,
+          "offset_s": 14.466957,
+          "hz": 233.919
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 14.89732,
+          "offset_s": 15.106299,
+          "hz": 234.5274
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 15.111719,
+          "offset_s": 15.390358,
+          "hz": 221.0247
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 15.392717,
+          "offset_s": 15.584281,
+          "hz": 221.2152
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 15.587841,
+          "offset_s": 15.872286,
+          "hz": 234.1545
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 15.872127,
+          "offset_s": 16.499066,
+          "hz": 263.3517
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 16.299451,
+          "offset_s": 16.537456,
+          "hz": 233.9734
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 16.499791,
+          "offset_s": 16.743601,
+          "hz": 263.7631
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 16.746163,
+          "offset_s": 16.926118,
+          "hz": 264.2504
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 16.928227,
+          "offset_s": 17.241696,
+          "hz": 296.015
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 17.256821,
+          "offset_s": 17.657365,
+          "hz": 263.3434
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 17.697705,
+          "offset_s": 17.91249,
+          "hz": 234.6594
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 17.915483,
+          "offset_s": 18.188317,
+          "hz": 220.6832
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 18.213669,
+          "offset_s": 18.405234,
+          "hz": 233.9562
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 18.411129,
+          "offset_s": 18.782649,
+          "hz": 263.178
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 18.657478,
+          "offset_s": 19.388907,
+          "hz": 233.9139
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 19.356367,
+          "offset_s": 19.571152,
+          "hz": 176.1537
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 19.598136,
+          "offset_s": 20.085755,
+          "hz": 176.0839
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 20.095959,
+          "offset_s": 20.194644,
+          "hz": 186.9335
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 20.560812,
+          "offset_s": 22.3244,
+          "hz": 197.6105
+        }
+      ],
+      "notes": "Untouched held-out validation recording (Player 00, Bossa Nova 129 BPM, 984,506 frames @ 44.1 kHz = 22.324399 s, 71 JAMS note_midi events; never inspected or used for parameter tuning). marl/GuitarSet issue #5 (+0.309 s) applies only to _comp and is NOT applied."
+    },
+    {
+      "case_id": "real_vocalset_male4_caro_straight",
+      "source_catalog_id": "male_male_bass_voice",
+      "display_family": "Male",
+      "provenance_class": "real_recording",
+      "partition": "development",
+      "performance_group": "vocalset_male4_caro_straight",
+      "required_capabilities": [
+        "solo_voice_harmonic_stochastic",
+        "pitched_vocal_contour_control",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "VocalSet (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "asset_identifier": "VocalSet11.zip::FULL/male4/excerpts/straight/m4_caro_straight.wav",
+      "attribution": "Julia Wilkins, Prem Seetharaman, Alison Wahl, and Bryan Pardo (VocalSet, ISMIR 2018); Singer male4",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet male4 (publisher readme-anon.txt: bass(?))",
+      "release_identifier": "doi:10.5281/zenodo.1442513 (VocalSet 1.1, VocalSet11.zip)",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:c54d3871",
+      "conversion_lineage": "none (unmodified publisher 44.1 kHz 1-ch PCM16 WAV member)",
+      "annotation_reference": null,
+      "annotation_sha256": null,
+      "upstream_original_sha256": "813edbc62c4f2273a5d1c52e0264b778a174c4141ab159271152794dbb94f763",
+      "local_wav_env_var": "SPECTRACRAFT_VOCALSET_MALE4_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "813edbc62c4f2273a5d1c52e0264b778a174c4141ab159271152794dbb94f763",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 1433764,
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "expected_events": [],
+      "notes": "Unmodified native 44.1 kHz 1-ch PCM16 solo male lyrical phrase ('Caro mio ben', straight tone, 32.512 s). Publisher readme-anon.txt classifies male4 as 'm4 - bass(?)' (uncertain publisher subtype label); mapped to male_male_bass_voice. Unannotated continuous phrase; musical F0/note scoring requires external ground-truth annotations."
+    },
+    {
+      "case_id": "real_vocalset_male10_dona_vibrato",
+      "source_catalog_id": "male_male_baritone_voice",
+      "display_family": "Male",
+      "provenance_class": "real_recording",
+      "partition": "validation",
+      "performance_group": "vocalset_male10_dona_vibrato",
+      "required_capabilities": [
+        "solo_voice_harmonic_stochastic",
+        "pitched_vocal_contour_control",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "VocalSet (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "asset_identifier": "VocalSet11.zip::FULL/male10/excerpts/vibrato/dona_vibrato.wav",
+      "attribution": "Julia Wilkins, Prem Seetharaman, Alison Wahl, and Bryan Pardo (VocalSet, ISMIR 2018); Singer male10",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet male10 (publisher readme-anon.txt: bass-baritone)",
+      "release_identifier": "doi:10.5281/zenodo.1442513 (VocalSet 1.1, VocalSet11.zip)",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:fc9ba95c",
+      "conversion_lineage": "none (unmodified publisher 44.1 kHz 1-ch PCM16 WAV member)",
+      "annotation_reference": null,
+      "annotation_sha256": null,
+      "upstream_original_sha256": "9453521c5bcedc1a4404a8a9931f53acbd66073af5c8864a24b7485dc898fc2d",
+      "local_wav_env_var": "SPECTRACRAFT_VOCALSET_MALE10_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "9453521c5bcedc1a4404a8a9931f53acbd66073af5c8864a24b7485dc898fc2d",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 880571,
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "expected_events": [],
+      "notes": "Unmodified native 44.1 kHz 1-ch PCM16 solo male lyrical phrase ('Dona nobis pacem', vibrato, 19.968 s) from distinct singer male10. Publisher readme-anon.txt classifies male10 as 'm10 - bass-baritone'; mapped to male_male_baritone_voice."
+    },
+    {
+      "case_id": "real_vocalset_female1_caro_vibrato",
+      "source_catalog_id": "female_female_soprano_voice",
+      "display_family": "Female",
+      "provenance_class": "real_recording",
+      "partition": "development",
+      "performance_group": "vocalset_female1_caro_vibrato",
+      "required_capabilities": [
+        "solo_voice_harmonic_stochastic",
+        "pitched_vocal_contour_control",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "VocalSet (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "asset_identifier": "VocalSet11.zip::FULL/female1/excerpts/vibrato/f1_caro_vibrato.wav",
+      "attribution": "Julia Wilkins, Prem Seetharaman, Alison Wahl, and Bryan Pardo (VocalSet, ISMIR 2018); Singer female1",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet female1 (publisher readme-anon.txt: soprano)",
+      "release_identifier": "doi:10.5281/zenodo.1442513 (VocalSet 1.1, VocalSet11.zip)",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:49d74ea2",
+      "conversion_lineage": "none (unmodified publisher 44.1 kHz 1-ch PCM16 WAV member)",
+      "annotation_reference": null,
+      "annotation_sha256": null,
+      "upstream_original_sha256": "75734abff1fb6bb61dfd4063b4cc7c675335702465301889f782e3ca1f9a4725",
+      "local_wav_env_var": "SPECTRACRAFT_VOCALSET_FEMALE1_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "75734abff1fb6bb61dfd4063b4cc7c675335702465301889f782e3ca1f9a4725",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 1527413,
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "expected_events": [],
+      "notes": "Unmodified native 44.1 kHz 1-ch PCM16 solo female lyrical phrase ('Caro mio ben', vibrato, 34.635 s). Publisher readme-anon.txt classifies female1 as 'f1 - soprano'."
+    },
+    {
+      "case_id": "real_vocalset_female9_dona_straight",
+      "source_catalog_id": "female_female_soprano_voice",
+      "display_family": "Female",
+      "provenance_class": "real_recording",
+      "partition": "validation",
+      "performance_group": "vocalset_female9_dona_straight",
+      "required_capabilities": [
+        "solo_voice_harmonic_stochastic",
+        "pitched_vocal_contour_control",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "VocalSet (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "asset_identifier": "VocalSet11.zip::FULL/female9/excerpts/straight/f9_dona_straight.wav",
+      "attribution": "Julia Wilkins, Prem Seetharaman, Alison Wahl, and Bryan Pardo (VocalSet, ISMIR 2018); Singer female9",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet female9 (publisher readme-anon.txt: soprano)",
+      "release_identifier": "doi:10.5281/zenodo.1442513 (VocalSet 1.1, VocalSet11.zip)",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:d3c95a2f",
+      "conversion_lineage": "none (unmodified publisher 44.1 kHz 1-ch PCM16 WAV member)",
+      "annotation_reference": null,
+      "annotation_sha256": null,
+      "upstream_original_sha256": "cfda9ee64305dbd6feb1a606650104c7ef42072fe5e8574ce1aa3b23e90e121f",
+      "local_wav_env_var": "SPECTRACRAFT_VOCALSET_FEMALE9_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "cfda9ee64305dbd6feb1a606650104c7ef42072fe5e8574ce1aa3b23e90e121f",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 868645,
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "expected_events": [],
+      "notes": "Unmodified native 44.1 kHz 1-ch PCM16 solo female lyrical phrase ('Dona nobis pacem', straight tone, 19.697 s) from distinct singer female9. Publisher readme-anon.txt classifies female9 as 'f9 - soprano'; corrected from earlier mezzo-soprano assumption without altering WAV bytes."
+    },
+    {
+      "case_id": "real_medley_solos_violin_track190",
+      "source_catalog_id": "strings___bowed_violin__solo_",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "development",
+      "performance_group": "medley_solos_db_track190_violin",
+      "required_capabilities": [
+        "pitched_note_events",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "Medley-solos-DB (Zenodo 1344103 / corrected 3464194)",
+      "source_url": "https://zenodo.org/records/1344103",
+      "asset_identifier": "Medley-solos-DB.zip::Medley-solos-DB_training-7_5d0d926c-8cc8-56f2-fd59-e0517e3d5dee.wav",
+      "attribution": "Vincent Lostanlen, Carmine-Emanuele Cella, Rachel Bittner, and Slim Essid (Medley-solos-DB, ISMIR 2018); song_id=190",
+      "license": "CC BY 4.0",
+      "performer_identity": "unknown (anonymized by publisher in Medley-solos-DB; song_id=190)",
+      "release_identifier": "doi:10.5281/zenodo.1344103 (v1.0 ZIP member; verified present in doi:10.5281/zenodo.3464194 v1.2 metadata)",
+      "publisher_checksum": "archive_md5:4464cfa1fadfef441d370110932f46aa;zip_crc32:edbca447;csv_v1_2_md5:fda6a589c56785f2195c9227809c521a",
+      "conversion_lineage": "none (unmodified publisher 44.1 kHz 1-ch Float32 WAV member)",
+      "annotation_reference": null,
+      "annotation_sha256": null,
+      "upstream_original_sha256": "b94da0ff741fe462f5381d9ccb14a8f1e161c292d590e238db46ad51522c91d2",
+      "local_wav_env_var": "SPECTRACRAFT_MEDLEY_VIOLIN190_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "b94da0ff741fe462f5381d9ccb14a8f1e161c292d590e238db46ad51522c91d2",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 131072,
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "expected_events": [],
+      "notes": "Unmodified native 44.1 kHz 1-ch Float32 WAV solo violin phrase excerpt (2.972 s, subset=training, song_id=190). Medley-solos-DB anonymizes artist/track names; extracted deterministically via ZIP HTTP-Range from Zenodo 1344103 (v1.0) and verified present with identical metadata in Zenodo 3464194 (v1.2)."
+    },
+    {
+      "case_id": "real_pamies_vila_cello_human_player",
+      "source_catalog_id": "strings___bowed_cello",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "validation",
+      "performance_group": "zenodo10696680_human_cello_player",
+      "required_capabilities": [
+        "pitched_note_events",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "Zenodo 10696680 (Cello Bow Kinematics Human Reference)",
+      "source_url": "https://zenodo.org/records/10696680",
+      "asset_identifier": "sound_player.wav",
+      "attribution": "Montserrat P\u00e0mies-Vil\u00e0 (2024), Dataset to 'A method for the reproduction of cello bow kinematics using a robotic arm and motion capture'",
+      "license": "CC BY 4.0",
+      "performer_identity": "Professional human cellist reference (mdw Vienna, P\u00e0mies-Vil\u00e0 2024)",
+      "release_identifier": "doi:10.5281/zenodo.10696680",
+      "publisher_checksum": "md5:ccee5293141e0d2a41a9adcc1009fcfe",
+      "conversion_lineage": "none (unmodified publisher 44.1 kHz 1-ch PCM16 WAV)",
+      "annotation_reference": null,
+      "annotation_sha256": null,
+      "upstream_original_sha256": "7148e1883105b782e3c311bd5c4987b4d46860df865645ba8fd966bf3a9e177a",
+      "local_wav_env_var": "SPECTRACRAFT_PAMIES_CELLO_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "7148e1883105b782e3c311bd5c4987b4d46860df865645ba8fd966bf3a9e177a",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 2999169,
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "expected_events": [],
+      "notes": "Unmodified native 44.1 kHz 1-ch PCM16 WAV human solo cello score performance recorded in front of the instrument (2,999,169 frames @ 44.1 kHz = 68.008367 s; Vivaldi 'Spring' arranged for three open strings G2/D3/A3 at ~98.0/146.8/220.0 Hz \u2014 C2 is unused per publisher ReadMe md5:e4371d57063bdd6e800759657f1a044d; verified 0 frames in 60-71 Hz band); exercises BowedLowWidePitched (50-1600 Hz). Retained because Medley-solos-DB's 8-instrument taxonomy (clarinet, distorted electric guitar, female singer, flute, piano, tenor saxophone, trumpet, violin) contains no cello category. No timestamped note-onset annotation table is published."
+    },
+    {
+      "case_id": "real_medley_solos_flute_track161",
+      "source_catalog_id": "winds___woodwinds_concert_flute__c_",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "development",
+      "performance_group": "medley_solos_db_track161_flute",
+      "required_capabilities": [
+        "pitched_note_events",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "Medley-solos-DB (Zenodo 1344103 / corrected 3464194)",
+      "source_url": "https://zenodo.org/records/1344103",
+      "asset_identifier": "Medley-solos-DB.zip::Medley-solos-DB_training-3_751cd5b3-4047-5f3d-fa77-0fff7bf32440.wav",
+      "attribution": "Vincent Lostanlen, Carmine-Emanuele Cella, Rachel Bittner, and Slim Essid (Medley-solos-DB, ISMIR 2018); song_id=161",
+      "license": "CC BY 4.0",
+      "performer_identity": "unknown (anonymized by publisher in Medley-solos-DB; song_id=161)",
+      "release_identifier": "doi:10.5281/zenodo.1344103 (v1.0 ZIP member; verified present in doi:10.5281/zenodo.3464194 v1.2 metadata)",
+      "publisher_checksum": "archive_md5:4464cfa1fadfef441d370110932f46aa;zip_crc32:b4965f3d;csv_v1_2_md5:fda6a589c56785f2195c9227809c521a",
+      "conversion_lineage": "none (unmodified publisher 44.1 kHz 1-ch Float32 WAV member)",
+      "annotation_reference": null,
+      "annotation_sha256": null,
+      "upstream_original_sha256": "545c4006a24bab4ac7a9d292c038f693ce60b058772081f1a938a5db3be6aa32",
+      "local_wav_env_var": "SPECTRACRAFT_MEDLEY_FLUTE161_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "545c4006a24bab4ac7a9d292c038f693ce60b058772081f1a938a5db3be6aa32",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 131072,
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "expected_events": [],
+      "notes": "Unmodified native 44.1 kHz 1-ch Float32 WAV solo concert flute phrase excerpt (2.972 s, subset=training, song_id=161). Medley-solos-DB anonymizes artist/track names; performer independence from other Medley tracks is unverified."
+    },
+    {
+      "case_id": "real_medley_solos_clarinet_track200",
+      "source_catalog_id": "winds___woodwinds_bb_clarinet",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "validation",
+      "performance_group": "medley_solos_db_track200_clarinet",
+      "required_capabilities": [
+        "pitched_note_events",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "Medley-solos-DB (Zenodo 1344103 / corrected 3464194)",
+      "source_url": "https://zenodo.org/records/1344103",
+      "asset_identifier": "Medley-solos-DB.zip::Medley-solos-DB_validation-0_a8bfed6b-3005-5059-f46d-4f4c5e672850.wav",
+      "attribution": "Vincent Lostanlen, Carmine-Emanuele Cella, Rachel Bittner, and Slim Essid (Medley-solos-DB, ISMIR 2018); song_id=200",
+      "license": "CC BY 4.0",
+      "performer_identity": "unknown (anonymized by publisher in Medley-solos-DB; song_id=200)",
+      "release_identifier": "doi:10.5281/zenodo.1344103 (v1.0 ZIP member; verified present in doi:10.5281/zenodo.3464194 v1.2 metadata)",
+      "publisher_checksum": "archive_md5:4464cfa1fadfef441d370110932f46aa;zip_crc32:e799a8d0;csv_v1_2_md5:fda6a589c56785f2195c9227809c521a",
+      "conversion_lineage": "none (unmodified publisher 44.1 kHz 1-ch Float32 WAV member)",
+      "annotation_reference": null,
+      "annotation_sha256": null,
+      "upstream_original_sha256": "f90e1474c8b36ec0b8122ee18d09012b8f7776c53167e27485dfa8ef849dc455",
+      "local_wav_env_var": "SPECTRACRAFT_MEDLEY_CLARINET200_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "f90e1474c8b36ec0b8122ee18d09012b8f7776c53167e27485dfa8ef849dc455",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 131072,
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui",
+        "tauri_packaged"
+      ],
+      "expected_events": [],
+      "notes": "Unmodified native 44.1 kHz 1-ch Float32 WAV solo clarinet phrase excerpt (2.972 s, subset=validation, song_id=200). Medley-solos-DB anonymizes artist/track names; performer independence from other Medley tracks is unverified."
     },
     {
       "case_id": "ctrl_guitar_plucked_arpeggio",
       "source_catalog_id": "strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_",
-      "display_family": "Strings — Plucked & Fretted",
+      "display_family": "Strings \u2014 Plucked & Fretted",
       "provenance_class": "synthetic_control",
       "partition": "engineering_control",
       "performance_group": "builtin_ctrl_guitar_plucked_arpeggio_v1",
-      "required_capabilities": ["pitched_note_events", "repeated_plucks", "deterministic_dry_render", "stage2_to_5_bypass"],
+      "required_capabilities": [
+        "pitched_note_events",
+        "repeated_plucks",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
       "dataset": "SpectraCraft Built-In Engineering Control",
       "source_url": null,
       "asset_identifier": "builtin:ctrl_guitar_plucked_arpeggio",
@@ -84,23 +1330,47 @@
       "expected_sample_rate": 48000,
       "expected_channels": 1,
       "expected_frame_count": 144000,
-      "required_application_surfaces": ["cli"],
+      "required_application_surfaces": [
+        "cli"
+      ],
       "expected_events": [
-        { "kind": "pitched", "onset_s": 0.15, "offset_s": 0.65, "hz": 196.0 },
-        { "kind": "pitched", "onset_s": 0.70, "offset_s": 1.20, "hz": 246.94 },
-        { "kind": "pitched", "onset_s": 1.25, "offset_s": 1.75, "hz": 293.66 },
-        { "kind": "pitched", "onset_s": 1.80, "offset_s": 2.40, "hz": 392.0 }
+        {
+          "kind": "pitched",
+          "onset_s": 0.15,
+          "offset_s": 0.65,
+          "hz": 196.0
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.7,
+          "offset_s": 1.2,
+          "hz": 246.94
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.25,
+          "offset_s": 1.75,
+          "hz": 293.66
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.8,
+          "offset_s": 2.4,
+          "hz": 392.0
+        }
       ],
       "notes": "Engineering control only; never counts as real-recording guitar qualification."
     },
     {
       "case_id": "ctrl_bass_low_register",
       "source_catalog_id": "strings___plucked_&_fretted_bass_guitar__4_string_",
-      "display_family": "Strings — Plucked & Fretted",
+      "display_family": "Strings \u2014 Plucked & Fretted",
       "provenance_class": "synthetic_control",
       "partition": "engineering_control",
       "performance_group": "builtin_ctrl_bass_low_register_v1",
-      "required_capabilities": ["low_register_sub_75hz_probe"],
+      "required_capabilities": [
+        "low_register_sub_75hz_probe"
+      ],
       "dataset": "SpectraCraft Built-In Engineering Control",
       "source_url": null,
       "asset_identifier": "builtin:ctrl_bass_low_register",
@@ -114,12 +1384,24 @@
       "expected_sample_rate": 48000,
       "expected_channels": 1,
       "expected_frame_count": 96000,
-      "required_application_surfaces": ["cli"],
-      "expected_events": [
-        { "kind": "pitched", "onset_s": 0.15, "offset_s": 0.90, "hz": 41.20 },
-        { "kind": "pitched", "onset_s": 1.00, "offset_s": 1.75, "hz": 55.00 }
+      "required_application_surfaces": [
+        "cli"
       ],
-      "notes": "Diagnostic control probing E1 (41.2 Hz) / A1 (55 Hz) below the 75 Hz guitar analyzer floor; expected to expose low-register analyzer limitation honestly until sub-75 Hz extraction is implemented."
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.15,
+          "offset_s": 0.9,
+          "hz": 41.2
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.0,
+          "offset_s": 1.75,
+          "hz": 55.0
+        }
+      ],
+      "notes": "Engineering control probing E1 (41.2 Hz) / A1 (55 Hz) on LowRegisterBassPitched (28-420 Hz, 22 Hz HPF); never counts as real-recording bass qualification."
     },
     {
       "case_id": "ctrl_vocal_sustained_vowel",
@@ -128,7 +1410,9 @@
       "provenance_class": "synthetic_control",
       "partition": "engineering_control",
       "performance_group": "builtin_ctrl_vocal_sustained_vowel_v1",
-      "required_capabilities": ["pitched_vocal_contour_control"],
+      "required_capabilities": [
+        "pitched_vocal_contour_control"
+      ],
       "dataset": "SpectraCraft Built-In Engineering Control",
       "source_url": null,
       "asset_identifier": "builtin:ctrl_vocal_sustained_vowel",
@@ -142,10 +1426,22 @@
       "expected_sample_rate": 48000,
       "expected_channels": 1,
       "expected_frame_count": 96000,
-      "required_application_surfaces": ["cli"],
+      "required_application_surfaces": [
+        "cli"
+      ],
       "expected_events": [
-        { "kind": "pitched", "onset_s": 0.15, "offset_s": 0.95, "hz": 440.0 },
-        { "kind": "pitched", "onset_s": 1.05, "offset_s": 1.85, "hz": 523.25 }
+        {
+          "kind": "pitched",
+          "onset_s": 0.15,
+          "offset_s": 0.95,
+          "hz": 440.0
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.05,
+          "offset_s": 1.85,
+          "hz": 523.25
+        }
       ],
       "notes": "Sustained pitched vowel control only; cannot qualify lyrics, changing vowels, consonants, speech, rap, or whisper roles."
     },
@@ -156,7 +1452,9 @@
       "provenance_class": "synthetic_control",
       "partition": "engineering_control",
       "performance_group": "builtin_ctrl_unpitched_percussion_clicks_v1",
-      "required_capabilities": ["unpitched_transient_hits"],
+      "required_capabilities": [
+        "unpitched_transient_hits"
+      ],
       "dataset": "SpectraCraft Built-In Engineering Control",
       "source_url": null,
       "asset_identifier": "builtin:ctrl_unpitched_percussion_clicks",
@@ -170,11 +1468,28 @@
       "expected_sample_rate": 48000,
       "expected_channels": 1,
       "expected_frame_count": 96000,
-      "required_application_surfaces": ["cli"],
+      "required_application_surfaces": [
+        "cli"
+      ],
       "expected_events": [
-        { "kind": "unpitched", "onset_s": 0.20, "offset_s": 0.28, "hz": null },
-        { "kind": "unpitched", "onset_s": 0.70, "offset_s": 0.78, "hz": null },
-        { "kind": "unpitched", "onset_s": 1.20, "offset_s": 1.28, "hz": null }
+        {
+          "kind": "unpitched",
+          "onset_s": 0.2,
+          "offset_s": 0.28,
+          "hz": null
+        },
+        {
+          "kind": "unpitched",
+          "onset_s": 0.7,
+          "offset_s": 0.78,
+          "hz": null
+        },
+        {
+          "kind": "unpitched",
+          "onset_s": 1.2,
+          "offset_s": 1.28,
+          "hz": null
+        }
       ],
       "notes": "Unpitched transient control (F0 pitch metric predeclared N/A); exposes unpitched percussion extraction status honestly."
     },
@@ -185,7 +1500,9 @@
       "provenance_class": "synthetic_control",
       "partition": "engineering_control",
       "performance_group": "builtin_ctrl_true_silence_v1",
-      "required_capabilities": ["false_voicing_silence_guard"],
+      "required_capabilities": [
+        "false_voicing_silence_guard"
+      ],
       "dataset": "SpectraCraft Built-In Engineering Control",
       "source_url": null,
       "asset_identifier": "builtin:ctrl_true_silence",
@@ -199,9 +1516,320 @@
       "expected_sample_rate": 48000,
       "expected_channels": 1,
       "expected_frame_count": 48000,
-      "required_application_surfaces": ["cli"],
+      "required_application_surfaces": [
+        "cli"
+      ],
       "expected_events": [],
       "notes": "True-silence guard verifying 0% false voicing and zero invented output on silent input."
+    },
+    {
+      "case_id": "ctrl_guitar_semitone_legato",
+      "source_catalog_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+      "display_family": "Strings \u2014 Plucked & Fretted",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "performance_group": "builtin_ctrl_guitar_semitone_legato_v1",
+      "required_capabilities": [
+        "pitched_note_events",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "SpectraCraft Built-In Engineering Control",
+      "source_url": null,
+      "asset_identifier": "builtin:ctrl_guitar_semitone_legato",
+      "attribution": "SpectraCraft deterministic Rust fixture",
+      "license": "Repository license",
+      "performer_identity": "synthetic_control",
+      "upstream_original_sha256": null,
+      "local_wav_env_var": null,
+      "local_wav_path": null,
+      "expected_wav_sha256": null,
+      "expected_sample_rate": 48000,
+      "expected_channels": 1,
+      "expected_frame_count": 96000,
+      "required_application_surfaces": [
+        "cli"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.15,
+          "offset_s": 0.55,
+          "hz": 329.63
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.55,
+          "offset_s": 0.95,
+          "hz": 349.23
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.95,
+          "offset_s": 1.35,
+          "hz": 369.99
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.35,
+          "offset_s": 1.85,
+          "hz": 392.0
+        }
+      ],
+      "notes": "Engineering control verifying contiguous 1-semitone legato plateau segmentation (E4 -> F4 -> F#4 -> G4 without silent gaps); never counts as real-recording qualification."
+    },
+    {
+      "case_id": "ctrl_bowed_cello_sustained",
+      "source_catalog_id": "strings___bowed_cello",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "performance_group": "builtin_ctrl_bowed_cello_sustained_v1",
+      "required_capabilities": [
+        "pitched_note_events",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "SpectraCraft Built-In Engineering Control",
+      "source_url": null,
+      "asset_identifier": "builtin:ctrl_bowed_cello_sustained",
+      "attribution": "SpectraCraft deterministic Rust fixture",
+      "license": "Repository license",
+      "performer_identity": "synthetic_control",
+      "upstream_original_sha256": null,
+      "local_wav_env_var": null,
+      "local_wav_path": null,
+      "expected_wav_sha256": null,
+      "expected_sample_rate": 48000,
+      "expected_channels": 1,
+      "expected_frame_count": 120000,
+      "required_application_surfaces": [
+        "cli"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.15,
+          "offset_s": 0.8,
+          "hz": 98.0
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.9,
+          "offset_s": 1.55,
+          "hz": 146.83
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.65,
+          "offset_s": 2.3,
+          "hz": 220.0
+        }
+      ],
+      "notes": "Bowed cello open-string engineering control (G2/D3/A3 exercising BowedLowWidePitched 50-1600 Hz); never counts as real-recording cello qualification."
+    },
+    {
+      "case_id": "ctrl_woodwind_flute_sustained",
+      "source_catalog_id": "winds___woodwinds_concert_flute__c_",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "performance_group": "builtin_ctrl_woodwind_flute_sustained_v1",
+      "required_capabilities": [
+        "pitched_note_events",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "SpectraCraft Built-In Engineering Control",
+      "source_url": null,
+      "asset_identifier": "builtin:ctrl_woodwind_flute_sustained",
+      "attribution": "SpectraCraft deterministic Rust fixture",
+      "license": "Repository license",
+      "performer_identity": "synthetic_control",
+      "upstream_original_sha256": null,
+      "local_wav_env_var": null,
+      "local_wav_path": null,
+      "expected_wav_sha256": null,
+      "expected_sample_rate": 48000,
+      "expected_channels": 1,
+      "expected_frame_count": 110400,
+      "required_application_surfaces": [
+        "cli"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.15,
+          "offset_s": 0.75,
+          "hz": 523.25
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.85,
+          "offset_s": 1.45,
+          "hz": 587.33
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.55,
+          "offset_s": 2.15,
+          "hz": 659.25
+        }
+      ],
+      "notes": "Concert flute sustained phrase engineering control exercising WoodwindFlute dry synthesis; never counts as real-recording woodwind qualification."
+    },
+    {
+      "case_id": "ctrl_brass_tuba_low_register",
+      "source_catalog_id": "winds___brass_bbb_tuba",
+      "display_family": "Winds \u2014 Brass",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "performance_group": "builtin_ctrl_brass_tuba_low_register_v1",
+      "required_capabilities": [
+        "low_register_sub_75hz_probe",
+        "pitched_note_events",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "SpectraCraft Built-In Engineering Control",
+      "source_url": null,
+      "asset_identifier": "builtin:ctrl_brass_tuba_low_register",
+      "attribution": "SpectraCraft deterministic Rust fixture",
+      "license": "Repository license",
+      "performer_identity": "synthetic_control",
+      "upstream_original_sha256": null,
+      "local_wav_env_var": null,
+      "local_wav_path": null,
+      "expected_wav_sha256": null,
+      "expected_sample_rate": 48000,
+      "expected_channels": 1,
+      "expected_frame_count": 127200,
+      "required_application_surfaces": [
+        "cli"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.15,
+          "offset_s": 0.85,
+          "hz": 36.71
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.95,
+          "offset_s": 1.65,
+          "hz": 43.65
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.75,
+          "offset_s": 2.45,
+          "hz": 58.27
+        }
+      ],
+      "notes": "Low brass sustained phrase engineering control (D1 36.71 Hz, F1 43.65 Hz, Bb1 58.27 Hz) exercising BrassPitched (28-1600 Hz); never counts as real-recording brass qualification."
+    },
+    {
+      "case_id": "ctrl_woodwind_piccolo_high_register",
+      "source_catalog_id": "winds___woodwinds_piccolo",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "performance_group": "builtin_ctrl_woodwind_piccolo_high_register_v1",
+      "required_capabilities": [
+        "high_register_above_1400hz_probe",
+        "pitched_note_events",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "SpectraCraft Built-In Engineering Control",
+      "source_url": null,
+      "asset_identifier": "builtin:ctrl_woodwind_piccolo_high_register",
+      "attribution": "SpectraCraft deterministic Rust fixture",
+      "license": "Repository license",
+      "performer_identity": "synthetic_control",
+      "upstream_original_sha256": null,
+      "local_wav_env_var": null,
+      "local_wav_path": null,
+      "expected_wav_sha256": null,
+      "expected_sample_rate": 48000,
+      "expected_channels": 1,
+      "expected_frame_count": 110400,
+      "required_application_surfaces": [
+        "cli"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.15,
+          "offset_s": 0.75,
+          "hz": 1567.98
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.85,
+          "offset_s": 1.45,
+          "hz": 2093.0
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.55,
+          "offset_s": 2.15,
+          "hz": 2637.02
+        }
+      ],
+      "notes": "High woodwind sustained phrase engineering control (G6 1567.98 Hz, C7 2093.00 Hz, E7 2637.02 Hz) exercising WoodwindFlutePitched (120-4200 Hz); never counts as real-recording woodwind qualification."
+    },
+    {
+      "case_id": "ctrl_percussion_vibraphone_pitched",
+      "source_catalog_id": "percussion_vibraphone",
+      "display_family": "Percussion",
+      "provenance_class": "synthetic_control",
+      "partition": "engineering_control",
+      "performance_group": "builtin_ctrl_percussion_vibraphone_pitched_v1",
+      "required_capabilities": [
+        "pitched_percussion_modal",
+        "pitched_note_events",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "SpectraCraft Built-In Engineering Control",
+      "source_url": null,
+      "asset_identifier": "builtin:ctrl_percussion_vibraphone_pitched",
+      "attribution": "SpectraCraft deterministic Rust fixture",
+      "license": "Repository license",
+      "performer_identity": "synthetic_control",
+      "upstream_original_sha256": null,
+      "local_wav_env_var": null,
+      "local_wav_path": null,
+      "expected_wav_sha256": null,
+      "expected_sample_rate": 48000,
+      "expected_channels": 1,
+      "expected_frame_count": 120000,
+      "required_application_surfaces": [
+        "cli"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.15,
+          "offset_s": 0.8,
+          "hz": 261.63
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.9,
+          "offset_s": 1.55,
+          "hz": 329.63
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 1.65,
+          "offset_s": 2.3,
+          "hz": 392.0
+        }
+      ],
+      "notes": "Tuned mallet percussion engineering control (C4 261.63 Hz, E4 329.63 Hz, G4 392.00 Hz) exercising PitchedPercussionModal (55-4200 Hz); never counts as real-recording percussion qualification."
     }
   ]
 }

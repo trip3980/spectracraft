@@ -1,13 +1,14 @@
 # Strict core/plugin/mobile cargo-deny configuration for spectracraft-mono.
 # Core, DAW plugin-ffi, CLI, and mobile builds MUST allow ONLY `storytold/craft-libs` as a Git
 # source (never GPUI/Zed). Full-workspace checks including `apps/spectracraft-gpui` use `/deny.toml`.
-# Run locally with: cargo deny --manifest-path spectracraft-mono/Cargo.toml check -c spectracraft-mono/deny.toml
+# Run locally with: cargo deny --locked --manifest-path spectracraft-mono/Cargo.toml --config spectracraft-mono/deny.toml check
 
 [graph]
 all-features = true
 
 [advisories]
 version = 2
+unmaintained = "all"
 ignore = []
 
 [licenses]

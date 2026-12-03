@@ -116,22 +116,21 @@ pub fn render_inspector(
     let source_cap = source_analysis_capability(source_entry);
     let source_unsupported = source_cap == SourceAnalysisCapability::Unsupported;
     let source_cap_label = match source_cap {
-        SourceAnalysisCapability::SoloVoice => {
-            "Capability: Solo Voice Harmonic+Stochastic (60-1100 Hz, Gender-Agnostic)"
-        }
-        SourceAnalysisCapability::GuitarPitched => {
-            "Capability: Guitar / Pitched Modal (75-1400 Hz)"
-        }
-        SourceAnalysisCapability::LowRegisterBassPitched => {
-            "Capability: Low-Register Bass (28-420 Hz)"
-        }
-        SourceAnalysisCapability::BowedLowWidePitched => "Capability: Bowed Low Wide (50-1600 Hz)",
-        SourceAnalysisCapability::UnpitchedPercussionTransient => {
-            "Capability: Unpitched Percussion Transient"
-        }
-        SourceAnalysisCapability::Unsupported => {
-            "Capability: Unsupported Multi-Source Ensemble (Single-Source Scope Only)"
-        }
+        SourceAnalysisCapability::NeutralSingleSourcePitched
+        | SourceAnalysisCapability::GuitarPitched
+        | SourceAnalysisCapability::PluckedExtendedPitched
+        | SourceAnalysisCapability::LowRegisterBassPitched
+        | SourceAnalysisCapability::BowedLowWidePitched
+        | SourceAnalysisCapability::BowedHighPitched
+        | SourceAnalysisCapability::WoodwindFlutePitched
+        | SourceAnalysisCapability::WoodwindReedPitched
+        | SourceAnalysisCapability::BrassPitched
+        | SourceAnalysisCapability::KeyboardStruckPitched
+        | SourceAnalysisCapability::KeyboardSustainedPitched
+        | SourceAnalysisCapability::PitchedPercussionModal
+        | SourceAnalysisCapability::SoloVoice
+        | SourceAnalysisCapability::UnpitchedPercussionTransient
+        | SourceAnalysisCapability::Unsupported => source_cap.ui_badge_label(),
     };
     let dry_sha_short = app
         .session
@@ -141,9 +140,8 @@ pub fn render_inspector(
         .unwrap_or_else(|| "none".to_owned());
     let evidence_sha_short = app
         .session
-        .performance
-        .as_ref()
-        .and_then(|p| p.evidence_sha256().ok())
+        .evidence_sha256
+        .as_deref()
         .map(|s| s.chars().take(10).collect::<String>())
         .unwrap_or_else(|| "none".to_owned());
     let cap_sha_short = app
@@ -385,7 +383,7 @@ pub fn render_inspector(
                                 "note-repick",
                                 "Re-Pick",
                                 false,
-                                false,
+                                !source_cap.supports_note_repick(),
                                 cx,
                                 |t, cx| t.toggle_selected_note_repick(cx),
                             )),

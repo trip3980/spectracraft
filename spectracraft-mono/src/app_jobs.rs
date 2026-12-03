@@ -146,6 +146,7 @@ pub enum JobOutcome {
     DryReady {
         guard: CompletionGuard,
         performance: Performance,
+        render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
         samples: Vec<f32>,
     },
     RegionEditReady {
@@ -665,15 +666,21 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                 let end = s1.min(spec.source_samples.len());
                 let start = s0.min(end);
                 let excerpt = &spec.source_samples[start..end];
-                match reperform::analyze_for_source(excerpt, spec.sample_rate, &spec.source_entry) {
+                match reperform::analyze_for_source_cancellable(
+                    excerpt,
+                    spec.sample_rate,
+                    &spec.source_entry,
+                    Some(&cancel),
+                ) {
                     Ok((p, _analyzer_label)) => p,
                     Err(e) => {
+                        let was_cancelled = cancel.is_cancelled();
                         return Some(JobOutcome::Failed {
                             guard: Some(spec.guard),
                             error: JobError {
                                 stage: "dry_regen",
                                 message: format!("Stage 1 cue analysis failed: {e}"),
-                                cancelled: false,
+                                cancelled: was_cancelled,
                             },
                         });
                     }
@@ -689,7 +696,12 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                     },
                 });
             }
-            match perf.synthesize_dry_for_source_with_voicing(&spec.source_entry, &spec.voicing) {
+            match perf.synthesize_dry_with_instructions(
+                &spec.source_entry,
+                &spec.voicing,
+                spec.render_instructions.as_deref(),
+                Some(&cancel),
+            ) {
                 Ok(samples) => {
                     if cancel.is_cancelled() {
                         return Some(JobOutcome::Failed {
@@ -704,17 +716,21 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                     Some(JobOutcome::DryReady {
                         guard: spec.guard,
                         performance: perf,
+                        render_instructions: spec.render_instructions,
                         samples,
                     })
                 }
-                Err(e) => Some(JobOutcome::Failed {
-                    guard: Some(spec.guard),
-                    error: JobError {
-                        stage: "dry_regen",
-                        message: format!("Stage 1 synthesis failed: {e}"),
-                        cancelled: false,
-                    },
-                }),
+                Err(e) => {
+                    let was_cancelled = cancel.is_cancelled();
+                    Some(JobOutcome::Failed {
+                        guard: Some(spec.guard),
+                        error: JobError {
+                            stage: "dry_regen",
+                            message: format!("Stage 1 synthesis failed: {e}"),
+                            cancelled: was_cancelled,
+                        },
+                    })
+                }
             }
         }
         JobRequest::RegionEdit { spec, cancel } => {

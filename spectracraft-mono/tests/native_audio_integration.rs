@@ -296,6 +296,7 @@ fn v05_voicing_only_change_reuses_immutable_evidence_without_reanalysis() {
     let JobOutcome::DryReady {
         guard: g1,
         performance: p1,
+        render_instructions: ri1,
         samples: s1,
     } = execute_job(JobRequest::DryRegen {
         spec: spec1,
@@ -305,7 +306,9 @@ fn v05_voicing_only_change_reuses_immutable_evidence_without_reanalysis() {
     else {
         panic!("expected DryReady");
     };
-    let dry1 = session.publish_dry_result(&g1, p1, s1).unwrap();
+    let dry1 = session
+        .publish_dry_result_with_instructions(&g1, p1, ri1, s1)
+        .unwrap();
     let ev_sha1 = session
         .evidence_sha256
         .clone()
@@ -328,6 +331,7 @@ fn v05_voicing_only_change_reuses_immutable_evidence_without_reanalysis() {
     let JobOutcome::DryReady {
         guard: g2,
         performance: p2,
+        render_instructions: ri2,
         samples: s2,
     } = execute_job(JobRequest::DryRegen {
         spec: spec2,
@@ -337,7 +341,9 @@ fn v05_voicing_only_change_reuses_immutable_evidence_without_reanalysis() {
     else {
         panic!("expected DryReady from cached evidence");
     };
-    let dry2 = session.publish_dry_result(&g2, p2, s2).unwrap();
+    let dry2 = session
+        .publish_dry_result_with_instructions(&g2, p2, ri2, s2)
+        .unwrap();
     assert_eq!(
         session.evidence_sha256.as_deref(),
         Some(ev_sha1.as_str()),
@@ -384,6 +390,7 @@ fn v07_stale_and_cancelled_jobs_never_publish() {
     let JobOutcome::DryReady {
         guard: stale_guard,
         performance: stale_perf,
+        render_instructions: stale_ri,
         samples: stale_samples,
     } = execute_job(JobRequest::DryRegen {
         spec: stale_spec,
@@ -407,7 +414,7 @@ fn v07_stale_and_cancelled_jobs_never_publish() {
     session.load_source_artifact(PathBuf::from("b.wav"), "b.wav".into(), art_b);
     assert!(
         session
-            .publish_dry_result(&stale_guard, stale_perf, stale_samples)
+            .publish_dry_result_with_instructions(&stale_guard, stale_perf, stale_ri, stale_samples)
             .is_err(),
         "stale DryReady from previous source epoch must be rejected"
     );
@@ -639,4 +646,110 @@ fn v01_v06_v14_v15_solo_voice_gender_agnostic_ensemble_rejected_and_stages_bypas
         out, dry,
         "Stages 3–5 bypassed must remain bit-identical to solo-voice dry take"
     );
+}
+
+#[test]
+fn v04_a06_fresh_child_process_renders_from_cues_only_after_source_wav_deleted_and_rejects_pcm_smuggling(
+) {
+    let rate = 48_000_u32;
+    let work_dir = std::env::temp_dir().join(format!(
+        "spectracraft-v04-child-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&work_dir).unwrap();
+    let bin = env!("CARGO_BIN_EXE_spectracraft-qa");
+
+    // 1. Pitched Guitar & SoloVoice: analyze -> write cues.json -> DELETE source WAV -> spawn fresh child process!
+    let guitar_idx = find_source_index(SourceRegenKind::PluckedAcoustic);
+    let voice_idx = find_source_index(SourceRegenKind::VoiceFemale);
+    let guitar_sig = synth_pitched_tone(rate, 0.85, 220.0, 0.45, 2.2);
+    let voice_sig = synth_solo_voice_phrase(rate, 260.0, 5.2);
+
+    for (label, src_idx, sig) in [
+        ("guitar", guitar_idx, &guitar_sig),
+        ("solo_voice", voice_idx, &voice_sig),
+    ] {
+        let case_dir = work_dir.join(label);
+        std::fs::create_dir_all(&case_dir).unwrap();
+        let src_wav = case_dir.join("original_input.wav");
+        spectracraft_mono::write_wav(rate, sig, &src_wav).unwrap();
+
+        let (_, loaded_pcm) = spectracraft_mono::qa::read_audio(&src_wav).unwrap();
+        let source_entry = &source_catalog()[src_idx];
+        let (perf, _) = analyze_for_source(&loaded_pcm, rate, source_entry).unwrap();
+        let cues_path = case_dir.join("cues.json");
+        std::fs::write(&cues_path, serde_json::to_vec_pretty(&perf).unwrap()).unwrap();
+
+        // Physically delete the source WAV BEFORE spawning the child process (`V04`).
+        std::fs::remove_file(&src_wav).unwrap();
+        assert!(
+            !src_wav.exists(),
+            "source WAV must be deleted before child render"
+        );
+
+        let out_wav = case_dir.join("child_dry.wav");
+        let output = std::process::Command::new(bin)
+            .current_dir(&case_dir)
+            .args([
+                "render-dry-source",
+                cues_path.to_str().unwrap(),
+                &src_idx.to_string(),
+                out_wav.to_str().unwrap(),
+            ])
+            .output()
+            .expect("spawn spectracraft-qa child process");
+        assert!(
+            output.status.success(),
+            "{label}: fresh child render-dry-source failed: stdout={} stderr={}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let parsed: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(parsed["original_audio_opened"], serde_json::json!(false));
+        assert!(out_wav.exists(), "{label}: child output WAV must exist");
+        let (out_spec, out_samples) = spectracraft_mono::qa::read_audio(&out_wav).unwrap();
+        assert_eq!(out_spec.sample_rate, rate);
+        assert_eq!(out_samples.len(), sig.len());
+        assert!(out_samples.iter().all(|s| s.is_finite()));
+        assert!(
+            out_samples.iter().any(|s| s.abs() > 1e-3),
+            "{label}: child cue-only dry render must produce audible output"
+        );
+    }
+
+    // 2. A06 negative smuggling check: tamper SoloVoice cues.json with sample-rate `hop_samples = 1`
+    // and confirm fresh child CLI process rejects the smuggled packet with non-zero exit status!
+    let voice_cues_path = work_dir.join("solo_voice").join("cues.json");
+    let mut tampered: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&voice_cues_path).unwrap()).unwrap();
+    tampered["voice_track"]["hop_samples"] = serde_json::json!(1);
+    let bad_cues_path = work_dir.join("tampered_smuggled_cues.json");
+    std::fs::write(
+        &bad_cues_path,
+        serde_json::to_vec_pretty(&tampered).unwrap(),
+    )
+    .unwrap();
+    let bad_out_wav = work_dir.join("must_not_exist.wav");
+
+    let bad_output = std::process::Command::new(bin)
+        .current_dir(&work_dir)
+        .args([
+            "render-dry-source",
+            bad_cues_path.to_str().unwrap(),
+            &voice_idx.to_string(),
+            bad_out_wav.to_str().unwrap(),
+        ])
+        .output()
+        .expect("spawn spectracraft-qa on tampered cues");
+    assert!(
+        !bad_output.status.success(),
+        "fresh child CLI must reject smuggled sample-rate voice_track packet"
+    );
+    assert!(!bad_out_wav.exists());
+
+    let _ = std::fs::remove_dir_all(&work_dir);
 }

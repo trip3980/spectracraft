@@ -32,6 +32,8 @@ pub const MAX_CACHED_TILE_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_CACHED_VISUALS: usize = 16;
 /// Bounded observational measurement cache capacity (P2, `SC-LIB-012`).
 pub const MAX_CACHED_MEASUREMENTS: usize = 16;
+/// Bounded utility file-I/O queue capacity (`A14`: prevents unbounded memory growth from queued project/WAV/DAW payloads).
+pub const MAX_QUEUED_UTILITY_JOBS: usize = 8;
 
 /// Off-thread export/report/preset/project outcomes (Audit M05: zero synchronous UI-thread disk/DSP work).
 pub enum UtilityOutcome {
@@ -61,6 +63,7 @@ pub enum UtilityOutcome {
     },
     ProjectSaved {
         dir: PathBuf,
+        session_epoch: u64,
         result: Result<PathBuf, String>,
     },
     ProjectLoaded {
@@ -197,7 +200,7 @@ pub struct GpuiJobBridge {
     measurement_order: VecDeque<(ArtifactId, String)>,
     in_flight_measurements: HashSet<(ArtifactId, String)>,
     active_cancel: Option<CancellationToken>,
-    utility_tx: Option<mpsc::Sender<UtilityTask>>,
+    utility_tx: Option<mpsc::SyncSender<UtilityTask>>,
     utility_outcomes: Arc<Mutex<VecDeque<UtilityOutcome>>>,
     utility_in_flight: Arc<AtomicUsize>,
     utility_closed: Arc<AtomicBool>,
@@ -216,7 +219,7 @@ impl GpuiJobBridge {
             })),
         );
 
-        let (utility_tx, utility_rx) = mpsc::channel::<UtilityTask>();
+        let (utility_tx, utility_rx) = mpsc::sync_channel::<UtilityTask>(MAX_QUEUED_UTILITY_JOBS);
         let utility_outcomes = Arc::new(Mutex::new(VecDeque::new()));
         let utility_in_flight = Arc::new(AtomicUsize::new(0));
         let utility_closed = Arc::new(AtomicBool::new(false));
@@ -362,11 +365,19 @@ impl GpuiJobBridge {
             return Err("Background utility worker is shut down".to_owned());
         };
         self.utility_in_flight.fetch_add(1, Ordering::AcqRel);
-        if tx.send(Box::new(job)).is_err() {
-            self.utility_in_flight.fetch_sub(1, Ordering::AcqRel);
-            return Err("Failed to enqueue background utility job".to_owned());
+        match tx.try_send(Box::new(job)) {
+            Ok(()) => Ok(()),
+            Err(mpsc::TrySendError::Full(_)) => {
+                self.utility_in_flight.fetch_sub(1, Ordering::AcqRel);
+                Err(format!(
+                    "Background export/project worker queue is busy (max {MAX_QUEUED_UTILITY_JOBS} pending tasks); wait for active file I/O to finish."
+                ))
+            }
+            Err(mpsc::TrySendError::Disconnected(_)) => {
+                self.utility_in_flight.fetch_sub(1, Ordering::AcqRel);
+                Err("Background utility worker is shut down".to_owned())
+            }
         }
-        Ok(())
     }
 
     pub fn drain_utility_outcomes(&self) -> Vec<UtilityOutcome> {
@@ -792,5 +803,63 @@ mod tests {
         bridge.cancel_pending();
         let _ = bridge.drain_outcomes();
         assert!(!bridge.in_flight_measurements.contains(&key));
+    }
+
+    #[test]
+    fn a14_bounded_utility_queue_rejects_overflow_and_finishes_active_save_on_shutdown() {
+        let mut bridge = GpuiJobBridge::new();
+        let (started_tx, started_rx) = mpsc::channel::<()>();
+        let (release_tx, release_rx) = mpsc::channel::<()>();
+        let active_save_completed = Arc::new(AtomicBool::new(false));
+        let active_save_done_clone = Arc::clone(&active_save_completed);
+
+        // 1st task starts running on the utility thread immediately.
+        bridge
+            .submit_utility_job(move || {
+                let _ = started_tx.send(());
+                let _ = release_rx.recv_timeout(Duration::from_secs(3));
+                active_save_done_clone.store(true, Ordering::SeqCst);
+                UtilityOutcome::ProjectSaved {
+                    dir: PathBuf::from("active.scproj"),
+                    session_epoch: 1,
+                    result: Ok(PathBuf::from("active.scproj/project.json")),
+                }
+            })
+            .unwrap();
+        started_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("active save task must start");
+
+        // Fill bounded queue up to MAX_QUEUED_UTILITY_JOBS.
+        for i in 0..MAX_QUEUED_UTILITY_JOBS {
+            bridge
+                .submit_utility_job(move || UtilityOutcome::PresetSaved {
+                    path: PathBuf::from(format!("queued_{i}.json")),
+                    result: Ok(()),
+                })
+                .expect("bounded utility queue slot must accept up to MAX_QUEUED_UTILITY_JOBS");
+        }
+
+        // Next submission must fail nonblockingly with busy error rather than growing unboundedly.
+        let overflow_err = bridge
+            .submit_utility_job(|| UtilityOutcome::PresetSaved {
+                path: PathBuf::from("overflow.json"),
+                result: Ok(()),
+            })
+            .expect_err("overflow utility submission must fail nonblockingly");
+        assert!(
+            overflow_err.contains("busy"),
+            "expected busy backpressure error, got: {overflow_err}"
+        );
+
+        // Shutdown while active save is running: rejects new work immediately, skips queued tasks,
+        // and waits for the already-accepted active save to complete cleanly.
+        let shutdown_handle = bridge.begin_shutdown();
+        let _ = release_tx.send(());
+        shutdown_handle.join();
+        assert!(
+            active_save_completed.load(Ordering::SeqCst),
+            "already-accepted active project save must finish cleanly before join returns"
+        );
     }
 }

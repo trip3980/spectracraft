@@ -1,0 +1,56 @@
+{
+  "5d0d926c-8cc8-56f2-fd59-e0517e3d5dee": {
+    "zenodo_1344103_v1_0_row": {
+      "subset": "training",
+      "instrument": "violin",
+      "instrument_id": "7",
+      "track_id": "190",
+      "uuid4": "5d0d926c-8cc8-56f2-fd59-e0517e3d5dee"
+    },
+    "zenodo_3464194_v1_2_row": {
+      "subset": "training",
+      "instrument": "violin",
+      "instrument_id": "7",
+      "song_id": "190",
+      "uuid4": "5d0d926c-8cc8-56f2-fd59-e0517e3d5dee"
+    },
+    "member_zip_crc32": "edbca447",
+    "sha256": "b94da0ff741fe462f5381d9ccb14a8f1e161c292d590e238db46ad51522c91d2"
+  },
+  "751cd5b3-4047-5f3d-fa77-0fff7bf32440": {
+    "zenodo_1344103_v1_0_row": {
+      "subset": "training",
+      "instrument": "flute",
+      "instrument_id": "3",
+      "track_id": "161",
+      "uuid4": "751cd5b3-4047-5f3d-fa77-0fff7bf32440"
+    },
+    "zenodo_3464194_v1_2_row": {
+      "subset": "training",
+      "instrument": "flute",
+      "instrument_id": "3",
+      "song_id": "161",
+      "uuid4": "751cd5b3-4047-5f3d-fa77-0fff7bf32440"
+    },
+    "member_zip_crc32": "b4965f3d",
+    "sha256": "545c4006a24bab4ac7a9d292c038f693ce60b058772081f1a938a5db3be6aa32"
+  },
+  "a8bfed6b-3005-5059-f46d-4f4c5e672850": {
+    "zenodo_1344103_v1_0_row": {
+      "subset": "validation",
+      "instrument": "clarinet",
+      "instrument_id": "0",
+      "track_id": "200",
+      "uuid4": "a8bfed6b-3005-5059-f46d-4f4c5e672850"
+    },
+    "zenodo_3464194_v1_2_row": {
+      "subset": "validation",
+      "instrument": "clarinet",
+      "instrument_id": "0",
+      "song_id": "200",
+      "uuid4": "a8bfed6b-3005-5059-f46d-4f4c5e672850"
+    },
+    "member_zip_crc32": "e799a8d0",
+    "sha256": "f90e1474c8b36ec0b8122ee18d09012b8f7776c53167e27485dfa8ef849dc455"
+  }
+}

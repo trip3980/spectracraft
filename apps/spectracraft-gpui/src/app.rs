@@ -333,11 +333,14 @@ impl SpectraCraftGpuiApp {
                 JobOutcome::DryReady {
                     guard,
                     performance,
+                    render_instructions,
                     samples,
-                } => match self
-                    .session
-                    .publish_dry_result(&guard, performance, samples)
-                {
+                } => match self.session.publish_dry_result_with_instructions(
+                    &guard,
+                    performance,
+                    render_instructions,
+                    samples,
+                ) {
                     Ok(dry) => {
                         self.transport.reconcile_displayed_artifact(
                             self.session.active_display_artifact().map(|a| a.id),
@@ -493,8 +496,15 @@ impl SpectraCraftGpuiApp {
                         result.map(|doc| *doc),
                     );
                 }
-                UtilityOutcome::ProjectSaved { dir, result } => match result {
+                UtilityOutcome::ProjectSaved {
+                    dir,
+                    session_epoch,
+                    result,
+                } => match result {
                     Ok(manifest_path) => {
+                        if session_epoch == self.session.epoch() {
+                            self.session.note_project_saved(&dir);
+                        }
                         self.error_banner = None;
                         self.status_line = format!(
                             "Saved native project bundle to {} ({}).",
@@ -807,6 +817,7 @@ impl SpectraCraftGpuiApp {
             }
         };
         let dir_for_job = dir.clone();
+        let session_epoch = self.session.epoch();
         self.error_banner = None;
         self.status_line = format!(
             "Saving native project bundle off-thread to {}...",
@@ -816,6 +827,7 @@ impl SpectraCraftGpuiApp {
             let res = spec.write_atomic();
             UtilityOutcome::ProjectSaved {
                 dir: dir_for_job,
+                session_epoch,
                 result: res,
             }
         }) {
@@ -1079,11 +1091,12 @@ impl SpectraCraftGpuiApp {
             engine_state: Some(&engine_snap),
             source_signature_note: Some(&sig_note),
         };
-        match daw_bridge::export_for_editor_protected(
-            out_dir,
-            &req,
-            self.session.source_path.as_deref(),
-        ) {
+        let protected_src = self
+            .session
+            .original_source_path
+            .as_deref()
+            .or(self.session.source_path.as_deref());
+        match daw_bridge::export_for_editor_protected(out_dir, &req, protected_src) {
             Ok(receipt) => {
                 self.error_banner = None;
                 self.status_line = format!(
@@ -1153,7 +1166,11 @@ impl SpectraCraftGpuiApp {
             );
             let target = self.daw_target;
             let bit_depth = self.daw_bit_depth;
-            let protected_src = self.session.source_path.clone();
+            let protected_src = self
+                .session
+                .original_source_path
+                .clone()
+                .or_else(|| self.session.source_path.clone());
             let target_name = target.display_name().to_owned();
             let dir_for_job = dir.clone();
             self.error_banner = None;
@@ -1455,15 +1472,24 @@ impl SpectraCraftGpuiApp {
         let idx = rig.selected_mic.min(rig.mics.len().saturating_sub(1));
         if let Some(slot) = rig.mics.get_mut(idx) {
             slot.aim.follow_source = false;
-            let mut yaw = slot.aim.heading_z_deg + heading_delta_deg;
-            while yaw > 180.0 {
-                yaw -= 360.0;
-            }
-            while yaw < -180.0 {
-                yaw += 360.0;
-            }
-            slot.aim.heading_z_deg = yaw.clamp(-180.0, 180.0);
-            slot.aim.tilt_x_deg = (slot.aim.tilt_x_deg + tilt_delta_deg).clamp(-89.0, 89.0);
+            let raw_yaw = f64::from(slot.aim.heading_z_deg) + f64::from(heading_delta_deg);
+            let wrapped_yaw = if raw_yaw.is_finite() {
+                let w = (raw_yaw + 180.0).rem_euclid(360.0) - 180.0;
+                if w == -180.0 && raw_yaw > 0.0 {
+                    180.0
+                } else {
+                    w
+                }
+            } else {
+                0.0
+            };
+            slot.aim.heading_z_deg = (wrapped_yaw as f32).clamp(-180.0, 180.0);
+            let raw_tilt = f64::from(slot.aim.tilt_x_deg) + f64::from(tilt_delta_deg);
+            slot.aim.tilt_x_deg = if raw_tilt.is_finite() {
+                (raw_tilt as f32).clamp(-89.0, 89.0)
+            } else {
+                0.0
+            };
         }
         if let Err(err) = self.session.set_rig(rig) {
             self.error_banner = Some(err);
@@ -2297,6 +2323,7 @@ mod tests {
             let JobOutcome::DryReady {
                 guard,
                 performance,
+                render_instructions,
                 samples,
             } = execute_job(JobRequest::DryRegen {
                 spec,
@@ -2308,7 +2335,12 @@ mod tests {
             };
             let dry = app
                 .session
-                .publish_dry_result(&guard, performance, samples)
+                .publish_dry_result_with_instructions(
+                    &guard,
+                    performance,
+                    render_instructions,
+                    samples,
+                )
                 .unwrap();
 
             // Stage toggles mark capture stale & undo restores previous state cleanly
@@ -2357,6 +2389,7 @@ mod tests {
             let JobOutcome::DryReady {
                 guard,
                 performance,
+                render_instructions,
                 samples,
             } = execute_job(JobRequest::DryRegen {
                 spec,
@@ -2367,7 +2400,12 @@ mod tests {
                 panic!("expected DryReady");
             };
             app.session
-                .publish_dry_result(&guard, performance, samples)
+                .publish_dry_result_with_instructions(
+                    &guard,
+                    performance,
+                    render_instructions,
+                    samples,
+                )
                 .unwrap();
 
             // Export Blind Technical Report (PDF via craft-pdf) and Universal DAW bundle
@@ -2430,23 +2468,44 @@ mod tests {
         view.update(cx, |app, cx| {
             app.load_builtin_reference(cx);
 
-            // F18: Source Y/Z and Mic Yaw/Pitch mutate StudioRig with Undo/Redo & stage digest updates.
+            // F18 + R21: Bypassed Stages 3/4 keep post_dry_config_digest invariant; once Stage 3
+            // is active, Source Y/Z and Mic Yaw/Pitch mutate StudioRig + post_dry_config_digest with Undo/Redo.
+            let bypassed_digest = app.session.post_dry_config_digest();
+            app.toggle_mic_stage(cx);
+            assert!(app.session.mic_enabled);
             let before_pos = app.session.rig.source_pos_m();
             let before_digest = app.session.post_dry_config_digest();
+            assert_ne!(before_digest, bypassed_digest);
             app.step_source_offset(1, 0.25, cx);
             app.step_source_offset(2, 0.20, cx);
             let after_pos = app.session.rig.source_pos_m();
             assert!((after_pos[1] - before_pos[1]).abs() > 0.05);
             assert!((after_pos[2] - before_pos[2]).abs() > 0.05);
 
+            let pre_aim_tilt = app.session.rig.mics[app.session.rig.selected_mic].aim.tilt_x_deg;
+            assert!(
+                (pre_aim_tilt - 29.081657).abs() < 1e-2,
+                "expected follow_source auto-aim pitch ~29.081657 deg after +0.20 m Z raise, got {pre_aim_tilt}"
+            );
+            let pre_aim_digest = app.session.post_dry_config_digest();
+            assert_ne!(pre_aim_digest, before_digest);
             app.step_active_mic_aim(20.0, -10.0, cx);
             let mic0 = &app.session.rig.mics[app.session.rig.selected_mic];
             assert!(!mic0.aim.follow_source);
             assert!((mic0.aim.heading_z_deg - 20.0).abs() < 1e-3);
-            assert!((mic0.aim.tilt_x_deg - (-10.0)).abs() < 1e-3);
-            assert_ne!(app.session.post_dry_config_digest(), before_digest);
+            assert!(
+                (mic0.aim.tilt_x_deg - (pre_aim_tilt - 10.0)).abs() < 1e-3,
+                "expected relative -10 deg pitch step from {pre_aim_tilt} -> {}, got {}",
+                pre_aim_tilt - 10.0,
+                mic0.aim.tilt_x_deg
+            );
+            assert_ne!(app.session.post_dry_config_digest(), pre_aim_digest);
             app.perform_undo(cx);
             assert!(app.session.rig.mics[app.session.rig.selected_mic].aim.follow_source);
+            assert_eq!(app.session.post_dry_config_digest(), pre_aim_digest);
+            app.toggle_mic_stage(cx);
+            assert!(!app.session.mic_enabled);
+            assert_eq!(app.session.post_dry_config_digest(), bypassed_digest);
 
             // F09: Stale preset completion after epoch or request_seq advance must be rejected.
             let mut preset_doc = app.session.build_preset_file();
@@ -2484,6 +2543,7 @@ mod tests {
             let JobOutcome::DryReady {
                 guard,
                 performance,
+                render_instructions,
                 samples,
             } = execute_job(JobRequest::DryRegen {
                 spec,
@@ -2494,7 +2554,12 @@ mod tests {
                 panic!("expected DryReady");
             };
             app.session
-                .publish_dry_result(&guard, performance, samples)
+                .publish_dry_result_with_instructions(
+                    &guard,
+                    performance,
+                    render_instructions,
+                    samples,
+                )
                 .unwrap();
 
             app.step_source_index(1, cx);
@@ -2506,12 +2571,15 @@ mod tests {
             assert!(app.error_banner.is_none(), "err: {:?}", app.error_banner);
             let receipt_json = std::fs::read_to_string(daw_dir.join("interchange-receipt.json"))
                 .expect("read interchange receipt");
+            assert!(receipt_json.contains("\"original_audio_opened\": false"));
+            let manifest_json = std::fs::read_to_string(daw_dir.join("daw-interchange.json"))
+                .expect("read daw-interchange.json");
             assert!(
-                receipt_json.contains(&format!("source_id={producing_id}")),
-                "DAW signature note must record producing source {producing_id}, got: {receipt_json}"
+                manifest_json.contains(&format!("source_id={producing_id}")),
+                "DAW signature note must record producing source {producing_id}, got: {manifest_json}"
             );
             assert!(
-                !receipt_json.contains(&format!("source_id={pending_id}")),
+                !manifest_json.contains(&format!("source_id={pending_id}")),
                 "DAW signature note must NOT record unrendered pending source {pending_id}"
             );
         });
@@ -2532,7 +2600,16 @@ mod tests {
                 .as_nanos()
         ));
         let _ = std::fs::create_dir_all(&work_dir);
-        let src_wav = temp_wav("standalone_journey", 220.0);
+        let src_dir = work_dir.join("external_input");
+        let _ = std::fs::create_dir_all(&src_dir);
+        let src_wav = src_dir.join("six_note_input.wav");
+        let (raw_six, _) = qa::six_note();
+        let six_samples: Vec<f32> = raw_six
+            .into_iter()
+            .take(48_000 * 3)
+            .map(|s| f32::from(s) / 32768.0_f32)
+            .collect();
+        spectracraft_mono::write_wav(48_000, &six_samples, &src_wav).unwrap();
         let view = cx.new(SpectraCraftGpuiApp::new);
 
         view.update(cx, |app, cx| {
@@ -2549,6 +2626,7 @@ mod tests {
             let JobOutcome::DryReady {
                 guard,
                 performance,
+                render_instructions,
                 samples,
             } = execute_job(JobRequest::DryRegen {
                 spec: dry_spec,
@@ -2560,46 +2638,72 @@ mod tests {
             };
             let dry1 = app
                 .session
-                .publish_dry_result(&guard, performance, samples)
+                .publish_dry_result_with_instructions(
+                    &guard,
+                    performance,
+                    render_instructions,
+                    samples,
+                )
                 .unwrap();
             let dry1_sha = dry1.sha256.clone();
+            let orig_ev_sha = app
+                .session
+                .evidence_sha256
+                .clone()
+                .expect("evidence_sha256 populated");
 
-            // 3. EDIT (a): Stage 1 note cue patch via shared Performance::apply_note_patches (when notes exist)
-            if let Some(note) = app.session.selected_note_summary() {
-                let patch_spec = app
-                    .session
-                    .begin_note_patch_dry_request(NoteEditPatch {
-                        index: note.index,
-                        level_scale: Some(0.85),
-                        re_picks: None,
-                        repick: None,
-                    })
-                    .unwrap();
-                assert!(
-                    patch_spec.existing_evidence.is_some(),
-                    "note patch must synthesize strictly from source-free Performance packet"
-                );
-                let JobOutcome::DryReady {
-                    guard: pg,
-                    performance: pp,
-                    samples: ps,
-                } = execute_job(JobRequest::DryRegen {
-                    spec: patch_spec,
-                    cancel: CancellationToken::new(),
+            // 3. EDIT (a): Unconditional Stage 1 note patch via DryRenderInstructions (A03, A09)
+            let note = app
+                .session
+                .selected_note_summary()
+                .expect("six-note reference must expose selectable notes");
+            let patch_spec = app
+                .session
+                .begin_note_patch_dry_request(NoteEditPatch {
+                    index: note.index,
+                    level_scale: Some(0.80),
+                    re_picks: None,
+                    repick: None,
                 })
-                .unwrap()
-                else {
-                    panic!("expected DryReady from note patch");
-                };
-                app.session.publish_dry_result(&pg, pp, ps).unwrap();
-                // Undo note patch back to dry1 so we also verify Stage 2 surgical edit + undo
-                app.perform_undo(cx);
-                assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry1_sha);
-            }
+                .unwrap();
+            assert!(
+                patch_spec.existing_evidence.is_some(),
+                "note patch must synthesize strictly from source-free Performance packet"
+            );
+            let JobOutcome::DryReady {
+                guard: pg,
+                performance: pp,
+                render_instructions: pri,
+                samples: ps,
+            } = execute_job(JobRequest::DryRegen {
+                spec: patch_spec,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap()
+            else {
+                panic!("expected DryReady from note patch");
+            };
+            let patched_dry = app
+                .session
+                .publish_dry_result_with_instructions(&pg, pp, pri, ps)
+                .unwrap();
+            assert_ne!(
+                patched_dry.sha256, dry1_sha,
+                "note level patch must audibly alter rendered dry WAV"
+            );
+            assert_eq!(
+                app.session.evidence_sha256.as_deref(),
+                Some(orig_ev_sha.as_str()),
+                "immutable cue evidence SHA must never change on note patch (A03)"
+            );
+            // Undo note patch back to dry1 so we also verify Stage 2 surgical edit + undo
+            app.perform_undo(cx);
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry1_sha);
 
-            // 3. EDIT (b): Stage 2 surgical region edit on Dry timeline
-            app.select_middle_quarter(cx);
-            app.set_region_action(RegionFixAction::Smooth, cx);
+            // 3. EDIT (b): Stage 2 surgical region edit on Dry timeline (must measurably modify dry)
+            app.session.selection = Some([0.25, 1.45]);
+            app.set_region_action(RegionFixAction::ReduceNoise, cx);
+            app.session.region_edit_draft.strength = 1.0;
             let reg_spec = app.session.begin_region_edit_request().unwrap();
             let JobOutcome::RegionEditReady {
                 guard: rg,
@@ -2614,6 +2718,10 @@ mod tests {
             };
             let dry2 = app.session.publish_region_edit_result(&rg, ro).unwrap();
             let dry2_sha = dry2.sha256.clone();
+            assert_ne!(
+                dry2_sha, dry1_sha,
+                "Stage 2 edit must produce distinct dry SHA"
+            );
 
             // 4. UNDO & REDO: Restore dry1, then redo back to dry2 and complete SC-GOV-04 review
             app.perform_undo(cx);
@@ -2641,6 +2749,7 @@ mod tests {
             let proj_dir = work_dir.join("saved_project.scproj");
             let save_spec = app.session.build_project_save_spec(&proj_dir).unwrap();
             let manifest_path = save_spec.write_atomic().unwrap();
+            app.session.note_project_saved(&proj_dir);
             assert!(manifest_path.exists());
 
             // 7. CLOSE: Tear down active session cleanly
@@ -2673,12 +2782,226 @@ mod tests {
                 .expect("reopened dry take ready for playback");
             app.transport.seek(0.125, active.duration_s());
             assert!((app.transport.position_secs(active.duration_s()) - 0.125).abs() < 1e-6);
-            // Attempt audio playback (succeeds on host ALSA/WASAPI/CoreAudio; cleanly reports missing audio device in headless container without mutating session)
             let _ = app.transport.toggle(Some(&active), app.session.selection);
             let _ = app.transport.stop();
         });
 
         let _ = std::fs::remove_dir_all(&work_dir);
-        let _ = std::fs::remove_dir_all(src_wav.parent().unwrap());
+    }
+
+    #[gpui::test]
+    fn a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave(
+        cx: &mut TestAppContext,
+    ) {
+        let work_dir = std::env::temp_dir().join(format!(
+            "spectracraft-gpui-a09-async-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let src_dir = work_dir.join("external_src");
+        let _ = std::fs::create_dir_all(&src_dir);
+        let src_wav = src_dir.join("editable_guitar.wav");
+        let (raw_six, _) = qa::six_note();
+        let six_samples: Vec<f32> = raw_six
+            .into_iter()
+            .take(48_000 * 3)
+            .map(|s| f32::from(s) / 32768.0_f32)
+            .collect();
+        spectracraft_mono::write_wav(48_000, &six_samples, &src_wav).unwrap();
+        let external_orig_bytes = std::fs::read(&src_wav).unwrap();
+
+        let view = cx.new(SpectraCraftGpuiApp::new);
+
+        let wait_until = |view: &gpui::Entity<SpectraCraftGpuiApp>,
+                          cx: &mut TestAppContext,
+                          pred: &dyn Fn(&SpectraCraftGpuiApp) -> bool,
+                          label: &str| {
+            let deadline = std::time::Instant::now() + Duration::from_secs(10);
+            while std::time::Instant::now() < deadline {
+                let done = view.update(cx, |app, cx| {
+                    app.poll_worker_outcomes(cx);
+                    if let Some(err) = &app.error_banner {
+                        panic!("{label}: unexpected error_banner: {err}");
+                    }
+                    pred(app)
+                });
+                if done {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            panic!("timed out waiting for async GPUI step: {label}");
+        };
+
+        // 1. Real async WAV import via GpuiJobBridge worker thread
+        view.update(cx, |app, cx| app.open_wav_path(src_wav.clone(), cx));
+        wait_until(
+            &view,
+            cx,
+            &|app| app.session.source.is_some(),
+            "async open_wav_path",
+        );
+
+        // 2. Real async Stage 1 dry regeneration on worker thread
+        view.update(cx, |app, cx| app.trigger_dry_regeneration(cx));
+        wait_until(
+            &view,
+            cx,
+            &|app| app.session.dry.is_some(),
+            "async Stage 1 dry",
+        );
+
+        let (dry1_sha, ev1_sha) = view.update(cx, |app, _| {
+            assert!(
+                app.session.note_count() >= 2,
+                "expected multiple detected notes"
+            );
+            (
+                app.session.dry.as_ref().unwrap().sha256.clone(),
+                app.session.evidence_sha256.clone().unwrap(),
+            )
+        });
+
+        // 3. Real async note edit via UI handler (`scale_selected_note_level`)
+        view.update(cx, |app, cx| app.scale_selected_note_level(0.75, cx));
+        wait_until(
+            &view,
+            cx,
+            &|app| {
+                app.session
+                    .dry
+                    .as_ref()
+                    .is_some_and(|d| d.sha256 != dry1_sha)
+            },
+            "async note patch dry",
+        );
+        let dry_note_sha = view.update(cx, |app, _| {
+            assert_eq!(
+                app.session.evidence_sha256.as_deref(),
+                Some(ev1_sha.as_str()),
+                "evidence SHA must remain immutable across async note edit"
+            );
+            app.session.dry.as_ref().unwrap().sha256.clone()
+        });
+
+        // 4. Real async Stage 2 region edit via UI handler (`trigger_region_edit`)
+        view.update(cx, |app, cx| {
+            app.session.selection = Some([0.30, 1.40]);
+            app.set_region_action(RegionFixAction::ReduceNoise, cx);
+            app.session.region_edit_draft.strength = 1.0;
+            app.trigger_region_edit(cx);
+        });
+        wait_until(
+            &view,
+            cx,
+            &|app| {
+                app.session
+                    .dry
+                    .as_ref()
+                    .is_some_and(|d| d.sha256 != dry_note_sha)
+            },
+            "async Stage 2 region edit",
+        );
+        let dry_reg_sha = view.update(cx, |app, cx| {
+            let s = app.session.dry.as_ref().unwrap().sha256.clone();
+            // Undo back to note-patched dry, then redo back to region-edited dry
+            app.perform_undo(cx);
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry_note_sha);
+            app.perform_redo(cx);
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, s);
+            s
+        });
+
+        // 5. Real async project save via utility thread (`save_project_to_dir`)
+        let proj_dir = work_dir.join("async_project.scproj");
+        view.update(cx, |app, cx| app.save_project_to_dir(proj_dir.clone(), cx));
+        wait_until(
+            &view,
+            cx,
+            &|app| {
+                app.bridge.in_flight_count() == 0
+                    && app.session.project_bundle_dir.as_deref() == Some(proj_dir.as_path())
+            },
+            "async initial project save",
+        );
+
+        // 6. Close session & real async project reopen via utility thread (`open_project_from_dir`)
+        view.update(cx, |app, cx| {
+            app.close_current_session(cx);
+            assert!(app.session.source.is_none());
+            app.open_project_from_dir(proj_dir.clone(), cx);
+        });
+        wait_until(
+            &view,
+            cx,
+            &|app| app.session.dry.is_some() && app.bridge.in_flight_count() == 0,
+            "async project reopen",
+        );
+
+        // 7. Edit reopened project & perform SAME-FOLDER resave (`A02` regression guard!)
+        view.update(cx, |app, cx| {
+            assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry_reg_sha);
+            app.scale_selected_note_level(1.20, cx);
+        });
+        wait_until(
+            &view,
+            cx,
+            &|app| {
+                app.session
+                    .dry
+                    .as_ref()
+                    .is_some_and(|d| d.sha256 != dry_reg_sha)
+            },
+            "post-reopen note edit",
+        );
+        let post_reopen_dry_sha = view.update(cx, |app, _| {
+            app.session.dry.as_ref().unwrap().sha256.clone()
+        });
+
+        view.update(cx, |app, cx| {
+            app.status_line.clear();
+            app.save_project_to_dir(proj_dir.clone(), cx);
+        });
+        wait_until(
+            &view,
+            cx,
+            &|app| {
+                app.bridge.in_flight_count() == 0
+                    && app.status_line.starts_with("Saved native project bundle")
+            },
+            "async same-folder project resave",
+        );
+
+        // Reopen resaved bundle synchronously to confirm updated dry SHA persisted cleanly,
+        // and confirm overwriting external original WAV is STILL strictly rejected!
+        let reloaded = LoadedNativeProject::read_from_dir(&proj_dir).unwrap();
+        assert_eq!(
+            reloaded.manifest.preset.dry_sha256.as_deref(),
+            Some(post_reopen_dry_sha.as_str())
+        );
+
+        view.update(cx, |app, _| {
+            assert!(
+                app.session
+                    .export_artifact_atomic(ExportTarget::Dry, &src_wav)
+                    .is_err(),
+                "overwriting external original source WAV must remain blocked after project reopen & resave"
+            );
+            let active = app.session.active_display_artifact().unwrap();
+            app.transport.seek(0.25, active.duration_s());
+            assert!((app.transport.position_secs(active.duration_s()) - 0.25).abs() < 1e-6);
+            let _ = app.transport.toggle(Some(&active), app.session.selection);
+            let _ = app.transport.stop();
+        });
+        assert_eq!(
+            std::fs::read(&src_wav).unwrap(),
+            external_orig_bytes,
+            "external original source WAV must remain byte-for-byte untouched"
+        );
+
+        let _ = std::fs::remove_dir_all(&work_dir);
     }
 }

@@ -193,6 +193,7 @@ fn r06_guards_reject_stale_load_wav_undo_epoch_and_region_edit_config_drift() {
         guard,
         performance,
         samples,
+        ..
     } = execute_job(JobRequest::DryRegen {
         spec: dry_spec,
         cancel: CancellationToken::new(),
@@ -264,6 +265,7 @@ fn r06_guards_reject_stale_load_wav_undo_epoch_and_region_edit_config_drift() {
         guard: stale_dry_guard,
         performance,
         samples,
+        ..
     } = execute_job(JobRequest::DryRegen {
         spec: pending_dry,
         cancel: CancellationToken::new(),

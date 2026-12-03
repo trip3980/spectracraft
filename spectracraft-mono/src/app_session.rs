@@ -136,6 +136,22 @@ impl AudioArtifact {
     pub fn duration_s(&self) -> f64 {
         self.frames as f64 / f64::from(self.sample_rate.max(1))
     }
+
+    /// Rebind session-local provenance metadata on an already-validated, pre-hashed artifact
+    /// without re-cloning or re-hashing the underlying `Arc<[f32]>` PCM buffer (`A13`).
+    pub(crate) fn rebind_provenance(
+        mut self,
+        id: ArtifactId,
+        origin: AudioOrigin,
+        parent_id: Option<ArtifactId>,
+        config_digest: String,
+    ) -> Self {
+        self.id = id;
+        self.origin = origin;
+        self.parent_id = parent_id;
+        self.config_digest = config_digest;
+        self
+    }
 }
 
 /// Upper byte bound for a single imported WAV file (600 s * 96 kHz * stereo * f32 = ~461 MiB + header headroom).
@@ -406,6 +422,8 @@ pub struct NativeProjectManifest {
     pub dry_producing_voicing: Option<VoicingControls>,
     #[serde(default)]
     pub evidence_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub render_instructions_sha256: Option<String>,
     #[serde(default)]
     pub evidence_capability: Option<SourceAnalysisCapability>,
     #[serde(default)]
@@ -419,7 +437,42 @@ pub struct NativeProjectManifest {
     pub preset: SessionPresetFile,
 }
 
-/// Immutable off-thread payload for writing a full native project bundle atomically via `craft-atomic`.
+const PROJECT_BUNDLE_FILENAMES: [&str; 6] = [
+    "project.json",
+    "source.wav",
+    "dry.wav",
+    "cues.json",
+    "instructions.json",
+    "capture.wav",
+];
+
+static PROJECT_SAVE_NONCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+fn create_private_work_subdir(parent: &Path, prefix: &str) -> Result<PathBuf, String> {
+    let seq = PROJECT_SAVE_NONCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let pid = std::process::id();
+    let candidate = parent.join(format!(".{prefix}-{pid}-{seq}"));
+    if candidate.exists() {
+        let _ = std::fs::remove_dir_all(&candidate);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(&candidate)
+            .map_err(|e| format!("Failed to create temporary bundle workspace: {e}"))?;
+    }
+    #[cfg(not(unix))]
+    {
+        std::fs::create_dir_all(&candidate)
+            .map_err(|e| format!("Failed to create temporary bundle workspace: {e}"))?;
+    }
+    Ok(candidate)
+}
+
+/// Immutable off-thread payload for writing a full native project bundle transactionally (`A01`).
 #[derive(Clone)]
 pub struct NativeProjectSaveSpec {
     pub dir: PathBuf,
@@ -427,65 +480,216 @@ pub struct NativeProjectSaveSpec {
     pub source: Arc<AudioArtifact>,
     pub dry: Option<Arc<AudioArtifact>>,
     pub performance: Option<Arc<Performance>>,
+    pub render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
     pub capture: Option<Arc<AudioArtifact>>,
 }
 
 impl NativeProjectSaveSpec {
-    /// Atomically write all audio assets, source-free cues, and `project.json` (last) to `self.dir`.
+    /// Transactionally write a complete native project generation so any mid-save failure
+    /// preserves the prior valid generation untouched (`A01`).
     pub fn write_atomic(&self) -> Result<PathBuf, String> {
+        self.write_atomic_inner(None)
+    }
+
+    #[cfg(test)]
+    pub fn write_atomic_with_failpoint(
+        &self,
+        fail_after_step: Option<usize>,
+    ) -> Result<PathBuf, String> {
+        self.write_atomic_inner(fail_after_step)
+    }
+
+    fn write_atomic_inner(&self, fail_after_step: Option<usize>) -> Result<PathBuf, String> {
+        let check_failpoint = |step: usize| -> Result<(), String> {
+            if fail_after_step == Some(step) {
+                Err(format!("Injected project save failpoint at step {step}"))
+            } else {
+                Ok(())
+            }
+        };
+
+        if let Ok(meta) = std::fs::symlink_metadata(&self.dir) {
+            if !meta.is_dir() {
+                return Err(
+                    "Project destination must be a directory, not an existing file".to_owned(),
+                );
+            }
+        }
         std::fs::create_dir_all(&self.dir)
             .map_err(|e| format!("Failed to create project directory: {e}"))?;
 
-        pipeline::write_wav_f32_atomic_with_hash(
-            &self.dir.join("source.wav"),
-            self.source.sample_rate,
-            &self.source.samples,
-        )
-        .map_err(|e| format!("Atomic project source.wav write failed: {e}"))?;
-
-        if let (Some(dry), Some(perf)) = (&self.dry, &self.performance) {
-            pipeline::write_wav_f32_atomic_with_hash(
-                &self.dir.join("dry.wav"),
-                dry.sample_rate,
-                &dry.samples,
-            )
-            .map_err(|e| format!("Atomic project dry.wav write failed: {e}"))?;
-            let cue_bytes = serde_json::to_vec_pretty(perf.as_ref())
-                .map_err(|e| format!("Project cues serialize error: {e}"))?;
-            pipeline::write_bytes_atomic(&self.dir.join("cues.json"), &cue_bytes)
-                .map_err(|e| format!("Atomic project cues.json write failed: {e}"))?;
+        for name in PROJECT_BUNDLE_FILENAMES {
+            let slot = self.dir.join(name);
+            if let Ok(meta) = std::fs::symlink_metadata(&slot) {
+                if meta.is_dir() {
+                    return Err(format!(
+                        "Refusing to overwrite directory '{name}' inside project folder"
+                    ));
+                }
+            }
         }
 
-        if let Some(cap) = &self.capture {
-            pipeline::write_wav_f32_atomic_with_hash(
-                &self.dir.join("capture.wav"),
-                cap.sample_rate,
-                &cap.samples,
-            )
-            .map_err(|e| format!("Atomic project capture.wav write failed: {e}"))?;
-        }
+        let stage_dir = create_private_work_subdir(&self.dir, "project-stage")?;
+        let stage_result = (|| -> Result<Vec<&'static str>, String> {
+            let mut staged_non_manifest: Vec<&'static str> = Vec::with_capacity(5);
 
-        let manifest_path = self.dir.join("project.json");
-        let manifest_bytes = serde_json::to_vec_pretty(&self.manifest)
-            .map_err(|e| format!("Project manifest serialize error: {e}"))?;
-        pipeline::write_bytes_atomic(&manifest_path, &manifest_bytes)
-            .map_err(|e| format!("Atomic project.json write failed: {e}"))?;
-        Ok(manifest_path)
+            pipeline::write_wav_f32_atomic_with_hash(
+                &stage_dir.join("source.wav"),
+                self.source.sample_rate,
+                &self.source.samples,
+            )
+            .map_err(|e| format!("Atomic project source.wav write failed: {e}"))?;
+            staged_non_manifest.push("source.wav");
+            check_failpoint(1)?;
+
+            if let (Some(dry), Some(perf)) = (&self.dry, &self.performance) {
+                pipeline::write_wav_f32_atomic_with_hash(
+                    &stage_dir.join("dry.wav"),
+                    dry.sample_rate,
+                    &dry.samples,
+                )
+                .map_err(|e| format!("Atomic project dry.wav write failed: {e}"))?;
+                staged_non_manifest.push("dry.wav");
+                check_failpoint(2)?;
+
+                let cue_bytes = serde_json::to_vec_pretty(perf.as_ref())
+                    .map_err(|e| format!("Project cues serialize error: {e}"))?;
+                pipeline::write_bytes_atomic(&stage_dir.join("cues.json"), &cue_bytes)
+                    .map_err(|e| format!("Atomic project cues.json write failed: {e}"))?;
+                staged_non_manifest.push("cues.json");
+                check_failpoint(3)?;
+
+                if let Some(instr) = self
+                    .render_instructions
+                    .as_deref()
+                    .filter(|i| !i.is_empty())
+                {
+                    let instr_bytes = serde_json::to_vec_pretty(instr)
+                        .map_err(|e| format!("Project instructions serialize error: {e}"))?;
+                    pipeline::write_bytes_atomic(
+                        &stage_dir.join("instructions.json"),
+                        &instr_bytes,
+                    )
+                    .map_err(|e| format!("Atomic project instructions.json write failed: {e}"))?;
+                    staged_non_manifest.push("instructions.json");
+                    check_failpoint(4)?;
+                }
+            }
+
+            if let Some(cap) = &self.capture {
+                pipeline::write_wav_f32_atomic_with_hash(
+                    &stage_dir.join("capture.wav"),
+                    cap.sample_rate,
+                    &cap.samples,
+                )
+                .map_err(|e| format!("Atomic project capture.wav write failed: {e}"))?;
+                staged_non_manifest.push("capture.wav");
+                check_failpoint(5)?;
+            }
+
+            let manifest_bytes = serde_json::to_vec_pretty(&self.manifest)
+                .map_err(|e| format!("Project manifest serialize error: {e}"))?;
+            pipeline::write_bytes_atomic(&stage_dir.join("project.json"), &manifest_bytes)
+                .map_err(|e| format!("Atomic project.json stage write failed: {e}"))?;
+            check_failpoint(6)?;
+
+            Ok(staged_non_manifest)
+        })();
+
+        let staged_non_manifest = match stage_result {
+            Ok(list) => list,
+            Err(err) => {
+                let _ = std::fs::remove_dir_all(&stage_dir);
+                return Err(err);
+            }
+        };
+
+        let backup_dir = match create_private_work_subdir(&self.dir, "project-backup") {
+            Ok(d) => d,
+            Err(err) => {
+                let _ = std::fs::remove_dir_all(&stage_dir);
+                return Err(err);
+            }
+        };
+
+        let mut backed_up: Vec<&'static str> = Vec::with_capacity(PROJECT_BUNDLE_FILENAMES.len());
+        let commit_result = (|| -> Result<PathBuf, String> {
+            // Move existing bundle files to backup (project.json first so readers never see a half-backed-up state).
+            for name in PROJECT_BUNDLE_FILENAMES {
+                let cur = self.dir.join(name);
+                if std::fs::symlink_metadata(&cur).is_ok() {
+                    std::fs::rename(&cur, backup_dir.join(name)).map_err(|e| {
+                        format!("Failed to stage existing {name} into transaction backup: {e}")
+                    })?;
+                    backed_up.push(name);
+                }
+            }
+
+            for &name in &staged_non_manifest {
+                std::fs::rename(stage_dir.join(name), self.dir.join(name))
+                    .map_err(|e| format!("Failed to commit staged {name}: {e}"))?;
+            }
+            check_failpoint(7)?;
+
+            let manifest_path = self.dir.join("project.json");
+            std::fs::rename(stage_dir.join("project.json"), &manifest_path)
+                .map_err(|e| format!("Failed to commit staged project.json: {e}"))?;
+            check_failpoint(8)?;
+
+            #[cfg(unix)]
+            if let Ok(df) = std::fs::File::open(&self.dir) {
+                let _ = df.sync_all();
+            }
+
+            Ok(manifest_path)
+        })();
+
+        match commit_result {
+            Ok(manifest_path) => {
+                let _ = std::fs::remove_dir_all(&stage_dir);
+                let _ = std::fs::remove_dir_all(&backup_dir);
+                Ok(manifest_path)
+            }
+            Err(err) => {
+                for name in PROJECT_BUNDLE_FILENAMES {
+                    let target = self.dir.join(name);
+                    if std::fs::symlink_metadata(&target).is_ok() {
+                        let _ = std::fs::remove_file(&target);
+                    }
+                }
+                // Restore non-manifest files first and project.json last.
+                for &name in backed_up.iter().filter(|&&n| n != "project.json") {
+                    let _ = std::fs::rename(backup_dir.join(name), self.dir.join(name));
+                }
+                if backed_up.contains(&"project.json") {
+                    let _ = std::fs::rename(
+                        backup_dir.join("project.json"),
+                        self.dir.join("project.json"),
+                    );
+                }
+                let _ = std::fs::remove_dir_all(&stage_dir);
+                let _ = std::fs::remove_dir_all(&backup_dir);
+                Err(err)
+            }
+        }
     }
 }
 
-/// Decoded and SHA-256-verified full native project bundle ready for all-or-nothing session restore.
+/// Decoded and SHA-256-verified full native project bundle ready for O(1) UI-thread session restore (`A13`).
 pub struct LoadedNativeProject {
     pub dir: PathBuf,
     pub manifest: NativeProjectManifest,
-    pub source_samples: Vec<f32>,
-    pub dry_samples_and_rate: Option<(Vec<f32>, u32)>,
+    pub source_artifact: AudioArtifact,
+    pub dry_artifact: Option<AudioArtifact>,
     pub performance: Option<Performance>,
-    pub capture_samples_and_rate: Option<(Vec<f32>, u32)>,
+    pub render_instructions: Option<reperform::DryRenderInstructions>,
+    pub evidence_sha256: Option<String>,
+    pub note_summaries: Arc<[reperform::NoteSummaryReport]>,
+    pub capture_artifact: Option<AudioArtifact>,
 }
 
 impl LoadedNativeProject {
-    /// Read, decode, and verify all SHA-256 digests in a native project directory off-thread.
+    /// Read, decode, and verify all SHA-256 digests and note summaries in a native project directory off-thread.
     pub fn read_from_dir(dir: &Path) -> Result<Self, String> {
         let manifest_path = if dir.is_file() {
             dir.to_path_buf()
@@ -501,7 +705,7 @@ impl LoadedNativeProject {
             .map_err(|e| format!("Failed to read {}: {e}", manifest_path.display()))?;
         let manifest: NativeProjectManifest = serde_json::from_str(&raw)
             .map_err(|e| format!("Invalid project.json manifest: {e}"))?;
-        if manifest.version != 1 {
+        if manifest.version != 1 && manifest.version != 2 {
             return Err(format!(
                 "Unsupported project schema version {}",
                 manifest.version
@@ -522,7 +726,7 @@ impl LoadedNativeProject {
             return Err("Project source.wav PCM SHA-256 mismatch".to_owned());
         }
 
-        let (dry_samples_and_rate, performance) =
+        let (dry_artifact, performance, render_instructions, evidence_sha256, note_summaries) =
             if let Some(expected_dry_sha) = &manifest.dry_pcm_sha256 {
                 let (dry_art, _) = load_validated_wav_artifact(&bundle_dir.join("dry.wav"), 2)?;
                 if &dry_art.sha256 != expected_dry_sha {
@@ -542,21 +746,49 @@ impl LoadedNativeProject {
                         return Err("Project cues.json evidence SHA-256 mismatch".to_owned());
                     }
                 }
-                (
-                    Some((dry_art.samples.to_vec(), dry_art.sample_rate)),
-                    Some(perf),
-                )
+
+                let instr_path = bundle_dir.join("instructions.json");
+                let instr = if let Some(expected_instr_sha) = &manifest.render_instructions_sha256 {
+                    let instr_raw = std::fs::read_to_string(&instr_path).map_err(|e| {
+                        format!("Missing or unreadable project instructions.json: {e}")
+                    })?;
+                    let parsed: reperform::DryRenderInstructions = serde_json::from_str(&instr_raw)
+                        .map_err(|e| format!("Invalid project instructions.json: {e}"))?;
+                    parsed
+                        .validate_for(&perf, Some(&ev_sha))
+                        .map_err(|e| format!("Project instructions validation failed: {e}"))?;
+                    let got_sha = parsed
+                        .instructions_sha256()
+                        .map_err(|e| format!("Project instructions digest failed: {e}"))?;
+                    if &got_sha != expected_instr_sha {
+                        return Err(
+                            "Project instructions.json SHA-256 mismatch against manifest"
+                                .to_owned(),
+                        );
+                    }
+                    Some(parsed)
+                } else if manifest.version >= 2 && instr_path.exists() {
+                    return Err(
+                        "Project instructions.json present without render_instructions_sha256 in project.json"
+                            .to_owned(),
+                    );
+                } else {
+                    None
+                };
+
+                let summaries: Arc<[reperform::NoteSummaryReport]> =
+                    Arc::from(perf.summarize_notes_with_instructions(instr.as_ref()));
+                (Some(dry_art), Some(perf), instr, Some(ev_sha), summaries)
             } else {
-                (None, None)
+                (None, None, None, None, Arc::from([]))
             };
 
-        let capture_samples_and_rate = if let Some(expected_cap_sha) = &manifest.capture_pcm_sha256
-        {
+        let capture_artifact = if let Some(expected_cap_sha) = &manifest.capture_pcm_sha256 {
             let (cap_art, _) = load_validated_wav_artifact(&bundle_dir.join("capture.wav"), 3)?;
             if &cap_art.sha256 != expected_cap_sha {
                 return Err("Project capture.wav PCM SHA-256 mismatch".to_owned());
             }
-            Some((cap_art.samples.to_vec(), cap_art.sample_rate))
+            Some(cap_art)
         } else {
             None
         };
@@ -564,10 +796,13 @@ impl LoadedNativeProject {
         Ok(Self {
             dir: bundle_dir,
             manifest,
-            source_samples: src_art.samples.to_vec(),
-            dry_samples_and_rate,
+            source_artifact: src_art,
+            dry_artifact,
             performance,
-            capture_samples_and_rate,
+            render_instructions,
+            evidence_sha256,
+            note_summaries,
+            capture_artifact,
         })
     }
 }
@@ -670,6 +905,7 @@ pub struct DryJobSpec {
     pub source_entry: SourceEntry,
     pub voicing: VoicingControls,
     pub existing_evidence: Option<Arc<Performance>>,
+    pub render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
 }
 
 /// Immutable snapshot of all inputs required to execute Stage 2 surgical region editing off-thread.
@@ -768,6 +1004,8 @@ pub struct SessionSnapshot {
     pub dry_producing_config: Option<DryProducingConfig>,
     pub dry_excerpt_span: Option<[usize; 2]>,
     pub performance: Option<Arc<Performance>>,
+    pub render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
+    pub note_summaries: Arc<[reperform::NoteSummaryReport]>,
     pub evidence_sha256: Option<String>,
     pub evidence_capability: Option<SourceAnalysisCapability>,
     pub capture: Option<Arc<AudioArtifact>>,
@@ -800,6 +1038,7 @@ impl PartialEq for SessionSnapshot {
             && self.marquee_hz == other.marquee_hz
             && self.region_edit_draft == other.region_edit_draft
             && dry_same
+            && self.render_instructions == other.render_instructions
             && self.evidence_sha256 == other.evidence_sha256
             && cap_same
             && self.capture_stale == other.capture_stale
@@ -941,9 +1180,13 @@ pub struct AppSession {
     pub surfaces: Arc<[SurfaceEntry]>,
 
     pub source_path: Option<PathBuf>,
+    pub original_source_path: Option<PathBuf>,
+    pub project_bundle_dir: Option<PathBuf>,
     pub source_name: Option<String>,
     pub source: Option<Arc<AudioArtifact>>,
     pub performance: Option<Arc<Performance>>,
+    pub render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
+    note_summaries: Arc<[reperform::NoteSummaryReport]>,
     pub evidence_sha256: Option<String>,
     pub evidence_capability: Option<SourceAnalysisCapability>,
     pub dry: Option<Arc<AudioArtifact>>,
@@ -977,10 +1220,7 @@ impl AppSession {
         let sources: Arc<[SourceEntry]> = Arc::from(source_catalog());
         let mics: Arc<[MicEntry]> = Arc::from(mic_catalog());
         let surfaces: Arc<[SurfaceEntry]> = Arc::from(surface_catalog());
-        let selected_source_idx = sources
-            .iter()
-            .position(|s| s.id.contains("guitar"))
-            .unwrap_or(0);
+        let selected_source_idx = crate::studio_catalog::default_unspecified_source_index(&sources);
         let mut rig = StudioRig::sm7b_foam_reference();
         rig.source_index = selected_source_idx;
 
@@ -997,9 +1237,13 @@ impl AppSession {
             mics,
             surfaces,
             source_path: None,
+            original_source_path: None,
+            project_bundle_dir: None,
             source_name: None,
             source: None,
             performance: None,
+            render_instructions: None,
+            note_summaries: Arc::from([]),
             evidence_sha256: None,
             evidence_capability: None,
             dry: None,
@@ -1092,16 +1336,38 @@ impl AppSession {
         config_digest(&eff)
     }
 
-    pub fn dry_config_digest(&self) -> String {
+    fn dry_config_digest_parts(
+        source_id: &str,
+        voicing: &VoicingControls,
+        instructions: Option<&reperform::DryRenderInstructions>,
+    ) -> String {
         #[derive(Serialize)]
         struct DryCfg<'a> {
             source_id: &'a str,
             voicing: &'a VoicingControls,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            instructions: Option<&'a reperform::DryRenderInstructions>,
         }
         config_digest(&DryCfg {
-            source_id: &self.current_source_entry().id,
-            voicing: &self.voicing,
+            source_id,
+            voicing,
+            instructions: instructions.filter(|i| !i.is_empty()),
         })
+    }
+
+    pub fn dry_config_digest(&self) -> String {
+        Self::dry_config_digest_parts(
+            &self.current_source_entry().id,
+            &self.voicing,
+            self.render_instructions.as_deref(),
+        )
+    }
+
+    fn dry_config_digest_for(
+        &self,
+        instructions: Option<&reperform::DryRenderInstructions>,
+    ) -> String {
+        Self::dry_config_digest_parts(&self.current_source_entry().id, &self.voicing, instructions)
     }
 
     /// Returns true if the current dry artifact was produced with the active source & voicing.
@@ -1216,10 +1482,14 @@ impl AppSession {
         self.epoch = self.epoch.wrapping_add(1).max(1);
         self.latest_load_seq = self.allocate_request_seq();
         let dur = artifact.duration_s().max(0.01);
+        self.original_source_path = Some(path.clone());
         self.source_path = Some(path);
+        self.project_bundle_dir = None;
         self.source_name = Some(name);
         self.source = Some(Arc::new(artifact));
         self.performance = None;
+        self.render_instructions = None;
+        self.note_summaries = Arc::from([]);
         self.evidence_sha256 = None;
         self.evidence_capability = None;
         self.dry = None;
@@ -1245,9 +1515,13 @@ impl AppSession {
         self.epoch = self.epoch.wrapping_add(1).max(1);
         self.latest_load_seq = self.allocate_request_seq();
         self.source_path = None;
+        self.original_source_path = None;
+        self.project_bundle_dir = None;
         self.source_name = None;
         self.source = None;
         self.performance = None;
+        self.render_instructions = None;
+        self.note_summaries = Arc::from([]);
         self.evidence_sha256 = None;
         self.evidence_capability = None;
         self.dry = None;
@@ -1267,6 +1541,30 @@ impl AppSession {
         self.display.view_range = [0.0, 1.0];
     }
 
+    /// Record that the active session has been committed into an owned native project bundle
+    /// directory (`dir`), updating the active bundle path while preserving `original_source_path` (`A02`).
+    pub fn note_project_saved(&mut self, dir: &Path) {
+        self.project_bundle_dir = Some(dir.to_path_buf());
+        self.source_path = Some(dir.join("source.wav"));
+    }
+
+    /// Return all source paths protected against overwrite by ordinary WAV/preset/report/DAW exports (`A02`).
+    pub fn protected_source_paths(&self) -> Vec<PathBuf> {
+        let mut out = Vec::with_capacity(2);
+        if let Some(orig) = &self.original_source_path {
+            out.push(orig.clone());
+        }
+        if let Some(cur) = &self.source_path {
+            if !out
+                .iter()
+                .any(|existing| paths_refer_to_same_file(existing, cur))
+            {
+                out.push(cur.clone());
+            }
+        }
+        out
+    }
+
     pub fn snapshot(&self) -> SessionSnapshot {
         SessionSnapshot {
             selected_source_idx: self.selected_source_idx,
@@ -1283,6 +1581,8 @@ impl AppSession {
             dry_producing_config: self.dry_producing_config.clone(),
             dry_excerpt_span: self.dry_excerpt_span,
             performance: self.performance.clone(),
+            render_instructions: self.render_instructions.clone(),
+            note_summaries: self.note_summaries.clone(),
             evidence_sha256: self.evidence_sha256.clone(),
             evidence_capability: self.evidence_capability,
             capture: self.capture.clone(),
@@ -1314,6 +1614,8 @@ impl AppSession {
         self.dry_producing_config = snap.dry_producing_config;
         self.dry_excerpt_span = snap.dry_excerpt_span;
         self.performance = snap.performance;
+        self.render_instructions = snap.render_instructions;
+        self.note_summaries = snap.note_summaries;
         self.evidence_sha256 = snap.evidence_sha256;
         self.evidence_capability = snap.evidence_capability;
         self.capture = snap.capture;
@@ -1538,20 +1840,25 @@ impl AppSession {
             (self.selected_note_idx as isize + delta).rem_euclid(count as isize) as usize;
     }
 
-    /// Return the canonical summary for the currently selected Stage 1 note cue, if any.
+    /// Return the cached canonical summary for the currently selected Stage 1 note cue in O(1) (`A13`).
     pub fn selected_note_summary(&self) -> Option<reperform::NoteSummaryReport> {
-        let perf = self.performance.as_ref()?;
-        let summaries = perf.summarize_notes();
-        if summaries.is_empty() {
-            return None;
+        if self.note_summaries.is_empty() {
+            let perf = self.performance.as_ref()?;
+            let summaries =
+                perf.summarize_notes_with_instructions(self.render_instructions.as_deref());
+            if summaries.is_empty() {
+                return None;
+            }
+            let idx = self.selected_note_idx.min(summaries.len() - 1);
+            return summaries.into_iter().nth(idx);
         }
-        let idx = self.selected_note_idx.min(summaries.len() - 1);
-        summaries.into_iter().nth(idx)
+        let idx = self.selected_note_idx.min(self.note_summaries.len() - 1);
+        self.note_summaries.get(idx).cloned()
     }
 
-    /// Apply a canonical Stage 1 `NoteEditPatch` (`level_scale` / additive `re_picks`) to the
-    /// active source-free `Performance` packet and return a `DryJobSpec` that re-synthesizes
-    /// Stage 1 dry audio off-thread with zero original PCM opened.
+    /// Record a Stage 1 `NoteEditPatch` (`level_scale` / additive `re_picks`) in a new
+    /// `DryRenderInstructions` overlay without mutating `Performance` evidence (`A03`), and
+    /// return a `DryJobSpec` that re-synthesizes Stage 1 dry audio off-thread with zero original PCM opened.
     pub fn begin_note_patch_dry_request(
         &mut self,
         patch: reperform::NoteEditPatch,
@@ -1562,16 +1869,32 @@ impl AppSession {
             .ok_or_else(|| "Import a WAV file before editing Stage 1 note cues".to_owned())?;
         let perf = self
             .performance
-            .as_ref()
+            .clone()
             .ok_or_else(|| "Regenerate Stage 1 dry audio before editing note cues".to_owned())?;
         if perf.notes().is_empty() {
             return Err("No discrete pitched note cues detected in active dry take".to_owned());
         }
 
-        let mut patched = (**perf).clone();
-        patched
-            .apply_note_patches(std::slice::from_ref(&patch))
+        let ev_sha = match &self.evidence_sha256 {
+            Some(sha) => sha.clone(),
+            None => perf
+                .evidence_sha256()
+                .map_err(|e| format!("Failed to compute evidence digest: {e}"))?,
+        };
+        let mut next_instr = self
+            .render_instructions
+            .as_deref()
+            .cloned()
+            .unwrap_or_else(|| reperform::DryRenderInstructions::new(ev_sha));
+        next_instr
+            .upsert_patch(&perf, patch)
             .map_err(|e| format!("Note cue patch rejected: {e}"))?;
+
+        let instr_opt = if next_instr.is_empty() {
+            None
+        } else {
+            Some(Arc::new(next_instr))
+        };
 
         let seq = self.allocate_request_seq();
         self.latest_dry_seq = seq;
@@ -1581,7 +1904,7 @@ impl AppSession {
             epoch: self.epoch,
             request_seq: seq,
             expected_parent_id: Some(source.id),
-            config_digest: self.dry_config_digest(),
+            config_digest: self.dry_config_digest_for(instr_opt.as_deref()),
         };
 
         Ok(DryJobSpec {
@@ -1591,7 +1914,8 @@ impl AppSession {
             excerpt_span,
             source_entry: self.current_source_entry().clone(),
             voicing: self.voicing.clone(),
-            existing_evidence: Some(Arc::new(patched)),
+            existing_evidence: Some(perf),
+            render_instructions: instr_opt,
         })
     }
 
@@ -1608,14 +1932,20 @@ impl AppSession {
         let excerpt_span = [0, end];
         let source_entry = self.current_source_entry().clone();
         let needed_cap = reperform::source_analysis_capability(&source_entry);
+        if needed_cap == reperform::SourceAnalysisCapability::Unsupported {
+            return Err(format!(
+                "Multi-source ensemble '{}' ({}) is outside SpectraCraft's single-source Stage 1 scope; select a solo source profile.",
+                source_entry.name, source_entry.id
+            ));
+        }
 
-        let existing_evidence = if !force_reanalyze
+        let (existing_evidence, render_instructions) = if !force_reanalyze
             && self.evidence_capability == Some(needed_cap)
             && self.dry_excerpt_span == Some(excerpt_span)
         {
-            self.performance.clone()
+            (self.performance.clone(), self.render_instructions.clone())
         } else {
-            None
+            (None, None)
         };
 
         let guard = CompletionGuard {
@@ -1623,7 +1953,7 @@ impl AppSession {
             epoch: self.epoch,
             request_seq: seq,
             expected_parent_id: Some(source.id),
-            config_digest: self.dry_config_digest(),
+            config_digest: self.dry_config_digest_for(render_instructions.as_deref()),
         };
 
         Ok(DryJobSpec {
@@ -1634,16 +1964,29 @@ impl AppSession {
             source_entry,
             voicing: self.voicing.clone(),
             existing_evidence,
+            render_instructions,
         })
     }
 
-    /// Validate guard and publish Stage 1 dry audio.
+    /// Validate guard and publish Stage 1 dry audio (without separate render instructions).
     pub fn publish_dry_result(
         &mut self,
         guard: &CompletionGuard,
         performance: Performance,
         samples: Vec<f32>,
     ) -> Result<Arc<AudioArtifact>, StaleCompletionError> {
+        self.publish_dry_result_with_instructions(guard, performance, None, samples)
+    }
+
+    /// Validate guard and publish Stage 1 dry audio along with optional `DryRenderInstructions` (`A03`, `A13`).
+    pub fn publish_dry_result_with_instructions(
+        &mut self,
+        guard: &CompletionGuard,
+        performance: Performance,
+        render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
+        samples: Vec<f32>,
+    ) -> Result<Arc<AudioArtifact>, StaleCompletionError> {
+        let clean_instr = render_instructions.filter(|i| !i.is_empty());
         if guard.session_id != self.session_id {
             return Err(StaleCompletionError::SessionMismatch {
                 expected: self.session_id,
@@ -1669,7 +2012,7 @@ impl AppSession {
                 got: guard.expected_parent_id,
             });
         }
-        let cur_cfg = self.dry_config_digest();
+        let cur_cfg = self.dry_config_digest_for(clean_instr.as_deref());
         if guard.config_digest != cur_cfg {
             return Err(StaleCompletionError::ConfigChanged {
                 expected: cur_cfg,
@@ -1683,6 +2026,11 @@ impl AppSession {
         let ev_sha = performance
             .evidence_sha256()
             .map_err(|e| StaleCompletionError::InvalidArtifact(e.to_string()))?;
+        if let Some(instr) = clean_instr.as_deref() {
+            instr
+                .validate_for(&performance, Some(&ev_sha))
+                .map_err(|e| StaleCompletionError::InvalidArtifact(e.to_string()))?;
+        }
 
         let id = self.allocate_artifact_id();
         let artifact = AudioArtifact::new_mono(
@@ -1695,9 +2043,13 @@ impl AppSession {
         )
         .map_err(StaleCompletionError::InvalidArtifact)?;
         let arc = Arc::new(artifact);
+        let summaries: Arc<[reperform::NoteSummaryReport]> =
+            Arc::from(performance.summarize_notes_with_instructions(clean_instr.as_deref()));
 
         self.history.push(self.snapshot());
         self.performance = Some(Arc::new(performance));
+        self.render_instructions = clean_instr;
+        self.note_summaries = summaries;
         self.evidence_sha256 = Some(ev_sha);
         self.evidence_capability = Some(reperform::source_analysis_capability(
             self.current_source_entry(),
@@ -1727,6 +2079,19 @@ impl AppSession {
             .performance
             .clone()
             .ok_or_else(|| "Performance cues missing for Stage 2 region edit".to_owned())?;
+        let perf_for_delta = if let Some(instr) = self
+            .render_instructions
+            .as_deref()
+            .filter(|i| !i.is_empty())
+        {
+            let mut derived = (*perf).clone();
+            derived
+                .apply_note_patches(&instr.note_patches)
+                .map_err(|e| format!("Active render instructions invalid for Stage 2 edit: {e}"))?;
+            Arc::new(derived)
+        } else {
+            perf
+        };
         let mut edit = self.region_edit_draft.clone();
         if let Some([s0, s1]) = self.selection {
             edit.start_s = s0;
@@ -1752,7 +2117,7 @@ impl AppSession {
         Ok(RegionEditJobSpec {
             guard,
             dry_samples: dry.samples.clone(),
-            performance: perf,
+            performance: perf_for_delta,
             source_entry: self.current_source_entry().clone(),
             voicing: self.voicing.clone(),
             edit,
@@ -1934,18 +2299,21 @@ impl AppSession {
 
     // ---------- Atomic export & honest preset persistence ----------
 
-    /// Shared non-destructive export preflight protecting the loaded original source WAV
-    /// across WAV, DAW bundle, report, and preset exports (Audit H02).
+    /// Shared non-destructive export preflight protecting both the external original source WAV
+    /// and any active project bundle `source.wav` across WAV, DAW bundle, report, and preset exports (`A02`).
     pub fn preflight_export_paths(&self, destinations: &[PathBuf]) -> Result<(), String> {
-        let Some(src_path) = &self.source_path else {
+        let protected = self.protected_source_paths();
+        if protected.is_empty() {
             return Ok(());
-        };
+        }
         for dst in destinations {
-            if paths_refer_to_same_file(src_path, dst) {
-                return Err(
-                    "Refusing to overwrite the original source recording; choose a new export path"
-                        .to_owned(),
-                );
+            for src_path in &protected {
+                if paths_refer_to_same_file(src_path, dst) {
+                    return Err(
+                        "Refusing to overwrite the original source recording; choose a new export path"
+                            .to_owned(),
+                    );
+                }
             }
         }
         Ok(())
@@ -2156,38 +2524,99 @@ impl AppSession {
     }
 
     /// Build a full native project bundle save specification (`SaveKind::FullSession`) for
-    /// off-thread atomic serialization, preflighting all destination files so the original
-    /// source recording can never be overwritten.
+    /// off-thread transactional serialization (`A01`), permitting same-bundle resaves while
+    /// strictly refusing any path or alias that would overwrite the external original WAV (`A02`).
     pub fn build_project_save_spec(&self, dir: &Path) -> Result<NativeProjectSaveSpec, String> {
         let source = self
             .source
             .clone()
             .ok_or_else(|| "Load or generate audio before saving a native project".to_owned())?;
+        if let Ok(meta) = std::fs::symlink_metadata(dir) {
+            if !meta.is_dir() {
+                return Err(
+                    "Project destination must be a folder path, not an existing file".to_owned(),
+                );
+            }
+        }
+
         let planned = [
             dir.join("project.json"),
             dir.join("source.wav"),
             dir.join("dry.wav"),
             dir.join("cues.json"),
+            dir.join("instructions.json"),
             dir.join("capture.wav"),
         ];
-        self.preflight_export_paths(&planned)?;
+
+        // External original source recording is ALWAYS off-limits, even via symlink/hardlink alias.
+        if let Some(orig) = &self.original_source_path {
+            if paths_refer_to_same_file(orig, dir)
+                || planned
+                    .iter()
+                    .any(|dst| paths_refer_to_same_file(orig, dst))
+            {
+                return Err(
+                    "Refusing to overwrite the original source recording; choose a dedicated project folder"
+                        .to_owned(),
+                );
+            }
+        }
+
+        let is_same_owned_bundle = self
+            .project_bundle_dir
+            .as_deref()
+            .is_some_and(|bundle| paths_refer_to_same_file(bundle, dir));
+        if !is_same_owned_bundle {
+            if let Some(cur_src) = &self.source_path {
+                if paths_refer_to_same_file(cur_src, dir)
+                    || planned
+                        .iter()
+                        .any(|dst| paths_refer_to_same_file(cur_src, dst))
+                {
+                    return Err(
+                        "Refusing to overwrite the original source recording; choose a dedicated project folder"
+                            .to_owned(),
+                    );
+                }
+            }
+        }
 
         let mut preset = self.build_preset_file();
         preset.kind = SaveKind::FullSession;
+        preset.source_path = self
+            .original_source_path
+            .as_ref()
+            .or(self.source_path.as_ref())
+            .map(|p| p.display().to_string());
 
-        let (dry_for_save, perf_for_save) = match (&self.dry, &self.performance) {
-            (Some(d), Some(p)) => (Some(d.clone()), Some(p.clone())),
-            _ => (None, None),
-        };
+        let (dry_for_save, perf_for_save, instr_for_save, instr_sha) =
+            match (&self.dry, &self.performance) {
+                (Some(d), Some(p)) => {
+                    let clean_instr = self.render_instructions.clone().filter(|i| !i.is_empty());
+                    let sha = match clean_instr.as_deref() {
+                        Some(instr) => Some(
+                            instr
+                                .instructions_sha256()
+                                .map_err(|e| format!("Render instructions digest failed: {e}"))?,
+                        ),
+                        None => None,
+                    };
+                    (Some(d.clone()), Some(p.clone()), clean_instr, sha)
+                }
+                _ => (None, None, None, None),
+            };
 
         let manifest = NativeProjectManifest {
-            version: 1,
+            version: 2,
             kind: SaveKind::FullSession,
             source_name: self
                 .source_name
                 .clone()
                 .unwrap_or_else(|| "source.wav".to_owned()),
-            original_source_path: self.source_path.as_ref().map(|p| p.display().to_string()),
+            original_source_path: self
+                .original_source_path
+                .as_ref()
+                .map(|p| p.display().to_string()),
             source_sample_rate: source.sample_rate,
             source_pcm_sha256: source.sha256.clone(),
             dry_origin: dry_for_save.as_ref().map(|d| d.origin),
@@ -2202,6 +2631,7 @@ impl AppSession {
                 .as_ref()
                 .map(|c| c.voicing.clone()),
             evidence_sha256: self.evidence_sha256.clone(),
+            render_instructions_sha256: instr_sha,
             evidence_capability: self.evidence_capability,
             capture_pcm_sha256: self.capture.as_ref().map(|c| c.sha256.clone()),
             capture_stale: self.capture_stale,
@@ -2216,13 +2646,13 @@ impl AppSession {
             source,
             dry: dry_for_save,
             performance: perf_for_save,
+            render_instructions: instr_for_save,
             capture: self.capture.clone(),
         })
     }
 
     /// Validate and atomically restore a decoded `LoadedNativeProject` (`SaveKind::FullSession`),
-    /// preserving verified audio artifacts, source-free `Performance` cues, rig/stage parameters,
-    /// and revision-bound `SC-GOV-04` human dry approval.
+    /// rebinding pre-hashed `AudioArtifact`s in O(1) without UI-thread re-hashing (`A13`).
     pub fn apply_loaded_project(&mut self, loaded: LoadedNativeProject) -> Result<(), String> {
         let doc = loaded.manifest.preset;
         if doc.version != 2 || doc.kind != SaveKind::FullSession {
@@ -2271,19 +2701,15 @@ impl AppSession {
             )
             .as_bytes(),
         );
-        let src_art = Arc::new(AudioArtifact::new_mono(
+        let src_art = Arc::new(loaded.source_artifact.rebind_provenance(
             src_id,
             AudioOrigin::OriginalSource,
-            loaded.manifest.source_sample_rate,
-            loaded.source_samples,
             None,
             src_cfg_hash,
-        )?);
+        ));
 
-        let (dry_art, perf_arc, ev_sha, dry_prod) =
-            if let (Some((dry_samples, dry_rate)), Some(perf)) =
-                (loaded.dry_samples_and_rate, loaded.performance)
-            {
+        let (dry_art, perf_arc, instr_arc, ev_sha, note_summaries, dry_prod) =
+            if let (Some(dry_loaded), Some(perf)) = (loaded.dry_artifact, loaded.performance) {
                 let dry_id = self.allocate_artifact_id();
                 let origin = match loaded.manifest.dry_origin {
                     Some(AudioOrigin::Stage2SurgicalDry) => AudioOrigin::Stage2SurgicalDry,
@@ -2302,30 +2728,30 @@ impl AppSession {
                     .manifest
                     .dry_producing_voicing
                     .unwrap_or_else(|| voicing.clone());
-                #[derive(Serialize)]
-                struct DryCfg<'a> {
-                    source_id: &'a str,
-                    voicing: &'a VoicingControls,
-                }
-                let prod_digest = config_digest(&DryCfg {
-                    source_id: &prod_src_id,
-                    voicing: &prod_voicing,
-                });
-                let d_art = Arc::new(AudioArtifact::new_mono(
+                let clean_instr = loaded.render_instructions.filter(|i| !i.is_empty());
+                let prod_digest = Self::dry_config_digest_parts(
+                    &prod_src_id,
+                    &prod_voicing,
+                    clean_instr.as_ref(),
+                );
+                let d_art = Arc::new(dry_loaded.rebind_provenance(
                     dry_id,
                     origin,
-                    dry_rate,
-                    dry_samples,
                     Some(src_id),
                     prod_digest.clone(),
-                )?);
-                let ev = perf
-                    .evidence_sha256()
-                    .map_err(|e| format!("Evidence digest error: {e}"))?;
+                ));
+                let ev = match loaded.evidence_sha256 {
+                    Some(s) => s,
+                    None => perf
+                        .evidence_sha256()
+                        .map_err(|e| format!("Evidence digest error: {e}"))?,
+                };
                 (
                     Some(d_art),
                     Some(Arc::new(perf)),
+                    clean_instr.map(Arc::new),
                     Some(ev),
+                    loaded.note_summaries,
                     Some(DryProducingConfig {
                         source_idx: prod_src_idx,
                         source_id: prod_src_id,
@@ -2334,10 +2760,10 @@ impl AppSession {
                     }),
                 )
             } else {
-                (None, None, None, None)
+                (None, None, None, None, Arc::from([]), None)
             };
 
-        let cap_art = if let Some((cap_samples, cap_rate)) = loaded.capture_samples_and_rate {
+        let cap_art = if let Some(cap_loaded) = loaded.capture_artifact {
             let cap_id = self.allocate_artifact_id();
             let cap_cfg_digest = loaded
                 .manifest
@@ -2359,27 +2785,37 @@ impl AppSession {
                     config_digest(&eff)
                 })
                 .unwrap_or_else(|| "restored-capture".to_owned());
-            Some(Arc::new(AudioArtifact::new_mono(
+            Some(Arc::new(cap_loaded.rebind_provenance(
                 cap_id,
                 AudioOrigin::PostDryCapture,
-                cap_rate,
-                cap_samples,
                 dry_art.as_ref().map(|d| d.id),
                 cap_cfg_digest,
-            )?))
+            )))
         } else {
             None
         };
 
+        let bundle_source = loaded.dir.join("source.wav");
+        let orig_external = loaded
+            .manifest
+            .original_source_path
+            .as_deref()
+            .map(PathBuf::from)
+            .filter(|p| !paths_refer_to_same_file(p, &bundle_source));
+
         self.epoch = self.epoch.wrapping_add(1).max(1);
         self.latest_load_seq = self.allocate_request_seq();
-        self.source_path = Some(loaded.dir.join("source.wav"));
+        self.project_bundle_dir = Some(loaded.dir);
+        self.source_path = Some(bundle_source);
+        self.original_source_path = orig_external;
         self.source_name = Some(loaded.manifest.source_name);
         self.source = Some(src_art.clone());
         self.dry = dry_art;
         self.dry_producing_config = dry_prod;
         self.dry_excerpt_span = loaded.manifest.dry_excerpt_span;
         self.performance = perf_arc;
+        self.render_instructions = instr_arc;
+        self.note_summaries = note_summaries;
         self.evidence_sha256 = ev_sha;
         self.evidence_capability = loaded.manifest.evidence_capability;
         self.capture = cap_art;
@@ -2614,4 +3050,116 @@ pub fn paths_refer_to_same_file(a: &Path, b: &Path) -> bool {
         }
     }
     false
+}
+
+#[cfg(test)]
+mod project_transaction_tests {
+    use super::*;
+    use std::f64::consts::TAU;
+
+    #[test]
+    fn a01_write_atomic_failpoint_rollback_preserves_prior_generation_and_cleans_stale_files() {
+        let base = std::env::temp_dir().join(format!(
+            "sc-proj-tx-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let ext_dir = base.join("ext");
+        let proj_dir = base.join("proj");
+        std::fs::create_dir_all(&ext_dir).unwrap();
+        let src_wav = ext_dir.join("take.wav");
+        let rate = 48_000_u32;
+        let samples: Vec<f32> = (0..24_000)
+            .map(|i| {
+                let t = i as f64 / f64::from(rate);
+                let env = (t / 0.015).min(1.0) * (-2.5 * t).exp();
+                (0.45 * env * (TAU * 220.0 * t).sin()) as f32
+            })
+            .collect();
+        crate::write_wav(rate, &samples, &src_wav).unwrap();
+
+        let mut session = AppSession::new(1);
+        let id = session.allocate_artifact_id();
+        let (art, name) = load_validated_wav_artifact(&src_wav, id).unwrap();
+        session.load_source_artifact(src_wav, name, art);
+
+        let perf = reperform::analyze_guitar(&samples, rate).unwrap();
+        let dry = perf
+            .synthesize_dry_for_source_with_voicing(
+                session.current_source_entry(),
+                &session.voicing,
+            )
+            .unwrap();
+        let spec1 = session.begin_dry_request().unwrap();
+        let dry_v1 = session.publish_dry_result(&spec1.guard, perf, dry).unwrap();
+
+        // Commit Generation 1 (includes dry.wav + cues.json)
+        let save_gen1 = session.build_project_save_spec(&proj_dir).unwrap();
+        save_gen1.write_atomic().unwrap();
+        session.note_project_saved(&proj_dir);
+
+        // Prepare Generation 2 with a note patch (`instructions.json`)
+        let patch_spec = session
+            .begin_note_patch_dry_request(reperform::NoteEditPatch {
+                index: 0,
+                level_scale: Some(0.65),
+                re_picks: None,
+                repick: None,
+            })
+            .unwrap();
+        let dry2 = patch_spec
+            .existing_evidence
+            .as_ref()
+            .unwrap()
+            .synthesize_dry_with_instructions(
+                &patch_spec.source_entry,
+                &patch_spec.voicing,
+                patch_spec.render_instructions.as_deref(),
+                None,
+            )
+            .unwrap();
+        let dry_v2 = session
+            .publish_dry_result_with_instructions(
+                &patch_spec.guard,
+                (*patch_spec.existing_evidence.unwrap()).clone(),
+                patch_spec.render_instructions,
+                dry2,
+            )
+            .unwrap();
+        assert_ne!(dry_v1.sha256, dry_v2.sha256);
+
+        let save_gen2 = session.build_project_save_spec(&proj_dir).unwrap();
+        // Inject failure at EVERY failpoint (1..=8), including step 7 (after staging backup & placing new assets, before project.json)!
+        for step in [1, 2, 3, 4, 6, 7, 8] {
+            assert!(
+                save_gen2.write_atomic_with_failpoint(Some(step)).is_err(),
+                "expected injected failure at step {step}"
+            );
+            let recovered = LoadedNativeProject::read_from_dir(&proj_dir)
+                .unwrap_or_else(|e| panic!("Generation 1 unreadable after failpoint {step}: {e}"));
+            assert_eq!(
+                recovered.dry_artifact.as_ref().unwrap().sha256,
+                dry_v1.sha256,
+                "Generation 1 dry.wav must remain intact after failpoint {step}"
+            );
+            assert!(
+                !proj_dir.join("instructions.json").exists(),
+                "uncommitted instructions.json must be rolled back after failpoint {step}"
+            );
+        }
+
+        // Now commit Generation 2 cleanly
+        save_gen2.write_atomic().unwrap();
+        let loaded_gen2 = LoadedNativeProject::read_from_dir(&proj_dir).unwrap();
+        assert_eq!(
+            loaded_gen2.dry_artifact.as_ref().unwrap().sha256,
+            dry_v2.sha256
+        );
+        assert!(proj_dir.join("instructions.json").exists());
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
 }

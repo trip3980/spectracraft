@@ -233,16 +233,7 @@ pub fn apply_dry_region_edit(
     base_voicing: &VoicingControls,
     edit: &DryRegionEdit,
 ) -> Result<RegionEditOutput> {
-    if !crate::valid_rate(perf.rate) {
-        return Err(format!(
-            "Unsupported performance sample rate {} Hz (expected 8000..=96000)",
-            perf.rate
-        )
-        .into());
-    }
-    if !perf.hop_s.is_finite() || perf.hop_s <= 0.0 {
-        return Err("Performance hop_s must be finite and positive".into());
-    }
+    perf.validate_source_free_packet()?;
     if cached_dry.len() != perf.samples {
         return Err("Cached dry WAV length does not match performance sample count".into());
     }
@@ -310,6 +301,118 @@ pub fn apply_dry_region_edit(
             outside_bit_identical: true,
         });
     };
+
+    // Zero-strength edits must be strictly bit-identical to cached_dry (no hidden floors).
+    if !strength.is_finite() || strength <= 1e-6 {
+        let slice = cached_dry[start_sample..end_sample].to_vec();
+        return Ok(RegionEditOutput {
+            edited_dry: cached_dry.to_vec(),
+            before_slice: slice.clone(),
+            after_slice: slice,
+            start_sample,
+            end_sample,
+            crossfade_samples: fade_samples,
+            affected_notes: 0,
+            effective_action: eff_action,
+            unresolved_note: None,
+            outside_bit_identical: true,
+        });
+    }
+
+    // SoloVoice path (`A04`): route Stage 2 surgical edits directly over `VoiceTrack` frames
+    // inside `[start_s, end_s]` rather than mutating legacy `Performance.notes` which `VoiceTrack`
+    // synthesis would otherwise ignore.
+    if crate::reperform::source_analysis_capability(source)
+        == crate::reperform::SourceAnalysisCapability::SoloVoice
+    {
+        if let Some(voice_track) = perf.voice_track() {
+            let directive = crate::voice_model::VoiceRegionDirective {
+                start_s,
+                end_s,
+                band_bounds,
+                action: eff_action,
+                strength,
+            };
+            let (patched_track, affected_stretches) =
+                crate::voice_model::apply_voice_region_directive(
+                    voice_track,
+                    base_voicing,
+                    &directive,
+                );
+            if affected_stretches == 0 {
+                let slice = cached_dry[start_sample..end_sample].to_vec();
+                return Ok(RegionEditOutput {
+                    edited_dry: cached_dry.to_vec(),
+                    before_slice: slice.clone(),
+                    after_slice: slice,
+                    start_sample,
+                    end_sample,
+                    crossfade_samples: fade_samples,
+                    affected_notes: 0,
+                    effective_action: eff_action,
+                    unresolved_note: None,
+                    outside_bit_identical: true,
+                });
+            }
+            let baseline_track = crate::voice_model::derive_voice_track_for_render(
+                voice_track,
+                &[],
+                base_voicing,
+                None,
+            );
+            let baseline_full =
+                crate::voice_model::synthesize_solo_voice(&baseline_track, base_voicing)?;
+            let regen_full =
+                crate::voice_model::synthesize_solo_voice(&patched_track, base_voicing)?;
+            if baseline_full.len() < end_sample || regen_full.len() < end_sample {
+                return Err(
+                    "Localized solo-voice synthesis output was shorter than edit end_sample".into(),
+                );
+            }
+            let raw_delta: Vec<f64> = (0..region_len)
+                .map(|i| {
+                    let idx = start_sample + i;
+                    f64::from(regen_full[idx]) - f64::from(baseline_full[idx])
+                })
+                .collect();
+            let scoped_delta = match band_bounds {
+                Some((flo, fhi)) => bandpass_delta_fft(&raw_delta, rate, flo, fhi),
+                None => raw_delta,
+            };
+            let mut edited_dry = cached_dry.to_vec();
+            for (i, &delta) in scoped_delta.iter().enumerate().take(region_len) {
+                let idx = start_sample + i;
+                let w_in = if i < fade_samples {
+                    0.5 * (1.0 - (PI * i as f64 / fade_samples as f64).cos())
+                } else {
+                    1.0
+                };
+                let dist_end = region_len - 1 - i;
+                let w_out = if dist_end < fade_samples {
+                    0.5 * (1.0 - (PI * dist_end as f64 / fade_samples as f64).cos())
+                } else {
+                    1.0
+                };
+                edited_dry[idx] = (f64::from(cached_dry[idx]) + w_in * w_out * delta) as f32;
+            }
+            let outside_bit_identical = edited_dry[..start_sample] == cached_dry[..start_sample]
+                && edited_dry[end_sample..] == cached_dry[end_sample..];
+            let before_slice = cached_dry[start_sample..end_sample].to_vec();
+            let after_slice = edited_dry[start_sample..end_sample].to_vec();
+            return Ok(RegionEditOutput {
+                edited_dry,
+                before_slice,
+                after_slice,
+                start_sample,
+                end_sample,
+                crossfade_samples: fade_samples,
+                affected_notes: affected_stretches,
+                effective_action: eff_action,
+                unresolved_note: None,
+                outside_bit_identical,
+            });
+        }
+    }
 
     // Clone shape and apply localized refinement ONLY to frames inside [start_s, end_s]
     // (and overlapping optional [min_hz, max_hz] marquee bounds).
@@ -889,5 +992,87 @@ mod tests {
             apply_dry_region_edit(&cached_dry, &bad_perf, cello, &base_voicing, &valid_edit)
                 .is_err()
         );
+    }
+
+    #[test]
+    fn a04_solo_voice_region_edits_change_selected_region_and_preserve_outside_samples() {
+        let sources = source_catalog();
+        let voice_src = sources
+            .iter()
+            .find(|s| {
+                crate::reperform::source_analysis_capability(s)
+                    == crate::reperform::SourceAnalysisCapability::SoloVoice
+            })
+            .expect("solo voice source");
+        let rate = 48_000_u32;
+        let mut sig = Vec::with_capacity(rate as usize);
+        let mut phase = 0.0_f64;
+        for i in 0..(rate as usize) {
+            let t = i as f64 / f64::from(rate);
+            // Wobbly vibrato + amplitude ripple so Straighten, Stabilize, Smooth, and ReduceNoise all act.
+            let f0 = 240.0 * 2.0_f64.powf((55.0 * (2.0 * PI * 6.5 * t).sin()) / 1200.0);
+            let amp = 0.24 * (1.0 + 0.25 * (2.0 * PI * 9.0 * t).sin());
+            phase = (phase + 2.0 * PI * f0 / f64::from(rate)) % (2.0 * PI);
+            let val = amp
+                * (phase.sin()
+                    + 0.55 * (2.0 * phase).sin()
+                    + 0.35 * (8.0 * phase).sin()
+                    + 0.25 * (14.0 * phase).sin());
+            sig.push(val as f32);
+        }
+        let (perf, _) = crate::reperform::analyze_for_source(&sig, rate, voice_src).unwrap();
+        let base_voicing = VoicingControls::default();
+        let cached_dry = perf
+            .synthesize_dry_for_source_with_voicing(voice_src, &base_voicing)
+            .unwrap();
+
+        for action in [
+            RegionFixAction::Straighten,
+            RegionFixAction::Stabilize,
+            RegionFixAction::Smooth,
+            RegionFixAction::ReduceNoise,
+        ] {
+            let zero_edit = DryRegionEdit {
+                id: "v-zero".into(),
+                kind: "range".into(),
+                start_s: 0.20,
+                end_s: 0.65,
+                min_hz: None,
+                max_hz: None,
+                note: String::new(),
+                action,
+                strength: 0.0,
+                crossfade_ms: 12.0,
+            };
+            let zero_out =
+                apply_dry_region_edit(&cached_dry, &perf, voice_src, &base_voicing, &zero_edit)
+                    .unwrap();
+            assert_eq!(zero_out.edited_dry, cached_dry);
+
+            let active_edit = DryRegionEdit {
+                strength: 0.80,
+                ..zero_edit
+            };
+            let out =
+                apply_dry_region_edit(&cached_dry, &perf, voice_src, &base_voicing, &active_edit)
+                    .unwrap();
+            assert!(out.outside_bit_identical);
+            assert!(
+                out.affected_notes >= 1,
+                "expected SoloVoice {action:?} to affect voiced frames"
+            );
+            assert_ne!(
+                out.before_slice, out.after_slice,
+                "SoloVoice {action:?} must audibly update region audio"
+            );
+            assert_eq!(
+                out.edited_dry[..out.start_sample],
+                cached_dry[..out.start_sample]
+            );
+            assert_eq!(
+                out.edited_dry[out.end_sample..],
+                cached_dry[out.end_sample..]
+            );
+        }
     }
 }

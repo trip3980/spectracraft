@@ -52,6 +52,16 @@ pub struct FixtureCase {
     #[serde(default)]
     pub performer_identity: Option<String>,
     #[serde(default)]
+    pub release_identifier: Option<String>,
+    #[serde(default)]
+    pub publisher_checksum: Option<String>,
+    #[serde(default)]
+    pub conversion_lineage: Option<String>,
+    #[serde(default)]
+    pub annotation_reference: Option<String>,
+    #[serde(default)]
+    pub annotation_sha256: Option<String>,
+    #[serde(default)]
     pub upstream_original_sha256: Option<String>,
     #[serde(default)]
     pub local_wav_env_var: Option<String>,
@@ -65,6 +75,8 @@ pub struct FixtureCase {
     pub expected_channels: Option<u16>,
     #[serde(default)]
     pub expected_frame_count: Option<usize>,
+    #[serde(default)]
+    pub recording_specific_diagnostic_windows_s: Vec<[f64; 2]>,
     #[serde(default)]
     pub required_application_surfaces: Vec<String>,
     #[serde(default)]
@@ -173,8 +185,10 @@ pub struct CaseQualificationResult {
     pub partition: String,
     pub analyzer_used: String,
     pub renderer_model_id: String,
+    pub asset_provenance_status: String,
     pub technical_status: String,
     pub musical_status: String,
+    pub application_surface_status: String,
     pub human_review_status: String,
     pub overall_automated_status: String,
     pub detail: String,
@@ -325,6 +339,207 @@ fn synthesize_builtin_control(
             Some(out)
         }
         "builtin:ctrl_true_silence" => Some(vec![0.0_f32; frame_count]),
+        "builtin:ctrl_guitar_semitone_legato" => {
+            // Contiguous 1-semitone legato fretted phrase (E4 -> F4 -> F#4 -> G4) with no silent gaps
+            let notes: [(f64, f64, f64); 4] = [
+                (0.15, 0.55, 329.63),
+                (0.55, 0.95, 349.23),
+                (0.95, 1.35, 369.99),
+                (1.35, 1.85, 392.00),
+            ];
+            let mut out = vec![0.0_f32; frame_count];
+            let mut phase = 0.0_f64;
+            for (i, slot) in out.iter_mut().enumerate() {
+                let t = i as f64 / fs;
+                if let Some(&(onset, offset, hz)) =
+                    notes.iter().find(|&&(on, off, _)| t >= on && t < off)
+                {
+                    let lt = t - onset;
+                    let rem = offset - t;
+                    let attack = if (onset - 0.15).abs() < 1e-6 {
+                        (lt / 0.008).min(1.0)
+                    } else {
+                        0.82 + 0.18 * (lt / 0.010).min(1.0)
+                    };
+                    let decay = (-lt / 0.45).exp();
+                    let rel = if (offset - 1.85).abs() < 1e-6 && rem < 0.015 {
+                        (rem / 0.015).clamp(0.0, 1.0)
+                    } else {
+                        1.0
+                    };
+                    phase += TAU * hz / fs;
+                    let val = 0.27
+                        * attack
+                        * decay
+                        * rel
+                        * (phase.sin()
+                            + 0.46 * (2.0 * phase).sin()
+                            + 0.24 * (3.0 * phase).sin()
+                            + 0.12 * (4.0 * phase).sin());
+                    *slot = val as f32;
+                }
+            }
+            Some(out)
+        }
+        "builtin:ctrl_bowed_cello_sustained" => {
+            // Open-string bowed cello phrase (G2 98.00 Hz, D3 146.83 Hz, A3 220.00 Hz)
+            let notes: [(f64, f64, f64); 3] = [
+                (0.15, 0.80, 98.00),
+                (0.90, 1.55, 146.83),
+                (1.65, 2.30, 220.00),
+            ];
+            let mut out = vec![0.0_f32; frame_count];
+            for (onset, offset, hz) in notes {
+                let start = (onset * fs).round() as usize;
+                let end = ((offset * fs).round() as usize).min(frame_count);
+                for (offset_idx, sample) in out[start..end].iter_mut().enumerate() {
+                    let i = start + offset_idx;
+                    let lt = offset_idx as f64 / fs;
+                    let attack = (lt / 0.035).min(1.0);
+                    let rel = if i + 1200 > end {
+                        (end - i) as f64 / 1200.0
+                    } else {
+                        1.0
+                    };
+                    let val = 0.26
+                        * attack
+                        * rel
+                        * ((TAU * hz * lt).sin()
+                            + 0.52 * (TAU * 2.0 * hz * lt).sin()
+                            + 0.31 * (TAU * 3.0 * hz * lt).sin()
+                            + 0.18 * (TAU * 4.0 * hz * lt).sin());
+                    *sample += val as f32;
+                }
+            }
+            Some(out)
+        }
+        "builtin:ctrl_woodwind_flute_sustained" => {
+            // Concert flute sustained phrase (C5 523.25 Hz, D5 587.33 Hz, E5 659.25 Hz)
+            let notes: [(f64, f64, f64); 3] = [
+                (0.15, 0.75, 523.25),
+                (0.85, 1.45, 587.33),
+                (1.55, 2.15, 659.25),
+            ];
+            let mut out = vec![0.0_f32; frame_count];
+            for (onset, offset, hz) in notes {
+                let start = (onset * fs).round() as usize;
+                let end = ((offset * fs).round() as usize).min(frame_count);
+                for (offset_idx, sample) in out[start..end].iter_mut().enumerate() {
+                    let i = start + offset_idx;
+                    let lt = offset_idx as f64 / fs;
+                    let attack = (lt / 0.025).min(1.0);
+                    let rel = if i + 960 > end {
+                        (end - i) as f64 / 960.0
+                    } else {
+                        1.0
+                    };
+                    let val = 0.27
+                        * attack
+                        * rel
+                        * ((TAU * hz * lt).sin()
+                            + 0.28 * (TAU * 2.0 * hz * lt).sin()
+                            + 0.11 * (TAU * 3.0 * hz * lt).sin());
+                    *sample += val as f32;
+                }
+            }
+            Some(out)
+        }
+        "builtin:ctrl_brass_tuba_low_register" => {
+            // Low brass sustained phrase (D1 36.71 Hz, F1 43.65 Hz, Bb1 58.27 Hz) below 75 Hz guitar floor
+            let notes: [(f64, f64, f64); 3] = [
+                (0.15, 0.85, 36.71),
+                (0.95, 1.65, 43.65),
+                (1.75, 2.45, 58.27),
+            ];
+            let mut out = vec![0.0_f32; frame_count];
+            for (onset, offset, hz) in notes {
+                let start = (onset * fs).round() as usize;
+                let end = ((offset * fs).round() as usize).min(frame_count);
+                for (offset_idx, sample) in out[start..end].iter_mut().enumerate() {
+                    let i = start + offset_idx;
+                    let lt = offset_idx as f64 / fs;
+                    let attack = (lt / 0.030).min(1.0);
+                    let rel = if i + 1200 > end {
+                        (end - i) as f64 / 1200.0
+                    } else {
+                        1.0
+                    };
+                    let val = 0.30
+                        * attack
+                        * rel
+                        * ((TAU * hz * lt).sin()
+                            + 0.55 * (TAU * 2.0 * hz * lt).sin()
+                            + 0.32 * (TAU * 3.0 * hz * lt).sin()
+                            + 0.16 * (TAU * 4.0 * hz * lt).sin());
+                    *sample += val as f32;
+                }
+            }
+            Some(out)
+        }
+        "builtin:ctrl_woodwind_piccolo_high_register" => {
+            // High woodwind sustained phrase (G6 1567.98 Hz, C7 2093.00 Hz, E7 2637.02 Hz) above 1400 Hz guitar ceiling
+            let notes: [(f64, f64, f64); 3] = [
+                (0.15, 0.75, 1567.98),
+                (0.85, 1.45, 2093.00),
+                (1.55, 2.15, 2637.02),
+            ];
+            let mut out = vec![0.0_f32; frame_count];
+            for (onset, offset, hz) in notes {
+                let start = (onset * fs).round() as usize;
+                let end = ((offset * fs).round() as usize).min(frame_count);
+                for (offset_idx, sample) in out[start..end].iter_mut().enumerate() {
+                    let i = start + offset_idx;
+                    let lt = offset_idx as f64 / fs;
+                    let attack = (lt / 0.015).min(1.0);
+                    let rel = if i + 720 > end {
+                        (end - i) as f64 / 720.0
+                    } else {
+                        1.0
+                    };
+                    let val = 0.27
+                        * attack
+                        * rel
+                        * ((TAU * hz * lt).sin()
+                            + 0.24 * (TAU * 2.0 * hz * lt).sin()
+                            + 0.09 * (TAU * 3.0 * hz * lt).sin());
+                    *sample += val as f32;
+                }
+            }
+            Some(out)
+        }
+        "builtin:ctrl_percussion_vibraphone_pitched" => {
+            // Tuned mallet percussion strikes (C4 261.63 Hz, E4 329.63 Hz, G4 392.00 Hz)
+            let notes: [(f64, f64, f64); 3] = [
+                (0.15, 0.80, 261.63),
+                (0.90, 1.55, 329.63),
+                (1.65, 2.30, 392.00),
+            ];
+            let mut out = vec![0.0_f32; frame_count];
+            for (onset, offset, hz) in notes {
+                let start = (onset * fs).round() as usize;
+                let end = ((offset * fs).round() as usize).min(frame_count);
+                for (offset_idx, sample) in out[start..end].iter_mut().enumerate() {
+                    let i = start + offset_idx;
+                    let lt = offset_idx as f64 / fs;
+                    let attack = (lt / 0.004).min(1.0);
+                    let decay = (-lt / 0.55).exp();
+                    let rel = if i + 720 > end {
+                        (end - i) as f64 / 720.0
+                    } else {
+                        1.0
+                    };
+                    // Vibraphone bar fundamental + 4f tuned overtone
+                    let val = 0.30
+                        * attack
+                        * decay
+                        * rel
+                        * ((TAU * hz * lt).sin()
+                            + 0.28 * (-lt / 0.18).exp() * (TAU * 4.0 * hz * lt).sin());
+                    *sample += val as f32;
+                }
+            }
+            Some(out)
+        }
         _ => None,
     }
 }
@@ -340,7 +555,8 @@ fn cents_diff(a_hz: f64, b_hz: f64) -> f64 {
 /// Performs no octave folding, no pitch correction, and no DTW.
 fn estimate_audio_frame_f0_hz(frame: &[f32], rate: u32, min_hz: f64, max_hz: f64) -> Option<f64> {
     let n = frame.len();
-    if n < 64 || rate == 0 {
+    let half = n / 2;
+    if n < 64 || half < 32 || rate == 0 {
         return None;
     }
     let rms = (frame
@@ -352,9 +568,20 @@ fn estimate_audio_frame_f0_hz(frame: &[f32], rate: u32, min_hz: f64, max_hz: f64
     if rms < 5e-3 {
         return None;
     }
+    // YIN integrates diff[tau] over `frame[..half]`. If `frame[..half]` is pre-onset silence while
+    // a note enters in `frame[half..n]`, `diff[1..k]` is identically 0.0 and would hallucinate
+    // high-frequency pitch before physical note onset. Require active energy in the reference half.
+    let rms_half = (frame[..half]
+        .iter()
+        .map(|&s| f64::from(s) * f64::from(s))
+        .sum::<f64>()
+        / half as f64)
+        .sqrt();
+    if rms_half < 5e-3 {
+        return None;
+    }
 
     let fs = f64::from(rate);
-    let half = n / 2;
     let min_lag = ((fs / max_hz).floor() as usize).max(2);
     let max_lag = ((fs / min_hz).ceil() as usize).min(half.saturating_sub(1));
     if min_lag >= max_lag {
@@ -423,21 +650,59 @@ struct DetectedAudioNote {
     median_hz: f64,
 }
 
-fn compute_audio_pitch_frames(dry: &[f32], rate: u32) -> Vec<(f64, Option<f64>)> {
+fn compute_audio_pitch_frames_with_bounds(
+    dry: &[f32],
+    rate: u32,
+    win_ms: usize,
+    min_hz: f64,
+    max_hz: f64,
+) -> Vec<(f64, Option<f64>)> {
     let hop = ((rate as usize) / 100).max(1); // 10 ms hop
-    let win = ((rate as usize) * 6 / 100).max(256); // 60 ms window (~33 Hz floor)
+    let win = ((rate as usize) * win_ms / 1000).max(256);
     let mut frames = Vec::new();
     let mut pos = 0usize;
     while pos + win <= dry.len() {
         let center_s = (pos + win / 2) as f64 / f64::from(rate);
-        let f0 = estimate_audio_frame_f0_hz(&dry[pos..pos + win], rate, 32.0, 2000.0);
+        let f0 = estimate_audio_frame_f0_hz(&dry[pos..pos + win], rate, min_hz, max_hz);
         frames.push((center_s, f0));
         pos += hop;
     }
     frames
 }
 
-/// Segment independent pitched events directly from rendered dry audio (no cue trust).
+#[cfg(test)]
+fn compute_audio_pitch_frames(dry: &[f32], rate: u32) -> Vec<(f64, Option<f64>)> {
+    compute_audio_pitch_frames_with_bounds(dry, rate, 60, 32.0, 2000.0)
+}
+
+/// Independent capability-aware YIN frame pitch stream on rendered `dry` audio.
+/// Preserves the exact 60 ms (`32–2000 Hz`) window for standard mid-register capabilities
+/// (including `GuitarPitched` and `SoloVoice`), while extending to an 85 ms window (`26 Hz` floor)
+/// and/or `4300 Hz` ceiling when the capability covers sub-35 Hz or >2000 Hz fundamentals.
+fn compute_audio_pitch_frames_for_capability(
+    dry: &[f32],
+    rate: u32,
+    source_cap: reperform::SourceAnalysisCapability,
+) -> Vec<(f64, Option<f64>)> {
+    let (win_ms, min_hz, max_hz) = match source_cap.f0_bounds_hz() {
+        Some((floor, ceil)) => {
+            let need_deep_win = floor < 35.0;
+            let win_ms = if need_deep_win { 85 } else { 60 };
+            let min_hz = if need_deep_win { 26.0 } else { 32.0 };
+            let max_hz = if ceil > 2000.0 { 4300.0 } else { 2000.0 };
+            (win_ms, min_hz, max_hz)
+        }
+        None => (60, 32.0, 2000.0),
+    };
+    compute_audio_pitch_frames_with_bounds(dry, rate, win_ms, min_hz, max_hz)
+}
+
+/// Segment independent monophonic pitched events directly from rendered dry audio (no cue trust).
+///
+/// Scope limitation: this detector tracks a single dominant F0 per frame via YIN CMNDF and
+/// segments non-overlapping monophonic note plateaus (splitting on >= 20 ms unvoiced gaps or
+/// sustained > 80-cent pitch steps so 1-semitone 100-cent legato transitions separate cleanly).
+/// Simultaneous polyphonic chords/dyads are NOT multi-pitch decomposed here.
 fn detect_audio_pitched_events(frames: &[(f64, Option<f64>)]) -> Vec<DetectedAudioNote> {
     let mut events = Vec::new();
     let mut cur_start: Option<f64> = None;
@@ -463,14 +728,22 @@ fn detect_audio_pitched_events(frames: &[(f64, Option<f64>)]) -> Vec<DetectedAud
         }
     };
 
-    for &(t, f0_opt) in frames {
+    for (idx, &(t, f0_opt)) in frames.iter().enumerate() {
         match f0_opt {
             Some(hz) => {
                 if cur_start.is_some() && !cur_hz.is_empty() {
                     let mut tmp = cur_hz.clone();
                     tmp.sort_by(|a, b| a.total_cmp(b));
                     let med = tmp[tmp.len() / 2];
-                    if cents_diff(hz, med) > 120.0 {
+                    let step = cents_diff(hz, med);
+                    let sustained_semitone_step = step > 80.0
+                        && frames
+                            .get(idx + 1)
+                            .and_then(|&(_, next_opt)| next_opt)
+                            .is_some_and(|next_hz| {
+                                cents_diff(next_hz, med) > 80.0 && cents_diff(next_hz, hz) <= 45.0
+                            });
+                    if step > 120.0 || sustained_semitone_step {
                         flush(&mut events, &mut cur_start, cur_end, &mut cur_hz);
                     }
                 }
@@ -497,8 +770,10 @@ fn detect_audio_pitched_events(frames: &[(f64, Option<f64>)]) -> Vec<DetectedAud
     events
 }
 
-/// Independent one-to-one pitched event matcher operating on generated `dry_a` audio
-/// (no octave folding, no DTW, no cue-only shortcut).
+/// Independent one-to-one monophonic pitched event matcher operating on generated `dry_a` audio
+/// (no octave folding, no DTW, no cue-only shortcut). Simultaneous chordal/polyphonic notes
+/// are not multi-pitch evaluated; simultaneous expected notes cannot both match a single
+/// monophonic frame stream and will report reduced recall until polyphonic scoring exists.
 fn score_pitched_events_from_audio(
     expected: &[&ExpectedEvent],
     frames: &[(f64, Option<f64>)],
@@ -801,7 +1076,9 @@ pub fn run_qualification_campaign(
     };
 
     let report_path = out_dir.join("qualification-report.json");
-    std::fs::write(&report_path, serde_json::to_string_pretty(&report)?)?;
+    let mut report_json = serde_json::to_string_pretty(&report)?;
+    report_json.push('\n');
+    std::fs::write(&report_path, report_json)?;
     Ok(report)
 }
 
@@ -815,6 +1092,17 @@ fn evaluate_case(
 ) -> Result<CaseQualificationResult> {
     let Some((source_idx, source_entry)) = find_catalog_source(sources, &case.source_catalog_id)
     else {
+        let unverified: Vec<String> = case
+            .required_application_surfaces
+            .iter()
+            .filter(|s| s.as_str() != "cli")
+            .cloned()
+            .collect();
+        let app_status = if unverified.is_empty() {
+            "PASS"
+        } else {
+            "PARTIAL"
+        };
         return Ok(CaseQualificationResult {
             case_id: case.case_id.clone(),
             source_catalog_id: case.source_catalog_id.clone(),
@@ -823,8 +1111,10 @@ fn evaluate_case(
             partition: case.partition.clone(),
             analyzer_used: "none".to_string(),
             renderer_model_id: "unknown".to_string(),
+            asset_provenance_status: "FAIL".to_string(),
             technical_status: "FAIL".to_string(),
             musical_status: "NOT RUN".to_string(),
+            application_surface_status: app_status.to_string(),
             human_review_status: "NOT RUN".to_string(),
             overall_automated_status: "FAIL".to_string(),
             detail: format!(
@@ -847,12 +1137,7 @@ fn evaluate_case(
             false_voicing_unvoiced_rate: None,
             false_voicing_silent_rate: None,
             executed_application_surfaces: vec!["cli".to_string()],
-            unverified_application_surfaces: case
-                .required_application_surfaces
-                .iter()
-                .filter(|s| s.as_str() != "cli")
-                .cloned()
-                .collect(),
+            unverified_application_surfaces: unverified,
             artifacts_dir: None,
         });
     };
@@ -1138,7 +1423,7 @@ fn evaluate_case(
         .filter(|e| e.kind == "unpitched")
         .collect();
 
-    let audio_pitch_frames = compute_audio_pitch_frames(&dry_a, rate);
+    let audio_pitch_frames = compute_audio_pitch_frames_for_capability(&dry_a, rate, source_cap);
 
     let mut pitched_precision = None;
     let mut pitched_recall = None;
@@ -1362,6 +1647,12 @@ fn evaluate_case(
         detail_parts.join("; ")
     };
 
+    let application_surface_status = if unverified_application_surfaces.is_empty() {
+        "PASS"
+    } else {
+        "PARTIAL"
+    };
+
     Ok(CaseQualificationResult {
         case_id: case.case_id.clone(),
         source_catalog_id: case.source_catalog_id.clone(),
@@ -1370,8 +1661,10 @@ fn evaluate_case(
         partition: case.partition.clone(),
         analyzer_used: analyzer_used_label.to_string(),
         renderer_model_id: source_entry.regen_model.model_id.to_string(),
+        asset_provenance_status: "PASS".to_string(),
         technical_status: technical_status.to_string(),
         musical_status: musical_status.to_string(),
+        application_surface_status: application_surface_status.to_string(),
         human_review_status: "NOT RUN".to_string(),
         overall_automated_status: overall.to_string(),
         detail,
@@ -1401,6 +1694,12 @@ fn blocked_case_result(
     source_entry: &SourceEntry,
     reason: String,
 ) -> CaseQualificationResult {
+    let unverified: Vec<String> = case
+        .required_application_surfaces
+        .iter()
+        .filter(|s| s.as_str() != "cli")
+        .cloned()
+        .collect();
     CaseQualificationResult {
         case_id: case.case_id.clone(),
         source_catalog_id: case.source_catalog_id.clone(),
@@ -1409,8 +1708,10 @@ fn blocked_case_result(
         partition: case.partition.clone(),
         analyzer_used: "not_executed".to_string(),
         renderer_model_id: source_entry.regen_model.model_id.to_string(),
+        asset_provenance_status: "BLOCKED".to_string(),
         technical_status: "BLOCKED".to_string(),
         musical_status: "BLOCKED".to_string(),
+        application_surface_status: "NOT RUN".to_string(),
         human_review_status: "NOT RUN".to_string(),
         overall_automated_status: "BLOCKED".to_string(),
         detail: reason,
@@ -1430,14 +1731,143 @@ fn blocked_case_result(
         false_voicing_unvoiced_rate: None,
         false_voicing_silent_rate: None,
         executed_application_surfaces: vec!["cli".to_string()],
-        unverified_application_surfaces: case
-            .required_application_surfaces
-            .iter()
-            .filter(|s| s.as_str() != "cli")
-            .cloned()
-            .collect(),
+        unverified_application_surfaces: unverified,
         artifacts_dir: None,
     }
+}
+
+fn source_symbol_key_str(sym: studio_catalog::SourceSymbol) -> &'static str {
+    use studio_catalog::SourceSymbol;
+    match sym {
+        SourceSymbol::Unknown => "unknown",
+        SourceSymbol::Voice => "voice",
+        SourceSymbol::Guitar => "guitar",
+        SourceSymbol::Amp => "amp",
+        SourceSymbol::Bowed => "bowed",
+        SourceSymbol::Wind => "wind",
+        SourceSymbol::Brass => "brass",
+        SourceSymbol::Percussion => "percussion",
+        SourceSymbol::Keyboard => "keyboard",
+        SourceSymbol::Ensemble => "ensemble",
+    }
+}
+
+/// Build the 138-source qualification coverage matrix directly from the authoritative Rust
+/// `studio_catalog` and `reperform::describe_source_capability` (zero handwritten JS capability copies).
+pub fn build_coverage_matrix(manifest_path: &Path) -> Result<serde_json::Value> {
+    let manifest: QualificationManifest =
+        serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;
+    let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
+    if sources.len() != 138 {
+        return Err(format!(
+            "Expected 138 sources in studio catalog, got {}",
+            sources.len()
+        )
+        .into());
+    }
+
+    let mut real_cases_by_id: std::collections::BTreeMap<String, Vec<String>> =
+        std::collections::BTreeMap::new();
+    let mut synth_cases_by_id: std::collections::BTreeMap<String, Vec<String>> =
+        std::collections::BTreeMap::new();
+
+    for case in &manifest.cases {
+        if find_catalog_source(&sources, &case.source_catalog_id).is_none() {
+            return Err(format!(
+                "manifest.json case '{}' references unknown source_catalog_id '{}'",
+                case.case_id, case.source_catalog_id
+            )
+            .into());
+        }
+        let bucket = if case.provenance_class == "real_recording" {
+            &mut real_cases_by_id
+        } else {
+            &mut synth_cases_by_id
+        };
+        bucket
+            .entry(case.source_catalog_id.clone())
+            .or_default()
+            .push(case.case_id.clone());
+    }
+
+    let mut families = std::collections::BTreeSet::new();
+    let mut regen_kinds = std::collections::BTreeSet::new();
+    let mut cap_classes = std::collections::BTreeSet::new();
+    let mut rows = Vec::with_capacity(sources.len());
+
+    for (idx, src) in sources.iter().enumerate() {
+        families.insert(src.family.clone());
+        regen_kinds.insert(src.regen_model.family_kind.id_str().to_string());
+        let desc = reperform::describe_source_capability(src);
+        cap_classes.insert(desc.capability_id.clone());
+        let real_cases = real_cases_by_id.get(&src.id).cloned().unwrap_or_default();
+        let synth_cases = synth_cases_by_id.get(&src.id).cloned().unwrap_or_default();
+        rows.push(serde_json::json!({
+            "catalog_index": idx,
+            "catalog_id": src.id,
+            "name": src.name,
+            "category": src.category.label(),
+            "display_family": src.family,
+            "symbol": source_symbol_key_str(src.symbol),
+            "renderer_model_id": desc.renderer_model_id,
+            "renderer_class": desc.renderer_family_kind,
+            "analyzer_capability": desc.capability_id,
+            "analyzer_label": desc.analyzer_label,
+            "analyzer_f0_range_hz": desc.analyzer_f0_range_hz,
+            "analyzer_hpf_hz": desc.analyzer_hpf_hz,
+            "range_semantics": desc.range_semantics,
+            "published_fundamental_range_hz": desc.published_fundamental_range_hz,
+            "published_acoustic_bandwidth_hz": desc.published_acoustic_bandwidth_hz,
+            "harmonic_synthesis_ceiling_hz": desc.harmonic_synthesis_ceiling_hz,
+            "supports_note_repick": desc.supports_note_repick,
+            "scope_status": desc.scope_status,
+            "claimed_behavior": desc.claimed_behavior,
+            "real_recording_cases": real_cases,
+            "synthetic_control_cases": synth_cases,
+            "automated_technical_status": "NOT RUN",
+            "automated_musical_status": "NOT RUN",
+            "synthetic_control_status": "NOT RUN",
+            "real_recording_acceptance": "NOT RUN",
+            "human_review_status": "NOT RUN",
+            "application_surfaces": {
+                "cli": "NOT RUN",
+                "desktop_gpui": "NOT RUN",
+                "tauri_packaged": "NOT RUN"
+            },
+            "limitations": desc.limitations,
+        }));
+    }
+
+    Ok(serde_json::json!({
+        "schema_version": "1.0.0",
+        "generated_from": "spectracraft-mono/capture-reference/source-profiles-138.json + spectracraft_mono::reperform::describe_source_capability",
+        "baseline_commit": manifest.baseline_commit,
+        "source_count": rows.len(),
+        "display_family_count": families.len(),
+        "renderer_class_count": regen_kinds.len(),
+        "capability_class_count": cap_classes.len(),
+        "policy": "Catalog presence, renderer availability, synthetic-control success, real-recording acceptance, application-surface checks, and human listening review are tracked as strictly separate fields. No row is marked recording-qualified without real-recording evidence, passing technical/musical gates, and explicit human review.",
+        "rows": rows,
+    }))
+}
+
+/// Write `coverage-matrix.json` atomically via `report_export::atomic_write_bytes` from Rust.
+pub fn generate_coverage_matrix_file(
+    manifest_path: &Path,
+    out_path: &Path,
+) -> Result<serde_json::Value> {
+    let matrix = build_coverage_matrix(manifest_path)?;
+    let mut text = serde_json::to_string_pretty(&matrix)?;
+    text.push('\n');
+    crate::report_export::atomic_write_bytes(out_path, text.as_bytes())?;
+    Ok(serde_json::json!({
+        "out_path": out_path.display().to_string(),
+        "source_count": matrix["source_count"],
+        "display_family_count": matrix["display_family_count"],
+        "renderer_class_count": matrix["renderer_class_count"],
+        "capability_class_count": matrix["capability_class_count"],
+        "sha256": digest::sha256(text.as_bytes()),
+    }))
 }
 
 #[cfg(test)]
@@ -1636,6 +2066,11 @@ mod tests {
             attribution: None,
             license: None,
             performer_identity: None,
+            release_identifier: None,
+            publisher_checksum: None,
+            conversion_lineage: None,
+            annotation_reference: None,
+            annotation_sha256: None,
             upstream_original_sha256: None,
             local_wav_env_var: None,
             local_wav_path: Some(stereo_wav.display().to_string()),
@@ -1643,6 +2078,7 @@ mod tests {
             expected_sample_rate: Some(48_000),
             expected_channels: Some(2),
             expected_frame_count: Some(48_000),
+            recording_specific_diagnostic_windows_s: Vec::new(),
             required_application_surfaces: vec!["cli".to_string()],
             expected_events: Vec::new(),
             notes: None,
@@ -1657,6 +2093,8 @@ mod tests {
         let surfaces = surface_catalog();
 
         let res = evaluate_case(&case, &criteria, &sources, &mics, &surfaces, &dir).unwrap();
+        assert_eq!(res.asset_provenance_status, "BLOCKED");
+        assert_eq!(res.application_surface_status, "NOT RUN");
         assert_eq!(
             res.overall_automated_status, "BLOCKED",
             "stereo input must be blocked even when expected_channels=2, got: {} ({})",
@@ -1664,5 +2102,405 @@ mod tests {
         );
         assert!(res.detail.contains("1-channel"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn expanded_semitone_legato_cello_and_flute_controls_pass_and_simultaneous_chord_is_not_claimed(
+    ) {
+        let dir = std::env::temp_dir().join(format!(
+            "spectracraft-qual-expanded-ctrl-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let manifest_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("source-qualification")
+            .join("manifest.json");
+        let criteria_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("source-qualification")
+            .join("criteria.json");
+        for case_id in [
+            "ctrl_guitar_semitone_legato",
+            "ctrl_bowed_cello_sustained",
+            "ctrl_woodwind_flute_sustained",
+        ] {
+            let rep =
+                run_qualification_campaign(&manifest_path, &criteria_path, &dir, Some(case_id))
+                    .unwrap_or_else(|e| panic!("run {case_id}: {e}"));
+            assert_eq!(
+                rep.cases[0].overall_automated_status, "PASS",
+                "Expected {case_id} PASS, got {}: {}",
+                rep.cases[0].overall_automated_status, rep.cases[0].detail
+            );
+        }
+
+        // Verify monophonic YIN scorer does NOT claim 1.0 recall on simultaneous polyphonic dyads
+        let rate = 48_000_u32;
+        let mut dyad = vec![0.0_f32; rate as usize * 2];
+        let s = (0.20 * f64::from(rate)) as usize;
+        let e = (0.90 * f64::from(rate)) as usize;
+        for (idx, slot) in dyad[s..e].iter_mut().enumerate() {
+            let lt = idx as f64 / f64::from(rate);
+            *slot = (0.20 * (TAU * 261.63 * lt).sin() + 0.20 * (TAU * 329.63 * lt).sin()) as f32;
+        }
+        let expected_dyad = [
+            ExpectedEvent {
+                kind: "pitched".to_string(),
+                onset_s: 0.20,
+                offset_s: 0.90,
+                hz: Some(261.63),
+            },
+            ExpectedEvent {
+                kind: "pitched".to_string(),
+                onset_s: 0.20,
+                offset_s: 0.90,
+                hz: Some(329.63),
+            },
+        ];
+        let refs: Vec<&ExpectedEvent> = expected_dyad.iter().collect();
+        let note_criteria = PitchedNoteCriteria {
+            min_precision: 0.95,
+            min_recall: 0.95,
+            onset_tolerance_ms: 50.0,
+            pitch_tolerance_cents: 50.0,
+            offset_tolerance_min_ms: 50.0,
+            offset_tolerance_duration_fraction: 0.20,
+            allow_octave_folding: false,
+        };
+        let frames = compute_audio_pitch_frames(&dyad, rate);
+        let (_, rec, _, _) = score_pitched_events_from_audio(&refs, &frames, &note_criteria);
+        assert!(
+            rec <= 0.55,
+            "Monophonic YIN scorer cannot evaluate simultaneous polyphonic dyads at >=0.95 recall (got {rec})"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn new_non_guitar_bass_tuba_piccolo_and_vibraphone_controls_pass_qualification() {
+        let dir = std::env::temp_dir().join(format!(
+            "spectracraft-qual-nonguitar-ctrl-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let manifest_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("source-qualification")
+            .join("manifest.json");
+        let criteria_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("source-qualification")
+            .join("criteria.json");
+        for case_id in [
+            "ctrl_bass_low_register",
+            "ctrl_brass_tuba_low_register",
+            "ctrl_woodwind_piccolo_high_register",
+            "ctrl_percussion_vibraphone_pitched",
+        ] {
+            let rep =
+                run_qualification_campaign(&manifest_path, &criteria_path, &dir, Some(case_id))
+                    .unwrap_or_else(|e| panic!("run {case_id}: {e}"));
+            assert_eq!(
+                rep.cases[0].overall_automated_status, "PASS",
+                "Expected {case_id} PASS, got {}: {}",
+                rep.cases[0].overall_automated_status, rep.cases[0].detail
+            );
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn section6_independent_scorer_audit_without_production_renderer() {
+        // Verify frozen criteria.json SHA-256 is untouched (`allow_octave_folding: false`).
+        let criteria_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("source-qualification")
+            .join("criteria.json");
+        let criteria_bytes = std::fs::read(&criteria_path).expect("read criteria.json");
+        assert_eq!(
+            digest::sha256(&criteria_bytes),
+            "32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96",
+            "Frozen criteria.json digest must never be modified or weakened"
+        );
+        let criteria: QualificationCriteria =
+            serde_json::from_slice(&criteria_bytes).expect("parse criteria.json");
+        assert!(!criteria.musical_targets.pitched_notes.allow_octave_folding);
+
+        let rate = 48_000_u32;
+        let fs = f64::from(rate);
+
+        // 1. Low bass fundamental (E1 = 41.20 Hz) + pre-onset silence guard (0% false voicing)
+        let mut bass_sig = vec![0.0_f32; rate as usize * 2];
+        let s1 = (0.30 * fs) as usize;
+        let e1 = (1.20 * fs) as usize;
+        for (i, slot) in bass_sig[s1..e1].iter_mut().enumerate() {
+            let lt = i as f64 / fs;
+            let env = (lt / 0.010).min(1.0) * (-(lt / 0.70)).exp();
+            *slot =
+                (0.32 * env * ((TAU * 41.20 * lt).sin() + 0.40 * (TAU * 82.40 * lt).sin())) as f32;
+        }
+        let exp_bass = [ExpectedEvent {
+            kind: "pitched".to_string(),
+            onset_s: 0.30,
+            offset_s: 1.20,
+            hz: Some(41.20),
+        }];
+        let exp_bass_refs: Vec<&ExpectedEvent> = exp_bass.iter().collect();
+        let bass_frames = compute_audio_pitch_frames_for_capability(
+            &bass_sig,
+            rate,
+            reperform::SourceAnalysisCapability::LowRegisterBassPitched,
+        );
+        let (bp, br, _, _) = score_pitched_events_from_audio(
+            &exp_bass_refs,
+            &bass_frames,
+            &criteria.musical_targets.pitched_notes,
+        );
+        let (b_acc, b_oct) = score_continuous_voiced_pitch(
+            &exp_bass_refs,
+            &bass_frames,
+            &criteria.musical_targets.continuous_voiced_pitch,
+        )
+        .unwrap();
+        let b_fv = score_unvoiced_false_voicing_rate(&exp_bass_refs, &bass_frames).unwrap();
+        assert_eq!((bp, br), (1.0, 1.0), "low bass 41.20 Hz onset match");
+        assert!(
+            b_acc >= 0.98 && b_oct == 0.0,
+            "low bass acc={b_acc}, oct={b_oct}"
+        );
+        assert_eq!(
+            b_fv, 0.0,
+            "pre-onset half-window silence must produce 0 false voicing"
+        );
+
+        // 2. Low brass fundamental (D1 = 36.71 Hz)
+        let mut tuba_sig = vec![0.0_f32; rate as usize * 2];
+        for (i, slot) in tuba_sig[s1..e1].iter_mut().enumerate() {
+            let lt = i as f64 / fs;
+            let env = (lt / 0.025).min(1.0);
+            *slot = (0.30
+                * env
+                * ((TAU * 36.71 * lt).sin()
+                    + 0.50 * (TAU * 73.42 * lt).sin()
+                    + 0.25 * (TAU * 110.13 * lt).sin())) as f32;
+        }
+        let exp_tuba = [ExpectedEvent {
+            kind: "pitched".to_string(),
+            onset_s: 0.30,
+            offset_s: 1.20,
+            hz: Some(36.71),
+        }];
+        let exp_tuba_refs: Vec<&ExpectedEvent> = exp_tuba.iter().collect();
+        let tuba_frames = compute_audio_pitch_frames_for_capability(
+            &tuba_sig,
+            rate,
+            reperform::SourceAnalysisCapability::BrassPitched,
+        );
+        let (tp, tr, _, _) = score_pitched_events_from_audio(
+            &exp_tuba_refs,
+            &tuba_frames,
+            &criteria.musical_targets.pitched_notes,
+        );
+        let (t_acc, t_oct) = score_continuous_voiced_pitch(
+            &exp_tuba_refs,
+            &tuba_frames,
+            &criteria.musical_targets.continuous_voiced_pitch,
+        )
+        .unwrap();
+        assert_eq!((tp, tr), (1.0, 1.0));
+        assert!(t_acc >= 0.98 && t_oct == 0.0);
+
+        // 3. Solo voice vibrato (+/- 30 cents at 5.5 Hz around 220 Hz)
+        let mut vib_sig = vec![0.0_f32; rate as usize * 2];
+        let mut phase = 0.0_f64;
+        for (i, slot) in vib_sig[s1..e1].iter_mut().enumerate() {
+            let lt = i as f64 / fs;
+            let cents_mod = 30.0 * (TAU * 5.5 * lt).sin();
+            let inst_hz = 220.0 * 2.0_f64.powf(cents_mod / 1200.0);
+            phase += TAU * inst_hz / fs;
+            *slot = (0.28 * (phase.sin() + 0.35 * (2.0 * phase).sin())) as f32;
+        }
+        let exp_vib = [ExpectedEvent {
+            kind: "pitched".to_string(),
+            onset_s: 0.30,
+            offset_s: 1.20,
+            hz: Some(220.0),
+        }];
+        let exp_vib_refs: Vec<&ExpectedEvent> = exp_vib.iter().collect();
+        let vib_frames = compute_audio_pitch_frames_for_capability(
+            &vib_sig,
+            rate,
+            reperform::SourceAnalysisCapability::SoloVoice,
+        );
+        let (v_acc, v_oct) = score_continuous_voiced_pitch(
+            &exp_vib_refs,
+            &vib_frames,
+            &criteria.musical_targets.continuous_voiced_pitch,
+        )
+        .unwrap();
+        assert!(
+            v_acc >= 0.95 && v_oct == 0.0,
+            "vibrato acc={v_acc}, oct={v_oct}"
+        );
+
+        // 4. Continuous pitch bend (196 Hz -> 220 Hz = +200 cents bend -> single continuous contour)
+        let mut bend_sig = vec![0.0_f32; rate as usize * 2];
+        let mut b_phase = 0.0_f64;
+        for (i, slot) in bend_sig[s1..e1].iter_mut().enumerate() {
+            let frac = i as f64 / (e1 - s1) as f64;
+            let inst_hz = 196.0 * 2.0_f64.powf((200.0 * frac) / 1200.0);
+            b_phase += TAU * inst_hz / fs;
+            *slot = (0.28 * (b_phase.sin() + 0.30 * (2.0 * b_phase).sin())) as f32;
+        }
+        let bend_frames = compute_audio_pitch_frames_for_capability(
+            &bend_sig,
+            rate,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+        );
+        let voiced_bend: Vec<f64> = bend_frames.iter().filter_map(|&(_, f)| f).collect();
+        assert!(voiced_bend.len() >= 75);
+        assert!((voiced_bend.first().unwrap() - 196.0).abs() < 6.0);
+        assert!((voiced_bend.last().unwrap() - 220.0).abs() < 6.0);
+
+        // 5. Natural exponential release decay (note decays smoothly below noise gate without false re-triggers)
+        let mut decay_sig = vec![0.0_f32; rate as usize * 2];
+        let sd = (0.20 * fs) as usize;
+        let ed = (1.60 * fs) as usize;
+        for (i, slot) in decay_sig[sd..ed].iter_mut().enumerate() {
+            let lt = i as f64 / fs;
+            let env = (-lt / 0.22).exp();
+            *slot = (0.35 * env * (TAU * 330.0 * lt).sin()) as f32;
+        }
+        let decay_frames = compute_audio_pitch_frames_for_capability(
+            &decay_sig,
+            rate,
+            reperform::SourceAnalysisCapability::KeyboardStruckPitched,
+        );
+        let decay_events = detect_audio_pitched_events(&decay_frames);
+        assert_eq!(
+            decay_events.len(),
+            1,
+            "natural decay must not fragment into multiple events"
+        );
+        assert!(cents_diff(decay_events[0].median_hz, 330.0) < 10.0);
+
+        // 6. Unvoiced broadband breath/fricative noise + silence -> 0% false voicing
+        let mut noise_sig = vec![0.0_f32; rate as usize * 2];
+        let mut rng = 0x9e37_79b9_7f4a_7c15_u64;
+        for slot in &mut noise_sig[s1..e1] {
+            rng = rng
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let u = ((rng >> 32) as f64 / f64::from(u32::MAX)) * 2.0 - 1.0;
+            *slot = (0.12 * u) as f32;
+        }
+        let noise_frames = compute_audio_pitch_frames_for_capability(
+            &noise_sig,
+            rate,
+            reperform::SourceAnalysisCapability::SoloVoice,
+        );
+        let noise_fv = score_unvoiced_false_voicing_rate(&[], &noise_frames).unwrap();
+        assert_eq!(
+            noise_fv, 0.0,
+            "broadband aperiodic noise must report 0 false voicing"
+        );
+
+        // 7. Octave error injection on low brass (73.42 Hz synthesized vs 36.71 Hz expected -> MUST FAIL)
+        let mut oct_bad = vec![0.0_f32; rate as usize * 2];
+        for (i, slot) in oct_bad[s1..e1].iter_mut().enumerate() {
+            let lt = i as f64 / fs;
+            *slot = (0.30 * (TAU * 73.42 * lt).sin()) as f32;
+        }
+        let oct_frames = compute_audio_pitch_frames_for_capability(
+            &oct_bad,
+            rate,
+            reperform::SourceAnalysisCapability::BrassPitched,
+        );
+        let (oct_acc, oct_err) = score_continuous_voiced_pitch(
+            &exp_tuba_refs,
+            &oct_frames,
+            &criteria.musical_targets.continuous_voiced_pitch,
+        )
+        .unwrap();
+        assert_eq!(oct_acc, 0.0);
+        assert!(
+            oct_err
+                > criteria
+                    .musical_targets
+                    .continuous_voiced_pitch
+                    .max_raw_octave_error_rate,
+            "2f octave error must exceed 1% ceiling without octave folding (got {oct_err})"
+        );
+
+        // 8. Pitched percussion mallet strikes (523.25 Hz + 4f overtone) & high woodwind (2637 Hz)
+        let mut mallet_sig = vec![0.0_f32; rate as usize * 2];
+        for (on, off, hz) in [(0.20, 0.75, 523.25), (0.90, 1.50, 2637.02)] {
+            let ms = (on * fs) as usize;
+            let me = (off * fs) as usize;
+            for (i, slot) in mallet_sig[ms..me].iter_mut().enumerate() {
+                let lt = i as f64 / fs;
+                let env = (lt / 0.004).min(1.0) * (-lt / 0.45).exp();
+                *slot = (0.30 * env * ((TAU * hz * lt).sin() + 0.20 * (TAU * 4.0 * hz * lt).sin()))
+                    as f32;
+            }
+        }
+        let exp_mallet = [
+            ExpectedEvent {
+                kind: "pitched".to_string(),
+                onset_s: 0.20,
+                offset_s: 0.75,
+                hz: Some(523.25),
+            },
+            ExpectedEvent {
+                kind: "pitched".to_string(),
+                onset_s: 0.90,
+                offset_s: 1.50,
+                hz: Some(2637.02),
+            },
+        ];
+        let exp_mallet_refs: Vec<&ExpectedEvent> = exp_mallet.iter().collect();
+        let mallet_frames = compute_audio_pitch_frames_for_capability(
+            &mallet_sig,
+            rate,
+            reperform::SourceAnalysisCapability::PitchedPercussionModal,
+        );
+        let (mp, mr, _, _) = score_pitched_events_from_audio(
+            &exp_mallet_refs,
+            &mallet_frames,
+            &criteria.musical_targets.pitched_notes,
+        );
+        assert_eq!((mp, mr), (1.0, 1.0));
+
+        // 9. Unpitched percussion noise transients
+        let unpitched_buf = synthesize_builtin_control(
+            "builtin:ctrl_unpitched_percussion_clicks",
+            rate,
+            rate as usize * 2,
+        )
+        .unwrap();
+        let exp_hits = [
+            ExpectedEvent {
+                kind: "unpitched".to_string(),
+                onset_s: 0.20,
+                offset_s: 0.28,
+                hz: None,
+            },
+            ExpectedEvent {
+                kind: "unpitched".to_string(),
+                onset_s: 0.70,
+                offset_s: 0.78,
+                hz: None,
+            },
+            ExpectedEvent {
+                kind: "unpitched".to_string(),
+                onset_s: 1.20,
+                offset_s: 1.28,
+                hz: None,
+            },
+        ];
+        let exp_hit_refs: Vec<&ExpectedEvent> = exp_hits.iter().collect();
+        let (up, ur) = score_unpitched_events(
+            &exp_hit_refs,
+            &unpitched_buf,
+            rate,
+            &criteria.musical_targets.unpitched_hits,
+        );
+        assert_eq!((up, ur), (1.0, 1.0));
     }
 }
