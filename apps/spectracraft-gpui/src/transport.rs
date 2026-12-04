@@ -174,13 +174,8 @@ impl TransportController {
         let end_sample =
             end_opt.map(|e| ((e * f64::from(rate)).round() as usize).min(artifact.frames));
 
-        let playback = Self::start_stream_guarded(
-            rate,
-            &artifact.samples,
-            start_sample,
-            end_sample,
-            start_s,
-        )?;
+        let playback =
+            Self::start_stream_guarded(rate, &artifact.samples, start_sample, end_sample, start_s)?;
         self.cursor_secs = start_s;
         self.active = Some(playback);
         self.active_artifact_id = Some(artifact.id);

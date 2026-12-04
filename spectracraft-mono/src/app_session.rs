@@ -177,6 +177,14 @@ pub struct ImportInspectionSummary {
     pub zero_crossing_hz: f64,
     pub character_hint: String,
     pub uncertainty_note: String,
+    /// Explicit channel basis qualification so downmixed stereo/multichannel peak/RMS are never
+    /// misstated as per-channel multichannel measurements (`Priority 6.1`).
+    #[serde(default = "default_measurement_channel_basis")]
+    pub measurement_channel_basis: String,
+}
+
+fn default_measurement_channel_basis() -> String {
+    "mono working buffer".to_owned()
 }
 
 /// Compute deterministic acoustic and metadata summary for an imported `AudioArtifact`.
@@ -235,12 +243,18 @@ pub fn compute_import_inspection(
     } else {
         "Bright / broadband acoustic content".to_owned()
     };
+    let clean_ch = original_channels.max(1);
+    let measurement_channel_basis = if clean_ch == 1 {
+        "native 1-ch mono".to_owned()
+    } else {
+        format!("mono-downmix from {clean_ch}-ch source (not per-channel multichannel peak/RMS)")
+    };
     ImportInspectionSummary {
         file_name: file_name.to_owned(),
         sha256: artifact.sha256.clone(),
         sample_rate: artifact.sample_rate,
         nyquist_hz: f64::from(artifact.sample_rate) * 0.5,
-        original_channels: original_channels.max(1),
+        original_channels: clean_ch,
         bits_per_sample,
         sample_format_label: sample_format_label.to_owned(),
         frames: artifact.frames,
@@ -253,6 +267,7 @@ pub fn compute_import_inspection(
         zero_crossing_hz: zc_hz,
         character_hint,
         uncertainty_note: "Loose acoustic hint only (uncertain zero-crossing/crest heuristic; engineer selects source profile)".to_owned(),
+        measurement_channel_basis,
     }
 }
 
@@ -899,9 +914,8 @@ impl LoadedNativeProject {
                     .dry_producing_voicing
                     .as_ref()
                     .unwrap_or(&manifest.preset.voicing);
-                let summaries: Arc<[reperform::NoteSummaryReport]> = Arc::from(
-                    perf.summarize_notes_with_context(prod_voicing, instr.as_ref()),
-                );
+                let summaries: Arc<[reperform::NoteSummaryReport]> =
+                    Arc::from(perf.summarize_notes_with_context(prod_voicing, instr.as_ref()));
                 (Some(dry_art), Some(perf), instr, Some(ev_sha), summaries)
             } else {
                 (None, None, None, None, Arc::from([]))
@@ -1090,8 +1104,11 @@ pub struct DisplayState {
     pub spectrum_floor_db: f32,
     pub compare_original_and_dry: bool,
     pub show_overview_bar: bool,
+    pub show_piano_roll_overlay: bool,
     pub unit: Unit,
     pub scale: FrequencyScale,
+    pub color_map: crate::visualization::SpectrogramColorMap,
+    pub spec_resolution: crate::visualization::SpectrogramResolution,
 }
 
 impl Default for DisplayState {
@@ -1106,8 +1123,11 @@ impl Default for DisplayState {
             spectrum_floor_db: -90.0,
             compare_original_and_dry: false,
             show_overview_bar: true,
+            show_piano_roll_overlay: false,
             unit: Unit::Feet,
             scale: FrequencyScale::Linear,
+            color_map: crate::visualization::SpectrogramColorMap::SpectraDark,
+            spec_resolution: crate::visualization::SpectrogramResolution::Balanced,
         }
     }
 }
@@ -1942,13 +1962,28 @@ impl AppSession {
         }
         self.history.push(self.snapshot());
         self.voicing = voicing.clone();
+        self.reconstruct_draft_seed = self.committed_seed();
         self.reconstruct_draft_voicing = voicing;
         if let Some(perf) = &self.performance {
-            self.note_summaries = Arc::from(perf.summarize_notes_with_context(
-                &self.voicing,
-                self.render_instructions.as_deref(),
-            ));
+            self.note_summaries =
+                Arc::from(perf.summarize_notes_with_context(
+                    &self.voicing,
+                    self.render_instructions.as_deref(),
+                ));
         }
+    }
+
+    /// Return the active committed Stage 1 synthesis seed (`1` = canonical engine default).
+    pub fn committed_seed(&self) -> u64 {
+        self.voicing.render_seed_override.unwrap_or(1).max(1)
+    }
+
+    /// Update the uncommitted Render/Reconstruct draft seed (`1` = canonical engine default, `> 1` = explicit override)
+    /// without mutating committed `session.voicing`, `session.dry`, or `SessionHistory`.
+    pub fn set_reconstruct_draft_seed(&mut self, seed: u64) {
+        let clamped = seed.max(1);
+        self.reconstruct_draft_seed = clamped;
+        self.reconstruct_draft_voicing.render_seed_override = (clamped != 1).then_some(clamped);
     }
 
     /// Update the uncommitted Render/Reconstruct draft voicing without mutating `session.voicing`,
@@ -1958,19 +1993,22 @@ impl AppSession {
             draft.profile_guidance_strength = 0.0;
         }
         draft.profile_guidance_strength = draft.profile_guidance_strength.clamp(0.0, 1.0);
-        draft.pitch_placement_min_confidence =
-            draft.pitch_placement_min_confidence.clamp(0.35, 0.95);
-        draft.pitch_placement_max_cents = draft.pitch_placement_max_cents.clamp(5.0, 75.0);
-        draft.pitch_placement_preserve_bend_cents = draft
-            .pitch_placement_preserve_bend_cents
-            .clamp(25.0, 250.0);
+        draft.pitch_interpretation = draft.pitch_interpretation.validated();
+        let eff_seed = draft
+            .render_seed_override
+            .unwrap_or(self.reconstruct_draft_seed)
+            .max(1);
+        self.reconstruct_draft_seed = eff_seed;
+        draft.render_seed_override = (eff_seed != 1).then_some(eff_seed);
         self.reconstruct_draft_voicing = draft;
     }
 
     /// Returns true if uncommitted Render/Reconstruct draft voicing differs from committed `session.voicing`
     /// or an uncommitted `candidate_preview` is pending `Apply` / `Cancel`.
     pub fn has_pending_reconstruct_changes(&self) -> bool {
-        self.candidate_preview.is_some() || self.reconstruct_draft_voicing != self.voicing
+        self.candidate_preview.is_some()
+            || self.reconstruct_draft_voicing != self.voicing
+            || self.reconstruct_draft_seed != self.committed_seed()
     }
 
     pub fn set_mic_enabled(&mut self, enabled: bool) {
@@ -2143,10 +2181,8 @@ impl AppSession {
         }
         if self.note_summaries.is_empty() {
             let perf = self.performance.as_ref()?;
-            let summaries = perf.summarize_notes_with_context(
-                &self.voicing,
-                self.render_instructions.as_deref(),
-            );
+            let summaries = perf
+                .summarize_notes_with_context(&self.voicing, self.render_instructions.as_deref());
             if summaries.is_empty() {
                 return None;
             }
@@ -2231,14 +2267,11 @@ impl AppSession {
         })
     }
 
-    /// Apply a coordinated simultaneous chord edit across all overlapping chord members of
-    /// `anchor_note_index` without mutating immutable `Performance` evidence (`A03`).
+    /// Apply a coordinated simultaneous chord edit transaction across verified chord-member notes
+    /// without mutating immutable `Performance` evidence (`A03`).
     pub fn begin_chord_patch_dry_request(
         &mut self,
-        anchor_note_index: usize,
-        delta_cents: Option<f64>,
-        anchor_target_midi: Option<u8>,
-        level_scale_factor: Option<f64>,
+        patches: Vec<reperform::NoteEditPatch>,
     ) -> Result<DryJobSpec, String> {
         let source = self
             .source
@@ -2248,15 +2281,34 @@ impl AppSession {
             .performance
             .clone()
             .ok_or_else(|| "Regenerate Stage 1 dry audio before editing chord cues".to_owned())?;
-        if anchor_note_index >= perf.notes().len() {
+        if perf.notes().is_empty() {
+            return Err("No discrete pitched note cues detected in active dry take".to_owned());
+        }
+        if patches.is_empty() {
+            return Err("Chord patch list cannot be empty".to_owned());
+        }
+        let anchor_idx = patches[0].index;
+        if anchor_idx >= perf.notes().len() {
             return Err(format!(
-                "Chord anchor note index {anchor_note_index} out of bounds for {} detected notes",
+                "Chord note index {anchor_idx} out of bounds for {} detected notes",
                 perf.notes().len()
             ));
         }
-        let members = perf.overlapping_chord_notes(anchor_note_index);
-        if members.is_empty() {
-            return Err("No chord members found for selected note".to_owned());
+        let allowed_members = perf.overlapping_chord_notes(anchor_idx);
+        for p in &patches {
+            if p.index >= perf.notes().len() {
+                return Err(format!(
+                    "Chord member note index {} out of bounds for {} detected notes",
+                    p.index,
+                    perf.notes().len()
+                ));
+            }
+            if !allowed_members.contains(&p.index) {
+                return Err(format!(
+                    "Note {} is not a verified simultaneous chord member of anchor note {anchor_idx}",
+                    p.index
+                ));
+            }
         }
 
         let ev_sha = match &self.evidence_sha256 {
@@ -2271,56 +2323,7 @@ impl AppSession {
             .cloned()
             .unwrap_or_else(|| reperform::DryRenderInstructions::new(ev_sha));
 
-        let summaries = perf.summarize_notes_with_context(&self.voicing, Some(&next_instr));
-        let anchor_semitone_delta: i32 = if let Some(t_midi) = anchor_target_midi {
-            let cur_midi = summaries
-                .get(anchor_note_index)
-                .map(|s| {
-                    let hz = s.effective_median_pitch_hz.max(20.0);
-                    (69.0 + 12.0 * (hz / 440.0).log2()).round() as i32
-                })
-                .unwrap_or(i32::from(t_midi));
-            i32::from(t_midi) - cur_midi
-        } else {
-            0
-        };
-
-        for idx in members {
-            let mut patch = next_instr
-                .patch_for_note(idx)
-                .cloned()
-                .unwrap_or(reperform::NoteEditPatch {
-                    index: idx,
-                    ..Default::default()
-                });
-            if let Some(dc) = delta_cents {
-                let next_c = (patch.pitch_offset_cents.unwrap_or(0.0) + dc).clamp(-1200.0, 1200.0);
-                patch.pitch_offset_cents = if next_c.abs() < 1e-6 {
-                    None
-                } else {
-                    Some(next_c)
-                };
-            }
-            if let Some(t_midi) = anchor_target_midi {
-                if idx == anchor_note_index {
-                    patch.target_midi = Some(t_midi.clamp(12, 114));
-                    patch.target_hz = None;
-                } else if let Some(member_sum) = summaries.get(idx) {
-                    let hz = member_sum.effective_median_pitch_hz.max(20.0);
-                    let cur_midi = (69.0 + 12.0 * (hz / 440.0).log2()).round() as i32;
-                    let shifted = (cur_midi + anchor_semitone_delta).clamp(12, 114) as u8;
-                    patch.target_midi = Some(shifted);
-                    patch.target_hz = None;
-                }
-            }
-            if let Some(factor) = level_scale_factor {
-                let next_lvl = (patch.level_scale.unwrap_or(1.0) * factor).clamp(0.0, 2.0);
-                patch.level_scale = if (next_lvl - 1.0).abs() < 1e-6 {
-                    None
-                } else {
-                    Some(next_lvl)
-                };
-            }
+        for patch in patches {
             next_instr
                 .upsert_patch(&perf, patch)
                 .map_err(|e| format!("Chord member patch rejected: {e}"))?;
@@ -2755,12 +2758,11 @@ impl AppSession {
         )
         .map_err(StaleCompletionError::InvalidArtifact)?;
         let arc = Arc::new(artifact);
-        let summaries: Arc<[reperform::NoteSummaryReport]> = Arc::from(
-            performance.summarize_notes_with_context(
+        let summaries: Arc<[reperform::NoteSummaryReport]> =
+            Arc::from(performance.summarize_notes_with_context(
                 &self.reconstruct_draft_voicing,
                 clean_instr.as_deref(),
-            ),
-        );
+            ));
         let cap = reperform::source_analysis_capability(self.current_source_entry());
         let excerpt_span = [0, arc.frames];
 
@@ -2789,12 +2791,11 @@ impl AppSession {
             .take()
             .ok_or_else(|| "No uncommitted candidate preview available to apply".to_owned())?;
         self.history.push(self.snapshot());
-        self.selected_source_idx = cand
-            .source_idx
-            .min(self.sources.len().saturating_sub(1));
+        self.selected_source_idx = cand.source_idx.min(self.sources.len().saturating_sub(1));
         self.rig.source_index = self.selected_source_idx;
         self.voicing = cand.voicing.clone();
         self.reconstruct_draft_voicing = cand.voicing.clone();
+        self.reconstruct_draft_seed = self.committed_seed();
         self.performance = Some(cand.performance);
         self.render_instructions = cand.render_instructions;
         self.note_summaries = cand.note_summaries;
@@ -2822,6 +2823,7 @@ impl AppSession {
         self.latest_preview_seq = self.allocate_request_seq();
         self.candidate_preview = None;
         self.reconstruct_draft_voicing = self.voicing.clone();
+        self.reconstruct_draft_seed = self.committed_seed();
         if self.display.take == DisplayTake::CandidatePreview {
             self.display.take = if self.dry.is_some() {
                 DisplayTake::Dry
@@ -3270,10 +3272,11 @@ impl AppSession {
         self.marquee_hz = doc.marquee_hz;
         self.region_edit_draft = doc.region_edit_draft;
         if let Some(perf) = &self.performance {
-            self.note_summaries = Arc::from(perf.summarize_notes_with_context(
-                &self.voicing,
-                self.render_instructions.as_deref(),
-            ));
+            self.note_summaries =
+                Arc::from(perf.summarize_notes_with_context(
+                    &self.voicing,
+                    self.render_instructions.as_deref(),
+                ));
         }
 
         // Only retain approval if the loaded preset matches the EXACT active dry SHA-256 already in memory.
@@ -3773,10 +3776,11 @@ impl AppSession {
         self.rig = state.post_dry.rig;
         self.plugin_slot = state.post_dry.plugin_slot;
         if let Some(perf) = &self.performance {
-            self.note_summaries = Arc::from(perf.summarize_notes_with_context(
-                &self.voicing,
-                self.render_instructions.as_deref(),
-            ));
+            self.note_summaries =
+                Arc::from(perf.summarize_notes_with_context(
+                    &self.voicing,
+                    self.render_instructions.as_deref(),
+                ));
         }
         self.recompute_capture_staleness();
         Ok(())

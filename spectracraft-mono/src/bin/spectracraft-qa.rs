@@ -56,9 +56,7 @@ fn parse_room_preset(s: &str) -> studio_catalog::RoomPreset {
     }
 }
 
-fn parse_pitch_placement_mode(
-    s: &str,
-) -> Result<spectracraft_mono::reperform::PitchPlacementMode> {
+fn parse_pitch_placement_mode(s: &str) -> Result<spectracraft_mono::reperform::PitchPlacementMode> {
     match s.to_ascii_lowercase().as_str() {
         "off" | "a0" => Ok(spectracraft_mono::reperform::PitchPlacementMode::Off),
         "on" | "a1" => Ok(spectracraft_mono::reperform::PitchPlacementMode::On),

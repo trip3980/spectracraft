@@ -149,7 +149,7 @@ pub enum JobOutcome {
         path: PathBuf,
         name: String,
         artifact: AudioArtifact,
-        inspection: ImportInspectionSummary,
+        inspection: Box<ImportInspectionSummary>,
     },
     DryReady {
         guard: CompletionGuard,
@@ -656,7 +656,7 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                         path,
                         name,
                         artifact,
-                        inspection,
+                        inspection: Box::new(inspection),
                     })
                 }
                 Err(message) => Some(JobOutcome::Failed {
@@ -969,6 +969,8 @@ mod tests {
             max_hz_milli: 8_000_000,
             scale: FrequencyScale::Linear,
             floor_db_deci: -900,
+            color_map: visualization::SpectrogramColorMap::SpectraDark,
+            resolution: visualization::SpectrogramResolution::Balanced,
         };
         // Pre-cancel so even if worker dequeues it immediately, it returns SpectrogramTileCancelled.
         let tok = CancellationToken::new();

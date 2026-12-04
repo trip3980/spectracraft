@@ -28,6 +28,7 @@ pub struct AudioCanvasData {
     pub show_spectrogram: bool,
     pub wave_spec_blend: f32,
     pub show_overview_bar: bool,
+    pub show_piano_roll_overlay: bool,
     pub scale: FrequencyScale,
     pub display_max_hz: f32,
     pub nyquist_hz: f32,
@@ -279,11 +280,12 @@ pub fn canvas_point_to_time_and_spec_y(
             show_spectrogram,
             wave_spec_blend,
         );
-        let spec_frac = if show_spectrogram && spec_h > 4.0 && px_y >= spec_y && px_y <= spec_y + spec_h {
-            Some(((px_y - spec_y) / spec_h).clamp(0.0, 1.0))
-        } else {
-            None
-        };
+        let spec_frac =
+            if show_spectrogram && spec_h > 4.0 && px_y >= spec_y && px_y <= spec_y + spec_h {
+                Some(((px_y - spec_y) / spec_h).clamp(0.0, 1.0))
+            } else {
+                None
+            };
         return (time_s, spec_frac, true);
     }
 
@@ -295,7 +297,8 @@ pub fn canvas_point_to_time_and_spec_y(
         show_spectrogram,
         wave_spec_blend,
     );
-    let spec_frac = if show_spectrogram && spec_h > 4.0 && px_y >= spec_y && px_y <= spec_y + spec_h {
+    let spec_frac = if show_spectrogram && spec_h > 4.0 && px_y >= spec_y && px_y <= spec_y + spec_h
+    {
         Some(((px_y - spec_y) / spec_h).clamp(0.0, 1.0))
     } else {
         None
@@ -313,6 +316,7 @@ fn paint_take_lane(
     show_waveform: bool,
     show_spectrogram: bool,
     wave_spec_blend: f32,
+    show_piano_roll_overlay: bool,
     scale: FrequencyScale,
     display_max_hz: f32,
     nyquist_hz: f32,
@@ -444,10 +448,48 @@ fn paint_take_lane(
                 false,
             );
         }
+        // Optional MIDI octave (`C`) and fifth (`G`) frequency overlay lines (display-only, `Priority 6.2`).
+        if show_piano_roll_overlay && spec_h >= 28.0 {
+            let max_vis = if nyquist_hz > 0.0 {
+                display_max_hz.min(nyquist_hz)
+            } else {
+                display_max_hz
+            };
+            for midi in 24..=116_i32 {
+                let pc = midi.rem_euclid(12);
+                if pc != 0 && pc != 7 {
+                    continue;
+                }
+                let hz = 440.0_f32 * 2.0_f32.powf((midi - 69) as f32 / 12.0);
+                if !(20.0..=max_vis).contains(&hz) {
+                    continue;
+                }
+                let frac_from_bottom = freq_hz_to_y_frac(hz, display_max_hz, scale);
+                let guide_y = spec_y + (1.0 - frac_from_bottom) * spec_h;
+                if guide_y > spec_y + 1.5 && guide_y < spec_y + spec_h - 1.5 {
+                    let line_rgba = if pc == 0 {
+                        rgba(0x7cc4fa44)
+                    } else {
+                        rgba(0x94a3b826)
+                    };
+                    window.paint_quad(quad(
+                        Bounds {
+                            origin: point(px(inner_x + 1.0), px(guide_y)),
+                            size: size(px((inner_w - 2.0).max(1.0)), px(1.0)),
+                        },
+                        px(0.0),
+                        line_rgba,
+                        px(0.0),
+                        gpui::transparent_black(),
+                        Default::default(),
+                    ));
+                }
+            }
+        }
         // Explicit > Nyquist boundary line when display ceiling exceeds Nyquist.
         if nyquist_hz > 0.0 && display_max_hz > nyquist_hz + 1.0 {
             let nyq_y_frac = freq_hz_to_y_frac(nyquist_hz, display_max_hz, scale);
-            let nyq_y = spec_y + nyq_y_frac * spec_h;
+            let nyq_y = spec_y + (1.0 - nyq_y_frac) * spec_h;
             if nyq_y > spec_y + 1.0 && nyq_y < spec_y + spec_h - 1.0 {
                 window.paint_quad(quad(
                     Bounds {
@@ -591,6 +633,7 @@ pub fn audio_canvas_element(
                     data.show_waveform,
                     data.show_spectrogram,
                     data.wave_spec_blend,
+                    data.show_piano_roll_overlay,
                     data.scale,
                     data.display_max_hz,
                     data.compare_nyquist_hz,
@@ -614,6 +657,7 @@ pub fn audio_canvas_element(
                 data.show_waveform,
                 data.show_spectrogram,
                 data.wave_spec_blend,
+                data.show_piano_roll_overlay,
                 data.scale,
                 data.display_max_hz,
                 data.nyquist_hz,

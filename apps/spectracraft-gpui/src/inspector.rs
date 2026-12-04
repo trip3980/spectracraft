@@ -20,7 +20,7 @@ use spectracraft_mono::metrics::{ArtifactMeasurement, MeasurementValidity};
 use spectracraft_mono::pipeline::PluginId;
 use spectracraft_mono::region_edit::RegionFixAction;
 use spectracraft_mono::reperform::{
-    AutomaticPitchPlacementMode, CharacterTarget, NoteConsistencyMode, SourceAnalysisCapability,
+    CharacterTarget, NoteConsistencyTargetMode, PitchPlacementMode, SourceAnalysisCapability,
     StraightenMode, source_analysis_capability,
 };
 use spectracraft_mono::studio_catalog::{RoomPreset, SourceCategory};
@@ -388,14 +388,14 @@ fn render_reconstruct_settings_card(
     let draft_seed = app.session.reconstruct_draft_seed;
     let has_preview = app.session.candidate_preview.is_some();
     let pending_changes = app.session.has_pending_reconstruct_changes();
-    let is_a1 = draft.pitch_placement_mode == AutomaticPitchPlacementMode::On;
-    let is_consistency = draft.note_consistency_mode == NoteConsistencyMode::Gentle;
+    let is_a1 = draft.pitch_placement_mode == PitchPlacementMode::On;
+    let is_consistency = draft.pitch_interpretation.note_consistency_enabled;
 
     let badge = if has_preview {
         ("Preview Ready", 0xa78bfa)
     } else if pending_changes {
         ("Draft Modified", 0xf59e0b)
-    } else if app.session.voicing.pitch_placement_mode == AutomaticPitchPlacementMode::On {
+    } else if app.session.voicing.pitch_placement_mode == PitchPlacementMode::On {
         ("Committed A1", 0x34d399)
     } else {
         ("Committed A0", 0x9ca3af)
@@ -418,10 +418,10 @@ fn render_reconstruct_settings_card(
             format!(
                 "Committed: {} | Seed {}",
                 match app.session.voicing.pitch_placement_mode {
-                    AutomaticPitchPlacementMode::Off => "A0 Acoustic",
-                    AutomaticPitchPlacementMode::On => "A1 Context",
+                    PitchPlacementMode::Off => "A0 Acoustic",
+                    PitchPlacementMode::On => "A1 Context",
                 },
-                app.session.seed
+                app.session.committed_seed()
             )
         });
 
@@ -449,7 +449,7 @@ fn render_reconstruct_settings_card(
                             false,
                             cx,
                             |t, cx| {
-                                t.set_draft_pitch_placement(AutomaticPitchPlacementMode::Off, cx);
+                                t.set_draft_pitch_placement(PitchPlacementMode::Off, cx);
                             },
                         ))
                         .child(action_btn(
@@ -459,7 +459,7 @@ fn render_reconstruct_settings_card(
                             false,
                             cx,
                             |t, cx| {
-                                t.set_draft_pitch_placement(AutomaticPitchPlacementMode::On, cx);
+                                t.set_draft_pitch_placement(PitchPlacementMode::On, cx);
                             },
                         )),
                 ),
@@ -472,9 +472,9 @@ fn render_reconstruct_settings_card(
                 .gap(px(4.0))
                 .child(div().text_xs().text_color(rgb(0xa1a1ac)).child(format!(
                     "A1 Bounds: Conf {:.2} | Max {:.0}c | Bend {:.0}c",
-                    draft.pitch_placement_config.min_confidence,
-                    draft.pitch_placement_config.max_adjustment_cents,
-                    draft.pitch_placement_config.preserve_bend_range_cents,
+                    draft.pitch_interpretation.min_placement_confidence,
+                    draft.pitch_interpretation.max_placement_pull_cents,
+                    draft.pitch_interpretation.preserve_bend_slide_threshold_cents,
                 )))
                 .child(
                     div()
@@ -540,31 +540,130 @@ fn render_reconstruct_settings_card(
                     div()
                         .text_xs()
                         .text_color(rgb(0xa1a1ac))
-                        .child(format!("Consistency & Seed ({draft_seed}):")),
+                        .child(format!(
+                            "Consistency ({:.0}% {}, A4={:.0}Hz, ≤{:.0}c, db {:.0}c):",
+                            draft.pitch_interpretation.note_consistency_strength * 100.0,
+                            draft.pitch_interpretation.note_consistency_mode.short_label(),
+                            draft.pitch_interpretation.reference_a4_hz,
+                            draft.pitch_interpretation.note_consistency_max_cents,
+                            draft.pitch_interpretation.note_consistency_deadband_cents,
+                        )),
                 )
                 .child(
                     div()
                         .flex()
-                        .gap(px(3.0))
+                        .gap(px(2.0))
                         .child(action_btn(
                             "recon-consist-off",
-                            "Consist: OFF",
+                            "OFF",
                             !is_consistency,
                             false,
                             cx,
-                            |t, cx| t.set_draft_note_consistency(NoteConsistencyMode::Off, cx),
+                            |t, cx| t.set_draft_note_consistency(false, cx),
                         ))
                         .child(action_btn(
                             "recon-consist-on",
-                            "Consist: ON",
+                            "ON",
                             is_consistency,
                             false,
                             cx,
-                            |t, cx| t.set_draft_note_consistency(NoteConsistencyMode::Gentle, cx),
+                            |t, cx| t.set_draft_note_consistency(true, cx),
+                        ))
+                        .child(action_btn(
+                            "recon-consist-mode",
+                            draft.pitch_interpretation.note_consistency_mode.short_label(),
+                            is_consistency,
+                            !is_consistency,
+                            cx,
+                            |t, cx| t.cycle_draft_consistency_mode(cx),
+                        ))
+                        .child(action_btn(
+                            "recon-consist-dn",
+                            "Amt-",
+                            false,
+                            !is_consistency,
+                            cx,
+                            |t, cx| t.step_draft_consistency_strength(-0.10, cx),
+                        ))
+                        .child(action_btn(
+                            "recon-consist-up",
+                            "Amt+",
+                            false,
+                            !is_consistency,
+                            cx,
+                            |t, cx| t.step_draft_consistency_strength(0.10, cx),
+                        )),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(4.0))
+                .child(div().text_xs().text_color(rgb(0xa1a1ac)).child({
+                    const PC_NAMES: [&str; 12] = [
+                        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+                    ];
+                    let root_name =
+                        PC_NAMES[(draft.pitch_interpretation.manual_scale_root_pc % 12) as usize];
+                    app.session
+                        .performance
+                        .as_ref()
+                        .map(|perf| {
+                            let d = perf.evaluate_pitch_interpretation(
+                                draft,
+                                app.session.render_instructions.as_deref(),
+                            );
+                            let sug = d
+                                .suggested_scale_root_pc
+                                .map(|r| format!(" · Sug {} Maj", PC_NAMES[(r % 12) as usize]))
+                                .unwrap_or_default();
+                            let skipped = d.skipped_uncertain_count
+                                + d.skipped_bend_count
+                                + d.skipped_manual_override_count
+                                + d.skipped_deadband_count;
+                            format!(
+                                "Seed {draft_seed} · Scale {root_name}{sug} · A1:{} Cons:{} Skip:{skipped}",
+                                d.placed_note_count, d.consistency_adjusted_count
+                            )
+                        })
+                        .unwrap_or_else(|| {
+                            format!("Seed {draft_seed} · Scale Root {root_name} (Maj)")
+                        })
+                }))
+                .child(
+                    div()
+                        .flex()
+                        .gap(px(2.0))
+                        .child(action_btn(
+                            "recon-a4-dn",
+                            "A4-",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| t.step_draft_reference_a4_hz(-1.0, cx),
+                        ))
+                        .child(action_btn(
+                            "recon-a4-up",
+                            "A4+",
+                            false,
+                            false,
+                            cx,
+                            |t, cx| t.step_draft_reference_a4_hz(1.0, cx),
+                        ))
+                        .child(action_btn(
+                            "recon-root-step",
+                            "Root+",
+                            draft.pitch_interpretation.note_consistency_mode
+                                == NoteConsistencyTargetMode::ManualScale,
+                            !is_consistency,
+                            cx,
+                            |t, cx| t.step_draft_manual_scale_root(1, cx),
                         ))
                         .child(action_btn(
                             "recon-seed-dn",
-                            "Seed-",
+                            "Sd-",
                             false,
                             false,
                             cx,
@@ -572,13 +671,23 @@ fn render_reconstruct_settings_card(
                         ))
                         .child(action_btn(
                             "recon-seed-up",
-                            "Seed+",
+                            "Sd+",
                             false,
                             false,
                             cx,
                             |t, cx| t.step_reconstruct_seed(1, cx),
                         )),
                 ),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(0x888a98))
+                .child(if is_a1 || is_consistency {
+                    "Effect: derives non-destructive pitch interpretation from immutable cues; preserves vibrato, bends/slides, uncertain frames & manual targets (~same CPU cost)."
+                } else {
+                    "Effect: A0 context-neutral faithful physical synthesis from immutable cues; zero pitch-neighbor or scale pull; zero original-PCM blend."
+                }),
         )
         .child(
             div()
@@ -627,6 +736,14 @@ fn render_reconstruct_settings_card(
                             app.saved_reconstruct_presets.is_empty(),
                             cx,
                             |t, cx| t.load_selected_reconstruct_preset(cx),
+                        ))
+                        .child(action_btn(
+                            "recon-preset-del",
+                            "Del",
+                            false,
+                            app.saved_reconstruct_presets.is_empty(),
+                            cx,
+                            |t, cx| t.delete_selected_reconstruct_preset(cx),
                         )),
                 ),
         )
@@ -652,7 +769,9 @@ fn render_reconstruct_settings_card(
                             "recon-apply",
                             "Apply",
                             false,
-                            !has_source || source_unsupported || (!pending_changes && !has_preview),
+                            !has_source
+                                || source_unsupported
+                                || (!pending_changes && !has_preview && app.session.dry.is_some()),
                             cx,
                             |t, cx| t.apply_candidate_preview_action(cx),
                         ))
@@ -700,10 +819,10 @@ fn render_note_refinement_card(
     };
     let active_notes = app.session.active_note_summaries();
     let note_count = active_notes.len();
-    let selected_note = app
-        .session
-        .selected_note_index
-        .and_then(|idx| active_notes.iter().find(|n| n.index == idx).cloned())
+    let selected_note = active_notes
+        .iter()
+        .find(|n| n.index == app.session.selected_note_idx)
+        .cloned()
         .or_else(|| active_notes.first().cloned());
     let can_refine_note = has_dry && selected_note.is_some();
     let selected_note_muted = selected_note.as_ref().is_some_and(|n| n.muted);
@@ -880,7 +999,9 @@ fn render_note_refinement_card(
             .child(action_btn(
                 "note-snap-midi",
                 "Snap MIDI",
-                selected_note.as_ref().is_some_and(|n| n.target_midi.is_some()),
+                selected_note
+                    .as_ref()
+                    .is_some_and(|n| n.target_midi.is_some()),
                 !can_refine_note,
                 cx,
                 |t, cx| t.snap_selected_note_to_nearest_midi(cx),
@@ -1175,7 +1296,10 @@ fn render_review_card(
         )))
 }
 
-fn render_stage2_card(app: &SpectraCraftGpuiApp, cx: &mut Context<SpectraCraftGpuiApp>) -> gpui::Div {
+fn render_stage2_card(
+    app: &SpectraCraftGpuiApp,
+    cx: &mut Context<SpectraCraftGpuiApp>,
+) -> gpui::Div {
     let has_dry = app.session.dry.is_some();
     let has_active = app.session.active_display_artifact().is_some();
     let sel_text = match app.session.selection {
@@ -1895,7 +2019,10 @@ fn render_scene_subpanel(
         )
 }
 
-fn render_export_card(app: &SpectraCraftGpuiApp, cx: &mut Context<SpectraCraftGpuiApp>) -> gpui::Div {
+fn render_export_card(
+    app: &SpectraCraftGpuiApp,
+    cx: &mut Context<SpectraCraftGpuiApp>,
+) -> gpui::Div {
     let has_source = app.session.source.is_some();
     let has_dry = app.session.dry.is_some();
     let has_capture = app.session.capture.is_some();
@@ -2156,8 +2283,7 @@ pub fn render_inspector(
 
     let stage1 = render_stage1_card(app, source_cap, &dry_sha_short, &evidence_sha_short, cx);
     let reconstruct_card = render_reconstruct_settings_card(app, source_cap, cx);
-    let refinement_card =
-        render_note_refinement_card(app, source_cap, &evidence_sha_short, cx);
+    let refinement_card = render_note_refinement_card(app, source_cap, &evidence_sha_short, cx);
     let review_card = render_review_card(app, &dry_sha_short, cx);
     let stage2 = render_stage2_card(app, cx);
     let stage345 = render_stage345_card(app, &cap_sha_short, cx);

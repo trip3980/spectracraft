@@ -43,6 +43,7 @@ jobs:
       - name: Enforce GPUI/desktop & optional-feature isolation gate on core & DAW plugin-ffi dependency tree
         shell: bash
         run: |
+          set -euo pipefail
           TREE="$(cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi)"
           echo "$TREE"
           if printf '%s\n' "$TREE" | grep -Eq '(^|[[:space:]])(gpui|gpui_platform|eframe|egui|rodio|rfd|ebur128|zip|quick-xml|claxon|craft-docx|craft-wordmodel)[[:space:]]v'; then
@@ -52,6 +53,7 @@ jobs:
       - name: Enforce workspace GPUI framework guardrail (forbid craft-ui / egui / eframe)
         shell: bash
         run: |
+          set -euo pipefail
           WS_TREE="$(cargo tree --locked --workspace --all-features)"
           if printf '%s\n' "$WS_TREE" | grep -Eq '(^|[[:space:]])(egui|eframe|ecolor|epaint|craft-ui|craft-window)[[:space:]]v'; then
             echo "ERROR: egui/craft-ui detected in workspace dependency tree; native desktop must stay strictly on Zed GPUI"
@@ -68,6 +70,8 @@ jobs:
     name: Sole Native GPUI Desktop (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     env:
+      # Stack-headroom mitigation candidate alongside apps/spectracraft-gpui/build.rs (/STACK:8388608);
+      # does not prove root-cause resolution of Windows 0xc0000005 without Windows runner verification.
       RUST_MIN_STACK: 8388608
     strategy:
       fail-fast: false
@@ -167,8 +171,8 @@ jobs:
       - name: Verify mobile-ready core library compiles for ${{ matrix.target }}
         run: cargo check --locked -p spectracraft-mono --lib --no-default-features --target ${{ matrix.target }}
 
-  source-manifest-and-advisories:
-    name: Source Integrity Manifest & Dependency Checks
+  source-manifest-integrity:
+    name: Source Integrity Manifest Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -177,6 +181,12 @@ jobs:
           node-version: "22"
       - name: Verify SOURCE-SHA256.json freshness and path semantics
         run: node scripts/verify-source-manifest.mjs
+
+  dependency-advisories-and-policy:
+    name: Dependency Advisories, Bans, Licenses & Sources (cargo-deny)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Check workspace default Rust crate advisories, bans, licenses & sources via deny.toml
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
@@ -185,6 +195,7 @@ jobs:
           command-arguments: advisories bans licenses sources
           manifest-path: Cargo.toml
       - name: Check core optional-feature (bench/playback/dialogs/plugin-ffi) policies
+        if: always()
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
@@ -192,6 +203,7 @@ jobs:
           command-arguments: advisories bans licenses sources
           manifest-path: spectracraft-mono/Cargo.toml
       - name: Check separate Tauri mobile shell policies
+        if: always()
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check

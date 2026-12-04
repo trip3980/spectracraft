@@ -876,14 +876,7 @@ fn analyze_solo_voice_inner(
         };
 
         let cand_diag = yin.map(|(f0, _)| {
-            measure_voice_harmonic_diagnostics(
-                &mags,
-                bin_hz,
-                rate,
-                total_energy,
-                &yin_scratch,
-                f0,
-            )
+            measure_voice_harmonic_diagnostics(&mags, bin_hz, rate, total_energy, &yin_scratch, f0)
         });
 
         let (state, f0_hz, confidence, aperiodicity) = match (yin, cand_diag) {
@@ -961,7 +954,7 @@ fn analyze_solo_voice_inner(
                         let inner_ok = (idx..end_u).all(|k| {
                             f64::from(frames[k].rms) >= VOICE_SYNTHESIS_FLOOR_RMS * 4.0
                                 && frames[k].voicing_confidence >= 0.60
-                                && frames[k].f0_hz.is_some_and(| u_f0 | {
+                                && frames[k].f0_hz.is_some_and(|u_f0| {
                                     (1200.0 * (f64::from(u_f0) / f64::from(l_f0)).log2()).abs()
                                         < 95.0
                                 })

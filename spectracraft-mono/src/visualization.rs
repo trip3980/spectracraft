@@ -53,16 +53,54 @@ pub fn spectrum_color_rgb(dbfs: f32) -> [u8; 3] {
 /// Map a dBFS spectrogram value onto the SpectraCraft perceptual dark-mode RGB ramp using an
 /// explicit display floor (`-120.0..=-35.0 dBFS`). Strictly display-only (`V08`).
 pub fn spectrum_color_rgb_with_floor(dbfs: f32, floor_db: f32) -> [u8; 3] {
+    spectrum_color_rgb_mapped(dbfs, floor_db, SpectrogramColorMap::SpectraDark)
+}
+
+/// Map a dBFS spectrogram value onto the selected display color ramp (`SpectraDark`, `Viridis`,
+/// `Magma`, or `Monochrome`). Non-finite (`NaN`) cells mark frequency bands above Nyquist and
+/// render in neutral dark slate (`[36, 36, 44]`). Strictly display-only (`V08`).
+pub fn spectrum_color_rgb_mapped(
+    dbfs: f32,
+    floor_db: f32,
+    color_map: SpectrogramColorMap,
+) -> [u8; 3] {
     if !dbfs.is_finite() {
         return [36, 36, 44];
     }
-    const COLORS: [[f32; 3]; 5] = [
+    const SPECTRA_DARK: [[f32; 3]; 5] = [
         [15., 20., 32.],
         [28., 66., 115.],
         [21., 136., 154.],
         [202., 172., 76.],
         [255., 248., 213.],
     ];
+    const VIRIDIS: [[f32; 3]; 5] = [
+        [68., 1., 84.],
+        [59., 82., 139.],
+        [33., 145., 140.],
+        [94., 201., 98.],
+        [253., 231., 37.],
+    ];
+    const MAGMA: [[f32; 3]; 5] = [
+        [12., 9., 38.],
+        [81., 18., 124.],
+        [183., 55., 121.],
+        [252., 137., 97.],
+        [252., 253., 191.],
+    ];
+    const MONO: [[f32; 3]; 5] = [
+        [16., 17., 21.],
+        [62., 66., 76.],
+        [122., 128., 142.],
+        [190., 196., 210.],
+        [246., 248., 252.],
+    ];
+    let ramp = match color_map {
+        SpectrogramColorMap::SpectraDark => &SPECTRA_DARK,
+        SpectrogramColorMap::Viridis => &VIRIDIS,
+        SpectrogramColorMap::Magma => &MAGMA,
+        SpectrogramColorMap::Monochrome => &MONO,
+    };
     let safe_floor = if floor_db.is_finite() {
         floor_db.clamp(-120.0, -35.0)
     } else {
@@ -72,7 +110,7 @@ pub fn spectrum_color_rgb_with_floor(dbfs: f32, floor_db: f32) -> [u8; 3] {
     let a = ((dbfs.clamp(safe_floor, SPECTRUM_TOP) - safe_floor) / span) * 4.0;
     let lo = (a.floor() as usize).min(3);
     let f = a - lo as f32;
-    let c = |i| ((1.0 - f) * COLORS[lo][i] + f * COLORS[lo + 1][i]) as u8;
+    let c = |i| ((1.0 - f) * ramp[lo][i] + f * ramp[lo + 1][i]) as u8;
     [c(0), c(1), c(2)]
 }
 
@@ -87,7 +125,7 @@ pub fn mel_to_hz(mel: f32) -> f32 {
 }
 
 /// Map normalized vertical spectrogram position (`0.0` = bottom / low Hz, `1.0` = top / `max_hz`)
-/// into frequency in Hz under the active `FrequencyScale`.
+/// into frequency in Hz under the active `FrequencyScale` (supports extended low-frequency ceilings down to `150 Hz`).
 pub fn y_frac_to_freq_hz(frac_from_bottom: f32, max_hz: f32, scale: FrequencyScale) -> f32 {
     let f = if frac_from_bottom.is_finite() {
         frac_from_bottom.clamp(0.0, 1.0)
@@ -95,7 +133,7 @@ pub fn y_frac_to_freq_hz(frac_from_bottom: f32, max_hz: f32, scale: FrequencySca
         0.0
     };
     let ceiling = if max_hz.is_finite() {
-        max_hz.max(500.0)
+        max_hz.max(150.0)
     } else {
         12_000.0
     };
@@ -116,7 +154,7 @@ pub fn y_frac_to_freq_hz(frac_from_bottom: f32, max_hz: f32, scale: FrequencySca
 /// Inverse of `y_frac_to_freq_hz`: map `freq_hz` (`0..=max_hz`) to `[0.0, 1.0]` from bottom.
 pub fn freq_hz_to_y_frac(freq_hz: f32, max_hz: f32, scale: FrequencyScale) -> f32 {
     let ceiling = if max_hz.is_finite() {
-        max_hz.max(500.0)
+        max_hz.max(150.0)
     } else {
         12_000.0
     };
@@ -250,7 +288,7 @@ impl Spectrum {
     /// Rows whose lower frequency bound meets or exceeds Nyquist are explicitly marked `f32::NAN`.
     pub fn measure_range(wave: &[f32], rate: u32, display_max_hz: f32) -> Self {
         let nyquist_hz = rate as f32 * 0.5;
-        let max_hz = display_max_hz.max(500.0);
+        let max_hz = display_max_hz.max(150.0);
         if wave.is_empty() || rate == 0 {
             return Self {
                 width: 1,
@@ -406,6 +444,118 @@ impl FrequencyScale {
     }
 }
 
+/// Display-only spectrogram color palette (`V08`, Priority 6.2).
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum SpectrogramColorMap {
+    #[default]
+    SpectraDark,
+    Viridis,
+    Magma,
+    Monochrome,
+}
+
+impl SpectrogramColorMap {
+    pub const fn short_label(self) -> &'static str {
+        match self {
+            Self::SpectraDark => "Dark",
+            Self::Viridis => "Viridis",
+            Self::Magma => "Magma",
+            Self::Monochrome => "Mono",
+        }
+    }
+
+    pub const fn as_pref_str(self) -> &'static str {
+        match self {
+            Self::SpectraDark => "spectra_dark",
+            Self::Viridis => "viridis",
+            Self::Magma => "magma",
+            Self::Monochrome => "monochrome",
+        }
+    }
+
+    pub fn from_pref_str(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "viridis" => Self::Viridis,
+            "magma" => Self::Magma,
+            "monochrome" | "mono" => Self::Monochrome,
+            _ => Self::SpectraDark,
+        }
+    }
+
+    pub const fn next(self) -> Self {
+        match self {
+            Self::SpectraDark => Self::Viridis,
+            Self::Viridis => Self::Magma,
+            Self::Magma => Self::Monochrome,
+            Self::Monochrome => Self::SpectraDark,
+        }
+    }
+}
+
+/// Display-only spectrogram time/frequency resolution & adaptive sparse ridge mode (`V08`, Priority 6.2).
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum SpectrogramResolution {
+    #[default]
+    Balanced,
+    FinePitch,
+    FastTransient,
+    AdaptiveSparse,
+}
+
+impl SpectrogramResolution {
+    pub const fn short_label(self) -> &'static str {
+        match self {
+            Self::Balanced => "Bal",
+            Self::FinePitch => "FineHz",
+            Self::FastTransient => "FastT",
+            Self::AdaptiveSparse => "Sparse",
+        }
+    }
+
+    pub const fn as_pref_str(self) -> &'static str {
+        match self {
+            Self::Balanced => "balanced",
+            Self::FinePitch => "fine_pitch",
+            Self::FastTransient => "fast_transient",
+            Self::AdaptiveSparse => "adaptive_sparse",
+        }
+    }
+
+    pub fn from_pref_str(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "fine_pitch" | "fine" => Self::FinePitch,
+            "fast_transient" | "fast" => Self::FastTransient,
+            "adaptive_sparse" | "sparse" => Self::AdaptiveSparse,
+            _ => Self::Balanced,
+        }
+    }
+
+    pub const fn next(self) -> Self {
+        match self {
+            Self::Balanced => Self::FinePitch,
+            Self::FinePitch => Self::FastTransient,
+            Self::FastTransient => Self::AdaptiveSparse,
+            Self::AdaptiveSparse => Self::Balanced,
+        }
+    }
+
+    pub fn fft_size_for(self, sample_rate: u32) -> usize {
+        let base = SpectrogramTileKey::recommended_fft_size(sample_rate);
+        match self {
+            Self::Balanced => base,
+            Self::FinePitch => (base * 4).clamp(1024, 16_384),
+            Self::FastTransient => (base / 4).clamp(128, 2048),
+            Self::AdaptiveSparse => (base * 2).clamp(512, 8192),
+        }
+    }
+}
+
 /// Complete cache identity for a rendered spectrogram tile.
 /// Display-only playhead movement never changes this key, so panning/playback
 /// redraws require zero FFT recomputation.
@@ -422,11 +572,13 @@ pub struct SpectrogramTileKey {
     pub max_hz_milli: u32,
     pub floor_db_deci: i16,
     pub scale: FrequencyScale,
+    pub color_map: SpectrogramColorMap,
+    pub resolution: SpectrogramResolution,
 }
 
 impl SpectrogramTileKey {
     pub fn max_hz(self) -> f32 {
-        (self.max_hz_milli as f32 / 1000.0).max(500.0)
+        (self.max_hz_milli as f32 / 1000.0).max(150.0)
     }
 
     pub fn floor_db(self) -> f32 {
@@ -468,44 +620,29 @@ impl SpectrogramTile {
     }
 }
 
-/// Compute a single spectrogram tile over `[key.frame_start, key.frame_end)` of `samples`.
-/// Uses the same Hann-window amplitude normalization and above-Nyquist `NaN` contract as `Spectrum`.
-pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> SpectrogramTile {
+fn fill_fft_grid(
+    samples: &[f32],
+    start: usize,
+    slice_len: usize,
+    key: &SpectrogramTileKey,
+    n: usize,
+) -> Vec<f32> {
+    let sample_rate = key.sample_rate;
     let width = key.width.max(1) as usize;
     let height = key.height.max(1) as usize;
-    let nyquist_hz = key.sample_rate as f32 * 0.5;
     let max_hz = key.max_hz();
+    let scale = key.scale;
     let floor_db = key.floor_db();
-    let start = key.frame_start.min(samples.len());
-    let end = key.frame_end.clamp(start, samples.len());
-    let slice_len = end.saturating_sub(start);
-
-    if slice_len == 0 || key.sample_rate == 0 {
-        let dbfs = vec![floor_db; width * height];
-        let mut rgba = Vec::with_capacity(width * height * 4);
-        let [r, g, b] = spectrum_color_rgb_with_floor(floor_db, floor_db);
-        for _ in 0..(width * height) {
-            rgba.extend_from_slice(&[r, g, b, 255]);
-        }
-        return SpectrogramTile {
-            key,
-            nyquist_hz,
-            dbfs: Arc::from(dbfs),
-            rgba: Arc::from(rgba),
-        };
-    }
-
-    let n = key.fft_size.next_power_of_two().clamp(64, 16_384);
+    let nyquist_hz = sample_rate as f32 * 0.5;
     let window: Vec<f32> = (0..n)
         .map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / n as f32).cos())
         .collect();
     let norm = 2.0 / window.iter().sum::<f32>();
-    let hz_to_bin = n as f32 / key.sample_rate as f32;
-
+    let hz_to_bin = n as f32 / sample_rate as f32;
     let bands: Vec<Option<std::ops::Range<usize>>> = (0..height)
         .map(|y| {
-            let f_lo = y_frac_to_freq_hz((height - 1 - y) as f32 / height as f32, max_hz, key.scale);
-            let f_hi = y_frac_to_freq_hz((height - y) as f32 / height as f32, max_hz, key.scale);
+            let f_lo = y_frac_to_freq_hz((height - 1 - y) as f32 / height as f32, max_hz, scale);
+            let f_hi = y_frac_to_freq_hz((height - y) as f32 / height as f32, max_hz, scale);
             if f_lo >= nyquist_hz {
                 return None;
             }
@@ -547,10 +684,97 @@ pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> Spe
             }
         }
     }
+    dbfs
+}
+
+/// Compute a single spectrogram tile over `[key.frame_start, key.frame_end)` of `samples`.
+/// Uses the same Hann-window amplitude normalization and above-Nyquist `NaN` contract as `Spectrum`,
+/// with optional multi-resolution band fusion and sparse peak ridge sharpening (`AdaptiveSparse`).
+pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> SpectrogramTile {
+    let width = key.width.max(1) as usize;
+    let height = key.height.max(1) as usize;
+    let nyquist_hz = key.sample_rate as f32 * 0.5;
+    let max_hz = key.max_hz();
+    let floor_db = key.floor_db();
+    let start = key.frame_start.min(samples.len());
+    let end = key.frame_end.clamp(start, samples.len());
+    let slice_len = end.saturating_sub(start);
+
+    if slice_len == 0 || key.sample_rate == 0 {
+        let dbfs = vec![floor_db; width * height];
+        let mut rgba = Vec::with_capacity(width * height * 4);
+        let [r, g, b] = spectrum_color_rgb_mapped(floor_db, floor_db, key.color_map);
+        for _ in 0..(width * height) {
+            rgba.extend_from_slice(&[r, g, b, 255]);
+        }
+        return SpectrogramTile {
+            key,
+            nyquist_hz,
+            dbfs: Arc::from(dbfs),
+            rgba: Arc::from(rgba),
+        };
+    }
+
+    let n = key.fft_size.next_power_of_two().clamp(64, 16_384);
+    let mut dbfs = fill_fft_grid(samples, start, slice_len, &key, n);
+
+    if key.resolution == SpectrogramResolution::AdaptiveSparse {
+        // Multi-resolution fusion + sparse harmonic ridge sharpening (strictly display-only):
+        // blend a fast transient grid above 1.2 kHz and attenuate non-local-maximum side skirts.
+        let n_fast = (n / 4).next_power_of_two().clamp(128, 2048);
+        if n_fast < n {
+            let fast_grid = fill_fft_grid(samples, start, slice_len, &key, n_fast);
+            for y in 0..height {
+                let f_mid =
+                    y_frac_to_freq_hz((height - y) as f32 / height as f32, max_hz, key.scale);
+                let fast_w = ((f_mid - 700.0) / 1500.0).clamp(0.0, 0.72);
+                if fast_w > 0.01 {
+                    for col in 0..width {
+                        let a = dbfs[y * width + col];
+                        let b = fast_grid[y * width + col];
+                        if a.is_finite() && b.is_finite() {
+                            dbfs[y * width + col] = (1.0 - fast_w) * a + fast_w * b;
+                        }
+                    }
+                }
+            }
+        }
+        let prev_grid = dbfs.clone();
+        for col in 0..width {
+            let mut col_max = floor_db;
+            for y in 0..height {
+                let v = prev_grid[y * width + col];
+                if v.is_finite() && v > col_max {
+                    col_max = v;
+                }
+            }
+            for y in 0..height {
+                let v = prev_grid[y * width + col];
+                if !v.is_finite() {
+                    continue;
+                }
+                let up = if y > 0 {
+                    prev_grid[(y - 1) * width + col]
+                } else {
+                    floor_db
+                };
+                let dn = if y + 1 < height {
+                    prev_grid[(y + 1) * width + col]
+                } else {
+                    floor_db
+                };
+                let is_ridge =
+                    (!up.is_finite() || v >= up - 1.5) && (!dn.is_finite() || v >= dn - 1.5);
+                if !is_ridge || v < col_max - 24.0 {
+                    dbfs[y * width + col] = (v - 9.0).max(floor_db);
+                }
+            }
+        }
+    }
 
     let mut rgba = Vec::with_capacity(width * height * 4);
     for &db in &dbfs {
-        let [r, g, b] = spectrum_color_rgb_with_floor(db, floor_db);
+        let [r, g, b] = spectrum_color_rgb_mapped(db, floor_db, key.color_map);
         rgba.extend_from_slice(&[r, g, b, 255]);
     }
 
@@ -767,7 +991,11 @@ mod tests {
 
     #[test]
     fn mel_scale_floor_and_cursor_measurement_roundtrip_cleanly() {
-        for scale in [FrequencyScale::Linear, FrequencyScale::Log, FrequencyScale::Mel] {
+        for scale in [
+            FrequencyScale::Linear,
+            FrequencyScale::Log,
+            FrequencyScale::Mel,
+        ] {
             let hz = y_frac_to_freq_hz(0.55, 16_000.0, scale);
             let frac = freq_hz_to_y_frac(hz, 16_000.0, scale);
             assert!(
@@ -807,6 +1035,8 @@ mod tests {
             max_hz_milli: 12_000_000,
             floor_db_deci: -900,
             scale: FrequencyScale::Linear,
+            color_map: SpectrogramColorMap::SpectraDark,
+            resolution: SpectrogramResolution::Balanced,
         };
         let mut cache = SpectrogramTileCache::new(2, 512 * 1024);
         let tile1 = cache.get_or_compute(&wave, key_a);

@@ -15,7 +15,7 @@
 //! - `craft_settings::DocumentMut` / `craft_settings::MigrateError`
 
 use crate::reperform::VoicingControls;
-use crate::{Error, Result};
+use crate::Result;
 use craft_settings::presets::PresetFolder;
 use craft_settings::{DocumentMut, Location, MigrateError, Settings, SettingsStore};
 use serde::{Deserialize, Serialize};
@@ -138,8 +138,14 @@ pub struct WorkspacePrefs {
     pub frequency_scale: String,
     /// Display-only spectrogram dynamic-range floor in dBFS (`-120.0..=-35.0`, default `-90.0`).
     pub spectrum_floor_db: f32,
-    /// Display-only spectrogram frequency ceiling in Hz (`500.0..=48000.0`, default `12000.0`).
+    /// Display-only spectrogram frequency ceiling in Hz (`150.0..=48000.0`, default `12000.0`).
     pub display_max_hz: f32,
+    /// Display-only spectrogram color palette (`"spectra_dark" | "viridis" | "magma" | "monochrome"`).
+    pub color_map: String,
+    /// Display-only spectrogram resolution mode (`"balanced" | "fine_pitch" | "fast_transient" | "adaptive_sparse"`).
+    pub spectrogram_resolution: String,
+    /// Optional MIDI octave / pitch-guide frequency overlay on spectrogram (`false` default).
+    pub show_piano_roll_overlay: bool,
     pub show_inspector: bool,
     pub show_right_panel: bool,
     pub right_panel_tab: String,
@@ -159,6 +165,9 @@ impl Default for WorkspacePrefs {
             frequency_scale: "linear".into(),
             spectrum_floor_db: -90.0,
             display_max_hz: 12_000.0,
+            color_map: "spectra_dark".into(),
+            spectrogram_resolution: "balanced".into(),
+            show_piano_roll_overlay: false,
             show_inspector: true,
             show_right_panel: true,
             right_panel_tab: "inspector".into(),
@@ -210,7 +219,10 @@ impl ReconstructPreset {
             self.voicing.profile_guidance_strength =
                 self.voicing.profile_guidance_strength.clamp(0.0, 1.0);
         }
-        self.voicing.pitch_placement = self.voicing.pitch_placement.clamped();
+        self.voicing.pitch_interpretation = self.voicing.pitch_interpretation.validated();
+        if self.seed == 0 {
+            self.seed = 1;
+        }
         self
     }
 }
@@ -283,9 +295,26 @@ impl SpectraCraftSettings {
             -90.0
         };
         self.workspace.display_max_hz = if self.workspace.display_max_hz.is_finite() {
-            self.workspace.display_max_hz.clamp(500.0, 48_000.0)
+            self.workspace.display_max_hz.clamp(150.0, 48_000.0)
         } else {
             12_000.0
+        };
+        self.workspace.color_map = match self.workspace.color_map.to_ascii_lowercase().as_str() {
+            "viridis" => "viridis".into(),
+            "magma" => "magma".into(),
+            "monochrome" | "mono" => "monochrome".into(),
+            _ => "spectra_dark".into(),
+        };
+        self.workspace.spectrogram_resolution = match self
+            .workspace
+            .spectrogram_resolution
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "fine_pitch" | "fine" => "fine_pitch".into(),
+            "fast_transient" | "fast" => "fast_transient".into(),
+            "adaptive_sparse" | "sparse" => "adaptive_sparse".into(),
+            _ => "balanced".into(),
         };
         self.workspace.spatial_mode =
             match self.workspace.spatial_mode.to_ascii_lowercase().as_str() {
@@ -395,9 +424,7 @@ fn snapshot_from_store(
 
 /// Load current SpectraCraft settings from the local uncommitted `craft-settings` store.
 pub fn load_settings(dir_override: Option<&Path>) -> SettingsSnapshot {
-    let _guard = settings_io_lock()
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let _guard = settings_io_lock().lock().unwrap_or_else(|p| p.into_inner());
     let (store, report) =
         SettingsStore::<SpectraCraftSettings>::open(resolve_location(dir_override));
     snapshot_from_store(&store, report.rule, format!("{:?}", report.source))
@@ -408,9 +435,7 @@ pub fn save_settings(
     dir_override: Option<&Path>,
     mut next: SpectraCraftSettings,
 ) -> Result<SettingsSnapshot> {
-    let _guard = settings_io_lock()
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let _guard = settings_io_lock().lock().unwrap_or_else(|p| p.into_inner());
     next.sanitize();
     let (mut store, report) =
         SettingsStore::<SpectraCraftSettings>::open(resolve_location(dir_override));
@@ -428,9 +453,7 @@ pub fn mutate_settings(
     dir_override: Option<&Path>,
     f: impl FnOnce(&mut SpectraCraftSettings),
 ) -> Result<SettingsSnapshot> {
-    let _guard = settings_io_lock()
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let _guard = settings_io_lock().lock().unwrap_or_else(|p| p.into_inner());
     let (mut store, report) =
         SettingsStore::<SpectraCraftSettings>::open(resolve_location(dir_override));
     let mut next = store.get().clone();
@@ -452,9 +475,7 @@ pub fn reset_settings(dir_override: Option<&Path>) -> Result<SettingsSnapshot> {
 
 /// List saved Stage 1 Render / Reconstruct presets managed by `craft_settings::presets::PresetFolder`.
 pub fn list_reconstruct_presets(dir_override: Option<&Path>) -> Vec<String> {
-    let _guard = settings_io_lock()
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let _guard = settings_io_lock().lock().unwrap_or_else(|p| p.into_inner());
     let cfg_dir = resolve_config_dir_locked(dir_override);
     let folder = PresetFolder::<ReconstructPreset>::new(cfg_dir.as_deref(), "reconstruct");
     folder.list()
@@ -466,15 +487,13 @@ pub fn save_reconstruct_preset(
     name: &str,
     preset: &ReconstructPreset,
 ) -> Result<()> {
-    let _guard = settings_io_lock()
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let _guard = settings_io_lock().lock().unwrap_or_else(|p| p.into_inner());
     let cfg_dir = resolve_config_dir_locked(dir_override);
     let folder = PresetFolder::<ReconstructPreset>::new(cfg_dir.as_deref(), "reconstruct");
     let clean = preset.clone().sanitized();
     folder
         .save(name, &clean)
-        .map_err(|e| Error::Invalid(format!("Reconstruct preset save failed: {e}")))
+        .map_err(|e| format!("Reconstruct preset save failed: {e}").into())
 }
 
 /// Load a Stage 1 Render / Reconstruct preset by name via `craft_settings::presets::PresetFolder`.
@@ -482,27 +501,23 @@ pub fn load_reconstruct_preset(
     dir_override: Option<&Path>,
     name: &str,
 ) -> Result<ReconstructPreset> {
-    let _guard = settings_io_lock()
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let _guard = settings_io_lock().lock().unwrap_or_else(|p| p.into_inner());
     let cfg_dir = resolve_config_dir_locked(dir_override);
     let folder = PresetFolder::<ReconstructPreset>::new(cfg_dir.as_deref(), "reconstruct");
     let loaded = folder
         .load(name)
-        .map_err(|e| Error::Invalid(format!("Reconstruct preset load failed: {e}")))?;
+        .map_err(|e| format!("Reconstruct preset load failed: {e}"))?;
     Ok(loaded.sanitized())
 }
 
 /// Delete a Stage 1 Render / Reconstruct preset by name via `craft_settings::presets::PresetFolder`.
 pub fn delete_reconstruct_preset(dir_override: Option<&Path>, name: &str) -> Result<()> {
-    let _guard = settings_io_lock()
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let _guard = settings_io_lock().lock().unwrap_or_else(|p| p.into_inner());
     let cfg_dir = resolve_config_dir_locked(dir_override);
     let folder = PresetFolder::<ReconstructPreset>::new(cfg_dir.as_deref(), "reconstruct");
     folder
         .delete(name)
-        .map_err(|e| Error::Invalid(format!("Reconstruct preset delete failed: {e}")))
+        .map_err(|e| format!("Reconstruct preset delete failed: {e}").into())
 }
 
 #[cfg(test)]
@@ -584,10 +599,15 @@ mod tests {
         let dir = temp_settings_dir("preset_folder");
         assert!(list_reconstruct_presets(Some(&dir)).is_empty());
 
-        let mut voicing = VoicingControls::default();
-        voicing.pitch_placement.mode = PitchPlacementMode::On;
-        voicing.pitch_placement.note_consistency = true;
-        voicing.profile_guidance_strength = 0.45;
+        let voicing = VoicingControls {
+            pitch_placement_mode: PitchPlacementMode::On,
+            pitch_interpretation: crate::reperform::PitchInterpretationConfig {
+                note_consistency_enabled: true,
+                ..Default::default()
+            },
+            profile_guidance_strength: 0.45,
+            ..VoicingControls::default()
+        };
         let preset = ReconstructPreset {
             label: "Context A1 + Consistency".into(),
             voicing: voicing.clone(),
@@ -597,12 +617,21 @@ mod tests {
         assert_eq!(list_reconstruct_presets(Some(&dir)), vec!["Studio A1"]);
 
         let loaded = load_reconstruct_preset(Some(&dir), "studio a1").unwrap();
-        assert_eq!(loaded.voicing.pitch_placement.mode, PitchPlacementMode::On);
-        assert!(loaded.voicing.pitch_placement.note_consistency);
+        assert_eq!(loaded.voicing.pitch_placement_mode, PitchPlacementMode::On);
+        assert!(loaded.voicing.pitch_interpretation.note_consistency_enabled);
         assert_eq!(loaded.seed, 777);
 
         delete_reconstruct_preset(Some(&dir), "Studio A1").unwrap();
         assert!(list_reconstruct_presets(Some(&dir)).is_empty());
+
+        // Reject path-traversal / empty / control-char preset names and malformed JSON cleanly.
+        assert!(save_reconstruct_preset(Some(&dir), "../escape", &preset).is_err());
+        assert!(save_reconstruct_preset(Some(&dir), "   ", &preset).is_err());
+        assert!(load_reconstruct_preset(Some(&dir), "../escape").is_err());
+        let presets_sub = dir.join("presets").join("reconstruct");
+        std::fs::create_dir_all(&presets_sub).unwrap();
+        std::fs::write(presets_sub.join("corrupt.json"), b"{not valid json").unwrap();
+        assert!(load_reconstruct_preset(Some(&dir), "corrupt").is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

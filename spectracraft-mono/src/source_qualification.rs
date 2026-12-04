@@ -1969,8 +1969,8 @@ pub fn evaluate_pitch_coverage_from_frames(
         comparison_basis:
             "independent_acoustic_reference_vs_reconstructed_yin_v1_1_no_octave_folding".to_string(),
         pitch_tolerance_cents,
-        zero_denominator_policy:
-            "explicit_null_when_denominator_zero_no_nan_no_octave_folding".to_string(),
+        zero_denominator_policy: "explicit_null_when_denominator_zero_no_nan_no_octave_folding"
+            .to_string(),
         total_frames,
         reference_voiced_frames,
         reconstructed_voiced_frames,
@@ -3044,72 +3044,76 @@ fn evaluate_case(
 
     let audio_pitch_frames =
         compute_audio_pitch_frames_for_scorer(&dry_a, rate, source_cap, scorer_version);
-    let (multi_pitch_report, pitch_coverage_report, contour_report, resonance_report, mismatch_table_path) =
-        if scorer_version.includes_v2_diagnostics() {
-            let multi_frames = estimate_multi_pitch_frames(&dry_a, rate, source_cap);
-            let (mp_rep, mismatch_tbl) = evaluate_multi_pitch_and_mismatch_table(
-                &case.case_id,
-                scorer_version,
-                &pitched_expected,
-                &audio_pitch_frames,
-                &multi_frames,
-                &criteria.musical_targets.pitched_notes,
-            );
-            let cov_rep = if source_cap
-                != reperform::SourceAnalysisCapability::UnpitchedPercussionTransient
-            {
+    let (
+        multi_pitch_report,
+        pitch_coverage_report,
+        contour_report,
+        resonance_report,
+        mismatch_table_path,
+    ) = if scorer_version.includes_v2_diagnostics() {
+        let multi_frames = estimate_multi_pitch_frames(&dry_a, rate, source_cap);
+        let (mp_rep, mismatch_tbl) = evaluate_multi_pitch_and_mismatch_table(
+            &case.case_id,
+            scorer_version,
+            &pitched_expected,
+            &audio_pitch_frames,
+            &multi_frames,
+            &criteria.musical_targets.pitched_notes,
+        );
+        let cov_rep =
+            if source_cap != reperform::SourceAnalysisCapability::UnpitchedPercussionTransient {
                 Some(evaluate_pitch_coverage(&samples, &dry_a, rate, source_cap))
             } else {
                 None
             };
-            let cont_rep = if !is_silence_case
-                && source_cap != reperform::SourceAnalysisCapability::UnpitchedPercussionTransient
-            {
-                Some(evaluate_reference_vs_dry_contour(
-                    &samples, &dry_a, rate, source_cap,
-                ))
-            } else {
-                None
-            };
-            let res_rep = evaluate_resonance_vs_false_excitation(
-                &pitched_expected,
-                &samples,
-                &dry_a,
-                rate,
-                source_cap,
-                &audio_pitch_frames,
-                &multi_frames,
-            );
-
-            let mismatch_json_path = case_dir.join("mismatch-table.json");
-            let mismatch_tsv_path = case_dir.join("mismatch-table.tsv");
-            let mut tbl_json = serde_json::to_string_pretty(&mismatch_tbl)?;
-            tbl_json.push('\n');
-            std::fs::write(&mismatch_json_path, tbl_json)?;
-            std::fs::write(&mismatch_tsv_path, format_mismatch_table_tsv(&mismatch_tbl))?;
-
-            let diag_bundle = serde_json::json!({
-                "case_id": case.case_id,
-                "scorer_version": scorer_version.version_id(),
-                "multi_pitch": mp_rep,
-                "pitch_coverage": cov_rep,
-                "contour": cont_rep,
-                "resonance_vs_excitation": res_rep,
-            });
-            let mut diag_json = serde_json::to_string_pretty(&diag_bundle)?;
-            diag_json.push('\n');
-            std::fs::write(case_dir.join("contour-and-resonance.json"), diag_json)?;
-
-            (
-                Some(mp_rep),
-                cov_rep,
-                cont_rep,
-                Some(res_rep),
-                Some(mismatch_json_path.display().to_string()),
-            )
+        let cont_rep = if !is_silence_case
+            && source_cap != reperform::SourceAnalysisCapability::UnpitchedPercussionTransient
+        {
+            Some(evaluate_reference_vs_dry_contour(
+                &samples, &dry_a, rate, source_cap,
+            ))
         } else {
-            (None, None, None, None, None)
+            None
         };
+        let res_rep = evaluate_resonance_vs_false_excitation(
+            &pitched_expected,
+            &samples,
+            &dry_a,
+            rate,
+            source_cap,
+            &audio_pitch_frames,
+            &multi_frames,
+        );
+
+        let mismatch_json_path = case_dir.join("mismatch-table.json");
+        let mismatch_tsv_path = case_dir.join("mismatch-table.tsv");
+        let mut tbl_json = serde_json::to_string_pretty(&mismatch_tbl)?;
+        tbl_json.push('\n');
+        std::fs::write(&mismatch_json_path, tbl_json)?;
+        std::fs::write(&mismatch_tsv_path, format_mismatch_table_tsv(&mismatch_tbl))?;
+
+        let diag_bundle = serde_json::json!({
+            "case_id": case.case_id,
+            "scorer_version": scorer_version.version_id(),
+            "multi_pitch": mp_rep,
+            "pitch_coverage": cov_rep,
+            "contour": cont_rep,
+            "resonance_vs_excitation": res_rep,
+        });
+        let mut diag_json = serde_json::to_string_pretty(&diag_bundle)?;
+        diag_json.push('\n');
+        std::fs::write(case_dir.join("contour-and-resonance.json"), diag_json)?;
+
+        (
+            Some(mp_rep),
+            cov_rep,
+            cont_rep,
+            Some(res_rep),
+            Some(mismatch_json_path.display().to_string()),
+        )
+    } else {
+        (None, None, None, None, None)
+    };
 
     let mut pitched_precision = None;
     let mut pitched_recall = None;
@@ -3606,8 +3610,12 @@ pub fn run_identical_scorer_baseline_attribution(
         };
         let legacy_cues_json = serde_json::to_string_pretty(&legacy_route_cues)?;
         let legacy_cue_sha = digest::sha256(legacy_cues_json.as_bytes());
-        let legacy_dry =
-            legacy_route_cues.synthesize_dry_with_instructions(source_entry, &voicing, None, None)?;
+        let legacy_dry = legacy_route_cues.synthesize_dry_with_instructions(
+            source_entry,
+            &voicing,
+            None,
+            None,
+        )?;
 
         let (cur_cues, cur_analyzer) = reperform::analyze_for_source(&samples, rate, source_entry)?;
         let cur_cues_json = serde_json::to_string_pretty(&cur_cues)?;
@@ -3620,7 +3628,12 @@ pub fn run_identical_scorer_baseline_attribution(
 
         let audio_identical = legacy_dry == cur_dry;
         let legacy_eval = score_rendered_audio_under_identical_scorers(
-            case, &samples, &legacy_dry, rate, source_cap, &criteria,
+            case,
+            &samples,
+            &legacy_dry,
+            rate,
+            source_cap,
+            &criteria,
         );
         let cur_eval = if audio_identical {
             legacy_eval.clone()
@@ -5098,7 +5111,8 @@ mod tests {
 
         // 2. True silence / zero-denominator handling: reference_voiced_frames == 0 and jointly_voiced_frames == 0
         // MUST yield `None` (JSON `null`), never NaN or division-by-zero, while still counting false reconstructed voicing!
-        let silent_ref: Vec<(f64, Option<f64>)> = (0..50).map(|i| (i as f64 * 0.01, None)).collect();
+        let silent_ref: Vec<(f64, Option<f64>)> =
+            (0..50).map(|i| (i as f64 * 0.01, None)).collect();
         let hallucinated_rec: Vec<(f64, Option<f64>)> = (0..50)
             .map(|i| (i as f64 * 0.01, if i < 3 { Some(220.0) } else { None }))
             .collect();
@@ -5143,10 +5157,8 @@ mod tests {
         let criteria_path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("source-qualification")
             .join("criteria.json");
-        let tmp_dir = std::env::temp_dir().join(format!(
-            "spectracraft_p5_qual_{}",
-            std::process::id()
-        ));
+        let tmp_dir =
+            std::env::temp_dir().join(format!("spectracraft_p5_qual_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp_dir);
         let rep_a0 = run_qualification_campaign_with_options(
             &manifest_path,
@@ -5169,8 +5181,7 @@ mod tests {
         assert_eq!(rep_a0.scorer_identity.pitch_placement_mode, "off");
         assert_eq!(rep_a1.scorer_identity.pitch_placement_mode, "on");
         assert_eq!(
-            rep_a0.cases[0].cue_packet_sha256,
-            rep_a1.cases[0].cue_packet_sha256,
+            rep_a0.cases[0].cue_packet_sha256, rep_a1.cases[0].cue_packet_sha256,
             "A0 and A1 qualification runs must share identical immutable cue_packet_sha256"
         );
         assert_eq!(rep_a0.cases[0].overall_automated_status, "PASS");
