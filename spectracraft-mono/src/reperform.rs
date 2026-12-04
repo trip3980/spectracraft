@@ -3891,7 +3891,45 @@ fn analyze_yin_pitched_band(
                 while tau < max_lag && cmndf[tau + 1] < cmndf[tau] {
                     tau += 1;
                 }
-                best_tau = Some(tau);
+                let mut chosen_tau = tau;
+                // YIN half-period disambiguation (de Cheveigne & Kawahara 2002): when H1 decays
+                // below H2 (e.g. contrabass/bass release tails), T0/2 can dip below threshold with
+                // elevated residual CMNDF (>= 0.075 from phase-inverted odd harmonics) while true
+                // period T0 = 2 * tau has a substantially deeper period minimum AND real spectral
+                // amplitude at 0.5*f_cur or 1.5*f_cur (preventing sub-octave drops on bow jitter).
+                if cmndf[chosen_tau] >= 0.075 && chosen_tau * 2 <= max_lag {
+                    let sub_lo = (chosen_tau * 2).saturating_sub(3).max(min_lag);
+                    let sub_hi = (chosen_tau * 2 + 3).min(max_lag);
+                    if let Some(t2) =
+                        (sub_lo..=sub_hi).min_by(|&a, &b| cmndf[a].total_cmp(&cmndf[b]))
+                    {
+                        if cmndf[t2] < cmndf_threshold
+                            && cmndf[t2] + 0.040 < cmndf[chosen_tau] * 0.60
+                        {
+                            let dft_amp = |freq_hz: f64| -> f64 {
+                                let w_ang = TAU * freq_hz / fs;
+                                let (mut re, mut im) = (0.0_f64, 0.0_f64);
+                                for (idx_s, &sample_v) in win.iter().enumerate() {
+                                    let ph = w_ang * idx_s as f64;
+                                    re += sample_v * ph.cos();
+                                    im -= sample_v * ph.sin();
+                                }
+                                (re * re + im * im).sqrt()
+                            };
+                            let f_cur = fs / chosen_tau as f64;
+                            let a_cur = dft_amp(f_cur);
+                            let a_sub1 = dft_amp(0.5 * f_cur);
+                            let a_sub3 = dft_amp(1.5 * f_cur);
+                            if a_cur > 1e-9
+                                && (a_sub1 >= a_cur * 0.08
+                                    || (a_sub1 >= a_cur * 0.03 && a_sub3 >= a_cur * 0.12))
+                            {
+                                chosen_tau = t2;
+                            }
+                        }
+                    }
+                }
+                best_tau = Some(chosen_tau);
                 break;
             }
             tau += 1;
@@ -5095,6 +5133,9 @@ fn analyze_pitched_with_config(
     let mut frame_buf = vec![0.0_f64; win];
     let mut prefix = vec![0.0_f64; win + 1];
     let mut nsdf = vec![0.0_f64; max_lag + 2];
+    let yin_w = (win / 2).max(64);
+    let max_yin_lag = max_lag.min(win.saturating_sub(yin_w + 2));
+    let mut yin_cmndf = vec![1.0_f64; max_yin_lag + 2];
 
     let mut levels = Vec::with_capacity(frame_count);
     let mut raw_levels = Vec::with_capacity(frame_count);
@@ -5201,6 +5242,7 @@ fn analyze_pitched_with_config(
             prefix[j + 1] = prefix[j] + x * x;
         }
         nsdf.fill(0.0);
+        yin_cmndf.fill(1.0);
         if prefix[win] > 1e-11 {
             for lag in min_lag..=max_lag {
                 let cross = frame_buf[..win - lag]
@@ -5210,6 +5252,25 @@ fn analyze_pitched_with_config(
                     .sum::<f64>();
                 nsdf[lag] =
                     2.0 * cross / (prefix[win - lag] + prefix[win] - prefix[lag]).max(1e-12);
+            }
+            let e0_yin = prefix[yin_w];
+            if e0_yin > 1e-12 && max_yin_lag >= min_lag {
+                let mut running_diff = 0.0_f64;
+                for lag in 1..=max_yin_lag {
+                    let cross_y = frame_buf[..yin_w]
+                        .iter()
+                        .zip(&frame_buf[lag..lag + yin_w])
+                        .map(|(a, b)| a * b)
+                        .sum::<f64>();
+                    let et_yin = prefix[lag + yin_w] - prefix[lag];
+                    let diff_lag = (e0_yin + et_yin - 2.0 * cross_y).max(0.0);
+                    running_diff += diff_lag;
+                    yin_cmndf[lag] = if running_diff > 1e-15 {
+                        (diff_lag * lag as f64 / running_diff).clamp(0.0, 2.0)
+                    } else {
+                        1.0
+                    };
+                }
             }
         }
         let nsdf_at = |hz: f64| -> f64 {
@@ -5221,9 +5282,18 @@ fn analyze_pitched_with_config(
             let frac = lag - lo as f64;
             (nsdf[lo] + frac * (nsdf[lo + 1] - nsdf[lo])).clamp(0.0, 1.0)
         };
+        let yin_d_at = |hz: f64| -> Option<f64> {
+            let lag = fs / hz;
+            let lo = lag.floor() as usize;
+            if lo < min_lag || lo + 1 > max_yin_lag {
+                return None;
+            }
+            let frac = lag - lo as f64;
+            Some((yin_cmndf[lo] + frac * (yin_cmndf[lo + 1] - yin_cmndf[lo])).clamp(0.0, 1.5))
+        };
 
         let mut raw_cands: Vec<f64> = Vec::new();
-        for &(p_hz, _, _) in prom_peaks.iter().take(10) {
+        for &(p_hz, _, _) in prom_peaks.iter().take(12) {
             for d in 1..=6 {
                 let cand = p_hz / d as f64;
                 if (cfg.min_f0..=cfg.max_f0).contains(&cand) {
@@ -5242,6 +5312,20 @@ fn analyze_pitched_with_config(
                 }
             }
         }
+        for p in (min_lag + 1)..max_yin_lag {
+            if yin_cmndf[p] < 0.28
+                && yin_cmndf[p] <= yin_cmndf[p - 1]
+                && yin_cmndf[p] < yin_cmndf[p + 1]
+            {
+                let (y0, y1, y2) = (yin_cmndf[p - 1], yin_cmndf[p], yin_cmndf[p + 1]);
+                let denom = (y0 - 2.0 * y1 + y2).max(1e-9);
+                let lag = p as f64 + (0.5 * (y0 - y2) / denom).clamp(-0.5, 0.5);
+                let cand = fs / lag;
+                if (cfg.min_f0..=cfg.max_f0).contains(&cand) {
+                    raw_cands.push(cand);
+                }
+            }
+        }
         raw_cands.sort_by(f64::total_cmp);
         let mut cands: Vec<f64> = Vec::new();
         for c in raw_cands {
@@ -5254,11 +5338,14 @@ fn analyze_pitched_with_config(
         }
 
         let total_peak_power: f64 = prom_peaks.iter().map(|p| p.1 * p.1).sum();
+        let total_peak_sal: f64 = prom_peaks.iter().map(|p| p.1.powf(0.60)).sum();
         let mut scored: Vec<PitchHypothesis> = Vec::new();
         if total_peak_power > 1e-16 {
             for &f0 in &cands {
                 let mut odd_power = 0.0;
                 let mut even_power = 0.0;
+                let mut odd_sal = 0.0_f64;
+                let mut even_sal = 0.0_f64;
                 let mut harm_pw = [0.0_f64; 11];
                 let mut harmonic_count = 0usize;
                 let mut h1_present = false;
@@ -5268,16 +5355,23 @@ fn analyze_pitched_with_config(
                 let max_h = ((max_eval_hz / f0).floor() as usize).clamp(1, 10);
                 for (h, harm_slot) in harm_pw.iter_mut().enumerate().take(max_h + 1).skip(1) {
                     let target = h as f64 * f0;
-                    let tol = (df * 1.9).max(target * 0.019);
+                    let tol_lo = (df * 1.9).max(target * 0.019);
+                    // Physical stiff-string upward inharmonicity allowance (f_h = h*f0*sqrt(1 + B*h^2)).
+                    let stiff_rel = (0.019 + 0.00038 * (h * h) as f64).min(0.034);
+                    let tol_hi = (df * 2.0).max(target * stiff_rel);
                     let mut best_match: Option<(f64, f64)> = None;
                     for &(p_hz, amp, _) in &prom_peaks {
-                        if (p_hz - target).abs() <= tol && best_match.is_none_or(|(_, ba)| amp > ba)
+                        let diff_hz = p_hz - target;
+                        if diff_hz >= -tol_lo
+                            && diff_hz <= tol_hi
+                            && best_match.is_none_or(|(_, ba)| amp > ba)
                         {
                             best_match = Some((p_hz, amp));
                         }
                     }
                     if let Some((p_hz, amp)) = best_match {
                         let pw = amp * amp;
+                        let sal = amp.powf(0.60);
                         *harm_slot = pw;
                         if h == 1 {
                             h1_present = true;
@@ -5287,16 +5381,33 @@ fn analyze_pitched_with_config(
                         }
                         if h % 2 == 1 {
                             odd_power += pw;
+                            odd_sal += sal;
                         } else {
                             even_power += pw;
+                            even_sal += sal;
                         }
                         harmonic_count += 1;
-                        let w = pw / h as f64;
-                        refined_num += (p_hz / h as f64) * w;
-                        refined_den += w;
+                        // Refine f0 primarily from low harmonics (h <= 4) so stiff-string upper
+                        // partial stretch does not pull f0 sharp on low piano/harp notes.
+                        let stiff_w = if h <= 4 {
+                            sal / h as f64
+                        } else {
+                            0.18 * sal / (h * h) as f64
+                        };
+                        refined_num += (p_hz / h as f64) * stiff_w;
+                        refined_den += stiff_w;
                     }
                 }
-                if harmonic_count == 0 || (harmonic_count < 2 && !h1_present) {
+                // Reject virtual-subharmonic chord/dyad ghosts (e.g. 4:5:6 triad @ 82.4 Hz,
+                // E4/6 @ 54.6 Hz, or 3:4 dyad @ 212.9 Hz) where H1..H3 carry negligible power.
+                let matched_pw = odd_power + even_power;
+                let low2_pw = harm_pw[1] + harm_pw[2];
+                let low3_pw = low2_pw + harm_pw[3];
+                if harmonic_count == 0
+                    || (harmonic_count < 2 && !h1_present)
+                    || low2_pw < matched_pw * 0.025
+                    || low3_pw < matched_pw * 0.06
+                {
                     continue;
                 }
                 let f0_ref = if refined_den > 0.0 {
@@ -5304,14 +5415,35 @@ fn analyze_pitched_with_config(
                 } else {
                     f0
                 };
-                let matched_pw = odd_power + even_power;
-                let explained = (matched_pw / total_peak_power).clamp(0.0, 1.0);
+                let matched_sal = odd_sal + even_sal;
+                let explained_pw = (matched_pw / total_peak_power).clamp(0.0, 1.0);
+                let explained_sal = (matched_sal / total_peak_sal.max(1e-18)).clamp(0.0, 1.0);
+                let explained = (0.55 * explained_pw + 0.45 * explained_sal).clamp(0.0, 1.0);
                 let odd_ratio = (odd_power / matched_pw.max(1e-18)).clamp(0.0, 1.0);
+                let comp_odd_ratio = (odd_sal / matched_sal.max(1e-18)).clamp(0.0, 1.0);
                 let ac = nsdf_at(f0_ref);
+                let yin_d = yin_d_at(f0_ref);
+                let yin_conf = yin_d.map(|d| (1.0 - d).clamp(0.0, 1.0));
+                let double_yin_d = if f0_ref * 2.0 <= cfg.max_f0 {
+                    yin_d_at(f0_ref * 2.0)
+                } else {
+                    None
+                };
+                // Time-domain YIN confirmation of odd-period energy in the low register (`<= 115 Hz`),
+                // where narrow harmonic bin spacing (`f0 / df < 80` bins) can mask H1 from
+                // local-floor prominence (e.g. quiet low tuba F#1=46 Hz). Above 115 Hz, FFT bins
+                // cleanly resolve H1 without annulus overlap.
+                let yin_proves_odd_period = f0_ref <= 115.0
+                    && match (yin_d, double_yin_d) {
+                        (Some(d1), Some(d2)) => d1 <= 0.14 && d2 >= 0.38 && explained >= 0.75,
+                        _ => false,
+                    };
 
-                let mut odd_factor = if odd_ratio < 0.03 {
-                    0.30
-                } else if odd_ratio < 0.09 {
+                let mut odd_factor = if yin_proves_odd_period {
+                    0.92
+                } else if comp_odd_ratio < 0.04 {
+                    0.26
+                } else if comp_odd_ratio < 0.12 {
                     0.70
                 } else {
                     1.0
@@ -5351,80 +5483,96 @@ fn analyze_pitched_with_config(
                         );
                         best_v >= fl * 3.0
                     });
-                if !prime_spec_support && max_h >= 5 {
-                    odd_factor *= 0.45;
-                }
-                let h1_significant = harm_pw[1] >= matched_pw * 0.04;
-                let coprime23_pw = harm_pw[1]
-                    + harm_pw.get(5).copied().unwrap_or(0.0)
-                    + harm_pw.get(7).copied().unwrap_or(0.0);
-                if !h1_significant
-                    && max_h >= 2
-                    && ((2..=6.min(max_h)).any(|m| {
-                        let mult_pw: f64 = (1..=max_h)
-                            .filter(|&h| h % m == 0)
-                            .map(|h| harm_pw[h])
-                            .sum();
-                        mult_pw >= matched_pw * 0.86
-                    }) || (max_h >= 3 && coprime23_pw < matched_pw * 0.035))
-                {
-                    odd_factor *= 0.22;
+                // When H1 is genuinely absent (`!h1_present`), distinguish a true missing-fundamental
+                // single note (consecutive H2+H3+H5 prime harmonic support or YIN odd-period proof)
+                // from polyphonic 2:3 / 3:4 / 4:5:6 chord virtual subharmonics.
+                if !h1_present && !yin_proves_odd_period {
+                    if harm_pw[3] <= 0.0 || (!prime_spec_support && f0_ref > 80.0) {
+                        odd_factor *= 0.22;
+                    } else if explained < 0.82 && f0_ref > 80.0 {
+                        odd_factor *= 0.28;
+                    } else if !prime_spec_support && max_h >= 5 {
+                        odd_factor *= 0.45;
+                    }
                 }
 
-                let mut sub_odd_power = 0.0;
+                let mut sub_odd_sal = 0.0_f64;
                 let mut sub_odd_count = 0usize;
-                let mut sub_h1_power = 0.0;
-                let mut sub_prime_odd_count = 0usize;
+                let mut sub_h1_amp = 0.0_f64;
                 if f0_ref * 0.5 >= cfg.min_f0 {
                     for half_h in [0.5, 1.5, 2.5, 3.5, 4.5] {
                         let target = half_h * f0_ref;
                         if target >= max_eval_hz {
                             break;
                         }
-                        let tol = (df * 1.9).max(target * 0.019);
+                        let tol = (df * 2.0).max(target * 0.022);
                         if let Some(&(_, amp, _)) = prom_peaks
                             .iter()
                             .filter(|&&(p_hz, _, _)| (p_hz - target).abs() <= tol)
                             .max_by(|a, b| a.1.total_cmp(&b.1))
                         {
-                            let pw = amp * amp;
-                            sub_odd_power += pw;
+                            sub_odd_sal += amp.powf(0.60);
                             sub_odd_count += 1;
                             if (half_h - 0.5).abs() < 1e-6 {
-                                sub_h1_power = pw;
-                            } else if half_h >= 2.4 {
-                                sub_prime_odd_count += 1;
+                                sub_h1_amp = amp;
                             }
                         }
                     }
                 }
-                let sub_odd_share = sub_odd_power / total_peak_power;
-                let sub_h1_share = sub_h1_power / total_peak_power;
+                let sub_odd_sal_share = sub_odd_sal / total_peak_sal.max(1e-18);
+                let sub_yin_d = if f0_ref * 0.5 >= cfg.min_f0 {
+                    yin_d_at(f0_ref * 0.5)
+                } else {
+                    None
+                };
+                let yin_prefers_sub = match (yin_d, sub_yin_d) {
+                    (Some(d_cur), Some(d_sub)) => {
+                        d_sub < 0.24
+                            && (d_sub + 0.035 < d_cur * 0.68
+                                || (d_cur >= 0.10 && d_sub < d_cur * 0.50))
+                    }
+                    _ => false,
+                };
+                let yin_strongly_rejects_cur_for_sub = match (yin_d, sub_yin_d) {
+                    (Some(d_cur), Some(d_sub)) => d_cur >= 0.38 && d_sub <= 0.14,
+                    _ => false,
+                };
                 let sub_ac = if f0_ref * 0.5 >= cfg.min_f0 {
                     nsdf_at(f0_ref * 0.5)
                 } else {
                     0.0
                 };
-                // Only penalize f0_ref as an octave-up lock when 0.5 * f0_ref itself has real
-                // fundamental energy OR higher prime sub-harmonics (2.5/3.5 * f0_ref) + NSDF
-                // periodicity support a missing-fundamental sub-octave (avoiding false 1.5 * f0_ref
-                // penalties from sympathetic/double-stop perfect fourths at 0.75 * f0_ref).
-                let sub_octave_plausible = sub_h1_share >= 0.015
-                    || (!h1_significant && sub_prime_odd_count >= 1 && sub_ac >= ac * 0.88);
+                // Penalize octave-up (2*f0) candidates when 0.5*f0 has a real fundamental peak
+                // supported by >=2 odd half-harmonics or deeper YIN period alignment, OR when H1
+                // is missing at 0.5*f0 AND 0.5*f0 has strong absolute periodicity (d_sub <= 0.22 or
+                // sub_ac >= 0.62, preventing chord roots like E4 in E4+G#4+B4 from being penalized
+                // when B4=1.5*E4 and 2*G#4~2.5*E4 coincide with low chord autocorrelation).
+                let sub_octave_plausible = (sub_h1_amp >= max_spec * 0.022
+                    && (sub_odd_count >= 2 || yin_prefers_sub || sub_odd_sal_share >= 0.14))
+                    || yin_strongly_rejects_cur_for_sub
+                    || (sub_odd_count >= 2
+                        && (yin_prefers_sub || (sub_ac >= 0.62 && sub_ac >= ac * 0.90)));
                 let sub_guard = if sub_octave_plausible
-                    && (sub_odd_share > 0.14 || (sub_odd_count >= 2 && sub_odd_share > 0.05))
+                    && (sub_odd_sal_share >= 0.16
+                        || (sub_odd_count >= 2 && sub_odd_sal_share >= 0.08)
+                        || yin_prefers_sub
+                        || yin_strongly_rejects_cur_for_sub)
                 {
-                    0.50
-                } else if sub_octave_plausible && sub_odd_share > 0.06 {
-                    0.75
+                    0.42
+                } else if sub_octave_plausible && sub_odd_sal_share >= 0.08 {
+                    0.70
                 } else {
                     1.0
                 };
 
                 let density = (harmonic_count.min(5) as f64) / (max_h.clamp(1, 5) as f64);
                 let h1_bonus = if h1_present { 0.04 } else { 0.0 };
+                let period_quality = match yin_conf {
+                    Some(yc) => 0.55 * ac + 0.45 * yc,
+                    None => ac,
+                };
                 let score = (0.54 * explained
-                    + 0.22 * ac
+                    + 0.22 * period_quality
                     + 0.12 * density
                     + 0.08 * tonal_fraction
                     + h1_bonus)
@@ -5437,7 +5585,7 @@ fn analyze_pitched_with_config(
                     harmonic_count,
                     odd_harmonic_ratio: odd_ratio,
                     autocorr: ac,
-                    yin_confidence: None,
+                    yin_confidence: yin_conf,
                 });
             }
         }
@@ -5480,18 +5628,25 @@ fn analyze_pitched_with_config(
             voice_track: None,
         });
     }
-    let silence_floor = (max_level * 0.015).max(0.0008);
-    let supports_dyad_voice = source_for_headroom
-        .map(source_analysis_capability)
-        .is_some_and(|cap| {
-            matches!(
-                cap,
-                SourceAnalysisCapability::BowedHighPitched
-                    | SourceAnalysisCapability::PluckedExtendedPitched
-                    | SourceAnalysisCapability::KeyboardStruckPitched
-                    | SourceAnalysisCapability::KeyboardSustainedPitched
-            )
-        });
+    let mut sorted_levels = levels.clone();
+    sorted_levels.sort_by(f64::total_cmp);
+    // Use the 1st-percentile edge floor (not 10th percentile, because pre-trimmed studio single
+    // notes sustain across >90% of frames) so quiet calibrated pp dynamics (-55 dBFS, >20 dB SNR)
+    // are preserved without raising the gate inside sustained notes.
+    let edge_floor_est = sorted_levels[sorted_levels.len() / 100];
+    let silence_floor = (max_level * 0.015)
+        .max((edge_floor_est * 3.0).min(max_level * 0.08))
+        .clamp(0.00035, 0.0012);
+    let max_poly_voices: usize = match source_for_headroom.map(source_analysis_capability) {
+        Some(
+            SourceAnalysisCapability::KeyboardStruckPitched
+            | SourceAnalysisCapability::KeyboardSustainedPitched
+            | SourceAnalysisCapability::PluckedExtendedPitched,
+        ) => 3,
+        Some(SourceAnalysisCapability::BowedHighPitched) => 2,
+        _ => 1,
+    };
+    let supports_dyad_voice = max_poly_voices >= 2;
 
     let mut status = vec![EvidenceStatus::Silence; frame_count];
     let mut selected = vec![None::<f64>; frame_count];
@@ -5504,7 +5659,11 @@ fn analyze_pitched_with_config(
             continue;
         }
         let hyps = &frame_hyps[i];
-        if hyps.is_empty() || frame_tonal[i] < 0.24 {
+        let coherent_quiet_period = hyps.first().is_some_and(|h| {
+            h.autocorr >= 0.55 && h.yin_confidence.unwrap_or(0.0) >= 0.72 && h.harmonic_count >= 2
+        });
+        let min_tonal = if coherent_quiet_period { 0.14 } else { 0.24 };
+        if hyps.is_empty() || frame_tonal[i] < min_tonal {
             status[i] = EvidenceStatus::OutOfTarget;
             prev_hz = None;
             continue;
@@ -5520,7 +5679,17 @@ fn analyze_pitched_with_config(
             prev_hz = None;
             continue;
         }
-        if best.score < 0.44 {
+        let has_poly_continuation = supports_dyad_voice
+            && prev_hz.is_some_and(|p| {
+                hyps.iter().any(|h| {
+                    h.score >= 0.38
+                        && h.harmonic_count >= 2
+                        && h.explained_fraction >= 0.18
+                        && cents_diff(h.hz, p).abs() < 65.0
+                })
+            });
+        let min_sup_score = if has_poly_continuation { 0.38 } else { 0.44 };
+        if best.score < min_sup_score {
             status[i] = EvidenceStatus::Uncertain;
             prev_hz = None;
             continue;
@@ -5533,7 +5702,7 @@ fn analyze_pitched_with_config(
         if let Some(alt) = competing {
             let ratio = alt.score / best.score.max(1e-9);
             if ratio >= 0.86 && best.explained_fraction < 0.72 {
-                let min_cont_expl = if supports_dyad_voice { 0.28 } else { 0.44 };
+                let min_cont_expl = if supports_dyad_voice { 0.18 } else { 0.44 };
                 let chosen = prev_hz
                     .and_then(|p| {
                         let d0 = cents_diff(best.hz, p).abs();
@@ -5549,7 +5718,7 @@ fn analyze_pitched_with_config(
                         } else if supports_dyad_voice {
                             hyps.iter()
                                 .find(|h| {
-                                    h.score >= best.score * 0.84
+                                    h.score >= best.score * 0.78
                                         && h.harmonic_count >= 2
                                         && h.explained_fraction >= min_cont_expl
                                         && cents_diff(h.hz, p).abs() < 65.0
@@ -5566,12 +5735,25 @@ fn analyze_pitched_with_config(
                             && best.autocorr >= 0.42
                             && ratio < 0.96)
                             || (supports_dyad_voice
-                                && best.score >= 0.48
-                                && best.harmonic_count >= 3
-                                && best.explained_fraction >= 0.34
+                                && best.score >= 0.42
+                                && best.harmonic_count >= 2
+                                && best.explained_fraction >= 0.20
                                 && alt.harmonic_count >= 2)
                         {
-                            Some(best.hz)
+                            if supports_dyad_voice {
+                                // Anchor Voice 0 deterministically on the lowest strong chord tone.
+                                hyps.iter()
+                                    .filter(|h| {
+                                        h.score >= best.score * 0.82
+                                            && h.harmonic_count >= 2
+                                            && h.explained_fraction >= 0.20
+                                    })
+                                    .min_by(|a, b| a.hz.total_cmp(&b.hz))
+                                    .map(|h| h.hz)
+                                    .or(Some(best.hz))
+                            } else {
+                                Some(best.hz)
+                            }
                         } else {
                             None
                         }
@@ -5590,13 +5772,37 @@ fn analyze_pitched_with_config(
         }
 
         let chosen_hz = if let Some(p) = prev_hz {
+            if supports_dyad_voice {
+                hyps.iter()
+                    .find(|h| {
+                        h.score >= best.score * 0.78
+                            && h.harmonic_count >= 2
+                            && h.explained_fraction >= 0.18
+                            && cents_diff(h.hz, p).abs() < 65.0
+                    })
+                    .map(|h| h.hz)
+                    .unwrap_or(best.hz)
+            } else {
+                hyps.iter()
+                    .filter(|h| h.score >= best.score * 0.94)
+                    .min_by(|a, b| {
+                        let ca =
+                            (1.0 - a.score) + 0.06 * (cents_diff(a.hz, p).abs() / 1200.0).min(1.0);
+                        let cb =
+                            (1.0 - b.score) + 0.06 * (cents_diff(b.hz, p).abs() / 1200.0).min(1.0);
+                        ca.total_cmp(&cb)
+                    })
+                    .map(|h| h.hz)
+                    .unwrap_or(best.hz)
+            }
+        } else if supports_dyad_voice && best.explained_fraction < 0.72 {
             hyps.iter()
-                .filter(|h| h.score >= best.score * 0.94)
-                .min_by(|a, b| {
-                    let ca = (1.0 - a.score) + 0.06 * (cents_diff(a.hz, p).abs() / 1200.0).min(1.0);
-                    let cb = (1.0 - b.score) + 0.06 * (cents_diff(b.hz, p).abs() / 1200.0).min(1.0);
-                    ca.total_cmp(&cb)
+                .filter(|h| {
+                    h.score >= best.score * 0.82
+                        && h.harmonic_count >= 2
+                        && h.explained_fraction >= 0.20
                 })
+                .min_by(|a, b| a.hz.total_cmp(&b.hz))
                 .map(|h| h.hz)
                 .unwrap_or(best.hz)
         } else {
@@ -5657,17 +5863,15 @@ fn analyze_pitched_with_config(
             j += 1;
         }
         let gap_len = j - a;
-        let bridgeable = if gap_len <= 3 {
-            (a..j).all(|k| status[k] == EvidenceStatus::Uncertain && levels[k] >= silence_floor)
-        } else if gap_len <= 5 {
-            (a..j).all(|k| {
-                status[k] != EvidenceStatus::Silence
-                    && levels[k] >= silence_floor * 2.0
-                    && frame_tonal[k] >= 0.55
-            })
-        } else {
-            false
-        };
+        let bridgeable = (gap_len <= 3
+            && (a..j)
+                .all(|k| status[k] == EvidenceStatus::Uncertain && levels[k] >= silence_floor))
+            || (gap_len <= 6
+                && (a..j).all(|k| {
+                    status[k] != EvidenceStatus::Silence
+                        && levels[k] >= silence_floor * 1.8
+                        && frame_tonal[k] >= 0.50
+                }));
         if a > 0 && j < frame_count && bridgeable && cents_diff(f[a - 1], f[j]).abs() < 100.0 {
             let (l, r) = (f[a - 1], f[j]);
             for (offset, slot) in f[a..j].iter_mut().enumerate() {
@@ -6092,172 +6296,225 @@ fn analyze_pitched_with_config(
         }
     }
 
-    // Extract supported simultaneous double-stop / dyad secondary notes (`string_id = Some(1)`)
-    // on polyphonic-capable single-source capabilities (bowed strings, plucked extended, keyboards).
+    // Extract supported simultaneous double-stop / chord secondary voices (`string_id = Some(1..)`)
+    // on polyphonic-capable single-source capabilities, strictly rejecting harmonic/inharmonic
+    // overtones and subharmonics of all already-claimed active fundamentals.
     if supports_dyad_voice {
-        let mut f2 = vec![0.0_f64; frame_count];
-        let mut f2_ratio = vec![0.0_f64; frame_count];
-        let mut prev_f2: Option<f64> = None;
-        for fi in 0..frame_count {
-            let f1 = f[fi];
-            if f1 <= 0.0 || levels[fi] < silence_floor * 2.0 {
-                prev_f2 = None;
-                continue;
-            }
-            let mut prim_pw = 0.0_f64;
-            for k in 1..=6usize {
-                let fk = k as f64 * f1;
-                if fk >= max_eval_hz {
-                    break;
-                }
-                let (a, _) = local_harm_amp_prom(fi, fk);
-                prim_pw += a * a;
-            }
-            if prim_pw <= 1e-12 {
-                prev_f2 = None;
-                continue;
-            }
-            // Consider explicit spectral hypotheses first, plus continued tracking of an active
-            // secondary string (`prev_f2`) if its unshared harmonics remain prominent.
-            let mut cand_hzs: Vec<f64> = frame_hyps[fi]
-                .iter()
-                .filter(|h| h.score >= 0.34)
-                .map(|h| h.hz)
-                .collect();
-            if let Some(pf2) = prev_f2 {
-                if cand_hzs.iter().all(|&c| cents_diff(c, pf2).abs() > 35.0) {
-                    cand_hzs.push(pf2);
-                }
-            }
-            let mut best_sec: Option<(f64, f64, f64)> = None;
-            for cand in cand_hzs {
-                if !(cfg.min_f0..=cfg.max_f0).contains(&cand) {
+        let mut claimed_voices: Vec<Vec<f64>> = vec![f.clone()];
+        let mut added_secondary = false;
+        for voice_idx in 1..max_poly_voices {
+            let mut fv = vec![0.0_f64; frame_count];
+            let mut fv_ratio = vec![0.0_f64; frame_count];
+            let mut prev_fv: Option<f64> = None;
+            for fi in 0..frame_count {
+                let f_prim = claimed_voices[0][fi];
+                if f_prim <= 0.0 || levels[fi] < silence_floor * 2.0 {
+                    prev_fv = None;
                     continue;
                 }
-                // Reject unison, harmonics, and subharmonics of `f1`.
-                let harmonically_related = (1..=5usize).any(|k| {
-                    cents_diff(cand, f1 * k as f64).abs() < 95.0
-                        || cents_diff(cand * k as f64, f1).abs() < 95.0
-                });
-                if harmonically_related {
-                    continue;
-                }
-                let (h1_amp, h1_prom) = local_harm_amp_prom(fi, cand);
-                let h1_unshared = (1..=8usize).all(|k| (cand - k as f64 * f1).abs() > 35.0);
-                if !h1_unshared || h1_prom < 3.6 {
-                    continue;
-                }
-                let mut unshared_count = 0usize;
-                let mut unshared_pw = 0.0_f64;
-                for m in 1..=6usize {
-                    let fm = m as f64 * cand;
-                    if fm >= max_eval_hz {
+                let active_claimed: Vec<f64> = claimed_voices
+                    .iter()
+                    .filter_map(|tr| (tr[fi] > 0.0).then_some(tr[fi]))
+                    .collect();
+                let mut prim_pw = 0.0_f64;
+                for k in 1..=6usize {
+                    let fk = k as f64 * f_prim;
+                    if fk >= max_eval_hz {
                         break;
                     }
-                    if (1..=8usize).all(|k| (fm - k as f64 * f1).abs() > 35.0) {
-                        let (a, prom) = local_harm_amp_prom(fi, fm);
-                        if prom >= 4.2 && a >= h1_amp * 0.25 {
-                            unshared_count += 1;
-                            unshared_pw += a * a;
+                    let (a, _) = local_harm_amp_prom(fi, fk);
+                    prim_pw += a * a;
+                }
+                if prim_pw <= 1e-12 {
+                    prev_fv = None;
+                    continue;
+                }
+                let mut cand_hzs: Vec<f64> = frame_hyps[fi]
+                    .iter()
+                    .filter(|h| h.score >= 0.30)
+                    .map(|h| h.hz)
+                    .collect();
+                if let Some(pfv) = prev_fv {
+                    if cand_hzs.iter().all(|&c| cents_diff(c, pfv).abs() > 35.0) {
+                        cand_hzs.push(pfv);
+                    }
+                }
+                let mut best_sec: Option<(f64, f64, f64)> = None;
+                for cand in cand_hzs {
+                    if !(cfg.min_f0..=cfg.max_f0).contains(&cand) {
+                        continue;
+                    }
+                    // Reject unison, harmonics (including stiff-string stretched harmonics up to k=16),
+                    // and subharmonics of every already-claimed voice in this frame.
+                    let harmonically_related = active_claimed.iter().any(|&fc| {
+                        (1..=16usize).any(|k| {
+                            let kf = k as f64;
+                            let over_hi = 105.0 + 3.5 * kf;
+                            let over_cents = cents_diff(cand, fc * kf);
+                            let sub_cents = cents_diff(cand * kf, fc);
+                            (-95.0..=over_hi).contains(&over_cents)
+                                || (-over_hi..=95.0).contains(&sub_cents)
+                        })
+                    });
+                    if harmonically_related {
+                        continue;
+                    }
+                    let (h1_amp, h1_prom) = local_harm_amp_prom(fi, cand);
+                    let h1_unshared = active_claimed.iter().all(|&fc| {
+                        (1..=16usize).all(|k| {
+                            let fk = k as f64 * fc;
+                            (cand - fk).abs() > (35.0_f64).max(fk * 0.032)
+                        })
+                    });
+                    if !h1_unshared || h1_prom < 2.8 {
+                        continue;
+                    }
+                    let mut unshared_count = 0usize;
+                    let mut unshared_pw = 0.0_f64;
+                    for m in 1..=6usize {
+                        let fm = m as f64 * cand;
+                        if fm >= max_eval_hz {
+                            break;
+                        }
+                        let fm_unshared = active_claimed.iter().all(|&fc| {
+                            (1..=16usize).all(|k| {
+                                let fk = k as f64 * fc;
+                                (fm - fk).abs() > (35.0_f64).max(fk * 0.032)
+                            })
+                        });
+                        if fm_unshared {
+                            let (a, prom) = local_harm_amp_prom(fi, fm);
+                            if prom >= 3.6 && (m == 1 || a >= h1_amp * 0.22) {
+                                unshared_count += 1;
+                                unshared_pw += a * a;
+                            }
+                        }
+                    }
+                    let pw_ratio = unshared_pw / prim_pw;
+                    let strong_independent_tone = (unshared_count >= 2 && pw_ratio >= 0.06)
+                        || (unshared_count >= 1 && h1_prom >= 7.5 && pw_ratio >= 0.10);
+                    if strong_independent_tone {
+                        let cont_bonus = prev_fv
+                            .map(|pfv| {
+                                if cents_diff(cand, pfv).abs() <= 45.0 {
+                                    1.25
+                                } else {
+                                    1.0
+                                }
+                            })
+                            .unwrap_or(1.0);
+                        let rank = pw_ratio * cont_bonus;
+                        if best_sec.is_none_or(|(_, _, br)| rank > br) {
+                            best_sec = Some((cand, pw_ratio.sqrt().clamp(0.15, 0.85), rank));
                         }
                     }
                 }
-                let pw_ratio = unshared_pw / prim_pw;
-                if unshared_count >= 2 && pw_ratio >= 0.08 {
-                    let cont_bonus = prev_f2
-                        .map(|pf2| {
-                            if cents_diff(cand, pf2).abs() <= 45.0 {
-                                1.25
-                            } else {
-                                1.0
-                            }
-                        })
-                        .unwrap_or(1.0);
-                    let rank = pw_ratio * cont_bonus;
-                    if best_sec.is_none_or(|(_, _, br)| rank > br) {
-                        best_sec = Some((cand, pw_ratio.sqrt().clamp(0.15, 0.85), rank));
+                if let Some((sec_hz, amp_ratio, _)) = best_sec {
+                    fv[fi] = sec_hz;
+                    fv_ratio[fi] = amp_ratio;
+                    prev_fv = Some(sec_hz);
+                } else {
+                    prev_fv = None;
+                }
+            }
+            let mut j2 = 0usize;
+            while j2 < frame_count {
+                if fv[j2] > 0.0 {
+                    j2 += 1;
+                    continue;
+                }
+                let a = j2;
+                while j2 < frame_count && fv[j2] == 0.0 {
+                    j2 += 1;
+                }
+                let gap = j2 - a;
+                if a > 0
+                    && j2 < frame_count
+                    && gap <= 4
+                    && (a..j2).all(|k| claimed_voices[0][k] > 0.0)
+                    && cents_diff(fv[a - 1], fv[j2]).abs() < 65.0
+                {
+                    for offset in 0..gap {
+                        let frac = (offset + 1) as f64 / (gap + 1) as f64;
+                        fv[a + offset] = fv[a - 1] + (fv[j2] - fv[a - 1]) * frac;
+                        fv_ratio[a + offset] =
+                            fv_ratio[a - 1] + (fv_ratio[j2] - fv_ratio[a - 1]) * frac;
                     }
                 }
             }
-            if let Some((sec_hz, amp_ratio, _)) = best_sec {
-                f2[fi] = sec_hz;
-                f2_ratio[fi] = amp_ratio;
-                prev_f2 = Some(sec_hz);
-            } else {
-                prev_f2 = None;
-            }
-        }
-        // Bridge <= 3-frame micro-dips in sustained secondary double-stop tracks.
-        let mut j2 = 0usize;
-        while j2 < frame_count {
-            if f2[j2] > 0.0 {
-                j2 += 1;
-                continue;
-            }
-            let a = j2;
-            while j2 < frame_count && f2[j2] == 0.0 {
-                j2 += 1;
-            }
-            let gap = j2 - a;
-            if a > 0
-                && j2 < frame_count
-                && gap <= 3
-                && (a..j2).all(|k| f[k] > 0.0)
-                && cents_diff(f2[a - 1], f2[j2]).abs() < 65.0
-            {
-                for offset in 0..gap {
-                    let frac = (offset + 1) as f64 / (gap + 1) as f64;
-                    f2[a + offset] = f2[a - 1] + (f2[j2] - f2[a - 1]) * frac;
-                    f2_ratio[a + offset] =
-                        f2_ratio[a - 1] + (f2_ratio[j2] - f2_ratio[a - 1]) * frac;
+            let mut s_idx = 0usize;
+            let mut voice_emitted = false;
+            while s_idx < frame_count {
+                if fv[s_idx] <= 0.0 {
+                    s_idx += 1;
+                    continue;
+                }
+                let a = s_idx;
+                while s_idx < frame_count && fv[s_idx] > 0.0 {
+                    s_idx += 1;
+                }
+                let b = s_idx;
+                let run_a = a;
+                let run_b = b;
+                if run_b - run_a < 14 {
+                    continue;
+                }
+                let mut sec_cuts = vec![run_a];
+                for k in run_a + 6..run_b.saturating_sub(6) {
+                    if k - sec_cuts.last().unwrap() < 10 {
+                        continue;
+                    }
+                    let p_before = dsp::median(&fv[k - 5..k]);
+                    let p_after = dsp::median(&fv[k..k + 5]);
+                    if cents_diff(p_after, p_before).abs() > 85.0 {
+                        sec_cuts.push(k);
+                    }
+                }
+                sec_cuts.push(run_b);
+                for sec_bounds in sec_cuts.windows(2) {
+                    let (sa, sb) = (sec_bounds[0], sec_bounds[1]);
+                    if sb - sa < 12 {
+                        continue;
+                    }
+                    let mean_rate = (sa..sb - 1)
+                        .map(|k| cents_diff(fv[k + 1], fv[k]).abs() / HOP_S)
+                        .sum::<f64>()
+                        / (sb - sa - 1) as f64;
+                    if mean_rate > 3500.0 {
+                        continue;
+                    }
+                    let sec_raw: Vec<f64> = (sa..sb)
+                        .map(|k| {
+                            raw_levels[k] * fv_ratio[k] / (1.0 + fv_ratio[k] * fv_ratio[k]).sqrt()
+                        })
+                        .collect();
+                    let mut l_sorted = sec_raw.clone();
+                    l_sorted.sort_by(f64::total_cmp);
+                    let accent = l_sorted[((l_sorted.len() - 1) * 73) / 100];
+                    let mut sec_note = Note {
+                        string_id: Some(voice_idx),
+                        re_picks: None,
+                        start: sa as f64 * HOP_S,
+                        end: sb as f64 * HOP_S,
+                        hz: fv[sa..sb].to_vec(),
+                        level_steps: vec![accent; sb - sa],
+                        _accent: Some(accent),
+                        shape: Shape::default(),
+                    };
+                    sec_note.level_steps = if let Some(kind) = source_sustained_kind {
+                        calibrate_sustained_level_steps(&sec_note, &sec_raw, rate, kind)
+                    } else {
+                        calibrate_level_steps(&sec_note, &sec_raw, rate, HOP_S)
+                    };
+                    notes.push(sec_note);
+                    added_secondary = true;
+                    voice_emitted = true;
                 }
             }
-        }
-        let mut s_idx = 0usize;
-        let mut added_secondary = false;
-        while s_idx < frame_count {
-            if f2[s_idx] <= 0.0 {
-                s_idx += 1;
-                continue;
+            if !voice_emitted {
+                break;
             }
-            let a = s_idx;
-            while s_idx < frame_count && f2[s_idx] > 0.0 {
-                s_idx += 1;
-            }
-            let b = s_idx;
-            if b - a < 16 {
-                continue;
-            }
-            let mean_rate = (a..b - 1)
-                .map(|k| cents_diff(f2[k + 1], f2[k]).abs() / HOP_S)
-                .sum::<f64>()
-                / (b - a - 1) as f64;
-            if mean_rate > 3500.0 {
-                continue;
-            }
-            let sec_raw: Vec<f64> = (a..b)
-                .map(|k| raw_levels[k] * f2_ratio[k] / (1.0 + f2_ratio[k] * f2_ratio[k]).sqrt())
-                .collect();
-            let mut l_sorted = sec_raw.clone();
-            l_sorted.sort_by(f64::total_cmp);
-            let accent = l_sorted[((l_sorted.len() - 1) * 73) / 100];
-            let mut sec_note = Note {
-                string_id: Some(1),
-                re_picks: None,
-                start: a as f64 * HOP_S,
-                end: b as f64 * HOP_S,
-                hz: f2[a..b].to_vec(),
-                level_steps: vec![accent; b - a],
-                _accent: Some(accent),
-                shape: Shape::default(),
-            };
-            sec_note.level_steps = if let Some(kind) = source_sustained_kind {
-                calibrate_sustained_level_steps(&sec_note, &sec_raw, rate, kind)
-            } else {
-                calibrate_level_steps(&sec_note, &sec_raw, rate, HOP_S)
-            };
-            notes.push(sec_note);
-            added_secondary = true;
+            claimed_voices.push(fv);
         }
         if added_secondary {
             for n in &mut notes {

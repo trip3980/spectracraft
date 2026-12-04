@@ -657,6 +657,37 @@ Standing Security & Robustness Checklist (SPECTRACRAFT_BIBLE.md §09):
 Next concrete action: Diagnose and fix the Windows spectracraft-gpui test runtime abort (Job 144986119128) on a Windows host, push refreshed SOURCE-SHA256.json + apps/spectracraft-gpui/src/app.rs macOS audition fix to verify green Linux/macOS CI, design polyphonic guitar chord & bowed double-stop decomposition against held-out validation without relaxing criteria.json, and execute V16/V17 physical hardware + V18 human listening gates.
 ```
 
+### Checkpoint9 Staged Execution — Foundational Acoustic Intelligence (`SC-ACOUSTIC-01`), Clean-Source Readiness, Windows GPUI Clippy Fix & Independent Qualification (`record_revision: 15` — 2026-12-04)
+
+```text
+Finding IDs: SC-ACOUSTIC-01 Foundational Milestone Registration, Published Commit 95df49db749a & GitHub Actions Run 47383021593 Reconciliation, Stages 9.0-9.7 Staged Acoustic Recovery, Priority 6.5 15-Case Clean-Signal Regressions, Priority 12 GPUI Chromatic/50% Consistency/4-Stage Lineage, Priority 13 Windows MSVC Clippy Fix, Standing Security & Robustness Audit, V01-V18
+Bible requirement IDs: SC-ACOUSTIC-01 (In Progress / INCOMPLETE), SC-CRAFT-01, SC-CRAFT-02, SC-PLATFORM-01, SC-DSP-01..06, SC-GOV-01..04, SC-SEC-01..15
+Implementation status: Implemented for Checkpoint9 Stages 9.0-9.7 scope; SC-ACOUSTIC-01 overall milestone remains In Progress (INCOMPLETE) pending remaining clean-reference onset/offset and GuitarSet polyphonic musical gates
+Remediation verification:
+  - Stage 9.0 Baseline & Live CI Reconciliation: PASS (8/10 GitHub Actions jobs in Run 47383021593 PASS on 95df49d including Source Integrity 145215879458 and macOS GPUI 145215880051; Windows GPUI Job 145215879902 PASSED Step 6 cargo check and Step 7 cargo test, and FAILED only at Step 8 strict Clippy)
+  - Stage 9.1-9.5 Clean-Source Acoustic Engine & Rendered-WAV Verification: PASS (37 CC BY 4.0 studio fixtures reacquired & characterized pre-SpectraCraft; exact YIN CMNDF + Klapuri amp^0.60 salience + stiff-string inharmonicity + H1/H2 virtual-subharmonic guard + multi-voice harmonic ownership in reperform.rs A0 default path; acoustic_fundamental_regressions 15/15 PASS; independent rendered dry_candidate.wav verifier verify-rendered-frequencies.py confirmed bassoon_e4 +1199.3c->-4.4c, piano_c2 +1223.8c->+25.1c, tuba_fs1_pp 0%->88.9% cov +13.9c, contrabass_e1 4.9%->0.0% oct, pianotriad 3/3 voices, violin_track190 638+851 Hz 3:4 double-stop 2/2 voices recall 1.000, VocalSet 0.00c delta)
+  - Priority 12 & 13 GPUI Pitch Refinement & Windows MSVC Clippy: PASS (SpectraCraftGpuiApp 19/19 tests PASS incl. gpui_checkpoint9_chromatic_consistency_and_initial_50pct_strength_reconciliation; Linux x86_64 and Windows x86_64-pc-windows-msvc strict -D warnings GPUI Clippy PASS after extracting #[cfg(unix)] same_file_inode_unix in app_session.rs)
+  - Local 3-Crate, Cross-Target, FFI Isolation & Fresh-Process V04 Suite (rustc 1.100.0): PASS (spectracraft-mono --lib 182/182 PASS, 16/16 integration targets 79/79 PASS + --ignored Monniaux real archive 1/1 PASS, plugin-ffi 7/7 PASS + UI-free cargo tree PASS, bench 2/2 PASS, loudness metrics 3/3 PASS, aarch64-linux-android --no-default-features PASS, src-tauri 10/10 tests + -D warnings Clippy PASS, cargo fmt --check PASS across all 3 crates, fresh-process V04 CLI render-dry-guitar after deleting input WAV PASS, SOURCE-SHA256.json 70/70 953d8db6... PASS)
+  - Stage 9.6 Independent A0 & A1 Qualification (frozen criteria.json 32e0ac43..., scorer v2.1.0): V14 remains FAIL (Canonical 22-case manifest.json: pass=11, fail=2, blocked=0, not_run=9 in both A0 & A1; 121/121 files verified in docs/checkpoints/checkpoint9/qualification-evidence-pack-files.sha256 76453626... & checkpoints/checkpoint9-qualification-evidence-pack.tar.gz.sha256 2bbf1868...; Supplemental 37-case clean-reference-manifest.json: fail improved 25->22, not_run=15 passing all automated gates awaiting human listening)
+  - Standing Security & Robustness Checklist (SPECTRACRAFT_BIBLE.md §09): PASS on Critical 1-5, High 6-9 & 11, Medium 12-15 (0 secrets, 100% native Rust, strict RIFF/JSON/CRC32/MD5/SHA256 validation in reacquisition & engine, 0 original PCM leakage, sanitized path/atomic writes); High 10 full cargo-deny advisories check remains FAIL on 5/4/1 upstream unmaintained crates (0 vulnerability advisories, unchanged Cargo.lock abca9566... & src-tauri/Cargo.lock 95da492d...)
+  - Live GitHub Actions push re-run, interactive GPU window / OS dialogs / physical audio / packaged Android & iOS devices (V16/V17), and V18 human listening: NOT RUN
+Tested source & checkpoint identities:
+  - Starting GitHub main commit: 95df49db749ad78b98c941b8aa870cb738176fcf (Checkpoint8, GitHub Actions Run 47383021593)
+  - Cargo.lock (unchanged): abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc
+  - src-tauri/Cargo.lock (unchanged): 95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558
+  - spectracraft-mono/SOURCE-SHA256.json (70/70): 953d8db6fd0968633f04ec675fdfff8521b29c0f01ce28ff0fb0213677fbeb77
+  - spectracraft-mono/source-qualification/criteria.json (unchanged): 32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96
+  - spectracraft-mono/source-qualification/manifest.json (v1.2.0, unchanged): 3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd
+  - spectracraft-mono/source-qualification/clean-reference-manifest.json (37 CC BY 4.0 cases): 994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260
+  - Qualification evidence manifest & sidecars (121 files, WAV media gitignored): docs/checkpoints/checkpoint9/qualification-evidence-pack-files.sha256 (764536265807e86f7c75caa8150d85bf64e32b2e8bbba02d1737051eae6915c7), checkpoints/checkpoint9-qualification-evidence-pack.tar.gz.sha256 (2bbf1868bc52f0e93e1f3f3296e316d1975727fd2fca2f012c630dfc27966ea9), checkpoints/checkpoint9-stage6-independent-qualification.tar.gz (977571d4189ea774e18406e68dd212903483a61c0796ebedc7a3fcdda3d75245)
+Changed Rust, script & governance files in Checkpoint9:
+  - spectracraft-mono/src/reperform.rs, spectracraft-mono/src/app_session.rs, spectracraft-mono/tests/acoustic_fundamental_regressions.rs, spectracraft-mono/SOURCE-SHA256.json
+  - apps/spectracraft-gpui/src/app.rs, apps/spectracraft-gpui/src/inspector.rs
+  - scripts/{reacquire-clean-reference-corpus.py,characterize-clean-reference-corpus.py,verify-rendered-frequencies.py}, spectracraft-mono/source-qualification/{clean-reference-manifest.json,clean-references/*.json}
+  - SPECTRACRAFT_BIBLE.md, CRAFT_LIBS_MAINTENANCE.md, AUDIT_PROGRESS.md, docs/audio-integration/{RECALL.md,STATUS.json,VERIFICATION_MATRIX.md}, docs/checkpoints/checkpoint8/UI_CAPABILITY_AUDIT.md, docs/checkpoints/checkpoint9/*
+Next concrete action: Push Checkpoint9 source to GitHub main to confirm 9/10 CI pass (all build/test/Clippy jobs including Windows GPUI Step 8), resolve bowed/decay onset-offset boundary segmentation on clean-reference-manifest.json and polyphonic GuitarSet room-mic decomposition without relaxing criteria.json, and execute V16/V17 physical hardware + V18 human listening gates.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

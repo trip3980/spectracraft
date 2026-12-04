@@ -33,8 +33,8 @@ use spectracraft_mono::platform;
 use spectracraft_mono::qa;
 use spectracraft_mono::region_edit::RegionFixAction;
 use spectracraft_mono::reperform::{
-    CharacterTarget, NoteEditPatch, NoteSummaryReport, PitchPlacementMode, RepickPatch,
-    StraightenMode,
+    CharacterTarget, NoteConsistencyTargetMode, NoteEditPatch, NoteSummaryReport,
+    PitchInterpretationConfig, PitchPlacementMode, RepickPatch, StraightenMode,
 };
 use spectracraft_mono::report_export;
 use spectracraft_mono::settings_store::{self, ReconstructPreset, SpectraCraftSettings};
@@ -2231,7 +2231,18 @@ impl SpectraCraftGpuiApp {
 
     pub fn set_draft_note_consistency(&mut self, enabled: bool, cx: &mut Context<Self>) {
         let mut draft = self.session.reconstruct_draft_voicing.clone();
+        let was_enabled = draft.pitch_interpretation.note_consistency_enabled;
         draft.pitch_interpretation.note_consistency_enabled = enabled;
+        if enabled
+            && !was_enabled
+            && (draft.pitch_interpretation.note_consistency_strength
+                - PitchInterpretationConfig::default().note_consistency_strength)
+                .abs()
+                < 1e-6
+        {
+            draft.pitch_interpretation.note_consistency_strength =
+                PitchInterpretationConfig::INITIAL_SPEC_CONSISTENCY_STRENGTH;
+        }
         self.session.set_reconstruct_draft_voicing(draft);
         cx.notify();
     }
@@ -2245,12 +2256,25 @@ impl SpectraCraftGpuiApp {
         self.set_draft_note_consistency(next, cx);
     }
 
-    pub fn cycle_draft_consistency_mode(&mut self, cx: &mut Context<Self>) {
+    pub fn set_draft_consistency_mode(
+        &mut self,
+        mode: NoteConsistencyTargetMode,
+        cx: &mut Context<Self>,
+    ) {
         let mut draft = self.session.reconstruct_draft_voicing.clone();
-        draft.pitch_interpretation.note_consistency_mode =
-            draft.pitch_interpretation.note_consistency_mode.next();
+        draft.pitch_interpretation.note_consistency_mode = mode;
         self.session.set_reconstruct_draft_voicing(draft);
         cx.notify();
+    }
+
+    pub fn cycle_draft_consistency_mode(&mut self, cx: &mut Context<Self>) {
+        let next = self
+            .session
+            .reconstruct_draft_voicing
+            .pitch_interpretation
+            .note_consistency_mode
+            .next();
+        self.set_draft_consistency_mode(next, cx);
     }
 
     pub fn step_draft_consistency_strength(&mut self, delta: f64, cx: &mut Context<Self>) {
@@ -3197,6 +3221,19 @@ impl SpectraCraftGpuiApp {
                         cx,
                         |t, cx| {
                             t.toggle_draft_note_consistency(cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-consist-mode",
+                        "Cycle Consistency Target (Auto/Scale/Chrom)",
+                        !self
+                            .session
+                            .reconstruct_draft_voicing
+                            .pitch_interpretation
+                            .note_consistency_enabled,
+                        cx,
+                        |t, cx| {
+                            t.cycle_draft_consistency_mode(cx);
                         },
                     ))
                     .child(Self::menu_item_btn(
@@ -5444,6 +5481,108 @@ mod tests {
             app.delete_selected_reconstruct_preset(cx);
             assert!(app.saved_reconstruct_presets.is_empty());
             assert_eq!(app.session.dry.as_ref().unwrap().sha256, dry_sha_now);
+        });
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[gpui::test]
+    fn gpui_checkpoint9_chromatic_consistency_and_initial_50pct_strength_reconciliation(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let dir = std::env::temp_dir().join(format!(
+            "spectracraft-gpui-c9-chrom-50pct-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let view = cx.new(|cx| SpectraCraftGpuiApp::new_with_settings_dir(Some(dir.clone()), cx));
+        view.update(cx, |app, cx| {
+            // Serialized backward-compatible default starts OFF at 0.35 (35%), A0 default
+            assert_eq!(
+                app.session.reconstruct_draft_voicing.pitch_placement_mode,
+                PitchPlacementMode::Off
+            );
+            assert!(
+                !app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_enabled
+            );
+            assert!(
+                (app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_strength
+                    - 0.35)
+                    .abs()
+                    < 1e-6
+            );
+
+            // Interactive enablement initializes untouched 0.35 strength to spec 0.50 (50%)
+            app.set_draft_note_consistency(true, cx);
+            assert!(
+                app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_enabled
+            );
+            assert!(
+                (app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_strength
+                    - PitchInterpretationConfig::INITIAL_SPEC_CONSISTENCY_STRENGTH)
+                    .abs()
+                    < 1e-6
+            );
+
+            // Cycling reaches Auto -> ManualScale -> Chromatic -> Auto cleanly
+            assert_eq!(
+                app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_mode,
+                NoteConsistencyTargetMode::Auto
+            );
+            app.cycle_draft_consistency_mode(cx);
+            assert_eq!(
+                app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_mode,
+                NoteConsistencyTargetMode::ManualScale
+            );
+            app.cycle_draft_consistency_mode(cx);
+            assert_eq!(
+                app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_mode,
+                NoteConsistencyTargetMode::Chromatic
+            );
+            app.cycle_draft_consistency_mode(cx);
+            assert_eq!(
+                app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_mode,
+                NoteConsistencyTargetMode::Auto
+            );
+            app.set_draft_consistency_mode(NoteConsistencyTargetMode::Chromatic, cx);
+            assert_eq!(
+                app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_mode
+                    .short_label(),
+                "Chrom"
+            );
         });
 
         let _ = std::fs::remove_dir_all(&dir);

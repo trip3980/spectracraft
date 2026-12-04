@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "characterized_before_spectracraft": true,
+  "characterized_at_utc": "2026-12-04T18:54:39Z",
+  "case_id": "clean_vocalset_female9_scales_straight_a",
+  "level": "L3",
+  "source_catalog_id": "female_female_soprano_voice",
+  "display_family": "Female",
+  "dataset": "VocalSet v1.1 (Zenodo 1442513)",
+  "license": "CC BY 4.0",
+  "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:6f60a996",
+  "upstream_original_sha256": "d82ce344ad264b91924b823b046e6ec2779c8e5dcc7d26b89f5cddeadb0d3e7f",
+  "expected_wav_sha256": "d82ce344ad264b91924b823b046e6ec2779c8e5dcc7d26b89f5cddeadb0d3e7f",
+  "signal_cleanliness": {
+    "sample_rate_hz": 44100,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_format": "PCM16",
+    "frame_count": 343606,
+    "duration_s": 7.791519,
+    "peak_dbfs": -22.61,
+    "active_rms_dbfs": -34.57,
+    "noise_floor_dbfs": -74.09,
+    "estimated_snr_db": 39.52,
+    "clipped_sample_count": 0,
+    "dc_offset": 1.53e-05,
+    "active_onset_s": 0.9,
+    "active_offset_s": 7.5
+  },
+  "independent_f0_characterization": {
+    "mode": "melodic_scale_contour",
+    "voiced_frame_count": 24,
+    "f0_min_hz": 261.34,
+    "f0_median_hz": 385.46,
+    "f0_max_hz": 1034.44
+  },
+  "expected_events": []
+}

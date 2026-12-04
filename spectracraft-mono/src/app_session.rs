@@ -3832,6 +3832,20 @@ fn normalize_for_overwrite_check(path: &Path) -> PathBuf {
     }
 }
 
+#[cfg(unix)]
+fn same_file_inode_unix(na: &Path, nb: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    matches!(
+        (std::fs::metadata(na), std::fs::metadata(nb)),
+        (Ok(ma), Ok(mb)) if ma.dev() == mb.dev() && ma.ino() == mb.ino()
+    )
+}
+
+#[cfg(not(unix))]
+fn same_file_inode_unix(_na: &Path, _nb: &Path) -> bool {
+    false
+}
+
 /// Returns true if two paths point to the same file (via exact path, canonical path,
 /// symlinked parent alias, or same filesystem inode on Unix).
 pub fn paths_refer_to_same_file(a: &Path, b: &Path) -> bool {
@@ -3840,19 +3854,7 @@ pub fn paths_refer_to_same_file(a: &Path, b: &Path) -> bool {
     }
     let na = normalize_for_overwrite_check(a);
     let nb = normalize_for_overwrite_check(b);
-    if na == nb {
-        return true;
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if let (Ok(ma), Ok(mb)) = (std::fs::metadata(&na), std::fs::metadata(&nb)) {
-            if ma.dev() == mb.dev() && ma.ino() == mb.ino() {
-                return true;
-            }
-        }
-    }
-    false
+    na == nb || same_file_inode_unix(&na, &nb)
 }
 
 #[cfg(test)]

@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0.0",
+  "characterized_before_spectracraft": true,
+  "characterized_at_utc": "2026-12-04T18:54:25Z",
+  "case_id": "clean_pianotriad_e4_major_triad",
+  "level": "L5",
+  "source_catalog_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+  "display_family": "Keyboards & Free-Reed",
+  "dataset": "Audio Piano Triad Dataset (Zenodo 5217057)",
+  "license": "CC BY 4.0",
+  "publisher_checksum": "archive_md5:ff7fe906882afb050c5bace949e4b508;zip_crc32:7b5f1168",
+  "upstream_original_sha256": "94de1b2176daec3e40cdbfe01ba82b33593f722fdb7344238fa53e68e71da6e5",
+  "expected_wav_sha256": "94de1b2176daec3e40cdbfe01ba82b33593f722fdb7344238fa53e68e71da6e5",
+  "signal_cleanliness": {
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_format": "PCM16",
+    "frame_count": 64000,
+    "duration_s": 4.0,
+    "peak_dbfs": -12.95,
+    "active_rms_dbfs": -31.51,
+    "noise_floor_dbfs": -95.25,
+    "estimated_snr_db": 63.74,
+    "clipped_sample_count": 0,
+    "dc_offset": -2.6e-06,
+    "active_onset_s": 0.08,
+    "active_offset_s": 2.64
+  },
+  "independent_f0_characterization": {
+    "mode": "polyphonic_triad",
+    "published_triad_midis": [
+      64,
+      68,
+      71
+    ],
+    "published_triad_hz_a440": [
+      329.628,
+      415.305,
+      493.883
+    ]
+  },
+  "expected_events": [
+    {
+      "kind": "pitched",
+      "onset_s": 0.08,
+      "offset_s": 2.64,
+      "hz": 329.6276
+    },
+    {
+      "kind": "pitched",
+      "onset_s": 0.08,
+      "offset_s": 2.64,
+      "hz": 415.3047
+    },
+    {
+      "kind": "pitched",
+      "onset_s": 0.08,
+      "offset_s": 2.64,
+      "hz": 493.8833
+    }
+  ]
+}

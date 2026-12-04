@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "characterized_before_spectracraft": true,
+  "characterized_at_utc": "2026-12-04T18:54:19Z",
+  "case_id": "clean_tinysol_accordion_c3_mf",
+  "level": "L2",
+  "source_catalog_id": "keyboards_&_free_reed_piano_accordion",
+  "display_family": "Keyboards & Free-Reed",
+  "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+  "license": "CC BY 4.0",
+  "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+  "upstream_original_sha256": "8104a1b94189528cdadb8924c7f5f9078b97682fff803c2603c03855714f0147",
+  "expected_wav_sha256": "8104a1b94189528cdadb8924c7f5f9078b97682fff803c2603c03855714f0147",
+  "signal_cleanliness": {
+    "sample_rate_hz": 44100,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_format": "PCM16",
+    "frame_count": 263324,
+    "duration_s": 5.971066,
+    "peak_dbfs": -23.57,
+    "active_rms_dbfs": -34.8,
+    "noise_floor_dbfs": -89.23,
+    "estimated_snr_db": 54.43,
+    "clipped_sample_count": 0,
+    "dc_offset": -1e-07,
+    "active_onset_s": 0.1,
+    "active_offset_s": 3.8
+  },
+  "independent_f0_characterization": {
+    "mode": "single_isolated_note",
+    "published_midi": 48,
+    "published_hz_a440": 130.8128,
+    "independent_yin_unrestricted_median_hz": 131.4003,
+    "independent_yin_bounded_median_hz": 131.4003,
+    "independent_reference_f0_hz": 131.0083,
+    "yin_vs_spectral_comb_cents": 5.17,
+    "deviation_from_a440_cents": 2.59,
+    "spectral_comb_f0_hz": 131.0083,
+    "h1_power_fraction": 0.01652,
+    "h2_power_fraction": 0.05593,
+    "upper_odd_power_fraction_h3_h5_h7": 0.77995,
+    "h1_vs_h2_db": -5.29,
+    "dominant_harmonic_number": 3
+  },
+  "expected_events": [
+    {
+      "kind": "pitched",
+      "onset_s": 0.1,
+      "offset_s": 3.8,
+      "hz": 131.0083
+    }
+  ]
+}

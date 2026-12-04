@@ -1,0 +1,31 @@
+# Checkpoint 9 — Staged Execution & Recoverable Checkpoint Ledger (`SC-ACOUSTIC-01`)
+
+- **Starting Published GitHub `main` Commit**: `95df49db749ad78b98c941b8aa870cb738176fcf` (`feat(settings): integrate PresetFolder and update documentation`, parent `5e4142b443ac96c341968dac20456bc62b135969`).
+- **Inspected GitHub Actions Run**: `47383021593` (`head: 95df49db749ad78b98c941b8aa870cb738176fcf`, all 10 jobs completed):
+  - `PASS` (`8/10`):
+    - `145215879458` — `Source Integrity Manifest Check` (`success`)
+    - `145215880064` — `Rust Core Library, DAW Plugin Host, CLI & Verification Tests` (`success`)
+    - `145215879882` — `Sole Native GPUI Desktop (Linux (x86_64))` (`success`)
+    - `145215880051` — `Sole Native GPUI Desktop (macOS (Apple Silicon))` (`success` — confirms `95df49d` CoreAudio audition-stop test fix)
+    - `145215880069` — `Mobile Rust Core Cross-Check (Android (aarch64-linux-android))` (`success`)
+    - `145215880075` — `Mobile Rust Core Cross-Check (iOS (aarch64-apple-ios))` (`success`)
+    - `145215880090` — `Tauri 2 Mobile-Only Shell Crate Check & Rust IPC Tests (macOS / iOS Host)` (`success`)
+    - `145215880298` — `Tauri 2 Mobile-Only Shell Crate Check & Rust IPC Tests (Linux / Android Host)` (`success`)
+  - `FAIL` (`2/10`):
+    - `145215879902` — `Sole Native GPUI Desktop (Windows (x86_64))`: Step 6 (`cargo check`) `success`, Step 7 (`cargo test`) `success`, **Step 8 (`Run strict Clippy on native GPUI desktop`) `failure`** (`exit 1` in 30s).
+    - `145215880116` — `Dependency Advisories, Bans, Licenses & Sources (cargo-deny)`: `failure` on `5/4/1` upstream transitive `unmaintained` advisories (`0` vulnerability advisories, `0` wildcards, `0` yanked).
+- **Verified Published Archive Baseline**: `checkpoints/checkpoint8-verified-handoff.tar.gz` (`1,970,283` bytes, SHA-256 `047b838e04ed6e5b758a29f9deeeaf60ee083668604f4619fcd659ccf0ce7e19`, `454` archive entries / `363` extracted regular files — clean extraction `PASS`; local tracked files `271/271` bit-identical to GitHub `main` `95df49d`).
+- **Foundational Bible Milestone Registered**: `SC-ACOUSTIC-01` (`Fundamental Identification and Clean-Source Acoustic Readiness`, `SPECTRACRAFT_BIBLE.md` §14, initialized as `In Progress` / `INCOMPLETE`).
+
+## Stage Progression Table
+
+| Stage | Scope | Implementation Status | Verification Status | Archive & SHA-256 | Notes |
+|---|---|---|---|---|---|
+| `Stage 9.0` | Baseline reconciliation (`95df49d` + CI `47383021593`) & `SC-ACOUSTIC-01` Bible registration (zero Rust engine edits) | `Implemented` | `PASS` | `checkpoints/checkpoint9-stage0-frozen-baseline.tar.gz.sha256` | Frozen pre-edit baseline digest preserved before toolchain setup or Rust edits. |
+| `Stage 9.1` | Literature/ArtCraft survey, clean-reference corpus acquisition & independent characterization, failing acoustic regressions | `Implemented` | `PASS` | `checkpoints/checkpoint9-stage1-clean-reference-regressions.tar.gz.sha256` | 37 `CC BY 4.0` studio fixtures characterized pre-SpectraCraft; `violin_track190` `638+851 Hz` (`3:4`) double-stop & F1–F5 root causes proven; `5/5` new clean-signal regressions observed FAILING on frozen Checkpoint8 `reperform.rs`. |
+| `Stage 9.2` | Isolated research-backed acoustic hypothesis, harmonic-ownership & octave-disambiguation correction | `Implemented` | `PASS` | `checkpoints/checkpoint9-stage2-acoustic-hypothesis-correction.tar.gz.sha256` | Exact YIN CMNDF + Klapuri `amp^0.60` salience + stiff-string inharmonicity + `H1/H2` virtual-subharmonic guard + multi-voice harmonic ownership in `reperform.rs`: `5/5` `acoustic_fundamental_regressions` PASS & `182/182` `--lib` PASS (`A0` only; zero `A1`/manual/`criteria.json`/`Cargo.lock` edits). |
+| `Stage 9.3` | Actual rendered-frequency verification on clean fixtures vs frozen Checkpoint8 | `Implemented` | `PASS` | `checkpoints/checkpoint9-stage3-rendered-frequency-verification.tar.gz.sha256` | Independent pure-Python rendered `dry_candidate.wav` verification across all 37 clean cases + `violin_track190`: `bassoon_e4` `+1199.3c -> -4.4c`, `piano_c2` `+1223.8c -> +25.1c`, `tuba_fs1_pp` `0% -> 88.9% cov (+13.9c)`, `contrabass_e1` `4.9% -> 0.0% oct`, `pianotriad` & `v190` poly recall `1.000`, `0.00c` VocalSet delta. |
+| `Stage 9.4` | 16-stage pipeline assumption revalidation | `Implemented` | `PASS` | `checkpoints/checkpoint9-stage4-pipeline-assumption-verification.tar.gz.sha256` | All 16 pipeline stages revalidated (`STAGE9_4_PIPELINE_REVALIDATION.md`); `15/15` generalized clean-signal acoustic stress regressions (`Priority 6.5`) `PASS` & `182/182` `--lib` `PASS`. |
+| `Stage 9.5` | Cross-family clean-source generalization + VocalSet non-regression | `Implemented` | `PASS` | `checkpoints/checkpoint9-stage4-pipeline-assumption-verification.tar.gz.sha256` | Verified zero `voice_model.rs` / VocalSet (`0.00c` delta), flute, clarinet, guitar, brass, bowed, and keyboard regressions across 37 clean studio fixtures. |
+| `Stage 9.6` | Full engineering suite, Priority 12/13 targeted fixes, supplemental clean-reference & 22-case `A0`/`A1` qualification | `Implemented` | `PASS` (3-crate build/Clippy/tests & rendered-F0 `PASS`; `V14` `qualify-sources` remains `FAIL` on 2 GuitarSet + 22 clean-event boundary cases) | `checkpoints/checkpoint9-stage6-independent-qualification.tar.gz` (`977571d4...`) + `docs/checkpoints/checkpoint9/qualification-evidence-pack-files.sha256` (`76453626...`, `121/121` files; WAV pack sidecar `2bbf1868...`) | `spectracraft-mono` (`182/182` lib, `79/79 + 1/1` integration, `7/7` `plugin-ffi`, `0` Clippy warnings), `spectracraft-gpui` (`19/19` tests, Linux & Windows MSVC `x86_64-pc-windows-msvc` `-D warnings` Clippy `PASS`), `src-tauri` (`10/10` tests, `0` Clippy warnings), `SOURCE-SHA256.json` (`70/70`, `953d8db6...`). |
+| `Stage 9.7` | Final governance reconciliation (`record_revision: 15`) & GitHub-ready source + evidence handoff archives | `Implemented` | `PASS` | `checkpoints/checkpoint9-acoustic-foundation-handoff.tar.gz` + `checkpoints/checkpoint9-qualification-evidence-pack.tar.gz.sha256` (`2bbf1868...`) | Honest non-overclaiming archive name used because `SC-ACOUSTIC-01`, `V14`, Windows CI re-run, and `V16`–`V18` remain open; 51 MB WAV media pack kept out of Git per `.gitignore` while all 121 inner file hashes and non-WAV mismatch/contour tables are tracked. |

@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "characterized_before_spectracraft": true,
+  "characterized_at_utc": "2026-12-04T18:53:39Z",
+  "case_id": "clean_tinysol_violin_e6_mf",
+  "level": "L2",
+  "source_catalog_id": "strings___bowed_violin__solo_",
+  "display_family": "Strings \u2014 Bowed",
+  "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+  "license": "CC BY 4.0",
+  "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+  "upstream_original_sha256": "2a54e69bcb6eb7e2d0f4bb1d99881448eb0d978f06998091180f30da8d8c79b4",
+  "expected_wav_sha256": "2a54e69bcb6eb7e2d0f4bb1d99881448eb0d978f06998091180f30da8d8c79b4",
+  "signal_cleanliness": {
+    "sample_rate_hz": 44100,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_format": "PCM16",
+    "frame_count": 340211,
+    "duration_s": 7.714535,
+    "peak_dbfs": -31.83,
+    "active_rms_dbfs": -44.54,
+    "noise_floor_dbfs": -96.43,
+    "estimated_snr_db": 51.89,
+    "clipped_sample_count": 0,
+    "dc_offset": -6e-07,
+    "active_onset_s": 0.06,
+    "active_offset_s": 6.68
+  },
+  "independent_f0_characterization": {
+    "mode": "single_isolated_note",
+    "published_midi": 88,
+    "published_hz_a440": 1318.5102,
+    "independent_yin_unrestricted_median_hz": 1348.0187,
+    "independent_yin_bounded_median_hz": 1348.0187,
+    "independent_reference_f0_hz": 1322.2317,
+    "yin_vs_spectral_comb_cents": 33.44,
+    "deviation_from_a440_cents": 4.88,
+    "spectral_comb_f0_hz": 1322.2317,
+    "h1_power_fraction": 0.22453,
+    "h2_power_fraction": 0.44244,
+    "upper_odd_power_fraction_h3_h5_h7": 0.28759,
+    "h1_vs_h2_db": -2.95,
+    "dominant_harmonic_number": 2
+  },
+  "expected_events": [
+    {
+      "kind": "pitched",
+      "onset_s": 0.06,
+      "offset_s": 6.68,
+      "hz": 1322.2317
+    }
+  ]
+}

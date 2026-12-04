@@ -861,25 +861,42 @@ fn render_note_refinement_card(
     };
 
     let target_and_chord_line = if let Some(n) = &selected_note {
-        let target_label = if let Some(midi) = n.target_midi {
-            let hz = 440.0 * 2.0_f64.powf((f64::from(midi) - 69.0) / 12.0);
-            format!("Target: MIDI {midi} ({hz:.1} Hz)")
+        let meas_hz = n.median_hz;
+        let interp_hz = meas_hz * 2.0_f64.powf(n.auto_placement_cents / 1200.0);
+        let (target_label, rendered_hz) = if let Some(midi) = n.target_midi {
+            let tgt_hz = app.session.voicing.pitch_interpretation.reference_a4_hz
+                * 2.0_f64.powf((f64::from(midi) - 69.0) / 12.0);
+            let eff_hz = tgt_hz * 2.0_f64.powf(n.pitch_offset_cents / 1200.0);
+            (
+                format!("MIDI {midi} ({:+.0}c)", n.pitch_offset_cents),
+                eff_hz,
+            )
         } else if let Some(hz) = n.target_hz {
-            format!("Target: {hz:.1} Hz")
+            let eff_hz = hz * 2.0_f64.powf(n.pitch_offset_cents / 1200.0);
+            (
+                format!("{hz:.1} Hz ({:+.0}c)", n.pitch_offset_cents),
+                eff_hz,
+            )
         } else {
-            "Target: Contour".to_owned()
+            let eff_hz = interp_hz * 2.0_f64.powf(n.pitch_offset_cents / 1200.0);
+            let man_lbl = if n.pitch_offset_cents.abs() > 0.05 {
+                format!("Offset {:+.1}c", n.pitch_offset_cents)
+            } else {
+                "Contour".to_owned()
+            };
+            (man_lbl, eff_hz)
         };
         let chord_label = if chord_size > 1 {
-            format!("Chord ({chord_size} simultaneous notes)")
+            format!("Chord ({chord_size})")
         } else {
-            "Solo note".to_owned()
+            "Solo".to_owned()
         };
         format!(
-            "{target_label} · Auto A1 {:+.1}c · {chord_label}",
+            "Lineage: Meas {meas_hz:.1}Hz → Interp {interp_hz:.1}Hz ({:+.1}c) → Man {target_label} → Rend {rendered_hz:.1}Hz · {chord_label}",
             n.auto_placement_cents
         )
     } else {
-        "Explicit MIDI/Hz targets & simultaneous chord tools idle.".to_owned()
+        "Explicit MIDI/Hz targets, pitch lineage & simultaneous chord tools idle.".to_owned()
     };
 
     section_card(

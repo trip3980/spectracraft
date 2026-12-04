@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "characterized_before_spectracraft": true,
+  "characterized_at_utc": "2026-12-04T18:54:11Z",
+  "case_id": "clean_tinysol_horn_f2_mf",
+  "level": "L2",
+  "source_catalog_id": "winds___brass_french_horn",
+  "display_family": "Winds \u2014 Brass",
+  "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+  "license": "CC BY 4.0",
+  "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+  "upstream_original_sha256": "284d76810b5af94dc54c2d2d6c8c054af2f089e67ecf5a2a0b02189c0b0608a7",
+  "expected_wav_sha256": "284d76810b5af94dc54c2d2d6c8c054af2f089e67ecf5a2a0b02189c0b0608a7",
+  "signal_cleanliness": {
+    "sample_rate_hz": 44100,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_format": "PCM16",
+    "frame_count": 268516,
+    "duration_s": 6.088798,
+    "peak_dbfs": -27.72,
+    "active_rms_dbfs": -38.74,
+    "noise_floor_dbfs": -65.59,
+    "estimated_snr_db": 26.85,
+    "clipped_sample_count": 0,
+    "dc_offset": 1.4e-06,
+    "active_onset_s": 0.04,
+    "active_offset_s": 6.02
+  },
+  "independent_f0_characterization": {
+    "mode": "single_isolated_note",
+    "published_midi": 41,
+    "published_hz_a440": 87.3071,
+    "independent_yin_unrestricted_median_hz": 87.7386,
+    "independent_yin_bounded_median_hz": 87.7386,
+    "independent_reference_f0_hz": 87.8218,
+    "yin_vs_spectral_comb_cents": -1.64,
+    "deviation_from_a440_cents": 10.18,
+    "spectral_comb_f0_hz": 87.8218,
+    "h1_power_fraction": 0.01746,
+    "h2_power_fraction": 0.0807,
+    "upper_odd_power_fraction_h3_h5_h7": 0.4875,
+    "h1_vs_h2_db": -6.65,
+    "dominant_harmonic_number": 4
+  },
+  "expected_events": [
+    {
+      "kind": "pitched",
+      "onset_s": 0.04,
+      "offset_s": 6.02,
+      "hz": 87.8218
+    }
+  ]
+}
