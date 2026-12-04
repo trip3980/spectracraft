@@ -620,6 +620,43 @@ Summary of Priorities 1-5 & Standing Security Check:
 Next concrete action: Design polyphonic multi-string guitar chord/sympathetic-string decomposition on development 04_Jazz1 against held-out validation 00_BN1 without relaxing criteria.json, attach independent F0/note ground-truth sidecars for voice/bowed/woodwind/brass/keyboard/percussion corpora, run multi-OS desktop-ci.yml + interactive GPU/audio/dialog/mobile hardware checks (V16/V17), and complete V18 human listening review.
 ```
 
+### Checkpoint8 Final Recovery, `A0`/`A1` Qualification, ArtCraft/GitHub Governance & Engineer Workflow Audit (`record_revision: 14` — 2026-12-04)
+
+```text
+Finding IDs: Checkpoint8 Broken Commit 4282953 -> Published Repair 5e4142b Reconciliation, Post-5e4142b SOURCE-SHA256 & macOS CoreAudio Audition Test Fix, Scorer v2.1.0 Pitch-Coverage Decomposition, 22-Case Profile A0 (--pitch-placement off) & Profile A1 (--pitch-placement on) Qualification, Checkpoint7 (e127d9c4) 121/121 Evidence Reconstruction, Priority 6 Engineer Workflow & Multi-OS CI Audit, Standing Security & Robustness Audit, SC-CRAFT-01..02, V01-V18
+Bible requirement IDs: SC-CRAFT-01, SC-CRAFT-02, SC-PLATFORM-01, SC-PIPE-01..05, SC-SOURCE-01..04, SC-SYNTH-01..04, SC-EDIT-01..04, SC-GOV-04, SC-SEC-01..15
+Implementation status: Implemented (Published 5e4142b recovery + post-5e4142b SOURCE-SHA256 refresh & macOS GPUI audition-stop fix; v2.1.0 pitch-coverage/contour/multi-pitch/resonance scorer; VocalSet & bowed voicing-coverage recovery; A0/A1 Automatic Pitch Placement + separate default-OFF Note Consistency; PresetFolder + transactional Preview/Apply/Cancel + explicit targets/chord patch/audition/cascading menus)
+Remediation verification:
+  - Local Linux x86_64 core, integration, GPUI, Tauri, fresh-process V04 & feature-isolation gates: PASS (freshly executed on rustc 1.100.0 after final Rust edit: 182/182 core lib, 64/64 + 1/1 real-archive integration, 7/7 plugin-ffi + UI-free cargo tree, 18/18 GPUI, 10/10 Tauri, 0 warnings across all 3 crates under -D warnings, cargo fmt PASS, SOURCE-SHA256.json 69/69 PASS, fresh child-process render-dry-source after deleting real flute WAV PASS)
+  - GitHub Actions Run 47316889862 on 5e4142b (10 jobs): 6 PASS (Linux core/CLI 144986119031, Linux GPUI 144986118988, Linux Tauri 144986119000, macOS Tauri 144986119023, Android aarch64 144986119012, iOS aarch64 144986119044); 4 FAIL on 5e4142b -> 2 fixed locally (SOURCE-SHA256 144986119120 refreshed to 046b207c...; macOS GPUI test 144986118674 exit 101 CoreAudio active-audition cursor assertion fixed in apps/spectracraft-gpui/src/app.rs:5403 pending macOS CI re-run) and 2 remain FAIL (Windows GPUI test 144986119128 exit 1 despite /STACK:8388608; cargo-deny 144986119217 exit 1 on 5/4/1 upstream unmaintained advisories with 0 vulnerability advisories)
+  - Checkpoint7 (e127d9c4) Independent Evidence Reconstruction: PASS (121/121 inner files byte-exact against docs/checkpoints/checkpoint7/qualification-evidence-pack-files.sha256 47ba62df...; packaged honestly in checkpoints/checkpoint7-reconstructed-qualification-evidence-pack.tar.gz)
+  - Checkpoint8 Separate Qualification Evidence Pack (A0 & A1): PASS (checkpoints/checkpoint8-qualification-evidence-pack.tar.gz: A0 121 files eac54a2b..., A1 121 files 15e31d75..., identical-scorer comparisons vs Checkpoint7, zero raw third-party WAVs)
+  - V14 Real-recording musical qualification (frozen criteria.json 32e0ac43..., scorer v2.1.0, qualify-sources exit 1): FAIL (11/11 synthetic controls PASS separately in A0 & A1; 11/11 real recordings asset_provenance_status=PASS and technical_status=PASS; 2 annotated GuitarSet polyphonic recordings musical_status=FAIL; 9 unannotated real recordings musical_status=NOT RUN)
+  - Standing Security & Robustness Checklist (Critical 1-5, High 6-11, Medium 12-15): PASS on source/runtime/sanitization/confinement checks; full cargo-deny advisories check remains FAIL on upstream unmaintained crates (0 vulnerability advisories)
+  - Interactive GPU window / native OS file dialogs / physical audio output / packaged Android & iOS devices / macOS CI rerun / V18 human listening: NOT RUN
+Tested source & checkpoint identities:
+  - Historical Checkpoint7 commit: e127d9c4fbcb3d609839d3cc615c92e01a694c83
+  - Broken Checkpoint8 commit: 428295393c8dc7ca0a781448a718d39c66dd4c1d (GitHub Actions Run 47226914333, 9/9 jobs failed)
+  - Latest published GitHub main commit: 5e4142b443ac96c341968dac20456bc62b135969 (GitHub Actions Run 47316889862)
+  - Intermediate pre-qualification archive: checkpoints/checkpoint8a-recovered-repaired-source-incomplete-qualification.tar.gz (3006fc282a68eaf15931d0a3cfdba7009f14ece0cf37c3c088690c6d269c519b)
+  - Post-5e4142b diff patch: docs/checkpoints/checkpoint8/post-5e4142b-fixes.patch (spectracraft-mono/SOURCE-SHA256.json + apps/spectracraft-gpui/src/app.rs)
+  - Cargo.lock (unchanged): abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc
+  - src-tauri/Cargo.lock (unchanged): 95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558
+  - spectracraft-mono/SOURCE-SHA256.json (69/69): 046b207ccd2dd569698fc8e094464e2ca5db487df0317c910b9011906beae125
+  - spectracraft-mono/source-qualification/criteria.json (unchanged): 32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96
+  - spectracraft-mono/source-qualification/manifest.json (v1.2.0, unchanged): 3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd
+  - spectracraft-mono/source-qualification/coverage-matrix.json (138 rows, unchanged): d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6
+Changed Rust, CI & governance files across Checkpoint8 (e127d9c4 -> 5e4142b -> Verified Post-5e4142b):
+  - spectracraft-mono/src/reperform.rs, spectracraft-mono/src/voice_model.rs, spectracraft-mono/src/source_qualification.rs, spectracraft-mono/src/bin/spectracraft-qa.rs, spectracraft-mono/src/app_session.rs, spectracraft-mono/src/app_jobs.rs, spectracraft-mono/src/settings_store.rs, spectracraft-mono/src/visualization.rs, spectracraft-mono/tests/audit_recovery_regressions.rs, spectracraft-mono/SOURCE-SHA256.json
+  - apps/spectracraft-gpui/build.rs, apps/spectracraft-gpui/src/app.rs (incl. post-5e4142b macOS audition-stop test fix), apps/spectracraft-gpui/src/audio_canvas.rs, apps/spectracraft-gpui/src/bridge.rs, apps/spectracraft-gpui/src/inspector.rs, apps/spectracraft-gpui/src/transport.rs
+  - .github/workflows/desktop-ci.yml, GEMINI.md, SPECTRACRAFT_BIBLE.md, CRAFT_LIBS_MAINTENANCE.md, AUDIT_PROGRESS.md, docs/audio-integration/{RECALL.md,STATUS.json,VERIFICATION_MATRIX.md}, docs/checkpoints/checkpoint8/{UI_CAPABILITY_AUDIT.md,CHECKPOINT8_COMPLETION_REPORT.md}
+Standing Security & Robustness Checklist (SPECTRACRAFT_BIBLE.md §09):
+  - Critical 1-5: PASS — (1) 0 secrets/keys in repo or manifests; (2) 100% native Rust boundary (zero TS/React/Express/egui); (3) strict RIFF/WAVE + JSON schema + SHA-256 verification before session mutation; (4) zero original PCM leakage verified in Stage 1, CandidateDryPreview, DAW stems, and fresh-process CLI render-dry-source after deleting real flute WAV (original_audio_opened: false); (5) owner-only temp/sandbox directories and sanitized PresetFolder slugs.
+  - High 6-11: PASS on code/FFI/IPC/CSP/DAW sanitization; FAIL on cargo-deny unmaintained policy — (6) PitchInterpretationConfig::validated() clamps NaN/Inf/out-of-range thresholds, FFI catch_unwind intact; (7) path traversal/NUL/control-char rejection and original-WAV overwrite protection across PresetFolder, project bundles, CLI, GPUI, and Tauri; (8) actionable non-leaking errors; (9) least-privilege Tauri CSP/ACL; (10) Cargo.lock & src-tauri/Cargo.lock unchanged, GitHub Actions Job 144986119217 confirmed 0 vulnerability advisories, 0 wildcards, 0 yanked, and 5/4/1 upstream unmaintained advisories (exit 1); (11) DAW interchange XML/CSV/TSV sanitization intact.
+  - Medium 12-15: PASS — (12) uncommitted local config.toml/.env gitignored; (13) minimal logging; (14) bounded LRU tile/visual/measurement caches (64/16/16), bounded utility channel (8), and RevisionLedger 512 MiB quota; (15) desktop/Tauri/session path confinement enforced.
+Next concrete action: Diagnose and fix the Windows spectracraft-gpui test runtime abort (Job 144986119128) on a Windows host, push refreshed SOURCE-SHA256.json + apps/spectracraft-gpui/src/app.rs macOS audition fix to verify green Linux/macOS CI, design polyphonic guitar chord & bowed double-stop decomposition against held-out validation without relaxing criteria.json, and execute V16/V17 physical hardware + V18 human listening gates.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

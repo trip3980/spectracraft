@@ -5400,11 +5400,17 @@ mod tests {
             let dur = app.session.active_display_artifact().unwrap().duration_s();
             app.transport.seek(0.42, dur);
             app.audition_selected_note_on(DisplayTake::Original, cx);
+            if app.transport.is_playing() {
+                let _ = app.transport.stop();
+            }
             assert!((app.transport.cursor_secs() - 0.42).abs() < 1e-6);
             assert!(app.transport.last_audition_request().is_some());
 
             app.session.selection = Some([0.20, 0.70]);
             app.audition_selected_region(cx);
+            if app.transport.is_playing() {
+                let _ = app.transport.stop();
+            }
             assert!((app.transport.cursor_secs() - 0.42).abs() < 1e-6);
             let (_, req_span) = app.transport.last_audition_request().unwrap();
             assert!((req_span[0] - 0.20).abs() < 1e-6 && (req_span[1] - 0.70).abs() < 1e-6);
