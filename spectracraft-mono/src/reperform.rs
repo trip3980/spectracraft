@@ -564,6 +564,48 @@ pub struct NoteSummaryReport {
     pub chord_member_indices: Vec<usize>,
 }
 
+impl NoteSummaryReport {
+    /// Neutral (`A0`) interpreted contour median pitch in Hz prior to contextual `A1`/`Note Consistency` shifts.
+    pub fn neutral_interpreted_hz(&self) -> f64 {
+        self.median_hz
+    }
+
+    /// Contextually selected pitch in Hz after `A1` Automatic Pitch Placement and/or `Note Consistency` shifts.
+    pub fn contextual_selected_hz(&self) -> f64 {
+        self.median_hz * 2.0_f64.powf(self.auto_placement_cents / 1200.0)
+    }
+
+    /// Human-readable label for the manual note patch stage (`MIDI`, `Hz`, `Offset`, or untouched `Contour`).
+    pub fn manual_target_label(&self) -> String {
+        if let Some(midi) = self.target_midi {
+            format!("MIDI {midi} ({:+.0}c)", self.pitch_offset_cents)
+        } else if let Some(hz) = self.target_hz {
+            format!("{hz:.1} Hz ({:+.0}c)", self.pitch_offset_cents)
+        } else if self.pitch_offset_cents.abs() > 0.05 {
+            format!("Offset {:+.1}c", self.pitch_offset_cents)
+        } else {
+            "Contour".to_owned()
+        }
+    }
+
+    /// Effective requested synthesis frequency in Hz sent to the Stage 1 generator (`Req`, distinct from measured rendered audio).
+    pub fn effective_requested_hz(&self, reference_a4_hz: f64) -> f64 {
+        let a4 = if reference_a4_hz.is_finite() {
+            reference_a4_hz.clamp(415.0, 466.0)
+        } else {
+            440.0
+        };
+        let base_hz = if let Some(midi) = self.target_midi {
+            a4 * 2.0_f64.powf((f64::from(midi) - 69.0) / 12.0)
+        } else if let Some(hz) = self.target_hz {
+            hz
+        } else {
+            self.contextual_selected_hz()
+        };
+        base_hz * 2.0_f64.powf(self.pitch_offset_cents / 1200.0)
+    }
+}
+
 fn is_false(v: &bool) -> bool {
     !*v
 }
@@ -3140,7 +3182,14 @@ impl Performance {
                 Vec::new()
             };
             let mut rp_cursor = 0usize;
-            let onset_lvl = levels.first().copied().unwrap_or(0.1).max(1e-4);
+            // Measure attack reference level across the initial 120 ms (up to 12 frames) so a quiet
+            // pre-hammer/pre-pluck edge frame never understates `onset_lvl` or triggers false `sustain_relief`.
+            let onset_lvl = levels
+                .iter()
+                .take(12)
+                .copied()
+                .fold(0.0_f64, f64::max)
+                .max(1e-4);
             let mut cycles = 0.0_f64;
             for (i, sample) in y[start..end].iter_mut().enumerate() {
                 let t = i as f64 * inv_rate;
@@ -3237,10 +3286,12 @@ impl Performance {
         // Apply optional character target & signal-path style conditioning (Stage 1 only)
         apply_character_and_path_conditioning(&mut y, rate, voicing);
 
-        // Level-match RMS: continuously driven sustained families preserve their calibrated
-        // pre-contour dynamics (compensating body-filter insertion loss), while plucked/percussive
-        // families match baseline modal synthesis (with strict peak ceiling < 0.94).
-        let target_rms = if is_continuously_driven_kind(kind) {
+        // Level-match RMS: continuously driven sustained families and source-modal struck keyboards
+        // preserve their calibrated pre-contour dynamics (compensating body-filter insertion loss),
+        // while plucked/percussive guitar-calibrated families match baseline modal synthesis.
+        let target_rms = if is_continuously_driven_kind(kind)
+            || matches!(kind, SourceRegenKind::KeyboardStruck)
+        {
             pre_contour_rms
         } else {
             let baseline = self.synthesize_dry_f64_cancellable(cancel)?;
@@ -3545,6 +3596,203 @@ fn calibrate_level_steps(note: &Note, target_rms: &[f64], rate: u32, hop_s: f64)
             let pred = sm[k] * unit_rms[k];
             if pred > 1e-5 && unit_rms[k] > 2e-3 {
                 let corr = (tgt / pred).clamp(0.5, 1.85);
+                steps[k] = (steps[k] * corr).clamp(0.0, 3.85);
+            }
+        }
+    }
+    steps
+}
+
+/// Calibrate per-hop `level_steps` for non-guitar struck/plucked source families (`KeyboardStruck`,
+/// `PluckedBass`, extended harp/mallets) against the exact `build_source_note_modes` modal carrier
+/// rendered by `synthesize_non_voice_dry_cancellable`, avoiding double decay compensation in tails.
+fn calibrate_source_struck_level_steps(
+    note: &Note,
+    target_rms: &[f64],
+    rate: u32,
+    hop_s: f64,
+    kind: crate::studio_catalog::SourceRegenKind,
+) -> Vec<f64> {
+    let n_frames = note.hz.len();
+    if n_frames == 0 {
+        return Vec::new();
+    }
+    let fs = f64::from(rate);
+    let inv_fs = 1.0 / fs;
+    let inv_fs_hop = 1.0 / (fs * hop_s);
+    let nyquist_margin = fs * 0.48;
+    let count = ((note.end - note.start) * fs).round_ties_even().max(1.) as usize;
+    let median = median_of_slice(&note.hz);
+    let modes = build_source_note_modes(note, median, kind);
+    let inharm_b = crate::acoustics_physics::inharmonicity_b_for_source(kind);
+    let use_repick_modes = note.re_picks.is_some();
+    let (initial_strength, mid_repicks) = if use_repick_modes {
+        collect_note_repicks(note, count, fs, 0, false).expect("non-strict repick collect")
+    } else {
+        (1.0, Vec::new())
+    };
+    let precomputed_modes: Vec<(f64, f64, f64, f64)> = if !use_repick_modes {
+        modes
+            .iter()
+            .map(|&(h, w, d)| {
+                (
+                    h,
+                    w,
+                    d,
+                    crate::acoustics_physics::stiff_string_ratio(h, inharm_b),
+                )
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut modes_state: Vec<_> = if use_repick_modes {
+        modes
+            .iter()
+            .map(|&(h, w, d)| {
+                crate::string_state::Mode::new_with_inharmonicity(h, w, d, inharm_b, fs)
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut rp_cursor = 0usize;
+    let mut cycles = 0.0_f64;
+    let mut prefix_sq = Vec::with_capacity(count + 1);
+    prefix_sq.push(0.0_f64);
+    let mut acc_sq = 0.0_f64;
+    for i in 0..count {
+        let t = i as f64 * inv_fs;
+        let f = interp(&note.hz, i as f64 * inv_fs_hop);
+        cycles += f;
+        let phase = TAU * cycles * inv_fs;
+        let modal_sum = if !use_repick_modes {
+            let mut sum = 0.0_f64;
+            for &(_, w, d, ratio) in &precomputed_modes {
+                if ratio * f >= nyquist_margin {
+                    continue;
+                }
+                sum += w * (ratio * phase).sin() * (-d * t).exp();
+            }
+            sum
+        } else {
+            let mut kick = if i == 0 { initial_strength } else { 0.0 };
+            while rp_cursor < mid_repicks.len() && mid_repicks[rp_cursor].0 == i {
+                kick += mid_repicks[rp_cursor].1;
+                rp_cursor += 1;
+            }
+            modes_state
+                .iter_mut()
+                .map(|m| m.advance(f, fs, kick))
+                .sum::<f64>()
+        };
+        let out = 1.53 * modal_sum;
+        acc_sq += out * out;
+        prefix_sq.push(acc_sq);
+    }
+    let hop_samples = (hop_s * fs).round().max(1.) as usize;
+    let half_w = ((0.010 * fs).round() as usize).max(hop_samples);
+    let mut unit_rms = vec![0.0_f64; n_frames];
+    for (k, slot) in unit_rms.iter_mut().enumerate() {
+        let center = (k * hop_samples).min(count - 1);
+        let mut lo = center.saturating_sub(half_w);
+        let mut hi = (center + half_w).min(count);
+        if hi - lo < 2 * half_w && count >= 2 * half_w {
+            if lo == 0 {
+                hi = 2 * half_w;
+            } else if hi == count {
+                lo = count - 2 * half_w;
+            }
+        }
+        let len = (hi - lo).max(1) as f64;
+        *slot = ((prefix_sq[hi] - prefix_sq[lo]).max(0.0) / len).sqrt();
+    }
+    let eff_unit_at = |k: usize, g: f64, onset_ref: f64| -> f64 {
+        if use_repick_modes {
+            return unit_rms[k];
+        }
+        let cue_growth = (g / onset_ref.max(1e-4)).clamp(0.0, 4.0);
+        let sr = ((cue_growth - 0.90) / 0.80).clamp(0.0, 1.0);
+        if sr <= 0.0 {
+            return unit_rms[k];
+        }
+        let tk = k as f64 * hop_s;
+        let fk = note.hz[k];
+        let mut raw_pw = 0.0_f64;
+        let mut rel_pw = 0.0_f64;
+        for &(h, w, d, ratio) in &precomputed_modes {
+            if ratio * fk >= nyquist_margin {
+                continue;
+            }
+            let a_raw = 1.53 * w * (-d * tk).exp();
+            let eff_d = if h <= 1.5 {
+                d * (1.0 - 0.92 * sr)
+            } else {
+                d * (1.0 - 0.65 * sr)
+            };
+            let a_rel = 1.53 * w * (-eff_d * tk).exp();
+            raw_pw += 0.5 * a_raw * a_raw;
+            rel_pw += 0.5 * a_rel * a_rel;
+        }
+        if unit_rms[k] > 1e-4 && raw_pw > 1e-12 {
+            unit_rms[k] * (rel_pw / raw_pw).sqrt()
+        } else {
+            rel_pw.sqrt()
+        }
+    };
+
+    let mut onset_seed = 0.0_f64;
+    for (k, &ur) in unit_rms.iter().enumerate().take(n_frames.min(12)) {
+        let tgt = target_rms.get(k).copied().unwrap_or(0.0);
+        if ur > 1e-3 {
+            onset_seed = onset_seed.max((tgt / ur).clamp(0.0, 3.8));
+        }
+    }
+    let mut onset_ref = onset_seed.max(1e-4);
+    let mut steps = vec![0.0_f64; n_frames];
+    for pass in 0..2 {
+        for (k, step_slot) in steps.iter_mut().enumerate().take(n_frames) {
+            let tgt = target_rms.get(k).copied().unwrap_or(0.0);
+            if tgt <= 1e-7 {
+                *step_slot = 0.0;
+                continue;
+            }
+            let mut lo = 0.0_f64;
+            let mut hi = 3.85_f64;
+            for _ in 0..18 {
+                let mid = 0.5 * (lo + hi);
+                let pred = mid * eff_unit_at(k, mid, onset_ref);
+                if pred < tgt {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            *step_slot = 0.5 * (lo + hi);
+        }
+        if pass == 0 {
+            let sm0 = smooth(&steps);
+            onset_ref = sm0
+                .iter()
+                .take(12)
+                .copied()
+                .fold(0.0_f64, f64::max)
+                .max(1e-4);
+        }
+    }
+    for _ in 0..2 {
+        let sm = smooth(&steps);
+        let onset_sm = sm
+            .iter()
+            .take(12)
+            .copied()
+            .fold(0.0_f64, f64::max)
+            .max(1e-4);
+        for k in 0..n_frames {
+            let tgt = target_rms.get(k).copied().unwrap_or(0.0);
+            let pred = sm[k] * eff_unit_at(k, sm[k], onset_sm);
+            if pred > 1e-6 {
+                let corr = (tgt / pred).sqrt().clamp(0.70, 1.42);
                 steps[k] = (steps[k] * corr).clamp(0.0, 3.85);
             }
         }
@@ -5399,16 +5647,32 @@ fn analyze_pitched_with_config(
                     }
                 }
                 // Reject virtual-subharmonic chord/dyad ghosts (e.g. 4:5:6 triad @ 82.4 Hz,
-                // E4/6 @ 54.6 Hz, or 3:4 dyad @ 212.9 Hz) where H1..H3 carry negligible power.
+                // E4/6 @ 54.6 Hz, or 3:4 dyad @ 212.9 Hz) where H1..H3 carry negligible power,
+                // UNLESS H1 is physically present on a >=4-harmonic comb and YIN confirms the
+                // fundamental period over its octave (preserving formant-dominated reed/brass/voice tones).
                 let matched_pw = odd_power + even_power;
                 let low2_pw = harm_pw[1] + harm_pw[2];
                 let low3_pw = low2_pw + harm_pw[3];
-                if harmonic_count == 0
-                    || (harmonic_count < 2 && !h1_present)
-                    || low2_pw < matched_pw * 0.025
-                    || low3_pw < matched_pw * 0.06
-                {
+                if harmonic_count == 0 || (harmonic_count < 2 && !h1_present) {
                     continue;
+                }
+                if low2_pw < matched_pw * 0.025 || low3_pw < matched_pw * 0.06 {
+                    let formant_dominated_fundamental = h1_present
+                        && harmonic_count >= 4
+                        && low3_pw >= matched_pw * 0.004
+                        && match (
+                            yin_d_at(f0),
+                            (f0 * 2.0 <= cfg.max_f0)
+                                .then(|| yin_d_at(f0 * 2.0))
+                                .flatten(),
+                        ) {
+                            (Some(d1), Some(d2)) => d1 <= 0.14 && d2 >= 0.35,
+                            (Some(d1), None) => d1 <= 0.12,
+                            _ => false,
+                        };
+                    if !formant_dominated_fundamental {
+                        continue;
+                    }
                 }
                 let f0_ref = if refined_den > 0.0 {
                     (refined_num / refined_den).clamp(cfg.min_f0, cfg.max_f0)
@@ -5542,16 +5806,23 @@ fn analyze_pitched_with_config(
                 } else {
                     0.0
                 };
-                // Penalize octave-up (2*f0) candidates when 0.5*f0 has a real fundamental peak
-                // supported by >=2 odd half-harmonics or deeper YIN period alignment, OR when H1
-                // is missing at 0.5*f0 AND 0.5*f0 has strong absolute periodicity (d_sub <= 0.22 or
-                // sub_ac >= 0.62, preventing chord roots like E4 in E4+G#4+B4 from being penalized
-                // when B4=1.5*E4 and 2*G#4~2.5*E4 coincide with low chord autocorrelation).
-                let sub_octave_plausible = (sub_h1_amp >= max_spec * 0.022
-                    && (sub_odd_count >= 2 || yin_prefers_sub || sub_odd_sal_share >= 0.14))
-                    || yin_strongly_rejects_cur_for_sub
-                    || (sub_odd_count >= 2
-                        && (yin_prefers_sub || (sub_ac >= 0.62 && sub_ac >= ac * 0.90)));
+                // Suppress false sub-octave penalties when YIN positively proves `f0_ref` itself
+                // is a clean fundamental period (`d_cur <= 0.15` with weaker half-frequency support),
+                // preventing aperiodic breath/bow/hammer noise near `0.5*f0` from flipping monophonic
+                // notes down an octave while keeping full `2*f0`/`4*f0` overtone suppression in polyphony.
+                let cur_is_clean_fundamental = match (yin_d, sub_yin_d) {
+                    (Some(d_cur), Some(d_sub)) => {
+                        d_cur <= 0.14 && d_sub >= d_cur && !yin_prefers_sub && sub_ac <= ac
+                    }
+                    (Some(d_cur), None) => d_cur <= 0.12 && sub_ac <= ac,
+                    _ => false,
+                };
+                let sub_octave_plausible = !cur_is_clean_fundamental
+                    && ((sub_h1_amp >= max_spec * 0.022
+                        && (sub_odd_count >= 2 || yin_prefers_sub || sub_odd_sal_share >= 0.14))
+                        || yin_strongly_rejects_cur_for_sub
+                        || (sub_odd_count >= 2
+                            && (yin_prefers_sub || (sub_ac >= 0.62 && sub_ac >= ac * 0.90))));
                 let sub_guard = if sub_octave_plausible
                     && (sub_odd_sal_share >= 0.16
                         || (sub_odd_count >= 2 && sub_odd_sal_share >= 0.08)
@@ -5598,7 +5869,7 @@ fn analyze_pitched_with_config(
                 .all(|prev| cents_diff(h.hz, prev.hz).abs() > 35.0)
             {
                 hyps.push(h);
-                if hyps.len() == 4 {
+                if hyps.len() == 6 {
                     break;
                 }
             }
@@ -5647,15 +5918,19 @@ fn analyze_pitched_with_config(
         _ => 1,
     };
     let supports_dyad_voice = max_poly_voices >= 2;
+    let supports_triad_hold = max_poly_voices >= 3;
+    let poly_hold_frames = (win / hop_ds.max(1)).clamp(5, 11);
 
     let mut status = vec![EvidenceStatus::Silence; frame_count];
     let mut selected = vec![None::<f64>; frame_count];
     let mut prev_hz: Option<f64> = None;
+    let mut poly_miss_run = 0usize;
 
     for i in 0..frame_count {
         if levels[i] < silence_floor {
             status[i] = EvidenceStatus::Silence;
             prev_hz = None;
+            poly_miss_run = 0;
             continue;
         }
         let hyps = &frame_hyps[i];
@@ -5666,34 +5941,45 @@ fn analyze_pitched_with_config(
         if hyps.is_empty() || frame_tonal[i] < min_tonal {
             status[i] = EvidenceStatus::OutOfTarget;
             prev_hz = None;
+            poly_miss_run = 0;
             continue;
         }
         let best = &hyps[0];
         if frame_peak_hz[i] > cfg.max_f0 * 1.1 && best.harmonic_count < 2 {
             status[i] = EvidenceStatus::OutOfTarget;
             prev_hz = None;
+            poly_miss_run = 0;
             continue;
         }
         if best.score < 0.34 {
             status[i] = EvidenceStatus::OutOfTarget;
             prev_hz = None;
+            poly_miss_run = 0;
             continue;
         }
         let has_poly_continuation = supports_dyad_voice
             && prev_hz.is_some_and(|p| {
                 hyps.iter().any(|h| {
-                    h.score >= 0.38
+                    h.score >= 0.36
                         && h.harmonic_count >= 2
-                        && h.explained_fraction >= 0.18
+                        && h.explained_fraction >= 0.16
                         && cents_diff(h.hz, p).abs() < 65.0
                 })
             });
-        let min_sup_score = if has_poly_continuation { 0.38 } else { 0.44 };
+        let min_sup_score = if has_poly_continuation { 0.36 } else { 0.44 };
         if best.score < min_sup_score {
             status[i] = EvidenceStatus::Uncertain;
-            prev_hz = None;
+            if !supports_triad_hold || poly_miss_run >= poly_hold_frames {
+                prev_hz = None;
+                poly_miss_run = 0;
+            } else {
+                poly_miss_run += 1;
+            }
             continue;
         }
+
+        let is_reattack =
+            i >= 2 && levels[i] > levels[i - 1] * 1.45 && levels[i] > levels[i - 2] * 1.60;
 
         let competing = hyps
             .iter()
@@ -5702,70 +5988,99 @@ fn analyze_pitched_with_config(
         if let Some(alt) = competing {
             let ratio = alt.score / best.score.max(1e-9);
             if ratio >= 0.86 && best.explained_fraction < 0.72 {
-                let min_cont_expl = if supports_dyad_voice { 0.18 } else { 0.44 };
-                let chosen = prev_hz
-                    .and_then(|p| {
-                        let d0 = cents_diff(best.hz, p).abs();
-                        let d1 = cents_diff(alt.hz, p).abs();
-                        if d0 < 65.0 && d1 > 110.0 && best.explained_fraction >= min_cont_expl {
-                            Some(best.hz)
-                        } else if d1 < 65.0
-                            && d0 > 110.0
-                            && alt.explained_fraction >= min_cont_expl
-                            && (ratio >= 0.90 || supports_dyad_voice)
-                        {
-                            Some(alt.hz)
-                        } else if supports_dyad_voice {
-                            hyps.iter()
-                                .find(|h| {
-                                    h.score >= best.score * 0.78
-                                        && h.harmonic_count >= 2
-                                        && h.explained_fraction >= min_cont_expl
-                                        && cents_diff(h.hz, p).abs() < 65.0
-                                })
-                                .map(|h| h.hz)
-                        } else {
-                            None
-                        }
-                    })
-                    .or({
-                        if (best.score >= 0.58
-                            && best.harmonic_count >= 4
-                            && best.explained_fraction >= 0.46
-                            && best.autocorr >= 0.42
-                            && ratio < 0.96)
-                            || (supports_dyad_voice
-                                && best.score >= 0.42
-                                && best.harmonic_count >= 2
-                                && best.explained_fraction >= 0.20
-                                && alt.harmonic_count >= 2)
-                        {
-                            if supports_dyad_voice {
-                                // Anchor Voice 0 deterministically on the lowest strong chord tone.
-                                hyps.iter()
-                                    .filter(|h| {
-                                        h.score >= best.score * 0.82
-                                            && h.harmonic_count >= 2
-                                            && h.explained_fraction >= 0.20
-                                    })
-                                    .min_by(|a, b| a.hz.total_cmp(&b.hz))
-                                    .map(|h| h.hz)
-                                    .or(Some(best.hz))
-                            } else {
-                                Some(best.hz)
-                            }
-                        } else {
-                            None
-                        }
-                    });
-                if let Some(hz) = chosen {
+                let min_cont_expl = if supports_dyad_voice { 0.16 } else { 0.44 };
+                let cont_match = prev_hz.and_then(|p| {
+                    let d0 = cents_diff(best.hz, p).abs();
+                    let d1 = cents_diff(alt.hz, p).abs();
+                    if d0 < 65.0 && d1 > 110.0 && best.explained_fraction >= min_cont_expl {
+                        Some(best.hz)
+                    } else if d1 < 65.0
+                        && d0 > 110.0
+                        && alt.explained_fraction >= min_cont_expl
+                        && (ratio >= 0.90 || supports_dyad_voice)
+                    {
+                        Some(alt.hz)
+                    } else if supports_dyad_voice {
+                        hyps.iter()
+                            .find(|h| {
+                                h.score >= best.score * 0.74
+                                    && h.harmonic_count >= 2
+                                    && h.explained_fraction >= min_cont_expl
+                                    && cents_diff(h.hz, p).abs() < 65.0
+                            })
+                            .map(|h| h.hz)
+                    } else {
+                        None
+                    }
+                });
+                if let Some(hz) = cont_match {
                     status[i] = EvidenceStatus::Supported;
                     selected[i] = Some(hz);
                     prev_hz = Some(hz);
+                    poly_miss_run = 0;
+                    continue;
+                }
+                if supports_triad_hold
+                    && prev_hz.is_some()
+                    && !is_reattack
+                    && poly_miss_run < poly_hold_frames
+                {
+                    poly_miss_run += 1;
+                    status[i] = EvidenceStatus::Uncertain;
+                    selected[i] = None;
+                    continue;
+                }
+                let anchor = if (best.score >= 0.58
+                    && best.harmonic_count >= 4
+                    && best.explained_fraction >= 0.46
+                    && best.autocorr >= 0.42
+                    && ratio < 0.96)
+                    || (supports_dyad_voice
+                        && best.score >= 0.42
+                        && best.harmonic_count >= 2
+                        && best.explained_fraction >= 0.20
+                        && alt.harmonic_count >= 2)
+                {
+                    if supports_triad_hold {
+                        // Anchor Voice 0 deterministically on the lowest strong chord tone.
+                        hyps.iter()
+                            .filter(|h| {
+                                h.score >= best.score * 0.82
+                                    && h.harmonic_count >= 2
+                                    && h.explained_fraction >= 0.22
+                                    && (h.autocorr >= 0.35
+                                        || h.yin_confidence.unwrap_or(0.0) >= 0.62
+                                        || h.explained_fraction >= 0.28)
+                            })
+                            .min_by(|a, b| a.hz.total_cmp(&b.hz))
+                            .map(|h| h.hz)
+                            .or(Some(best.hz))
+                    } else if supports_dyad_voice {
+                        hyps.iter()
+                            .filter(|h| {
+                                h.score >= best.score * 0.78
+                                    && h.harmonic_count >= 2
+                                    && h.explained_fraction >= 0.16
+                            })
+                            .min_by(|a, b| a.hz.total_cmp(&b.hz))
+                            .map(|h| h.hz)
+                            .or(Some(best.hz))
+                    } else {
+                        Some(best.hz)
+                    }
+                } else {
+                    None
+                };
+                if let Some(hz) = anchor {
+                    status[i] = EvidenceStatus::Supported;
+                    selected[i] = Some(hz);
+                    prev_hz = Some(hz);
+                    poly_miss_run = 0;
                 } else {
                     status[i] = EvidenceStatus::Uncertain;
                     selected[i] = None;
                     prev_hz = None;
+                    poly_miss_run = 0;
                 }
                 continue;
             }
@@ -5773,15 +6088,23 @@ fn analyze_pitched_with_config(
 
         let chosen_hz = if let Some(p) = prev_hz {
             if supports_dyad_voice {
-                hyps.iter()
-                    .find(|h| {
-                        h.score >= best.score * 0.78
-                            && h.harmonic_count >= 2
-                            && h.explained_fraction >= 0.18
-                            && cents_diff(h.hz, p).abs() < 65.0
-                    })
-                    .map(|h| h.hz)
-                    .unwrap_or(best.hz)
+                if let Some(h) = hyps.iter().find(|h| {
+                    h.score >= best.score * 0.74
+                        && h.harmonic_count >= 2
+                        && h.explained_fraction >= 0.16
+                        && cents_diff(h.hz, p).abs() < 65.0
+                }) {
+                    h.hz
+                } else if supports_triad_hold && !is_reattack && poly_miss_run < poly_hold_frames {
+                    // Hold stream continuity across brief single-window (`poly_hold_frames`) phase-beating
+                    // nulls instead of swapping Voice 0 onto an upper chord tone (`B4` / `Ab5`).
+                    poly_miss_run += 1;
+                    status[i] = EvidenceStatus::Uncertain;
+                    selected[i] = None;
+                    continue;
+                } else {
+                    best.hz
+                }
             } else {
                 hyps.iter()
                     .filter(|h| h.score >= best.score * 0.94)
@@ -5795,12 +6118,15 @@ fn analyze_pitched_with_config(
                     .map(|h| h.hz)
                     .unwrap_or(best.hz)
             }
-        } else if supports_dyad_voice && best.explained_fraction < 0.72 {
+        } else if supports_triad_hold && best.explained_fraction < 0.72 {
             hyps.iter()
                 .filter(|h| {
                     h.score >= best.score * 0.82
                         && h.harmonic_count >= 2
-                        && h.explained_fraction >= 0.20
+                        && h.explained_fraction >= 0.22
+                        && (h.autocorr >= 0.35
+                            || h.yin_confidence.unwrap_or(0.0) >= 0.62
+                            || h.explained_fraction >= 0.28)
                 })
                 .min_by(|a, b| a.hz.total_cmp(&b.hz))
                 .map(|h| h.hz)
@@ -5812,6 +6138,7 @@ fn analyze_pitched_with_config(
         status[i] = EvidenceStatus::Supported;
         selected[i] = Some(chosen_hz);
         prev_hz = Some(chosen_hz);
+        poly_miss_run = 0;
     }
 
     let mut idx = 0;
@@ -5852,6 +6179,8 @@ fn analyze_pitched_with_config(
             f[i] = selected[i].unwrap_or(0.0);
         }
     }
+    let is_sustained_family = source_for_headroom
+        .is_some_and(|src| is_continuously_driven_kind(src.regen_model.family_kind));
     let mut j = 0;
     while j < frame_count {
         if f[j] > 0.0 {
@@ -5863,14 +6192,39 @@ fn analyze_pitched_with_config(
             j += 1;
         }
         let gap_len = j - a;
+        let neighbor_min_lvl = if a > 0 && j < frame_count {
+            levels[a - 1].min(levels[j])
+        } else {
+            0.0
+        };
         let bridgeable = (gap_len <= 3
             && (a..j)
                 .all(|k| status[k] == EvidenceStatus::Uncertain && levels[k] >= silence_floor))
+            || (supports_triad_hold
+                && a > 0
+                && j < frame_count
+                && gap_len <= poly_hold_frames
+                && cents_diff(f[a - 1], f[j]).abs() < 55.0
+                && (a..j).all(|k| {
+                    status[k] == EvidenceStatus::Uncertain && levels[k] >= silence_floor * 1.5
+                }))
             || (gap_len <= 6
                 && (a..j).all(|k| {
                     status[k] != EvidenceStatus::Silence
                         && levels[k] >= silence_floor * 1.8
                         && frame_tonal[k] >= 0.50
+                }))
+            || (is_sustained_family
+                && !supports_dyad_voice
+                && a > 0
+                && j < frame_count
+                && gap_len <= 6
+                && cents_diff(f[a - 1], f[j]).abs() < 45.0
+                && (a..j).all(|k| {
+                    status[k] != EvidenceStatus::Silence
+                        && levels[k] >= silence_floor * 1.8
+                        && levels[k] >= neighbor_min_lvl * 0.50
+                        && frame_tonal[k] >= 0.24
                 }));
         if a > 0 && j < frame_count && bridgeable && cents_diff(f[a - 1], f[j]).abs() < 100.0 {
             let (l, r) = (f[a - 1], f[j]);
@@ -6071,6 +6425,17 @@ fn analyze_pitched_with_config(
     let source_sustained_kind = source_for_headroom
         .map(|src| src.regen_model.family_kind)
         .filter(|&k| is_continuously_driven_kind(k));
+    let source_struck_kind = source_for_headroom
+        .map(|src| src.regen_model.family_kind)
+        .filter(|&k| {
+            !is_continuously_driven_kind(k)
+                && !matches!(
+                    k,
+                    crate::studio_catalog::SourceRegenKind::Neutral
+                        | crate::studio_catalog::SourceRegenKind::PluckedElectric
+                        | crate::studio_catalog::SourceRegenKind::AmpCabinet
+                )
+        });
 
     let mut notes: Vec<Note> = Vec::new();
     let mut i = 0;
@@ -6174,6 +6539,8 @@ fn analyze_pitched_with_config(
             };
             note.level_steps = if let Some(kind) = source_sustained_kind {
                 calibrate_sustained_level_steps(&note, &raw_levels[a..b], rate, kind)
+            } else if let Some(kind) = source_struck_kind {
+                calibrate_source_struck_level_steps(&note, &raw_levels[a..b], rate, HOP_S, kind)
             } else {
                 calibrate_level_steps(&note, &raw_levels[a..b], rate, HOP_S)
             };
@@ -6503,6 +6870,8 @@ fn analyze_pitched_with_config(
                     };
                     sec_note.level_steps = if let Some(kind) = source_sustained_kind {
                         calibrate_sustained_level_steps(&sec_note, &sec_raw, rate, kind)
+                    } else if let Some(kind) = source_struck_kind {
+                        calibrate_source_struck_level_steps(&sec_note, &sec_raw, rate, HOP_S, kind)
                     } else {
                         calibrate_level_steps(&sec_note, &sec_raw, rate, HOP_S)
                     };
@@ -7819,6 +8188,11 @@ pub struct PitchInterpretationConfig {
     pub note_consistency_enabled: bool,
     #[serde(default = "default_note_consistency_strength")]
     pub note_consistency_strength: f64,
+    /// True once the user has explicitly adjusted `note_consistency_strength` (or after first
+    /// interactive enablement), ensuring an explicit `35%` (`0.35`) setting is never overwritten
+    /// by `INITIAL_SPEC_CONSISTENCY_STRENGTH` (`0.50`) when toggling consistency `OFF -> ON`.
+    #[serde(default)]
+    pub note_consistency_strength_configured: bool,
     #[serde(default)]
     pub note_consistency_mode: NoteConsistencyTargetMode,
     #[serde(default)]
@@ -7841,6 +8215,7 @@ impl Default for PitchInterpretationConfig {
             preserve_bend_slide_threshold_cents: default_preserve_bend_slide_threshold_cents(),
             note_consistency_enabled: false,
             note_consistency_strength: default_note_consistency_strength(),
+            note_consistency_strength_configured: false,
             note_consistency_mode: NoteConsistencyTargetMode::Auto,
             manual_scale_root_pc: 0,
             manual_scale_mask: default_manual_scale_mask(),
@@ -7882,6 +8257,7 @@ impl PitchInterpretationConfig {
             } else {
                 default_note_consistency_strength()
             },
+            note_consistency_strength_configured: self.note_consistency_strength_configured,
             note_consistency_mode: self.note_consistency_mode,
             manual_scale_root_pc: self.manual_scale_root_pc % 12,
             manual_scale_mask: if mask == 0 {

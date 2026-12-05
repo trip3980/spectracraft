@@ -550,6 +550,44 @@ pub struct LoudnessMeasurement {
     pub note: Option<String>,
 }
 
+/// Observational 40 ms time-resolved YIN pitch frame measured directly from rendered PCM audio (`Priority 11`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MeasuredPitchFrame {
+    pub time_s: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub f0_hz: Option<f64>,
+    pub rms_linear: f64,
+    pub yin_cmndf: f64,
+    #[serde(default)]
+    pub ambiguous_polyphonic: bool,
+}
+
+/// Revision-bound rendered-audio pitch observation for a Stage 1 note span (`Priority 11`).
+/// Distinguishes actual waveform measurement from requested synthesis targets, polyphonic ambiguity,
+/// muted/silent spans, and not-yet-measured takes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum RenderedPitchObservation {
+    NotMeasured,
+    Muted,
+    Silent,
+    AmbiguousPolyphonic,
+    Unresolved,
+    MeasuredHz(f64),
+}
+
+impl RenderedPitchObservation {
+    pub fn display_text(self) -> String {
+        match self {
+            Self::NotMeasured => "NOT MEASURED".to_owned(),
+            Self::Muted => "MUTED".to_owned(),
+            Self::Silent => "SILENT".to_owned(),
+            Self::AmbiguousPolyphonic => "AMBIGUOUS (poly)".to_owned(),
+            Self::Unresolved => "UNRESOLVED".to_owned(),
+            Self::MeasuredHz(hz) => format!("{hz:.1} Hz"),
+        }
+    }
+}
+
 /// Revision-bound observational measurement for an immutable audio buffer (`SC-LIB-012`, P2).
 /// Strictly observational: never alters audio buffers, settings, or transport clocks.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -570,6 +608,267 @@ pub struct ArtifactMeasurement {
     pub dc_offset: f64,
     pub spectral: Option<SpectralDistribution>,
     pub loudness: LoudnessMeasurement,
+    /// Time-resolved YIN pitch observations measured directly from this artifact's PCM waveform.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pitch_frames: Vec<MeasuredPitchFrame>,
+}
+
+impl ArtifactMeasurement {
+    /// Resolve the actual rendered waveform pitch over `[start_s, end_s]` for a Stage 1 note cue.
+    pub fn resolve_rendered_note_pitch(
+        &self,
+        start_s: f64,
+        end_s: f64,
+        is_polyphonic_group: bool,
+        is_muted: bool,
+    ) -> RenderedPitchObservation {
+        if is_muted {
+            return RenderedPitchObservation::Muted;
+        }
+        if self.validity == MeasurementValidity::Silent {
+            return RenderedPitchObservation::Silent;
+        }
+        if is_polyphonic_group {
+            return RenderedPitchObservation::AmbiguousPolyphonic;
+        }
+        if self.pitch_frames.is_empty() || end_s <= start_s {
+            return RenderedPitchObservation::NotMeasured;
+        }
+        let span = end_s - start_s;
+        let trim = (span * 0.12).min(0.035);
+        let lo = start_s + trim;
+        let hi = (end_s - trim).max(lo + 0.005);
+        let mut in_span: Vec<&MeasuredPitchFrame> = self
+            .pitch_frames
+            .iter()
+            .filter(|pf| pf.time_s >= lo - 0.020 && pf.time_s <= hi + 0.020)
+            .collect();
+        if in_span.is_empty() {
+            let mid = 0.5 * (start_s + end_s);
+            if let Some(nearest) = self
+                .pitch_frames
+                .iter()
+                .min_by(|a, b| (a.time_s - mid).abs().total_cmp(&(b.time_s - mid).abs()))
+            {
+                if (nearest.time_s - mid).abs() <= 0.050 {
+                    in_span.push(nearest);
+                }
+            }
+        }
+        if in_span.is_empty() {
+            return RenderedPitchObservation::Unresolved;
+        }
+        let active: Vec<&MeasuredPitchFrame> = in_span
+            .into_iter()
+            .filter(|pf| pf.rms_linear > 1e-4)
+            .collect();
+        if active.is_empty() {
+            return RenderedPitchObservation::Silent;
+        }
+        let ambig_count = active.iter().filter(|pf| pf.ambiguous_polyphonic).count();
+        if ambig_count * 2 >= active.len() {
+            return RenderedPitchObservation::AmbiguousPolyphonic;
+        }
+        let mut voiced_hz: Vec<f64> = active.iter().filter_map(|pf| pf.f0_hz).collect();
+        if voiced_hz.is_empty() {
+            return RenderedPitchObservation::Unresolved;
+        }
+        voiced_hz.sort_by(f64::total_cmp);
+        let med = voiced_hz[voiced_hz.len() / 2];
+        // Flag severe bimodal instability (>120 cents IQR across supposed single note) as ambiguous.
+        if voiced_hz.len() >= 4 {
+            let q1 = voiced_hz[voiced_hz.len() / 4];
+            let q3 = voiced_hz[(voiced_hz.len() * 3) / 4];
+            if q1 > 0.0 && 1200.0 * (q3 / q1).log2() > 120.0 {
+                return RenderedPitchObservation::AmbiguousPolyphonic;
+            }
+        }
+        RenderedPitchObservation::MeasuredHz(med)
+    }
+}
+
+fn compute_rendered_pitch_frames(
+    samples: &[f32],
+    channels: u16,
+    sample_rate: u32,
+    is_silent: bool,
+) -> Vec<MeasuredPitchFrame> {
+    if is_silent || sample_rate < 8_000 {
+        return Vec::new();
+    }
+    let ch = usize::from(channels.max(1));
+    let frames = samples.len() / ch;
+    let decim = (sample_rate / 8_000).clamp(1, 12) as usize;
+    let ds_rate = f64::from(sample_rate) / decim as f64;
+    let ds_len = frames / decim;
+    let win = ((0.080 * ds_rate).round() as usize).clamp(64, 1024);
+    if ds_len < win {
+        return Vec::new();
+    }
+    let mut mono_ds = Vec::with_capacity(ds_len);
+    for d_idx in 0..ds_len {
+        let base_f = d_idx * decim;
+        let mut acc = 0.0_f64;
+        for sub in 0..decim {
+            let idx = (base_f + sub) * ch;
+            let s = if ch == 1 {
+                f64::from(samples[idx])
+            } else {
+                0.5 * (f64::from(samples[idx]) + f64::from(samples[idx + 1]))
+            };
+            acc += s;
+        }
+        mono_ds.push(acc / decim as f64);
+    }
+    let hop = ((0.040 * ds_rate).round() as usize).max(1);
+    let half_w = win / 2;
+    let min_tau = ((ds_rate / 2200.0).floor() as usize).max(2);
+    let max_tau = ((ds_rate / 32.0).ceil() as usize).min(half_w.saturating_sub(2));
+    if min_tau >= max_tau {
+        return Vec::new();
+    }
+    let mut d_buf = vec![0.0_f64; max_tau + 2];
+    let mut cmndf = vec![1.0_f64; max_tau + 2];
+    let mut out = Vec::with_capacity((ds_len - win) / hop + 1);
+    let mut start = 0usize;
+    while start + win <= ds_len {
+        let seg = &mono_ds[start..start + win];
+        let time_s = (start + half_w) as f64 / ds_rate;
+        let rms = (seg.iter().map(|&v| v * v).sum::<f64>() / win as f64).sqrt();
+        if rms <= 1e-4 {
+            out.push(MeasuredPitchFrame {
+                time_s,
+                f0_hz: None,
+                rms_linear: rms,
+                yin_cmndf: 1.0,
+                ambiguous_polyphonic: false,
+            });
+            start += hop;
+            continue;
+        }
+        let mut running = 0.0_f64;
+        for tau in 1..=max_tau + 1 {
+            let mut sum = 0.0_f64;
+            for j in 0..half_w {
+                let diff = seg[j] - seg[j + tau];
+                sum += diff * diff;
+            }
+            d_buf[tau] = sum;
+            running += sum;
+            cmndf[tau] = if running > 1e-24 {
+                sum * (tau as f64) / running
+            } else {
+                1.0
+            };
+        }
+        let mut chosen_tau: Option<usize> = None;
+        let mut tau = min_tau;
+        while tau <= max_tau {
+            if cmndf[tau] < 0.16 {
+                while tau < max_tau && cmndf[tau + 1] < cmndf[tau] {
+                    tau += 1;
+                }
+                chosen_tau = Some(tau);
+                break;
+            }
+            tau += 1;
+        }
+        if chosen_tau.is_none() {
+            let mut best_t = min_tau;
+            let mut best_v = cmndf[min_tau];
+            for (t, &v) in cmndf.iter().enumerate().take(max_tau + 1).skip(min_tau + 1) {
+                if v < best_v {
+                    best_v = v;
+                    best_t = t;
+                }
+            }
+            if best_v <= 0.32 {
+                chosen_tau = Some(best_t);
+            }
+        }
+        if let Some(t0) = chosen_tau {
+            let min_d = cmndf[t0];
+            let interp_tau = if t0 > 1 && t0 <= max_tau {
+                let s0 = cmndf[t0 - 1];
+                let s1 = cmndf[t0];
+                let s2 = cmndf[t0 + 1];
+                let denom = 2.0 * (2.0 * s1 - s2 - s0);
+                if denom.abs() > 1e-12 {
+                    (t0 as f64 + (s2 - s0) / denom).clamp(t0 as f64 - 0.5, t0 as f64 + 0.5)
+                } else {
+                    t0 as f64
+                }
+            } else {
+                t0 as f64
+            };
+            let f0 = ds_rate / interp_tau;
+            // Detect polyphonic ambiguity: either mediocre CMNDF (>0.22) alongside an incommensurate
+            // competing period dip (<0.34), or a 3:4 / 4:5:6 chord virtual subharmonic where YIN finds
+            // a clean common period (`f0 = root / 4`) whose lower harmonics H1..H3 are spectrally absent.
+            let mut incommensurate_dip = false;
+            if min_d > 0.14 {
+                for t in min_tau..=max_tau {
+                    if cmndf[t] <= (min_d * 1.35).max(0.28)
+                        && cmndf[t] <= cmndf[t - 1]
+                        && cmndf[t] <= cmndf[t + 1]
+                    {
+                        let ratio = (t as f64) / interp_tau;
+                        let near_int = (ratio - ratio.round().max(1.0)).abs() <= 0.08
+                            || ((1.0 / ratio) - (1.0 / ratio).round().max(1.0)).abs() <= 0.08;
+                        if !near_int {
+                            incommensurate_dip = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            let n_w = win.max(1);
+            let harm_power = |h_mult: usize| -> f64 {
+                let fh = (h_mult as f64) * f0;
+                if fh >= 0.48 * ds_rate {
+                    return 0.0;
+                }
+                let omega = std::f64::consts::TAU * fh / ds_rate;
+                let mut re = 0.0_f64;
+                let mut im = 0.0_f64;
+                for (idx, &x) in seg.iter().enumerate() {
+                    let w = 0.5 * (1.0 - (std::f64::consts::TAU * idx as f64 / n_w as f64).cos());
+                    let ang = omega * idx as f64;
+                    re += x * w * ang.cos();
+                    im -= x * w * ang.sin();
+                }
+                re * re + im * im
+            };
+            let low2_pw = harm_power(1) + harm_power(2);
+            let upper_chord_pw = harm_power(3) + harm_power(4) + harm_power(5) + harm_power(6);
+            let virtual_chord_subharmonic =
+                upper_chord_pw > 1e-12 && low2_pw < upper_chord_pw * 0.04;
+            let ambiguous =
+                min_d > 0.26 || (min_d > 0.16 && incommensurate_dip) || virtual_chord_subharmonic;
+            out.push(MeasuredPitchFrame {
+                time_s,
+                f0_hz: (!ambiguous).then_some(f0),
+                rms_linear: rms,
+                yin_cmndf: min_d,
+                ambiguous_polyphonic: ambiguous,
+            });
+        } else {
+            // Active RMS > 1e-4 with no single period <= 0.32: check if harmonic comb beats (chord) vs noise
+            let min_v = cmndf[min_tau..=max_tau]
+                .iter()
+                .copied()
+                .fold(1.0_f64, f64::min);
+            out.push(MeasuredPitchFrame {
+                time_s,
+                f0_hz: None,
+                rms_linear: rms,
+                yin_cmndf: min_v,
+                ambiguous_polyphonic: min_v < 0.62,
+            });
+        }
+        start += hop;
+    }
+    out
 }
 
 fn finite_opt(v: f64) -> Option<f64> {
@@ -871,6 +1170,7 @@ pub fn compute_artifact_measurement(
     };
 
     let loudness = compute_ebur128_loudness(samples, channels, sample_rate, duration_s, is_silent);
+    let pitch_frames = compute_rendered_pitch_frames(samples, channels, sample_rate, is_silent);
     let validity = if is_silent {
         MeasurementValidity::Silent
     } else if duration_s < 0.4 {
@@ -896,6 +1196,7 @@ pub fn compute_artifact_measurement(
         dc_offset,
         spectral,
         loudness,
+        pitch_frames,
     })
 }
 
@@ -1058,5 +1359,47 @@ mod artifact_measurement_tests {
         let spec_split = m_split.spectral.as_ref().unwrap();
         assert!((spec_split.low_pct - 50.0).abs() < 2.0);
         assert!((spec_split.high_pct - 50.0).abs() < 2.0);
+    }
+
+    #[test]
+    fn rendered_pitch_observation_distinguishes_measured_hz_polyphony_and_mute() {
+        let rate = 44_100;
+        let tone_440 = sine_wave(rate, 1.0, 440.0, 0.35);
+        let m_mono =
+            compute_artifact_measurement(31, "sha-440".into(), &tone_440, 1, rate).unwrap();
+        match m_mono.resolve_rendered_note_pitch(0.10, 0.90, false, false) {
+            RenderedPitchObservation::MeasuredHz(hz) => {
+                assert!(
+                    (hz - 440.0).abs() < 3.0,
+                    "expected ~440 Hz from rendered waveform, got {hz:.2} Hz"
+                );
+            }
+            other => panic!("expected MeasuredHz(~440), got {other:?}"),
+        }
+        assert_eq!(
+            m_mono.resolve_rendered_note_pitch(0.10, 0.90, false, true),
+            RenderedPitchObservation::Muted
+        );
+        assert_eq!(
+            m_mono.resolve_rendered_note_pitch(0.10, 0.90, true, false),
+            RenderedPitchObservation::AmbiguousPolyphonic
+        );
+
+        // Simultaneous major triad waveform without explicit group flag also resolves as AmbiguousPolyphonic
+        let n = rate as usize;
+        let triad: Vec<f32> = (0..n)
+            .map(|i| {
+                let t = i as f64 / f64::from(rate);
+                (0.22 * (TAU * 329.63 * t).sin()
+                    + 0.22 * (TAU * 415.30 * t).sin()
+                    + 0.22 * (TAU * 493.88 * t).sin()) as f32
+            })
+            .collect();
+        let m_triad =
+            compute_artifact_measurement(32, "sha-triad".into(), &triad, 1, rate).unwrap();
+        assert_eq!(
+            m_triad.resolve_rendered_note_pitch(0.10, 0.90, false, false),
+            RenderedPitchObservation::AmbiguousPolyphonic
+        );
     }
 }

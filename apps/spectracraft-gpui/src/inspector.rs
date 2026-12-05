@@ -16,7 +16,9 @@ use crate::app::SpectraCraftGpuiApp;
 use gpui::{Context, IntoElement, SharedString, div, prelude::*, px, rgb};
 use spectracraft_mono::app_session::{DisplayTake, ExportTarget};
 use spectracraft_mono::capture::DryReviewStatus;
-use spectracraft_mono::metrics::{ArtifactMeasurement, MeasurementValidity};
+use spectracraft_mono::metrics::{
+    ArtifactMeasurement, MeasurementValidity, RenderedPitchObservation,
+};
 use spectracraft_mono::pipeline::PluginId;
 use spectracraft_mono::region_edit::RegionFixAction;
 use spectracraft_mono::reperform::{
@@ -793,10 +795,50 @@ fn render_reconstruct_settings_card(
         )
 }
 
+/// Format the 6-stage pitch lineage line (`Priority 11`) distinguishing measured evidence,
+/// neutral (`A0`) interpretation, contextual (`A1`/consistency) selection, manual patch target,
+/// requested synthesis frequency (`Req`), and revision-bound rendered waveform pitch (`Rendered pitch`).
+pub fn format_note_pitch_lineage(
+    note: &spectracraft_mono::reperform::NoteSummaryReport,
+    reference_a4_hz: f64,
+    rendered_take_sha256: Option<&str>,
+    rendered_take_offset_s: f64,
+    rendered_measurement: Option<&ArtifactMeasurement>,
+) -> String {
+    let meas_hz = note.median_hz;
+    let neutral_hz = note.neutral_interpreted_hz();
+    let ctx_hz = note.contextual_selected_hz();
+    let target_label = note.manual_target_label();
+    let req_hz = note.effective_requested_hz(reference_a4_hz);
+    let chord_size = note.chord_member_indices.len();
+    let chord_label = if chord_size > 1 {
+        format!("Chord ({chord_size})")
+    } else {
+        "Solo".to_owned()
+    };
+    let rendered_obs = if note.muted {
+        RenderedPitchObservation::Muted
+    } else if let (Some(expected_sha), Some(m)) = (rendered_take_sha256, rendered_measurement)
+        && m.artifact_sha256 == expected_sha
+    {
+        let start_s = (note.start - rendered_take_offset_s).max(0.0);
+        let end_s = (note.end - rendered_take_offset_s).max(0.0);
+        m.resolve_rendered_note_pitch(start_s, end_s, chord_size > 1, note.muted)
+    } else {
+        RenderedPitchObservation::NotMeasured
+    };
+    format!(
+        "Lineage: Meas {meas_hz:.1}Hz → Neutral {neutral_hz:.1}Hz → Ctx {ctx_hz:.1}Hz ({:+.1}c) → Man {target_label} → Req {req_hz:.1}Hz → Rendered pitch: {} · {chord_label}",
+        note.auto_placement_cents,
+        rendered_obs.display_text()
+    )
+}
+
 fn render_note_refinement_card(
     app: &SpectraCraftGpuiApp,
     source_cap: SourceAnalysisCapability,
     evidence_sha_short: &str,
+    rendered_measurement: Option<&ArtifactMeasurement>,
     cx: &mut Context<SpectraCraftGpuiApp>,
 ) -> gpui::Div {
     let has_dry = app.session.dry.is_some();
@@ -860,40 +902,27 @@ fn render_note_refinement_card(
         "Regenerate Stage 1 dry audio to inspect & refine notes.".to_owned()
     };
 
+    let (rendered_sha, rendered_offset_s): (Option<&str>, f64) = if app.session.display.take
+        == DisplayTake::CandidatePreview
+        && let Some(cand) = &app.session.candidate_preview
+    {
+        (
+            Some(cand.artifact.sha256.as_str()),
+            cand.excerpt_span[0] as f64 / f64::from(cand.artifact.sample_rate.max(1)),
+        )
+    } else if let Some(dry) = &app.session.dry {
+        (Some(dry.sha256.as_str()), 0.0)
+    } else {
+        (None, 0.0)
+    };
+
     let target_and_chord_line = if let Some(n) = &selected_note {
-        let meas_hz = n.median_hz;
-        let interp_hz = meas_hz * 2.0_f64.powf(n.auto_placement_cents / 1200.0);
-        let (target_label, rendered_hz) = if let Some(midi) = n.target_midi {
-            let tgt_hz = app.session.voicing.pitch_interpretation.reference_a4_hz
-                * 2.0_f64.powf((f64::from(midi) - 69.0) / 12.0);
-            let eff_hz = tgt_hz * 2.0_f64.powf(n.pitch_offset_cents / 1200.0);
-            (
-                format!("MIDI {midi} ({:+.0}c)", n.pitch_offset_cents),
-                eff_hz,
-            )
-        } else if let Some(hz) = n.target_hz {
-            let eff_hz = hz * 2.0_f64.powf(n.pitch_offset_cents / 1200.0);
-            (
-                format!("{hz:.1} Hz ({:+.0}c)", n.pitch_offset_cents),
-                eff_hz,
-            )
-        } else {
-            let eff_hz = interp_hz * 2.0_f64.powf(n.pitch_offset_cents / 1200.0);
-            let man_lbl = if n.pitch_offset_cents.abs() > 0.05 {
-                format!("Offset {:+.1}c", n.pitch_offset_cents)
-            } else {
-                "Contour".to_owned()
-            };
-            (man_lbl, eff_hz)
-        };
-        let chord_label = if chord_size > 1 {
-            format!("Chord ({chord_size})")
-        } else {
-            "Solo".to_owned()
-        };
-        format!(
-            "Lineage: Meas {meas_hz:.1}Hz → Interp {interp_hz:.1}Hz ({:+.1}c) → Man {target_label} → Rend {rendered_hz:.1}Hz · {chord_label}",
-            n.auto_placement_cents
+        format_note_pitch_lineage(
+            n,
+            app.session.voicing.pitch_interpretation.reference_a4_hz,
+            rendered_sha,
+            rendered_offset_s,
+            rendered_measurement,
         )
     } else {
         "Explicit MIDI/Hz targets, pitch lineage & simultaneous chord tools idle.".to_owned()
@@ -2275,6 +2304,7 @@ fn render_measurement_card(
 pub fn render_inspector(
     app: &SpectraCraftGpuiApp,
     measurement: Option<&ArtifactMeasurement>,
+    rendered_pitch_measurement: Option<&ArtifactMeasurement>,
     cx: &mut Context<SpectraCraftGpuiApp>,
 ) -> impl IntoElement {
     let source_entry = app.session.current_source_entry();
@@ -2300,7 +2330,13 @@ pub fn render_inspector(
 
     let stage1 = render_stage1_card(app, source_cap, &dry_sha_short, &evidence_sha_short, cx);
     let reconstruct_card = render_reconstruct_settings_card(app, source_cap, cx);
-    let refinement_card = render_note_refinement_card(app, source_cap, &evidence_sha_short, cx);
+    let refinement_card = render_note_refinement_card(
+        app,
+        source_cap,
+        &evidence_sha_short,
+        rendered_pitch_measurement,
+        cx,
+    );
     let review_card = render_review_card(app, &dry_sha_short, cx);
     let stage2 = render_stage2_card(app, cx);
     let stage345 = render_stage345_card(app, &cap_sha_short, cx);

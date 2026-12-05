@@ -1,0 +1,435 @@
+{
+  "schema_version": "1.1.0",
+  "extends_frozen_manifest": "spectracraft-mono/source-qualification/clean-reference-manifest.json",
+  "extends_frozen_manifest_sha256": "994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260",
+  "grouping_key": "(dataset, instrument_instance, performer_identity)",
+  "cross_partition_group_overlap_count": 0,
+  "partition_counts": {
+    "development_v1_0_cases": 23,
+    "validation_v1_0_cases": 14,
+    "untouched_holdout_new_cases": 6
+  },
+  "development_groups": [
+    "GuitarSet::Player_00",
+    "PianoTriad::piano_4",
+    "QMUL_Disklavier::Grand_Piano",
+    "TinySOL::Bass_Tuba",
+    "TinySOL::Bassoon",
+    "TinySOL::Clarinet_Bb",
+    "TinySOL::Contrabass",
+    "TinySOL::Flute",
+    "TinySOL::Horn",
+    "TinySOL::Violin"
+  ],
+  "validation_groups": [
+    "TinySOL::Accordion",
+    "TinySOL::Oboe",
+    "TinySOL::Sax_Alto",
+    "TinySOL::Trombone",
+    "TinySOL::Trumpet_C",
+    "TinySOL::Viola",
+    "TinySOL::Violoncello",
+    "VocalSet::female9",
+    "VocalSet::male4"
+  ],
+  "untouched_holdout_groups": [
+    "GuitarSet::Player_01",
+    "VocalSet::female2",
+    "VocalSet::male2"
+  ],
+  "v1_0_case_assignments": [
+    {
+      "case_id": "clean_tinysol_violin_g3_mf",
+      "provenance_group": "TinySOL::Violin",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`violin_g3_mf` segmentation, `violin_e5_mf` octave check, `violin_e6_mf` high-register lock).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_violin_a4_mf",
+      "provenance_group": "TinySOL::Violin",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`violin_g3_mf` segmentation, `violin_e5_mf` octave check, `violin_e6_mf` high-register lock).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_violin_e5_mf",
+      "provenance_group": "TinySOL::Violin",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`violin_g3_mf` segmentation, `violin_e5_mf` octave check, `violin_e6_mf` high-register lock).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_violin_e6_mf",
+      "provenance_group": "TinySOL::Violin",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`violin_g3_mf` segmentation, `violin_e5_mf` octave check, `violin_e6_mf` high-register lock).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_viola_c3_mf",
+      "provenance_group": "TinySOL::Viola",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned bowed middle-register soloist group (`viola_c3_mf`, `viola_d4_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_viola_d4_mf",
+      "provenance_group": "TinySOL::Viola",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned bowed middle-register soloist group (`viola_c3_mf`, `viola_d4_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_cello_c2_mf",
+      "provenance_group": "TinySOL::Violoncello",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned bowed low-register soloist group (`cello_c2_mf`, `cello_c3_mf`, `cello_c4_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_cello_c3_mf",
+      "provenance_group": "TinySOL::Violoncello",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned bowed low-register soloist group (`cello_c2_mf`, `cello_c3_mf`, `cello_c4_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_cello_c4_mf",
+      "provenance_group": "TinySOL::Violoncello",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned bowed low-register soloist group (`cello_c2_mf`, `cello_c3_mf`, `cello_c4_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_contrabass_e1_mf",
+      "provenance_group": "TinySOL::Contrabass",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.5 (`contrabass_e1_mf` sub-50 Hz wide-window & octave lock, `contrabass_e2_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_contrabass_e2_mf",
+      "provenance_group": "TinySOL::Contrabass",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.5 (`contrabass_e1_mf` sub-50 Hz wide-window & octave lock, `contrabass_e2_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_flute_c4_pp",
+      "provenance_group": "TinySOL::Flute",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`flute_c4_pp` / `flute_c5_pp` quiet pp floor & `flute_e6_pp`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_flute_c5_pp",
+      "provenance_group": "TinySOL::Flute",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`flute_c4_pp` / `flute_c5_pp` quiet pp floor & `flute_e6_pp`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_flute_e6_pp",
+      "provenance_group": "TinySOL::Flute",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`flute_c4_pp` / `flute_c5_pp` quiet pp floor & `flute_e6_pp`).",
+      "retain_reference_uncertainty": false
+    },
+    {
+      "case_id": "clean_tinysol_clarinet_f3_mf",
+      "provenance_group": "TinySOL::Clarinet_Bb",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.5 (`clarinet_f3_mf` & `clarinet_a5_mf` odd-harmonic cylindrical bore).",
+      "retain_reference_uncertainty": false
+    },
+    {
+      "case_id": "clean_tinysol_clarinet_a5_mf",
+      "provenance_group": "TinySOL::Clarinet_Bb",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.5 (`clarinet_f3_mf` & `clarinet_a5_mf` odd-harmonic cylindrical bore).",
+      "retain_reference_uncertainty": false
+    },
+    {
+      "case_id": "clean_tinysol_oboe_a4_mf",
+      "provenance_group": "TinySOL::Oboe",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned conical double-reed soloist group (`oboe_a4_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_bassoon_c2_mf",
+      "provenance_group": "TinySOL::Bassoon",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`bassoon_e4_mf` weak-H1 +18 dB H2 threshold & `bassoon_c2_mf` unvoiced boundary).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_bassoon_e4_mf",
+      "provenance_group": "TinySOL::Bassoon",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`bassoon_e4_mf` weak-H1 +18 dB H2 threshold & `bassoon_c2_mf` unvoiced boundary).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_altosax_f3_mf",
+      "provenance_group": "TinySOL::Sax_Alto",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned conical single-reed soloist group (`altosax_f3_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_trumpet_g4_ff",
+      "provenance_group": "TinySOL::Trumpet_C",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned high brass soloist group (`trumpet_g4_ff`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_horn_f2_mf",
+      "provenance_group": "TinySOL::Horn",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.4 (`horn_f2_mf` / `horn_f4_mf` brass octave leap).",
+      "retain_reference_uncertainty": false
+    },
+    {
+      "case_id": "clean_tinysol_horn_f4_mf",
+      "provenance_group": "TinySOL::Horn",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.4 (`horn_f2_mf` / `horn_f4_mf` brass octave leap).",
+      "retain_reference_uncertainty": false
+    },
+    {
+      "case_id": "clean_tinysol_trombone_cs3_mf",
+      "provenance_group": "TinySOL::Trombone",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned tenor brass soloist group (`trombone_cs3_mf`).",
+      "retain_reference_uncertainty": false
+    },
+    {
+      "case_id": "clean_tinysol_tuba_fs1_pp",
+      "provenance_group": "TinySOL::Bass_Tuba",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.5 (`tuba_fs1_pp` adaptive 1st-percentile silence floor & `yin_proves_odd_period <= 115 Hz`, `tuba_f3_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_tuba_f3_mf",
+      "provenance_group": "TinySOL::Bass_Tuba",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.5 (`tuba_fs1_pp` adaptive 1st-percentile silence floor & `yin_proves_odd_period <= 115 Hz`, `tuba_f3_mf`).",
+      "retain_reference_uncertainty": false
+    },
+    {
+      "case_id": "clean_tinysol_accordion_c3_mf",
+      "provenance_group": "TinySOL::Accordion",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned free-reed keyboard soloist group (`accordion_c3_mf`, `accordion_a4_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_tinysol_accordion_a4_mf",
+      "provenance_group": "TinySOL::Accordion",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned free-reed keyboard soloist group (`accordion_c3_mf`, `accordion_a4_mf`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_qm_piano_c2_isolated",
+      "provenance_group": "QMUL_Disklavier::Grand_Piano",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`piano_c2_isolated` stiff-string harmonic stretch, `piano_c4_isolated` sub-octave regression, `piano_c5_isolated`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_qm_piano_c4_isolated",
+      "provenance_group": "QMUL_Disklavier::Grand_Piano",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`piano_c2_isolated` stiff-string harmonic stretch, `piano_c4_isolated` sub-octave regression, `piano_c5_isolated`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_qm_piano_c5_isolated",
+      "provenance_group": "QMUL_Disklavier::Grand_Piano",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`piano_c2_isolated` stiff-string harmonic stretch, `piano_c4_isolated` sub-octave regression, `piano_c5_isolated`).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_pianotriad_e4_major_triad",
+      "provenance_group": "PianoTriad::piano_4",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`e4_major_triad` 4:5:6 virtual-subharmonic rejection).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_guitarset_hex_g3_single",
+      "provenance_group": "GuitarSet::Player_00",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`guitarset_hex_g3_single` & `guitarset_hex_a3_single` post-pluck passive decay vs unvoiced annotation).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_guitarset_hex_a3_single",
+      "provenance_group": "GuitarSet::Player_00",
+      "partition": "development",
+      "threshold_influence_or_rationale": "Inspected during Stage 9.1-9.6 (`guitarset_hex_g3_single` & `guitarset_hex_a3_single` post-pluck passive decay vs unvoiced annotation).",
+      "retain_reference_uncertainty": true
+    },
+    {
+      "case_id": "clean_vocalset_female9_long_straight_a",
+      "provenance_group": "VocalSet::female9",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned solo female9 voice session (`female9_long_straight_a`, `female9_scales_straight_a`).",
+      "retain_reference_uncertainty": false
+    },
+    {
+      "case_id": "clean_vocalset_male4_long_pp_a",
+      "provenance_group": "VocalSet::male4",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned solo male4 voice session (`male4_long_pp_a`).",
+      "retain_reference_uncertainty": false
+    },
+    {
+      "case_id": "clean_vocalset_female9_scales_straight_a",
+      "provenance_group": "VocalSet::female9",
+      "partition": "validation",
+      "threshold_influence_or_rationale": "Un-tuned solo female9 voice session (`female9_long_straight_a`, `female9_scales_straight_a`).",
+      "retain_reference_uncertainty": false
+    }
+  ],
+  "untouched_holdout_fixtures": [
+    {
+      "case_id": "holdout_vocalset_female2_long_straight_a",
+      "partition": "untouched_holdout",
+      "provenance_group": "VocalSet::female2",
+      "source_catalog_id": "female_female_soprano_voice",
+      "display_family": "Female",
+      "dataset": "VocalSet v1.1 (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet Female 2 (completely uninspected solo singer session)",
+      "asset_identifier": "VocalSet11.zip::FULL/female2/long_tones/straight/f2_long_straight_a.wav",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:bc57b420",
+      "upstream_original_sha256": "2ec3b7655fc7e9500d74fb21fc9c38c35153fd8bd548bfe654f10f2dd7b0ef2e",
+      "expected_wav_sha256": "2ec3b7655fc7e9500d74fb21fc9c38c35153fd8bd548bfe654f10f2dd7b0ef2e",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "sample_rate_hz": 44100,
+      "frame_count": 527971,
+      "duration_s": 11.9721,
+      "published_midi": null,
+      "local_wav_path_hint": "/var/lib/spectracraft-evidence/corpora/clean-reference/untouched_holdout_wav/holdout_vocalset_female2_long_straight_a.wav",
+      "inspected_during_threshold_development": false
+    },
+    {
+      "case_id": "holdout_vocalset_female2_scales_straight_o",
+      "partition": "untouched_holdout",
+      "provenance_group": "VocalSet::female2",
+      "source_catalog_id": "female_female_soprano_voice",
+      "display_family": "Female",
+      "dataset": "VocalSet v1.1 (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet Female 2 (completely uninspected solo singer session)",
+      "asset_identifier": "VocalSet11.zip::FULL/female2/scales/straight/f2_scales_straight_o.wav",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:1f0d900a",
+      "upstream_original_sha256": "f1eeaabd9dc7d187627b99325d91fd048db0e43921a697b993f516a516455c35",
+      "expected_wav_sha256": "f1eeaabd9dc7d187627b99325d91fd048db0e43921a697b993f516a516455c35",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "sample_rate_hz": 44100,
+      "frame_count": 558907,
+      "duration_s": 12.6736,
+      "published_midi": null,
+      "local_wav_path_hint": "/var/lib/spectracraft-evidence/corpora/clean-reference/untouched_holdout_wav/holdout_vocalset_female2_scales_straight_o.wav",
+      "inspected_during_threshold_development": false
+    },
+    {
+      "case_id": "holdout_vocalset_male2_long_straight_a",
+      "partition": "untouched_holdout",
+      "provenance_group": "VocalSet::male2",
+      "source_catalog_id": "male_male_bass_voice",
+      "display_family": "Male",
+      "dataset": "VocalSet v1.1 (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet Male 2 (completely uninspected solo singer session)",
+      "asset_identifier": "VocalSet11.zip::FULL/male2/long_tones/straight/m2_long_straight_a.wav",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:4e6b18ef",
+      "upstream_original_sha256": "d82342655730126bfe78d0f351714a0bab8438bb23a4a4dccd6426633eb3610e",
+      "expected_wav_sha256": "d82342655730126bfe78d0f351714a0bab8438bb23a4a4dccd6426633eb3610e",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "sample_rate_hz": 44100,
+      "frame_count": 380115,
+      "duration_s": 8.6194,
+      "published_midi": null,
+      "local_wav_path_hint": "/var/lib/spectracraft-evidence/corpora/clean-reference/untouched_holdout_wav/holdout_vocalset_male2_long_straight_a.wav",
+      "inspected_during_threshold_development": false
+    },
+    {
+      "case_id": "holdout_vocalset_male2_arpeggios_straight_a",
+      "partition": "untouched_holdout",
+      "provenance_group": "VocalSet::male2",
+      "source_catalog_id": "male_male_bass_voice",
+      "display_family": "Male",
+      "dataset": "VocalSet v1.1 (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet Male 2 (completely uninspected solo singer session)",
+      "asset_identifier": "VocalSet11.zip::FULL/male2/arpeggios/straight/m2_arpeggios_straight_a.wav",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:f4cd5af5",
+      "upstream_original_sha256": "6341651a562a04e0b301e4ecdede1081927aaa35472af7780dae3eea7ea63425",
+      "expected_wav_sha256": "6341651a562a04e0b301e4ecdede1081927aaa35472af7780dae3eea7ea63425",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "sample_rate_hz": 44100,
+      "frame_count": 431217,
+      "duration_s": 9.7782,
+      "published_midi": null,
+      "local_wav_path_hint": "/var/lib/spectracraft-evidence/corpora/clean-reference/untouched_holdout_wav/holdout_vocalset_male2_arpeggios_straight_a.wav",
+      "inspected_during_threshold_development": false
+    },
+    {
+      "case_id": "holdout_guitarset_p01_bn2_ch3_slice",
+      "partition": "untouched_holdout",
+      "provenance_group": "GuitarSet::Player_01",
+      "source_catalog_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+      "display_family": "Strings \u2014 Plucked & Fretted",
+      "dataset": "GuitarSet v1.1.0 Debleeded Hex Pickup (Zenodo 3371780)",
+      "source_url": "https://zenodo.org/records/3371780",
+      "license": "CC BY 4.0",
+      "performer_identity": "GuitarSet Player 01 (completely uninspected guitarist session)",
+      "asset_identifier": "audio_hex-pickup_debleeded.zip::01_BN2-131-B_solo_hex_cln.wav",
+      "publisher_checksum": "archive_md5:c31d97279464c9a67e640cb9061fb0c6;zip_crc32:969d9d5e",
+      "upstream_original_sha256": "ab447c6099d6ac3301dfa419f744eaa63482ee56fc5854e06d7e54b0571dee65",
+      "expected_wav_sha256": "2b8bbaaa041f4dd6c1c8418b89f454bf9eaf59bcea3682383697213eb7d6ae41",
+      "conversion_lineage": "ffmpeg -bitexact -ss 2.000 -t 2.500 -i 01_BN2-131-B_solo_hex_cln.wav -af 'pan=mono|c0=c3' -map_metadata -1 -c:a pcm_s16le holdout_guitarset_p01_bn2_ch3_slice.wav",
+      "sample_rate_hz": 44100,
+      "frame_count": 110250,
+      "duration_s": 2.5,
+      "published_midi": null,
+      "local_wav_path_hint": "/var/lib/spectracraft-evidence/corpora/clean-reference/untouched_holdout_wav/holdout_guitarset_p01_bn2_ch3_slice.wav",
+      "inspected_during_threshold_development": false
+    },
+    {
+      "case_id": "holdout_guitarset_p01_ss3_ch2_slice",
+      "partition": "untouched_holdout",
+      "provenance_group": "GuitarSet::Player_01",
+      "source_catalog_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+      "display_family": "Strings \u2014 Plucked & Fretted",
+      "dataset": "GuitarSet v1.1.0 Debleeded Hex Pickup (Zenodo 3371780)",
+      "source_url": "https://zenodo.org/records/3371780",
+      "license": "CC BY 4.0",
+      "performer_identity": "GuitarSet Player 01 (completely uninspected guitarist session)",
+      "asset_identifier": "audio_hex-pickup_debleeded.zip::01_SS3-84-Bb_solo_hex_cln.wav",
+      "publisher_checksum": "archive_md5:c31d97279464c9a67e640cb9061fb0c6;zip_crc32:fbe4af4d",
+      "upstream_original_sha256": "004a8c8e802a33712c254ced49d372224b30204162b7c1445616c19cb530c916",
+      "expected_wav_sha256": "cfa69a9dd6cdfbbfad5c5b0d6e8160ead17df6b565bacb6ba8031b453194775e",
+      "conversion_lineage": "ffmpeg -bitexact -ss 2.000 -t 2.500 -i 01_SS3-84-Bb_solo_hex_cln.wav -af 'pan=mono|c0=c2' -map_metadata -1 -c:a pcm_s16le holdout_guitarset_p01_ss3_ch2_slice.wav",
+      "sample_rate_hz": 44100,
+      "frame_count": 110250,
+      "duration_s": 2.5,
+      "published_midi": null,
+      "local_wav_path_hint": "/var/lib/spectracraft-evidence/corpora/clean-reference/untouched_holdout_wav/holdout_guitarset_p01_ss3_ch2_slice.wav",
+      "inspected_during_threshold_development": false
+    }
+  ]
+}

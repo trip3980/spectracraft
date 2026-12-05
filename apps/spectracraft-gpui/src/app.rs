@@ -2235,6 +2235,9 @@ impl SpectraCraftGpuiApp {
         draft.pitch_interpretation.note_consistency_enabled = enabled;
         if enabled
             && !was_enabled
+            && !draft
+                .pitch_interpretation
+                .note_consistency_strength_configured
             && (draft.pitch_interpretation.note_consistency_strength
                 - PitchInterpretationConfig::default().note_consistency_strength)
                 .abs()
@@ -2242,6 +2245,9 @@ impl SpectraCraftGpuiApp {
         {
             draft.pitch_interpretation.note_consistency_strength =
                 PitchInterpretationConfig::INITIAL_SPEC_CONSISTENCY_STRENGTH;
+            draft
+                .pitch_interpretation
+                .note_consistency_strength_configured = true;
         }
         self.session.set_reconstruct_draft_voicing(draft);
         cx.notify();
@@ -2284,6 +2290,9 @@ impl SpectraCraftGpuiApp {
         let mut draft = self.session.reconstruct_draft_voicing.clone();
         draft.pitch_interpretation.note_consistency_strength =
             (draft.pitch_interpretation.note_consistency_strength + delta).clamp(0.0, 1.0);
+        draft
+            .pitch_interpretation
+            .note_consistency_strength_configured = true;
         self.session.set_reconstruct_draft_voicing(draft);
         cx.notify();
     }
@@ -3723,6 +3732,20 @@ impl Render for SpectraCraftGpuiApp {
         let active_measurement = active_artifact
             .as_ref()
             .and_then(|art| self.bridge.get_or_request_measurement(art));
+        let rendered_pitch_measurement = if self.session.display.take
+            == DisplayTake::CandidatePreview
+            && let Some(cand) = &self.session.candidate_preview
+        {
+            self.bridge.get_or_request_measurement(&cand.artifact)
+        } else if let Some(dry) = &self.session.dry {
+            if active_artifact.as_ref().is_some_and(|a| a.id == dry.id) {
+                active_measurement.clone()
+            } else {
+                self.bridge.get_or_request_measurement(dry)
+            }
+        } else {
+            None
+        };
 
         let split_compare_active = self.session.display.compare_original_and_dry
             && self.session.source.is_some()
@@ -4185,7 +4208,12 @@ impl Render for SpectraCraftGpuiApp {
                 .flex_row()
                 .size_full()
                 .child(workspace)
-                .child(render_inspector(self, active_measurement.as_deref(), cx)),
+                .child(render_inspector(
+                    self,
+                    active_measurement.as_deref(),
+                    rendered_pitch_measurement.as_deref(),
+                    cx,
+                )),
         )
     }
 }
@@ -5583,8 +5611,95 @@ mod tests {
                     .short_label(),
                 "Chrom"
             );
+
+            // Priority 13: Stepping explicitly to 35% (0.35) and toggling OFF -> ON must preserve 35%!
+            app.step_draft_consistency_strength(-0.15, cx);
+            assert!(
+                (app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_strength
+                    - 0.35)
+                    .abs()
+                    < 1e-6
+            );
+            app.set_draft_note_consistency(false, cx);
+            app.set_draft_note_consistency(true, cx);
+            assert!(
+                (app.session
+                    .reconstruct_draft_voicing
+                    .pitch_interpretation
+                    .note_consistency_strength
+                    - 0.35)
+                    .abs()
+                    < 1e-6,
+                "explicit 35% consistency strength was overwritten on OFF->ON re-toggle"
+            );
         });
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[gpui::test]
+    fn gpui_checkpoint9_rendered_pitch_lineage_binds_to_measured_audio_sha() {
+        use crate::inspector::format_note_pitch_lineage;
+        use spectracraft_mono::metrics::compute_artifact_measurement;
+        use spectracraft_mono::reperform::NoteSummaryReport;
+
+        let mut note = NoteSummaryReport {
+            index: 0,
+            string_id: Some(0),
+            start: 0.10,
+            end: 0.90,
+            duration_s: 0.80,
+            median_hz: 436.0,
+            min_hz: 435.0,
+            max_hz: 437.0,
+            peak_level: 0.35,
+            re_picks: Vec::new(),
+            frames: 80,
+            uncertain_overlap_count: 0,
+            level_scale: 1.0,
+            pitch_offset_cents: 0.0,
+            target_midi: Some(69),
+            target_hz: None,
+            pitch_center_blend: 1.0,
+            damping_scale: 1.0,
+            muted: false,
+            auto_placement_cents: 15.8,
+            consistency_shift_cents: 0.0,
+            interpretation_skip_reason: None,
+            chord_member_indices: vec![0],
+        };
+
+        // 1. Before rendered measurement is available (or SHA mismatches), never claim Req as Rend
+        let unmeasured = format_note_pitch_lineage(&note, 440.0, Some("sha-a"), 0.0, None);
+        assert!(unmeasured.contains("Meas 436.0Hz"));
+        assert!(unmeasured.contains("Neutral 436.0Hz"));
+        assert!(unmeasured.contains("Req 440.0Hz"));
+        assert!(unmeasured.contains("Rendered pitch: NOT MEASURED"));
+
+        // 2. With a real rendered waveform matching SHA-256, report actual measured Hz
+        let rate = 44_100_u32;
+        let samples: Vec<f32> = (0..rate as usize)
+            .map(|i| {
+                (0.35 * (std::f64::consts::TAU * 440.0 * i as f64 / f64::from(rate)).sin()) as f32
+            })
+            .collect();
+        let meas = compute_artifact_measurement(7, "sha-a".to_owned(), &samples, 1, rate).unwrap();
+        let measured_wrong_sha =
+            format_note_pitch_lineage(&note, 440.0, Some("sha-stale"), 0.0, Some(&meas));
+        assert!(measured_wrong_sha.contains("Rendered pitch: NOT MEASURED"));
+
+        let measured_ok = format_note_pitch_lineage(&note, 440.0, Some("sha-a"), 0.0, Some(&meas));
+        assert!(
+            measured_ok.contains("Rendered pitch: 440."),
+            "expected measured ~440 Hz in lineage, got: {measured_ok}"
+        );
+
+        // 3. Simultaneous polyphonic chord group reports AMBIGUOUS (poly) rather than false single-note Rend
+        note.chord_member_indices = vec![0, 1, 2];
+        let poly_line = format_note_pitch_lineage(&note, 440.0, Some("sha-a"), 0.0, Some(&meas));
+        assert!(poly_line.contains("Rendered pitch: AMBIGUOUS (poly) · Chord (3)"));
     }
 }

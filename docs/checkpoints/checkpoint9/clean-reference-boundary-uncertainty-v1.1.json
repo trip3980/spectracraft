@@ -1,0 +1,1494 @@
+{
+  "schema_version": "1.1.0",
+  "frozen_v1_0_manifest_sha256": "994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260",
+  "frozen_v1_0_manifest_modified": false,
+  "characterizer_parabolic_sign_bug_note": "scripts/characterize-clean-reference-corpus.py line 240 used (a0 - a2)/denom instead of (a2 - a0)/denom on log-magnitude spectral bins, introducing up to <= 0.5 bin (~1.3 Hz @ 44.1k/16384) sub-bin offset; v1.1 unseeded_spectral_comb_hz corrects this sign without mutating frozen v1.0 files.",
+  "summary_counts": {
+    "total_v1_0_cases": 37,
+    "v1_0_boundary_truncation_ge_250ms_count": 23,
+    "quiet_pp_below_frozen_scorer_minus46dbfs_count": 4,
+    "pitch_estimator_disagreement_count": 4
+  },
+  "cases": [
+    {
+      "case_id": "clean_tinysol_violin_g3_mf",
+      "provenance_group": "TinySOL::Violin",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`violin_g3_mf` segmentation, `violin_e5_mf` octave check, `violin_e6_mf` high-register lock).",
+      "duration_s": 8.4716,
+      "active_rms_dbfs": -44.73,
+      "background_noise_dbfs": -96.63,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0797,
+        "v1_0_annotated_onset_s": 0.04,
+        "excitation_release_v1_0_15pct_s": 6.36,
+        "continuing_resonance_end_s": 7.5797,
+        "audible_decay_end_s": 7.86,
+        "v1_0_truncated_periodic_tail_s": 1.2197,
+        "post_v1_offset_original_periodic_frames": 29,
+        "post_v1_offset_total_frames": 50,
+        "old_dry_post_v1_offset_rms_dbfs": -77.44
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 195.9977,
+        "unrestricted_yin_median_hz": 196.7027,
+        "bounded_yin_median_hz": 196.7554,
+        "unseeded_spectral_comb_hz": 196.3142,
+        "v1_0_reference_f0_hz": 196.6663,
+        "unrestricted_vs_bounded_yin_cents": -0.46,
+        "unrestricted_yin_vs_nominal_a440_cents": 6.22,
+        "unseeded_comb_vs_v1_0_ref_cents": -3.1
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_violin_a4_mf",
+      "provenance_group": "TinySOL::Violin",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`violin_g3_mf` segmentation, `violin_e5_mf` octave check, `violin_e6_mf` high-register lock).",
+      "duration_s": 7.9755,
+      "active_rms_dbfs": -41.16,
+      "background_noise_dbfs": -96.68,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0797,
+        "v1_0_annotated_onset_s": 0.08,
+        "excitation_release_v1_0_15pct_s": 6.38,
+        "continuing_resonance_end_s": 6.8197,
+        "audible_decay_end_s": 7.44,
+        "v1_0_truncated_periodic_tail_s": 0.4397,
+        "post_v1_offset_original_periodic_frames": 9,
+        "post_v1_offset_total_frames": 36,
+        "old_dry_post_v1_offset_rms_dbfs": -78.97
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 440.0,
+        "unrestricted_yin_median_hz": 438.7116,
+        "bounded_yin_median_hz": 438.7108,
+        "unseeded_spectral_comb_hz": 440.1844,
+        "v1_0_reference_f0_hz": 442.4415,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": -5.08,
+        "unseeded_comb_vs_v1_0_ref_cents": -8.85
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_violin_e5_mf",
+      "provenance_group": "TinySOL::Violin",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`violin_g3_mf` segmentation, `violin_e5_mf` octave check, `violin_e6_mf` high-register lock).",
+      "duration_s": 8.2421,
+      "active_rms_dbfs": -42.52,
+      "background_noise_dbfs": -96.61,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.02,
+        "excitation_release_v1_0_15pct_s": 6.9,
+        "continuing_resonance_end_s": 7.4597,
+        "audible_decay_end_s": 7.64,
+        "v1_0_truncated_periodic_tail_s": 0.5597,
+        "post_v1_offset_original_periodic_frames": 12,
+        "post_v1_offset_total_frames": 30,
+        "old_dry_post_v1_offset_rms_dbfs": -76.2
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 659.2551,
+        "unrestricted_yin_median_hz": 666.4948,
+        "bounded_yin_median_hz": 666.4929,
+        "unseeded_spectral_comb_hz": 659.5237,
+        "v1_0_reference_f0_hz": 659.3,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 18.91,
+        "unseeded_comb_vs_v1_0_ref_cents": 0.59
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_violin_e6_mf",
+      "provenance_group": "TinySOL::Violin",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`violin_g3_mf` segmentation, `violin_e5_mf` octave check, `violin_e6_mf` high-register lock).",
+      "duration_s": 7.7145,
+      "active_rms_dbfs": -44.54,
+      "background_noise_dbfs": -96.43,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0797,
+        "v1_0_annotated_onset_s": 0.06,
+        "excitation_release_v1_0_15pct_s": 6.68,
+        "continuing_resonance_end_s": 6.9797,
+        "audible_decay_end_s": 7.42,
+        "v1_0_truncated_periodic_tail_s": 0.2997,
+        "post_v1_offset_original_periodic_frames": 6,
+        "post_v1_offset_total_frames": 23,
+        "old_dry_post_v1_offset_rms_dbfs": -92.16
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 1318.5102,
+        "unrestricted_yin_median_hz": 666.2877,
+        "bounded_yin_median_hz": 666.3765,
+        "unseeded_spectral_comb_hz": 661.8536,
+        "v1_0_reference_f0_hz": 1322.2317,
+        "unrestricted_vs_bounded_yin_cents": -0.23,
+        "unrestricted_yin_vs_nominal_a440_cents": -1181.63,
+        "unseeded_comb_vs_v1_0_ref_cents": -1198.07
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": true,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_viola_c3_mf",
+      "provenance_group": "TinySOL::Viola",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned bowed middle-register soloist group (`viola_c3_mf`, `viola_d4_mf`).",
+      "duration_s": 8.0874,
+      "active_rms_dbfs": -44.2,
+      "background_noise_dbfs": -96.63,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.06,
+        "excitation_release_v1_0_15pct_s": 6.6,
+        "continuing_resonance_end_s": 7.4597,
+        "audible_decay_end_s": 7.56,
+        "v1_0_truncated_periodic_tail_s": 0.8597,
+        "post_v1_offset_original_periodic_frames": 20,
+        "post_v1_offset_total_frames": 34,
+        "old_dry_post_v1_offset_rms_dbfs": -138.72
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 130.8128,
+        "unrestricted_yin_median_hz": 130.684,
+        "bounded_yin_median_hz": 130.684,
+        "unseeded_spectral_comb_hz": 130.6057,
+        "v1_0_reference_f0_hz": 130.6867,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": -1.7,
+        "unseeded_comb_vs_v1_0_ref_cents": -1.07
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_viola_d4_mf",
+      "provenance_group": "TinySOL::Viola",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned bowed middle-register soloist group (`viola_c3_mf`, `viola_d4_mf`).",
+      "duration_s": 9.5049,
+      "active_rms_dbfs": -46.17,
+      "background_noise_dbfs": -96.64,
+      "below_frozen_scorer_minus46dbfs_gate": true,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.02,
+        "excitation_release_v1_0_15pct_s": 6.82,
+        "continuing_resonance_end_s": 7.7397,
+        "audible_decay_end_s": 7.86,
+        "v1_0_truncated_periodic_tail_s": 0.9197,
+        "post_v1_offset_original_periodic_frames": 21,
+        "post_v1_offset_total_frames": 64,
+        "old_dry_post_v1_offset_rms_dbfs": -192.97
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 293.6648,
+        "unrestricted_yin_median_hz": 293.9936,
+        "bounded_yin_median_hz": 293.9936,
+        "unseeded_spectral_comb_hz": 293.8418,
+        "v1_0_reference_f0_hz": 293.0479,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 1.94,
+        "unseeded_comb_vs_v1_0_ref_cents": 4.68
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": true,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_cello_c2_mf",
+      "provenance_group": "TinySOL::Violoncello",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned bowed low-register soloist group (`cello_c2_mf`, `cello_c3_mf`, `cello_c4_mf`).",
+      "duration_s": 8.4396,
+      "active_rms_dbfs": -37.27,
+      "background_noise_dbfs": -96.74,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.1197,
+        "v1_0_annotated_onset_s": 0.04,
+        "excitation_release_v1_0_15pct_s": 6.12,
+        "continuing_resonance_end_s": 7.6997,
+        "audible_decay_end_s": 7.9,
+        "v1_0_truncated_periodic_tail_s": 1.5797,
+        "post_v1_offset_original_periodic_frames": 38,
+        "post_v1_offset_total_frames": 55,
+        "old_dry_post_v1_offset_rms_dbfs": -71.32
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 65.4064,
+        "unrestricted_yin_median_hz": 65.7872,
+        "bounded_yin_median_hz": 65.7866,
+        "unseeded_spectral_comb_hz": 65.8072,
+        "v1_0_reference_f0_hz": 65.3101,
+        "unrestricted_vs_bounded_yin_cents": 0.02,
+        "unrestricted_yin_vs_nominal_a440_cents": 10.05,
+        "unseeded_comb_vs_v1_0_ref_cents": 13.13
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_cello_c3_mf",
+      "provenance_group": "TinySOL::Violoncello",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned bowed low-register soloist group (`cello_c2_mf`, `cello_c3_mf`, `cello_c4_mf`).",
+      "duration_s": 8.9776,
+      "active_rms_dbfs": -39.65,
+      "background_noise_dbfs": -96.7,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0797,
+        "v1_0_annotated_onset_s": 0.0,
+        "excitation_release_v1_0_15pct_s": 6.42,
+        "continuing_resonance_end_s": 7.8997,
+        "audible_decay_end_s": 8.24,
+        "v1_0_truncated_periodic_tail_s": 1.4797,
+        "post_v1_offset_original_periodic_frames": 35,
+        "post_v1_offset_total_frames": 60,
+        "old_dry_post_v1_offset_rms_dbfs": -66.87
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 130.8128,
+        "unrestricted_yin_median_hz": 130.617,
+        "bounded_yin_median_hz": 130.617,
+        "unseeded_spectral_comb_hz": 129.9072,
+        "v1_0_reference_f0_hz": 129.6713,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": -2.59,
+        "unseeded_comb_vs_v1_0_ref_cents": 3.15
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_cello_c4_mf",
+      "provenance_group": "TinySOL::Violoncello",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned bowed low-register soloist group (`cello_c2_mf`, `cello_c3_mf`, `cello_c4_mf`).",
+      "duration_s": 8.97,
+      "active_rms_dbfs": -39.31,
+      "background_noise_dbfs": -96.64,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.0,
+        "excitation_release_v1_0_15pct_s": 7.08,
+        "continuing_resonance_end_s": 8.2597,
+        "audible_decay_end_s": 8.36,
+        "v1_0_truncated_periodic_tail_s": 1.1797,
+        "post_v1_offset_original_periodic_frames": 28,
+        "post_v1_offset_total_frames": 44,
+        "old_dry_post_v1_offset_rms_dbfs": -74.15
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 261.6256,
+        "unrestricted_yin_median_hz": 261.9716,
+        "bounded_yin_median_hz": 261.9741,
+        "unseeded_spectral_comb_hz": 261.1828,
+        "v1_0_reference_f0_hz": 261.7154,
+        "unrestricted_vs_bounded_yin_cents": -0.02,
+        "unrestricted_yin_vs_nominal_a440_cents": 2.29,
+        "unseeded_comb_vs_v1_0_ref_cents": -3.53
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_contrabass_e1_mf",
+      "provenance_group": "TinySOL::Contrabass",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.5 (`contrabass_e1_mf` sub-50 Hz wide-window & octave lock, `contrabass_e2_mf`).",
+      "duration_s": 12.1354,
+      "active_rms_dbfs": -31.58,
+      "background_noise_dbfs": -95.89,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.0,
+        "excitation_release_v1_0_15pct_s": 8.44,
+        "continuing_resonance_end_s": 11.1397,
+        "audible_decay_end_s": 11.42,
+        "v1_0_truncated_periodic_tail_s": 2.6997,
+        "post_v1_offset_original_periodic_frames": 66,
+        "post_v1_offset_total_frames": 89,
+        "old_dry_post_v1_offset_rms_dbfs": -57.29
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 41.2034,
+        "unrestricted_yin_median_hz": 41.1579,
+        "bounded_yin_median_hz": 41.1579,
+        "unseeded_spectral_comb_hz": 41.1193,
+        "v1_0_reference_f0_hz": 41.9369,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": -1.91,
+        "unseeded_comb_vs_v1_0_ref_cents": -34.09
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": true,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_contrabass_e2_mf",
+      "provenance_group": "TinySOL::Contrabass",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.5 (`contrabass_e1_mf` sub-50 Hz wide-window & octave lock, `contrabass_e2_mf`).",
+      "duration_s": 7.0272,
+      "active_rms_dbfs": -34.96,
+      "background_noise_dbfs": -95.86,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.1197,
+        "v1_0_annotated_onset_s": 0.0,
+        "excitation_release_v1_0_15pct_s": 5.02,
+        "continuing_resonance_end_s": 6.3797,
+        "audible_decay_end_s": 6.44,
+        "v1_0_truncated_periodic_tail_s": 1.3597,
+        "post_v1_offset_original_periodic_frames": 32,
+        "post_v1_offset_total_frames": 47,
+        "old_dry_post_v1_offset_rms_dbfs": -58.87
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 82.4069,
+        "unrestricted_yin_median_hz": 82.2412,
+        "bounded_yin_median_hz": 82.2408,
+        "unseeded_spectral_comb_hz": 82.23,
+        "v1_0_reference_f0_hz": 84.4962,
+        "unrestricted_vs_bounded_yin_cents": 0.01,
+        "unrestricted_yin_vs_nominal_a440_cents": -3.48,
+        "unseeded_comb_vs_v1_0_ref_cents": -47.07
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": true,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_flute_c4_pp",
+      "provenance_group": "TinySOL::Flute",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`flute_c4_pp` / `flute_c5_pp` quiet pp floor & `flute_e6_pp`).",
+      "duration_s": 6.4395,
+      "active_rms_dbfs": -54.26,
+      "background_noise_dbfs": -94.71,
+      "below_frozen_scorer_minus46dbfs_gate": true,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.06,
+        "excitation_release_v1_0_15pct_s": 6.18,
+        "continuing_resonance_end_s": 6.3797,
+        "audible_decay_end_s": 6.36,
+        "v1_0_truncated_periodic_tail_s": 0.1997,
+        "post_v1_offset_original_periodic_frames": 3,
+        "post_v1_offset_total_frames": 3,
+        "old_dry_post_v1_offset_rms_dbfs": -84.43
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 261.6256,
+        "unrestricted_yin_median_hz": 262.3437,
+        "bounded_yin_median_hz": 262.3437,
+        "unseeded_spectral_comb_hz": 262.2021,
+        "v1_0_reference_f0_hz": 259.8698,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 4.75,
+        "unseeded_comb_vs_v1_0_ref_cents": 15.47
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": true,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_flute_c5_pp",
+      "provenance_group": "TinySOL::Flute",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`flute_c4_pp` / `flute_c5_pp` quiet pp floor & `flute_e6_pp`).",
+      "duration_s": 6.2722,
+      "active_rms_dbfs": -47.81,
+      "background_noise_dbfs": -66.6,
+      "below_frozen_scorer_minus46dbfs_gate": true,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.02,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.02,
+        "excitation_release_v1_0_15pct_s": 6.18,
+        "continuing_resonance_end_s": 6.2197,
+        "audible_decay_end_s": 6.24,
+        "v1_0_truncated_periodic_tail_s": 0.0397,
+        "post_v1_offset_original_periodic_frames": 0,
+        "post_v1_offset_total_frames": 0,
+        "old_dry_post_v1_offset_rms_dbfs": null
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 523.2511,
+        "unrestricted_yin_median_hz": 527.7638,
+        "bounded_yin_median_hz": 527.7638,
+        "unseeded_spectral_comb_hz": 527.6473,
+        "v1_0_reference_f0_hz": 527.3599,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 14.87,
+        "unseeded_comb_vs_v1_0_ref_cents": 0.94
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": true,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_flute_e6_pp",
+      "provenance_group": "TinySOL::Flute",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`flute_c4_pp` / `flute_c5_pp` quiet pp floor & `flute_e6_pp`).",
+      "duration_s": 6.6432,
+      "active_rms_dbfs": -43.72,
+      "background_noise_dbfs": -85.43,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.02,
+        "excitation_release_v1_0_15pct_s": 6.42,
+        "continuing_resonance_end_s": 6.5797,
+        "audible_decay_end_s": 6.6,
+        "v1_0_truncated_periodic_tail_s": 0.1597,
+        "post_v1_offset_original_periodic_frames": 2,
+        "post_v1_offset_total_frames": 2,
+        "old_dry_post_v1_offset_rms_dbfs": -76.25
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 1318.5102,
+        "unrestricted_yin_median_hz": 1324.7445,
+        "bounded_yin_median_hz": 1324.7445,
+        "unseeded_spectral_comb_hz": 1321.9924,
+        "v1_0_reference_f0_hz": 1321.4274,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 8.17,
+        "unseeded_comb_vs_v1_0_ref_cents": 0.74
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": false
+      }
+    },
+    {
+      "case_id": "clean_tinysol_clarinet_f3_mf",
+      "provenance_group": "TinySOL::Clarinet_Bb",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.5 (`clarinet_f3_mf` & `clarinet_a5_mf` odd-harmonic cylindrical bore).",
+      "duration_s": 7.2206,
+      "active_rms_dbfs": -43.55,
+      "background_noise_dbfs": -71.68,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.02,
+        "excitation_release_v1_0_15pct_s": 7.16,
+        "continuing_resonance_end_s": 7.1797,
+        "audible_decay_end_s": 7.2,
+        "v1_0_truncated_periodic_tail_s": 0.0197,
+        "post_v1_offset_original_periodic_frames": 0,
+        "post_v1_offset_total_frames": 0,
+        "old_dry_post_v1_offset_rms_dbfs": null
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 174.6141,
+        "unrestricted_yin_median_hz": 175.1048,
+        "bounded_yin_median_hz": 175.1048,
+        "unseeded_spectral_comb_hz": 175.7005,
+        "v1_0_reference_f0_hz": 174.3147,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 4.86,
+        "unseeded_comb_vs_v1_0_ref_cents": 13.71
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": false
+      }
+    },
+    {
+      "case_id": "clean_tinysol_clarinet_a5_mf",
+      "provenance_group": "TinySOL::Clarinet_Bb",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.5 (`clarinet_f3_mf` & `clarinet_a5_mf` odd-harmonic cylindrical bore).",
+      "duration_s": 6.7561,
+      "active_rms_dbfs": -27.68,
+      "background_noise_dbfs": -74.8,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.0,
+        "excitation_release_v1_0_15pct_s": 6.5,
+        "continuing_resonance_end_s": 6.6997,
+        "audible_decay_end_s": 6.7,
+        "v1_0_truncated_periodic_tail_s": 0.1997,
+        "post_v1_offset_original_periodic_frames": 3,
+        "post_v1_offset_total_frames": 3,
+        "old_dry_post_v1_offset_rms_dbfs": -61.4
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 880.0,
+        "unrestricted_yin_median_hz": 888.0834,
+        "bounded_yin_median_hz": 888.0834,
+        "unseeded_spectral_comb_hz": 879.3117,
+        "v1_0_reference_f0_hz": 880.1733,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 15.83,
+        "unseeded_comb_vs_v1_0_ref_cents": -1.7
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": false
+      }
+    },
+    {
+      "case_id": "clean_tinysol_oboe_a4_mf",
+      "provenance_group": "TinySOL::Oboe",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned conical double-reed soloist group (`oboe_a4_mf`).",
+      "duration_s": 6.7567,
+      "active_rms_dbfs": -30.27,
+      "background_noise_dbfs": -87.64,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.0,
+        "excitation_release_v1_0_15pct_s": 6.32,
+        "continuing_resonance_end_s": 6.6597,
+        "audible_decay_end_s": 6.68,
+        "v1_0_truncated_periodic_tail_s": 0.3397,
+        "post_v1_offset_original_periodic_frames": 7,
+        "post_v1_offset_total_frames": 8,
+        "old_dry_post_v1_offset_rms_dbfs": -66.22
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 440.0,
+        "unrestricted_yin_median_hz": 438.7453,
+        "bounded_yin_median_hz": 438.7453,
+        "unseeded_spectral_comb_hz": 439.212,
+        "v1_0_reference_f0_hz": 438.5057,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": -4.94,
+        "unseeded_comb_vs_v1_0_ref_cents": 2.79
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_bassoon_c2_mf",
+      "provenance_group": "TinySOL::Bassoon",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`bassoon_e4_mf` weak-H1 +18 dB H2 threshold & `bassoon_c2_mf` unvoiced boundary).",
+      "duration_s": 5.7929,
+      "active_rms_dbfs": -38.43,
+      "background_noise_dbfs": -54.4,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.02,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.04,
+        "excitation_release_v1_0_15pct_s": 4.16,
+        "continuing_resonance_end_s": 5.6997,
+        "audible_decay_end_s": 5.74,
+        "v1_0_truncated_periodic_tail_s": 1.5397,
+        "post_v1_offset_original_periodic_frames": 37,
+        "post_v1_offset_total_frames": 38,
+        "old_dry_post_v1_offset_rms_dbfs": -40.05
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 65.4064,
+        "unrestricted_yin_median_hz": 65.3054,
+        "bounded_yin_median_hz": 65.3054,
+        "unseeded_spectral_comb_hz": 65.4025,
+        "v1_0_reference_f0_hz": 65.2867,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": -2.68,
+        "unseeded_comb_vs_v1_0_ref_cents": 3.07
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_bassoon_e4_mf",
+      "provenance_group": "TinySOL::Bassoon",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`bassoon_e4_mf` weak-H1 +18 dB H2 threshold & `bassoon_c2_mf` unvoiced boundary).",
+      "duration_s": 6.7081,
+      "active_rms_dbfs": -27.02,
+      "background_noise_dbfs": -74.84,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.0,
+        "excitation_release_v1_0_15pct_s": 6.38,
+        "continuing_resonance_end_s": 6.6197,
+        "audible_decay_end_s": 6.66,
+        "v1_0_truncated_periodic_tail_s": 0.2397,
+        "post_v1_offset_original_periodic_frames": 4,
+        "post_v1_offset_total_frames": 5,
+        "old_dry_post_v1_offset_rms_dbfs": -90.28
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 329.6276,
+        "unrestricted_yin_median_hz": 662.0662,
+        "bounded_yin_median_hz": 662.0662,
+        "unseeded_spectral_comb_hz": 658.6948,
+        "v1_0_reference_f0_hz": 330.0676,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 1207.37,
+        "unseeded_comb_vs_v1_0_ref_cents": 1196.22
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": true,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_altosax_f3_mf",
+      "provenance_group": "TinySOL::Sax_Alto",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned conical single-reed soloist group (`altosax_f3_mf`).",
+      "duration_s": 8.0351,
+      "active_rms_dbfs": -33.78,
+      "background_noise_dbfs": -87.61,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.04,
+        "excitation_release_v1_0_15pct_s": 7.72,
+        "continuing_resonance_end_s": 7.9797,
+        "audible_decay_end_s": 7.98,
+        "v1_0_truncated_periodic_tail_s": 0.2597,
+        "post_v1_offset_original_periodic_frames": 5,
+        "post_v1_offset_total_frames": 5,
+        "old_dry_post_v1_offset_rms_dbfs": -67.83
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 174.6141,
+        "unrestricted_yin_median_hz": 174.7951,
+        "bounded_yin_median_hz": 174.7951,
+        "unseeded_spectral_comb_hz": 174.6416,
+        "v1_0_reference_f0_hz": 175.0755,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 1.79,
+        "unseeded_comb_vs_v1_0_ref_cents": -4.3
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_trumpet_g4_ff",
+      "provenance_group": "TinySOL::Trumpet_C",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned high brass soloist group (`trumpet_g4_ff`).",
+      "duration_s": 6.1618,
+      "active_rms_dbfs": -27.05,
+      "background_noise_dbfs": -88.92,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.0,
+        "excitation_release_v1_0_15pct_s": 5.84,
+        "continuing_resonance_end_s": 6.0997,
+        "audible_decay_end_s": 6.12,
+        "v1_0_truncated_periodic_tail_s": 0.2597,
+        "post_v1_offset_original_periodic_frames": 5,
+        "post_v1_offset_total_frames": 5,
+        "old_dry_post_v1_offset_rms_dbfs": -143.51
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 391.9954,
+        "unrestricted_yin_median_hz": 388.8834,
+        "bounded_yin_median_hz": 388.91,
+        "unseeded_spectral_comb_hz": 391.5173,
+        "v1_0_reference_f0_hz": 392.851,
+        "unrestricted_vs_bounded_yin_cents": -0.12,
+        "unrestricted_yin_vs_nominal_a440_cents": -13.8,
+        "unseeded_comb_vs_v1_0_ref_cents": -5.89
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_horn_f2_mf",
+      "provenance_group": "TinySOL::Horn",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.4 (`horn_f2_mf` / `horn_f4_mf` brass octave leap).",
+      "duration_s": 6.0888,
+      "active_rms_dbfs": -38.74,
+      "background_noise_dbfs": -65.59,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.02,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.04,
+        "excitation_release_v1_0_15pct_s": 6.02,
+        "continuing_resonance_end_s": 6.0197,
+        "audible_decay_end_s": 6.06,
+        "v1_0_truncated_periodic_tail_s": 0.0,
+        "post_v1_offset_original_periodic_frames": 0,
+        "post_v1_offset_total_frames": 0,
+        "old_dry_post_v1_offset_rms_dbfs": null
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 87.3071,
+        "unrestricted_yin_median_hz": 87.6948,
+        "bounded_yin_median_hz": 87.6948,
+        "unseeded_spectral_comb_hz": 87.7141,
+        "v1_0_reference_f0_hz": 87.8218,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 7.67,
+        "unseeded_comb_vs_v1_0_ref_cents": -2.12
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": false
+      }
+    },
+    {
+      "case_id": "clean_tinysol_horn_f4_mf",
+      "provenance_group": "TinySOL::Horn",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.4 (`horn_f2_mf` / `horn_f4_mf` brass octave leap).",
+      "duration_s": 6.1025,
+      "active_rms_dbfs": -29.97,
+      "background_noise_dbfs": -50.53,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.0,
+        "excitation_release_v1_0_15pct_s": 6.02,
+        "continuing_resonance_end_s": 6.0597,
+        "audible_decay_end_s": 6.08,
+        "v1_0_truncated_periodic_tail_s": 0.0397,
+        "post_v1_offset_original_periodic_frames": 0,
+        "post_v1_offset_total_frames": 0,
+        "old_dry_post_v1_offset_rms_dbfs": null
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 349.2282,
+        "unrestricted_yin_median_hz": 348.5806,
+        "bounded_yin_median_hz": 348.5806,
+        "unseeded_spectral_comb_hz": 348.4992,
+        "v1_0_reference_f0_hz": 346.6182,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": -3.21,
+        "unseeded_comb_vs_v1_0_ref_cents": 9.37
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": false
+      }
+    },
+    {
+      "case_id": "clean_tinysol_trombone_cs3_mf",
+      "provenance_group": "TinySOL::Trombone",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned tenor brass soloist group (`trombone_cs3_mf`).",
+      "duration_s": 5.7085,
+      "active_rms_dbfs": -26.71,
+      "background_noise_dbfs": -70.38,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.02,
+        "excitation_release_v1_0_15pct_s": 5.62,
+        "continuing_resonance_end_s": 5.6597,
+        "audible_decay_end_s": 5.68,
+        "v1_0_truncated_periodic_tail_s": 0.0397,
+        "post_v1_offset_original_periodic_frames": 0,
+        "post_v1_offset_total_frames": 0,
+        "old_dry_post_v1_offset_rms_dbfs": null
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 138.5913,
+        "unrestricted_yin_median_hz": 138.9076,
+        "bounded_yin_median_hz": 138.9076,
+        "unseeded_spectral_comb_hz": 139.1505,
+        "v1_0_reference_f0_hz": 139.2983,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 3.95,
+        "unseeded_comb_vs_v1_0_ref_cents": -1.84
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": false
+      }
+    },
+    {
+      "case_id": "clean_tinysol_tuba_fs1_pp",
+      "provenance_group": "TinySOL::Bass_Tuba",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.5 (`tuba_fs1_pp` adaptive 1st-percentile silence floor & `yin_proves_odd_period <= 115 Hz`, `tuba_f3_mf`).",
+      "duration_s": 3.05,
+      "active_rms_dbfs": -55.64,
+      "background_noise_dbfs": -76.87,
+      "below_frozen_scorer_minus46dbfs_gate": true,
+      "boundaries_s": {
+        "physical_onset_s": 0.04,
+        "measurable_acoustic_onset_s": 0.08,
+        "stable_pitch_onset_s": 0.0797,
+        "v1_0_annotated_onset_s": 0.12,
+        "excitation_release_v1_0_15pct_s": 2.94,
+        "continuing_resonance_end_s": 2.9797,
+        "audible_decay_end_s": 3.0,
+        "v1_0_truncated_periodic_tail_s": 0.0397,
+        "post_v1_offset_original_periodic_frames": 0,
+        "post_v1_offset_total_frames": 0,
+        "old_dry_post_v1_offset_rms_dbfs": -157.87
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 46.2493,
+        "unrestricted_yin_median_hz": 46.4001,
+        "bounded_yin_median_hz": 46.4001,
+        "unseeded_spectral_comb_hz": 46.314,
+        "v1_0_reference_f0_hz": 46.0375,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 5.64,
+        "unseeded_comb_vs_v1_0_ref_cents": 10.37
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": true,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_tuba_f3_mf",
+      "provenance_group": "TinySOL::Bass_Tuba",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.5 (`tuba_fs1_pp` adaptive 1st-percentile silence floor & `yin_proves_odd_period <= 115 Hz`, `tuba_f3_mf`).",
+      "duration_s": 3.6984,
+      "active_rms_dbfs": -33.91,
+      "background_noise_dbfs": -81.8,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.0,
+        "excitation_release_v1_0_15pct_s": 3.42,
+        "continuing_resonance_end_s": 3.6197,
+        "audible_decay_end_s": 3.64,
+        "v1_0_truncated_periodic_tail_s": 0.1997,
+        "post_v1_offset_original_periodic_frames": 3,
+        "post_v1_offset_total_frames": 3,
+        "old_dry_post_v1_offset_rms_dbfs": -63.36
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 174.6141,
+        "unrestricted_yin_median_hz": 174.4076,
+        "bounded_yin_median_hz": 174.4076,
+        "unseeded_spectral_comb_hz": 173.9051,
+        "v1_0_reference_f0_hz": 174.9846,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": -2.05,
+        "unseeded_comb_vs_v1_0_ref_cents": -10.71
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": false
+      }
+    },
+    {
+      "case_id": "clean_tinysol_accordion_c3_mf",
+      "provenance_group": "TinySOL::Accordion",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned free-reed keyboard soloist group (`accordion_c3_mf`, `accordion_a4_mf`).",
+      "duration_s": 5.9711,
+      "active_rms_dbfs": -34.8,
+      "background_noise_dbfs": -89.23,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.02,
+        "stable_pitch_onset_s": 0.1197,
+        "v1_0_annotated_onset_s": 0.1,
+        "excitation_release_v1_0_15pct_s": 3.8,
+        "continuing_resonance_end_s": 5.1397,
+        "audible_decay_end_s": 5.96,
+        "v1_0_truncated_periodic_tail_s": 1.3397,
+        "post_v1_offset_original_periodic_frames": 16,
+        "post_v1_offset_total_frames": 51,
+        "old_dry_post_v1_offset_rms_dbfs": -76.01
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 130.8128,
+        "unrestricted_yin_median_hz": 131.1319,
+        "bounded_yin_median_hz": 131.1319,
+        "unseeded_spectral_comb_hz": 131.1066,
+        "v1_0_reference_f0_hz": 131.0083,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 4.22,
+        "unseeded_comb_vs_v1_0_ref_cents": 1.3
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_tinysol_accordion_a4_mf",
+      "provenance_group": "TinySOL::Accordion",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned free-reed keyboard soloist group (`accordion_c3_mf`, `accordion_a4_mf`).",
+      "duration_s": 6.6035,
+      "active_rms_dbfs": -38.94,
+      "background_noise_dbfs": -91.14,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.04,
+        "excitation_release_v1_0_15pct_s": 4.4,
+        "continuing_resonance_end_s": 4.9397,
+        "audible_decay_end_s": 6.58,
+        "v1_0_truncated_periodic_tail_s": 0.5397,
+        "post_v1_offset_original_periodic_frames": 12,
+        "post_v1_offset_total_frames": 52,
+        "old_dry_post_v1_offset_rms_dbfs": -75.59
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 440.0,
+        "unrestricted_yin_median_hz": 440.7432,
+        "bounded_yin_median_hz": 440.7432,
+        "unseeded_spectral_comb_hz": 441.4683,
+        "v1_0_reference_f0_hz": 441.5336,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 2.92,
+        "unseeded_comb_vs_v1_0_ref_cents": -0.26
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_qm_piano_c2_isolated",
+      "provenance_group": "QMUL_Disklavier::Grand_Piano",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`piano_c2_isolated` stiff-string harmonic stretch, `piano_c4_isolated` sub-octave regression, `piano_c5_isolated`).",
+      "duration_s": 5.0,
+      "active_rms_dbfs": -31.31,
+      "background_noise_dbfs": -83.06,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.1,
+        "measurable_acoustic_onset_s": 0.14,
+        "stable_pitch_onset_s": 1.0397,
+        "v1_0_annotated_onset_s": 0.98,
+        "excitation_release_v1_0_15pct_s": 3.04,
+        "continuing_resonance_end_s": 3.3397,
+        "audible_decay_end_s": 5.0,
+        "v1_0_truncated_periodic_tail_s": 0.2997,
+        "post_v1_offset_original_periodic_frames": 6,
+        "post_v1_offset_total_frames": 46,
+        "old_dry_post_v1_offset_rms_dbfs": -59.7
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 65.4064,
+        "unrestricted_yin_median_hz": 65.7036,
+        "bounded_yin_median_hz": 65.7051,
+        "unseeded_spectral_comb_hz": 65.3023,
+        "v1_0_reference_f0_hz": 64.6635,
+        "unrestricted_vs_bounded_yin_cents": -0.04,
+        "unrestricted_yin_vs_nominal_a440_cents": 7.85,
+        "unseeded_comb_vs_v1_0_ref_cents": 17.02
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_qm_piano_c4_isolated",
+      "provenance_group": "QMUL_Disklavier::Grand_Piano",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`piano_c2_isolated` stiff-string harmonic stretch, `piano_c4_isolated` sub-octave regression, `piano_c5_isolated`).",
+      "duration_s": 5.0,
+      "active_rms_dbfs": -32.86,
+      "background_noise_dbfs": -82.33,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.04,
+        "measurable_acoustic_onset_s": 0.12,
+        "stable_pitch_onset_s": 1.0397,
+        "v1_0_annotated_onset_s": 0.98,
+        "excitation_release_v1_0_15pct_s": 1.8,
+        "continuing_resonance_end_s": 3.0997,
+        "audible_decay_end_s": 5.0,
+        "v1_0_truncated_periodic_tail_s": 1.2997,
+        "post_v1_offset_original_periodic_frames": 31,
+        "post_v1_offset_total_frames": 77,
+        "old_dry_post_v1_offset_rms_dbfs": -40.29
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 261.6256,
+        "unrestricted_yin_median_hz": 262.922,
+        "bounded_yin_median_hz": 262.9048,
+        "unseeded_spectral_comb_hz": 262.195,
+        "v1_0_reference_f0_hz": 262.1373,
+        "unrestricted_vs_bounded_yin_cents": 0.11,
+        "unrestricted_yin_vs_nominal_a440_cents": 8.56,
+        "unseeded_comb_vs_v1_0_ref_cents": 0.38
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_qm_piano_c5_isolated",
+      "provenance_group": "QMUL_Disklavier::Grand_Piano",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`piano_c2_isolated` stiff-string harmonic stretch, `piano_c4_isolated` sub-octave regression, `piano_c5_isolated`).",
+      "duration_s": 5.0,
+      "active_rms_dbfs": -28.0,
+      "background_noise_dbfs": -84.03,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.3,
+        "stable_pitch_onset_s": 0.9997,
+        "v1_0_annotated_onset_s": 0.98,
+        "excitation_release_v1_0_15pct_s": 1.62,
+        "continuing_resonance_end_s": 3.2197,
+        "audible_decay_end_s": 5.0,
+        "v1_0_truncated_periodic_tail_s": 1.5997,
+        "post_v1_offset_original_periodic_frames": 38,
+        "post_v1_offset_total_frames": 81,
+        "old_dry_post_v1_offset_rms_dbfs": -43.58
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 523.2511,
+        "unrestricted_yin_median_hz": 526.8094,
+        "bounded_yin_median_hz": 526.8233,
+        "unseeded_spectral_comb_hz": 524.5787,
+        "v1_0_reference_f0_hz": 525.1511,
+        "unrestricted_vs_bounded_yin_cents": -0.05,
+        "unrestricted_yin_vs_nominal_a440_cents": 11.73,
+        "unseeded_comb_vs_v1_0_ref_cents": -1.89
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_pianotriad_e4_major_triad",
+      "provenance_group": "PianoTriad::piano_4",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`e4_major_triad` 4:5:6 virtual-subharmonic rejection).",
+      "duration_s": 4.0,
+      "active_rms_dbfs": -31.51,
+      "background_noise_dbfs": -95.25,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.02,
+        "measurable_acoustic_onset_s": 0.04,
+        "stable_pitch_onset_s": 0.154,
+        "v1_0_annotated_onset_s": 0.08,
+        "excitation_release_v1_0_15pct_s": 2.64,
+        "continuing_resonance_end_s": 3.934,
+        "audible_decay_end_s": 4.0,
+        "v1_0_truncated_periodic_tail_s": 1.294,
+        "post_v1_offset_original_periodic_frames": 31,
+        "post_v1_offset_total_frames": 31,
+        "old_dry_post_v1_offset_rms_dbfs": -41.83
+      },
+      "pitch_reference_comparison": {
+        "mode": "polyphonic_triad",
+        "published_nominal_midi_hz_a440": null,
+        "unrestricted_yin_median_hz": 82.5788,
+        "bounded_yin_median_hz": 82.5788,
+        "unseeded_spectral_comb_hz": null,
+        "v1_0_reference_f0_hz": null,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": null,
+        "unseeded_comb_vs_v1_0_ref_cents": null
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_guitarset_hex_g3_single",
+      "provenance_group": "GuitarSet::Player_00",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`guitarset_hex_g3_single` & `guitarset_hex_a3_single` post-pluck passive decay vs unvoiced annotation).",
+      "duration_s": 1.4,
+      "active_rms_dbfs": -21.72,
+      "background_noise_dbfs": -41.59,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.04,
+        "measurable_acoustic_onset_s": 0.04,
+        "stable_pitch_onset_s": 0.0797,
+        "v1_0_annotated_onset_s": 0.04,
+        "excitation_release_v1_0_15pct_s": 0.42,
+        "continuing_resonance_end_s": 0.6997,
+        "audible_decay_end_s": 1.38,
+        "v1_0_truncated_periodic_tail_s": 0.2797,
+        "post_v1_offset_original_periodic_frames": 5,
+        "post_v1_offset_total_frames": 21,
+        "old_dry_post_v1_offset_rms_dbfs": -32.23
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 195.9977,
+        "unrestricted_yin_median_hz": 196.6129,
+        "bounded_yin_median_hz": 196.6129,
+        "unseeded_spectral_comb_hz": 196.2509,
+        "v1_0_reference_f0_hz": 196.7919,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 5.43,
+        "unseeded_comb_vs_v1_0_ref_cents": -4.77
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_guitarset_hex_a3_single",
+      "provenance_group": "GuitarSet::Player_00",
+      "partition_v1_1": "development",
+      "partition_rationale": "Inspected during Stage 9.1-9.6 (`guitarset_hex_g3_single` & `guitarset_hex_a3_single` post-pluck passive decay vs unvoiced annotation).",
+      "duration_s": 1.48,
+      "active_rms_dbfs": -21.35,
+      "background_noise_dbfs": -40.74,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.04,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 0.04,
+        "excitation_release_v1_0_15pct_s": 0.68,
+        "continuing_resonance_end_s": 1.3797,
+        "audible_decay_end_s": 1.46,
+        "v1_0_truncated_periodic_tail_s": 0.6997,
+        "post_v1_offset_original_periodic_frames": 16,
+        "post_v1_offset_total_frames": 17,
+        "old_dry_post_v1_offset_rms_dbfs": -24.26
+      },
+      "pitch_reference_comparison": {
+        "mode": "single_isolated_note",
+        "published_nominal_midi_hz_a440": 220.0,
+        "unrestricted_yin_median_hz": 221.3855,
+        "bounded_yin_median_hz": 221.3855,
+        "unseeded_spectral_comb_hz": 221.2016,
+        "v1_0_reference_f0_hz": 220.2236,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": 10.87,
+        "unseeded_comb_vs_v1_0_ref_cents": 7.67
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": true,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": true
+      }
+    },
+    {
+      "case_id": "clean_vocalset_female9_long_straight_a",
+      "provenance_group": "VocalSet::female9",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned solo female9 voice session (`female9_long_straight_a`, `female9_scales_straight_a`).",
+      "duration_s": 7.0148,
+      "active_rms_dbfs": -26.02,
+      "background_noise_dbfs": -76.23,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.0,
+        "measurable_acoustic_onset_s": 0.0,
+        "stable_pitch_onset_s": 0.0397,
+        "v1_0_annotated_onset_s": 1.38,
+        "excitation_release_v1_0_15pct_s": 6.74,
+        "continuing_resonance_end_s": 6.8597,
+        "audible_decay_end_s": 6.82,
+        "v1_0_truncated_periodic_tail_s": 0.1197,
+        "post_v1_offset_original_periodic_frames": 1,
+        "post_v1_offset_total_frames": 3,
+        "old_dry_post_v1_offset_rms_dbfs": -74.76
+      },
+      "pitch_reference_comparison": {
+        "mode": "melodic_scale_contour",
+        "published_nominal_midi_hz_a440": null,
+        "unrestricted_yin_median_hz": 723.5672,
+        "bounded_yin_median_hz": 723.5672,
+        "unseeded_spectral_comb_hz": null,
+        "v1_0_reference_f0_hz": null,
+        "unrestricted_vs_bounded_yin_cents": 0.0,
+        "unrestricted_yin_vs_nominal_a440_cents": null,
+        "unseeded_comb_vs_v1_0_ref_cents": null
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": false
+      }
+    },
+    {
+      "case_id": "clean_vocalset_male4_long_pp_a",
+      "provenance_group": "VocalSet::male4",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned solo male4 voice session (`male4_long_pp_a`).",
+      "duration_s": 9.1551,
+      "active_rms_dbfs": -37.4,
+      "background_noise_dbfs": -78.66,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.04,
+        "measurable_acoustic_onset_s": 0.06,
+        "stable_pitch_onset_s": 0.0797,
+        "v1_0_annotated_onset_s": 0.32,
+        "excitation_release_v1_0_15pct_s": 8.58,
+        "continuing_resonance_end_s": 8.6197,
+        "audible_decay_end_s": 8.78,
+        "v1_0_truncated_periodic_tail_s": 0.0397,
+        "post_v1_offset_original_periodic_frames": 0,
+        "post_v1_offset_total_frames": 11,
+        "old_dry_post_v1_offset_rms_dbfs": -77.28
+      },
+      "pitch_reference_comparison": {
+        "mode": "melodic_scale_contour",
+        "published_nominal_midi_hz_a440": null,
+        "unrestricted_yin_median_hz": 263.8514,
+        "bounded_yin_median_hz": 263.5036,
+        "unseeded_spectral_comb_hz": null,
+        "v1_0_reference_f0_hz": null,
+        "unrestricted_vs_bounded_yin_cents": 2.28,
+        "unrestricted_yin_vs_nominal_a440_cents": null,
+        "unseeded_comb_vs_v1_0_ref_cents": null
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": false
+      }
+    },
+    {
+      "case_id": "clean_vocalset_female9_scales_straight_a",
+      "provenance_group": "VocalSet::female9",
+      "partition_v1_1": "validation",
+      "partition_rationale": "Un-tuned solo female9 voice session (`female9_long_straight_a`, `female9_scales_straight_a`).",
+      "duration_s": 7.7915,
+      "active_rms_dbfs": -34.57,
+      "background_noise_dbfs": -74.09,
+      "below_frozen_scorer_minus46dbfs_gate": false,
+      "boundaries_s": {
+        "physical_onset_s": 0.62,
+        "measurable_acoustic_onset_s": 0.64,
+        "stable_pitch_onset_s": 0.6797,
+        "v1_0_annotated_onset_s": 0.9,
+        "excitation_release_v1_0_15pct_s": 7.5,
+        "continuing_resonance_end_s": 7.7397,
+        "audible_decay_end_s": 7.7,
+        "v1_0_truncated_periodic_tail_s": 0.2397,
+        "post_v1_offset_original_periodic_frames": 4,
+        "post_v1_offset_total_frames": 4,
+        "old_dry_post_v1_offset_rms_dbfs": -55.15
+      },
+      "pitch_reference_comparison": {
+        "mode": "melodic_scale_contour",
+        "published_nominal_midi_hz_a440": null,
+        "unrestricted_yin_median_hz": 353.3507,
+        "bounded_yin_median_hz": 352.8037,
+        "unseeded_spectral_comb_hz": null,
+        "v1_0_reference_f0_hz": null,
+        "unrestricted_vs_bounded_yin_cents": 2.68,
+        "unrestricted_yin_vs_nominal_a440_cents": null,
+        "unseeded_comb_vs_v1_0_ref_cents": null
+      },
+      "uncertainty_flags": {
+        "boundary_truncation_in_v1_0_reference": false,
+        "pitch_estimator_disagreement": false,
+        "quiet_pp_below_frozen_scorer_gate": false,
+        "retain_reference_uncertainty": false
+      }
+    }
+  ]
+}

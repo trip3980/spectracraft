@@ -25,7 +25,7 @@
     {
       "case_id": "clean_tinysol_violin_g3_mf",
       "source_catalog_id": "strings___bowed_violin__solo_",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (bowed high strings, 125-3200 Hz, 95 Hz HPF)",
@@ -40,7 +40,7 @@
       "sample_rate": 44100,
       "frame_count": 373599,
       "original_sha256": "a4301049afa55ea8f9f05304510a5aea4c267a81de31c3aa26ceba520e42a54f",
-      "cue_packet_sha256": "c56e448dffa8491b5085b8d5680c7bcbf88cfff80cd3c66a0c34f03f13fca6e8",
+      "cue_packet_sha256": "ecb7ab3e7960fbddf2b6241a98d38a33f7173e0cf1844418e841a4b86e10ab50",
       "dry_output_sha256": "22e3f2bfe5fc87e8564dcb982daa19c7bd546eb2d132066c6683f0260351a56f",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
@@ -115,19 +115,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_violin_g3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_violin_g3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_violin_g3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_violin_g3_mf"
     },
     {
       "case_id": "clean_tinysol_violin_a4_mf",
       "source_catalog_id": "strings___bowed_violin__solo_",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (bowed high strings, 125-3200 Hz, 95 Hz HPF)",
@@ -142,7 +142,7 @@
       "sample_rate": 44100,
       "frame_count": 351721,
       "original_sha256": "827ee29efe97a8c89b4fb00407a05a0ff1b5fc8acda9e276c25f41580bb4471f",
-      "cue_packet_sha256": "568744bbe4dc4fbd605103b58b963b3fd3b7b4e08204c1c42368854f31f1c11e",
+      "cue_packet_sha256": "d93c30e2a2e84e199c9de0c8ed528d65ed40d0b76f90e6bb765540ed6dc34f1b",
       "dry_output_sha256": "56d58de2980a54fd7d57d00fcbc1aa7d8f49835032d09fa7df090a1b59fceb7f",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
@@ -217,19 +217,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_violin_a4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_violin_a4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_violin_a4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_violin_a4_mf"
     },
     {
       "case_id": "clean_tinysol_violin_e5_mf",
       "source_catalog_id": "strings___bowed_violin__solo_",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (bowed high strings, 125-3200 Hz, 95 Hz HPF)",
@@ -244,7 +244,7 @@
       "sample_rate": 44100,
       "frame_count": 363478,
       "original_sha256": "9bae0cea918f7a6ffa06b72431d7be3dbae856a45047758a74dd58c5d85b50cf",
-      "cue_packet_sha256": "74d97a0ca99266b30415f7c9181a2a09fe138f589dca68397dd2dd5b106ff5a8",
+      "cue_packet_sha256": "64871368238437a35c16e69b49ea0124aef5aee5011276c486faea4704f60119",
       "dry_output_sha256": "380cbdbc8a58d2bca6585ab8f377ff2458950764085aea6fcc22b847f7bcf7bb",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
@@ -319,19 +319,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_violin_e5_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_violin_e5_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_violin_e5_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_violin_e5_mf"
     },
     {
       "case_id": "clean_tinysol_violin_e6_mf",
       "source_catalog_id": "strings___bowed_violin__solo_",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (bowed high strings, 125-3200 Hz, 95 Hz HPF)",
@@ -342,17 +342,17 @@
       "application_surface_status": "PARTIAL",
       "human_review_status": "NOT RUN",
       "overall_automated_status": "FAIL",
-      "detail": "Pitched note onset score below target (precision=0.000, recall=0.000; required >= 0.95/0.95); Pitched note offset score below target (offset_precision=0.000, offset_recall=0.000; required >= 0.95/0.95); Continuous voiced-pitch frame accuracy 0.701 below target 0.95; Required application surface(s) not executed in CLI run: desktop_gpui",
+      "detail": "Pitched note onset score below target (precision=0.000, recall=0.000; required >= 0.95/0.95); Pitched note offset score below target (offset_precision=0.000, offset_recall=0.000; required >= 0.95/0.95); Continuous voiced-pitch frame accuracy 0.698 below target 0.95; Required application surface(s) not executed in CLI run: desktop_gpui",
       "sample_rate": 44100,
       "frame_count": 340211,
       "original_sha256": "2a54e69bcb6eb7e2d0f4bb1d99881448eb0d978f06998091180f30da8d8c79b4",
-      "cue_packet_sha256": "9b1bcc525188f49a90370253ad664966b49bc4392cced4156bfac3b57b243941",
-      "dry_output_sha256": "249e277d12002be96e06614fb66e56d6c76071f289c6cec36c57adf66a14368d",
+      "cue_packet_sha256": "c17bfad13f535f45944ea7a1108aed87802be5cfbe1ed5ce45a668b712596327",
+      "dry_output_sha256": "a35801cb5ca001443068fa24819acbc97a677867ee3221e219e2715ac76bfa0b",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
       "pitched_offset_precision": 0.0,
       "pitched_offset_recall": 0.0,
-      "continuous_pitch_frame_accuracy": 0.7007633587786259,
+      "continuous_pitch_frame_accuracy": 0.6977099236641221,
       "continuous_pitch_octave_error_rate": 0.0,
       "unpitched_precision": null,
       "unpitched_recall": null,
@@ -375,38 +375,38 @@
         "zero_denominator_policy": "explicit_null_when_denominator_zero_no_nan_no_octave_folding",
         "total_frames": 766,
         "reference_voiced_frames": 467,
-        "reconstructed_voiced_frames": 459,
-        "jointly_voiced_frames": 459,
-        "correct_jointly_voiced_frames": 459,
-        "missed_reference_voicing": 8,
-        "false_reconstructed_voicing": 0,
+        "reconstructed_voiced_frames": 457,
+        "jointly_voiced_frames": 456,
+        "correct_jointly_voiced_frames": 456,
+        "missed_reference_voicing": 11,
+        "false_reconstructed_voicing": 1,
         "reference_unvoiced_frames": 299,
         "conditional_pitch_accuracy": 1.0,
-        "correct_reference_pitch_coverage": 0.9828693790149893,
-        "missed_reference_voicing_rate": 0.017130620985010708,
-        "false_reconstructed_voicing_rate": 0.0
+        "correct_reference_pitch_coverage": 0.9764453961456103,
+        "missed_reference_voicing_rate": 0.023554603854389723,
+        "false_reconstructed_voicing_rate": 0.0033444816053511705
       },
       "contour": {
         "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
         "total_frames": 766,
         "reference_voiced_frames": 467,
-        "dry_voiced_frames": 459,
-        "both_voiced_frames": 459,
-        "reconstructed_voiced_frames": 459,
-        "jointly_voiced_frames": 459,
-        "correct_jointly_voiced_frames": 459,
-        "missed_reference_voicing": 8,
-        "false_reconstructed_voicing": 0,
-        "voicing_agreement_rate": 0.9895561357702349,
+        "dry_voiced_frames": 457,
+        "both_voiced_frames": 456,
+        "reconstructed_voiced_frames": 457,
+        "jointly_voiced_frames": 456,
+        "correct_jointly_voiced_frames": 456,
+        "missed_reference_voicing": 11,
+        "false_reconstructed_voicing": 1,
+        "voicing_agreement_rate": 0.9843342036553525,
         "conditional_pitch_accuracy": 1.0,
-        "correct_reference_pitch_coverage": 0.9828693790149893,
+        "correct_reference_pitch_coverage": 0.9764453961456103,
         "contour_within_50c_rate": 1.0,
         "contour_within_25c_rate": 1.0,
-        "contour_cents_mae": 1.1010313947920418,
-        "contour_median_abs_cents": 0.9861819581355432,
+        "contour_cents_mae": 1.0982372056694962,
+        "contour_median_abs_cents": 0.9683732000019736,
         "contour_raw_octave_error_rate": 0.0,
-        "pitch_velocity_correlation": 0.9654706203893103,
-        "envelope_correlation": 0.9947958960193901
+        "pitch_velocity_correlation": 0.965002357159573,
+        "envelope_correlation": 0.9984508854073691
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
@@ -421,19 +421,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_violin_e6_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_violin_e6_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_violin_e6_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_violin_e6_mf"
     },
     {
       "case_id": "clean_tinysol_viola_c3_mf",
       "source_catalog_id": "strings___bowed_viola",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
@@ -523,19 +523,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_viola_c3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_viola_c3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_viola_c3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_viola_c3_mf"
     },
     {
       "case_id": "clean_tinysol_viola_d4_mf",
       "source_catalog_id": "strings___bowed_viola",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
@@ -625,19 +625,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_viola_d4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_viola_d4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_viola_d4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_viola_d4_mf"
     },
     {
       "case_id": "clean_tinysol_cello_c2_mf",
       "source_catalog_id": "strings___bowed_cello",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
@@ -727,19 +727,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_cello_c2_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_cello_c2_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_cello_c2_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_cello_c2_mf"
     },
     {
       "case_id": "clean_tinysol_cello_c3_mf",
       "source_catalog_id": "strings___bowed_cello",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
@@ -829,19 +829,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_cello_c3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_cello_c3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_cello_c3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_cello_c3_mf"
     },
     {
       "case_id": "clean_tinysol_cello_c4_mf",
       "source_catalog_id": "strings___bowed_cello",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
@@ -931,19 +931,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_cello_c4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_cello_c4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_cello_c4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_cello_c4_mf"
     },
     {
       "case_id": "clean_tinysol_contrabass_e1_mf",
       "source_catalog_id": "strings___bowed_double_bass__arco_",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
@@ -1033,19 +1033,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_contrabass_e1_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_contrabass_e1_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_contrabass_e1_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_contrabass_e1_mf"
     },
     {
       "case_id": "clean_tinysol_contrabass_e2_mf",
       "source_catalog_id": "strings___bowed_double_bass__arco_",
-      "display_family": "Strings \u2014 Bowed",
+      "display_family": "Strings — Bowed",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_bowed_low (36-1600 Hz, 28 Hz HPF)",
@@ -1135,19 +1135,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_contrabass_e2_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_contrabass_e2_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_contrabass_e2_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_contrabass_e2_mf"
     },
     {
       "case_id": "clean_tinysol_flute_c4_pp",
       "source_catalog_id": "winds___woodwinds_concert_flute__c_",
-      "display_family": "Winds \u2014 Woodwinds",
+      "display_family": "Winds — Woodwinds",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (flutes/recorders/whistles, 120-4200 Hz, 95 Hz HPF)",
@@ -1162,7 +1162,7 @@
       "sample_rate": 44100,
       "frame_count": 283983,
       "original_sha256": "ad38d320d2a321b9532625105711fcaf69f70879cec859c73da2530b6609ab1b",
-      "cue_packet_sha256": "8787daf9edd2b0e244ff817a3856edcdf6e351821d1788f95687ad17671f486d",
+      "cue_packet_sha256": "0a35540ffd3fcb0d4eee7a577b2a5876faddb7729dd6fbc9ecf8c6320bff7977",
       "dry_output_sha256": "754ee7b111fbef5abe5c2a56e8732b0194a7fdf1a3a61f7864f60b422c86bfc0",
       "pitched_precision": 1.0,
       "pitched_recall": 0.0,
@@ -1237,19 +1237,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_flute_c4_pp/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_flute_c4_pp/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_flute_c4_pp"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_flute_c4_pp"
     },
     {
       "case_id": "clean_tinysol_flute_c5_pp",
       "source_catalog_id": "winds___woodwinds_concert_flute__c_",
-      "display_family": "Winds \u2014 Woodwinds",
+      "display_family": "Winds — Woodwinds",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (flutes/recorders/whistles, 120-4200 Hz, 95 Hz HPF)",
@@ -1264,7 +1264,7 @@
       "sample_rate": 44100,
       "frame_count": 276605,
       "original_sha256": "fc6b9337882d803bc19dd3cac4fe793974b466bf5256c669fc2079304e7e3108",
-      "cue_packet_sha256": "78dca7ccb8a55297aa69ac389418fd32f6afffeb488f374342a0f8238e31ef32",
+      "cue_packet_sha256": "6a2c24d8c95971086e668cbf444734dba97a2881fe02be09e9009d469994c789",
       "dry_output_sha256": "f5e1e002dc05f4930b7e799bcd3ed3a6f7e5cbfe55585f7bd76095907f45d3f1",
       "pitched_precision": 1.0,
       "pitched_recall": 0.0,
@@ -1339,19 +1339,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_flute_c5_pp/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_flute_c5_pp/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_flute_c5_pp"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_flute_c5_pp"
     },
     {
       "case_id": "clean_tinysol_flute_e6_pp",
       "source_catalog_id": "winds___woodwinds_concert_flute__c_",
-      "display_family": "Winds \u2014 Woodwinds",
+      "display_family": "Winds — Woodwinds",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (flutes/recorders/whistles, 120-4200 Hz, 95 Hz HPF)",
@@ -1366,7 +1366,7 @@
       "sample_rate": 44100,
       "frame_count": 292964,
       "original_sha256": "d070ee0a030bb4d809113503c349fca251f7ce32f3704274c080c26235784e1a",
-      "cue_packet_sha256": "9453b9b2f1666b00ae849acb38ba1c2ab0b4fb9a506447d04c54a2ed58b5f8cc",
+      "cue_packet_sha256": "827b80319ffc67d6b671b59d3ad1407dff56090b971e429ab4e5ab4b513d1c16",
       "dry_output_sha256": "aac814f705a6a8be74134b08b6ad672a3ac6d722ac8c73301004b4f5df8b2602",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
@@ -1441,19 +1441,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_flute_e6_pp/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_flute_e6_pp/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_flute_e6_pp"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_flute_e6_pp"
     },
     {
       "case_id": "clean_tinysol_clarinet_f3_mf",
       "source_catalog_id": "winds___woodwinds_bb_clarinet",
-      "display_family": "Winds \u2014 Woodwinds",
+      "display_family": "Winds — Woodwinds",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (single/double reeds & saxophones, 28-1800 Hz, 22 Hz HPF)",
@@ -1468,7 +1468,7 @@
       "sample_rate": 44100,
       "frame_count": 318428,
       "original_sha256": "63da481aff8c90cfec2436cd341dbafaa5d9e0ae060827fb0c4980bd41f284bd",
-      "cue_packet_sha256": "99e67d5eb817cfd7100b5078e657b1d61ce960a9be4c327f85fd6daff78a5741",
+      "cue_packet_sha256": "6c076e1bd2cc6266806e98d80db0587377de3f9ded0a42d634553a4bb8a6d9ad",
       "dry_output_sha256": "bc4f67e153d228264edfd41b92fb6c782bdc282d8bcd1491122d4a18390ef303",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
@@ -1543,19 +1543,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_clarinet_f3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_clarinet_f3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_clarinet_f3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_clarinet_f3_mf"
     },
     {
       "case_id": "clean_tinysol_clarinet_a5_mf",
       "source_catalog_id": "winds___woodwinds_bb_clarinet",
-      "display_family": "Winds \u2014 Woodwinds",
+      "display_family": "Winds — Woodwinds",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (single/double reeds & saxophones, 28-1800 Hz, 22 Hz HPF)",
@@ -1570,7 +1570,7 @@
       "sample_rate": 44100,
       "frame_count": 297946,
       "original_sha256": "fd6a173ac76657394d0d2861d42a7d0aefe06c896764b28b3556b2ce1c399402",
-      "cue_packet_sha256": "6edbaad1788f25b0a7c9f34e0408a542920280dd1b76cf413f1cf22e189ce993",
+      "cue_packet_sha256": "619735958369397e733fb57969ee71136d4ea08d94ee4b2d9fdf5114a9709ae8",
       "dry_output_sha256": "677f3e4ce85de061ff45fee4c60fa27dc0707c5a53ff48796584514f28694b71",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -1645,19 +1645,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_clarinet_a5_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_clarinet_a5_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_clarinet_a5_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_clarinet_a5_mf"
     },
     {
       "case_id": "clean_tinysol_oboe_a4_mf",
       "source_catalog_id": "winds___woodwinds_oboe",
-      "display_family": "Winds \u2014 Woodwinds",
+      "display_family": "Winds — Woodwinds",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (single/double reeds & saxophones, 28-1800 Hz, 22 Hz HPF)",
@@ -1672,7 +1672,7 @@
       "sample_rate": 44100,
       "frame_count": 297970,
       "original_sha256": "3090ef5d5abb58420469b968a4afca2a0cf2bf2b0993e93e431ad8557f6b2a1e",
-      "cue_packet_sha256": "d14ab6b9060404dbf2f062a809291afc2d92fe9c98eb06ed851bdd63cfa07d70",
+      "cue_packet_sha256": "5ba2c604859d2a3e31d67aabbfe4351a261fa29fae4bb2a4de53837fad915093",
       "dry_output_sha256": "a9957b05971f5f6d6151e617a8621cc9699c8f4141d0967fc168fc5adeadf6bf",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -1747,19 +1747,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_oboe_a4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_oboe_a4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_oboe_a4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_oboe_a4_mf"
     },
     {
       "case_id": "clean_tinysol_bassoon_c2_mf",
       "source_catalog_id": "winds___woodwinds_bassoon",
-      "display_family": "Winds \u2014 Woodwinds",
+      "display_family": "Winds — Woodwinds",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (single/double reeds & saxophones, 28-1800 Hz, 22 Hz HPF)",
@@ -1774,7 +1774,7 @@
       "sample_rate": 44100,
       "frame_count": 255465,
       "original_sha256": "305a3324d320bda208aae748f4d28b901a7d43d381a0421906079a5cad14758f",
-      "cue_packet_sha256": "b79021b93ae131a9baf147b75eb16e53bc0ac7f57cf040de8d0af30cc2040e52",
+      "cue_packet_sha256": "9c8385c408980f89a18342d3b4618c077d2467d39fdbe6b4602c03d78da99b25",
       "dry_output_sha256": "7cea7c25db0592f08b48a8bd8732c6f9545aadb7590b200b17813d14903cc661",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -1849,19 +1849,19 @@
         "spurious_pitch_frames": 6,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_bassoon_c2_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_bassoon_c2_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_bassoon_c2_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_bassoon_c2_mf"
     },
     {
       "case_id": "clean_tinysol_bassoon_e4_mf",
       "source_catalog_id": "winds___woodwinds_bassoon",
-      "display_family": "Winds \u2014 Woodwinds",
+      "display_family": "Winds — Woodwinds",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (single/double reeds & saxophones, 28-1800 Hz, 22 Hz HPF)",
@@ -1876,7 +1876,7 @@
       "sample_rate": 44100,
       "frame_count": 295828,
       "original_sha256": "952b769876fd8c44a32976424608216b269c2f0a007f37d9b94346967207d901",
-      "cue_packet_sha256": "f931fbb9f0a825840236abbf30274b04524ed1b4ccf6d87e4dc61a26eae48f08",
+      "cue_packet_sha256": "c1427e2d026907513cd42f62c6afc364e9be2435c739c1c82c7237487ed5a895",
       "dry_output_sha256": "326005bf59fb5f14719beb58848809a7f2036b075416baffbb16f7c2dbc20d20",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -1951,19 +1951,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_bassoon_e4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_bassoon_e4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_bassoon_e4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_bassoon_e4_mf"
     },
     {
       "case_id": "clean_tinysol_altosax_f3_mf",
       "source_catalog_id": "winds___woodwinds_alto_saxophone",
-      "display_family": "Winds \u2014 Woodwinds",
+      "display_family": "Winds — Woodwinds",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (single/double reeds & saxophones, 28-1800 Hz, 22 Hz HPF)",
@@ -1978,7 +1978,7 @@
       "sample_rate": 44100,
       "frame_count": 354348,
       "original_sha256": "54bdac87bd65c08f2dbc3323ef229872d18602089fcfa4b15a4f2eafbf97ef5b",
-      "cue_packet_sha256": "976d5701c0505ca9cca37b67e9294ec57c48cb36537dff8750e8da0b47641f6f",
+      "cue_packet_sha256": "ce6c0ee7a4caf6147208320062830c366a90577930e5cc875d4441284697e212",
       "dry_output_sha256": "a0d97146db0cf94e2efdd9708ec7b16994f13dc1348b056026fcf328f728d1e9",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -2053,19 +2053,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_altosax_f3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_altosax_f3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_altosax_f3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_altosax_f3_mf"
     },
     {
       "case_id": "clean_tinysol_trumpet_g4_ff",
       "source_catalog_id": "winds___brass_c_trumpet",
-      "display_family": "Winds \u2014 Brass",
+      "display_family": "Winds — Brass",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (brass low-to-high, 28-1600 Hz, 22 Hz HPF)",
@@ -2080,7 +2080,7 @@
       "sample_rate": 44100,
       "frame_count": 271737,
       "original_sha256": "dce3e949772debb9dea475949a4b8eed72069dd78d334cbc12e725ff70fd3bb6",
-      "cue_packet_sha256": "8bc0548473f83fd44ee041a5d1814f9b02745e3ee762182cadd35e5e0dfa2ee7",
+      "cue_packet_sha256": "d55ce250b0f7c1c6de8152105fa6504d43da2c6960e32b4fd63fe1308a789bdf",
       "dry_output_sha256": "0ef8b9809f733de756789ffd4a3ce1cf232e241c83564f3bb489ad95b8dab163",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -2155,19 +2155,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_trumpet_g4_ff/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_trumpet_g4_ff/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_trumpet_g4_ff"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_trumpet_g4_ff"
     },
     {
       "case_id": "clean_tinysol_horn_f2_mf",
       "source_catalog_id": "winds___brass_french_horn",
-      "display_family": "Winds \u2014 Brass",
+      "display_family": "Winds — Brass",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (brass low-to-high, 28-1600 Hz, 22 Hz HPF)",
@@ -2182,7 +2182,7 @@
       "sample_rate": 44100,
       "frame_count": 268516,
       "original_sha256": "284d76810b5af94dc54c2d2d6c8c054af2f089e67ecf5a2a0b02189c0b0608a7",
-      "cue_packet_sha256": "c73ad93648260cdb3522dbb281afbfb528560157f5325c99b679d3b7f59a4f56",
+      "cue_packet_sha256": "8319b1157e8ab4b57d274c0feeccad7d65251649ffe0013286f7bafbe673aa99",
       "dry_output_sha256": "c3fa61f64661d32a897a96d9f93b2360280823c4b54173393dfdef4765d076c6",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -2257,19 +2257,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_horn_f2_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_horn_f2_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_horn_f2_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_horn_f2_mf"
     },
     {
       "case_id": "clean_tinysol_horn_f4_mf",
       "source_catalog_id": "winds___brass_french_horn",
-      "display_family": "Winds \u2014 Brass",
+      "display_family": "Winds — Brass",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (brass low-to-high, 28-1600 Hz, 22 Hz HPF)",
@@ -2284,7 +2284,7 @@
       "sample_rate": 44100,
       "frame_count": 269120,
       "original_sha256": "c9b063de740c4fd91efddf16887e390cd09667c9869ea3f497fc11f74c88bbfa",
-      "cue_packet_sha256": "513c8c193fd7876d7b8453663517a3cfeb07edab83743b40648f819ed3b5ed9f",
+      "cue_packet_sha256": "4ef889dbceea9eaf276ba4e2882ba5d1997f6c8aa9afaa3f1396570fbed76ad9",
       "dry_output_sha256": "e84e7b427480ff6a25946426f0203e136e7205e5dd52aa7812410f5a9969cd53",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -2359,19 +2359,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_horn_f4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_horn_f4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_horn_f4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_horn_f4_mf"
     },
     {
       "case_id": "clean_tinysol_trombone_cs3_mf",
       "source_catalog_id": "winds___brass_tenor_trombone",
-      "display_family": "Winds \u2014 Brass",
+      "display_family": "Winds — Brass",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (brass low-to-high, 28-1600 Hz, 22 Hz HPF)",
@@ -2386,7 +2386,7 @@
       "sample_rate": 44100,
       "frame_count": 251744,
       "original_sha256": "a4a8303dde48541feaab59edf22309add145c4ea359ccad46aed532bd3ebe5cc",
-      "cue_packet_sha256": "473d557710b94e3728a73ca3654e5f02798ad4419c2b0dc33ac899c6e09bd87b",
+      "cue_packet_sha256": "eeee158fa17815aa519e54fb4c4f7791afcc8220e3c138cbe80c94490cd97a71",
       "dry_output_sha256": "5ad9938af105d219418eba5485381c21a867d13d59b1fa3c52d7026aab0d56ad",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -2461,19 +2461,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_trombone_cs3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_trombone_cs3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_trombone_cs3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_trombone_cs3_mf"
     },
     {
       "case_id": "clean_tinysol_tuba_fs1_pp",
       "source_catalog_id": "winds___brass_bbb_tuba",
-      "display_family": "Winds \u2014 Brass",
+      "display_family": "Winds — Brass",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (brass low-to-high, 28-1600 Hz, 22 Hz HPF)",
@@ -2488,8 +2488,8 @@
       "sample_rate": 44100,
       "frame_count": 134506,
       "original_sha256": "49f7346ffdf516c1e3a44234aaea4a98a9cec6936a0ff0394b49a7e2ce1145be",
-      "cue_packet_sha256": "e3ba16f8d36d7076d9748ddc093f3a4972ac9d3912ebf1def249a23bdc336b70",
-      "dry_output_sha256": "d40a72b108ca3cafc4a3ee42bcf650788ee0d99927fdc22a778b47eced9dc728",
+      "cue_packet_sha256": "135a28bf1f751be84962c4656707942e04d19decc319167dfcac5701fc9670df",
+      "dry_output_sha256": "8369c3ac880a9ea96101cb738bd42cf18fc26d307427edc02629dcfb18de1238",
       "pitched_precision": 1.0,
       "pitched_recall": 0.0,
       "pitched_offset_precision": 1.0,
@@ -2548,7 +2548,7 @@
         "contour_median_abs_cents": null,
         "contour_raw_octave_error_rate": null,
         "pitch_velocity_correlation": null,
-        "envelope_correlation": 0.6521381509726776
+        "envelope_correlation": 0.6520630684833846
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
@@ -2563,19 +2563,19 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_tuba_fs1_pp/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_tuba_fs1_pp/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_tuba_fs1_pp"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_tuba_fs1_pp"
     },
     {
       "case_id": "clean_tinysol_tuba_f3_mf",
       "source_catalog_id": "winds___brass_bbb_tuba",
-      "display_family": "Winds \u2014 Brass",
+      "display_family": "Winds — Brass",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_pitched_with_config (brass low-to-high, 28-1600 Hz, 22 Hz HPF)",
@@ -2590,7 +2590,7 @@
       "sample_rate": 44100,
       "frame_count": 163100,
       "original_sha256": "58e4b6402d9823bd13f17e5a14e4704f24262b4b3bad183475a031ef6950ce30",
-      "cue_packet_sha256": "fd035f3747cf03487dc3c5f29c56b843cac246c1991ed6b1655ec31eda005b4e",
+      "cue_packet_sha256": "2139dba01b23b873c0f47ceb7e8d6cfed7c85abeda4b76e0924397d887fb75e3",
       "dry_output_sha256": "bec3d71803119cc974fc7414cc695fc1fc23d8d329b9423282888c54c637ec5c",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -2665,14 +2665,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_tuba_f3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_tuba_f3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_tuba_f3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_tuba_f3_mf"
     },
     {
       "case_id": "clean_tinysol_accordion_c3_mf",
@@ -2692,7 +2692,7 @@
       "sample_rate": 44100,
       "frame_count": 263324,
       "original_sha256": "8104a1b94189528cdadb8924c7f5f9078b97682fff803c2603c03855714f0147",
-      "cue_packet_sha256": "c1bfc91ad2c099ade3063a3eaae8b1d8ca45ac4099441978e8d2f48ec63093e8",
+      "cue_packet_sha256": "8afe39fa07df0e469650b3731f2858a278cb1b8157c09c87ccdfc36bf5d31fd5",
       "dry_output_sha256": "2a00eacb9f44c5bca6b47a44cca77d66af5608b1d523cbca44f4b1486ff9a30f",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -2767,14 +2767,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_accordion_c3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_accordion_c3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_accordion_c3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_accordion_c3_mf"
     },
     {
       "case_id": "clean_tinysol_accordion_a4_mf",
@@ -2794,8 +2794,8 @@
       "sample_rate": 44100,
       "frame_count": 291214,
       "original_sha256": "86d7b1767461c4340dccc7bbe953395abe059741da8511f0649e157cfdb2115c",
-      "cue_packet_sha256": "3f53f8079b9435e890b8a94ee3b701c8b5f2839730e06d207d935af68232dec8",
-      "dry_output_sha256": "c2f4f586811d34d74786b1ef826c3f3fb59531c18bc5bfa2d9bcb0b029dd536f",
+      "cue_packet_sha256": "8084300b5193f4e592a2cd3c3434bf55718b57f04546f4192754420a138abff4",
+      "dry_output_sha256": "996e5478961907e5194c7569ad526a028e61386f2efeee53fa11e4aa26fe3fb0",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
       "pitched_offset_precision": 1.0,
@@ -2850,11 +2850,11 @@
         "correct_reference_pitch_coverage": 1.0,
         "contour_within_50c_rate": 1.0,
         "contour_within_25c_rate": 1.0,
-        "contour_cents_mae": 0.2028720935798812,
-        "contour_median_abs_cents": 0.01928976764522001,
+        "contour_cents_mae": 0.19674722748031592,
+        "contour_median_abs_cents": 0.019289796993533396,
         "contour_raw_octave_error_rate": 0.0,
-        "pitch_velocity_correlation": 0.8594267737579551,
-        "envelope_correlation": 0.9963490549058794
+        "pitch_velocity_correlation": 0.8843467074582324,
+        "envelope_correlation": 0.9963411659617495
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
@@ -2869,14 +2869,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_tinysol_accordion_a4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_accordion_a4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_tinysol_accordion_a4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_tinysol_accordion_a4_mf"
     },
     {
       "case_id": "clean_qm_piano_c2_isolated",
@@ -2896,17 +2896,119 @@
       "sample_rate": 44100,
       "frame_count": 220500,
       "original_sha256": "b580c1376195718c602c10e58a7905caf8be862690034a4b8932cb19e3a4751b",
-      "cue_packet_sha256": "93605310db28fbd3b44d8b0638560ffe4ad5bacee7b4de5cd927707a6fba895d",
-      "dry_output_sha256": "c517edde0b0f7bed45ec32935bb1adcec422ad22d4af96503193e18efa75fc22",
+      "cue_packet_sha256": "32d3b1552855126652e487339ad62e3508a54036bcc65f4609109761eb679dee",
+      "dry_output_sha256": "7dd1f7e2cc2bff700bf76905125689e41ac1bef2c4b601a0aa806c8848667f55",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
       "pitched_offset_precision": 0.0,
       "pitched_offset_recall": 0.0,
-      "continuous_pitch_frame_accuracy": 0.9698492462311558,
+      "continuous_pitch_frame_accuracy": 0.964824120603015,
       "continuous_pitch_octave_error_rate": 0.0,
       "unpitched_precision": null,
       "unpitched_recall": null,
       "false_voicing_unvoiced_rate": 0.0,
+      "false_voicing_silent_rate": null,
+      "multi_pitch": {
+        "max_polyphony": 4,
+        "expected_event_count": 1,
+        "detected_event_count": 1,
+        "multi_pitch_precision": 0.0,
+        "multi_pitch_recall": 0.0,
+        "multi_pitch_offset_precision": 0.0,
+        "multi_pitch_offset_recall": 0.0,
+        "polyphonic_overlap_expected_count": 0,
+        "polyphonic_overlap_matched_count": 0
+      },
+      "pitch_coverage": {
+        "comparison_basis": "independent_acoustic_reference_vs_reconstructed_yin_v1_1_no_octave_folding",
+        "pitch_tolerance_cents": 50.0,
+        "zero_denominator_policy": "explicit_null_when_denominator_zero_no_nan_no_octave_folding",
+        "total_frames": 492,
+        "reference_voiced_frames": 204,
+        "reconstructed_voiced_frames": 199,
+        "jointly_voiced_frames": 199,
+        "correct_jointly_voiced_frames": 199,
+        "missed_reference_voicing": 5,
+        "false_reconstructed_voicing": 0,
+        "reference_unvoiced_frames": 288,
+        "conditional_pitch_accuracy": 1.0,
+        "correct_reference_pitch_coverage": 0.9754901960784313,
+        "missed_reference_voicing_rate": 0.024509803921568627,
+        "false_reconstructed_voicing_rate": 0.0
+      },
+      "contour": {
+        "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
+        "total_frames": 492,
+        "reference_voiced_frames": 204,
+        "dry_voiced_frames": 199,
+        "both_voiced_frames": 199,
+        "reconstructed_voiced_frames": 199,
+        "jointly_voiced_frames": 199,
+        "correct_jointly_voiced_frames": 199,
+        "missed_reference_voicing": 5,
+        "false_reconstructed_voicing": 0,
+        "voicing_agreement_rate": 0.9898373983739838,
+        "conditional_pitch_accuracy": 1.0,
+        "correct_reference_pitch_coverage": 0.9754901960784313,
+        "contour_within_50c_rate": 1.0,
+        "contour_within_25c_rate": 1.0,
+        "contour_cents_mae": 7.313563556278911,
+        "contour_median_abs_cents": 7.523807498303698,
+        "contour_raw_octave_error_rate": 0.0,
+        "pitch_velocity_correlation": null,
+        "envelope_correlation": 0.8754368900576744
+      },
+      "resonance_vs_excitation": {
+        "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
+        "outside_nominal_frames": 276,
+        "total_outside_voiced_frames": 0,
+        "total_outside_voiced_rate": 0.0,
+        "physical_resonance_frames": 0,
+        "physical_resonance_rate": 0.0,
+        "false_excitation_frames": 0,
+        "false_excitation_rate": 0.0,
+        "unprompted_attack_frames": 0,
+        "spurious_pitch_frames": 0,
+        "silent_hallucination_frames": 0
+      },
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_qm_piano_c2_isolated/mismatch-table.json",
+      "executed_application_surfaces": [
+        "cli"
+      ],
+      "unverified_application_surfaces": [
+        "desktop_gpui"
+      ],
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_qm_piano_c2_isolated"
+    },
+    {
+      "case_id": "clean_qm_piano_c4_isolated",
+      "source_catalog_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+      "display_family": "Keyboards & Free-Reed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "analyzer_used": "reperform::analyze_pitched_with_config (struck keyboard, 27.5-4200 Hz, 22 Hz HPF)",
+      "renderer_model_id": "keyboard_struck_hammer",
+      "asset_provenance_status": "PASS",
+      "technical_status": "PASS",
+      "musical_status": "FAIL",
+      "application_surface_status": "PARTIAL",
+      "human_review_status": "NOT RUN",
+      "overall_automated_status": "FAIL",
+      "detail": "Pitched note onset score below target (precision=0.000, recall=0.000; required >= 0.95/0.95); Pitched note offset score below target (offset_precision=0.000, offset_recall=0.000; required >= 0.95/0.95); Continuous voiced-pitch frame accuracy 0.947 below target 0.95; False voicing rate on unvoiced/silent intervals 0.0175 exceeds maximum 0.0100; Required application surface(s) not executed in CLI run: desktop_gpui",
+      "sample_rate": 44100,
+      "frame_count": 220500,
+      "original_sha256": "8eddcdabda209cdd8a702ee395f7af26ce855f99ea73e871bdddcc9e8d0149df",
+      "cue_packet_sha256": "7f57a3e477041d4afdebd71a90abe73bff5e1ae78ce641023f1bd5a9881151d4",
+      "dry_output_sha256": "3a1acefe75e67f14da13ee0f77bfbafc2012bf6ea54649dfb13af8a308dc94df",
+      "pitched_precision": 0.0,
+      "pitched_recall": 0.0,
+      "pitched_offset_precision": 0.0,
+      "pitched_offset_recall": 0.0,
+      "continuous_pitch_frame_accuracy": 0.9466666666666667,
+      "continuous_pitch_octave_error_rate": 0.0,
+      "unpitched_precision": null,
+      "unpitched_recall": null,
+      "false_voicing_unvoiced_rate": 0.0175,
       "false_voicing_silent_rate": null,
       "multi_pitch": {
         "max_polyphony": 4,
@@ -2924,64 +3026,64 @@
         "pitch_tolerance_cents": 50.0,
         "zero_denominator_policy": "explicit_null_when_denominator_zero_no_nan_no_octave_folding",
         "total_frames": 492,
-        "reference_voiced_frames": 204,
-        "reconstructed_voiced_frames": 204,
-        "jointly_voiced_frames": 202,
-        "correct_jointly_voiced_frames": 202,
-        "missed_reference_voicing": 2,
-        "false_reconstructed_voicing": 2,
-        "reference_unvoiced_frames": 288,
-        "conditional_pitch_accuracy": 1.0,
-        "correct_reference_pitch_coverage": 0.9901960784313726,
-        "missed_reference_voicing_rate": 0.00980392156862745,
-        "false_reconstructed_voicing_rate": 0.006944444444444444
+        "reference_voiced_frames": 90,
+        "reconstructed_voiced_frames": 92,
+        "jointly_voiced_frames": 89,
+        "correct_jointly_voiced_frames": 88,
+        "missed_reference_voicing": 1,
+        "false_reconstructed_voicing": 3,
+        "reference_unvoiced_frames": 402,
+        "conditional_pitch_accuracy": 0.9887640449438202,
+        "correct_reference_pitch_coverage": 0.9777777777777777,
+        "missed_reference_voicing_rate": 0.011111111111111112,
+        "false_reconstructed_voicing_rate": 0.007462686567164179
       },
       "contour": {
         "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
         "total_frames": 492,
-        "reference_voiced_frames": 204,
-        "dry_voiced_frames": 204,
-        "both_voiced_frames": 202,
-        "reconstructed_voiced_frames": 204,
-        "jointly_voiced_frames": 202,
-        "correct_jointly_voiced_frames": 202,
-        "missed_reference_voicing": 2,
-        "false_reconstructed_voicing": 2,
+        "reference_voiced_frames": 90,
+        "dry_voiced_frames": 92,
+        "both_voiced_frames": 89,
+        "reconstructed_voiced_frames": 92,
+        "jointly_voiced_frames": 89,
+        "correct_jointly_voiced_frames": 88,
+        "missed_reference_voicing": 1,
+        "false_reconstructed_voicing": 3,
         "voicing_agreement_rate": 0.991869918699187,
-        "conditional_pitch_accuracy": 1.0,
-        "correct_reference_pitch_coverage": 0.9901960784313726,
-        "contour_within_50c_rate": 1.0,
-        "contour_within_25c_rate": 1.0,
-        "contour_cents_mae": 4.610511589735643,
-        "contour_median_abs_cents": 4.192588403578312,
+        "conditional_pitch_accuracy": 0.9887640449438202,
+        "correct_reference_pitch_coverage": 0.9777777777777777,
+        "contour_within_50c_rate": 0.9887640449438202,
+        "contour_within_25c_rate": 0.9887640449438202,
+        "contour_cents_mae": 5.246145916773242,
+        "contour_median_abs_cents": 3.1931753802893414,
         "contour_raw_octave_error_rate": 0.0,
         "pitch_velocity_correlation": null,
-        "envelope_correlation": 0.5340114474251287
+        "envelope_correlation": 0.9112498406965815
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
-        "outside_nominal_frames": 276,
-        "total_outside_voiced_frames": 1,
-        "total_outside_voiced_rate": 0.0036231884057971015,
-        "physical_resonance_frames": 1,
-        "physical_resonance_rate": 0.0036231884057971015,
+        "outside_nominal_frames": 400,
+        "total_outside_voiced_frames": 7,
+        "total_outside_voiced_rate": 0.0175,
+        "physical_resonance_frames": 7,
+        "physical_resonance_rate": 0.0175,
         "false_excitation_frames": 0,
         "false_excitation_rate": 0.0,
         "unprompted_attack_frames": 0,
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_qm_piano_c2_isolated/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_qm_piano_c4_isolated/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_qm_piano_c2_isolated"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_qm_piano_c4_isolated"
     },
     {
-      "case_id": "clean_qm_piano_c4_isolated",
+      "case_id": "clean_qm_piano_c5_isolated",
       "source_catalog_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
       "display_family": "Keyboards & Free-Reed",
       "provenance_class": "real_recording",
@@ -2994,21 +3096,21 @@
       "application_surface_status": "PARTIAL",
       "human_review_status": "NOT RUN",
       "overall_automated_status": "FAIL",
-      "detail": "Pitched note onset score below target (precision=0.000, recall=0.000; required >= 0.95/0.95); Pitched note offset score below target (offset_precision=0.000, offset_recall=0.000; required >= 0.95/0.95); Continuous voiced-pitch frame accuracy 0.947 below target 0.95; Raw octave error rate 0.013 exceeds maximum 0.01; False voicing rate on unvoiced/silent intervals 0.3050 exceeds maximum 0.0100; Required application surface(s) not executed in CLI run: desktop_gpui",
+      "detail": "Pitched note offset score below target (offset_precision=0.000, offset_recall=0.000; required >= 0.95/0.95); False voicing rate on unvoiced/silent intervals 0.0287 exceeds maximum 0.0100; Required application surface(s) not executed in CLI run: desktop_gpui",
       "sample_rate": 44100,
       "frame_count": 220500,
-      "original_sha256": "8eddcdabda209cdd8a702ee395f7af26ce855f99ea73e871bdddcc9e8d0149df",
-      "cue_packet_sha256": "d4ce2e93eb4a55f861f457af1806b118e9aec85cba8a6f392d00cbb86b95c1c0",
-      "dry_output_sha256": "366d31eabfb66c22a222389de2fb523db5720a2ca957dede9ae2c885877cd476",
-      "pitched_precision": 0.0,
-      "pitched_recall": 0.0,
+      "original_sha256": "2a6b503c7a8c950967315f5253685e17fe32f0702bffda0db2161a320d51f8a8",
+      "cue_packet_sha256": "5b9113c6d89a9293bfd7ed5762654bc828b013f4d61d4181736ad1a9212595cd",
+      "dry_output_sha256": "b2af6d2f2666925ad1f4fc5a830fe1e12bb13a0188d5b904c202706f6902f816",
+      "pitched_precision": 1.0,
+      "pitched_recall": 1.0,
       "pitched_offset_precision": 0.0,
       "pitched_offset_recall": 0.0,
-      "continuous_pitch_frame_accuracy": 0.9466666666666667,
-      "continuous_pitch_octave_error_rate": 0.013333333333333334,
+      "continuous_pitch_frame_accuracy": 1.0,
+      "continuous_pitch_octave_error_rate": 0.0,
       "unpitched_precision": null,
       "unpitched_recall": null,
-      "false_voicing_unvoiced_rate": 0.305,
+      "false_voicing_unvoiced_rate": 0.028708133971291867,
       "false_voicing_silent_rate": null,
       "multi_pitch": {
         "max_polyphony": 4,
@@ -3026,163 +3128,61 @@
         "pitch_tolerance_cents": 50.0,
         "zero_denominator_policy": "explicit_null_when_denominator_zero_no_nan_no_octave_folding",
         "total_frames": 492,
-        "reference_voiced_frames": 90,
-        "reconstructed_voiced_frames": 204,
-        "jointly_voiced_frames": 89,
-        "correct_jointly_voiced_frames": 88,
-        "missed_reference_voicing": 1,
-        "false_reconstructed_voicing": 115,
-        "reference_unvoiced_frames": 402,
-        "conditional_pitch_accuracy": 0.9887640449438202,
-        "correct_reference_pitch_coverage": 0.9777777777777777,
-        "missed_reference_voicing_rate": 0.011111111111111112,
-        "false_reconstructed_voicing_rate": 0.2860696517412935
-      },
-      "contour": {
-        "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
-        "total_frames": 492,
-        "reference_voiced_frames": 90,
-        "dry_voiced_frames": 204,
-        "both_voiced_frames": 89,
-        "reconstructed_voiced_frames": 204,
-        "jointly_voiced_frames": 89,
-        "correct_jointly_voiced_frames": 88,
-        "missed_reference_voicing": 1,
-        "false_reconstructed_voicing": 115,
-        "voicing_agreement_rate": 0.7642276422764228,
-        "conditional_pitch_accuracy": 0.9887640449438202,
-        "correct_reference_pitch_coverage": 0.9777777777777777,
-        "contour_within_50c_rate": 0.9887640449438202,
-        "contour_within_25c_rate": 0.9887640449438202,
-        "contour_cents_mae": 6.419002703189796,
-        "contour_median_abs_cents": 6.723096540659855,
-        "contour_raw_octave_error_rate": 0.011235955056179775,
-        "pitch_velocity_correlation": null,
-        "envelope_correlation": 0.7653357944718256
-      },
-      "resonance_vs_excitation": {
-        "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
-        "outside_nominal_frames": 400,
-        "total_outside_voiced_frames": 122,
-        "total_outside_voiced_rate": 0.305,
-        "physical_resonance_frames": 84,
-        "physical_resonance_rate": 0.21,
-        "false_excitation_frames": 38,
-        "false_excitation_rate": 0.095,
-        "unprompted_attack_frames": 31,
-        "spurious_pitch_frames": 0,
-        "silent_hallucination_frames": 7
-      },
-      "mismatch_table_path": "<ephemeral>/clean_qm_piano_c4_isolated/mismatch-table.json",
-      "executed_application_surfaces": [
-        "cli"
-      ],
-      "unverified_application_surfaces": [
-        "desktop_gpui"
-      ],
-      "artifacts_dir": "<ephemeral>/clean_qm_piano_c4_isolated"
-    },
-    {
-      "case_id": "clean_qm_piano_c5_isolated",
-      "source_catalog_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
-      "display_family": "Keyboards & Free-Reed",
-      "provenance_class": "real_recording",
-      "partition": "clean_reference",
-      "analyzer_used": "reperform::analyze_pitched_with_config (struck keyboard, 27.5-4200 Hz, 22 Hz HPF)",
-      "renderer_model_id": "keyboard_struck_hammer",
-      "asset_provenance_status": "PASS",
-      "technical_status": "PASS",
-      "musical_status": "FAIL",
-      "application_surface_status": "PARTIAL",
-      "human_review_status": "NOT RUN",
-      "overall_automated_status": "FAIL",
-      "detail": "Pitched note onset score below target (precision=0.500, recall=1.000; required >= 0.95/0.95); Pitched note offset score below target (offset_precision=0.000, offset_recall=0.000; required >= 0.95/0.95); False voicing rate on unvoiced/silent intervals 0.2416 exceeds maximum 0.0100; Required application surface(s) not executed in CLI run: desktop_gpui",
-      "sample_rate": 44100,
-      "frame_count": 220500,
-      "original_sha256": "2a6b503c7a8c950967315f5253685e17fe32f0702bffda0db2161a320d51f8a8",
-      "cue_packet_sha256": "30b9a36792bca2bbe80ae55ce8d2eb8b7bc927229f8195f37b3e6c33f611c585",
-      "dry_output_sha256": "16d638895fe9d810f8314051d80fbfa16321a2e3badf033c8bf1370d0e47e89b",
-      "pitched_precision": 0.5,
-      "pitched_recall": 1.0,
-      "pitched_offset_precision": 0.0,
-      "pitched_offset_recall": 0.0,
-      "continuous_pitch_frame_accuracy": 1.0,
-      "continuous_pitch_octave_error_rate": 0.0,
-      "unpitched_precision": null,
-      "unpitched_recall": null,
-      "false_voicing_unvoiced_rate": 0.24162679425837322,
-      "false_voicing_silent_rate": null,
-      "multi_pitch": {
-        "max_polyphony": 4,
-        "expected_event_count": 1,
-        "detected_event_count": 2,
-        "multi_pitch_precision": 0.5,
-        "multi_pitch_recall": 1.0,
-        "multi_pitch_offset_precision": 0.0,
-        "multi_pitch_offset_recall": 0.0,
-        "polyphonic_overlap_expected_count": 0,
-        "polyphonic_overlap_matched_count": 0
-      },
-      "pitch_coverage": {
-        "comparison_basis": "independent_acoustic_reference_vs_reconstructed_yin_v1_1_no_octave_folding",
-        "pitch_tolerance_cents": 50.0,
-        "zero_denominator_policy": "explicit_null_when_denominator_zero_no_nan_no_octave_folding",
-        "total_frames": 492,
         "reference_voiced_frames": 79,
-        "reconstructed_voiced_frames": 170,
+        "reconstructed_voiced_frames": 81,
         "jointly_voiced_frames": 79,
         "correct_jointly_voiced_frames": 79,
         "missed_reference_voicing": 0,
-        "false_reconstructed_voicing": 91,
+        "false_reconstructed_voicing": 2,
         "reference_unvoiced_frames": 413,
         "conditional_pitch_accuracy": 1.0,
         "correct_reference_pitch_coverage": 1.0,
         "missed_reference_voicing_rate": 0.0,
-        "false_reconstructed_voicing_rate": 0.22033898305084745
+        "false_reconstructed_voicing_rate": 0.004842615012106538
       },
       "contour": {
         "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
         "total_frames": 492,
         "reference_voiced_frames": 79,
-        "dry_voiced_frames": 170,
+        "dry_voiced_frames": 81,
         "both_voiced_frames": 79,
-        "reconstructed_voiced_frames": 170,
+        "reconstructed_voiced_frames": 81,
         "jointly_voiced_frames": 79,
         "correct_jointly_voiced_frames": 79,
         "missed_reference_voicing": 0,
-        "false_reconstructed_voicing": 91,
-        "voicing_agreement_rate": 0.8150406504065041,
+        "false_reconstructed_voicing": 2,
+        "voicing_agreement_rate": 0.9959349593495935,
         "conditional_pitch_accuracy": 1.0,
         "correct_reference_pitch_coverage": 1.0,
         "contour_within_50c_rate": 1.0,
         "contour_within_25c_rate": 1.0,
-        "contour_cents_mae": 6.832164154752291,
-        "contour_median_abs_cents": 7.084745821773204,
+        "contour_cents_mae": 4.133238296548946,
+        "contour_median_abs_cents": 3.8566425390592944,
         "contour_raw_octave_error_rate": 0.0,
         "pitch_velocity_correlation": null,
-        "envelope_correlation": 0.9410957174853558
+        "envelope_correlation": 0.997526869462916
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
         "outside_nominal_frames": 418,
-        "total_outside_voiced_frames": 101,
-        "total_outside_voiced_rate": 0.24162679425837322,
-        "physical_resonance_frames": 17,
-        "physical_resonance_rate": 0.04066985645933014,
-        "false_excitation_frames": 84,
-        "false_excitation_rate": 0.20095693779904306,
-        "unprompted_attack_frames": 78,
+        "total_outside_voiced_frames": 12,
+        "total_outside_voiced_rate": 0.028708133971291867,
+        "physical_resonance_frames": 12,
+        "physical_resonance_rate": 0.028708133971291867,
+        "false_excitation_frames": 0,
+        "false_excitation_rate": 0.0,
+        "unprompted_attack_frames": 0,
         "spurious_pitch_frames": 0,
-        "silent_hallucination_frames": 6
+        "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_qm_piano_c5_isolated/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_qm_piano_c5_isolated/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_qm_piano_c5_isolated"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_qm_piano_c5_isolated"
     },
     {
       "case_id": "clean_pianotriad_e4_major_triad",
@@ -3198,32 +3198,32 @@
       "application_surface_status": "PARTIAL",
       "human_review_status": "NOT RUN",
       "overall_automated_status": "FAIL",
-      "detail": "Pitched note onset score below target (precision=0.000, recall=0.000; required >= 0.95/0.95); Pitched note offset score below target (offset_precision=0.000, offset_recall=0.000; required >= 0.95/0.95); Continuous voiced-pitch frame accuracy 0.031 below target 0.95; Raw octave error rate 0.071 exceeds maximum 0.01; False voicing rate on unvoiced/silent intervals 0.4683 exceeds maximum 0.0100; Required application surface(s) not executed in CLI run: desktop_gpui",
+      "detail": "Pitched note onset score below target (precision=0.000, recall=0.000; required >= 0.95/0.95); Pitched note offset score below target (offset_precision=0.000, offset_recall=0.000; required >= 0.95/0.95); Continuous voiced-pitch frame accuracy 0.011 below target 0.95; Raw octave error rate 0.058 exceeds maximum 0.01; False voicing rate on unvoiced/silent intervals 0.4048 exceeds maximum 0.0100; Required application surface(s) not executed in CLI run: desktop_gpui",
       "sample_rate": 16000,
       "frame_count": 64000,
       "original_sha256": "94de1b2176daec3e40cdbfe01ba82b33593f722fdb7344238fa53e68e71da6e5",
-      "cue_packet_sha256": "e69c20bb0cab3159de6c07bf414be36d945184ce7f3e3e0bb014184526e53182",
-      "dry_output_sha256": "9465693c53c0ffc6c7141fb14ef1290f73556f80d75545a0bf41ff274d123425",
+      "cue_packet_sha256": "1fdc86b2d1cb9d1dc8f509c3df515d26784aa528f165a14a0d696b2e7118f6dc",
+      "dry_output_sha256": "4fa064962ddb623e9dc24ff8019c7ce3e879052a7318ecf76be5411cab640bf2",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
       "pitched_offset_precision": 0.0,
       "pitched_offset_recall": 0.0,
-      "continuous_pitch_frame_accuracy": 0.030789825970548863,
-      "continuous_pitch_octave_error_rate": 0.07095046854082998,
+      "continuous_pitch_frame_accuracy": 0.0107095046854083,
+      "continuous_pitch_octave_error_rate": 0.05756358768406961,
       "unpitched_precision": null,
       "unpitched_recall": null,
-      "false_voicing_unvoiced_rate": 0.46825396825396826,
+      "false_voicing_unvoiced_rate": 0.40476190476190477,
       "false_voicing_silent_rate": null,
       "multi_pitch": {
         "max_polyphony": 4,
         "expected_event_count": 3,
-        "detected_event_count": 8,
-        "multi_pitch_precision": 0.375,
-        "multi_pitch_recall": 1.0,
+        "detected_event_count": 5,
+        "multi_pitch_precision": 0.0,
+        "multi_pitch_recall": 0.0,
         "multi_pitch_offset_precision": 0.0,
         "multi_pitch_offset_recall": 0.0,
         "polyphonic_overlap_expected_count": 3,
-        "polyphonic_overlap_matched_count": 3
+        "polyphonic_overlap_matched_count": 0
       },
       "pitch_coverage": {
         "comparison_basis": "independent_acoustic_reference_vs_reconstructed_yin_v1_1_no_octave_folding",
@@ -3231,65 +3231,65 @@
         "zero_denominator_policy": "explicit_null_when_denominator_zero_no_nan_no_octave_folding",
         "total_frames": 392,
         "reference_voiced_frames": 302,
-        "reconstructed_voiced_frames": 300,
-        "jointly_voiced_frames": 287,
-        "correct_jointly_voiced_frames": 262,
-        "missed_reference_voicing": 15,
-        "false_reconstructed_voicing": 13,
+        "reconstructed_voiced_frames": 296,
+        "jointly_voiced_frames": 293,
+        "correct_jointly_voiced_frames": 265,
+        "missed_reference_voicing": 9,
+        "false_reconstructed_voicing": 3,
         "reference_unvoiced_frames": 90,
-        "conditional_pitch_accuracy": 0.9128919860627178,
-        "correct_reference_pitch_coverage": 0.8675496688741722,
-        "missed_reference_voicing_rate": 0.04966887417218543,
-        "false_reconstructed_voicing_rate": 0.14444444444444443
+        "conditional_pitch_accuracy": 0.9044368600682594,
+        "correct_reference_pitch_coverage": 0.8774834437086093,
+        "missed_reference_voicing_rate": 0.029801324503311258,
+        "false_reconstructed_voicing_rate": 0.03333333333333333
       },
       "contour": {
         "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
         "total_frames": 392,
         "reference_voiced_frames": 302,
-        "dry_voiced_frames": 300,
-        "both_voiced_frames": 287,
-        "reconstructed_voiced_frames": 300,
-        "jointly_voiced_frames": 287,
-        "correct_jointly_voiced_frames": 262,
-        "missed_reference_voicing": 15,
-        "false_reconstructed_voicing": 13,
-        "voicing_agreement_rate": 0.9285714285714286,
-        "conditional_pitch_accuracy": 0.9128919860627178,
-        "correct_reference_pitch_coverage": 0.8675496688741722,
-        "contour_within_50c_rate": 0.9128919860627178,
-        "contour_within_25c_rate": 0.9128919860627178,
-        "contour_cents_mae": 165.50310886444183,
-        "contour_median_abs_cents": 8.314736824911073,
-        "contour_raw_octave_error_rate": 0.006968641114982578,
+        "dry_voiced_frames": 296,
+        "both_voiced_frames": 293,
+        "reconstructed_voiced_frames": 296,
+        "jointly_voiced_frames": 293,
+        "correct_jointly_voiced_frames": 265,
+        "missed_reference_voicing": 9,
+        "false_reconstructed_voicing": 3,
+        "voicing_agreement_rate": 0.9693877551020408,
+        "conditional_pitch_accuracy": 0.9044368600682594,
+        "correct_reference_pitch_coverage": 0.8774834437086093,
+        "contour_within_50c_rate": 0.9044368600682594,
+        "contour_within_25c_rate": 0.9044368600682594,
+        "contour_cents_mae": 52.84874240125071,
+        "contour_median_abs_cents": 4.254136327996131,
+        "contour_raw_octave_error_rate": 0.06825938566552901,
         "pitch_velocity_correlation": null,
-        "envelope_correlation": 0.9111811312054318
+        "envelope_correlation": 0.8922809678048331
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
         "outside_nominal_frames": 126,
-        "total_outside_voiced_frames": 59,
-        "total_outside_voiced_rate": 0.46825396825396826,
+        "total_outside_voiced_frames": 51,
+        "total_outside_voiced_rate": 0.40476190476190477,
         "physical_resonance_frames": 0,
         "physical_resonance_rate": 0.0,
-        "false_excitation_frames": 59,
-        "false_excitation_rate": 0.46825396825396826,
+        "false_excitation_frames": 51,
+        "false_excitation_rate": 0.40476190476190477,
         "unprompted_attack_frames": 0,
-        "spurious_pitch_frames": 59,
+        "spurious_pitch_frames": 51,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_pianotriad_e4_major_triad/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_pianotriad_e4_major_triad/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_pianotriad_e4_major_triad"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_pianotriad_e4_major_triad"
     },
     {
       "case_id": "clean_guitarset_hex_g3_single",
       "source_catalog_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
-      "display_family": "Strings \u2014 Plucked & Fretted",
+      "display_family": "Strings — Plucked & Fretted",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
@@ -3305,7 +3305,7 @@
       "frame_count": 61740,
       "original_sha256": "2b8acc0262a67844906c9f28748e5cde4e9b8924b221424bfc3f9a6b7890a9e6",
       "cue_packet_sha256": "1a5c31f34502c9c611dea3f6353e20cba1621d1d44e29462e24536de5a6c41f1",
-      "dry_output_sha256": "a1bbe071e455bc32d861affa61b353a8614a27ce0d712726c5010e2b88e509de",
+      "dry_output_sha256": "c9e0cf86cbd579168e922aa02b2ded8a6362b76110ef0a126d2ccdebe0a4d048",
       "pitched_precision": 0.3333333333333333,
       "pitched_recall": 1.0,
       "pitched_offset_precision": 0.0,
@@ -3319,8 +3319,8 @@
       "multi_pitch": {
         "max_polyphony": 4,
         "expected_event_count": 1,
-        "detected_event_count": 2,
-        "multi_pitch_precision": 0.5,
+        "detected_event_count": 3,
+        "multi_pitch_precision": 0.3333333333333333,
         "multi_pitch_recall": 1.0,
         "multi_pitch_offset_precision": 0.0,
         "multi_pitch_offset_recall": 0.0,
@@ -3360,11 +3360,11 @@
         "correct_reference_pitch_coverage": 0.7674418604651163,
         "contour_within_50c_rate": 0.792,
         "contour_within_25c_rate": 0.792,
-        "contour_cents_mae": 395.0394893623835,
-        "contour_median_abs_cents": 15.32758390765658,
+        "contour_cents_mae": 396.2195502684715,
+        "contour_median_abs_cents": 14.60942155849854,
         "contour_raw_octave_error_rate": 0.0,
         "pitch_velocity_correlation": null,
-        "envelope_correlation": 0.9465828884674442
+        "envelope_correlation": 0.9780937944748075
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
@@ -3379,19 +3379,19 @@
         "spurious_pitch_frames": 1,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_guitarset_hex_g3_single/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_guitarset_hex_g3_single/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_guitarset_hex_g3_single"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_guitarset_hex_g3_single"
     },
     {
       "case_id": "clean_guitarset_hex_a3_single",
       "source_catalog_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
-      "display_family": "Strings \u2014 Plucked & Fretted",
+      "display_family": "Strings — Plucked & Fretted",
       "provenance_class": "real_recording",
       "partition": "clean_reference",
       "analyzer_used": "reperform::analyze_guitar (75-1400 Hz, 65 Hz HPF)",
@@ -3407,7 +3407,7 @@
       "frame_count": 65268,
       "original_sha256": "e34850d90910d5aef6e0b39d82e4593a4987d49c3251749ea4d6230fc8bb11c6",
       "cue_packet_sha256": "0955e2626abd7ecb711bc5dcfc5c1b0df820d6d0a9d432e13433f624f80ecb94",
-      "dry_output_sha256": "a6f1983cd430e6f05091e510126de9233d870503a004e111ebe94837ed7dc956",
+      "dry_output_sha256": "74b6d0aa474df46fd680f66d7e070ed71539f59b4b7d14e594930739065cdcb7",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
       "pitched_offset_precision": 0.0,
@@ -3462,11 +3462,11 @@
         "correct_reference_pitch_coverage": 1.0,
         "contour_within_50c_rate": 1.0,
         "contour_within_25c_rate": 1.0,
-        "contour_cents_mae": 13.86614833945326,
-        "contour_median_abs_cents": 14.482602157845893,
+        "contour_cents_mae": 13.800488385210025,
+        "contour_median_abs_cents": 14.482602261113454,
         "contour_raw_octave_error_rate": 0.0,
         "pitch_velocity_correlation": null,
-        "envelope_correlation": 0.4549093253736846
+        "envelope_correlation": 0.4420935838337982
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
@@ -3481,14 +3481,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_guitarset_hex_a3_single/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_guitarset_hex_a3_single/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_guitarset_hex_a3_single"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_guitarset_hex_a3_single"
     },
     {
       "case_id": "clean_vocalset_female9_long_straight_a",
@@ -3583,14 +3583,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_vocalset_female9_long_straight_a/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_vocalset_female9_long_straight_a/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_vocalset_female9_long_straight_a"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_vocalset_female9_long_straight_a"
     },
     {
       "case_id": "clean_vocalset_male4_long_pp_a",
@@ -3685,14 +3685,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_vocalset_male4_long_pp_a/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_vocalset_male4_long_pp_a/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_vocalset_male4_long_pp_a"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_vocalset_male4_long_pp_a"
     },
     {
       "case_id": "clean_vocalset_female9_scales_straight_a",
@@ -3787,14 +3787,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "<ephemeral>/clean_vocalset_female9_scales_straight_a/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_vocalset_female9_scales_straight_a/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "<ephemeral>/clean_vocalset_female9_scales_straight_a"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a0/clean_vocalset_female9_scales_straight_a"
     }
   ]
 }

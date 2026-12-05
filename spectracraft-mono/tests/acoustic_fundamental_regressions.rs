@@ -737,3 +737,199 @@ fn stage9_4_passive_resonance_decay_vs_active_repluck_distinguished() {
         "genuine second pluck at t=1.05s must register >=2 total attacks, got {total_attacks}"
     );
 }
+
+/// Stage 9.7 Case 16 (Priority 6 & 9):
+/// Aperiodic breath/air turbulence near `0.5 * f0` and `1.5 * f0` on a high flute note (`C6 = 1046.5 Hz`)
+/// lacks half-period time-domain YIN confirmation (`d(T_sub) >> d(T_f0)`) and must NEVER trigger
+/// a false sub-octave drop to `C5 = 523.25 Hz`.
+#[test]
+fn stage9_7_aperiodic_breath_turbulence_does_not_flip_flute_down_an_octave() {
+    let rate = 44_100_u32;
+    let secs = 1.4_f64;
+    let n = (f64::from(rate) * secs).round() as usize;
+    let f0 = 1046.5023_f64;
+    let mut samples = vec![0.0_f32; n];
+    let mut rng: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut bp1_y1 = 0.0_f64;
+    let mut bp1_y2 = 0.0_f64;
+    let mut bp2_y1 = 0.0_f64;
+    let mut bp2_y2 = 0.0_f64;
+    let r = 0.965_f64;
+    let c1 = 2.0 * r * (TAU * (0.5 * f0) / f64::from(rate)).cos();
+    let c2 = 2.0 * r * (TAU * (1.5 * f0) / f64::from(rate)).cos();
+    for (i, s) in samples.iter_mut().enumerate() {
+        let t = i as f64 / f64::from(rate);
+        if (0.12..1.28).contains(&t) {
+            let lt = t - 0.12;
+            let env = (lt / 0.025).min(1.0) * ((1.28 - t) / 0.03).min(1.0);
+            rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let white = ((rng >> 33) as f64 / (u32::MAX as f64 / 2.0)) - 1.0;
+            // Narrowband aperiodic jet/key turbulence centered near 0.5*f0 and 1.5*f0
+            let y1 = (1.0 - r) * white + c1 * bp1_y1 - r * r * bp1_y2;
+            bp1_y2 = bp1_y1;
+            bp1_y1 = y1;
+            let y2 = (1.0 - r) * white + c2 * bp2_y1 - r * r * bp2_y2;
+            bp2_y2 = bp2_y1;
+            bp2_y1 = y2;
+            let tonal = 0.72 * (TAU * f0 * lt).sin()
+                + 0.20 * (TAU * 2.0 * f0 * lt).sin()
+                + 0.08 * (TAU * 3.0 * f0 * lt).sin();
+            let breath = 0.085 * y1 + 0.065 * y2;
+            *s = (0.30 * env * (tonal + breath)) as f32;
+        }
+    }
+    let src = catalog_source("winds___woodwinds_concert_flute__c_");
+    let (perf, _) = reperform::analyze_for_source(&samples, rate, &src).unwrap();
+    assert_eq!(perf.notes().len(), 1, "expected 1 sustained flute note");
+    for &hz in &perf.notes()[0].hz {
+        assert!(
+            cents_error(hz, f0) < 35.0,
+            "flute C6 frame flipped away from {f0:.1} Hz to {hz:.1} Hz"
+        );
+    }
+}
+
+/// Stage 9.7 Case 17 (Priority 6):
+/// Formant-dominated monophonic reed/brass tone (`A3 = 220 Hz`) where H1..H3 carry `< 2%` of total
+/// power (`low3_pw < 0.06 * matched_pw`) because a strong upper formant (`H5..H9`) dominates,
+/// yet H1 is physically present and YIN confirms the true fundamental period (`d(T) <= 0.14`,
+/// `d(T/2) >= 0.35`), must preserve `220 Hz` rather than discarding the true fundamental.
+#[test]
+fn stage9_7_formant_dominated_monophonic_fundamental_survives_low3_gate() {
+    let rate = 44_100_u32;
+    let secs = 1.4_f64;
+    let n = (f64::from(rate) * secs).round() as usize;
+    let f0 = 220.0_f64;
+    let mut samples = vec![0.0_f32; n];
+    // H1=0.08, H2=0.04, H3=0.05 -> low3_pw = 0.0105, while H5..H8 = [0.55, 0.70, 0.62, 0.40] -> matched_pw ~ 1.35 (low3_pw ~ 0.78% < 2.5%!)
+    let harms = [
+        (1.0, 0.08),
+        (2.0, 0.04),
+        (3.0, 0.05),
+        (4.0, 0.12),
+        (5.0, 0.55),
+        (6.0, 0.70),
+        (7.0, 0.62),
+        (8.0, 0.40),
+    ];
+    for (i, s) in samples.iter_mut().enumerate() {
+        let t = i as f64 / f64::from(rate);
+        if (0.12..1.28).contains(&t) {
+            let lt = t - 0.12;
+            let env = (lt / 0.02).min(1.0) * ((1.28 - t) / 0.03).min(1.0);
+            let sig: f64 = harms
+                .iter()
+                .map(|&(h, a)| a * (TAU * h * f0 * lt).sin())
+                .sum();
+            *s = (0.22 * env * sig) as f32;
+        }
+    }
+    let src = catalog_source("winds___woodwinds_oboe");
+    let (perf, _) = reperform::analyze_for_source(&samples, rate, &src).unwrap();
+    assert_eq!(
+        perf.notes().len(),
+        1,
+        "expected 1 formant-dominated reed note"
+    );
+    let med = note_median_hz(&perf.notes()[0]);
+    assert!(
+        cents_error(med, f0) < 25.0,
+        "formant-dominated 220 Hz note resolved to {med:.2} Hz instead of {f0:.2} Hz"
+    );
+}
+
+/// Stage 9.7 Case 18 (Priority 9):
+/// Struck piano note preceded by a quiet pre-hammer frame (`levels[0] << peak_level`) must
+/// decay monotonically in Stage 1 rendered audio without triggering `sustain_relief` tail swell.
+#[test]
+fn stage9_7_struck_piano_decay_does_not_swell_in_late_tail() {
+    let rate = 44_100_u32;
+    let secs = 2.6_f64;
+    let n = (f64::from(rate) * secs).round() as usize;
+    let f0 = 261.6256_f64;
+    let mut samples = vec![0.0_f32; n];
+    for (i, s) in samples.iter_mut().enumerate() {
+        let t = i as f64 / f64::from(rate);
+        if t >= 0.145 {
+            let lt = t - 0.145;
+            // Gradual 18 ms hammer rise creates a quiet first 10 ms frame followed by passive decay
+            let atk = (lt / 0.018).clamp(0.0, 1.0).powi(2);
+            let env = atk * (-lt / 0.65).exp();
+            let sig = 0.62 * (TAU * f0 * lt).sin()
+                + 0.24 * (TAU * 2.0 * f0 * lt).sin()
+                + 0.10 * (TAU * 3.0 * f0 * lt).sin()
+                + 0.04 * (TAU * 4.0 * f0 * lt).sin();
+            *s = (0.42 * env * sig) as f32;
+        }
+    }
+    let src = catalog_source("keyboards_&_free_reed_concert_grand_piano__lid_open_");
+    let (perf, _) = reperform::analyze_for_source(&samples, rate, &src).unwrap();
+    let dry = perf.synthesize_dry_for_source(&src).unwrap();
+    let rms_slice = |t0: f64, t1: f64| -> f64 {
+        let i0 = (t0 * f64::from(rate)).round() as usize;
+        let i1 = ((t1 * f64::from(rate)).round() as usize).min(dry.len());
+        let sq: f64 = dry[i0..i1].iter().map(|&v| f64::from(v).powi(2)).sum();
+        (sq / (i1 - i0).max(1) as f64).sqrt()
+    };
+    let attack_rms = rms_slice(0.18, 0.35);
+    let mid_rms = rms_slice(0.90, 1.15);
+    let tail_rms = rms_slice(1.90, 2.25);
+    assert!(
+        attack_rms > mid_rms * 1.6 && mid_rms > tail_rms * 1.8,
+        "struck piano dry render failed monotonic decay: attack={attack_rms:.5}, mid={mid_rms:.5}, tail={tail_rms:.5}"
+    );
+}
+
+/// Stage 9.7 Case 19 (Priority 8 & 9):
+/// Three-voice major triad (`E4=329.63`, `G#4=415.30`, `B4=493.88 Hz`) with brief phase-beating
+/// amplitude dips on the root must preserve stream continuity without Voice 0 swapping onto `B4`
+/// or dropping an octave to `E3=164.81 Hz`.
+#[test]
+fn stage9_7_triad_root_stream_resists_beat_null_voice_swapping_and_octave_drop() {
+    let rate = 44_100_u32;
+    let secs = 1.8_f64;
+    let n = (f64::from(rate) * secs).round() as usize;
+    let e4 = 329.6276_f64;
+    let gs4 = 415.3047_f64;
+    let b4 = 493.8833_f64;
+    let mut samples = vec![0.0_f32; n];
+    for (i, s) in samples.iter_mut().enumerate() {
+        let t = i as f64 / f64::from(rate);
+        if (0.12..1.65).contains(&t) {
+            let lt = t - 0.12;
+            let env = (lt / 0.010).min(1.0) * (-lt / 1.15).exp();
+            // Brief 20 ms beating notch on E4 around lt = 0.55s while G#4 and B4 ring steadily
+            let beat_dip = if (lt - 0.55).abs() < 0.012 { 0.12 } else { 1.0 };
+            let v_e4 = beat_dip
+                * (0.55 * (TAU * e4 * lt).sin()
+                    + 0.25 * (TAU * 2.0 * e4 * lt).sin()
+                    + 0.12 * (TAU * 3.0 * e4 * lt).sin());
+            let v_gs4 = 0.48 * (TAU * gs4 * lt + 0.4).sin()
+                + 0.22 * (TAU * 2.0 * gs4 * lt + 0.9).sin()
+                + 0.10 * (TAU * 3.0 * gs4 * lt + 1.3).sin();
+            let v_b4 = 0.52 * (TAU * b4 * lt + 1.1).sin()
+                + 0.24 * (TAU * 2.0 * b4 * lt + 0.2).sin()
+                + 0.11 * (TAU * 3.0 * b4 * lt + 2.0).sin();
+            *s = (0.24 * env * (v_e4 + v_gs4 + v_b4)) as f32;
+        }
+    }
+    let src = catalog_source("keyboards_&_free_reed_concert_grand_piano__lid_open_");
+    let (perf, _) = reperform::analyze_for_source(&samples, rate, &src).unwrap();
+    let voice0_notes: Vec<_> = perf
+        .notes()
+        .iter()
+        .filter(|n| n.string_id.unwrap_or(0) == 0)
+        .collect();
+    assert_eq!(
+        voice0_notes.len(),
+        1,
+        "Voice 0 root E4 should remain 1 continuous stream across 20 ms beat null, got {} segments",
+        voice0_notes.len()
+    );
+    for &hz in &voice0_notes[0].hz {
+        assert!(
+            cents_error(hz, e4) < 55.0,
+            "Voice 0 swapped away from E4 ({e4:.1} Hz) to {hz:.1} Hz"
+        );
+    }
+}

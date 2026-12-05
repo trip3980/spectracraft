@@ -109,8 +109,9 @@ jobs:
             libgtk-3-dev
       - name: Check native GPUI desktop binary in unified workspace
         run: cargo check --locked -p spectracraft-gpui
+      # Serialize GPUI tests (`--test-threads=1`) so 20 GPUI + audio-backend/worker tests do not contend on WASAPI/ALSA or 4-core Windows runners.
       - name: Run native GPUI headless, DAW state round-trip & parity tests
-        run: cargo test --locked -p spectracraft-gpui
+        run: cargo test --locked -p spectracraft-gpui -- --test-threads=1
       - name: Run strict Clippy on native GPUI desktop
         run: cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings
       - name: Check formatting on native GPUI desktop
@@ -147,7 +148,7 @@ jobs:
       - name: Check and test Tauri shell crate
         run: |
           cargo check --locked --manifest-path src-tauri/Cargo.toml
-          cargo test --locked --manifest-path src-tauri/Cargo.toml
+          cargo test --locked --manifest-path src-tauri/Cargo.toml -- --test-threads=1
 
   mobile-core-cross-check:
     name: Mobile Rust Core Cross-Check (${{ matrix.name }})
