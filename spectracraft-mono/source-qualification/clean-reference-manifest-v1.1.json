@@ -1,0 +1,1740 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.1.0",
+  "extends_frozen_v1_0_manifest": "clean-reference-manifest.json",
+  "extends_frozen_v1_0_manifest_sha256": "994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260",
+  "scientific_governance_note": "Diagnostic v1.1.0 boundary-integrity manifest: distinguishes active excitation from passive periodic instrument resonance (+9.5 dB above room floor, YIN d'(tau)<=0.30) using ONLY unmodified source WAV physics. Frozen v1.0.0 clean-reference-manifest.json remains untouched as the primary historical comparison baseline.",
+  "baseline_commit": "95df49db749ad78b98c941b8aa870cb738176fcf",
+  "cases": [
+    {
+      "case_id": "clean_tinysol_violin_g3_mf",
+      "source_catalog_id": "strings___bowed_violin__solo_",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_violin_g3_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Violin/ordinario/Vn-ord-G3-mf-4c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Violin)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_violin_g3_mf.json",
+      "annotation_sha256": "e5593589e4facbd039acd857fc6ec44c1806b8ee4a63eb0e2c3b3cf92a9b5977",
+      "upstream_original_sha256": "a4301049afa55ea8f9f05304510a5aea4c267a81de31c3aa26ceba520e42a54f",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_VIOLIN_G3_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "a4301049afa55ea8f9f05304510a5aea4c267a81de31c3aa26ceba520e42a54f",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 373599,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.04,
+          "offset_s": 7.5797,
+          "hz": 196.6663
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=51.9 dB, clip=0, F0=196.6663 Hz, H1_pow_frac=0.01802, H1_vs_H2_dB=-13.42."
+    },
+    {
+      "case_id": "clean_tinysol_violin_a4_mf",
+      "source_catalog_id": "strings___bowed_violin__solo_",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_violin_a4_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Violin/ordinario/Vn-ord-A4-mf-2c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Violin)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_violin_a4_mf.json",
+      "annotation_sha256": "bb4373c0b9666f1ece0c9d95a5e5395af911d60accbba46bf120984e8f99a408",
+      "upstream_original_sha256": "827ee29efe97a8c89b4fb00407a05a0ff1b5fc8acda9e276c25f41580bb4471f",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_VIOLIN_A4_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "827ee29efe97a8c89b4fb00407a05a0ff1b5fc8acda9e276c25f41580bb4471f",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 351721,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.08,
+          "offset_s": 6.8197,
+          "hz": 442.4415
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=55.52 dB, clip=0, F0=442.4415 Hz, H1_pow_frac=0.78714, H1_vs_H2_dB=8.34."
+    },
+    {
+      "case_id": "clean_tinysol_violin_e5_mf",
+      "source_catalog_id": "strings___bowed_violin__solo_",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_violin_e5_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Violin/ordinario/Vn-ord-E5-mf-1c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Violin)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_violin_e5_mf.json",
+      "annotation_sha256": "6466eb973e6c505cf72719d7b102e320d0beaf9c6a220ab06e6beed9f013b870",
+      "upstream_original_sha256": "9bae0cea918f7a6ffa06b72431d7be3dbae856a45047758a74dd58c5d85b50cf",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_VIOLIN_E5_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "9bae0cea918f7a6ffa06b72431d7be3dbae856a45047758a74dd58c5d85b50cf",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 363478,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.02,
+          "offset_s": 7.4597,
+          "hz": 659.3
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=54.09 dB, clip=0, F0=659.3 Hz, H1_pow_frac=0.107, H1_vs_H2_dB=5.53."
+    },
+    {
+      "case_id": "clean_tinysol_violin_e6_mf",
+      "source_catalog_id": "strings___bowed_violin__solo_",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_violin_e6_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Violin/ordinario/Vn-ord-E6-mf-1c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Violin)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_violin_e6_mf.json",
+      "annotation_sha256": "9e07700008d82af78c15ad4c5b2052763731e43ab726a8aa6bb86b95ba79d72e",
+      "upstream_original_sha256": "2a54e69bcb6eb7e2d0f4bb1d99881448eb0d978f06998091180f30da8d8c79b4",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_VIOLIN_E6_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "2a54e69bcb6eb7e2d0f4bb1d99881448eb0d978f06998091180f30da8d8c79b4",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 340211,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.06,
+          "offset_s": 6.68,
+          "hz": 1322.2317
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=51.89 dB, clip=0, F0=1322.2317 Hz, H1_pow_frac=0.22453, H1_vs_H2_dB=-2.95."
+    },
+    {
+      "case_id": "clean_tinysol_viola_c3_mf",
+      "source_catalog_id": "strings___bowed_viola",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_viola_c3_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Viola/ordinario/Va-ord-C3-mf-4c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Viola)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_viola_c3_mf.json",
+      "annotation_sha256": "8da873c5008fe40008c6795a528058acead3104eef39b2c9a910cce428c44419",
+      "upstream_original_sha256": "be78ebc6a3c0cf617a3d50f54b60b3309fdf631c7eac0edf29c45244e5942d5a",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_VIOLA_C3_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "be78ebc6a3c0cf617a3d50f54b60b3309fdf631c7eac0edf29c45244e5942d5a",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 356653,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.06,
+          "offset_s": 7.4597,
+          "hz": 130.6867
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=52.43 dB, clip=0, F0=130.6867 Hz, H1_pow_frac=0.00093, H1_vs_H2_dB=-26.46."
+    },
+    {
+      "case_id": "clean_tinysol_viola_d4_mf",
+      "source_catalog_id": "strings___bowed_viola",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_viola_d4_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Viola/ordinario/Va-ord-D4-mf-2c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Viola)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_viola_d4_mf.json",
+      "annotation_sha256": "96b63619ed8a97a0b210d7a979ba95e98c08a14e127529ce67a3a59dd1554218",
+      "upstream_original_sha256": "2711118b8a7c4b741867d8c41b93f676d602a24581177dff1253f9465c099c03",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_VIOLA_D4_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "2711118b8a7c4b741867d8c41b93f676d602a24581177dff1253f9465c099c03",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 419165,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.02,
+          "offset_s": 7.7397,
+          "hz": 293.0479
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=50.47 dB, clip=0, F0=293.0479 Hz, H1_pow_frac=0.60679, H1_vs_H2_dB=10.02."
+    },
+    {
+      "case_id": "clean_tinysol_cello_c2_mf",
+      "source_catalog_id": "strings___bowed_cello",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_cello_c2_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Violoncello/ordinario/Vc-ord-C2-mf-4c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Cello)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_cello_c2_mf.json",
+      "annotation_sha256": "78911ea51588d2a9cc8d2f828cb4cbb953e2c51b197b812b30551ad2f1317723",
+      "upstream_original_sha256": "3affd966fc9c5cfb39e8b19d6e5f8f81891f4277aaed5b3030ac666868e8e968",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_CELLO_C2_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "3affd966fc9c5cfb39e8b19d6e5f8f81891f4277aaed5b3030ac666868e8e968",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 372188,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.04,
+          "offset_s": 7.6997,
+          "hz": 65.3101
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=59.47 dB, clip=0, F0=65.3101 Hz, H1_pow_frac=0.01098, H1_vs_H2_dB=-7.59."
+    },
+    {
+      "case_id": "clean_tinysol_cello_c3_mf",
+      "source_catalog_id": "strings___bowed_cello",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_cello_c3_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Violoncello/ordinario/Vc-ord-C3-mf-3c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Cello)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_cello_c3_mf.json",
+      "annotation_sha256": "4c2af271ed291e58ea8c447aed13858f5c56fbf95b2910ce37a330ab1f7d780d",
+      "upstream_original_sha256": "fbc1f88842476a2d8ff25af7f419883773f0c7d5eb9431cb76e3ad8d41dbad81",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_CELLO_C3_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "fbc1f88842476a2d8ff25af7f419883773f0c7d5eb9431cb76e3ad8d41dbad81",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 395912,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.0,
+          "offset_s": 7.8997,
+          "hz": 129.6713
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=57.05 dB, clip=0, F0=129.6713 Hz, H1_pow_frac=0.33795, H1_vs_H2_dB=-0.96."
+    },
+    {
+      "case_id": "clean_tinysol_cello_c4_mf",
+      "source_catalog_id": "strings___bowed_cello",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_cello_c4_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Violoncello/ordinario/Vc-ord-C4-mf-1c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Cello)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_cello_c4_mf.json",
+      "annotation_sha256": "fc6fb57c33ec434e28a9ae01d257fb39ab4f7b7ab15abdab4953514437b51fc7",
+      "upstream_original_sha256": "70f6876d1189afc3a70226d4951fe5ae80c18de2e2fd9e68c8a585cddfe9d6a2",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_CELLO_C4_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "70f6876d1189afc3a70226d4951fe5ae80c18de2e2fd9e68c8a585cddfe9d6a2",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 395575,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.0,
+          "offset_s": 8.2597,
+          "hz": 261.7154
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=57.33 dB, clip=0, F0=261.7154 Hz, H1_pow_frac=0.09415, H1_vs_H2_dB=-5.72."
+    },
+    {
+      "case_id": "clean_tinysol_contrabass_e1_mf",
+      "source_catalog_id": "strings___bowed_double_bass__arco_",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_contrabass_e1_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Contrabass/ordinario/Cb-ord-E1-mf-4c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Contrabass)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_contrabass_e1_mf.json",
+      "annotation_sha256": "c95734e5f4828a3f642fda9c448e04dac9a65a3a843583324277e5358613e3fe",
+      "upstream_original_sha256": "b50312a7e719cc3767650506e8e02630b9fe927906cd7f97c2e13eb5ada1946b",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_CONTRABASS_E1_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "b50312a7e719cc3767650506e8e02630b9fe927906cd7f97c2e13eb5ada1946b",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 535170,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.0,
+          "offset_s": 11.1397,
+          "hz": 41.9369
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=64.31 dB, clip=0, F0=41.9369 Hz, H1_pow_frac=0.00283, H1_vs_H2_dB=-22.87."
+    },
+    {
+      "case_id": "clean_tinysol_contrabass_e2_mf",
+      "source_catalog_id": "strings___bowed_double_bass__arco_",
+      "display_family": "Strings \u2014 Bowed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_contrabass_e2_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Strings/Contrabass/ordinario/Cb-ord-E2-mf-2c-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Contrabass)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_contrabass_e2_mf.json",
+      "annotation_sha256": "9a2b3bf5fe96f1cb4d7f4e4b59cd1ab3aa51ec061416b5643c82a7ab32c4d31b",
+      "upstream_original_sha256": "023b869f1661a81ed921dee8d703259d62404d2f238d328129ef4b4b98e5ff89",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_CONTRABASS_E2_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "023b869f1661a81ed921dee8d703259d62404d2f238d328129ef4b4b98e5ff89",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 309901,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.0,
+          "offset_s": 6.3797,
+          "hz": 84.4962
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=60.9 dB, clip=0, F0=84.4962 Hz, H1_pow_frac=0.84305, H1_vs_H2_dB=10.83."
+    },
+    {
+      "case_id": "clean_tinysol_flute_c4_pp",
+      "source_catalog_id": "winds___woodwinds_concert_flute__c_",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_flute_c4_pp",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Winds/Flute/ordinario/Fl-ord-C4-pp-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Flute)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_flute_c4_pp.json",
+      "annotation_sha256": "a86bd40c28926a438e0e9b3e9ced8429e0753d30c0ad1e38fbece2c397271b73",
+      "upstream_original_sha256": "ad38d320d2a321b9532625105711fcaf69f70879cec859c73da2530b6609ab1b",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_FLUTE_C4_PP_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "ad38d320d2a321b9532625105711fcaf69f70879cec859c73da2530b6609ab1b",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 283983,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.06,
+          "offset_s": 6.18,
+          "hz": 259.8698
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=40.45 dB, clip=0, F0=259.8698 Hz, H1_pow_frac=0.94902, H1_vs_H2_dB=16.34."
+    },
+    {
+      "case_id": "clean_tinysol_flute_c5_pp",
+      "source_catalog_id": "winds___woodwinds_concert_flute__c_",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_flute_c5_pp",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Winds/Flute/ordinario/Fl-ord-C5-pp-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Flute)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_flute_c5_pp.json",
+      "annotation_sha256": "bd55739be6c588bf9b1b0d7563be92560ceb241b2d0d9d4d938119e5c9a4ee3f",
+      "upstream_original_sha256": "fc6b9337882d803bc19dd3cac4fe793974b466bf5256c669fc2079304e7e3108",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_FLUTE_C5_PP_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "fc6b9337882d803bc19dd3cac4fe793974b466bf5256c669fc2079304e7e3108",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 276605,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.02,
+          "offset_s": 6.18,
+          "hz": 527.3599
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=18.79 dB, clip=0, F0=527.3599 Hz, H1_pow_frac=0.92244, H1_vs_H2_dB=15.68."
+    },
+    {
+      "case_id": "clean_tinysol_flute_e6_pp",
+      "source_catalog_id": "winds___woodwinds_concert_flute__c_",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_flute_e6_pp",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Winds/Flute/ordinario/Fl-ord-E6-pp-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Flute)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_flute_e6_pp.json",
+      "annotation_sha256": "911593ca32e8f6c9c784f1a3327a0285a69f47c14996148868900fc9219ff415",
+      "upstream_original_sha256": "d070ee0a030bb4d809113503c349fca251f7ce32f3704274c080c26235784e1a",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_FLUTE_E6_PP_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "d070ee0a030bb4d809113503c349fca251f7ce32f3704274c080c26235784e1a",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 292964,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.02,
+          "offset_s": 6.42,
+          "hz": 1321.4274
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=41.71 dB, clip=0, F0=1321.4274 Hz, H1_pow_frac=0.9985, H1_vs_H2_dB=29.15."
+    },
+    {
+      "case_id": "clean_tinysol_clarinet_f3_mf",
+      "source_catalog_id": "winds___woodwinds_bb_clarinet",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_clarinet_f3_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Winds/Clarinet_Bb/ordinario/ClBb-ord-F3-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Clarinet in Bb)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_clarinet_f3_mf.json",
+      "annotation_sha256": "da0de9915ac172643c6fa12ff9a464e96a481ef7e9ff20bc8deda0abd2383905",
+      "upstream_original_sha256": "63da481aff8c90cfec2436cd341dbafaa5d9e0ae060827fb0c4980bd41f284bd",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_CLARINET_F3_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "63da481aff8c90cfec2436cd341dbafaa5d9e0ae060827fb0c4980bd41f284bd",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 318428,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.02,
+          "offset_s": 7.16,
+          "hz": 174.3147
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=28.13 dB, clip=0, F0=174.3147 Hz, H1_pow_frac=0.51195, H1_vs_H2_dB=28.32."
+    },
+    {
+      "case_id": "clean_tinysol_clarinet_a5_mf",
+      "source_catalog_id": "winds___woodwinds_bb_clarinet",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_clarinet_a5_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Winds/Clarinet_Bb/ordinario/ClBb-ord-A5-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Clarinet in Bb)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_clarinet_a5_mf.json",
+      "annotation_sha256": "beffb5c24ad1163a4720e3780665898a400dc8bd5dcdde667f5f345a2fedafa6",
+      "upstream_original_sha256": "fd6a173ac76657394d0d2861d42a7d0aefe06c896764b28b3556b2ce1c399402",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_CLARINET_A5_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "fd6a173ac76657394d0d2861d42a7d0aefe06c896764b28b3556b2ce1c399402",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 297946,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.0,
+          "offset_s": 6.5,
+          "hz": 880.1733
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=47.12 dB, clip=0, F0=880.1733 Hz, H1_pow_frac=0.51891, H1_vs_H2_dB=0.64."
+    },
+    {
+      "case_id": "clean_tinysol_oboe_a4_mf",
+      "source_catalog_id": "winds___woodwinds_oboe",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_oboe_a4_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Winds/Oboe/ordinario/Ob-ord-A4-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Oboe)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_oboe_a4_mf.json",
+      "annotation_sha256": "c669fb3aa171abfc324e090bf34758275fdf6d4e2639832bbcb86e489951f83f",
+      "upstream_original_sha256": "3090ef5d5abb58420469b968a4afca2a0cf2bf2b0993e93e431ad8557f6b2a1e",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_OBOE_A4_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "3090ef5d5abb58420469b968a4afca2a0cf2bf2b0993e93e431ad8557f6b2a1e",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 297970,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.0,
+          "offset_s": 6.6597,
+          "hz": 438.5057
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=57.37 dB, clip=0, F0=438.5057 Hz, H1_pow_frac=0.02757, H1_vs_H2_dB=-6.33."
+    },
+    {
+      "case_id": "clean_tinysol_bassoon_c2_mf",
+      "source_catalog_id": "winds___woodwinds_bassoon",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_bassoon_c2_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Winds/Bassoon/ordinario/Bn-ord-C2-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Bassoon)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_bassoon_c2_mf.json",
+      "annotation_sha256": "97d2f28a4b22a001d6e58e530d5bc82de69a95abc7f6240636eaa2d50f06cc76",
+      "upstream_original_sha256": "305a3324d320bda208aae748f4d28b901a7d43d381a0421906079a5cad14758f",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_BASSOON_C2_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "305a3324d320bda208aae748f4d28b901a7d43d381a0421906079a5cad14758f",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 255465,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.04,
+          "offset_s": 5.6997,
+          "hz": 65.2867
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=15.97 dB, clip=0, F0=65.2867 Hz, H1_pow_frac=0.02213, H1_vs_H2_dB=-0.86."
+    },
+    {
+      "case_id": "clean_tinysol_bassoon_e4_mf",
+      "source_catalog_id": "winds___woodwinds_bassoon",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_bassoon_e4_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Winds/Bassoon/ordinario/Bn-ord-E4-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Bassoon)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_bassoon_e4_mf.json",
+      "annotation_sha256": "04a9a2ef695f2ce887b4aad06d9d80bb0fca914547c3418207010c6a5f6fc2fc",
+      "upstream_original_sha256": "952b769876fd8c44a32976424608216b269c2f0a007f37d9b94346967207d901",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_BASSOON_E4_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "952b769876fd8c44a32976424608216b269c2f0a007f37d9b94346967207d901",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 295828,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.0,
+          "offset_s": 6.38,
+          "hz": 330.0676
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=47.82 dB, clip=0, F0=330.0676 Hz, H1_pow_frac=0.01537, H1_vs_H2_dB=-17.97."
+    },
+    {
+      "case_id": "clean_tinysol_altosax_f3_mf",
+      "source_catalog_id": "winds___woodwinds_alto_saxophone",
+      "display_family": "Winds \u2014 Woodwinds",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_altosax_f3_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Winds/Sax_Alto/ordinario/ASax-ord-F3-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Alto Saxophone)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_altosax_f3_mf.json",
+      "annotation_sha256": "9313e53011c0d789195b103a188296c515bf57515c2d2175dc42254c87c8cca9",
+      "upstream_original_sha256": "54bdac87bd65c08f2dbc3323ef229872d18602089fcfa4b15a4f2eafbf97ef5b",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_ALTOSAX_F3_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "54bdac87bd65c08f2dbc3323ef229872d18602089fcfa4b15a4f2eafbf97ef5b",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 354348,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.04,
+          "offset_s": 7.9797,
+          "hz": 175.0755
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=53.83 dB, clip=0, F0=175.0755 Hz, H1_pow_frac=0.05333, H1_vs_H2_dB=-6.55."
+    },
+    {
+      "case_id": "clean_tinysol_trumpet_g4_ff",
+      "source_catalog_id": "winds___brass_c_trumpet",
+      "display_family": "Winds \u2014 Brass",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_trumpet_g4_ff",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Brass/Trumpet_C/ordinario/TpC-ord-G4-ff-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Trumpet in C)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_trumpet_g4_ff.json",
+      "annotation_sha256": "f4fc2000668efc60a974422dcd33f762c072e50580be9e2077f6ebe7e8ea35d1",
+      "upstream_original_sha256": "dce3e949772debb9dea475949a4b8eed72069dd78d334cbc12e725ff70fd3bb6",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_TRUMPET_G4_FF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "dce3e949772debb9dea475949a4b8eed72069dd78d334cbc12e725ff70fd3bb6",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 271737,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.0,
+          "offset_s": 6.0997,
+          "hz": 392.851
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=61.87 dB, clip=0, F0=392.851 Hz, H1_pow_frac=0.0955, H1_vs_H2_dB=-2.05."
+    },
+    {
+      "case_id": "clean_tinysol_horn_f2_mf",
+      "source_catalog_id": "winds___brass_french_horn",
+      "display_family": "Winds \u2014 Brass",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_horn_f2_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Brass/Horn/ordinario/Hn-ord-F2-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (French Horn)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_horn_f2_mf.json",
+      "annotation_sha256": "cc4ac58e0ce3012185fb0682c33445c9ae6a5ccd5d11409dfbb466cef4140e45",
+      "upstream_original_sha256": "284d76810b5af94dc54c2d2d6c8c054af2f089e67ecf5a2a0b02189c0b0608a7",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_HORN_F2_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "284d76810b5af94dc54c2d2d6c8c054af2f089e67ecf5a2a0b02189c0b0608a7",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 268516,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.04,
+          "offset_s": 6.02,
+          "hz": 87.8218
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=26.85 dB, clip=0, F0=87.8218 Hz, H1_pow_frac=0.01746, H1_vs_H2_dB=-6.65."
+    },
+    {
+      "case_id": "clean_tinysol_horn_f4_mf",
+      "source_catalog_id": "winds___brass_french_horn",
+      "display_family": "Winds \u2014 Brass",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_horn_f4_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Brass/Horn/ordinario/Hn-ord-F4-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (French Horn)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_horn_f4_mf.json",
+      "annotation_sha256": "8608a44af568de832a1faa087ece99bd3bd5a22f79fdd935ee09c066a8aa964d",
+      "upstream_original_sha256": "c9b063de740c4fd91efddf16887e390cd09667c9869ea3f497fc11f74c88bbfa",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_HORN_F4_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "c9b063de740c4fd91efddf16887e390cd09667c9869ea3f497fc11f74c88bbfa",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 269120,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.0,
+          "offset_s": 6.02,
+          "hz": 346.6182
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=20.56 dB, clip=0, F0=346.6182 Hz, H1_pow_frac=0.77474, H1_vs_H2_dB=5.67."
+    },
+    {
+      "case_id": "clean_tinysol_trombone_cs3_mf",
+      "source_catalog_id": "winds___brass_tenor_trombone",
+      "display_family": "Winds \u2014 Brass",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_trombone_cs3_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Brass/Trombone/ordinario/Tbn-ord-C#3-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Trombone)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_trombone_cs3_mf.json",
+      "annotation_sha256": "095f9f8191d5691a2ddc71beef3d1822207a747defb366b884a6fe119084d14f",
+      "upstream_original_sha256": "a4a8303dde48541feaab59edf22309add145c4ea359ccad46aed532bd3ebe5cc",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_TROMBONE_CS3_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "a4a8303dde48541feaab59edf22309add145c4ea359ccad46aed532bd3ebe5cc",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 251744,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.02,
+          "offset_s": 5.62,
+          "hz": 139.2983
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=43.67 dB, clip=0, F0=139.2983 Hz, H1_pow_frac=0.02928, H1_vs_H2_dB=-1.65."
+    },
+    {
+      "case_id": "clean_tinysol_tuba_fs1_pp",
+      "source_catalog_id": "winds___brass_bbb_tuba",
+      "display_family": "Winds \u2014 Brass",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_tuba_fs1_pp",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Brass/Bass_Tuba/ordinario/BTb-ord-F#1-pp-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Bass Tuba)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_tuba_fs1_pp.json",
+      "annotation_sha256": "4df8ca1c0627324cee553f969cd92a8b9f97c3106a36b041b211f037c1366dc7",
+      "upstream_original_sha256": "49f7346ffdf516c1e3a44234aaea4a98a9cec6936a0ff0394b49a7e2ce1145be",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_TUBA_FS1_PP_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "49f7346ffdf516c1e3a44234aaea4a98a9cec6936a0ff0394b49a7e2ce1145be",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 134506,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.12,
+          "offset_s": 2.94,
+          "hz": 46.0375
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=21.23 dB, clip=0, F0=46.0375 Hz, H1_pow_frac=0.00237, H1_vs_H2_dB=-20.7."
+    },
+    {
+      "case_id": "clean_tinysol_tuba_f3_mf",
+      "source_catalog_id": "winds___brass_bbb_tuba",
+      "display_family": "Winds \u2014 Brass",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_tuba_f3_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Brass/Bass_Tuba/ordinario/BTb-ord-F3-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Bass Tuba)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_tuba_f3_mf.json",
+      "annotation_sha256": "b694ea9251c5eddacb7ffe08016e00f0a16980eaad3b8636d7251ce231a0a966",
+      "upstream_original_sha256": "58e4b6402d9823bd13f17e5a14e4704f24262b4b3bad183475a031ef6950ce30",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_TUBA_F3_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "58e4b6402d9823bd13f17e5a14e4704f24262b4b3bad183475a031ef6950ce30",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 163100,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.0,
+          "offset_s": 3.42,
+          "hz": 174.9846
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=47.89 dB, clip=0, F0=174.9846 Hz, H1_pow_frac=0.38214, H1_vs_H2_dB=-1.31."
+    },
+    {
+      "case_id": "clean_tinysol_accordion_c3_mf",
+      "source_catalog_id": "keyboards_&_free_reed_piano_accordion",
+      "display_family": "Keyboards & Free-Reed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_accordion_c3_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Keyboards/Accordion/ordinario/Acc-ord-C3-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Accordion)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_accordion_c3_mf.json",
+      "annotation_sha256": "fe84e4adb46f300de180cf9f326d5204581fd359132b179636a6d83cd1c0d7a8",
+      "upstream_original_sha256": "8104a1b94189528cdadb8924c7f5f9078b97682fff803c2603c03855714f0147",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_ACCORDION_C3_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "8104a1b94189528cdadb8924c7f5f9078b97682fff803c2603c03855714f0147",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 263324,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.1,
+          "offset_s": 3.8,
+          "hz": 131.0083
+        }
+      ],
+      "notes": "Level L2 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=54.43 dB, clip=0, F0=131.0083 Hz, H1_pow_frac=0.01652, H1_vs_H2_dB=-5.29."
+    },
+    {
+      "case_id": "clean_tinysol_accordion_a4_mf",
+      "source_catalog_id": "keyboards_&_free_reed_piano_accordion",
+      "display_family": "Keyboards & Free-Reed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_tinysol_accordion_a4_mf",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+      "source_url": "https://zenodo.org/records/3685367",
+      "asset_identifier": "TinySOL.tar.gz::Keyboards/Accordion/ordinario/Acc-ord-A4-mf-N-N.wav",
+      "attribution": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien L\u00e9vy, Joshua Fineberg, Yan Maresz (TinySOL / IRCAM Studio Online)",
+      "license": "CC BY 4.0",
+      "performer_identity": "IRCAM Studio Online soloist (Accordion)",
+      "release_identifier": "doi:10.5281/zenodo.3685367",
+      "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_tinysol_accordion_a4_mf.json",
+      "annotation_sha256": "83dd15f24b770ac8657fa672154f26b17def083a00cd6ee4c50996c35cf79064",
+      "upstream_original_sha256": "86d7b1767461c4340dccc7bbe953395abe059741da8511f0649e157cfdb2115c",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_TINYSOL_ACCORDION_A4_MF_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "86d7b1767461c4340dccc7bbe953395abe059741da8511f0649e157cfdb2115c",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 291214,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.04,
+          "offset_s": 4.9397,
+          "hz": 441.5336
+        }
+      ],
+      "notes": "Level L1 clean studio reference (TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)). Independently characterized BEFORE running SpectraCraft: SNR=52.2 dB, clip=0, F0=441.5336 Hz, H1_pow_frac=0.25122, H1_vs_H2_dB=-2.12."
+    },
+    {
+      "case_id": "clean_qm_piano_c2_isolated",
+      "source_catalog_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+      "display_family": "Keyboards & Free-Reed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_qm_piano_c2_isolated",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "Piano Pedalling Techniques Dataset (Zenodo 3242149, QMUL Yamaha Disklavier)",
+      "source_url": "https://zenodo.org/records/3242149",
+      "asset_identifier": "isolated-note_no-pedal.aif[19.5s..24.5s]",
+      "attribution": "Beici Liang, Gy\u00f6rgy Fazekas, Mark Sandler (Queen Mary University of London)",
+      "license": "CC BY 4.0",
+      "performer_identity": "Yamaha Disklavier Concert Grand Piano (MIDI velocity 96, no pedal)",
+      "release_identifier": "doi:10.5281/zenodo.3242149",
+      "publisher_checksum": "aif_md5:47b1c174251d12e72a5ab3a205ee0477;mid_md5:92d4642b99b10129d48e89012de33b47",
+      "conversion_lineage": "ffmpeg -bitexact -ss 19.500 -t 5.000 -i isolated-note_no-pedal.aif -af 'pan=mono|c0=0.5*c0+0.5*c1' -map_metadata -1 -c:a pcm_s16le clean_qm_piano_c2_isolated.wav",
+      "annotation_reference": "clean-references-v1.1/clean_qm_piano_c2_isolated.json",
+      "annotation_sha256": "1ebc7bfb6c0ad0eabdc390e3ea15e2c7b284e162ac135d526b048ca22d04387c",
+      "upstream_original_sha256": "2248f9035c042d93df2a466f119531cc8570b445eb861bddd348f89cc34c5c1d",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_QM_PIANO_C2_ISOLATED_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "b580c1376195718c602c10e58a7905caf8be862690034a4b8932cb19e3a4751b",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 220500,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.98,
+          "offset_s": 3.3397,
+          "hz": 64.6635
+        }
+      ],
+      "notes": "Level L2 clean studio reference (Piano Pedalling Techniques Dataset (Zenodo 3242149, QMUL Yamaha Disklavier)). Independently characterized BEFORE running SpectraCraft: SNR=51.75 dB, clip=0, F0=64.6635 Hz, H1_pow_frac=0.00206, H1_vs_H2_dB=-23.27."
+    },
+    {
+      "case_id": "clean_qm_piano_c4_isolated",
+      "source_catalog_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+      "display_family": "Keyboards & Free-Reed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_qm_piano_c4_isolated",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "Piano Pedalling Techniques Dataset (Zenodo 3242149, QMUL Yamaha Disklavier)",
+      "source_url": "https://zenodo.org/records/3242149",
+      "asset_identifier": "isolated-note_no-pedal.aif[47.5s..52.5s]",
+      "attribution": "Beici Liang, Gy\u00f6rgy Fazekas, Mark Sandler (Queen Mary University of London)",
+      "license": "CC BY 4.0",
+      "performer_identity": "Yamaha Disklavier Concert Grand Piano (MIDI velocity 96, no pedal)",
+      "release_identifier": "doi:10.5281/zenodo.3242149",
+      "publisher_checksum": "aif_md5:47b1c174251d12e72a5ab3a205ee0477;mid_md5:92d4642b99b10129d48e89012de33b47",
+      "conversion_lineage": "ffmpeg -bitexact -ss 47.500 -t 5.000 -i isolated-note_no-pedal.aif -af 'pan=mono|c0=0.5*c0+0.5*c1' -map_metadata -1 -c:a pcm_s16le clean_qm_piano_c4_isolated.wav",
+      "annotation_reference": "clean-references-v1.1/clean_qm_piano_c4_isolated.json",
+      "annotation_sha256": "311d4192bc052e6ee20bc1d9c06abe69e1ce61b33c2c671fdead56393c9baf58",
+      "upstream_original_sha256": "2248f9035c042d93df2a466f119531cc8570b445eb861bddd348f89cc34c5c1d",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_QM_PIANO_C4_ISOLATED_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "8eddcdabda209cdd8a702ee395f7af26ce855f99ea73e871bdddcc9e8d0149df",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 220500,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.98,
+          "offset_s": 3.0997,
+          "hz": 262.1373
+        }
+      ],
+      "notes": "Level L1 clean studio reference (Piano Pedalling Techniques Dataset (Zenodo 3242149, QMUL Yamaha Disklavier)). Independently characterized BEFORE running SpectraCraft: SNR=49.47 dB, clip=0, F0=262.1373 Hz, H1_pow_frac=0.15458, H1_vs_H2_dB=-3.64."
+    },
+    {
+      "case_id": "clean_qm_piano_c5_isolated",
+      "source_catalog_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+      "display_family": "Keyboards & Free-Reed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_qm_piano_c5_isolated",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "Piano Pedalling Techniques Dataset (Zenodo 3242149, QMUL Yamaha Disklavier)",
+      "source_url": "https://zenodo.org/records/3242149",
+      "asset_identifier": "isolated-note_no-pedal.aif[59.5s..64.5s]",
+      "attribution": "Beici Liang, Gy\u00f6rgy Fazekas, Mark Sandler (Queen Mary University of London)",
+      "license": "CC BY 4.0",
+      "performer_identity": "Yamaha Disklavier Concert Grand Piano (MIDI velocity 96, no pedal)",
+      "release_identifier": "doi:10.5281/zenodo.3242149",
+      "publisher_checksum": "aif_md5:47b1c174251d12e72a5ab3a205ee0477;mid_md5:92d4642b99b10129d48e89012de33b47",
+      "conversion_lineage": "ffmpeg -bitexact -ss 59.500 -t 5.000 -i isolated-note_no-pedal.aif -af 'pan=mono|c0=0.5*c0+0.5*c1' -map_metadata -1 -c:a pcm_s16le clean_qm_piano_c5_isolated.wav",
+      "annotation_reference": "clean-references-v1.1/clean_qm_piano_c5_isolated.json",
+      "annotation_sha256": "e079c2bdcec3f49d8d222031276a60614ad66a4d02fd7e467c1a3900ab863515",
+      "upstream_original_sha256": "2248f9035c042d93df2a466f119531cc8570b445eb861bddd348f89cc34c5c1d",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_QM_PIANO_C5_ISOLATED_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "2a6b503c7a8c950967315f5253685e17fe32f0702bffda0db2161a320d51f8a8",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 220500,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.98,
+          "offset_s": 3.2197,
+          "hz": 525.1511
+        }
+      ],
+      "notes": "Level L2 clean studio reference (Piano Pedalling Techniques Dataset (Zenodo 3242149, QMUL Yamaha Disklavier)). Independently characterized BEFORE running SpectraCraft: SNR=56.03 dB, clip=0, F0=525.1511 Hz, H1_pow_frac=0.87059, H1_vs_H2_dB=21.97."
+    },
+    {
+      "case_id": "clean_pianotriad_e4_major_triad",
+      "source_catalog_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+      "display_family": "Keyboards & Free-Reed",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_pianotriad_e4_major_triad",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "Audio Piano Triad Dataset (Zenodo 5217057)",
+      "source_url": "https://zenodo.org/records/5217057",
+      "asset_identifier": "audioPianoTriadDataset.zip::audioPianoTriadDataset/audio/piano_4_En_j_m_07.wav",
+      "attribution": "Audio Piano Triad Dataset authors (doi:10.5281/zenodo.5217057)",
+      "license": "CC BY 4.0",
+      "performer_identity": "Studio Piano Triad (E4 Major: E4-G#4-B4, mf)",
+      "release_identifier": "doi:10.5281/zenodo.5217057",
+      "publisher_checksum": "archive_md5:ff7fe906882afb050c5bace949e4b508;zip_crc32:7b5f1168",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_pianotriad_e4_major_triad.json",
+      "annotation_sha256": "19b59faeea128b1c1ecf6603d8a97f9a728a31509cfa31cbf046d75076311049",
+      "upstream_original_sha256": "94de1b2176daec3e40cdbfe01ba82b33593f722fdb7344238fa53e68e71da6e5",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_PIANOTRIAD_E4_MAJOR_TRIAD_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "94de1b2176daec3e40cdbfe01ba82b33593f722fdb7344238fa53e68e71da6e5",
+      "expected_sample_rate": 16000,
+      "expected_channels": 1,
+      "expected_frame_count": 64000,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.08,
+          "offset_s": 3.934,
+          "hz": 329.6276
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.08,
+          "offset_s": 3.934,
+          "hz": 415.3047
+        },
+        {
+          "kind": "pitched",
+          "onset_s": 0.08,
+          "offset_s": 3.934,
+          "hz": 493.8833
+        }
+      ],
+      "notes": "Level L5 clean studio reference (Audio Piano Triad Dataset (Zenodo 5217057)). Independently characterized BEFORE running SpectraCraft: SNR=63.74 dB, clip=0, F0=[329.628, 415.305, 493.883] Hz, H1_pow_frac=None, H1_vs_H2_dB=None."
+    },
+    {
+      "case_id": "clean_guitarset_hex_g3_single",
+      "source_catalog_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+      "display_family": "Strings \u2014 Plucked & Fretted",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_guitarset_hex_g3_single",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "GuitarSet v1.1.0 Debleeded Hex Pickup (Zenodo 3371780)",
+      "source_url": "https://zenodo.org/records/3371780",
+      "asset_identifier": "audio_hex-pickup_debleeded.zip::00_BN1-129-Eb_solo_hex_cln.wav[ch3,8.75..10.15s]",
+      "attribution": "Qingyang Xi, Rachel M. Bittner, Johan Pauwels, Xuzhou Ye, Juan P. Bello (GuitarSet); Player 00",
+      "license": "CC BY 4.0",
+      "performer_identity": "GuitarSet Player 00 (isolated debleeded hexaphonic string channel)",
+      "release_identifier": "doi:10.5281/zenodo.3371780",
+      "publisher_checksum": "archive_md5:c31d97279464c9a67e640cb9061fb0c6;zip_crc32:c520127b",
+      "conversion_lineage": "ffmpeg -bitexact -ss 8.750 -t 1.400 -i 00_BN1-129-Eb_solo_hex_cln.wav -af 'pan=mono|c0=c3' -map_metadata -1 -c:a pcm_s16le clean_guitarset_hex_g3_single.wav",
+      "annotation_reference": "clean-references-v1.1/clean_guitarset_hex_g3_single.json",
+      "annotation_sha256": "557239c438b6cfe196736d3c3821930d0d3394254dcef7ef4e60363fbfea0b2b",
+      "upstream_original_sha256": "b57898d1fa26715b9ff1667cec1f055d0b4ab83537730cd5e90e0d51f0e9d722",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_GUITARSET_HEX_G3_SINGLE_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "2b8acc0262a67844906c9f28748e5cde4e9b8924b221424bfc3f9a6b7890a9e6",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 61740,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.04,
+          "offset_s": 0.6997,
+          "hz": 196.7919
+        }
+      ],
+      "notes": "Level L1 clean studio reference (GuitarSet v1.1.0 Debleeded Hex Pickup (Zenodo 3371780)). Independently characterized BEFORE running SpectraCraft: SNR=19.87 dB, clip=0, F0=196.7919 Hz, H1_pow_frac=0.02764, H1_vs_H2_dB=-13.37."
+    },
+    {
+      "case_id": "clean_guitarset_hex_a3_single",
+      "source_catalog_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+      "display_family": "Strings \u2014 Plucked & Fretted",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_guitarset_hex_a3_single",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "GuitarSet v1.1.0 Debleeded Hex Pickup (Zenodo 3371780)",
+      "source_url": "https://zenodo.org/records/3371780",
+      "asset_identifier": "audio_hex-pickup_debleeded.zip::00_BN1-129-Eb_solo_hex_cln.wav[ch2,2.72..4.20s]",
+      "attribution": "Qingyang Xi, Rachel M. Bittner, Johan Pauwels, Xuzhou Ye, Juan P. Bello (GuitarSet); Player 00",
+      "license": "CC BY 4.0",
+      "performer_identity": "GuitarSet Player 00 (isolated debleeded hexaphonic string channel)",
+      "release_identifier": "doi:10.5281/zenodo.3371780",
+      "publisher_checksum": "archive_md5:c31d97279464c9a67e640cb9061fb0c6;zip_crc32:c520127b",
+      "conversion_lineage": "ffmpeg -bitexact -ss 2.720 -t 1.480 -i 00_BN1-129-Eb_solo_hex_cln.wav -af 'pan=mono|c0=c2' -map_metadata -1 -c:a pcm_s16le clean_guitarset_hex_a3_single.wav",
+      "annotation_reference": "clean-references-v1.1/clean_guitarset_hex_a3_single.json",
+      "annotation_sha256": "5d96becad38e3d5cae326d01849ae0546239e29beb5b9cdc265ce39914770adc",
+      "upstream_original_sha256": "b57898d1fa26715b9ff1667cec1f055d0b4ab83537730cd5e90e0d51f0e9d722",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_GUITARSET_HEX_A3_SINGLE_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "e34850d90910d5aef6e0b39d82e4593a4987d49c3251749ea4d6230fc8bb11c6",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 65268,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [
+        {
+          "kind": "pitched",
+          "onset_s": 0.04,
+          "offset_s": 1.3797,
+          "hz": 220.2236
+        }
+      ],
+      "notes": "Level L1 clean studio reference (GuitarSet v1.1.0 Debleeded Hex Pickup (Zenodo 3371780)). Independently characterized BEFORE running SpectraCraft: SNR=19.39 dB, clip=0, F0=220.2236 Hz, H1_pow_frac=0.64243, H1_vs_H2_dB=3.03."
+    },
+    {
+      "case_id": "clean_vocalset_female9_long_straight_a",
+      "source_catalog_id": "female_female_soprano_voice",
+      "display_family": "Female",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_vocalset_female9_long_straight_a",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "VocalSet v1.1 (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "asset_identifier": "VocalSet11.zip::FULL/female9/long_tones/straight/f9_long_straight_a.wav",
+      "attribution": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo (VocalSet, ISMIR 2018)",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet Female 9",
+      "release_identifier": "doi:10.5281/zenodo.1442513",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:18568e87",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_vocalset_female9_long_straight_a.json",
+      "annotation_sha256": "dd688da5a897eb0d4ba9ecb1d65df913d3add0de7723555e35ac629923b5b271",
+      "upstream_original_sha256": "e6d393abeb0d6473b5b425b0b5c7b2d4f47647ea2d7772d811f34088329d6f03",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_VOCALSET_FEMALE9_LONG_STRAIGHT_A_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "e6d393abeb0d6473b5b425b0b5c7b2d4f47647ea2d7772d811f34088329d6f03",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 309352,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [],
+      "notes": "Level L3 clean studio reference (VocalSet v1.1 (Zenodo 1442513)). Independently characterized BEFORE running SpectraCraft: SNR=50.21 dB, clip=0, F0=725.66 Hz, H1_pow_frac=None, H1_vs_H2_dB=None."
+    },
+    {
+      "case_id": "clean_vocalset_male4_long_pp_a",
+      "source_catalog_id": "male_male_bass_voice",
+      "display_family": "Male",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_vocalset_male4_long_pp_a",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "VocalSet v1.1 (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "asset_identifier": "VocalSet11.zip::FULL/male4/long_tones/pp/m4_long_pp_a.wav",
+      "attribution": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo (VocalSet, ISMIR 2018)",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet Male 4",
+      "release_identifier": "doi:10.5281/zenodo.1442513",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:2568f2f6",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_vocalset_male4_long_pp_a.json",
+      "annotation_sha256": "1946bbea27e4522935439864b012319a00b898590719782051c0d81357a02108",
+      "upstream_original_sha256": "83a4f1bf7f805930c59c72c6255d198a7a9a2ac9a490f75b99ae3c70118e86c5",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_VOCALSET_MALE4_LONG_PP_A_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "83a4f1bf7f805930c59c72c6255d198a7a9a2ac9a490f75b99ae3c70118e86c5",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 403739,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [],
+      "notes": "Level L3 clean studio reference (VocalSet v1.1 (Zenodo 1442513)). Independently characterized BEFORE running SpectraCraft: SNR=41.26 dB, clip=0, F0=261.93 Hz, H1_pow_frac=None, H1_vs_H2_dB=None."
+    },
+    {
+      "case_id": "clean_vocalset_female9_scales_straight_a",
+      "source_catalog_id": "female_female_soprano_voice",
+      "display_family": "Female",
+      "provenance_class": "real_recording",
+      "partition": "clean_reference",
+      "performance_group": "clean_ref_clean_vocalset_female9_scales_straight_a",
+      "required_capabilities": [
+        "pitched_note_events",
+        "weak_fundamentals",
+        "full_timeline_preservation",
+        "deterministic_dry_render",
+        "stage2_to_5_bypass"
+      ],
+      "dataset": "VocalSet v1.1 (Zenodo 1442513)",
+      "source_url": "https://zenodo.org/records/1442513",
+      "asset_identifier": "VocalSet11.zip::FULL/female9/scales/straight/f9_scales_straight_a.wav",
+      "attribution": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo (VocalSet, ISMIR 2018)",
+      "license": "CC BY 4.0",
+      "performer_identity": "VocalSet Female 9",
+      "release_identifier": "doi:10.5281/zenodo.1442513",
+      "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:6f60a996",
+      "conversion_lineage": "none (unmodified publisher 1-ch WAV)",
+      "annotation_reference": "clean-references-v1.1/clean_vocalset_female9_scales_straight_a.json",
+      "annotation_sha256": "0df53e6d9e304fdeaabbc79e8d7cb274ff0e2e99a6124d819831b237ea55341a",
+      "upstream_original_sha256": "d82ce344ad264b91924b823b046e6ec2779c8e5dcc7d26b89f5cddeadb0d3e7f",
+      "local_wav_env_var": "SPECTRACRAFT_CLEAN_VOCALSET_FEMALE9_SCALES_STRAIGHT_A_WAV",
+      "local_wav_path": null,
+      "expected_wav_sha256": "d82ce344ad264b91924b823b046e6ec2779c8e5dcc7d26b89f5cddeadb0d3e7f",
+      "expected_sample_rate": 44100,
+      "expected_channels": 1,
+      "expected_frame_count": 343606,
+      "recording_specific_diagnostic_windows_s": [],
+      "required_application_surfaces": [
+        "cli",
+        "desktop_gpui"
+      ],
+      "expected_events": [],
+      "notes": "Level L3 clean studio reference (VocalSet v1.1 (Zenodo 1442513)). Independently characterized BEFORE running SpectraCraft: SNR=39.52 dB, clip=0, F0=385.46 Hz, H1_pow_frac=None, H1_vs_H2_dB=None."
+    }
+  ]
+}

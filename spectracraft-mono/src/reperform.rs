@@ -5674,6 +5674,29 @@ fn analyze_pitched_with_config(
                         continue;
                     }
                 }
+                // Reject 2:3 / 3:4 polyphonic virtual subharmonics (e.g. f0 = 2u under simultaneous
+                // real voices at 3u = 1.5*f0 and 4u = 2.0*f0, where H2=4u and H3=6u=2*f_low align on
+                // 2u's comb so low2_pw/low3_pw pass, yet harmonics coprime to 6 carry negligible
+                // energy and 1.5*f0 or 4.5*f0 — odd harmonics H1/H3 of 3u, never monophonic harmonics
+                // of f0 — are prominent spectral peaks).
+                let coprime6_pw = harm_pw[1] + harm_pw[5] + harm_pw[7];
+                if !h1_present
+                    && harm_pw[2] > 0.0
+                    && harm_pw[3] > 0.0
+                    && coprime6_pw < matched_pw * 0.035
+                {
+                    let has_prom_odd_partner_harm = [1.5_f64, 4.5_f64].into_iter().any(|mult| {
+                        let target_p = mult * f0;
+                        let tol_p = (df * 2.0).max(target_p * 0.022);
+                        target_p < max_eval_hz
+                            && prom_peaks.iter().any(|&(p_hz, amp, _)| {
+                                (p_hz - target_p).abs() <= tol_p && amp >= max_spec * 0.035
+                            })
+                    });
+                    if has_prom_odd_partner_harm {
+                        continue;
+                    }
+                }
                 let f0_ref = if refined_den > 0.0 {
                     (refined_num / refined_den).clamp(cfg.min_f0, cfg.max_f0)
                 } else {
@@ -5762,6 +5785,7 @@ fn analyze_pitched_with_config(
 
                 let mut sub_odd_sal = 0.0_f64;
                 let mut sub_odd_count = 0usize;
+                let mut sub_coprime3_count = 0usize;
                 let mut sub_h1_amp = 0.0_f64;
                 if f0_ref * 0.5 >= cfg.min_f0 {
                     for half_h in [0.5, 1.5, 2.5, 3.5, 4.5] {
@@ -5777,9 +5801,31 @@ fn analyze_pitched_with_config(
                         {
                             sub_odd_sal += amp.powf(0.60);
                             sub_odd_count += 1;
+                            if (half_h - 0.5).abs() < 1e-6
+                                || (half_h - 2.5).abs() < 1e-6
+                                || (half_h - 3.5).abs() < 1e-6
+                            {
+                                sub_coprime3_count += 1;
+                            }
                             if (half_h - 0.5).abs() < 1e-6 {
                                 sub_h1_amp = amp;
                             }
+                        }
+                    }
+                    // On a 3:4 fourth dyad (f_low = 0.75 * f0_ref, f_high = f0_ref), H2 and H6 of
+                    // f_low land at 1.5 * f0_ref and 4.5 * f0_ref while 0.5, 2.5, and 3.5 * f0_ref
+                    // are absent. Do not mistake a prominent 0.75 * f0_ref partner's even harmonics
+                    // for odd harmonics of a non-existent 0.5 * f0_ref sub-octave.
+                    if sub_coprime3_count == 0 && sub_h1_amp < max_spec * 0.022 {
+                        let partner_hz = 0.75 * f0_ref;
+                        let tol_p = (df * 2.0).max(partner_hz * 0.022);
+                        let has_fourth_partner = partner_hz >= cfg.min_f0
+                            && prom_peaks.iter().any(|&(p_hz, amp, _)| {
+                                (p_hz - partner_hz).abs() <= tol_p && amp >= max_spec * 0.06
+                            });
+                        if has_fourth_partner {
+                            sub_odd_sal = 0.0;
+                            sub_odd_count = 0;
                         }
                     }
                 }
@@ -5969,7 +6015,14 @@ fn analyze_pitched_with_config(
         let min_sup_score = if has_poly_continuation { 0.36 } else { 0.44 };
         if best.score < min_sup_score {
             status[i] = EvidenceStatus::Uncertain;
-            if !supports_triad_hold || poly_miss_run >= poly_hold_frames {
+            let hold_lim = if supports_triad_hold {
+                poly_hold_frames
+            } else if supports_dyad_voice && best.explained_fraction < 0.72 {
+                poly_hold_frames.min(6)
+            } else {
+                0
+            };
+            if hold_lim == 0 || poly_miss_run >= hold_lim {
                 prev_hz = None;
                 poly_miss_run = 0;
             } else {
@@ -5980,6 +6033,36 @@ fn analyze_pitched_with_config(
 
         let is_reattack =
             i >= 2 && levels[i] > levels[i - 1] * 1.45 && levels[i] > levels[i - 2] * 1.60;
+        let is_pure_dyad = supports_dyad_voice && !supports_triad_hold;
+        let lower_non_subharm_chord_tone = if is_pure_dyad {
+            hyps.iter()
+                .filter(|h| {
+                    h.hz < best.hz
+                        && cents_diff(best.hz, h.hz) > 180.0
+                        && (2..=10usize).all(|k| cents_diff(h.hz * k as f64, best.hz).abs() > 110.0)
+                        && h.score >= 0.40
+                        && h.score >= best.score * 0.50
+                        && h.harmonic_count >= 4
+                        && h.explained_fraction >= 0.25
+                        && h.odd_harmonic_ratio >= 0.12
+                        && (h.autocorr >= 0.35
+                            || h.yin_confidence.unwrap_or(0.0) >= 0.62
+                            || h.explained_fraction >= 0.32)
+                })
+                .min_by(|a, b| a.hz.total_cmp(&b.hz))
+                .map(|h| h.hz)
+        } else {
+            None
+        };
+        let dyad_split_hold_lim = if supports_triad_hold {
+            poly_hold_frames
+        } else if is_pure_dyad
+            && (best.explained_fraction < 0.72 || lower_non_subharm_chord_tone.is_some())
+        {
+            poly_hold_frames.min(6)
+        } else {
+            0
+        };
 
         let competing = hyps
             .iter()
@@ -6001,9 +6084,11 @@ fn analyze_pitched_with_config(
                     {
                         Some(alt.hz)
                     } else if supports_dyad_voice {
+                        let min_ratio = if supports_triad_hold { 0.74 } else { 0.50 };
                         hyps.iter()
                             .find(|h| {
-                                h.score >= best.score * 0.74
+                                h.score >= best.score * min_ratio
+                                    && (supports_triad_hold || h.score >= 0.38)
                                     && h.harmonic_count >= 2
                                     && h.explained_fraction >= min_cont_expl
                                     && cents_diff(h.hz, p).abs() < 65.0
@@ -6020,10 +6105,10 @@ fn analyze_pitched_with_config(
                     poly_miss_run = 0;
                     continue;
                 }
-                if supports_triad_hold
+                if dyad_split_hold_lim > 0
                     && prev_hz.is_some()
                     && !is_reattack
-                    && poly_miss_run < poly_hold_frames
+                    && poly_miss_run < dyad_split_hold_lim
                 {
                     poly_miss_run += 1;
                     status[i] = EvidenceStatus::Uncertain;
@@ -6056,14 +6141,20 @@ fn analyze_pitched_with_config(
                             .map(|h| h.hz)
                             .or(Some(best.hz))
                     } else if supports_dyad_voice {
-                        hyps.iter()
-                            .filter(|h| {
-                                h.score >= best.score * 0.78
-                                    && h.harmonic_count >= 2
-                                    && h.explained_fraction >= 0.16
+                        lower_non_subharm_chord_tone
+                            .or_else(|| {
+                                hyps.iter()
+                                    .filter(|h| {
+                                        h.score >= best.score * 0.78
+                                            && h.harmonic_count >= 2
+                                            && h.explained_fraction >= 0.16
+                                            && (h.autocorr >= 0.35
+                                                || h.yin_confidence.unwrap_or(0.0) >= 0.62
+                                                || h.explained_fraction >= 0.24)
+                                    })
+                                    .min_by(|a, b| a.hz.total_cmp(&b.hz))
+                                    .map(|h| h.hz)
                             })
-                            .min_by(|a, b| a.hz.total_cmp(&b.hz))
-                            .map(|h| h.hz)
                             .or(Some(best.hz))
                     } else {
                         Some(best.hz)
@@ -6088,16 +6179,28 @@ fn analyze_pitched_with_config(
 
         let chosen_hz = if let Some(p) = prev_hz {
             if supports_dyad_voice {
-                if let Some(h) = hyps.iter().find(|h| {
-                    h.score >= best.score * 0.74
+                let cont_ok = |h: &&PitchHypothesis| {
+                    let score_ok = if supports_triad_hold {
+                        h.score >= best.score * 0.74
+                    } else {
+                        h.score >= (best.score * 0.74).min(0.40) && h.score >= best.score * 0.50
+                    };
+                    score_ok
                         && h.harmonic_count >= 2
                         && h.explained_fraction >= 0.16
                         && cents_diff(h.hz, p).abs() < 65.0
-                }) {
+                };
+                if let Some(h) = hyps.iter().find(cont_ok) {
                     h.hz
-                } else if supports_triad_hold && !is_reattack && poly_miss_run < poly_hold_frames {
-                    // Hold stream continuity across brief single-window (`poly_hold_frames`) phase-beating
-                    // nulls instead of swapping Voice 0 onto an upper chord tone (`B4` / `Ab5`).
+                } else if let Some(low_chord_hz) = lower_non_subharm_chord_tone {
+                    low_chord_hz
+                } else if dyad_split_hold_lim > 0
+                    && !is_reattack
+                    && poly_miss_run < dyad_split_hold_lim
+                {
+                    // Hold stream continuity across brief single-window phase-beating nulls when
+                    // spectral energy is split across multiple voices instead of swapping Voice 0
+                    // onto an upper chord tone.
                     poly_miss_run += 1;
                     status[i] = EvidenceStatus::Uncertain;
                     selected[i] = None;
@@ -6118,6 +6221,8 @@ fn analyze_pitched_with_config(
                     .map(|h| h.hz)
                     .unwrap_or(best.hz)
             }
+        } else if let Some(low_chord_hz) = lower_non_subharm_chord_tone {
+            low_chord_hz
         } else if supports_triad_hold && best.explained_fraction < 0.72 {
             hyps.iter()
                 .filter(|h| {
@@ -6127,6 +6232,22 @@ fn analyze_pitched_with_config(
                         && (h.autocorr >= 0.35
                             || h.yin_confidence.unwrap_or(0.0) >= 0.62
                             || h.explained_fraction >= 0.28)
+                })
+                .min_by(|a, b| a.hz.total_cmp(&b.hz))
+                .map(|h| h.hz)
+                .unwrap_or(best.hz)
+        } else if is_pure_dyad
+            && competing.is_some_and(|c| c.score >= best.score * 0.78)
+            && best.explained_fraction < 0.72
+        {
+            hyps.iter()
+                .filter(|h| {
+                    h.score >= best.score * 0.78
+                        && h.harmonic_count >= 2
+                        && h.explained_fraction >= 0.16
+                        && (h.autocorr >= 0.35
+                            || h.yin_confidence.unwrap_or(0.0) >= 0.62
+                            || h.explained_fraction >= 0.24)
                 })
                 .min_by(|a, b| a.hz.total_cmp(&b.hz))
                 .map(|h| h.hz)
@@ -6200,10 +6321,15 @@ fn analyze_pitched_with_config(
         let bridgeable = (gap_len <= 3
             && (a..j)
                 .all(|k| status[k] == EvidenceStatus::Uncertain && levels[k] >= silence_floor))
-            || (supports_triad_hold
+            || (supports_dyad_voice
                 && a > 0
                 && j < frame_count
-                && gap_len <= poly_hold_frames
+                && gap_len
+                    <= if supports_triad_hold {
+                        poly_hold_frames
+                    } else {
+                        poly_hold_frames.min(6)
+                    }
                 && cents_diff(f[a - 1], f[j]).abs() < 55.0
                 && (a..j).all(|k| {
                     status[k] == EvidenceStatus::Uncertain && levels[k] >= silence_floor * 1.5
@@ -6797,9 +6923,10 @@ fn analyze_pitched_with_config(
                 let gap = j2 - a;
                 if a > 0
                     && j2 < frame_count
-                    && gap <= 4
                     && (a..j2).all(|k| claimed_voices[0][k] > 0.0)
-                    && cents_diff(fv[a - 1], fv[j2]).abs() < 65.0
+                    && ((gap <= 4 && cents_diff(fv[a - 1], fv[j2]).abs() < 65.0)
+                        || (gap <= poly_hold_frames.min(6)
+                            && cents_diff(fv[a - 1], fv[j2]).abs() < 55.0))
                 {
                     for offset in 0..gap {
                         let frac = (offset + 1) as f64 / (gap + 1) as f64;
@@ -6827,12 +6954,20 @@ fn analyze_pitched_with_config(
                     continue;
                 }
                 let mut sec_cuts = vec![run_a];
-                for k in run_a + 6..run_b.saturating_sub(6) {
-                    if k - sec_cuts.last().unwrap() < 10 {
+                for k in run_a + 2..run_b.saturating_sub(2) {
+                    let prev_cut = *sec_cuts.last().unwrap();
+                    let is_edge_trim =
+                        (prev_cut == run_a && k < run_a + 6) || k > run_b.saturating_sub(6);
+                    if !is_edge_trim && k - prev_cut < 10 {
                         continue;
                     }
-                    let p_before = dsp::median(&fv[k - 5..k]);
-                    let p_after = dsp::median(&fv[k..k + 5]);
+                    let lo_w = k.saturating_sub(5).max(prev_cut);
+                    let hi_w = (k + 5).min(run_b);
+                    if lo_w >= k || k >= hi_w {
+                        continue;
+                    }
+                    let p_before = dsp::median(&fv[lo_w..k]);
+                    let p_after = dsp::median(&fv[k..hi_w]);
                     if cents_diff(p_after, p_before).abs() > 85.0 {
                         sec_cuts.push(k);
                     }
@@ -6843,8 +6978,17 @@ fn analyze_pitched_with_config(
                     if sb - sa < 12 {
                         continue;
                     }
-                    let mean_rate = (sa..sb - 1)
-                        .map(|k| cents_diff(fv[k + 1], fv[k]).abs() / HOP_S)
+                    let smoothed_sec: Vec<f64> = (sa..sb)
+                        .map(|k| {
+                            let w0 = k.saturating_sub(1).max(sa);
+                            let w1 = (k + 2).min(sb);
+                            dsp::median(&fv[w0..w1])
+                        })
+                        .collect();
+                    let mean_rate = (0..smoothed_sec.len() - 1)
+                        .map(|idx| {
+                            cents_diff(smoothed_sec[idx + 1], smoothed_sec[idx]).abs() / HOP_S
+                        })
                         .sum::<f64>()
                         / (sb - sa - 1) as f64;
                     if mean_rate > 3500.0 {

@@ -115,7 +115,7 @@
         "spurious_pitch_frames": 97,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_monniaux_slow_solo_20110108/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_monniaux_slow_solo_20110108/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -123,7 +123,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_monniaux_slow_solo_20110108"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_monniaux_slow_solo_20110108"
     },
     {
       "case_id": "real_guitarset_04_jazz1_200_b_solo_mic",
@@ -218,7 +218,7 @@
         "spurious_pitch_frames": 20,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_guitarset_04_jazz1_200_b_solo_mic/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_guitarset_04_jazz1_200_b_solo_mic/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -226,7 +226,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_guitarset_04_jazz1_200_b_solo_mic"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_guitarset_04_jazz1_200_b_solo_mic"
     },
     {
       "case_id": "real_guitarset_00_bn1_129_eb_solo_mic",
@@ -321,7 +321,7 @@
         "spurious_pitch_frames": 17,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_guitarset_00_bn1_129_eb_solo_mic/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_guitarset_00_bn1_129_eb_solo_mic/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -329,7 +329,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_guitarset_00_bn1_129_eb_solo_mic"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_guitarset_00_bn1_129_eb_solo_mic"
     },
     {
       "case_id": "real_vocalset_male4_caro_straight",
@@ -424,7 +424,7 @@
         "spurious_pitch_frames": 5,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_vocalset_male4_caro_straight/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_vocalset_male4_caro_straight/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -432,7 +432,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_vocalset_male4_caro_straight"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_vocalset_male4_caro_straight"
     },
     {
       "case_id": "real_vocalset_male10_dona_vibrato",
@@ -527,7 +527,7 @@
         "spurious_pitch_frames": 17,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_vocalset_male10_dona_vibrato/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_vocalset_male10_dona_vibrato/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -535,7 +535,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_vocalset_male10_dona_vibrato"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_vocalset_male10_dona_vibrato"
     },
     {
       "case_id": "real_vocalset_female1_caro_vibrato",
@@ -630,7 +630,7 @@
         "spurious_pitch_frames": 3,
         "silent_hallucination_frames": 1
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_vocalset_female1_caro_vibrato/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_vocalset_female1_caro_vibrato/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -638,7 +638,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_vocalset_female1_caro_vibrato"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_vocalset_female1_caro_vibrato"
     },
     {
       "case_id": "real_vocalset_female9_dona_straight",
@@ -733,7 +733,7 @@
         "spurious_pitch_frames": 1,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_vocalset_female9_dona_straight/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_vocalset_female9_dona_straight/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -741,7 +741,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_vocalset_female9_dona_straight"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_vocalset_female9_dona_straight"
     },
     {
       "case_id": "real_medley_solos_violin_track190",
@@ -761,8 +761,8 @@
       "sample_rate": 44100,
       "frame_count": 131072,
       "original_sha256": "b94da0ff741fe462f5381d9ccb14a8f1e161c292d590e238db46ad51522c91d2",
-      "cue_packet_sha256": "0019397ca9afb97ce3bbf8718086a72fd6d86bcb512fab5225f3b2a59e67cb26",
-      "dry_output_sha256": "786cec1b1277e3defb15c6f9ae0988b7175216f6c94959542d913adf3359ef2d",
+      "cue_packet_sha256": "b8d90bf8a63a6e89253046a13bed8e3058f5ec0da6ae1e61147e0758a10a4d3a",
+      "dry_output_sha256": "f4116641935cc901313767d86397cae5b5f152eb35c00d3f5404d540ecf738cc",
       "pitched_precision": null,
       "pitched_recall": null,
       "pitched_offset_precision": null,
@@ -776,7 +776,7 @@
       "multi_pitch": {
         "max_polyphony": 4,
         "expected_event_count": 0,
-        "detected_event_count": 8,
+        "detected_event_count": 12,
         "multi_pitch_precision": null,
         "multi_pitch_recall": null,
         "multi_pitch_offset_precision": null,
@@ -790,53 +790,53 @@
         "zero_denominator_policy": "explicit_null_when_denominator_zero_no_nan_no_octave_folding",
         "total_frames": 292,
         "reference_voiced_frames": 121,
-        "reconstructed_voiced_frames": 122,
-        "jointly_voiced_frames": 106,
-        "correct_jointly_voiced_frames": 3,
-        "missed_reference_voicing": 15,
-        "false_reconstructed_voicing": 16,
+        "reconstructed_voiced_frames": 128,
+        "jointly_voiced_frames": 101,
+        "correct_jointly_voiced_frames": 14,
+        "missed_reference_voicing": 20,
+        "false_reconstructed_voicing": 27,
         "reference_unvoiced_frames": 171,
-        "conditional_pitch_accuracy": 0.02830188679245283,
-        "correct_reference_pitch_coverage": 0.024793388429752067,
-        "missed_reference_voicing_rate": 0.12396694214876033,
-        "false_reconstructed_voicing_rate": 0.0935672514619883
+        "conditional_pitch_accuracy": 0.13861386138613863,
+        "correct_reference_pitch_coverage": 0.11570247933884298,
+        "missed_reference_voicing_rate": 0.1652892561983471,
+        "false_reconstructed_voicing_rate": 0.15789473684210525
       },
       "contour": {
         "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
         "total_frames": 292,
         "reference_voiced_frames": 121,
-        "dry_voiced_frames": 122,
-        "both_voiced_frames": 106,
-        "reconstructed_voiced_frames": 122,
-        "jointly_voiced_frames": 106,
-        "correct_jointly_voiced_frames": 3,
-        "missed_reference_voicing": 15,
-        "false_reconstructed_voicing": 16,
-        "voicing_agreement_rate": 0.8938356164383562,
-        "conditional_pitch_accuracy": 0.02830188679245283,
-        "correct_reference_pitch_coverage": 0.024793388429752067,
-        "contour_within_50c_rate": 0.02830188679245283,
-        "contour_within_25c_rate": 0.02830188679245283,
-        "contour_cents_mae": 823.2880193811083,
-        "contour_median_abs_cents": 1194.3180086567968,
-        "contour_raw_octave_error_rate": 0.6509433962264151,
+        "dry_voiced_frames": 128,
+        "both_voiced_frames": 101,
+        "reconstructed_voiced_frames": 128,
+        "jointly_voiced_frames": 101,
+        "correct_jointly_voiced_frames": 14,
+        "missed_reference_voicing": 20,
+        "false_reconstructed_voicing": 27,
+        "voicing_agreement_rate": 0.839041095890411,
+        "conditional_pitch_accuracy": 0.13861386138613863,
+        "correct_reference_pitch_coverage": 0.11570247933884298,
+        "contour_within_50c_rate": 0.13861386138613863,
+        "contour_within_25c_rate": 0.13861386138613863,
+        "contour_cents_mae": 215.68104621483016,
+        "contour_median_abs_cents": 1195.6433232426223,
+        "contour_raw_octave_error_rate": 0.801980198019802,
         "pitch_velocity_correlation": null,
-        "envelope_correlation": 0.8858975353599788
+        "envelope_correlation": 0.762198383077161
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "acoustic_reference_unvoiced_vs_dry_decay_and_excitation",
         "outside_nominal_frames": 171,
-        "total_outside_voiced_frames": 16,
-        "total_outside_voiced_rate": 0.0935672514619883,
+        "total_outside_voiced_frames": 27,
+        "total_outside_voiced_rate": 0.15789473684210525,
         "physical_resonance_frames": 5,
         "physical_resonance_rate": 0.029239766081871343,
-        "false_excitation_frames": 11,
-        "false_excitation_rate": 0.06432748538011696,
+        "false_excitation_frames": 22,
+        "false_excitation_rate": 0.1286549707602339,
         "unprompted_attack_frames": 0,
-        "spurious_pitch_frames": 11,
+        "spurious_pitch_frames": 22,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_medley_solos_violin_track190/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_medley_solos_violin_track190/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -844,7 +844,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_medley_solos_violin_track190"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_medley_solos_violin_track190"
     },
     {
       "case_id": "real_pamies_vila_cello_human_player",
@@ -939,7 +939,7 @@
         "spurious_pitch_frames": 1,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_pamies_vila_cello_human_player/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_pamies_vila_cello_human_player/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -947,7 +947,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_pamies_vila_cello_human_player"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_pamies_vila_cello_human_player"
     },
     {
       "case_id": "real_medley_solos_flute_track161",
@@ -967,7 +967,7 @@
       "sample_rate": 44100,
       "frame_count": 131072,
       "original_sha256": "545c4006a24bab4ac7a9d292c038f693ce60b058772081f1a938a5db3be6aa32",
-      "cue_packet_sha256": "ddb50f3f7b279d9fd37a7fcdda8095d80225ed82dd1fdbbce246cf6c3e81ecdf",
+      "cue_packet_sha256": "b8abbbcbf59e356e6a690340fefe5a30f8c239b03a3f0f8f51acae6fc3542ed8",
       "dry_output_sha256": "c48430af85daf0e9bbdcbcead246c073ee48aab2d8ce313e50e7ef54ccbb23f2",
       "pitched_precision": null,
       "pitched_recall": null,
@@ -1042,7 +1042,7 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_medley_solos_flute_track161/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_medley_solos_flute_track161/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -1050,7 +1050,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_medley_solos_flute_track161"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_medley_solos_flute_track161"
     },
     {
       "case_id": "real_medley_solos_clarinet_track200",
@@ -1145,7 +1145,7 @@
         "spurious_pitch_frames": 1,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_medley_solos_clarinet_track200/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_medley_solos_clarinet_track200/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
@@ -1153,7 +1153,7 @@
         "desktop_gpui",
         "tauri_packaged"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/real_medley_solos_clarinet_track200"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/real_medley_solos_clarinet_track200"
     },
     {
       "case_id": "ctrl_guitar_plucked_arpeggio",
@@ -1248,12 +1248,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_guitar_plucked_arpeggio/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_guitar_plucked_arpeggio/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_guitar_plucked_arpeggio"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_guitar_plucked_arpeggio"
     },
     {
       "case_id": "ctrl_bass_low_register",
@@ -1348,12 +1348,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_bass_low_register/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_bass_low_register/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_bass_low_register"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_bass_low_register"
     },
     {
       "case_id": "ctrl_vocal_sustained_vowel",
@@ -1448,12 +1448,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_vocal_sustained_vowel/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_vocal_sustained_vowel/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_vocal_sustained_vowel"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_vocal_sustained_vowel"
     },
     {
       "case_id": "ctrl_unpitched_percussion_clicks",
@@ -1509,12 +1509,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_unpitched_percussion_clicks/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_unpitched_percussion_clicks/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_unpitched_percussion_clicks"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_unpitched_percussion_clicks"
     },
     {
       "case_id": "ctrl_true_silence",
@@ -1587,12 +1587,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_true_silence/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_true_silence/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_true_silence"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_true_silence"
     },
     {
       "case_id": "ctrl_guitar_semitone_legato",
@@ -1687,12 +1687,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_guitar_semitone_legato/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_guitar_semitone_legato/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_guitar_semitone_legato"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_guitar_semitone_legato"
     },
     {
       "case_id": "ctrl_bowed_cello_sustained",
@@ -1787,12 +1787,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_bowed_cello_sustained/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_bowed_cello_sustained/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_bowed_cello_sustained"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_bowed_cello_sustained"
     },
     {
       "case_id": "ctrl_woodwind_flute_sustained",
@@ -1887,12 +1887,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_woodwind_flute_sustained/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_woodwind_flute_sustained/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_woodwind_flute_sustained"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_woodwind_flute_sustained"
     },
     {
       "case_id": "ctrl_brass_tuba_low_register",
@@ -1987,12 +1987,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_brass_tuba_low_register/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_brass_tuba_low_register/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_brass_tuba_low_register"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_brass_tuba_low_register"
     },
     {
       "case_id": "ctrl_woodwind_piccolo_high_register",
@@ -2087,12 +2087,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_woodwind_piccolo_high_register/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_woodwind_piccolo_high_register/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_woodwind_piccolo_high_register"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_woodwind_piccolo_high_register"
     },
     {
       "case_id": "ctrl_percussion_vibraphone_pitched",
@@ -2187,12 +2187,12 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_percussion_vibraphone_pitched/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_percussion_vibraphone_pitched/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/canonical-a0/ctrl_percussion_vibraphone_pitched"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/canonical-22-pack/cases/ctrl_percussion_vibraphone_pitched"
     }
   ]
 }

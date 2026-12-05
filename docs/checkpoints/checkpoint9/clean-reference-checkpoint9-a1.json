@@ -40,7 +40,7 @@
       "sample_rate": 44100,
       "frame_count": 373599,
       "original_sha256": "a4301049afa55ea8f9f05304510a5aea4c267a81de31c3aa26ceba520e42a54f",
-      "cue_packet_sha256": "ecb7ab3e7960fbddf2b6241a98d38a33f7173e0cf1844418e841a4b86e10ab50",
+      "cue_packet_sha256": "6462de40549e0aca09db6937577705fb6caea19b7356fcbd2600b64a95ce829d",
       "dry_output_sha256": "22e3f2bfe5fc87e8564dcb982daa19c7bd546eb2d132066c6683f0260351a56f",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
@@ -115,14 +115,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_violin_g3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_violin_g3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_violin_g3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_violin_g3_mf"
     },
     {
       "case_id": "clean_tinysol_violin_a4_mf",
@@ -142,7 +142,7 @@
       "sample_rate": 44100,
       "frame_count": 351721,
       "original_sha256": "827ee29efe97a8c89b4fb00407a05a0ff1b5fc8acda9e276c25f41580bb4471f",
-      "cue_packet_sha256": "d93c30e2a2e84e199c9de0c8ed528d65ed40d0b76f90e6bb765540ed6dc34f1b",
+      "cue_packet_sha256": "a7a4e4a64506cbde9cc0219686b95db38151ec438e1343bc3d2d6b3dcdd40bde",
       "dry_output_sha256": "56d58de2980a54fd7d57d00fcbc1aa7d8f49835032d09fa7df090a1b59fceb7f",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
@@ -217,14 +217,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_violin_a4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_violin_a4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_violin_a4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_violin_a4_mf"
     },
     {
       "case_id": "clean_tinysol_violin_e5_mf",
@@ -244,13 +244,13 @@
       "sample_rate": 44100,
       "frame_count": 363478,
       "original_sha256": "9bae0cea918f7a6ffa06b72431d7be3dbae856a45047758a74dd58c5d85b50cf",
-      "cue_packet_sha256": "64871368238437a35c16e69b49ea0124aef5aee5011276c486faea4704f60119",
-      "dry_output_sha256": "380cbdbc8a58d2bca6585ab8f377ff2458950764085aea6fcc22b847f7bcf7bb",
+      "cue_packet_sha256": "e0331eedd898cc61a7ac9888762c2b02e645f0c58c94d7fbbd2262b174e608dc",
+      "dry_output_sha256": "7e091e46252a4e4dd196e6285a2b12df46edcc7dfeb5a913cb12328b1f014e59",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
       "pitched_offset_precision": 0.0,
       "pitched_offset_recall": 0.0,
-      "continuous_pitch_frame_accuracy": 0.9530102790014684,
+      "continuous_pitch_frame_accuracy": 0.9515418502202643,
       "continuous_pitch_octave_error_rate": 0.0,
       "unpitched_precision": null,
       "unpitched_recall": null,
@@ -273,38 +273,38 @@
         "zero_denominator_policy": "explicit_null_when_denominator_zero_no_nan_no_octave_folding",
         "total_frames": 819,
         "reference_voiced_frames": 649,
-        "reconstructed_voiced_frames": 649,
-        "jointly_voiced_frames": 649,
-        "correct_jointly_voiced_frames": 649,
-        "missed_reference_voicing": 0,
+        "reconstructed_voiced_frames": 648,
+        "jointly_voiced_frames": 648,
+        "correct_jointly_voiced_frames": 648,
+        "missed_reference_voicing": 1,
         "false_reconstructed_voicing": 0,
         "reference_unvoiced_frames": 170,
         "conditional_pitch_accuracy": 1.0,
-        "correct_reference_pitch_coverage": 1.0,
-        "missed_reference_voicing_rate": 0.0,
+        "correct_reference_pitch_coverage": 0.9984591679506933,
+        "missed_reference_voicing_rate": 0.0015408320493066256,
         "false_reconstructed_voicing_rate": 0.0
       },
       "contour": {
         "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
         "total_frames": 819,
         "reference_voiced_frames": 649,
-        "dry_voiced_frames": 649,
-        "both_voiced_frames": 649,
-        "reconstructed_voiced_frames": 649,
-        "jointly_voiced_frames": 649,
-        "correct_jointly_voiced_frames": 649,
-        "missed_reference_voicing": 0,
+        "dry_voiced_frames": 648,
+        "both_voiced_frames": 648,
+        "reconstructed_voiced_frames": 648,
+        "jointly_voiced_frames": 648,
+        "correct_jointly_voiced_frames": 648,
+        "missed_reference_voicing": 1,
         "false_reconstructed_voicing": 0,
-        "voicing_agreement_rate": 1.0,
+        "voicing_agreement_rate": 0.9987789987789988,
         "conditional_pitch_accuracy": 1.0,
-        "correct_reference_pitch_coverage": 1.0,
+        "correct_reference_pitch_coverage": 0.9984591679506933,
         "contour_within_50c_rate": 1.0,
         "contour_within_25c_rate": 1.0,
-        "contour_cents_mae": 0.1013358079613647,
-        "contour_median_abs_cents": 0.07063912632625714,
+        "contour_cents_mae": 0.10024251897959316,
+        "contour_median_abs_cents": 0.07314212092286031,
         "contour_raw_octave_error_rate": 0.0,
         "pitch_velocity_correlation": null,
-        "envelope_correlation": 0.9985589824899787
+        "envelope_correlation": 0.9977781345475067
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
@@ -319,14 +319,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_violin_e5_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_violin_e5_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_violin_e5_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_violin_e5_mf"
     },
     {
       "case_id": "clean_tinysol_violin_e6_mf",
@@ -342,17 +342,17 @@
       "application_surface_status": "PARTIAL",
       "human_review_status": "NOT RUN",
       "overall_automated_status": "FAIL",
-      "detail": "Pitched note onset score below target (precision=0.000, recall=0.000; required >= 0.95/0.95); Pitched note offset score below target (offset_precision=0.000, offset_recall=0.000; required >= 0.95/0.95); Continuous voiced-pitch frame accuracy 0.698 below target 0.95; Required application surface(s) not executed in CLI run: desktop_gpui",
+      "detail": "Pitched note onset score below target (precision=0.000, recall=0.000; required >= 0.95/0.95); Pitched note offset score below target (offset_precision=0.000, offset_recall=0.000; required >= 0.95/0.95); Continuous voiced-pitch frame accuracy 0.699 below target 0.95; Required application surface(s) not executed in CLI run: desktop_gpui",
       "sample_rate": 44100,
       "frame_count": 340211,
       "original_sha256": "2a54e69bcb6eb7e2d0f4bb1d99881448eb0d978f06998091180f30da8d8c79b4",
-      "cue_packet_sha256": "c17bfad13f535f45944ea7a1108aed87802be5cfbe1ed5ce45a668b712596327",
-      "dry_output_sha256": "a35801cb5ca001443068fa24819acbc97a677867ee3221e219e2715ac76bfa0b",
+      "cue_packet_sha256": "d4624ec5751722bd2e181e20cbc467c8317177889cf8b7161f56107b3c1667ab",
+      "dry_output_sha256": "3f6ff17df3cefaca3c6f64227b030f045568b08287e4f30f6cae3bda0f04f0e9",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
       "pitched_offset_precision": 0.0,
       "pitched_offset_recall": 0.0,
-      "continuous_pitch_frame_accuracy": 0.6977099236641221,
+      "continuous_pitch_frame_accuracy": 0.6992366412213741,
       "continuous_pitch_octave_error_rate": 0.0,
       "unpitched_precision": null,
       "unpitched_recall": null,
@@ -361,7 +361,7 @@
       "multi_pitch": {
         "max_polyphony": 4,
         "expected_event_count": 1,
-        "detected_event_count": 15,
+        "detected_event_count": 14,
         "multi_pitch_precision": 0.0,
         "multi_pitch_recall": 0.0,
         "multi_pitch_offset_precision": 0.0,
@@ -375,38 +375,38 @@
         "zero_denominator_policy": "explicit_null_when_denominator_zero_no_nan_no_octave_folding",
         "total_frames": 766,
         "reference_voiced_frames": 467,
-        "reconstructed_voiced_frames": 457,
-        "jointly_voiced_frames": 456,
-        "correct_jointly_voiced_frames": 456,
-        "missed_reference_voicing": 11,
+        "reconstructed_voiced_frames": 458,
+        "jointly_voiced_frames": 457,
+        "correct_jointly_voiced_frames": 457,
+        "missed_reference_voicing": 10,
         "false_reconstructed_voicing": 1,
         "reference_unvoiced_frames": 299,
         "conditional_pitch_accuracy": 1.0,
-        "correct_reference_pitch_coverage": 0.9764453961456103,
-        "missed_reference_voicing_rate": 0.023554603854389723,
+        "correct_reference_pitch_coverage": 0.9785867237687366,
+        "missed_reference_voicing_rate": 0.021413276231263382,
         "false_reconstructed_voicing_rate": 0.0033444816053511705
       },
       "contour": {
         "comparison_basis": "independent_acoustic_reference_vs_dry_yin_v1_1 (distinct from external human annotations)",
         "total_frames": 766,
         "reference_voiced_frames": 467,
-        "dry_voiced_frames": 457,
-        "both_voiced_frames": 456,
-        "reconstructed_voiced_frames": 457,
-        "jointly_voiced_frames": 456,
-        "correct_jointly_voiced_frames": 456,
-        "missed_reference_voicing": 11,
+        "dry_voiced_frames": 458,
+        "both_voiced_frames": 457,
+        "reconstructed_voiced_frames": 458,
+        "jointly_voiced_frames": 457,
+        "correct_jointly_voiced_frames": 457,
+        "missed_reference_voicing": 10,
         "false_reconstructed_voicing": 1,
-        "voicing_agreement_rate": 0.9843342036553525,
+        "voicing_agreement_rate": 0.9856396866840731,
         "conditional_pitch_accuracy": 1.0,
-        "correct_reference_pitch_coverage": 0.9764453961456103,
+        "correct_reference_pitch_coverage": 0.9785867237687366,
         "contour_within_50c_rate": 1.0,
         "contour_within_25c_rate": 1.0,
-        "contour_cents_mae": 1.0982372056694962,
-        "contour_median_abs_cents": 0.9683732000019736,
+        "contour_cents_mae": 1.1016890165234388,
+        "contour_median_abs_cents": 0.9715658945047722,
         "contour_raw_octave_error_rate": 0.0,
-        "pitch_velocity_correlation": 0.965002357159573,
-        "envelope_correlation": 0.9984508854073691
+        "pitch_velocity_correlation": 0.9647831003277415,
+        "envelope_correlation": 0.9986091141223322
       },
       "resonance_vs_excitation": {
         "evaluation_basis": "external_annotation_post_offset_vs_false_excitation",
@@ -421,14 +421,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_violin_e6_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_violin_e6_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_violin_e6_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_violin_e6_mf"
     },
     {
       "case_id": "clean_tinysol_viola_c3_mf",
@@ -523,14 +523,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_viola_c3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_viola_c3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_viola_c3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_viola_c3_mf"
     },
     {
       "case_id": "clean_tinysol_viola_d4_mf",
@@ -625,14 +625,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_viola_d4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_viola_d4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_viola_d4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_viola_d4_mf"
     },
     {
       "case_id": "clean_tinysol_cello_c2_mf",
@@ -727,14 +727,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_cello_c2_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_cello_c2_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_cello_c2_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_cello_c2_mf"
     },
     {
       "case_id": "clean_tinysol_cello_c3_mf",
@@ -829,14 +829,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_cello_c3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_cello_c3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_cello_c3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_cello_c3_mf"
     },
     {
       "case_id": "clean_tinysol_cello_c4_mf",
@@ -931,14 +931,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_cello_c4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_cello_c4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_cello_c4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_cello_c4_mf"
     },
     {
       "case_id": "clean_tinysol_contrabass_e1_mf",
@@ -1033,14 +1033,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_contrabass_e1_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_contrabass_e1_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_contrabass_e1_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_contrabass_e1_mf"
     },
     {
       "case_id": "clean_tinysol_contrabass_e2_mf",
@@ -1135,14 +1135,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_contrabass_e2_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_contrabass_e2_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_contrabass_e2_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_contrabass_e2_mf"
     },
     {
       "case_id": "clean_tinysol_flute_c4_pp",
@@ -1237,14 +1237,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_flute_c4_pp/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_flute_c4_pp/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_flute_c4_pp"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_flute_c4_pp"
     },
     {
       "case_id": "clean_tinysol_flute_c5_pp",
@@ -1339,14 +1339,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_flute_c5_pp/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_flute_c5_pp/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_flute_c5_pp"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_flute_c5_pp"
     },
     {
       "case_id": "clean_tinysol_flute_e6_pp",
@@ -1441,14 +1441,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_flute_e6_pp/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_flute_e6_pp/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_flute_e6_pp"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_flute_e6_pp"
     },
     {
       "case_id": "clean_tinysol_clarinet_f3_mf",
@@ -1543,14 +1543,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_clarinet_f3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_clarinet_f3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_clarinet_f3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_clarinet_f3_mf"
     },
     {
       "case_id": "clean_tinysol_clarinet_a5_mf",
@@ -1645,14 +1645,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_clarinet_a5_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_clarinet_a5_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_clarinet_a5_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_clarinet_a5_mf"
     },
     {
       "case_id": "clean_tinysol_oboe_a4_mf",
@@ -1672,7 +1672,7 @@
       "sample_rate": 44100,
       "frame_count": 297970,
       "original_sha256": "3090ef5d5abb58420469b968a4afca2a0cf2bf2b0993e93e431ad8557f6b2a1e",
-      "cue_packet_sha256": "5ba2c604859d2a3e31d67aabbfe4351a261fa29fae4bb2a4de53837fad915093",
+      "cue_packet_sha256": "83e3270b096c521ba06bdee1a2a6449571c1239e82e8cd5ce75b18f9da24d69d",
       "dry_output_sha256": "a9957b05971f5f6d6151e617a8621cc9699c8f4141d0967fc168fc5adeadf6bf",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -1747,14 +1747,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_oboe_a4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_oboe_a4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_oboe_a4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_oboe_a4_mf"
     },
     {
       "case_id": "clean_tinysol_bassoon_c2_mf",
@@ -1849,14 +1849,14 @@
         "spurious_pitch_frames": 6,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_bassoon_c2_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_bassoon_c2_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_bassoon_c2_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_bassoon_c2_mf"
     },
     {
       "case_id": "clean_tinysol_bassoon_e4_mf",
@@ -1951,14 +1951,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_bassoon_e4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_bassoon_e4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_bassoon_e4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_bassoon_e4_mf"
     },
     {
       "case_id": "clean_tinysol_altosax_f3_mf",
@@ -1978,7 +1978,7 @@
       "sample_rate": 44100,
       "frame_count": 354348,
       "original_sha256": "54bdac87bd65c08f2dbc3323ef229872d18602089fcfa4b15a4f2eafbf97ef5b",
-      "cue_packet_sha256": "ce6c0ee7a4caf6147208320062830c366a90577930e5cc875d4441284697e212",
+      "cue_packet_sha256": "fe97118a08805f3cb44a03667d7ca7791e31a16b0f2323bbaf4c1f3595cdf476",
       "dry_output_sha256": "a0d97146db0cf94e2efdd9708ec7b16994f13dc1348b056026fcf328f728d1e9",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -2053,14 +2053,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_altosax_f3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_altosax_f3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_altosax_f3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_altosax_f3_mf"
     },
     {
       "case_id": "clean_tinysol_trumpet_g4_ff",
@@ -2155,14 +2155,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_trumpet_g4_ff/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_trumpet_g4_ff/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_trumpet_g4_ff"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_trumpet_g4_ff"
     },
     {
       "case_id": "clean_tinysol_horn_f2_mf",
@@ -2257,14 +2257,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_horn_f2_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_horn_f2_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_horn_f2_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_horn_f2_mf"
     },
     {
       "case_id": "clean_tinysol_horn_f4_mf",
@@ -2359,14 +2359,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_horn_f4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_horn_f4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_horn_f4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_horn_f4_mf"
     },
     {
       "case_id": "clean_tinysol_trombone_cs3_mf",
@@ -2461,14 +2461,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_trombone_cs3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_trombone_cs3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_trombone_cs3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_trombone_cs3_mf"
     },
     {
       "case_id": "clean_tinysol_tuba_fs1_pp",
@@ -2563,14 +2563,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_tuba_fs1_pp/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_tuba_fs1_pp/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_tuba_fs1_pp"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_tuba_fs1_pp"
     },
     {
       "case_id": "clean_tinysol_tuba_f3_mf",
@@ -2665,14 +2665,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_tuba_f3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_tuba_f3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_tuba_f3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_tuba_f3_mf"
     },
     {
       "case_id": "clean_tinysol_accordion_c3_mf",
@@ -2767,14 +2767,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_accordion_c3_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_accordion_c3_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_accordion_c3_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_accordion_c3_mf"
     },
     {
       "case_id": "clean_tinysol_accordion_a4_mf",
@@ -2869,14 +2869,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_accordion_a4_mf/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_accordion_a4_mf/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_tinysol_accordion_a4_mf"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_tinysol_accordion_a4_mf"
     },
     {
       "case_id": "clean_qm_piano_c2_isolated",
@@ -2896,7 +2896,7 @@
       "sample_rate": 44100,
       "frame_count": 220500,
       "original_sha256": "b580c1376195718c602c10e58a7905caf8be862690034a4b8932cb19e3a4751b",
-      "cue_packet_sha256": "32d3b1552855126652e487339ad62e3508a54036bcc65f4609109761eb679dee",
+      "cue_packet_sha256": "36950655fbfe00ccb00395f89c68f20ad366f3e16739241e9334e140dcf3aa3f",
       "dry_output_sha256": "7dd1f7e2cc2bff700bf76905125689e41ac1bef2c4b601a0aa806c8848667f55",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
@@ -2971,14 +2971,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_qm_piano_c2_isolated/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_qm_piano_c2_isolated/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_qm_piano_c2_isolated"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_qm_piano_c2_isolated"
     },
     {
       "case_id": "clean_qm_piano_c4_isolated",
@@ -2998,7 +2998,7 @@
       "sample_rate": 44100,
       "frame_count": 220500,
       "original_sha256": "8eddcdabda209cdd8a702ee395f7af26ce855f99ea73e871bdddcc9e8d0149df",
-      "cue_packet_sha256": "7f57a3e477041d4afdebd71a90abe73bff5e1ae78ce641023f1bd5a9881151d4",
+      "cue_packet_sha256": "14a65e415f862d99b9e3ba490cf62c182edd8838e9612cd09cf0630b5e765e5f",
       "dry_output_sha256": "88c1d20a80daefbabe260e37f86963efbe0233609703df5959d1f20ab793e122",
       "pitched_precision": 0.0,
       "pitched_recall": 0.0,
@@ -3073,14 +3073,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_qm_piano_c4_isolated/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_qm_piano_c4_isolated/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_qm_piano_c4_isolated"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_qm_piano_c4_isolated"
     },
     {
       "case_id": "clean_qm_piano_c5_isolated",
@@ -3100,7 +3100,7 @@
       "sample_rate": 44100,
       "frame_count": 220500,
       "original_sha256": "2a6b503c7a8c950967315f5253685e17fe32f0702bffda0db2161a320d51f8a8",
-      "cue_packet_sha256": "5b9113c6d89a9293bfd7ed5762654bc828b013f4d61d4181736ad1a9212595cd",
+      "cue_packet_sha256": "a93b033b7b433e168aa9d99763b6150d7ca832780854554e16abd6fcd3e75595",
       "dry_output_sha256": "b2af6d2f2666925ad1f4fc5a830fe1e12bb13a0188d5b904c202706f6902f816",
       "pitched_precision": 1.0,
       "pitched_recall": 1.0,
@@ -3175,14 +3175,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_qm_piano_c5_isolated/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_qm_piano_c5_isolated/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_qm_piano_c5_isolated"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_qm_piano_c5_isolated"
     },
     {
       "case_id": "clean_pianotriad_e4_major_triad",
@@ -3277,14 +3277,14 @@
         "spurious_pitch_frames": 51,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_pianotriad_e4_major_triad/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_pianotriad_e4_major_triad/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_pianotriad_e4_major_triad"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_pianotriad_e4_major_triad"
     },
     {
       "case_id": "clean_guitarset_hex_g3_single",
@@ -3379,14 +3379,14 @@
         "spurious_pitch_frames": 1,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_guitarset_hex_g3_single/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_guitarset_hex_g3_single/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_guitarset_hex_g3_single"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_guitarset_hex_g3_single"
     },
     {
       "case_id": "clean_guitarset_hex_a3_single",
@@ -3481,14 +3481,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_guitarset_hex_a3_single/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_guitarset_hex_a3_single/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_guitarset_hex_a3_single"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_guitarset_hex_a3_single"
     },
     {
       "case_id": "clean_vocalset_female9_long_straight_a",
@@ -3583,14 +3583,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_vocalset_female9_long_straight_a/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_vocalset_female9_long_straight_a/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_vocalset_female9_long_straight_a"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_vocalset_female9_long_straight_a"
     },
     {
       "case_id": "clean_vocalset_male4_long_pp_a",
@@ -3685,14 +3685,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_vocalset_male4_long_pp_a/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_vocalset_male4_long_pp_a/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_vocalset_male4_long_pp_a"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_vocalset_male4_long_pp_a"
     },
     {
       "case_id": "clean_vocalset_female9_scales_straight_a",
@@ -3787,14 +3787,14 @@
         "spurious_pitch_frames": 0,
         "silent_hallucination_frames": 0
       },
-      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_vocalset_female9_scales_straight_a/mismatch-table.json",
+      "mismatch_table_path": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_vocalset_female9_scales_straight_a/mismatch-table.json",
       "executed_application_surfaces": [
         "cli"
       ],
       "unverified_application_surfaces": [
         "desktop_gpui"
       ],
-      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-continuation/new-audio/clean-a1/clean_vocalset_female9_scales_straight_a"
+      "artifacts_dir": "/var/lib/spectracraft-evidence/checkpoint9-rev17/candidate-rev17/clean-reference-a1/clean_vocalset_female9_scales_straight_a"
     }
   ]
 }

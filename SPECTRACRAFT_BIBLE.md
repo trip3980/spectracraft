@@ -10,7 +10,8 @@
 
 **Reading order:** Read the canonical specification, the relevant pipeline sections below, [Section 10](#10-authority-evidence-and-completion), the applicable enforcement requirements, and the implementation ledger before changing behavior. Existing code or passing tests cannot override a canonical requirement. Documentation changes alone do not resolve an implementation finding.
 
-**Native Rust audio integration supplement:** Built-in analysis, measurement, and reconstruction rules (`SC-LIB-001`–`SC-LIB-018`) are defined in [`docs/audio-integration/INTEGRATION_SPEC.md`](./docs/audio-integration/INTEGRATION_SPEC.md) with phased tracking in [`docs/audio-integration/RECALL.md`](./docs/audio-integration/RECALL.md) and [`docs/audio-integration/STATUS.json`](./docs/audio-integration/STATUS.json).
+**Native Rust audio integration & permanent governance registries:** Built-in analysis, measurement, and reconstruction rules (`SC-LIB-001`–`SC-LIB-018`) are defined in [`docs/audio-integration/INTEGRATION_SPEC.md`](./docs/audio-integration/INTEGRATION_SPEC.md) with phased tracking in [`docs/audio-integration/RECALL.md`](./docs/audio-integration/RECALL.md) and [`docs/audio-integration/STATUS.json`](./docs/audio-integration/STATUS.json), protected acoustic regression baselines (`SC-REGRESS-01`) in [`docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md`](./docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md), and the permanent living development roadmap (`SC-ROADMAP-01`) in [`docs/audio-integration/LIVING_ROADMAP.md`](./docs/audio-integration/LIVING_ROADMAP.md).
+
 
 ---
 
@@ -35,7 +36,8 @@ Before writing any code, stop at the first rung that satisfies the request:
 - **Reuse Compatible Headless Crates via Adapter Boundary**: Route all `craft-*` usage (`craft-atomic`, `craft-settings` including `SettingsStore`, `PresetFolder`, and `Remembered`, `craft-midi`, `craft-pdf`, `craft-wordmodel`, `craft-docx`) through `spectracraft-mono/src/report_export.rs` and `spectracraft-mono/src/settings_store.rs` rather than duplicating crash-safe I/O, TOML settings/presets, SMF writing, or blind PDF/DOCX builders. Keep audio-domain DSP, immutable `Performance` / `VoiceTrack` evidence, and GPUI waveform/spectrogram tile geometry in SpectraCraft-owned Rust adapters when upstream crates target non-audio domains or `egui`.
 - **Preserve Zed GPUI & Existing Pins**: Keep `apps/spectracraft-gpui` on Zed GPUI (`ed8dc1b6...`) and preserve existing `Cargo.lock` / `src-tauri/Cargo.lock` pins unless an explicit dependency pass authorizes a bump. Never link `egui`/`eframe`-dependent crates (`craft-ui*`, `craft-window`, `craft-menu`, `craft-keymap`, `craft-layers`, `craft-timeline`, `craft-anything-ui-egui`) into `spectracraft-mono` or `apps/spectracraft-gpui`.
 - **Permanent 10-Point GitHub Comparison Requirement (`SC-CRAFT-02`)**: Before compiling or editing in a detached/exported workspace, reconcile against live `https://github.com/trip3980/spectracraft` `main` (`HEAD` SHA, latest GitHub Actions run & per-job statuses, exact modified/untracked files, `Cargo.lock` & `src-tauri/Cargo.lock` SHA-256, `SOURCE-SHA256.json` `70/70`, `manifest.json`/`coverage-matrix.json`/`criteria.json` SHA-256, `craft-libs` & `craft-anything` commits, running processes & `/tmp` tmpfs headroom, pre-edit archive/patch preservation, and explicit separation of `PASS` vs `FAIL` vs `NOT RUN` surfaces).
-- **Permanent Evidence-Preservation Rule (`SC-EVIDENCE-01`)**: Never delete generated WAV files, cue packets, failed experiments, intermediate measurements, baseline artifacts, or staged source/qualification archives (including during GitHub repository cleanup) until all 6 steps succeed: (1) establish an authorized durable destination outside any directory slated for cleanup, (2) copy actual artifact bytes, (3) verify destination SHA-256 byte-for-byte, (4) verify clean extraction where applicable, (5) record the accessible durable destination in project ledgers, and (6) remove only independently verified redundant scratch copies. Never claim recovery from a checksum sidecar or JSON summary alone, and never include restricted copyrighted recordings in public archives (preserve acquisition scripts, licensing, attribution, and source hashes instead).
+- **Permanent Evidence-Preservation & Continuity Rules (`SC-EVIDENCE-01` & `SC-CONTINUITY-01`)**: Never delete generated WAV files, cue packets, failed experiments, intermediate measurements, baseline artifacts, or staged source/qualification archives (including during GitHub repository cleanup) until all 6 steps succeed: (1) establish an authorized durable destination outside any directory slated for cleanup, (2) copy actual artifact bytes, (3) verify destination SHA-256 byte-for-byte, (4) verify clean extraction where applicable, (5) record the accessible durable destination in project ledgers, and (6) remove only independently verified redundant scratch copies. Never claim recovery from a checksum sidecar or JSON summary alone, and never include restricted copyrighted recordings in public archives (preserve acquisition scripts, licensing, attribution, and source hashes instead). Every non-trivial stage also requires a verified resumable recovery checkpoint (Section 10 `SC-CONTINUITY-01`).
+- **Permanent Resource, Regression, Classification & Roadmap Governance (`SC-GOV-05`, `SC-RESOURCE-01`, `SC-REGRESS-01` & `SC-ROADMAP-01`)**: Classify every finding under the 8-class taxonomy (`SC-GOV-05`, Section 14), enforce bounded compilation/execution jobs and the 9-step Anti-Stall Protocol (`SC-RESOURCE-01`, Section 22), execute all acoustic/DSP changes through the 13-step Mandatory Incremental Engineering Cycle against `/docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md` (`SC-REGRESS-01`, Section 18), and maintain `/docs/audio-integration/LIVING_ROADMAP.md` (`SC-ROADMAP-01`, Section 19) without scope creep.
 
 ### Standing Change Hygiene
 - Prefer editing existing files over creating new ones.
@@ -320,7 +322,41 @@ Run this checklist whenever the user requests a security, robustness, or pre-exp
 6. Remove only independently verified redundant working-tree copies.
 A `.sha256` checksum file, manifest list, or JSON summary NEVER substitutes for actual preserved archive bytes and MUST NOT be described as recovered evidence when the underlying archive is absent. Publicly committed or published archives MUST exclude restricted copyrighted recordings while preserving reproducible acquisition scripts, license/attribution metadata, and original recording SHA-256 hashes.
 
+**SC-GOV-05 — Classify every significant engineering finding permanently.** Every significant discovery, validated recommendation, unresolved defect, architectural decision, research opportunity, and identified development improvement MUST be recorded in this Bible or an authoritative supporting document explicitly referenced by this Bible (`AUDIT_PROGRESS.md`, `docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md`, `docs/audio-integration/LIVING_ROADMAP.md`, `docs/audio-integration/RECALL.md`), classified into one of eight canonical classes:
+
+| Classification | Definition |
+|---|---|
+| `Mandatory requirement` | Permanent engineering or architectural constraint. |
+| `Verified discovery` | Finding supported by reproducible evidence. |
+| `Development recommendation` | Justified improvement awaiting implementation. |
+| `Research hypothesis` | Proposed explanation requiring further investigation. |
+| `Known limitation` | Unresolved defect or measurable processing limitation. |
+| `Rejected approach` | Unsuccessful strategy that should not be repeated without new evidence. |
+| `Protected improvement` | Previously verified functionality or performance that must not regress. |
+| `Deferred development` | Valuable functionality intentionally reserved for a later campaign. |
+
+Unverified hypotheses MUST NOT be converted into mandatory acoustic behavior. Valuable findings MUST NOT be discarded merely because the active session lacks sufficient time, memory, or processing resources.
+
+**SC-CONTINUITY-01 — Enforce cumulative, session-resilient development continuity.** Development MUST remain cumulative across AI Studio and CLI sessions so no single execution becomes a single point of failure. Every development session MUST:
+1. Establish a verified, recoverable source checkpoint before modifying working code, preserving the last known working implementation independently of experimental changes.
+2. Maintain incremental recovery checkpoints throughout development and update the recovery ledger immediately after each meaningful milestone.
+3. Preserve every previously verified implementation, successful acoustic improvement, generated WAV file, measurement result, reference comparison, failed experiment, regression evidence, and relevant diagnostic log in accessible durable storage, verifying archive checksums and clean extraction before removing redundant copies.
+4. Preserve recoverable progress before memory, storage, context, or execution limits are reached.
+5. Never overwrite the last verified checkpoint with an unverified implementation, never reset/discard/broadly rewrite working components to resolve an isolated failure, and never treat a checksum, summary, or manifest as a substitute for actual underlying evidence.
+
+Each recovery checkpoint MUST contain or explicitly reference all **9 Mandatory Recovery Checkpoint Contents**:
+1. Exact source revision and modified-file inventory.
+2. Verified source archive or recoverable source diff.
+3. Relevant dependency and source manifest hashes (`Cargo.lock`, `src-tauri/Cargo.lock`, `SOURCE-SHA256.json`, `criteria.json`, corpus manifests).
+4. Completed and outstanding regression tests.
+5. Actual generated acoustic evidence and measurement records (distinguishing original from reproduced evidence).
+6. Protected baseline comparisons (`PROTECTED_REGRESSION_REGISTRY.md`).
+7. Unresolved failures and known limitations.
+8. Exact next executable development action.
+9. Verified archive location, byte size, SHA-256 checksum, and clean extraction status.
+
 Every change MUST state the requirement addressed, expected observable result, affected dependencies, relevant failure paths, and verification performed. A documentation-only change requires document consistency and reference checks, not an unrelated full DSP rerun. A source change requires the targeted behavioral checks and broader gates warranted by the affected release surface. A release requires the complete applicable gate set in Section 18.
+
 
 ---
 
@@ -397,6 +433,26 @@ The neutral direct-path acceptance fixture MUST enable microphone processing, by
 10. **Anti-Masking Prohibition**: Never use `A1` contextual pitch placement, Note Consistency, manual patches, octave folding (`mod 1200 cents`), dynamic time warping, per-note gain fitting, artificial normalization, suppression of uncertain frames, or recording-specific lookup tables to mask acoustic fundamental or octave errors.
 11. **Current Milestone Status (Recorded Explicitly)**: Implementation status: `In Progress`; Milestone verification status: `INCOMPLETE` (`PASS` on `15/15` `acoustic_fundamental_regressions` clean-signal stress fixtures, `35/36` monophonic + `1/1` polyphonic clean studio `CC BY 4.0` rendered-WAV frequency checks in `verify-rendered-frequencies.py`, `1.000` polyphonic recall on `real_medley_solos_violin_track190` `638+851 Hz` double-stop, and `0.00c` VocalSet non-regression; `FAIL` / `NOT RUN` remains on `22/37` `clean-reference-manifest.json` event onset/offset gates under frozen `criteria.json` `±50ms` boundaries, `2/2` polyphonic `GuitarSet` room-mic cases in `manifest.json`, unannotated family cases, and `V18` human listening review).
 12. **Completion Gate**: `SC-ACOUSTIC-01` MUST NOT be marked `Verified` / complete while any applicable clean-source `A0` gate, standing acoustic regression fixture, VocalSet coverage baseline, or historical regression gate remains red or lacks independent pitch annotations across claimed source families.
+
+**SC-REGRESS-01 — Protect verified acoustic baselines and enforce the 13-Step Mandatory Incremental Engineering Cycle.** Every verified acoustic or architectural improvement MUST be registered in [`docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md`](./docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md) with measurable performance (fundamental accuracy, octave error rate, simultaneous voice coverage, pitch displacement, false additional voice rate, false/missed voicing rates, envelope correlation, onset/offset accuracy, natural resonance preservation, and rendered-audio integrity). Every newly identified defect MUST receive a persistent tracking identifier, reproducible evidence, affected implementation location, and measurable acceptance criteria.
+- **Strict Prohibitions**: Silent acoustic regressions, unexplained threshold adjustments, weakened acceptance tests, removal of inconvenient regression tests, concealed qualification failures, unsupported completion claims, instrument-specific shortcuts without defensible acoustic justification, broad speculative changes that undermine verified functionality, and changes to unrelated subsystems during isolated defect remediation are strictly prohibited.
+- **Tradeoff Candidate Rule**: Any correction that improves one acoustic measurement while degrading another protected baseline MUST remain an experimental candidate until the tradeoff is independently investigated, attributed (e.g., via 4-way engine-vs-evaluator matrix), and resolved or explicitly documented.
+- **13-Step Mandatory Incremental Engineering Cycle**: Every isolated development problem MUST follow this exact order (never combining multiple speculative DSP edits into one untraceable change):
+  1. Select one failing acoustic case.
+  2. Reproduce the failure using preserved evidence.
+  3. Establish the smallest independent regression test.
+  4. Identify the responsible processing stage.
+  5. Document the proposed scientific or engineering rationale.
+  6. Implement the smallest justified correction.
+  7. Execute targeted tests.
+  8. Recheck protected acoustic baselines (`PROTECTED_REGRESSION_REGISTRY.md`).
+  9. Compare independent measurements (preserving the 4-way historical/updated audio × historical/updated evaluator attribution table).
+  10. Preserve generated evidence.
+  11. Create and verify an incremental recovery checkpoint.
+  12. Update the development ledger and applicable Bible records.
+  13. Select the next isolated development problem.
+- **Failed-Experiment Knowledge Rule**: When an experimental change fails or regresses a protected baseline: (1) preserve the unsuccessful experimental evidence, (2) document the reason for rejection (`Rejected approach`), (3) restore only the experimental delta while keeping unrelated verified progress intact, (4) re-verify the protected baseline, and (5) formulate a new hypothesis before continuing.
+
 
 ---
 
@@ -488,6 +544,12 @@ The following sequence addresses root causes before expanding dependent applicat
 5. Before interruption or handoff, leave enough durable context to resume without repeating the whole audit. Preserve uncommitted user work and identify any necessary migration or rollback path.
 
 The implementation ledger retains the original H1–H15 and M1–M18 audit identifiers. New findings receive new identifiers without silently renumbering prior evidence. Existing unit tests are starting points, not automatic proof of the acceptance cases. No new agent framework, dashboard, or duplicate specification is required to follow this process.
+
+**SC-ROADMAP-01 — Maintain and consult the Permanent Living Development Roadmap & Deferred Scope Discipline.** All future human and AI implementers MUST consult and maintain [`docs/audio-integration/LIVING_ROADMAP.md`](./docs/audio-integration/LIVING_ROADMAP.md) before starting new work and before closing a development session:
+1. **Comprehensive 18-Domain Coverage**: Retain discovered acoustic defects, recommended DSP improvements, fundamental detection limitations, polyphonic reconstruction limitations, evaluator deficiencies, reference annotation limitations, mathematical/physical modeling opportunities, architectural risks, performance optimization opportunities, resource-management improvements, security/robustness findings, dependency maintenance concerns, cross-platform limitations, deferred interface functionality, future musical interpretation functionality, microphone/room modeling opportunities, packaging/distribution requirements, and outstanding hardware/human listening verification.
+2. **11 Mandatory Entry Fields**: Every roadmap item MUST record: (1) persistent tracking ID, (2) supporting evidence or research rationale, (3) current implementation status + `SC-GOV-05` classification, (4) affected components, (5) development priority, (6) implementation prerequisites, (7) expected engineering benefit, (8) potential regression risks, (9) measurable completion criteria, (10) relevant Bible requirement IDs, and (11) dependencies on other roadmap items.
+3. **Deferred Scope Discipline**: Until neutral `A0` acoustic reconstruction satisfies `SC-ACOUSTIC-01` standing qualification gates, defer additional `A1` Automatic Pitch Placement features, additional `Note Consistency` features, musical enhancement/interpretation expansion, unrelated UI polishing, expanded microphone/room simulation, broad dependency upgrades, unrelated platform packaging, and final release-readiness claims — recording discoveries in `LIVING_ROADMAP.md` as `Deferred development` rather than discarding them.
+
 
 ---
 
@@ -619,8 +681,28 @@ Future changes to these requirements MUST identify affected canonical sections, 
 #### Standard In-House Verification Method
 - **Primary Rust gate**: `cargo check --locked -p PACKAGE --lib` (with only the needed features, one command at a time).
 - **Secondary Rust gate**: one exact unit test only when required (`cargo test --locked -p CRATE --lib path::to::one_test -- --exact`).
-- **Static gates (no Cargo required)**: grep for removed symbols, verify `Cargo.toml` / `Cargo.lock` / `deny.toml` consistency, run `npm run verify:manifest`, and run TypeScript unit tests (`npx --yes tsx --test src/lib/*.test.ts`).
-- **Deferred to GitHub CI / real host**: full `cargo test --locked`, `cargo test/clippy/fmt -p spectracraft-gpui`, `cargo clippy --all-targets`, `cargo deny check`, `cargo audit`, and Windows/macOS/Android/iOS builds + physical GPU/audio checks.
+- **Static gates (no Cargo required)**: grep for removed symbols, verify `Cargo.toml` / `Cargo.lock` / `deny.toml` consistency, and run `npm run verify:manifest` (`node scripts/verify-source-manifest.mjs`).
+- **Deferred to GitHub CI / real host when host libraries or hardware are absent**: native Windows/macOS/Android/iOS builds, physical GPU/audio/dialog checks, and `cargo deny check` when `cargo-deny` is absent locally.
+
+**SC-RESOURCE-01 — Permanent Resource Management, Artifact Reuse, and 9-Step Mandatory Anti-Stall Protocol.** Operate in small, bounded stages calibrated to container/host RAM, disk, CPU, timeout, and context budgets:
+- **Standing Resource Rules**:
+  1. Inspect available memory (`free -h`), disk capacity (`df -h`), running `cargo`/`rustc`/Python processes, and existing `target/` build artifacts before starting expensive compilations or corpus runs.
+  2. Reuse existing compiled binaries/artifacts whenever compatible with the verified source revision, and avoid redundant corpus downloads or unnecessary clean rebuilds.
+  3. Prefer targeted compilation and single-binary regression tests (`--test acoustic_fundamental_regressions`, `scripts/test-independent-evaluators.py`) before full-workspace suites.
+  4. Bound Cargo concurrency (`CARGO_BUILD_JOBS=2`, `CARGO_PROFILE_DEV_DEBUG=0`, `CARGO_PROFILE_TEST_DEBUG=0` in `<=16 GiB` containers) and never run simultaneous resource-intensive campaigns when memory or `/tmp` is constrained.
+  5. Use bounded execution timeouts, retain diagnostic logs, monitor long-running commands for forward progress, and distinguish environmental/host-OS limitations from source-code defects.
+  6. Preserve resumable checkpoints before approaching memory, storage, timeout, or context limits.
+- **9-Step Mandatory Anti-Stall Protocol**: Whenever any build, download, test, or qualification operation fails repeatedly or stalls:
+  1. Preserve the current verified development state immediately.
+  2. Identify the exact failing command, test, or process.
+  3. Inspect diagnostic output, exit codes, signals/SEH codes, and resource telemetry.
+  4. Classify root cause (`implementation`, `toolchain`, `operating system`, `dependency`, or `execution environment`).
+  5. Attempt a materially different, justified recovery approach (never blindly re-run an identical failing/stalling command in a loop).
+  6. Execute a smaller targeted verification when practical.
+  7. Record an explicit unresolved blocker (`Known limitation` / `Blocked`) if environmental or out-of-scope constraints prevent local resolution.
+  8. Continue independent, nonconflicting authorized verification or remediation work.
+  9. Record a precise, executable continuation instruction in `AUDIT_PROGRESS.md` and `LIVING_ROADMAP.md`.
+
 
 ### 2026-11-29 — Small-Step Pass Log (Stage 3 Verification & Standing Rules)
 

@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.1.0",
+  "characterized_before_spectracraft": true,
+  "characterized_at_utc": "2026-12-04T18:54:39Z",
+  "case_id": "clean_vocalset_female9_scales_straight_a",
+  "level": "L3",
+  "source_catalog_id": "female_female_soprano_voice",
+  "display_family": "Female",
+  "dataset": "VocalSet v1.1 (Zenodo 1442513)",
+  "license": "CC BY 4.0",
+  "publisher_checksum": "archive_md5:0c09396242f946e7111ad7d8fc649b81;zip_crc32:6f60a996",
+  "upstream_original_sha256": "d82ce344ad264b91924b823b046e6ec2779c8e5dcc7d26b89f5cddeadb0d3e7f",
+  "expected_wav_sha256": "d82ce344ad264b91924b823b046e6ec2779c8e5dcc7d26b89f5cddeadb0d3e7f",
+  "signal_cleanliness": {
+    "sample_rate_hz": 44100,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_format": "PCM16",
+    "frame_count": 343606,
+    "duration_s": 7.791519,
+    "peak_dbfs": -22.61,
+    "active_rms_dbfs": -34.57,
+    "noise_floor_dbfs": -74.09,
+    "estimated_snr_db": 39.52,
+    "clipped_sample_count": 0,
+    "dc_offset": 1.53e-05,
+    "active_onset_s": 0.9,
+    "active_offset_s": 7.5
+  },
+  "independent_f0_characterization": {
+    "mode": "melodic_scale_contour",
+    "voiced_frame_count": 24,
+    "f0_min_hz": 261.34,
+    "f0_median_hz": 385.46,
+    "f0_max_hz": 1034.44
+  },
+  "expected_events": [],
+  "parent_v1_0_annotation_reference": "clean-references/clean_vocalset_female9_scales_straight_a.json",
+  "parent_v1_0_annotation_sha256": "9ea330a8ec02045c26af2d24f5743e58d5c36ef7a51f095adfa7731e8da14d9a",
+  "derived_strictly_from_original_source_wav": true,
+  "acoustic_regime_decomposition": {
+    "background_pre_onset_interval_s": [
+      0.0,
+      0.62
+    ],
+    "active_excitation_interval_s": [
+      0.9,
+      7.5
+    ],
+    "passive_periodic_resonance_interval_s": [
+      7.5,
+      7.7397
+    ],
+    "actual_note_termination_s": 7.7397,
+    "audible_decay_end_s": 7.7,
+    "background_post_termination_interval_s": [
+      7.7,
+      7.7915
+    ],
+    "background_noise_floor_dbfs": -74.09
+  },
+  "dynamic_floor_characterization": {
+    "orig_active_frames_below_minus46dbfs_fraction": 0.006,
+    "orig_full_note_frames_below_minus46dbfs_fraction": 0.0351,
+    "dry_active_frames_below_minus46dbfs_fraction": 0.006,
+    "passive_resonance_orig_mean_dbfs": -52.65,
+    "passive_resonance_orig_snr_above_room_db": 21.44,
+    "passive_resonance_dry_mean_dbfs": -52.81,
+    "passive_resonance_periodic_pitch_frames": 6,
+    "passive_resonance_median_cents_from_sustain": null,
+    "passive_resonance_reattack_detected": false
+  },
+  "revision_history": [
+    {
+      "version": "1.0.0",
+      "sha256": "9ea330a8ec02045c26af2d24f5743e58d5c36ef7a51f095adfa7731e8da14d9a",
+      "note": "Initial automated characterization using active_thresh = max(noise_floor*6, max_rms*0.15, 1e-3)."
+    },
+    {
+      "version": "1.1.0",
+      "boundary_updated": false,
+      "v1_0_offset_s": 7.5,
+      "v1_1_offset_s": 7.5,
+      "scientific_rationale": "Retained v1.0.0 event boundaries unchanged (either < 0.25s post-offset periodic resonance, melodic contour without fixed single-note event list, or rapid room-floor termination)."
+    }
+  ]
+}

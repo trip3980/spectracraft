@@ -53,7 +53,11 @@ src-tauri/target/
 src-tauri/gen/
 dist-installers/
 
-# Local verification & AI Studio-only scratch directories
+# Local verification, Python evaluator caches & AI Studio-only scratch directories
+__pycache__/
+**/__pycache__/
+*.pyc
 .aistudio/
 .playwright-cli/
 public/assets/aistudio/
+

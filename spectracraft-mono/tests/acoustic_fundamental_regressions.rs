@@ -933,3 +933,107 @@ fn stage9_7_triad_root_stream_resists_beat_null_voice_swapping_and_octave_drop()
         );
     }
 }
+
+/// Stage 9.8 (`RD-ACOUSTIC-001` / Section 9):
+/// Sustained `3:4` perfect-fourth double-stop (`f_low = 638.0 Hz`, `f_high = 850.67 Hz`) with
+/// strong even harmonics on `f_low` and a brief phase-beating dip around `t = 0.85..0.92 s`
+/// (causing `2/3 * f_low = 1/2 * f_high = 425.33 Hz` to align in lag periodicity even though
+/// `425.33 Hz` has negligible H1/H5/H7 energy) must NOT jump to the `425.3 Hz` virtual
+/// subharmonic or drop the `850.67 Hz` secondary voice across the post-beating sustain.
+#[test]
+fn stage9_8_sustained_fourth_double_stop_with_beating_preserves_both_voices() {
+    let rate = 44_100_u32;
+    let secs = 1.85_f64;
+    let n = (f64::from(rate) * secs).round() as usize;
+    let f_low = 637.5_f64;
+    let f_high = 849.0_f64;
+    let f_virt = 0.5 * f_high; // 424.5 Hz (~ 2/3 * f_low)
+    let mut samples = vec![0.0_f32; n];
+    let mut ph_low = 0.0_f64;
+    let mut ph_high = 0.0_f64;
+    for (i, s) in samples.iter_mut().enumerate() {
+        let t = i as f64 / f64::from(rate);
+        if (0.12..1.65).contains(&t) {
+            let lt = t - 0.12;
+            let env = (lt / 0.025).min(1.0) * ((1.65 - t) / 0.035).min(1.0);
+            // Expressive bowed vibrato (+/-32 cents at 6.2 Hz on upper voice, +/-22 cents on lower)
+            let vib_low = 2.0_f64.powf((22.0 * (TAU * 5.8 * lt).sin()) / 1200.0);
+            let vib_high = 2.0_f64.powf((34.0 * (TAU * 6.4 * lt + 0.4).sin()) / 1200.0);
+            ph_low += TAU * (f_low * vib_low) / f64::from(rate);
+            ph_high += TAU * (f_high * vib_high) / f64::from(rate);
+
+            // Reproduce the exact violin_track190 [1.68..2.05 s] sequence:
+            //   1) [0.84..0.89 s]: 3:4 phase-beating dip on f_low odd harmonics while H2/H4 stay strong
+            //   2) [0.89..0.908 s]: 3-frame recovery where f_high momentarily outweighs f_low
+            //   3) [0.908..1.25 s]: 68-frame (~340 ms) simultaneous double-stop with expressive vibrato
+            //   4) [1.25..1.27 s]: brief 4-frame interference dip before final sustain
+            let (low_odd_g, low_even_g, high_g, bow_sub_g) = if (0.84..0.89).contains(&t) {
+                (0.05, 0.44, 0.95, 0.024)
+            } else if (0.89..0.908).contains(&t) {
+                (0.11, 0.22, 1.15, 0.0)
+            } else if (1.25..1.265).contains(&t) {
+                (0.28, 0.55, 0.08, 0.0)
+            } else {
+                (0.20, 0.46, 0.92, 0.0)
+            };
+
+            let v_low = low_odd_g * ph_low.sin()
+                + low_even_g * (2.0 * ph_low + 0.2).sin()
+                + (0.72 * low_odd_g) * (3.0 * ph_low + 0.5).sin()
+                + (0.80 * low_even_g) * (4.0 * ph_low + 0.9).sin();
+            let v_high = high_g
+                * (0.64 * ph_high.sin()
+                    + 0.24 * (2.0 * ph_high + 1.1).sin()
+                    + 0.30 * (3.0 * ph_high + 0.9).sin()
+                    + 0.16 * (4.0 * ph_high + 1.7).sin());
+            let bow_sub = bow_sub_g * (0.5 * ph_high).sin();
+            *s = (0.26 * env * (v_low + v_high + bow_sub)) as f32;
+        }
+    }
+
+    let src = catalog_source("strings___bowed_violin__solo_");
+    let (perf, _) = reperform::analyze_for_source(&samples, rate, &src).unwrap();
+
+    for note in perf.notes() {
+        let med = note_median_hz(note);
+        assert!(
+            cents_error(med, f_virt).abs() > 250.0,
+            "3:4 double-stop locked onto virtual subharmonic {med:.2} Hz (~{f_virt:.1} Hz)"
+        );
+    }
+
+    let mut total_eval = 0usize;
+    let mut both_active = 0usize;
+    let mut t = 0.22_f64;
+    while t <= 1.54 {
+        total_eval += 1;
+        let mut has_low = false;
+        let mut has_high = false;
+        for note in perf.notes() {
+            if t >= note.start && t < note.end {
+                let idx = (((t - note.start) / perf.hop_s()).round() as usize)
+                    .min(note.hz.len().saturating_sub(1));
+                let hz = note.hz[idx];
+                if cents_error(hz, f_low).abs() <= 65.0 {
+                    has_low = true;
+                } else if cents_error(hz, f_high).abs() <= 65.0 {
+                    has_high = true;
+                }
+            }
+        }
+        if has_low && has_high {
+            both_active += 1;
+        }
+        t += 0.02;
+    }
+    let sim_cov = both_active as f64 / total_eval as f64;
+    assert!(
+        sim_cov >= 0.88,
+        "expected >= 88% simultaneous 2-voice coverage on 3:4 double-stop with phase beating, got {:.1}% ({both_active}/{total_eval}); notes={:?}",
+        sim_cov * 100.0,
+        perf.notes()
+            .iter()
+            .map(|n| (n.string_id, n.start, n.end, note_median_hz(n)))
+            .collect::<Vec<_>>()
+    );
+}

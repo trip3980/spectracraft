@@ -19,6 +19,12 @@ Evaluator versions:
     fundamentals exist. Reports time-resolved candidates, simultaneous voice coverage, candidate-specific
     harmonic support, shared harmonic ownership, false additional voices, missing reference voices,
     frame-level precision & recall, absolute pitch displacement (cents), and reference uncertainty.
+  - `v3` (`blind_time_resolved_harmonic_comb_v3` + `mono_fullband_yin_comb_40ms_v3`):
+    Operates directly at native sample rate (`44.1/48 kHz`, zero boxcar downsampling or Nyquist aliasing)
+    across `32..3500 Hz` fundamentals (`<= 16 kHz` harmonics), disambiguates formant-dominated `H2 >> H1`
+    tones without octave jumps, tracks quiet `pp` (`-48 dBFS`) and exponential decay tails via noise-floor-aware
+    gating, recovers `-12 dB` unequal-amplitude simultaneous voices, and rejects `2:3` / `3:4` / `4:5:6` /
+    `10:12:15` virtual subharmonics while preserving `v1` and `v2` intact for 4-way attribution.
 """
 
 from __future__ import annotations
@@ -933,6 +939,970 @@ def evaluate_polyphonic_time_resolved_v2(
     }
 
 
+def independent_f0_frame_v3(
+    seg: List[float], sr: int, min_hz: float = 32.0, max_hz: float = 3500.0
+) -> Optional[float]:
+    """
+    Full-band native-rate (`44.1/48 kHz`) YIN + harmonic-comb disambiguator (`v3`).
+    Eliminates `downsample_boxcar` aliasing above `7.35 kHz`, supports fundamentals up to
+    `3500 Hz` (high violin `E6 = 1318.5 Hz`, piccolo `D6+`), and resolves `H2 >> H1` formant
+    dominance or missing-`H1` monophonic tones without seeding from nominal MIDI.
+    """
+    w = len(seg) // 2
+    tau_min = max(2, int(sr / max_hz))
+    tau_max = min(w - 1, int(math.ceil(sr / min_hz)))
+    if tau_max <= tau_min + 2:
+        return None
+    nfft = 1
+    while nfft < len(seg) + w:
+        nfft <<= 1
+    fa = [complex(seg[i], 0.0) if i < w else 0j for i in range(nfft)]
+    fb = [complex(seg[i], 0.0) if i < len(seg) else 0j for i in range(nfft)]
+    fft_radix2_inplace(fa)
+    fft_radix2_inplace(fb)
+    fc_conj = [(fb[k] * fa[k].conjugate()).conjugate() for k in range(nfft)]
+    fft_radix2_inplace(fc_conj)
+    inv_n = 1.0 / nfft
+
+    prefix_sq = [0.0] * (len(seg) + 1)
+    acc = 0.0
+    for idx, x in enumerate(seg):
+        acc += x * x
+        prefix_sq[idx + 1] = acc
+    e0 = prefix_sq[w]
+    if e0 <= 1e-16:
+        return None
+
+    cmndf = [1.0] * (tau_max + 1)
+    running = 0.0
+    for tau in range(1, tau_max + 1):
+        etau = prefix_sq[tau + w] - prefix_sq[tau]
+        corr = fc_conj[tau].real * inv_n
+        d = max(0.0, e0 + etau - 2.0 * corr)
+        running += d
+        cmndf[tau] = (d * tau / running) if running > 1e-18 else 1.0
+
+    best_tau = None
+    thresh = 0.16
+    tau = tau_min
+    while tau < tau_max:
+        if cmndf[tau] < thresh:
+            while tau + 1 <= tau_max and cmndf[tau + 1] <= cmndf[tau]:
+                tau += 1
+            best_tau = tau
+            break
+        tau += 1
+    if best_tau is None:
+        best_tau = min(range(tau_min, tau_max + 1), key=lambda t: cmndf[t])
+        if cmndf[best_tau] > 0.34:
+            return None
+
+    # Check if `2 * best_tau` (sub-octave `f0 / 2`) is the true fundamental when a strong H2/H3
+    # formant created a secondary dip at `best_tau` (`T0 / 2`).
+    chosen_tau = best_tau
+    double_tau = best_tau * 2
+    if double_tau <= tau_max:
+        lo_t = max(tau_min, double_tau - max(2, int(round(double_tau * 0.04))))
+        hi_t = min(tau_max, double_tau + max(2, int(round(double_tau * 0.04))))
+        sub_tau = min(range(lo_t, hi_t + 1), key=lambda t: cmndf[t])
+        if cmndf[sub_tau] <= max(0.24, cmndf[best_tau] + 0.08):
+            # Confirm odd harmonic energy of `sr / sub_tau` in Hann spectrum
+            spec_n = 1
+            while spec_n < len(seg):
+                spec_n <<= 1
+            spec_n = max(spec_n, 4096)
+            win_n = min(len(seg), spec_n)
+            mean_s = sum(seg[:win_n]) / max(1, win_n)
+            sbuf = [
+                complex(
+                    (seg[i] - mean_s)
+                    * 0.5
+                    * (1.0 - math.cos(2.0 * math.pi * i / max(1, win_n - 1))),
+                    0.0,
+                )
+                if i < win_n
+                else 0j
+                for i in range(spec_n)
+            ]
+            fft_radix2_inplace(sbuf)
+            df = sr / spec_n
+            f_sub = sr / sub_tau
+            odd_e = 0.0
+            even_e = 0.0
+            for h in range(1, 8):
+                fh = f_sub * h
+                if fh >= 0.46 * sr:
+                    break
+                bk = int(round(fh / df))
+                tol_b = max(2, int(round(fh * 0.025 / df)))
+                lo_b = max(1, bk - tol_b)
+                hi_b = min(spec_n // 2 - 1, bk + tol_b)
+                pk = max((abs(sbuf[k]) for k in range(lo_b, hi_b + 1)), default=0.0)
+                if h % 2 == 1:
+                    odd_e += pk * pk
+                else:
+                    even_e += pk * pk
+            if odd_e >= (odd_e + even_e) * 0.04:
+                chosen_tau = sub_tau
+
+    if tau_min < chosen_tau < tau_max:
+        s0, s1, s2 = cmndf[chosen_tau - 1], cmndf[chosen_tau], cmndf[chosen_tau + 1]
+        denom = 2.0 * (2.0 * s1 - s2 - s0)
+        tau_ref = chosen_tau + ((s2 - s0) / denom if abs(denom) > 1e-12 else 0.0)
+    else:
+        tau_ref = float(chosen_tau)
+    return sr / tau_ref if tau_ref > 0 else None
+
+
+def _blind_extract_frame_multipitch_v3(
+    frame_samples: List[float],
+    sr: int,
+    hann: List[float],
+    nfft: int,
+    f0_grid: List[float],
+    min_hz: float = 34.0,
+    max_hz: float = 3200.0,
+    max_voices: int = 5,
+) -> List[Dict[str, object]]:
+    """
+    Version 3.0 Full-Band Blind Multi-Pitch Estimator (`Section 10`).
+    Runs at native sample rate (`44.1/48 kHz`) up to `16 kHz` harmonics without boxcar
+    downsampling, rejects `2:3` / `3:4` / `4:5:6` / `10:12:15` virtual subharmonics,
+    handles `H1 = 0` missing-fundamental voices and `H2 >> H1` formants, and recovers
+    simultaneous voices with up to `12-15 dB` amplitude imbalance.
+    """
+    win_len = len(hann)
+    buf = [0j] * nfft
+    mean = sum(frame_samples[:win_len]) / max(1, win_len)
+    for i in range(min(win_len, len(frame_samples))):
+        buf[i] = complex((frame_samples[i] - mean) * hann[i], 0.0)
+    fft_radix2_inplace(buf)
+    half = nfft // 2
+    df = sr / nfft
+    max_eval_hz = min(0.46 * sr, max(12000.0, min(16800.0, max_hz * 6.0)))
+    max_bin = min(half - 2, int(max_eval_hz / df))
+
+    mags = [abs(buf[k]) for k in range(max_bin + 2)]
+    init_max = max(mags[2 : max_bin + 1], default=0.0)
+    if init_max < 2e-6:
+        return []
+
+    sorted_m = sorted(mags[2 : max_bin + 1], reverse=True)
+    med_m = sorted_m[len(sorted_m) // 2] if sorted_m else 1e-12
+    if init_max / max(med_m, 1e-12) < 5.2:
+        return []
+
+    min_pk = init_max * 0.015
+    main_lobe_hz = 2.1 * sr / max(1, win_len)
+    peaks: List[List[float]] = []  # [hz, orig_amp, residual_amp, claimed_by_count]
+    ann_rad = max(24, int(round(130.0 / max(df, 1.0))))
+    guard_rad = max(3, int(round(18.0 / max(df, 1.0))))
+    for b in range(2, max_bin):
+        m = mags[b]
+        if m >= min_pk and m > mags[b - 1] and m >= mags[b + 1]:
+            ann_lo = max(1, b - ann_rad)
+            ann_hi = min(max_bin, b + ann_rad)
+            ann = sorted(mags[k] for k in range(ann_lo, ann_hi + 1) if abs(k - b) > guard_rad)
+            fl = ann[len(ann) // 2] if ann else 1e-12
+            if m / max(fl, 1e-12) >= 3.2:
+                y0 = math.log(max(mags[b - 1], 1e-15))
+                y1 = math.log(max(m, 1e-15))
+                y2 = math.log(max(mags[b + 1], 1e-15))
+                denom = 2.0 * (2.0 * y1 - y0 - y2)
+                delta = max(-0.5, min(0.5, (y2 - y0) / denom)) if abs(denom) > 1e-12 else 0.0
+                pk_hz = (b + delta) * df
+                if min_hz * 0.85 <= pk_hz <= max_eval_hz:
+                    peaks.append([pk_hz, m, m, 0.0])
+
+    if not peaks:
+        return []
+
+    init_power = sum(p[1] * p[1] for p in peaks)
+    selected: List[Dict[str, object]] = []
+    first_sal = 0.0
+
+    for v_idx in range(max_voices):
+        res_power = sum(p[2] * p[2] for p in peaks)
+        res_max = max((p[2] for p in peaks), default=0.0)
+        if res_power < init_power * 0.010 or res_max < init_max * 0.028:
+            break
+
+        cand_pool = list(f0_grid)
+        for pk_hz, _, res_a, _ in peaks:
+            if res_a >= init_max * 0.028:
+                for div in (1, 2, 3, 4, 5):
+                    chz = pk_hz / div
+                    if min_hz <= chz <= max_hz:
+                        cand_pool.append(chz)
+
+        best_cand: Optional[Tuple[float, float, List[Tuple[int, int, float, float]], bool]] = None
+        for cand_f0 in cand_pool:
+            if any(abs(cents_diff(cand_f0, float(s["hz"]))) < 75.0 for s in selected):
+                continue
+
+            overtone_parents: List[Tuple[Dict[str, object], int]] = []
+            for s in selected:
+                shz = float(s["hz"])
+                if cand_f0 > shz * 1.4:
+                    ratio = cand_f0 / shz
+                    m_int = round(ratio)
+                    if 2 <= m_int <= 12 and abs(cents_diff(cand_f0, shz * m_int)) <= 38.0:
+                        overtone_parents.append((s, m_int))
+
+            max_h = min(12, max(1, int(max_eval_hz / cand_f0)))
+            matched_h: List[Tuple[int, int, float, float]] = []
+            orig_matched_h: List[Tuple[int, float, float]] = []
+            odd_sal = 0.0
+            even_sal = 0.0
+            orig_odd_sal = 0.0
+            orig_even_sal = 0.0
+            coprime6_orig_pw = 0.0
+            total_orig_pw = 0.0
+            unshared_hits = 0
+            h_present = set()
+            orig_h_present = set()
+
+            for h in range(1, max_h + 1):
+                target = cand_f0 * h
+                hz_tol = max(main_lobe_hz * 0.65, target * 0.021)
+                best_pi = -1
+                best_pa = 0.0
+                best_orig_pi = -1
+                best_orig_pa = 0.0
+                for pi, (pk_hz, orig_a, res_a, _) in enumerate(peaks):
+                    if abs(pk_hz - target) <= hz_tol and abs(cents_diff(pk_hz, target)) <= 35.0:
+                        if orig_a >= min_pk and orig_a > best_orig_pa:
+                            best_orig_pa = orig_a
+                            best_orig_pi = pi
+                        if res_a >= min_pk * 0.65 and res_a > best_pa:
+                            best_pa = res_a
+                            best_pi = pi
+                if best_orig_pi >= 0:
+                    pk_hz_o, orig_a_o, _, _ = peaks[best_orig_pi]
+                    orig_matched_h.append((h, pk_hz_o, orig_a_o))
+                    orig_h_present.add(h)
+                    pw_o = orig_a_o * orig_a_o
+                    total_orig_pw += pw_o
+                    if math.gcd(h, 6) == 1:
+                        coprime6_orig_pw += pw_o
+                    wo = (orig_a_o ** 0.65) / (h ** 0.55)
+                    if h % 2 == 1:
+                        orig_odd_sal += wo
+                    else:
+                        orig_even_sal += wo
+                if best_pi >= 0:
+                    pk_hz, orig_a, res_a, claimed = peaks[best_pi]
+                    matched_h.append((h, best_pi, pk_hz, res_a))
+                    h_present.add(h)
+                    w = 1.0 / (h ** 0.55)
+                    sal = (res_a ** 0.65) * w
+                    if h % 2 == 1:
+                        odd_sal += sal
+                    else:
+                        even_sal += sal
+                    if claimed == 0.0:
+                        unshared_hits += 1
+
+            if not matched_h:
+                continue
+
+            h1_res = next((ra for (h, _, _, ra) in matched_h if h == 1), 0.0)
+            h2_res = next((ra for (h, _, _, ra) in matched_h if h == 2), 0.0)
+            h3_res = next((ra for (h, _, _, ra) in matched_h if h == 3), 0.0)
+
+            num_f = sum(
+                (pk_hz / h) * ((ra ** 0.9) / h) * (4.0 if peaks[pi][3] == 0.0 else 0.5)
+                for (h, pi, pk_hz, ra) in matched_h
+            )
+            den_f = sum(
+                ((ra ** 0.9) / h) * (4.0 if peaks[pi][3] == 0.0 else 0.5)
+                for (h, pi, _, ra) in matched_h
+            )
+            refined_hz = (num_f / den_f) if den_f > 1e-12 else cand_f0
+            if not (min_hz <= refined_hz <= max_hz):
+                continue
+
+            # Reject 2:3 / 3:4 virtual subharmonics (`2u` under `3u + 4u`) where `1.5*f0` (`3u`)
+            # is a prominent non-harmonic peak and harmonics coprime to 6 carry negligible power.
+            if h1_res < init_max * 0.030 and coprime6_orig_pw < total_orig_pw * 0.035:
+                three_halves = 1.5 * refined_hz
+                has_three_halves = any(
+                    abs(cents_diff(pk_hz, three_halves)) <= 35.0 and orig_a >= init_max * 0.04
+                    for (pk_hz, orig_a, _, _) in peaks
+                )
+                if has_three_halves:
+                    continue
+
+            unshared_upper_devs = [
+                abs(cents_diff(pk_hz_m, refined_hz * h))
+                for (h, pi, pk_hz_m, _) in matched_h
+                if 2 <= h <= 7 and peaks[pi][3] == 0.0
+            ]
+            upper_cents_devs = (
+                unshared_upper_devs
+                if len(unshared_upper_devs) >= 2
+                else [
+                    abs(cents_diff(pk_hz_o, refined_hz * h))
+                    for (h, pk_hz_o, _) in orig_matched_h
+                    if 2 <= h <= 7
+                ]
+            )
+            max_upper_dev_cents = max(upper_cents_devs) if upper_cents_devs else 99.0
+            has_coherent_prime_upper = (
+                max_upper_dev_cents <= 9.5
+                and any(
+                    h_p in (5, 7) and abs(cents_diff(pk_hz_m, refined_hz * h_p)) <= 9.5
+                    for (h_p, _, pk_hz_m, _) in matched_h
+                )
+            )
+            has_consecutive_harmonics = any(
+                (h in orig_h_present and (h + 1) in orig_h_present)
+                for h in range(2, 7)
+            )
+            orig_odd_share = orig_odd_sal / max(orig_odd_sal + orig_even_sal, 1e-12)
+            has_missing_h1_series = (
+                h1_res < init_max * 0.030
+                and len(matched_h) >= 3
+                and unshared_hits >= 2
+                and has_consecutive_harmonics
+                and has_coherent_prime_upper
+                and orig_odd_share >= 0.14
+                and (h2_res >= init_max * 0.06 or h3_res >= init_max * 0.06)
+            )
+            has_strong_pure_tone = (
+                v_idx == 0
+                and len(matched_h) == 1
+                and h1_res >= init_max * 0.75
+                and sum(p[1] * p[1] for p in peaks) <= (h1_res * h1_res) * 1.18
+            )
+
+            if not has_strong_pure_tone:
+                if len(matched_h) < 2:
+                    continue
+                if h1_res < init_max * 0.030 and not has_missing_h1_series:
+                    continue
+
+            if overtone_parents:
+                excess_harms = sum(
+                    1
+                    for (_, pi, _, ra) in matched_h
+                    if ra >= max(init_max * 0.12, peaks[pi][1] * 0.52)
+                )
+                if excess_harms < 2 or h1_res < init_max * 0.14:
+                    continue
+
+            if v_idx > 0 and not overtone_parents:
+                if unshared_hits < 1:
+                    continue
+                if h1_res < init_max * 0.08 and (unshared_hits < 2 or max_upper_dev_cents > 12.0):
+                    continue
+
+            total_sal = odd_sal + even_sal
+            eff_odd_share = (
+                max(odd_sal / max(total_sal, 1e-12), orig_odd_share)
+                if has_missing_h1_series
+                else (odd_sal / max(total_sal, 1e-12))
+            )
+            if has_missing_h1_series and has_coherent_prime_upper:
+                subharm_factor = 0.88 if eff_odd_share >= 0.14 else 0.22
+            elif h1_res >= init_max * 0.035 and 2 in orig_h_present and max_upper_dev_cents <= 11.0:
+                # Formant-dominated real fundamental (e.g. H2 >> H1 reed/brass) where H1 IS present
+                subharm_factor = 0.90 if eff_odd_share >= 0.06 else 0.55
+            else:
+                subharm_factor = (
+                    0.14 if eff_odd_share < 0.18 else (0.62 if eff_odd_share < 0.26 else 1.0)
+                )
+
+            # Octave-up guard with 3:4 partner protection (do not mistake 0.75*f0's H2/H6 at
+            # 1.5*f0 / 4.5*f0 for odd harmonics of 0.5*f0 when 0.5, 2.5, 3.5*f0 are absent)
+            half_odd_sal = 0.0
+            half_coprime3_hits = 0
+            max_unshared_half_a = 0.0
+            if refined_hz * 0.5 >= min_hz:
+                for hh in (0.5, 1.5, 2.5, 3.5):
+                    thz = refined_hz * hh
+                    if thz > max_eval_hz:
+                        break
+                    best_ha = 0.0
+                    for pk_hz, _, res_a, claimed in peaks:
+                        if res_a >= min_pk * 0.75 and abs(cents_diff(pk_hz, thz)) <= 34.0:
+                            if res_a > best_ha:
+                                best_ha = res_a
+                            if claimed == 0.0 and res_a > max_unshared_half_a:
+                                max_unshared_half_a = res_a
+                    if best_ha > 0.0:
+                        half_odd_sal += (best_ha ** 0.65) / ((2.0 * hh) ** 0.55)
+                        if hh in (0.5, 2.5, 3.5):
+                            half_coprime3_hits += 1
+                if half_coprime3_hits == 0:
+                    partner_hz = 0.75 * refined_hz
+                    if any(
+                        abs(cents_diff(pk_hz, partner_hz)) <= 35.0 and orig_a >= init_max * 0.05
+                        for (pk_hz, orig_a, _, _) in peaks
+                    ):
+                        half_odd_sal = 0.0
+                        max_unshared_half_a = 0.0
+
+            oct_up_factor = (
+                0.12
+                if (
+                    half_odd_sal > total_sal * 0.20
+                    or (
+                        half_odd_sal > total_sal * 0.10
+                        and max_unshared_half_a >= max(min_pk * 1.8, h1_res * 0.16)
+                    )
+                )
+                else 1.0
+            )
+
+            support_bonus = 1.0 + 0.04 * min(6, len(matched_h) - 1)
+            score = total_sal * subharm_factor * oct_up_factor * support_bonus
+
+            if best_cand is None or score > best_cand[1]:
+                best_cand = (refined_hz, score, matched_h, h1_res >= init_max * 0.030)
+
+        if best_cand is None:
+            break
+        win_hz, win_score, win_matched, h1_ok = best_cand
+        min_sal = (init_max ** 0.65) * (0.20 if v_idx == 0 else 0.13)
+        if win_score < min_sal or (v_idx > 0 and win_score < first_sal * 0.11):
+            break
+        if v_idx == 0:
+            first_sal = win_score
+
+        odd_pairs = [(h, peaks[pi][2]) for (h, pi, _, _) in win_matched if h % 2 == 1]
+        if len(odd_pairs) >= 2:
+            h_a, a_a = odd_pairs[0]
+            h_b, a_b = odd_pairs[-1]
+            if a_a > 1e-9 and a_b > 1e-9 and h_b > h_a:
+                alpha = max(0.25, min(2.2, math.log(a_a / a_b) / math.log(h_b / h_a)))
+            else:
+                alpha = 0.85
+            base_a = a_a * (h_a ** alpha)
+        else:
+            alpha = 0.85
+            h0, pi0, _, _ = win_matched[0]
+            base_a = peaks[pi0][2] * (h0 ** alpha)
+
+        shared_bins: List[float] = []
+        unshared_count = 0
+        matched_pi_map = {h: pi for (h, pi, _, _) in win_matched}
+        for h in range(1, 15):
+            fh = win_hz * h
+            if fh > max_eval_hz * 1.02:
+                break
+            for pi, (pk_hz, orig_a, res_a, claimed) in enumerate(peaks):
+                if abs(pk_hz - fh) <= max(main_lobe_hz * 0.85, fh * 0.023) or abs(
+                    cents_diff(pk_hz, fh)
+                ) <= 38.0:
+                    if claimed > 0.0:
+                        shared_bins.append(round(pk_hz, 2))
+                    elif h in matched_pi_map:
+                        unshared_count += 1
+                    if h == 1:
+                        peaks[pi][2] = 0.0
+                    else:
+                        explained = 1.22 * base_a / (h ** alpha)
+                        peaks[pi][2] = max(0.0, res_a - explained)
+                    peaks[pi][3] += 1.0
+
+        h_amps = {f"H{h}": round(peaks[pi][1], 6) for (h, pi, _, _) in win_matched if h <= 6}
+        selected.append(
+            {
+                "hz": round(win_hz, 3),
+                "salience": round(win_score, 5),
+                "harmonic_support_count": len(win_matched),
+                "h1_present": h1_ok,
+                "unshared_harmonic_count": unshared_count,
+                "shared_harmonic_peaks_hz": shared_bins,
+                "harmonic_amplitudes": h_amps,
+            }
+        )
+
+    selected.sort(key=lambda d: float(d["hz"]))
+    return selected
+
+
+def evaluate_polyphonic_time_resolved_v3(
+    dry_samples: List[float],
+    dry_sr: int,
+    orig_samples: Optional[List[float]],
+    orig_sr: int,
+    expected_events: List[Dict[str, object]],
+    min_hz: float = 34.0,
+    max_hz: float = 3200.0,
+    hop_s: float = 0.040,
+    pitch_tol_cents: float = 50.0,
+) -> Dict[str, object]:
+    """
+    Version 3.0 Full-Band Native-Rate Time-Resolved Blind Multi-Pitch Evaluator (`Section 10`).
+    Evaluates every `40 ms` frame at native sample rate without boxcar downsampling.
+    """
+    win_len = min(max(1024, int(round(0.0929 * dry_sr))), 8192)
+    nfft = 1
+    while nfft < win_len * 2:
+        nfft <<= 1
+    nfft = max(4096, min(nfft, 16384))
+    hann = [0.5 * (1.0 - math.cos(2.0 * math.pi * i / max(1, win_len - 1))) for i in range(win_len)]
+
+    f0_grid: List[float] = []
+    g = min_hz
+    step_r = 2.0 ** (25.0 / 1200.0)
+    while g <= max_hz:
+        f0_grid.append(g)
+        g *= step_r
+
+    if expected_events:
+        eval_start = max(0.0, min(float(e["onset_s"]) for e in expected_events))
+        eval_end = min(
+            len(dry_samples) / max(1, dry_sr), max(float(e["offset_s"]) for e in expected_events)
+        )
+    else:
+        eval_start = 0.0
+        eval_end = len(dry_samples) / max(1, dry_sr)
+
+    frame_centers: List[float] = []
+    frame_rms_list: List[float] = []
+    t = eval_start + 0.04
+    while t <= eval_end - 0.04:
+        c = int(round(t * dry_sr))
+        lo = max(0, c - win_len // 2)
+        hi = min(len(dry_samples), lo + win_len)
+        if hi - lo >= win_len // 2:
+            rms = math.sqrt(sum(x * x for x in dry_samples[lo:hi]) / max(1, hi - lo))
+            frame_centers.append(round(t, 4))
+            frame_rms_list.append(rms)
+        t += hop_s
+
+    peak_rms = max(frame_rms_list, default=0.0)
+    sorted_rms = sorted(frame_rms_list)
+    p05_rms = sorted_rms[max(0, len(sorted_rms) // 20)] if sorted_rms else 0.0
+    rms_gate = max(3.5e-5, min(peak_rms * 0.018, max(p05_rms * 3.0, peak_rms * 0.008)))
+
+    total_frames = len(frame_centers)
+    total_ref_instances = 0
+    total_pred_instances = 0
+    total_tp_instances = 0
+    simultaneous_expected_frames = 0
+    simultaneous_all_matched_frames = 0
+    false_voice_frames = 0
+
+    all_abs_cents: List[float] = []
+    per_event_expected_frames = [0] * len(expected_events)
+    per_event_matched_frames = [0] * len(expected_events)
+    per_event_cents: List[List[float]] = [[] for _ in expected_events]
+    per_event_harm_counts: List[List[int]] = [[] for _ in expected_events]
+    per_event_h1_flags: List[List[bool]] = [[] for _ in expected_events]
+    per_event_unshared_counts: List[List[int]] = [[] for _ in expected_events]
+
+    unmatched_pred_hzs: List[float] = []
+    shared_collisions_summary: Dict[str, int] = {}
+    time_series_compact: List[Dict[str, object]] = []
+
+    for fi, tc in enumerate(frame_centers):
+        c = int(round(tc * dry_sr))
+        lo = max(0, c - win_len // 2)
+        hi = min(len(dry_samples), lo + win_len)
+        cands = (
+            _blind_extract_frame_multipitch_v3(
+                dry_samples[lo:hi], dry_sr, hann, nfft, f0_grid, min_hz, max_hz
+            )
+            if frame_rms_list[fi] >= rms_gate
+            else []
+        )
+
+        for i_a in range(len(cands)):
+            for i_b in range(i_a + 1, len(cands)):
+                fa = float(cands[i_a]["hz"])
+                fb = float(cands[i_b]["hz"])
+                for ha in range(1, 9):
+                    for hb in range(1, 9):
+                        if abs(cents_diff(fa * ha, fb * hb)) <= 35.0:
+                            key = f"{round(fa,1)}Hz*H{ha} ~= {round(fb,1)}Hz*H{hb} ({round(0.5*(fa*ha+fb*hb),1)}Hz)"
+                            shared_collisions_summary[key] = (
+                                shared_collisions_summary.get(key, 0) + 1
+                            )
+                            break
+
+        active_ref_indices = [
+            ei
+            for ei, ev in enumerate(expected_events)
+            if (float(ev["onset_s"]) + 0.03) <= tc <= (float(ev["offset_s"]) - 0.03)
+        ]
+        for ei in active_ref_indices:
+            per_event_expected_frames[ei] += 1
+
+        used_cand = [False] * len(cands)
+        used_ref = [False] * len(active_ref_indices)
+        pairs: List[Tuple[float, int, int]] = []
+        for r_pos, ei in enumerate(active_ref_indices):
+            rhz = float(expected_events[ei]["hz"])
+            for ci, cd in enumerate(cands):
+                err_abs = abs(cents_diff(float(cd["hz"]), rhz))
+                if err_abs <= pitch_tol_cents:
+                    pairs.append((err_abs, r_pos, ci))
+        pairs.sort(key=lambda x: x[0])
+
+        matched_this_frame = 0
+        for err_abs, r_pos, ci in pairs:
+            if used_ref[r_pos] or used_cand[ci]:
+                continue
+            used_ref[r_pos] = True
+            used_cand[ci] = True
+            matched_this_frame += 1
+            ei = active_ref_indices[r_pos]
+            cd = cands[ci]
+            per_event_matched_frames[ei] += 1
+            per_event_cents[ei].append(err_abs)
+            per_event_harm_counts[ei].append(int(cd["harmonic_support_count"]))
+            per_event_h1_flags[ei].append(bool(cd["h1_present"]))
+            per_event_unshared_counts[ei].append(int(cd["unshared_harmonic_count"]))
+            all_abs_cents.append(err_abs)
+
+        total_ref_instances += len(active_ref_indices)
+        total_pred_instances += len(cands)
+        total_tp_instances += matched_this_frame
+
+        if len(active_ref_indices) >= 2:
+            simultaneous_expected_frames += 1
+            if matched_this_frame == len(active_ref_indices):
+                simultaneous_all_matched_frames += 1
+
+        extra_this_frame = [float(cands[ci]["hz"]) for ci in range(len(cands)) if not used_cand[ci]]
+        if extra_this_frame:
+            false_voice_frames += 1
+            unmatched_pred_hzs.extend(extra_this_frame)
+
+        time_series_compact.append(
+            {
+                "t_s": tc,
+                "candidates_hz": [float(cd["hz"]) for cd in cands],
+                "harmonic_counts": [int(cd["harmonic_support_count"]) for cd in cands],
+            }
+        )
+
+    unmatched_pred_hzs.sort()
+    false_clusters: List[List[float]] = []
+    for fhz in unmatched_pred_hzs:
+        if not false_clusters or abs(cents_diff(fhz, statistics.median(false_clusters[-1]))) > 70.0:
+            false_clusters.append([fhz])
+        else:
+            false_clusters[-1].append(fhz)
+    min_persist_frames = max(2, int(math.ceil(total_frames * 0.10)))
+    persistent_false_voices = [
+        {
+            "median_hz": round(statistics.median(cl), 2),
+            "frame_count": len(cl),
+            "frame_fraction": round(len(cl) / max(1, total_frames), 4),
+        }
+        for cl in false_clusters
+        if len(cl) >= min_persist_frames
+    ]
+
+    per_voice_reports: List[Dict[str, object]] = []
+    missing_voices: List[float] = []
+    for ei, ev in enumerate(expected_events):
+        ehz = float(ev["hz"])
+        exp_f = per_event_expected_frames[ei]
+        mat_f = per_event_matched_frames[ei]
+        rec = (mat_f / exp_f) if exp_f > 0 else 0.0
+        if rec < 0.50:
+            missing_voices.append(round(ehz, 3))
+        per_voice_reports.append(
+            {
+                "expected_hz": round(ehz, 3),
+                "expected_frames": exp_f,
+                "matched_frames": mat_f,
+                "frame_recall": round(rec, 4),
+                "median_abs_displacement_cents": round(statistics.median(per_event_cents[ei]), 2)
+                if per_event_cents[ei]
+                else None,
+                "mean_harmonic_support_count": round(
+                    sum(per_event_harm_counts[ei]) / len(per_event_harm_counts[ei]), 2
+                )
+                if per_event_harm_counts[ei]
+                else 0.0,
+                "h1_present_rate": round(
+                    sum(1 for b in per_event_h1_flags[ei] if b) / len(per_event_h1_flags[ei]), 4
+                )
+                if per_event_h1_flags[ei]
+                else 0.0,
+                "mean_unshared_harmonic_count": round(
+                    sum(per_event_unshared_counts[ei]) / len(per_event_unshared_counts[ei]), 2
+                )
+                if per_event_unshared_counts[ei]
+                else 0.0,
+            }
+        )
+
+    ref_uncertainty: Dict[str, object] = {"evaluated": False}
+    if orig_samples is not None and len(orig_samples) >= win_len and expected_events:
+        o_win = min(max(1024, int(round(0.0929 * orig_sr))), 8192)
+        o_nfft = 1
+        while o_nfft < o_win * 2:
+            o_nfft <<= 1
+        o_nfft = max(4096, min(o_nfft, 16384))
+        o_hann = [
+            0.5 * (1.0 - math.cos(2.0 * math.pi * i / max(1, o_win - 1))) for i in range(o_win)
+        ]
+        o_sim_exp = 0
+        o_sim_ok = 0
+        o_ambig = 0
+        o_cents: List[float] = []
+        o_rms_vals: List[float] = []
+        for tc in frame_centers:
+            oc = int(round(tc * orig_sr))
+            olo = max(0, oc - o_win // 2)
+            ohi = min(len(orig_samples), olo + o_win)
+            orms = math.sqrt(sum(x * x for x in orig_samples[olo:ohi]) / max(1, ohi - olo))
+            o_rms_vals.append(orms)
+        o_peak_rms = max(o_rms_vals, default=0.0)
+        o_gate = max(3.5e-5, o_peak_rms * 0.018)
+        for fi, tc in enumerate(frame_centers):
+            act = [
+                float(ev["hz"])
+                for ev in expected_events
+                if (float(ev["onset_s"]) + 0.03) <= tc <= (float(ev["offset_s"]) - 0.03)
+            ]
+            if not act:
+                continue
+            oc = int(round(tc * orig_sr))
+            olo = max(0, oc - o_win // 2)
+            ohi = min(len(orig_samples), olo + o_win)
+            ocands = (
+                _blind_extract_frame_multipitch_v3(
+                    orig_samples[olo:ohi], orig_sr, o_hann, o_nfft, f0_grid, min_hz, max_hz
+                )
+                if o_rms_vals[fi] >= o_gate
+                else []
+            )
+            matched_o = 0
+            for rhz in act:
+                best_e = min(
+                    (abs(cents_diff(float(cd["hz"]), rhz)) for cd in ocands),
+                    default=9999.0,
+                )
+                if best_e <= pitch_tol_cents:
+                    matched_o += 1
+                    o_cents.append(best_e)
+            if len(act) >= 2:
+                o_sim_exp += 1
+                if matched_o == len(act):
+                    o_sim_ok += 1
+                else:
+                    o_ambig += 1
+        orig_sim_cov = (o_sim_ok / o_sim_exp) if o_sim_exp > 0 else 1.0
+        ref_uncertainty = {
+            "evaluated": True,
+            "original_blind_simultaneous_coverage": round(orig_sim_cov, 4),
+            "original_ambiguous_frame_fraction": round(o_ambig / max(1, o_sim_exp), 4),
+            "original_vs_expected_median_abs_cents": round(statistics.median(o_cents), 2)
+            if o_cents
+            else None,
+            "high_reference_uncertainty": orig_sim_cov < 0.65,
+        }
+
+    frame_prec = (total_tp_instances / total_pred_instances) if total_pred_instances > 0 else 1.0
+    frame_rec = (total_tp_instances / total_ref_instances) if total_ref_instances > 0 else 0.0
+    sim_cov = (
+        simultaneous_all_matched_frames / simultaneous_expected_frames
+        if simultaneous_expected_frames > 0
+        else frame_rec
+    )
+
+    return {
+        "evaluator_version": "3.0.0",
+        "method": "blind_time_resolved_harmonic_comb_v3",
+        "evaluated_frame_count": total_frames,
+        "hop_s": hop_s,
+        "native_sample_rate_hz": dry_sr,
+        "boxcar_downsampled": False,
+        "simultaneous_expected_frames": simultaneous_expected_frames,
+        "simultaneous_all_voices_matched_frames": simultaneous_all_matched_frames,
+        "simultaneous_voice_coverage": round(sim_cov, 4),
+        "frame_level_precision": round(frame_prec, 4),
+        "frame_level_recall": round(frame_rec, 4),
+        "mean_abs_pitch_displacement_cents": round(sum(all_abs_cents) / len(all_abs_cents), 2)
+        if all_abs_cents
+        else None,
+        "median_abs_pitch_displacement_cents": round(statistics.median(all_abs_cents), 2)
+        if all_abs_cents
+        else None,
+        "false_voice_frame_rate": round(false_voice_frames / max(1, total_frames), 4),
+        "false_additional_voices": persistent_false_voices,
+        "missing_reference_voices_hz": missing_voices,
+        "candidate_specific_harmonic_support": per_voice_reports,
+        "shared_harmonic_ownership_frames": shared_collisions_summary,
+        "reference_uncertainty": ref_uncertainty,
+        "time_resolved_candidates": time_series_compact,
+    }
+
+
+def evaluate_monophonic_fullband_v3(
+    orig_pcm: List[float],
+    orig_sr: int,
+    dry_pcm: List[float],
+    dry_sr: int,
+    expected_notes: List[Dict[str, object]],
+    pitch_hop_s: float = 0.040,
+) -> Dict[str, object]:
+    """
+    Version 3.0 Full-Band Monophonic Evaluator (`Section 10`).
+    Evaluates native-rate audio (`32..3500 Hz`, zero boxcar aliasing) with formant-safe
+    YIN+comb reference extraction and noise-floor-aware quiet `pp`/decay gating.
+    """
+    n_pitch_frames = min(
+        int(len(orig_pcm) / (orig_sr * pitch_hop_s)),
+        int(len(dry_pcm) / (dry_sr * pitch_hop_s)),
+    )
+    win_dry = min(max(2048, int(round(0.0929 * dry_sr))), 8192)
+    win_orig = min(max(2048, int(round(0.0929 * orig_sr))), 8192)
+    rms_half_dry = max(256, int(round(0.008 * dry_sr)))
+    rms_half_orig = max(256, int(round(0.008 * orig_sr)))
+
+    frame_dry_rms: List[float] = []
+    frame_orig_rms: List[float] = []
+    for fi in range(n_pitch_frames):
+        tc = (fi + 0.5) * pitch_hop_s
+        c = int(tc * dry_sr)
+        lo = max(0, c - rms_half_dry)
+        hi = min(len(dry_pcm), c + rms_half_dry)
+        frame_dry_rms.append(math.sqrt(sum(x * x for x in dry_pcm[lo:hi]) / max(1, hi - lo)))
+
+        oc = int(tc * orig_sr)
+        olo = max(0, oc - rms_half_orig)
+        ohi = min(len(orig_pcm), oc + rms_half_orig)
+        frame_orig_rms.append(math.sqrt(sum(x * x for x in orig_pcm[olo:ohi]) / max(1, ohi - olo)))
+
+    dry_max_rms = max(frame_dry_rms, default=0.0)
+    orig_max_rms = max(frame_orig_rms, default=0.0)
+    sorted_dry = sorted(frame_dry_rms)
+    p02_dry = sorted_dry[max(0, len(sorted_dry) // 50)] if sorted_dry else 0.0
+    dry_gate = max(3.5e-5, min(dry_max_rms * 0.020, max(p02_dry * 3.0, dry_max_rms * 0.006)))
+
+    is_multi_segment = len(expected_notes) == 0
+    signed_errs: List[float] = []
+    abs_errs: List[float] = []
+    active_ref_frames = 0
+    voiced_on_active = 0
+    correct_50c_frames = 0
+    silent_ref_frames = 0
+    false_voiced_on_silent = 0
+    oct_up_frames = 0
+    oct_down_frames = 0
+    harm_partial_frames = 0
+
+    for fi in range(n_pitch_frames):
+        t = (fi + 0.5) * pitch_hop_s
+        cd = int(t * dry_sr)
+        dlo = cd - win_dry // 2
+        dhi = dlo + win_dry
+        co = int(t * orig_sr)
+        olo = co - win_orig // 2
+        ohi = olo + win_orig
+        if dlo < 0 or dhi > len(dry_pcm) or olo < 0 or ohi > len(orig_pcm):
+            continue
+
+        ref_hz: Optional[float] = None
+        is_ref_silent = False
+        if not is_multi_segment:
+            matching = [
+                n
+                for n in expected_notes
+                if (float(n["onset_s"]) + 0.05) <= t <= (float(n["offset_s"]) - 0.05)
+            ]
+            if matching:
+                ref_hz = float(matching[0]["hz"])
+            elif all(
+                t < float(n["onset_s"]) - 0.08 or t > float(n["offset_s"]) + 0.20
+                for n in expected_notes
+            ) and frame_orig_rms[fi] < max(3.5e-5, orig_max_rms * 0.03):
+                is_ref_silent = True
+        else:
+            if frame_orig_rms[fi] >= max(7.0e-5, orig_max_rms * 0.06):
+                ref_hz = independent_f0_frame_v3(orig_pcm[olo:ohi], orig_sr, 32.0, 3500.0)
+            elif frame_orig_rms[fi] < max(3.5e-5, orig_max_rms * 0.025):
+                is_ref_silent = True
+
+        dry_voiced = frame_dry_rms[fi] >= dry_gate
+        dry_hz = (
+            independent_f0_frame_v3(dry_pcm[dlo:dhi], dry_sr, 32.0, 3500.0)
+            if dry_voiced
+            else None
+        )
+
+        if is_ref_silent:
+            silent_ref_frames += 1
+            if dry_hz is not None:
+                false_voiced_on_silent += 1
+        elif ref_hz is not None and ref_hz > 0.0:
+            active_ref_frames += 1
+            if dry_hz is not None:
+                voiced_on_active += 1
+                err = cents_diff(dry_hz, ref_hz)
+                signed_errs.append(err)
+                abs_errs.append(abs(err))
+                if abs(err) <= 50.0:
+                    correct_50c_frames += 1
+                if 1080.0 <= err <= 1320.0:
+                    oct_up_frames += 1
+                elif -1320.0 <= err <= -1080.0:
+                    oct_down_frames += 1
+                elif abs(err) >= 1750.0:
+                    harm_partial_frames += 1
+
+    n_comp = len(signed_errs)
+    out: Dict[str, object] = {
+        "evaluator_version": "3.0.0",
+        "method": "mono_fullband_yin_comb_40ms_v3",
+        "native_sample_rate_hz": dry_sr,
+        "boxcar_downsampled": False,
+        "active_ref_frames": active_ref_frames,
+        "compared_voiced_frames": n_comp,
+        "voicing_coverage_rate": round(voiced_on_active / active_ref_frames, 4)
+        if active_ref_frames > 0
+        else None,
+        "correct_reference_pitch_coverage": round(correct_50c_frames / active_ref_frames, 4)
+        if active_ref_frames > 0
+        else None,
+        "silent_ref_frames": silent_ref_frames,
+        "false_voicing_silent_rate": round(false_voiced_on_silent / silent_ref_frames, 4)
+        if silent_ref_frames > 0
+        else 0.0,
+        "mean_signed_error_cents": round(sum(signed_errs) / n_comp, 2) if n_comp > 0 else None,
+        "median_signed_error_cents": round(statistics.median(signed_errs), 2)
+        if n_comp > 0
+        else None,
+        "mean_abs_error_cents": round(sum(abs_errs) / n_comp, 2) if n_comp > 0 else None,
+        "median_abs_error_cents": round(statistics.median(abs_errs), 2) if n_comp > 0 else None,
+        "within_50c_rate": round(sum(1 for e in abs_errs if e <= 50.0) / n_comp, 4)
+        if n_comp > 0
+        else 0.0,
+        "within_25c_rate": round(sum(1 for e in abs_errs if e <= 25.0) / n_comp, 4)
+        if n_comp > 0
+        else 0.0,
+        "octave_up_frame_rate": round(oct_up_frames / n_comp, 4) if n_comp > 0 else 0.0,
+        "octave_down_frame_rate": round(oct_down_frames / n_comp, 4) if n_comp > 0 else 0.0,
+        "harmonic_partial_error_rate": round(harm_partial_frames / n_comp, 4)
+        if n_comp > 0
+        else 0.0,
+        "total_octave_or_harmonic_error_rate": round(
+            (oct_up_frames + oct_down_frames + harm_partial_frames) / n_comp, 4
+        )
+        if n_comp > 0
+        else 0.0,
+    }
+    if expected_notes:
+        poly_check = evaluate_polyphonic_time_resolved_v3(
+            dry_pcm, dry_sr, orig_pcm, orig_sr, list(expected_notes), hop_s=0.160
+        )
+        out["blind_false_extra_voice_rate"] = poly_check["false_voice_frame_rate"]
+        out["blind_false_additional_voices"] = poly_check["false_additional_voices"]
+        out["blind_frame_precision"] = poly_check["frame_level_precision"]
+        out["blind_frame_recall"] = poly_check["frame_level_recall"]
+    return out
+
+
 def evaluate_rendered_wav(
     orig_wav: Path,
     dry_wav: Path,
@@ -987,17 +1957,24 @@ def evaluate_rendered_wav(
             "dry_rms": round(rms_all, 5),
             "envelope_correlation": round(env_corr, 4) if env_corr is not None else None,
         }
-        if evaluator_version in ("v1", "both"):
+        if evaluator_version in ("v1", "both", "all"):
             res["polyphonic"] = check_sparse_expected_peak_presence_v1(
                 dry_pcm, dry_sr, exp_hzs, s0, s1
             )
-        if evaluator_version in ("v2", "both"):
+        if evaluator_version in ("v2", "both", "all"):
             v2_poly = evaluate_polyphonic_time_resolved_v2(
                 dry_pcm, dry_sr, orig_pcm, orig_sr, exp_events
             )
             # Omit bulky per-frame array from top-level summary unless single-case inspection
             v2_summary = {k: v for k, v in v2_poly.items() if k != "time_resolved_candidates"}
             res["polyphonic_v2"] = v2_summary
+        if evaluator_version in ("v3", "all"):
+            v3_poly = evaluate_polyphonic_time_resolved_v3(
+                dry_pcm, dry_sr, orig_pcm, orig_sr, exp_events
+            )
+            res["polyphonic_v3"] = {
+                k: v for k, v in v3_poly.items() if k != "time_resolved_candidates"
+            }
         return res
 
     expected_notes = (
@@ -1030,16 +2007,23 @@ def evaluate_rendered_wav(
             "dry_rms": round(rms_all, 5),
             "envelope_correlation": round(env_corr, 4) if env_corr is not None else None,
         }
-        if evaluator_version in ("v1", "both"):
+        if evaluator_version in ("v1", "both", "all"):
             res["polyphonic"] = check_sparse_expected_peak_presence_v1(
                 dry_pcm, dry_sr, exp_hzs, s0, s1
             )
-        if evaluator_version in ("v2", "both"):
+        if evaluator_version in ("v2", "both", "all"):
             v2_poly = evaluate_polyphonic_time_resolved_v2(
                 dry_pcm, dry_sr, orig_pcm, orig_sr, list(expected_notes)
             )
             res["polyphonic_v2"] = {
                 k: v for k, v in v2_poly.items() if k != "time_resolved_candidates"
+            }
+        if evaluator_version in ("v3", "all"):
+            v3_poly = evaluate_polyphonic_time_resolved_v3(
+                dry_pcm, dry_sr, orig_pcm, orig_sr, list(expected_notes)
+            )
+            res["polyphonic_v3"] = {
+                k: v for k, v in v3_poly.items() if k != "time_resolved_candidates"
             }
         return res
 
@@ -1189,9 +2173,9 @@ def evaluate_rendered_wav(
         "dry_rms": round(rms_all, 5),
         "envelope_correlation": round(env_corr, 4) if env_corr is not None else None,
     }
-    if evaluator_version in ("v1", "both"):
+    if evaluator_version in ("v1", "both", "all"):
         base.update(_eval_mono_hop(0.100))
-    if evaluator_version in ("v2", "both"):
+    if evaluator_version in ("v2", "both", "all"):
         m2 = _eval_mono_hop(0.040)
         if expected_notes:
             poly_check = evaluate_polyphonic_time_resolved_v2(
@@ -1205,6 +2189,14 @@ def evaluate_rendered_wav(
             base.update(m2)
         else:
             base["monophonic_v2"] = m2
+    if evaluator_version in ("v3", "all"):
+        m3 = evaluate_monophonic_fullband_v3(
+            orig_pcm, orig_sr, dry_pcm, dry_sr, list(expected_notes), pitch_hop_s=0.040
+        )
+        if evaluator_version == "v3":
+            base.update(m3)
+        else:
+            base["monophonic_v3"] = m3
     return base
 
 
@@ -1216,7 +2208,11 @@ def main() -> None:
     ap.add_argument("--v190-c8-dir", default="")
     ap.add_argument("--v190-c9-dir", default="")
     ap.add_argument("--v190-orig-wav", default="")
-    ap.add_argument("--evaluator-version", choices=["v1", "v2", "both"], default="both")
+    ap.add_argument(
+        "--evaluator-version",
+        choices=["v1", "v2", "v3", "both", "all"],
+        default="both",
+    )
     ap.add_argument("--out-json", required=True)
     args = ap.parse_args()
 
@@ -1236,6 +2232,8 @@ def main() -> None:
     c9_within50_v1 = 0
     c8_within50_v2 = 0
     c9_within50_v2 = 0
+    c8_within50_v3 = 0
+    c9_within50_v3 = 0
 
     for entry in manifest["cases"]:
         cid = entry["case_id"]
@@ -1288,7 +2286,7 @@ def main() -> None:
             )
 
         if m8["mode"] == "monophonic":
-            if args.evaluator_version in ("v1", "both"):
+            if args.evaluator_version in ("v1", "both", "all"):
                 if (m8["total_octave_or_harmonic_error_rate"] or 0.0) > 0.02 or (
                     m8["voicing_coverage_rate"] or 0.0
                 ) < 0.25:
@@ -1305,7 +2303,7 @@ def main() -> None:
                     m9["voicing_coverage_rate"] or 0.0
                 ) >= 0.70:
                     c9_within50_v1 += 1
-            if args.evaluator_version in ("v2", "both"):
+            if args.evaluator_version in ("v2", "both", "all"):
                 s8 = m8.get("monophonic_v2", m8)
                 s9 = m9.get("monophonic_v2", m9)
                 if (s8["within_50c_rate"] or 0.0) >= 0.85 and (
@@ -1316,6 +2314,17 @@ def main() -> None:
                     s9["voicing_coverage_rate"] or 0.0
                 ) >= 0.70:
                     c9_within50_v2 += 1
+            if args.evaluator_version in ("v3", "all"):
+                s8_3 = m8.get("monophonic_v3", m8)
+                s9_3 = m9.get("monophonic_v3", m9)
+                if (s8_3["within_50c_rate"] or 0.0) >= 0.85 and (
+                    s8_3["voicing_coverage_rate"] or 0.0
+                ) >= 0.70:
+                    c8_within50_v3 += 1
+                if (s9_3["within_50c_rate"] or 0.0) >= 0.85 and (
+                    s9_3["voicing_coverage_rate"] or 0.0
+                ) >= 0.70:
+                    c9_within50_v3 += 1
 
         comparisons.append(
             {
@@ -1367,9 +2376,9 @@ def main() -> None:
         }
 
     out = {
-        "schema_version": "2.0.0",
+        "schema_version": "3.0.0" if args.evaluator_version in ("v3", "all") else "2.0.0",
         "evaluator_version": args.evaluator_version,
-        "verifier": "scripts/verify-rendered-frequencies.py (v1 sparse-peak/100ms + v2 blind time-resolved multi-pitch/40ms)",
+        "verifier": "scripts/verify-rendered-frequencies.py (v1 sparse-peak/100ms + v2 blind 40ms/14.7kHz + v3 full-band blind 40ms/native-SR)",
         "pitch_placement_mode": "off (A0)",
         "total_clean_cases": len(comparisons),
         "monophonic_cases_with_octave_or_dropout_failure_c8": c8_oct_cases_v1,
@@ -1378,6 +2387,8 @@ def main() -> None:
         "monophonic_cases_passing_within50c_and_70pct_coverage_v1_candidate": c9_within50_v1,
         "monophonic_cases_passing_within50c_and_70pct_coverage_v2_baseline": c8_within50_v2,
         "monophonic_cases_passing_within50c_and_70pct_coverage_v2_candidate": c9_within50_v2,
+        "monophonic_cases_passing_within50c_and_70pct_coverage_v3_baseline": c8_within50_v3,
+        "monophonic_cases_passing_within50c_and_70pct_coverage_v3_candidate": c9_within50_v3,
         "violin_track190_dyad_verification": v190_summary,
         "cases": comparisons,
     }
@@ -1387,7 +2398,8 @@ def main() -> None:
     print(
         f"Rendered WAV verification ({args.evaluator_version}) complete: "
         f"v1 within50c+70%cov={c8_within50_v1}->{c9_within50_v1}; "
-        f"v2 within50c+70%cov={c8_within50_v2}->{c9_within50_v2}"
+        f"v2 within50c+70%cov={c8_within50_v2}->{c9_within50_v2}; "
+        f"v3 within50c+70%cov={c8_within50_v3}->{c9_within50_v3}"
     )
 
 

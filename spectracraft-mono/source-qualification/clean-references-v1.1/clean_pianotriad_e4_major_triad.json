@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.1.0",
+  "characterized_before_spectracraft": true,
+  "characterized_at_utc": "2026-12-04T18:54:25Z",
+  "case_id": "clean_pianotriad_e4_major_triad",
+  "level": "L5",
+  "source_catalog_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+  "display_family": "Keyboards & Free-Reed",
+  "dataset": "Audio Piano Triad Dataset (Zenodo 5217057)",
+  "license": "CC BY 4.0",
+  "publisher_checksum": "archive_md5:ff7fe906882afb050c5bace949e4b508;zip_crc32:7b5f1168",
+  "upstream_original_sha256": "94de1b2176daec3e40cdbfe01ba82b33593f722fdb7344238fa53e68e71da6e5",
+  "expected_wav_sha256": "94de1b2176daec3e40cdbfe01ba82b33593f722fdb7344238fa53e68e71da6e5",
+  "signal_cleanliness": {
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_format": "PCM16",
+    "frame_count": 64000,
+    "duration_s": 4.0,
+    "peak_dbfs": -12.95,
+    "active_rms_dbfs": -31.51,
+    "noise_floor_dbfs": -95.25,
+    "estimated_snr_db": 63.74,
+    "clipped_sample_count": 0,
+    "dc_offset": -2.6e-06,
+    "active_onset_s": 0.08,
+    "active_offset_s": 2.64
+  },
+  "independent_f0_characterization": {
+    "mode": "polyphonic_triad",
+    "published_triad_midis": [
+      64,
+      68,
+      71
+    ],
+    "published_triad_hz_a440": [
+      329.628,
+      415.305,
+      493.883
+    ]
+  },
+  "expected_events": [
+    {
+      "kind": "pitched",
+      "onset_s": 0.08,
+      "offset_s": 3.934,
+      "hz": 329.6276
+    },
+    {
+      "kind": "pitched",
+      "onset_s": 0.08,
+      "offset_s": 3.934,
+      "hz": 415.3047
+    },
+    {
+      "kind": "pitched",
+      "onset_s": 0.08,
+      "offset_s": 3.934,
+      "hz": 493.8833
+    }
+  ],
+  "parent_v1_0_annotation_reference": "clean-references/clean_pianotriad_e4_major_triad.json",
+  "parent_v1_0_annotation_sha256": "028ba44b71c1e4d2be5d473d1acad408c05c6daac58eb63389d544fc7b0ad184",
+  "derived_strictly_from_original_source_wav": true,
+  "acoustic_regime_decomposition": {
+    "background_pre_onset_interval_s": [
+      0.0,
+      0.02
+    ],
+    "active_excitation_interval_s": [
+      0.08,
+      2.64
+    ],
+    "passive_periodic_resonance_interval_s": [
+      2.64,
+      3.934
+    ],
+    "actual_note_termination_s": 3.934,
+    "audible_decay_end_s": 4.0,
+    "background_post_termination_interval_s": [
+      4.0,
+      4.0
+    ],
+    "background_noise_floor_dbfs": -95.25
+  },
+  "dynamic_floor_characterization": {
+    "orig_active_frames_below_minus46dbfs_fraction": 0.0,
+    "orig_full_note_frames_below_minus46dbfs_fraction": 0.1875,
+    "dry_active_frames_below_minus46dbfs_fraction": 0.0312,
+    "passive_resonance_orig_mean_dbfs": -46.45,
+    "passive_resonance_orig_snr_above_room_db": 48.8,
+    "passive_resonance_dry_mean_dbfs": -45.86,
+    "passive_resonance_periodic_pitch_frames": 32,
+    "passive_resonance_median_cents_from_sustain": null,
+    "passive_resonance_reattack_detected": false
+  },
+  "revision_history": [
+    {
+      "version": "1.0.0",
+      "sha256": "028ba44b71c1e4d2be5d473d1acad408c05c6daac58eb63389d544fc7b0ad184",
+      "note": "Initial automated characterization using active_thresh = max(noise_floor*6, max_rms*0.15, 1e-3)."
+    },
+    {
+      "version": "1.1.0",
+      "boundary_updated": true,
+      "v1_0_offset_s": 2.64,
+      "v1_1_offset_s": 3.934,
+      "scientific_rationale": "Original publisher WAV exhibits 1.29s of passive periodic instrument resonance in [2.64s, 3.93s] at 48.8 dB above room floor (-95.25 dBFS) with 31 YIN-periodic frames (d'(tau) <= 0.30) and no re-attack; v1.0.0 max_rms*0.15 (-16.48 dB) truncated natural decay."
+    }
+  ]
+}

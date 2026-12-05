@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.1.0",
+  "characterized_before_spectracraft": true,
+  "characterized_at_utc": "2026-12-04T18:53:56Z",
+  "case_id": "clean_tinysol_flute_c5_pp",
+  "level": "L1",
+  "source_catalog_id": "winds___woodwinds_concert_flute__c_",
+  "display_family": "Winds \u2014 Woodwinds",
+  "dataset": "TinySOL v6.0 (Zenodo 3685367, IRCAM Studio)",
+  "license": "CC BY 4.0",
+  "publisher_checksum": "archive_md5:36030a7fe389da86c3419e5ee48e3b7f;metadata_md5:a86c9bb115f69e61f2f25872e397fc4a",
+  "upstream_original_sha256": "fc6b9337882d803bc19dd3cac4fe793974b466bf5256c669fc2079304e7e3108",
+  "expected_wav_sha256": "fc6b9337882d803bc19dd3cac4fe793974b466bf5256c669fc2079304e7e3108",
+  "signal_cleanliness": {
+    "sample_rate_hz": 44100,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_format": "PCM16",
+    "frame_count": 276605,
+    "duration_s": 6.272222,
+    "peak_dbfs": -40.77,
+    "active_rms_dbfs": -47.81,
+    "noise_floor_dbfs": -66.6,
+    "estimated_snr_db": 18.79,
+    "clipped_sample_count": 0,
+    "dc_offset": 7e-07,
+    "active_onset_s": 0.02,
+    "active_offset_s": 6.18
+  },
+  "independent_f0_characterization": {
+    "mode": "single_isolated_note",
+    "published_midi": 72,
+    "published_hz_a440": 523.2511,
+    "independent_yin_unrestricted_median_hz": 523.0668,
+    "independent_yin_bounded_median_hz": 523.0668,
+    "independent_reference_f0_hz": 527.3599,
+    "yin_vs_spectral_comb_cents": -14.15,
+    "deviation_from_a440_cents": 13.54,
+    "spectral_comb_f0_hz": 527.3599,
+    "h1_power_fraction": 0.92244,
+    "h2_power_fraction": 0.02496,
+    "upper_odd_power_fraction_h3_h5_h7": 0.0455,
+    "h1_vs_h2_db": 15.68,
+    "dominant_harmonic_number": 1
+  },
+  "expected_events": [
+    {
+      "kind": "pitched",
+      "onset_s": 0.02,
+      "offset_s": 6.18,
+      "hz": 527.3599
+    }
+  ],
+  "parent_v1_0_annotation_reference": "clean-references/clean_tinysol_flute_c5_pp.json",
+  "parent_v1_0_annotation_sha256": "3b10a9ff94c0a2e8f904b1611c2273c7a1b637897397e3204b07bfc1c6924a14",
+  "derived_strictly_from_original_source_wav": true,
+  "acoustic_regime_decomposition": {
+    "background_pre_onset_interval_s": [
+      0.0,
+      0.0
+    ],
+    "active_excitation_interval_s": [
+      0.02,
+      6.18
+    ],
+    "passive_periodic_resonance_interval_s": [
+      6.18,
+      6.2197
+    ],
+    "actual_note_termination_s": 6.2197,
+    "audible_decay_end_s": 6.24,
+    "background_post_termination_interval_s": [
+      6.24,
+      6.2722
+    ],
+    "background_noise_floor_dbfs": -66.6
+  },
+  "dynamic_floor_characterization": {
+    "orig_active_frames_below_minus46dbfs_fraction": 1.0,
+    "orig_full_note_frames_below_minus46dbfs_fraction": 1.0,
+    "dry_active_frames_below_minus46dbfs_fraction": 1.0,
+    "passive_resonance_orig_mean_dbfs": null,
+    "passive_resonance_orig_snr_above_room_db": null,
+    "passive_resonance_dry_mean_dbfs": null,
+    "passive_resonance_periodic_pitch_frames": 0,
+    "passive_resonance_median_cents_from_sustain": null,
+    "passive_resonance_reattack_detected": false
+  },
+  "revision_history": [
+    {
+      "version": "1.0.0",
+      "sha256": "3b10a9ff94c0a2e8f904b1611c2273c7a1b637897397e3204b07bfc1c6924a14",
+      "note": "Initial automated characterization using active_thresh = max(noise_floor*6, max_rms*0.15, 1e-3)."
+    },
+    {
+      "version": "1.1.0",
+      "boundary_updated": false,
+      "v1_0_offset_s": 6.18,
+      "v1_1_offset_s": 6.18,
+      "scientific_rationale": "Retained v1.0.0 event boundaries unchanged (either < 0.25s post-offset periodic resonance, melodic contour without fixed single-note event list, or rapid room-floor termination)."
+    }
+  ]
+}
