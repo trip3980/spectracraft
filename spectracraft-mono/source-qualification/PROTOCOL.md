@@ -33,23 +33,25 @@ Acquire locally owned or appropriately licensed recordings (do not commit third-
 
 ## 3. Execution Commands (Rust Host Required)
 
+> **Active Validation Governance (`SC-VALIDATE-01`, `SPECTRACRAFT_BIBLE.md` §22 — Adopted `2026-12-19`)**: Validate **one instrument family at one quality level at a time, starting with clean strings** (`docs/checkpoints/checkpoint9/STRINGS_FIRST_CLEAN_VALIDATION_PLAN.md`). Require a repeatable pass against known reference values and freeze that result in `docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md` before running another family, quality level, or full multi-family manifest sweep. In container environments, always set `CARGO_TARGET_DIR` (and output evidence paths) outside synchronized `/app/applet` (e.g., `CARGO_TARGET_DIR=/tmp/spectracraft-target`).
+
 ```sh
 # Regenerate 138-source coverage matrix from catalog
 node scripts/generate-source-qualification-matrix.mjs
 
-# Run qualification manifest (controls + any locally supplied real recordings)
-cargo run --release --locked --manifest-path spectracraft-mono/Cargo.toml --bin spectracraft-qa -- \
+# Historical full-manifest command (paused during SC-VALIDATE-01 single-family clean-strings validation)
+CARGO_TARGET_DIR=/tmp/spectracraft-target cargo run --release --locked --manifest-path spectracraft-mono/Cargo.toml --bin spectracraft-qa -- \
   qualify-sources \
   spectracraft-mono/source-qualification/manifest.json \
   spectracraft-mono/source-qualification/criteria.json \
-  target/qualification-evidence/latest
+  /tmp/qualification-evidence/latest
 
-# Run a single case ID
-cargo run --release --locked --manifest-path spectracraft-mono/Cargo.toml --bin spectracraft-qa -- \
+# Run a single case ID (standard SC-VALIDATE-01 single-family / single-case mode)
+CARGO_TARGET_DIR=/tmp/spectracraft-target cargo run --release --locked --manifest-path spectracraft-mono/Cargo.toml --bin spectracraft-qa -- \
   qualify-sources \
   spectracraft-mono/source-qualification/manifest.json \
   spectracraft-mono/source-qualification/criteria.json \
-  target/qualification-evidence/single-case \
+  /tmp/qualification-evidence/single-case \
   --case ctrl_guitar_plucked_arpeggio
 
 # Run separated solo-instrument tests (synthetic control vs explicit real archive)

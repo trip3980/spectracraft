@@ -1,20 +1,36 @@
 # SpectraCraft Permanent Living Development Roadmap (`SC-ROADMAP-01`)
 
-- **Governing Bible Requirements**: `SC-ROADMAP-01`, `SC-GOV-05`, `SC-REGRESS-01`, `SC-CONTINUITY-01`, `SC-RESOURCE-01`, `SC-ACOUSTIC-01` (`SPECTRACRAFT_BIBLE.md` Sections 00, 10, 14, 19, 22)
+- **Governing Bible Requirements**: `SC-ROADMAP-01`, `SC-VALIDATE-01`, `SC-GOV-05`, `SC-REGRESS-01`, `SC-CONTINUITY-01`, `SC-RESOURCE-01`, `SC-ACOUSTIC-01` (`SPECTRACRAFT_BIBLE.md` Sections 00, 10, 14, 19, 22)
 - **Authoritative Consultation Rule**: Every human or AI engineering session MUST consult this roadmap before starting new work and update affected entries before ending the session. No significant discovery, defect, hypothesis, limitation, rejected approach, or deferred feature may remain exclusively in conversation history or transient logs.
-- **Current Baseline**: GitHub `main` commit `d98a82fece25a80d08589e3bc2270f10a64888ef` (`record_revision: 16` -> active `record_revision: 17` continuation), GitHub Actions Run `47546810096` (`8/10` jobs `PASS`, `2/10` jobs `FAIL`).
+- **Current Baseline**: GitHub `main` commit `d98a82fece25a80d08589e3bc2270f10a64888ef` (`record_revision: 16`) + local `record_revision: 18` workspace (`SOURCE-SHA256.json`: `a49050bbd45ee74835e01abec3645ab623551091ceea243bc14562838cd7e968`, `70/70` match; `13/13` clean bowed-string baselines `CSB-STR-01`, `CSB-STR-02`, and `CSB-STR-03` **verified & frozen `2026-12-20`** under `SC-VALIDATE-01`; broad multi-family sweeps remain paused).
+
+---
+
+## 0. Active Strings-First One-Family-at-a-Time Validation Sequence (`SC-VALIDATE-01` — Adopted `2026-12-19`)
+
+> **Standing Rule (`SC-VALIDATE-01`)**: **Validate one instrument family at one quality level at a time. Start with clean strings. Require a repeatable pass against known reference values, then preserve that result as a regression baseline before expanding to another family or quality level.**
+
+Broad multi-family qualification sweeps (`22`-case canonical + `37`-case clean + `6`-case holdout in a single campaign) are **paused** until each single-family clean tier below passes repeatably and is frozen in `docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md`:
+
+1. **Step S1 (`VERIFIED & PROTECTED`, `2026-12-20`) — Clean Isolated Bowed Violin Pass 1 (`CSB-STR-01`, `RD-STRINGS-001`, `2/2 PASS`)**: Verified repeatable Run-1/Run-2/`V04` cues-only bit-identity across `TinySOL v6.0` `Vn-ord-A4-mf-2c-N.wav` (`50c = 1.0000`, `MAE = 7.855 c`, `oct_err = 0`, `onset_err = 20 ms`) and `ctrl_clean_violin_single_and_fifth_overlap_v1` (`2:3` fifth `440.00 + 659.26 Hz` `dual_voice_retention = 1.0000` [`27/27`], `extra = 0`, `subharm = 0`) in `docs/checkpoints/checkpoint9/clean-strings-pass1-csb-str-01.json` (`6f8f5d9a...`).
+2. **Step S2 (`VERIFIED & PROTECTED`, `2026-12-20`) — Clean Isolated Bowed Violin Register & Interval Expansion (`CSB-STR-02`, `4/4 PASS`)**: Verified `TinySOL v6.0` `Vn-ord-G3-mf`, `Vn-ord-E5-mf`, and `Vn-ord-E6-mf` (`50c = 1.0000`, `oct_err = 0`, `onset_err <= 45 ms`, including resolving the `10 ms` 2-hop `1311 -> 656 -> 1312 Hz` bow-grain sub-octave dip on `E6`) plus `ctrl_clean_violin_fourth_overlap_v1` (`3:4` fourth `638.00 + 850.67 Hz` `dual_voice_retention = 1.0000` [`27/27`], `extra = 0`) in `docs/checkpoints/checkpoint9/clean-strings-pass2-csb-str-02.json` (`1c5a1df8...`). *(Open supplement tracked honestly: acquire a freely licensed real-studio bowed double-stop recording with publisher-annotated note start/end timestamps when available.)*
+3. **Step S3 (`VERIFIED & PROTECTED`, `2026-12-20`) — Remaining Clean Isolated Bowed Strings (`Viola`, `Cello`, `Contrabass`, `CSB-STR-03`, `7/7 PASS`)**: Verified `TinySOL v6.0` (`CC BY 4.0`) `Va-ord-C3/D4-mf`, `Vc-ord-C2/C3/C4-mf`, and `Cb-ord-E1/E2-mf` (`50c = 1.0000` on all `7/7`, `oct_err = 0`, `onset_err = 0–45 ms`, `0` post-release re-attacks, `0.00%` silent false voicing) in `docs/checkpoints/checkpoint9/clean-strings-pass3-csb-str-03.json` (`f6097b61...`).
+4. **Step S4 (Immediate Next Pass) — Clean Isolated Plucked Strings (`Guitar` Single-Note -> Multi-String Chords, `CSB-STR-04`)**: Validate clean hexaphonic/isolated plucked guitar single notes (`RD-DSP-001`), then clean multi-string chords under neutral `Profile A0`, and freeze `CSB-STR-04` before returning to room-miked `GuitarSet` (`RD-POLY-001`) or advancing to Step S5.
+5. **Step S5 — Next Single Clean Instrument Family (One Family at a Time)**: Advance sequentially through clean keyboards (`Piano`), clean woodwinds (`Flute`, `Clarinet`, `Oboe`, `Bassoon`), clean brass (`Trumpet`, `Trombone`, `French Horn`, `Tuba`), and clean solo voice (`VocalSet`), one family at one clean quality level per campaign.
+6. **Step S6 — Second Quality Level (Room-Miked / Expressive Real Recordings, One Family at a Time)**: Only after clean isolated tiers are locked as regression baselines, validate room-miked recordings one family at a time (`Medley-solos-DB`, `Pamies-Vila`, `GuitarSet` solo mic).
+7. **Step S7 — Long-Term Clean-Profile Reference Comparison Layer (`RD-PROFILE-001`, Deferred)**: Use verified clean-family baselines strictly for deterministic reference comparison (classifying incoming audio as matching the tested clean profile, containing measurable out-of-profile content, or falling beyond available evidence — never auto-stripping mismatches and always preserving the incoming performance's notes, timing, and expression).
 
 ---
 
 ## 1. Domain Index (All 18 Required Engineering Domains)
 
-1. **Discovered Acoustic Defects**: `RD-ACOUSTIC-001`, `RD-ACOUSTIC-002`
+1. **Discovered Acoustic Defects**: `RD-STRINGS-001`, `RD-ACOUSTIC-001`, `RD-ACOUSTIC-002`
 2. **Recommended DSP Improvements**: `RD-DSP-001`, `RD-DSP-002`
 3. **Fundamental Detection Limitations**: `RD-F0-001`, `RD-F0-002`
 4. **Polyphonic Reconstruction Limitations**: `RD-POLY-001`, `RD-POLY-002`
 5. **Evaluator Deficiencies**: `RD-EVAL-001`, `RD-EVAL-002`
 6. **Reference Annotation Limitations**: `RD-BOUND-001`, `RD-BOUND-002`
-7. **Mathematical and Physical Modeling Opportunities**: `RD-PHYS-001`, `RD-PHYS-002`
+7. **Mathematical and Physical Modeling Opportunities**: `RD-PHYS-001`, `RD-PHYS-002`, `RD-PROFILE-001`
 8. **Architectural Risks**: `RD-ARCH-001`
 9. **Performance Optimization Opportunities**: `RD-PERF-001`
 10. **Resource-Management Improvements**: `RD-RES-001`
@@ -31,46 +47,59 @@
 
 ## 2. Prioritized Roadmap Entries (11 Mandatory Fields per Entry)
 
-### P0 — Active Checkpoint 9 Continuation Acoustic Foundation & Evaluator Integrity
+### P0 — Active Strings-First Clean Validation Gate (`SC-VALIDATE-01`) & Preserved Revision 17 Foundation
+
+#### `RD-STRINGS-001` — Clean Bowed-String Single-Note & Two-Note Overlap Validation Baselines (`CSB-STR-01`, `CSB-STR-02`, `CSB-STR-03`)
+1. **Persistent tracking identifier**: `RD-STRINGS-001`
+2. **Supporting evidence or research rationale**: Multi-family qualification runs obscured whether SpectraCraft can repeatably read and reconstruct a known-clean string performance without cross-family resource contention. Executed Steps `S1–S3` sequentially across all `11` `CC BY 4.0` `TinySOL v6.0` `ordinario mf` bowed-string recordings (`Violin G3/A4/E5/E6`, `Viola C3/D4`, `Cello C2/C3/C4`, `Contrabass Arco E1/E2`) plus controlled `48 kHz` `2:3` fifth (`440.00 + 659.26 Hz`) and `3:4` fourth (`638.00 + 850.67 Hz`) simultaneous two-note overlaps (`13/13` fixtures).
+3. **Current implementation status & `SC-GOV-05` class**: `Verified` (`2026-12-20`, `13/13 PASS` across `CSB-STR-01` `2/2`, `CSB-STR-02` `4/4`, `CSB-STR-03` `7/7`; `24/24` `acoustic_fundamental_regressions` PASS) · `Protected improvement` (`SC-VALIDATE-01`, `SC-REGRESS-01`).
+4. **Affected components**: `spectracraft-mono/src/reperform.rs` (`69dd1a5d...`: `p05`-adaptive `BowedLowWidePitched` noise floor + causal `H1..H18` harmonic-comb onset backtrack + `2..=3`-hop `> 450c` octave bow-grain bridge + spectrally backed `2:3` fifth secondary-voice hypothesis admission), `spectracraft-mono/tests/acoustic_fundamental_regressions.rs` (`7091c453...`, `24/24 PASS`), `scripts/validate-clean-strings.py` (`f7b3ab7a...`), `docs/checkpoints/checkpoint9/clean-strings-pass{1,2,3}-csb-str-0{1,2,3}.json`, `docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md`.
+5. **Development priority**: `P0` (Completed & frozen for clean studio `ordinario mf` bowed strings; guards all future DSP edits).
+6. **Implementation prerequisites**: Met (`SOURCE-SHA256.json` `a49050bb...` `70/70`, `CARGO_TARGET_DIR=/tmp/spectracraft-target`, `CARGO_INCREMENTAL=0`, `CARGO_BUILD_JOBS=1`).
+7. **Expected engineering benefit**: Locks in a deterministic, repeatable `13/13` clean bowed-string regression baseline (`100.00%` within-`50c`, `0` wrong-octave frames, `0–45 ms` onset error, `100.00%` dual-voice overlap retention, `0` false extra/subharmonic voices).
+8. **Potential regression risks**: Protected against regression by `24/24` deterministic Rust tests in `acoustic_fundamental_regressions.rs` and `scripts/validate-clean-strings.py`.
+9. **Measurable completion criteria**: Met — all `13/13` fixtures pass `Run 1 == Run 2 == V04` cues-only synthesis and all pre-declared pitch/octave, timing, and simultaneous-voice criteria, and `CSB-STR-01..03` are frozen in `PROTECTED_REGRESSION_REGISTRY.md`.
+10. **Relevant Bible requirement identifiers**: `SC-VALIDATE-01`, `SC-ACOUSTIC-01`, `SC-REGRESS-01`, `SC-RESOURCE-01`, `SC-DSP-01..06`.
+11. **Dependencies on other development objectives**: Unlocks Step `S4` (`CSB-STR-04` clean isolated plucked strings).
 
 #### `RD-ACOUSTIC-001` — Bowed-String Simultaneous Double-Stop Voice Coverage Drop (`real_medley_solos_violin_track190`)
 1. **Persistent tracking identifier**: `RD-ACOUSTIC-001`
 2. **Supporting evidence or research rationale**: In `FOUR_WAY_EVALUATOR_AND_ENGINE_ATTRIBUTION.json`, simultaneous 2-voice coverage (`Eb5 ≈ 638.0 Hz` + `Ab5 ≈ 850.6 Hz`, `3:4` perfect fourth across `[1.15..2.45 s]`) under blind `v2` dropped from `0.8710` (`27/31` frames in `59acdba6`) to `0.7097` (`22/31` frames in `d98a82fe` / `rev 16`) even as monophonic contour raw octave error improved `75.45% -> 65.09%`. Code diff `59acdba6..d98a82fe` shows dyad-capable (`max_poly_voices == 2`) streams were excluded from `supports_triad_hold` beat-null continuity (`poly_hold_frames`) and lowest-chord-tone Voice 0 anchoring (`reperform.rs:5921, 6098, 6121`), causing Voice 0/Voice 1 role swaps (`638 <-> 850.6 Hz`) whose `< 120–140 ms` secondary segments get pruned by `run_b - run_a < 14` / `sb - sa < 12` (`reperform.rs:6826, 6843`).
-3. **Current implementation status & `SC-GOV-05` class**: `In Progress` · `Known limitation` -> active Stage 4 remediation target.
+3. **Current implementation status & `SC-GOV-05` class**: `Implemented` in Revision 17 (`reperform.rs` `79fc4511...`, `acoustic_fundamental_regressions.rs` `734f202c...` `20/20 PASS`; `violin_track190` `[1.15..2.45 s]` `v2` simultaneous coverage restored `0.7097 -> 0.9355` with `0.00%` false voices in earlier `2026-12-05` run; broad multi-family re-qualification **paused `2026-12-19`** behind `RD-STRINGS-001` clean-violin validation) · `Protected improvement` candidate pending `CSB-STR-01` & Step S6 room-string pass.
 4. **Affected components**: `spectracraft-mono/src/reperform.rs` (`analyze_pitched_with_config` dyad stream continuity & secondary-voice harmonic ownership), `spectracraft-mono/tests/acoustic_fundamental_regressions.rs`.
-5. **Development priority**: `P0` (Immediate — Stage 4).
+5. **Development priority**: `P0` (Code preserved in Revision 17; validated next via `RD-STRINGS-001` clean violin Pass 1 before returning to room-miked `Medley-solos-DB`).
 6. **Implementation prerequisites**: Stage 2 baseline reproduction (`d98a82fe`) and Stage 3 protected baselines (`PRB-01..PRB-14`) recorded.
 7. **Expected engineering benefit**: Restores sustained simultaneous 2-voice reconstruction on acoustic double-stops through phase-beating nulls without introducing virtual subharmonics or false extra voices.
 8. **Potential regression risks**: Over-holding `prev_hz` on genuine monophonic transitions or introducing false secondary voices on monophonic/triad sources (`PRB-01`, `PRB-02`, `PRB-05`, `PRB-06`, `PRB-08`).
-9. **Measurable completion criteria**: Deterministic `3:4` beating double-stop unit test passes; `real_medley_solos_violin_track190` `v2` simultaneous 2-voice coverage in `[1.15..2.45 s]` recovers to `>= 0.8710` with `false_voice_frame_rate == 0.0` and zero regressions on `PRB-01..PRB-14`.
-10. **Relevant Bible requirement identifiers**: `SC-ACOUSTIC-01`, `SC-REGRESS-01`, `SC-DSP-05`, `SC-DSP-06`.
-11. **Dependencies on other development objectives**: Unblocks Stage 15 Final Acoustic Qualification.
+9. **Measurable completion criteria**: Deterministic `3:4` beating double-stop unit test passes (`20/20`); clean violin overlap Pass 1 (`CSB-STR-01`) passes repeatably; `real_medley_solos_violin_track190` `v2`/`v3` simultaneous 2-voice coverage in `[1.15..2.45 s]` holds `>= 0.8710` (`0.9355` measured) with `false_voice_frame_rate == 0.0`.
+10. **Relevant Bible requirement identifiers**: `SC-VALIDATE-01`, `SC-ACOUSTIC-01`, `SC-REGRESS-01`, `SC-DSP-05`, `SC-DSP-06`.
+11. **Dependencies on other development objectives**: Feeds directly into `RD-STRINGS-001` (`CSB-STR-01`).
 
 #### `RD-EVAL-001` — High-Register Fundamental Ceiling, Boxcar Downsampling Aliasing & Formant-Reference Disagreements in Evaluators
 1. **Persistent tracking identifier**: `RD-EVAL-001`
 2. **Supporting evidence or research rationale**: Three distinct scorer/evaluator discrepancies were isolated in `d98a82fe` evidence: (a) `scripts/verify-rendered-frequencies.py` line `1113` caps unannotated original-reference YIN at `max_hz = 1200.0 Hz` and downsamples `44.1/48 kHz -> 14.7/12 kHz` via an un-anti-aliased 3-sample boxcar average (`lines 129–140`), attenuating `H4..H6` of high-register violin (`E6 = 1318.5 Hz`, `Eb6 = 1244.5 Hz`) and forcing unannotated pitches `> 1200 Hz` down an octave; (b) in `clean-reference-checkpoint9-a0.json`, `clean_tinysol_violin_e6_mf` (`1318.51 Hz`) scores `1.0000` in `v1`/`v2` and `0.9764` in `contour`, yet `0.6977` in `mono_yin_v1_1` (`source_qualification.rs` downsampled YIN lag resolution + `-46 dBFS` taper gate); (c) on `clean_tinysol_bassoon_e4_mf` (`329.63 Hz`), `continuous_pitch_frame_accuracy = 1.0000` (`0%` octave error vs true note), while `contour` naive YIN on the *original* recording locks onto formant `H2 = 659 Hz` and falsely reports `100%` contour octave difference.
-3. **Current implementation status & `SC-GOV-05` class**: `In Progress` · `Verified discovery` & `Development recommendation` (Stage 5).
-4. **Affected components**: `scripts/verify-rendered-frequencies.py` (add versioned `v3` alongside intact `v1` and `v2`), `scripts/test-independent-evaluators.py` (expand from `6` to `>= 14` deterministic known-frequency fixtures); `spectracraft-mono/src/source_qualification.rs` kept frozen per governance and documented for a future versioned Rust scorer bump.
-5. **Development priority**: `P0` (Immediate — Stage 5).
+3. **Current implementation status & `SC-GOV-05` class**: `Verified` (`2026-12-20`, `scripts/verify-rendered-frequencies.py` `f34b5177...` with versioned `v3` + single-fixture CLI mode, `scripts/test-independent-evaluators.py` `2204ca05...` **`17/17 PASS`**) · `Verified discovery` & `Protected improvement`.
+4. **Affected components**: `scripts/verify-rendered-frequencies.py` (versioned `v3` + `--single-fixture` CLI mode alongside intact `v1` and `v2`), `scripts/test-independent-evaluators.py` (`17` deterministic known-frequency & CLI scenarios); `spectracraft-mono/src/source_qualification.rs` kept frozen per governance and documented for a future versioned Rust scorer bump (`RD-EVAL-002`).
+5. **Development priority**: `P0` (Verified & active in `scripts/validate-clean-strings.py`).
 6. **Implementation prerequisites**: Preserve frozen `criteria.json` and keep historical `v1` and `v2` evaluators intact for 4-way attribution.
-7. **Expected engineering benefit**: Cleanly separates genuine Stage 1 reconstruction errors from evaluator `1200 Hz` ceiling, boxcar aliasing, and original-recording formant YIN errors across all 14 deterministic test scenarios.
-8. **Potential regression risks**: Altering `v1` or `v2` in place would invalidate historical comparability; mitigated by strict versioned `v3` addition and 4-way attribution tables.
-9. **Measurable completion criteria**: `scripts/test-independent-evaluators.py` passes `>= 14/14` deterministic known-frequency fixtures (covering all 14 categories in Directive Section 10); `v1` and `v2` outputs on unchanged WAVs remain byte/value identical; `v3` eliminates the `1200 Hz` ceiling and boxcar aliasing on high-register violin (`>= 1318.5 Hz`).
-10. **Relevant Bible requirement identifiers**: `SC-ACOUSTIC-01`, `SC-DSP-05`, `SC-REGRESS-01`, `SC-GOV-02`.
-11. **Dependencies on other development objectives**: Feeds directly into Stage 15 4-way attribution.
+7. **Expected engineering benefit**: Cleanly separates genuine Stage 1 reconstruction errors from evaluator `1200 Hz` ceiling, boxcar aliasing, and original-recording formant YIN errors across all deterministic test scenarios.
+8. **Potential regression risks**: Altering `v1` or `v2` in place would invalidate historical comparability; mitigated by strict versioned `v3` addition.
+9. **Measurable completion criteria**: Met — `scripts/test-independent-evaluators.py` passes `17/17` deterministic fixtures; `v1` and `v2` outputs on unchanged WAVs remain identical; `v3` evaluates `CSB-STR-01..03` without `1200 Hz` ceiling or boxcar aliasing.
+10. **Relevant Bible requirement identifiers**: `SC-VALIDATE-01`, `SC-ACOUSTIC-01`, `SC-DSP-05`, `SC-REGRESS-01`, `SC-GOV-02`.
+11. **Dependencies on other development objectives**: Supports `RD-STRINGS-001` and all subsequent single-family passes.
 
 #### `RD-BOUND-001` — Clean-Reference `-16.48 dB` Post-Offset Periodic Resonance (`23` Cases) & Frozen `-46 dBFS` Scorer Floor on Quiet `pp` Sources
 1. **Persistent tracking identifier**: `RD-BOUND-001`
-2. **Supporting evidence or research rationale**: `docs/checkpoints/checkpoint9/CLEAN_REFERENCE_BOUNDARY_AND_PARTITION_AUDIT.md` demonstrates that `23/37` `clean-reference-manifest.json` (`v1.0.0`) cases have genuine periodic instrument resonance (`> 10 dB` SNR, YIN `d' <= 0.30`) continuing `0.26 s` to `2.70 s` past `v1.0.0`'s `max_rms * 0.15` (`-16.48 dB`) offset threshold, causing `±50 ms` `pitched_offset_precision/recall` failures when Stage 1 faithfully preserves natural decay. Separately, `source_qualification.rs`'s frozen `mono_yin_v1_1` `-46.02 dBFS` (`5e-3`) gate marks calibrated `pp` notes (`tuba_fs1_pp`, `flute_c4_pp`, `flute_c5_pp`, `viola_d4_mf` taper) unvoiced (`0` candidate frames on `tuba_fs1_pp` despite `91.18%` `v2` coverage at `13.99 c` MAE).
-3. **Current implementation status & `SC-GOV-05` class**: `In Progress` · `Verified discovery` & `Known limitation` (Stage 6).
-4. **Affected components**: `spectracraft-mono/source-qualification/clean-reference-manifest-v1.1.json` (versioned companion manifest + sidecars, preserving `clean-reference-manifest.json` `v1.0.0` `994efc5d...` untouched), `docs/checkpoints/checkpoint9/STAGE6_BOUNDARY_AND_DYNAMIC_INTEGRITY.md`.
-5. **Development priority**: `P0` (Immediate — Stage 6).
-6. **Implementation prerequisites**: Reacquired `37`-case clean-reference WAV corpus on disk to measure active excitation end, passive periodic resonance end, and room noise floor per recording.
-7. **Expected engineering benefit**: Distinguishes genuine engine onset/offset defects from `v1.0.0` `-16.48 dB` annotation truncation and `-46 dBFS` quiet-source gating without truncating acoustic decay, normalizing quiet `pp` dynamics, or retroactively altering `v1.0.0` historical failures.
-8. **Potential regression risks**: Retroactively overwriting `v1.0.0` would violate `SC-ACOUSTIC-01` anti-masking rules; mitigated by keeping `clean-reference-manifest.json` (`v1.0.0`) frozen as primary historical baseline and evaluating `v1.1.0` side-by-side with explicit per-case rationale.
-9. **Measurable completion criteria**: Every one of the `23` resonance-truncated cases and `4` sub-`-46 dBFS` quiet cases is measured and documented with active-excitation, passive-resonance, and noise-floor timestamps; `clean-reference-manifest.json` (`994efc5d...`) and `criteria.json` (`32e0ac43...`) remain byte-identical; side-by-side `v1.0.0` vs `v1.1.0` `A0` evaluation separates annotation-boundary failures from true engine segmentation errors.
-10. **Relevant Bible requirement identifiers**: `SC-ACOUSTIC-01`, `SC-DSP-03`, `SC-DSP-05`, `SC-EXPORT-02`, `SC-REGRESS-01`.
-11. **Dependencies on other development objectives**: Informs future `RD-BOUND-002` two-stage onset/active-release/passive-resonance annotation schema.
+2. **Supporting evidence or research rationale**: `docs/checkpoints/checkpoint9/CLEAN_REFERENCE_BOUNDARY_AND_PARTITION_AUDIT.md` and `STAGE6_BOUNDARY_AND_DYNAMIC_INTEGRITY.md` demonstrate that `23/37` `clean-reference-manifest.json` (`v1.0.0`) cases have genuine periodic instrument resonance (`> 10 dB` SNR, YIN `d' <= 0.30`) continuing `0.26 s` to `2.70 s` past `v1.0.0`'s `max_rms * 0.15` (`-16.48 dB`) offset threshold, causing `±50 ms` `pitched_offset_precision/recall` failures when Stage 1 faithfully preserves natural decay. Separately, `source_qualification.rs`'s frozen `mono_yin_v1_1` `-46.02 dBFS` (`5e-3`) gate marks calibrated `pp` notes (`tuba_fs1_pp`, `flute_c4_pp`, `flute_c5_pp`, `viola_d4_mf` taper) unvoiced.
+3. **Current implementation status & `SC-GOV-05` class**: `Implemented` on disk (`clean-reference-manifest-v1.1.json` `39c78514...` + `37/37` `clean-references-v1.1/*.json` sidecars + `stage6-boundary-and-dynamic-integrity.json` `382726e7...`; broad multi-family scoring paused `2026-12-19` so `v1.1` active-release vs passive-resonance boundaries are consumed one family at a time starting with `clean_tinysol_violin_a4_mf` in `RD-STRINGS-001`) · `Verified discovery` & `Known limitation`.
+4. **Affected components**: `spectracraft-mono/source-qualification/clean-reference-manifest-v1.1.json` (versioned companion manifest + `37` sidecars, preserving `clean-reference-manifest.json` `v1.0.0` `994efc5d...` untouched), `docs/checkpoints/checkpoint9/STAGE6_BOUNDARY_AND_DYNAMIC_INTEGRITY.md`.
+5. **Development priority**: `P0` (Preserved on disk; active-vs-passive release regime decomposition applied in `RD-STRINGS-001`).
+6. **Implementation prerequisites**: Keep `clean-reference-manifest.json` (`994efc5d...`) and `criteria.json` (`32e0ac43...`) frozen and untouched.
+7. **Expected engineering benefit**: Distinguishes genuine engine onset/offset defects from `v1.0.0` `-16.48 dB` annotation truncation without truncating acoustic decay or retroactively altering `v1.0.0` historical failures.
+8. **Potential regression risks**: Retroactively overwriting `v1.0.0` would violate `SC-ACOUSTIC-01` anti-masking rules; mitigated by keeping `clean-reference-manifest.json` (`v1.0.0`) frozen.
+9. **Measurable completion criteria**: `37/37` `v1.1` sidecars preserved on disk with active-excitation, passive-resonance, and noise-floor timestamps; consumed one family at a time under `SC-VALIDATE-01` starting with `clean_tinysol_violin_a4_mf`.
+10. **Relevant Bible requirement identifiers**: `SC-VALIDATE-01`, `SC-ACOUSTIC-01`, `SC-DSP-03`, `SC-DSP-05`, `SC-EXPORT-02`, `SC-REGRESS-01`.
+11. **Dependencies on other development objectives**: Directly informs `RD-STRINGS-001` timing evaluation and `RD-BOUND-002`.
 
 ---
 
@@ -105,13 +134,13 @@
 #### `RD-ACOUSTIC-002` — Bowed & Sustained Onset/Offset Taper Segmentation Under `±50 ms` Event Tolerances
 1. **Persistent tracking identifier**: `RD-ACOUSTIC-002`
 2. **Supporting evidence or research rationale**: Even after accounting for `v1.0.0` `-16.48 dB` annotation truncation (`RD-BOUND-001`), slow bowed attacks (`clean_tinysol_violin_g3/a4/e5/e6_mf`, `clean_tinysol_contrabass_e2_mf`) exhibit `30–90 ms` onset-ramp differences between smooth bow-hair engagement and discrete `silence_floor` note-start thresholding.
-3. **Current implementation status & `SC-GOV-05` class**: `Pending` · `Known limitation` & `Development recommendation`.
-4. **Affected components**: `spectracraft-mono/src/reperform.rs` (backward causal onset-foot backtrack from initial sustained plateau to noise-floor emergence).
-5. **Development priority**: `P1`.
+3. **Current implementation status & `SC-GOV-05` class**: `Verified` for clean bowed strings (`11/11` `TinySOL` bowed fixtures `onset_abs_error_s = 0.000–0.045 s <= 50 ms`, `0` post-release re-attacks, `0.00%` silent false voicing in `CSB-STR-01..03`) / `Pending` for remaining clean winds/brass (`Step S5`) · `Protected improvement` (bowed strings) & `Development recommendation` (winds/brass).
+4. **Affected components**: `spectracraft-mono/src/reperform.rs` (settled-pitch initial bow-pressure stabilization, `< 35 ms` orphan sub-octave bow-catch pruning, and `>= 3.0`-period `H1..H18` causal harmonic-comb onset-foot backtrack).
+5. **Development priority**: `P1` (Bowed-string scope complete; re-verify on clean woodwinds/brass in `Step S5`).
 6. **Implementation prerequisites**: `RD-BOUND-001` Stage 6 ground-truth onset/offset separation so engine onset lag is measured against physical bow-engagement onset rather than truncated `-16.5 dB` thresholds.
 7. **Expected engineering benefit**: Preserves gradual `pp -> mf` bow/breath attack transients and aligns `Note.start` with actual acoustic emergence within `±50 ms`.
 8. **Potential regression risks**: Pre-onset breath/room-noise false triggers (`PRB-11` ghost-note rejection, `false_voicing_unvoiced_rate <= 0.01`).
-9. **Measurable completion criteria**: Clean-reference bowed/wind onset precision & recall reach `>= 0.95` under `±50 ms` tolerance while keeping `false_voicing_unvoiced_rate <= 0.01` and `ctrl_true_silence` at `0` events.
+9. **Measurable completion criteria**: Met on `11/11` clean bowed strings (`onset_abs_error_s <= 45 ms`, `0.00%` silent false voicing); extend to clean woodwinds/brass during `Step S5` while keeping `ctrl_true_silence` at `0` events.
 10. **Relevant Bible requirement identifiers**: `SC-ACOUSTIC-01`, `SC-REGRESS-01`, `SC-DSP-03`.
 11. **Dependencies on other development objectives**: Depends on `RD-BOUND-001`.
 
@@ -262,17 +291,30 @@
 10. **Relevant Bible requirement identifiers**: `SC-PERF-01`, `SC-DSP-06`.
 11. **Dependencies on other development objectives**: `RD-ARCH-001`.
 
-#### `RD-RES-001` — Cached Corpus & Incremental Qualification Runner for Container/CI Sessions
+#### `RD-PHYS-003` / `RD-PROFILE-001` — Deferred Deterministic Clean-Profile Reference Comparison Layer (Non-Destructive, Performance-Preserving)
+1. **Persistent tracking identifier**: `RD-PROFILE-001`
+2. **Supporting evidence or research rationale**: Recorded `2026-12-19` under `SC-VALIDATE-01` (`SPECTRACRAFT_BIBLE.md` §22): the long-term purpose of verified clean-instrument baselines (starting with clean strings `CSB-STR-01`) is deterministic comparison of incoming single-source recordings against empirically measured clean references. Comparing an incoming recording against a verified clean profile can distinguish three outcomes: (1) matches the tested clean profile within declared tolerances, (2) contains measurable acoustic content outside that profile, or (3) falls beyond available measured evidence. A mismatch alone cannot establish which sound component should be removed, and regeneration must preserve the incoming performance's notes, timing, and expression while using verified clean behavior strictly as a physical synthesis reference.
+3. **Current implementation status & `SC-GOV-05` class**: `Deferred` · `Deferred development` (design boundary locked; zero profile-matching code permitted until clean baselines are measured and frozen).
+4. **Affected components**: `spectracraft-mono/src/{reference_profiles.rs,shape_profile.rs,reperform.rs}` (future read-only comparison & uncertainty reporting).
+5. **Development priority**: `P3` (Deferred behind clean-family baseline graduation in Section 0).
+6. **Implementation prerequisites**: Verified, frozen clean-strings baselines (`CSB-STR-01` and Steps `S2–S4`) in `PROTECTED_REGRESSION_REGISTRY.md`.
+7. **Expected engineering benefit**: Provides honest, evidence-bounded profile-fit vs out-of-profile vs beyond-evidence diagnostics without destroying musical expression or blending source PCM.
+8. **Potential regression risks**: Treating profile divergence as an automatic noise-removal mask would violate Invariants `#2`, `#3`, and `#8`; strictly prohibited by `SC-VALIDATE-01`.
+9. **Measurable completion criteria**: Deterministic comparison reports distinguish match / out-of-profile / beyond-evidence states accurately on known fixtures while preserving `100%` of the performer's notes, micro-timing, and pitch contour.
+10. **Relevant Bible requirement identifiers**: `SC-VALIDATE-01`, `SC-DSP-01`, `SC-LIB-004`, `SC-GOV-01..05`.
+11. **Dependencies on other development objectives**: `RD-STRINGS-001` and clean-strings graduation (`Steps S1–S4`).
+
+#### `RD-RES-001` — Out-of-Tree `CARGO_TARGET_DIR`, Single-Family Corpus Acquisition & Bounded Container Execution
 1. **Persistent tracking identifier**: `RD-RES-001`
-2. **Supporting evidence or research rationale**: Container resets wipe `/tmp` and `/var/lib/spectracraft-evidence`, requiring full corpus re-download and full `22 + 37 + 6` rerenders if unmodified cases are not hash-indexed. `SC-RESOURCE-01` mandates artifact reuse and bounded `CARGO_BUILD_JOBS`.
-3. **Current implementation status & `SC-GOV-05` class**: `Implemented` (governance & workflow) / `In Progress` (automation) · `Mandatory requirement` (`SC-RESOURCE-01`).
-4. **Affected components**: `SPECTRACRAFT_BIBLE.md` (`SC-RESOURCE-01`), `scripts/{reacquire-qualification-corpus.py,reacquire-clean-reference-corpus.py}`.
-5. **Development priority**: `P1` (Active operational discipline).
-6. **Implementation prerequisites**: SHA-256 verification before reusing any cached WAV or compiled `spectracraft-qa` binary.
-7. **Expected engineering benefit**: Prevents container OOMs, disk exhaustion, and stalled builds during iterative 13-step DSP cycles.
-8. **Potential regression risks**: Stale binary reuse if source hashes are not checked; mitigated by binding binary reuse to `SOURCE-SHA256.json` digest.
-9. **Measurable completion criteria**: Zero OOM/stall interruptions during multi-stage qualification and verified `.tar.gz` + `.sha256` preservation in durable/artifact paths.
-10. **Relevant Bible requirement identifiers**: `SC-RESOURCE-01`, `SC-CONTINUITY-01`, `SC-EVIDENCE-01`.
+2. **Supporting evidence or research rationale**: Compiling release artifacts inside `/app/applet/target` wedged workspace filesystem synchronization (`Timed out waiting for applet file system condition to be met`, permanently recorded as a **`Rejected approach`** in `SPECTRACRAFT_BIBLE.md` §22). Furthermore, in `4.0 GiB` cgroup containers where `/tmp` is RAM-backed (`shared` memory), compiling a second Cargo feature graph (`--no-default-features --features plugin-ffi`) on top of an uncleaned incremental `target/debug` (`814 MiB`) + `/tmp/cargo` (`988 MiB`) + `/tmp/rustup` (`600 MiB`) exceeds `4.0 GiB` during `rustc -j2` and triggers a mid-turn container OOM respawn (`Verified discovery`, `2026-12-20`). Setting `CARGO_TARGET_DIR=/tmp/spectracraft-target` outside `/app/applet`, `CARGO_INCREMENTAL=0`, `CARGO_PROFILE_DEV_DEBUG=0`, `CARGO_PROFILE_TEST_DEBUG=0`, `CARGO_BUILD_JOBS=1`, pruning `/tmp/cargo/registry/cache`, and cleaning `/tmp/spectracraft-target` before switching Cargo feature sets keeps `/tmp` under `1.6 GiB` and maintains **`2.0–2.2 GiB` free RAM** across every gate.
+3. **Current implementation status & `SC-GOV-05` class**: `Verified` (governance & workflow proven across full Rust/Clippy/plugin-ffi/13-fixture clean-strings verification) · `Mandatory requirement` (`SC-RESOURCE-01`, `SC-VALIDATE-01`), `Verified discovery` (`4.0 GiB` RAM-backed `/tmp` OOM prevention), & `Rejected approach` (`/app/applet/target` builds and multi-family simultaneous sweeps).
+4. **Affected components**: `SPECTRACRAFT_BIBLE.md` (`SC-RESOURCE-01`, `SC-VALIDATE-01`), `GEMINI.md` (Rules 9–10), `spectracraft-mono/source-qualification/PROTOCOL.md`.
+5. **Development priority**: `P0` (Standing operational rule on every pass).
+6. **Implementation prerequisites**: Verify `free -h`, `df -h /tmp`, `0` stray processes, `CARGO_INCREMENTAL=0`, `CARGO_BUILD_JOBS=1`, and `SOURCE-SHA256.json` parity before compiling in `/tmp/spectracraft-target`, and clear `/tmp/spectracraft-target` before switching Cargo feature graphs.
+7. **Expected engineering benefit**: Eliminates synchronized-filesystem hangs, `4.0 GiB` RAM-backed `/tmp` container OOM respawns, and unrecoverable partial multi-family campaigns.
+8. **Potential regression risks**: Ephemeral `/tmp` loss across container recycles; mitigated by persisting concise measurement JSON/MD reports and compact source-only checkpoints immediately after each single-family pass.
+9. **Measurable completion criteria**: Zero `/app/applet/target` directory creation, `>= 1.8 GiB` available RAM maintained across sequential Cargo feature gates, zero filesystem sync stalls, and complete single-family pass execution within bounded turn budgets.
+10. **Relevant Bible requirement identifiers**: `SC-RESOURCE-01`, `SC-VALIDATE-01`, `SC-CONTINUITY-01`, `SC-EVIDENCE-01`.
 11. **Dependencies on other development objectives**: Supports all roadmap items.
 
 #### `RD-SEC-001` — Standing File-Import, Archive-Stream, FFI & Path-Confinement Security Posture

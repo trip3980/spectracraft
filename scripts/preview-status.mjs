@@ -185,33 +185,117 @@ cargo check --locked --manifest-path src-tauri/Cargo.toml</pre>
 }
 
 const port = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
-const host = process.env.HOST || '0.0.0.0';
+const explicitHost = process.env.HOST ? process.env.HOST.trim() : '';
+
+function sendResponse(req, res, statusCode, headers, bodyBuffer) {
+  const isHead = req.method === 'HEAD';
+  res.writeHead(statusCode, {
+    ...headers,
+    'Content-Length': Buffer.byteLength(bodyBuffer),
+  });
+  if (isHead) {
+    res.end();
+  } else {
+    res.end(bodyBuffer);
+  }
+}
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/healthz') {
-    const status = readManifestStatus();
-    const payload = JSON.stringify({
-      ok: true,
-      mode: 'native-rust-only-status',
-      manifestVerified: status.ok,
-      trackedRustEntries: status.entryCount,
-    });
-    res.writeHead(200, {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-    });
-    res.end(payload);
+  let pathname = '/';
+  try {
+    pathname = new URL(req.url || '/', 'http://localhost').pathname;
+  } catch {
+    pathname = '/';
+  }
+
+  if (pathname === '/favicon.ico') {
+    res.writeHead(204, { 'Cache-Control': 'public, max-age=86400' });
+    res.end();
     return;
   }
 
-  const html = renderHtml(readManifestStatus());
-  res.writeHead(200, {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'no-store',
-  });
-  res.end(html);
+  if (pathname === '/healthz' || pathname === '/health') {
+    const status = readManifestStatus();
+    const payload = Buffer.from(
+      JSON.stringify({
+        ok: true,
+        mode: 'native-rust-only-status',
+        manifestVerified: status.ok,
+        trackedRustEntries: status.entryCount,
+      }),
+      'utf8',
+    );
+    sendResponse(
+      req,
+      res,
+      200,
+      {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
+      payload,
+    );
+    return;
+  }
+
+  const html = Buffer.from(renderHtml(readManifestStatus()), 'utf8');
+  sendResponse(
+    req,
+    res,
+    200,
+    {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+    html,
+  );
 });
 
-server.listen(port, host, () => {
-  console.log(`SpectraCraft native-Rust status notice listening on http://${host}:${port}`);
-});
+function startServer(bindHost) {
+  const onListening = () => {
+    const addr = server.address();
+    const shownHost =
+      typeof addr === 'object' && addr ? addr.address : bindHost || '::';
+    console.log(
+      `SpectraCraft native-Rust status notice listening on http://localhost:${port} (bound ${shownHost}:${port})`,
+    );
+  };
+
+  if (bindHost) {
+    server.listen(port, bindHost, onListening);
+    return;
+  }
+
+  const onInitialError = (err) => {
+    if (
+      err &&
+      (err.code === 'EAFNOSUPPORT' ||
+        err.code === 'EADDRNOTAVAIL' ||
+        err.code === 'EINVAL')
+    ) {
+      server.removeListener('error', onInitialError);
+      server.listen(port, '0.0.0.0', onListening);
+      return;
+    }
+    console.error('Failed to start preview status server:', err);
+    process.exit(1);
+  };
+
+  server.once('error', onInitialError);
+  server.listen(port, () => {
+    server.removeListener('error', onInitialError);
+    onListening();
+  });
+}
+
+function shutdown() {
+  const forceTimer = setTimeout(() => process.exit(0), 1000);
+  forceTimer.unref();
+  server.close(() => process.exit(0));
+}
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+
+startServer(explicitHost);
+

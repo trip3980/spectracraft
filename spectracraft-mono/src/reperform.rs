@@ -4084,8 +4084,15 @@ fn analyze_yin_pitched_band(
     }
 
     let max_rms = frame_rms.iter().copied().fold(0.0_f64, f64::max);
-    let gate_rms = (max_rms * 0.018).clamp(0.0014, 0.0095);
-    let silence_rms = (gate_rms * 0.65).max(0.0008);
+    let mut sorted_rms = frame_rms.clone();
+    sorted_rms.sort_by(|a, b| a.total_cmp(b));
+    let p05_rms = if sorted_rms.is_empty() {
+        0.0
+    } else {
+        sorted_rms[(sorted_rms.len() * 5 / 100).min(sorted_rms.len() - 1)]
+    };
+    let gate_rms = (max_rms * 0.015).max(p05_rms * 2.8).clamp(0.00045, 0.0095);
+    let silence_rms = (gate_rms * 0.65).max(0.00028);
 
     let mut frame_f0: Vec<Option<f64>> = Vec::with_capacity(frame_count);
     let mut frame_half_ok = vec![false; frame_count];
@@ -4225,9 +4232,9 @@ fn analyze_yin_pitched_band(
     let raw_f0 = frame_f0.clone();
     for i in 1..frame_count.saturating_sub(1) {
         if let (Some(lp), Some(cp), Some(rp)) = (raw_f0[i - 1], raw_f0[i], raw_f0[i + 1]) {
-            if cents_diff(cp, lp).abs() > 120.0
-                && cents_diff(cp, rp).abs() > 120.0
-                && cents_diff(lp, rp).abs() < 85.0
+            if cents_diff(cp, lp).abs() > 72.0
+                && cents_diff(cp, rp).abs() > 72.0
+                && cents_diff(lp, rp).abs() < 35.0
             {
                 frame_f0[i] = Some(0.5 * (lp + rp));
             }
@@ -4263,6 +4270,177 @@ fn analyze_yin_pitched_band(
         }
     }
 
+    // Causal harmonic-comb onset backtrack for thick bowed/low strings: during the first 4-8
+    // fundamental periods of bow-hair engagement (e.g. cello C2/C3, contrabass E1/E2), torsional
+    // slip-stick motion and body modes above the Helmholtz resonance excite upper harmonics (H3..H18)
+    // of `f0` before time-domain YIN CMNDF settles on the fundamental period. Prune orphan <7-frame
+    // (<35 ms) bow-catch fragments that note assembly would discard anyway, stabilize initial <=40 ms
+    // bow-pressure YIN lag skew when settled-pitch harmonic comb clearly dominates, and backtrack up
+    // to 18 frames (90 ms) ONLY where local RMS proves active excitation AND Hann-windowed DFT
+    // harmonic-comb share at `h * onset_ref_hz` (h = 1..=18) >= 0.45.
+    let base_comb_win_ds = ((fs * 0.040).round() as usize).clamp(128, win_ds);
+    let local_comb_share_ds = |center_sample: usize, f0_hz: f64| -> f64 {
+        if f0_hz <= 0.0 || s.len() < 64 {
+            return 0.0;
+        }
+        let period_win_ds = ((3.0 * fs / f0_hz).round() as usize).clamp(base_comb_win_ds, win_ds);
+        let comb_half_ds = period_win_ds / 2;
+        let lo = center_sample.saturating_sub(comb_half_ds);
+        let hi = (lo + period_win_ds).min(s.len());
+        let seg = &s[lo..hi];
+        let n = seg.len();
+        if n < 64 {
+            return 0.0;
+        }
+        let mut wseg = Vec::with_capacity(n);
+        let mut tot_pw = 0.0_f64;
+        let denom = (n - 1) as f64;
+        for (idx_s, &sv) in seg.iter().enumerate() {
+            let hw = 0.5 - 0.5 * (TAU * idx_s as f64 / denom).cos();
+            let wv = sv * hw;
+            wseg.push(wv);
+            tot_pw += wv * wv;
+        }
+        tot_pw *= n as f64 * 0.5;
+        if tot_pw <= 1e-16 {
+            return 0.0;
+        }
+        let nyq_eval = 0.44 * fs;
+        let mut harm_pw = 0.0_f64;
+        let mut low_harm_pw = 0.0_f64;
+        for h in 1..=18usize {
+            let fh = h as f64 * f0_hz;
+            if fh >= nyq_eval {
+                break;
+            }
+            let df_step = (fh * 0.018).clamp(1.5, 12.0);
+            let mut best_lobe = 0.0_f64;
+            for df_off in [-df_step, 0.0, df_step] {
+                let f_probe = fh + df_off;
+                if f_probe <= 15.0 || f_probe >= nyq_eval {
+                    continue;
+                }
+                let w = TAU * f_probe / fs;
+                let (mut re, mut im) = (0.0_f64, 0.0_f64);
+                for (idx_s, &wv) in wseg.iter().enumerate() {
+                    let ph = w * idx_s as f64;
+                    re += wv * ph.cos();
+                    im -= wv * ph.sin();
+                }
+                best_lobe = best_lobe.max(re * re + im * im);
+            }
+            let h_energy = 2.0 * best_lobe;
+            harm_pw += h_energy;
+            if h <= 4 {
+                low_harm_pw += h_energy;
+            }
+        }
+        if low_harm_pw < tot_pw * 0.025 {
+            return 0.0;
+        }
+        (harm_pw / tot_pw).clamp(0.0, 1.0)
+    };
+
+    // Clear orphan <7-frame runs before onset backtracking so discarded sub-octave bow-catch blips
+    // cannot block true fundamental onset backtracking.
+    let mut prune_idx = 0usize;
+    while prune_idx < frame_count {
+        let Some(first_p) = frame_f0[prune_idx] else {
+            prune_idx += 1;
+            continue;
+        };
+        let r_start = prune_idx;
+        let mut prev_p = first_p;
+        prune_idx += 1;
+        while prune_idx < frame_count {
+            if let Some(p) = frame_f0[prune_idx] {
+                if cents_diff(p, prev_p).abs() <= 90.0 {
+                    prev_p = p;
+                    prune_idx += 1;
+                    continue;
+                }
+            }
+            break;
+        }
+        if prune_idx - r_start < 7 {
+            for slot in &mut frame_f0[r_start..prune_idx] {
+                *slot = None;
+            }
+        }
+    }
+
+    let seed_f0 = frame_f0.clone();
+    let mut scan = 0usize;
+    while scan < frame_count {
+        let Some(first_p) = seed_f0[scan] else {
+            scan += 1;
+            continue;
+        };
+        let run_start = scan;
+        let mut prev_p = first_p;
+        scan += 1;
+        while scan < frame_count {
+            if let Some(p) = seed_f0[scan] {
+                if cents_diff(p, prev_p).abs() <= 90.0 {
+                    prev_p = p;
+                    scan += 1;
+                    continue;
+                }
+            }
+            break;
+        }
+        let run_end = scan;
+        let run_len = run_end - run_start;
+        if run_len >= 10 {
+            let (ref_lo, ref_hi) = if run_len >= 16 {
+                (run_start + 8, (run_start + 40).min(run_end))
+            } else {
+                (run_start, (run_start + 7).min(run_end))
+            };
+            let settled_vals: Vec<f64> =
+                seed_f0[ref_lo..ref_hi].iter().filter_map(|&x| x).collect();
+            let onset_ref_hz = dsp::median(&settled_vals);
+            if run_len >= 16 && onset_ref_hz > 0.0 {
+                let check_end = (run_start + 8).min(run_end);
+                for (idx, slot) in frame_f0
+                    .iter_mut()
+                    .enumerate()
+                    .take(check_end)
+                    .skip(run_start)
+                {
+                    if let Some(raw_p) = *slot {
+                        let dev_c = cents_diff(raw_p, onset_ref_hz).abs();
+                        if (50.0..=165.0).contains(&dev_c) {
+                            let ref_share = local_comb_share_ds(idx * hop_ds, onset_ref_hz);
+                            let raw_share = local_comb_share_ds(idx * hop_ds, raw_p);
+                            if ref_share >= 0.55 && ref_share >= raw_share + 0.06 {
+                                *slot = Some(onset_ref_hz);
+                            }
+                        }
+                    }
+                }
+            }
+            let run_peak_rms = frame_rms[run_start..run_end]
+                .iter()
+                .copied()
+                .fold(0.0_f64, f64::max);
+            let min_onset_rms = (gate_rms * 2.0).max(run_peak_rms * 0.075);
+            for step in 1..=18usize {
+                let Some(idx) = run_start.checked_sub(step) else {
+                    break;
+                };
+                if frame_f0[idx].is_some() || frame_rms[idx] < min_onset_rms {
+                    break;
+                }
+                if local_comb_share_ds(idx * hop_ds, onset_ref_hz) >= 0.45 {
+                    frame_f0[idx] = Some(onset_ref_hz);
+                } else {
+                    break;
+                }
+            }
+        }
+    }
+
     let mut frame_evidence = Vec::with_capacity(frame_count);
     for i in 0..frame_count {
         let status = if frame_rms[i] < silence_rms {
@@ -4284,6 +4462,7 @@ fn analyze_yin_pitched_band(
 
     let mut notes = Vec::new();
     let duration_s = input.len() as f64 / f64::from(rate);
+    let min_note_peak_rms = gate_rms * 2.1;
     let mut i = 0usize;
     while i < frame_count {
         let Some(first_hz) = frame_f0[i] else {
@@ -4307,7 +4486,11 @@ fn analyze_yin_pitched_band(
                 break;
             }
         }
-        if hz_vec.len() >= 7 {
+        let seg_peak_rms = frame_rms[start_idx..j]
+            .iter()
+            .copied()
+            .fold(0.0_f64, f64::max);
+        if hz_vec.len() >= 7 && seg_peak_rms >= min_note_peak_rms {
             let start_s = (start_idx as f64 * hop_s).clamp(0.0, duration_s);
             let end_s = (j as f64 * hop_s).min(duration_s);
             if end_s > start_s + 0.030 {
@@ -6501,6 +6684,44 @@ fn analyze_pitched_with_config(
             }
         }
     }
+    // Because an STFT window spans multiple 5 ms hops, a single localized bow-hair subharmonic
+    // grain (e.g. high violin E6 at 1320 Hz momentarily triggering 660 Hz for 2 frames = 10 ms)
+    // can span 2-3 adjacent hops. Bridge 2..=3-frame (>450-cent) octave/subharmonic blips ONLY
+    // when both 2-frame flanking contexts are active and mutually steady within <60 cents.
+    for span in 2..=3usize {
+        let f_snap = f.clone();
+        if frame_count <= span + 3 {
+            break;
+        }
+        let mut i = 2usize;
+        while i + span + 1 < frame_count {
+            let l0 = f_snap[i - 2];
+            let l1 = f_snap[i - 1];
+            let r0 = f_snap[i + span];
+            let r1 = f_snap[i + span + 1];
+            if l0 > 0.0
+                && l1 > 0.0
+                && r0 > 0.0
+                && r1 > 0.0
+                && cents_diff(l0, l1).abs() < 55.0
+                && cents_diff(r0, r1).abs() < 55.0
+                && cents_diff(l1, r0).abs() < 60.0
+                && (0..span).all(|off| {
+                    f_snap[i + off] > 0.0 && cents_diff(f_snap[i + off], l1).abs() > 450.0
+                })
+            {
+                for off in 0..span {
+                    let frac = (off + 1) as f64 / (span + 1) as f64;
+                    let interp = l1 + (r0 - l1) * frac;
+                    f[i + off] = interp;
+                    selected[i + off] = Some(interp);
+                }
+                i += span;
+            } else {
+                i += 1;
+            }
+        }
+    }
     // Clean single-frame boundary glitches at run start/end where window truncation caused a >150-cent jump.
     for i in 0..frame_count {
         if f[i] <= 0.0 {
@@ -6822,9 +7043,22 @@ fn analyze_pitched_with_config(
                     prev_fv = None;
                     continue;
                 }
+                // In a 2:3 perfect-fifth double-stop (e.g. A4=440 + E5=659.26 Hz) where the upper
+                // voice wins primary selection, the upper voice's fundamental destructively cancels
+                // monophonic autocorrelation at lag T_low = 1.5 * T_high, depressing the lower
+                // voice's monophonic `h.score` into 0.22..0.29 despite strong independent spectral
+                // comb and odd harmonics. Admit spectrally backed hypotheses (`score >= 0.20` with
+                // >= 3 harmonics, >= 18% explained power, and >= 55% odd-harmonic ratio) into the
+                // strict unshared-harmonic and overtone/subharmonic rejection pipeline below.
                 let mut cand_hzs: Vec<f64> = frame_hyps[fi]
                     .iter()
-                    .filter(|h| h.score >= 0.30)
+                    .filter(|h| {
+                        h.score >= 0.30
+                            || (h.score >= 0.20
+                                && h.harmonic_count >= 3
+                                && h.explained_fraction >= 0.18
+                                && h.odd_harmonic_ratio >= 0.55)
+                    })
                     .map(|h| h.hz)
                     .collect();
                 if let Some(pfv) = prev_fv {

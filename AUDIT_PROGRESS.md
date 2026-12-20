@@ -720,6 +720,63 @@ Changed Rust, CI, script & governance files in record_revision 16:
 Next concrete action: Push record_revision 16 (SOURCE-SHA256.json feb9413b...) to GitHub main to verify Windows GPUI --test-threads=1 serialization in live CI, resolve bowed/decay onset-offset boundary segmentation and polyphonic GuitarSet room-mic decomposition without relaxing criteria.json, and complete V16/V17 physical hardware + V18 human listening gates.
 ```
 
+### Revision 17 Pause of Broad Multi-Family Qualification, Resume-Point Preservation & Permanent Strings-First Validation Rule (`record_revision: 17` — 2026-12-19)
+
+```text
+Finding IDs: Revision 17 Broad Qualification Pause, Active Process Audit, Accessible-vs-Log-Only Artifact Ledger, Permanent One-Family-at-a-Time Strings-First Validation Rule (SC-VALIDATE-01), Clean-Profile Non-Destructive Reference Boundary, Pass 1 Clean Bowed-Violin On-Paper Specification (CSB-STR-01)
+Bible requirement IDs: SC-VALIDATE-01 (Adopted 2026-12-19), SC-RESOURCE-01, SC-EVIDENCE-01, SC-CONTINUITY-01, SC-REGRESS-01, SC-ROADMAP-01, SC-GOV-05, SC-ACOUSTIC-01 (In Progress / INCOMPLETE)
+Implementation status: Implemented for SC-VALIDATE-01 governance, resume-point preservation, and Pass 1 clean bowed-violin paper specification; Pending for CSB-STR-01 first clean-string measurement (explicitly deferred to next pass)
+Remediation verification:
+  - Active Jobs & Container Resource Check (2026-12-19T21:44-08:00): PASS (0 active cargo, rustc, spectracraft-qa, python, or tar processes; /app/applet/target absent; workspace filesystem responsive)
+  - Preserved Revision 17 Disk Integrity Verification: PASS (node scripts/verify-source-manifest.mjs -> All 70 source fingerprints in spectracraft-mono/SOURCE-SHA256.json match, SHA-256 afa62f471f25ec9bd2e1b34521b523eb770ac82a30020f998ebe3eeb9dc0799a; zero Rust .rs files edited in this pass while preserving Revision 17 spectracraft-mono/src/reperform.rs 79fc4511... and spectracraft-mono/tests/acoustic_fundamental_regressions.rs 734f202c...; Cargo.lock abca9566..., src-tauri/Cargo.lock 95da492d..., criteria.json 32e0ac43..., manifest.json 3898076b..., clean-reference-manifest.json 994efc5d... all byte-identical)
+  - Accessible on Disk Today (2026-12-19) vs. Earlier 2026-12-05 Log-Only Files:
+      * Verified accessible on disk in /app/applet: reperform.rs (79fc4511...), acoustic_fundamental_regressions.rs (734f202c..., 20 tests), SOURCE-SHA256.json (afa62f47...), scripts/verify-rendered-frequencies.py (fc9d36bc..., v3), scripts/test-independent-evaluators.py (06e8c8ed..., 16 scenarios), scripts/build-clean-reference-v1-1.py, clean-reference-manifest-v1.1.json (39c78514...) + 37/37 clean-references-v1.1/*.json sidecars, docs/checkpoints/checkpoint9/{canonical-22-checkpoint9-a0.json (92aa3bf2...), canonical-22-checkpoint9-a1.json (5fad09a8...), clean-reference-checkpoint9-a0.json (3d9fe2ba...), clean-reference-checkpoint9-a1.json (58d9bcbd...), qualification-evidence-pack-files.sha256 (cc2c60fb..., 121 inner digests), stage6-boundary-and-dynamic-integrity.json (382726e7...), STAGE6_BOUNDARY_AND_DYNAMIC_INTEGRITY.md, STRINGS_FIRST_CLEAN_VALIDATION_PLAN.md}, and checkpoints/checkpoint9-rev16-verified-handoff.tar.gz (+ .sha256)
+      * Known only from 2026-12-05 logs (absent on disk after ephemeral container rootfs reset; never claimed as recovered bytes): /var/lib/spectracraft-evidence/checkpoint9-rev17/* (rendered WAV trees, 035c5166... & 5e4d9c06... WAV .tar.gz archives, compiled spectracraft-qa binaries, .log files), /tmp/spectracraft-target, /tmp/spectracraft-corpora/*, and unpersisted shell copy checkpoints/checkpoint9-rev17-recovered-pre-verify-source.tar.gz (e78b6724...)
+  - Last Completed Step & Interrupted Command Before Pause: Completed canonical-22 A0/A1 (121/121 inner digests recorded; violin_track190 v2 [1.15..2.45s] simultaneous coverage restored 0.7097 -> 0.9355 with 0.00% false voices) and clean-reference v1.0.0/v1.1.0 runs; interrupted at spectracraft-qa qualify-sources /tmp/spectracraft-corpora/clean/untouched-holdout-manifest-runtime.json ... (missing field baseline_commit at line 324 column 1), halted without retry per SC-VALIDATE-01 pause directive
+  - First Clean-String Measurement Pass (CSB-STR-01), DSP Edits, Profile-Matching Code, Multi-Family Sweeps, Large WAV Archives, and Host/Hardware/Human Gates (V14, V16-V18): NOT RUN (intentionally deferred by directive)
+Changed governance & documentation files in 2026-12-19 pause pass (0 Rust files modified):
+  - SPECTRACRAFT_BIBLE.md (§00, §22 SC-VALIDATE-01 + dated 2026-12-19 entry)
+  - GEMINI.md (Rules 9 & 10)
+  - docs/checkpoints/checkpoint9/STRINGS_FIRST_CLEAN_VALIDATION_PLAN.md (new on-paper Pass 1 clean bowed-violin specification)
+  - docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md (§3 CSB-STR-01 marked Pending measurement; §2 PRB-01..PRB-14 preserved)
+  - docs/audio-integration/LIVING_ROADMAP.md (§0 Strings-First Sequence, RD-STRINGS-001, RD-ACOUSTIC-001, RD-EVAL-001, RD-BOUND-001, RD-PROFILE-001, RD-RES-001)
+  - spectracraft-mono/source-qualification/PROTOCOL.md (§3 SC-VALIDATE-01 & out-of-tree CARGO_TARGET_DIR note)
+  - docs/checkpoints/checkpoint9/STAGE_LEDGER.md (Stage 9.9), docs/audio-integration/RECALL.md, docs/audio-integration/STATUS.json, AUDIT_PROGRESS.md
+Next concrete action: Execute ONLY Pass 1 clean bowed-violin measurement (CSB-STR-01) per docs/checkpoints/checkpoint9/STRINGS_FIRST_CLEAN_VALIDATION_PLAN.md (TinySOL v6.0 Vn-ord-A4-mf-2c-N.wav single-note + deterministic 48 kHz ctrl_clean_violin_single_and_fifth_overlap_v1 single-note & two-note fifth overlap under neutral Profile A0, NoteConsistency off, 0 manual patches, with CARGO_TARGET_DIR=/tmp/spectracraft-target), verify repeatable two-run bit-identity + V04 cues-only synthesis + all pre-declared Pitch/Octave, Timing, and Simultaneous-Voice thresholds, and freeze CSB-STR-01 before expanding to any other string register, instrument, quality tier, or family.
+```
+
+### Clean Bowed-String Validation Passes 1–3 (`CSB-STR-01..03`, `13/13 PASS`) & Workspace Gate Closure (`record_revision: 18` — 2026-12-20)
+
+```text
+Finding IDs: Clean Bowed-String Validation Passes 1–3 (CSB-STR-01, CSB-STR-02, CSB-STR-03 = 13/13 PASS), BowedLowWidePitched p05-Adaptive Floor & Causal Harmonic-Comb Onset Backtrack (RD-ACOUSTIC-002 bowed scope), High-Violin E6 2-Hop Sub-Octave Bow-Grain Bridge, 2:3 Fifth Double-Stop Secondary-Voice Admission, Independent Evaluator v3 Single-Fixture CLI (17/17 PASS), 4.0 GiB RAM-Backed /tmp OOM Prevention Rule (SC-RESOURCE-01)
+Bible requirement IDs: SC-VALIDATE-01, SC-REGRESS-01, SC-RESOURCE-01, SC-EVIDENCE-01, SC-CONTINUITY-01, SC-ROADMAP-01, SC-GOV-05, SC-DSP-01..06, SC-VERIFY-03, SC-ACOUSTIC-01 (In Progress / INCOMPLETE overall; clean studio ordinario mf bowed-string tier Verified & Protected)
+Implementation status: Verified for CSB-STR-01..03 clean studio ordinario mf bowed strings (13/13 fixtures), spectracraft-mono core/FFI/Clippy/rustfmt/source-manifest gates, and independent evaluator v3 (17/17); Pending for Step S4 clean plucked strings (CSB-STR-04) and subsequent single-family/quality tiers
+Remediation verification:
+  - Clean Bowed-String Baselines (Profile A0, NoteConsistency off, 0 patches, Run 1 == Run 2 == V04 cues-only replay):
+      * CSB-STR-01 (docs/checkpoints/checkpoint9/clean-strings-pass1-csb-str-01.json, SHA-256 6f8f5d9a764772c40802907d13891b4df7513b7c75dd2097a4525beea921854d): PASS (2/2 — TinySOL v6.0 violin_a4_mf 50c=1.0000, MAE=7.855c, oct_err=0, onset_err=20ms, cues=a7a4e4a6..., dry=b595042a...; ctrl_clean_violin_single_and_fifth_overlap_v1 Seg 1 50c=1.0000/0.100c, Seg 2 440+659.26 Hz 2:3 fifth dual_voice_retention=1.0000 [27/27], v1_MAE=0.242c, v2_MAE=0.135c, extra=0, subharm=0, cues=734d02fd..., dry=0bd1bf0c...)
+      * CSB-STR-02 (docs/checkpoints/checkpoint9/clean-strings-pass2-csb-str-02.json, SHA-256 1c5a1df8580138fd232b247875bef3996f625957bf2e4aa7a081f8faa3bfe3dd): PASS (4/4 — TinySOL v6.0 violin_g3_mf 50c=1.0000/2.453c/15ms, violin_e5_mf 50c=1.0000/0.887c/15ms, violin_e6_mf 50c=1.0000/6.595c/oct=0/45ms, ctrl_clean_violin_fourth_overlap_v1 638+850.67 Hz 3:4 fourth dual_voice_retention=1.0000 [27/27], extra=0, subharm=0)
+      * CSB-STR-03 (docs/checkpoints/checkpoint9/clean-strings-pass3-csb-str-03.json, SHA-256 f6097b61eea0d7c0803f6c8d9fa323219e8ec249d496a5b0ee43914a113669de): PASS (7/7 — TinySOL v6.0 viola_c3_mf, viola_d4_mf, cello_c2_mf, cello_c3_mf, cello_c4_mf, contrabass_e1_mf, contrabass_e2_mf: 50c=1.0000 on all 7/7, oct_err=0, onset_err=0-45ms, 0 re-attacks, 0.00% silent false voicing)
+  - Rust Core, Regression, Plugin-FFI Isolation, Clippy, Formatting, Evaluator & Manifest Gates (rustc 1.100.0, CARGO_TARGET_DIR=/tmp/spectracraft-target, CARGO_INCREMENTAL=0, CARGO_BUILD_JOBS=1, 2.0-2.2 GiB free RAM maintained):
+      * cargo test --locked --manifest-path spectracraft-mono/Cargo.toml --lib -- --test-threads=1: PASS (183 passed; 0 failed)
+      * cargo test --locked --manifest-path spectracraft-mono/Cargo.toml --test acoustic_fundamental_regressions -- --test-threads=1: PASS (24 passed; 0 failed)
+      * cargo test --locked --manifest-path spectracraft-mono/Cargo.toml --lib --no-default-features --features plugin-ffi plugin_host -- --test-threads=1: PASS (7 passed; 0 failed)
+      * cargo tree --locked --manifest-path spectracraft-mono/Cargo.toml --no-default-features --features plugin-ffi: PASS (0 gpui/egui/eframe/rodio/rfd/ebur128/zip)
+      * cargo clippy --locked --manifest-path spectracraft-mono/Cargo.toml --lib --bins --tests -- -D warnings: PASS (0 warnings)
+      * cargo fmt --all -- --check & cargo fmt --manifest-path apps/spectracraft-gpui/Cargo.toml -- --check: PASS
+      * python3 scripts/test-independent-evaluators.py: PASS (17/17 scenarios)
+      * node scripts/verify-source-manifest.mjs: PASS (70/70 match, SOURCE-SHA256.json a49050bbd45ee74835e01abec3645ab623551091ceea243bc14562838cd7e968; Cargo.lock abca9566..., src-tauri/Cargo.lock 95da492d..., criteria.json 32e0ac43..., manifest.json 3898076b..., clean-reference-manifest.json 994efc5d... untouched; /app/applet/target absent)
+  - Standing Security & Robustness Checklist (SPECTRACRAFT_BIBLE.md §09): PASS on Critical 1-5, High 6-9 & 11, Medium 12-15 (scripts/validate-clean-strings.py verifies TinySOL SHA-256 digests against clean-reference-manifest.json and confines transient outputs to /tmp/spectracraft-clean-strings)
+  - NOT RUN / Paused / Host-Blocked Scope: Step S4 clean isolated plucked strings (CSB-STR-04) and subsequent families/room-miked tiers (Steps S5-S7), paused broad multi-family qualification sweeps (V14 under SC-VALIDATE-01), native spectracraft-gpui & src-tauri GUI/OS-header builds & tests (missing Linux Wayland/Vulkan/ALSA/GTK/WebKit2GTK dev headers locally; Windows GPUI 0xc0000005 tracked as RD-PLAT-001), cargo-deny upstream unmaintained check (RD-DEP-001), physical GPU/audio/mobile hardware (V16/V17), and V18 blind human listening review
+Modified Rust, script & ledger files in record_revision 18:
+  - spectracraft-mono/src/reperform.rs (69dd1a5d8160fd7ff6980fa1c2fda9873990e1a7e7c21044cf3fc19d766bb408)
+  - spectracraft-mono/tests/acoustic_fundamental_regressions.rs (7091c45390a994f3b7b33c6f64f287d373cc8ef2e34d09e6cc431b5b7c4b4262)
+  - spectracraft-mono/SOURCE-SHA256.json (a49050bbd45ee74835e01abec3645ab623551091ceea243bc14562838cd7e968)
+  - scripts/verify-rendered-frequencies.py, scripts/test-independent-evaluators.py, scripts/validate-clean-strings.py
+  - docs/checkpoints/checkpoint9/clean-strings-pass{1,2,3}-csb-str-0{1,2,3}.json, docs/checkpoints/checkpoint9/STAGE_LEDGER.md
+  - docs/audio-integration/{PROTECTED_REGRESSION_REGISTRY.md,LIVING_ROADMAP.md,RECALL.md,STATUS.json}, SPECTRACRAFT_BIBLE.md, AUDIT_PROGRESS.md
+Next concrete action: Keep CSB-STR-01..03 (13/13 clean bowed strings) protected, and execute Step S4 (CSB-STR-04 — Clean Isolated Plucked Strings: Guitar Single-Note -> Multi-String Chords, addressing RD-DSP-001 clean_guitarset_hex_a3_single decay envelope correlation) under SC-VALIDATE-01 before advancing to Step S5 or room-miked corpora.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

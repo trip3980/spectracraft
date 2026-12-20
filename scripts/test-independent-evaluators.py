@@ -406,6 +406,62 @@ class TestIndependentEvaluatorsV1V2V3(unittest.TestCase):
                 self.assertGreater(abs(vrf.cents_diff(chz, 212.67)), 90.0)
                 self.assertGreater(abs(vrf.cents_diff(chz, 425.33)), 90.0)
 
+    def test_17_single_fixture_cli_mode_v3(self) -> None:
+        import hashlib
+        import json
+        import struct
+        import subprocess
+        import tempfile
+        import wave
+
+        sig = synth_harmonic_tone(
+            self.SR, 1.0, 0.10, 0.85, 440.0, {1: 1.0, 2: 0.5, 3: 0.28, 4: 0.15}, amp=0.22
+        )
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            wav_p = td_p / "test_a4.wav"
+            with wave.open(str(wav_p), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(self.SR)
+                pcm16 = b"".join(
+                    struct.pack("<h", max(-32767, min(32767, int(round(x * 32767.0)))))
+                    for x in sig
+                )
+                wf.writeframes(pcm16)
+            sha = hashlib.sha256(wav_p.read_bytes()).hexdigest()
+            ref_p = td_p / "ref.json"
+            ref_p.write_text(
+                json.dumps({"expected_notes": [{"onset_s": 0.10, "offset_s": 0.85, "hz": 440.0}]})
+            )
+            out_p = td_p / "out.json"
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(Path(__file__).resolve().parent / "verify-rendered-frequencies.py"),
+                    "--evaluator-version",
+                    "v3",
+                    "--single-orig-wav",
+                    str(wav_p),
+                    "--single-dry-wav",
+                    str(wav_p),
+                    "--single-ref-json",
+                    str(ref_p),
+                    "--expected-orig-sha256",
+                    sha,
+                    "--expected-dry-sha256",
+                    sha,
+                    "--out-json",
+                    str(out_p),
+                ],
+                check=True,
+            )
+            rep = json.loads(out_p.read_text())
+            self.assertEqual(rep["mode"], "single_fixture")
+            self.assertEqual(rep["orig_sha256"], sha)
+            self.assertGreaterEqual(rep["result"]["within_50c_rate"], 0.98)
+            self.assertEqual(rep["result"]["total_octave_or_harmonic_error_rate"], 0.0)
+
 
 if __name__ == "__main__":
     res = unittest.main(exit=False)

@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "record_revision": 16,
+  "record_revision": 18,
   "package_version": "1.0.0",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-20",
   "date_context": "America/Anchorage",
   "package_scope": "native_rust_implementation_p0_p3_p5",
   "repository": "https://github.com/trip3980/spectracraft",
   "last_inspected_branch": "main",
-  "last_inspected_commit": "59acdba6bb51f5a8eac86723f30431b78b09bd95",
+  "last_inspected_commit": "d98a82fece25a80d08589e3bc2270f10a64888ef",
   "receiving_worktree": {
     "branch": "detached_or_exported_workspace_no_dot_git",
-    "head": "post-59acdba6-rev16-checkpoint9-continuation-v2-evaluator-4way-attribution-holdout-and-evidence-packs",
-    "uncommitted_diff_identity": "Cargo.lock:abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc; src-tauri/Cargo.lock:95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558; spectracraft-mono/SOURCE-SHA256.json:feb9413b848e6afea54a28ed1d7bbcb8c554d0bb8075902c6f61ca8d40f17cf5; spectracraft-mono/source-qualification/manifest.json:3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd; spectracraft-mono/source-qualification/clean-reference-manifest.json:994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260; c9_rev16_evidence_pack:9ad369c2d9a3a14907d9fcedfe848a8f7988e1860776120600ea64e12e86cf8a (121 files a035ca14...); reproduced_59acdba6_pack:6a55f322b8e8c648eca857040b9826e72a1cf4b3d50c78df1e7e30d46cb559b2; clean_and_holdout_pack:b848ae255841c502498c4ffba60d808fabc46d919cdecab325586564fcb75ef4",
-    "reconciled_at": "2026-12-05",
-    "status": "AUTOMATED_LINUX_CORE_183_INTEGRATION_83_PLUS_1_GPUI_20_TAURI_10_V2_EVAL_6_OF_6_UNTOUCHED_HOLDOUT_6_OF_6_PASS_GITHUB_CI_8_OF_10_ON_59ACDBA6_WINDOWS_TEST_THREADS_1_SERIALIZED_SC_ACOUSTIC_01_IN_PROGRESS_V14_2_GUITARSET_AND_22_CLEAN_BOUNDARY_FAIL"
+    "head": "post-d98a82fe-rev18-clean-bowed-strings-csb-str-01-to-03-13-of-13-verified-and-frozen",
+    "uncommitted_diff_identity": "Cargo.lock:abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc; src-tauri/Cargo.lock:95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558; spectracraft-mono/SOURCE-SHA256.json:a49050bbd45ee74835e01abec3645ab623551091ceea243bc14562838cd7e968 (70/70 match); spectracraft-mono/src/reperform.rs:69dd1a5d8160fd7ff6980fa1c2fda9873990e1a7e7c21044cf3fc19d766bb408; spectracraft-mono/tests/acoustic_fundamental_regressions.rs:7091c45390a994f3b7b33c6f64f287d373cc8ef2e34d09e6cc431b5b7c4b4262 (24/24 PASS); docs/checkpoints/checkpoint9/clean-strings-pass1-csb-str-01.json:6f8f5d9a764772c40802907d13891b4df7513b7c75dd2097a4525beea921854d (2/2 PASS); docs/checkpoints/checkpoint9/clean-strings-pass2-csb-str-02.json:1c5a1df8580138fd232b247875bef3996f625957bf2e4aa7a081f8faa3bfe3dd (4/4 PASS); docs/checkpoints/checkpoint9/clean-strings-pass3-csb-str-03.json:f6097b61eea0d7c0803f6c8d9fa323219e8ec249d496a5b0ee43914a113669de (7/7 PASS)",
+    "reconciled_at": "2026-12-20",
+    "status": "CLEAN_BOWED_STRINGS_CSB_STR_01_TO_03_13_OF_13_VERIFIED_AND_PROTECTED_CORE_183_REGRESSIONS_24_PLUGIN_FFI_7_CLIPPY_FMT_EVAL_17_GREEN_NEXT_CSB_STR_04_CLEAN_PLUCKED_GUITAR"
   },
   "architecture_decision": {
     "status": "ENFORCED_IN_CODE",
@@ -461,9 +461,10 @@
       "evidence_ids": [
         "EV-P2-MEASUREMENT-001",
         "EV-P2-CLI-MEASURE-002",
-        "EV-CHECKPOINT9-CONTINUATION-V2-EVAL-4WAY-HOLDOUT-017"
+        "EV-CHECKPOINT9-CONTINUATION-V2-EVAL-4WAY-HOLDOUT-017",
+        "EV-CHECKPOINT9-REV18-CLEAN-BOWED-STRINGS-13-OF-13-019"
       ],
-      "tested_scope": "1 kHz -20 dBFS peak sine (-20.00 dBFS peak, -23.01 dBFS RMS, 3.01 dB crest, -23.01 LUFS, -20.00 dBTP, 1000 Hz centroid), silence, 50 ms < 400 ms clip, 44.1/96 kHz stereo, NaN rejection, and 6/6 independent Python evaluator v2 unit tests (incl. E4-G#4-B4 330/415/494 Hz virtual 82.4 Hz chord guard, 220 Hz missing-fundamental rejection, 55 Hz bass, 1174.66 Hz piccolo, and 638+851 Hz 3:4 double-stop)."
+      "tested_scope": "1 kHz -20 dBFS peak sine (-20.00 dBFS peak, -23.01 dBFS RMS, 3.01 dB crest, -23.01 LUFS, -20.00 dBTP, 1000 Hz centroid), silence, 50 ms < 400 ms clip, 44.1/96 kHz stereo, NaN rejection, and 17/17 independent Python evaluator v2/v3 unit & single-fixture CLI tests (incl. E4-G#4-B4 virtual 82.4 Hz chord guard, 220 Hz missing-fundamental rejection, 55 Hz bass, 1174.66 Hz piccolo, 1318.51 Hz violin E6 anti-aliased v3, 638+851 Hz 3:4 double-stop, and --single-fixture CLI mode)."
     },
     {
       "id": "V12",
@@ -472,9 +473,10 @@
         "EV-P1-SHARED-ROUTE-001",
         "EV-P3-SOLO-VOICE-001",
         "EV-P5-CORE-SUITE-001",
-        "EV-CHECKPOINT9-CONTINUATION-V2-EVAL-4WAY-HOLDOUT-017"
+        "EV-CHECKPOINT9-CONTINUATION-V2-EVAL-4WAY-HOLDOUT-017",
+        "EV-CHECKPOINT9-REV18-CLEAN-BOWED-STRINGS-13-OF-13-019"
       ],
-      "tested_scope": "41.2/55 Hz bass, bowed viola/cello (50-1600 Hz), frame-zero percussion, guitar bends/repicks/chords, quiet notes, end-of-buffer attack, vocal vibrato/fricatives/silence, plus 19/19 deterministic acoustic_fundamental_regressions (formant-dominated fundamental, clean fundamental octave preservation, E4 major triad sustain, monotonic bisection struck-level calibration)."
+      "tested_scope": "41.2/55 Hz bass, bowed viola/cello (50-1600 Hz), frame-zero percussion, guitar bends/repicks/chords, quiet notes, end-of-buffer attack, vocal vibrato/fricatives/silence, 24/24 deterministic acoustic_fundamental_regressions (incl. 2:3 fifth lag-cancellation retention, gradual low-bowed attack & quiet sustain, upper-harmonic cello onset recovery, and 2-hop E6 sub-octave bow-grain bridge), and 13/13 verified clean bowed-string fixtures (CSB-STR-01..03)."
     },
     {
       "id": "V13",
@@ -1446,6 +1448,65 @@
         "V17"
       ],
       "product_tests_executed": true
+    },
+    {
+      "id": "EV-CHECKPOINT9-REV17-PAUSE-STRINGS-FIRST-RULE-018",
+      "kind": "REVISION17_BROAD_QUALIFICATION_PAUSE_ACCESSIBLE_VS_LOG_LEDGER_AND_SC_VALIDATE_01_STRINGS_FIRST_PLAN",
+      "outcome": "NOT_RUN",
+      "commit": "d98a82fece25a80d08589e3bc2270f10a64888ef + checkpoint9-rev17; Cargo.lock:abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc; src-tauri/Cargo.lock:95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558; SOURCE-SHA256:afa62f471f25ec9bd2e1b34521b523eb770ac82a30020f998ebe3eeb9dc0799a",
+      "observed_at": "2026-12-19",
+      "summary": "Paused broad multi-family Revision 17 qualification per operator directive (0 active cargo/rustc/spectracraft-qa/python/tar jobs running; /app/applet/target absent). Preserved all accessible Revision 17 source and report artifacts on disk (reperform.rs 79fc4511..., acoustic_fundamental_regressions.rs 734f202c... 20 tests, SOURCE-SHA256.json 70/70 afa62f47..., verify-rendered-frequencies.py v3 fc9d36bc..., test-independent-evaluators.py 06e8c8ed... 16 scenarios, clean-reference-manifest-v1.1.json 39c78514... + 37/37 sidecars, canonical-22 A0/A1 & clean-reference A0/A1 JSON reports showing violin_track190 v2 [1.15..2.45s] simultaneous coverage 0.7097 -> 0.9355) while explicitly separating ephemeral 2026-12-05 /var/lib/spectracraft-evidence & /tmp WAV/binary artifacts as log-only after container reset and recording the interrupted untouched-holdout-manifest-runtime.json command (missing field baseline_commit) without retry. Adopted permanent standing rule SC-VALIDATE-01 (validate one instrument family at one quality level at a time, starting with clean strings; require repeatable pass against known reference values; freeze as regression baseline before expanding; preserve clean profile strictly for non-destructive deterministic reference comparison) and specified Pass 1 clean bowed-violin test CSB-STR-01 on paper in docs/checkpoints/checkpoint9/STRINGS_FIRST_CLEAN_VALIDATION_PLAN.md (Pending measurement in next pass).",
+      "source_paths": [
+        "SPECTRACRAFT_BIBLE.md",
+        "GEMINI.md",
+        "docs/checkpoints/checkpoint9/STRINGS_FIRST_CLEAN_VALIDATION_PLAN.md",
+        "docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md",
+        "docs/audio-integration/LIVING_ROADMAP.md",
+        "spectracraft-mono/source-qualification/PROTOCOL.md",
+        "docs/checkpoints/checkpoint9/STAGE_LEDGER.md",
+        "docs/audio-integration/RECALL.md",
+        "docs/audio-integration/STATUS.json",
+        "AUDIT_PROGRESS.md"
+      ],
+      "verification_ids": [
+        "V12",
+        "V14"
+      ],
+      "product_tests_executed": false
+    },
+    {
+      "id": "EV-CHECKPOINT9-REV18-CLEAN-BOWED-STRINGS-13-OF-13-019",
+      "kind": "CLEAN_BOWED_STRINGS_CSB_STR_01_TO_03_VALIDATION_AND_CORE_RUST_GATE_CLOSURE",
+      "outcome": "PASS",
+      "commit": "d98a82fece25a80d08589e3bc2270f10a64888ef + checkpoint9-rev18; Cargo.lock:abca9566ce4d851bec2ffeda31a88ff0ce11815d1b92fd0d4329e211f0b036cc; src-tauri/Cargo.lock:95da492dace7d38c75a1aa75e086471df8bf61386b75913f8006f0e89af88558; SOURCE-SHA256:a49050bbd45ee74835e01abec3645ab623551091ceea243bc14562838cd7e968",
+      "observed_at": "2026-12-20",
+      "summary": "Completed clean studio bowed-string validation Passes 1-3 (CSB-STR-01 2/2 PASS, CSB-STR-02 4/4 PASS, CSB-STR-03 7/7 PASS = 13/13 fixtures PASS) under SC-VALIDATE-01 (Profile A0, NoteConsistency off, 0 manual patches, Run 1 == Run 2 == V04 cues-only replay) on Linux x86_64 (rustc 1.100.0, CARGO_TARGET_DIR=/tmp/spectracraft-target, CARGO_INCREMENTAL=0, CARGO_BUILD_JOBS=1, 2.0-2.2 GiB free RAM maintained): refined spectracraft-mono/src/reperform.rs (69dd1a5d...: BowedLowWidePitched p05-adaptive gate + >=3.0-period H1..H18 causal harmonic-comb onset backtrack + <35ms orphan sub-octave bow-catch pruning + <=8-frame bow-pressure YIN lag stabilization, 2..=3-hop >450c bow-grain sub-octave glitch bridge flanked by <55-60c 2-frame contexts, and spectrally backed 2:3 fifth secondary-voice hypothesis admission); verified 100.00% within-50c accuracy, 0 wrong-octave frames, <=45ms onset error, 0 post-release re-attacks, and 0.00% silent false voicing across all 11 CC BY 4.0 TinySOL v6.0 ordinario mf bowed recordings (Violin G3/A4/E5/E6, Viola C3/D4, Cello C2/C3/C4, Contrabass Arco E1/E2) and 100.00% (27/27) simultaneous dual-voice retention with 0 false extra/subharmonic voices on 2:3 fifth and 3:4 fourth overlaps; verified spectracraft-mono --lib (183/183 PASS), acoustic_fundamental_regressions (24/24 PASS), plugin-ffi plugin_host (7/7 PASS + UI-free cargo tree), clippy --lib --bins --tests -- -D warnings (0 warnings), cargo fmt --all -- --check (+ spectracraft-gpui), test-independent-evaluators.py (17/17 PASS), and SOURCE-SHA256.json (70/70 match a49050bb...).",
+      "source_paths": [
+        "spectracraft-mono/src/reperform.rs",
+        "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+        "spectracraft-mono/SOURCE-SHA256.json",
+        "scripts/verify-rendered-frequencies.py",
+        "scripts/test-independent-evaluators.py",
+        "scripts/validate-clean-strings.py",
+        "docs/checkpoints/checkpoint9/clean-strings-pass1-csb-str-01.json",
+        "docs/checkpoints/checkpoint9/clean-strings-pass2-csb-str-02.json",
+        "docs/checkpoints/checkpoint9/clean-strings-pass3-csb-str-03.json",
+        "docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md",
+        "docs/audio-integration/LIVING_ROADMAP.md",
+        "docs/checkpoints/checkpoint9/STAGE_LEDGER.md",
+        "SPECTRACRAFT_BIBLE.md",
+        "AUDIT_PROGRESS.md",
+        "docs/audio-integration/RECALL.md",
+        "docs/audio-integration/STATUS.json"
+      ],
+      "verification_ids": [
+        "V01",
+        "V04",
+        "V11",
+        "V12",
+        "V15"
+      ],
+      "product_tests_executed": true
     }
   ],
   "open_decisions": [
@@ -1470,17 +1531,17 @@
     {
       "id": "O04",
       "subject": "Per-family release scope and available licensed recordings",
-      "status": "DEFERRED_TO_P4_AFTER_SC_ACOUSTIC_01_P3_AND_GUITARSET_MUSICAL_GATE",
+      "status": "GOVERNED_BY_SC_VALIDATE_01_CLEAN_BOWED_STRINGS_CSB_STR_01_TO_03_13_OF_13_VERIFIED_AND_PROTECTED_NEXT_CSB_STR_04_CLEAN_PLUCKED_GUITAR",
       "phase": "P4"
     },
     {
       "id": "O05",
       "subject": "Host/device verification and human listening evidence",
-      "status": "LINUX_AND_WINDOWS_MSVC_VERIFIED_GITHUB_CI_8_OF_10_ON_59ACDBA6_WINDOWS_TEST_THREADS_SERIALIZED_PUSH_RERUN_DEVICES_AND_LISTENING_PENDING",
+      "status": "LINUX_AND_WINDOWS_MSVC_VERIFIED_GITHUB_CI_8_OF_10_ON_D98A82FE_WINDOWS_0XC0000005_TRACKED_RD_PLAT_001_DEVICES_AND_LISTENING_PENDING",
       "phase": "P5"
     }
   ],
-  "next_action": "Push Checkpoint9 Continuation (SOURCE-SHA256.json feb9413b..., checkpoints/checkpoint9-rev16-verified-handoff.tar.gz) to GitHub main to confirm 9/10 CI pass (including Windows GPUI --test-threads=1), refine ±50ms bowed/decay onset-offset boundary segmentation on clean-reference-manifest.json and polyphonic GuitarSet room-mic chord decomposition without relaxing criteria.json, attach remaining family note-level ground-truth annotations, coordinate upstream craft-libs/zed unmaintained advisory migrations, and perform V18 human listening review.",
+  "next_action": "Keep verified clean bowed-string baselines CSB-STR-01, CSB-STR-02, and CSB-STR-03 (13/13 PASS) protected in PROTECTED_REGRESSION_REGISTRY.md, and execute Step S4 (CSB-STR-04 — Clean Isolated Plucked Strings: Guitar Single-Note -> Multi-String Chords, addressing RD-DSP-001 clean_guitarset_hex_a3_single decay envelope correlation) under SC-VALIDATE-01 with CARGO_TARGET_DIR=/tmp/spectracraft-target, CARGO_INCREMENTAL=0, and CARGO_BUILD_JOBS=1 before advancing to Step S5 or room-miked corpora.",
   "update_policy": [
     "Update RECALL.md and STATUS.json together and increment record_revision after meaningful progress.",
     "Preserve history and identify superseded evidence; never overwrite newer implementation status during package import.",

@@ -2202,12 +2202,22 @@ def evaluate_rendered_wav(
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--manifest", required=True)
-    ap.add_argument("--c8-dir", required=True, help="Baseline / Old audio campaign directory")
-    ap.add_argument("--c9-dir", required=True, help="Candidate / New audio campaign directory")
+    ap.add_argument("--manifest", default="")
+    ap.add_argument("--c8-dir", default="", help="Baseline / Old audio campaign directory")
+    ap.add_argument("--c9-dir", default="", help="Candidate / New audio campaign directory")
     ap.add_argument("--v190-c8-dir", default="")
     ap.add_argument("--v190-c9-dir", default="")
     ap.add_argument("--v190-orig-wav", default="")
+    ap.add_argument("--single-orig-wav", default="")
+    ap.add_argument("--single-dry-wav", default="")
+    ap.add_argument("--single-ref-json", default="")
+    ap.add_argument(
+        "--single-poly-targets",
+        default="",
+        help="Optional JSON array of {onset_s, offset_s, hz} for single-fixture polyphonic evaluation",
+    )
+    ap.add_argument("--expected-orig-sha256", default="")
+    ap.add_argument("--expected-dry-sha256", default="")
     ap.add_argument(
         "--evaluator-version",
         choices=["v1", "v2", "v3", "both", "all"],
@@ -2215,6 +2225,71 @@ def main() -> None:
     )
     ap.add_argument("--out-json", required=True)
     args = ap.parse_args()
+
+    if args.single_orig_wav or args.single_dry_wav:
+        if not (args.single_orig_wav and args.single_dry_wav):
+            raise SystemExit("Both --single-orig-wav and --single-dry-wav are required in single-fixture mode")
+        orig_path = Path(args.single_orig_wav)
+        dry_path = Path(args.single_dry_wav)
+        orig_sr, orig_pcm, orig_sha = read_riff_wav_mono(orig_path)
+        dry_sr, dry_pcm, dry_sha = read_riff_wav_mono(dry_path)
+        if args.expected_orig_sha256 and orig_sha.lower() != args.expected_orig_sha256.lower():
+            raise SystemExit(
+                f"Original WAV SHA-256 mismatch: expected {args.expected_orig_sha256}, got {orig_sha}"
+            )
+        if args.expected_dry_sha256 and dry_sha.lower() != args.expected_dry_sha256.lower():
+            raise SystemExit(
+                f"Dry WAV SHA-256 mismatch: expected {args.expected_dry_sha256}, got {dry_sha}"
+            )
+
+        if args.single_poly_targets:
+            events = json.loads(args.single_poly_targets)
+            if args.evaluator_version in ("v3", "all"):
+                result: Dict[str, object] = evaluate_polyphonic_time_resolved_v3(
+                    dry_pcm, dry_sr, orig_pcm, orig_sr, events
+                )
+            else:
+                result = evaluate_polyphonic_time_resolved_v2(
+                    dry_pcm, dry_sr, orig_pcm, orig_sr, events
+                )
+        else:
+            expected_notes: List[Dict[str, object]] = []
+            if args.single_ref_json:
+                ref_obj = json.loads(Path(args.single_ref_json).read_text())
+                if "acoustic_regime_decomposition" in ref_obj:
+                    reg = ref_obj["acoustic_regime_decomposition"]
+                    f0_char = (
+                        ref_obj.get("independent_f0_characterization")
+                        or ref_obj.get("f0_and_harmonic_characterization")
+                        or {}
+                    )
+                    comb_hz = float(f0_char.get("spectral_comb_f0_hz") or 440.0)
+                    yin_hz = float(f0_char.get("independent_yin_unrestricted_median_hz") or comb_hz)
+                    f_ref = yin_hz if comb_hz < 180.0 and yin_hz > 0.0 else comb_hz
+                    iv = reg["active_excitation_interval_s"]
+                    expected_notes = [{"onset_s": float(iv[0]), "offset_s": float(iv[1]), "hz": f_ref}]
+                elif "expected_notes" in ref_obj:
+                    expected_notes = list(ref_obj["expected_notes"])
+            result = evaluate_monophonic_fullband_v3(
+                orig_pcm, orig_sr, dry_pcm, dry_sr, expected_notes, pitch_hop_s=0.040
+            )
+
+        out_payload = {
+            "mode": "single_fixture",
+            "evaluator_version": args.evaluator_version,
+            "orig_wav": str(orig_path),
+            "dry_wav": str(dry_path),
+            "orig_sha256": orig_sha,
+            "dry_sha256": dry_sha,
+            "result": result,
+        }
+        out_p = Path(args.out_json)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(out_payload, indent=2) + "\n")
+        return
+
+    if not (args.manifest and args.c8_dir and args.c9_dir):
+        raise SystemExit("--manifest, --c8-dir, and --c9-dir are required in batch mode")
 
     manifest_path = Path(args.manifest)
     manifest_dir = manifest_path.parent
