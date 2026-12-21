@@ -114,11 +114,11 @@ fn check_laws_8_9_10_and_passivity() -> bool {
     let drops = vec![0.0; 120];
     let l8 = audit_complex_phasor(&beat, &drops, 0.0, 0.0) == PhasorAuditVerdict::CleanOrPhysical;
     let exact = 10.0 * ((1.0_f64 - 0.98).ln() / (1.0_f64 - 0.50).ln()).log10();
-    let l9 = (exact - RAYLEIGH_P98_P50_GAP_DB).abs() < 1.0e-12
-        && classify_rayleigh_nr_regime(21.4, 9.0) == NrRegime::SpectralGateNrErosion;
+    let nr_locked = classify_rayleigh_nr_regime(21.4, 9.0) == NrRegime::SpectralGateNrErosion;
+    let l9 = (exact - RAYLEIGH_P98_P50_GAP_DB).abs() < 1.0e-12 && nr_locked;
     let l10 = convex_hull_gate(16, 2) < 0.002 && (convex_hull_gate(2, 2) - 1.0).abs() < 1.0e-12;
-    let euler_unstable = forward_euler_amplification_sq(4.0, 2.0 * PI * 4_200.0, 1.0 / 22_050.0)
-        > 1.0001;
+    let amp_sq = forward_euler_amplification_sq(4.0, 2.0 * PI * 4_200.0, 1.0 / 22_050.0);
+    let euler_unstable = amp_sq > 1.0001;
     let passive_e: Vec<f64> = (0..32).map(|i| (-0.04 * i as f64).exp()).collect();
     let (vp, _) = audit_coupled_energy_passivity(&passive_e, DEFAULT_ENERGY_JUMP_THRESH);
     l8 && l9 && l10 && euler_unstable && vp == EnergyAuditVerdict::PassiveCoupledExchange
@@ -198,7 +198,8 @@ fn check_full_laws_6_to_14_and_nan_guards() -> bool {
         *v -= (i as f64) * 0.12;
     }
     room[25] = f64::NAN;
-    let room_nan_safe = !detect_post_mic_room_dropout(&room, 0.008, 0.5)
+    let room_no_dropout = !detect_post_mic_room_dropout(&room, 0.008, 0.5);
+    let room_nan_safe = room_no_dropout
         && !allow_spectral_room_subtraction(4)
         && allow_spectral_room_subtraction(12);
 
@@ -248,9 +249,7 @@ fn render_four_ontology_wav(out_path: &str) -> Result<usize, String> {
         }
         samples.push(s);
     }
-    let peak = samples
-        .iter()
-        .fold(0.0_f64, |acc, &v| if v.abs() > acc { v.abs() } else { acc });
+    let peak = samples.iter().fold(0.0_f64, |acc, &v| acc.max(v.abs()));
     let gain = if peak > 1.0e-12 { 0.85 / peak } else { 1.0 };
 
     let data_bytes = (total_len * 2) as u32;

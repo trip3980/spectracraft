@@ -375,9 +375,8 @@ impl CoupledModalResonator {
             } else {
                 0.0
             };
-            let diag_part = (self.mass[i] - 0.5 * dt * self.d_diag[i] - dt2_4 * self.k_diag[i])
-                * self.v[i]
-                - dt * self.k_diag[i] * self.q[i];
+            let diag_coeff = self.mass[i] - 0.5 * dt * self.d_diag[i] - dt2_4 * self.k_diag[i];
+            let diag_part = diag_coeff * self.v[i] - dt * self.k_diag[i] * self.q[i];
             let rank1_part =
                 -self.c_gamma * self.gamma[i] * gv - dt * self.k_c * self.gamma[i] * gq;
             let force_part = 0.5 * dt * (self.f_prev[i] + f_next);
@@ -610,8 +609,9 @@ impl FourOntologySynth {
             self.f_ext[i] = fh_safe * self.resonator.psi_pickup_a[i];
         }
         let dry = self.resonator.step_sample(&self.f_ext[..self.n_a], g_a, g_b);
-        let wet = 0.6 * self.formant_1.process_sample(dry)
-            + 0.4 * self.formant_2.process_sample(dry);
+        let wet1 = self.formant_1.process_sample(dry);
+        let wet2 = self.formant_2.process_sample(dry);
+        let wet = 0.6 * wet1 + 0.4 * wet2;
         let m = if formant_mix.is_finite() {
             formant_mix.clamp(0.0, 1.0)
         } else {

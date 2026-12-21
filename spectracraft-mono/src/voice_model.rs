@@ -687,7 +687,7 @@ fn analyze_solo_voice_inner(
     let mut yin_scratch = vec![0.0_f64; yin_len];
 
     for frame_idx in 0..frame_count {
-        if frame_idx % 32 == 0 && cancel.is_some_and(CancellationToken::is_cancelled) {
+        if frame_idx.is_multiple_of(32) && cancel.is_some_and(CancellationToken::is_cancelled) {
             return Err("Solo-voice analysis cancelled".into());
         }
 
@@ -1749,7 +1749,7 @@ pub fn synthesize_solo_voice_with_seed_cancellable(
     let mut was_voiced = false;
 
     for (frame_idx, pair) in track.frames.windows(2).enumerate() {
-        if frame_idx % 32 == 0 && cancel.is_some_and(CancellationToken::is_cancelled) {
+        if frame_idx.is_multiple_of(32) && cancel.is_some_and(CancellationToken::is_cancelled) {
             return Err("Solo-voice synthesis cancelled".into());
         }
         let start_s = frame_idx * hop;
@@ -1876,7 +1876,7 @@ pub fn synthesize_solo_voice_with_seed_cancellable(
 
     let ola_frames = total_samples.div_ceil(ola_hop) + 1;
     for ola_idx in 0..ola_frames {
-        if ola_idx % 32 == 0 && cancel.is_some_and(CancellationToken::is_cancelled) {
+        if ola_idx.is_multiple_of(32) && cancel.is_some_and(CancellationToken::is_cancelled) {
             return Err("Solo-voice synthesis cancelled".into());
         }
         let center = ola_idx * ola_hop;

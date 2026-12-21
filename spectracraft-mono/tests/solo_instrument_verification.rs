@@ -124,7 +124,7 @@ fn synthesize_offline_vintage_solo_guitar_archive(rate: u32) -> Vec<f32> {
         let hum = 0.008 * (TAU * 60.0 * t).sin();
         let mut s = clean[i] + rev + hiss + hum;
         // 10 sharp shellac crackle pops
-        if i > 10_000 && i % 27_000 == 0 {
+        if i > 10_000 && i.is_multiple_of(27_000) {
             s += 0.32;
         }
         out[i] = s.clamp(-0.98, 0.98) as f32;

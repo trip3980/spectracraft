@@ -2787,7 +2787,7 @@ impl Performance {
         let mut unpitched_rng: u64 = 0x517c_c1b7_2722_0a95;
 
         for (note_idx, note) in self.notes.iter().enumerate() {
-            if note_idx % 16 == 0
+            if note_idx.is_multiple_of(16)
                 && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
             {
                 return Err("Stage 1 synthesis cancelled".into());
@@ -3102,7 +3102,7 @@ impl Performance {
         let inharm_b = crate::acoustics_physics::inharmonicity_b_for_source(kind);
 
         for (note_idx, note) in self.notes.iter().enumerate() {
-            if note_idx % 8 == 0
+            if note_idx.is_multiple_of(8)
                 && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
             {
                 return Err("Stage 1 synthesis cancelled".into());
@@ -4100,7 +4100,9 @@ fn analyze_yin_pitched_band(
     let mut frame_half_ok = vec![false; frame_count];
 
     for i in 0..frame_count {
-        if i % 32 == 0 && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled) {
+        if i.is_multiple_of(32)
+            && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+        {
             return Err("Pitched-band analysis cancelled".into());
         }
         let rms = frame_rms[i];
@@ -4555,7 +4557,9 @@ fn analyze_unpitched_percussion_cancellable(
     let frame_count = input.len().div_ceil(hop);
     let mut energies = Vec::with_capacity(frame_count);
     for i in 0..frame_count {
-        if i % 64 == 0 && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled) {
+        if i.is_multiple_of(64)
+            && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+        {
             return Err("Percussion analysis cancelled".into());
         }
         let pos = i * hop;
@@ -4736,7 +4740,9 @@ fn analyze_guitar_for_source_cancellable(
     let raw_half = ((0.005 * f64::from(rate)).round() as usize).max(1);
 
     for i in 0..frame_count {
-        if i % 32 == 0 && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled) {
+        if i.is_multiple_of(32)
+            && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+        {
             return Err("Guitar analysis cancelled".into());
         }
         let c = i * H;
@@ -5873,7 +5879,9 @@ fn analyze_pitched_with_config(
     let raw_half = ((rms_half_s * f64::from(rate)).round() as usize).max(1);
 
     for i in 0..frame_count {
-        if i % 32 == 0 && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled) {
+        if i.is_multiple_of(32)
+            && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+        {
             return Err("Pitched cue analysis cancelled".into());
         }
         let c = i * hop_ds;
@@ -9795,7 +9803,7 @@ mod source_regen_tests {
         let frames = 121;
         // Note 0: wobbly steady pitch around 440 Hz (+/- 20 cents jitter)
         let wobbly_hz: Vec<f64> = (0..frames)
-            .map(|i| 440.0 * if i % 2 == 0 { 1.012 } else { 0.988 })
+            .map(|i| 440.0 * if i.is_multiple_of(2) { 1.012 } else { 0.988 })
             .collect();
         // Note 1: intentional +3 semitone bend (330 -> 392.4 Hz)
         let bend_hz: Vec<f64> = (0..frames)

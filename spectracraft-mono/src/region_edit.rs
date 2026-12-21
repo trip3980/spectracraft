@@ -677,7 +677,7 @@ mod tests {
         // Note 0 (0.10..0.60 s): wobbly pitch around 220 Hz (+/- 25 cents)
         let wobbly_hz: Vec<f64> = (0..frames)
             .map(|i| {
-                let wobble = if i % 2 == 0 { 1.015 } else { 0.985 };
+                let wobble = if i.is_multiple_of(2) { 1.015 } else { 0.985 };
                 220.0 * wobble
             })
             .collect();
@@ -768,7 +768,7 @@ mod tests {
                 start: 0.10,
                 end: 0.50,
                 hz: (0..frames)
-                    .map(|i| 220.0 * if i % 2 == 0 { 1.02 } else { 0.98 })
+                    .map(|i| 220.0 * if i.is_multiple_of(2) { 1.02 } else { 0.98 })
                     .collect(),
                 level_steps: vec![0.35; frames],
                 _accent: None,

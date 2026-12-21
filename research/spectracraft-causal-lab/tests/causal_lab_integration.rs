@@ -225,7 +225,7 @@ fn four_ontology_synth_free_decay_remains_passive_and_deterministic() -> Result<
     for step in 0..2560 {
         let (dry, wet) = synth.step_sample(0.8, 0.2, 0.25);
         assert!(dry.is_finite() && wet.is_finite());
-        if step % 40 == 0 {
+        if step.is_multiple_of(40) {
             energies.push(synth.total_mechanical_energy());
         }
     }

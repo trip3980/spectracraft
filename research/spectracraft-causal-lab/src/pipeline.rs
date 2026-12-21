@@ -92,8 +92,8 @@ pub fn evaluate_causal_pipeline(input: PipelineInput<'_>) -> PipelineDecision {
 
     let (energy_verdict, energy_max_jump) =
         audit_coupled_energy_passivity(input.energy_post_onset, input.energy_jump_thresh);
-    let ontology_confirmed = matches!(input.mode, CausalMode::KnownInstrumentRestoration { .. })
-        && input.is_coupled_body_resonance;
+    let is_known_restoration = matches!(input.mode, CausalMode::KnownInstrumentRestoration { .. });
+    let ontology_confirmed = is_known_restoration && input.is_coupled_body_resonance;
     let energy_decision = classify_energy_with_ontology(energy_verdict, ontology_confirmed);
 
     let cont_feat = extract_contamination_features(input.obs_db, input.phys_db, 4.5, 6.0, -45.0);
@@ -109,8 +109,9 @@ pub fn evaluate_causal_pipeline(input: PipelineInput<'_>) -> PipelineDecision {
     );
 
     let is_generative = matches!(input.mode, CausalMode::GenerativeInstrumentDesign);
-    let is_nr_erosion = nr_regime == NrRegime::SpectralGateNrErosion
-        || contamination == ContaminationKind::SubtractiveNrErosion;
+    let rayleigh_eroded = nr_regime == NrRegime::SpectralGateNrErosion;
+    let cont_eroded = contamination == ContaminationKind::SubtractiveNrErosion;
+    let is_nr_erosion = rayleigh_eroded || cont_eroded;
     let energy_exogenous = energy_verdict == EnergyAuditVerdict::ExogenousEnergyInjection;
     let periodic_physical = input.is_periodic_anomaly
         && matches!(

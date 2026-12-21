@@ -833,7 +833,7 @@ mod tests {
         // Pure Nyquist alternating signal (+1, -1, +1, -1, ...) for even N has ALL energy in bin N/2.
         let n_even = 64_usize;
         let nyquist_sig: Vec<f64> = (0..n_even)
-            .map(|i| if i % 2 == 0 { 1.0 } else { -1.0 })
+            .map(|i| if i.is_multiple_of(2) { 1.0 } else { -1.0 })
             .collect();
         let (full_e, one_e) = check_rustfft_real_frame_f64(&nyquist_sig).unwrap();
         assert!(full_e.passes);

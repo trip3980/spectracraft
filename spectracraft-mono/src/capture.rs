@@ -376,7 +376,7 @@ pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
         if !x.is_finite() || x.abs() > 4. {
             return Err("Invalid WAV sample".into());
         }
-        if i % channels == 0 {
+        if i.is_multiple_of(channels) {
             if l.len() >= max_frames {
                 return Err("WAV exceeds maximum duration of 30 seconds".into());
             }
@@ -722,7 +722,7 @@ pub fn load_wav_for_studio(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
         if !x.is_finite() || x.abs() > 4. {
             return Err("Invalid WAV sample".into());
         }
-        if i % channels == 0 {
+        if i.is_multiple_of(channels) {
             if l.len() >= max_frames {
                 return Err("WAV exceeds maximum duration of 600 seconds".into());
             }

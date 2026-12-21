@@ -52,7 +52,7 @@ jobs:
           node scripts/verify-research-docs.mjs
 
       - name: Check formatting (spectracraft-mono)
-        run: cargo fmt --manifest-path spectracraft-mono/Cargo.toml --all -- --check
+        run: cargo fmt -p spectracraft-mono -- --check
 
       - name: Check core library without desktop/docx heavy optional deps
         run: cargo check --locked -p spectracraft-mono --lib --no-default-features

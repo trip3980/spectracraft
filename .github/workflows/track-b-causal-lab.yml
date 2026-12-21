@@ -47,6 +47,7 @@ jobs:
 
       - name: Run Track B Rust CLI self-check & deterministic 4-ontology WAV render
         run: |
+          mkdir -p artifacts/track-b
           cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
             --bin causal-lab-cli -- verify --out artifacts/track-b/rust-cli-verify.json
           cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
@@ -55,6 +56,7 @@ jobs:
 
       - name: Run 13 pure-Python mathematical proofs, Monte Carlo curves & invariant fuzz suite (M2, M3, M4, Studies 1/2/5, Sec 8, Laws 8-10, Discovery 4, Unified Pipeline, Study 7 Laws 11-14, Full Laws 6-14, Adversarial Edge Cases, 1400-Trial Monte Carlo Laws 8-14, 1000-Trial Property Invariants)
         run: |
+          mkdir -p artifacts/track-b
           python3 -m py_compile \
             research/spectracraft-causal-lab/verify_causal_physics_math.py \
             research/spectracraft-causal-lab/verify_m2_auditor.py \

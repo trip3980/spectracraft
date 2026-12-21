@@ -481,6 +481,7 @@ mod tests {
             NrRegime::SpectralGateNrErosion
         );
         let mut all_nan = [f64::NAN, f64::INFINITY];
-        assert!((rayleigh_p98_p50_spread_db(&mut all_nan) - RAYLEIGH_P98_P50_GAP_DB).abs() < 1e-12);
+        let nan_spread = rayleigh_p98_p50_spread_db(&mut all_nan);
+        assert!((nan_spread - RAYLEIGH_P98_P50_GAP_DB).abs() < 1e-12);
     }
 }

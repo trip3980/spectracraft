@@ -68,7 +68,7 @@ fn validate(input: &[f32], events: &[AttackEvidence]) -> Result<()> {
             !(8..=96).contains(&b)
                 || Some(b) != h
                 || ev.start_sample > input.len()
-                || ev.start_sample % b != 0
+                || !ev.start_sample.is_multiple_of(b)
                 || ev.pre_rms.len() != 20
                 || ev.pre_rms.len() * b > ev.start_sample
                 || ev.entry_rms.len() > 48

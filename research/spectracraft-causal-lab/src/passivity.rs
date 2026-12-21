@@ -214,7 +214,7 @@ mod tests {
         let mut e_hist = Vec::with_capacity(64);
         for step in 0..640 {
             let _ = res.step_sample(&zeros, 0.75, 0.55);
-            if step % 10 == 0 {
+            if step.is_multiple_of(10) {
                 e_hist.push(res.total_energy());
             }
         }

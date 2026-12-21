@@ -1597,15 +1597,18 @@ fn run() -> Result<()> {
                         i += 2;
                     }
                     "--inharmonicity" => {
-                        cfg.inharmonicity_b = rest.get(i + 1).ok_or("Missing --inharmonicity value")?.parse()?;
+                        let raw = rest.get(i + 1).ok_or("Missing --inharmonicity value")?;
+                        cfg.inharmonicity_b = raw.parse()?;
                         i += 2;
                     }
                     "--noise-bands" => {
-                        cfg.noise_bands = rest.get(i + 1).ok_or("Missing --noise-bands value")?.parse()?;
+                        let raw = rest.get(i + 1).ok_or("Missing --noise-bands value")?;
+                        cfg.noise_bands = raw.parse()?;
                         i += 2;
                     }
                     "--max-harmonics" => {
-                        cfg.max_harmonics = rest.get(i + 1).ok_or("Missing --max-harmonics value")?.parse()?;
+                        let raw = rest.get(i + 1).ok_or("Missing --max-harmonics value")?;
+                        cfg.max_harmonics = raw.parse()?;
                         i += 2;
                     }
                     "--auto-inharmonicity" => {
@@ -1726,11 +1729,13 @@ fn run() -> Result<()> {
                         i += 2;
                     }
                     "--noise-bands" => {
-                        cfg.noise_bands = rest.get(i + 1).ok_or("Missing --noise-bands value")?.parse()?;
+                        let raw = rest.get(i + 1).ok_or("Missing --noise-bands value")?;
+                        cfg.noise_bands = raw.parse()?;
                         i += 2;
                     }
                     "--max-harmonics" => {
-                        cfg.max_harmonics = rest.get(i + 1).ok_or("Missing --max-harmonics value")?.parse()?;
+                        let raw = rest.get(i + 1).ok_or("Missing --max-harmonics value")?;
+                        cfg.max_harmonics = raw.parse()?;
                         i += 2;
                     }
                     "--no-auto-inharmonicity" => {
@@ -1780,14 +1785,15 @@ fn run() -> Result<()> {
             );
             let mut events = Vec::new();
             for (s0, s1, f0_est) in &discovered {
-                if let Ok(prof) = spectracraft_mono::measured_harmonics::analyze_dynamic_performance_cues(
+                let res = spectracraft_mono::measured_harmonics::analyze_dynamic_performance_cues(
                     &samples,
                     spec.sample_rate,
                     *f0_est,
                     *s0,
                     *s1,
                     &cfg,
-                ) {
+                );
+                if let Ok(prof) = res {
                     events.push(prof);
                 }
             }
