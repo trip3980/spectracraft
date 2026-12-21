@@ -15,7 +15,7 @@ craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craf
 hound = "=3.5.1"
 rustfft = "=6.4.1"
 serde = { version = "=1.0.228", features = ["derive"] }
-serde_json = { version = "=1.0.150", features = ["float_roundtrip"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 
 [package]
 name = "spectracraft-tauri"

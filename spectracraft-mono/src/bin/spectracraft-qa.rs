@@ -1754,6 +1754,20 @@ fn run() -> Result<()> {
                     }
                 }
             }
+            if cfg.noise_bands != 4 && !(8..=32).contains(&cfg.noise_bands) {
+                return Err(format!(
+                    "noise_bands must be 4 or in 8..=32, got {}",
+                    cfg.noise_bands
+                )
+                .into());
+            }
+            if cfg.max_harmonics == 0 || cfg.max_harmonics > 64 {
+                return Err(format!(
+                    "max_harmonics must be in 1..=64, got {}",
+                    cfg.max_harmonics
+                )
+                .into());
+            }
             let (spec, samples) = qa::read_audio(Path::new(input))?;
             if spec.channels != 1 {
                 return Err("Expected mono WAV for auto-reconstruct".into());
@@ -1850,7 +1864,24 @@ fn run() -> Result<()> {
             let bytes = std::fs::read(cues_path)?;
             let profile: spectracraft_mono::measured_harmonics::DynamicHarmonicProfile =
                 serde_json::from_slice(&bytes)?;
-            let n = n_samples.unwrap_or_else(|| (profile.end_s * f64::from(profile.sample_rate)).ceil() as usize);
+            profile.validate()?;
+            let max_samples = (profile.sample_rate as usize).saturating_mul(3600);
+            let n = match n_samples {
+                Some(explicit) => explicit,
+                None => {
+                    let est = (profile.end_s * f64::from(profile.sample_rate)).ceil();
+                    if !est.is_finite() || est < 0.0 || est > max_samples as f64 {
+                        return Err("Cue profile duration exceeds 1-hour render limit".into());
+                    }
+                    est as usize
+                }
+            };
+            if n > max_samples {
+                return Err(format!(
+                    "Requested render length ({n} samples) exceeds 1-hour cap ({max_samples})"
+                )
+                .into());
+            }
             let rendered = spectracraft_mono::measured_harmonics::render_dynamic_performance(
                 &profile,
                 n,

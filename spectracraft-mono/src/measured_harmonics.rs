@@ -1225,10 +1225,15 @@ pub fn analyze_dynamic_performance_cues(
         cfg.inharmonicity_b
     };
 
-    let fine_edges: Option<Vec<f64>> = if cfg.noise_bands > 4 {
-        Some(build_erb_band_edges(rate, cfg.noise_bands.clamp(8, 32)))
-    } else {
+    let fine_edges: Option<Vec<f64>> = if cfg.noise_bands == 4 {
         None
+    } else if (8..=32).contains(&cfg.noise_bands) {
+        Some(build_erb_band_edges(rate, cfg.noise_bands))
+    } else {
+        return Err(format!(
+            "noise_bands must be 4 or in 8..=32, got {}",
+            cfg.noise_bands
+        ));
     };
 
     let hop = ((cfg.hop_s * fs).round() as usize).max(64);
@@ -1447,8 +1452,11 @@ pub fn analyze_dynamic_performance_cues(
                 // Compute fine ERB band weights when enabled; use exact band median PSD
                 // (falling back to the parent 4-band median when a narrow band has < 3 inter-harmonic bins).
                 let computed_fine: Option<(Vec<f64>, f64)> =
-                    if let (Some(fv), Some(fbw)) = (fine_vals.as_mut(), fine_bw_fracs.as_ref()) {
-                        let edges = fine_edges.as_ref().unwrap();
+                    if let (Some(edges), Some(fv), Some(fbw)) = (
+                        fine_edges.as_ref(),
+                        fine_vals.as_mut(),
+                        fine_bw_fracs.as_ref(),
+                    ) {
                         let nb = fbw.len();
                         let mut shares = vec![0.0_f64; nb];
                         for b in 0..nb {
@@ -1760,6 +1768,32 @@ impl DynamicHarmonicProfile {
         if !self.inharmonicity_b.is_finite() || self.inharmonicity_b < 0.0 {
             return Err("Invalid inharmonicity_b".into());
         }
+        if !self.start_s.is_finite()
+            || !self.end_s.is_finite()
+            || self.start_s < 0.0
+            || self.end_s < self.start_s
+        {
+            return Err("Invalid start_s/end_s".into());
+        }
+        let expected_fine_bands = if let Some(edges) = self.ap_band_edges_hz.as_ref() {
+            if edges.len() < 3 || edges.len() > 33 {
+                return Err("ap_band_edges_hz length must be in 3..=33".into());
+            }
+            let nyq = f64::from(self.sample_rate) * 0.5;
+            for (i, &e) in edges.iter().enumerate() {
+                if !e.is_finite() || e <= 0.0 || e >= nyq {
+                    return Err(format!("ap_band_edges_hz[{i}] out of range ({e})"));
+                }
+                if i > 0 && e <= edges[i - 1] {
+                    return Err(format!(
+                        "ap_band_edges_hz must be strictly increasing at {i}"
+                    ));
+                }
+            }
+            Some(edges.len() - 1)
+        } else {
+            None
+        };
         for (idx, f) in self.frames.iter().enumerate() {
             if f.rel_harmonics.len() != self.max_harmonics {
                 return Err(format!(
@@ -1780,6 +1814,24 @@ impl DynamicHarmonicProfile {
             if f.ap_weights_4.iter().any(|w| !w.is_finite() || *w < 0.0) {
                 return Err(format!("Frame {idx}: invalid ap_weights_4"));
             }
+            match (expected_fine_bands, f.ap_weights_fine.as_deref()) {
+                (Some(nb), Some(wf)) => {
+                    if wf.len() != nb || wf.iter().any(|w| !w.is_finite() || *w < 0.0) {
+                        return Err(format!("Frame {idx}: invalid ap_weights_fine"));
+                    }
+                }
+                (Some(_), None) => {
+                    return Err(format!(
+                        "Frame {idx}: missing ap_weights_fine for ap_band_edges_hz"
+                    ));
+                }
+                (None, Some(_)) => {
+                    return Err(format!(
+                        "Frame {idx}: unexpected ap_weights_fine without ap_band_edges_hz"
+                    ));
+                }
+                (None, None) => {}
+            }
             let norm_sq: f64 = f.rel_harmonics.iter().map(|v| v * v).sum();
             if !norm_sq.is_finite() || (norm_sq.sqrt() - 1.0).abs() > 0.02 {
                 return Err(format!(
@@ -1796,6 +1848,7 @@ impl DynamicHarmonicProfile {
 mod tests {
     use super::*;
 
+    #[allow(clippy::too_many_arguments)]
     fn make_synth_tone(
         rate: u32,
         dur_s: f64,
@@ -2133,5 +2186,42 @@ mod tests {
         assert_eq!(events.len(), 2, "expected 2 events, got {events:?}");
         assert!((events[0].2 - 220.0).abs() < 3.0, "ev0 f0={}", events[0].2);
         assert!((events[1].2 - 440.0).abs() < 5.0, "ev1 f0={}", events[1].2);
+    }
+
+    #[test]
+    fn rejects_invalid_noise_bands_and_malformed_fine_band_profiles() {
+        let rate = 44_100_u32;
+        let tone = make_synth_tone(rate, 0.5, 0.05, 0.45, 440.0, &[(1, 1.0, 0.2)], 0.0, 0.0);
+        let bad_cfg = DynamicAnalysisConfig {
+            noise_bands: 6,
+            ..Default::default()
+        };
+        assert!(
+            analyze_dynamic_performance_cues(&tone, rate, 440.0, 0.05, 0.45, &bad_cfg).is_err()
+        );
+
+        let good_cfg = DynamicAnalysisConfig {
+            noise_bands: 12,
+            ..Default::default()
+        };
+        let mut prof =
+            analyze_dynamic_performance_cues(&tone, rate, 440.0, 0.05, 0.45, &good_cfg).unwrap();
+        prof.validate().expect("valid 12-band profile");
+
+        // Reversed time span must be rejected.
+        let mut bad_time = prof.clone();
+        bad_time.end_s = 0.01;
+        assert!(bad_time.validate().is_err());
+
+        // Non-monotonic band edges must be rejected.
+        let mut bad_edges = prof.clone();
+        if let Some(edges) = bad_edges.ap_band_edges_hz.as_mut() {
+            edges.swap(2, 3);
+        }
+        assert!(bad_edges.validate().is_err());
+
+        // Mismatched frame fine-weight length must be rejected.
+        prof.frames[0].ap_weights_fine = Some(vec![1.0; 4]);
+        assert!(prof.validate().is_err());
     }
 }
