@@ -448,3 +448,35 @@ fn vector_engine_laws_18_to_24_integration() -> Result<(), Box<dyn std::error::E
     Ok(())
 }
 
+#[test]
+fn community_benchmark_runs_in_native_rust() -> Result<(), Box<dyn std::error::Error>> {
+    let test_dir = "/tmp/test-community-benchmark-rust";
+    let report = spectracraft_causal_lab::community_benchmark::run_community_benchmark(test_dir)?;
+
+    assert_eq!(report.discoveries.len(), 6);
+    assert!(report.all_discoveries_passed);
+    for d in &report.discoveries {
+        assert!(d.passed);
+        assert!(d.negative_control_flagged);
+    }
+
+    assert!(report.all_gates_passed);
+    assert!(report.gates_report.gate1_tin_can_pass);
+    assert!(report.gates_report.gate2_smooth_shelf_pass);
+    assert!(report.gates_report.gate3_mono_compatibility_pass);
+    assert!(report.gates_report.gate4_click_continuity_pass);
+    assert!(report.gates_report.gate5_loudness_match_pass);
+    assert!(report.gates_report.gate6_mains_hum_pass);
+    assert!(report.gates_report.gate7_anti_sine_stream_fusion_pass);
+
+    assert!(report.audition_wav_frames > 200_000);
+    assert!(std::path::Path::new(&report.audition_wav_path).exists());
+    assert!(std::path::Path::new(&report.certificate_json_path).exists());
+    assert!(std::path::Path::new(&report.summary_md_path).exists());
+
+    // Clean up temporary test files
+    let _ = std::fs::remove_dir_all(test_dir);
+
+    Ok(())
+}
+

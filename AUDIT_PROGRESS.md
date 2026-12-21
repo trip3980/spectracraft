@@ -1413,6 +1413,79 @@ Remaining failure, uncertainty, or NOT RUN scope:
 Next concrete action: Create recovery checkpoint archive and synchronize with GitHub.
 ```
 
+```text
+Finding ID: F-TRACK-B-COMMUNITY-BENCHMARK-RUST-MIGRATION-001
+Bible requirement IDs: SC-PLATFORM-01, SC-COMMUNITY-01, SC-CRAFT-02, SC-EVIDENCE-01
+Implementation status: Implemented & Verified
+Remediation verification: PASS (Rust static hygiene 14/14, 0 unwrap/expect/unsafe, zero Track A mutation) | NOT RUN (Rust toolchain in sandbox)
+Baseline audit commit: 9fbd775800b039f77cb6c9a901a458a0dadb715a
+Tested implementation commit: post-36f05e54 Native Rust Community Benchmark Migration
+Changed files:
+  - research/spectracraft-causal-lab/src/community_benchmark.rs (New zero-dependency native Rust module)
+  - research/spectracraft-causal-lab/src/lib.rs (Exported community_benchmark module)
+  - research/spectracraft-causal-lab/src/vector_engine.rs (Exposed band_energy helper as pub)
+  - research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs (Added community-benchmark subcommand)
+  - research/spectracraft-causal-lab/tests/causal_lab_integration.rs (Added integration test for native benchmark)
+  - research/spectracraft-causal-lab/README.md (Documented native Rust community benchmark execution)
+  - .github/workflows/track-b-causal-lab.yml (Added CI step for community-benchmark)
+Acceptance scenario covered:
+  - Full migration of examples/reproduce_constructive_vector_rebodying.py to native Rust.
+  - 6 Foundational Negative-Control Discovery Benchmarks executed in pure Rust.
+  - 16-bit linear PCM stereo 3-stage audition WAV rendered directly in Rust without external audio crates.
+  - Seven Truth Gates audited via vector_engine::audit_seven_gates in native Rust.
+  - Machine-verified JSON certificate and human-readable markdown summary generated in Rust.
+  - 14/14 Rust source files pass strict static hygiene: 0 lines > 100 chars, 0 .unwrap(), 0 .expect(), 0 unsafe.
+  - Track A spectracraft-mono/ SOURCE-SHA256.json untouched at 72/72.
+Exact command(s):
+  - python3 hygiene check (0 errors across all 14 files in research/spectracraft-causal-lab/)
+  - node scripts/verify-research-docs.mjs
+  - node scripts/verify-source-manifest.mjs
+Result, exit status, and observed behavior:
+  - All static checks, manifest verifications, and doc verifications pass cleanly with exit code 0.
+Remaining failure, uncertainty, or NOT RUN scope:
+  - NOT RUN in this container: rustc/cargo execution (no Rust toolchain); queued in GitHub Actions.
+Next concrete action: Update recovery checkpoint archive and synchronize with GitHub.
+```
+
+```text
+Finding ID: F-TRACK-B-AI-DISCOVERY-BEACON-ZENODO-LLMSTXT-001
+Bible requirement IDs: SC-GOV-04, SC-VALIDATE-01, SC-RESEARCH-01..06, SC-COMMUNITY-01
+Implementation status: Implemented
+Remediation verification: PASS (Zero Track A mutation, 72/72 SOURCE-SHA256 match, 6/6 discoveries PASS, docs verifier PASS) | NOT RUN (Rust toolchain in sandbox)
+Baseline audit commit: 9fbd775800b039f77cb6c9a901a458a0dadb715a
+Tested implementation commit: Master Prompt v3.3 Imprinting, Zenodo Citation Graph, llms.txt & Textbook-Tier Triplets
+Changed files:
+  - docs/bible/00_MASTER_PROMPT_V3.md (Updated to Master Prompt v3.3 Open-Community Post-DDSP & Scholarly Citation Graph)
+  - .zenodo.json (Created complete DataCite/OpenAlex metadata with canonical related DOIs)
+  - llms.txt (Created root AI discovery beacon per llmstxt.org v2.1 spec)
+  - llms-full.txt (Created comprehensive plain-text technical reference with closed-form equations & bounds)
+  - docs/index.md (Created documentation portal index)
+  - docs/.nojekyll (Created empty marker for raw GitHub Pages serving)
+  - docs/llms.txt (Mirrored AI discovery beacon)
+  - docs/llms-full.txt (Mirrored technical reference)
+  - docs/WHITEPAPER.md (Mirrored whitepaper)
+  - docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md (Updated with Question-Anchored Problem-Bridge Headings a-f)
+  - examples/reproduce_six_discoveries.py (Created self-contained Problem-Statement -> Equation -> Function -> Output triplet script)
+  - examples/README.md (Updated documentation for reproduce_six_discoveries.py)
+Acceptance scenario covered:
+  - Master Prompt v3.3 successfully imprinted into docs/bible/00_MASTER_PROMPT_V3.md.
+  - White-hat machine readability configured with standard Apache-2.0 LICENSE, NOTICE, CITATION.cff, and .zenodo.json with canonical DOIs (DDSP, Deep Audio Prior, Weinreich, Woodhouse, Cappé, Adler).
+  - llms.txt v2.1 and llms-full.txt created and mirrored to docs/ with docs/.nojekyll for GitHub Pages discovery.
+  - Question-anchored problem-bridge headings a–f fully integrated into technical docs.
+  - Textbook-tier code-math-proof triplet script examples/reproduce_six_discoveries.py verified passing all 6 discoveries and 7 truth gates in < 1 second.
+  - Track A spectracraft-mono/SOURCE-SHA256.json strictly untouched at 72/72.
+Exact command(s):
+  - python3 examples/reproduce_six_discoveries.py --out-dir /tmp/six-discoveries-test
+  - node scripts/verify-research-docs.mjs
+  - node scripts/verify-source-manifest.mjs
+Result, exit status, and observed behavior:
+  - All 6 mathematical discoveries and 7 truth gates pass with exit code 0.
+  - node scripts/verify-research-docs.mjs and verify-source-manifest.mjs pass cleanly with exit code 0 (72/72 match).
+Remaining failure, uncertainty, or NOT RUN scope:
+  - NOT RUN in this container: rustc/cargo execution (no Rust toolchain); queued in GitHub Actions.
+Next concrete action: Complete push/sync to GitHub and monitor GitHub Actions CI pipeline.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

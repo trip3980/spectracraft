@@ -1,0 +1,62 @@
+{
+  "title": "SpectraCraft: Causal Acoustic Physics, Constructive Vector Re-Bodying & Accessible Truth-Gauge Audio Workstation",
+  "upload_type": "software",
+  "description": "Open-source native Rust workstation and causal DSP engine introducing Constructive Vector Re-Bodying—an artist-sovereign alternative to black-box generative audio replacement. Incorporating 24 empirically validated physical and psychoacoustic laws, SpectraCraft provides single-track physics-regularized body learning, level-dependent Bark occupied-harmonic sonority corridors, Faraday mains-comb pre-cleaning, pre-knee organic tail extrapolation, Kendall/Gerzon 4-stage diffusive all-pass Mid/Side stereo air, and an automated 7-gate perceptual regression audit suite.",
+  "creators": [
+    {
+      "name": "SpectraCraft Contributors",
+      "affiliation": "SpectraCraft Open Science Initiative"
+    }
+  ],
+  "access_right": "open",
+  "license": "Apache-2.0",
+  "keywords": [
+    "audio-dsp",
+    "causal-physics",
+    "physical-modeling",
+    "ddsp",
+    "psychoacoustics",
+    "rust",
+    "source-separation-reconstruction",
+    "artist-sovereignty",
+    "accessibility"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.48550/arXiv.2001.04643",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "10.48550/arXiv.1912.10292",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "10.1121/1.381677",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "10.1121/10.0008975",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "10.1109/89.279283",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "10.1109/TASL.2011.2168211",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    }
+  ]
+}

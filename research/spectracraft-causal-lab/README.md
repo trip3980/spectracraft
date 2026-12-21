@@ -18,9 +18,11 @@ Isolation Law). Track A's `SOURCE-SHA256.json` (`72/72`) and lockfiles remain un
 | `src/study7.rs` | Study 7 Laws 11–14: multi-note body tomography (`NaN`-filtered), room `RT60` thermodynamic gate, polyphonic complex ring-over subtraction, centered DTFT (`win_len=512`) neural phase-smear auditor. |
 | `src/study8.rs` | Study 8 Laws 15–17: self-supervised track-internal sonority learning, 24-Bark psychoacoustic sonority corridor (anti-mud upward-masking ceiling & delayed timbral bloom), sub-masking coherent heterodyne phase recovery, inaudibility tiers & stiff-string physical comb fallback. |
 | `src/study9.rs` | Study 9 Laws 20–22: continuous pluck tension-sag & micro-pitch carrier locking, upper harmonic PLV^3 confidence gating, organic polarization/breath envelope transfer, zero-label excitation family classification, dynamic de-fizz cutoff at 1.15 * m_max * f0, and conservative high-register blend. |
+| `src/vector_engine.rs` | Sections 13–16: Constructive Vector Layer ($V_{\text{mid}}$, $V_{\text{side}}$), Faraday transformer comb, Kendall/Gerzon 4-stage diffusive early air, organic tail extrapolation, and 7-gate physical audit suite. |
+| `src/community_benchmark.rs` | Zero-dependency native Rust community benchmark runner verifying 6 negative controls and 7 truth gates, and rendering 3-stage audition WAV. |
 | `src/pipeline.rs` | Unified Laws 6–14 causal orchestrator enforcing priority ordering and Law 9 NR-erosion lockout inside `MultiNotePhrase`. |
-| `src/bin/causal-lab-cli.rs` | Zero-dependency standalone CLI (`verify [--out PATH.json]`, `render-four-ontology --out PATH.wav`). |
-| `tests/causal_lab_integration.rs` | External-API integration tests exercising public crate items, `NaN` resilience, Law 9+11 combined lockout, Study 8 laws 15–17, Study 9 laws 20–22, and free-decay passivity. |
+| `src/bin/causal-lab-cli.rs` | Zero-dependency standalone CLI (`verify [--out PATH.json]`, `render-four-ontology --out PATH.wav`, `audit-vector-layer`, `community-benchmark [--out-dir DIR]`). |
+| `tests/causal_lab_integration.rs` | External-API integration tests exercising public crate items, `NaN` resilience, Law 9+11 combined lockout, Study 8 laws 15–17, Study 9 laws 20–22, vector engine laws 18–24, and native community benchmark. |
 
 ## Verbatim Archived Reference Scripts (Do Not Modify)
 
@@ -60,6 +62,7 @@ cargo clippy --manifest-path research/spectracraft-causal-lab/Cargo.toml --all-t
 cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml --locked
 cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --release --bin causal-lab-cli -- verify --out /tmp/causal-lab-cli-verify.json
 cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --release --bin causal-lab-cli -- render-four-ontology --out /tmp/four-ontology.wav
+cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --release --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out
 ```
 
 ## Honest Verification Boundaries (`NOT RUN` in Sandbox)

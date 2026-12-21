@@ -18,6 +18,7 @@ pub mod study7;
 pub mod study8;
 pub mod study9;
 pub mod vector_engine;
+pub mod community_benchmark;
 
 /// Explicit causal ontology prior preventing `One Sound, Two Causes` destruction
 /// (`01_SPECTRACRAFT_BIBLE.md` Law 6).

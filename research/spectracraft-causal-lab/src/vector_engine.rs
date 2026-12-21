@@ -921,7 +921,7 @@ pub fn audit_seven_gates(
     }
 }
 
-fn band_energy(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
+pub fn band_energy(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
     let n = sig.len();
     if n == 0 {
         return -120.0;

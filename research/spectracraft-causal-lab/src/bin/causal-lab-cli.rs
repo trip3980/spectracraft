@@ -424,6 +424,17 @@ fn parse_out_arg(args: &[String]) -> Option<String> {
     None
 }
 
+fn parse_out_dir_arg(args: &[String]) -> Option<String> {
+    let mut i = 0usize;
+    while i + 1 < args.len() {
+        if args[i] == "--out-dir" {
+            return Some(args[i + 1].clone());
+        }
+        i += 1;
+    }
+    None
+}
+
 fn write_text_output(path: Option<&str>, content: &str) -> Result<(), String> {
     if let Some(p) = path {
         if let Some(parent) = std::path::Path::new(p).parent() {
@@ -442,7 +453,8 @@ fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let Some(cmd) = args.first().map(String::as_str) else {
         eprintln!(
-            "usage: causal-lab-cli <verify|render-four-ontology|audit-vector-layer> [--out PATH]"
+            "usage: causal-lab-cli <verify|render-four-ontology|audit-vector-layer|\
+             community-benchmark> [--out PATH] [--out-dir DIR]"
         );
         return ExitCode::from(2);
     };
@@ -534,6 +546,36 @@ fn main() -> ExitCode {
                 }
                 Err(err) => {
                     eprintln!("{err}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        "community-benchmark" => {
+            let out_dir = match parse_out_dir_arg(&args[1..]) {
+                Some(dir) => dir,
+                None => "./community-showcase-out".to_string(),
+            };
+            println!("SpectraCraft Native Rust Community Benchmark Harness");
+            println!("Out directory: {out_dir}");
+            match spectracraft_causal_lab::community_benchmark::run_community_benchmark(&out_dir) {
+                Ok(report) => {
+                    println!(
+                        "Benchmark completed: {}/{} discoveries PASS, 7-Gate audit: {}",
+                        report.discoveries.iter().filter(|d| d.passed).count(),
+                        report.discoveries.len(),
+                        if report.all_gates_passed { "PASS" } else { "FAIL" }
+                    );
+                    println!("Audition WAV: {}", report.audition_wav_path);
+                    println!("Certificate: {}", report.certificate_json_path);
+                    println!("Summary: {}", report.summary_md_path);
+                    if report.all_discoveries_passed && report.all_gates_passed {
+                        ExitCode::SUCCESS
+                    } else {
+                        ExitCode::from(1)
+                    }
+                }
+                Err(err) => {
+                    eprintln!("Community benchmark failed: {err}");
                     ExitCode::from(1)
                 }
             }

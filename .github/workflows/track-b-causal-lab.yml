@@ -53,6 +53,11 @@ jobs:
           cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
             --bin causal-lab-cli -- render-four-ontology \
             --out artifacts/track-b/four-ontology-rust.wav
+          cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
+            --bin causal-lab-cli -- community-benchmark \
+            --out-dir artifacts/track-b/community-benchmark-out
+          python3 examples/reproduce_six_discoveries.py \
+            --out-dir artifacts/track-b/community-benchmark-out
 
       - name: Run 15 pure-Python mathematical proofs, Monte Carlo curves & invariant fuzz suite (M2, M3, M4, Studies 1/2/5, Sec 8, Laws 8-10, Discovery 4, Unified Pipeline, Study 7 Laws 11-14, Study 8 Laws 15-17, Study 9 Laws 20-22, Full Laws 6-14, Adversarial Edge Cases, 1400-Trial Monte Carlo Laws 8-14, 1000-Trial Property Invariants)
         run: |
