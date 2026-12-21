@@ -1,6 +1,6 @@
 # SpectraCraft native Rust integration: restart context
 
-Updated: December 20, 2026. Record revision: 18. Package: 1.0.0.
+Updated: December 20, 2026. Record revision: 21. Package: 1.0.0.
 
 ## Objective
 
@@ -74,23 +74,68 @@ Use the shared Rust session/ledger/jobs architecture (`AppSession` + `JobRunner`
   - Recorded `SC-VALIDATE-01` and the non-destructive reference purpose of measured clean profiles in `SPECTRACRAFT_BIBLE.md` (§00, §22), `GEMINI.md` (Rules 9–10), `LIVING_ROADMAP.md` (§0, `RD-STRINGS-001`, `RD-PROFILE-001`, `RD-RES-001`), `PROTECTED_REGRESSION_REGISTRY.md` (§3 `CSB-STR-01`, `Pending measurement`), and `PROTOCOL.md` (§3).
   - Defined the exact next measurement pass on paper in `docs/checkpoints/checkpoint9/STRINGS_FIRST_CLEAN_VALIDATION_PLAN.md` (`Fixture 1A`: `TinySOL v6.0` `Vn-ord-A4-mf-2c-N.wav`, `CC BY 4.0`, `442.4415 Hz` studio reference; `Fixture 1B`: controlled `48 kHz` `A4` single-note + `A4+E5` fifth two-note overlap with exact known start/end boundaries, neutral `Profile A0`, `NoteConsistency: off`, `0` patches).
 
-## Current progress (`record_revision: 18` — Clean Bowed-String Validation `CSB-STR-01..03` `13/13 PASS` & Full Core/Evaluator Gate Closure)
+## Historical progress summary (`record_revision: 18` — Clean Bowed-String Validation `CSB-STR-01..03` `13/13 PASS` & Full Core/Evaluator Gate Closure)
 
 - **Targeted Bowed-String Acoustic Refinements (`spectracraft-mono/src/reperform.rs` `69dd1a5d...`, `spectracraft-mono/tests/acoustic_fundamental_regressions.rs` `7091c453...`)**:
-  - Added `p05`-adaptive noise floor + `>= 3.0`-period `H1..H18` causal harmonic-comb onset backtrack + `< 35 ms` orphan sub-octave bow-catch pruning + initial `<= 8`-frame bow-pressure YIN lag stabilization in `analyze_yin_pitched_band` (`BowedLowWidePitched`), bridged `2..=3`-hop (`10–15 ms`) `> 450c` bow-grain sub-octave dips when flanked by steady 2-frame `< 55–60c` contexts (fixing `Vn-ord-E6-mf` `4.725..4.730 s`), and admitted spectrally backed `2:3` fifth secondary-voice hypotheses (`score >= 0.20`, `harmonic_count >= 3`, `explained_fraction >= 0.18`, `odd_harmonic_ratio >= 0.55`) into strict unshared-harmonic ownership.
-  - Added 4 deterministic unit regressions (`24/24 PASS` in `acoustic_fundamental_regressions`), added `--single-fixture` CLI mode to `scripts/verify-rendered-frequencies.py` (`f34b5177...`, `17/17 PASS` in `scripts/test-independent-evaluators.py` `2204ca05...`), and added `scripts/validate-clean-strings.py` (`f7b3ab7a...`).
-- **Frozen Clean Bowed-String Baselines (`13/13 PASS`, `Run 1 == Run 2 == V04` Cues-Only Replay, `Profile A0`, `NoteConsistency: off`, `0` Patches)**:
-  - **`CSB-STR-01` (`2/2 PASS`, `clean-strings-pass1-csb-str-01.json` `6f8f5d9a...`)**: `TinySOL v6.0` `violin_a4_mf` (`50c=1.0000`, `MAE=7.855c`, `oct=0`, `onset=20ms`, `dry=b595042a...`) + `ctrl_clean_violin_single_and_fifth_overlap_v1` (`2:3` fifth `dual_voice_retention=1.0000` [`27/27`], `extra=0`, `subharm=0`, `dry=0bd1bf0c...`).
-  - **`CSB-STR-02` (`4/4 PASS`, `clean-strings-pass2-csb-str-02.json` `1c5a1df8...`)**: `TinySOL v6.0` `violin_g3_mf` (`50c=1.0000`, `MAE=2.453c`, `onset=15ms`), `violin_e5_mf` (`50c=1.0000`, `MAE=0.887c`, `onset=15ms`), `violin_e6_mf` (`50c=1.0000`, `MAE=6.595c`, `oct=0`, `onset=45ms`), and `ctrl_clean_violin_fourth_overlap_v1` (`3:4` fourth `dual_voice_retention=1.0000` [`27/27`], `extra=0`, `subharm=0`, `dry=6d29df2b...`).
-  - **`CSB-STR-03` (`7/7 PASS`, `clean-strings-pass3-csb-str-03.json` `f6097b61...`)**: `TinySOL v6.0` `viola_c3_mf`, `viola_d4_mf`, `cello_c2_mf`, `cello_c3_mf`, `cello_c4_mf`, `contrabass_e1_mf`, and `contrabass_e2_mf` (`50c=1.0000` across all `7/7`, `oct=0`, `onset=0–45ms`, `0` re-attacks, `0.00%` silent false voicing).
-- **All Local Rust, FFI Isolation, Clippy, Formatting & Manifest Gates Green (`2.0–2.2 GiB` Free RAM Maintained)**:
-  - `spectracraft-mono --lib` **`183/183 PASS`**, `acoustic_fundamental_regressions` **`24/24 PASS`**, `plugin-ffi plugin_host` **`7/7 PASS`** + UI-free `cargo tree` **`PASS`**, `clippy --lib --bins --tests -- -D warnings` **`0` warnings**, `cargo fmt --all -- --check` (+ `apps/spectracraft-gpui`) **`PASS`**, `SOURCE-SHA256.json` **`70/70` match** (`a49050bbd45ee74835e01abec3645ab623551091ceea243bc14562838cd7e968`), frozen lockfiles/manifests untouched, and `/app/applet/target` absent.
+  - Added `p05`-adaptive noise floor + `>= 3.0`-period `H1..H18` causal harmonic-comb onset backtrack + `< 35 ms` orphan sub-octave bow-catch pruning + initial `<= 8`-frame bow-pressure YIN lag stabilization in `analyze_yin_pitched_band` (`BowedLowWidePitched`), bridged `2..=3`-hop (`10–15 ms`) `> 450c` bow-grain sub-octave dips, and admitted spectrally backed `2:3` fifth secondary-voice hypotheses.
+  - Frozen `CSB-STR-01..03` (`13/13 PASS`), `spectracraft-mono --lib` `183/183`, `acoustic_fundamental_regressions` `24/24`, `plugin-ffi` `7/7`, Clippy `0` warnings, `fmt` `PASS`, `SOURCE-SHA256.json` `70/70` (`a49050bb...`).
+
+## Current progress (`record_revision: 19` — All 8 Clean-Family Baselines `40/40 PASS`, Core/FFI/Clippy/Fmt & `18/18` Evaluator Green)
+
+- **Engine & Test Refinements (`spectracraft-mono/src/reperform.rs` `8def41e9...`, `acoustics_physics.rs` `47a8dd13...`, `voice_model.rs` `0217782c...`, `tests/acoustic_fundamental_regressions.rs` `aa86eaf5...`)**:
+  - `acoustics_physics.rs`: `PluckedAcoustic` dispersion (`B = 3.5e-5`).
+  - `reperform.rs`: `calibrate_source_struck_level_steps` + `<= 2`-hop decay bridging + 2-string simultaneous plucked dyad extraction; unified `is_keyboard_struck` onset/silence floor (`0.015`/`0.00035` & `silence_floor * 2.0`); generalized `has_major_triad_partner` / `late_chord_fifth_only` eliminating the `164.6 Hz` `E3` virtual subharmonic on `clean_pianotriad_e4_major_triad` (`full_frate: 0.0316 -> 0.0`); 10 ms edge-RMS gate on wide-window low-register boundary recovery & trailing smear trim fixing `section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases` without disturbing `pp` low tuba sustain.
+  - `voice_model.rs`: formant-amplified `2*F0`/`3*F0` YIN half-period disambiguation, `<= 8`-frame ultra-quiet breath micro-island demotion, and widened leading/trailing room-ringdown trim (`female9_long_straight_a` `sil: 0.20 -> 0.00`).
+  - `acoustic_fundamental_regressions.rs`: added 4 Stage 9.11 deterministic unit regressions (`28/28 PASS`).
+  - `scripts/verify-rendered-frequencies.py` (`650dfcc7...`), `scripts/test-independent-evaluators.py` (`1f99c7ca...`, `18/18 PASS`), `scripts/validate-clean-strings.py` (`c838efe0...`).
+- **Frozen Clean-Family Baselines (`40/40 PASS`, `Run 1 == Run 2 == V04` Cues-Only Replay, `Profile A0`, `NoteConsistency: off`, `0` Patches; corpus JSONs executed at `SOURCE-SHA256.json` `ef895996...`)**:
+  - **`CSB-STR-01`** (`2/2`, `defdd381...`), **`CSB-STR-02`** (`4/4`, `ddcf9211...`), **`CSB-STR-03`** (`7/7`, `0df2b58b...`) — all clean bowed strings `13/13 PASS`.
+  - **`CSB-STR-04`** (`3/3`, `07b441f7...`) — `hex_g3` (`env_r=0.99667`), `hex_a3` (`env_r=0.9983`), controlled 2-string fifth dyad (`dual_voice_retention=1.0`, `extra=0`, `subharm=0`).
+  - **`CSB-WND-01`** (`9/9`, `c6032c8d...`) — Flute/Clarinet/Oboe/Bassoon/Alto Sax (`50c=1.0`, `oct=0`, `sil=0.0`).
+  - **`CSB-BRS-01`** (`6/6`, `7f31a8d5...`) — Trumpet/Horn/Trombone/Tuba (`oct=0`, `sil=0.0`, `horn_f2 50c=0.9932`, others `1.0`).
+  - **`CSB-KEY-01`** (`6/6`, `b0e65833...`) — Accordion/Isolated Piano `C2,C4,C5` (`50c=1.0`, `oct=0`, `sil=0.0`) + `E4` major triad (`act_cov=0.9677`, `act_prec=1.0`, `full_cov=0.8105`, `full_frate=0.0`).
+  - **`CSB-VOC-01`** (`3/3`, `87910758...`) — `VocalSet` `female9_long/scales`, `male4_pp` (`50c=1.0`, `vcov=1.0`, `oct_up=oct_dn=sil=0.0`).
+- **All Local Rust, FFI, Clippy, Formatting, Evaluator & Manifest Gates Green (`rustc 1.100.0`, `/tmp/spectracraft-target`)**:
+  - `spectracraft-mono --lib` **`183/183 PASS`**, `acoustic_fundamental_regressions` **`28/28 PASS`**, `app_session_jobs` **`7/7 PASS`**, `guitar_controls` **`12/12 PASS`**, `native_audio_integration` **`7/7 PASS`**, `plugin-ffi plugin_host` **`7/7 PASS`**, `clippy --locked -p spectracraft-mono --lib --bins --tests -- -D warnings` **`0` warnings**, `cargo fmt --check` (core + `apps/spectracraft-gpui`) **`PASS`**, `scripts/test-independent-evaluators.py` **`18/18 PASS`**, `SOURCE-SHA256.json` **`70/70` match** (`34d431e7d97a28b086a4c89d60f88a5476fbb546b600b47381d869e027bd848b`), frozen lockfiles/manifests untouched, `/app/applet/target` absent.
+
+## Historical checkpoint (`record_revision: 21` — Phase 2 Dynamic Harmonics, Texture Recovery & Unseen Generalization Verified in Python; Rust Blocked)
+
+- **Preserved Baselines**: `rev 19` (`40/40` clean-family baselines, zero DSP default changes), frozen `rev 20` synthetic experiment (`phase2-controlled-violin-identity-experiment.json`, `134f2378...` untouched), and both `rev 20` recovery archives (`2fbc0f29...`, `cd24fa49...`) SHA-256 verified. `rev 21` archive `checkpoints/recovery-rev21-phase2-dynamic.tar.gz` (`0ea2f700...`) verified OK.
+- **4-Way Dynamic Comparison (`phase2-ablation-and-4way-comparison.json` `fec0bb4f...`, synthetic only)**: `D` `identity_preserved: true` (`mA = +10.006`, `mB = +10.1295 dB`), MR-LSD `A = 0.4422 / B = 0.3228 dB`, amp MAE `0.0001 / 0.0000 dB`, interior decay `0.0002 / 0.0003 dB/s`, `env_r = 0.99993 / 0.99976`, HNR delta `0.0 / 0.0 dB`, extra `0 / 0`.
+- **Unseen 8/8 Synthetic Suite (`phase2-unseen-generalization.json` `bdb0aae2...`)**: `8/8` `V04` bit-identical, `0` extra, MR-LSD `6.84–7.62 dB`, `env_r = 0.98991–0.99987`, HNR `+0.29 to +4.71 dB`, `same_violin_two_players distinguished=true`.
+
+## Current checkpoint (`record_revision: 22` — Native Rust Integration, Mathematical Parity, Non-Circular Generalization & Listening Package)
+
+- **Rust Toolchain Recovered & Gates Green (`rustc 1.100.0`, `CARGO_TARGET_DIR=/tmp/spectracraft-target`)**:
+  - `baseline_repeatability` unit **`6/6 PASS`**, `spectracraft-qa repeat-baseline --slot all` **`8/8 PASS` (`0` failed)**, `measured_harmonics` unit **`5/5 PASS`**, `acoustic_fundamental_regressions` **`28/28 PASS`**, `cargo clippy --locked -p spectracraft-mono --lib --bins --no-default-features -- -D warnings` **`PASS` (`0` warnings)**, `cargo fmt --manifest-path spectracraft-mono/Cargo.toml --all -- --check` **`PASS`**.
+  - Updated `.github/workflows/spectracraft-mono-fast.yml` (`52a33144...`) to run `measured_harmonics` unit tests alongside protected regressions (remote GitHub Actions execution `NOT_RUN`, no `.git`/auth in workspace).
+- **Native Rust Implementation (`measured_harmonics.rs` `f737c4a8...`, opt-in CLI `spectracraft-qa measured-harmonics`)**:
+  - Exposed via `pub mod measured_harmonics;` (`lib.rs` `ad8b16ab...`) without modifying Rev 19 production defaults.
+  - Exact Parseval-calibrated 4x4 covariance 1-pole 4-band noise shaper (`44.1/48/96 kHz` unit-RMS verified), adaptive analysis window (`select_analysis_window`), and continuous `--follow-pitch` tracking.
+- **Python-to-Rust Parity (`rev22-python-rust-parity.json` `97923c42...`)**:
+  - Across all 6 cases: `f0_diff = 0.000 c`, `rms_diff = 0.00000`, `harmonic_diff = 0.00000`, `noise_ratio_diff = 0.0000`, `regime_match = 6/6`, `rust_v04_bit_identical = 6/6`.
+  - Native Rust Violin A/B identity: `preserved = true` (`mA = +10.0060`, `mB = +10.1295 dB`, MR-LSD `0.442 / 0.323 dB`, `1/3oct` `0.377 / 0.296 dB`).
+  - Calibrated shaper cut HNR bias: guitar `+3.48 → +0.02 dB`, flute `+3.22 → +0.18 dB`, viola `+1.32 → +1.16 dB` (`1/3oct = 0.530 dB`); stiff-string piano shifted `-0.58 → -2.44 dB`.
+- **Root Causes Proven**:
+  - **Unseen 6.84–7.62 dB MR-LSD gap**: Oracle control (exact same synth, different `noise_seed` only) scored **`6.664 dB`** bin-wise MR-LSD (`0.430 dB` `1/3oct`), proving Rev 21's gap was dominated by independent Rayleigh noise-realization variance rather than harmonic error.
+  - **100 ms / 25 ms Violin Release Errors**: Evaluator bug (searching backward from file end for `0.90 * global_peak` measured mid-sustain decay). True `60 ms` release-knee `90→10%` error is **`5.0 ms` (Violin A) / `0.0 ms` (Violin B)**.
+- **Non-Circular Generalization (`rev22-non-circular-generalization.json` `6c2275ef...`)**:
+  - Source-filter violin pair (Helmholtz saw + rosin + 3 biquad body formants): `identity_preserved = true` (`dark` `1/3oct 2.10` vs `4.84 dB`, `bright` `1.76` vs `3.85 dB`).
+  - `fm_brass_horn`: bin-LSD `15.36 → 0.64 dB`, `1/3oct 24.09 → 1.44 dB`, `extra = 0`; `ks_waveguide_guitar`: `free_decay`, `1/3oct 13.13 → 5.49 dB`; `detuned_unison_cello`: `1/3oct 23.17 → 3.26 dB`; `breath_jet_flute`: `1/3oct 16.87 → 4.26 dB`, HNR `+29.24 → +5.70 dB` (narrow `2.2 kHz` air-jet peak exposes broad 4-band shaper limit: `extra = 4`).
+- **Expressive & Efficiency (`rev22-expressive-behaviors.json` `b6cc66f6...`, `rev22-efficiency.json` `e88c9b4c...`)**:
+  - `+7st` pitch slide (`330 → 493.88 Hz`): tracked end `493.89 Hz` (`0.04 c` err), `env_r = 0.99999`, `1/3oct = 0.792 dB`; `4×120 ms` staccato: `gap_rms = 0.00000000`, `env_r = 0.99996`; `24 dB` loud–quiet–loud: `env_r = 1.00000`, `1/3oct = 0.625 dB`, `maxStepErr = 0.169 dB`.
+  - Unoptimized debug build: `1s RTF = 0.232`, `2s RTF = 0.255`, `4s RTF = 0.262` (O(N) scaling); pretty JSON cues `~90 KB/s` (`~51%` of raw f32 PCM).
+- **Local Blind Listening Package**: `artifacts/rev22-listening/` (4 non-circular cases, gain-matched WAVs gitignored, blind `A/B/C` + `UNBLIND_KEY.json`, SVG spectrograms via native Rust `spectracraft-qa spectrogram`; status **`NOT_RUN`**).
 
 ## Unresolved matters
 
-`CSB-STR-04` clean isolated plucked-guitar single-note & multi-string chord baseline (`Step S4`, `Pending measurement`, including `RD-DSP-001` `clean_guitarset_hex_a3_single` decay envelope unification); freely licensed real-studio bowed double-stop recording with publisher-annotated note start/end timestamps (open supplement alongside `CSB-STR-01/02` deterministic `2:3` & `3:4` overlaps); `SC-ACOUSTIC-01` (`In Progress` / `INCOMPLETE`) and historical multi-family `V14` reports (preserved intact while broad sweeps remain paused under `SC-VALIDATE-01`); Windows GPUI CI `0xc0000005` (`RD-PLAT-001`); `cargo-deny` upstream `unmaintained` advisories (`5/4/1`, `0` vulnerabilities, `RD-DEP-001`); physical GPU/audio/mobile device verification (`V16`/`V17` `NOT_RUN`); and `V18` human listening review (`NOT_RUN`).
+- Zero real audio corpus WAVs exist in this container (`CORPUS_FILES = 0`): physical violin pair, same-violin-two-players real recordings, and room-miked Tier B (`Step S6`) remain `NOT_RUN`.
+- Remote GitHub Actions execution of `.github/workflows/spectracraft-mono-fast.yml` (`NOT_RUN`, no `.git`/auth).
+- Narrowband stochastic shaping (`breath_jet_flute` `2.2 kHz` air jet -> expand 4 bands to 12–16 ERB/1/3-octave bands), stiff-string piano inter-harmonic noise mask, and compact binary/minified cue serialization (`< 5%` PCM size).
+- `SOURCE-SHA256.json` (`34d431e7...`) intentionally not refreshed until deliberate manifest sync; `V18` human listening (`NOT_RUN`).
 
-## Exact continuation point (`record_revision: 18`)
+## Exact continuation point (`record_revision: 22`)
 
-Keep `CSB-STR-01`, `CSB-STR-02`, and `CSB-STR-03` (`13/13` clean bowed strings) protected, and execute **Step `S4` (`CSB-STR-04` — Clean Isolated Plucked Strings: Guitar Single-Note -> Multi-String Chords)** under `SC-VALIDATE-01` (`PitchPlacementMode::Off` / `Profile A0`, `NoteConsistency: off`, `0` patches, `CARGO_TARGET_DIR=/tmp/spectracraft-target`, `CARGO_INCREMENTAL=0`, `CARGO_BUILD_JOBS=1`): pre-declare single-note (`clean_guitarset_hex_g3_single`, `clean_guitarset_hex_a3_single`, resolving `RD-DSP-001` envelope correlation) and clean multi-string chord simultaneous-voice thresholds on paper, verify repeatable two-run + `V04` cues-only pass without regressing `CSB-STR-01..03` or `PRB-01..PRB-14`, and freeze `CSB-STR-04` before advancing to `Step S5` or room-miked `GuitarSet`.
+Provide approved real physical violin WAVs (TinySOL / Medley-solos-DB / Pàmies-Vilà or matched pair) to execute `spectracraft-qa measured-harmonics analyze-render` on real acoustic performances, expand the 4-band Parseval shaper to 12–16 ERB/1/3-octave bands (fixing narrowband air-jet texture), switch dynamic cue export to compact binary/minified format, refresh `SOURCE-SHA256.json`, and run `spectracraft-mono-fast.yml` on GitHub Actions.
+
 

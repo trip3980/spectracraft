@@ -7,7 +7,7 @@
   "pitch_placement_mode": "off (Profile A0)",
   "note_consistency_enabled": false,
   "manual_patch_count": 0,
-  "source_manifest_sha256": "746c196a3640dc5f22e480283b3e93658771c35821017769391a473fa9b95b5a",
+  "source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
   "all_fixtures_passed": true,
   "fixture_count": 7,
   "passed_fixture_count": 7,

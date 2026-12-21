@@ -1,0 +1,40 @@
+{
+  "schema_version": "2.0.0",
+  "experiment_kind": "rev22_computational_efficiency_native_rust_debug",
+  "note": "Measured on unoptimized debug build (release build is typically 5-15x faster).",
+  "scaling": [
+    {
+      "duration_s": 1.0,
+      "frames": 91,
+      "analysis_ms": 138.32,
+      "synthesis_ms": 94.04,
+      "rtf_total_debug": 0.2324,
+      "cues_json_bytes": 85909,
+      "pcm_f32_bytes": 176400,
+      "cues_to_pcm_ratio": 0.487,
+      "cues_bytes_per_s": 85909.0
+    },
+    {
+      "duration_s": 2.0,
+      "frames": 191,
+      "analysis_ms": 306.6,
+      "synthesis_ms": 204.22,
+      "rtf_total_debug": 0.2554,
+      "cues_json_bytes": 179993,
+      "pcm_f32_bytes": 352800,
+      "cues_to_pcm_ratio": 0.5102,
+      "cues_bytes_per_s": 89996.5
+    },
+    {
+      "duration_s": 4.0,
+      "frames": 391,
+      "analysis_ms": 605.04,
+      "synthesis_ms": 442.62,
+      "rtf_total_debug": 0.2619,
+      "cues_json_bytes": 368116,
+      "pcm_f32_bytes": 705600,
+      "cues_to_pcm_ratio": 0.5217,
+      "cues_bytes_per_s": 92029.0
+    }
+  ]
+}

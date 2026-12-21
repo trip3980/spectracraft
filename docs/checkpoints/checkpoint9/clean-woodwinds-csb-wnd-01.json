@@ -1,0 +1,871 @@
+{
+  "schema_version": "1.0.0",
+  "governing_rule": "SC-VALIDATE-01",
+  "baseline_slot": "CSB-WND-01",
+  "tier": "pass5_woodwinds",
+  "claim_scope": "Clean orchestral woodwinds (TinySOL v6.0 CC BY 4.0): Concert Flute (C4, C5, E6 pp), Bb Clarinet (F3 chalumeau, A5 clarion mf), Oboe (A4 mf), Bassoon (C2, E4 mf), Alto Saxophone (F3 mf), Profile A0",
+  "pitch_placement_mode": "off (Profile A0)",
+  "note_consistency_enabled": false,
+  "manual_patch_count": 0,
+  "source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+  "all_fixtures_passed": true,
+  "fixture_count": 9,
+  "passed_fixture_count": 9,
+  "fixtures": [
+    {
+      "case_id": "clean_tinysol_flute_c4_pp",
+      "source_wav": "Fl-ord-C4-pp-N-N.wav",
+      "source_wav_sha256": "ad38d320d2a321b9532625105711fcaf69f70879cec859c73da2530b6609ab1b",
+      "published_midi": 60,
+      "published_f0_hz": 261.6256,
+      "catalog_source_id": "winds___woodwinds_concert_flute__c_",
+      "renders": {
+        "catalog_source_id": "winds___woodwinds_concert_flute__c_",
+        "catalog_source_index": 34,
+        "run1_cues_sha256": "0a35540ffd3fcb0d4eee7a577b2a5876faddb7729dd6fbc9ecf8c6320bff7977",
+        "run2_cues_sha256": "0a35540ffd3fcb0d4eee7a577b2a5876faddb7729dd6fbc9ecf8c6320bff7977",
+        "v04_cues_sha256": "0a35540ffd3fcb0d4eee7a577b2a5876faddb7729dd6fbc9ecf8c6320bff7977",
+        "run1_dry_wav_sha256": "68073067fe80ddf7ac63597625ca6e84370d392cbf65ed4313db6c4ae105d8f4",
+        "run2_dry_wav_sha256": "68073067fe80ddf7ac63597625ca6e84370d392cbf65ed4313db6c4ae105d8f4",
+        "v04_dry_wav_sha256": "68073067fe80ddf7ac63597625ca6e84370d392cbf65ed4313db6c4ae105d8f4",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_flute_c4_pp/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.025,
+            "end_s": 6.25,
+            "duration_s": 6.225,
+            "median_hz": 262.1555,
+            "frame_count": 1245,
+            "accent": 0.0020275614266596497,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "passage": {
+        "pitch_and_octave": {
+          "reference_f0_hz": 259.8698,
+          "active_frames": 151,
+          "voiced_frames": 151,
+          "unvoiced_active_frames": 0,
+          "within_50c_rate": 1.0,
+          "mae_cents": 14.068,
+          "median_abs_cents": 15.267,
+          "p95_abs_cents": 18.071,
+          "wrong_octave_frame_count": 0,
+          "wrong_octave_rate": 0.0
+        },
+        "timing": {
+          "known_onset_s": 0.06,
+          "known_active_release_s": 6.18,
+          "known_passive_end_s": 6.3797,
+          "detected_cue_onset_s": 0.025,
+          "detected_cue_offset_s": 6.25,
+          "acoustic_onset_s": 0.02744,
+          "acoustic_offset_s": 6.24331,
+          "onset_abs_error_s": 0.035,
+          "release_within_valid_envelope": true,
+          "post_release_reattack_count": 0,
+          "silent_frames_evaluated": 0,
+          "silent_false_voiced_frames": 0,
+          "silent_false_voiced_rate": 0.0
+        },
+        "matching_cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.025,
+            "end_s": 6.25,
+            "duration_s": 6.225,
+            "median_hz": 262.1555,
+            "frame_count": 1245,
+            "accent": 0.0020275614266596497,
+            "re_picks_count": 0
+          }
+        ],
+        "reference_f0_source": "clean_references_v1.1:spectral_comb_f0_hz (>=180 Hz spectral comb)",
+        "v1_1_spectral_comb_hz": 259.8698,
+        "v1_1_yin_unrestricted_median_hz": 262.7111,
+        "orig_vs_dry_contour_mae_cents": 0.336
+      },
+      "vrf_single_fixture_v3": {
+        "within_50c_rate": 1.0,
+        "median_abs_error_cents": 15.15,
+        "total_octave_or_harmonic_error_rate": 0.0,
+        "blind_false_additional_voices": []
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_98": true,
+        "mae_cents_lte_15": true,
+        "zero_wrong_octave_frames": true,
+        "onset_abs_error_lte_50ms": true,
+        "release_within_valid_envelope": true,
+        "zero_post_release_reattacks": true,
+        "silent_false_voicing_lte_0_01": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "case_id": "clean_tinysol_flute_c5_pp",
+      "source_wav": "Fl-ord-C5-pp-N-N.wav",
+      "source_wav_sha256": "fc6b9337882d803bc19dd3cac4fe793974b466bf5256c669fc2079304e7e3108",
+      "published_midi": 72,
+      "published_f0_hz": 523.2511,
+      "catalog_source_id": "winds___woodwinds_concert_flute__c_",
+      "renders": {
+        "catalog_source_id": "winds___woodwinds_concert_flute__c_",
+        "catalog_source_index": 34,
+        "run1_cues_sha256": "b0d2af01497a409fcac4a09534b6ceae8e60054a6a143a1fc7ae3a3d30f31574",
+        "run2_cues_sha256": "b0d2af01497a409fcac4a09534b6ceae8e60054a6a143a1fc7ae3a3d30f31574",
+        "v04_cues_sha256": "b0d2af01497a409fcac4a09534b6ceae8e60054a6a143a1fc7ae3a3d30f31574",
+        "run1_dry_wav_sha256": "0860304660c0526675c163f5c5a6e602179c74539b9aa520d542295650ed57d4",
+        "run2_dry_wav_sha256": "0860304660c0526675c163f5c5a6e602179c74539b9aa520d542295650ed57d4",
+        "v04_dry_wav_sha256": "0860304660c0526675c163f5c5a6e602179c74539b9aa520d542295650ed57d4",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_flute_c5_pp/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.02,
+            "end_s": 6.225,
+            "duration_s": 6.205,
+            "median_hz": 526.5123,
+            "frame_count": 1241,
+            "accent": 0.0044016772780179104,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "passage": {
+        "pitch_and_octave": {
+          "reference_f0_hz": 527.3599,
+          "active_frames": 152,
+          "voiced_frames": 152,
+          "unvoiced_active_frames": 0,
+          "within_50c_rate": 1.0,
+          "mae_cents": 4.329,
+          "median_abs_cents": 2.582,
+          "p95_abs_cents": 13.691,
+          "wrong_octave_frame_count": 0,
+          "wrong_octave_rate": 0.0
+        },
+        "timing": {
+          "known_onset_s": 0.02,
+          "known_active_release_s": 6.18,
+          "known_passive_end_s": 6.2197,
+          "detected_cue_onset_s": 0.02,
+          "detected_cue_offset_s": 6.225,
+          "acoustic_onset_s": 0.02245,
+          "acoustic_offset_s": 6.21837,
+          "onset_abs_error_s": 0.0,
+          "release_within_valid_envelope": true,
+          "post_release_reattack_count": 0,
+          "silent_frames_evaluated": 0,
+          "silent_false_voiced_frames": 0,
+          "silent_false_voiced_rate": 0.0
+        },
+        "matching_cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.02,
+            "end_s": 6.225,
+            "duration_s": 6.205,
+            "median_hz": 526.5123,
+            "frame_count": 1241,
+            "accent": 0.0044016772780179104,
+            "re_picks_count": 0
+          }
+        ],
+        "reference_f0_source": "clean_references_v1.1:spectral_comb_f0_hz (>=180 Hz spectral comb)",
+        "v1_1_spectral_comb_hz": 527.3599,
+        "v1_1_yin_unrestricted_median_hz": 523.0668,
+        "orig_vs_dry_contour_mae_cents": 0.116
+      },
+      "vrf_single_fixture_v3": {
+        "within_50c_rate": 1.0,
+        "median_abs_error_cents": 2.48,
+        "total_octave_or_harmonic_error_rate": 0.0,
+        "blind_false_additional_voices": []
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_98": true,
+        "mae_cents_lte_15": true,
+        "zero_wrong_octave_frames": true,
+        "onset_abs_error_lte_50ms": true,
+        "release_within_valid_envelope": true,
+        "zero_post_release_reattacks": true,
+        "silent_false_voicing_lte_0_01": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "case_id": "clean_tinysol_flute_e6_pp",
+      "source_wav": "Fl-ord-E6-pp-N-N.wav",
+      "source_wav_sha256": "d070ee0a030bb4d809113503c349fca251f7ce32f3704274c080c26235784e1a",
+      "published_midi": 88,
+      "published_f0_hz": 1318.5102,
+      "catalog_source_id": "winds___woodwinds_concert_flute__c_",
+      "renders": {
+        "catalog_source_id": "winds___woodwinds_concert_flute__c_",
+        "catalog_source_index": 34,
+        "run1_cues_sha256": "3d917ed6acacd208bc6edfb09b01e0fd78d88d4f4eb1a2fe9cfb69f0ebd1ab16",
+        "run2_cues_sha256": "3d917ed6acacd208bc6edfb09b01e0fd78d88d4f4eb1a2fe9cfb69f0ebd1ab16",
+        "v04_cues_sha256": "3d917ed6acacd208bc6edfb09b01e0fd78d88d4f4eb1a2fe9cfb69f0ebd1ab16",
+        "run1_dry_wav_sha256": "0a276ad787ea8b5c536bdd05d66734b6c7d0645f768dd8b1883b2de68253cfcb",
+        "run2_dry_wav_sha256": "0a276ad787ea8b5c536bdd05d66734b6c7d0645f768dd8b1883b2de68253cfcb",
+        "v04_dry_wav_sha256": "0a276ad787ea8b5c536bdd05d66734b6c7d0645f768dd8b1883b2de68253cfcb",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_flute_e6_pp/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.04,
+            "end_s": 6.415,
+            "duration_s": 6.375,
+            "median_hz": 1321.3653,
+            "frame_count": 1275,
+            "accent": 0.006890863807883812,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "passage": {
+        "pitch_and_octave": {
+          "reference_f0_hz": 1321.4274,
+          "active_frames": 158,
+          "voiced_frames": 158,
+          "unvoiced_active_frames": 0,
+          "within_50c_rate": 1.0,
+          "mae_cents": 0.852,
+          "median_abs_cents": 0.639,
+          "p95_abs_cents": 2.425,
+          "wrong_octave_frame_count": 0,
+          "wrong_octave_rate": 0.0
+        },
+        "timing": {
+          "known_onset_s": 0.02,
+          "known_active_release_s": 6.42,
+          "known_passive_end_s": 6.5797,
+          "detected_cue_onset_s": 0.04,
+          "detected_cue_offset_s": 6.415,
+          "acoustic_onset_s": 0.0424,
+          "acoustic_offset_s": 6.40794,
+          "onset_abs_error_s": 0.02,
+          "release_within_valid_envelope": true,
+          "post_release_reattack_count": 0,
+          "silent_frames_evaluated": 0,
+          "silent_false_voiced_frames": 0,
+          "silent_false_voiced_rate": 0.0
+        },
+        "matching_cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.04,
+            "end_s": 6.415,
+            "duration_s": 6.375,
+            "median_hz": 1321.3653,
+            "frame_count": 1275,
+            "accent": 0.006890863807883812,
+            "re_picks_count": 0
+          }
+        ],
+        "reference_f0_source": "clean_references_v1.1:spectral_comb_f0_hz (>=180 Hz spectral comb)",
+        "v1_1_spectral_comb_hz": 1321.4274,
+        "v1_1_yin_unrestricted_median_hz": 1351.2789,
+        "orig_vs_dry_contour_mae_cents": 0.045
+      },
+      "vrf_single_fixture_v3": {
+        "within_50c_rate": 1.0,
+        "median_abs_error_cents": 0.63,
+        "total_octave_or_harmonic_error_rate": 0.0,
+        "blind_false_additional_voices": []
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_98": true,
+        "mae_cents_lte_15": true,
+        "zero_wrong_octave_frames": true,
+        "onset_abs_error_lte_50ms": true,
+        "release_within_valid_envelope": true,
+        "zero_post_release_reattacks": true,
+        "silent_false_voicing_lte_0_01": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "case_id": "clean_tinysol_clarinet_f3_mf",
+      "source_wav": "ClBb-ord-F3-mf-N-N.wav",
+      "source_wav_sha256": "63da481aff8c90cfec2436cd341dbafaa5d9e0ae060827fb0c4980bd41f284bd",
+      "published_midi": 53,
+      "published_f0_hz": 174.6141,
+      "catalog_source_id": "winds___woodwinds_bb_clarinet",
+      "renders": {
+        "catalog_source_id": "winds___woodwinds_bb_clarinet",
+        "catalog_source_index": 46,
+        "run1_cues_sha256": "a53b197071481f1dbb4ff5b662e4e45427078bc56fcd09b91fd56e4aaf1d68a7",
+        "run2_cues_sha256": "a53b197071481f1dbb4ff5b662e4e45427078bc56fcd09b91fd56e4aaf1d68a7",
+        "v04_cues_sha256": "a53b197071481f1dbb4ff5b662e4e45427078bc56fcd09b91fd56e4aaf1d68a7",
+        "run1_dry_wav_sha256": "7f1a66f13791a128b6098f9d656829e93f91f8ba08d297efbf710dc4dbaaecb6",
+        "run2_dry_wav_sha256": "7f1a66f13791a128b6098f9d656829e93f91f8ba08d297efbf710dc4dbaaecb6",
+        "v04_dry_wav_sha256": "7f1a66f13791a128b6098f9d656829e93f91f8ba08d297efbf710dc4dbaaecb6",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_clarinet_f3_mf/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.025,
+            "end_s": 7.155,
+            "duration_s": 7.13,
+            "median_hz": 175.0624,
+            "frame_count": 1426,
+            "accent": 0.006875557141854618,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "passage": {
+        "pitch_and_octave": {
+          "reference_f0_hz": 175.1353,
+          "active_frames": 176,
+          "voiced_frames": 176,
+          "unvoiced_active_frames": 0,
+          "within_50c_rate": 1.0,
+          "mae_cents": 3.27,
+          "median_abs_cents": 1.867,
+          "p95_abs_cents": 13.19,
+          "wrong_octave_frame_count": 0,
+          "wrong_octave_rate": 0.0
+        },
+        "timing": {
+          "known_onset_s": 0.02,
+          "known_active_release_s": 7.16,
+          "known_passive_end_s": 7.1797,
+          "detected_cue_onset_s": 0.025,
+          "detected_cue_offset_s": 7.155,
+          "acoustic_onset_s": 0.02744,
+          "acoustic_offset_s": 7.15125,
+          "onset_abs_error_s": 0.005,
+          "release_within_valid_envelope": true,
+          "post_release_reattack_count": 0,
+          "silent_frames_evaluated": 0,
+          "silent_false_voiced_frames": 0,
+          "silent_false_voiced_rate": 0.0
+        },
+        "matching_cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.025,
+            "end_s": 7.155,
+            "duration_s": 7.13,
+            "median_hz": 175.0624,
+            "frame_count": 1426,
+            "accent": 0.006875557141854618,
+            "re_picks_count": 0
+          }
+        ],
+        "reference_f0_source": "clean_references_v1.1:independent_yin_unrestricted_median_hz (<180 Hz sub-sample lag)",
+        "v1_1_spectral_comb_hz": 174.3147,
+        "v1_1_yin_unrestricted_median_hz": 175.1353,
+        "orig_vs_dry_contour_mae_cents": 0.116
+      },
+      "vrf_single_fixture_v3": {
+        "within_50c_rate": 1.0,
+        "median_abs_error_cents": 1.88,
+        "total_octave_or_harmonic_error_rate": 0.0,
+        "blind_false_additional_voices": []
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_98": true,
+        "mae_cents_lte_15": true,
+        "zero_wrong_octave_frames": true,
+        "onset_abs_error_lte_50ms": true,
+        "release_within_valid_envelope": true,
+        "zero_post_release_reattacks": true,
+        "silent_false_voicing_lte_0_01": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "case_id": "clean_tinysol_clarinet_a5_mf",
+      "source_wav": "ClBb-ord-A5-mf-N-N.wav",
+      "source_wav_sha256": "fd6a173ac76657394d0d2861d42a7d0aefe06c896764b28b3556b2ce1c399402",
+      "published_midi": 81,
+      "published_f0_hz": 880.0,
+      "catalog_source_id": "winds___woodwinds_bb_clarinet",
+      "renders": {
+        "catalog_source_id": "winds___woodwinds_bb_clarinet",
+        "catalog_source_index": 46,
+        "run1_cues_sha256": "9d019650f7980fc6c9039f28a2cbcbbb4918080e505b4a5098a3ba0a94ed557f",
+        "run2_cues_sha256": "9d019650f7980fc6c9039f28a2cbcbbb4918080e505b4a5098a3ba0a94ed557f",
+        "v04_cues_sha256": "9d019650f7980fc6c9039f28a2cbcbbb4918080e505b4a5098a3ba0a94ed557f",
+        "run1_dry_wav_sha256": "9abcc71a637a72a624876c27cddf1968dc2896ad24c135b454980a6b66b63997",
+        "run2_dry_wav_sha256": "9abcc71a637a72a624876c27cddf1968dc2896ad24c135b454980a6b66b63997",
+        "v04_dry_wav_sha256": "9abcc71a637a72a624876c27cddf1968dc2896ad24c135b454980a6b66b63997",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_clarinet_a5_mf/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.015,
+            "end_s": 6.51,
+            "duration_s": 6.495,
+            "median_hz": 879.8583,
+            "frame_count": 1299,
+            "accent": 0.04408524896472667,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "passage": {
+        "pitch_and_octave": {
+          "reference_f0_hz": 880.1733,
+          "active_frames": 160,
+          "voiced_frames": 160,
+          "unvoiced_active_frames": 0,
+          "within_50c_rate": 1.0,
+          "mae_cents": 1.799,
+          "median_abs_cents": 0.88,
+          "p95_abs_cents": 6.006,
+          "wrong_octave_frame_count": 0,
+          "wrong_octave_rate": 0.0
+        },
+        "timing": {
+          "known_onset_s": 0.0,
+          "known_active_release_s": 6.5,
+          "known_passive_end_s": 6.6997,
+          "detected_cue_onset_s": 0.015,
+          "detected_cue_offset_s": 6.51,
+          "acoustic_onset_s": 0.02245,
+          "acoustic_offset_s": 6.50272,
+          "onset_abs_error_s": 0.015,
+          "release_within_valid_envelope": true,
+          "post_release_reattack_count": 0,
+          "silent_frames_evaluated": 0,
+          "silent_false_voiced_frames": 0,
+          "silent_false_voiced_rate": 0.0
+        },
+        "matching_cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.015,
+            "end_s": 6.51,
+            "duration_s": 6.495,
+            "median_hz": 879.8583,
+            "frame_count": 1299,
+            "accent": 0.04408524896472667,
+            "re_picks_count": 0
+          }
+        ],
+        "reference_f0_source": "clean_references_v1.1:spectral_comb_f0_hz (>=180 Hz spectral comb)",
+        "v1_1_spectral_comb_hz": 880.1733,
+        "v1_1_yin_unrestricted_median_hz": 883.9642,
+        "orig_vs_dry_contour_mae_cents": 0.088
+      },
+      "vrf_single_fixture_v3": {
+        "within_50c_rate": 1.0,
+        "median_abs_error_cents": 0.86,
+        "total_octave_or_harmonic_error_rate": 0.0,
+        "blind_false_additional_voices": []
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_98": true,
+        "mae_cents_lte_15": true,
+        "zero_wrong_octave_frames": true,
+        "onset_abs_error_lte_50ms": true,
+        "release_within_valid_envelope": true,
+        "zero_post_release_reattacks": true,
+        "silent_false_voicing_lte_0_01": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "case_id": "clean_tinysol_oboe_a4_mf",
+      "source_wav": "Ob-ord-A4-mf-N-N.wav",
+      "source_wav_sha256": "3090ef5d5abb58420469b968a4afca2a0cf2bf2b0993e93e431ad8557f6b2a1e",
+      "published_midi": 69,
+      "published_f0_hz": 440.0,
+      "catalog_source_id": "winds___woodwinds_oboe",
+      "renders": {
+        "catalog_source_id": "winds___woodwinds_oboe",
+        "catalog_source_index": 44,
+        "run1_cues_sha256": "ef36bfc196aedd857a9536448bed31b79fe66991b0625a949bbbdcb43c5e6d74",
+        "run2_cues_sha256": "ef36bfc196aedd857a9536448bed31b79fe66991b0625a949bbbdcb43c5e6d74",
+        "v04_cues_sha256": "ef36bfc196aedd857a9536448bed31b79fe66991b0625a949bbbdcb43c5e6d74",
+        "run1_dry_wav_sha256": "27758f76885b5a35ecd2674210d0b00bcaee0d74ec83774c5c52aa3011edd013",
+        "run2_dry_wav_sha256": "27758f76885b5a35ecd2674210d0b00bcaee0d74ec83774c5c52aa3011edd013",
+        "v04_dry_wav_sha256": "27758f76885b5a35ecd2674210d0b00bcaee0d74ec83774c5c52aa3011edd013",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_oboe_a4_mf/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.0,
+            "end_s": 6.53,
+            "duration_s": 6.53,
+            "median_hz": 439.2803,
+            "frame_count": 1306,
+            "accent": 0.03188845874575772,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "passage": {
+        "pitch_and_octave": {
+          "reference_f0_hz": 438.5057,
+          "active_frames": 156,
+          "voiced_frames": 156,
+          "unvoiced_active_frames": 0,
+          "within_50c_rate": 1.0,
+          "mae_cents": 3.219,
+          "median_abs_cents": 3.036,
+          "p95_abs_cents": 5.143,
+          "wrong_octave_frame_count": 0,
+          "wrong_octave_rate": 0.0
+        },
+        "timing": {
+          "known_onset_s": 0.0,
+          "known_active_release_s": 6.32,
+          "known_passive_end_s": 6.6597,
+          "detected_cue_onset_s": 0.0,
+          "detected_cue_offset_s": 6.53,
+          "acoustic_onset_s": 0.00249,
+          "acoustic_offset_s": 6.50272,
+          "onset_abs_error_s": 0.0,
+          "release_within_valid_envelope": true,
+          "post_release_reattack_count": 0,
+          "silent_frames_evaluated": 0,
+          "silent_false_voiced_frames": 0,
+          "silent_false_voiced_rate": 0.0
+        },
+        "matching_cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.0,
+            "end_s": 6.53,
+            "duration_s": 6.53,
+            "median_hz": 439.2803,
+            "frame_count": 1306,
+            "accent": 0.03188845874575772,
+            "re_picks_count": 0
+          }
+        ],
+        "reference_f0_source": "clean_references_v1.1:spectral_comb_f0_hz (>=180 Hz spectral comb)",
+        "v1_1_spectral_comb_hz": 438.5057,
+        "v1_1_yin_unrestricted_median_hz": 442.7974,
+        "orig_vs_dry_contour_mae_cents": 0.09
+      },
+      "vrf_single_fixture_v3": {
+        "within_50c_rate": 1.0,
+        "median_abs_error_cents": 3.04,
+        "total_octave_or_harmonic_error_rate": 0.0,
+        "blind_false_additional_voices": []
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_98": true,
+        "mae_cents_lte_15": true,
+        "zero_wrong_octave_frames": true,
+        "onset_abs_error_lte_50ms": true,
+        "release_within_valid_envelope": true,
+        "zero_post_release_reattacks": true,
+        "silent_false_voicing_lte_0_01": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "case_id": "clean_tinysol_bassoon_c2_mf",
+      "source_wav": "Bn-ord-C2-mf-N-N.wav",
+      "source_wav_sha256": "305a3324d320bda208aae748f4d28b901a7d43d381a0421906079a5cad14758f",
+      "published_midi": 36,
+      "published_f0_hz": 65.4064,
+      "catalog_source_id": "winds___woodwinds_bassoon",
+      "renders": {
+        "catalog_source_id": "winds___woodwinds_bassoon",
+        "catalog_source_index": 49,
+        "run1_cues_sha256": "c6e4214caf6527555fd0d98af1e4efde884211725ca08141b9feb92f56ee9ce9",
+        "run2_cues_sha256": "c6e4214caf6527555fd0d98af1e4efde884211725ca08141b9feb92f56ee9ce9",
+        "v04_cues_sha256": "c6e4214caf6527555fd0d98af1e4efde884211725ca08141b9feb92f56ee9ce9",
+        "run1_dry_wav_sha256": "a06b27ceb50ceebe72867f2551abbc1aa9d19ea888c9794c8b942bf6d9d64fa7",
+        "run2_dry_wav_sha256": "a06b27ceb50ceebe72867f2551abbc1aa9d19ea888c9794c8b942bf6d9d64fa7",
+        "v04_dry_wav_sha256": "a06b27ceb50ceebe72867f2551abbc1aa9d19ea888c9794c8b942bf6d9d64fa7",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_bassoon_c2_mf/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.01,
+            "end_s": 5.745,
+            "duration_s": 5.735,
+            "median_hz": 65.3014,
+            "frame_count": 1147,
+            "accent": 0.011683498050458797,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "passage": {
+        "pitch_and_octave": {
+          "reference_f0_hz": 65.3739,
+          "active_frames": 101,
+          "voiced_frames": 101,
+          "unvoiced_active_frames": 0,
+          "within_50c_rate": 1.0,
+          "mae_cents": 1.72,
+          "median_abs_cents": 1.557,
+          "p95_abs_cents": 4.164,
+          "wrong_octave_frame_count": 0,
+          "wrong_octave_rate": 0.0
+        },
+        "timing": {
+          "known_onset_s": 0.04,
+          "known_active_release_s": 4.16,
+          "known_passive_end_s": 5.6997,
+          "detected_cue_onset_s": 0.01,
+          "detected_cue_offset_s": 5.745,
+          "acoustic_onset_s": 0.01247,
+          "acoustic_offset_s": 5.73946,
+          "onset_abs_error_s": 0.03,
+          "release_within_valid_envelope": true,
+          "post_release_reattack_count": 0,
+          "silent_frames_evaluated": 0,
+          "silent_false_voiced_frames": 0,
+          "silent_false_voiced_rate": 0.0
+        },
+        "matching_cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.01,
+            "end_s": 5.745,
+            "duration_s": 5.735,
+            "median_hz": 65.3014,
+            "frame_count": 1147,
+            "accent": 0.011683498050458797,
+            "re_picks_count": 0
+          }
+        ],
+        "reference_f0_source": "clean_references_v1.1:independent_yin_unrestricted_median_hz (<180 Hz sub-sample lag)",
+        "v1_1_spectral_comb_hz": 65.2867,
+        "v1_1_yin_unrestricted_median_hz": 65.3739,
+        "orig_vs_dry_contour_mae_cents": 0.369
+      },
+      "vrf_single_fixture_v3": {
+        "within_50c_rate": 1.0,
+        "median_abs_error_cents": 1.58,
+        "total_octave_or_harmonic_error_rate": 0.0,
+        "blind_false_additional_voices": []
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_98": true,
+        "mae_cents_lte_15": true,
+        "zero_wrong_octave_frames": true,
+        "onset_abs_error_lte_50ms": true,
+        "release_within_valid_envelope": true,
+        "zero_post_release_reattacks": true,
+        "silent_false_voicing_lte_0_01": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "case_id": "clean_tinysol_bassoon_e4_mf",
+      "source_wav": "Bn-ord-E4-mf-N-N.wav",
+      "source_wav_sha256": "952b769876fd8c44a32976424608216b269c2f0a007f37d9b94346967207d901",
+      "published_midi": 64,
+      "published_f0_hz": 329.6276,
+      "catalog_source_id": "winds___woodwinds_bassoon",
+      "renders": {
+        "catalog_source_id": "winds___woodwinds_bassoon",
+        "catalog_source_index": 49,
+        "run1_cues_sha256": "89594a4f36008dd41089fd2f3d8d0a587fdecdb7ff314d6796eae98be0c98d92",
+        "run2_cues_sha256": "89594a4f36008dd41089fd2f3d8d0a587fdecdb7ff314d6796eae98be0c98d92",
+        "v04_cues_sha256": "89594a4f36008dd41089fd2f3d8d0a587fdecdb7ff314d6796eae98be0c98d92",
+        "run1_dry_wav_sha256": "80e206879b1e1e839789625e2a3be12058f48a9d9a0b9b3c2d526b73dc8fbf49",
+        "run2_dry_wav_sha256": "80e206879b1e1e839789625e2a3be12058f48a9d9a0b9b3c2d526b73dc8fbf49",
+        "v04_dry_wav_sha256": "80e206879b1e1e839789625e2a3be12058f48a9d9a0b9b3c2d526b73dc8fbf49",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_bassoon_e4_mf/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.0,
+            "end_s": 6.43,
+            "duration_s": 6.43,
+            "median_hz": 329.3123,
+            "frame_count": 1286,
+            "accent": 0.046419405111987465,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "passage": {
+        "pitch_and_octave": {
+          "reference_f0_hz": 330.0676,
+          "active_frames": 157,
+          "voiced_frames": 157,
+          "unvoiced_active_frames": 0,
+          "within_50c_rate": 1.0,
+          "mae_cents": 3.988,
+          "median_abs_cents": 4.065,
+          "p95_abs_cents": 5.775,
+          "wrong_octave_frame_count": 0,
+          "wrong_octave_rate": 0.0
+        },
+        "timing": {
+          "known_onset_s": 0.0,
+          "known_active_release_s": 6.38,
+          "known_passive_end_s": 6.6197,
+          "detected_cue_onset_s": 0.0,
+          "detected_cue_offset_s": 6.43,
+          "acoustic_onset_s": 0.00249,
+          "acoustic_offset_s": 6.41791,
+          "onset_abs_error_s": 0.0,
+          "release_within_valid_envelope": true,
+          "post_release_reattack_count": 0,
+          "silent_frames_evaluated": 0,
+          "silent_false_voiced_frames": 0,
+          "silent_false_voiced_rate": 0.0
+        },
+        "matching_cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.0,
+            "end_s": 6.43,
+            "duration_s": 6.43,
+            "median_hz": 329.3123,
+            "frame_count": 1286,
+            "accent": 0.046419405111987465,
+            "re_picks_count": 0
+          }
+        ],
+        "reference_f0_source": "clean_references_v1.1:spectral_comb_f0_hz (>=180 Hz spectral comb)",
+        "v1_1_spectral_comb_hz": 330.0676,
+        "v1_1_yin_unrestricted_median_hz": 656.876,
+        "orig_vs_dry_contour_mae_cents": 0.092
+      },
+      "vrf_single_fixture_v3": {
+        "within_50c_rate": 1.0,
+        "median_abs_error_cents": 4.05,
+        "total_octave_or_harmonic_error_rate": 0.0,
+        "blind_false_additional_voices": []
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_98": true,
+        "mae_cents_lte_15": true,
+        "zero_wrong_octave_frames": true,
+        "onset_abs_error_lte_50ms": true,
+        "release_within_valid_envelope": true,
+        "zero_post_release_reattacks": true,
+        "silent_false_voicing_lte_0_01": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "case_id": "clean_tinysol_altosax_f3_mf",
+      "source_wav": "ASax-ord-F3-mf-N-N.wav",
+      "source_wav_sha256": "54bdac87bd65c08f2dbc3323ef229872d18602089fcfa4b15a4f2eafbf97ef5b",
+      "published_midi": 53,
+      "published_f0_hz": 174.6141,
+      "catalog_source_id": "winds___woodwinds_alto_saxophone",
+      "renders": {
+        "catalog_source_id": "winds___woodwinds_alto_saxophone",
+        "catalog_source_index": 52,
+        "run1_cues_sha256": "ae5c518684cf974cd3803d9262d1b1384055ba7c9a050872ea6df697a593f102",
+        "run2_cues_sha256": "ae5c518684cf974cd3803d9262d1b1384055ba7c9a050872ea6df697a593f102",
+        "v04_cues_sha256": "ae5c518684cf974cd3803d9262d1b1384055ba7c9a050872ea6df697a593f102",
+        "run1_dry_wav_sha256": "779e2b5b8eef4ca671d37162738facb561c0a9769ae0462322acb3b2d0fd8434",
+        "run2_dry_wav_sha256": "779e2b5b8eef4ca671d37162738facb561c0a9769ae0462322acb3b2d0fd8434",
+        "v04_dry_wav_sha256": "779e2b5b8eef4ca671d37162738facb561c0a9769ae0462322acb3b2d0fd8434",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_altosax_f3_mf/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.01,
+            "end_s": 7.79,
+            "duration_s": 7.78,
+            "median_hz": 174.7247,
+            "frame_count": 1556,
+            "accent": 0.0214538167193683,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "passage": {
+        "pitch_and_octave": {
+          "reference_f0_hz": 174.9985,
+          "active_frames": 190,
+          "voiced_frames": 190,
+          "unvoiced_active_frames": 0,
+          "within_50c_rate": 1.0,
+          "mae_cents": 3.144,
+          "median_abs_cents": 2.936,
+          "p95_abs_cents": 5.757,
+          "wrong_octave_frame_count": 0,
+          "wrong_octave_rate": 0.0
+        },
+        "timing": {
+          "known_onset_s": 0.04,
+          "known_active_release_s": 7.72,
+          "known_passive_end_s": 7.9797,
+          "detected_cue_onset_s": 0.01,
+          "detected_cue_offset_s": 7.79,
+          "acoustic_onset_s": 0.01746,
+          "acoustic_offset_s": 7.77483,
+          "onset_abs_error_s": 0.03,
+          "release_within_valid_envelope": true,
+          "post_release_reattack_count": 0,
+          "silent_frames_evaluated": 0,
+          "silent_false_voiced_frames": 0,
+          "silent_false_voiced_rate": 0.0
+        },
+        "matching_cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.01,
+            "end_s": 7.79,
+            "duration_s": 7.78,
+            "median_hz": 174.7247,
+            "frame_count": 1556,
+            "accent": 0.0214538167193683,
+            "re_picks_count": 0
+          }
+        ],
+        "reference_f0_source": "clean_references_v1.1:independent_yin_unrestricted_median_hz (<180 Hz sub-sample lag)",
+        "v1_1_spectral_comb_hz": 175.0755,
+        "v1_1_yin_unrestricted_median_hz": 174.9985,
+        "orig_vs_dry_contour_mae_cents": 0.054
+      },
+      "vrf_single_fixture_v3": {
+        "within_50c_rate": 1.0,
+        "median_abs_error_cents": 2.81,
+        "total_octave_or_harmonic_error_rate": 0.0,
+        "blind_false_additional_voices": []
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_98": true,
+        "mae_cents_lte_15": true,
+        "zero_wrong_octave_frames": true,
+        "onset_abs_error_lte_50ms": true,
+        "release_within_valid_envelope": true,
+        "zero_post_release_reattacks": true,
+        "silent_false_voicing_lte_0_01": true
+      },
+      "all_checks_passed": true
+    }
+  ]
+}

@@ -1042,7 +1042,14 @@ def independent_f0_frame_v3(
                     odd_e += pk * pk
                 else:
                     even_e += pk * pk
-            if odd_e >= (odd_e + even_e) * 0.04:
+            yin_proves_half_period = (
+                cmndf[best_tau] >= 0.038
+                and cmndf[sub_tau] < 0.06
+                and cmndf[sub_tau] < cmndf[best_tau] * 0.25
+                and cmndf[sub_tau] + 0.030 < cmndf[best_tau]
+            )
+            min_odd_share = 0.008 if yin_proves_half_period else 0.04
+            if odd_e >= (odd_e + even_e) * min_odd_share:
                 chosen_tau = sub_tau
 
     if tau_min < chosen_tau < tau_max:

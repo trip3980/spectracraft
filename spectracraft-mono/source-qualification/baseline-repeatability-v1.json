@@ -1,0 +1,779 @@
+{
+  "schema_version": "1.0.0",
+  "governing_rules": [
+    "SC-VALIDATE-01",
+    "SC-REGRESS-01",
+    "SC-EVIDENCE-01",
+    "SC-RESOURCE-01"
+  ],
+  "baseline_revision_note": "Reconciled record_revision 19 (40/40 clean-family baselines frozen; corpus JSONs executed at SOURCE-SHA256 ef895996..., followed by surgical 10 ms edge-RMS gate verified at 34d431e7...)",
+  "expected_current_source_manifest_sha256": "34d431e7d97a28b086a4c89d60f88a5476fbb546b600b47381d869e027bd848b",
+  "corpus_reports_generated_at_source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+  "measurement_dimensions": {
+    "deterministic_repeatability": "Run 1 == Run 2 == V04 cues-only replay SHA-256 parity, frame-count preservation, finite PCM",
+    "acoustic_accuracy": "F0 within-50c, octave/subharmonic immunity, onset/offset bounds, dual-voice/triad retention, envelope correlation",
+    "perceptual_fidelity": "Human blind raw + gain-matched listening review (V18 \u2014 NOT_RUN)",
+    "generalization": "Out-of-sample partition tracking (development vs validation vs untouched_holdout vs controlled_synthetic)"
+  },
+  "verified_slot_count": 8,
+  "verified_fixture_count": 40,
+  "verified_passed_fixture_count": 40,
+  "frozen_contracts": {
+    "criteria_json": {
+      "path": "spectracraft-mono/source-qualification/criteria.json",
+      "sha256": "32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96"
+    },
+    "manifest_json": {
+      "path": "spectracraft-mono/source-qualification/manifest.json",
+      "sha256": "3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd"
+    },
+    "clean_reference_manifest_json": {
+      "path": "spectracraft-mono/source-qualification/clean-reference-manifest.json",
+      "sha256": "994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260"
+    },
+    "clean_reference_manifest_v1_1_json": {
+      "path": "spectracraft-mono/source-qualification/clean-reference-manifest-v1.1.json",
+      "sha256": "39c785141cd5cdfd6e64e1b04beb3c8bfa2091f81c3c479611d1d9729e45679e"
+    },
+    "clean_reference_partitions_v1_1_json": {
+      "path": "spectracraft-mono/source-qualification/clean-reference-partitions-v1.1.json",
+      "sha256": "eae32ae2534cb84921b2b2abf58f3c067ac9cf9417e6a365a4109993e48f7356"
+    }
+  },
+  "slots": [
+    {
+      "slot_id": "CSB-STR-01",
+      "family": "Strings \u2014 Bowed Violin",
+      "quality_tier": "clean_isolated_pass1",
+      "status": "verified_protected",
+      "claim_scope": "Clean solo bowed violin (strings___bowed_violin__solo_), ordinario sustain, mf dynamic, middle/upper-middle register (A4-E5), single note + A4+E5 fifth overlap, Profile A0",
+      "pitch_placement_mode": "off (Profile A0)",
+      "note_consistency_enabled": false,
+      "manual_patch_count": 0,
+      "report_path": "docs/checkpoints/checkpoint9/clean-strings-pass1-csb-str-01.json",
+      "report_sha256": "defdd381496e9dc569035116bae597cb7201f9635a27bc6b84b03b5eaf6234a0",
+      "report_source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+      "fixture_count": 2,
+      "passed_fixture_count": 2,
+      "all_fixtures_passed": true,
+      "catalog_source_ids": [
+        "strings___bowed_violin__solo_"
+      ],
+      "deterministic_probe_id": "bowed_violin_a4_and_fifth_overlap",
+      "perceptual_fidelity_status": "NOT_RUN",
+      "fixtures": [
+        {
+          "fixture_id": "clean_tinysol_violin_a4_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "strings___bowed_violin__solo_",
+          "source_wav": "Vn-ord-A4-mf-2c-N.wav",
+          "source_wav_sha256": "827ee29efe97a8c89b4fb00407a05a0ff1b5fc8acda9e276c25f41580bb4471f",
+          "expected_cues_sha256": "3d4a9de595e6ab8de288bde5388983aaa128b448cf8b97953b9478fb7f421c93",
+          "expected_dry_wav_sha256": "3e0822e7762bf80aa38dca01b41591621466bb05bb8e03a4141e0f64072666e3",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "ctrl_clean_violin_single_and_fifth_overlap_v1",
+          "fixture_kind": "controlled_synthetic",
+          "partition": "controlled_synthetic",
+          "catalog_source_id": "strings___bowed_violin__solo_",
+          "source_wav": null,
+          "source_wav_sha256": "670799078e39788b46800b0468b3c4ca7e4107fee65f9adf4588ff2a9d97bb67",
+          "expected_cues_sha256": "6e8355b33e3dad9c0bcb8bc0d79afef8376e7e6d4c76f28b0bc8ec33fc4f19c5",
+          "expected_dry_wav_sha256": "1666e77f79dc905aeac410f035590924e20c8b1848063f115a587186d8364572",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        }
+      ]
+    },
+    {
+      "slot_id": "CSB-STR-02",
+      "family": "Strings \u2014 Bowed Violin Registers",
+      "quality_tier": "clean_isolated_pass2",
+      "status": "verified_protected",
+      "claim_scope": "Clean solo bowed violin across remaining registers (G3 196 Hz, E5 659 Hz bridge-hill, E6 1319 Hz high E-string) + controlled 3:4 fourth overlap (638.00 + 850.67 Hz), Profile A0",
+      "pitch_placement_mode": "off (Profile A0)",
+      "note_consistency_enabled": false,
+      "manual_patch_count": 0,
+      "report_path": "docs/checkpoints/checkpoint9/clean-strings-pass2-csb-str-02.json",
+      "report_sha256": "ddcf92117fecd7941f184baf6db44865d93983c330ea757d60ed67728228b4c4",
+      "report_source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+      "fixture_count": 4,
+      "passed_fixture_count": 4,
+      "all_fixtures_passed": true,
+      "catalog_source_ids": [
+        "strings___bowed_violin__solo_"
+      ],
+      "deterministic_probe_id": "bowed_violin_e6_grain_and_fourth_overlap",
+      "perceptual_fidelity_status": "NOT_RUN",
+      "fixtures": [
+        {
+          "fixture_id": "clean_tinysol_violin_g3_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "strings___bowed_violin__solo_",
+          "source_wav": "Vn-ord-G3-mf-4c-N.wav",
+          "source_wav_sha256": "a4301049afa55ea8f9f05304510a5aea4c267a81de31c3aa26ceba520e42a54f",
+          "expected_cues_sha256": "05da11ece06d0d7c1602d0dc13497b231d7fbbd377d87c94ba8bd543ffd7a2ae",
+          "expected_dry_wav_sha256": "d2d3c64ea9fda39250974ab7b749dbd1c0f055f01118ee04ee7f4dad09cfdee1",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_violin_e5_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "strings___bowed_violin__solo_",
+          "source_wav": "Vn-ord-E5-mf-1c-N.wav",
+          "source_wav_sha256": "9bae0cea918f7a6ffa06b72431d7be3dbae856a45047758a74dd58c5d85b50cf",
+          "expected_cues_sha256": "117a247db98bc332e7329eb09618c9174a570cb793998ccd276c62305ba81df8",
+          "expected_dry_wav_sha256": "f424b51f50c830889d7e1c693e3213031c599dd9851d6353c7cdac4db74b68a7",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_violin_e6_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "strings___bowed_violin__solo_",
+          "source_wav": "Vn-ord-E6-mf-1c-N.wav",
+          "source_wav_sha256": "2a54e69bcb6eb7e2d0f4bb1d99881448eb0d978f06998091180f30da8d8c79b4",
+          "expected_cues_sha256": "36b218b088db5d6c26ea3fc9945a3702162717dc6cbb206b51b39daa173ee8b1",
+          "expected_dry_wav_sha256": "694302d3d38fb28a54e7f41f540ab615c3110e6745ea7fa31b3b421404997190",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "ctrl_clean_violin_fourth_overlap_v1",
+          "fixture_kind": "controlled_synthetic",
+          "partition": "controlled_synthetic",
+          "catalog_source_id": "strings___bowed_violin__solo_",
+          "source_wav": null,
+          "source_wav_sha256": "8ac6de1fd11fbb60f8f8623bbac2d6f23a8dbf3c0031f2b1eb6c65ffa21d2bcf",
+          "expected_cues_sha256": "bdb88fe171f299d7363f3b0af343f796b84ef8c8f67ac5071b2991623606ceda",
+          "expected_dry_wav_sha256": "747889c2bb02d6c34af5abef5cd523dd8041c6020ec0afb5d96913d057a763ed",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        }
+      ]
+    },
+    {
+      "slot_id": "CSB-STR-03",
+      "family": "Strings \u2014 Bowed Viola, Cello & Contrabass",
+      "quality_tier": "clean_isolated_pass3",
+      "status": "verified_protected",
+      "claim_scope": "Clean isolated bowed low/wide string family: Viola (C3, D4), Cello (C2, C3, C4), and Contrabass Arco (E1, E2), ordinario mf, Profile A0",
+      "pitch_placement_mode": "off (Profile A0)",
+      "note_consistency_enabled": false,
+      "manual_patch_count": 0,
+      "report_path": "docs/checkpoints/checkpoint9/clean-strings-pass3-csb-str-03.json",
+      "report_sha256": "0df2b58b3db1c61251fcb559feef6fcae988f022f5b2808f73e17dfc3f1df2e2",
+      "report_source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+      "fixture_count": 7,
+      "passed_fixture_count": 7,
+      "all_fixtures_passed": true,
+      "catalog_source_ids": [
+        "strings___bowed_viola",
+        "strings___bowed_cello",
+        "strings___bowed_double_bass__arco_"
+      ],
+      "deterministic_probe_id": "bowed_low_cello_and_contrabass_attack",
+      "perceptual_fidelity_status": "NOT_RUN",
+      "fixtures": [
+        {
+          "fixture_id": "clean_tinysol_viola_c3_mf",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "strings___bowed_viola",
+          "source_wav": "Va-ord-C3-mf-4c-N.wav",
+          "source_wav_sha256": "be78ebc6a3c0cf617a3d50f54b60b3309fdf631c7eac0edf29c45244e5942d5a",
+          "expected_cues_sha256": "fb3c4ade327009ea63fb53800b2a1f8d96c78fe55715128301c61293bf8f7509",
+          "expected_dry_wav_sha256": "f2ebe710ee2df827e330d362a58929d6a1d68cbaf3830f3640930f4aa536481f",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_viola_d4_mf",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "strings___bowed_viola",
+          "source_wav": "Va-ord-D4-mf-2c-N.wav",
+          "source_wav_sha256": "2711118b8a7c4b741867d8c41b93f676d602a24581177dff1253f9465c099c03",
+          "expected_cues_sha256": "2a6f7d1fb2ba261bf1c1079645956bedfdae17ebb4c963129236798f9fb78cf1",
+          "expected_dry_wav_sha256": "b6ef009cfd4ab7b9d45d564631b4c3a26b15c9277c8337b88d39380c71e2034f",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_cello_c2_mf",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "strings___bowed_cello",
+          "source_wav": "Vc-ord-C2-mf-4c-N.wav",
+          "source_wav_sha256": "3affd966fc9c5cfb39e8b19d6e5f8f81891f4277aaed5b3030ac666868e8e968",
+          "expected_cues_sha256": "234710220bd7ea5644a3bb907ae9017280dc863d1b150463076f3d5acdb36fad",
+          "expected_dry_wav_sha256": "972f437336a1cecc22ef4e854d6fc659aae76f4d148b63d23c9ba635bfbfa017",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_cello_c3_mf",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "strings___bowed_cello",
+          "source_wav": "Vc-ord-C3-mf-3c-N.wav",
+          "source_wav_sha256": "fbc1f88842476a2d8ff25af7f419883773f0c7d5eb9431cb76e3ad8d41dbad81",
+          "expected_cues_sha256": "3f1beafc5b73a04fe6c9ae7654d9ac3fbe8ab15773d352a2fa009b5e8007bff3",
+          "expected_dry_wav_sha256": "05f1ca304cebdceddc82acfa5ea1f87992cfd2ae27bd494b8b93bf75e2f18ee8",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_cello_c4_mf",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "strings___bowed_cello",
+          "source_wav": "Vc-ord-C4-mf-1c-N.wav",
+          "source_wav_sha256": "70f6876d1189afc3a70226d4951fe5ae80c18de2e2fd9e68c8a585cddfe9d6a2",
+          "expected_cues_sha256": "78b586dc11b0fbf8002c23f05e2075656b5999665a1588941f1b0375de81b936",
+          "expected_dry_wav_sha256": "522f26465b39d78b93eeedb28789555b2d77f8dd87c3b79ab01bc810c4040a2d",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_contrabass_e1_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "strings___bowed_double_bass__arco_",
+          "source_wav": "Cb-ord-E1-mf-4c-N.wav",
+          "source_wav_sha256": "b50312a7e719cc3767650506e8e02630b9fe927906cd7f97c2e13eb5ada1946b",
+          "expected_cues_sha256": "07a037f2ea8332fd044327b70127eec0793a374687144005b48c052cf0e64027",
+          "expected_dry_wav_sha256": "0c025b06c6cd84163722619801783591359b02e673b7086d93c803f80b1c39fb",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_contrabass_e2_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "strings___bowed_double_bass__arco_",
+          "source_wav": "Cb-ord-E2-mf-2c-N.wav",
+          "source_wav_sha256": "023b869f1661a81ed921dee8d703259d62404d2f238d328129ef4b4b98e5ff89",
+          "expected_cues_sha256": "399ba4b72b58056cc51848108f80f940fb3608a109d4906c87f55afd087357e9",
+          "expected_dry_wav_sha256": "327a96e1df576e671233e7e89332df3acf07fb33d4bad6c99f04f2740e6f857c",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        }
+      ]
+    },
+    {
+      "slot_id": "CSB-STR-04",
+      "family": "Strings \u2014 Plucked Guitar",
+      "quality_tier": "clean_isolated_pass4",
+      "status": "verified_protected",
+      "claim_scope": "Clean plucked steel-string acoustic guitar: GuitarSet v1.1.0 debleeded hex-pickup isolated G3 & A3 single notes (exponential decay correlation >= 0.90) + controlled 2-string A3+E4 fifth chord overlap, Profile A0",
+      "pitch_placement_mode": "off (Profile A0)",
+      "note_consistency_enabled": false,
+      "manual_patch_count": 0,
+      "report_path": "docs/checkpoints/checkpoint9/clean-plucked-strings-csb-str-04.json",
+      "report_sha256": "07b441f7acb16a03c3a57623f673de179421c0dbe62f176b2bb3bac658ee66d9",
+      "report_source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+      "fixture_count": 3,
+      "passed_fixture_count": 3,
+      "all_fixtures_passed": true,
+      "catalog_source_ids": [
+        "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_"
+      ],
+      "deterministic_probe_id": "plucked_guitar_decay_and_fifth_overlap",
+      "perceptual_fidelity_status": "NOT_RUN",
+      "fixtures": [
+        {
+          "fixture_id": "clean_guitarset_hex_g3_single",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+          "source_wav": "clean_guitarset_hex_g3_single.wav",
+          "source_wav_sha256": "2b8acc0262a67844906c9f28748e5cde4e9b8924b221424bfc3f9a6b7890a9e6",
+          "expected_cues_sha256": "a2984771f8bc1dd3c68def1b549f6a2b63f3ad4f17c790f416ed0c1ac4f78473",
+          "expected_dry_wav_sha256": "f45e93cfe6df22dd423d333bd1ee43b99cc7abd6bc887339909de5473815d36d",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_guitarset_hex_a3_single",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+          "source_wav": "clean_guitarset_hex_a3_single.wav",
+          "source_wav_sha256": "e34850d90910d5aef6e0b39d82e4593a4987d49c3251749ea4d6230fc8bb11c6",
+          "expected_cues_sha256": "9b53ec916fb6937bd7814394bff7e0b1d43e92a5fb30e220ad9458c840d2b6b8",
+          "expected_dry_wav_sha256": "f6dc0b872aa0f0a95c2007063e6e78a427c66a36d8c4ecba9cf688a2f4addd8d",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "ctrl_clean_plucked_guitar_single_and_fifth_overlap_v1",
+          "fixture_kind": "controlled_synthetic",
+          "partition": "controlled_synthetic",
+          "catalog_source_id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+          "source_wav": null,
+          "source_wav_sha256": "1f51d42587d07af78b64762350de21d36c213a95210aaa36eb2590cba6fdd436",
+          "expected_cues_sha256": "6d9bee3d54666564a3bda53823729cc564be7732a6e2451060d80abbb7752a44",
+          "expected_dry_wav_sha256": "f424c2787334c6f6fe1df51a09b63967d6ae7c7eef9bb4633f8276314f468e8c",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        }
+      ]
+    },
+    {
+      "slot_id": "CSB-WND-01",
+      "family": "Woodwinds",
+      "quality_tier": "clean_isolated_pass5",
+      "status": "verified_protected",
+      "claim_scope": "Clean orchestral woodwinds (TinySOL v6.0 CC BY 4.0): Concert Flute (C4, C5, E6 pp), Bb Clarinet (F3 chalumeau, A5 clarion mf), Oboe (A4 mf), Bassoon (C2, E4 mf), Alto Saxophone (F3 mf), Profile A0",
+      "pitch_placement_mode": "off (Profile A0)",
+      "note_consistency_enabled": false,
+      "manual_patch_count": 0,
+      "report_path": "docs/checkpoints/checkpoint9/clean-woodwinds-csb-wnd-01.json",
+      "report_sha256": "c6032c8d3a8cf0fdf2124adcf524691a897a7f9bd071ba4a88c8c66d66a61e04",
+      "report_source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+      "fixture_count": 9,
+      "passed_fixture_count": 9,
+      "all_fixtures_passed": true,
+      "catalog_source_ids": [
+        "winds___woodwinds_concert_flute__c_",
+        "winds___woodwinds_bb_clarinet",
+        "winds___woodwinds_oboe",
+        "winds___woodwinds_bassoon",
+        "winds___woodwinds_alto_saxophone"
+      ],
+      "deterministic_probe_id": "woodwind_breath_flute_and_weak_h1_reed",
+      "perceptual_fidelity_status": "NOT_RUN",
+      "fixtures": [
+        {
+          "fixture_id": "clean_tinysol_flute_c4_pp",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___woodwinds_concert_flute__c_",
+          "source_wav": "Fl-ord-C4-pp-N-N.wav",
+          "source_wav_sha256": "ad38d320d2a321b9532625105711fcaf69f70879cec859c73da2530b6609ab1b",
+          "expected_cues_sha256": "0a35540ffd3fcb0d4eee7a577b2a5876faddb7729dd6fbc9ecf8c6320bff7977",
+          "expected_dry_wav_sha256": "68073067fe80ddf7ac63597625ca6e84370d392cbf65ed4313db6c4ae105d8f4",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_flute_c5_pp",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___woodwinds_concert_flute__c_",
+          "source_wav": "Fl-ord-C5-pp-N-N.wav",
+          "source_wav_sha256": "fc6b9337882d803bc19dd3cac4fe793974b466bf5256c669fc2079304e7e3108",
+          "expected_cues_sha256": "b0d2af01497a409fcac4a09534b6ceae8e60054a6a143a1fc7ae3a3d30f31574",
+          "expected_dry_wav_sha256": "0860304660c0526675c163f5c5a6e602179c74539b9aa520d542295650ed57d4",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_flute_e6_pp",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___woodwinds_concert_flute__c_",
+          "source_wav": "Fl-ord-E6-pp-N-N.wav",
+          "source_wav_sha256": "d070ee0a030bb4d809113503c349fca251f7ce32f3704274c080c26235784e1a",
+          "expected_cues_sha256": "3d917ed6acacd208bc6edfb09b01e0fd78d88d4f4eb1a2fe9cfb69f0ebd1ab16",
+          "expected_dry_wav_sha256": "0a276ad787ea8b5c536bdd05d66734b6c7d0645f768dd8b1883b2de68253cfcb",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_clarinet_f3_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___woodwinds_bb_clarinet",
+          "source_wav": "ClBb-ord-F3-mf-N-N.wav",
+          "source_wav_sha256": "63da481aff8c90cfec2436cd341dbafaa5d9e0ae060827fb0c4980bd41f284bd",
+          "expected_cues_sha256": "a53b197071481f1dbb4ff5b662e4e45427078bc56fcd09b91fd56e4aaf1d68a7",
+          "expected_dry_wav_sha256": "7f1a66f13791a128b6098f9d656829e93f91f8ba08d297efbf710dc4dbaaecb6",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_clarinet_a5_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___woodwinds_bb_clarinet",
+          "source_wav": "ClBb-ord-A5-mf-N-N.wav",
+          "source_wav_sha256": "fd6a173ac76657394d0d2861d42a7d0aefe06c896764b28b3556b2ce1c399402",
+          "expected_cues_sha256": "9d019650f7980fc6c9039f28a2cbcbbb4918080e505b4a5098a3ba0a94ed557f",
+          "expected_dry_wav_sha256": "9abcc71a637a72a624876c27cddf1968dc2896ad24c135b454980a6b66b63997",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_oboe_a4_mf",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "winds___woodwinds_oboe",
+          "source_wav": "Ob-ord-A4-mf-N-N.wav",
+          "source_wav_sha256": "3090ef5d5abb58420469b968a4afca2a0cf2bf2b0993e93e431ad8557f6b2a1e",
+          "expected_cues_sha256": "ef36bfc196aedd857a9536448bed31b79fe66991b0625a949bbbdcb43c5e6d74",
+          "expected_dry_wav_sha256": "27758f76885b5a35ecd2674210d0b00bcaee0d74ec83774c5c52aa3011edd013",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_bassoon_c2_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___woodwinds_bassoon",
+          "source_wav": "Bn-ord-C2-mf-N-N.wav",
+          "source_wav_sha256": "305a3324d320bda208aae748f4d28b901a7d43d381a0421906079a5cad14758f",
+          "expected_cues_sha256": "c6e4214caf6527555fd0d98af1e4efde884211725ca08141b9feb92f56ee9ce9",
+          "expected_dry_wav_sha256": "a06b27ceb50ceebe72867f2551abbc1aa9d19ea888c9794c8b942bf6d9d64fa7",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_bassoon_e4_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___woodwinds_bassoon",
+          "source_wav": "Bn-ord-E4-mf-N-N.wav",
+          "source_wav_sha256": "952b769876fd8c44a32976424608216b269c2f0a007f37d9b94346967207d901",
+          "expected_cues_sha256": "89594a4f36008dd41089fd2f3d8d0a587fdecdb7ff314d6796eae98be0c98d92",
+          "expected_dry_wav_sha256": "80e206879b1e1e839789625e2a3be12058f48a9d9a0b9b3c2d526b73dc8fbf49",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_altosax_f3_mf",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "winds___woodwinds_alto_saxophone",
+          "source_wav": "ASax-ord-F3-mf-N-N.wav",
+          "source_wav_sha256": "54bdac87bd65c08f2dbc3323ef229872d18602089fcfa4b15a4f2eafbf97ef5b",
+          "expected_cues_sha256": "ae5c518684cf974cd3803d9262d1b1384055ba7c9a050872ea6df697a593f102",
+          "expected_dry_wav_sha256": "779e2b5b8eef4ca671d37162738facb561c0a9769ae0462322acb3b2d0fd8434",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        }
+      ]
+    },
+    {
+      "slot_id": "CSB-BRS-01",
+      "family": "Brass",
+      "quality_tier": "clean_isolated_pass5",
+      "status": "verified_protected",
+      "claim_scope": "Clean orchestral brass (TinySOL v6.0 CC BY 4.0): C Trumpet (G4 ff), French Horn (F2, F4 mf), Tenor Trombone (C#3 mf), BBb Tuba (F#1 pp, F3 mf), Profile A0",
+      "pitch_placement_mode": "off (Profile A0)",
+      "note_consistency_enabled": false,
+      "manual_patch_count": 0,
+      "report_path": "docs/checkpoints/checkpoint9/clean-brass-csb-brs-01.json",
+      "report_sha256": "7f31a8d51ab5bf7316f078de4c96437cbf729b3766ec269bc9352341fadfe739",
+      "report_source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+      "fixture_count": 6,
+      "passed_fixture_count": 6,
+      "all_fixtures_passed": true,
+      "catalog_source_ids": [
+        "winds___brass_c_trumpet",
+        "winds___brass_french_horn",
+        "winds___brass_tenor_trombone",
+        "winds___brass_bbb_tuba"
+      ],
+      "deterministic_probe_id": "brass_quiet_pp_46hz_tuba",
+      "perceptual_fidelity_status": "NOT_RUN",
+      "fixtures": [
+        {
+          "fixture_id": "clean_tinysol_trumpet_g4_ff",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "winds___brass_c_trumpet",
+          "source_wav": "TpC-ord-G4-ff-N-N.wav",
+          "source_wav_sha256": "dce3e949772debb9dea475949a4b8eed72069dd78d334cbc12e725ff70fd3bb6",
+          "expected_cues_sha256": "e680e428ee9c38494827cc25d4dc6a603e4cc741d69b7fab72d85be72595b00f",
+          "expected_dry_wav_sha256": "d666dd2ce673bc134dc8f0180f8a1fc07070acb747845ce890d7c8290a9cd81f",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_horn_f2_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___brass_french_horn",
+          "source_wav": "Hn-ord-F2-mf-N-N.wav",
+          "source_wav_sha256": "284d76810b5af94dc54c2d2d6c8c054af2f089e67ecf5a2a0b02189c0b0608a7",
+          "expected_cues_sha256": "32bb5c1e5a9b3c64ffd4fed3f99a010aa6cbb081f1798fafc1d1788c6ed7528d",
+          "expected_dry_wav_sha256": "4462a51184c69f78d3f74f513c18db41ddb5f94d911100015f173125929597f5",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_horn_f4_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___brass_french_horn",
+          "source_wav": "Hn-ord-F4-mf-N-N.wav",
+          "source_wav_sha256": "c9b063de740c4fd91efddf16887e390cd09667c9869ea3f497fc11f74c88bbfa",
+          "expected_cues_sha256": "320ddcbb6bc256a8b72026b4812fdc231f4aff0276be636819dde6eda3177f2f",
+          "expected_dry_wav_sha256": "951da5ae99c9a3185d9ca6ddc58feb7f72332689a2cfddb251652c593ad8b7f2",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_trombone_cs3_mf",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "winds___brass_tenor_trombone",
+          "source_wav": "Tbn-ord-C#3-mf-N-N.wav",
+          "source_wav_sha256": "a4a8303dde48541feaab59edf22309add145c4ea359ccad46aed532bd3ebe5cc",
+          "expected_cues_sha256": "5c3303c0195702fac5f4e3f0588eea64ea4dcc1e684bf90f2181a6860a2b45ab",
+          "expected_dry_wav_sha256": "e5f0882d4bb9ecf75d899789c36f754af6f81838152c21466fb7de5a69f0dbbc",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_tuba_fs1_pp",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___brass_bbb_tuba",
+          "source_wav": "BTb-ord-F#1-pp-N-N.wav",
+          "source_wav_sha256": "49f7346ffdf516c1e3a44234aaea4a98a9cec6936a0ff0394b49a7e2ce1145be",
+          "expected_cues_sha256": "d2d86692bf3956f4d42b999db18e45a21b67d5c7bdcba970f586028042386441",
+          "expected_dry_wav_sha256": "617f45fd3f6f49ffd24212edd195c4d4382602a7adab97e2136ea491faf4182b",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_tuba_f3_mf",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "winds___brass_bbb_tuba",
+          "source_wav": "BTb-ord-F3-mf-N-N.wav",
+          "source_wav_sha256": "58e4b6402d9823bd13f17e5a14e4704f24262b4b3bad183475a031ef6950ce30",
+          "expected_cues_sha256": "9ecc0bee2d215f1d552c192657af42c7e221e8ffeb97407f2aa383a6945c9e1e",
+          "expected_dry_wav_sha256": "1401fa9dc2b61365b82fb9260245df6ffa3282634f6cd73d1360164cd6a844bc",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        }
+      ]
+    },
+    {
+      "slot_id": "CSB-KEY-01",
+      "family": "Keyboards & Free-Reed",
+      "quality_tier": "clean_isolated_pass5",
+      "status": "verified_protected",
+      "claim_scope": "Clean keyboards & free-reed: TinySOL Piano Accordion (C3, A4 mf), QMUL Concert Grand Piano isolated notes (C2, C4, C5), and Audio Piano Triad E4 major triad (E4+G#4+B4), Profile A0",
+      "pitch_placement_mode": "off (Profile A0)",
+      "note_consistency_enabled": false,
+      "manual_patch_count": 0,
+      "report_path": "docs/checkpoints/checkpoint9/clean-keyboards-csb-key-01.json",
+      "report_sha256": "b0e658337c30190dbaf3bcd21999ebb6642cdcec5780235d8293b3669446cc91",
+      "report_source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+      "fixture_count": 6,
+      "passed_fixture_count": 6,
+      "all_fixtures_passed": true,
+      "catalog_source_ids": [
+        "keyboards_&_free_reed_piano_accordion",
+        "keyboards_&_free_reed_concert_grand_piano__lid_open_"
+      ],
+      "deterministic_probe_id": "keyboard_piano_c2_and_e4_major_triad",
+      "perceptual_fidelity_status": "NOT_RUN",
+      "fixtures": [
+        {
+          "fixture_id": "clean_tinysol_accordion_c3_mf",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "keyboards_&_free_reed_piano_accordion",
+          "source_wav": "Acc-ord-C3-mf-N-N.wav",
+          "source_wav_sha256": "8104a1b94189528cdadb8924c7f5f9078b97682fff803c2603c03855714f0147",
+          "expected_cues_sha256": "71dec0c39cefbee3ceda44e608c520309a8e5720b90dfdd4293fc8f5a4cac20d",
+          "expected_dry_wav_sha256": "8c282c2d97bdaffb03a98ba1290e25745bee212351203d8470507f68624e9cf0",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_tinysol_accordion_a4_mf",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "keyboards_&_free_reed_piano_accordion",
+          "source_wav": "Acc-ord-A4-mf-N-N.wav",
+          "source_wav_sha256": "86d7b1767461c4340dccc7bbe953395abe059741da8511f0649e157cfdb2115c",
+          "expected_cues_sha256": "ee4d336509a06428ece3f50b56b21d9fc7beaa82cfd3c2a3d476bbde87d49068",
+          "expected_dry_wav_sha256": "74a324f426742dc1322b1360052a2c165750ee70abf8ef87f1aeec44ec6c7838",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_qm_piano_c2_isolated",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+          "source_wav": "clean_qm_piano_c2_isolated.wav",
+          "source_wav_sha256": "b580c1376195718c602c10e58a7905caf8be862690034a4b8932cb19e3a4751b",
+          "expected_cues_sha256": "29cb23afb684c07a9df6a3382ae5e169d514e12ece2e680a1b5890caef0c23f8",
+          "expected_dry_wav_sha256": "8a4db880008bdbf0537b1a2f001d49c42fe511a8e6f97399dadffb56d8f9d3e6",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_qm_piano_c4_isolated",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+          "source_wav": "clean_qm_piano_c4_isolated.wav",
+          "source_wav_sha256": "8eddcdabda209cdd8a702ee395f7af26ce855f99ea73e871bdddcc9e8d0149df",
+          "expected_cues_sha256": "8b490a464190f9afdb09b4b6ace426b6bf09e5342c8f2c5c6ab986ea840eb08a",
+          "expected_dry_wav_sha256": "a1de63b3ae10b6e046839c58739cdc6290278ec9aecc472dcae2d351695f2aad",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_qm_piano_c5_isolated",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+          "source_wav": "clean_qm_piano_c5_isolated.wav",
+          "source_wav_sha256": "2a6b503c7a8c950967315f5253685e17fe32f0702bffda0db2161a320d51f8a8",
+          "expected_cues_sha256": "7b85ce259b21945cf7b932b626a01d0d27dee50f10bd39a721490cbd511ed638",
+          "expected_dry_wav_sha256": "086aac70984594ab2a717a98f61e8466579a8832604b9b52ad5bce4792f77fd2",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_pianotriad_e4_major_triad",
+          "fixture_kind": "real_recording",
+          "partition": "development",
+          "catalog_source_id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+          "source_wav": "piano_4_En_j_m_07.wav",
+          "source_wav_sha256": "94de1b2176daec3e40cdbfe01ba82b33593f722fdb7344238fa53e68e71da6e5",
+          "expected_cues_sha256": "96d25a672f13bd61c0823ac06a18dbb4705e6dca167767acded455992c8f9901",
+          "expected_dry_wav_sha256": "c4be460168989125cb1d6e14a8b2f6a9b8b32e19aa431dd2e25de99895e573f5",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        }
+      ]
+    },
+    {
+      "slot_id": "CSB-VOC-01",
+      "family": "Solo Voice",
+      "quality_tier": "clean_isolated_pass5",
+      "status": "verified_protected",
+      "claim_scope": "Clean solo human voice (VocalSet v1.1 CC BY 4.0): Female Soprano /a/ arpeggio & scale (female9_long_straight_a, female9_scales_straight_a) and Male Bass pp /a/ arpeggio (male4_long_pp_a), Profile A0",
+      "pitch_placement_mode": "off (Profile A0)",
+      "note_consistency_enabled": false,
+      "manual_patch_count": 0,
+      "report_path": "docs/checkpoints/checkpoint9/clean-voice-csb-voc-01.json",
+      "report_sha256": "879107583d6f11cf322bea6a27d7442850c43ca888b832ef584528b15963b9d9",
+      "report_source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+      "fixture_count": 3,
+      "passed_fixture_count": 3,
+      "all_fixtures_passed": true,
+      "catalog_source_ids": [
+        "female_female_soprano_voice",
+        "male_male_bass_voice"
+      ],
+      "deterministic_probe_id": "solo_voice_formant_h2_over_h1",
+      "perceptual_fidelity_status": "NOT_RUN",
+      "fixtures": [
+        {
+          "fixture_id": "clean_vocalset_female9_long_straight_a",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "female_female_soprano_voice",
+          "source_wav": "f9_long_straight_a.wav",
+          "source_wav_sha256": "e6d393abeb0d6473b5b425b0b5c7b2d4f47647ea2d7772d811f34088329d6f03",
+          "expected_cues_sha256": "7dc6a57e7dbb22f7e2946e70d4a79143420acfee0e586a85e907ea6187018c8d",
+          "expected_dry_wav_sha256": "e0e55c5b2e77091bd0bd2dd83125967006d948a0b764887954993a9a5093c567",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_vocalset_male4_long_pp_a",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "male_male_bass_voice",
+          "source_wav": "m4_long_pp_a.wav",
+          "source_wav_sha256": "83a4f1bf7f805930c59c72c6255d198a7a9a2ac9a490f75b99ae3c70118e86c5",
+          "expected_cues_sha256": "07243bf6776df8f6ab23e86071e31aee3324b5b8d8326d80de90666ab171c083",
+          "expected_dry_wav_sha256": "34aa397596b893a077c1a0e3a3447c77a4918d8ce2b16a02a7e8d763d135a6ad",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        },
+        {
+          "fixture_id": "clean_vocalset_female9_scales_straight_a",
+          "fixture_kind": "real_recording",
+          "partition": "validation",
+          "catalog_source_id": "female_female_soprano_voice",
+          "source_wav": "f9_scales_straight_a.wav",
+          "source_wav_sha256": "d82ce344ad264b91924b823b046e6ec2779c8e5dcc7d26b89f5cddeadb0d3e7f",
+          "expected_cues_sha256": "176c89cfc44ddafcd173ec3c9fd7c9068bc54f0637152409597b26e015f94abd",
+          "expected_dry_wav_sha256": "f8412d3d2027dd838a66684b97988b27bc510cc1245e26a42100766ad5910c02",
+          "determinism_cues_match": true,
+          "determinism_dry_wav_match": true,
+          "all_checks_passed": true
+        }
+      ]
+    }
+  ],
+  "pending_slots": [
+    {
+      "slot_id": "CSB-S6-ROOM-MIKED-TEMPLATE",
+      "family": "Step S6 \u2014 Room-Miked & Expressive Real Recordings (Template)",
+      "quality_tier": "room_miked_tier_b",
+      "status": "pending_not_verified",
+      "verification_status": "NOT_RUN",
+      "note": "Pending Step S6 one-family-at-a-time room-miked validation (Medley-solos-DB, Pamies-Vila cello, GuitarSet solo mic). Never counted as verified until real-corpus runs pass and are frozen.",
+      "target_manifest": "spectracraft-mono/source-qualification/manifest.json",
+      "planned_families": [
+        "bowed_strings",
+        "plucked_guitar",
+        "woodwinds",
+        "brass",
+        "keyboards",
+        "solo_voice"
+      ]
+    }
+  ]
+}

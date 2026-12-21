@@ -3,6 +3,7 @@ pub mod acoustics_physics;
 pub mod app_jobs;
 pub mod app_session;
 pub mod attack_guard;
+pub mod baseline_repeatability;
 #[cfg(feature = "bench")]
 pub mod bench;
 pub mod capture;
@@ -17,6 +18,7 @@ pub mod gap;
 pub mod harmonic;
 pub mod layers;
 pub mod masked;
+pub mod measured_harmonics;
 pub mod metrics;
 pub mod migration;
 pub mod pipeline;

@@ -544,7 +544,7 @@ fn yin_estimate(frame: &[f64], rate: u32) -> Option<(f64, f64)> {
     }
 
     // Fallback to global minimum in [tau_min, tau_max) for uncertain / breathy frames.
-    let best_tau = chosen.unwrap_or_else(|| {
+    let mut best_tau = chosen.unwrap_or_else(|| {
         let mut min_i = tau_min;
         let mut min_v = cmndf[tau_min];
         for (i, &v) in cmndf.iter().enumerate().take(tau_max).skip(tau_min + 1) {
@@ -555,6 +555,37 @@ fn yin_estimate(frame: &[f64], rate: u32) -> Option<(f64, f64)> {
         }
         min_i
     });
+
+    // Formant-amplified overtone half-period disambiguation:
+    // On open vowels (e.g. soprano `/a/` near C5-D5 where F1 ~ 1000-1100 Hz boosts H2 +12..+18 dB
+    // above H1), `tau = T0 / 2` can dip below 0.20 (`0.045..0.185`) while odd harmonics still leave
+    // substantial residual compared to the true fundamental period `T0 = 2 * tau` (`cmndf < 0.01`).
+    // Never demote an already clean fundamental (`cmndf < 0.038`).
+    if cmndf[best_tau] >= 0.038 {
+        for mult in [2usize, 3usize] {
+            let center = best_tau * mult;
+            if center >= tau_max {
+                break;
+            }
+            let lo = center.saturating_sub(mult + 1).max(tau_min + 1);
+            let hi = (center + mult + 1).min(tau_max - 1);
+            if lo <= hi {
+                let mut m_tau = lo;
+                let mut m_val = cmndf[lo];
+                for (i, &v) in cmndf.iter().enumerate().take(hi + 1).skip(lo + 1) {
+                    if v < m_val {
+                        m_val = v;
+                        m_tau = i;
+                    }
+                }
+                if m_val < 0.06 && m_val < cmndf[best_tau] * 0.25 && m_val + 0.030 < cmndf[best_tau]
+                {
+                    best_tau = m_tau;
+                    break;
+                }
+            }
+        }
+    }
 
     let refined_tau = if best_tau > tau_min && best_tau + 1 < tau_max {
         let a = cmndf[best_tau - 1];
@@ -969,6 +1000,66 @@ fn analyze_solo_voice_inner(
                 idx = end_u;
             } else {
                 idx += 1;
+            }
+        }
+    }
+
+    // Demote isolated <= 8-frame (<= 80 ms) ultra-quiet room/breath micro-bursts (> 32 dB below
+    // active p90 vocal RMS and < -58.4 dBFS) from `Voiced` to `Uncertain` (`f0_hz: None`),
+    // strictly preserving measured `rms` and `spectral_envelope_db` (`A11`, `SC-LIB-006`).
+    {
+        let mut voiced_rms: Vec<f32> = frames
+            .iter()
+            .filter(|f| f.state == VoiceFrameState::Voiced)
+            .map(|f| f.rms)
+            .collect();
+        if voiced_rms.len() >= 25 {
+            voiced_rms.sort_by(f32::total_cmp);
+            let p90_rms = voiced_rms[(voiced_rms.len() * 90) / 100];
+            if p90_rms >= 0.015 {
+                let micro_island_ceil = (p90_rms * 0.025).min(0.0012);
+                let mut idx = 0usize;
+                while idx < frames.len() {
+                    if frames[idx].state != VoiceFrameState::Voiced {
+                        idx += 1;
+                        continue;
+                    }
+                    let start = idx;
+                    let mut island_peak = 0.0_f32;
+                    while idx < frames.len() && frames[idx].state == VoiceFrameState::Voiced {
+                        island_peak = island_peak.max(frames[idx].rms);
+                        idx += 1;
+                    }
+                    if idx - start <= 8 && island_peak < micro_island_ceil {
+                        for slot in &mut frames[start..idx] {
+                            slot.state = VoiceFrameState::Uncertain;
+                            slot.f0_hz = None;
+                            slot.voicing_confidence = 0.0;
+                        }
+                    } else if idx - start > 8 {
+                        let edge_ceil = (p90_rms * 0.022).min(0.0018);
+                        let mut trim_hi = idx;
+                        while trim_hi > start + 6
+                            && idx - trim_hi < 6
+                            && frames[trim_hi - 1].rms < edge_ceil
+                        {
+                            trim_hi -= 1;
+                            frames[trim_hi].state = VoiceFrameState::Uncertain;
+                            frames[trim_hi].f0_hz = None;
+                            frames[trim_hi].voicing_confidence = 0.0;
+                        }
+                        let mut trim_lo = start;
+                        while trim_lo + 6 < trim_hi
+                            && trim_lo - start < 6
+                            && frames[trim_lo].rms < edge_ceil
+                        {
+                            frames[trim_lo].state = VoiceFrameState::Uncertain;
+                            frames[trim_lo].f0_hz = None;
+                            frames[trim_lo].voicing_confidence = 0.0;
+                            trim_lo += 1;
+                        }
+                    }
+                }
             }
         }
     }

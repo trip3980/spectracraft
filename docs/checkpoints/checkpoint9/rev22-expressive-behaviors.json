@@ -1,0 +1,46 @@
+{
+  "schema_version": "2.0.0",
+  "experiment_kind": "rev22_expressive_musical_behavior_native_rust",
+  "pitch_slide_plus_7st": {
+    "target_end_hz": 493.88,
+    "tracked_end_hz": 493.891,
+    "end_pitch_err_cents": 0.04,
+    "envelope_pearson_r": 0.99999,
+    "band_1_3oct_lsd_db": 0.7917
+  },
+  "rapid_staccato_4notes": {
+    "note_count": 4,
+    "inter_note_gap_rms": 0.0,
+    "envelope_pearson_r": 0.99996,
+    "band_1_3oct_lsd_db": 8.4838
+  },
+  "loud_quiet_loud_24db_arc": {
+    "mr_lsd_db": 0.1847,
+    "lsd_512_db": 0.1647,
+    "lsd_2048_db": 0.2047,
+    "spectral_convergence": 0.0023,
+    "harmonic_amp_mae_db": 0.0,
+    "harmonic_amp_max_db": 0.0,
+    "harmonic_decay_mae_db_s": 0.1682,
+    "centroid_mae_hz": 5.3,
+    "centroid_mae_pct": 0.637,
+    "attack_10_90_err_ms": 5.0,
+    "envelope_pearson_r": 1.0,
+    "hnr_delta_db": 0.08,
+    "unintended_extra_harmonic_count": 0,
+    "unintended_extra_harmonic_mean_db": 0.0,
+    "interior_decay_mae_db_s": 0.0,
+    "release_10_90_err_ms": 0.0,
+    "pitch_mae_cents": 0.0135,
+    "max_frame_step_db": 7.6971,
+    "max_frame_step_err_db": 0.169,
+    "envelope_roughness_d2": 0.09804,
+    "envelope_roughness_ref_d2": 0.09764,
+    "false_subharmonic_ratio_delta": 0.0,
+    "band_1_3oct_lsd_db": 0.6255,
+    "spectral_flux_mae": 0.0006,
+    "release_window_90_10_ref_ms": 30.0,
+    "release_window_90_10_cand_ms": 30.0,
+    "release_window_90_10_err_ms": 0.0
+  }
+}

@@ -808,7 +808,7 @@ pub fn stiff_string_ratio(harmonic: f64, inharmonicity_b: f64) -> f64 {
 pub const fn inharmonicity_b_for_source(kind: SourceRegenKind) -> f64 {
     match kind {
         SourceRegenKind::PluckedElectric | SourceRegenKind::AmpCabinet => 8.0e-5,
-        SourceRegenKind::PluckedAcoustic => 1.5e-4,
+        SourceRegenKind::PluckedAcoustic => 3.5e-5,
         SourceRegenKind::PluckedBass => 2.8e-4,
         SourceRegenKind::KeyboardStruck => 3.5e-4,
         _ => 0.0,

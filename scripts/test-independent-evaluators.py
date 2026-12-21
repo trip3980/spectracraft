@@ -462,7 +462,29 @@ class TestIndependentEvaluatorsV1V2V3(unittest.TestCase):
             self.assertGreaterEqual(rep["result"]["within_50c_rate"], 0.98)
             self.assertEqual(rep["result"]["total_octave_or_harmonic_error_rate"], 0.0)
 
+    def test_18_soprano_open_vowel_formant_h2_plus_16db_over_h1_v3(self) -> None:
+        sig = synth_harmonic_tone(
+            self.SR,
+            1.4,
+            0.12,
+            1.24,
+            535.0,
+            {1: 0.14, 2: 0.90, 3: 0.26, 4: 0.16, 5: 0.08},
+            amp=0.22,
+        )
+        v3 = vrf.evaluate_monophonic_fullband_v3(
+            sig,
+            self.SR,
+            sig,
+            self.SR,
+            [{"onset_s": 0.12, "offset_s": 1.24, "hz": 535.0}],
+        )
+        self.assertGreaterEqual(v3["within_50c_rate"], 0.98)
+        self.assertEqual(v3["octave_up_frame_rate"], 0.0)
+        self.assertLessEqual(v3["median_abs_error_cents"], 10.0)
+
 
 if __name__ == "__main__":
     res = unittest.main(exit=False)
     sys.exit(0 if res.result.wasSuccessful() else 1)
+

@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "dataset": "P\u00e0mies-Vil\u00e0 et al. (2024) Zenodo 10696680 (CC-BY-4.0)",
+  "performances": [
+    {
+      "label": "Human_Player",
+      "csv_file": "DataMocap_Player.csv",
+      "frames": 16323,
+      "valid_frames": 16322,
+      "fps": 240.0,
+      "duration_s": 68.008,
+      "measured_bow_speed_median_mps": 0.2107,
+      "measured_bow_speed_p95_mps": 0.5597,
+      "measured_bow_position_iqr": 0.196,
+      "measured_bow_bridge_dist_median_mm": 77.95,
+      "bow_direction_reversals_count": 77,
+      "first_10_reversals_s": [
+        3.2,
+        3.833,
+        5.117,
+        5.771,
+        6.65,
+        7.792,
+        9.025,
+        10.079,
+        11.204,
+        12.263
+      ],
+      "directly_measured": [
+        "3D marker positions (MTip, MFrog, MBow_A/B/C, MNut, MBridge)",
+        "bow speed along stick axis",
+        "bow-bridge distance",
+        "bow-direction reversals"
+      ],
+      "not_directly_measured": [
+        "bow normal force / pressure (only RobotCaseA t_z=16mm vs RobotCaseB t_z=15mm offset provided)",
+        "hair tilt/ribbon width",
+        "rosin friction state"
+      ]
+    },
+    {
+      "label": "Robot_CaseA_tz16mm",
+      "csv_file": "DataMocap_RobotCaseA.csv",
+      "frames": 16323,
+      "valid_frames": 16322,
+      "fps": 240.0,
+      "duration_s": 68.008,
+      "measured_bow_speed_median_mps": 0.2071,
+      "measured_bow_speed_p95_mps": 0.5212,
+      "measured_bow_position_iqr": 0.186,
+      "measured_bow_bridge_dist_median_mm": 79.26,
+      "bow_direction_reversals_count": 74,
+      "first_10_reversals_s": [
+        5.767,
+        6.65,
+        7.9,
+        8.992,
+        10.067,
+        11.175,
+        12.238,
+        13.358,
+        14.454,
+        15.538
+      ],
+      "directly_measured": [
+        "3D marker positions (MTip, MFrog, MBow_A/B/C, MNut, MBridge)",
+        "bow speed along stick axis",
+        "bow-bridge distance",
+        "bow-direction reversals"
+      ],
+      "not_directly_measured": [
+        "bow normal force / pressure (only RobotCaseA t_z=16mm vs RobotCaseB t_z=15mm offset provided)",
+        "hair tilt/ribbon width",
+        "rosin friction state"
+      ]
+    },
+    {
+      "label": "Robot_CaseB_tz15mm",
+      "csv_file": "DataMocap_RobotCaseB.csv",
+      "frames": 16323,
+      "valid_frames": 16322,
+      "fps": 240.0,
+      "duration_s": 68.008,
+      "measured_bow_speed_median_mps": 0.2069,
+      "measured_bow_speed_p95_mps": 0.5213,
+      "measured_bow_position_iqr": 0.186,
+      "measured_bow_bridge_dist_median_mm": 78.84,
+      "bow_direction_reversals_count": 74,
+      "first_10_reversals_s": [
+        5.771,
+        6.65,
+        7.904,
+        8.992,
+        10.067,
+        11.175,
+        12.242,
+        13.358,
+        14.458,
+        15.538
+      ],
+      "directly_measured": [
+        "3D marker positions (MTip, MFrog, MBow_A/B/C, MNut, MBridge)",
+        "bow speed along stick axis",
+        "bow-bridge distance",
+        "bow-direction reversals"
+      ],
+      "not_directly_measured": [
+        "bow normal force / pressure (only RobotCaseA t_z=16mm vs RobotCaseB t_z=15mm offset provided)",
+        "hair tilt/ribbon width",
+        "rosin friction state"
+      ]
+    }
+  ]
+}

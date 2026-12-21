@@ -1,0 +1,790 @@
+{
+  "schema_version": 1,
+  "engine_revision": 22,
+  "note": "Unchanged Revision 22 binary baseline on real CC-BY-4.0 recordings BEFORE any Rev 23 DSP edits. External inputs (--f0, --start, --end) explicitly recorded.",
+  "n_cases": 17,
+  "cases": [
+    {
+      "case_id": "tinysol_violin_g3_mf",
+      "family": "Strings-Bowed",
+      "source": "TinySOL",
+      "dur_s": 8.472,
+      "supplied_external": {
+        "f0_hz": 196.0,
+        "start_s": 0.0,
+        "end_s": 7.8
+      },
+      "discovered": {
+        "regime": "free_decay",
+        "interior_drop_db": -11.91,
+        "median_tracked_f0_hz": 196.4,
+        "mean_noise_ratio": 0.1087,
+        "cue_bytes_pretty": 710879,
+        "cue_bytes_per_s": 83912.9,
+        "runtime_s": 4.053
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 11.358,
+        "third_oct_lsd_db": 4.422,
+        "harm_cosine": 0.9999,
+        "env_corr": 0.99959,
+        "rms_err_db": 0.001,
+        "ref_centroid_hz": 2434.1,
+        "cand_centroid_hz": 3628.3,
+        "centroid_err_pct": 49.06,
+        "ref_hnr_db": 23.03,
+        "cand_hnr_db": 24.51,
+        "hnr_err_db": 1.47
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 58.787,
+        "third_oct_lsd_db": 14.944,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99962,
+        "rms_err_db": 0.001,
+        "ref_centroid_hz": 2434.1,
+        "cand_centroid_hz": 1321.1,
+        "centroid_err_pct": -45.73,
+        "ref_hnr_db": 23.03,
+        "cand_hnr_db": 34.35,
+        "hnr_err_db": 11.31
+      }
+    },
+    {
+      "case_id": "tinysol_violin_a4_mf",
+      "family": "Strings-Bowed",
+      "source": "TinySOL",
+      "dur_s": 7.976,
+      "supplied_external": {
+        "f0_hz": 440.0,
+        "start_s": 0.0,
+        "end_s": 7.03
+      },
+      "discovered": {
+        "regime": "free_decay",
+        "interior_drop_db": -6.69,
+        "median_tracked_f0_hz": 440.47,
+        "mean_noise_ratio": 0.0613,
+        "cue_bytes_pretty": 643723,
+        "cue_bytes_per_s": 80712.2,
+        "runtime_s": 1.953
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 8.938,
+        "third_oct_lsd_db": 5.046,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99782,
+        "rms_err_db": 0.0,
+        "ref_centroid_hz": 2754.6,
+        "cand_centroid_hz": 3161.6,
+        "centroid_err_pct": 14.77,
+        "ref_hnr_db": 29.32,
+        "cand_hnr_db": 29.79,
+        "hnr_err_db": 0.47
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 40.828,
+        "third_oct_lsd_db": 12.956,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99783,
+        "rms_err_db": -0.0,
+        "ref_centroid_hz": 2754.6,
+        "cand_centroid_hz": 2006.0,
+        "centroid_err_pct": -27.18,
+        "ref_hnr_db": 29.32,
+        "cand_hnr_db": 32.02,
+        "hnr_err_db": 2.7
+      }
+    },
+    {
+      "case_id": "tinysol_violin_e5_mf",
+      "family": "Strings-Bowed",
+      "source": "TinySOL",
+      "dur_s": 8.242,
+      "supplied_external": {
+        "f0_hz": 659.25,
+        "start_s": 0.0,
+        "end_s": 7.57
+      },
+      "discovered": {
+        "regime": "continuously_excited",
+        "interior_drop_db": -5.85,
+        "median_tracked_f0_hz": 659.2,
+        "mean_noise_ratio": 0.0613,
+        "cue_bytes_pretty": 691489,
+        "cue_bytes_per_s": 83896.9,
+        "runtime_s": 1.62
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 8.213,
+        "third_oct_lsd_db": 4.672,
+        "harm_cosine": 0.9999,
+        "env_corr": 0.99758,
+        "rms_err_db": -0.002,
+        "ref_centroid_hz": 5004.0,
+        "cand_centroid_hz": 4687.2,
+        "centroid_err_pct": -6.33,
+        "ref_hnr_db": 27.01,
+        "cand_hnr_db": 33.35,
+        "hnr_err_db": 6.35
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 24.322,
+        "third_oct_lsd_db": 19.543,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99759,
+        "rms_err_db": -0.002,
+        "ref_centroid_hz": 5004.0,
+        "cand_centroid_hz": 3720.5,
+        "centroid_err_pct": -25.65,
+        "ref_hnr_db": 27.01,
+        "cand_hnr_db": 58.66,
+        "hnr_err_db": 31.65
+      }
+    },
+    {
+      "case_id": "tinysol_viola_d4_mf",
+      "family": "Strings-Bowed",
+      "source": "TinySOL",
+      "dur_s": 9.505,
+      "supplied_external": {
+        "f0_hz": 293.66,
+        "start_s": 0.0,
+        "end_s": 7.8
+      },
+      "discovered": {
+        "regime": "continuously_excited",
+        "interior_drop_db": -5.22,
+        "median_tracked_f0_hz": 293.76,
+        "mean_noise_ratio": 0.0449,
+        "cue_bytes_pretty": 714121,
+        "cue_bytes_per_s": 75132.1,
+        "runtime_s": 2.56
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 9.703,
+        "third_oct_lsd_db": 5.834,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99961,
+        "rms_err_db": 0.0,
+        "ref_centroid_hz": 1922.5,
+        "cand_centroid_hz": 2388.9,
+        "centroid_err_pct": 24.26,
+        "ref_hnr_db": 29.86,
+        "cand_hnr_db": 30.47,
+        "hnr_err_db": 0.61
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 45.984,
+        "third_oct_lsd_db": 12.967,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99965,
+        "rms_err_db": 0.0,
+        "ref_centroid_hz": 1922.5,
+        "cand_centroid_hz": 1432.0,
+        "centroid_err_pct": -25.52,
+        "ref_hnr_db": 29.86,
+        "cand_hnr_db": 37.42,
+        "hnr_err_db": 7.56
+      }
+    },
+    {
+      "case_id": "tinysol_cello_c3_mf",
+      "family": "Strings-Bowed",
+      "source": "TinySOL",
+      "dur_s": 8.978,
+      "supplied_external": {
+        "f0_hz": 130.81,
+        "start_s": 0.0,
+        "end_s": 7.59
+      },
+      "discovered": {
+        "regime": "free_decay",
+        "interior_drop_db": -12.46,
+        "median_tracked_f0_hz": 130.49,
+        "mean_noise_ratio": 0.048,
+        "cue_bytes_pretty": 692924,
+        "cue_bytes_per_s": 77183.7,
+        "runtime_s": 6.159
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 10.204,
+        "third_oct_lsd_db": 5.928,
+        "harm_cosine": 0.9983,
+        "env_corr": 0.97984,
+        "rms_err_db": -0.003,
+        "ref_centroid_hz": 1576.4,
+        "cand_centroid_hz": 2259.4,
+        "centroid_err_pct": 43.33,
+        "ref_hnr_db": 20.09,
+        "cand_hnr_db": 25.69,
+        "hnr_err_db": 5.6
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 62.837,
+        "third_oct_lsd_db": 19.475,
+        "harm_cosine": 0.9988,
+        "env_corr": 0.97431,
+        "rms_err_db": -0.002,
+        "ref_centroid_hz": 1576.4,
+        "cand_centroid_hz": 969.0,
+        "centroid_err_pct": -38.53,
+        "ref_hnr_db": 20.09,
+        "cand_hnr_db": 28.56,
+        "hnr_err_db": 8.47
+      }
+    },
+    {
+      "case_id": "tinysol_contrabass_e2_mf",
+      "family": "Strings-Bowed",
+      "source": "TinySOL",
+      "dur_s": 7.027,
+      "supplied_external": {
+        "f0_hz": 82.41,
+        "start_s": 0.0,
+        "end_s": 6.12
+      },
+      "discovered": {
+        "regime": "free_decay",
+        "interior_drop_db": -16.42,
+        "median_tracked_f0_hz": 82.25,
+        "mean_noise_ratio": 0.0199,
+        "cue_bytes_pretty": 563530,
+        "cue_bytes_per_s": 80192.3,
+        "runtime_s": 10.576
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 13.819,
+        "third_oct_lsd_db": 6.715,
+        "harm_cosine": 1.0,
+        "env_corr": 0.98578,
+        "rms_err_db": -0.004,
+        "ref_centroid_hz": 950.5,
+        "cand_centroid_hz": 1066.3,
+        "centroid_err_pct": 12.19,
+        "ref_hnr_db": 31.84,
+        "cand_hnr_db": 40.34,
+        "hnr_err_db": 8.5
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 62.598,
+        "third_oct_lsd_db": 22.499,
+        "harm_cosine": 1.0,
+        "env_corr": 0.987,
+        "rms_err_db": -0.002,
+        "ref_centroid_hz": 950.5,
+        "cand_centroid_hz": 337.6,
+        "centroid_err_pct": -64.48,
+        "ref_hnr_db": 31.84,
+        "cand_hnr_db": 45.09,
+        "hnr_err_db": 13.25
+      }
+    },
+    {
+      "case_id": "guitarset_hex_g3",
+      "family": "Strings-Plucked",
+      "source": "GuitarSet",
+      "dur_s": 1.4,
+      "supplied_external": {
+        "f0_hz": 196.34,
+        "start_s": 0.0,
+        "end_s": 1.4
+      },
+      "discovered": {
+        "regime": "free_decay",
+        "interior_drop_db": -17.92,
+        "median_tracked_f0_hz": 196.52,
+        "mean_noise_ratio": 0.0541,
+        "cue_bytes_pretty": 128184,
+        "cue_bytes_per_s": 91560.0,
+        "runtime_s": 0.824
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 16.595,
+        "third_oct_lsd_db": 4.812,
+        "harm_cosine": 0.9973,
+        "env_corr": 0.99554,
+        "rms_err_db": -0.014,
+        "ref_centroid_hz": 2024.8,
+        "cand_centroid_hz": 2134.5,
+        "centroid_err_pct": 5.42,
+        "ref_hnr_db": 6.67,
+        "cand_hnr_db": 11.56,
+        "hnr_err_db": 4.89
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 57.421,
+        "third_oct_lsd_db": 20.247,
+        "harm_cosine": 0.9982,
+        "env_corr": 0.99648,
+        "rms_err_db": -0.027,
+        "ref_centroid_hz": 2024.8,
+        "cand_centroid_hz": 1248.1,
+        "centroid_err_pct": -38.36,
+        "ref_hnr_db": 6.67,
+        "cand_hnr_db": 22.73,
+        "hnr_err_db": 16.06
+      }
+    },
+    {
+      "case_id": "qm_piano_c2",
+      "family": "Keyboard",
+      "source": "Disklavier",
+      "dur_s": 5.0,
+      "supplied_external": {
+        "f0_hz": 65.41,
+        "start_s": 0.15,
+        "end_s": 4.97
+      },
+      "discovered": {
+        "regime": "free_decay",
+        "interior_drop_db": -31.9,
+        "median_tracked_f0_hz": 65.77,
+        "mean_noise_ratio": 0.262,
+        "cue_bytes_pretty": 439545,
+        "cue_bytes_per_s": 87909.0,
+        "runtime_s": 7.707
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 21.5,
+        "third_oct_lsd_db": 12.687,
+        "harm_cosine": 0.9999,
+        "env_corr": 0.95064,
+        "rms_err_db": 0.012,
+        "ref_centroid_hz": 681.3,
+        "cand_centroid_hz": 829.4,
+        "centroid_err_pct": 21.73,
+        "ref_hnr_db": 23.45,
+        "cand_hnr_db": 45.84,
+        "hnr_err_db": 22.39
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 56.18,
+        "third_oct_lsd_db": 21.489,
+        "harm_cosine": 0.9999,
+        "env_corr": 0.98019,
+        "rms_err_db": -0.005,
+        "ref_centroid_hz": 681.3,
+        "cand_centroid_hz": 324.0,
+        "centroid_err_pct": -52.44,
+        "ref_hnr_db": 23.45,
+        "cand_hnr_db": 59.44,
+        "hnr_err_db": 35.99
+      }
+    },
+    {
+      "case_id": "qm_piano_c4",
+      "family": "Keyboard",
+      "source": "Disklavier",
+      "dur_s": 5.0,
+      "supplied_external": {
+        "f0_hz": 261.63,
+        "start_s": 0.06,
+        "end_s": 5.0
+      },
+      "discovered": {
+        "regime": "free_decay",
+        "interior_drop_db": -27.03,
+        "median_tracked_f0_hz": 263.09,
+        "mean_noise_ratio": 0.4307,
+        "cue_bytes_pretty": 445428,
+        "cue_bytes_per_s": 89085.6,
+        "runtime_s": 1.378
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 22.491,
+        "third_oct_lsd_db": 12.978,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99517,
+        "rms_err_db": -0.122,
+        "ref_centroid_hz": 1061.6,
+        "cand_centroid_hz": 1060.1,
+        "centroid_err_pct": -0.14,
+        "ref_hnr_db": 29.08,
+        "cand_hnr_db": 40.67,
+        "hnr_err_db": 11.59
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 44.542,
+        "third_oct_lsd_db": 14.466,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99569,
+        "rms_err_db": -0.117,
+        "ref_centroid_hz": 1061.6,
+        "cand_centroid_hz": 681.6,
+        "centroid_err_pct": -35.8,
+        "ref_hnr_db": 29.08,
+        "cand_hnr_db": 46.67,
+        "hnr_err_db": 17.59
+      }
+    },
+    {
+      "case_id": "qm_piano_c5",
+      "family": "Keyboard",
+      "source": "Disklavier",
+      "dur_s": 5.0,
+      "supplied_external": {
+        "f0_hz": 523.25,
+        "start_s": 0.35,
+        "end_s": 5.0
+      },
+      "discovered": {
+        "regime": "free_decay",
+        "interior_drop_db": -42.19,
+        "median_tracked_f0_hz": 526.07,
+        "mean_noise_ratio": 0.4756,
+        "cue_bytes_pretty": 422387,
+        "cue_bytes_per_s": 84477.4,
+        "runtime_s": 0.919
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 16.53,
+        "third_oct_lsd_db": 12.222,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99923,
+        "rms_err_db": 0.001,
+        "ref_centroid_hz": 1142.3,
+        "cand_centroid_hz": 1446.6,
+        "centroid_err_pct": 26.65,
+        "ref_hnr_db": 40.1,
+        "cand_hnr_db": 37.0,
+        "hnr_err_db": -3.09
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 36.406,
+        "third_oct_lsd_db": 20.657,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99898,
+        "rms_err_db": -0.031,
+        "ref_centroid_hz": 1142.3,
+        "cand_centroid_hz": 977.5,
+        "centroid_err_pct": -14.42,
+        "ref_hnr_db": 40.1,
+        "cand_hnr_db": 46.29,
+        "hnr_err_db": 6.19
+      }
+    },
+    {
+      "case_id": "tinysol_flute_c5_pp",
+      "family": "Woodwind-Flute",
+      "source": "TinySOL",
+      "dur_s": 6.272,
+      "supplied_external": {
+        "f0_hz": 523.25,
+        "start_s": 0.0,
+        "end_s": 6.272
+      },
+      "discovered": {
+        "regime": "continuously_excited",
+        "interior_drop_db": 2.23,
+        "median_tracked_f0_hz": 527.03,
+        "mean_noise_ratio": 0.0145,
+        "cue_bytes_pretty": 586522,
+        "cue_bytes_per_s": 93511.0,
+        "runtime_s": 1.36
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 8.698,
+        "third_oct_lsd_db": 3.049,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99449,
+        "rms_err_db": -0.0,
+        "ref_centroid_hz": 0.0,
+        "cand_centroid_hz": 0.0,
+        "centroid_err_pct": 0.0,
+        "ref_hnr_db": 37.52,
+        "cand_hnr_db": 38.44,
+        "hnr_err_db": 0.92
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 39.718,
+        "third_oct_lsd_db": 8.998,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99409,
+        "rms_err_db": -0.0,
+        "ref_centroid_hz": 0.0,
+        "cand_centroid_hz": 0.0,
+        "centroid_err_pct": 0.0,
+        "ref_hnr_db": 37.52,
+        "cand_hnr_db": 46.28,
+        "hnr_err_db": 8.75
+      }
+    },
+    {
+      "case_id": "tinysol_clarinet_f3_mf",
+      "family": "Woodwind-Reed",
+      "source": "TinySOL",
+      "dur_s": 7.221,
+      "supplied_external": {
+        "f0_hz": 174.61,
+        "start_s": 0.0,
+        "end_s": 7.221
+      },
+      "discovered": {
+        "regime": "continuously_excited",
+        "interior_drop_db": -0.15,
+        "median_tracked_f0_hz": 175.06,
+        "mean_noise_ratio": 0.0175,
+        "cue_bytes_pretty": 663439,
+        "cue_bytes_per_s": 91881.6,
+        "runtime_s": 4.66
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 8.977,
+        "third_oct_lsd_db": 1.632,
+        "harm_cosine": 1.0,
+        "env_corr": 0.97063,
+        "rms_err_db": 0.001,
+        "ref_centroid_hz": 1289.4,
+        "cand_centroid_hz": 1837.0,
+        "centroid_err_pct": 42.47,
+        "ref_hnr_db": 31.53,
+        "cand_hnr_db": 32.06,
+        "hnr_err_db": 0.53
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 51.955,
+        "third_oct_lsd_db": 11.108,
+        "harm_cosine": 1.0,
+        "env_corr": 0.97247,
+        "rms_err_db": 0.001,
+        "ref_centroid_hz": 1289.4,
+        "cand_centroid_hz": 954.6,
+        "centroid_err_pct": -25.97,
+        "ref_hnr_db": 31.53,
+        "cand_hnr_db": 34.32,
+        "hnr_err_db": 2.79
+      }
+    },
+    {
+      "case_id": "tinysol_altosax_f3_mf",
+      "family": "Woodwind-Reed",
+      "source": "TinySOL",
+      "dur_s": 8.035,
+      "supplied_external": {
+        "f0_hz": 174.61,
+        "start_s": 0.0,
+        "end_s": 7.95
+      },
+      "discovered": {
+        "regime": "continuously_excited",
+        "interior_drop_db": -1.88,
+        "median_tracked_f0_hz": 174.72,
+        "mean_noise_ratio": 0.0134,
+        "cue_bytes_pretty": 729797,
+        "cue_bytes_per_s": 90826.1,
+        "runtime_s": 5.166
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 10.713,
+        "third_oct_lsd_db": 2.617,
+        "harm_cosine": 1.0,
+        "env_corr": 0.91689,
+        "rms_err_db": -0.0,
+        "ref_centroid_hz": 1175.8,
+        "cand_centroid_hz": 1395.5,
+        "centroid_err_pct": 18.68,
+        "ref_hnr_db": 31.51,
+        "cand_hnr_db": 32.77,
+        "hnr_err_db": 1.27
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 60.715,
+        "third_oct_lsd_db": 14.232,
+        "harm_cosine": 1.0,
+        "env_corr": 0.91349,
+        "rms_err_db": -0.0,
+        "ref_centroid_hz": 1175.8,
+        "cand_centroid_hz": 867.8,
+        "centroid_err_pct": -26.2,
+        "ref_hnr_db": 31.51,
+        "cand_hnr_db": 33.98,
+        "hnr_err_db": 2.47
+      }
+    },
+    {
+      "case_id": "tinysol_trumpet_g4_ff",
+      "family": "Brass",
+      "source": "TinySOL",
+      "dur_s": 6.162,
+      "supplied_external": {
+        "f0_hz": 392.0,
+        "start_s": 0.0,
+        "end_s": 5.99
+      },
+      "discovered": {
+        "regime": "continuously_excited",
+        "interior_drop_db": -4.63,
+        "median_tracked_f0_hz": 390.18,
+        "mean_noise_ratio": 0.0566,
+        "cue_bytes_pretty": 544443,
+        "cue_bytes_per_s": 88357.3,
+        "runtime_s": 1.821
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 9.519,
+        "third_oct_lsd_db": 4.224,
+        "harm_cosine": 0.9999,
+        "env_corr": 0.99016,
+        "rms_err_db": -0.003,
+        "ref_centroid_hz": 4160.7,
+        "cand_centroid_hz": 4404.0,
+        "centroid_err_pct": 5.85,
+        "ref_hnr_db": 17.63,
+        "cand_hnr_db": 19.67,
+        "hnr_err_db": 2.04
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 52.38,
+        "third_oct_lsd_db": 10.357,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99003,
+        "rms_err_db": -0.001,
+        "ref_centroid_hz": 4160.7,
+        "cand_centroid_hz": 3101.2,
+        "centroid_err_pct": -25.46,
+        "ref_hnr_db": 17.63,
+        "cand_hnr_db": 22.34,
+        "hnr_err_db": 4.71
+      }
+    },
+    {
+      "case_id": "tinysol_accordion_a4_mf",
+      "family": "Keyboard-Reed",
+      "source": "TinySOL",
+      "dur_s": 6.603,
+      "supplied_external": {
+        "f0_hz": 440.0,
+        "start_s": 0.01,
+        "end_s": 6.52
+      },
+      "discovered": {
+        "regime": "free_decay",
+        "interior_drop_db": -46.56,
+        "median_tracked_f0_hz": 441.46,
+        "mean_noise_ratio": 0.2148,
+        "cue_bytes_pretty": 591623,
+        "cue_bytes_per_s": 89592.4,
+        "runtime_s": 1.714
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 9.995,
+        "third_oct_lsd_db": 3.705,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99494,
+        "rms_err_db": -0.002,
+        "ref_centroid_hz": 1889.6,
+        "cand_centroid_hz": 1962.6,
+        "centroid_err_pct": 3.87,
+        "ref_hnr_db": 31.83,
+        "cand_hnr_db": 32.25,
+        "hnr_err_db": 0.42
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 30.437,
+        "third_oct_lsd_db": 10.88,
+        "harm_cosine": 1.0,
+        "env_corr": 0.99492,
+        "rms_err_db": -0.002,
+        "ref_centroid_hz": 1889.6,
+        "cand_centroid_hz": 1739.9,
+        "centroid_err_pct": -7.92,
+        "ref_hnr_db": 31.83,
+        "cand_hnr_db": 32.46,
+        "hnr_err_db": 0.63
+      }
+    },
+    {
+      "case_id": "vocalset_f9_long_a",
+      "family": "Voice-Female",
+      "source": "VocalSet",
+      "dur_s": 7.015,
+      "supplied_external": {
+        "f0_hz": 440.0,
+        "start_s": 0.0,
+        "end_s": 6.81
+      },
+      "discovered": {
+        "regime": "continuously_excited",
+        "interior_drop_db": 16.58,
+        "median_tracked_f0_hz": 535.43,
+        "mean_noise_ratio": 0.1509,
+        "cue_bytes_pretty": 636892,
+        "cue_bytes_per_s": 90792.8,
+        "runtime_s": 1.912
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 16.801,
+        "third_oct_lsd_db": 8.53,
+        "harm_cosine": 0.8907,
+        "env_corr": 0.99976,
+        "rms_err_db": -0.004,
+        "ref_centroid_hz": 1942.1,
+        "cand_centroid_hz": 2770.6,
+        "centroid_err_pct": 42.66,
+        "ref_hnr_db": -19.76,
+        "cand_hnr_db": -19.59,
+        "hnr_err_db": 0.17
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 39.732,
+        "third_oct_lsd_db": 19.5,
+        "harm_cosine": 0.8807,
+        "env_corr": 0.99985,
+        "rms_err_db": -0.004,
+        "ref_centroid_hz": 1942.1,
+        "cand_centroid_hz": 1241.8,
+        "centroid_err_pct": -36.06,
+        "ref_hnr_db": -19.76,
+        "cand_hnr_db": -20.0,
+        "hnr_err_db": -0.24
+      }
+    },
+    {
+      "case_id": "vocalset_m4_long_a",
+      "family": "Voice-Male",
+      "source": "VocalSet",
+      "dur_s": 9.155,
+      "supplied_external": {
+        "f0_hz": 146.83,
+        "start_s": 0.0,
+        "end_s": 9.155
+      },
+      "discovered": {
+        "regime": "continuously_excited",
+        "interior_drop_db": 10.49,
+        "median_tracked_f0_hz": 129.19,
+        "mean_noise_ratio": 0.2435,
+        "cue_bytes_pretty": 843961,
+        "cue_bytes_per_s": 92185.0,
+        "runtime_s": 5.938
+      },
+      "rev22_dynamic": {
+        "mr_bin_lsd_db": 14.584,
+        "third_oct_lsd_db": 7.351,
+        "harm_cosine": 0.9827,
+        "env_corr": 0.99566,
+        "rms_err_db": -0.002,
+        "ref_centroid_hz": 1888.6,
+        "cand_centroid_hz": 2516.2,
+        "centroid_err_pct": 33.23,
+        "ref_hnr_db": 1.93,
+        "cand_hnr_db": 1.24,
+        "hnr_err_db": -0.69
+      },
+      "rev22_static_no_tex": {
+        "mr_bin_lsd_db": 58.824,
+        "third_oct_lsd_db": 23.171,
+        "harm_cosine": 0.9827,
+        "env_corr": 0.99508,
+        "rms_err_db": -0.002,
+        "ref_centroid_hz": 1888.6,
+        "cand_centroid_hz": 845.7,
+        "centroid_err_pct": -55.22,
+        "ref_hnr_db": 1.93,
+        "cand_hnr_db": 1.52,
+        "hnr_err_db": -0.41
+      }
+    }
+  ]
+}

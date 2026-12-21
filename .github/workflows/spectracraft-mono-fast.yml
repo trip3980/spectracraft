@@ -1,0 +1,75 @@
+# Lightweight headless Rust verification workflow for spectracraft-mono only.
+# Complements desktop-ci.yml without compiling GPUI desktop, Tauri, or OS GUI headers.
+name: SpectraCraft Mono Fast Verify
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "spectracraft-mono/**"
+      - "scripts/verify-source-manifest.mjs"
+      - ".github/workflows/spectracraft-mono-fast.yml"
+  pull_request:
+    paths:
+      - "spectracraft-mono/**"
+      - "scripts/verify-source-manifest.mjs"
+      - ".github/workflows/spectracraft-mono-fast.yml"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_BUILD_JOBS: "2"
+  RUST_BACKTRACE: "1"
+
+jobs:
+  mono-headless-fast:
+    name: Core, Repeatability & Experimental Measured Harmonics (Linux headless)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+          key: mono-headless-fast
+
+      - name: Check formatting (spectracraft-mono)
+        run: cargo fmt --manifest-path spectracraft-mono/Cargo.toml --all -- --check
+
+      - name: Check core library without desktop/docx heavy optional deps
+        run: cargo check --locked -p spectracraft-mono --lib --no-default-features
+
+      - name: Run Phase 1 baseline_repeatability unit tests
+        run: cargo test --locked -p spectracraft-mono --lib --no-default-features baseline_repeatability
+
+      - name: Run Phase 2 experimental measured_harmonics unit tests
+        run: cargo test --locked -p spectracraft-mono --lib --no-default-features measured_harmonics
+
+      - name: Run acoustic fundamental regression suite (protected rev 19 baselines)
+        run: cargo test --locked -p spectracraft-mono --no-default-features --test acoustic_fundamental_regressions
+
+      - name: Build spectracraft-qa CLI (no GUI headers)
+        run: cargo build --locked -p spectracraft-mono --no-default-features --bin spectracraft-qa
+
+      - name: Execute Tier 1 zero-download baseline repeatability across all slots
+        run: |
+          mkdir -p artifacts/repeat-baseline
+          ./target/debug/spectracraft-qa repeat-baseline \
+            --slot all \
+            --manifest spectracraft-mono/source-qualification/baseline-repeatability-v1.json \
+            --json-out artifacts/repeat-baseline/tier1-report.json
+
+      - name: Run strict Clippy on no-default-features lib & bin
+        run: cargo clippy --locked -p spectracraft-mono --lib --bins --no-default-features -- -D warnings
+
+      - name: Upload Tier 1 repeatability report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectracraft-mono-fast-repeatability
+          path: artifacts/repeat-baseline/tier1-report.json
+          if-no-files-found: warn

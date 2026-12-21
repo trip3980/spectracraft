@@ -1,0 +1,26 @@
+{
+  "perceptual_listening_status": "NOT_RUN",
+  "warning": "Synthetic non-circular examples only \u2014 do not redistribute or mistake for real-instrument listening.",
+  "blind_map": {
+    "violin_source_filter_dark": {
+      "A": "rust_dynamic_rev22",
+      "B": "original",
+      "C": "production_static"
+    },
+    "violin_source_filter_bright": {
+      "A": "production_static",
+      "B": "rust_dynamic_rev22",
+      "C": "original"
+    },
+    "guitar_waveguide_karplus": {
+      "A": "rust_dynamic_rev22",
+      "B": "original",
+      "C": "production_static"
+    },
+    "flute_breath_jet": {
+      "A": "original",
+      "B": "production_static",
+      "C": "rust_dynamic_rev22"
+    }
+  }
+}

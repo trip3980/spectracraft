@@ -42,10 +42,24 @@ _spec.loader.exec_module(vrf)
 
 
 SOURCE_CATALOG_INDEX: Dict[str, int] = {
+    "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_": 6,
     "strings___bowed_violin__solo_": 23,
     "strings___bowed_viola": 24,
     "strings___bowed_cello": 25,
     "strings___bowed_double_bass__arco_": 27,
+    "winds___woodwinds_concert_flute__c_": 34,
+    "winds___woodwinds_oboe": 44,
+    "winds___woodwinds_bb_clarinet": 46,
+    "winds___woodwinds_bassoon": 49,
+    "winds___woodwinds_alto_saxophone": 52,
+    "winds___brass_c_trumpet": 55,
+    "winds___brass_french_horn": 59,
+    "winds___brass_tenor_trombone": 60,
+    "winds___brass_bbb_tuba": 65,
+    "keyboards_&_free_reed_concert_grand_piano__lid_open_": 92,
+    "keyboards_&_free_reed_piano_accordion": 102,
+    "male_male_bass_voice": 115,
+    "female_female_soprano_voice": 125,
 }
 
 NEUTRAL_A0_VOICING: Dict[str, Any] = {
@@ -76,6 +90,21 @@ def sha256_file(path: Path) -> str:
                 break
             h.update(chunk)
     return h.hexdigest()
+
+
+def resolve_corpus_wav(corpus_dir: Path, entry: Dict[str, Any]) -> Path:
+    rel_asset = entry["asset_identifier"].split("::")[-1]
+    cand1 = corpus_dir / Path(rel_asset).name
+    if cand1.exists():
+        return cand1
+    cand2 = corpus_dir / f"{entry['case_id']}.wav"
+    if cand2.exists():
+        return cand2
+    expected_sha = entry["expected_wav_sha256"]
+    for p in sorted(corpus_dir.glob("*.wav")):
+        if sha256_file(p) == expected_sha:
+            return p
+    return cand1
 
 
 def generate_controlled_violin_wav(
@@ -662,8 +691,7 @@ def evaluate_tinysol_case(
     )
     ref = json.loads(ref_path.read_text())
 
-    rel_asset = entry["asset_identifier"].split("::")[-1]
-    wav_path = tinysol_dir / Path(rel_asset).name
+    wav_path = resolve_corpus_wav(tinysol_dir, entry)
     actual_sha = sha256_file(wav_path)
     expected_sha = entry["expected_wav_sha256"]
     assert actual_sha == expected_sha, f"SHA-256 mismatch on {case_id}: {actual_sha} != {expected_sha}"
@@ -926,11 +954,462 @@ def evaluate_controlled_overlap_fixture(
     }
 
 
+def measure_rms_envelope_pearson_r(
+    orig_pcm: Sequence[float],
+    orig_sr: int,
+    dry_pcm: Sequence[float],
+    dry_sr: int,
+    t_lo_s: float,
+    t_hi_s: float,
+    hop_s: float = 0.040,
+) -> float:
+    hop_o = max(1, int(round(hop_s * orig_sr)))
+    hop_d = max(1, int(round(hop_s * dry_sr)))
+    n_steps = max(0, int(math.floor((t_hi_s - t_lo_s) / hop_s)))
+    ro_vals: List[float] = []
+    rd_vals: List[float] = []
+    for k in range(n_steps):
+        t0 = t_lo_s + k * hop_s
+        io = int(round(t0 * orig_sr))
+        id0 = int(round(t0 * dry_sr))
+        if io + hop_o > len(orig_pcm) or id0 + hop_d > len(dry_pcm):
+            break
+        so = orig_pcm[io : io + hop_o]
+        sd = dry_pcm[id0 : id0 + hop_d]
+        ro_vals.append(math.sqrt(sum(x * x for x in so) / len(so)))
+        rd_vals.append(math.sqrt(sum(x * x for x in sd) / len(sd)))
+    if len(ro_vals) < 4:
+        return 0.0
+    mo = sum(ro_vals) / len(ro_vals)
+    md = sum(rd_vals) / len(rd_vals)
+    num = sum((a - mo) * (b - md) for a, b in zip(ro_vals, rd_vals))
+    den_o = sum((a - mo) ** 2 for a in ro_vals)
+    den_d = sum((b - md) ** 2 for b in rd_vals)
+    denom = math.sqrt(den_o * den_d)
+    return (num / denom) if denom > 1e-18 else 0.0
+
+
+def evaluate_plucked_guitar_case(
+    qa_bin: Path,
+    case_id: str,
+    corpus_dir: Path,
+    work_root: Path,
+) -> Dict[str, Any]:
+    res = evaluate_tinysol_case(qa_bin, case_id, corpus_dir, work_root)
+    ref_path = (
+        REPO_ROOT
+        / "spectracraft-mono"
+        / "source-qualification"
+        / "clean-references-v1.1"
+        / f"{case_id}.json"
+    )
+    ref = json.loads(ref_path.read_text())
+    reg = ref["acoustic_regime_decomposition"]
+    t_on = float(reg["active_excitation_interval_s"][0])
+    t_act_rel = float(reg["active_excitation_interval_s"][1])
+    t_audible_end = float(reg.get("audible_decay_end_s", reg["actual_note_termination_s"]))
+    orig_wav = corpus_dir / res["source_wav"]
+    orig_sr, orig_pcm, _ = vrf.read_riff_wav_mono(orig_wav)
+    dry_sr, dry_pcm, _ = vrf.read_riff_wav_mono(Path(res["renders"]["dry_wav_path"]))
+    env_r = measure_rms_envelope_pearson_r(
+        orig_pcm, orig_sr, dry_pcm, dry_sr, t_on + 0.02, max(t_on + 0.25, t_audible_end)
+    )
+    t_m = res["passage"]["timing"]
+    det_off = (
+        t_m["detected_cue_offset_s"]
+        if t_m["detected_cue_offset_s"] is not None
+        else t_m["acoustic_offset_s"]
+    )
+    plucked_rel_ok = (
+        det_off is not None
+        and (t_act_rel - 0.050) <= float(det_off) <= (t_audible_end + 0.050)
+    )
+    t_m["known_audible_decay_end_s"] = round(t_audible_end, 5)
+    t_m["release_within_valid_envelope"] = plucked_rel_ok
+    res["passage"]["plucked_decay_envelope_pearson_r"] = round(env_r, 5)
+    res["acceptance_checks"]["release_within_valid_envelope"] = plucked_rel_ok
+    res["acceptance_checks"]["plucked_decay_envelope_corr_gte_0_90"] = env_r >= 0.90
+    res["all_checks_passed"] = all(res["acceptance_checks"].values())
+    return res
+
+
+def generate_controlled_plucked_guitar_wav(
+    out_wav: Path,
+    single_hz: float = 220.0,
+    dyad_hz: Tuple[float, float] = (220.0, 329.6276),
+    sr: int = 48000,
+) -> Dict[str, Any]:
+    """
+    Generate deterministic 3.000000 s (144,000 samples @ 48 kHz) clean plucked steel-string guitar WAV:
+      [0.0000, 0.1500): silence
+      [0.1500, 1.0800): single plucked string exponential decay (single_hz)
+      [1.0800, 1.2500): inter-passage silence
+      [1.2500, 2.5800): simultaneous two-string fifth pluck exponential decay (dyad_hz)
+      [2.5800, 3.0000]: post-termination silence
+    """
+    n_samples = sr * 3
+    nyq_guard = 0.45 * sr
+
+    def render_plucked_voice(
+        f0: float,
+        t_on: float,
+        t_cut: float,
+        phase_seed: float,
+        voice_gain: float,
+    ) -> List[float]:
+        buf = [0.0] * n_samples
+        harmonics: List[Tuple[int, float, float, float]] = []
+        for k in range(1, 13):
+            fh = k * f0
+            if fh >= nyq_guard:
+                break
+            amp_k = 1.0 / (k ** 1.08)
+            tau_k = 0.58 / (1.0 + 0.14 * (k - 1))
+            ph_k = phase_seed * k + 0.11 * (k - 1)
+            harmonics.append((k, amp_k, tau_k, ph_k))
+        norm = sum(a for _, a, _, _ in harmonics) or 1.0
+        i_start = max(0, int(round(t_on * sr)))
+        i_end = min(n_samples, int(round(t_cut * sr)))
+        two_pi_f0_sr = 2.0 * math.pi * f0 / sr
+        for i in range(i_start, i_end):
+            dt = (i / sr) - t_on
+            atk = min(1.0, dt / 0.004)
+            tail_fade = min(1.0, (t_cut - (i / sr)) / 0.025)
+            base_ph = two_pi_f0_sr * i
+            val = 0.0
+            for k, amp_k, tau_k, ph_k in harmonics:
+                val += amp_k * math.exp(-dt / tau_k) * math.sin(k * base_ph + ph_k)
+            buf[i] = voice_gain * atk * tail_fade * (val / norm)
+        return buf
+
+    v_single = render_plucked_voice(single_hz, 0.15, 1.08, 0.19, 0.28)
+    v_dyad_lo = render_plucked_voice(dyad_hz[0], 1.25, 2.58, 0.31, 0.21)
+    v_dyad_hi = render_plucked_voice(dyad_hz[1], 1.25, 2.58, 0.73, 0.20)
+
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    pcm_bytes = bytearray(n_samples * 2)
+    for i in range(n_samples):
+        s = v_single[i] + v_dyad_lo[i] + v_dyad_hi[i]
+        q = max(-32767, min(32767, int(round(s * 32767.0))))
+        struct.pack_into("<h", pcm_bytes, i * 2, q)
+
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(bytes(pcm_bytes))
+
+    return {
+        "sample_rate_hz": sr,
+        "samples": n_samples,
+        "duration_s": 3.0,
+        "single_hz": single_hz,
+        "dyad_hz": [dyad_hz[0], dyad_hz[1]],
+        "wav_sha256": sha256_file(out_wav),
+    }
+
+
+def evaluate_controlled_plucked_overlap_fixture(
+    qa_bin: Path,
+    fixture_id: str,
+    single_hz: float,
+    dyad_hz: Tuple[float, float],
+    work_root: Path,
+) -> Dict[str, Any]:
+    f_dir = work_root / fixture_id
+    f_dir.mkdir(parents=True, exist_ok=True)
+    wav_path = f_dir / f"{fixture_id}.wav"
+    gen_meta = generate_controlled_plucked_guitar_wav(
+        wav_path, single_hz=single_hz, dyad_hz=dyad_hz, sr=48000
+    )
+    catalog_id = "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_"
+    renders = run_deterministic_a0_renders(qa_bin, wav_path, catalog_id, f_dir)
+    orig_sr, orig_pcm, _ = vrf.read_riff_wav_mono(wav_path)
+    dry_sr, dry_pcm, _ = vrf.read_riff_wav_mono(Path(renders["dry_wav_path"]))
+
+    seg1_eval = evaluate_monophonic_passage_against_ref(
+        dry_pcm,
+        dry_sr,
+        single_hz,
+        0.150,
+        0.880,
+        1.080,
+        [(0.0, 0.140), (1.095, 1.240), (2.620, 3.000)],
+        (0.050, 1.180),
+        renders["cue_notes"],
+    )
+    seg1_env_r = measure_rms_envelope_pearson_r(
+        orig_pcm, orig_sr, dry_pcm, dry_sr, 0.160, 1.050
+    )
+    seg1_eval["plucked_decay_envelope_pearson_r"] = round(seg1_env_r, 5)
+
+    seg2_eval = evaluate_two_note_overlap_passage(
+        orig_pcm,
+        orig_sr,
+        dry_pcm,
+        dry_sr,
+        dyad_hz[0],
+        dyad_hz[1],
+        1.250,
+        2.150,
+        2.580,
+        (1.180, 2.950),
+        renders["cue_notes"],
+    )
+
+    s1_p = seg1_eval["pitch_and_octave"]
+    s1_t = seg1_eval["timing"]
+    s2_full = seg2_eval["full_overlap"]
+    s2_int = seg2_eval["interior_overlap"]
+    s2_t = seg2_eval["timing"]
+    seg1_single_string_only = all(
+        n.get("string_id", 0) == 0 for n in seg1_eval["matching_cue_notes"]
+    )
+
+    checks = {
+        "determinism_run1_run2_v04": bool(
+            renders["determinism_cues_match"] and renders["determinism_dry_wav_match"]
+        ),
+        "seg1_within_50c_gte_0_98": s1_p["within_50c_rate"] >= 0.98,
+        "seg1_mae_cents_lte_15": s1_p["mae_cents"] <= 15.0,
+        "seg1_zero_wrong_octave_frames": s1_p["wrong_octave_frame_count"] == 0,
+        "seg1_onset_abs_error_lte_50ms": s1_t["onset_abs_error_s"] <= 0.050,
+        "seg1_release_within_valid_envelope": bool(s1_t["release_within_valid_envelope"]),
+        "seg1_zero_false_second_string": seg1_single_string_only,
+        "seg1_plucked_decay_envelope_corr_gte_0_90": seg1_env_r >= 0.90,
+        "silent_false_voicing_lte_0_01": s1_t["silent_false_voiced_rate"] <= 0.01,
+        "seg2_full_dual_voice_retention_gte_0_90": s2_full["dual_voice_retention_rate"] >= 0.90,
+        "seg2_interior_dual_voice_retention_gte_0_95": s2_int["dual_voice_retention_rate"] >= 0.95,
+        "seg2_voice1_mae_lte_15c": s2_full["voice_1_mae_cents"] <= 15.0,
+        "seg2_voice2_mae_lte_15c": s2_full["voice_2_mae_cents"] <= 15.0,
+        "seg2_zero_missing_voices": seg2_eval["missing_voice_count"] == 0,
+        "seg2_false_extra_voice_rate_lte_0_02": s2_full["false_extra_voice_rate"] <= 0.02,
+        "seg2_zero_persistent_false_voices": len(
+            seg2_eval["persistent_false_additional_voices_v3"]
+        )
+        == 0,
+        "seg2_zero_virtual_subharmonics": s2_full["virtual_subharmonic_or_octave_frames"] == 0,
+        "seg2_onsets_lte_50ms": (
+            s2_t["voice_1_onset_abs_error_s"] <= 0.050
+            and s2_t["voice_2_onset_abs_error_s"] <= 0.050
+        ),
+        "seg2_releases_within_valid_envelope": bool(
+            s2_t["both_voices_release_within_valid_envelope"]
+        ),
+    }
+
+    return {
+        "fixture_id": fixture_id,
+        "generator_metadata": gen_meta,
+        "renders": renders,
+        "passage_1_single_note": seg1_eval,
+        "passage_2_two_note_overlap": seg2_eval,
+        "acceptance_checks": checks,
+        "all_checks_passed": all(checks.values()),
+    }
+
+
+def evaluate_polyphonic_triad_case(
+    qa_bin: Path,
+    case_id: str,
+    corpus_dir: Path,
+    work_root: Path,
+) -> Dict[str, Any]:
+    manifest = json.loads(
+        (
+            REPO_ROOT
+            / "spectracraft-mono"
+            / "source-qualification"
+            / "clean-reference-manifest.json"
+        ).read_text()
+    )
+    entry = next(c for c in manifest["cases"] if c["case_id"] == case_id)
+    ref_path = (
+        REPO_ROOT
+        / "spectracraft-mono"
+        / "source-qualification"
+        / "clean-references-v1.1"
+        / f"{case_id}.json"
+    )
+    ref = json.loads(ref_path.read_text())
+    parent_v1 = json.loads(
+        (
+            REPO_ROOT
+            / "spectracraft-mono"
+            / "source-qualification"
+            / "clean-references"
+            / f"{case_id}.json"
+        ).read_text()
+    )
+    orig_blind_cov = float(parent_v1.get("original_blind_simultaneous_coverage", 0.80))
+
+    wav_path = resolve_corpus_wav(corpus_dir, entry)
+    actual_sha = sha256_file(wav_path)
+    expected_sha = entry["expected_wav_sha256"]
+    assert actual_sha == expected_sha, f"SHA-256 mismatch on {case_id}: {actual_sha} != {expected_sha}"
+
+    renders = run_deterministic_a0_renders(
+        qa_bin, wav_path, entry["source_catalog_id"], work_root / case_id
+    )
+    orig_sr, orig_pcm, _ = vrf.read_riff_wav_mono(wav_path)
+    dry_sr, dry_pcm, _ = vrf.read_riff_wav_mono(Path(renders["dry_wav_path"]))
+
+    f0_char = ref["independent_f0_characterization"]
+    triad_hz = [float(x) for x in f0_char["published_triad_hz_a440"]]
+    reg = ref["acoustic_regime_decomposition"]
+    act_lo = float(reg["active_excitation_interval_s"][0])
+    act_hi = float(reg["active_excitation_interval_s"][1])
+    pas_hi = float(reg["actual_note_termination_s"])
+
+    act_events = [{"onset_s": act_lo, "offset_s": act_hi, "hz": f} for f in triad_hz]
+    full_events = [{"onset_s": act_lo, "offset_s": pas_hi, "hz": f} for f in triad_hz]
+
+    act_poly = vrf.evaluate_polyphonic_time_resolved_v3(
+        dry_pcm, dry_sr, orig_pcm, orig_sr, act_events, hop_s=0.040
+    )
+    full_poly = vrf.evaluate_polyphonic_time_resolved_v3(
+        dry_pcm, dry_sr, orig_pcm, orig_sr, full_events, hop_s=0.040
+    )
+
+    missing_voices = 0
+    for f_target in triad_hz:
+        matched = any(
+            abs(1200.0 * math.log2(max(1.0, n["median_hz"]) / f_target)) <= 50.0
+            for n in renders["cue_notes"]
+        )
+        if not matched:
+            missing_voices += 1
+
+    checks = {
+        "determinism_run1_run2_v04": bool(
+            renders["determinism_cues_match"] and renders["determinism_dry_wav_match"]
+        ),
+        "active_triad_simultaneous_coverage_gte_0_90": (
+            float(act_poly["simultaneous_voice_coverage"]) >= 0.90
+        ),
+        "full_decay_coverage_gte_orig_blind_reference": (
+            float(full_poly["simultaneous_voice_coverage"]) >= orig_blind_cov
+        ),
+        "zero_missing_triad_voices": missing_voices == 0,
+        "zero_persistent_false_voices_active": len(act_poly["false_additional_voices"]) == 0,
+        "zero_persistent_false_voices_full": len(full_poly["false_additional_voices"]) == 0,
+        "false_voice_frame_rate_lte_0_02": float(full_poly["false_voice_frame_rate"]) <= 0.02,
+        "frame_level_precision_gte_0_98": float(full_poly["frame_level_precision"]) >= 0.98,
+        "median_pitch_displacement_lte_15c": (
+            float(full_poly["median_abs_pitch_displacement_cents"]) <= 15.0
+        ),
+    }
+
+    return {
+        "case_id": case_id,
+        "source_wav": wav_path.name,
+        "source_wav_sha256": actual_sha,
+        "published_triad_midis": f0_char["published_triad_midis"],
+        "published_triad_hz": triad_hz,
+        "catalog_source_id": entry["source_catalog_id"],
+        "renders": renders,
+        "active_interval_poly_v3": {
+            "interval_s": [act_lo, act_hi],
+            "simultaneous_voice_coverage": act_poly["simultaneous_voice_coverage"],
+            "false_additional_voices": act_poly["false_additional_voices"],
+            "false_voice_frame_rate": act_poly["false_voice_frame_rate"],
+            "frame_level_precision": act_poly["frame_level_precision"],
+            "frame_level_recall": act_poly["frame_level_recall"],
+            "median_abs_pitch_displacement_cents": act_poly["median_abs_pitch_displacement_cents"],
+        },
+        "full_decay_poly_v3": {
+            "interval_s": [act_lo, pas_hi],
+            "original_blind_simultaneous_coverage": orig_blind_cov,
+            "simultaneous_voice_coverage": full_poly["simultaneous_voice_coverage"],
+            "false_additional_voices": full_poly["false_additional_voices"],
+            "false_voice_frame_rate": full_poly["false_voice_frame_rate"],
+            "frame_level_precision": full_poly["frame_level_precision"],
+            "frame_level_recall": full_poly["frame_level_recall"],
+            "median_abs_pitch_displacement_cents": full_poly["median_abs_pitch_displacement_cents"],
+        },
+        "acceptance_checks": checks,
+        "all_checks_passed": all(checks.values()),
+    }
+
+
+def evaluate_expressive_voice_case(
+    qa_bin: Path,
+    case_id: str,
+    corpus_dir: Path,
+    work_root: Path,
+) -> Dict[str, Any]:
+    manifest = json.loads(
+        (
+            REPO_ROOT
+            / "spectracraft-mono"
+            / "source-qualification"
+            / "clean-reference-manifest.json"
+        ).read_text()
+    )
+    entry = next(c for c in manifest["cases"] if c["case_id"] == case_id)
+    ref_path = (
+        REPO_ROOT
+        / "spectracraft-mono"
+        / "source-qualification"
+        / "clean-references-v1.1"
+        / f"{case_id}.json"
+    )
+    ref = json.loads(ref_path.read_text())
+
+    wav_path = resolve_corpus_wav(corpus_dir, entry)
+    actual_sha = sha256_file(wav_path)
+    expected_sha = entry["expected_wav_sha256"]
+    assert actual_sha == expected_sha, f"SHA-256 mismatch on {case_id}: {actual_sha} != {expected_sha}"
+
+    renders = run_deterministic_a0_renders(
+        qa_bin, wav_path, entry["source_catalog_id"], work_root / case_id
+    )
+    orig_sr, orig_pcm, _ = vrf.read_riff_wav_mono(wav_path)
+    dry_sr, dry_pcm, _ = vrf.read_riff_wav_mono(Path(renders["dry_wav_path"]))
+
+    vm = vrf.evaluate_monophonic_fullband_v3(
+        orig_pcm, orig_sr, dry_pcm, dry_sr, expected_notes=[], pitch_hop_s=0.040
+    )
+
+    checks = {
+        "determinism_run1_run2_v04": bool(
+            renders["determinism_cues_match"] and renders["determinism_dry_wav_match"]
+        ),
+        "within_50c_gte_0_95": float(vm["within_50c_rate"]) >= 0.95,
+        "median_abs_error_cents_lte_15": float(vm["median_abs_error_cents"]) <= 15.0,
+        "zero_octave_up_frames": float(vm["octave_up_frame_rate"]) == 0.0,
+        "octave_down_rate_lte_0_01": float(vm["octave_down_frame_rate"]) <= 0.01,
+        "silent_false_voicing_lte_0_01": float(vm["false_voicing_silent_rate"]) <= 0.01,
+        "voicing_coverage_gte_0_95": float(vm["voicing_coverage_rate"]) >= 0.95,
+    }
+
+    return {
+        "case_id": case_id,
+        "source_wav": wav_path.name,
+        "source_wav_sha256": actual_sha,
+        "catalog_source_id": entry["source_catalog_id"],
+        "reference_f0_characterization": ref["independent_f0_characterization"],
+        "renders": renders,
+        "contour_evaluation_v3": vm,
+        "acceptance_checks": checks,
+        "all_checks_passed": all(checks.values()),
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--tier",
-        choices=["pass1", "pass2_violin_registers", "pass3_bowed_family"],
+        choices=[
+            "pass1",
+            "pass2_violin_registers",
+            "pass3_bowed_family",
+            "pass4_plucked_strings",
+            "pass5_woodwinds",
+            "pass6_brass",
+            "pass7_keyboards",
+            "pass8_solo_voice",
+        ],
         required=True,
     )
     ap.add_argument(
@@ -992,7 +1471,7 @@ def main() -> None:
             "Clean solo bowed violin across remaining registers (G3 196 Hz, E5 659 Hz bridge-hill, "
             "E6 1319 Hz high E-string) + controlled 3:4 fourth overlap (638.00 + 850.67 Hz), Profile A0"
         )
-    else:
+    elif args.tier == "pass3_bowed_family":
         for cid in (
             "clean_tinysol_viola_c3_mf",
             "clean_tinysol_viola_d4_mf",
@@ -1007,6 +1486,93 @@ def main() -> None:
         scope = (
             "Clean isolated bowed low/wide string family: Viola (C3, D4), Cello (C2, C3, C4), "
             "and Contrabass Arco (E1, E2), ordinario mf, Profile A0"
+        )
+    elif args.tier == "pass4_plucked_strings":
+        for cid in (
+            "clean_guitarset_hex_g3_single",
+            "clean_guitarset_hex_a3_single",
+        ):
+            results.append(evaluate_plucked_guitar_case(qa_bin, cid, tinysol_dir, work_dir))
+        results.append(
+            evaluate_controlled_plucked_overlap_fixture(
+                qa_bin,
+                "ctrl_clean_plucked_guitar_single_and_fifth_overlap_v1",
+                single_hz=220.0,
+                dyad_hz=(220.0, 329.6276),
+                work_root=work_dir,
+            )
+        )
+        baseline_id = "CSB-STR-04"
+        scope = (
+            "Clean plucked steel-string acoustic guitar: GuitarSet v1.1.0 debleeded hex-pickup "
+            "isolated G3 & A3 single notes (exponential decay correlation >= 0.90) + controlled "
+            "2-string A3+E4 fifth chord overlap, Profile A0"
+        )
+    elif args.tier == "pass5_woodwinds":
+        for cid in (
+            "clean_tinysol_flute_c4_pp",
+            "clean_tinysol_flute_c5_pp",
+            "clean_tinysol_flute_e6_pp",
+            "clean_tinysol_clarinet_f3_mf",
+            "clean_tinysol_clarinet_a5_mf",
+            "clean_tinysol_oboe_a4_mf",
+            "clean_tinysol_bassoon_c2_mf",
+            "clean_tinysol_bassoon_e4_mf",
+            "clean_tinysol_altosax_f3_mf",
+        ):
+            results.append(evaluate_tinysol_case(qa_bin, cid, tinysol_dir, work_dir))
+        baseline_id = "CSB-WND-01"
+        scope = (
+            "Clean orchestral woodwinds (TinySOL v6.0 CC BY 4.0): Concert Flute (C4, C5, E6 pp), "
+            "Bb Clarinet (F3 chalumeau, A5 clarion mf), Oboe (A4 mf), Bassoon (C2, E4 mf), "
+            "Alto Saxophone (F3 mf), Profile A0"
+        )
+    elif args.tier == "pass6_brass":
+        for cid in (
+            "clean_tinysol_trumpet_g4_ff",
+            "clean_tinysol_horn_f2_mf",
+            "clean_tinysol_horn_f4_mf",
+            "clean_tinysol_trombone_cs3_mf",
+            "clean_tinysol_tuba_fs1_pp",
+            "clean_tinysol_tuba_f3_mf",
+        ):
+            results.append(evaluate_tinysol_case(qa_bin, cid, tinysol_dir, work_dir))
+        baseline_id = "CSB-BRS-01"
+        scope = (
+            "Clean orchestral brass (TinySOL v6.0 CC BY 4.0): C Trumpet (G4 ff), French Horn "
+            "(F2, F4 mf), Tenor Trombone (C#3 mf), BBb Tuba (F#1 pp, F3 mf), Profile A0"
+        )
+    elif args.tier == "pass7_keyboards":
+        for cid in (
+            "clean_tinysol_accordion_c3_mf",
+            "clean_tinysol_accordion_a4_mf",
+            "clean_qm_piano_c2_isolated",
+            "clean_qm_piano_c4_isolated",
+            "clean_qm_piano_c5_isolated",
+        ):
+            results.append(evaluate_tinysol_case(qa_bin, cid, tinysol_dir, work_dir))
+        results.append(
+            evaluate_polyphonic_triad_case(
+                qa_bin, "clean_pianotriad_e4_major_triad", tinysol_dir, work_dir
+            )
+        )
+        baseline_id = "CSB-KEY-01"
+        scope = (
+            "Clean keyboards & free-reed: TinySOL Piano Accordion (C3, A4 mf), QMUL Concert Grand "
+            "Piano isolated notes (C2, C4, C5), and Audio Piano Triad E4 major triad (E4+G#4+B4), Profile A0"
+        )
+    else:
+        for cid in (
+            "clean_vocalset_female9_long_straight_a",
+            "clean_vocalset_male4_long_pp_a",
+            "clean_vocalset_female9_scales_straight_a",
+        ):
+            results.append(evaluate_expressive_voice_case(qa_bin, cid, tinysol_dir, work_dir))
+        baseline_id = "CSB-VOC-01"
+        scope = (
+            "Clean solo human voice (VocalSet v1.1 CC BY 4.0): Female Soprano /a/ arpeggio & scale "
+            "(female9_long_straight_a, female9_scales_straight_a) and Male Bass pp /a/ arpeggio "
+            "(male4_long_pp_a), Profile A0"
         )
 
     all_passed = all(r["all_checks_passed"] for r in results)

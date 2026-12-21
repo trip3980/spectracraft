@@ -1,0 +1,276 @@
+{
+  "schema_version": "1.0.0",
+  "governing_rule": "SC-VALIDATE-01",
+  "baseline_slot": "CSB-VOC-01",
+  "tier": "pass8_solo_voice",
+  "claim_scope": "Clean solo human voice (VocalSet v1.1 CC BY 4.0): Female Soprano /a/ arpeggio & scale (female9_long_straight_a, female9_scales_straight_a) and Male Bass pp /a/ arpeggio (male4_long_pp_a), Profile A0",
+  "pitch_placement_mode": "off (Profile A0)",
+  "note_consistency_enabled": false,
+  "manual_patch_count": 0,
+  "source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
+  "all_fixtures_passed": true,
+  "fixture_count": 3,
+  "passed_fixture_count": 3,
+  "fixtures": [
+    {
+      "case_id": "clean_vocalset_female9_long_straight_a",
+      "source_wav": "f9_long_straight_a.wav",
+      "source_wav_sha256": "e6d393abeb0d6473b5b425b0b5c7b2d4f47647ea2d7772d811f34088329d6f03",
+      "catalog_source_id": "female_female_soprano_voice",
+      "reference_f0_characterization": {
+        "mode": "melodic_scale_contour",
+        "voiced_frame_count": 21,
+        "f0_min_hz": 265.03,
+        "f0_median_hz": 725.66,
+        "f0_max_hz": 1080.56
+      },
+      "renders": {
+        "catalog_source_id": "female_female_soprano_voice",
+        "catalog_source_index": 125,
+        "run1_cues_sha256": "7dc6a57e7dbb22f7e2946e70d4a79143420acfee0e586a85e907ea6187018c8d",
+        "run2_cues_sha256": "7dc6a57e7dbb22f7e2946e70d4a79143420acfee0e586a85e907ea6187018c8d",
+        "v04_cues_sha256": "7dc6a57e7dbb22f7e2946e70d4a79143420acfee0e586a85e907ea6187018c8d",
+        "run1_dry_wav_sha256": "e0e55c5b2e77091bd0bd2dd83125967006d948a0b764887954993a9a5093c567",
+        "run2_dry_wav_sha256": "e0e55c5b2e77091bd0bd2dd83125967006d948a0b764887954993a9a5093c567",
+        "v04_dry_wav_sha256": "e0e55c5b2e77091bd0bd2dd83125967006d948a0b764887954993a9a5093c567",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass8_solo_voice/clean_vocalset_female9_long_straight_a/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.01,
+            "end_s": 2.13,
+            "duration_s": 2.12,
+            "median_hz": 266.9783,
+            "frame_count": 212,
+            "accent": 0.0,
+            "re_picks_count": 0
+          },
+          {
+            "string_id": 0,
+            "start_s": 2.13,
+            "end_s": 6.77,
+            "duration_s": 4.64,
+            "median_hz": 704.0613,
+            "frame_count": 464,
+            "accent": 0.0,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "contour_evaluation_v3": {
+        "evaluator_version": "3.0.0",
+        "method": "mono_fullband_yin_comb_40ms_v3",
+        "native_sample_rate_hz": 44100,
+        "boxcar_downsampled": false,
+        "active_ref_frames": 160,
+        "compared_voiced_frames": 160,
+        "voicing_coverage_rate": 1.0,
+        "correct_reference_pitch_coverage": 1.0,
+        "silent_ref_frames": 5,
+        "false_voicing_silent_rate": 0.0,
+        "mean_signed_error_cents": -0.6,
+        "median_signed_error_cents": 0.12,
+        "mean_abs_error_cents": 2.7,
+        "median_abs_error_cents": 1.58,
+        "within_50c_rate": 1.0,
+        "within_25c_rate": 0.9812,
+        "octave_up_frame_rate": 0.0,
+        "octave_down_frame_rate": 0.0,
+        "harmonic_partial_error_rate": 0.0,
+        "total_octave_or_harmonic_error_rate": 0.0
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_95": true,
+        "median_abs_error_cents_lte_15": true,
+        "zero_octave_up_frames": true,
+        "octave_down_rate_lte_0_01": true,
+        "silent_false_voicing_lte_0_01": true,
+        "voicing_coverage_gte_0_95": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "case_id": "clean_vocalset_male4_long_pp_a",
+      "source_wav": "m4_long_pp_a.wav",
+      "source_wav_sha256": "83a4f1bf7f805930c59c72c6255d198a7a9a2ac9a490f75b99ae3c70118e86c5",
+      "catalog_source_id": "male_male_bass_voice",
+      "reference_f0_characterization": {
+        "mode": "melodic_scale_contour",
+        "voiced_frame_count": 20,
+        "f0_min_hz": 122.48,
+        "f0_median_hz": 261.93,
+        "f0_max_hz": 368.87
+      },
+      "renders": {
+        "catalog_source_id": "male_male_bass_voice",
+        "catalog_source_index": 115,
+        "run1_cues_sha256": "07243bf6776df8f6ab23e86071e31aee3324b5b8d8326d80de90666ab171c083",
+        "run2_cues_sha256": "07243bf6776df8f6ab23e86071e31aee3324b5b8d8326d80de90666ab171c083",
+        "v04_cues_sha256": "07243bf6776df8f6ab23e86071e31aee3324b5b8d8326d80de90666ab171c083",
+        "run1_dry_wav_sha256": "34aa397596b893a077c1a0e3a3447c77a4918d8ce2b16a02a7e8d763d135a6ad",
+        "run2_dry_wav_sha256": "34aa397596b893a077c1a0e3a3447c77a4918d8ce2b16a02a7e8d763d135a6ad",
+        "v04_dry_wav_sha256": "34aa397596b893a077c1a0e3a3447c77a4918d8ce2b16a02a7e8d763d135a6ad",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass8_solo_voice/clean_vocalset_male4_long_pp_a/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.08,
+            "end_s": 2.65,
+            "duration_s": 2.57,
+            "median_hz": 130.4049,
+            "frame_count": 257,
+            "accent": 0.0,
+            "re_picks_count": 0
+          },
+          {
+            "string_id": 0,
+            "start_s": 2.86,
+            "end_s": 2.89,
+            "duration_s": 0.03,
+            "median_hz": 68.5632,
+            "frame_count": 3,
+            "accent": 0.0,
+            "re_picks_count": 0
+          },
+          {
+            "string_id": 0,
+            "start_s": 3.11,
+            "end_s": 5.73,
+            "duration_s": 2.62,
+            "median_hz": 263.5394,
+            "frame_count": 262,
+            "accent": 0.0,
+            "re_picks_count": 0
+          },
+          {
+            "string_id": 0,
+            "start_s": 6.24,
+            "end_s": 8.58,
+            "duration_s": 2.34,
+            "median_hz": 355.0363,
+            "frame_count": 234,
+            "accent": 0.0,
+            "re_picks_count": 0
+          },
+          {
+            "string_id": 0,
+            "start_s": 8.6,
+            "end_s": 8.64,
+            "duration_s": 0.04,
+            "median_hz": 349.2869,
+            "frame_count": 4,
+            "accent": 0.0,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "contour_evaluation_v3": {
+        "evaluator_version": "3.0.0",
+        "method": "mono_fullband_yin_comb_40ms_v3",
+        "native_sample_rate_hz": 44100,
+        "boxcar_downsampled": false,
+        "active_ref_frames": 185,
+        "compared_voiced_frames": 185,
+        "voicing_coverage_rate": 1.0,
+        "correct_reference_pitch_coverage": 1.0,
+        "silent_ref_frames": 37,
+        "false_voicing_silent_rate": 0.0,
+        "mean_signed_error_cents": 0.03,
+        "median_signed_error_cents": -0.3,
+        "mean_abs_error_cents": 7.39,
+        "median_abs_error_cents": 6.27,
+        "within_50c_rate": 1.0,
+        "within_25c_rate": 0.9946,
+        "octave_up_frame_rate": 0.0,
+        "octave_down_frame_rate": 0.0,
+        "harmonic_partial_error_rate": 0.0,
+        "total_octave_or_harmonic_error_rate": 0.0
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_95": true,
+        "median_abs_error_cents_lte_15": true,
+        "zero_octave_up_frames": true,
+        "octave_down_rate_lte_0_01": true,
+        "silent_false_voicing_lte_0_01": true,
+        "voicing_coverage_gte_0_95": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "case_id": "clean_vocalset_female9_scales_straight_a",
+      "source_wav": "f9_scales_straight_a.wav",
+      "source_wav_sha256": "d82ce344ad264b91924b823b046e6ec2779c8e5dcc7d26b89f5cddeadb0d3e7f",
+      "catalog_source_id": "female_female_soprano_voice",
+      "reference_f0_characterization": {
+        "mode": "melodic_scale_contour",
+        "voiced_frame_count": 24,
+        "f0_min_hz": 261.34,
+        "f0_median_hz": 385.46,
+        "f0_max_hz": 1034.44
+      },
+      "renders": {
+        "catalog_source_id": "female_female_soprano_voice",
+        "catalog_source_index": 125,
+        "run1_cues_sha256": "176c89cfc44ddafcd173ec3c9fd7c9068bc54f0637152409597b26e015f94abd",
+        "run2_cues_sha256": "176c89cfc44ddafcd173ec3c9fd7c9068bc54f0637152409597b26e015f94abd",
+        "v04_cues_sha256": "176c89cfc44ddafcd173ec3c9fd7c9068bc54f0637152409597b26e015f94abd",
+        "run1_dry_wav_sha256": "f8412d3d2027dd838a66684b97988b27bc510cc1245e26a42100766ad5910c02",
+        "run2_dry_wav_sha256": "f8412d3d2027dd838a66684b97988b27bc510cc1245e26a42100766ad5910c02",
+        "v04_dry_wav_sha256": "f8412d3d2027dd838a66684b97988b27bc510cc1245e26a42100766ad5910c02",
+        "determinism_cues_match": true,
+        "determinism_dry_wav_match": true,
+        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass8_solo_voice/clean_vocalset_female9_scales_straight_a/run1-dry.wav",
+        "cue_notes": [
+          {
+            "string_id": 0,
+            "start_s": 0.67,
+            "end_s": 7.68,
+            "duration_s": 7.01,
+            "median_hz": 352.3904,
+            "frame_count": 701,
+            "accent": 0.0,
+            "re_picks_count": 0
+          }
+        ]
+      },
+      "contour_evaluation_v3": {
+        "evaluator_version": "3.0.0",
+        "method": "mono_fullband_yin_comb_40ms_v3",
+        "native_sample_rate_hz": 44100,
+        "boxcar_downsampled": false,
+        "active_ref_frames": 174,
+        "compared_voiced_frames": 174,
+        "voicing_coverage_rate": 1.0,
+        "correct_reference_pitch_coverage": 1.0,
+        "silent_ref_frames": 18,
+        "false_voicing_silent_rate": 0.0,
+        "mean_signed_error_cents": 0.62,
+        "median_signed_error_cents": 0.08,
+        "mean_abs_error_cents": 4.97,
+        "median_abs_error_cents": 2.65,
+        "within_50c_rate": 1.0,
+        "within_25c_rate": 0.9713,
+        "octave_up_frame_rate": 0.0,
+        "octave_down_frame_rate": 0.0,
+        "harmonic_partial_error_rate": 0.0,
+        "total_octave_or_harmonic_error_rate": 0.0
+      },
+      "acceptance_checks": {
+        "determinism_run1_run2_v04": true,
+        "within_50c_gte_0_95": true,
+        "median_abs_error_cents_lte_15": true,
+        "zero_octave_up_frames": true,
+        "octave_down_rate_lte_0_01": true,
+        "silent_false_voicing_lte_0_01": true,
+        "voicing_coverage_gte_0_95": true
+      },
+      "all_checks_passed": true
+    }
+  ]
+}
