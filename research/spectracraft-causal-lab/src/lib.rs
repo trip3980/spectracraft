@@ -14,6 +14,7 @@ pub mod frontier;
 pub mod inpainting;
 pub mod passivity;
 pub mod pipeline;
+pub mod study7;
 
 /// Explicit causal ontology prior preventing `One Sound, Two Causes` destruction
 /// (`01_SPECTRACRAFT_BIBLE.md` Law 6).
@@ -143,7 +144,7 @@ pub fn inject_local_residual_delta(
     let n = y_obs.len().min(s_obs.len()).min(s_part.len()).min(mask.len());
     for i in 0..n {
         let w = mask[i];
-        if w != 0.0 {
+        if w.is_finite() && w != 0.0 && s_part[i].is_finite() && s_obs[i].is_finite() {
             y_obs[i] += w * (s_part[i] - s_obs[i]);
         }
     }
@@ -248,37 +249,45 @@ impl CoupledModalResonator {
             let m = body_a.mass[i];
             let w = body_a.omega[i];
             let a = body_a.alpha[i];
+            let pc = body_a.psi_couple[i];
+            let pp = body_a.psi_pickup[i];
             if !m.is_finite()
                 || m <= 0.0
                 || !w.is_finite()
                 || w <= 0.0
                 || !a.is_finite()
                 || a < 0.0
+                || !pc.is_finite()
+                || !pp.is_finite()
             {
                 return Err("body_a modal parameters invalid");
             }
             mass.push(m);
             d_diag.push(2.0 * m * a);
             k_diag.push(m * w * w);
-            gamma.push(body_a.psi_couple[i]);
+            gamma.push(pc);
         }
         for i in 0..n_b {
             let m = body_b.mass[i];
             let w = body_b.omega[i];
             let a = body_b.alpha[i];
+            let pc = body_b.psi_couple[i];
+            let pp = body_b.psi_pickup[i];
             if !m.is_finite()
                 || m <= 0.0
                 || !w.is_finite()
                 || w <= 0.0
                 || !a.is_finite()
                 || a < 0.0
+                || !pc.is_finite()
+                || !pp.is_finite()
             {
                 return Err("body_b modal parameters invalid");
             }
             mass.push(m);
             d_diag.push(2.0 * m * a);
             k_diag.push(m * w * w);
-            gamma.push(-body_b.psi_couple[i]);
+            gamma.push(-pc);
         }
 
         let mut res = Self {
@@ -338,7 +347,9 @@ impl CoupledModalResonator {
     pub fn excite_body_a_displacement(&mut self, dq_a: &[f64]) {
         let n = self.n_a.min(dq_a.len());
         for i in 0..n {
-            self.q[i] += dq_a[i];
+            if dq_a[i].is_finite() {
+                self.q[i] += dq_a[i];
+            }
         }
     }
 
@@ -463,8 +474,14 @@ impl FormantBiquad {
     }
 
     pub fn set_params(&mut self, center_hz: f64, q: f64) {
-        let fc = center_hz.clamp(40.0, 0.45 * self.sample_rate);
-        let q_clamped = q.clamp(0.5, 24.0);
+        let safe_hz = if center_hz.is_finite() {
+            center_hz
+        } else {
+            520.0
+        };
+        let safe_q = if q.is_finite() { q } else { 5.5 };
+        let fc = safe_hz.clamp(40.0, 0.45 * self.sample_rate);
+        let q_clamped = safe_q.clamp(0.5, 24.0);
         let w0 = 2.0 * PI * fc / self.sample_rate;
         let alpha = w0.sin() / (2.0 * q_clamped);
         let a0 = 1.0 + alpha;
@@ -477,9 +494,10 @@ impl FormantBiquad {
 
     #[inline]
     pub fn process_sample(&mut self, x: f64) -> f64 {
-        let y = self.b0 * x + self.z1;
-        self.z1 = self.b1 * x - self.a1 * y + self.z2;
-        self.z2 = self.b2 * x - self.a2 * y;
+        let x_safe = if x.is_finite() { x } else { 0.0 };
+        let y = self.b0 * x_safe + self.z1;
+        self.z1 = self.b1 * x_safe - self.a1 * y + self.z2;
+        self.z2 = self.b2 * x_safe - self.a2 * y;
         y
     }
 }
@@ -594,7 +612,11 @@ impl FourOntologySynth {
         let dry = self.resonator.step_sample(&self.f_ext[..self.n_a], g_a, g_b);
         let wet = 0.6 * self.formant_1.process_sample(dry)
             + 0.4 * self.formant_2.process_sample(dry);
-        let m = formant_mix.clamp(0.0, 1.0);
+        let m = if formant_mix.is_finite() {
+            formant_mix.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         (dry, (1.0 - m) * dry + m * wet)
     }
 

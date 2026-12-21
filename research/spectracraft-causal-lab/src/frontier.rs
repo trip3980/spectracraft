@@ -284,12 +284,18 @@ fn sorted_percentile(sorted: &[f64], pct: f64) -> f64 {
 
 /// Law 9: Compute `P98 - P50` quantile spread (dB) on off-harmonic bins in place.
 /// Stationary Gaussian studio floors concentrate near `7.516 dB`.
+/// Non-finite entries are excluded so a single `NaN` bin cannot disable NR lockout.
 pub fn rayleigh_p98_p50_spread_db(values_db: &mut [f64]) -> f64 {
-    if values_db.is_empty() {
+    let mut finite: Vec<f64> = values_db
+        .iter()
+        .copied()
+        .filter(|v| v.is_finite())
+        .collect();
+    if finite.is_empty() {
         return RAYLEIGH_P98_P50_GAP_DB;
     }
-    values_db.sort_by(f64::total_cmp);
-    sorted_percentile(values_db, 98.0) - sorted_percentile(values_db, 50.0)
+    finite.sort_by(f64::total_cmp);
+    sorted_percentile(&finite, 98.0) - sorted_percentile(&finite, 50.0)
 }
 
 /// Law 9: Gate anomaly cleaning strictly on broadband Rayleigh `P98 - P50` violation.
@@ -463,5 +469,18 @@ mod tests {
         assert!(g16 < 0.002);
         let alpha = hull_gated_alpha(16, 2, 20.0, 1.5, 4.2);
         assert!((alpha - 4.2).abs() < 0.5);
+    }
+
+    #[test]
+    fn law9_rayleigh_spread_ignores_isolated_nan_bins() {
+        let mut bins = [-48.0, -47.0, -46.0, -45.0, -44.0, -43.0, -14.0, -10.0, f64::NAN];
+        let spread = rayleigh_p98_p50_spread_db(&mut bins);
+        assert!(spread.is_finite() && spread > 15.0);
+        assert_eq!(
+            classify_rayleigh_nr_regime(spread, 9.5),
+            NrRegime::SpectralGateNrErosion
+        );
+        let mut all_nan = [f64::NAN, f64::INFINITY];
+        assert!((rayleigh_p98_p50_spread_db(&mut all_nan) - RAYLEIGH_P98_P50_GAP_DB).abs() < 1e-12);
     }
 }

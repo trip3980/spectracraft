@@ -512,7 +512,206 @@
       "results": "PASS 7/7: s1 clean preserve_untouched; s2 beating clean_or_physical preserve_untouched (caught and fixed real beat-node false-alarm bug in max_non_nodal_phase_accel); s3 repeated dropout artificial_dropout_detected modal_inpaint_deficit_only; s4 NR erosion rayleigh=32.78 dB subtractive_locked_out=true untouched_bits_exact=true deficit_partially_healed=true; s5 delayed shimmer known->additive_attenuate vs conservative->flag_ambiguous_no_auto_edit vs onset mimic causally_ambiguous/preserve_untouched; s6 generative ontology lock preserve_untouched; s7 Law 10 hull_gamma=0.001116563 gated_alpha=4.380111. Track B 7-file static audit: TOTAL STATIC ISSUES: 0.",
       "failures": "Synthetic mathematical control only; Rust src/pipeline.rs uncompiled in this Rust-less container.",
       "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
-      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + all 8 pure-Python proofs)."
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + all 9 pure-Python proofs)."
+    },
+    {
+      "id": "EXP-EXT-STUDY7-MULTINOTE-ROOM-01",
+      "title": "Study 7 External Addendum: Multi-Note Body Tomography, Room Survival, Polyphonic Ring-Over & AI Phase-Smear",
+      "hypothesis": "Multi-note Lorentzian admittance + 2-way damping drawdown separates coupled bodies from 1-way EQ and fake shimmer; broadband RT60 bounds survive room-miked vibrato; complex-state subtraction beats magnitude subtraction for staggered ring-over; window-centered DTFT phase-locking protects overdrive/chorus while catching neural phase-smear.",
+      "evidence_class": "external_reported_unreplicated",
+      "status": "ARCHIVED_PENDING_LOCAL_NUMPY_REPLICATION",
+      "dataset_and_partition": "External Python simulation benchmarks (360 12-note melodies = 4,320 notes + 1,320 room/polyphony/overdrive/neural trials; zero real WAVs)",
+      "configuration": {
+        "source_doc": "docs/bible/05_SPECTRACRAFT_STUDY7_MULTINOTE_ROOM_POLYPHONY_AND_AI_SMEAR.md",
+        "companion_script": "research/spectracraft-causal-lab/spectracraft_study7_lab.py",
+        "track": "Track B (isolated research archive)"
+      },
+      "source_revision": "User attachment Study 7 (archived verbatim; zero edits to archived copies)",
+      "commands": [
+        "python3 research/spectracraft-causal-lab/spectracraft_study7_lab.py"
+      ],
+      "seeds": [
+        "20261221"
+      ],
+      "checksums": {
+        "study7_doc_sha256": "47dea5786630d5669b0b72f3604d52705ccbe41e611a0daaa8cced9ba11452b7",
+        "study7_script_sha256": "815ca9d4e7c17380fb21f1d96fd0235d3401776901fd77b6fad3465e122a5071"
+      },
+      "evaluator_version": "spectracraft_study7_lab.py (external NumPy/SciPy script; archived verbatim)",
+      "results": "External reported benchmarks (NOT replicated locally): Exp 1 tomography 90/90 clean, 90/90 two-way body, 90/90 fake shimmer caught, 90/90 one-way EQ distinguished (0/90 two-way); Exp 2 room RT60 auditor 0/120 clean FA, 3/120 vibrato FA (vs 118/120 anechoic), 120/120 post-mic dropouts, 4/120 pre-amp; Exp 2 negative finding K=4 de-rooming worsened pluck error 6.40->15.79 mm; Exp 3 complex subtraction 0.02 dB vs power 4.22/6.69 dB on staggered fifth/octave, 13.24 dB collapse on 0 ms simultaneous chord; Exp 4 DTFT phase-lock 0/120 pick/overdrive/chorus FA vs 120/120 neural smear.",
+      "failures": "NOT RUN locally (numpy/scipy absent). Archived spectracraft_study7_lab.py contains a real bug at lines 18-19: duplicate OUT_DIR.mkdir(...) and undefined INTER_DIR.mkdir(...) causing immediate NameError if executed unmodified. Audio demo SpectraCraft_StepS6_Room_Vs_PostMic_Dropout_Demo.wav not attached.",
+      "uncertainties": "External synthetic simulation only; does not establish real studio corpus accuracy, M5 generalization, or V18 human listening preference.",
+      "next_action": "On a NumPy/SciPy host, create a patched working copy fixing undefined INTER_DIR (preserving verbatim archive) and replicate Study 7 outputs + WAV demo."
+    },
+    {
+      "id": "EXP-TRACK-B-LAWS-11-14-01",
+      "title": "Track B Study 7 Laws 11-14 Rust Implementation & Pure-Stdlib Verification Proof",
+      "hypothesis": "Zero-dependency Rust study7.rs and pure-stdlib verify_study7_laws_11_14.py reproduce all 4 Study 7 laws with exact negative-control separation (two-way vs one-way EQ vs fake shimmer; RT60 bound + K>=12 guard; complex vs power subtraction + 0 ms abstention; centered DTFT overdrive/chorus protection vs neural smear).",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic deterministic controls (zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/src/study7.rs)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Study 7 Laws 11-14 integration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 -B research/spectracraft-causal-lab/verify_study7_laws_11_14.py --out research/spectracraft-causal-lab/study7-laws-11-14-verification.json"
+      ],
+      "seeds": [
+        "20261221"
+      ],
+      "checksums": {
+        "rust_study7_sha256": "d782ae9a477a91c37fd5078345196650badd225567aa8f5c000506e200b27f6c",
+        "rust_lib_sha256": "8e7c9e620b474f0b3642aac54982d86c146bc0327b5256755dcbc5b2f74949fb",
+        "cargo_toml_sha256": "4ac2108c58f33669ff78ee14e7a209fb6726ece6659013793953c077af8e9dfc",
+        "verifier_script_sha256": "59c5ade613ec1012e86b47c372e484b67c95ce9cae2063c77e43f96a75fd3e54",
+        "report_sha256": "23229ea2b25fd79c63187c41998cfa9e33059aa6198cd0eac5dad864135e6a79",
+        "ci_workflow_sha256": "609c86eda142484785a1b1bc0c81b2d5b136a98d173e58f715afd86618aa99d1"
+      },
+      "evaluator_version": "verify_study7_laws_11_14.py v1 (pure stdlib, win_len=512)",
+      "results": "PASS: Law 11 30/30 clean, 30/30 two_way_mechanical_body_confirmed, 30/30 artificial_shimmer_detected, 30/30 consistent_one_way_resonator (one-way EQ negative control); Law 12 RT60=0.5s bound=384.0 dB/s clean=false dropout=true K4=false K12=true; Law 13 complex_err=8.33e-17 vs power_err=80.0 dB, 180ms=true 0ms=false; Law 14 (win_len=512, matching ref; caught short-window 256 leakage 0.06558->0.00279) clean=6e-05 overdrive=0.00279 chorus=5e-05 vs neural_smear=0.26022 (threshold 0.06). 8-file Track B static audit: TOTAL STATIC ISSUES: 0.",
+      "failures": "Synthetic mathematical control only; Rust src/study7.rs uncompiled in this Rust-less container.",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + all 10 pure-Python proofs)."
+    },
+    {
+      "id": "EXP-TRACK-B-FULL-LAWS-6-14-01",
+      "title": "Track B Full Laws 6-14 Causal Orchestrator & 10-Scenario End-to-End Proof",
+      "hypothesis": "Priority-ordered orchestration of Laws 6, 8, 9, 10, 11, 12, 13, 14 and Discovery 4 preserves anechoic clean/room vibrato/pick-scrape/tube overdrive/coupled bodies untouched, blocks K<12 de-rooming, routes staggered vs simultaneous polyphony safely, flags neural phase-smear, and upgrades fake shimmer to additive attenuation via multi-note body tomography.",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic 10-scenario cross-law suite (zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/src/pipeline.rs)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Track B Full Laws 6-14 orchestrator integration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 -B research/spectracraft-causal-lab/verify_full_laws_6_to_14.py --out research/spectracraft-causal-lab/full-laws-6-to-14-verification.json"
+      ],
+      "seeds": [
+        "deterministic_stdlib"
+      ],
+      "checksums": {
+        "rust_pipeline_sha256": "8ea2f9c24750efd1f29838fd2a5aa86a0b7b3a2e92dae25fae9736eb72b3ef40",
+        "rust_study7_sha256": "d782ae9a477a91c37fd5078345196650badd225567aa8f5c000506e200b27f6c",
+        "rust_lib_sha256": "8e7c9e620b474f0b3642aac54982d86c146bc0327b5256755dcbc5b2f74949fb",
+        "verifier_script_sha256": "9b1461996ca76271c4774f297167bf545e9b73bdb5d07ebfe39bb180492a7cd6",
+        "report_sha256": "8d3fce32c7dfc773bf2a95a6758856acd46c0d84dccc01f20b8735bc7fda7ac7",
+        "ci_workflow_sha256": "5623ebf319448188361e564cb341180073dd9baaaa4bf2663168e8d0effcb8c8"
+      },
+      "evaluator_version": "verify_full_laws_6_to_14.py v1 (pure stdlib)",
+      "results": "PASS 10/10: s1_anechoic_clean (preserve_untouched), s2_room_vibrato_bypass (anechoic bypassed, dropout=false), s3_room_dropout_k4_blocked (modal_inpaint_deficit_only, derooming=false), s4_polyphonic_staggered_180ms (apply_complex_ringover_subtraction), s5_polyphonic_simultaneous_0ms (abstain_simultaneous_collision), s6_pick_scrape_45ms_protected (preserve_untouched), s7_tube_overdrive_preserved (preserve_untouched), s8_neural_smear_flagged (flag_neural_phase_smear_for_review), s9_tomography_cracks_fake_shimmer (additive_attenuate), s10_two_way_vs_one_way_body (both preserve_untouched with distinct verdicts). 8-file Track B static audit: TOTAL STATIC ISSUES: 0.",
+      "failures": "Synthetic mathematical control only; Rust src/pipeline.rs uncompiled in this Rust-less container.",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + CLI + all 11 pure-Python proofs)."
+    },
+    {
+      "id": "EXP-TRACK-B-ADVERSARIAL-CLI-01",
+      "title": "Track B Zero-Dep Rust CLI, Law 9+11 Combined Lockout & NaN Boundary Hardening",
+      "hypothesis": "Hardening MultiNotePhrase ArtificialShimmerDetected with Law 9 Rayleigh NR-erosion lockout and pair-filtering NaN/Inf in Law 11/12 eliminates silent IEEE-754 coercion and prevents additive attenuation on NR-eroded audio; zero-dep causal-lab-cli runs end-to-end verify and 4-ontology WAV rendering in CI.",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic 13-check adversarial boundary & NaN-poisoning suite (zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Track B CLI & hardening pass (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 -B research/spectracraft-causal-lab/verify_adversarial_edge_cases.py --out research/spectracraft-causal-lab/adversarial-edge-cases-verification.json"
+      ],
+      "seeds": [
+        "deterministic_stdlib"
+      ],
+      "checksums": {
+        "rust_pipeline_sha256": "c08c6a04a4004c9c8948e338034b4708678155ed54344441bb3b01f2e7937492",
+        "rust_study7_sha256": "b142e8f83088c3d0f1968e8d8fbcd0ea3deb5f0c3526677a424a9cfa01ac2d45",
+        "rust_cli_sha256": "2ab1f2fce6e50b9bc3dbb4d468d7f9c7b3ef168a6e014e7f868f653a8e4dceaa",
+        "verifier_script_sha256": "c11c8bd6f44a7e2704c02cb1723be5fc7d9f6f3021961c310f2e7b130ca70f93",
+        "report_sha256": "24fc48ae2981c1c3c2a8d967623e5e694d0e3d88ebc7810025b3e4846f8e8e7a",
+        "ci_workflow_sha256": "8b15efc4f099eaed627e958bab75e9504e07b6c5d1c5e31d5fd317e9f4ff4589"
+      },
+      "evaluator_version": "verify_adversarial_edge_cases.py v1 (pure stdlib)",
+      "results": "PASS 13/13: law11_all_nan_insufficient_context, law11_partial_nan_still_classifies, law11_note_boundary_7_vs_8, law12_nan_room_safe_and_detects_real_drop, law12_rt60_clamps_015_150, law12_derooming_boundary_11_vs_12, law13_onset_lead_boundary_059_vs_060, law14_pick_scrape_boundary_045_046_neg, law9_plus_law11_combined_nr_lockout (nr_spread_db=32.78 -> modal_inpaint_deficit_only), law9_beta_clamped_le_050, law10_mmax_zero_safe_gamma_1, phase_wrap_pi_continuity, law12_short_zero_nan_hop_guards. Regression re-checks PASS (Full Laws 6-14 & Study 7). 9-file static Rust hygiene audit: 0 long lines, 0 bans, real lexical balance OK.",
+      "failures": "Synthetic mathematical control only; Rust crate and causal-lab-cli binary uncompiled in this Rust-less container.",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + causal-lab-cli verify/render-four-ontology + all 11 pure-Python proofs)."
+    },
+    {
+      "id": "EXP-TRACK-B-NAN-MC-01",
+      "title": "Track B Full NaN Hardening, External Integration Tests, README & 1,400-Trial Monte Carlo Proof",
+      "hypothesis": "Filtering non-finite values in frontier.rs, inpainting.rs, disentangle.rs, and auditor.rs eliminates silent NaN bypasses across all core Track B modules; deterministic 1,400-trial (200x7) Monte Carlo operating curves confirm separation bounds across Laws 8-14.",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic 1,400-trial deterministic Monte Carlo suite (seed 20261222; 200 trials x 7 laws; zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Track B NaN hardening, integration tests, README & Monte Carlo pass (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 -B research/spectracraft-causal-lab/verify_monte_carlo_laws_8_to_14.py"
+      ],
+      "seeds": [
+        "20261222"
+      ],
+      "checksums": {
+        "rust_auditor_sha256": "b84b5fe8354ce7481aa99ab7db64b584604dd5921c3693910b4cd7599dedfa48",
+        "rust_disentangle_sha256": "6999a022ed1e7d40c5fa6da226d70efaf5b2052b9b8cf226fc1ba65a8f1ba8cb",
+        "rust_frontier_sha256": "f4a5b4a8842a0fbb3b43042a595c7ad0055ff455be9eb9e5d2642b732c912d86",
+        "rust_inpainting_sha256": "cdcb5e9358714dca73315ac0c4bb1c9f85c08dee5df2eeef3bdcfa78b75e6ff5",
+        "rust_integration_test_sha256": "b8830dc83e307b4e7bfcd60606879ec0cb57b536a517f89c6b19b97766e247b6",
+        "readme_sha256": "9b22933e5003fa1201a0fd3fd19750372acf37f7b03eac98c6a9bc53796bdf92",
+        "verifier_script_sha256": "1c7c0aeed0521f28028a1b1e2785b79a5687f6cb80d1d00208487677a2022e41",
+        "report_sha256": "16890421415015fe51dc58ea5f41e0e2ad55ee0be652cd78baa6f275fd96b746",
+        "ci_workflow_sha256": "33d896a26ed81bdd2cc88a10ed3b8cdd1d23a4c1685604193e6a02280bde869c"
+      },
+      "evaluator_version": "verify_monte_carlo_laws_8_to_14.py v1 (pure stdlib, 1400 trials, 3.187s)",
+      "results": "PASS 7/7 (1,400/1,400 trials): Law 8 physical_FA=0.02 dropout_TP=1.00; Law 9 stationary_mean=7.4663 dB (std=0.4108 vs theory 7.5158 dB) false_NR=0.0 NR_TP=1.0 nan_lockout_bypasses=0; Law 10 ungated_MAE=0.3007 -> hull_gated_MAE=0.1058 (64.81% reduction); Law 11 macro_accuracy=1.0 two_way_as_shimmer=0; Law 12 room_FA=0.0 dropout_TP=0.99; Law 13 complex_med_err=0.01372 vs power_med_err=0.50226 (36.6x improvement); Law 14 overdrive_FA=0.0 neural_smear_TP=1.0. Caught & fixed auditor.rs rank2_smooth_r2 NaN-poisoning loop. 10-file static Rust hygiene audit (incl. tests/causal_lab_integration.rs): ALL_RS_HYGIENE_PASS (0 lines >100, 0 bans, lexical balance OK). Regression checks PASS (adversarial, full Laws 6-14, Study 7).",
+      "failures": "Synthetic mathematical controls only; Rust crate and tests/causal_lab_integration.rs uncompiled in this Rust-less container.",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test incl. integration tests, clippy, fmt, causal-lab-cli, and all 12 pure-Python proofs)."
+    },
+    {
+      "id": "EXP-TRACK-B-INVARIANTS-FUZZ-01",
+      "title": "Track B Core DSP/DTFT NaN Closure & 1,000-Trial Property/Invariant Fuzz Proof",
+      "hypothesis": "Closing residual non-finite gaps in lib.rs, passivity.rs, and study7.rs prevents state poisoning in coupled resonators/biquads and silent Law 14 / Discovery 4 bypasses; 1,000 randomized property trials verify algebraic bounds and strict Sherman-Morrison energy non-growth.",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic 1,000-trial deterministic property/fuzz suite (seed 20261223; zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Track B second-pass NaN closure & invariant fuzz proof (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 -B research/spectracraft-causal-lab/verify_property_invariants.py"
+      ],
+      "seeds": [
+        "20261223"
+      ],
+      "checksums": {
+        "rust_lib_sha256": "0e1c082cc5c5a3ec74a4ba02a1aa5ecfd3247e1e2cb9d8849277f5fb5a0541ec",
+        "rust_passivity_sha256": "bce877ce223e2d82e5295ad7c9971ffb7fdd0210f2128bbaf3e4599eb16fa0b6",
+        "rust_study7_sha256": "e5ddb568f1ad587d83dad6952a3a4a99652185ac369218efc48979134d2ccbbe",
+        "rust_integration_test_sha256": "d176457a19aec7a6d744ea02e71a18ec498c2d93fe1a0b019ccc4d2c4943b8cf",
+        "readme_sha256": "75943c4b4996ae8b57631e05b9e4ed38276e682472f8cb49a8e85800cfb1fdfe",
+        "verifier_script_sha256": "ad03f7b265a8378b10ed20e2e2e57762f7c57a8f6a3512a03e2979326f58cc81",
+        "report_sha256": "48ed4827e3bb09d2691e5faa10816ba2f6836e3c09768b4c42deb54d1cb19ea7",
+        "ci_workflow_sha256": "cd0fa098383d47f0f30fe896948c966fd382c82ee3a2e16741d8dae0d8f519ad"
+      },
+      "evaluator_version": "verify_property_invariants.py v1 (pure stdlib, 1000 trials, 0.21s)",
+      "results": "PASS 7/7 (1,000/1,000 trials, worst_relative_energy_growth=0.0): wrap_angle_idempotency_200, shrinkage_beta_bounds_200, convex_hull_monotonicity_150, lorentzian_bounds_and_peak_150, nan_inf_smoothing_and_smear_150, sherman_morrison_passivity_150 (30,000 steps), sinc_origin_and_symmetry. Hardened 8 residual NaN gaps across lib.rs, passivity.rs, and study7.rs and expanded tests/causal_lab_integration.rs. 10-file static Rust audit: ALL_10_RS_HYGIENE_PASS. Regression re-checks PASS (Discovery 4, Study 7, Full Laws 6-14, Adversarial).",
+      "failures": "Synthetic mathematical controls only; Rust crate and integration tests uncompiled in this Rust-less container.",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test incl. integration tests, clippy, fmt, causal-lab-cli, and all 13 pure-Python proofs)."
     },
     {
       "id": "EXP-V18-HUMAN-LISTENING",

@@ -127,15 +127,23 @@ pub fn joint_disentangle_fixed_pickup(
                 let mut wsum = 0.0;
                 let mut rsum = 0.0;
                 for m in 0..n_modes {
-                    let w = row_w[m].max(0.0);
+                    let o = row_o[m];
+                    let w = row_w[m];
+                    if !o.is_finite() || !w.is_finite() || w <= 0.0 {
+                        continue;
+                    }
                     wsum += w;
-                    rsum += w * (row_o[m] - row_g[m] - e_vec[m]);
+                    rsum += w * (o - row_g[m] - e_vec[m]);
                 }
                 let a0 = if wsum > 1.0e-12 { rsum / wsum } else { 0.0 };
                 let mut loss = 0.0;
                 for m in 0..n_modes {
-                    let w = row_w[m].max(0.0);
-                    loss += w * huber_loss(row_o[m] - a0 - row_g[m] - e_vec[m], huber_delta);
+                    let o = row_o[m];
+                    let w = row_w[m];
+                    if !o.is_finite() || !w.is_finite() || w <= 0.0 {
+                        continue;
+                    }
+                    loss += w * huber_loss(o - a0 - row_g[m] - e_vec[m], huber_delta);
                 }
                 if loss < k_best_loss {
                     k_best_loss = loss;

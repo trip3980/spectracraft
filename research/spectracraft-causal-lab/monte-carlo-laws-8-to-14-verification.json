@@ -1,0 +1,58 @@
+{
+  "suite": "track_b_monte_carlo_laws_8_to_14",
+  "seed": 20261222,
+  "trials_per_law": 200,
+  "total_trials": 1400,
+  "elapsed_seconds": 3.187,
+  "status": "PASS",
+  "results": {
+    "law8_complex_ar3_phasor": {
+      "trials": 200,
+      "physical_false_alarm_rate": 0.02,
+      "dropout_detection_rate": 1.0,
+      "passed": true
+    },
+    "law9_rayleigh_nr_lockout_and_nan": {
+      "trials": 200,
+      "stationary_mean_db": 7.4663,
+      "stationary_std_db": 0.4108,
+      "theoretical_rayleigh_db": 7.5158,
+      "false_nr_alarm_rate": 0.0,
+      "nr_erosion_detection_rate": 1.0,
+      "nan_lockout_bypasses": 0,
+      "passed": true
+    },
+    "law10_convex_hull_leverage_gate": {
+      "trials": 200,
+      "ungated_mae": 0.3007,
+      "hull_gated_mae": 0.1058,
+      "relative_error_reduction": 0.6481,
+      "passed": true
+    },
+    "law11_multinote_body_tomography": {
+      "trials": 200,
+      "macro_accuracy": 1.0,
+      "two_way_misclassified_as_shimmer": 0,
+      "passed": true
+    },
+    "law12_room_rt60_thermodynamic_gate": {
+      "trials": 200,
+      "false_alarm_rate": 0.0,
+      "dropout_detection_rate": 0.99,
+      "passed": true
+    },
+    "law13_polyphonic_complex_subtraction": {
+      "trials": 200,
+      "median_complex_rel_error": 0.01372,
+      "median_power_rel_error": 0.50226,
+      "improvement_factor": 36.6,
+      "passed": true
+    },
+    "law14_centered_dtft_phase_smear": {
+      "trials": 200,
+      "overdrive_false_smear_rate": 0.0,
+      "neural_smear_detection_rate": 1.0,
+      "passed": true
+    }
+  }
+}

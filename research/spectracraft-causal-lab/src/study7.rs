@@ -1,0 +1,522 @@
+//! Study 7 Laws 11–14: Multi-Note Body Tomography, Step S6 Room Survival,
+//! Polyphonic Ring-Over Complex Subtraction, and Cross-Harmonic Phase Locking.
+//!
+//! Isolated Track B module (zero Track A `spectracraft-mono` coupling).
+//! Zero `.unwrap()` / `.expect()`, zero `unsafe`, zero panics in production paths.
+//! Maps verbatim to `docs/bible/05_SPECTRACRAFT_STUDY7_MULTINOTE_ROOM_POLYPHONY_AND_AI_SMEAR.md`.
+
+use std::f64::consts::PI;
+
+/// Law 11: Minimum pitch-diverse notes required for body tomography inference.
+pub const LAW11_MIN_NOTES: usize = 8;
+/// Law 11: Maximum allowed per-band relative frequency std (`std / mean < 1.5%`).
+pub const LAW11_MAX_FREQ_REL_STD: f64 = 0.015;
+/// Law 11: Minimum cross-note log-energy Lorentzian admittance correlation (`R >= 0.78`).
+pub const LAW11_MIN_LORENTZ_R: f64 = 0.78;
+/// Law 11: Resonance proximity threshold for 2-way mechanical bridge drawdown check.
+pub const LAW11_MIN_RESONANCE_PROX: f64 = 0.20;
+/// Law 11: Minimum mean decay-rate excess (`alpha_obs - alpha_fit > 0.18 1/s`) on resonance.
+pub const LAW11_MIN_TWO_WAY_LOAD_SHIFT: f64 = 0.18;
+/// Law 11: Maximum shimmer energy below which a phrase is considered clean dry.
+pub const LAW11_MIN_SHIMMER_ENERGY: f64 = 5.0e-4;
+
+/// Law 12: Minimum pitch-diverse notes before spectral room subtraction is permitted.
+pub const LAW12_MIN_DEROOMING_NOTES: usize = 12;
+/// Law 12: Broadband synchronous notch threshold (`dB`) for post-mic room dropout detection.
+pub const LAW12_BROADBAND_NOTCH_DB: f64 = 8.5;
+/// Law 12: Thermodynamic slope safety factor over nominal `60 / RT60` room decay rate.
+pub const LAW12_THERMO_SAFETY_FACTOR: f64 = 3.2;
+/// Law 12: Clamped lower bound on estimated `RT60` (seconds).
+pub const LAW12_MIN_RT60_S: f64 = 0.15;
+/// Law 12: Clamped upper bound on estimated `RT60` (seconds).
+pub const LAW12_MAX_RT60_S: f64 = 1.50;
+
+/// Law 13: Minimum pre-onset lead time (seconds) required to lock Note 1 state.
+pub const LAW13_MIN_PRE_ONSET_LEAD_S: f64 = 0.060;
+
+/// Law 14: Causal pick-scrape attack protection window (seconds) after note onset.
+pub const LAW14_PICK_SCRAPE_PROTECT_S: f64 = 0.045;
+/// Law 14: Mean second-circular-difference phase roughness threshold.
+pub const LAW14_MAX_PHASE_ROUGHNESS: f64 = 0.06;
+
+/// Complex phasor `(re, im)`.
+pub type Complex64 = (f64, f64);
+
+/// Law 11 multi-note body tomography classification outcome.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TomographyVerdict {
+    InsufficientContext,
+    Clean,
+    ConsistentOneWayResonator,
+    TwoWayMechanicalBodyConfirmed,
+    ArtificialShimmerDetected,
+}
+
+/// Law 13 polyphonic ring-over subtraction policy decision.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PolyphonyAction {
+    SubtractComplexState,
+    AbstainSimultaneousCollision,
+}
+
+/// Inputs to the Law 11 whole-performance body tomography classifier.
+pub struct BodyTomographyInput<'a> {
+    pub num_notes: usize,
+    pub max_shimmer_energy: f64,
+    pub shimmer_freqs_hz: &'a [f64],
+    pub obs_energies: &'a [f64],
+    pub lorentz_expected: &'a [f64],
+    pub string_decay_excess: &'a [f64],
+    pub resonance_proximities: &'a [f64],
+}
+
+/// Law 11: Lorentzian mechanical admittance `Gamma^2 / ((f - Omega)^2 + Gamma^2)`.
+#[inline]
+pub fn lorentzian_admittance(freq_hz: f64, mode_freq_hz: f64, bandwidth_hz: f64) -> f64 {
+    let gb = bandwidth_hz.max(1.0e-9);
+    let df = freq_hz - mode_freq_hz;
+    let gb2 = gb * gb;
+    gb2 / (df * df + gb2)
+}
+
+fn mean(xs: &[f64]) -> f64 {
+    if xs.is_empty() {
+        return 0.0;
+    }
+    xs.iter().sum::<f64>() / (xs.len() as f64)
+}
+
+fn pop_std(xs: &[f64], mu: f64) -> f64 {
+    if xs.is_empty() {
+        return 0.0;
+    }
+    let var = xs.iter().map(|v| (v - mu) * (v - mu)).sum::<f64>() / (xs.len() as f64);
+    var.max(0.0).sqrt()
+}
+
+/// Pearson correlation between two equal-length slices (returns `0.0` if degenerate).
+pub fn pearson_correlation(xs: &[f64], ys: &[f64]) -> f64 {
+    let n = xs.len().min(ys.len());
+    if n < 2 {
+        return 0.0;
+    }
+    let xs = &xs[..n];
+    let ys = &ys[..n];
+    let mx = mean(xs);
+    let my = mean(ys);
+    let sx = pop_std(xs, mx);
+    let sy = pop_std(ys, my);
+    if sx <= 1.0e-12 || sy <= 1.0e-12 {
+        return 0.0;
+    }
+    let cov = xs
+        .iter()
+        .zip(ys.iter())
+        .map(|(x, y)| (x - mx) * (y - my))
+        .sum::<f64>()
+        / (n as f64);
+    (cov / (sx * sy)).clamp(-1.0, 1.0)
+}
+
+/// Law 11: Split sorted shimmer frequencies into 3 quantile bands and test stability.
+pub fn has_three_invariant_world_modes(shimmer_freqs_hz: &[f64]) -> bool {
+    if shimmer_freqs_hz.len() < 6 {
+        return false;
+    }
+    let mut sorted = shimmer_freqs_hz
+        .iter()
+        .copied()
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .collect::<Vec<f64>>();
+    if sorted.len() < 6 {
+        return false;
+    }
+    sorted.sort_by(f64::total_cmp);
+    let len = sorted.len();
+    let base = len / 3;
+    let rem = len % 3;
+    let mut start = 0usize;
+    let mut max_rel_std = 0.0_f64;
+    for b in 0..3 {
+        let size = base + usize::from(b < rem);
+        if size < 2 {
+            return false;
+        }
+        let band = &sorted[start..start + size];
+        start += size;
+        let mu = mean(band);
+        let rel_std = pop_std(band, mu) / (mu.abs() + 1.0e-9);
+        if rel_std > max_rel_std {
+            max_rel_std = rel_std;
+        }
+    }
+    max_rel_std < LAW11_MAX_FREQ_REL_STD
+}
+
+/// Law 11: Whole-performance body tomography and two-way mechanical coupling classifier.
+pub fn classify_body_tomography(input: &BodyTomographyInput<'_>) -> TomographyVerdict {
+    if input.num_notes < LAW11_MIN_NOTES {
+        return TomographyVerdict::InsufficientContext;
+    }
+    if !input.max_shimmer_energy.is_finite() || input.max_shimmer_energy < LAW11_MIN_SHIMMER_ENERGY
+    {
+        return TomographyVerdict::Clean;
+    }
+    let freq_invariant = has_three_invariant_world_modes(input.shimmer_freqs_hz);
+    let mut obs_log = Vec::new();
+    let mut exp_log = Vec::new();
+    for (&eo, &ee) in input.obs_energies.iter().zip(input.lorentz_expected.iter()) {
+        if eo.is_finite() && ee.is_finite() {
+            obs_log.push((eo.max(0.0) + 1.0e-6).log10());
+            exp_log.push((ee.max(0.0) + 1.0e-6).log10());
+        }
+    }
+    if obs_log.len() < 2 {
+        return TomographyVerdict::InsufficientContext;
+    }
+    let r_lorentz = pearson_correlation(&obs_log, &exp_log);
+
+    if !freq_invariant || r_lorentz < LAW11_MIN_LORENTZ_R {
+        return TomographyVerdict::ArtificialShimmerDetected;
+    }
+
+    let mut load_sum = 0.0_f64;
+    let mut load_count = 0usize;
+    for (exc, prox) in input
+        .string_decay_excess
+        .iter()
+        .zip(input.resonance_proximities.iter())
+    {
+        if exc.is_finite() && prox.is_finite() && *prox > LAW11_MIN_RESONANCE_PROX {
+            load_sum += *exc;
+            load_count += 1;
+        }
+    }
+    if load_count >= 2 && (load_sum / (load_count as f64)) > LAW11_MIN_TWO_WAY_LOAD_SHIFT {
+        TomographyVerdict::TwoWayMechanicalBodyConfirmed
+    } else {
+        TomographyVerdict::ConsistentOneWayResonator
+    }
+}
+
+/// Law 12: Estimate clamped reverberation time `RT60` (seconds) from late decay slope (`dB/s`).
+#[inline]
+pub fn estimate_rt60_seconds(late_slope_db_per_s: f64) -> f64 {
+    let slope = late_slope_db_per_s.abs().max(15.0);
+    (60.0 / slope).clamp(LAW12_MIN_RT60_S, LAW12_MAX_RT60_S)
+}
+
+/// Law 12: Maximum physically allowed broadband room decay slope (`dB/s`).
+#[inline]
+pub fn room_thermodynamic_drop_bound_db_per_s(rt60_s: f64) -> f64 {
+    let clamped = rt60_s.clamp(LAW12_MIN_RT60_S, LAW12_MAX_RT60_S);
+    LAW12_THERMO_SAFETY_FACTOR * (60.0 / clamped)
+}
+
+fn median_slice(vals: &[f64]) -> f64 {
+    let mut buf: Vec<f64> = vals.iter().copied().filter(|v| v.is_finite()).collect();
+    if buf.is_empty() {
+        return 0.0;
+    }
+    buf.sort_by(f64::total_cmp);
+    let mid = buf.len() / 2;
+    if buf.len() % 2 == 1 {
+        buf[mid]
+    } else {
+        0.5 * (buf[mid - 1] + buf[mid])
+    }
+}
+
+/// Law 12: Detect post-microphone digital dropouts violating room `RT60` thermodynamics.
+pub fn detect_post_mic_room_dropout(broadband_db: &[f64], hop_dt_s: f64, rt60_s: f64) -> bool {
+    if broadband_db.len() < 24 || !hop_dt_s.is_finite() || hop_dt_s <= 0.0 {
+        return false;
+    }
+    let bound = room_thermodynamic_drop_bound_db_per_s(rt60_s);
+    let half_k = 7usize;
+    let end = broadband_db.len().saturating_sub(12);
+    if end <= 10 {
+        return false;
+    }
+
+    let mut max_notch = 0.0_f64;
+    let mut max_drop_rate = 0.0_f64;
+    for i in 10..end {
+        let lo = i.saturating_sub(half_k);
+        let hi = (i + half_k + 1).min(broadband_db.len());
+        let bg = median_slice(&broadband_db[lo..hi]);
+        let notch = bg - broadband_db[i];
+        if notch.is_finite() && notch > max_notch {
+            max_notch = notch;
+        }
+        if i + 1 < broadband_db.len() {
+            let rate = -(broadband_db[i + 1] - broadband_db[i]) / hop_dt_s;
+            if rate.is_finite() && rate > max_drop_rate {
+                max_drop_rate = rate;
+            }
+        }
+    }
+    max_notch >= LAW12_BROADBAND_NOTCH_DB && max_drop_rate > bound
+}
+
+/// Law 12: Prohibit naive spectral room subtraction when fewer than 12 pitch-diverse notes exist.
+#[inline]
+pub fn allow_spectral_room_subtraction(num_pitch_diverse_notes: usize) -> bool {
+    num_pitch_diverse_notes >= LAW12_MIN_DEROOMING_NOTES
+}
+
+/// Law 13: Permit complex-state ring-over subtraction only with `>= 60 ms` pre-onset lead time.
+#[inline]
+pub fn plan_polyphonic_subtraction(onset_lead_s: f64) -> PolyphonyAction {
+    if onset_lead_s.is_finite() && onset_lead_s >= LAW13_MIN_PRE_ONSET_LEAD_S {
+        PolyphonyAction::SubtractComplexState
+    } else {
+        PolyphonyAction::AbstainSimultaneousCollision
+    }
+}
+
+/// Law 13: Complex vector subtraction `z_mix - z_pred_1` (preserves cross-term phase).
+#[inline]
+pub fn subtract_complex_phasor(z_mix: Complex64, z_pred_1: Complex64) -> Complex64 {
+    (z_mix.0 - z_pred_1.0, z_mix.1 - z_pred_1.1)
+}
+
+/// Law 13: Propagate a pre-locked ringing harmonic phasor forward by `dt_s` seconds.
+#[inline]
+pub fn propagate_ringing_phasor(
+    z_ref: Complex64,
+    alpha_per_s: f64,
+    freq_hz: f64,
+    dt_s: f64,
+) -> Complex64 {
+    let atten = (-alpha_per_s.max(0.0) * dt_s).exp();
+    let theta = 2.0 * PI * freq_hz * dt_s;
+    let (s, c) = theta.sin_cos();
+    let re = z_ref.0 * c - z_ref.1 * s;
+    let im = z_ref.0 * s + z_ref.1 * c;
+    (atten * re, atten * im)
+}
+
+/// Law 14: Protect verified pick-scrape attack transients inside `[0, 45 ms]` of note onset.
+#[inline]
+pub fn is_pick_scrape_protected(time_since_onset_s: f64) -> bool {
+    time_since_onset_s.is_finite()
+        && (0.0..=LAW14_PICK_SCRAPE_PROTECT_S).contains(&time_since_onset_s)
+}
+
+#[inline]
+fn cmul(a: Complex64, b: Complex64) -> Complex64 {
+    (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0)
+}
+
+#[inline]
+fn conj(a: Complex64) -> Complex64 {
+    (a.0, -a.1)
+}
+
+#[inline]
+fn cnorm(a: Complex64) -> f64 {
+    (a.0 * a.0 + a.1 * a.1).sqrt()
+}
+
+/// Law 14: Window-centered continuous-frequency DTFT phasor (zero bin-rounding phase jumps).
+pub fn centered_dtft_phasor(frame: &[f64], window: &[f64], fs: f64, freq_hz: f64) -> Complex64 {
+    let w_len = frame.len().min(window.len());
+    if w_len == 0 || !fs.is_finite() || fs <= 0.0 || !freq_hz.is_finite() {
+        return (0.0, 0.0);
+    }
+    let half = (w_len as f64) * 0.5;
+    let mut re = 0.0_f64;
+    let mut im = 0.0_f64;
+    for j in 0..w_len {
+        let wv = frame[j] * window[j];
+        if !wv.is_finite() {
+            continue;
+        }
+        let t_rel = ((j as f64) - half) / fs;
+        let angle = -2.0 * PI * freq_hz * t_rel;
+        let (s, c) = angle.sin_cos();
+        re += wv * c;
+        im += wv * s;
+    }
+    (re, im)
+}
+
+/// Law 14: Waveshaper-invariant relative unit phasor `normalize(Z_m * conj(u_1)^m)`.
+pub fn relative_waveshaper_unit_phasor(z_m: Complex64, z_1: Complex64, m: u32) -> Complex64 {
+    let n1 = cnorm(z_1) + 1.0e-12;
+    let u1_conj = (z_1.0 / n1, -z_1.1 / n1);
+    let mut pow = (1.0_f64, 0.0_f64);
+    for _ in 0..m {
+        pow = cmul(pow, u1_conj);
+    }
+    let rel = cmul(z_m, pow);
+    let nr = cnorm(rel) + 1.0e-12;
+    (rel.0 / nr, rel.1 / nr)
+}
+
+/// Law 14: Second circular difference roughness `1 - mean(Re(d2))` over unit phasors.
+pub fn second_circular_diff_roughness(u_rel: &[Complex64]) -> f64 {
+    if u_rel.len() < 3 {
+        return 0.0;
+    }
+    let mut d1 = Vec::with_capacity(u_rel.len() - 1);
+    for i in 1..u_rel.len() {
+        d1.push(cmul(u_rel[i], conj(u_rel[i - 1])));
+    }
+    let mut re_sum = 0.0_f64;
+    let n2 = d1.len() - 1;
+    for i in 1..d1.len() {
+        let d2 = cmul(d1[i], conj(d1[i - 1]));
+        re_sum += d2.0;
+    }
+    1.0 - (re_sum / (n2 as f64))
+}
+
+/// Law 14: Flag neural vocoder/diffusion phase-smear when mean cross-harmonic roughness > `0.06`.
+#[inline]
+pub fn audit_neural_phase_smear(roughness_per_harmonic: &[f64]) -> bool {
+    let mut sum = 0.0_f64;
+    let mut count = 0usize;
+    for &r in roughness_per_harmonic {
+        if r.is_finite() {
+            sum += r;
+            count += 1;
+        }
+    }
+    count > 0 && (sum / count as f64) > LAW14_MAX_PHASE_ROUGHNESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn law11_separates_two_way_body_one_way_eq_and_fake_shimmer() {
+        let mut freqs = Vec::with_capacity(18);
+        for _ in 0..6 {
+            freqs.push(350.0);
+            freqs.push(550.0);
+            freqs.push(840.0);
+        }
+        let exp = [0.02, 0.05, 0.12, 0.25, 0.04, 0.18, 0.30, 0.09, 0.15];
+        let obs = exp;
+        let prox = [0.05, 0.45, 0.62, 0.03];
+        let exc_two_way = [0.01, 0.65, 0.80, 0.02];
+        let exc_one_way = [0.01, 0.02, -0.01, 0.00];
+
+        let two_way = classify_body_tomography(&BodyTomographyInput {
+            num_notes: 12,
+            max_shimmer_energy: 0.30,
+            shimmer_freqs_hz: &freqs,
+            obs_energies: &obs,
+            lorentz_expected: &exp,
+            string_decay_excess: &exc_two_way,
+            resonance_proximities: &prox,
+        });
+        assert_eq!(two_way, TomographyVerdict::TwoWayMechanicalBodyConfirmed);
+
+        let one_way = classify_body_tomography(&BodyTomographyInput {
+            num_notes: 12,
+            max_shimmer_energy: 0.30,
+            shimmer_freqs_hz: &freqs,
+            obs_energies: &obs,
+            lorentz_expected: &exp,
+            string_decay_excess: &exc_one_way,
+            resonance_proximities: &prox,
+        });
+        assert_eq!(one_way, TomographyVerdict::ConsistentOneWayResonator);
+
+        let fake_obs = [0.30, 0.01, 0.22, 0.02, 0.28, 0.01, 0.03, 0.29, 0.01];
+        let fake = classify_body_tomography(&BodyTomographyInput {
+            num_notes: 12,
+            max_shimmer_energy: 0.30,
+            shimmer_freqs_hz: &freqs,
+            obs_energies: &fake_obs,
+            lorentz_expected: &exp,
+            string_decay_excess: &exc_one_way,
+            resonance_proximities: &prox,
+        });
+        assert_eq!(fake, TomographyVerdict::ArtificialShimmerDetected);
+    }
+
+    #[test]
+    fn law12_room_dropout_and_derooming_guard() {
+        let rt60 = estimate_rt60_seconds(120.0);
+        assert!((rt60 - 0.5).abs() < 1.0e-9);
+        assert!(!allow_spectral_room_subtraction(4));
+        assert!(allow_spectral_room_subtraction(12));
+
+        let mut clean = vec![-20.0_f64; 60];
+        for (i, v) in clean.iter_mut().enumerate() {
+            *v -= (i as f64) * 0.12;
+        }
+        assert!(!detect_post_mic_room_dropout(&clean, 0.008, rt60));
+
+        let mut dropped = clean;
+        for v in dropped.iter_mut().take(34).skip(30) {
+            *v -= 18.0;
+        }
+        assert!(detect_post_mic_room_dropout(&dropped, 0.008, rt60));
+    }
+
+    #[test]
+    fn law13_and_law14_guards_hold() {
+        assert_eq!(
+            plan_polyphonic_subtraction(0.180),
+            PolyphonyAction::SubtractComplexState
+        );
+        assert_eq!(
+            plan_polyphonic_subtraction(0.0),
+            PolyphonyAction::AbstainSimultaneousCollision
+        );
+
+        let z1 = (3.2_f64, -1.1_f64);
+        let z2 = (-0.7_f64, 0.8_f64);
+        let z_mix = (z1.0 + z2.0, z1.1 + z2.1);
+        let rec = subtract_complex_phasor(z_mix, z1);
+        assert!((rec.0 - z2.0).abs() < 1.0e-12 && (rec.1 - z2.1).abs() < 1.0e-12);
+
+        assert!(is_pick_scrape_protected(0.025));
+        assert!(!is_pick_scrape_protected(0.060));
+        assert!(!audit_neural_phase_smear(&[0.01, 0.02, 0.015, 0.012]));
+        assert!(audit_neural_phase_smear(&[0.14, 0.18, 0.22, 0.19]));
+    }
+
+    #[test]
+    fn law11_and_law12_ignore_isolated_nan_poisoning() {
+        let mut freqs = Vec::with_capacity(18);
+        for _ in 0..6 {
+            freqs.push(350.0);
+            freqs.push(550.0);
+            freqs.push(840.0);
+        }
+        let nan_obs = [f64::NAN; 9];
+        let exp = [0.02, 0.05, 0.12, 0.25, 0.04, 0.18, 0.30, 0.09, 0.15];
+        let prox = [0.05, 0.45, 0.62, 0.03];
+        let exc = [0.01, 0.65, 0.80, 0.02];
+        assert_eq!(
+            classify_body_tomography(&BodyTomographyInput {
+                num_notes: 12,
+                max_shimmer_energy: 0.30,
+                shimmer_freqs_hz: &freqs,
+                obs_energies: &nan_obs,
+                lorentz_expected: &exp,
+                string_decay_excess: &exc,
+                resonance_proximities: &prox,
+            }),
+            TomographyVerdict::InsufficientContext
+        );
+
+        let mut room = vec![-20.0_f64; 60];
+        for (i, v) in room.iter_mut().enumerate() {
+            *v -= (i as f64) * 0.12;
+        }
+        room[25] = f64::NAN;
+        assert!(!detect_post_mic_room_dropout(&room, 0.008, 0.5));
+        for v in room.iter_mut().take(34).skip(30) {
+            *v -= 18.0;
+        }
+        assert!(detect_post_mic_room_dropout(&room, 0.008, 0.5));
+    }
+}

@@ -1,0 +1,364 @@
+//! Zero-dependency CLI runner for the isolated Track B Causal Lab.
+//!
+//! Subcommands:
+//!   verify [--out PATH.json]            Run deterministic checks across Laws 1-14.
+//!   render-four-ontology --out PATH.wav Render 4-regime FourOntologySynth 16-bit PCM WAV.
+//!
+//! Zero `.unwrap()` / `.expect()`, zero `unsafe`, zero external crates.
+
+use std::env;
+use std::f64::consts::PI;
+use std::fs;
+use std::io::Write;
+use std::process::ExitCode;
+
+use spectracraft_causal_lab::auditor::{
+    classify_auditor_features, extract_auditor_features, AuditorVerdict,
+};
+use spectracraft_causal_lab::disentangle::{
+    fused_precision_weights, joint_disentangle_fixed_pickup, log_pickup_comb_db, log_pluck_comb_db,
+};
+use spectracraft_causal_lab::frontier::{
+    audit_complex_phasor, classify_rayleigh_nr_regime, convex_hull_gate, Complex, NrRegime,
+    PhasorAuditVerdict, RAYLEIGH_P98_P50_GAP_DB,
+};
+use spectracraft_causal_lab::passivity::{
+    audit_coupled_energy_passivity, forward_euler_amplification_sq, EnergyAuditVerdict,
+    DEFAULT_ENERGY_JUMP_THRESH,
+};
+use spectracraft_causal_lab::pipeline::{
+    evaluate_full_laws_6_to_14, AcousticContext, FullPipelineAction, FullPipelineInput,
+    PipelineInput,
+};
+use spectracraft_causal_lab::study7::{
+    allow_spectral_room_subtraction, audit_neural_phase_smear, classify_body_tomography,
+    detect_post_mic_room_dropout, is_pick_scrape_protected, plan_polyphonic_subtraction,
+    BodyTomographyInput, PolyphonyAction, TomographyVerdict,
+};
+use spectracraft_causal_lab::{CausalMode, FourOntologySynth};
+
+fn beating_phasor(n: usize) -> Vec<Complex> {
+    let dt = 0.008;
+    (0..n)
+        .map(|i| {
+            let t = i as f64 * dt;
+            let a = (-0.9 * t).exp();
+            let b = 0.85 * (-0.95 * t).exp();
+            let w = 2.0 * PI * 3.5 * t + 0.5;
+            Complex::new(a + b * w.cos(), b * w.sin())
+        })
+        .collect()
+}
+
+fn check_m2_auditor() -> bool {
+    let n_modes = 4;
+    let n_frames = 200;
+    let dt = 0.005;
+    let mut vibrato = vec![0.0; n_modes * n_frames];
+    let mut repeated = vec![0.0; n_modes * n_frames];
+    for m in 0..n_modes {
+        for t in 0..n_frames {
+            let s = t as f64 * dt;
+            let phase = 2.0 * PI * 3.5 * s + 0.1 * m as f64;
+            vibrato[m * n_frames + t] = -2.0 * s + 3.0 * phase.sin();
+            let glitch = if t % 35 == 10 || t % 35 == 11 {
+                -14.0
+            } else {
+                0.0
+            };
+            repeated[m * n_frames + t] = -2.0 * s + glitch;
+        }
+    }
+    let fv = extract_auditor_features(&vibrato, n_modes, n_frames, -35.0, 5.0);
+    let fr = extract_auditor_features(&repeated, n_modes, n_frames, -35.0, 5.0);
+    classify_auditor_features(fv, 0.01, 5.0, 0.90) == AuditorVerdict::IntentionalPulsation
+        && classify_auditor_features(fr, 0.01, 5.0, 0.90)
+            == AuditorVerdict::RepeatedArtificialDefect
+}
+
+fn check_disentangle_and_fusion() -> bool {
+    let n_modes = 10;
+    let true_xu = 0.17;
+    let true_xps = [0.09, 0.21, 0.31, 0.42];
+    let mut obs = Vec::with_capacity(true_xps.len() * n_modes);
+    for (k, &xp) in true_xps.iter().enumerate() {
+        let a0 = -3.0 + k as f64 * 1.5;
+        for m in 1..=n_modes {
+            obs.push(
+                a0 + log_pluck_comb_db(m, xp, 0.012, 1.0e-4)
+                    + log_pickup_comb_db(m, true_xu, 0.015, 1.0e-4),
+            );
+        }
+    }
+    let weights = vec![1.0; obs.len()];
+    let grid: Vec<f64> = (5..=45).map(|i| i as f64 * 0.01).collect();
+    let Some(est) = joint_disentangle_fixed_pickup(
+        &obs,
+        &weights,
+        true_xps.len(),
+        n_modes,
+        0.012,
+        0.015,
+        &grid,
+        &grid,
+        2.5,
+    ) else {
+        return false;
+    };
+    let (ls, lm) = fused_precision_weights(10.0, 90.0, 1.0);
+    (est.x_u_hat - true_xu).abs() <= 0.02 && lm > ls
+}
+
+fn check_laws_8_9_10_and_passivity() -> bool {
+    let beat = beating_phasor(120);
+    let drops = vec![0.0; 120];
+    let l8 = audit_complex_phasor(&beat, &drops, 0.0, 0.0) == PhasorAuditVerdict::CleanOrPhysical;
+    let exact = 10.0 * ((1.0_f64 - 0.98).ln() / (1.0_f64 - 0.50).ln()).log10();
+    let l9 = (exact - RAYLEIGH_P98_P50_GAP_DB).abs() < 1.0e-12
+        && classify_rayleigh_nr_regime(21.4, 9.0) == NrRegime::SpectralGateNrErosion;
+    let l10 = convex_hull_gate(16, 2) < 0.002 && (convex_hull_gate(2, 2) - 1.0).abs() < 1.0e-12;
+    let euler_unstable = forward_euler_amplification_sq(4.0, 2.0 * PI * 4_200.0, 1.0 / 22_050.0)
+        > 1.0001;
+    let passive_e: Vec<f64> = (0..32).map(|i| (-0.04 * i as f64).exp()).collect();
+    let (vp, _) = audit_coupled_energy_passivity(&passive_e, DEFAULT_ENERGY_JUMP_THRESH);
+    l8 && l9 && l10 && euler_unstable && vp == EnergyAuditVerdict::PassiveCoupledExchange
+}
+
+fn check_full_laws_6_to_14_and_nan_guards() -> bool {
+    let mut nr_bins = [
+        -48.0, -47.0, -46.0, -45.0, -44.0, -43.0, -42.0, -41.0, -14.0, -10.0,
+    ];
+    let phasor = beating_phasor(48);
+    let drops = vec![0.0; 48];
+    let passive_e: Vec<f64> = (0..32).map(|i| (-0.04 * i as f64).exp()).collect();
+    let phys = vec![-12.0; 24];
+    let mode = CausalMode::KnownInstrumentRestoration {
+        instrument_id: "guitar",
+    };
+
+    let mut freqs = Vec::with_capacity(18);
+    for _ in 0..6 {
+        freqs.push(350.0);
+        freqs.push(550.0);
+        freqs.push(840.0);
+    }
+    let exp = [0.02, 0.05, 0.12, 0.25, 0.04, 0.18, 0.30, 0.09, 0.15];
+    let fake_obs = [0.30, 0.01, 0.22, 0.02, 0.28, 0.01, 0.03, 0.29, 0.01];
+    let prox = [0.05, 0.45, 0.62, 0.03];
+    let exc = [0.01, 0.02, -0.01, 0.00];
+    let tomo = BodyTomographyInput {
+        num_notes: 12,
+        max_shimmer_energy: 0.30,
+        shimmer_freqs_hz: &freqs,
+        obs_energies: &fake_obs,
+        lorentz_expected: &exp,
+        string_decay_excess: &exc,
+        resonance_proximities: &prox,
+    };
+    let lockout = evaluate_full_laws_6_to_14(FullPipelineInput {
+        context: AcousticContext::MultiNotePhrase { num_notes: 12 },
+        single_note: PipelineInput {
+            mode: &mode,
+            off_harmonic_db: &mut nr_bins,
+            ridge_score: 9.5,
+            phasor: &phasor,
+            drop_db: &drops,
+            vib_cents_std: 0.0,
+            fm_am_corr: 0.0,
+            energy_post_onset: &passive_e,
+            energy_jump_thresh: DEFAULT_ENERGY_JUMP_THRESH,
+            is_periodic_anomaly: false,
+            is_coupled_body_resonance: false,
+            obs_db: &phys,
+            phys_db: &phys,
+            target_mode: 4,
+            m_max_anchor: 8,
+            sigma0_hat: 1.8,
+            sigma1_hat: 0.05,
+            alpha_prior: 2.3,
+        },
+        room_broadband_db: &[],
+        dtft_phase_roughness: &[],
+        tomography: Some(&tomo),
+    });
+
+    let nan_obs = [f64::NAN; 9];
+    let nan_tomo = classify_body_tomography(&BodyTomographyInput {
+        num_notes: 12,
+        max_shimmer_energy: 0.30,
+        shimmer_freqs_hz: &freqs,
+        obs_energies: &nan_obs,
+        lorentz_expected: &exp,
+        string_decay_excess: &exc,
+        resonance_proximities: &prox,
+    }) == TomographyVerdict::InsufficientContext;
+
+    let mut room = vec![-20.0_f64; 60];
+    for (i, v) in room.iter_mut().enumerate() {
+        *v -= (i as f64) * 0.12;
+    }
+    room[25] = f64::NAN;
+    let room_nan_safe = !detect_post_mic_room_dropout(&room, 0.008, 0.5)
+        && !allow_spectral_room_subtraction(4)
+        && allow_spectral_room_subtraction(12);
+
+    lockout.tomography_verdict == Some(TomographyVerdict::ArtificialShimmerDetected)
+        && lockout.action == FullPipelineAction::ModalInpaintDeficitOnly
+        && nan_tomo
+        && room_nan_safe
+        && plan_polyphonic_subtraction(0.18) == PolyphonyAction::SubtractComplexState
+        && plan_polyphonic_subtraction(0.0) == PolyphonyAction::AbstainSimultaneousCollision
+        && is_pick_scrape_protected(0.025)
+        && !is_pick_scrape_protected(0.060)
+        && audit_neural_phase_smear(&[0.20, 0.24, 0.26])
+}
+
+fn render_four_ontology_wav(out_path: &str) -> Result<usize, String> {
+    let sr_hz: u32 = 48_000;
+    let regime_len: usize = 24_000; // 0.5 s per regime -> 2.0 s total
+    let total_len = regime_len * 4;
+    let mut synth = FourOntologySynth::new(sr_hz as f64, 130.81, 4_000.0, 2.0)
+        .map_err(|e| format!("synth init failed: {e}"))?;
+    let mut samples = Vec::with_capacity(total_len);
+    for i in 0..total_len {
+        if i == 0 {
+            let _ = synth.set_coupling(0.0, 0.5);
+            synth.set_formants(520.0, 1450.0);
+            synth.strike_hammer(1.8);
+        } else if i == regime_len {
+            let _ = synth.set_coupling(4_500.0, 1.5);
+            synth.set_formants(730.0, 1090.0);
+            synth.strike_hammer(1.5);
+        } else if i == regime_len * 2 {
+            let _ = synth.set_coupling(18_000.0, 1.0);
+            synth.set_formants(270.0, 2290.0);
+            synth.strike_hammer(1.6);
+        } else if i == regime_len * 3 {
+            let _ = synth.set_coupling(12_000.0, 0.8);
+            synth.set_formants(300.0, 870.0);
+        }
+        let (dry, shaped) = synth.step_sample(
+            if i >= regime_len * 3 { 0.0 } else { 0.85 },
+            if i < regime_len { 0.0 } else { 0.65 },
+            if i < regime_len * 2 { 0.15 } else { 0.55 },
+        );
+        let s = if i < regime_len * 2 { dry } else { shaped };
+        if !s.is_finite() {
+            return Err("non-finite sample generated".to_string());
+        }
+        samples.push(s);
+    }
+    let peak = samples
+        .iter()
+        .fold(0.0_f64, |acc, &v| if v.abs() > acc { v.abs() } else { acc });
+    let gain = if peak > 1.0e-12 { 0.85 / peak } else { 1.0 };
+
+    let data_bytes = (total_len * 2) as u32;
+    let riff_size = 36 + data_bytes;
+    let mut wav = Vec::with_capacity(44 + data_bytes as usize);
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&riff_size.to_le_bytes());
+    wav.extend_from_slice(b"WAVE");
+    wav.extend_from_slice(b"fmt ");
+    wav.extend_from_slice(&16_u32.to_le_bytes());
+    wav.extend_from_slice(&1_u16.to_le_bytes()); // PCM
+    wav.extend_from_slice(&1_u16.to_le_bytes()); // mono
+    wav.extend_from_slice(&sr_hz.to_le_bytes());
+    wav.extend_from_slice(&(sr_hz * 2).to_le_bytes()); // byte rate
+    wav.extend_from_slice(&2_u16.to_le_bytes()); // block align
+    wav.extend_from_slice(&16_u16.to_le_bytes()); // bits per sample
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data_bytes.to_le_bytes());
+    for &s in &samples {
+        let clamped = (s * gain).clamp(-1.0, 1.0);
+        let pcm = (clamped * 32_767.0).round() as i16;
+        wav.extend_from_slice(&pcm.to_le_bytes());
+    }
+    if let Some(parent) = std::path::Path::new(out_path).parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent).map_err(|e| format!("mkdir failed: {e}"))?;
+        }
+    }
+    let mut f = fs::File::create(out_path).map_err(|e| format!("create failed: {e}"))?;
+    f.write_all(&wav).map_err(|e| format!("write failed: {e}"))?;
+    Ok(wav.len())
+}
+
+fn parse_out_arg(args: &[String]) -> Option<String> {
+    let mut i = 0usize;
+    while i + 1 < args.len() {
+        if args[i] == "--out" {
+            return Some(args[i + 1].clone());
+        }
+        i += 1;
+    }
+    None
+}
+
+fn write_text_output(path: Option<&str>, content: &str) -> Result<(), String> {
+    if let Some(p) = path {
+        if let Some(parent) = std::path::Path::new(p).parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent).map_err(|e| format!("mkdir failed: {e}"))?;
+            }
+        }
+        fs::write(p, content).map_err(|e| format!("write failed: {e}"))?;
+    } else {
+        print!("{content}");
+    }
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = env::args().skip(1).collect();
+    let Some(cmd) = args.first().map(String::as_str) else {
+        eprintln!("usage: causal-lab-cli <verify|render-four-ontology> [--out PATH]");
+        return ExitCode::from(2);
+    };
+    let out_arg = parse_out_arg(&args[1..]);
+
+    match cmd {
+        "verify" => {
+            let m2 = check_m2_auditor();
+            let dis = check_disentangle_and_fusion();
+            let l8_10 = check_laws_8_9_10_and_passivity();
+            let full = check_full_laws_6_to_14_and_nan_guards();
+            let all_ok = m2 && dis && l8_10 && full;
+            let status = if all_ok { "PASS" } else { "FAIL" };
+            let report = format!(
+                "{{\n  \"status\": \"{status}\",\n  \"m2_auditor\": {m2},\n  \
+                 \"disentangle_and_fusion\": {dis},\n  \"laws_8_9_10_and_passivity\": {l8_10},\n  \
+                 \"full_laws_6_to_14_and_nan_guards\": {full}\n}}\n"
+            );
+            if let Err(err) = write_text_output(out_arg.as_deref(), &report) {
+                eprintln!("{err}");
+                return ExitCode::from(1);
+            }
+            if all_ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
+        }
+        "render-four-ontology" => {
+            let Some(wav_path) = out_arg.as_deref() else {
+                eprintln!("render-four-ontology requires --out PATH.wav");
+                return ExitCode::from(2);
+            };
+            match render_four_ontology_wav(wav_path) {
+                Ok(n_bytes) => {
+                    println!("wrote {wav_path} ({n_bytes} bytes)");
+                    ExitCode::SUCCESS
+                }
+                Err(err) => {
+                    eprintln!("{err}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        other => {
+            eprintln!("unknown subcommand: {other}");
+            ExitCode::from(2)
+        }
+    }
+}

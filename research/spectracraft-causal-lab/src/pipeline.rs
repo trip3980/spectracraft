@@ -25,6 +25,11 @@ use crate::inpainting::{
 use crate::passivity::{
     audit_coupled_energy_passivity, classify_energy_with_ontology, EnergyAuditVerdict,
 };
+use crate::study7::{
+    allow_spectral_room_subtraction, audit_neural_phase_smear, classify_body_tomography,
+    detect_post_mic_room_dropout, is_pick_scrape_protected, plan_polyphonic_subtraction,
+    BodyTomographyInput, PolyphonyAction, TomographyVerdict,
+};
 use crate::{CausalMode, ResidualDecision};
 
 /// Inputs to the unified Track B causal pipeline for one audio region/partial.
@@ -194,6 +199,260 @@ pub fn apply_safe_pipeline_repair(
     );
 }
 
+/// Real-world recording context routing through Study 7 Laws 11–14 before single-note fallback.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AcousticContext {
+    AnechoicSingleNote,
+    RoomMiked {
+        rt60_s: f64,
+        hop_dt_s: f64,
+        num_pitch_diverse_notes: usize,
+    },
+    Polyphonic {
+        onset_lead_s: f64,
+    },
+    ElectricOverdriveOrPedal {
+        time_since_onset_s: f64,
+    },
+    MultiNotePhrase {
+        num_notes: usize,
+    },
+}
+
+/// Unified high-level action spanning Laws 6–14 across Track B modules.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FullPipelineAction {
+    PreserveUntouched,
+    ApplyComplexRingOverSubtraction,
+    AbstainSimultaneousCollision,
+    ModalInpaintDeficitOnly,
+    AdditiveAttenuate,
+    FlagAmbiguousNoAutoEdit,
+    FlagNeuralPhaseSmearForReview,
+}
+
+/// Inputs for [`evaluate_full_laws_6_to_14`], chaining Study 6 and Study 7 laws.
+pub struct FullPipelineInput<'a> {
+    pub context: AcousticContext,
+    pub single_note: PipelineInput<'a>,
+    pub room_broadband_db: &'a [f64],
+    pub dtft_phase_roughness: &'a [f64],
+    pub tomography: Option<&'a BodyTomographyInput<'a>>,
+}
+
+/// Complete auditable outcome for Laws 6–14.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FullPipelineVerdict {
+    pub action: FullPipelineAction,
+    pub anechoic_bypassed: bool,
+    pub allow_spectral_derooming: bool,
+    pub pick_scrape_protected: bool,
+    pub polyphony_action: Option<PolyphonyAction>,
+    pub room_dropout_detected: Option<bool>,
+    pub neural_phase_smear: Option<bool>,
+    pub tomography_verdict: Option<TomographyVerdict>,
+    pub single_note_decision: Option<PipelineDecision>,
+}
+
+fn map_repair_action(a: RepairAction) -> FullPipelineAction {
+    match a {
+        RepairAction::PreserveUntouched => FullPipelineAction::PreserveUntouched,
+        RepairAction::ModalInpaintDeficitOnly => FullPipelineAction::ModalInpaintDeficitOnly,
+        RepairAction::AdditiveAttenuate => FullPipelineAction::AdditiveAttenuate,
+        RepairAction::FlagAmbiguousNoAutoEdit => FullPipelineAction::FlagAmbiguousNoAutoEdit,
+    }
+}
+
+/// Full Track B Laws 6–14 causal orchestrator enforcing physical priority ordering.
+pub fn evaluate_full_laws_6_to_14(input: FullPipelineInput<'_>) -> FullPipelineVerdict {
+    // 1. Law 6 Ontology Lock: generative design always preserves untouched.
+    if matches!(input.single_note.mode, CausalMode::GenerativeInstrumentDesign) {
+        return FullPipelineVerdict {
+            action: FullPipelineAction::PreserveUntouched,
+            anechoic_bypassed: true,
+            allow_spectral_derooming: false,
+            pick_scrape_protected: false,
+            polyphony_action: None,
+            room_dropout_detected: None,
+            neural_phase_smear: None,
+            tomography_verdict: None,
+            single_note_decision: None,
+        };
+    }
+
+    match input.context {
+        // 2. Law 13 Polyphonic ring-over subtraction vs simultaneous chord abstention.
+        AcousticContext::Polyphonic { onset_lead_s } => {
+            let poly = plan_polyphonic_subtraction(onset_lead_s);
+            let action = match poly {
+                PolyphonyAction::SubtractComplexState => {
+                    FullPipelineAction::ApplyComplexRingOverSubtraction
+                }
+                PolyphonyAction::AbstainSimultaneousCollision => {
+                    FullPipelineAction::AbstainSimultaneousCollision
+                }
+            };
+            FullPipelineVerdict {
+                action,
+                anechoic_bypassed: true,
+                allow_spectral_derooming: false,
+                pick_scrape_protected: false,
+                polyphony_action: Some(poly),
+                room_dropout_detected: None,
+                neural_phase_smear: None,
+                tomography_verdict: None,
+                single_note_decision: None,
+            }
+        }
+        // 3. Law 12 Step S6 Room-miked thermodynamic override (never run anechoic AR(3)).
+        AcousticContext::RoomMiked {
+            rt60_s,
+            hop_dt_s,
+            num_pitch_diverse_notes,
+        } => {
+            let dropout = detect_post_mic_room_dropout(input.room_broadband_db, hop_dt_s, rt60_s);
+            let deroom_ok = allow_spectral_room_subtraction(num_pitch_diverse_notes);
+            let action = if dropout {
+                match input.single_note.mode {
+                    CausalMode::KnownInstrumentRestoration { .. } => {
+                        FullPipelineAction::ModalInpaintDeficitOnly
+                    }
+                    _ => FullPipelineAction::FlagAmbiguousNoAutoEdit,
+                }
+            } else {
+                FullPipelineAction::PreserveUntouched
+            };
+            FullPipelineVerdict {
+                action,
+                anechoic_bypassed: true,
+                allow_spectral_derooming: deroom_ok,
+                pick_scrape_protected: false,
+                polyphony_action: None,
+                room_dropout_detected: Some(dropout),
+                neural_phase_smear: None,
+                tomography_verdict: None,
+                single_note_decision: None,
+            }
+        }
+        // 4. Law 14 Window-centered DTFT cross-harmonic phase-locking & pick-scrape guard.
+        AcousticContext::ElectricOverdriveOrPedal { time_since_onset_s } => {
+            let protected = is_pick_scrape_protected(time_since_onset_s);
+            if protected {
+                return FullPipelineVerdict {
+                    action: FullPipelineAction::PreserveUntouched,
+                    anechoic_bypassed: true,
+                    allow_spectral_derooming: false,
+                    pick_scrape_protected: true,
+                    polyphony_action: None,
+                    room_dropout_detected: None,
+                    neural_phase_smear: Some(false),
+                    tomography_verdict: None,
+                    single_note_decision: None,
+                };
+            }
+            let smear = audit_neural_phase_smear(input.dtft_phase_roughness);
+            let action = if smear {
+                FullPipelineAction::FlagNeuralPhaseSmearForReview
+            } else {
+                FullPipelineAction::PreserveUntouched
+            };
+            FullPipelineVerdict {
+                action,
+                anechoic_bypassed: true,
+                allow_spectral_derooming: false,
+                pick_scrape_protected: false,
+                polyphony_action: None,
+                room_dropout_detected: None,
+                neural_phase_smear: Some(smear),
+                tomography_verdict: None,
+                single_note_decision: None,
+            }
+        }
+        // 5. Law 11 Multi-note body tomography (cracks Study 6 0/80 onset-locked blind spot).
+        AcousticContext::MultiNotePhrase { num_notes } => {
+            if let Some(tomo) = input.tomography {
+                let tv = classify_body_tomography(tomo);
+                let action = match tv {
+                    TomographyVerdict::ArtificialShimmerDetected => {
+                        let nr_spread =
+                            rayleigh_p98_p50_spread_db(input.single_note.off_harmonic_db);
+                        let nr_regime =
+                            classify_rayleigh_nr_regime(nr_spread, input.single_note.ridge_score);
+                        if nr_regime == NrRegime::SpectralGateNrErosion {
+                            FullPipelineAction::ModalInpaintDeficitOnly
+                        } else {
+                            match input.single_note.mode {
+                                CausalMode::KnownInstrumentRestoration { .. } => {
+                                    FullPipelineAction::AdditiveAttenuate
+                                }
+                                _ => FullPipelineAction::FlagAmbiguousNoAutoEdit,
+                            }
+                        }
+                    }
+                    TomographyVerdict::InsufficientContext => {
+                        let base = evaluate_causal_pipeline(input.single_note);
+                        return FullPipelineVerdict {
+                            action: map_repair_action(base.action),
+                            anechoic_bypassed: false,
+                            allow_spectral_derooming: allow_spectral_room_subtraction(num_notes),
+                            pick_scrape_protected: false,
+                            polyphony_action: None,
+                            room_dropout_detected: None,
+                            neural_phase_smear: None,
+                            tomography_verdict: Some(tv),
+                            single_note_decision: Some(base),
+                        };
+                    }
+                    TomographyVerdict::Clean
+                    | TomographyVerdict::ConsistentOneWayResonator
+                    | TomographyVerdict::TwoWayMechanicalBodyConfirmed => {
+                        FullPipelineAction::PreserveUntouched
+                    }
+                };
+                FullPipelineVerdict {
+                    action,
+                    anechoic_bypassed: true,
+                    allow_spectral_derooming: allow_spectral_room_subtraction(num_notes),
+                    pick_scrape_protected: false,
+                    polyphony_action: None,
+                    room_dropout_detected: None,
+                    neural_phase_smear: None,
+                    tomography_verdict: Some(tv),
+                    single_note_decision: None,
+                }
+            } else {
+                let base = evaluate_causal_pipeline(input.single_note);
+                FullPipelineVerdict {
+                    action: map_repair_action(base.action),
+                    anechoic_bypassed: false,
+                    allow_spectral_derooming: allow_spectral_room_subtraction(num_notes),
+                    pick_scrape_protected: false,
+                    polyphony_action: None,
+                    room_dropout_detected: None,
+                    neural_phase_smear: None,
+                    tomography_verdict: None,
+                    single_note_decision: Some(base),
+                }
+            }
+        }
+        // 6. Single-note anechoic path (Laws 8, 9, 10 + Discovery 4).
+        AcousticContext::AnechoicSingleNote => {
+            let base = evaluate_causal_pipeline(input.single_note);
+            FullPipelineVerdict {
+                action: map_repair_action(base.action),
+                anechoic_bypassed: false,
+                allow_spectral_derooming: false,
+                pick_scrape_protected: false,
+                polyphony_action: None,
+                room_dropout_detected: None,
+                neural_phase_smear: None,
+                tomography_verdict: None,
+                single_note_decision: Some(base),
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -338,5 +597,168 @@ mod tests {
         });
         assert_eq!(beat.phasor_verdict, PhasorAuditVerdict::CleanOrPhysical);
         assert_eq!(beat.action, RepairAction::PreserveUntouched);
+    }
+
+    #[test]
+    fn full_laws_6_to_14_routes_room_polyphony_overdrive_and_tomography() {
+        let mut clean_bins = [-40.0, -39.0, -38.0, -37.0, -36.0, -35.0, -34.0, -33.0];
+        let phasor = beating_phasor(48);
+        let drops = vec![0.0; 48];
+        let passive_e: Vec<f64> = (0..32).map(|i| (-0.04 * i as f64).exp()).collect();
+        let phys = vec![-12.0; 24];
+        let mode = CausalMode::KnownInstrumentRestoration {
+            instrument_id: "guitar",
+        };
+        let mk_single = |bins: &mut [f64]| PipelineInput {
+            mode: &mode,
+            off_harmonic_db: bins,
+            ridge_score: 1.0,
+            phasor: &phasor,
+            drop_db: &drops,
+            vib_cents_std: 0.0,
+            fm_am_corr: 0.0,
+            energy_post_onset: &passive_e,
+            energy_jump_thresh: DEFAULT_ENERGY_JUMP_THRESH,
+            is_periodic_anomaly: false,
+            is_coupled_body_resonance: false,
+            obs_db: &phys,
+            phys_db: &phys,
+            target_mode: 4,
+            m_max_anchor: 8,
+            sigma0_hat: 1.8,
+            sigma1_hat: 0.05,
+            alpha_prior: 2.3,
+        };
+
+        // Law 12 room dropout bypasses anechoic detector and blocks K=4 de-rooming.
+        let mut room_db = vec![-20.0; 60];
+        for (i, v) in room_db.iter_mut().enumerate() {
+            *v -= (i as f64) * 0.12;
+        }
+        for v in room_db.iter_mut().take(34).skip(30) {
+            *v -= 18.0;
+        }
+        let room_v = evaluate_full_laws_6_to_14(FullPipelineInput {
+            context: AcousticContext::RoomMiked {
+                rt60_s: 0.5,
+                hop_dt_s: 0.008,
+                num_pitch_diverse_notes: 4,
+            },
+            single_note: mk_single(&mut clean_bins),
+            room_broadband_db: &room_db,
+            dtft_phase_roughness: &[],
+            tomography: None,
+        });
+        assert!(room_v.anechoic_bypassed);
+        assert!(!room_v.allow_spectral_derooming);
+        assert_eq!(room_v.room_dropout_detected, Some(true));
+        assert_eq!(room_v.action, FullPipelineAction::ModalInpaintDeficitOnly);
+
+        // Law 13 staggered allowed vs simultaneous abstained.
+        let stag = evaluate_full_laws_6_to_14(FullPipelineInput {
+            context: AcousticContext::Polyphonic { onset_lead_s: 0.18 },
+            single_note: mk_single(&mut clean_bins),
+            room_broadband_db: &[],
+            dtft_phase_roughness: &[],
+            tomography: None,
+        });
+        assert_eq!(
+            stag.action,
+            FullPipelineAction::ApplyComplexRingOverSubtraction
+        );
+        let sim = evaluate_full_laws_6_to_14(FullPipelineInput {
+            context: AcousticContext::Polyphonic { onset_lead_s: 0.0 },
+            single_note: mk_single(&mut clean_bins),
+            room_broadband_db: &[],
+            dtft_phase_roughness: &[],
+            tomography: None,
+        });
+        assert_eq!(sim.action, FullPipelineAction::AbstainSimultaneousCollision);
+
+        // Law 14 overdrive preserved, neural smear flagged.
+        let od = evaluate_full_laws_6_to_14(FullPipelineInput {
+            context: AcousticContext::ElectricOverdriveOrPedal {
+                time_since_onset_s: 0.12,
+            },
+            single_note: mk_single(&mut clean_bins),
+            room_broadband_db: &[],
+            dtft_phase_roughness: &[0.002, 0.003, 0.002, 0.004],
+            tomography: None,
+        });
+        assert_eq!(od.action, FullPipelineAction::PreserveUntouched);
+        let ai = evaluate_full_laws_6_to_14(FullPipelineInput {
+            context: AcousticContext::ElectricOverdriveOrPedal {
+                time_since_onset_s: 0.12,
+            },
+            single_note: mk_single(&mut clean_bins),
+            room_broadband_db: &[],
+            dtft_phase_roughness: &[0.22, 0.25, 0.29, 0.27],
+            tomography: None,
+        });
+        assert_eq!(ai.action, FullPipelineAction::FlagNeuralPhaseSmearForReview);
+    }
+
+    #[test]
+    fn multinote_artificial_shimmer_still_respects_law9_nr_erosion_lockout() {
+        let mut nr_bins = [
+            -48.0, -47.0, -46.0, -45.0, -44.0, -43.0, -42.0, -41.0, -14.0, -10.0,
+        ];
+        let phasor = beating_phasor(48);
+        let drops = vec![0.0; 48];
+        let passive_e: Vec<f64> = (0..32).map(|i| (-0.04 * i as f64).exp()).collect();
+        let phys = vec![-12.0; 24];
+        let mode = CausalMode::KnownInstrumentRestoration {
+            instrument_id: "guitar",
+        };
+        let mut freqs = Vec::with_capacity(18);
+        for _ in 0..6 {
+            freqs.push(350.0);
+            freqs.push(550.0);
+            freqs.push(840.0);
+        }
+        let exp = [0.02, 0.05, 0.12, 0.25, 0.04, 0.18, 0.30, 0.09, 0.15];
+        let fake_obs = [0.30, 0.01, 0.22, 0.02, 0.28, 0.01, 0.03, 0.29, 0.01];
+        let prox = [0.05, 0.45, 0.62, 0.03];
+        let exc = [0.01, 0.02, -0.01, 0.00];
+        let tomo = BodyTomographyInput {
+            num_notes: 12,
+            max_shimmer_energy: 0.30,
+            shimmer_freqs_hz: &freqs,
+            obs_energies: &fake_obs,
+            lorentz_expected: &exp,
+            string_decay_excess: &exc,
+            resonance_proximities: &prox,
+        };
+        let out = evaluate_full_laws_6_to_14(FullPipelineInput {
+            context: AcousticContext::MultiNotePhrase { num_notes: 12 },
+            single_note: PipelineInput {
+                mode: &mode,
+                off_harmonic_db: &mut nr_bins,
+                ridge_score: 9.5,
+                phasor: &phasor,
+                drop_db: &drops,
+                vib_cents_std: 0.0,
+                fm_am_corr: 0.0,
+                energy_post_onset: &passive_e,
+                energy_jump_thresh: DEFAULT_ENERGY_JUMP_THRESH,
+                is_periodic_anomaly: false,
+                is_coupled_body_resonance: false,
+                obs_db: &phys,
+                phys_db: &phys,
+                target_mode: 4,
+                m_max_anchor: 8,
+                sigma0_hat: 1.8,
+                sigma1_hat: 0.05,
+                alpha_prior: 2.3,
+            },
+            room_broadband_db: &[],
+            dtft_phase_roughness: &[],
+            tomography: Some(&tomo),
+        });
+        assert_eq!(
+            out.tomography_verdict,
+            Some(TomographyVerdict::ArtificialShimmerDetected)
+        );
+        assert_eq!(out.action, FullPipelineAction::ModalInpaintDeficitOnly);
     }
 }

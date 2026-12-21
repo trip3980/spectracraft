@@ -54,6 +54,9 @@ pub fn forward_euler_amplification_sq(alpha: f64, omega: f64, dt: f64) -> f64 {
 /// Linearly interpolate `/a/ -> /i/ -> /u/` formant centers for `pos in [0.0, 2.0]`.
 #[inline]
 pub fn interpolate_vowel_formants(pos: f64) -> [f64; 3] {
+    if !pos.is_finite() {
+        return VOWEL_A_HZ;
+    }
     let p = pos.clamp(0.0, 2.0);
     let (from, to, t) = if p <= 1.0 {
         (VOWEL_A_HZ, VOWEL_I_HZ, p)
@@ -82,10 +85,14 @@ pub fn smooth_energy_window(input: &[f64], out: &mut [f64], radius: usize) {
         let lo = i.saturating_sub(radius);
         let hi = (i + radius + 1).min(n);
         let mut sum = 0.0;
+        let mut count = 0usize;
         for &v in &input[lo..hi] {
-            sum += v;
+            if v.is_finite() {
+                sum += v;
+                count += 1;
+            }
         }
-        *dst = sum / (hi - lo) as f64;
+        *dst = if count > 0 { sum / count as f64 } else { 0.0 };
     }
 }
 

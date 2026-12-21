@@ -1106,6 +1106,133 @@ Remediation verification:
 Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (8 pure-Python proofs + Rust checks) and .github/workflows/spectracraft-mono-fast.yml; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
 ```
 
+### Track B Study 7 Archive & Laws 11–14 Integration (2026-12-20)
+
+```text
+Finding IDs: EXP-EXT-STUDY7-MULTINOTE-ROOM-01, EXP-TRACK-B-LAWS-11-14-01
+Bible requirement IDs: B1-B11, Laws 11/12/13/14, Dual-Track Isolation, Verbatim Archiving
+Implementation status: Verbatim Study 7 docs/script archived; Track B src/study7.rs + pure-stdlib proof + CI wiring complete (Rust uncompiled pending rustc 1.100.0 / CI)
+Remediation verification:
+  - Verbatim Study 7 archive (byte-exact SHA-256 verified):
+    - docs/bible/05_SPECTRACRAFT_STUDY7_MULTINOTE_ROOM_POLYPHONY_AND_AI_SMEAR.md (47dea5786630d5669b0b72f3604d52705ccbe41e611a0daaa8cced9ba11452b7)
+    - research/spectracraft-causal-lab/spectracraft_study7_lab.py (815ca9d4e7c17380fb21f1d96fd0235d3401776901fd77b6fad3465e122a5071; real bug flagged at lines 18-19: duplicate OUT_DIR.mkdir(...) + undefined INTER_DIR.mkdir(...) NameError; NOT modified verbatim)
+  - Track B Laws 11-14 Rust module & lib exposure (8-file static audit: TOTAL STATIC ISSUES: 0; zero .unwrap()/.expect(), zero lines >100 chars, zero unsafe, zero non-test panic!, exact delimiter balance):
+    - research/spectracraft-causal-lab/src/study7.rs (d782ae9a477a91c37fd5078345196650badd225567aa8f5c000506e200b27f6c): Law 11 body tomography + 2-way damping drawdown, Law 12 RT60 thermodynamic dropout gate + K>=12 de-rooming guard, Law 13 complex-state staggered subtraction + 0 ms abstention, Law 14 centered DTFT cross-harmonic phase-locking + 45 ms pick-scrape guard, plus 3 Rust unit tests.
+    - research/spectracraft-causal-lab/src/lib.rs (8e7c9e620b474f0b3642aac54982d86c146bc0327b5256755dcbc5b2f74949fb): exposed pub mod study7;.
+  - Pure-stdlib verification proof (PASS; synthetic math controls only):
+    - research/spectracraft-causal-lab/verify_study7_laws_11_14.py (59c5ade613ec1012e86b47c372e484b67c95ce9cae2063c77e43f96a75fd3e54)
+    - research/spectracraft-causal-lab/study7-laws-11-14-verification.json (23229ea2b25fd79c63187c41998cfa9e33059aa6198cd0eac5dad864135e6a79)
+    - Law 11: 30/30 clean, 30/30 two-way body, 30/30 fake shimmer caught, 30/30 one-way static EQ negative control.
+    - Law 12: RT60=0.5s, bound=384.0 dB/s, clean=false, dropout=true, K=4 de-rooming blocked / K=12 allowed.
+    - Law 13: complex err 8.33e-17 vs power subtraction err 80.0 dB, 180 ms allowed / 0 ms abstained.
+    - Law 14 (win_len=512 matching ref; win_len=256 leaked asymmetric overdrive sidelobes to 0.06558): clean=0.00006, overdrive=0.00279, chorus=0.00005 vs neural_smear=0.26022 (threshold 0.06).
+  - Updated governing docs, CI & ledgers: SPECTRACRAFT_BIBLE.md, GEMINI.md (Rule 11), docs/audio-integration/LIVING_ROADMAP.md, .github/workflows/track-b-causal-lab.yml (609c86ed...; 9 proofs), docs/research/EXPERIMENT_REGISTRY.json (19 entries), docs/audio-integration/STATUS.json, docs/audio-integration/RECALL.md.
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871).
+  - Checkpoint: checkpoints/recovery-rev22-track-b-study7-laws11-14.tar.gz (+ .sha256, 47 files).
+  - NOT RUN in this container: rustc/cargo compilation, tests, clippy, rustfmt (no Rust toolchain); spectracraft_frontier_lab.py & spectracraft_study7_lab.py numpy/scipy runs & WAV demos (no numpy/scipy; study7 script also has undefined INTER_DIR NameError at line 19); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (9 pure-Python proofs + Rust checks) and .github/workflows/spectracraft-mono-fast.yml; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
+```
+
+### Track B Full Laws 6–14 Orchestrator & 10-Scenario Proof (2026-12-20)
+
+```text
+Finding ID: EXP-TRACK-B-FULL-LAWS-6-14-01
+Bible requirement IDs: B1-B11, Laws 6/8/9/10/11/12/13/14, Discovery 4, Dual-Track Isolation
+Implementation status: Track B src/pipeline.rs extended with Laws 6-14 orchestrator + pure-stdlib 10-scenario proof + CI wiring complete (Rust uncompiled pending rustc 1.100.0 / CI)
+Remediation verification:
+  - Extended Track B causal orchestrator (backwards-compatible; all prior v1 pipeline APIs preserved):
+    - research/spectracraft-causal-lab/src/pipeline.rs (8ea2f9c24750efd1f29838fd2a5aa86a0b7b3a2e92dae25fae9736eb72b3ef40, 690 lines): added AcousticContext, FullPipelineAction, FullPipelineInput, FullPipelineVerdict, evaluate_full_laws_6_to_14 enforcing priority order (1) Law 6 ontology lock, (2) Law 13 polyphony guard, (3) Law 12 room RT60 override bypassing anechoic AR(3), (4) Law 14 pick-scrape 45 ms guard & DTFT phase-smear check, (5) Law 11 multi-note body tomography upgrade, (6) single-note anechoic fallback, plus unit test full_laws_6_to_14_routes_room_polyphony_overdrive_and_tomography.
+  - 8-file Track B static hygiene audit: TOTAL STATIC ISSUES: 0 (0 lines >100 chars, 0 unsafe, 0 .unwrap()/.expect(), 0 non-test panic!, balanced delimiters on all 8 .rs files).
+  - Pure-stdlib 10-scenario end-to-end proof (PASS 10/10; synthetic math controls only):
+    - research/spectracraft-causal-lab/verify_full_laws_6_to_14.py (9b1461996ca76271c4774f297167bf545e9b73bdb5d07ebfe39bb180492a7cd6)
+    - research/spectracraft-causal-lab/full-laws-6-to-14-verification.json (8d3fce32c7dfc773bf2a95a6758856acd46c0d84dccc01f20b8735bc7fda7ac7)
+    - s1_anechoic_clean (preserve_untouched), s2_room_vibrato_bypass (anechoic bypassed, dropout=false), s3_room_dropout_k4_blocked (modal_inpaint_deficit_only, allow_spectral_derooming=false), s4_polyphonic_staggered_180ms (apply_complex_ringover_subtraction), s5_polyphonic_simultaneous_0ms (abstain_simultaneous_collision), s6_pick_scrape_45ms_protected (preserve_untouched), s7_tube_overdrive_preserved (preserve_untouched), s8_neural_smear_flagged (flag_neural_phase_smear_for_review), s9_tomography_cracks_fake_shimmer (additive_attenuate), s10_two_way_vs_one_way_body (both preserve_untouched with distinct verdicts).
+  - Updated CI & ledgers: .github/workflows/track-b-causal-lab.yml (5623ebf319448188361e564cb341180073dd9baaaa4bf2663168e8d0effcb8c8; 10 proofs), docs/research/EXPERIMENT_REGISTRY.json (20 entries), docs/audio-integration/STATUS.json, docs/audio-integration/RECALL.md.
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871).
+  - Checkpoint: checkpoints/recovery-rev22-track-b-full-laws6-14.tar.gz (+ .sha256, 49 files).
+  - NOT RUN in this container: rustc/cargo compilation, tests, clippy, rustfmt (no Rust toolchain); spectracraft_frontier_lab.py & spectracraft_study7_lab.py numpy/scipy runs & WAV demos (no numpy/scipy; study7 script also has undefined INTER_DIR NameError at line 19); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (10 pure-Python proofs + Rust checks) and .github/workflows/spectracraft-mono-fast.yml; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
+```
+
+### Track B Rust CLI Binary, Law 9+11 Lockout & NaN Hardening (2026-12-20)
+
+```text
+Finding ID: EXP-TRACK-B-ADVERSARIAL-CLI-01
+Bible requirement IDs: B1-B11, Laws 6/8/9/10/11/12/13/14, Discovery 4, Dual-Track Isolation
+Implementation status: Hardened pipeline.rs & study7.rs + zero-dep bin/causal-lab-cli.rs + 13-check adversarial proof + CI wiring complete (Rust uncompiled pending rustc 1.100.0 / CI)
+Remediation verification:
+  - Fixed 2 real edge-case bugs uncovered by line-by-line Track B audit:
+    - research/spectracraft-causal-lab/src/pipeline.rs (c08c6a04a4004c9c8948e338034b4708678155ed54344441bb3b01f2e7937492, 764 lines): enforced Law 9 Rayleigh P98-P50 NR-erosion lockout inside MultiNotePhrase ArtificialShimmerDetected (routes to ModalInpaintDeficitOnly instead of AdditiveAttenuate) + added unit test multinote_artificial_shimmer_still_respects_law9_nr_erosion_lockout.
+    - research/spectracraft-causal-lab/src/study7.rs (b142e8f83088c3d0f1968e8d8fbcd0ea3deb5f0c3526677a424a9cfa01ac2d45, 512 lines): replaced silent f64::NAN.max(0.0)->0.0 coercion in classify_body_tomography with finite pair-filtering (returns InsufficientContext if < 2 finite pairs) and filtered non-finite entries in median_slice so isolated NaNs cannot bias room RT60 background median + added unit test law11_and_law12_ignore_isolated_nan_poisoning.
+  - Added zero-dependency native Rust CLI binary:
+    - research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs (2ab1f2fce6e50b9bc3dbb4d468d7f9c7b3ef168a6e014e7f868f653a8e4dceaa, 364 lines): verify [--out PATH.json] runs deterministic checks across all modules; render-four-ontology --out PATH.wav renders 2.0 s 48 kHz 16-bit PCM mono FourOntologySynth WAV using pure std RIFF/WAVE writer.
+  - 9-file static Rust hygiene audit: 0 lines >100 chars, 0 .unwrap()/.expect()/unsafe/non-test panic!, true string/comment-aware lexical balance OK ({}=73/73, ()=215/215, []=24/24 on causal-lab-cli.rs).
+  - Pure-stdlib 13-check adversarial boundary proof (PASS 13/13; synthetic math controls only):
+    - research/spectracraft-causal-lab/verify_adversarial_edge_cases.py (c11c8bd6f44a7e2704c02cb1723be5fc7d9f6f3021961c310f2e7b130ca70f93)
+    - research/spectracraft-causal-lab/adversarial-edge-cases-verification.json (24fc48ae2981c1c3c2a8d967623e5e694d0e3d88ebc7810025b3e4846f8e8e7a)
+    - Regression re-checks PASS: verify_full_laws_6_to_14.py & verify_study7_laws_11_14.py.
+  - Updated CI & ledgers: .github/workflows/track-b-causal-lab.yml (8b15efc4f099eaed627e958bab75e9504e07b6c5d1c5e31d5fd317e9f4ff4589; adds causal-lab-cli verify + render-four-ontology WAV + 11 pure-Python proofs + WAV artifact upload), docs/research/EXPERIMENT_REGISTRY.json (21 entries), docs/audio-integration/STATUS.json, docs/audio-integration/RECALL.md.
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871).
+  - Checkpoint: checkpoints/recovery-rev22-track-b-cli-hardened.tar.gz (+ .sha256, 52 files).
+  - NOT RUN in this container: rustc/cargo compilation, tests, clippy, rustfmt, causal-lab-cli execution (no Rust toolchain); spectracraft_frontier_lab.py & spectracraft_study7_lab.py numpy/scipy runs & WAV demos (no numpy/scipy; study7 script also has undefined INTER_DIR NameError at line 19); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (11 pure-Python proofs + Rust tests/CLI/WAV) and .github/workflows/spectracraft-mono-fast.yml; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
+```
+
+### Track B Full NaN Hardening, Integration Tests, README & 1,400-Trial Monte Carlo Proof (2026-12-20)
+
+```text
+Finding ID: EXP-TRACK-B-NAN-MC-01
+Bible requirement IDs: B1-B11, Laws 6/8/9/10/11/12/13/14, Discovery 4, Dual-Track Isolation
+Implementation status: Core NaN hardening across frontier.rs/inpainting.rs/disentangle.rs/auditor.rs + external integration tests + README + 1,400-trial Monte Carlo proof + CI wiring complete (Rust uncompiled pending rustc 1.100.0 / CI)
+Remediation verification:
+  - Core NaN/non-finite hardening across 4 Track B modules:
+    - research/spectracraft-causal-lab/src/frontier.rs (f4a5b4a8842a0fbb3b43042a595c7ad0055ff455be9eb9e5d2642b732c912d86): finite-filtered rayleigh_p98_p50_spread_db (prevents NaN disabling Law 9 NR lockout; returns RAYLEIGH_P98_P50_GAP_DB if empty).
+    - research/spectracraft-causal-lab/src/inpainting.rs (cdcb5e9358714dca73315ac0c4bb1c9f85c08dee5df2eeef3bdcfa78b75e6ff5): skips non-finite pairs in extract_contamination_features; preserves obs_db bit-identically on non-finite mask/obs/phys in inpaint_eroded_envelope_db.
+    - research/spectracraft-causal-lab/src/disentangle.rs (6999a022ed1e7d40c5fa6da226d70efaf5b2052b9b8cf226fc1ba65a8f1ba8cb): skips non-finite obs_db/weights (and w <= 0.0) in joint_disentangle_fixed_pickup Huber loops.
+    - research/spectracraft-causal-lab/src/auditor.rs (b84b5fe8354ce7481aa99ab7db64b584604dd5921c3693910b4cd7599dedfa48): finite-filters median_inplace, floor_gate_open mean, and rank2_smooth_r2 curvature accumulation (caught & fixed residual NaN loop poisoning during verification).
+  - External integration tests & crate documentation:
+    - research/spectracraft-causal-lab/tests/causal_lab_integration.rs (b8830dc83e307b4e7bfcd60606879ec0cb57b536a517f89c6b19b97766e247b6, 234 lines): zero-dep external-API tests covering NaN resilience across all 4 modules, disentanglement with NaN outliers, Law 9+11 combined lockout, and FourOntologySynth free-decay passivity.
+    - research/spectracraft-causal-lab/README.md (9b22933e5003fa1201a0fd3fd19750372acf37f7b03eac98c6a9bc53796bdf92): indexes crate modules, verbatim archives (noting spectracraft_study7_lab.py INTER_DIR NameError at line 19), 12 proofs, CI commands, and NOT RUN boundaries.
+  - 10-file static Rust hygiene audit (src/, src/bin/, tests/): ALL_RS_HYGIENE_PASS (0 lines >100 chars, 0 .unwrap()/.expect()/unsafe/non-test panic!, true string/comment-aware lexical balance OK on all 10 files).
+  - Deterministic 1,400-trial pure-stdlib Monte Carlo proof (seed 20261222; 200 trials x 7 laws; 3.187s; PASS 7/7):
+    - research/spectracraft-causal-lab/verify_monte_carlo_laws_8_to_14.py (1c7c0aeed0521f28028a1b1e2785b79a5687f6cb80d1d00208487677a2022e41)
+    - research/spectracraft-causal-lab/monte-carlo-laws-8-to-14-verification.json (16890421415015fe51dc58ea5f41e0e2ad55ee0be652cd78baa6f275fd96b746)
+    - Results: Law 8 FA=0.02 TP=1.00; Law 9 stationary mean=7.4663 dB (std=0.4108 vs theory 7.5158 dB) FA=0.0 TP=1.0 nan_lockout_bypasses=0; Law 10 ungated MAE=0.3007 -> hull-gated MAE=0.1058 (64.81% reduction); Law 11 macro acc=1.0 two_way_as_shimmer=0; Law 12 FA=0.0 TP=0.99; Law 13 complex err=0.01372 vs power err=0.50226 (36.6x improvement); Law 14 overdrive FA=0.0 neural smear TP=1.0.
+    - Regression re-checks PASS: verify_adversarial_edge_cases.py, verify_full_laws_6_to_14.py, verify_study7_laws_11_14.py.
+  - Updated CI & ledgers: .github/workflows/track-b-causal-lab.yml (33d896a26ed81bdd2cc88a10ed3b8cdd1d23a4c1685604193e6a02280bde869c; 12 pure-Python proofs + integration test description), docs/research/EXPERIMENT_REGISTRY.json (22 entries), docs/audio-integration/STATUS.json, docs/audio-integration/RECALL.md.
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871).
+  - Checkpoint: checkpoints/recovery-rev22-track-b-nan-mc-docs.tar.gz (+ .sha256, 56 files).
+  - NOT RUN in this container: rustc/cargo compilation, tests (incl. tests/causal_lab_integration.rs), clippy, rustfmt, causal-lab-cli execution (no Rust toolchain); spectracraft_frontier_lab.py & spectracraft_study7_lab.py numpy/scipy runs & WAV demos (no numpy/scipy; study7 script has undefined INTER_DIR NameError at line 19); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (12 pure-Python proofs + Rust unit/integration tests + CLI/WAV) and .github/workflows/spectracraft-mono-fast.yml; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
+```
+
+### Track B Core DSP/DTFT NaN Closure & 1,000-Trial Property Fuzz Proof (2026-12-20)
+
+```text
+Finding ID: EXP-TRACK-B-INVARIANTS-FUZZ-01
+Bible requirement IDs: B1-B11, Laws 6/8/9/10/11/12/13/14, Discovery 4, Dual-Track Isolation
+Implementation status: Residual NaN gaps closed in lib.rs/passivity.rs/study7.rs + expanded integration tests + 1,000-trial property fuzz proof + CI wiring complete (Rust uncompiled pending rustc 1.100.0 / CI)
+Remediation verification:
+  - Closed 8 residual non-finite/NaN gaps across 3 Track B modules:
+    - research/spectracraft-causal-lab/src/lib.rs (0e1c082cc5c5a3ec74a4ba02a1aa5ecfd3247e1e2cb9d8849277f5fb5a0541ec): NaN guards in inject_local_residual_delta, CoupledModalResonator::new (psi_couple/psi_pickup), excite_body_a_displacement, FormantBiquad::set_params/process_sample, and FourOntologySynth::step_sample (formant_mix).
+    - research/spectracraft-causal-lab/src/passivity.rs (bce877ce223e2d82e5295ad7c9971ffb7fdd0210f2128bbaf3e4599eb16fa0b6): finite guard in interpolate_vowel_formants (VOWEL_A_HZ fallback) and finite-filtering in smooth_energy_window.
+    - research/spectracraft-causal-lab/src/study7.rs (e5ddb568f1ad587d83dad6952a3a4a99652185ac369218efc48979134d2ccbbe): skips non-finite frame*window samples in centered_dtft_phasor and non-finite harmonic roughness values in audit_neural_phase_smear.
+  - Expanded external integration tests & README:
+    - research/spectracraft-causal-lab/tests/causal_lab_integration.rs (d176457a19aec7a6d744ea02e71a18ec498c2d93fe1a0b019ccc4d2c4943b8cf, 289 lines): added nan_guards_hold_in_core_dsp_passivity_and_dtft_paths.
+    - research/spectracraft-causal-lab/README.md (75943c4b4996ae8b57631e05b9e4ed38276e682472f8cb49a8e85800cfb1fdfe): updated module notes & 13-proof index.
+  - 10-file static Rust hygiene audit (src/, src/bin/, tests/): ALL_10_RS_HYGIENE_PASS (0 lines >100 chars, 0 .unwrap()/.expect()/unsafe/non-test panic!, lexical balance OK).
+  - Deterministic 1,000-trial property & invariant fuzz proof (seed 20261223; 0.21s; PASS 7/7):
+    - research/spectracraft-causal-lab/verify_property_invariants.py (ad03f7b265a8378b10ed20e2e2e57762f7c57a8f6a3512a03e2979326f58cc81)
+    - research/spectracraft-causal-lab/property-invariants-verification.json (48ed4827e3bb09d2691e5faa10816ba2f6836e3c09768b4c42deb54d1cb19ea7)
+    - worst_relative_energy_growth=0.0 across 150 random Sherman-Morrison systems x 200 steps (30,000 steps).
+    - Regression re-checks PASS: verify_discovery4_passivity.py, verify_study7_laws_11_14.py, verify_full_laws_6_to_14.py, verify_adversarial_edge_cases.py.
+  - Updated CI & ledgers: .github/workflows/track-b-causal-lab.yml (cd0fa098383d47f0f30fe896948c966fd382c82ee3a2e16741d8dae0d8f519ad; 13 pure-Python proofs), docs/research/EXPERIMENT_REGISTRY.json (23 entries), docs/audio-integration/STATUS.json, docs/audio-integration/RECALL.md.
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871).
+  - Checkpoint: checkpoints/recovery-rev22-track-b-nan-closure-fuzz.tar.gz (+ .sha256, 58 files).
+  - NOT RUN in this container: rustc/cargo compilation, tests (incl. tests/causal_lab_integration.rs), clippy, rustfmt, causal-lab-cli execution (no Rust toolchain); spectracraft_frontier_lab.py & spectracraft_study7_lab.py numpy/scipy runs & WAV demos (no numpy/scipy; study7 script has undefined INTER_DIR NameError at line 19); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (13 pure-Python proofs + Rust unit/integration tests + CLI/WAV) and .github/workflows/spectracraft-mono-fast.yml; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

@@ -34,12 +34,23 @@ pub fn median_inplace(buf: &mut [f64]) -> f64 {
     if buf.is_empty() {
         return 0.0;
     }
-    buf.sort_by(f64::total_cmp);
-    let mid = buf.len() / 2;
-    if buf.len() % 2 == 1 {
-        buf[mid]
+    let mut finite_count = 0usize;
+    for i in 0..buf.len() {
+        if buf[i].is_finite() {
+            buf.swap(finite_count, i);
+            finite_count += 1;
+        }
+    }
+    if finite_count == 0 {
+        return 0.0;
+    }
+    let slice = &mut buf[..finite_count];
+    slice.sort_by(f64::total_cmp);
+    let mid = slice.len() / 2;
+    if slice.len() % 2 == 1 {
+        slice[mid]
     } else {
-        0.5 * (buf[mid - 1] + buf[mid])
+        0.5 * (slice[mid - 1] + slice[mid])
     }
 }
 
@@ -67,13 +78,17 @@ pub fn extract_auditor_features(
         };
     }
 
-    // Floor gate: require median energy across harmonics to stay above `floor_db`.
+    // Floor gate: require mean finite energy across harmonics to stay above `floor_db`.
     let mut active_sum = 0.0;
+    let mut active_count = 0usize;
     let total = n_modes * n_frames;
     for &v in &harmonics_db[..total] {
-        active_sum += v;
+        if v.is_finite() {
+            active_sum += v;
+            active_count += 1;
+        }
     }
-    let floor_gate_open = (active_sum / total as f64) > floor_db;
+    let floor_gate_open = active_count > 0 && (active_sum / active_count as f64) > floor_db;
 
     let d2_len = n_frames - 2;
     let mut frame_hits = vec![0usize; d2_len];
@@ -140,13 +155,16 @@ pub fn extract_auditor_features(
         for t in 0..d2_len {
             let d2 = row[t + 2] - 2.0 * row[t + 1] + row[t];
             let s = d2 * d2;
+            if !s.is_finite() {
+                continue;
+            }
             sum_sq += s;
             if frame_hits[t] >= sync_quorum {
                 spike_sq += s;
             }
         }
     }
-    let rank2_smooth_r2 = if sum_sq <= 1.0e-12 {
+    let rank2_smooth_r2 = if !sum_sq.is_finite() || sum_sq <= 1.0e-12 {
         1.0
     } else {
         (1.0 - spike_sq / sum_sq).clamp(0.0, 1.0)

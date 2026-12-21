@@ -86,8 +86,13 @@ pub fn extract_contamination_features(
     let mut pos = 0usize;
     let mut neg = 0usize;
     let mut clamped = 0usize;
+    let mut valid = 0usize;
     let mut sum_diff = 0.0;
     for i in 0..n {
+        if !obs_db[i].is_finite() || !phys_db[i].is_finite() {
+            continue;
+        }
+        valid += 1;
         let diff = obs_db[i] - phys_db[i];
         sum_diff += diff;
         if diff > excess_db {
@@ -100,7 +105,15 @@ pub fn extract_contamination_features(
             clamped += 1;
         }
     }
-    let inv = 1.0 / n as f64;
+    if valid == 0 {
+        return ContaminationFeatures {
+            excess_pos_ratio: 0.0,
+            deficit_hole_ratio: 0.0,
+            floor_clamp_ratio: 0.0,
+            mean_signed_diff_db: 0.0,
+        };
+    }
+    let inv = 1.0 / valid as f64;
     ContaminationFeatures {
         excess_pos_ratio: pos as f64 * inv,
         deficit_hole_ratio: neg as f64 * inv,
@@ -142,7 +155,7 @@ pub fn inpaint_eroded_envelope_db(
     let n = obs_db.len().min(phys_db.len()).min(mask.len()).min(out_db.len());
     for i in 0..n {
         let w = mask[i];
-        if w == 0.0 {
+        if !w.is_finite() || w == 0.0 || !obs_db[i].is_finite() || !phys_db[i].is_finite() {
             out_db[i] = obs_db[i];
             continue;
         }
