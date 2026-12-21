@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-20",
+  "charter": "docs/research/ACOUSTIC_RESEARCH_CHARTER.md",
+  "governing_principles": "SPECTRACRAFT_BIBLE.md#permanent-research-and-reconstruction-principles-b1b11",
+  "frozen_contracts": {
+    "criteria_json_sha256": "32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96",
+    "manifest_json_sha256": "3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd",
+    "coverage_matrix_json_sha256": "d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6"
+  },
+  "experiments": [
+    {
+      "id": "EXP-REV19-CSB-40",
+      "title": "Revision 19 Clean-Family Production Baseline (8 Slots, 40 Fixtures)",
+      "hypothesis": "Neutral Profile A0 production engine reconstructs isolated clean studio recordings across 8 family slots repeatably with Run 1 == Run 2 == V04 cues-only replay.",
+      "evidence_class": "locally_reproduced_native_rust_protected_baseline",
+      "status": "VERIFIED_PROTECTED",
+      "dataset_and_partition": "37 CC-BY-4.0 isolated studio recordings (TinySOL, GuitarSet hex, Disklavier, VocalSet) + 3 controlled 48 kHz overlaps (development/clean-isolated tier)",
+      "configuration": {
+        "profile": "A0 (PitchPlacementMode::Off)",
+        "note_consistency": false,
+        "manual_patches": 0
+      },
+      "source_revision": "record_revision 19 (SOURCE-SHA256.json 34d431e7... at freeze; 72/72 checked-in 7949e508... after Rev 22/23/audit/uncompiled bundle-replay edits)",
+      "commands": [
+        "spectracraft-qa repeat-baseline --slot all"
+      ],
+      "seeds": [
+        "deterministic_default"
+      ],
+      "checksums": {
+        "csb_str_01": "defdd381...",
+        "csb_str_02": "ddcf9211...",
+        "csb_str_03": "0df2b58b...",
+        "csb_str_04": "07b441f7...",
+        "csb_wnd_01": "c6032c8d...",
+        "csb_brs_01": "7f31a8d5...",
+        "csb_key_01": "b0e65833...",
+        "csb_voc_01": "87910758..."
+      },
+      "evaluator_version": "source_qualification v2.1.0 + verify-rendered-frequencies.py v3 (18/18 unit tests)",
+      "results": "40/40 PASS (Run 1 == Run 2 == V04); protected in docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md.",
+      "failures": "None within declared clean isolated scope; room-miked Tier B and GuitarSet polyphonic room-mic remain FAIL/NOT_RUN.",
+      "uncertainties": "Does not cover extended techniques, room-miked acoustics, or V18 human listening.",
+      "next_action": "Preserve as permanent regression gate; never weaken criteria.json."
+    },
+    {
+      "id": "EXP-REV22-PARITY-GEN",
+      "title": "Revision 22 Native Rust Dynamic Harmonics Parity & Non-Circular Synthetic Generalization",
+      "hypothesis": "Opt-in native Rust measured_harmonics.rs matches Rev 21 Python cues exactly, preserves synthetic acoustic identity, and generalizes to non-circular physical synthesis models.",
+      "evidence_class": "locally_reproduced_native_rust_synthetic_only",
+      "status": "VERIFIED_SYNTHETIC_ONLY",
+      "dataset_and_partition": "6 parity fixtures + non-circular synthetic models (source-filter violin pair, FM brass, KS waveguide guitar, detuned unison cello, breath-jet flute) + expressive controls",
+      "configuration": {
+        "module": "spectracraft_mono::measured_harmonics",
+        "noise_bands": 4,
+        "adaptive_window": true,
+        "follow_pitch": true
+      },
+      "source_revision": "record_revision 22 (recovery-rev22-rust-and-generalization.tar.gz)",
+      "commands": [
+        "spectracraft-qa measured-harmonics analyze-render"
+      ],
+      "seeds": [
+        "deterministic_default",
+        "oracle_diff_seed"
+      ],
+      "checksums": {
+        "rev22_python_rust_parity": "97923c42...",
+        "rev22_non_circular_generalization": "6c2275ef...",
+        "rev22_expressive_behaviors": "b6cc66f6...",
+        "rev22_efficiency": "e88c9b4c..."
+      },
+      "evaluator_version": "rev22_rust_parity_and_generalization.py",
+      "results": "6/6 cue parity (0.000c/0.00000 diff, V04 bit-identical); Violin A/B identity +10.0060/+10.1295 dB; oracle diff-seed bin-LSD 6.664 dB vs 1/3oct 0.430 dB; release knee error 5.0/0.0 ms; debug RTF 0.232-0.262.",
+      "failures": "breath_jet_flute narrow 2.2 kHz air-jet peak exposed 4-band shaper limit (extra=4); stiff-string piano HNR shifted -0.58 -> -2.44 dB; pretty JSON cues ~90 KB/s.",
+      "uncertainties": "Synthetic-only evidence; V18 listening package artifacts/rev22-listening/ remains NOT_RUN.",
+      "next_action": "Evaluate real recordings and isolate 4-vs-16 noise-band shaper effects one variable at a time."
+    },
+    {
+      "id": "EXP-REV23-REAL-REV22-BASELINE",
+      "title": "Revision 23 Frozen Real-Recording Baseline Using Unchanged Rev 22 Engine (17 Cases)",
+      "hypothesis": "Establish a preserved first-attempt real-recording baseline before Rev 23 DSP edits, with all supplied external hints recorded explicitly.",
+      "evidence_class": "locally_reproduced_native_rust_assisted_real_development",
+      "status": "PRESERVED_BASELINE_NOT_ISOLATED",
+      "dataset_and_partition": "17 CC-BY-4.0 isolated recordings (TinySOL, GuitarSet, Disklavier, VocalSet) — development evidence only",
+      "configuration": {
+        "engine_revision": 22,
+        "extra_args": [
+          "--adaptive-window",
+          "--follow-pitch"
+        ],
+        "comparison_args": [
+          "--static-harmonics",
+          "--no-texture"
+        ],
+        "supplied_hints": [
+          "--f0 nominal",
+          "--start/--end script detect_active_span (-45 dB)"
+        ]
+      },
+      "source_revision": "engine_revision 22 (report preserved byte-for-byte)",
+      "commands": [
+        "python3 scripts/rev23_eval_real.py --mode freeze-rev22 --out docs/checkpoints/checkpoint9/rev23-real-first-attempt-rev22.json"
+      ],
+      "seeds": [
+        "deterministic_default"
+      ],
+      "checksums": {
+        "report_sha256": "6d58509ab084d629b14c21b0744737ad33f6c45c4eca44adc26095f2c19f3948",
+        "script_sha256": "7db11a4b11f259754359313595dc4e9cdc24f4397b30d6b46d2c94f515706d3e"
+      },
+      "evaluator_version": "scripts/rev23_eval_real.py",
+      "results": "Recomputed from rows: 17/17 dynamic+texture lower 1/3-oct LSD than static+no-texture; medians 5.046 dB vs 14.944 dB. Diagnostic tinysol_violin_g3_mf: env_corr=0.99959, centroid 2434.1 -> 3628.3 Hz (+49.06%), regime=free_decay, interior_drop_db=-11.91.",
+      "failures": "Both controls changed together (harmonic motion AND texture). Bowed tinysol_violin_g3_mf labeled free_decay and +49.06% bright. Real WAVs wiped from /tmp/spectracraft-corpus/ on container restart.",
+      "uncertainties": "Cannot isolate harmonic motion from texture, establish listener preference, prove blind autonomous discovery, or compare against Rev 19 production renderer.",
+      "next_action": "Preserve report byte-for-byte; once approved WAVs return, diagnose tinysol_violin_g3_mf and run controlled 4-way (static/dynamic x texture off/on) comparison."
+    },
+    {
+      "id": "EXP-REV23-PAMIES-VILA-KINEMATICS",
+      "title": "Pàmies-Vilà (2024) Synchronized Cello Kinematics Summary",
+      "hypothesis": "Separate directly measured 3D marker positions from derived bow speed, position, and reversals without equating kinematics to force.",
+      "evidence_class": "physical_measurement_metadata_summary",
+      "status": "PRESERVED_OBSERVATION_ONLY",
+      "dataset_and_partition": "Zenodo 10696680 (CC-BY-4.0), 3 CSV files at 240 fps (Human_Player, Robot_CaseA_tz16mm, Robot_CaseB_tz15mm)",
+      "configuration": {
+        "human_robot_separated": true
+      },
+      "source_revision": "preserved in docs/checkpoints/checkpoint9/rev23-pamies-vila-kinematics.json",
+      "commands": [],
+      "seeds": [],
+      "checksums": {
+        "report_sha256": "e9c4da2ceeb6f39d3128102f8af9d9b682779a0d454fd04d3a04b08f234d1e3c"
+      },
+      "evaluator_version": "optitrack_240fps_derived_summary_v1",
+      "results": "Human: 16322 valid frames, 77 reversals, median speed 0.2107 m/s, bow-bridge 77.95 mm. Robot A (t_z=16mm): 74 reversals, 0.2071 m/s, 79.26 mm. Robot B (t_z=15mm): 74 reversals, 0.2069 m/s, 78.84 mm.",
+      "failures": "Raw CSV/WAV files currently absent locally (/tmp/spectracraft-corpus/ wiped).",
+      "uncertainties": "Bow normal force/pressure, hair tilt/ribbon width, and rosin friction state remain unknown; synchronization and provenance require verification before linking movement to sound.",
+      "next_action": "Verify audio-mocap sync before proposing any causal kinematic-to-acoustic claim."
+    },
+    {
+      "id": "EXP-EXT-GUITAR-PILOT-01",
+      "title": "External Electric-Guitar Pluck-Position & Damage-Localization Python Pilot",
+      "hypothesis": "Physics-aware triangular-pluck dip prediction reduces false damage alarms on natural harmonic nulls vs typical-level rules.",
+      "evidence_class": "external_python_pilot_pending_independent_replication",
+      "status": "NOT_REPLICATED_LOCALLY",
+      "dataset_and_partition": "https://github.com/ZulfadhliM/electric-guitar-samples rev d9d55a600210e40e6531d4b74891771c0a9a3718 (240 WAVs, 1 guitar: 144 single-pickup + 96 combined)",
+      "configuration": {
+        "note": "External pilot figures only; NOT native SpectraCraft evidence."
+      },
+      "source_revision": "external_pilot_reported_in_master_directive",
+      "commands": [],
+      "seeds": [],
+      "checksums": {},
+      "evaluator_version": "external_python_pilot",
+      "results": "Pluck pos: 67/144 ideal vs 113/144 peer templates (mean err 35.6 -> 10.0 mm). 324 natural dips: physics-aware 8.6% false / 30.9% detected vs typical-level 57.7% false / 97.8% detected. Known-time comparator (reuses audio): 141/144 brief vs 8/144 persistent. Blind scan (96 files, 9 dB): 37/96 strong, 19/96 false, 0/96 mild. Retrospective +/-50 ms marker: 40/96 strong, 2/96 false.",
+      "failures": "Single guitar (never count as independent musicians); companion zips/PDFs not present locally; human marker placement unverified.",
+      "uncertainties": "Unfamiliar guitars, unseen pluck positions, pickup confounding, and cue-only repair quality remain untested.",
+      "next_action": "Inspect companion packages if supplied, verify hashes, and replicate one small controlled baseline comparison first."
+    },
+    {
+      "id": "EXP-EXT-STOCHASTIC-100",
+      "title": "External 100-Trial White-Noise Stochastic Spectral Variance Demonstration",
+      "hypothesis": "Independent realizations of identical exponential-power noise yield ~7.88 dB fine-bin RMS difference while broad-band differences stay small unless modulation-specific contrast is measured.",
+      "evidence_class": "external_python_pilot_pending_independent_replication",
+      "status": "NOT_REPLICATED_LOCALLY",
+      "dataset_and_partition": "Synthetic white noise (100 trials), known 20 Hz modulation rate",
+      "configuration": {
+        "modulation_rate_hz": 20.0
+      },
+      "source_revision": "external_pilot_reported_in_master_directive",
+      "commands": [],
+      "seeds": [],
+      "checksums": {},
+      "evaluator_version": "external_python_pilot",
+      "results": "Reported: 7.876 dB fine-bin vs 0.295 dB broad-band; with 20 Hz modulation broad-band 0.324 dB while targeted envelope contrast rose ~0.0025 -> 0.5833.",
+      "failures": "Known-rate demonstration only (not blind modulation search); not yet replicated locally.",
+      "uncertainties": "Sensitive to window, overlap, noise color, duration, SNR, floor, resolution, and aggregation.",
+      "next_action": "Replicate across seeds, windows, noise colors, and blind search conditions in STOCHASTIC_SPECTRAL_VARIANCE.md."
+    },
+    {
+      "id": "EXP-REV23-BLIND-BUNDLE-REPLAY",
+      "title": "Fresh-Process Validated DynamicPerformanceBundle Replay (Cycle 1)",
+      "hypothesis": "A fresh CLI process given only a saved source-free DynamicPerformanceBundle JSON reproduces auto-reconstruct audio bit-identically with zero source-WAV access, and rejects invalid/malformed/oversized bundles before allocation.",
+      "evidence_class": "pending_execution",
+      "status": "IN_PROGRESS",
+      "dataset_and_partition": "Deterministic local string fixture (software evidence only; real CC-BY-4.0 string pending corpus re-acquisition)",
+      "configuration": {
+        "cli": "spectracraft-qa measured-harmonics auto-reconstruct + render-bundle"
+      },
+      "source_revision": "post-rev22 + serde_json 1.0.157 + render-bundle cycle",
+      "commands": [
+        "spectracraft-qa measured-harmonics auto-reconstruct INPUT.wav BUNDLE.json FIRST.wav",
+        "spectracraft-qa measured-harmonics render-bundle BUNDLE.json REPLAY.wav"
+      ],
+      "seeds": [
+        "deterministic_default"
+      ],
+      "checksums": {},
+      "evaluator_version": "sha256 + sample-by-sample comparison",
+      "results": "NOT_RUN yet — implementing validated render-bundle CLI and unit/CLI boundary tests next.",
+      "failures": "None recorded yet.",
+      "uncertainties": "Deterministic synthetic string fixture establishes software replay boundary only, NOT real-world acoustic fidelity.",
+      "next_action": "Implement DynamicPerformanceBundle::validate() and render-bundle CLI command, run invalid/empty/single/multi-event/silence tests, and record exact outputs."
+    },
+    {
+      "id": "EXP-V18-HUMAN-LISTENING",
+      "title": "Blind Human Perceptual Listening Evaluation (V18)",
+      "hypothesis": "Human listeners prefer improved adaptive reconstruction without synthetic artifacts or loss of performer individuality.",
+      "evidence_class": "human_listening",
+      "status": "NOT_RUN",
+      "dataset_and_partition": "artifacts/rev22-listening/ (4 non-circular cases; gain-matched blind A/B/C)",
+      "configuration": {},
+      "source_revision": "record_revision 22",
+      "commands": [],
+      "seeds": [],
+      "checksums": {},
+      "evaluator_version": "human_blind_review_not_run",
+      "results": "NOT_RUN. A listening package alone establishes no listener result.",
+      "failures": "No human listener responses collected.",
+      "uncertainties": "Hearing differences, playback chain, and blinding protocol not yet executed.",
+      "next_action": "Collect blinded raw and gain-matched listener judgments bound to exact dry WAV SHA-256 digests."
+    }
+  ]
+}

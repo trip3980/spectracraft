@@ -1165,17 +1165,57 @@ fn estimate_wide_f0_autocorr(slice: &[f32], rate: f64, f_min: f64, f_max: f64) -
     Some(rate / tau_ref)
 }
 
+impl DynamicPerformanceBundle {
+    /// Validate bundle schema, source-free guarantee, allocation cap, and every event profile.
+    pub fn validate(&self) -> std::result::Result<(), String> {
+        if self.schema_version != 1 {
+            return Err(format!(
+                "Unsupported DynamicPerformanceBundle schema_version {}",
+                self.schema_version
+            ));
+        }
+        if !self.source_free {
+            return Err("Bundle must remain source_free=true".into());
+        }
+        if self.sample_rate == 0 {
+            return Err("Invalid bundle sample_rate".into());
+        }
+        if self.discovery_mode.trim().is_empty() {
+            return Err("Bundle discovery_mode must not be empty".into());
+        }
+        let max_samples = (self.sample_rate as usize).saturating_mul(3600);
+        if self.total_samples > max_samples {
+            return Err(format!(
+                "Bundle total_samples ({}) exceeds 1-hour cap ({max_samples})",
+                self.total_samples
+            ));
+        }
+        if self.events.len() > 4096 {
+            return Err(format!(
+                "Bundle events count ({}) exceeds limit (4096)",
+                self.events.len()
+            ));
+        }
+        for (idx, ev) in self.events.iter().enumerate() {
+            if ev.sample_rate != self.sample_rate {
+                return Err(format!(
+                    "Bundle event {idx} sample_rate ({}) does not match bundle sample_rate ({})",
+                    ev.sample_rate, self.sample_rate
+                ));
+            }
+            ev.validate()
+                .map_err(|e| format!("Bundle event {idx} invalid: {e}"))?;
+        }
+        Ok(())
+    }
+}
+
 /// Render all events in a validated source-free [`DynamicPerformanceBundle`] into one mono buffer.
 pub fn render_blind_bundle(
     bundle: &DynamicPerformanceBundle,
     enable_texture: bool,
 ) -> std::result::Result<Vec<f32>, String> {
-    if bundle.sample_rate == 0 {
-        return Err("Invalid bundle sample_rate".into());
-    }
-    if !bundle.source_free {
-        return Err("Bundle must remain source_free=true".into());
-    }
+    bundle.validate()?;
     let mut out = vec![0.0_f32; bundle.total_samples];
     for ev in &bundle.events {
         let ev_pcm =
@@ -1802,14 +1842,28 @@ impl DynamicHarmonicProfile {
                     f.rel_harmonics.len()
                 ));
             }
+            if !f.t_s.is_finite() || f.t_s < 0.0 {
+                return Err(format!("Frame {idx}: invalid t_s ({})", f.t_s));
+            }
+            if idx > 0 && f.t_s < self.frames[idx - 1].t_s {
+                return Err(format!(
+                    "Frame {idx}: non-monotonic t_s ({} < {})",
+                    f.t_s,
+                    self.frames[idx - 1].t_s
+                ));
+            }
             if !f.f0_hz.is_finite()
                 || f.f0_hz <= 0.0
                 || !f.rms.is_finite()
                 || f.rms < 0.0
+                || !f.confidence.is_finite()
                 || !f.noise_ratio.is_finite()
                 || !(0.0..=0.95).contains(&f.noise_ratio)
             {
                 return Err(format!("Frame {idx}: invalid scalar field"));
+            }
+            if f.rel_harmonics.iter().any(|v| !v.is_finite()) {
+                return Err(format!("Frame {idx}: non-finite rel_harmonics"));
             }
             if f.ap_weights_4.iter().any(|w| !w.is_finite() || *w < 0.0) {
                 return Err(format!("Frame {idx}: invalid ap_weights_4"));
@@ -2223,5 +2277,124 @@ mod tests {
         // Mismatched frame fine-weight length must be rejected.
         prof.frames[0].ap_weights_fine = Some(vec![1.0; 4]);
         assert!(prof.validate().is_err());
+    }
+
+    #[test]
+    fn validates_and_replays_blind_bundles_across_edge_cases() {
+        let rate = 44_100_u32;
+        let cfg = DynamicAnalysisConfig {
+            adaptive_window: true,
+            follow_pitch: true,
+            noise_bands: 16,
+            max_harmonics: 16,
+            ..Default::default()
+        };
+        let n_total = (f64::from(rate) * 1.4).round() as usize;
+        let note1 = make_synth_tone(
+            rate,
+            1.4,
+            0.05,
+            0.45,
+            220.0,
+            &[(1, 1.0, 0.3), (2, 0.5, 0.5), (3, 0.25, 0.7)],
+            0.0,
+            0.0,
+        );
+        let note2 = make_synth_tone(
+            rate,
+            1.4,
+            0.85,
+            1.30,
+            330.0,
+            &[(1, 1.0, 0.25), (2, 0.6, 0.4), (3, 0.3, 0.6)],
+            0.0,
+            0.0,
+        );
+        let p1 = analyze_dynamic_performance_cues(&note1, rate, 220.0, 0.05, 0.45, &cfg).unwrap();
+        let p2 = analyze_dynamic_performance_cues(&note2, rate, 330.0, 0.85, 1.30, &cfg).unwrap();
+
+        // Empty bundle renders exact silence.
+        let empty = DynamicPerformanceBundle {
+            schema_version: 1,
+            source_free: true,
+            sample_rate: rate,
+            total_samples: 1024,
+            discovery_mode: "blind_autonomous_rms_autocorr".into(),
+            events: vec![],
+        };
+        let empty_pcm = render_blind_bundle(&empty, true).unwrap();
+        assert_eq!(empty_pcm.len(), 1024);
+        assert!(empty_pcm.iter().all(|&s| s == 0.0));
+
+        // Single-event bundle matches direct render_dynamic_performance bit-for-bit.
+        let single = DynamicPerformanceBundle {
+            schema_version: 1,
+            source_free: true,
+            sample_rate: rate,
+            total_samples: n_total,
+            discovery_mode: "blind_autonomous_rms_autocorr".into(),
+            events: vec![p1.clone()],
+        };
+        let direct = render_dynamic_performance(&p1, n_total, true, false, 1.0).unwrap();
+        let via_bundle = render_blind_bundle(&single, true).unwrap();
+        assert_eq!(direct, via_bundle);
+
+        // Multi-event bundle with silence gap keeps gap strictly silent and survives JSON round-trip.
+        let multi = DynamicPerformanceBundle {
+            schema_version: 1,
+            source_free: true,
+            sample_rate: rate,
+            total_samples: n_total,
+            discovery_mode: "blind_autonomous_rms_autocorr".into(),
+            events: vec![p1, p2],
+        };
+        let pcm_a = render_blind_bundle(&multi, true).unwrap();
+        let encoded = serde_json::to_vec(&multi).unwrap();
+        let decoded: DynamicPerformanceBundle = serde_json::from_slice(&encoded).unwrap();
+        let pcm_b = render_blind_bundle(&decoded, true).unwrap();
+        assert_eq!(pcm_a, pcm_b);
+        let gap_lo = (0.50 * f64::from(rate)) as usize;
+        let gap_hi = (0.80 * f64::from(rate)) as usize;
+        assert!(pcm_a[gap_lo..gap_hi].iter().all(|&s| s == 0.0));
+
+        // Invalid bundles must be rejected before allocation/rendering.
+        let mut bad_schema = multi.clone();
+        bad_schema.schema_version = 99;
+        assert!(render_blind_bundle(&bad_schema, true).is_err());
+
+        let mut bad_source_free = multi.clone();
+        bad_source_free.source_free = false;
+        assert!(render_blind_bundle(&bad_source_free, true).is_err());
+
+        let mut bad_rate = multi.clone();
+        bad_rate.sample_rate = 0;
+        assert!(render_blind_bundle(&bad_rate, true).is_err());
+
+        let mut bad_mode = multi.clone();
+        bad_mode.discovery_mode = "   ".into();
+        assert!(render_blind_bundle(&bad_mode, true).is_err());
+
+        let mut bad_len = multi.clone();
+        bad_len.total_samples = (rate as usize).saturating_mul(3601);
+        assert!(render_blind_bundle(&bad_len, true).is_err());
+
+        let mut bad_ev_rate = multi.clone();
+        bad_ev_rate.events[0].sample_rate = 48_000;
+        assert!(render_blind_bundle(&bad_ev_rate, true).is_err());
+
+        let mut bad_ts = multi.clone();
+        bad_ts.events[0].frames[0].t_s = f64::NAN;
+        assert!(render_blind_bundle(&bad_ts, true).is_err());
+
+        let mut bad_ts_order = multi.clone();
+        if bad_ts_order.events[0].frames.len() >= 2 {
+            let t1 = bad_ts_order.events[0].frames[1].t_s;
+            bad_ts_order.events[0].frames[0].t_s = t1 + 0.01;
+            assert!(render_blind_bundle(&bad_ts_order, true).is_err());
+        }
+
+        let mut bad_harm = multi;
+        bad_harm.events[0].frames[0].rel_harmonics[0] = f64::NAN;
+        assert!(render_blind_bundle(&bad_harm, true).is_err());
     }
 }

@@ -1,6 +1,6 @@
 # SpectraCraft native Rust integration: restart context
 
-Updated: December 20, 2026. Record revision: 21. Package: 1.0.0.
+Updated: December 20, 2026. Record revision: 22. Package: 1.0.0.
 
 ## Objective
 
@@ -127,15 +127,31 @@ Use the shared Rust session/ledger/jobs architecture (`AppSession` + `JobRunner`
   - Unoptimized debug build: `1s RTF = 0.232`, `2s RTF = 0.255`, `4s RTF = 0.262` (O(N) scaling); pretty JSON cues `~90 KB/s` (`~51%` of raw f32 PCM).
 - **Local Blind Listening Package**: `artifacts/rev22-listening/` (4 non-circular cases, gain-matched WAVs gitignored, blind `A/B/C` + `UNBLIND_KEY.json`, SVG spectrograms via native Rust `spectracraft-qa spectrogram`; status **`NOT_RUN`**).
 
+## Research Continuity & Part A Documentation Imprint (`B1`–`B11`, 2026-12-20; Rev 23 NOT declared complete)
+
+- **Permanent Principles & Canonical Records**:
+  - Bible principles **`B1`–`B11`**: [`../../SPECTRACRAFT_BIBLE.md`](../../SPECTRACRAFT_BIBLE.md#permanent-research-and-reconstruction-principles-b1b11) (Section 14)
+  - Research charter: [`../research/ACOUSTIC_RESEARCH_CHARTER.md`](../research/ACOUSTIC_RESEARCH_CHARTER.md)
+  - Experiment registry: [`../research/EXPERIMENT_REGISTRY.json`](../research/EXPERIMENT_REGISTRY.json)
+  - Doc verifier: `node scripts/verify-research-docs.mjs`
+- **Verified Local Source Identity**:
+  - `spectracraft-mono/SOURCE-SHA256.json`: `72/72` matching (`7949e508...`; refreshed from `3e8b0051...` for uncompiled `DynamicPerformanceBundle::validate()` / `render-bundle` edits in `measured_harmonics.rs` and `bin/spectracraft-qa.rs`; expanded from `70` by `baseline_repeatability.rs` and `measured_harmonics.rs`)
+  - `Cargo.lock`: `5b9e2932...`; `src-tauri/Cargo.lock`: `fb73db5e...` (strictly `serde_json 1.0.150 -> 1.0.157` clearing 3 advisories)
+  - Frozen contracts untouched: `criteria.json` (`32e0ac43...`), `manifest.json` (`3898076b...`), `coverage-matrix.json` (`d7cf379e...`)
+  - Reference remote SHA noted in directive: `36f05e54d147c19cdab7a0d835ca11c5c3f42013` (not verifiable remotely without `.git`/auth)
+- **Partial Revision 23 Artifacts Preserved (NOT Complete)**:
+  - `docs/checkpoints/checkpoint9/rev23-real-first-attempt-rev22.json` (`6d58509a...`): 17 CC-BY-4.0 cases on Rev 22 engine with supplied nominal `--f0` and script boundaries (`17/17` dyn+tex < static+no-tex; medians `5.046` vs `14.944 dB`; both controls changed simultaneously; `tinysol_violin_g3_mf` `env_corr = 0.99959`, centroid `+49.06%`, labeled `free_decay`).
+  - `docs/checkpoints/checkpoint9/rev23-pamies-vila-kinematics.json` (`e9c4da2c...`): OptiTrack 240 fps human vs robot separated; bow pressure/tilt/friction remain unknown.
+
 ## Unresolved matters
 
-- Zero real audio corpus WAVs exist in this container (`CORPUS_FILES = 0`): physical violin pair, same-violin-two-players real recordings, and room-miked Tier B (`Step S6`) remain `NOT_RUN`.
-- Remote GitHub Actions execution of `.github/workflows/spectracraft-mono-fast.yml` (`NOT_RUN`, no `.git`/auth).
-- Narrowband stochastic shaping (`breath_jet_flute` `2.2 kHz` air jet -> expand 4 bands to 12–16 ERB/1/3-octave bands), stiff-string piano inter-harmonic noise mask, and compact binary/minified cue serialization (`< 5%` PCM size).
-- `SOURCE-SHA256.json` (`34d431e7...`) intentionally not refreshed until deliberate manifest sync; `V18` human listening (`NOT_RUN`).
+- Zero real audio corpus WAVs exist locally after container restart wiped `/tmp/spectracraft-corpus/` (`CORPUS_FILES = 0`), and no Rust toolchain (`rustc`/`cargo`) is installed in this fresh container: real-recording blind/assisted tests, controlled 4-way runs, physical violin pair, same-violin-two-players real recordings, room-miked Tier B (`Step S6`), and Rust verification of the bundle-replay edits remain `BLOCKED`/`NOT_RUN`.
+- Remote GitHub Actions statuses (directive noted Fast Verify `50727642216` succeeded, Full CI `50727642255` in progress) require checking on GitHub for the pushed SHA.
+- `V18` human listening remains strictly `NOT_RUN` (a listening package alone establishes no listener result).
 
-## Exact continuation point (`record_revision: 22`)
+## Exact continuation point (`record_revision: 22` + Part A + uncompiled Cycle 1 edits)
 
-Provide approved real physical violin WAVs (TinySOL / Medley-solos-DB / Pàmies-Vilà or matched pair) to execute `spectracraft-qa measured-harmonics analyze-render` on real acoustic performances, expand the 4-band Parseval shaper to 12–16 ERB/1/3-octave bands (fixing narrowband air-jet texture), switch dynamic cue export to compact binary/minified format, refresh `SOURCE-SHA256.json`, and run `spectracraft-mono-fast.yml` on GitHub Actions.
+`DynamicPerformanceBundle::validate()` and `spectracraft-qa measured-harmonics render-bundle BUNDLE.json REPLAY.wav [--no-texture]` are written and lexically balanced in `measured_harmonics.rs` and `bin/spectracraft-qa.rs` (manifest `7949e508...`). Next: run GitHub Actions (`.github/workflows/spectracraft-mono-fast.yml`) or a host with Rust `1.100.0` to compile, run `measured_harmonics` / `baseline_repeatability` / `repeat-baseline --slot all` / `clippy` / `fmt --check`, execute isolated fresh-process `render-bundle` replay and controlled 4-way synthetic string comparison, record results in `EXPERIMENT_REGISTRY.json`, and save a verified post-test recovery checkpoint.
+
 
 

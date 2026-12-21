@@ -100,6 +100,19 @@ pub const PIPELINE_ORDER: [Stage; 5] = [
 ];
 ```
 
+### Research Boundaries and Permanent Principles Reconciliation (`B1`–`B11`)
+- The canonical nine invariants and five-stage production pipeline above remain authoritative and unchanged. Permanent scientific principles **`B1`–`B11`** (`SPECTRACRAFT_BIBLE.md` Section 14) govern evidence quality, experimental hygiene, and long-term research tracked in `docs/research/ACOUSTIC_RESEARCH_CHARTER.md` and `docs/research/EXPERIMENT_REGISTRY.json`.
+- **Source evidence vs. synthesis vs. experimental controls vs. evaluation:**
+  - *Source evidence* (`OriginalAsset`, `ReferenceShape`) records immutable observations and provenance without entering downstream synthesis.
+  - *Production synthesis* (`Stage 1` neutral `Profile A0` defaults) generates source-free audio from documented parameters and preserves the previous verified renderer for direct comparison (`B2`, `B3`).
+  - *Experimental controls* (e.g., `measured_harmonics.rs`, blind event discovery, `DynamicPerformanceBundle` replay, 4-way `static/dynamic × texture off/on` ablations) stay explicitly opt-in and isolated from production defaults until real-world and human listening evidence justify promotion (`B8`, `B11`).
+  - *Independent evaluation* (`spectracraft-qa` scorers, external evaluators, listening protocols) never shares hidden labels with blind analysis and never weakens frozen `criteria.json` (`B6`, `B8`).
+- **Unbuilt capabilities labeled as research requirements (not active production behavior):**
+  - *Prediction* (forward physical-gesture prediction prior to hearing a recording) — Research Requirement (`RD-RESEARCH-004`).
+  - *Creation* (blank-session physical-parameter instrument design and cross-melody gesture transfer without reference audio) — Research Requirement (`RD-RESEARCH-005`). Creative variation MUST NEVER enter faithful single-source reconstruction automatically.
+  - *Autonomous multi-event blind reconstruction promotion* (promoting `auto-reconstruct` / `render-bundle` from experimental CLI to default production path) — Research Requirement pending real-recording, damage-control, and `V18` listening evidence (`RD-RESEARCH-001`).
+  - *No genuine conflict with the nine invariants:* `B1`–`B11` reinforce invariants 1–9. Any future proposal that alters Stage 1 production defaults, `ReferenceShape` ownership, or fresh-signal constraints requires an explicit spec amendment before changing production code.
+
 ---
 
 ## 03. Data Ownership, Timeline, and Evidence

@@ -881,6 +881,21 @@ Remediation verification:
 Next concrete action: Supply approved real physical violin WAVs (TinySOL / Medley-solos-DB / Pamies-Vila) for native Rust evaluation, upgrade 4-band Parseval shaper to 12-16 ERB/1/3-octave bands for narrowband air-jet texture, add compact binary/minified cue serialization, and refresh SOURCE-SHA256.json.
 ```
 
+### Part A Research Continuity Imprint (`B1`–`B11`), `serde_json` Audit Sync & Partial Rev 23 Reconciliation (`record_revision: 22` + Part A — 2026-12-20)
+
+```text
+Finding IDs: Part A Permanent Research Principles (B1-B11), Canonical Research Charter & Experiment Registry, Doc Verifier, Stale 70/70 Inventory Wording Cleanup, Cycle 1 Prep (DynamicPerformanceBundle replay)
+Bible requirement IDs: B1-B11, SC-CONTINUITY-01, SC-EVIDENCE-01, SC-CRAFT-02, SC-ROADMAP-01, SC-REGRESS-01
+Implementation status: Documentation imprinted & verified (local); Rev 23 NOT declared complete; Cycle 1 bundle replay next
+Remediation verification:
+  - Governing docs updated: SPECTRACRAFT_BIBLE.md (Section 14 B1-B11, SC-CRAFT-02 inventory wording, Section 19 resume protocol), SPECTRACRAFT_SPEC.md (Section 02 B1-B11 reconciliation & unbuilt research labels), GEMINI.md (Rule 7 inventory wording, Rule 11 startup/end-of-session obligation), docs/research/ACOUSTIC_RESEARCH_CHARTER.md, docs/research/EXPERIMENT_REGISTRY.json, docs/audio-integration/{LIVING_ROADMAP.md (RD-RESEARCH-001..006), PROTECTED_REGRESSION_REGISTRY.md, VERIFICATION_MATRIX.md, STATUS.json, RECALL.md}, AUDIT_PROGRESS.md, scripts/verify-research-docs.mjs
+  - Verified source identity: SOURCE-SHA256.json 72/72 (7949e508... refreshed from 3e8b0051... for uncompiled DynamicPerformanceBundle::validate() / render-bundle edits in measured_harmonics.rs and bin/spectracraft-qa.rs), Cargo.lock (5b9e2932...), src-tauri/Cargo.lock (fb73db5e... — strictly serde_json 1.0.150 -> 1.0.157), criteria.json (32e0ac43...), manifest.json (3898076b...), coverage-matrix.json (d7cf379e...)
+  - Verified pre-code Part A checkpoint: checkpoints/recovery-rev22-part-a-docs.tar.gz (332K, 18 files, sha256sum -c OK, clean extraction verified)
+  - Recomputed partial Rev 23 evidence (preserved byte-for-byte, NOT complete): rev23-real-first-attempt-rev22.json (6d58509a...): 17/17 dyn+tex < static+no-tex, medians 5.046 vs 14.944 dB (both controls changed together; tinysol_violin_g3_mf env_corr=0.99959, centroid +49.06%, free_decay); rev23-pamies-vila-kinematics.json (e9c4da2c...): human/robot separated, force/tilt/friction unknown
+  - Blockers: /tmp/spectracraft-corpus/ wiped on container restart (0 real WAVs locally); Rust toolchain absent in fresh container (uncompiled bundle-replay edits need CI or local rustc 1.100.0); no .git/auth for remote GitHub main/Actions refresh; V18 human listening NOT_RUN
+Next concrete action: Push to GitHub and run .github/workflows/spectracraft-mono-fast.yml (or run locally with rustc 1.100.0) to compile & verify measured_harmonics, baseline_repeatability, repeat-baseline --slot all, clippy, fmt, and fresh-process render-bundle replay.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

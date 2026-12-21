@@ -48,15 +48,33 @@
       "efficiency_report": "docs/checkpoints/checkpoint9/rev22-efficiency.json (e88c9b4c..., unoptimized debug build): 1s RTF=0.232, 2s RTF=0.255, 4s RTF=0.262 (linear scaling); pretty JSON cues ~90 KB/s (~51% of raw f32 PCM; compact binary/minified encoding recommended next)"
     },
     "listening_package": "artifacts/rev22-listening/ (4 non-circular cases, gain-matched WAVs gitignored, blind A/B/C + UNBLIND_KEY.json, native Rust SVG spectrograms; status=NOT_RUN)",
-    "active_blockers_and_not_run": "NO real audio WAVs present locally (CORPUS_FILES=0): physical violin pair, same-violin-two-players real recordings, and room-miked Tier B (Step S6) remain NOT_RUN; GitHub Actions remote execution of spectracraft-mono-fast.yml NOT_RUN (no .git/auth); V18 human perceptual listening NOT_RUN; SOURCE-SHA256.json (34d431e7...) intentionally NOT refreshed yet until deliberate manifest update.",
+    "active_blockers_and_not_run": "NO real audio WAVs present locally (CORPUS_FILES=0 after container restart wiped /tmp/spectracraft-corpus/) and NO Rust toolchain present in this fresh container (rustc/cargo missing after reset): physical violin pair, same-violin-two-players real recordings, Rev 23 real-audio reruns, and room-miked Tier B (Step S6) remain BLOCKED/NOT_RUN; remote GitHub Actions statuses (directive noted Fast Verify 50727642216 success, Full CI 50727642255 in progress on 36f05e54d147c19cdab7a0d835ca11c5c3f42013) cannot be refreshed inside this detached workspace (no .git/auth); V18 human perceptual listening NOT_RUN; SOURCE-SHA256.json refreshed to 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871) for uncompiled DynamicPerformanceBundle::validate() / render-bundle edits in measured_harmonics.rs and bin/spectracraft-qa.rs (lexical balance OK; cargo test/clippy/fmt NOT RUN pending Rust toolchain).",
     "perceptual_listening_v18": "NOT_RUN"
+  },
+  "research_continuity": {
+    "bible_principles": "SPECTRACRAFT_BIBLE.md#permanent-research-and-reconstruction-principles-b1b11",
+    "charter": "docs/research/ACOUSTIC_RESEARCH_CHARTER.md",
+    "experiment_registry": "docs/research/EXPERIMENT_REGISTRY.json",
+    "doc_verifier": "node scripts/verify-research-docs.mjs",
+    "reference_remote_commit_from_directive": "36f05e54d147c19cdab7a0d835ca11c5c3f42013",
+    "source_manifest_inventory": "72/72 verified (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871; includes uncompiled bundle-replay edits in measured_harmonics.rs and bin/spectracraft-qa.rs)",
+    "cargo_lock_sha256": "5b9e2932e7bea57b79174c5d8d870a362e50f188ce94ceef323606e75cc5cc2b",
+    "src_tauri_cargo_lock_sha256": "fb73db5e752a06c0084e61aca5a44ef53241ebb757709e019a700ed6ef2e47e2",
+    "cargo_lock_change_note": "Strictly serde_json 1.0.150 -> 1.0.157 patching 3 upstream advisories; all other pins unchanged.",
+    "partial_rev23_artifacts_not_complete": [
+      "docs/checkpoints/checkpoint9/rev23-real-first-attempt-rev22.json (6d58509ab084d629b14c21b0744737ad33f6c45c4eca44adc26095f2c19f3948; 17/17 dyn+tex < static+no-tex, medians 5.046 vs 14.944 dB; both controls changed together)",
+      "docs/checkpoints/checkpoint9/rev23-pamies-vila-kinematics.json (e9c4da2ceeb6f39d3128102f8af9d9b682779a0d454fd04d3a04b08f234d1e3c; human/robot separated; force/tilt/friction unknown)"
+    ],
+    "active_experiment_id": "EXP-REV23-BLIND-BUNDLE-REPLAY",
+    "recovery_checkpoint_base": "checkpoints/recovery-rev22-rust-and-generalization.tar.gz",
+    "next_exact_command": "spectracraft-qa measured-harmonics auto-reconstruct INPUT.wav BUNDLE.json FIRST.wav && spectracraft-qa measured-harmonics render-bundle BUNDLE.json REPLAY.wav"
   },
   "receiving_worktree": {
     "branch": "detached_or_exported_workspace_no_dot_git",
-    "head": "post-d98a82fe-rev22-native-rust-measured-harmonics-parity-and-non-circular-generalization",
-    "uncommitted_diff_identity": "Cargo.lock:abca9566...; src-tauri/Cargo.lock:95da492d...; spectracraft-mono/SOURCE-SHA256.json:34d431e7...; measured_harmonics.rs:f737c4a8...; baseline_repeatability.rs:96eda9f7...; lib.rs:ad8b16ab...; bin/spectracraft-qa.rs:c3d85ee5...; spectracraft-mono-fast.yml:52a33144...; rev22_rust_parity_and_generalization.py:ccfeafc7...",
+    "head": "post-36f05e54-part-a-research-continuity-and-serde-json-1.0.157-audit",
+    "uncommitted_diff_identity": "Cargo.lock:5b9e2932...; src-tauri/Cargo.lock:fb73db5e...; spectracraft-mono/SOURCE-SHA256.json:7949e508... (72/72); criteria.json:32e0ac43...; manifest.json:3898076b...; coverage-matrix.json:d7cf379e...",
     "reconciled_at": "2026-12-20",
-    "status": "REV19_40_OF_40_PRESERVED_REV20_FROZEN_REV21_DYNAMIC_PYTHON_AND_UNSEEN_PASS_RUST_COMPILE_BLOCKED_MISSING_TOOLCHAIN"
+    "status": "REV19_40_OF_40_PROTECTED_REV22_PARITY_VERIFIED_PARTIAL_REV23_RECONCILED_PART_A_IMPRINTED_CORPUS_ABSENT"
   },
   "architecture_decision": {
     "status": "ENFORCED_IN_CODE",
@@ -1638,7 +1656,7 @@
       "phase": "P5"
     }
   ],
-  "next_action": "BLOCKED locally on missing Rust toolchain (cargo/rustc/rustup wiped by container reset). Push .github/workflows/spectracraft-mono-fast.yml (aebba841...) to GitHub OR restore Rust 1.100.0 locally (CARGO_TARGET_DIR=/tmp/spectracraft-target, CARGO_INCREMENTAL=0, CARGO_BUILD_JOBS=2) to: (1) compile & test Phase 1 baseline_repeatability + spectracraft-qa repeat-baseline --slot all, (2) refresh SOURCE-SHA256.json, (3) compile & test DynamicHarmonicProfile parity in measured_harmonics.rs behind an opt-in experimental flag, and (4) run the 4-way & identity comparison on a real physical violin pair (preserving rev 19 production defaults until real + perceptual checks pass).",
+  "next_action": "Run First Engineering Cycle after Part A: add validated DynamicPerformanceBundle::validate() and opt-in `spectracraft-qa measured-harmonics render-bundle BUNDLE.json OUT.wav [--no-texture]` CLI replay, test invalid/empty/single-event/multi-event/silence cases and fresh-process replay on a deterministic string fixture (real WAVs currently absent from /tmp/spectracraft-corpus/), keep Rev 19 production defaults untouched, refresh SOURCE-SHA256.json and doc checks, and save a verified recovery checkpoint.",
   "update_policy": [
     "Update RECALL.md and STATUS.json together and increment record_revision after meaningful progress.",
     "Preserve history and identify superseded evidence; never overwrite newer implementation status during package import.",

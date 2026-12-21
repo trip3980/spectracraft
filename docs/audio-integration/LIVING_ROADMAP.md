@@ -412,3 +412,86 @@ Broad multi-family qualification sweeps (`22`-case canonical + `37`-case clean +
 9. **Measurable completion criteria**: Explicit human listening sign-off bound to exact `dry.sha256` digests across all claimed source families (`V18 = PASS`) plus physical desktop/mobile hardware smoke logs (`V16 = PASS`, `V17 = PASS`).
 10. **Relevant Bible requirement identifiers**: `SC-GOV-03`, `SC-GOV-04`, `SC-PLATFORM-02`, `SC-VERIFY-04`.
 11. **Dependencies on other development objectives**: `RD-ACOUSTIC-001`, `RD-POLY-001`, `RD-PLAT-001`, `RD-PKG-001`.
+
+---
+
+## 3. Acoustic Research Charter Workstreams (`B1`–`B11` · `docs/research/ACOUSTIC_RESEARCH_CHARTER.md`)
+
+#### `RD-RESEARCH-001` — Blind Multi-Event Cue Replay & Controlled Four-Way Attribution (First Milestone)
+1. **Persistent tracking identifier**: `RD-RESEARCH-001`
+2. **Supporting evidence or research rationale**: `auto-reconstruct` writes a `DynamicPerformanceBundle` and renders in memory while `render-cues` reads only a single `DynamicHarmonicProfile`; the 17-case Rev 22 real baseline (`rev23-real-first-attempt-rev22.json`, medians `5.046` vs `14.944 dB`) changed both harmonic motion and texture simultaneously and supplied nominal `--f0` and script-derived boundaries.
+3. **Current implementation status & `SC-GOV-05` class**: `In Progress` (Cycle 1 deterministic bundle replay active; real CC-BY-4.0 rerun blocked on missing `/tmp/spectracraft-corpus/`) · `Research hypothesis` & `Development recommendation`.
+4. **Affected components**: `spectracraft-mono/src/measured_harmonics.rs`, `spectracraft-mono/src/bin/spectracraft-qa.rs`, `docs/research/EXPERIMENT_REGISTRY.json`.
+5. **Development priority**: `P0` (First experimental engineering milestone after Part A, strictly isolated from Rev 19 production defaults).
+6. **Implementation prerequisites**: Part A documentation imprint & doc verifier green; Rust toolchain (`rustc 1.100.0`).
+7. **Expected engineering benefit**: Proves whether a fresh process given only a saved source-free bundle reproduces multi-event audio bit-identically and isolates harmonic motion vs texture vs interaction via controlled 4-way tests.
+8. **Potential regression risks**: None to Rev 19 production defaults if kept strictly inside opt-in `measured_harmonics` CLI; bundle parser must validate bounds before allocation.
+9. **Measurable completion criteria**: Validated `render-bundle` CLI passes invalid/empty/single/multi-event/silence tests; fresh-process replay matches bit-identically on deterministic string fixture; on approved clean strings (once corpus returns), blind vs assisted & controlled 4-way (`static/dynamic × texture off/on`) and `tinysol_violin_g3_mf` centroid/regime diagnostics are recorded without filename tuning.
+10. **Relevant Bible requirement identifiers**: `B1`, `B2`, `B3`, `B5`, `B8`, `B10`, `B11`, `SC-DSP-01`, `SC-VALIDATE-01`.
+11. **Dependencies on other development objectives**: `RD-STRINGS-01` (completed), approved CC-BY-4.0 corpus re-acquisition for real-recording steps.
+
+#### `RD-RESEARCH-002` — Mathematical Controls & Stochastic Spectral Variance Verification
+1. **Persistent tracking identifier**: `RD-RESEARCH-002`
+2. **Supporting evidence or research rationale**: Part C identifies five controls: triangular pluck nulls (`sin(nπp)/n²`), linear ambiguity (`Y(f)=E(f)B(f)R(f)+N(f)`), cross-band envelope motion vs static magnitude, exponential-power Rayleigh/log variance (`π²/6` ≈ `5.57 dB` σ / `7.88 dB` RMS diff), and dynamic synthesis energy conservation (`m x'' + b x' + k x = F(t)`).
+3. **Current implementation status & `SC-GOV-05` class**: `Pending` (external 100-trial demo not yet replicated locally) · `Research hypothesis`.
+4. **Affected components**: `docs/research/ACOUSTIC_RESEARCH_CHARTER.md`, `docs/research/EXPERIMENT_REGISTRY.json`, future `docs/research/STOCHASTIC_SPECTRAL_VARIANCE.md` & `MATHEMATICAL_DERIVATIONS.md`.
+5. **Development priority**: `P2`.
+6. **Implementation prerequisites**: `RD-RESEARCH-001` baseline replay complete.
+7. **Expected engineering benefit**: Separates genuine harmonic/texture errors from stochastic realization noise and documents fundamental waveform-only identifiability limits.
+8. **Potential regression risks**: Never convert pilot numbers into hard-coded pass thresholds or filename exceptions.
+9. **Measurable completion criteria**: Local reproducible verification across seeds, windows, noise colors, durations, and blind vs known-rate modulation searches recorded with negative cases.
+10. **Relevant Bible requirement identifiers**: `B5`, `B6`, `B8`.
+11. **Dependencies on other development objectives**: `RD-RESEARCH-001`.
+
+#### `RD-RESEARCH-003` — Independent Guitar Study Replication & Damage-Localization Controls
+1. **Persistent tracking identifier**: `RD-RESEARCH-003`
+2. **Supporting evidence or research rationale**: External Python pilot on `ZulfadhliM/electric-guitar-samples` (240 WAVs, 1 guitar) reported pluck-position matching (`67/144` ideal vs `113/144` peer), natural-dip false alarms (`8.6%` physics-aware vs `57.7%` typical-level), and blind vs `±50 ms` marker localization on 96 files; companion PDFs/zips are absent locally.
+3. **Current implementation status & `SC-GOV-05` class**: `Pending` (external pilot only; NOT replicated locally) · `Research hypothesis`.
+4. **Affected components**: Future isolated research scripts & `docs/research/EXPERIMENT_REGISTRY.json`.
+5. **Development priority**: `P2`.
+6. **Implementation prerequisites**: Approved dataset acquisition with verified hashes and inspection of any supplied companion scripts before execution.
+7. **Expected engineering benefit**: Separates genuine damage detection from natural pluck nulls and quantifies harms/benefits of blind vs offset vs user-marked repair searches.
+8. **Potential regression risks**: Single-guitar data must not be treated as cross-instrument proof; audio-reusing comparators cannot establish source-free repair.
+9. **Measurable completion criteria**: Controlled baseline + paired blind / accurate / offset / sham / user-marked benchmark reporting false alarms/clip & /min, missed events, wrong locations, healthy-region damage, and separate cue-only repair quality.
+10. **Relevant Bible requirement identifiers**: `B1`, `B6`, `B7`, `B8`, `B9`.
+11. **Dependencies on other development objectives**: `RD-RESEARCH-001`.
+
+#### `RD-RESEARCH-004` — Forward Physical-Gesture Prediction Experiments
+1. **Persistent tracking identifier**: `RD-RESEARCH-004`
+2. **Supporting evidence or research rationale**: Answering Research Question 2 (*Prediction*): predict audible changes before hearing a new recording when varying pluck location, bow motion, excitation strength, damping, or material one variable at a time; check Pàmies-Vilà cello sync (`rev23-pamies-vila-kinematics.json` keeps human/robot separate; force/tilt/friction unknown).
+3. **Current implementation status & `SC-GOV-05` class**: `Not Started` · `Deferred development` & `Research hypothesis`.
+4. **Affected components**: `docs/research/ACOUSTIC_RESEARCH_CHARTER.md`, `docs/research/EXPERIMENT_REGISTRY.json` (kept strictly outside production defaults).
+5. **Development priority**: `P3`.
+6. **Implementation prerequisites**: `RD-RESEARCH-001` complete; verified synchronization and provenance for physical measurements.
+7. **Expected engineering benefit**: Tests true causal acoustic generalization rather than descriptive curve fitting.
+8. **Potential regression risks**: Equating marker position with force or overfitting one instrument/sensor.
+9. **Measurable completion criteria**: Frozen pre-reveal predictions (direction, magnitude, uncertainty) compared against simpler templates across held-out sensors/players/instruments.
+10. **Relevant Bible requirement identifiers**: `B4`, `B6`, `B8`, `B9`.
+11. **Dependencies on other development objectives**: `RD-RESEARCH-001`, `RD-RESEARCH-002`.
+
+#### `RD-RESEARCH-005` — Blank-Session Original Sound Creation & Gesture Transfer
+1. **Persistent tracking identifier**: `RD-RESEARCH-005`
+2. **Supporting evidence or research rationale**: Answering Research Question 3 (*Creation*): design an original physically specified resonator/excitation/gesture with zero reference audio or saved performance cues accessible, and test the six-note 95 ms hesitation gesture transfer across melody and tempo.
+3. **Current implementation status & `SC-GOV-05` class**: `Not Started` · `Deferred development`.
+4. **Affected components**: Separate blank-session research experiment records (`docs/research/EXPERIMENT_REGISTRY.json`; creative variation never enters faithful reconstruction automatically).
+5. **Development priority**: `P3`.
+6. **Implementation prerequisites**: `RD-RESEARCH-001` complete and strict isolation from user/reference sessions.
+7. **Expected engineering benefit**: Tests whether physical parameters and expressive timing gestures generalize cleanly to original sound design.
+8. **Potential regression risks**: Inferring historical originality from unfamiliarity alone, or leaking creative defaults into Stage 1 faithful reconstruction.
+9. **Measurable completion criteria**: Reproducible blank-session parameters, units, assumptions, original score, seed, rendered examples, body-vs-gesture swap matrix, fixed-ms vs beat-relative timing test, and separate listener judgments (`NOT_RUN` until collected).
+10. **Relevant Bible requirement identifiers**: `B2`, `B4`, `B6`, `B8`, `B9`.
+11. **Dependencies on other development objectives**: `RD-RESEARCH-001`.
+
+#### `RD-RESEARCH-006` — Literature Review, Prior-Art Matrix, Comparative Benchmarks & Publication Records
+1. **Persistent tracking identifier**: `RD-RESEARCH-006`
+2. **Supporting evidence or research rationale**: Part F mandates traceable primary literature (Serra & Smith 1990, Serra 1997, McAulay & Quatieri, 1999 timbre study, 2016 adaptive quasi-harmonic, Engel et al. DDSP 2020, 2023 H+N bandwidth extension, AudioSR, inverse acoustics, modal synthesis, auditory neuroscience), isolated comparators, statistical pre-registration, and provisional publication drafting kept private.
+3. **Current implementation status & `SC-GOV-05` class**: `In Progress` (`ACOUSTIC_RESEARCH_CHARTER.md` & `EXPERIMENT_REGISTRY.json` active; remaining 14 docs deferred until populated with real evidence) · `Mandatory requirement`.
+4. **Affected components**: `docs/research/*`.
+5. **Development priority**: `P2` (Incremental; no empty placeholder files).
+6. **Implementation prerequisites**: Real bibliographic verification before adding citations (zero fabricated citations or results).
+7. **Expected engineering benefit**: Grounds novelty, prior-art boundaries, statistical power, and publication claims honestly while keeping usefulness, novelty, and patentability distinct.
+8. **Potential regression risks**: Empty placeholder docs or unverified citations; external disclosure without authorization.
+9. **Measurable completion criteria**: Each `docs/research/*.md` file added only when substantive verified content arrives; provisional title/subtitle retained; all listener claims strictly `NOT_RUN` until collected.
+10. **Relevant Bible requirement identifiers**: `B6`, `B8`, `B9`, `B10`.
+11. **Dependencies on other development objectives**: Incremental alongside `RD-RESEARCH-001..005`.
+

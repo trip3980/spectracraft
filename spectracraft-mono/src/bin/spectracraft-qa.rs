@@ -1896,12 +1896,42 @@ fn run() -> Result<()> {
                 "output_sha256": spectracraft_mono::app_session::sha256_f32_slice(&rendered),
             }))
         }
+        ["measured-harmonics", "render-bundle", bundle_path, out_wav, rest @ ..] => {
+            let mut enable_texture = true;
+            for flag in rest {
+                match *flag {
+                    "--no-texture" => enable_texture = false,
+                    other => {
+                        return Err(format!("Unknown render-bundle flag '{other}'").into());
+                    }
+                }
+            }
+            let bytes = std::fs::read(bundle_path)?;
+            let bundle: spectracraft_mono::measured_harmonics::DynamicPerformanceBundle =
+                serde_json::from_slice(&bytes)?;
+            bundle.validate()?;
+            let rendered = spectracraft_mono::measured_harmonics::render_blind_bundle(
+                &bundle,
+                enable_texture,
+            )?;
+            spectracraft_mono::write_wav(bundle.sample_rate, &rendered, Path::new(out_wav))?;
+            print_json(&serde_json::json!({
+                "status": "OK",
+                "schema_version": bundle.schema_version,
+                "sample_rate": bundle.sample_rate,
+                "samples": rendered.len(),
+                "events_count": bundle.events.len(),
+                "enable_texture": enable_texture,
+                "output_sha256": spectracraft_mono::app_session::sha256_f32_slice(&rendered),
+            }))
+        }
         _ => Err(concat!(
             "Usage: spectracraft-qa stereo INPUT | engineering INPUT | measure INPUT | spectrogram INPUT OUTPUT.svg | ",
             "repeat-baseline --slot <SLOT|all> [--manifest PATH] [--corpus-dir DIR] [--json-out PATH] | ",
             "measured-harmonics analyze-render INPUT.wav OUT_CUES.json OUT_RENDER.wav --f0 HZ [--start S] [--end S] [--hop-s H] [--inharmonicity B] [--auto-inharmonicity] [--noise-bands N] [--max-harmonics K] [--gate-quiet-noise] [--compact] [--seed U64] [--gain-scale G] [--no-texture] [--static-harmonics] [--adaptive-window] [--follow-pitch] | ",
             "measured-harmonics auto-reconstruct INPUT.wav OUT_CUES.json OUT_RENDER.wav [--hop-s H] [--noise-bands N] [--max-harmonics K] [--no-auto-inharmonicity] [--no-gate-quiet-noise] [--no-texture] [--pretty] | ",
             "measured-harmonics render-cues CUES.json OUT_RENDER.wav [--samples N] [--no-texture] | ",
+            "measured-harmonics render-bundle BUNDLE.json OUT_RENDER.wav [--no-texture] | ",
             "qualify-sources MANIFEST.json CRITERIA.json OUT_DIR [--case ID] [--pitch-placement off|on] | ",
             "package-qualification-evidence MANIFEST.json CRITERIA.json OUT_DIR [--pitch-placement off|on] | ",
             "generate-coverage-matrix MANIFEST.json OUT_MATRIX.json | ",

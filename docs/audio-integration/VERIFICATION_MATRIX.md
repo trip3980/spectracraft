@@ -205,5 +205,24 @@ Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECAL
 - **Independent `qualify-sources` (`V14` -> `FAIL`, `SC-ACOUSTIC-01` -> `In Progress` / `INCOMPLETE`)**:
   - Canonical 22-case `manifest.json`: `pass=11, fail=2, blocked=0, not_run=9` in `A0` & `A1`; Clean 37-case `clean-reference-manifest.json`: `12` musical `PASS`, `22` musical `FAIL`, `3` musical `NOT RUN` (`0` overall automated `PASS`, `15` overall `NOT RUN`). Live GitHub CI push re-run, `cargo-deny` upstream `unmaintained` advisories, `V16`/`V17` hardware, and `V18` human listening remain open/`NOT_RUN`.
 
+## Permanent Research Principles (`B1`–`B11`) Verification Mapping
+
+Authoritative principle definitions live in [`../../SPECTRACRAFT_BIBLE.md`](../../SPECTRACRAFT_BIBLE.md#permanent-research-and-reconstruction-principles-b1b11) and experiment records in [`../research/EXPERIMENT_REGISTRY.json`](../research/EXPERIMENT_REGISTRY.json). External pilot figures, drafts, synthetic fixtures, and absent recordings never promote a check to production `PASS`.
+
+| Principle | Linked Existing Checks | Proposed Research Check & Current Status |
+| --- | --- | --- |
+| `B1` Preserve the event | `V06`, `V12`, `CSB-*` (`40/40 PASS`) | Natural pluck-null & gap fidelity on real recordings (`RD-RESEARCH-001/003`: `NOT_RUN`) |
+| `B2` Native Rust & GPUI | `V01`, `V08`, `V09`, `V16` | Keep experimental `measured_harmonics` opt-in (`ACTIVE`) |
+| `B3` Source-free rendering | `V04`, `V15` | Fresh-process `render-bundle` replay from saved `DynamicPerformanceBundle` (`IN_PROGRESS` synthetic; real WAV `BLOCKED`) |
+| `B4` Separate knowledge/performance/design | `V05`, `V10` | Shared calibration rollback & zero session leakage (`NOT_RUN`) |
+| `B5` Model motion through time | `V11`, `V12` | Controlled 4-way (`static/dynamic × texture off/on`) & one-variable ablations (`BLOCKED` on real corpus) |
+| `B6` Observation vs inference vs invention | `V14`, `V18` | Separate raw markers vs derived kinematics; verify sync before causal claims (`NOT_RUN`) |
+| `B7` Protect against false repair | `V09` | Paired blind/accurate/offset/sham/user-marked damage localization (`NOT_RUN`) |
+| `B8` Keep scientific claims separate | `V14`, `V15`, `V18` | Maintain distinct statuses across repeatability, fidelity, identity, prediction, creation, listening (`ACTIVE`) |
+| `B9` Learn responsibly | `V01`, provenance audits | Literature/prior-art matrix & blank-session creation (`NOT_RUN`) |
+| `B10` Preserve continuity | `SOURCE-SHA256.json` (`72/72`), checkpoints | `node scripts/verify-research-docs.mjs` + cold-start rehearsal (`ACTIVE`) |
+| `B11` Autonomous steps | `V04`, `V14`, `V18` | Blind vs assisted matched-settings string test; `V18` remains `NOT_RUN` (`BLOCKED` on real corpus) |
+
+
 
 
