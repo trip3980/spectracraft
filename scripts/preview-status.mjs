@@ -171,13 +171,19 @@ function renderHtml(status) {
             <td><code>spectracraft-mono</code></td>
             <td>Strictly UI-free 5-stage DSP, <code>spectracraft-qa</code>, and C-ABI <code>plugin-ffi</code></td>
           </tr>
+          <tr>
+            <td>Isolated Causal Physics Lab</td>
+            <td><code>research/spectracraft-causal-lab</code></td>
+            <td>Track B Laws 1–24 Physics, Vector Engine &amp; 7-Gate Perceptual Guardrails</td>
+          </tr>
         </tbody>
       </table>
       <h2>Native Build &amp; Run Commands</h2>
       <pre>cargo run --locked -p spectracraft-gpui -- [optional-input.wav]
 cargo test --locked -p spectracraft-gpui
 cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
-cargo check --locked --manifest-path src-tauri/Cargo.toml</pre>
+cargo check --locked --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml</pre>
     </main>
   </body>
 </html>

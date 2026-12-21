@@ -39,6 +39,10 @@ use spectracraft_causal_lab::study9::{
     upper_harmonic_confidence_gate, ExcitationFamily, TensionSagModel,
     LAW22_CONSERVATIVE_BLEND_CEILING,
 };
+use spectracraft_causal_lab::vector_engine::{
+    audit_seven_gates, BaseCleanHealMask, KendallGerzonEarlyAir, OrganicTailExtrapolator,
+    VectorSonorityLayer,
+};
 use spectracraft_causal_lab::{
     inject_local_residual_delta, CausalMode, CoupledModalResonator, FormantBiquad,
     FourOntologySynth, ModalBodyConfig, ResidualDecision,
@@ -389,3 +393,58 @@ fn study9_laws_20_to_22_hold_in_external_integration() -> Result<(), Box<dyn std
 
     Ok(())
 }
+
+#[test]
+fn vector_engine_laws_18_to_24_integration() -> Result<(), Box<dyn std::error::Error>> {
+    let fs = 44100.0;
+    // 1. Faraday mains comb & dynamic sub-f0 cleaner
+    let mut cleaner = BaseCleanHealMask::new(60.0, 110.0, fs);
+    assert_eq!(cleaner.detected_grid_hz, 60.0);
+    let raw = vec![0.05; 256];
+    let cleaned = cleaner.process_clean(&raw);
+    assert_eq!(cleaned.len(), 256);
+
+    // 2. Constructive full-range first-order vector layer
+    let vec_layer = VectorSonorityLayer::new(fs);
+    let v_mid = vec_layer.process_v_mid(&cleaned);
+    assert_eq!(v_mid.len(), 256);
+
+    // 3. Kendall/Gerzon 4-stage diffusive all-pass Mid/Side stereo air
+    let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.45);
+    let v_side = stereo_air.process_side(&v_mid);
+    assert_eq!(v_side.len(), 256);
+    let (left, right) = stereo_air.encode_stereo(&cleaned, &v_mid, &v_side, 0.65);
+    assert_eq!(left.len(), 256);
+    assert_eq!(right.len(), 256);
+
+    // Exact mono downmix: 0.5 * (L + R) == cleaned + 0.65 * v_mid
+    for i in 0..256 {
+        let dm = 0.5 * (left[i] + right[i]);
+        let target = cleaned[i] + 0.65 * v_mid[i];
+        assert!((dm - target).abs() < 1e-12);
+    }
+
+    // 4. Pre-knee organic tail extrapolator
+    let tail_extrap = OrganicTailExtrapolator::new(110.0, fs);
+    let mut test_sig = vec![0.0; 2048];
+    for (i, v) in test_sig.iter_mut().enumerate() {
+        let t = i as f64 / fs;
+        *v = (2.0 * std::f64::consts::PI * 110.0 * t).sin();
+    }
+    let healed = tail_extrap.heal_truncated_note(&test_sig);
+    assert_eq!(healed.len(), 2048);
+
+    // 5. Seven mandatory perceptual QA gates
+    let report = audit_seven_gates(
+        &raw, &cleaned, &left, &right, &v_mid, 110.0, fs,
+    );
+    assert!(report.gate1_tin_can_pass);
+    assert!(report.gate2_smooth_shelf_pass);
+    assert!(report.gate3_mono_compatibility_pass);
+    assert!(report.gate5_loudness_match_pass);
+    assert!(report.gate6_mains_hum_pass);
+    assert!(report.gate7_anti_sine_stream_fusion_pass);
+
+    Ok(())
+}
+

@@ -58,6 +58,7 @@
     "doc_verifier": "node scripts/verify-research-docs.mjs",
     "bible_v2_docs": [
       "docs/bible/00_MASTER_PROMPT_V2.md",
+      "docs/bible/00_MASTER_PROMPT_V3.md",
       "docs/bible/01_SPECTRACRAFT_BIBLE.md",
       "docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md",
       "docs/bible/03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md",

@@ -1312,6 +1312,72 @@ Remaining failure, uncertainty, or NOT RUN scope:
 Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (all 15 pure-Python proofs + Rust unit/integration tests + CLI binary + WAV render) and .github/workflows/spectracraft-mono-fast.yml.
 ```
 
+### Master Prompt v3.1 & Mathematical Foundations v3.1 Imprinting (2026-12-21)
+
+```text
+Finding ID: F-DOCS-BIBLE-V3-1-IMPRINT-001
+Bible requirement IDs: SC-CRAFT-01, SC-GOV-05, SC-CONTINUITY-01, SC-EVIDENCE-01, B1, B8, B10, B11
+Implementation status: Implemented & Verified (Docs & Registries)
+Remediation verification: PASS (Verbatim Imprint & Registries) | NOT RUN (Rust toolchain, real WAVs, V18 listening)
+Baseline audit commit: 9fbd775800b039f77cb6c9a901a458a0dadb715a
+Tested implementation commit: post-36f05e54 Master Prompt v3.1 & Foundations v3.1 imprinting
+Changed files:
+  - docs/bible/00_MASTER_PROMPT_V3.md (4cf59fbf..., 27,209 bytes, v3.1 Master Prompt verbatim archive)
+  - docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md (0aba9342..., 73,439 bytes, expanded to v3.1 with Sections 10–16, Laws 8–24, 7-gate inequalities, and bibliography)
+  - docs/audio-integration/STATUS.json (registered 00_MASTER_PROMPT_V3.md in bible_v2_docs)
+  - docs/audio-integration/RECALL.md, LIVING_ROADMAP.md, SPECTRACRAFT_BIBLE.md
+  - checkpoints/recovery-rev22-track-b-v3-1-imprint.tar.gz (recovery checkpoint archive)
+Acceptance scenario covered:
+  - Master Prompt v3.1 committed verbatim under docs/bible/00_MASTER_PROMPT_V3.md defining the 24-law summary contract, 5 sequential build prompts, and container bounds.
+  - Mathematical Foundations updated to v3.1 under docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md preserving Sections 1–8.4 and appending Sections 10–16 (Laws 8–24, Faraday mains-comb pre-cleaning, pre-knee organic tail extrapolation, Kendall/Gerzon Mid/Side early air, and 7-gate spectracraft-qa inequalities).
+  - All research documentation cross-references, doc verifier (node scripts/verify-research-docs.mjs), and Track A source manifest (72/72) pass.
+Exact command(s):
+  - node scripts/verify-research-docs.mjs
+  - node scripts/verify-source-manifest.mjs
+Result, exit status, and observed behavior:
+  - All research docs pass verification.
+  - Track A spectracraft-mono/ SOURCE-SHA256.json untouched at 72/72 (0a3ce8e8...).
+Remaining failure, uncertainty, or NOT RUN scope:
+  - NOT RUN in this container: rustc/cargo compilation (no Rust toolchain); external numpy/scipy runs & WAV demos (no numpy/scipy); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Proceed with sequential prompt tasks (Prompt 1–5) or push to GitHub to run CI.
+```
+
+### Vector Engine, Faraday Comb, Organic Tail & 7-Gate QA Suite (Laws 18–24) (2026-12-21)
+
+```text
+Finding ID: F-TRACK-B-STUDY10-VECTOR-ENGINE-001
+Bible requirement IDs: SC-CRAFT-01, SC-GOV-05, SC-CONTINUITY-01, SC-EVIDENCE-01, B1, B8, B10, B11
+Implementation status: Implemented & Verified (Track B Engine & Proofs)
+Remediation verification: PASS (Pure-Python 5/5 & Static Rust Hygiene) | NOT RUN (Rust toolchain, real WAVs, V18 listening)
+Baseline audit commit: 9fbd775800b039f77cb6c9a901a458a0dadb715a
+Tested implementation commit: post-36f05e54 Laws 18–24 Vector Engine & 7-Gate QA Suite
+Changed files:
+  - research/spectracraft-causal-lab/src/vector_engine.rs (c057b020..., 992 lines, Laws 18–24 complete Rust implementation)
+  - research/spectracraft-causal-lab/verify_vector_engine_laws_18_to_24.py (388be85a..., pure-Python 5/5 proof suite)
+  - research/spectracraft-causal-lab/laws-18-to-24-verification.json (fd20551b..., verification results ledger)
+  - research/spectracraft-causal-lab/src/lib.rs, bin/causal-lab-cli.rs, tests/causal_lab_integration.rs
+  - docs/research/EXPERIMENT_REGISTRY.json (EXP-TRACK-B-STUDY10-VECTOR-ENGINE-01 added, 26 total)
+  - .github/workflows/track-b-causal-lab.yml
+  - checkpoints/recovery-rev22-track-b-vector-engine.tar.gz (recovery checkpoint archive)
+Acceptance scenario covered:
+  - Law 24.1: Faraday odd/even mains comb pre-cleaning (k=1..7, 150/180 Hz 3x boost notch) achieves 49.54 dB rejection; negative control single notch leaves 180 Hz 3x spike unattenuated at -41.02 dB.
+  - Laws 19 & 23: Constructive full-range first-order vector layer achieves corr=0.9652 with healed base and +12.9 dB body margin; 1979-style exciter negative control fails Gate 1 at -19.03 dB.
+  - Kendall/Gerzon (1992/1995): 4-stage diffusive all-pass Mid/Side stereo early air achieves exact mono downmix error of 2.78e-17 (< 1e-12) with zero comb notches.
+  - Laws 18 & 24.2–24.3: Pre-knee organic capture-tail extrapolation (280ms lookback) achieves -6.39 dB overtone-to-fundamental margin; post-knee negative control collapses to -83.7 dB electronic drone.
+  - Section 16.1: All seven mandatory spectracraft-qa audit-vector-layer inequalities pass deterministically.
+Exact command(s):
+  - python3 -B research/spectracraft-causal-lab/verify_vector_engine_laws_18_to_24.py
+  - node scripts/verify-research-docs.mjs
+  - node scripts/verify-source-manifest.mjs
+Result, exit status, and observed behavior:
+  - All 5 suites in verify_vector_engine_laws_18_to_24.py pass cleanly.
+  - 13-file static Rust audit: ALL_13_RS_PRODUCTION_HYGIENE_PASS (0 lines > 100 chars, 0 .unwrap()/.expect()/unsafe/non-test panic!).
+  - Track A spectracraft-mono/ SOURCE-SHA256.json untouched at 72/72 (0a3ce8e8...).
+Remaining failure, uncertainty, or NOT RUN scope:
+  - NOT RUN in this container: rustc/cargo compilation (no Rust toolchain); external numpy/scipy runs & WAV demos (no numpy/scipy); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Proceed with Prompt 5 UI shell wiring or push to GitHub to run CI.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

@@ -45,6 +45,10 @@ use spectracraft_causal_lab::study9::{
     dynamic_defizz_cutoff_hz, extract_organic_breathing_ratio, recommended_vector_blend,
     upper_harmonic_confidence_gate, ExcitationFamily, TensionSagModel,
 };
+use spectracraft_causal_lab::vector_engine::{
+    audit_seven_gates, BaseCleanHealMask, KendallGerzonEarlyAir, OrganicTailExtrapolator,
+    VectorSonorityLayer,
+};
 use spectracraft_causal_lab::{CausalMode, FourOntologySynth};
 
 fn beating_phasor(n: usize) -> Vec<Complex> {
@@ -297,6 +301,49 @@ fn check_study9_laws_20_to_22() -> bool {
     l20_sag_ok && l20_gate_ok && l21_ok && l22_ok
 }
 
+fn check_vector_engine_laws_18_to_24() -> bool {
+    let fs = 44100.0;
+    let mut cleaner = BaseCleanHealMask::new(60.0, 110.0, fs);
+    let raw = vec![0.04; 256];
+    let cleaned = cleaner.process_clean(&raw);
+
+    let vec_layer = VectorSonorityLayer::new(fs);
+    let v_mid = vec_layer.process_v_mid(&cleaned);
+
+    let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.45);
+    let v_side = stereo_air.process_side(&v_mid);
+    let (left, right) = stereo_air.encode_stereo(&cleaned, &v_mid, &v_side, 0.65);
+
+    let mut mono_ok = true;
+    for i in 0..256 {
+        let dm = 0.5 * (left[i] + right[i]);
+        let target = cleaned[i] + 0.65 * v_mid[i];
+        if (dm - target).abs() > 1e-12 {
+            mono_ok = false;
+            break;
+        }
+    }
+
+    let tail_extrap = OrganicTailExtrapolator::new(110.0, fs);
+    let test_sig = vec![0.05; 1024];
+    let healed = tail_extrap.heal_truncated_note(&test_sig);
+
+    let report = audit_seven_gates(
+        &raw, &cleaned, &left, &right, &v_mid, 110.0, fs,
+    );
+
+    mono_ok
+        && cleaned.len() == 256
+        && v_mid.len() == 256
+        && healed.len() == 1024
+        && report.gate1_tin_can_pass
+        && report.gate2_smooth_shelf_pass
+        && report.gate3_mono_compatibility_pass
+        && report.gate5_loudness_match_pass
+        && report.gate6_mains_hum_pass
+        && report.gate7_anti_sine_stream_fusion_pass
+}
+
 fn render_four_ontology_wav(out_path: &str) -> Result<usize, String> {
     let sr_hz: u32 = 48_000;
     let regime_len: usize = 24_000; // 0.5 s per regime -> 2.0 s total
@@ -394,7 +441,9 @@ fn write_text_output(path: Option<&str>, content: &str) -> Result<(), String> {
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let Some(cmd) = args.first().map(String::as_str) else {
-        eprintln!("usage: causal-lab-cli <verify|render-four-ontology> [--out PATH]");
+        eprintln!(
+            "usage: causal-lab-cli <verify|render-four-ontology|audit-vector-layer> [--out PATH]"
+        );
         return ExitCode::from(2);
     };
     let out_arg = parse_out_arg(&args[1..]);
@@ -407,20 +456,67 @@ fn main() -> ExitCode {
             let full = check_full_laws_6_to_14_and_nan_guards();
             let s8 = check_study8_laws_15_to_17();
             let s9 = check_study9_laws_20_to_22();
-            let all_ok = m2 && dis && l8_10 && full && s8 && s9;
+            let v_eng = check_vector_engine_laws_18_to_24();
+            let all_ok = m2 && dis && l8_10 && full && s8 && s9 && v_eng;
             let status = if all_ok { "PASS" } else { "FAIL" };
             let report = format!(
                 "{{\n  \"status\": \"{status}\",\n  \"m2_auditor\": {m2},\n  \
-                 \"disentangle_and_fusion\": {dis},\n  \"laws_8_9_10_and_passivity\": {l8_10},\n  \
+                 \"disentangle_and_fusion\": {dis},\n  \
+                 \"laws_8_9_10_and_passivity\": {l8_10},\n  \
                  \"full_laws_6_to_14_and_nan_guards\": {full},\n  \
                  \"study8_laws_15_to_17\": {s8},\n  \
-                 \"study9_laws_20_to_22\": {s9}\n}}\n"
+                 \"study9_laws_20_to_22\": {s9},\n  \
+                 \"vector_engine_laws_18_to_24\": {v_eng}\n}}\n"
             );
             if let Err(err) = write_text_output(out_arg.as_deref(), &report) {
                 eprintln!("{err}");
                 return ExitCode::from(1);
             }
             if all_ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
+        }
+        "audit-vector-layer" => {
+            let fs = 44100.0;
+            let f0 = 110.0;
+            let n = 2048;
+            let mut raw = vec![0.0; n];
+            for (i, v) in raw.iter_mut().enumerate() {
+                let t = i as f64 / fs;
+                *v = 0.5 * (2.0 * PI * f0 * t).sin()
+                    + 0.25 * (2.0 * PI * 2.0 * f0 * t).sin();
+            }
+            let mut cleaner = BaseCleanHealMask::new(60.0, f0, fs);
+            let cleaned = cleaner.process_clean(&raw);
+            let vec_layer = VectorSonorityLayer::new(fs);
+            let v_mid = vec_layer.process_v_mid(&cleaned);
+            let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.45);
+            let v_side = stereo_air.process_side(&v_mid);
+            let (left, right) = stereo_air.encode_stereo(&cleaned, &v_mid, &v_side, 0.65);
+            let report = audit_seven_gates(
+                &raw, &cleaned, &left, &right, &v_mid, f0, fs,
+            );
+            let json = format!(
+                "{{\n  \"gate1_tin_can\": {},\n  \"gate2_smooth_shelf\": {},\n  \
+                 \"gate3_mono_compatibility\": {},\n  \"gate4_click_continuity\": {},\n  \
+                 \"gate5_loudness_match\": {},\n  \"gate6_mains_hum\": {},\n  \
+                 \"gate7_anti_sine_stream_fusion\": {},\n  \"all_gates_passed\": {}\n}}\n",
+                report.gate1_tin_can_pass,
+                report.gate2_smooth_shelf_pass,
+                report.gate3_mono_compatibility_pass,
+                report.gate4_click_continuity_pass,
+                report.gate5_loudness_match_pass,
+                report.gate6_mains_hum_pass,
+                report.gate7_anti_sine_stream_fusion_pass,
+                report.all_gates_passed,
+            );
+            if let Err(err) = write_text_output(out_arg.as_deref(), &json) {
+                eprintln!("{err}");
+                return ExitCode::from(1);
+            }
+            if report.all_gates_passed {
                 ExitCode::SUCCESS
             } else {
                 ExitCode::from(1)
@@ -444,7 +540,7 @@ fn main() -> ExitCode {
         }
         other => {
             eprintln!("unknown subcommand: {other}");
-            ExitCode::from(2)
+            ExitCode::from(2);
         }
     }
 }

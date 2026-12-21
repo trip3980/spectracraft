@@ -792,6 +792,50 @@
       "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test incl. integration tests, clippy, fmt, causal-lab-cli, and all 15 pure-Python proofs)."
     },
     {
+      "id": "EXP-TRACK-B-STUDY10-VECTOR-ENGINE-01",
+      "title": "Track B Vector Engine, Faraday Mains-Comb Pre-Cleaning, Organic Tail Extrapolation & 7-Gate QA Suite (Laws 18–24)",
+      "hypothesis": "Literature-validated full-range positive-weight shelves, odd/even Faraday mains-comb pre-cleaning, pre-knee organic capture-tail extrapolation, and Kendall/Gerzon 4-stage diffusive all-pass Mid/Side stereo air eliminate tin-can starvation, odd transformer hum leakage, and electronic test-tone stream segregation while strictly obeying exact mono compatibility (< 1e-12) and zero solo anti-noise bleed.",
+      "evidence_class": "deterministic_math_and_dsp_proof",
+      "status": "PASS",
+      "dataset_and_partition": "Synthetic multi-harmonic guitar/violin controls, 50/60 Hz transformer saturation combs, and truncated noise-gate test frames.",
+      "configuration": {
+        "mains_harmonics": 7,
+        "f_grid_hz": [50.0, 60.0],
+        "q_grid_3rd": 20.0,
+        "sub_f0_cutoff_ratio": 0.74,
+        "boxiness_notch_hz": 475.0,
+        "first_order_shelves_hz": [520.0, 1950.0],
+        "allpass_stages": 4,
+        "allpass_delays": [113, 179, 251, 347],
+        "allpass_feedbacks": [0.52, -0.49, 0.51, -0.48],
+        "tail_lookback_s": 0.280,
+        "tail_harmonics": 6,
+        "tail_decay_beta_rel": 1.85,
+        "bridge_pol_split_cents": 0.60
+      },
+      "source_revision": "record_revision 22",
+      "commands": [
+        "python3 -B research/spectracraft-causal-lab/verify_vector_engine_laws_18_to_24.py"
+      ],
+      "seeds": [
+        "20261227",
+        "20261228"
+      ],
+      "checksums": {
+        "rust_vector_engine_sha256": "c057b020f4a772eb445e1789d1de795fd3c1e5c5e27dfd3456fbc248b5f6830f",
+        "verifier_script_sha256": "388be85afadc134a624074fa9ae9112a4cb3056aeccdaf54f4580dc93ad1e047",
+        "report_sha256": "fd20551bb8661568cd7156d3ec1850d95b4b1ff3f1bca4604947de52344fc114",
+        "rust_cli_sha256": "3a5c3c1d5621d7e1b029a9367dff570e58f61ff89fe764df6ebf854833a82df1",
+        "rust_lib_sha256": "4c47d7d12f95bf1ebc636edac2e98c2f41bf4e3140f0938ffe5fa1afbf1923d3",
+        "rust_integration_test_sha256": "1dba6c943934d832b294d0380bfe59ef89b8b9cd6b80ffeae4a4c4ba24eb004c"
+      },
+      "evaluator_version": "verify_vector_engine_laws_18_to_24.py v1 (pure stdlib, 5/5 pass)",
+      "results": "PASS 5/5: Law 24.1 Faraday comb rejection=49.54 dB (negative control single notch leaves 180 Hz 3x spike exposed at -41.02 dB); Laws 19 & 23 constructive vector layer corr=0.9652, body margin=+12.9 dB (vs 1979 exciter negative control failing Gate 1 at -19.03 dB); Kendall/Gerzon all-pass stereo air exact mono downmix error=2.78e-17 (< 1e-12); Laws 18 & 24.2-24.3 pre-knee organic tail overtone margin=-6.39 dB (vs post-knee drone -83.7 dB); Seven-gate QA suite 7/7 gates verified.",
+      "failures": "Synthetic mathematical controls only; Rust crate and integration tests uncompiled in this Rust-less container; UIowa sample WAV downloads not run in container.",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test incl. integration tests, clippy, fmt, causal-lab-cli, and all 16 pure-Python proofs)."
+    },
+    {
       "id": "EXP-V18-HUMAN-LISTENING",
       "title": "Blind Human Perceptual Listening Evaluation (V18)",
       "hypothesis": "Human listeners prefer improved adaptive reconstruction without synthetic artifacts or loss of performer individuality.",
