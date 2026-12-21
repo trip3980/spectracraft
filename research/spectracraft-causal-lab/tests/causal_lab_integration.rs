@@ -28,6 +28,17 @@ use spectracraft_causal_lab::study7::{
     audit_neural_phase_smear, centered_dtft_phasor, classify_body_tomography, BodyTomographyInput,
     TomographyVerdict,
 };
+use spectracraft_causal_lab::study8::{
+    anti_mud_upward_masking_ceiling, classify_inaudibility_tier, delayed_timbral_bloom_envelope,
+    fallback_physical_stiff_string_power, fit_physics_regularized_track_model, freq_to_bark_idx,
+    occupied_articulation_bands, predict_track_harmonic_level, InaudibilityTier,
+};
+use spectracraft_causal_lab::study9::{
+    accumulate_carrier_phase, chamber_bloom_envelope, classify_excitation_family,
+    dynamic_defizz_cutoff_hz, extract_organic_breathing_ratio, recommended_vector_blend,
+    upper_harmonic_confidence_gate, ExcitationFamily, TensionSagModel,
+    LAW22_CONSERVATIVE_BLEND_CEILING,
+};
 use spectracraft_causal_lab::{
     inject_local_residual_delta, CausalMode, CoupledModalResonator, FormantBiquad,
     FourOntologySynth, ModalBodyConfig, ResidualDecision,
@@ -285,5 +296,96 @@ fn nan_guards_hold_in_core_dsp_passivity_and_dtft_paths() -> Result<(), &'static
     assert!(re.is_finite() && im.is_finite());
     assert!(audit_neural_phase_smear(&[0.25, f64::NAN, 0.18]));
     assert!(!audit_neural_phase_smear(&[f64::NAN, f64::INFINITY]));
+    Ok(())
+}
+
+#[test]
+fn study8_laws_15_to_17_hold_in_external_integration() -> Result<(), &'static str> {
+    // Law 15: Self-supervised track model fitting & missing harmonic prediction
+    let n_notes = 6;
+    let max_m = 10;
+    let mut obs_db = vec![vec![-18.0; max_m]; n_notes];
+    let mut obs_mask = vec![vec![true; max_m]; n_notes];
+    for k in 0..n_notes {
+        obs_mask[k][2] = false;
+        obs_mask[k][5] = false;
+    }
+    let f0s = [125.0, 140.0, 155.0, 175.0, 195.0, 220.0];
+    let model = fit_physics_regularized_track_model(&obs_db, &obs_mask, &f0s, max_m)?;
+    assert!(model.xp_plucking >= 0.10 && model.xp_plucking <= 0.40);
+    let pred_m3 = predict_track_harmonic_level(&model, 1, 3, f0s[1], 0.0, max_m);
+    assert!(pred_m3.is_finite() && pred_m3 < 5.0 && pred_m3 > -50.0);
+
+    // Law 16: Upward-masking ceiling & delayed timbral bloom
+    let mut bark_p = vec![1.0e-6; 24];
+    bark_p[10] = 2.0e-3;
+    bark_p[11] = 1.5e-3;
+    let occ = occupied_articulation_bands(&bark_p);
+    assert!(!occ.is_empty());
+    let ceil = anti_mud_upward_masking_ceiling(freq_to_bark_idx(280.0), &occ, &bark_p);
+    assert!(ceil.is_finite() && ceil > 0.0);
+    let bloom_10ms = delayed_timbral_bloom_envelope(0.010, 0.006, 0.036, 1.0);
+    let bloom_40ms = delayed_timbral_bloom_envelope(0.040, 0.006, 0.036, 1.0);
+    assert!(bloom_10ms < bloom_40ms * 0.40);
+
+    // Law 17: Inaudibility tier classification & stiff-string comb fallback
+    assert_eq!(
+        classify_inaudibility_tier(-12.0, false, false),
+        InaudibilityTier::Tier1SubMaskingBuriedTrace
+    );
+    assert_eq!(
+        classify_inaudibility_tier(0.0, true, false),
+        InaudibilityTier::Tier2IsolatedHarmonicDropout
+    );
+    assert_eq!(
+        classify_inaudibility_tier(10.0, false, true),
+        InaudibilityTier::Tier3GlobalCutoffOrDestructiveDamage
+    );
+    let fb = fallback_physical_stiff_string_power(8, 130.0, 4.0e-5, 0.22, -16.0);
+    assert!(fb.is_finite() && fb < -16.0);
+    Ok(())
+}
+
+#[test]
+fn study9_laws_20_to_22_hold_in_external_integration() -> Result<(), Box<dyn std::error::Error>> {
+    let sag_model = TensionSagModel::new(24.59, 0.060, 110.0);
+    let f_atk = sag_model.instantaneous_f0(0.002);
+    let f_sus = sag_model.instantaneous_f0(0.500);
+    assert!(f_atk > 111.0);
+    assert!((f_sus - 110.0).abs() < 0.05);
+
+    let phases = accumulate_carrier_phase(&[110.0; 128], 1, 44100.0);
+    assert_eq!(phases.len(), 128);
+    let g_clean = upper_harmonic_confidence_gate(8, 0.98);
+    let g_wobble = upper_harmonic_confidence_gate(8, 0.50);
+    assert!(g_clean > 0.25);
+    assert!(g_wobble < 0.05);
+
+    let anc = [0.10, 0.50, 20.0];
+    let exp_s = [1.0, 1.0, 1.0];
+    let ratios = extract_organic_breathing_ratio(&anc, &exp_s);
+    assert_eq!(ratios.len(), 3);
+    assert!((ratios[0] - 0.35).abs() < 1e-6);
+    assert!((ratios[2] - 1.85).abs() < 1e-6);
+    let b_early = chamber_bloom_envelope(1, 0.005);
+    let b_late = chamber_bloom_envelope(1, 0.100);
+    assert!(b_early < 0.65);
+    assert!(b_late > 0.98);
+
+    let guitar = classify_excitation_family(8.5, 1.2);
+    let cello = classify_excitation_family(2.1, 1.5);
+    let trumpet = classify_excitation_family(1.2, 0.35);
+    assert_eq!(guitar, ExcitationFamily::PluckedWoodenCavity);
+    assert_eq!(cello, ExcitationFamily::BowedWoodenPlate);
+    assert_eq!(trumpet, ExcitationFamily::AirColumnReedBrass);
+    assert_eq!(guitar.chest_slope_db_per_octave(), 13.5);
+
+    let cut = dynamic_defizz_cutoff_hz(8, 90.0);
+    assert!(cut < 1000.0);
+    let blend_hi = recommended_vector_blend(320.0, ExcitationFamily::BowedWoodenPlate, false);
+    assert_eq!(blend_hi, LAW22_CONSERVATIVE_BLEND_CEILING);
+    let blend_lo = recommended_vector_blend(110.0, ExcitationFamily::PluckedWoodenCavity, false);
+    assert_eq!(blend_lo, 0.85);
+
     Ok(())
 }

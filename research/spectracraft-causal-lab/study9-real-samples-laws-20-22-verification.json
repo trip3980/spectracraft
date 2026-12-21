@@ -1,0 +1,33 @@
+{
+  "suite": "study9_real_samples_laws_20_to_22",
+  "elapsed_seconds": 3.166,
+  "status": "PASS",
+  "law20_tension_sag_and_carrier_locking": {
+    "trials": 50,
+    "keyboard_chorusing_roughness_excess_db": -18.71,
+    "living_wood_roughness_excess_db": -21.57,
+    "roughness_improvement_db": 2.86,
+    "keyboard_phase_coherent_match_db": 6.0,
+    "living_wood_phase_coherent_match_db": 14.07,
+    "wins_vs_keyboard_layer": "44/50",
+    "plv_upper_gate_conformity_pct": 100.0,
+    "passed": true
+  },
+  "law21_organic_envelope_breathing_transfer": {
+    "trials": 50,
+    "rigid_exponential_breathing_error_db": 2.09,
+    "organic_transfer_breathing_error_db": 0.01,
+    "breathing_reproduction_accuracy_db": 0.01,
+    "chamber_bloom_timing_conformity_pct": 100.0,
+    "passed": true
+  },
+  "law22_multi_formant_admittance_and_defizz": {
+    "trials": 50,
+    "excitation_family_classification_accuracy_pct": 100.0,
+    "static_cutoff_fizz_leak_db": 0.0,
+    "dynamic_cutoff_fizz_leak_db": -13.34,
+    "off_harmonic_fizz_rejection_gain_db": 13.34,
+    "high_register_conservative_blend_conformity_pct": 100.0,
+    "passed": true
+  }
+}

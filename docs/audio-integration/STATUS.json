@@ -61,10 +61,13 @@
       "docs/bible/01_SPECTRACRAFT_BIBLE.md",
       "docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md",
       "docs/bible/03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md",
-      "docs/bible/04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md"
+      "docs/bible/04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md",
+      "docs/bible/05_SPECTRACRAFT_STUDY7_MULTINOTE_ROOM_POLYPHONY_AND_AI_SMEAR.md",
+      "docs/bible/06_SPECTRACRAFT_STUDY8_PSYCHOACOUSTIC_SONORITY_AND_TRACK_LEARNING.md",
+      "docs/bible/07_SPECTRACRAFT_STUDY9_REAL_SAMPLE_LIBRARY_WOOD_VS_KEYBOARD.md"
     ],
-    "track_b_causal_lab": "research/spectracraft-causal-lab/ (isolated from Track A spectracraft-mono SOURCE-SHA256.json 72/72; README.md 75943c4b...; M2 v2, M3 Law-6, M4 bit-exact 944a6dca..., Studies 1/2/5 disentangle K=1->8 50.98->0.35 mm vs swap 27.73 mm, Study 6 Laws 8-10 frontier.rs f4a5b4a8... [beat-node + NaN-filtered Rayleigh], Discovery 4 passivity.rs bce877ce... [NaN-safe smoothing/interp], pipeline.rs c08c6a04... [Law 9+11 lockout] + verify_unified_pipeline.py PASS 7/7 + verify_full_laws_6_to_14.py PASS 10/10, study7.rs e5ddb568... [NaN pair-filter/median/DTFT/smear] + verify_study7_laws_11_14.py PASS, bin/causal-lab-cli.rs 2ab1f2fc... [verify + 48kHz 4-ontology WAV writer], tests/causal_lab_integration.rs d176457a..., verify_adversarial_edge_cases.py PASS 13/13 [24fc48ae...], verify_monte_carlo_laws_8_to_14.py PASS 7/7 1400 trials [16890421...], verify_property_invariants.py PASS 7/7 1000 trials [48ed4827... worst_growth=0.0]; companion spectracraft_frontier_lab.py & spectracraft_study7_lab.py [INTER_DIR NameError noted] numpy/scipy NOT RUN locally; 10-file static audit: ALL_10_RS_HYGIENE_PASS; src/lib.rs 0e1c082c... [NaN-guarded inject/resonator/biquad/mix], auditor.rs b84b5fe8..., disentangle.rs 6999a022..., inpainting.rs cdcb5e93..., Cargo.toml 4ac2108c... [publish=false]; Rust compilation pending rustc 1.100.0 / CI)",
-    "track_b_ci_workflow": ".github/workflows/track-b-causal-lab.yml (cd0fa098...; permissions contents:read; runs rustfmt, cargo test incl. integration tests, clippy, causal-lab-cli verify & render-four-ontology WAV, and all 13 pure-Python proofs)",
+    "track_b_causal_lab": "research/spectracraft-causal-lab/ (isolated from Track A spectracraft-mono SOURCE-SHA256.json 72/72; README.md; Study 1-9 causal physics; study8.rs Laws 15-17; study9.rs Laws 20-22 tension-sag + PLV^3 gate + organic breathing + zero-label excitation family + dynamic de-fizz; verify_study9_real_samples_laws_20_to_22.py PASS; 15 pure-Python stdlib proofs total; Rust compilation pending CI)",
+    "track_b_ci_workflow": ".github/workflows/track-b-causal-lab.yml (permissions contents:read; runs rustfmt, cargo test incl. integration tests, clippy, causal-lab-cli verify & render-four-ontology WAV, and all 15 pure-Python proofs)",
     "reference_remote_commit_from_directive": "36f05e54d147c19cdab7a0d835ca11c5c3f42013",
     "source_manifest_inventory": "72/72 verified (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871; includes uncompiled bundle-replay edits in measured_harmonics.rs and bin/spectracraft-qa.rs)",
     "cargo_lock_sha256": "5b9e2932e7bea57b79174c5d8d870a362e50f188ce94ceef323606e75cc5cc2b",

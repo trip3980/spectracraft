@@ -2,7 +2,7 @@
   "suite": "track_b_property_invariants_fuzz",
   "seed": 20261223,
   "total_trials": 1000,
-  "elapsed_seconds": 0.206,
+  "elapsed_seconds": 0.197,
   "worst_relative_energy_growth": 0.0,
   "status": "PASS",
   "checks": {

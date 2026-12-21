@@ -3,7 +3,7 @@
   "seed": 20261222,
   "trials_per_law": 200,
   "total_trials": 1400,
-  "elapsed_seconds": 3.05,
+  "elapsed_seconds": 3.099,
   "status": "PASS",
   "results": {
     "law8_complex_ar3_phasor": {

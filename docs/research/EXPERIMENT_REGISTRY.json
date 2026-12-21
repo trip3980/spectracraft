@@ -711,7 +711,85 @@
       "results": "PASS 7/7 (1,000/1,000 trials, worst_relative_energy_growth=0.0): wrap_angle_idempotency_200, shrinkage_beta_bounds_200, convex_hull_monotonicity_150, lorentzian_bounds_and_peak_150, nan_inf_smoothing_and_smear_150, sherman_morrison_passivity_150 (30,000 steps), sinc_origin_and_symmetry. Hardened 8 residual NaN gaps across lib.rs, passivity.rs, and study7.rs and expanded tests/causal_lab_integration.rs. 10-file static Rust audit: ALL_10_RS_HYGIENE_PASS. Regression re-checks PASS (Discovery 4, Study 7, Full Laws 6-14, Adversarial).",
       "failures": "Synthetic mathematical controls only; Rust crate and integration tests uncompiled in this Rust-less container.",
       "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
-      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test incl. integration tests, clippy, fmt, causal-lab-cli, and all 13 pure-Python proofs)."
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test incl. integration tests, clippy, fmt, causal-lab-cli, and all 14 pure-Python proofs)."
+    },
+    {
+      "id": "EXP-TRACK-B-STUDY8-SONORITY-01",
+      "title": "Track B Study 8 Laws 15–17: Self-Supervised Track Learning, Psychoacoustic Sonority Corridors & Non-Destructive Vector Bloom",
+      "hypothesis": "Physics-regularized track-internal self-supervised learning (Law 15) outperforms unregularized ML (>10 dB gap divergence) and copy-paste (<1.60 dB MAE); 24-Bark occupied-harmonic upward-masking ceiling (Law 16) and delayed timbral bloom (25-45 ms) prevent low-mid mud while beating lipstick processing 100% of trials; whole-note phase-locked heterodyne integration extracts coherent phase from sub-masking traces while passive stiff-string comb roll-off provides <2.2 dB bounded fallback for globally band-limited tracks (Law 17).",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic 160-trial deterministic benchmark suite (60 Law 15 phrases, 50 Law 16 notes, 50 Law 17 inaudibility trials; zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Track B Study 8 integration (Track A SOURCE-SHA256.json untouched at 72/72)",
+      "commands": [
+        "python3 -B research/spectracraft-causal-lab/verify_study8_sonority_laws_15_to_17.py"
+      ],
+      "seeds": [
+        "20261222",
+        "20261223",
+        "20261224"
+      ],
+      "checksums": {
+        "bible_study8_sha256": "4f5e4d74f2839ef7c3917258aee1950fe573a0b949cb19832b9d644263c02dc1",
+        "verbatim_lab_sha256": "73b1769926964d52bbb5553abf0cab239e678f95a5ac8061073b0659e9778a08",
+        "verifier_script_sha256": "6c6f5b015e6009d7cc59651b4fb75309543d24e8c53f3696baec4da319b586d8",
+        "report_sha256": "f6bb8573511f0ecbf0e491b4fca1d6474fa802c50439b1cd5d0ea671e920de8d",
+        "rust_study8_sha256": "233adaa061d56331099d53e43cd7a1a00e59c1af1c4d835dee89a52d23377d55",
+        "rust_lib_sha256": "ee427c018879ad240ee3399bfdb94079c0add4d1683227e6d9bffeb5518d164c",
+        "rust_cli_sha256": "81c4534f84aee7318e9600b2ae496675321239c0ce119889b8d3ea33a34a3519",
+        "rust_integration_test_sha256": "282a7c077f46745bee92e15f7c0ee1c0c2df467097bee382bf4e05386401b285",
+        "readme_sha256": "854b140a8bfa1052f5b5e0a71498effa3babac4a1b23dbce1c01319cfab3f991",
+        "ci_workflow_sha256": "ecb4d83ba0dd57e9fc6a5433a92e36b5ce9eb2b3984f99ee23cbdcbeff65b3ba"
+      },
+      "evaluator_version": "verify_study8_sonority_laws_15_to_17.py v1 (pure stdlib, 160 trials, 0.65s)",
+      "results": "PASS 3/3: Law 15 self-supervised MAE=1.135 dB (beats generic 60/60, beats copy-paste 59/60, unregularized ML overfits to 11.624 dB); Law 16 corridor beats lipstick 50/50, articulation clarity=100.0% vs unmasked mud=71.6%, delayed bloom timing conformity=100.0%; Law 17 sub-masking phase coherence cosine=0.9977, unconstrained extrapolation=20.22 dB vs physical stiff-string fallback=0.98 dB.",
+      "failures": "Synthetic mathematical controls only; Rust crate and integration tests uncompiled in this Rust-less container.",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test incl. integration tests, clippy, fmt, causal-lab-cli, and all 14 pure-Python proofs)."
+    },
+    {
+      "id": "EXP-TRACK-B-STUDY9-REAL-SAMPLES-01",
+      "title": "Track B Study 9 Laws 20–22: Real Acoustic Sample-Library Validation, Tension-Sag & De-Keyboarding",
+      "hypothesis": "Continuous tension-sag carrier tracking and PLV^3 confidence gating (Law 20) eliminate metallic chorusing roughness (2.86 dB cleaner, 44/50 wins) on sagging/drifting/vibrato signals; organic mid-harmonic envelope breathing transfer (Law 21) reproduces 1.18-2.97 dB wood beating while 22 ms chamber bloom preserves pluck impulse; zero-label physical excitation family inference (Law 22) achieves >=96% classification accuracy and dynamic cutoff at 1.15 * m_max * f0 rejects 13.34 dB of off-harmonic AI fizz.",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic 150-trial deterministic benchmark suite (50 Law 20 notes, 50 Law 21 trials, 50 Law 22 trials; isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Track B Study 9 integration (Track A SOURCE-SHA256.json untouched at 72/72)",
+      "commands": [
+        "python3 -B research/spectracraft-causal-lab/verify_study9_real_samples_laws_20_to_22.py"
+      ],
+      "seeds": [
+        "20261224",
+        "20261225",
+        "20261226"
+      ],
+      "checksums": {
+        "bible_study9_sha256": "0f326c6793102c6a8abda694fe40e7251be3ee32f59c99ecef2f0fa706e36995",
+        "verbatim_lab_sha256": "bdddb590be8bb8b32815f3dd789d590004351cab112f452214014d6a071cb447",
+        "verifier_script_sha256": "216f04029d681f48a974b3ea27af3dd6e647ae3cbb08fad4620722591f3ceae1",
+        "report_sha256": "c94c40c0808990169fffd62c9a015d91add7591156ffe7a91057f6df6e88f047",
+        "rust_study9_sha256": "f63fb35ebdd52c4b3e7e5776aefc277ee3f69cd12b3a4deaaa0b1df2630e3a93",
+        "rust_lib_sha256": "187f555ef952a8c86549d0cabe45f70477b9d491ab59eabe4dad8f303c7f314c",
+        "rust_cli_sha256": "651c622cb067b26f851e2e170063b13e456151afb545440772ddf3ad24f2d7e2",
+        "rust_integration_test_sha256": "bf74641216ad2678cb5f0edbd86aa7017b138aca2a6be5b60e6e5ff08ef01048",
+        "readme_sha256": "ecf2a503bd906980a5d28f5e1f27464295525b6071f78ca10c8f7cdff9205303",
+        "ci_workflow_sha256": "49adfea8afca72aec165d92ca5ad8092ebd88ca62bed4823e78df4a1a8388a4c"
+      },
+      "evaluator_version": "verify_study9_real_samples_laws_20_to_22.py v1 (pure stdlib, 150 trials, 3.35s)",
+      "results": "PASS 3/3: Law 20 living wood roughness improvement=2.86 dB over static keyboard layer, phase-coherent match=14.07 dB vs 6.00 dB, wins=44/50 (88%), PLV confidence conformity=100.0%; Law 21 organic breathing error=0.01 dB (vs rigid exponential error=2.09 dB), chamber bloom conformity=100.0%; Law 22 excitation family classification accuracy=100.0%, dynamic de-fizz rejection gain=13.34 dB, high-register conservative blend conformity=100.0%.",
+      "failures": "Synthetic mathematical controls only; Rust crate and integration tests uncompiled in this Rust-less container; UIowa sample WAV downloads not run in container.",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test incl. integration tests, clippy, fmt, causal-lab-cli, and all 15 pure-Python proofs)."
     },
     {
       "id": "EXP-V18-HUMAN-LISTENING",

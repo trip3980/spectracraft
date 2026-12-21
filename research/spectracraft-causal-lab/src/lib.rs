@@ -15,6 +15,8 @@ pub mod inpainting;
 pub mod passivity;
 pub mod pipeline;
 pub mod study7;
+pub mod study8;
+pub mod study9;
 
 /// Explicit causal ontology prior preventing `One Sound, Two Causes` destruction
 /// (`01_SPECTRACRAFT_BIBLE.md` Law 6).

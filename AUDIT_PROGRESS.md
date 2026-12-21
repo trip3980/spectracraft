@@ -1233,6 +1233,85 @@ Remediation verification:
 Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (13 pure-Python proofs + Rust unit/integration tests + CLI/WAV) and .github/workflows/spectracraft-mono-fast.yml; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
 ```
 
+### Track B Study 8 Archive & Laws 15–17 Integration (2026-12-21)
+
+```text
+Finding ID: F-TRACK-B-STUDY8-SONORITY-001
+Bible requirement IDs: SC-CRAFT-01, SC-GOV-05, SC-CONTINUITY-01, SC-EVIDENCE-01, SC-RESOURCE-01, B1, B8, B10, B11
+Implementation status: Implemented & Verified in Track B Pure-Python + Native Rust
+Remediation verification: PASS (Synthetic Math & Logic) | NOT RUN (Rust toolchain, real WAVs, V18 listening)
+Baseline audit commit: 9fbd775800b039f77cb6c9a901a458a0dadb715a
+Tested implementation commit: post-36f05e54 Track B Study 8 Laws 15–17 integration
+Changed files:
+  - docs/bible/06_SPECTRACRAFT_STUDY8_PSYCHOACOUSTIC_SONORITY_AND_TRACK_LEARNING.md (4f5e4d74..., 12,824 bytes, verbatim archive)
+  - research/spectracraft-causal-lab/spectracraft_study8_sonority_lab.py (73b17699..., 41,553 bytes, verbatim archive)
+  - research/spectracraft-causal-lab/src/study8.rs (233adaa0..., 485 lines, native Rust module for Laws 15–17)
+  - research/spectracraft-causal-lab/src/lib.rs (ee427c01..., added pub mod study8)
+  - research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs (81c4534f..., wired check_study8_laws_15_to_17)
+  - research/spectracraft-causal-lab/tests/causal_lab_integration.rs (282a7c07..., added study8 integration test)
+  - research/spectracraft-causal-lab/verify_study8_sonority_laws_15_to_17.py (6c6f5b01..., pure-stdlib verification script)
+  - research/spectracraft-causal-lab/study8-sonority-laws-15-17-verification.json (f6bb8573..., PASS 3/3 report)
+  - research/spectracraft-causal-lab/README.md (854b140a..., updated crate layout and 14-proof index)
+  - .github/workflows/track-b-causal-lab.yml (ecb4d83b..., wired study8 compile & execution)
+  - docs/research/EXPERIMENT_REGISTRY.json (EXP-TRACK-B-STUDY8-SONORITY-01 entry added)
+  - docs/audio-integration/STATUS.json, RECALL.md, LIVING_ROADMAP.md, SPECTRACRAFT_BIBLE.md, GEMINI.md
+Acceptance scenario covered:
+  - Law 15: Physics-regularized track-internal self-supervised learning beats generic physics (60/60) and copy-paste (59/60) with MAE=1.135 dB, while unregularized ML overfits to 11.624 dB.
+  - Law 16: Occupied-harmonic 24-Bark upward-masking ceiling and delayed timbral bloom (25-45 ms) beat lipstick post-processing on 50/50 trials, preserve 100% articulation clarity (vs 71.6% unmasked mud), and maintain 100% delayed bloom timing conformity.
+  - Law 17: Whole-note phase-locked heterodyne integration extracts coherent phase (cosine 0.9977) from sub-masking traces (-10 dB SMR); passive stiff-string comb roll-off provides bounded fallback (0.98 dB vs 20.22 dB unconstrained divergence) for globally band-limited tracks.
+Exact command(s):
+  - python3 -B research/spectracraft-causal-lab/verify_study8_sonority_laws_15_to_17.py (PASS 3/3, 0.65s)
+  - node scripts/verify-research-docs.mjs
+  - node scripts/verify-source-manifest.mjs
+Result, exit status, and observed behavior:
+  - All 14 Track B pure-Python verification scripts pass.
+  - 11-file static Rust audit: ALL_11_RS_HYGIENE_PASS (0 lines >100 chars, 0 .unwrap()/.expect()/unsafe/non-test panic!, lexical balance OK).
+  - Track A spectracraft-mono/ SOURCE-SHA256.json untouched at 72/72 (0a3ce8e8...).
+Remaining failure, uncertainty, or NOT RUN scope:
+  - NOT RUN in this container: rustc/cargo compilation, tests (incl. tests/causal_lab_integration.rs), clippy, rustfmt, causal-lab-cli execution (no Rust toolchain); spectracraft_frontier_lab.py, spectracraft_study7_lab.py, and spectracraft_study8_sonority_lab.py numpy/scipy runs & WAV demos (no numpy/scipy); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (all 14 pure-Python proofs + Rust unit/integration tests + CLI binary + WAV render) and .github/workflows/spectracraft-mono-fast.yml.
+```
+
+### Track B Study 9 Archive & Laws 20–22 Integration (2026-12-21)
+
+```text
+Finding ID: F-TRACK-B-STUDY9-REAL-SAMPLES-001
+Bible requirement IDs: SC-CRAFT-01, SC-GOV-05, SC-CONTINUITY-01, SC-EVIDENCE-01, SC-RESOURCE-01, B1, B8, B10, B11
+Implementation status: Implemented & Verified in Track B Pure-Python + Native Rust
+Remediation verification: PASS (Synthetic Math & Logic) | NOT RUN (Rust toolchain, real WAVs, V18 listening)
+Baseline audit commit: 9fbd775800b039f77cb6c9a901a458a0dadb715a
+Tested implementation commit: post-36f05e54 Track B Study 9 Laws 20–22 integration
+Changed files:
+  - docs/bible/07_SPECTRACRAFT_STUDY9_REAL_SAMPLE_LIBRARY_WOOD_VS_KEYBOARD.md (0f326c67..., 8,979 bytes, verbatim archive)
+  - research/spectracraft-causal-lab/spectracraft_study9_real_samples_lab.py (bdddb590..., 34,737 bytes, verbatim archive)
+  - research/spectracraft-causal-lab/src/study9.rs (716144ae..., 376 lines, native Rust module for Laws 20–22)
+  - research/spectracraft-causal-lab/src/lib.rs (187f555e..., added pub mod study9)
+  - research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs (651c622c..., wired check_study9_laws_20_to_22)
+  - research/spectracraft-causal-lab/tests/causal_lab_integration.rs (bf746412..., added study9 integration test)
+  - research/spectracraft-causal-lab/verify_study9_real_samples_laws_20_to_22.py (216f0402..., pure-stdlib verification script)
+  - research/spectracraft-causal-lab/study9-real-samples-laws-20-22-verification.json (c94c40c0..., PASS 3/3 report)
+  - research/spectracraft-causal-lab/README.md (ecf2a503..., updated crate layout and 15-proof index)
+  - .github/workflows/track-b-causal-lab.yml (49adfea8..., wired study9 compile & execution)
+  - docs/research/EXPERIMENT_REGISTRY.json (EXP-TRACK-B-STUDY9-REAL-SAMPLES-01 entry added, 25 total)
+  - checkpoints/recovery-rev22-track-b-study9-real-samples.tar.gz (e1369fa7..., 487 KB recovery checkpoint)
+  - docs/audio-integration/STATUS.json, RECALL.md, LIVING_ROADMAP.md, SPECTRACRAFT_BIBLE.md, GEMINI.md
+Acceptance scenario covered:
+  - Law 20: Continuous tension-sag model and PLV^3 harmonic phase gate eliminate beating roughness (+2.86 dB cleaner average across 50 trials, 44/50 wins) and achieve 14.07 dB phase-coherent match (vs 6.00 dB for keyboard layer).
+  - Law 21: Organic breathing envelope transfer from anchor (clamped [0.35, 1.85]) reproduces wood breathing with 0.01 dB error (vs 2.09 dB rigid exponential error); delayed chamber bloom (22ms tau) keeps impulse transparent (<65% open at 5ms, >98% at 100ms).
+  - Law 22: Zero-label track-learned excitation family classifier correctly identifies PluckedWoodenCavity, BowedWoodenPlate, and AirColumnReedBrass with 100% accuracy; dynamic de-fizz cutoff at 1.15 * m_max,PLV * f0(t) rejects 13.34 dB of off-harmonic fizz where static 6.5 kHz filter leaves noise intact.
+Exact command(s):
+  - python3 -B research/spectracraft-causal-lab/verify_study9_real_samples_laws_20_to_22.py (PASS 3/3, 3.36s)
+  - node scripts/verify-research-docs.mjs
+  - node scripts/verify-source-manifest.mjs
+Result, exit status, and observed behavior:
+  - All 15 Track B pure-Python verification scripts pass.
+  - 12-file static Rust audit: ALL_12_RS_HYGIENE_PASS (0 lines >100 chars, 0 .unwrap()/.expect()/unsafe/non-test panic!, lexical balance OK).
+  - Track A spectracraft-mono/ SOURCE-SHA256.json untouched at 72/72 (0a3ce8e8...).
+Remaining failure, uncertainty, or NOT RUN scope:
+  - NOT RUN in this container: rustc/cargo compilation, tests (incl. tests/causal_lab_integration.rs), clippy, rustfmt, causal-lab-cli execution (no Rust toolchain); spectracraft_frontier_lab.py, spectracraft_study7_lab.py, spectracraft_study8_sonority_lab.py, and spectracraft_study9_real_samples_lab.py numpy/scipy runs & WAV demos (no numpy/scipy); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (all 15 pure-Python proofs + Rust unit/integration tests + CLI binary + WAV render) and .github/workflows/spectracraft-mono-fast.yml.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

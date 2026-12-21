@@ -1,0 +1,30 @@
+{
+  "suite": "study8_sonority_laws_15_to_17",
+  "elapsed_seconds": 0.61,
+  "status": "PASS",
+  "law15_physics_regularized_track_learning": {
+    "trials": 60,
+    "cut_and_paste_mae_db": 2.31,
+    "generic_physics_mae_db": 3.806,
+    "unregularized_ml_overfit_mae_db": 11.624,
+    "physics_regularized_self_supervised_mae_db": 1.135,
+    "wins_vs_generic_physics": "60/60",
+    "wins_vs_cut_and_paste": "59/60",
+    "passed": true
+  },
+  "law16_occupied_harmonic_psychoacoustic_corridor": {
+    "trials": 50,
+    "corridor_beats_lipstick": "50/50",
+    "corridor_articulation_clarity_pct": 100.0,
+    "unmasked_mud_articulation_clarity_pct": 71.6,
+    "delayed_bloom_timing_conformity_pct": 100.0,
+    "passed": true
+  },
+  "law17_inaudibility_heterodyne_and_fallback": {
+    "trials": 50,
+    "sub_masking_phase_coherence_cosine": 0.9977,
+    "unconstrained_extrapolation_divergence_mae_db": 20.22,
+    "hybrid_physical_fallback_mae_db": 0.98,
+    "passed": true
+  }
+}

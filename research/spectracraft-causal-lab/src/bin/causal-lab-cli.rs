@@ -35,6 +35,16 @@ use spectracraft_causal_lab::study7::{
     detect_post_mic_room_dropout, is_pick_scrape_protected, plan_polyphonic_subtraction,
     BodyTomographyInput, PolyphonyAction, TomographyVerdict,
 };
+use spectracraft_causal_lab::study8::{
+    anti_mud_upward_masking_ceiling, classify_inaudibility_tier, delayed_timbral_bloom_envelope,
+    fallback_physical_stiff_string_power, fit_physics_regularized_track_model, freq_to_bark_idx,
+    occupied_articulation_bands, predict_track_harmonic_level, InaudibilityTier,
+};
+use spectracraft_causal_lab::study9::{
+    accumulate_carrier_phase, chamber_bloom_envelope, classify_excitation_family,
+    dynamic_defizz_cutoff_hz, extract_organic_breathing_ratio, recommended_vector_blend,
+    upper_harmonic_confidence_gate, ExcitationFamily, TensionSagModel,
+};
 use spectracraft_causal_lab::{CausalMode, FourOntologySynth};
 
 fn beating_phasor(n: usize) -> Vec<Complex> {
@@ -214,6 +224,79 @@ fn check_full_laws_6_to_14_and_nan_guards() -> bool {
         && audit_neural_phase_smear(&[0.20, 0.24, 0.26])
 }
 
+fn check_study8_laws_15_to_17() -> bool {
+    let n_notes = 6;
+    let max_m = 10;
+    let mut obs = vec![vec![-20.0; max_m]; n_notes];
+    let mut mask = vec![vec![true; max_m]; n_notes];
+    for k in 0..n_notes {
+        mask[k][2] = false;
+        mask[k][6] = false;
+    }
+    let f0s = [130.0, 146.0, 164.0, 174.0, 196.0, 220.0];
+    let Ok(model) = fit_physics_regularized_track_model(&obs, &mask, &f0s, max_m) else {
+        return false;
+    };
+    let pred = predict_track_harmonic_level(&model, 0, 3, 130.0, 0.0, max_m);
+    let l15_ok = model.xp_plucking >= 0.10 && model.xp_plucking <= 0.40 && pred.is_finite();
+
+    let mut bark_p = vec![1.0e-6; 24];
+    bark_p[10] = 1.0e-3;
+    let occ = occupied_articulation_bands(&bark_p);
+    let ceil = anti_mud_upward_masking_ceiling(freq_to_bark_idx(300.0), &occ, &bark_p);
+    let snap = delayed_timbral_bloom_envelope(0.010, 0.006, 0.036, 1.0);
+    let peak = delayed_timbral_bloom_envelope(0.040, 0.006, 0.036, 1.0);
+    let l16_ok = ceil.is_finite() && snap < peak * 0.40;
+
+    let t1 = classify_inaudibility_tier(-10.0, false, false);
+    let t3 = classify_inaudibility_tier(5.0, false, true);
+    let fb = fallback_physical_stiff_string_power(6, 140.0, 3.8e-5, 0.22, -18.0);
+    let l17_ok = t1 == InaudibilityTier::Tier1SubMaskingBuriedTrace
+        && t3 == InaudibilityTier::Tier3GlobalCutoffOrDestructiveDamage
+        && fb.is_finite()
+        && fb < -18.0;
+
+    l15_ok && l16_ok && l17_ok
+}
+
+fn check_study9_laws_20_to_22() -> bool {
+    let sag_model = TensionSagModel::new(24.59, 0.060, 110.0);
+    let f_atk = sag_model.instantaneous_f0(0.002);
+    let f_sus = sag_model.instantaneous_f0(0.500);
+    let l20_sag_ok = f_atk > 111.0 && (f_sus - 110.0).abs() < 0.05;
+
+    let phases = accumulate_carrier_phase(&[110.0; 64], 1, 44100.0);
+    let g_clean = upper_harmonic_confidence_gate(8, 0.98);
+    let g_wobble = upper_harmonic_confidence_gate(8, 0.50);
+    let l20_gate_ok = phases.len() == 64 && g_clean > 0.25 && g_wobble < 0.05;
+
+    let anc = [0.10, 0.50, 20.0];
+    let exp_s = [1.0, 1.0, 1.0];
+    let ratios = extract_organic_breathing_ratio(&anc, &exp_s);
+    let b_early = chamber_bloom_envelope(1, 0.005);
+    let b_late = chamber_bloom_envelope(1, 0.100);
+    let l21_ok = ratios.len() == 3
+        && (ratios[0] - 0.35).abs() < 1e-6
+        && (ratios[2] - 1.85).abs() < 1e-6
+        && b_early < 0.65
+        && b_late > 0.98;
+
+    let guitar = classify_excitation_family(8.5, 1.2);
+    let cello = classify_excitation_family(2.1, 1.5);
+    let trumpet = classify_excitation_family(1.2, 0.35);
+    let cut = dynamic_defizz_cutoff_hz(8, 90.0);
+    let blend_hi = recommended_vector_blend(320.0, ExcitationFamily::BowedWoodenPlate, false);
+    let blend_lo = recommended_vector_blend(110.0, ExcitationFamily::PluckedWoodenCavity, false);
+    let l22_ok = guitar == ExcitationFamily::PluckedWoodenCavity
+        && cello == ExcitationFamily::BowedWoodenPlate
+        && trumpet == ExcitationFamily::AirColumnReedBrass
+        && cut < 1000.0
+        && (blend_hi - 0.35).abs() < 1e-6
+        && (blend_lo - 0.85).abs() < 1e-6;
+
+    l20_sag_ok && l20_gate_ok && l21_ok && l22_ok
+}
+
 fn render_four_ontology_wav(out_path: &str) -> Result<usize, String> {
     let sr_hz: u32 = 48_000;
     let regime_len: usize = 24_000; // 0.5 s per regime -> 2.0 s total
@@ -322,12 +405,16 @@ fn main() -> ExitCode {
             let dis = check_disentangle_and_fusion();
             let l8_10 = check_laws_8_9_10_and_passivity();
             let full = check_full_laws_6_to_14_and_nan_guards();
-            let all_ok = m2 && dis && l8_10 && full;
+            let s8 = check_study8_laws_15_to_17();
+            let s9 = check_study9_laws_20_to_22();
+            let all_ok = m2 && dis && l8_10 && full && s8 && s9;
             let status = if all_ok { "PASS" } else { "FAIL" };
             let report = format!(
                 "{{\n  \"status\": \"{status}\",\n  \"m2_auditor\": {m2},\n  \
                  \"disentangle_and_fusion\": {dis},\n  \"laws_8_9_10_and_passivity\": {l8_10},\n  \
-                 \"full_laws_6_to_14_and_nan_guards\": {full}\n}}\n"
+                 \"full_laws_6_to_14_and_nan_guards\": {full},\n  \
+                 \"study8_laws_15_to_17\": {s8},\n  \
+                 \"study9_laws_20_to_22\": {s9}\n}}\n"
             );
             if let Err(err) = write_text_output(out_arg.as_deref(), &report) {
                 eprintln!("{err}");
