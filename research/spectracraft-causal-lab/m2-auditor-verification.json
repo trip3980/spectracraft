@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "milestone": "M2",
+  "track": "Track B (isolated research/spectracraft-causal-lab)",
+  "evidence_class": "locally_reproduced_synthetic_math_proof_only",
+  "note": "Synthetic v2 benchmark mirroring Study 3 counts plus deep 12 dB vibrato, passive beating, soft raised-cosine repeated defects, and single-harmonic-only notches. Does NOT replace real 240-guitar validation.",
+  "seed": 20261220,
+  "results": {
+    "pulsation_3hz_false_alarms": "0/96",
+    "pulsation_4hz_false_alarms": "0/96",
+    "pulsation_12db_4hz_false_alarms": "0/96",
+    "passive_beating_false_alarms": "0/96",
+    "fading_tail_false_alarms": "0/720",
+    "single_defect_detected": "32/32",
+    "repeated_defect_detected": "42/42",
+    "repeated_defect_exact_class": "42/42",
+    "soft_repeated_defect_detected": "42/42",
+    "single_harmonic_notch_detected": "40/40",
+    "single_harmonic_notch_exact_class": "40/40"
+  },
+  "status": "PASS"
+}

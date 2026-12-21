@@ -8,13 +8,22 @@ on:
     paths:
       - "spectracraft-mono/**"
       - "scripts/verify-source-manifest.mjs"
+      - "scripts/verify-research-docs.mjs"
+      - "scripts/verify_blind_bundle_replay.py"
+      - "docs/research/**"
       - ".github/workflows/spectracraft-mono-fast.yml"
   pull_request:
     paths:
       - "spectracraft-mono/**"
       - "scripts/verify-source-manifest.mjs"
+      - "scripts/verify-research-docs.mjs"
+      - "scripts/verify_blind_bundle_replay.py"
+      - "docs/research/**"
       - ".github/workflows/spectracraft-mono-fast.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -36,6 +45,11 @@ jobs:
         with:
           workspaces: ". -> target"
           key: mono-headless-fast
+
+      - name: Verify source manifest & research continuity docs
+        run: |
+          node scripts/verify-source-manifest.mjs
+          node scripts/verify-research-docs.mjs
 
       - name: Check formatting (spectracraft-mono)
         run: cargo fmt --manifest-path spectracraft-mono/Cargo.toml --all -- --check
@@ -63,13 +77,22 @@ jobs:
             --manifest spectracraft-mono/source-qualification/baseline-repeatability-v1.json \
             --json-out artifacts/repeat-baseline/tier1-report.json
 
+      - name: Execute Cycle 1 fresh-process blind bundle replay & 4-way synthetic check
+        run: |
+          mkdir -p artifacts/repeat-baseline
+          python3 scripts/verify_blind_bundle_replay.py \
+            --qa-bin ./target/debug/spectracraft-qa \
+            --json-out artifacts/repeat-baseline/blind-bundle-replay.json
+
       - name: Run strict Clippy on no-default-features lib & bin
         run: cargo clippy --locked -p spectracraft-mono --lib --bins --no-default-features -- -D warnings
 
-      - name: Upload Tier 1 repeatability report
+      - name: Upload Tier 1 repeatability & blind bundle replay reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: spectracraft-mono-fast-repeatability
-          path: artifacts/repeat-baseline/tier1-report.json
+          path: |
+            artifacts/repeat-baseline/tier1-report.json
+            artifacts/repeat-baseline/blind-bundle-replay.json
           if-no-files-found: warn

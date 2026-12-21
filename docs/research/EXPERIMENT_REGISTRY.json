@@ -162,46 +162,357 @@
       "id": "EXP-EXT-STOCHASTIC-100",
       "title": "External 100-Trial White-Noise Stochastic Spectral Variance Demonstration",
       "hypothesis": "Independent realizations of identical exponential-power noise yield ~7.88 dB fine-bin RMS difference while broad-band differences stay small unless modulation-specific contrast is measured.",
-      "evidence_class": "external_python_pilot_pending_independent_replication",
-      "status": "NOT_REPLICATED_LOCALLY",
-      "dataset_and_partition": "Synthetic white noise (100 trials), known 20 Hz modulation rate",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Synthetic noise (100 trials x 7 conditions: Hann/Rect, white/pink/brown, 0.25s/1.0s, unmodulated vs 20 Hz AM depth 0.70, known & blind 4..60 Hz search)",
       "configuration": {
-        "modulation_rate_hz": 20.0
+        "sample_rate_hz": 4096,
+        "trials_per_condition": 100,
+        "modulation_rate_hz": 20.0,
+        "modulation_depth": 0.7
       },
-      "source_revision": "external_pilot_reported_in_master_directive",
-      "commands": [],
-      "seeds": [],
-      "checksums": {},
-      "evaluator_version": "external_python_pilot",
-      "results": "Reported: 7.876 dB fine-bin vs 0.295 dB broad-band; with 20 Hz modulation broad-band 0.324 dB while targeted envelope contrast rose ~0.0025 -> 0.5833.",
-      "failures": "Known-rate demonstration only (not blind modulation search); not yet replicated locally.",
-      "uncertainties": "Sensitive to window, overlap, noise color, duration, SNR, floor, resolution, and aggregation.",
-      "next_action": "Replicate across seeds, windows, noise colors, and blind search conditions in STOCHASTIC_SPECTRAL_VARIANCE.md."
+      "source_revision": "local pure-Python replication (scripts/verify_stochastic_spectral_variance.py)",
+      "commands": [
+        "python3 scripts/verify_stochastic_spectral_variance.py --trials 100 --out docs/research/stochastic-spectral-variance-replication.json"
+      ],
+      "seeds": [
+        "1001",
+        "1002",
+        "1003",
+        "1004",
+        "1005",
+        "1006",
+        "1007"
+      ],
+      "checksums": {
+        "report_sha256": "a9b0294da2f194eb4c22886a9d14034b181e04040c06958c22474d825405b154",
+        "script_sha256": "f4eb5be99ace832930e5df1c71d3c1c533c7c862b00d7d1d4d85da5acac396ab"
+      },
+      "evaluator_version": "verify_stochastic_spectral_variance.py v1 (pure stdlib)",
+      "results": "Theoretical white-noise bin-diff RMS 7.877 dB matched: Hann white 7.887+/-0.156 (seed 1001) & 7.878+/-0.161 (1007), Rect white 7.871+/-0.143 (broadband 0.349 vs 0.487 dB), 0.25s short 7.856+/-0.343 (broadband 1.034 dB), pink/brown 7.951/7.911 dB (broadband 0.892/0.946 dB; spurious blind envelope contrast 0.044 -> 0.135/0.214). With 20 Hz AM (0.70 depth): fine-bin 7.892 dB & broadband 0.623 dB barely shifted while known 20 Hz & blind 4..60 Hz contrast jumped to 0.6859 (100% hit rate).",
+      "failures": "Synthetic mathematical control only; not acoustic reconstruction proof.",
+      "uncertainties": "Colored low-frequency noise (pink/brown) substantially inflates blind envelope-modulation peaks; thresholds must account for noise color and window duration.",
+      "next_action": "Document color/duration calibration caveats inside STOCHASTIC_SPECTRAL_VARIANCE.md when real-corpus evaluation resumes."
     },
     {
       "id": "EXP-REV23-BLIND-BUNDLE-REPLAY",
       "title": "Fresh-Process Validated DynamicPerformanceBundle Replay (Cycle 1)",
       "hypothesis": "A fresh CLI process given only a saved source-free DynamicPerformanceBundle JSON reproduces auto-reconstruct audio bit-identically with zero source-WAV access, and rejects invalid/malformed/oversized bundles before allocation.",
-      "evidence_class": "pending_execution",
-      "status": "IN_PROGRESS",
+      "evidence_class": "pending_rust_ci_execution",
+      "status": "CODE_AND_CI_WRITTEN_UNCOMPILED",
       "dataset_and_partition": "Deterministic local string fixture (software evidence only; real CC-BY-4.0 string pending corpus re-acquisition)",
       "configuration": {
-        "cli": "spectracraft-qa measured-harmonics auto-reconstruct + render-bundle"
+        "cli": "spectracraft-qa measured-harmonics auto-reconstruct + render-bundle",
+        "verifier": "scripts/verify_blind_bundle_replay.py",
+        "ci_workflow": ".github/workflows/spectracraft-mono-fast.yml"
       },
-      "source_revision": "post-rev22 + serde_json 1.0.157 + render-bundle cycle",
+      "source_revision": "post-rev22 + serde_json 1.0.157 + SOURCE-SHA256 7949e508... (uncompiled)",
       "commands": [
-        "spectracraft-qa measured-harmonics auto-reconstruct INPUT.wav BUNDLE.json FIRST.wav",
-        "spectracraft-qa measured-harmonics render-bundle BUNDLE.json REPLAY.wav"
+        "python3 scripts/verify_blind_bundle_replay.py --qa-bin ./target/debug/spectracraft-qa --json-out artifacts/repeat-baseline/blind-bundle-replay.json"
       ],
       "seeds": [
-        "deterministic_default"
+        "20261220"
       ],
-      "checksums": {},
-      "evaluator_version": "sha256 + sample-by-sample comparison",
-      "results": "NOT_RUN yet — implementing validated render-bundle CLI and unit/CLI boundary tests next.",
-      "failures": "None recorded yet.",
+      "checksums": {
+        "verifier_script_sha256": "143b10cf9b46196fbb0e24b719fb12b3613d87f375806072b9301a2347af4874",
+        "workflow_sha256": "ee9b708a99893b8d1bfd797d0ada6df7355ab2aea2460c4a9a31f149106ae098",
+        "rev23_4way_script_sha256": "cf141040583e5527bfabe9e015dd74a4ae7d45942a3b8d6969e75391cdf9badb"
+      },
+      "evaluator_version": "verify_blind_bundle_replay.py (sha256 + sample-by-sample + negative rejections + 4-way synthetic check)",
+      "results": "Rust edits (measured_harmonics.rs, bin/spectracraft-qa.rs), Python verifier script, additive rev23_eval_real.py --mode 4way, and CI wiring complete; lexical balance & Python py_compile/guard tests PASS. Rust compilation/execution pending CI or host with rustc 1.100.0.",
+      "failures": "No Rust toolchain installed in current reset container; /tmp/spectracraft-corpus/ absent (0 real WAVs).",
       "uncertainties": "Deterministic synthetic string fixture establishes software replay boundary only, NOT real-world acoustic fidelity.",
-      "next_action": "Implement DynamicPerformanceBundle::validate() and render-bundle CLI command, run invalid/empty/single/multi-event/silence tests, and record exact outputs."
+      "next_action": "Push to GitHub to run .github/workflows/spectracraft-mono-fast.yml (executes tests, replay verifier, 4-way synthetic check, clippy, and fmt)."
+    },
+    {
+      "id": "EXP-TRACK-B-CAUSAL-MATH-01",
+      "title": "Track B Isolated Causal Physics & Coupled-Modal Lab Math Proof Suite",
+      "hypothesis": "Formulations in docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md satisfy exact Sherman-Morrison equivalence, strict discrete passivity across coupling stiffness, coloration invariance / time-reversal sign flip, modulation vs glitch discrimination, modal inpainting vs subtractive erosion, and local masked shrinkage dominance under mismatch.",
+      "evidence_class": "locally_reproduced_synthetic_math_proof_only",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic mathematical controls (zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab)",
+        "dual_track_isolation": true,
+        "reference_doc": "docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md"
+      },
+      "source_revision": "Integrated Bible v2.0 imprint (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 research/spectracraft-causal-lab/verify_causal_physics_math.py --out research/spectracraft-causal-lab/lab-math-verification.json"
+      ],
+      "seeds": [
+        "deterministic_stdlib"
+      ],
+      "checksums": {
+        "cargo_toml_sha256": "a302cd514baddb9009c498b0e69a5781db870aeb075cf0854b0d4ebd80e28bdf",
+        "rust_lib_sha256_v1": "e22cc8cc3ae798ddc5d9509940d924858a7559423517d56deeff3512199c6345",
+        "rust_lib_sha256_m4": "89255fab08614cf11c39e2dc0ea909c11bb256865e37359c3864daa6a00c6467",
+        "rust_lib_sha256_pre_ci": "0b3d54b837679e1367d07fd1bc9ab6188a02c1b092c64055618ca15f74643df1",
+        "rust_lib_sha256_pre_ci_v2": "df1214a6a0854a409ab4af988b236c8e28953257a8189909d05950fe1a697d2d",
+        "verifier_script_sha256": "6b6afc5545c6c30b86c3655cc6252aabf523a2c0b20384c6f11e255d51b297d9",
+        "report_sha256": "5f7e5baca6ee3dd745dec1ded866be89d03be77550958bfa111913c14888dbb4",
+        "ci_workflow_sha256": "af609b7dd7dd3d36d2c41973cdefa4b59c3c5d5563e7bee4bfe4688fc9d85045"
+      },
+      "evaluator_version": "verify_causal_physics_math.py v1 (pure stdlib)",
+      "results": "5/5 PASS: Sherman-Morrison vs dense max err 2.22e-16, max step energy rel increase 0.0 (kc=0..100000); Law 2 static shift 5.4214 dB vs directed slope shift 1.05e-15 dB, fwd/rev cosine -0.798; Law 3 vibrato edge rate 0.0 (z=1.182) vs glitch 0.0704 (z=3.635); Law 4 raw MSE 0.1179, subtractive 0.26299, modal inpainting 0.02533; Law 7 rho=0.1 untouched diff 0.0, local vs complete exact 0.0/0.0 (beta=1.0), small 0.0101 vs 0.11937 (beta=0.8909), large 0.03842 vs 0.73524 (beta=0.5806). Pre-CI v2 wrapped 6 lines >100 chars and collapsed redundant CausallyAmbiguous branch in evaluate_physical_residuals (TOTAL STATIC ISSUES: 0).",
+      "failures": "Synthetic mathematical control only; research/spectracraft-causal-lab/src/lib.rs is uncompiled in this Rust-less container.",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + Python proofs)."
+    },
+    {
+      "id": "EXP-TRACK-B-M2-AUDITOR-01",
+      "title": "Milestone M2 Cross-Mode Physical Consistency Auditor (Synthetic Study 3 Benchmark)",
+      "hypothesis": "Cross-harmonic synchronous second-difference edge quorum combined with rank-2 smoothness R^2 recovers repeated periodic artificial defects while holding 3-4 Hz intentional pulsation and fading tails at 0 false alarms.",
+      "evidence_class": "locally_reproduced_synthetic_math_proof_only",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Synthetic Study 3 count-matched suite (96x 3 Hz pulsation, 96x 4 Hz pulsation, 720 fading tails, 32 single defects, 42 repeated defects) + adversarial stress probes",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/src/auditor.rs)",
+        "dual_track_isolation": true
+      },
+      "source_revision": "Track B M2/M3/M4 iteration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 research/spectracraft-causal-lab/verify_m2_auditor.py --out research/spectracraft-causal-lab/m2-auditor-verification.json"
+      ],
+      "seeds": [
+        "20261220"
+      ],
+      "checksums": {
+        "rust_auditor_sha256_v1": "d080c039e184e56971ca09b2d1716d19b97bde7848e3033eb0d6cfda94e0ec25",
+        "rust_auditor_sha256_v2": "82953b81a37be758135ce160b0f6de46bf0e78ff8345ad86be3954350f0c201f",
+        "rust_auditor_sha256_pre_ci": "1a3b36bf07d5958da25649a1bea4b9fa06d098b126b8db84016c7967c3bf7435",
+        "rust_auditor_sha256_pre_ci_v2": "364924a63316dbe81baea2b2b8efc9e2fb2cd10bcf85713c5dc9dc380c90dc56",
+        "verifier_script_sha256": "d6b0340d2357b08f41920eaba9cf71fe3d2d3ef25c0aa424c5371e8ea997f2c5",
+        "report_sha256": "a681d7d32f349ffad218929bf4c1cb1cc88789a2e44b4fbf8793ce403bd65228"
+      },
+      "evaluator_version": "verify_m2_auditor.py v2 (pure stdlib)",
+      "results": "PASS: 3 Hz FP 0/96, 4 Hz FP 0/96, deep 12 dB 4 Hz FP 0/96, passive beating FP 0/96, fading tails FP 0/720, single defects 32/32, repeated defects 42/42 (exact 42/42), soft 6-frame repeated 42/42, single-harmonic-only notches 40/40 (exact 40/40). Pre-CI v2 replaced manual div_ceil/clamp with n_modes.div_ceil(2).max(2), wrapped lines >100 chars, and replaced sort_by closure with f64::total_cmp.",
+      "failures": "Synthetic suite only; Rust module uncompiled in this container.",
+      "uncertainties": "Synthetic suite does not substitute for the real 240-recording guitar dataset or real subtle partial dropouts below z=10.",
+      "next_action": "Compile/test auditor.rs via .github/workflows/track-b-causal-lab.yml and validate against real guitar recordings when acquired."
+    },
+    {
+      "id": "EXP-TRACK-B-M3-INPAINTING-01",
+      "title": "Milestone M3 NR-Erosion Classifier & Local Modal Inpainting (Synthetic Study 4 Benchmark)",
+      "hypothesis": "Asymmetric positive-excess vs negative-deficit/floor-clamp features cleanly separate additive whistles from subtractive NR erosion, protecting clean audio (0/240) and cutting NR-repair worsened rate from ~100% subtractive to <=5/56 under local modal inpainting.",
+      "evidence_class": "locally_reproduced_synthetic_math_proof_only",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Synthetic Study 4 count-matched suite (240 clean, 120 classifier: 60 additive + 60 gating/notch/soft-suppression, 56 NR-erosion repair) + +/-6 dB model-bias stress probe",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/src/inpainting.rs)",
+        "dual_track_isolation": true,
+        "law6_causal_mode_gate": "decide_repair_action()"
+      },
+      "source_revision": "Track B M2 v2 / M3 Law-6 / M4 4-regime iteration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 research/spectracraft-causal-lab/verify_m3_inpainting.py --out research/spectracraft-causal-lab/m3-inpainting-verification.json"
+      ],
+      "seeds": [
+        "20261221"
+      ],
+      "checksums": {
+        "rust_inpainting_sha256_v1": "d142b49008ece178da73be3676185ee4a41e46729c3bbc6371cbc5909045bfed",
+        "rust_inpainting_sha256_v2": "d83c02bd8b2c58eae05db14a7afd34da7c4be229fc5b573b5fb31b5c42abf309",
+        "rust_inpainting_sha256_pre_ci": "bebb6126d4d98a7829775f4942cae9857002b1acd897260af9234212371a27d9",
+        "verifier_script_sha256": "986784c49b1d46d27689dca76a2fa90e5a3a718c3061b37d3f8025303c25f905",
+        "report_sha256": "646d1348473f42cde114dc7acecdc158945436ab916d9cc64b1d3837d386b309"
+      },
+      "evaluator_version": "verify_m3_inpainting.py v1 (pure stdlib)",
+      "results": "PASS: classifier 120/120 (100.0%), clean modified 0/240, subtractive cleanup worsened 56/56, modal inpainting worsened 0/56, untouched coord changes 0. Adversarial +/-6 dB systematic model-bias probe: 0/56 worsened. Added Law 6 CausalMode-gated decide_repair_action() in src/inpainting.rs and wrapped doc comment >100 chars for rustfmt.",
+      "failures": "Synthetic suite only; Rust module uncompiled in this container.",
+      "uncertainties": "Does not prove accuracy on the real 56-case digital noise-reduction dataset or mixed simultaneous additive+erosive contamination.",
+      "next_action": "Compile/test inpainting.rs via .github/workflows/track-b-causal-lab.yml and replicate on real NR-damaged recordings when available."
+    },
+    {
+      "id": "EXP-TRACK-B-M4-FOUR-ONTOLOGY-01",
+      "title": "Milestone M4 Four-Ontology Composable Instrument 4-Regime Render Proof",
+      "hypothesis": "Stiff cello string + secondary glass shell + nonlinear felt-hammer attack + parallel vocal formants renders bit-exact deterministically, stays strictly passive post-attack across all 4 regimes, transfers energy to the secondary glass resonator with no re-strike, and separates regime spectral centroids.",
+      "evidence_class": "locally_reproduced_synthetic_math_proof_only",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic 4-regime ODE simulation (16 kHz, 0.5 s/regime; temp WAV verified and deleted)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/verify_m4_four_ontology.py)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Track B M2 v2 / M3 Law-6 / M4 4-regime iteration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 research/spectracraft-causal-lab/verify_m4_four_ontology.py --out research/spectracraft-causal-lab/m4-four-ontology-verification.json"
+      ],
+      "seeds": [
+        "deterministic_stdlib"
+      ],
+      "checksums": {
+        "verifier_script_sha256": "cb1edc4e3c132fdacf2ae0703ca5f38f4e0ee95f47a292baf87bd304f580fa23",
+        "report_sha256": "60355e57baf51bde33f3b0476969eaa43aee194a7217a120ece706450700224e",
+        "pcm_sha256": "944a6dca38781d7653f4909bfb683fe7311cf546c2994f10b4c71f8db1abb85b",
+        "ci_workflow_sha256": "7306192aeee08924ab00229beff77eeb16a4bda61917677573db37c6d1c3a7ec"
+      },
+      "evaluator_version": "verify_m4_four_ontology.py v1 (pure stdlib)",
+      "results": "PASS: bit-exact deterministic (944a6dca...), post-attack max energy rel inc 0.0 on all 4 regimes, centroids 404.29 / 621.74 / 371.46 / 308.03 Hz, r4 glass solo readout RMS 0.000804 with zero strike.",
+      "failures": "Python ODE mirror only; Rust FourOntologySynth uncompiled in this container.",
+      "uncertainties": "Does not establish human perceptual quality (V18) or interactive desktop/browser control ergonomics.",
+      "next_action": "Compile/test FourOntologySynth via .github/workflows/track-b-causal-lab.yml and collect blind listening evaluation later under M5."
+    },
+    {
+      "id": "EXP-TRACK-B-DISENTANGLE-01",
+      "title": "Studies 1, 2 & 5 Fixed-Pickup Pluck Disentanglement, Swap Control & §3.4 Precision Fusion",
+      "hypothesis": "Joint Huber-robust minimization over K>=2 notes sharing a fixed pickup x_u breaks single-pluck exchange symmetry, while swapping pickups mid-sequence erases that gain; §3.4 precision fusion shifts weight from static to movement under coloration.",
+      "evidence_class": "locally_reproduced_synthetic_math_proof_only",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic 648 mm scale comb observations (30 trials/K, 10 modes, 1.8 dB i.i.d. noise, zero real body/room EQ)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/src/disentangle.rs)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Track B Studies 1/2/5 iteration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 research/spectracraft-causal-lab/verify_study1_5_disentangle.py --out research/spectracraft-causal-lab/study1-5-disentangle-verification.json"
+      ],
+      "seeds": [
+        "20261222"
+      ],
+      "checksums": {
+        "rust_lib_sha256": "e37a6e06cac0d2c297a00806e2481bd457d40c3ddf87e7c21b5ff86a90ef099b",
+        "rust_lib_sha256_pre_ci": "0b3d54b837679e1367d07fd1bc9ab6188a02c1b092c64055618ca15f74643df1",
+        "rust_lib_sha256_pre_ci_v2": "df1214a6a0854a409ab4af988b236c8e28953257a8189909d05950fe1a697d2d",
+        "rust_disentangle_sha256": "50e151d8fda4da9dbff79a8a08a6253d9683e4f3cc546fa13260ba6039883060",
+        "rust_disentangle_sha256_pre_ci_v2": "42e8cbf48c58cbee3cbea2910e7e00f7ae6b54e89b9cf0d344fd44f50ded9a92",
+        "verifier_script_sha256": "4255385d6f1713d4b1f3be4e5c630b55350b48fbb365bb4ee43250f6d7d3c260",
+        "report_sha256": "97d37ba6c0b1b90125d93060dea7fe42c02a377790d0b8b71a0ad38fff8f5273",
+        "ci_workflow_sha256": "af609b7dd7dd3d36d2c41973cdefa4b59c3c5d5563e7bee4bfe4688fc9d85045"
+      },
+      "evaluator_version": "verify_study1_5_disentangle.py v1 (pure stdlib)",
+      "results": "PASS: Fixed-pickup MAE dropped K=1: 50.98 mm -> K=2: 0.43 mm -> K=4: 0.38 mm -> K=8: 0.35 mm; pickup-swap K=8 negative control degraded to 27.73 mm; dual-vs-single coil mean abs comb diff 8.829 dB; §3.4 fusion clean [1.0, 0.0] -> colored [0.1, 0.9]; stability!=accuracy confounder verified. Pre-CI v2 added #[allow(clippy::too_many_arguments)] on joint_disentangle_fixed_pickup (9 args).",
+      "failures": "Synthetic i.i.d. noise only (explains 0.35 mm vs real-guitar 18.71 mm in Study 5 due to absent body/room/nonlinearity); Rust module uncompiled in this container.",
+      "uncertainties": "Does not prove multi-guitar or room-miked generalization (M5).",
+      "next_action": "Compile/test disentangle.rs via .github/workflows/track-b-causal-lab.yml and validate against real multi-pluck guitar datasets when acquired."
+    },
+    {
+      "id": "EXP-EXT-STUDY6-FRONTIER-01",
+      "title": "External Study 6 Frontier Discovery Benchmarks (2,000 Python Trials + 44.1 kHz 4-Ontology Hybrid)",
+      "hypothesis": "Complex phasor AR(3) resolves log-dB beating cusps; Rayleigh P98-P50 (>15 dB vs 7.516 dB) gates NR erosion into heterodyned modal inpainting; convex-hull leverage shrinkage prevents viscoelastic extrapolation blow-up; Sherman-Morrison trapezoidal solver stays strictly passive across 4 ontologies.",
+      "evidence_class": "external_python_benchmark_pending_local_replication",
+      "status": "NOT_REPLICATED_LOCALLY",
+      "dataset_and_partition": "External numpy/scipy simulation script (2,000 controlled trials: 960 AR3/cusp, 480 NR/Rayleigh, 360 expression/hull, 280 passivity) + 44.1 kHz zero-recording 4-ontology synthesis",
+      "configuration": {
+        "track": "Track B reference (docs/bible/04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md)",
+        "companion_script": "research/spectracraft-causal-lab/spectracraft_frontier_lab.py",
+        "note": "External Python figures verbatim from 04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md; NOT replicated locally (numpy/scipy absent)."
+      },
+      "source_revision": "Study 6 addendum archived verbatim in docs/bible/04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md",
+      "commands": [
+        "python3 research/spectracraft-causal-lab/spectracraft_frontier_lab.py"
+      ],
+      "seeds": [],
+      "checksums": {
+        "addendum_sha256": "62d65609bffd39abac802c5f06f21d7d6f0f71ea82bb5e234b24c3a7d185a794",
+        "companion_script_sha256": "9428d113fd2dec837843c552ae24a4c0c80aa023f35b39e71d058b195281639a"
+      },
+      "evaluator_version": "external_python_study6_numpy_scipy",
+      "results": "External reported figures: Discovery 1 (960 trials) beating FA log-dB 160/160 -> complex phasor 0/160, tremolo 0/160, vibrato 0/160, repeated dropouts 160/160, smooth 4 Hz ducking negative control 0/160. Discovery 2 (480 trials) clean 0/120 modified (54.00 dB), NR-gate subtractive 0/65/55 (20.32 dB) vs dual causal modal inpainter 103/17/0 (25.37 dB), anchor-wiped negative control 5/0/115 (10.35 dB). Discovery 3 (360 trials) interp 13.07 -> 4.03 dB (120/120), heavy loss 13.38 -> 4.62 dB (120/120), extrap m=1,2 ungated 117.34 dB blow-up -> convex-hull gated 15.77 dB (92/120). Discovery 4 (280 trials) Forward Euler 120/120 blow-up vs Sherman-Morrison 0/120 (0.0 excess), true glass 80/80 passive, delayed shimmer 39/80 caught (0 FA), onset-locked exponential shimmer 0/80 caught.",
+      "failures": "Companion script requires numpy/scipy (absent locally) -> NOT RUN in this container; companion WAVs not present locally.",
+      "uncertainties": "External synthetic benchmarks only; real multi-guitar corpus validation, ridge-persistence tuning on real WAVs, and V18 human listening remain open. Note: addendum rounds 10*log10(ln(0.02)/ln(0.50)) to 7.516 dB (exact IEEE-754: 7.515759390328793 dB).",
+      "next_action": "Execute spectracraft_frontier_lab.py on a host with numpy/scipy and validate Laws 8-10 against real CC-BY-4.0 audio when acquired."
+    },
+    {
+      "id": "EXP-TRACK-B-LAWS-8-9-10-01",
+      "title": "Track B Laws 8-10 Module (Complex Phasor AR3, Rayleigh Quantile Gate & Convex-Hull Leverage Gate)",
+      "hypothesis": "Track B Rust module frontier.rs and pure-stdlib mirror verify Laws 8-10 algebraically without touching Track A spectracraft-mono/: AR(3) holds beating/tremolo near machine epsilon while catching dropouts; exact Rayleigh P98-P50 is 7.515759 dB with beta <= 0.50 clamp; convex-hull shrinkage bounds extrapolation leverage.",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic mathematical controls (zero real WAVs, zero numpy/scipy; isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/src/frontier.rs)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Study 6 / Laws 8-10 Track B integration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 research/spectracraft-causal-lab/verify_laws_8_9_10.py --out research/spectracraft-causal-lab/laws-8-9-10-verification.json"
+      ],
+      "seeds": [
+        "deterministic_stdlib"
+      ],
+      "checksums": {
+        "rust_frontier_sha256_v1": "7205ce95c1150bc0a6f3161a2654f4b362140267c5d656d514603e0523886c63",
+        "rust_frontier_sha256": "3088cfa7185fb4eae4f7cd16b847f20274d7166fb7ff85ccf5cc0f6db811888c",
+        "rust_lib_sha256": "a749600b3c8466c0e49484e0d266ca8515ff6c47db184c1e662431b6f71a2e71",
+        "verifier_script_sha256": "c41c8b0905c4b9812765515d21bb06af409c44503c8edecced31eb66170a490f",
+        "report_sha256": "6dc630b65407aad5751e3b2c7ca7e7d9fbf866ee915dc7ed1226b2694dc82757",
+        "ci_workflow_sha256": "2aea7731a7311b157468cc128f2bca4d89d5d9e99bc87f05d5fb9204ef59ef81"
+      },
+      "evaluator_version": "verify_laws_8_9_10.py v2 (pure stdlib + local-envelope beat-node guard)",
+      "results": "PASS: Law 8 beat_log_db_cusp_ratio=8.639 (false alarm >4.2), beat_ar3_residual=9.316e-14, tremolo_ar3_residual=8.083e-12, dropout_ar3_residual=0.1355, dropout_non_nodal_phase_rad=1.0; Law 9 exact_rayleigh_p98_p50_db=7.515759 (fixed IEEE-754 constant 7.515759390328793), empirical_gaussian_p98_p50_db=7.607, spectral_gated_p98_p50_db=48.621, beta_clamped_output_re=0.6, clean_untouched_exact=true; Law 10 leverage_m16_mmax2=30.91, gamma_hull_m2=1.0, gamma_hull_m16=0.001116563, alpha_err_ungated=139.888 -> alpha_err_hull_gated=0.328. Fixed beat-node false-alarm bug in max_non_nodal_phase_accel by gating against local +-12-frame phasor peak magnitude.",
+      "failures": "Synthetic mathematical control only; Rust src/frontier.rs uncompiled in this Rust-less container; companion spectracraft_frontier_lab.py NOT RUN (numpy/scipy absent).",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + all 8 pure-Python proofs)."
+    },
+    {
+      "id": "EXP-TRACK-B-DISCOVERY4-PASSIVITY-01",
+      "title": "Track B Study 6 Discovery 4 Dynamic Coupled-Energy Passivity Auditor & 19+12 Solver Proof",
+      "hypothesis": "Explicit Forward Euler blows up on stiff coupled modes while O(19+12) Sherman-Morrison Trapezoidal stays strictly passive (0.0 excess); observable post-onset energy auditing catches delayed exogenous shimmer while preserving true passive glass coupling and flagging onset-locked passive mimics as CausallyAmbiguous.",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic 19-mode cello + 12-mode Chladni/Rayleigh glass shell free decay (16 kHz, k_c=200/820/4500) + /a/->/i/->/u/ vowel formant morph (isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/src/passivity.rs)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Study 6 Discovery 4 Track B integration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 research/spectracraft-causal-lab/verify_discovery4_passivity.py --out research/spectracraft-causal-lab/discovery4-passivity-verification.json"
+      ],
+      "seeds": [
+        "deterministic_stdlib"
+      ],
+      "checksums": {
+        "rust_passivity_sha256": "17b77c9a8b2cb2365ac7ee046e1534877653592a8494cc1353f20837857085bc",
+        "rust_lib_sha256": "a749600b3c8466c0e49484e0d266ca8515ff6c47db184c1e662431b6f71a2e71",
+        "verifier_script_sha256": "fe3b0321aaee33d3a90299172c7e65385aa9f0b3232414b65faee79583cdcde8",
+        "report_sha256": "82953eee19977efb9626ce42b2ce58fa6b551b375af53b3bec58e3725c0c25b0",
+        "ci_workflow_sha256": "2aea7731a7311b157468cc128f2bca4d89d5d9e99bc87f05d5fb9204ef59ef81"
+      },
+      "evaluator_version": "verify_discovery4_passivity.py v1 (pure stdlib)",
+      "results": "PASS: euler_blowups=4/4 (max amp_sq=7.043151) vs sherman_morrison_blowups=0/3 (max_rel_excess=0.0, glass_peak_energy_kc820=0.004651 from zero); true_coupled_verdict=passive_coupled_exchange (jump=0.0), delayed_shimmer_verdict=exogenous_energy_injection (jump=0.044051), onset_mimic_verdict=passive_coupled_exchange -> unconfirmed CausallyAmbiguous; /a/->/i/->/u/ vowel morph verified.",
+      "failures": "Synthetic mathematical control only; Rust src/passivity.rs uncompiled in this Rust-less container; companion spectracraft_frontier_lab.py NOT RUN (numpy/scipy absent).",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + all 8 pure-Python proofs)."
+    },
+    {
+      "id": "EXP-TRACK-B-UNIFIED-PIPELINE-01",
+      "title": "Track B Unified Causal Evaluation & Conservative Repair Pipeline (Laws 6, 8, 9, 10 + Discovery 4)",
+      "hypothesis": "Chaining Laws 6, 8, 9, 10, M3 contamination, and Discovery 4 passivity in priority order preserves clean audio, beats, and generative hybrids untouched; locks out subtractive cleanup on NR erosion; escalates genuine dropouts/shimmer safely; and keeps onset mimics ambiguous.",
+      "evidence_class": "locally_reproduced_synthetic_math_control",
+      "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
+      "dataset_and_partition": "Pure synthetic 7-scenario cross-law suite (zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "configuration": {
+        "track": "Track B (research/spectracraft-causal-lab/src/pipeline.rs)",
+        "dual_track_isolation": true,
+        "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
+      },
+      "source_revision": "Track B unified pipeline integration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
+      "commands": [
+        "python3 research/spectracraft-causal-lab/verify_unified_pipeline.py --out research/spectracraft-causal-lab/unified-pipeline-verification.json"
+      ],
+      "seeds": [
+        "deterministic_stdlib"
+      ],
+      "checksums": {
+        "rust_pipeline_sha256": "f2099ee97fab997c3716c9874daf6491918e635394ee6f0cccf831168e3a4274",
+        "rust_frontier_sha256": "3088cfa7185fb4eae4f7cd16b847f20274d7166fb7ff85ccf5cc0f6db811888c",
+        "rust_lib_sha256": "a749600b3c8466c0e49484e0d266ca8515ff6c47db184c1e662431b6f71a2e71",
+        "verifier_script_sha256": "40751c48a14cd8773a9a92c979e43cadb3c2ddd56042e2ae3fa9d647caa049e8",
+        "report_sha256": "b542a744c8de0be0b1a21f196bf6c5fa0eb413bcf88523aa0c07561c0a26a0ee",
+        "ci_workflow_sha256": "2aea7731a7311b157468cc128f2bca4d89d5d9e99bc87f05d5fb9204ef59ef81"
+      },
+      "evaluator_version": "verify_unified_pipeline.py v1 (pure stdlib)",
+      "results": "PASS 7/7: s1 clean preserve_untouched; s2 beating clean_or_physical preserve_untouched (caught and fixed real beat-node false-alarm bug in max_non_nodal_phase_accel); s3 repeated dropout artificial_dropout_detected modal_inpaint_deficit_only; s4 NR erosion rayleigh=32.78 dB subtractive_locked_out=true untouched_bits_exact=true deficit_partially_healed=true; s5 delayed shimmer known->additive_attenuate vs conservative->flag_ambiguous_no_auto_edit vs onset mimic causally_ambiguous/preserve_untouched; s6 generative ontology lock preserve_untouched; s7 Law 10 hull_gamma=0.001116563 gated_alpha=4.380111. Track B 7-file static audit: TOTAL STATIC ISSUES: 0.",
+      "failures": "Synthetic mathematical control only; Rust src/pipeline.rs uncompiled in this Rust-less container.",
+      "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
+      "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + all 8 pure-Python proofs)."
     },
     {
       "id": "EXP-V18-HUMAN-LISTENING",

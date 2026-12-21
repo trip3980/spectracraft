@@ -54,6 +54,7 @@ import subprocess
 import tarfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zlib
 
@@ -97,7 +98,15 @@ TINYSOL_SELECTIONS = [
 ]
 
 
+def _require_https_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError(f"Refusing non-HTTPS or malformed download URL: {url!r}")
+    return url
+
+
 def http_get(url: str, byte_range: str | None = None, timeout: int = 90) -> bytes:
+    _require_https_url(url)
     headers = {"User-Agent": UA}
     if byte_range is not None:
         headers["Range"] = byte_range
@@ -280,7 +289,8 @@ def main() -> None:
         assert ts_meta_by_path[rel_path]["Needed digital retuning"].strip().upper() == "FALSE"
 
     extracted_ts: dict[str, bytes] = {}
-    req = urllib.request.Request(ts_tar_f["links"]["self"], headers={"User-Agent": UA})
+    tar_url = _require_https_url(ts_tar_f["links"]["self"])
+    req = urllib.request.Request(tar_url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=300) as resp:
         hreader = HashingReader(resp)
         with tarfile.open(fileobj=hreader, mode="r|gz") as tf:

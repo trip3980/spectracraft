@@ -37,7 +37,15 @@ import time
 import urllib.error
 
 
+def _require_https_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError(f"Refusing non-HTTPS or malformed download URL: {url!r}")
+    return url
+
+
 def http_get(url: str, byte_range: str | None = None, timeout: int = 60) -> bytes:
+    _require_https_url(url)
     headers = {"User-Agent": UA}
     if byte_range is not None:
         headers["Range"] = byte_range

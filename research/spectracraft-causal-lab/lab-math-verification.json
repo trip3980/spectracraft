@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "track": "Track B (isolated research/spectracraft-causal-lab)",
+  "evidence_class": "locally_reproduced_synthetic_math_proof_only",
+  "note": "Mathematical control & solver verification against docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md. Does NOT establish real-world acoustic proof, Rust compilation, or human listening.",
+  "checks": {
+    "sec8_sherman_morrison_and_passivity": {
+      "sherman_morrison_vs_dense_max_err": 2.220446049250313e-16,
+      "max_step_energy_rel_increase": 0.0,
+      "final_energy_ratios_50ms": {
+        "kc_0": 0.908254,
+        "kc_500": 0.907803,
+        "kc_10000": 0.906452,
+        "kc_100000": 0.903772
+      },
+      "pass": true
+    },
+    "law2_coloration_invariance_and_time_reversal": {
+      "static_mean_coloration_shift_db": 5.4214,
+      "directed_slope_coloration_shift_db": 1.0547118733938987e-15,
+      "forward_vs_reversed_slope_cosine": -0.798,
+      "pass": true
+    },
+    "law3_pulsation_vs_sync_glitch": {
+      "vibrato_3p5hz_sync_edge_rate": 0.0,
+      "vibrato_3p5hz_peak_z": 1.182,
+      "repeated_glitch_sync_edge_rate": 0.0704,
+      "repeated_glitch_peak_z": 3.635,
+      "pass": true
+    },
+    "law4_additive_vs_nr_erosion": {
+      "nr_raw_mse": 0.1179,
+      "subtractive_cleanup_mse": 0.26299,
+      "modal_inpainting_mse": 0.02533,
+      "subtractive_worsened": true,
+      "inpainting_improved": true,
+      "pass": true
+    },
+    "law7_local_masked_vs_complete_mismatch": {
+      "rho": 0.1,
+      "tiers": {
+        "exact": {
+          "raw_mse": 0.09163,
+          "complete_mse": 0.0,
+          "local_masked_mse": 0.0,
+          "optimal_beta": 1.0,
+          "untouched_coord_max_diff": 0.0,
+          "local_beats_complete": true
+        },
+        "small_mismatch": {
+          "raw_mse": 0.11861,
+          "complete_mse": 0.11937,
+          "local_masked_mse": 0.0101,
+          "optimal_beta": 0.8909,
+          "untouched_coord_max_diff": 0.0,
+          "local_beats_complete": true
+        },
+        "large_mismatch": {
+          "raw_mse": 0.09256,
+          "complete_mse": 0.73524,
+          "local_masked_mse": 0.03842,
+          "optimal_beta": 0.5806,
+          "untouched_coord_max_diff": 0.0,
+          "local_beats_complete": true
+        }
+      },
+      "pass": true
+    }
+  },
+  "status": "PASS"
+}

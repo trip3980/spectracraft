@@ -495,3 +495,17 @@ Broad multi-family qualification sweeps (`22`-case canonical + `37`-case clean +
 10. **Relevant Bible requirement identifiers**: `B6`, `B8`, `B9`, `B10`.
 11. **Dependencies on other development objectives**: Incremental alongside `RD-RESEARCH-001..005`.
 
+---
+
+## 4. Integrated Bible v2.0 Milestones (`M1`–`M5` · `docs/bible/`)
+
+Verbatim companion specifications are committed under [`../bible/01_SPECTRACRAFT_BIBLE.md`](../bible/01_SPECTRACRAFT_BIBLE.md), [`../bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md`](../bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md), [`../bible/03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md`](../bible/03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md), and [`../bible/04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md`](../bible/04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md) (`00_MASTER_PROMPT_V2.md` archived verbatim alongside them). Track A (`spectracraft-mono`, `SOURCE-SHA256.json` **`72/72`**, historical `70/70` predates `baseline_repeatability.rs` and `measured_harmonics.rs`) remains strictly isolated from Track B (`research/spectracraft-causal-lab/`). Studies 1–5 (`03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md`) and Study 6 (`04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md`, companion `spectracraft_frontier_lab.py` adding **Laws 8–10**) are **external independent Python benchmarks pending local replication**; pure-stdlib math proof `verify_laws_8_9_10.py` and isolated Rust `src/frontier.rs` are checked in under Track B (`rustc 1.100.0` compilation pending CI). No Track B code promotes to Track A until all `M5` gates pass.
+
+| Milestone | Track | Scope & Key Reference | Status |
+| :--- | :--- | :--- | :--- |
+| **`M1`** | Track A | Close out Phase 1 repeatability (`baseline_repeatability`, `clippy -D warnings`, `repeat-baseline --slot all`, `72/72` manifest) without altering production DSP | Pending Rust toolchain / CI (`.github/workflows/spectracraft-mono-fast.yml`) |
+| **`M2`** | Track B | Cross-mode physical consistency auditor separating `3–4 Hz` pulsation from repeated defects (`02` §4.4 & §8.4 residuals) | Isolated math prototype in `research/spectracraft-causal-lab/` |
+| **`M3`** | Track B | Spectral-gating NR-erosion classifier + local phase-coherent modal inpainting (`02` §5.2 & §6) | Isolated math prototype in `research/spectracraft-causal-lab/` |
+| **`M4`** | Track B | Native Rust `O(M_A + M_B)` Sherman–Morrison trapezoidal coupled-modal solver & 4-ontology workbench (`02` §8.1–8.4) | Written in `research/spectracraft-causal-lab/` (zero `.unwrap()`/`.expect()`, uncompiled pending `rustc`); Python math proofs executed |
+| **`M5`** | Track B → A | Multi-guitar / room-miked (`Step S6`) generalization, blind human listening (`perceptual_fidelity`), and explicit causal ontology mode selection | `NOT_RUN` / `BLOCKED` (corpus + human listening required) |
+

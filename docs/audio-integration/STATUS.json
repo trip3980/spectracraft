@@ -56,6 +56,15 @@
     "charter": "docs/research/ACOUSTIC_RESEARCH_CHARTER.md",
     "experiment_registry": "docs/research/EXPERIMENT_REGISTRY.json",
     "doc_verifier": "node scripts/verify-research-docs.mjs",
+    "bible_v2_docs": [
+      "docs/bible/00_MASTER_PROMPT_V2.md",
+      "docs/bible/01_SPECTRACRAFT_BIBLE.md",
+      "docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md",
+      "docs/bible/03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md",
+      "docs/bible/04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md"
+    ],
+    "track_b_causal_lab": "research/spectracraft-causal-lab/ (isolated from Track A spectracraft-mono SOURCE-SHA256.json 72/72; M2 v2, M3 Law-6, M4 bit-exact 944a6dca..., Studies 1/2/5 disentangle K=1->8 50.98->0.35 mm vs swap 27.73 mm, Study 6 Laws 8-10 frontier.rs 3088cfa7... [local +-12-frame beat-node guard fix], Discovery 4 passivity.rs 17b77c9a..., unified pipeline.rs f2099ee9... + verify_unified_pipeline.py PASS 7/7; companion spectracraft_frontier_lab.py numpy/scipy NOT RUN locally; 7-file static audit TOTAL STATIC ISSUES: 0; src/lib.rs a749600b..., auditor.rs 364924a6..., disentangle.rs 42e8cbf4..., inpainting.rs bebb6126...; Rust compilation pending rustc 1.100.0 / CI)",
+    "track_b_ci_workflow": ".github/workflows/track-b-causal-lab.yml (2aea7731...; runs rustfmt, cargo test, clippy, and all 8 pure-Python proofs)",
     "reference_remote_commit_from_directive": "36f05e54d147c19cdab7a0d835ca11c5c3f42013",
     "source_manifest_inventory": "72/72 verified (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871; includes uncompiled bundle-replay edits in measured_harmonics.rs and bin/spectracraft-qa.rs)",
     "cargo_lock_sha256": "5b9e2932e7bea57b79174c5d8d870a362e50f188ce94ceef323606e75cc5cc2b",

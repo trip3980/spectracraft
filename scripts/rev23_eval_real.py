@@ -343,13 +343,118 @@ def cmd_freeze_rev22(out_json: pathlib.Path) -> None:
     print(f"\nWrote frozen Rev 22 baseline ({len(rows)} cases) to {out_json}")
 
 
+def _resolve_cases(wav_dir_override: str | None) -> List[Tuple[str, pathlib.Path, float, str, str]]:
+    base = ISOLATED_REAL_CASES + VOCAL_CASES
+    if not wav_dir_override:
+        return base
+    ov = pathlib.Path(wav_dir_override)
+    return [(cid, ov / wp.name, f0, fam, src) for cid, wp, f0, fam, src in base]
+
+
+def cmd_4way(out_json: pathlib.Path, wav_dir_override: str | None, noise_bands: int, case_filter: str | None) -> None:
+    tmp = pathlib.Path("/tmp/spectracraft-rev23-work/4way")
+    tmp.mkdir(parents=True, exist_ok=True)
+    cases = _resolve_cases(wav_dir_override)
+    if case_filter:
+        wanted = {c.strip() for c in case_filter.split(",") if c.strip()}
+        cases = [c for c in cases if c[0] in wanted]
+    if not cases:
+        raise SystemExit("No matching cases selected for --mode 4way.")
+
+    missing = [str(wp) for _, wp, _, _, _ in cases if not wp.is_file()]
+    if missing:
+        raise SystemExit(
+            f"BLOCKED: {len(missing)} required real WAV file(s) missing (first: {missing[0]}). "
+            "Supply approved CC-BY-4.0 recordings via --wav-dir or restore /tmp/spectracraft-corpus/clean-ref/mono_wav."
+        )
+
+    configs = [
+        ("static_no_tex", ["--static-harmonics", "--no-texture"]),
+        ("static_tex", ["--static-harmonics"]),
+        ("dynamic_no_tex", ["--no-texture"]),
+        ("dynamic_tex", []),
+    ]
+    rows = []
+    for case_id, wav_p, f0_hz, fam, src in cases:
+        sr, ref = r22.read_mono_wav(wav_p)
+        t0, t1 = detect_active_span(ref, sr)
+        base_extra = ["--adaptive-window", "--follow-pitch", "--noise-bands", str(noise_bands), "--compact"]
+        arms: Dict[str, Dict] = {}
+        regime = "unknown"
+        interior_drop_db = 0.0
+        for label, extra in configs:
+            cues_p = tmp / f"{case_id}.{label}.cues.json"
+            ren_p = tmp / f"{case_id}.{label}.wav"
+            cues, dt = run_qa_analyze_render(wav_p, cues_p, ren_p, f0_hz, t0, t1, base_extra + extra)
+            _, cand = r22.read_mono_wav(ren_p)
+            m = compute_metrics(ref, cand, sr, f0_hz, t0, t1)
+            m["runtime_s"] = round(dt, 3)
+            arms[label] = m
+            if label == "dynamic_tex":
+                regime = cues["excitation_regime"]
+                interior_drop_db = round(cues["interior_drop_db"], 2)
+
+        def _effects(metric: str) -> Dict[str, float]:
+            a00 = arms["static_no_tex"][metric]
+            a01 = arms["static_tex"][metric]
+            a10 = arms["dynamic_no_tex"][metric]
+            a11 = arms["dynamic_tex"][metric]
+            return {
+                "harmonic_motion_main_effect": round(0.5 * ((a10 - a00) + (a11 - a01)), 3),
+                "texture_main_effect": round(0.5 * ((a01 - a00) + (a11 - a10)), 3),
+                "interaction": round((a11 - a10) - (a01 - a00), 3),
+            }
+
+        row = {
+            "case_id": case_id,
+            "family": fam,
+            "source": src,
+            "supplied_external": {"f0_hz": f0_hz, "start_s": round(t0, 3), "end_s": round(t1, 3), "noise_bands": noise_bands},
+            "discovered": {"regime": regime, "interior_drop_db": interior_drop_db},
+            "arms": arms,
+            "effects": {
+                "third_oct_lsd_db": _effects("third_oct_lsd_db"),
+                "mr_bin_lsd_db": _effects("mr_bin_lsd_db"),
+                "centroid_err_pct": _effects("centroid_err_pct"),
+                "hnr_err_db": _effects("hnr_err_db"),
+                "env_corr": _effects("env_corr"),
+            },
+        }
+        rows.append(row)
+        print(
+            f"  {case_id:24s} | 3oct s0={arms['static_no_tex']['third_oct_lsd_db']:5.2f} "
+            f"s1={arms['static_tex']['third_oct_lsd_db']:5.2f} "
+            f"d0={arms['dynamic_no_tex']['third_oct_lsd_db']:5.2f} "
+            f"d1={arms['dynamic_tex']['third_oct_lsd_db']:5.2f} | "
+            f"int={row['effects']['third_oct_lsd_db']['interaction']:+5.2f}",
+            flush=True,
+        )
+
+    report = {
+        "schema_version": 1,
+        "mode": "controlled_4way_ablation",
+        "noise_bands": noise_bands,
+        "note": "Isolates harmonic motion (static vs dynamic) from stochastic texture (off vs on) and records interaction term. Supplied hints (--f0, --start, --end) explicitly recorded.",
+        "n_cases": len(rows),
+        "cases": rows,
+    }
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(report, indent=2) + "\n")
+    print(f"\nWrote controlled 4-way report ({len(rows)} cases) to {out_json}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["freeze-rev22"], required=True)
+    ap.add_argument("--mode", choices=["freeze-rev22", "4way"], required=True)
     ap.add_argument("--out", default="docs/checkpoints/checkpoint9/rev23-real-first-attempt-rev22.json")
+    ap.add_argument("--wav-dir", default=None, help="Override directory containing approved mono WAVs.")
+    ap.add_argument("--noise-bands", type=int, default=4, help="Noise bands for --mode 4way (4 or 8..32).")
+    ap.add_argument("--cases", default=None, help="Comma-separated case_id subset for --mode 4way.")
     args = ap.parse_args()
     if args.mode == "freeze-rev22":
         cmd_freeze_rev22(pathlib.Path(args.out))
+    elif args.mode == "4way":
+        cmd_4way(pathlib.Path(args.out), args.wav_dir, args.noise_bands, args.cases)
 
 
 if __name__ == "__main__":

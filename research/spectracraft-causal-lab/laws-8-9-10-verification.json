@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "evidence_class": "locally_reproduced_synthetic_math_control",
+  "status": "PASS",
+  "note": "Pure-stdlib mathematical proof of Laws 8, 9, and 10 only. Companion spectracraft_frontier_lab.py (numpy/scipy 2,000 trials + 44.1 kHz WAV) was NOT executed in this container.",
+  "law8_complex_phasor_ar3": {
+    "pass": true,
+    "beat_log_db_cusp_ratio": 8.639,
+    "beat_ar3_residual": 9.316e-14,
+    "tremolo_ar3_residual": 8.083e-12,
+    "dropout_ar3_residual": 0.1355,
+    "dropout_non_nodal_phase_rad": 1.0
+  },
+  "law9_rayleigh_quantile_gate": {
+    "pass": true,
+    "exact_rayleigh_p98_p50_db": 7.515759,
+    "empirical_gaussian_p98_p50_db": 7.607,
+    "spectral_gated_p98_p50_db": 48.621,
+    "beta_clamped_output_re": 0.6,
+    "clean_untouched_exact": true
+  },
+  "law10_convex_hull_leverage_gate": {
+    "pass": true,
+    "leverage_m16_mmax2": 30.91,
+    "gamma_hull_m2": 1.0,
+    "gamma_hull_m16": 0.001116563,
+    "alpha_err_ungated": 139.888,
+    "alpha_err_hull_gated": 0.328
+  }
+}

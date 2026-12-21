@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "milestone": "M3",
+  "track": "Track B (isolated research/spectracraft-causal-lab)",
+  "evidence_class": "locally_reproduced_synthetic_math_proof_only",
+  "note": "Synthetic benchmark mirroring Study 4 counts (240 clean, 120 classifier, 56 NR-erosion repair). Does NOT replace real 56-case NR dataset validation.",
+  "seed": 20261221,
+  "results": {
+    "classifier_accuracy": 1.0,
+    "classifier_correct": "120/120",
+    "clean_recordings_modified": "0/240",
+    "subtractive_cleanup_worsened": "56/56",
+    "modal_inpainting_worsened": "0/56",
+    "untouched_coord_changes": 0
+  },
+  "thresholds": {
+    "classifier_accuracy_min": 0.9,
+    "clean_modified_max": 0,
+    "modal_inpainting_worsened_max": 5,
+    "untouched_coord_changes_max": 0
+  },
+  "status": "PASS"
+}

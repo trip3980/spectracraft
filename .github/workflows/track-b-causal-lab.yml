@@ -1,0 +1,85 @@
+# Isolated Track B Causal Physics & Coupled-Modal Lab CI workflow.
+# Never modifies or couples to Track A (`spectracraft-mono`).
+name: Track B Causal Lab Verify
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "research/spectracraft-causal-lab/**"
+      - "docs/bible/**"
+      - ".github/workflows/track-b-causal-lab.yml"
+  pull_request:
+    paths:
+      - "research/spectracraft-causal-lab/**"
+      - "docs/bible/**"
+      - ".github/workflows/track-b-causal-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_BUILD_JOBS: "1"
+  RUST_BACKTRACE: "1"
+
+jobs:
+  track-b-causal-lab:
+    name: Causal Lab Rust & Math Proofs (Linux headless)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+
+      - name: Check formatting (Track B isolated crate)
+        run: cargo fmt --manifest-path research/spectracraft-causal-lab/Cargo.toml --all -- --check
+
+      - name: Run Track B unit tests (all 7 isolated modules)
+        run: cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml
+
+      - name: Run strict Clippy (Track B isolated crate)
+        run: cargo clippy --manifest-path research/spectracraft-causal-lab/Cargo.toml --all-targets -- -D warnings
+
+      - name: Run pure-Python mathematical proofs & negative controls (M2, M3, M4, Studies 1/2/5, Sec 8, Laws 8-10, Discovery 4, Unified Pipeline)
+        run: |
+          python3 -m py_compile \
+            research/spectracraft-causal-lab/verify_causal_physics_math.py \
+            research/spectracraft-causal-lab/verify_m2_auditor.py \
+            research/spectracraft-causal-lab/verify_m3_inpainting.py \
+            research/spectracraft-causal-lab/verify_m4_four_ontology.py \
+            research/spectracraft-causal-lab/verify_study1_5_disentangle.py \
+            research/spectracraft-causal-lab/verify_laws_8_9_10.py \
+            research/spectracraft-causal-lab/verify_discovery4_passivity.py \
+            research/spectracraft-causal-lab/verify_unified_pipeline.py
+          python3 research/spectracraft-causal-lab/verify_causal_physics_math.py \
+            --out artifacts/track-b/lab-math-verification.json
+          python3 research/spectracraft-causal-lab/verify_m2_auditor.py \
+            --out artifacts/track-b/m2-auditor-verification.json
+          python3 research/spectracraft-causal-lab/verify_m3_inpainting.py \
+            --out artifacts/track-b/m3-inpainting-verification.json
+          python3 research/spectracraft-causal-lab/verify_m4_four_ontology.py \
+            --out artifacts/track-b/m4-four-ontology-verification.json
+          python3 research/spectracraft-causal-lab/verify_study1_5_disentangle.py \
+            --out artifacts/track-b/study1-5-disentangle-verification.json
+          python3 research/spectracraft-causal-lab/verify_laws_8_9_10.py \
+            --out artifacts/track-b/laws-8-9-10-verification.json
+          python3 research/spectracraft-causal-lab/verify_discovery4_passivity.py \
+            --out artifacts/track-b/discovery4-passivity-verification.json
+          python3 research/spectracraft-causal-lab/verify_unified_pipeline.py \
+            --out artifacts/track-b/unified-pipeline-verification.json
+
+      - name: Verify Track A source manifest remained untouched
+        run: node scripts/verify-source-manifest.mjs
+
+      - name: Upload Track B proof reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: track-b-causal-lab-reports
+          path: artifacts/track-b/*.json
+          if-no-files-found: warn

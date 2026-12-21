@@ -87,6 +87,39 @@ const vmat = readText('docs/audio-integration/VERIFICATION_MATRIX.md');
 const statusRaw = readText('docs/audio-integration/STATUS.json');
 const recall = readText('docs/audio-integration/RECALL.md');
 const audit = readText('AUDIT_PROGRESS.md');
+const bibleV2 = readText('docs/bible/01_SPECTRACRAFT_BIBLE.md');
+const mathV2 = readText('docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md');
+const ledgerV2 = readText('docs/bible/03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md');
+
+const requiredBibleV2Refs = [
+  '01_SPECTRACRAFT_BIBLE.md',
+  '02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md',
+  '03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md',
+];
+if (bibleV2 && !bibleV2.includes('Dual-Track Isolation Law')) {
+  errors.push('docs/bible/01_SPECTRACRAFT_BIBLE.md missing Dual-Track Isolation Law heading');
+}
+if (mathV2 && !mathV2.includes('Sherman–Morrison')) {
+  errors.push('docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md missing Sherman–Morrison solver');
+}
+if (ledgerV2 && !ledgerV2.includes('Milestone M5')) {
+  errors.push('docs/bible/03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md missing Milestone M5');
+}
+for (const [label, txt] of [
+  ['SPECTRACRAFT_BIBLE.md', bible],
+  ['GEMINI.md', gemini],
+  ['RECALL.md', recall],
+  ['LIVING_ROADMAP.md', roadmap],
+  ['AUDIT_PROGRESS.md', audit],
+  ['STATUS.json', statusRaw],
+]) {
+  if (!txt) continue;
+  for (const ref of requiredBibleV2Refs) {
+    if (!txt.includes(ref)) {
+      errors.push(`${label} missing docs/bible v2.0 cross-reference: ${ref}`);
+    }
+  }
+}
 
 if (bible) {
   if (!bible.includes('### Permanent Research and Reconstruction Principles (`B1`–`B11`)')) {
@@ -219,6 +252,13 @@ if (statusRaw) {
     } else if (!fs.existsSync(path.join(root, status.research_continuity.experiment_registry))) {
       errors.push(`STATUS.json research_continuity.experiment_registry missing on disk: ${status.research_continuity.experiment_registry}`);
     }
+    if (status.research_continuity && Array.isArray(status.research_continuity.bible_v2_docs)) {
+      for (const rel of status.research_continuity.bible_v2_docs) {
+        if (!fs.existsSync(path.join(root, rel))) {
+          errors.push(`STATUS.json research_continuity.bible_v2_docs missing on disk: ${rel}`);
+        }
+      }
+    }
   } catch (err) {
     errors.push(`STATUS.json invalid JSON: ${err.message}`);
   }
@@ -252,5 +292,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `OK: verified B1-B11, charter, EXPERIMENT_REGISTRY.json (${registry.experiments.length} entries), RD-RESEARCH-001..006, STATUS/RECALL rev ${status.record_revision}, and local links.`
+  `OK: verified B1-B11, docs/bible v2.0 (01..03), charter, EXPERIMENT_REGISTRY.json (${registry.experiments.length} entries), RD-RESEARCH-001..006, STATUS/RECALL rev ${status.record_revision}, and local links.`
 );

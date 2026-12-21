@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "study": "Studies 1, 2 & 5 (02 \u00a72.1-2.4, \u00a73.4)",
+  "track": "Track B (isolated research/spectracraft-causal-lab)",
+  "evidence_class": "locally_reproduced_synthetic_math_proof_only",
+  "note": "Synthetic control verifying fixed-pickup K=1->8 error reduction, pickup-swap failure control, dual-coil static comb contrast, \u00a73.4 precision fusion, and stability!=accuracy confounder. Does NOT replace real 240-guitar dataset.",
+  "seed": 20261222,
+  "results": {
+    "fixed_pickup_mae_mm": {
+      "K=1": 50.98,
+      "K=2": 0.43,
+      "K=4": 0.38,
+      "K=8": 0.35
+    },
+    "pickup_swap_k8_mae_mm": 27.73,
+    "k8_beats_k1": true,
+    "pickup_swap_erases_gain": true,
+    "dual_vs_single_coil_mean_abs_db": 8.829,
+    "precision_fusion_clean_static_move": [
+      1.0,
+      0.0
+    ],
+    "precision_fusion_colored_static_move": [
+      0.1,
+      0.9
+    ],
+    "stability_neq_accuracy_confounder_verified": true,
+    "reference_true_pluck_m1_db": -5.004
+  },
+  "status": "PASS"
+}

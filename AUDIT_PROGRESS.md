@@ -896,6 +896,216 @@ Remediation verification:
 Next concrete action: Push to GitHub and run .github/workflows/spectracraft-mono-fast.yml (or run locally with rustc 1.100.0) to compile & verify measured_harmonics, baseline_repeatability, repeat-baseline --slot all, clippy, fmt, and fresh-process render-bundle replay.
 ```
 
+### Cycle 1 Replay Harness, Additive 4-Way Rev 23 Runner, CI Upgrade & Stochastic Variance Replication (2026-12-20)
+
+```text
+Finding IDs: EXP-EXT-STOCHASTIC-100 (locally replicated synthetic math control), EXP-REV23-BLIND-BUNDLE-REPLAY (CI harness written), rev23_eval_real.py --mode 4way
+Bible requirement IDs: B1-B11, SC-EVIDENCE-01, SC-CONTINUITY-01
+Implementation status: Scripts/CI/math-control Verified locally; Rust bundle-replay edits remain uncompiled pending rustc/CI
+Remediation verification:
+  - Python evaluator suites PASS: test-independent-evaluators.py (18/18), test-acoustic-identity.py (3/3), test_phase2_dynamic.py (3/3)
+  - EXP-EXT-STOCHASTIC-100 replicated locally (pure Python stdlib, 100 trials x 7 conditions; docs/research/stochastic-spectral-variance-replication.json sha256=a9b0294d...): white Hann 7.887+/-0.156 & 7.878+/-0.161 dB vs theory 7.877 dB; rect 7.871 dB; 0.25s short 7.856+/-0.343 dB (broadband 1.034 dB); pink/brown 7.951/7.911 dB with inflated spurious blind envelope contrast (0.044 -> 0.135/0.214); 20 Hz AM depth 0.70 fine-bin 7.892 dB vs known & blind 4..60 Hz contrast 0.6859 (100% hit rate). Synthetic math control only.
+  - Added scripts/verify_blind_bundle_replay.py (143b10cf...; isolated bundle-only replay, silence gap, empty bundle, invalid bundle & unknown-flag rejections, 4-way synthetic check; missing-binary exit code verified), additive --mode 4way + --wav-dir in scripts/rev23_eval_real.py (cf141040...; missing-corpus guard verified; freeze-rev22 & rev23-real-first-attempt-rev22.json untouched), and wired manifest/doc/replay checks + artifact upload into .github/workflows/spectracraft-mono-fast.yml (ee9b708a...).
+  - SOURCE-SHA256.json unchanged: 72/72 matching (7949e508...).
+Next concrete action: Push to GitHub to run .github/workflows/spectracraft-mono-fast.yml; once approved CC-BY-4.0 WAVs return, run scripts/rev23_eval_real.py --mode 4way --wav-dir <DIR> --out <NEW_REPORT.json>.
+```
+
+### Integrated Bible v2.0 Verbatim Imprint & Track B Causal Physics Lab Math Proof (2026-12-20)
+
+```text
+Finding IDs: Bible v2.0 Canonical Archive (docs/bible/00..03), Track B Isolated Causal Lab (EXP-TRACK-B-CAUSAL-MATH-01)
+Bible requirement IDs: B1-B11, SC-CONTINUITY-01, SC-EVIDENCE-01, SC-ROADMAP-01, Dual-Track Isolation
+Implementation status: Verbatim docs archived & cross-linked; Track B pure-Python math controls Verified locally; Track B Rust crate written & statically checked (uncompiled pending rustc 1.100.0 / CI)
+Remediation verification:
+  - Verbatim copies verified (cmp -s byte-exact) under docs/bible/:
+    - docs/bible/00_MASTER_PROMPT_V2.md (2bb38eab81b02280a64b2ba43a378684babcf44379b684cc70c603099e4cc72c)
+    - docs/bible/01_SPECTRACRAFT_BIBLE.md (aecaf4189eebad7e340a7e7fa181fea6e161e5cf58e972fec63216e09001a3ff)
+    - docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md (24c0fba46f7746d9fe83ff9a0ccc73520e1d804bfc5a71f09a580ef4f4a5e361)
+    - docs/bible/03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md (b99cdcb0f9333362c33725d771c6af6642a8d689b264a5e6161eaadddfd5353b)
+  - Reconciliation notes (no edits to verbatim docs/bible/ copies):
+    - Historical manifest count 70/70 in v2.0 text vs checked-in Track A SOURCE-SHA256.json 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871, expanded by baseline_repeatability.rs & measured_harmonics.rs).
+    - Cross-reference in 03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md to "Section 9" of 02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md resolves to Section 8.4 (R_passivity, R_disp, R_couple).
+    - Studies 1-5 cited in 03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md remain external Python evidence pending local replication.
+  - Cross-linked in: SPECTRACRAFT_BIBLE.md, GEMINI.md (Rule 11), docs/audio-integration/RECALL.md, docs/audio-integration/LIVING_ROADMAP.md (M1-M5), docs/audio-integration/STATUS.json, scripts/verify-research-docs.mjs.
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508...).
+  - Track B isolated crate created under research/spectracraft-causal-lab/ (outside SOURCE-SHA256.json):
+    - Cargo.toml (a302cd514baddb9009c498b0e69a5781db870aeb075cf0854b0d4ebd80e28bdf)
+    - src/lib.rs (e22cc8cc3ae798ddc5d9509940d924858a7559423517d56deeff3512199c6345; 0 non-comment .unwrap()/.expect(), lexical balance () 157/157, {} 65/65, [] 88/88; UNCOMPILED pending rustc 1.100.0 / CI)
+    - verify_causal_physics_math.py (6b6afc5545c6c30b86c3655cc6252aabf523a2c0b20384c6f11e255d51b297d9; py_compile OK)
+    - lab-math-verification.json (5f7e5baca6ee3dd745dec1ded866be89d03be77550958bfa111913c14888dbb4; status=PASS, synthetic math control only)
+  - Executed Track B math proofs (02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md §1.2, §2.1-2.2, §3.1-3.3, §4.4, §5.2, §6.1-6.2, §8.1-8.4):
+    - sec8_sherman_morrison_and_passivity: PASS (vs dense max err 2.22e-16, max step energy rel increase 0.0, 50 ms ratios kc=0:0.908254, 500:0.907803, 10000:0.906452, 100000:0.903772)
+    - law2_coloration_invariance_and_time_reversal: PASS (static mean shift 5.4214 dB, directed slope shift 1.05e-15 dB, fwd/rev cosine -0.798)
+    - law3_pulsation_vs_sync_glitch: PASS (3.5 Hz vibrato edge rate 0.0 / z=1.182 vs repeated glitch 0.0704 / z=3.635)
+    - law4_additive_vs_nr_erosion: PASS (raw MSE 0.1179, subtractive cleanup 0.26299 worsened, modal inpainting 0.02533 improved)
+    - law7_local_masked_vs_complete_mismatch: PASS (rho=0.1; untouched max diff 0.0; exact 0.0/0.0 beta=1.0, small 0.11937 vs 0.0101 beta=0.8909, large 0.73524 vs 0.03842 beta=0.5806)
+  - NOT RUN: Rust compilation/tests of spectracraft-mono Cycle 1 edits and research/spectracraft-causal-lab/src/lib.rs, real corpus WAVs (0 locally), M5 cross-guitar/room-miked validation, V18 human listening.
+Next concrete action: Run rustc 1.100.0 / CI against Track A (.github/workflows/spectracraft-mono-fast.yml) and cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml, then reacquire approved CC-BY-4.0 corpus WAVs for real-recording replication.
+```
+
+### Track B Milestones M2, M3, M4 Prototypes, Adversarial Probes & Dedicated CI (2026-12-20)
+
+```text
+Finding IDs: EXP-TRACK-B-M2-AUDITOR-01, EXP-TRACK-B-M3-INPAINTING-01, M4 FourOntologySynth, evaluate_physical_residuals fallthrough fix
+Bible requirement IDs: B1-B11, Dual-Track Isolation, 02 §4.4/§5.2/§6/§8.1-8.4, 03 Milestones M2-M4
+Implementation status: Track B Rust modules & isolated CI workflow written/statically verified (uncompiled pending rustc 1.100.0 / CI); pure-Python synthetic benchmarks & adversarial stress probes Verified locally
+Remediation verification:
+  - Fixed logic bug in research/spectracraft-causal-lab/src/lib.rs (89255fab...): evaluate_physical_residuals now returns CausallyAmbiguous (not PhysicallyExplainable) for uncertified residuals between tau_phys and tau_crit or when floor_gate_open is false; added FormantBiquad and FourOntologySynth (cello string + glass shell + felt hammer + continuous vocal formants) + extreme-sweep determinism test.
+  - M2 auditor added: src/auditor.rs (d080c039...), verify_m2_auditor.py (ae233b54...), m2-auditor-verification.json (a61a63df...): PASS (3 Hz FP 0/96, 4 Hz FP 0/96, fading 0/720, single 32/32, repeated 42/42 [exact 42/42]). Adversarial probes: deep 12 dB 4 Hz vibrato FP 0/96, soft 6-frame repeated 42/42, single-harmonic-only notch 0/40 (known limitation of cross-harmonic quorum).
+  - M3 NR-erosion classifier & modal inpainting added: src/inpainting.rs (d142b490...), verify_m3_inpainting.py (986784c4...), m3-inpainting-verification.json (646d1348...): PASS (classifier 120/120 [100%], clean modified 0/240, subtractive worsened 56/56, modal inpainting worsened 0/56, untouched coord changes 0). Adversarial +/-6 dB systematic bias probe: 0/56 worsened.
+  - Isolated Track B CI workflow added: .github/workflows/track-b-causal-lab.yml (f63aa2dc...; rustfmt, cargo test, clippy -D warnings, all 3 Python math harnesses, read-only Track A manifest check, artifact upload).
+  - Static Rust checks: ZERO non-comment .unwrap()/.expect() across src/{lib,auditor,inpainting}.rs; exact delimiter balance (lib: 246/94/108, auditor: 39/37/32, inpainting: 39/26/33).
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508...).
+  - NOT RUN: Rust compilation/tests of Track B & Track A Cycle 1, remote GitHub Actions CI, real 240-guitar / 56-case NR datasets, M5 cross-guitar/room-miked validation, V18 human listening.
+Next concrete action: Push to GitHub to execute both .github/workflows/spectracraft-mono-fast.yml and .github/workflows/track-b-causal-lab.yml; reacquire approved CC-BY-4.0 real WAVs for real-audio replication.
+```
+
+### Track B M2 v2 Single-Harmonic Fix, M3 Law-6 Gate & M4 4-Regime Render Proof (2026-12-20)
+
+```text
+Finding IDs: EXP-TRACK-B-M2-AUDITOR-01 (v2), EXP-TRACK-B-M3-INPAINTING-01 (Law 6 gate), EXP-TRACK-B-M4-FOUR-ONTOLOGY-01
+Bible requirement IDs: B1-B11, Dual-Track Isolation, Law 6 (One Sound Two Causes), 02 §4.4/§5.2/§6/§8.1-8.4
+Implementation status: Track B Rust & CI workflow updated/statically verified (uncompiled pending rustc 1.100.0 / CI); pure-Python synthetic benchmarks Verified locally
+Remediation verification:
+  - M2 v2 closed single-harmonic-only blind spot (0/40 -> 40/40): src/auditor.rs (82953b81...), verify_m2_auditor.py (d6b0340d...), m2-auditor-verification.json (a681d7d3...): PASS (3 Hz FP 0/96, 4 Hz FP 0/96, 12 dB 4 Hz FP 0/96, passive beating FP 0/96, fading 0/720, single 32/32, repeated 42/42 [exact 42/42], soft 6-frame repeated 42/42, single-harmonic-only notch 40/40 [exact 40/40]).
+  - M3 Law 6 gate added: src/inpainting.rs (d83c02bd...) adds RepairAction + decide_repair_action() preventing auto-removal of coupled secondary resonances under GenerativeInstrumentDesign or ConservativeArtifactOnly.
+  - M4 4-regime proof executed: verify_m4_four_ontology.py (cb1edc4e...), m4-four-ontology-verification.json (60355e57...): PASS (bit-exact deterministic PCM SHA-256 944a6dca..., post-attack energy rel inc 0.0 on all 4 regimes, centroids 404.29 / 621.74 / 371.46 / 308.03 Hz, r4 glass solo RMS 0.000804 with zero strike; 63K temp WAV checked and removed).
+  - Updated .github/workflows/track-b-causal-lab.yml (7306192a...) to run verify_m4_four_ontology.py alongside M2/M3/Sec 8.
+  - Static Rust checks: ZERO non-comment .unwrap()/.expect() across src/{lib,auditor,inpainting}.rs; exact delimiter balance (lib: 246/94/108, auditor: 43/44/34, inpainting: 50/38/35).
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508...).
+Next concrete action: Push to GitHub to execute both CI workflows; reacquire approved CC-BY-4.0 WAVs for real-recording replication.
+```
+
+### Track B Studies 1, 2 & 5 Fixed-Pickup Disentanglement & Precision Fusion (2026-12-20)
+
+```text
+Finding IDs: EXP-TRACK-B-DISENTANGLE-01
+Bible requirement IDs: B1-B11, Dual-Track Isolation, 02 §2.1-2.4, §3.4
+Implementation status: Track B Rust module & CI workflow updated/statically verified (uncompiled pending rustc 1.100.0 / CI); pure-Python synthetic benchmark Verified locally
+Remediation verification:
+  - Added research/spectracraft-causal-lab/src/disentangle.rs (50e151d8...; exposed from src/lib.rs e37a6e06...), verify_study1_5_disentangle.py (4255385d...), study1-5-disentangle-verification.json (97d37ba6...):
+    - Fixed-pickup MAE (648 mm scale, 1.8 dB i.i.d. noise): K=1 50.98 mm -> K=2 0.43 mm -> K=4 0.38 mm -> K=8 0.35 mm. (Synthetic i.i.d. noise only; real Study 5 guitar audio was 18.71 mm due to unmodeled body/room/nonlinearity.)
+    - Pickup-swap K=8 negative control: 27.73 mm (erases fixed-pickup gain).
+    - Dual-vs-single coil static comb mean abs diff: 8.829 dB.
+    - §3.4 precision fusion: clean [1.0, 0.0] -> colored [0.1, 0.9]; stability!=accuracy confounder verified.
+  - Updated .github/workflows/track-b-causal-lab.yml (af609b7d...) to run verify_study1_5_disentangle.py alongside M2/M3/M4/Sec 8.
+  - Static Rust checks: ZERO non-comment .unwrap()/.expect() across src/{lib,auditor,disentangle,inpainting}.rs; exact delimiter balance (lib: 246/94/108, auditor: 43/44/34, disentangle: 109/33/35, inpainting: 50/38/35).
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508...).
+Next concrete action: Push to GitHub to run both CI workflows; reacquire approved CC-BY-4.0 WAVs for real-recording replication.
+```
+
+### Track B Pre-CI Clippy/rustfmt Cleanup & Track A Read-Only Audit (2026-12-20)
+
+```text
+Finding IDs: EXP-TRACK-B-CAUSAL-MATH-01, EXP-TRACK-B-M2-AUDITOR-01, EXP-TRACK-B-M3-INPAINTING-01, EXP-TRACK-B-DISENTANGLE-01
+Bible requirement IDs: B1-B11, Dual-Track Isolation, Pre-CI Hygiene
+Implementation status: Track B pre-CI formatting and Clippy fixes applied and statically verified (uncompiled pending rustc 1.100.0 / CI)
+Remediation verification:
+  - research/spectracraft-causal-lab/src/lib.rs (0b3d54b837679e1367d07fd1bc9ab6188a02c1b092c64055618ca15f74643df1): wrapped 6 lines >100 chars for rustfmt.
+  - research/spectracraft-causal-lab/src/auditor.rs (1a3b36bf07d5958da25649a1bea4b9fa06d098b126b8db84016c7967c3bf7435): replaced manual ((n_modes + 1) / 2).max(2).min(n_modes) (clippy::manual_div_ceil + clippy::manual_clamp) with panic-safe if n_modes <= 2 { n_modes } else { n_modes.div_ceil(2).max(2) } and wrapped lines >100 chars.
+  - research/spectracraft-causal-lab/src/inpainting.rs (bebb6126d4d98a7829775f4942cae9857002b1acd897260af9234212371a27d9): wrapped doc comment line >100 chars.
+  - research/spectracraft-causal-lab/src/disentangle.rs (50e151d8fda4da9dbff79a8a08a6253d9683e4f3cc546fa13260ba6039883060): unchanged (0 issues).
+  - Static Rust scan across Track B: TOTAL STATIC ISSUES: 0 (zero non-comment .unwrap()/.expect(), zero lines >100 chars, zero manual_div_ceil, zero manual_clamp, exact delimiter balance).
+  - Read-only static audit of Track A Cycle 1 edits (measured_harmonics.rs, bin/spectracraft-qa.rs): zero non-test .unwrap()/.expect(), zero manual_div_ceil; 2 safe max().min() bounds expressions noted untouched.
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871).
+  - Checkpoint: checkpoints/recovery-rev22-track-b-pre-ci-clean.tar.gz (+ .sha256).
+Next concrete action: Push to GitHub to run .github/workflows/spectracraft-mono-fast.yml and .github/workflows/track-b-causal-lab.yml; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
+```
+
+### Track B Pre-CI v2 Clippy Hardening & Track A Replay/CI Parity Audit (2026-12-20)
+
+```text
+Finding IDs: EXP-TRACK-B-CAUSAL-MATH-01, EXP-TRACK-B-M2-AUDITOR-01, EXP-TRACK-B-DISENTANGLE-01, EXP-REV23-BLIND-BUNDLE-REPLAY
+Bible requirement IDs: B1-B11, Dual-Track Isolation, Pre-CI Hygiene
+Implementation status: Track B Clippy -D warnings blockers fixed and statically verified (uncompiled pending rustc 1.100.0 / CI); Track A untouched
+Remediation verification:
+  - research/spectracraft-causal-lab/src/disentangle.rs (42e8cbf48c58cbee3cbea2910e7e00f7ae6b54e89b9cf0d344fd44f50ded9a92): added #[allow(clippy::too_many_arguments)] on joint_disentangle_fixed_pickup (9 args; limit 7 would fail -D warnings).
+  - research/spectracraft-causal-lab/src/auditor.rs (364924a63316dbe81baea2b2b8efc9e2fb2cd10bcf85713c5dc9dc380c90dc56): replaced buf.sort_by(|a, b| a.total_cmp(b)) with buf.sort_by(f64::total_cmp) (clippy::redundant_closure).
+  - research/spectracraft-causal-lab/src/lib.rs (df1214a6a0854a409ab4af988b236c8e28953257a8189909d05950fe1a697d2d): collapsed redundant identical CausallyAmbiguous return branch in evaluate_physical_residuals.
+  - research/spectracraft-causal-lab/src/inpainting.rs (bebb6126d4d98a7829775f4942cae9857002b1acd897260af9234212371a27d9): unchanged.
+  - Extended Track B static Clippy scan (too_many_arguments, redundant_closure, same_return_branches, line >100 chars, unwrap/expect/todo/unimplemented): TOTAL STATIC ISSUES: 0.
+  - Read-only Track A Cycle 1 replay & CI parity audit:
+    - scripts/verify_blind_bundle_replay.py, rev23_eval_real.py, rev22_rust_parity_and_generalization.py, phase2_dynamic_harmonics.py pass py_compile.
+    - Verified CLI flags, DynamicPerformanceBundle schema, t_s < 0 rejection (measured_harmonics.rs:1845), float32 write_wav compatibility, and silence-gap margins ([0.62..0.90 s] strictly inside hysteresis gap [0.5704..0.9307 s]).
+    - Confirmed export_daw_cmd has #[allow(clippy::too_many_arguments)].
+    - Flagged (NOT modified due to Dual-Track Isolation & SOURCE-SHA256 72/72): spectracraft-mono/src/bin/spectracraft-qa.rs has lines >100 chars (incl. 1729, 1733, 1783, 1852) and measured_harmonics.rs has lines >100 chars that may trigger cargo fmt --check in spectracraft-mono-fast.yml on CI.
+  - Checkpoint: checkpoints/recovery-rev22-track-b-pre-ci-v2.tar.gz (+ .sha256).
+Next concrete action: Push to GitHub to run both CI workflows (expect Track A fmt check may request cargo fmt wrap); reacquire approved CC-BY-4.0 WAVs for real-audio replication.
+```
+
+### Study 6 Frontier Discovery Addendum & Laws 8–10 (Track B) (2026-12-20)
+
+```text
+Finding IDs: EXP-EXT-STUDY6-FRONTIER-01, EXP-TRACK-B-LAWS-8-9-10-01
+Bible requirement IDs: B1-B11, Laws 8-10, Dual-Track Isolation, Pre-CI Hygiene
+Implementation status: Verbatim Study 6 archive + Track B Rust module src/frontier.rs + pure-stdlib math proof + CI wiring complete (Rust uncompiled pending rustc 1.100.0 / CI; numpy/scipy companion script NOT RUN locally)
+Remediation verification:
+  - Verbatim archive (cmp -s byte-exact):
+    - docs/bible/04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md (62d65609bffd39abac802c5f06f21d7d6f0f71ea82bb5e234b24c3a7d185a794)
+    - research/spectracraft-causal-lab/spectracraft_frontier_lab.py (9428d113fd2dec837843c552ae24a4c0c80aa023f35b39e71d058b195281639a; py_compile OK; numpy/scipy absent -> NOT RUN)
+  - Track B Rust module & exposure (5-file static audit: TOTAL STATIC ISSUES: 0; zero .unwrap()/.expect(), zero lines >100 chars, exact delimiter balance):
+    - research/spectracraft-causal-lab/src/frontier.rs (7205ce95c1150bc0a6f3161a2654f4b362140267c5d656d514603e0523886c63): Law 8 (Complex, ar3_prediction_residual, max_non_nodal_phase_accel, audit_complex_phasor), Law 9 (RAYLEIGH_P98_P50_GAP_DB = 7.515_759_390_328_793, rayleigh_p98_p50_spread_db, classify_rayleigh_nr_regime, heterodyned_modal_inpaint_step clamped beta <= 0.50), Law 10 (convex_hull_leverage, convex_hull_gate, hull_gated_alpha), plus 3 unit tests.
+    - research/spectracraft-causal-lab/src/lib.rs (00a7ce1b55aae253d2c28e8786eeef330142d47bd2e7f499b7b0aa9ce0ba42b1): exposed pub mod frontier;.
+  - Pure-stdlib synthetic math proof (PASS; synthetic math controls only):
+    - research/spectracraft-causal-lab/verify_laws_8_9_10.py (4d8ec1220b94a84f69ab8b0f460b4b8b303b9114c08c9cb32ece473293aa6534)
+    - research/spectracraft-causal-lab/laws-8-9-10-verification.json (6dc630b65407aad5751e3b2c7ca7e7d9fbf866ee915dc7ed1226b2694dc82757)
+    - Law 8: beat_log_db_cusp_ratio=8.639 (false alarm >4.2), beat_ar3_residual=9.316e-14, tremolo_ar3_residual=8.083e-12, dropout_ar3_residual=0.1355, dropout_non_nodal_phase_rad=1.0.
+    - Law 9: fixed exact Rayleigh IEEE-754 constant 7.515759390328793 dB (caught mistyped 7.516058833290915; addendum rounds to 7.516 dB), empirical_gaussian_p98_p50_db=7.607, spectral_gated_p98_p50_db=48.621, beta_clamped_output_re=0.6, clean_untouched_exact=true.
+    - Law 10: leverage_m16_mmax2=30.91, gamma_hull_m2=1.0, gamma_hull_m16=0.001116563, alpha_err_ungated=139.888 -> alpha_err_hull_gated=0.328.
+  - Updated CI & continuity records: .github/workflows/track-b-causal-lab.yml (d1c01af6da88dcbbd48398adad4774ee773b52238cd1164a48fa46a69827a7a0), SPECTRACRAFT_BIBLE.md, GEMINI.md (Rule 11), docs/audio-integration/LIVING_ROADMAP.md, docs/research/EXPERIMENT_REGISTRY.json, docs/audio-integration/STATUS.json, docs/audio-integration/RECALL.md.
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871).
+  - Checkpoint: checkpoints/recovery-rev22-track-b-study6-laws8-10.tar.gz (+ .sha256, 36 files).
+  - NOT RUN in this container: rustc/cargo compilation, tests, clippy, rustfmt (no Rust toolchain); spectracraft_frontier_lab.py 2,000-trial numpy/scipy run & 44.1 kHz WAV generation (no numpy/scipy); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (and spectracraft-mono-fast.yml); run spectracraft_frontier_lab.py on a numpy/scipy host; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
+```
+
+### Study 6 Discovery 4 — Dynamic Coupled-Energy Passivity Auditor (Track B) (2026-12-20)
+
+```text
+Finding ID: EXP-TRACK-B-DISCOVERY4-PASSIVITY-01
+Bible requirement IDs: B1-B11, Law 6, Study 6 Discovery 4, Dual-Track Isolation, Pre-CI Hygiene
+Implementation status: Track B Rust module src/passivity.rs + pure-stdlib 19+12 coupled-modal proof + CI wiring complete (Rust uncompiled pending rustc 1.100.0 / CI)
+Remediation verification:
+  - Track B Rust module & exposure (6-file static audit: TOTAL STATIC ISSUES: 0; zero .unwrap()/.expect(), zero lines >100 chars, exact delimiter balance):
+    - research/spectracraft-causal-lab/src/passivity.rs (17b77c9a8b2cb2365ac7ee046e1534877653592a8494cc1353f20837857085bc): forward_euler_amplification_sq, GLASS_SHELL_12_RATIOS, /a/->/i/->/u/ interpolate_vowel_formants, smooth_energy_window, max_normalized_energy_jump, audit_coupled_energy_passivity, classify_energy_with_ontology, plus 3 unit tests.
+    - research/spectracraft-causal-lab/src/lib.rs (56b11ab3801d643260b55ccb88def4ca40041210f939aaf03e122fb3312f4f58): exposed pub mod passivity;.
+  - Pure-stdlib synthetic math proof (PASS; synthetic math controls only):
+    - research/spectracraft-causal-lab/verify_discovery4_passivity.py (fe3b0321aaee33d3a90299172c7e65385aa9f0b3232414b65faee79583cdcde8)
+    - research/spectracraft-causal-lab/discovery4-passivity-verification.json (82953eee19977efb9626ce42b2ce58fa6b551b375af53b3bec58e3725c0c25b0)
+    - 19+12 coupled decay: euler_blowups=4/4 (max amp_sq=7.043151) vs sherman_morrison_blowups=0/3 (max_rel_excess=0.0, glass_peak_energy_kc820=0.004651 from zero).
+    - Passivity audit: true_coupled=passive_coupled_exchange (jump=0.0), delayed_shimmer=exogenous_energy_injection (jump=0.044051), onset_mimic=passive_coupled_exchange -> unconfirmed CausallyAmbiguous.
+    - Vowel formant morph /a/->/i/->/u/ verified exact.
+  - Updated CI & continuity records: .github/workflows/track-b-causal-lab.yml (ac4c57064eac520c71f95bd263d90aac6373b8460d0f21a02e71f2f02c3f47a4), docs/research/EXPERIMENT_REGISTRY.json, docs/audio-integration/STATUS.json, docs/audio-integration/RECALL.md.
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871).
+  - Checkpoint: checkpoints/recovery-rev22-track-b-study6-discovery4.tar.gz (+ .sha256, 39 files).
+  - NOT RUN in this container: rustc/cargo compilation, tests, clippy, rustfmt (no Rust toolchain); spectracraft_frontier_lab.py numpy/scipy run & 44.1 kHz WAV generation (no numpy/scipy); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (7 pure-Python proofs + Rust checks) and .github/workflows/spectracraft-mono-fast.yml; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
+```
+
+### Track B Unified Causal Pipeline & Law 8 Beat-Node Fix (2026-12-20)
+
+```text
+Finding IDs: EXP-TRACK-B-UNIFIED-PIPELINE-01, EXP-TRACK-B-LAWS-8-9-10-01
+Bible requirement IDs: B1-B11, Laws 6/8/9/10, Study 6 Discovery 4, Dual-Track Isolation, Pre-CI Hygiene
+Implementation status: Unified Track B pipeline src/pipeline.rs + Law 8 beat-node bug fix in src/frontier.rs + 7-scenario end-to-end proof + CI wiring complete (Rust uncompiled pending rustc 1.100.0 / CI)
+Remediation verification:
+  - Real bug caught & fixed by end-to-end proof:
+    - research/spectracraft-causal-lab/src/frontier.rs (3088cfa7185fb4eae4f7cd16b847f20274d7166fb7ff85ccf5cc0f6db811888c): max_non_nodal_phase_accel previously checked only caller drop_db, causing false ArtificialDropoutDetected on clean two-mode beating nodes (0.15/1.85) when drop_db == 0.0. Now gated against the phasor's own local +-12-frame peak magnitude ratio as well.
+    - research/spectracraft-causal-lab/verify_laws_8_9_10.py (c41c8b0905c4b9812765515d21bb06af409c44503c8edecced31eb66170a490f): mirrored identical local +-12-frame magnitude guard; laws-8-9-10-verification.json (6dc630b65407aad5751e3b2c7ca7e7d9fbf866ee915dc7ed1226b2694dc82757) PASS.
+  - Unified Track B pipeline & exposure (7-file static audit: TOTAL STATIC ISSUES: 0; zero .unwrap()/.expect(), zero lines >100 chars, zero many_args, exact delimiter balance):
+    - research/spectracraft-causal-lab/src/pipeline.rs (f2099ee97fab997c3716c9874daf6491918e635394ee6f0cccf831168e3a4274): PipelineInput, PipelineDecision, InpaintConfig, evaluate_causal_pipeline, apply_safe_pipeline_repair, plus 2 Rust unit tests.
+    - research/spectracraft-causal-lab/src/lib.rs (a749600b3c8466c0e49484e0d266ca8515ff6c47db184c1e662431b6f71a2e71): exposed pub mod pipeline;.
+  - Pure-stdlib 7-scenario end-to-end proof (PASS 7/7; synthetic math controls only):
+    - research/spectracraft-causal-lab/verify_unified_pipeline.py (40751c48a14cd8773a9a92c979e43cadb3c2ddd56042e2ae3fa9d647caa049e8)
+    - research/spectracraft-causal-lab/unified-pipeline-verification.json (b542a744c8de0be0b1a21f196bf6c5fa0eb413bcf88523aa0c07561c0a26a0ee)
+    - s1 clean -> preserve_untouched; s2 beating -> clean_or_physical/preserve_untouched; s3 repeated dropout -> artificial_dropout_detected/modal_inpaint_deficit_only; s4 NR erosion (32.78 dB) -> subtractive_locked_out=true, untouched_bits_exact=true, deficit_partially_healed=true; s5 delayed shimmer -> known additive_attenuate vs conservative flag_ambiguous_no_auto_edit vs onset mimic causally_ambiguous/preserve_untouched; s6 generative -> preserve_untouched; s7 Law 10 hull_gamma=0.001116563, gated_alpha=4.380111.
+  - Updated CI & continuity records: .github/workflows/track-b-causal-lab.yml (2aea7731a7311b157468cc128f2bca4d89d5d9e99bc87f05d5fb9204ef59ef81), docs/research/EXPERIMENT_REGISTRY.json (17 entries), docs/audio-integration/STATUS.json, docs/audio-integration/RECALL.md.
+  - Dual-Track Isolation confirmed: Track A spectracraft-mono/ untouched; SOURCE-SHA256.json remains 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871).
+  - Checkpoint: checkpoints/recovery-rev22-track-b-unified-pipeline.tar.gz (+ .sha256, 42 files).
+  - NOT RUN in this container: rustc/cargo compilation, tests, clippy, rustfmt (no Rust toolchain); spectracraft_frontier_lab.py numpy/scipy run & 44.1 kHz WAV generation (no numpy/scipy); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Push to GitHub to run .github/workflows/track-b-causal-lab.yml (8 pure-Python proofs + Rust checks) and .github/workflows/spectracraft-mono-fast.yml; reacquire approved CC-BY-4.0 WAVs for real-audio replication.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text
