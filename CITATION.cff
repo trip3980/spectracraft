@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use SpectraCraft, Constructive Vector Re-Bodying, or the literature-validated 24-law acoustic physics formulations in your research or creative work, please cite this repository as below."
+title: "SpectraCraft: Causal Acoustic Physics, Constructive Vector Re-Bodying & Accessible Truth-Gauge Audio Workstation"
+authors:
+  - family-names: "SpectraCraft Contributors"
+    given-names: "Principal Architect & Community"
+    email: "trip3980@gmail.com"
+repository-code: "https://github.com/trip3980/spectracraft"
+url: "https://github.com/trip3980/spectracraft"
+abstract: >-
+  SpectraCraft is an independent, native Rust workstation and causal DSP engine
+  introducing Constructive Vector Re-Bodying—an artist-sovereign alternative to
+  black-box generative audio replacement. Incorporating 24 empirically validated
+  physical and psychoacoustic laws, SpectraCraft provides single-track
+  physics-regularized body learning, level-dependent Bark occupied-harmonic
+  sonority corridors, Faraday mains-comb pre-cleaning, pre-knee organic tail
+  extrapolation, Kendall/Gerzon 4-stage diffusive all-pass Mid/Side stereo air,
+  and an automated 7-gate perceptual regression audit suite.
+keywords:
+  - "audio-dsp"
+  - "causal-physics"
+  - "physical-modeling"
+  - "ddsp"
+  - "psychoacoustics"
+  - "rust"
+  - "source-separation-reconstruction"
+  - "artist-sovereignty"
+  - "accessibility"
+license: "Apache-2.0"
+version: "1.0.0-alpha.22"
+date-released: "2026-12-21"

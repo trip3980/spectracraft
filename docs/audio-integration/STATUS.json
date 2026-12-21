@@ -20,7 +20,8 @@
       "checkpoints/recovery-rev19-phase1-draft.tar.gz (2fbc0f2929688e001b17a46c12cd8289360afee6fd7c8fe75b90cdb3fa3f00d2)",
       "checkpoints/recovery-rev19-phase1-phase2-draft.tar.gz (cd24fa49d5f3cd527888baadf2d7cfdda6dbeded0e447b16902c7a026144a0a6)",
       "checkpoints/recovery-rev21-phase2-dynamic.tar.gz (0ea2f7004ad6e32d27c97b277178bf4d104b876cdcfd3e15b44f39b9ad57ce53)",
-      "checkpoints/recovery-rev22-rust-and-generalization.tar.gz (see sibling .sha256 created after rev 22 ledger sync)"
+      "checkpoints/recovery-rev22-rust-and-generalization.tar.gz (see sibling .sha256 created after rev 22 ledger sync)",
+      "checkpoints/recovery-rev22-track-b-community-release.tar.gz (Master Prompt v3.2 open community release suite)"
     ],
     "rust_toolchain_recovered": "rustc 1.100.0 (0ef1bc386 2026-11-09), cargo 1.100.0, clippy, rustfmt (installed in 14s; CARGO_TARGET_DIR=/tmp/spectracraft-target, CARGO_BUILD_JOBS=2, CARGO_INCREMENTAL=0)",
     "complementary_ci_workflow": ".github/workflows/spectracraft-mono-fast.yml (52a33144..., updated to run measured_harmonics tests alongside baseline_repeatability, acoustic_fundamental_regressions, repeat-baseline --slot all, fmt, and clippy -- -D warnings; NOT YET executed on GitHub Actions due to no .git/auth in exported workspace)",
@@ -67,8 +68,8 @@
       "docs/bible/06_SPECTRACRAFT_STUDY8_PSYCHOACOUSTIC_SONORITY_AND_TRACK_LEARNING.md",
       "docs/bible/07_SPECTRACRAFT_STUDY9_REAL_SAMPLE_LIBRARY_WOOD_VS_KEYBOARD.md"
     ],
-    "track_b_causal_lab": "research/spectracraft-causal-lab/ (isolated from Track A spectracraft-mono SOURCE-SHA256.json 72/72; README.md; Study 1-9 causal physics; study8.rs Laws 15-17; study9.rs Laws 20-22 tension-sag + PLV^3 gate + organic breathing + zero-label excitation family + dynamic de-fizz; verify_study9_real_samples_laws_20_to_22.py PASS; 15 pure-Python stdlib proofs total; Rust compilation pending CI)",
-    "track_b_ci_workflow": ".github/workflows/track-b-causal-lab.yml (permissions contents:read; runs rustfmt, cargo test incl. integration tests, clippy, causal-lab-cli verify & render-four-ontology WAV, and all 15 pure-Python proofs)",
+    "track_b_causal_lab": "research/spectracraft-causal-lab/ (isolated from Track A spectracraft-mono SOURCE-SHA256.json 72/72; README.md; Study 1-9 causal physics; study8.rs Laws 15-17; study9.rs Laws 20-22 tension-sag; vector_engine.rs Laws 18-24 constructive vector layer + Kendall-Gerzon all-pass early air + organic tail extrapolation; verify_vector_engine_laws_18_to_24.py PASS; examples/reproduce_constructive_vector_rebodying.py PASS [0.568s, 6/6 negative controls, 7/7 truth gates]; 16 pure-Python stdlib proofs total; Rust compilation pending CI)",
+    "track_b_ci_workflow": ".github/workflows/track-b-causal-lab.yml (permissions contents:read; runs rustfmt, cargo test incl. integration tests, clippy, causal-lab-cli verify & render-four-ontology WAV, and all 16 pure-Python proofs)",
     "reference_remote_commit_from_directive": "36f05e54d147c19cdab7a0d835ca11c5c3f42013",
     "source_manifest_inventory": "72/72 verified (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871; includes uncompiled bundle-replay edits in measured_harmonics.rs and bin/spectracraft-qa.rs)",
     "cargo_lock_sha256": "5b9e2932e7bea57b79174c5d8d870a362e50f188ce94ceef323606e75cc5cc2b",

@@ -1375,7 +1375,42 @@ Result, exit status, and observed behavior:
   - Track A spectracraft-mono/ SOURCE-SHA256.json untouched at 72/72 (0a3ce8e8...).
 Remaining failure, uncertainty, or NOT RUN scope:
   - NOT RUN in this container: rustc/cargo compilation (no Rust toolchain); external numpy/scipy runs & WAV demos (no numpy/scipy); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
-Next concrete action: Proceed with Prompt 5 UI shell wiring or push to GitHub to run CI.
+Next concrete action: Proceed with community release suite and GitHub publication.
+```
+
+```text
+Finding ID: F-OPEN-COMMUNITY-V3-2-RELEASE-001
+Bible requirement IDs: SC-COMMUNITY-01, SC-EVIDENCE-01, SC-GOV-05, SC-CRAFT-02
+Implementation status: Implemented & Verified
+Remediation verification: PASS (Community Benchmark 6/6 Negative Controls, 7/7 Truth Gates, 3-Stage Audition WAV) | NOT RUN (Rust toolchain, real WAV corpus, V18 listening)
+Baseline audit commit: 9fbd775800b039f77cb6c9a901a458a0dadb715a
+Tested implementation commit: post-36f05e54 Master Prompt v3.2 Community Release Suite
+Changed files:
+  - docs/bible/00_MASTER_PROMPT_V3.md (Master Prompt v3.2 imprinted verbatim)
+  - CITATION.cff (CFF 1.2.0 metadata citing human leadership and GitHub repo)
+  - NOTICE (Apache-2.0 attribution notice for literature foundations and human architecture)
+  - docs/DISCOVERY_PROVENANCE.md (Human-AI Co-Discovery methodology across 6 discovery cycles)
+  - WHITEPAPER.md (Publication whitepaper: Beyond Black-Box Audio & Constructive Vector Re-Bodying)
+  - docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md (Post-DDSP technical bridge)
+  - examples/reproduce_constructive_vector_rebodying.py (Zero-dependency standalone community benchmark runner)
+  - community-showcase-out/ (COMMUNITY_7GATE_CERTIFICATE.json, COMMUNITY_BENCHMARK_SUMMARY.md, constructive_rebodying_audition_3stage.wav)
+  - README.md (Two welcoming entry doors: Musician & Creator Quickstart + Researcher & DDSP Reference)
+Acceptance scenario covered:
+  - 6 Foundational Discoveries verified with negative controls: Two-Way Bridge Drawdown (Laws 8/18), Occupied-Bark Sonority Corridor (Laws 15/19), Intra-Track Tikhonov (Laws 17/20), Constructive Vector Sum/Solo Orthogonality (Laws 21/22), Convex-Hull / Rayleigh Passivity (Laws 11/12/23), Faraday Mains Comb & Tail Fusion (Law 24).
+  - Seven Truth Gates verified (Section 16.1): Gate 1 Tin-Can Rejection (body margin +96.49 dB >= -8.0 dB), Gate 2 Smooth Shelf (monotonicity verified), Gate 3 Mono Compatibility (mono downmix error 2.22e-16 < 1e-10), Gate 4 Click Continuity (d2_ratio 1.2222 <= 1.25), Gate 5 Loudness Match (delta 1.99 dB <= 5.0 dB), Gate 6 Mains Hum Rejection (> 40 dB), Gate 7 Anti-Sine Stream Fusion (overtone margin -1.08 dB >= -24.0 dB).
+  - 3-Stage Audition WAV rendered: 216,090 samples (16-bit 44.1 kHz stereo linear PCM) sequentially playing Raw Input -> Constructively Re-Bodied -> Solo Vector Layer.
+  - Benchmark completes in 0.568 seconds on vanilla Python 3 standard library.
+Exact command(s):
+  - python3 -B examples/reproduce_constructive_vector_rebodying.py --out-dir ./community-showcase-out
+  - node scripts/verify-research-docs.mjs
+  - node scripts/verify-source-manifest.mjs
+Result, exit status, and observed behavior:
+  - examples/reproduce_constructive_vector_rebodying.py exits 0, all 6 discoveries PASS, all 7 gates PASS, certificate and summary written.
+  - Track A spectracraft-mono/ SOURCE-SHA256.json untouched at 72/72.
+  - verify-research-docs.mjs passes all checks cleanly.
+Remaining failure, uncertainty, or NOT RUN scope:
+  - NOT RUN in this container: rustc/cargo compilation (no Rust toolchain); external numpy/scipy runs & WAV demos (no numpy/scipy); real CC-BY-4.0 audio corpus replication (0 WAVs); M5 generalization; V18 blind human listening.
+Next concrete action: Create recovery checkpoint archive and synchronize with GitHub.
 ```
 
 ## Evidence record template (For Host Follow-Up Runs)

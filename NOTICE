@@ -1,0 +1,53 @@
+SpectraCraft
+Copyright 2026 SpectraCraft Authors & Contributors
+
+This project is licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+===============================================================================
+Attribution & Scientific Lineage Notices
+===============================================================================
+
+1. Human Architectural Leadership & Creative Direction:
+   Originated, directed, and architected by the project creator (`trip3980@gmail.com`).
+   Conceptualized the non-destructive Constructive Vector Re-Bodying paradigm,
+   the artist-sovereignty principle (100% preservation of human performance timing,
+   nuance, and pitch dynamics without generative replacement), the Adobe Illustrator-style
+   layer stack separation (BaseCleanHealMask vs. VectorSonorityLayer), and the
+   insistence on visual truth gauges for accessible audio production.
+
+2. Literature Foundations & Mathematical Prior Art:
+   SpectraCraft builds upon decades of open acoustic, psychoacoustic, and numerical
+   physics research, including:
+   - Differentiable Digital Signal Processing (DDSP): Jesse Engel, Lamtharn Hantrakul,
+     Chenjie Gu, and Adam Roberts (Google Magenta / ICLR 2020). SpectraCraft provides
+     an explicit non-generative, single-track causal physical counterpart.
+   - Coupled String Polarizations: Gabriel Weinreich, "Coupled piano strings,"
+     J. Acoust. Soc. Am. 62(6): 1474–1484 (1977); Jim Woodhouse, "A necessary condition
+     for double-decay envelopes in stringed instruments," JASA 150: 4375–4384 (2021).
+   - Passive Hamiltonian Solvers & Damping: Stefan Bilbao, Michele Ducceschi,
+     and Francesca Zama (2023); Ducceschi & Bilbao, "Improved frequency-dependent damping
+     for time domain modelling of linear string vibration" (2016).
+   - Bridge Hill & Instrument Admittance: Jim Woodhouse, "On the 'bridge hill' of the
+     violin," Acta Acustica 91: 155–165 (2005); George Bissinger, JASA 120(1): 482–491 (2006).
+   - Audio Inpainting & Extrapolation: Ismo Kauppinen & Kari Roth, "Audio signal
+     extrapolation — Theory and applications," Proc. DAFx-02 (2002); Paulo A. A. Esquef,
+     Vesa Välimäki, Kari Roth & Ismo Kauppinen (DAFx-03); Amir Adler et al., "Audio Inpainting,"
+     IEEE TASLP 20(3): 922–932 (2012).
+   - Psychoacoustic Masking Corridors: Manfred R. Schroeder, Bishnu S. Atal & Joseph L. Hall
+     (JASA 1979); Ernst Terhardt, "Calculating virtual pitch," Hearing Research (1979);
+     Eberhard Zwicker & Hugo Fastl, Psychoacoustics (Springer, 1999).
+   - Spatial Diffusive Decorrelation: Gary S. Kendall, "The Decorrelation of Audio
+     Signals and Its Impact on Spatial Imagery," Computer Music Journal 19(4): 71–87 (1995);
+     Michael A. Gerzon, "Pseudo-Stereo from Mono," JAES 40(7/8) (1992).
+   - Auditory Scene Analysis: Albert S. Bregman, Auditory Scene Analysis (MIT Press, 1990);
+     Stephen McAdams, JASA 86(6): 2148–2159 (1989).

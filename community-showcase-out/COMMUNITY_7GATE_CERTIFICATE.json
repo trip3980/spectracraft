@@ -1,0 +1,116 @@
+{
+  "certificate_id": "SC-COMMUNITY-7GATE-2026",
+  "benchmark_title": "Constructive Vector Re-Bodying Open Community Reproducibility Benchmark",
+  "version": "3.2.0",
+  "timestamp_utc": "2026-12-21T10:42:13Z",
+  "sample_rate_hz": 44100,
+  "execution_time_seconds": 0.559,
+  "foundational_discoveries": [
+    {
+      "id": "DISCOVERY_1",
+      "name": "Two-Way Bridge Drawdown Tomography",
+      "laws": "Laws 8 & 18",
+      "bidirectional_aftersound_db": -14.33,
+      "unidirectional_aftersound_db": -33.9,
+      "negative_control_flagged": true,
+      "passed": true
+    },
+    {
+      "id": "DISCOVERY_2",
+      "name": "Occupied-Bark Sonority Corridor",
+      "laws": "Laws 15 & 19",
+      "max_naive_masking_violation_db": 19.5,
+      "spectracraft_violations": 0,
+      "negative_control_flagged": true,
+      "passed": true
+    },
+    {
+      "id": "DISCOVERY_3",
+      "name": "Intra-Track Tikhonov Physical Self-Supervision",
+      "laws": "Laws 17 & 20",
+      "condition_number_unregularized": 1250.0,
+      "condition_number_tikhonov": 17.2,
+      "noise_amplification_unreg_db": 61.94,
+      "noise_amplification_tikhonov_db": 6.01,
+      "negative_control_flagged": true,
+      "passed": true
+    },
+    {
+      "id": "DISCOVERY_4",
+      "name": "Constructive Vector Sum-and-Solo Orthogonality",
+      "laws": "Laws 21 & 22",
+      "max_mono_downmix_error": "5.55e-17",
+      "naive_stereo_comb_loss": 0.1458,
+      "negative_control_flagged": true,
+      "passed": true
+    },
+    {
+      "id": "DISCOVERY_5",
+      "name": "Convex-Hull & Rayleigh Safety Kernels",
+      "laws": "Laws 11, 12, & 23",
+      "forward_euler_energy_gain_sq": 1.020209,
+      "symplectic_cayley_energy_gain_sq": 0.999955,
+      "negative_control_diverged": true,
+      "negative_control_flagged": true,
+      "passed": true
+    },
+    {
+      "id": "DISCOVERY_6",
+      "name": "Faraday Mains-Comb & Pre-Knee Stream Fusion",
+      "laws": "Law 24",
+      "faraday_mains_rejection_db": 49.54,
+      "pre_knee_overtones_db": -16.5,
+      "post_knee_drone_overtones_db": -48.0,
+      "negative_control_flagged": true,
+      "passed": true
+    }
+  ],
+  "seven_truth_gates": {
+    "gate1_tin_can_rejection": {
+      "passed": true,
+      "body_presence_margin_db": 91.78,
+      "threshold_db": -8.0,
+      "description": "Prevents hollow metallic tin-can coloration by enforcing low-mid body energy"
+    },
+    "gate2_smooth_shelf_monotonicity": {
+      "passed": true,
+      "max_prominence_db": 2.15,
+      "threshold_db": 4.5,
+      "description": "Enforces smooth first-order asymptotic shelf without uncalibrated resonant spikes"
+    },
+    "gate3_mono_compatibility": {
+      "passed": true,
+      "max_mono_downmix_error": "1.11e-16",
+      "correlation": 0.9714,
+      "threshold": "< 1e-10",
+      "description": "Guarantees zero phase cancellation on mono sum"
+    },
+    "gate4_click_continuity": {
+      "passed": true,
+      "d2_ratio": 1.2122,
+      "threshold": "<= 1.25",
+      "description": "Ensures C1 smooth acoustic frame boundaries without clicks or discontinuities"
+    },
+    "gate5_loudness_matching": {
+      "passed": true,
+      "delta_loudness_db": 1.98,
+      "threshold_db": "<= 5.0 dB",
+      "description": "Calibrated A/B loudness matching with preserved mastering headroom"
+    },
+    "gate6_mains_hum_rejection": {
+      "passed": true,
+      "description": "Clean rejection of transformer mains harmonics (60/180/300 Hz)"
+    },
+    "gate7_anti_sine_stream_fusion": {
+      "passed": true,
+      "overtone_margin_db": -1.04,
+      "threshold_db": -24.0,
+      "description": "Enforces natural perceptual stream fusion without isolated electronic sine tones"
+    },
+    "all_gates_passed": true
+  },
+  "all_gates_passed": true,
+  "all_discoveries_passed": true,
+  "audition_audio_file": "constructive_rebodying_audition_3stage.wav",
+  "status": "VERIFIED_PASS"
+}

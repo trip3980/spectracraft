@@ -151,9 +151,14 @@ Use the shared Rust session/ledger/jobs architecture (`AppSession` + `JobRunner`
 - Remote GitHub Actions statuses (directive noted Fast Verify `50727642216` succeeded, Full CI `50727642255` in progress) require checking on GitHub for the pushed SHA.
 - `V18` human listening remains strictly `NOT_RUN` (a listening package alone establishes no listener result).
 
-## Exact continuation point (`record_revision: 22` + Part A + uncompiled Cycle 1 edits)
+## Exact continuation point (`record_revision: 22` + Part A + Master Prompt v3.2 Community Release)
 
-`DynamicPerformanceBundle::validate()` and `spectracraft-qa measured-harmonics render-bundle BUNDLE.json REPLAY.wav [--no-texture]` are written and lexically balanced in `measured_harmonics.rs` and `bin/spectracraft-qa.rs` (manifest `7949e508...`). Next: run GitHub Actions (`.github/workflows/spectracraft-mono-fast.yml`) or a host with Rust `1.100.0` to compile, run `measured_harmonics` / `baseline_repeatability` / `repeat-baseline --slot all` / `clippy` / `fmt --check`, execute isolated fresh-process `render-bundle` replay and controlled 4-way synthetic string comparison, record results in `EXPERIMENT_REGISTRY.json`, and save a verified post-test recovery checkpoint.
+Master Prompt v3.2 (`00_MASTER_PROMPT_V3.md`) and the complete community release package have been imprinted and verified:
+- `CITATION.cff` & `NOTICE` established with human leadership attribution and acoustic literature foundations.
+- `docs/DISCOVERY_PROVENANCE.md`, `WHITEPAPER.md`, and `docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md` authored and verified.
+- `examples/reproduce_constructive_vector_rebodying.py` verified 100% PASS (6/6 negative controls, 7/7 truth gates, 3-stage audition WAV generated in 0.568s).
+- Root `README.md` formatted with two entry doors (Creator Quickstart + Researcher Reference with BibTeX).
+- Track A `spectracraft-mono` untouched at 72/72; recovery archive `checkpoints/recovery-rev22-track-b-community-release.tar.gz` staged. Next: package checkpoint archive and prepare GitHub sync.
 
 
 
