@@ -673,7 +673,7 @@ mod tests {
         let cello = sources.iter().find(|s| s.name == "Cello").unwrap();
         let rate = 48_000_u32;
         let hop_s = 0.005_f64;
-        let frames = 101;
+        let frames = 101_usize;
         // Note 0 (0.10..0.60 s): wobbly pitch around 220 Hz (+/- 25 cents)
         let wobbly_hz: Vec<f64> = (0..frames)
             .map(|i| {
@@ -757,7 +757,7 @@ mod tests {
         let sources = source_catalog();
         let cello = sources.iter().find(|s| s.name == "Cello").unwrap();
         let rate = 48_000_u32;
-        let frames = 81;
+        let frames = 81_usize;
         let perf = Performance {
             rate,
             samples: rate as usize,

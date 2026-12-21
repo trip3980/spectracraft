@@ -239,7 +239,11 @@ mod tests {
         for m in 0..n_modes {
             for t in 0..n_frames {
                 let s = t as f64 * dt;
-                let glitch = if t % 35 == 10 || t % 35 == 11 { -14.0 } else { 0.0 };
+                let glitch = if t % 35 == 10 || t % 35 == 11 {
+                    -14.0
+                } else {
+                    0.0
+                };
                 repeated[m * n_frames + t] = -2.0 * s + glitch;
             }
         }
@@ -253,7 +257,11 @@ mod tests {
         for m in 0..n_modes {
             for t in 0..n_frames {
                 let s = t as f64 * dt;
-                let notch = if m == 1 && (80..84).contains(&t) { -12.0 } else { 0.0 };
+                let notch = if m == 1 && (80..84).contains(&t) {
+                    -12.0
+                } else {
+                    0.0
+                };
                 single_h[m * n_frames + t] = -2.0 * s + notch;
             }
         }

@@ -284,9 +284,15 @@ mod tests {
         let f_mid = model.instantaneous_f0(0.060);
         let f_sus = model.instantaneous_f0(0.500);
 
-        assert!(f_atk > 111.0, "Attack pitch must reflect positive tension sag");
+        assert!(
+            f_atk > 111.0,
+            "Attack pitch must reflect positive tension sag"
+        );
         assert!(f_mid < f_atk, "Pitch must decay towards sustain");
-        assert!((f_sus - 110.0).abs() < 0.05, "Sustain pitch must settle to nominal f0");
+        assert!(
+            (f_sus - 110.0).abs() < 0.05,
+            "Sustain pitch must settle to nominal f0"
+        );
     }
 
     #[test]
@@ -295,7 +301,7 @@ mod tests {
         let phases = accumulate_carrier_phase(&f0_track, 1, 44100.0);
         assert_eq!(phases.len(), 256);
         for &ph in &phases {
-            assert!(ph >= -PI && ph <= PI, "Phase must remain wrapped");
+            assert!((-PI..=PI).contains(&ph), "Phase must remain wrapped");
         }
     }
 
@@ -305,11 +311,17 @@ mod tests {
         let g3_clean = upper_harmonic_confidence_gate(3, 0.98);
         let g8_clean = upper_harmonic_confidence_gate(8, 0.98);
         assert!((g3_clean - 0.92).abs() < 1e-6);
-        assert!(g8_clean > 0.25, "Clean PLV must permit upper harmonic energy");
+        assert!(
+            g8_clean > 0.25,
+            "Clean PLV must permit upper harmonic energy"
+        );
 
         // Low PLV (wobble / noise)
         let g8_wobble = upper_harmonic_confidence_gate(8, 0.50);
-        assert!(g8_wobble < 0.05, "Wobble PLV must strongly gate upper harmonics");
+        assert!(
+            g8_wobble < 0.05,
+            "Wobble PLV must strongly gate upper harmonics"
+        );
     }
 
     #[test]
@@ -330,9 +342,15 @@ mod tests {
         let b_22ms = chamber_bloom_envelope(1, 0.022);
         let b_100ms = chamber_bloom_envelope(1, 0.100);
 
-        assert!(b_5ms < 0.65, "Chamber bloom must be recessed during initial attack");
+        assert!(
+            b_5ms < 0.65,
+            "Chamber bloom must be recessed during initial attack"
+        );
         assert!(b_22ms > 0.70 && b_22ms < 0.85);
-        assert!(b_100ms > 0.98, "Chamber bloom must fully open during sustain");
+        assert!(
+            b_100ms > 0.98,
+            "Chamber bloom must fully open during sustain"
+        );
 
         // Upper harmonic unaffected
         assert_eq!(chamber_bloom_envelope(3, 0.005), 1.0);
@@ -358,7 +376,10 @@ mod tests {
         // Guitar bass note f0 = 90 Hz, harmonics end at m = 8 (720 Hz)
         let cut_guitar = dynamic_defizz_cutoff_hz(8, 90.0);
         assert!((cut_guitar - 1.15 * 720.0).abs() < 0.1);
-        assert!(cut_guitar < 1000.0, "Dynamic cutoff must cleanly reject 2.5-6.0 kHz fizz");
+        assert!(
+            cut_guitar < 1000.0,
+            "Dynamic cutoff must cleanly reject 2.5-6.0 kHz fizz"
+        );
     }
 
     #[test]

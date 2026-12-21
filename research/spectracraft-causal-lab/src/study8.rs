@@ -20,9 +20,8 @@ pub const BARK_EDGES_HZ: [f64; 25] = [
 
 /// 24 Bark critical band center frequencies (Hz).
 pub const BARK_CENTERS_HZ: [f64; 24] = [
-    50.0, 150.0, 250.0, 350.0, 450.0, 570.0, 700.0, 840.0, 1000.0, 1170.0, 1370.0, 1600.0,
-    1850.0, 2150.0, 2500.0, 2900.0, 3400.0, 4000.0, 4800.0, 5800.0, 7000.0, 8500.0, 10500.0,
-    13500.0,
+    50.0, 150.0, 250.0, 350.0, 450.0, 570.0, 700.0, 840.0, 1000.0, 1170.0, 1370.0, 1600.0, 1850.0,
+    2150.0, 2500.0, 2900.0, 3400.0, 4000.0, 4800.0, 5800.0, 7000.0, 8500.0, 10500.0, 13500.0,
 ];
 
 /// Law 15: Minimum pitch-diverse notes required before track-internal learning is enabled.
@@ -59,10 +58,10 @@ pub enum InaudibilityTier {
 
 /// Map frequency in Hz to Bark critical band index `0..23`.
 pub fn freq_to_bark_idx(f_hz: f64) -> usize {
-    if !f_hz.is_finite() || f_hz <= BARK_EDGES_HZ[0] {
+    if f_hz.is_nan() || f_hz <= BARK_EDGES_HZ[0] {
         return 0;
     }
-    if f_hz >= BARK_EDGES_HZ[N_BARK] {
+    if f_hz >= BARK_EDGES_HZ[N_BARK] || f_hz.is_infinite() {
         return N_BARK - 1;
     }
     let mut lo = 0usize;
@@ -152,8 +151,8 @@ pub fn solve_linear_system(a: &[Vec<f64>], b: &[f64]) -> Vec<f64> {
     for i in 0..n {
         let mut max_row = i;
         let mut max_val = m[i][i].abs();
-        for r in (i + 1)..n {
-            let val = m[r][i].abs();
+        for (r, row_r) in m.iter().enumerate().take(n).skip(i + 1) {
+            let val = row_r[i].abs();
             if val > max_val {
                 max_val = val;
                 max_row = r;
@@ -166,8 +165,8 @@ pub fn solve_linear_system(a: &[Vec<f64>], b: &[f64]) -> Vec<f64> {
         if !pivot.is_finite() || pivot.abs() < 1.0e-14 {
             continue;
         }
-        for c in i..=n {
-            m[i][c] /= pivot;
+        for cell in m[i].iter_mut().take(n + 1).skip(i) {
+            *cell /= pivot;
         }
         for r in 0..n {
             if r != i {
@@ -233,10 +232,9 @@ pub fn fit_physics_regularized_track_model(
     for k in 0..n_notes {
         let mut healthy = Vec::new();
         let m_max = obs_levels_db[k].len().min(max_harmonics).min(6);
-        for m_idx in 0..m_max {
+        for (m_idx, &lvl) in obs_levels_db[k].iter().enumerate().take(m_max) {
             if obs_mask[k].get(m_idx).copied().unwrap_or(false) {
                 let m = (m_idx + 1) as f64;
-                let lvl = obs_levels_db[k][m_idx];
                 healthy.push(lvl + 20.0 * m.log10());
             }
         }
@@ -262,10 +260,10 @@ pub fn fit_physics_regularized_track_model(
         for k in 0..n_notes {
             let m_max = obs_levels_db[k].len().min(max_harmonics);
             let mut residuals = Vec::new();
-            for m_idx in 0..m_max {
+            for (m_idx, &lvl) in obs_levels_db[k].iter().enumerate().take(m_max) {
                 if obs_mask[k].get(m_idx).copied().unwrap_or(false) {
                     let comb = physical_comb_shape_db(m_idx + 1, xp_cand);
-                    residuals.push(obs_levels_db[k][m_idx] - (comb + v_hat[k]));
+                    residuals.push(lvl - (comb + v_hat[k]));
                 }
             }
             if !residuals.is_empty() {
@@ -292,7 +290,7 @@ pub fn fit_physics_regularized_track_model(
     for k in 0..n_notes {
         let f0 = f0_notes_hz[k];
         let m_max = obs_levels_db[k].len().min(max_harmonics);
-        for m_idx in 0..m_max {
+        for (m_idx, &lvl) in obs_levels_db[k].iter().enumerate().take(m_max) {
             if !obs_mask[k].get(m_idx).copied().unwrap_or(false) {
                 continue;
             }
@@ -309,7 +307,7 @@ pub fn fit_physics_regularized_track_model(
             }
 
             let phys_prior = physical_comb_shape_db(m, best_xp);
-            let r_val = obs_levels_db[k][m_idx] - phys_prior;
+            let r_val = lvl - phys_prior;
 
             for r_idx in 0..n_params {
                 phi_t_r[r_idx] += phi[r_idx] * r_val;
@@ -321,8 +319,8 @@ pub fn fit_physics_regularized_track_model(
     }
 
     // Tikhonov regularizer
-    for i in 0..n_notes {
-        phi_t_phi[i][i] += 0.05;
+    for (i, row_i) in phi_t_phi.iter_mut().enumerate().take(n_notes) {
+        row_i[i] += 0.05;
     }
     phi_t_phi[n_notes][n_notes] += 0.15;
     for q in 0..n_body {
@@ -382,8 +380,8 @@ pub fn occupied_articulation_bands(bark_power_lin: &[f64]) -> Vec<usize> {
         .fold(1.0e-12_f64, |acc, v| if v > acc { v } else { acc });
     let thresh = peak_p * 10.0_f64.powf(-LAW16_OCCUPIED_BAND_DYN_RANGE_DB / 10.0);
     let mut occ = Vec::new();
-    for z in 9..18 {
-        if bark_power_lin[z] > thresh {
+    for (z, &pwr) in bark_power_lin.iter().enumerate().take(18).skip(9) {
+        if pwr > thresh {
             occ.push(z);
         }
     }
@@ -417,11 +415,7 @@ pub fn anti_mud_upward_masking_ceiling(
 }
 
 /// Law 16: Compute corridor target level in dB.
-pub fn corridor_target_level_db(
-    expected_db: f64,
-    mask_floor_db: f64,
-    ceiling_db: f64,
-) -> f64 {
+pub fn corridor_target_level_db(expected_db: f64, mask_floor_db: f64, ceiling_db: f64) -> f64 {
     let floor_target = mask_floor_db + LAW16_AUDIBILITY_FLOOR_OFFSET_DB;
     let target = expected_db.max(floor_target);
     target.min(ceiling_db)
@@ -534,7 +528,10 @@ mod tests {
         let ath_1k = terhardt_ath_spl(1000.0);
         let ath_3k5 = terhardt_ath_spl(3500.0);
         let ath_15k = terhardt_ath_spl(15000.0);
-        assert!(ath_3k5 < ath_1k, "ear should be most sensitive near 3.5 kHz");
+        assert!(
+            ath_3k5 < ath_1k,
+            "ear should be most sensitive near 3.5 kHz"
+        );
         assert!(ath_15k > ath_1k, "high frequencies require more SPL");
 
         for &fc in &BARK_CENTERS_HZ {
@@ -559,23 +556,19 @@ mod tests {
     fn test_law15_track_model_fitting_and_regularization() {
         let n_notes = 6;
         let max_m = 10;
-        let mut obs_levels = vec![vec![-20.0; max_m]; n_notes];
+        let obs_levels = vec![vec![-20.0; max_m]; n_notes];
         let mut obs_mask = vec![vec![true; max_m]; n_notes];
-        for k in 0..n_notes {
-            obs_mask[k][3] = false;
-            obs_mask[k][7] = false;
+        for mask_row in obs_mask.iter_mut().take(n_notes) {
+            mask_row[3] = false;
+            mask_row[7] = false;
         }
         let f0_notes = vec![130.0, 146.0, 164.0, 174.0, 196.0, 220.0];
 
-        let model = match fit_physics_regularized_track_model(
-            &obs_levels,
-            &obs_mask,
-            &f0_notes,
-            max_m,
-        ) {
-            Ok(m) => m,
-            Err(e) => panic!("fit failed: {e}"),
-        };
+        let model =
+            match fit_physics_regularized_track_model(&obs_levels, &obs_mask, &f0_notes, max_m) {
+                Ok(m) => m,
+                Err(e) => panic!("fit failed: {e}"),
+            };
 
         assert!(model.xp_plucking >= 0.10 && model.xp_plucking <= 0.40);
         for &w in &model.body_weights {

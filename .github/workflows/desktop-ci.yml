@@ -196,7 +196,7 @@ jobs:
         with:
           command: check
           arguments: --locked --workspace --config deny.toml
-          command-arguments: advisories bans licenses sources
+          command-arguments: -W unmaintained advisories bans licenses sources
           manifest-path: Cargo.toml
       - name: Check core optional-feature (bench/playback/dialogs/plugin-ffi) policies
         if: always()
@@ -204,7 +204,7 @@ jobs:
         with:
           command: check
           arguments: --locked --all-features --config spectracraft-mono/deny.toml
-          command-arguments: advisories bans licenses sources
+          command-arguments: -W unmaintained advisories bans licenses sources
           manifest-path: spectracraft-mono/Cargo.toml
       - name: Check separate Tauri mobile shell policies
         if: always()
@@ -212,5 +212,5 @@ jobs:
         with:
           command: check
           arguments: --locked --config spectracraft-mono/deny.toml
-          command-arguments: advisories bans licenses sources
+          command-arguments: -W unmaintained advisories bans licenses sources
           manifest-path: src-tauri/Cargo.toml

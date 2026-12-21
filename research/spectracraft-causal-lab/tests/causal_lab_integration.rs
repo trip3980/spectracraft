@@ -51,9 +51,9 @@ use spectracraft_causal_lab::{
 #[test]
 fn nan_hardening_holds_across_public_module_apis() {
     // frontier: single NaN bin must not disable Rayleigh NR-erosion lockout.
-    let mut eroded_floor = vec![-20.0; 100];
-    for v in eroded_floor.iter_mut().take(35) {
-        *v = -48.0;
+    let mut eroded_floor = vec![-48.0; 100];
+    for v in eroded_floor.iter_mut().rev().take(10) {
+        *v = -10.0;
     }
     eroded_floor[0] = f64::NAN;
     let spread = rayleigh_p98_p50_spread_db(&mut eroded_floor);
@@ -163,9 +163,9 @@ fn multinote_artificial_shimmer_obeys_law9_lockout_and_nan_safety() {
         TomographyVerdict::ArtificialShimmerDetected
     );
 
-    let mut off_harmonic = vec![-18.0; 100];
-    for v in off_harmonic.iter_mut().take(35) {
-        *v = -46.0;
+    let mut off_harmonic = vec![-46.0; 100];
+    for v in off_harmonic.iter_mut().rev().take(10) {
+        *v = -18.0;
     }
     off_harmonic[7] = f64::NAN;
     let phasor = [Complex::new(1.0, 0.0); 12];
@@ -240,7 +240,7 @@ fn four_ontology_synth_free_decay_remains_passive_and_deterministic() -> Result<
     for step in 0..2560 {
         let (dry, wet) = synth.step_sample(0.8, 0.2, 0.25);
         assert!(dry.is_finite() && wet.is_finite());
-        if step.is_multiple_of(40) {
+        if step % 40 == 0 {
             energies.push(synth.total_mechanical_energy());
         }
     }
@@ -308,11 +308,11 @@ fn study8_laws_15_to_17_hold_in_external_integration() -> Result<(), &'static st
     // Law 15: Self-supervised track model fitting & missing harmonic prediction
     let n_notes = 6;
     let max_m = 10;
-    let mut obs_db = vec![vec![-18.0; max_m]; n_notes];
+    let obs_db = vec![vec![-18.0; max_m]; n_notes];
     let mut obs_mask = vec![vec![true; max_m]; n_notes];
-    for k in 0..n_notes {
-        obs_mask[k][2] = false;
-        obs_mask[k][5] = false;
+    for row in obs_mask.iter_mut().take(n_notes) {
+        row[2] = false;
+        row[5] = false;
     }
     let f0s = [125.0, 140.0, 155.0, 175.0, 195.0, 220.0];
     let model = fit_physics_regularized_track_model(&obs_db, &obs_mask, &f0s, max_m)?;
@@ -400,25 +400,30 @@ fn vector_engine_laws_18_to_24_integration() -> Result<(), Box<dyn std::error::E
     // 1. Faraday mains comb & dynamic sub-f0 cleaner
     let mut cleaner = BaseCleanHealMask::new(60.0, 110.0, fs);
     assert_eq!(cleaner.detected_grid_hz, 60.0);
-    let raw = vec![0.05; 256];
+    let n_samples = 1024;
+    let mut raw = vec![0.0; n_samples];
+    for (i, v) in raw.iter_mut().enumerate() {
+        let t = i as f64 / fs;
+        *v = 0.25 * (2.0 * std::f64::consts::PI * 110.0 * t).sin();
+    }
     let cleaned = cleaner.process_clean(&raw);
-    assert_eq!(cleaned.len(), 256);
+    assert_eq!(cleaned.len(), n_samples);
 
     // 2. Constructive full-range first-order vector layer
     let vec_layer = VectorSonorityLayer::new(fs);
     let v_mid = vec_layer.process_v_mid(&cleaned);
-    assert_eq!(v_mid.len(), 256);
+    assert_eq!(v_mid.len(), n_samples);
 
     // 3. Kendall/Gerzon 4-stage diffusive all-pass Mid/Side stereo air
     let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.45);
     let v_side = stereo_air.process_side(&v_mid);
-    assert_eq!(v_side.len(), 256);
+    assert_eq!(v_side.len(), n_samples);
     let (left, right) = stereo_air.encode_stereo(&cleaned, &v_mid, &v_side, 0.65);
-    assert_eq!(left.len(), 256);
-    assert_eq!(right.len(), 256);
+    assert_eq!(left.len(), n_samples);
+    assert_eq!(right.len(), n_samples);
 
     // Exact mono downmix: 0.5 * (L + R) == cleaned + 0.65 * v_mid
-    for i in 0..256 {
+    for i in 0..n_samples {
         let dm = 0.5 * (left[i] + right[i]);
         let target = cleaned[i] + 0.65 * v_mid[i];
         assert!((dm - target).abs() < 1e-12);
@@ -435,9 +440,7 @@ fn vector_engine_laws_18_to_24_integration() -> Result<(), Box<dyn std::error::E
     assert_eq!(healed.len(), 2048);
 
     // 5. Seven mandatory perceptual QA gates
-    let report = audit_seven_gates(
-        &raw, &cleaned, &left, &right, &v_mid, 110.0, fs,
-    );
+    let report = audit_seven_gates(&raw, &cleaned, &left, &right, &v_mid, 110.0, fs);
     assert!(report.gate1_tin_can_pass);
     assert!(report.gate2_smooth_shelf_pass);
     assert!(report.gate3_mono_compatibility_pass);
@@ -479,4 +482,3 @@ fn community_benchmark_runs_in_native_rust() -> Result<(), Box<dyn std::error::E
 
     Ok(())
 }
-

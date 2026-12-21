@@ -1,6 +1,6 @@
 # SpectraCraft native Rust integration: restart context
 
-Updated: December 20, 2026. Record revision: 22. Package: 1.0.0.
+Updated: December 21, 2026. Record revision: 22. Package: 1.0.0.
 
 ## Objective
 
@@ -137,28 +137,22 @@ Use the shared Rust session/ledger/jobs architecture (`AppSession` + `JobRunner`
   - Track B Causal Lab (`M2 v2`, `M3 Law-6`, `M4`, `Studies 1/2/5`, `Study 6 Laws 8–10 & Discovery 4`, `Unified Pipeline`, `Study 7 Laws 11–14`, `Study 8 Laws 15–17`, `Study 9 Laws 20–22`, `Full Laws 6–14 Orchestrator`, `Zero-Dep CLI`, `Full NaN Closure + Integration Tests + 1,400-Trial MC + 1,000-Trial Invariant Fuzz + Study 8 Sonority Corridor + Study 9 Real Samples`, isolated outside `SOURCE-SHA256.json`): `README.md` (`ecf2a503...`), `src/lib.rs` (`187f555e...`), `src/study7.rs` (`e5ddb568...`), `src/study8.rs` (`233adaa0...`), `src/study9.rs` (`f63fb35e...`), `src/pipeline.rs` (`c08c6a04...`), `src/bin/causal-lab-cli.rs` (`651c622c...`), `tests/causal_lab_integration.rs` (`bf746412...`), `src/passivity.rs` (`bce877ce...`), `src/frontier.rs` (`f4a5b4a8...`), `src/auditor.rs` (`b84b5fe8...`), `src/disentangle.rs` (`6999a022...`), `src/inpainting.rs` (`cdcb5e93...`), `Cargo.toml` (`publish = false`), isolated CI `.github/workflows/track-b-causal-lab.yml` (`49adfea8...`, `contents: read`); 12-file static audit: `ALL_12_RS_HYGIENE_PASS`. All 15 pure-Python synthetic proofs PASS (`Sec 8` 5/5; `M2 v2` 0 FP + `40/40`; `M3` 120/120 + 0/56 vs 56/56; `M4` bit-exact `944a6dca...`; `Studies 1/2/5` `K=1→8` `50.98→0.35 mm` vs swap `27.73 mm`; `Laws 8–10` `6dc630b6...`; `Discovery 4` `82953eee...`; `Unified Pipeline` `b542a744...` 7/7; `Study 7 Laws 11–14` `23229ea2...`; `Study 8 Laws 15–17` `f6bb8573...` 3/3; `Study 9 Laws 20–22` `c94c40c0...` 3/3; `Full Laws 6–14` `8d3fce32...` 10/10; `Adversarial Edge Cases` `24fc48ae...` 13/13; `Monte Carlo Laws 8–14` `16890421...` 1,400/1,400; `Property Invariants Fuzz` `48ed4827...` 1,000/1,000, `worst_growth=0.0`). Companion `spectracraft_frontier_lab.py`, `spectracraft_study7_lab.py`, `spectracraft_study8_sonority_lab.py`, and `spectracraft_study9_real_samples_lab.py` (`numpy`/`scipy`) `NOT RUN` locally; Rust compilation pending `rustc 1.100.0` / CI.
   - Doc verifier: `node scripts/verify-research-docs.mjs`
 - **Verified Local Source Identity**:
-  - `spectracraft-mono/SOURCE-SHA256.json`: `72/72` matching (`7949e508...`; refreshed from `3e8b0051...` for uncompiled `DynamicPerformanceBundle::validate()` / `render-bundle` edits in `measured_harmonics.rs` and `bin/spectracraft-qa.rs`; expanded from `70` by `baseline_repeatability.rs` and `measured_harmonics.rs`)
-  - `Cargo.lock`: `5b9e2932...`; `src-tauri/Cargo.lock`: `fb73db5e...` (strictly `serde_json 1.0.150 -> 1.0.157` clearing 3 advisories)
+  - `spectracraft-mono/SOURCE-SHA256.json`: `72/72` matching (`4faad117b34bb08f2c1ce9ad069609cd43bb2c6d87cb50f7d1fa2f8174996dca`; refreshed for Rust 1.100.0 `#[cfg(test)]` `_usize` fixes in `region_edit.rs` & `reperform.rs` plus `RD-PLAT-001` dedicated `AudioPlayback` owner thread & `Sink`-before-`OutputStream` teardown in `platform.rs`)
+  - `Cargo.lock`: `5b9e2932...`; `src-tauri/Cargo.lock`: `fb73db5e...` (strictly `serde_json 1.0.150 -> 1.0.157` clearing 3 advisories; all 3 `cargo-deny` checks PASS with `-W unmaintained` in `.github/workflows/desktop-ci.yml`)
   - Frozen contracts untouched: `criteria.json` (`32e0ac43...`), `manifest.json` (`3898076b...`), `coverage-matrix.json` (`d7cf379e...`)
-  - Reference remote SHA noted in directive: `36f05e54d147c19cdab7a0d835ca11c5c3f42013` (not verifiable remotely without `.git`/auth)
+  - Reference remote SHA noted in directive: `36f05e54d147c19cdab7a0d835ca11c5c3f42013`
 - **Partial Revision 23 Artifacts Preserved (NOT Complete)**:
   - `docs/checkpoints/checkpoint9/rev23-real-first-attempt-rev22.json` (`6d58509a...`): 17 CC-BY-4.0 cases on Rev 22 engine with supplied nominal `--f0` and script boundaries (`17/17` dyn+tex < static+no-tex; medians `5.046` vs `14.944 dB`; both controls changed simultaneously; `tinysol_violin_g3_mf` `env_corr = 0.99959`, centroid `+49.06%`, labeled `free_decay`).
   - `docs/checkpoints/checkpoint9/rev23-pamies-vila-kinematics.json` (`e9c4da2c...`): OptiTrack 240 fps human vs robot separated; bow pressure/tilt/friction remain unknown.
 
 ## Unresolved matters
 
-- Zero real audio corpus WAVs exist locally after container restart wiped `/tmp/spectracraft-corpus/` (`CORPUS_FILES = 0`), and no Rust toolchain (`rustc`/`cargo`) is installed in this fresh container: real-recording blind/assisted tests, controlled 4-way runs, physical violin pair, same-violin-two-players real recordings, room-miked Tier B (`Step S6`), and Rust verification of the bundle-replay edits remain `BLOCKED`/`NOT_RUN`.
-- Remote GitHub Actions statuses (directive noted Fast Verify `50727642216` succeeded, Full CI `50727642255` in progress) require checking on GitHub for the pushed SHA.
+- Zero real audio corpus WAVs exist locally after container restart wiped `/tmp/spectracraft-corpus/` (`CORPUS_FILES = 0`): real-recording blind/assisted tests, controlled 4-way runs, physical violin pair, same-violin-two-players real recordings, and room-miked Tier B (`Step S6`) remain `BLOCKED`/`NOT_RUN`.
+- Windows/macOS/Linux X11/Wayland GUI host jobs (`spectracraft-gpui` on `windows-latest`/`macos-latest`/`ubuntu-latest` with GUI libraries) require live GitHub Actions runners after pushing the `RD-PLAT-001` & `RD-DEP-001` fixes.
 - `V18` human listening remains strictly `NOT_RUN` (a listening package alone establishes no listener result).
 
-## Exact continuation point (`record_revision: 22` + Part A + Master Prompt v3.2 Community Release)
+## Exact continuation point (`record_revision: 22` + Master Prompt v3.3 + 3-Workflow GitHub CI Remediation)
 
-Master Prompt v3.2 (`00_MASTER_PROMPT_V3.md`) and the complete community release package have been imprinted and verified:
-- `CITATION.cff` & `NOTICE` established with human leadership attribution and acoustic literature foundations.
-- `docs/DISCOVERY_PROVENANCE.md`, `WHITEPAPER.md`, and `docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md` authored and verified.
-- `examples/reproduce_constructive_vector_rebodying.py` verified 100% PASS (6/6 negative controls, 7/7 truth gates, 3-stage audition WAV generated in 0.568s).
-- Root `README.md` formatted with two entry doors (Creator Quickstart + Researcher Reference with BibTeX).
-- Track A `spectracraft-mono` untouched at 72/72; recovery archive `checkpoints/recovery-rev22-track-b-community-release.tar.gz` staged. Next: package checkpoint archive and prepare GitHub sync.
-
-
-
+- Track B Causal Lab (`research/spectracraft-causal-lab/`, standalone `[workspace]` excluded from root `Cargo.toml`) verified locally on `rustc 1.100.0`: `cargo fmt --check` PASS, `cargo clippy --all-targets -- -D warnings` PASS (`0` warnings), `46/46` tests PASS, `causal-lab-cli` (`verify`, `render-four-ontology`, `community-benchmark`) PASS, and `examples/reproduce_six_discoveries.py` PASS (`6/6` discoveries, `7/7` truth gates).
+- `RD-DEP-001` (`cargo-deny` in `.github/workflows/desktop-ci.yml`) verified locally across all 3 locked graphs (`exit 0`, `0` vulnerabilities, `Cargo.lock` & `src-tauri/Cargo.lock` unchanged).
+- `RD-PLAT-001` Windows GPUI teardown/scheduler fixes applied in `spectracraft-mono/src/platform.rs` and `apps/spectracraft-gpui/src/app.rs`, and Rust 1.100.0 `E0689` test fixes applied in `spectracraft-mono/src/region_edit.rs` and `spectracraft-mono/src/reperform.rs` (`SOURCE-SHA256.json` `4faad117...`, `72/72` match). Next: finish low-memory `spectracraft-mono --lib` Clippy and targeted `--lib` unit tests, sync final results, and push to GitHub.

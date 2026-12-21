@@ -267,7 +267,10 @@ fn map_repair_action(a: RepairAction) -> FullPipelineAction {
 /// Full Track B Laws 6–14 causal orchestrator enforcing physical priority ordering.
 pub fn evaluate_full_laws_6_to_14(input: FullPipelineInput<'_>) -> FullPipelineVerdict {
     // 1. Law 6 Ontology Lock: generative design always preserves untouched.
-    if matches!(input.single_note.mode, CausalMode::GenerativeInstrumentDesign) {
+    if matches!(
+        input.single_note.mode,
+        CausalMode::GenerativeInstrumentDesign
+    ) {
         return FullPipelineVerdict {
             action: FullPipelineAction::PreserveUntouched,
             anechoic_bypassed: true,
@@ -610,26 +613,35 @@ mod tests {
         let mode = CausalMode::KnownInstrumentRestoration {
             instrument_id: "guitar",
         };
-        let mk_single = |bins: &mut [f64]| PipelineInput {
-            mode: &mode,
-            off_harmonic_db: bins,
-            ridge_score: 1.0,
-            phasor: &phasor,
-            drop_db: &drops,
-            vib_cents_std: 0.0,
-            fm_am_corr: 0.0,
-            energy_post_onset: &passive_e,
-            energy_jump_thresh: DEFAULT_ENERGY_JUMP_THRESH,
-            is_periodic_anomaly: false,
-            is_coupled_body_resonance: false,
-            obs_db: &phys,
-            phys_db: &phys,
-            target_mode: 4,
-            m_max_anchor: 8,
-            sigma0_hat: 1.8,
-            sigma1_hat: 0.05,
-            alpha_prior: 2.3,
-        };
+        fn make_input<'a>(
+            mode: &'a CausalMode,
+            bins: &'a mut [f64],
+            phasor: &'a [Complex],
+            drops: &'a [f64],
+            passive_e: &'a [f64],
+            phys: &'a [f64],
+        ) -> PipelineInput<'a> {
+            PipelineInput {
+                mode,
+                off_harmonic_db: bins,
+                ridge_score: 1.0,
+                phasor,
+                drop_db: drops,
+                vib_cents_std: 0.0,
+                fm_am_corr: 0.0,
+                energy_post_onset: passive_e,
+                energy_jump_thresh: DEFAULT_ENERGY_JUMP_THRESH,
+                is_periodic_anomaly: false,
+                is_coupled_body_resonance: false,
+                obs_db: phys,
+                phys_db: phys,
+                target_mode: 4,
+                m_max_anchor: 8,
+                sigma0_hat: 1.8,
+                sigma1_hat: 0.05,
+                alpha_prior: 2.3,
+            }
+        }
 
         // Law 12 room dropout bypasses anechoic detector and blocks K=4 de-rooming.
         let mut room_db = vec![-20.0; 60];
@@ -645,7 +657,7 @@ mod tests {
                 hop_dt_s: 0.008,
                 num_pitch_diverse_notes: 4,
             },
-            single_note: mk_single(&mut clean_bins),
+            single_note: make_input(&mode, &mut clean_bins, &phasor, &drops, &passive_e, &phys),
             room_broadband_db: &room_db,
             dtft_phase_roughness: &[],
             tomography: None,
@@ -658,7 +670,7 @@ mod tests {
         // Law 13 staggered allowed vs simultaneous abstained.
         let stag = evaluate_full_laws_6_to_14(FullPipelineInput {
             context: AcousticContext::Polyphonic { onset_lead_s: 0.18 },
-            single_note: mk_single(&mut clean_bins),
+            single_note: make_input(&mode, &mut clean_bins, &phasor, &drops, &passive_e, &phys),
             room_broadband_db: &[],
             dtft_phase_roughness: &[],
             tomography: None,
@@ -669,7 +681,7 @@ mod tests {
         );
         let sim = evaluate_full_laws_6_to_14(FullPipelineInput {
             context: AcousticContext::Polyphonic { onset_lead_s: 0.0 },
-            single_note: mk_single(&mut clean_bins),
+            single_note: make_input(&mode, &mut clean_bins, &phasor, &drops, &passive_e, &phys),
             room_broadband_db: &[],
             dtft_phase_roughness: &[],
             tomography: None,
@@ -681,7 +693,7 @@ mod tests {
             context: AcousticContext::ElectricOverdriveOrPedal {
                 time_since_onset_s: 0.12,
             },
-            single_note: mk_single(&mut clean_bins),
+            single_note: make_input(&mode, &mut clean_bins, &phasor, &drops, &passive_e, &phys),
             room_broadband_db: &[],
             dtft_phase_roughness: &[0.002, 0.003, 0.002, 0.004],
             tomography: None,
@@ -691,7 +703,7 @@ mod tests {
             context: AcousticContext::ElectricOverdriveOrPedal {
                 time_since_onset_s: 0.12,
             },
-            single_note: mk_single(&mut clean_bins),
+            single_note: make_input(&mode, &mut clean_bins, &phasor, &drops, &passive_e, &phys),
             room_broadband_db: &[],
             dtft_phase_roughness: &[0.22, 0.25, 0.29, 0.27],
             tomography: None,

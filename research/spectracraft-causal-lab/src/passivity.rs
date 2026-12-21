@@ -187,7 +187,9 @@ mod tests {
             omega: (1..=6)
                 .map(|m| 2.0 * PI * f0 * m as f64 * dispersion_string(m, 1.8e-4))
                 .collect(),
-            alpha: (1..=6).map(|m| 0.65 + 0.028 * (m as f64).powf(1.72)).collect(),
+            alpha: (1..=6)
+                .map(|m| 0.65 + 0.028 * (m as f64).powf(1.72))
+                .collect(),
             psi_couple: (1..=6).map(|m| (m as f64 * PI * 0.09).sin()).collect(),
             psi_pickup: (1..=6).map(|m| (m as f64 * PI * 0.21).sin()).collect(),
         };
@@ -197,7 +199,9 @@ mod tests {
                 .iter()
                 .map(|r| 2.0 * PI * (f0 * 2.0) * r)
                 .collect(),
-            alpha: (1..=4).map(|k| 0.22 + 0.014 * (k as f64).powf(1.15)).collect(),
+            alpha: (1..=4)
+                .map(|k| 0.22 + 0.014 * (k as f64).powf(1.15))
+                .collect(),
             psi_couple: (1..=4)
                 .map(|k| ((k as f64 + 0.35) * PI * 0.27).sin())
                 .collect(),
@@ -214,7 +218,7 @@ mod tests {
         let mut e_hist = Vec::with_capacity(64);
         for step in 0..640 {
             let _ = res.step_sample(&zeros, 0.75, 0.55);
-            if step.is_multiple_of(10) {
+            if step % 10 == 0 {
                 e_hist.push(res.total_energy());
             }
         }

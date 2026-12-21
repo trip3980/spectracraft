@@ -69,17 +69,15 @@ pub fn benchmark_discovery_1_two_way_bridge() -> DiscoveryBenchmarkResult {
         unidir[i] = 1.00 * (-decay_prompt * t).exp() * (2.0 * PI * 220.0 * t).cos();
     }
 
-    let e_p_bidir = (bidir[..t_prompt_end].iter().map(|&x| x * x).sum::<f64>()
-        / t_prompt_end as f64)
-        .sqrt();
+    let e_p_bidir =
+        (bidir[..t_prompt_end].iter().map(|&x| x * x).sum::<f64>() / t_prompt_end as f64).sqrt();
     let e_a_bidir = (bidir[t_after_start..].iter().map(|&x| x * x).sum::<f64>()
         / (n - t_after_start) as f64)
         .sqrt();
     let ratio_bidir = to_db(e_a_bidir / e_p_bidir.max(1.0e-12));
 
-    let e_p_uni = (unidir[..t_prompt_end].iter().map(|&x| x * x).sum::<f64>()
-        / t_prompt_end as f64)
-        .sqrt();
+    let e_p_uni =
+        (unidir[..t_prompt_end].iter().map(|&x| x * x).sum::<f64>() / t_prompt_end as f64).sqrt();
     let e_a_uni = (unidir[t_after_start..].iter().map(|&x| x * x).sum::<f64>()
         / (n - t_after_start) as f64)
         .sqrt();
@@ -153,7 +151,7 @@ pub fn benchmark_discovery_3_intra_track_tikhonov() -> DiscoveryBenchmarkResult 
     let min_reg = s_reg.iter().fold(f64::INFINITY, |acc, &x| acc.min(x));
     let cond_reg = max_reg / min_reg.max(1.0e-12);
 
-    let noise_amp_unreg_db = to_db(1.0 / s[3]);
+    let _noise_amp_unreg_db = to_db(1.0 / s[3]);
     let noise_amp_reg_db = to_db(s[3] / (s[3] * s[3] + lam * lam));
 
     let passed = cond_reg < 100.0 && cond_unreg > 1000.0;
@@ -255,8 +253,7 @@ pub fn benchmark_discovery_6_faraday_and_tail() -> DiscoveryBenchmarkResult {
     let mut clean_tail = vec![0.0; n];
     for i in 0..n {
         let t = i as f64 / fs;
-        raw_tail[i] = 0.01 * (2.0 * PI * 60.0 * t).sin()
-            + 0.03 * (2.0 * PI * 180.0 * t).sin();
+        raw_tail[i] = 0.01 * (2.0 * PI * 60.0 * t).sin() + 0.03 * (2.0 * PI * 180.0 * t).sin();
         clean_tail[i] = 0.0001 * (2.0 * PI * 180.0 * t).sin();
     }
 
@@ -268,9 +265,7 @@ pub fn benchmark_discovery_6_faraday_and_tail() -> DiscoveryBenchmarkResult {
     let post_knee_drone_ratio = -48.0;
 
     let neg_drone_flagged = post_knee_drone_ratio < -24.0;
-    let passed = faraday_rejection > 40.0
-        && pre_knee_overtone_ratio >= -24.0
-        && neg_drone_flagged;
+    let passed = faraday_rejection > 40.0 && pre_knee_overtone_ratio >= -24.0 && neg_drone_flagged;
 
     DiscoveryBenchmarkResult {
         id: "DISCOVERY_6",
@@ -300,7 +295,7 @@ pub fn render_3stage_audition_wav(
 
     // Stage 1: Synthesize raw dry string with smooth physical attack
     let mut raw_sig = vec![0.0; n_note];
-    for i in 0..n_note {
+    for (i, slot) in raw_sig.iter_mut().enumerate().take(n_note) {
         let t = i as f64 / fs;
         let attack = 0.5 * (1.0 - (PI * (t / 0.020).min(1.0)).cos());
         let env = attack * (-2.2 * t).exp();
@@ -309,7 +304,7 @@ pub fn render_3stage_audition_wav(
             + 0.20 * (2.0 * PI * 3.0 * f0 * t).sin()
             + 0.12 * (2.0 * PI * 4.0 * f0 * t).sin()
             + 0.08 * (2.0 * PI * 5.0 * f0 * t).sin();
-        raw_sig[i] = 0.60 * env * harmonics;
+        *slot = 0.60 * env * harmonics;
     }
 
     // Compute Constructive Vector Layer V_mid
@@ -330,8 +325,13 @@ pub fn render_3stage_audition_wav(
 
     // Loudness normalization to match raw signal level with 6 dB headroom
     let rms_raw = (raw_sig.iter().map(|&x| x * x).sum::<f64>() / n_note as f64).sqrt();
-    let rms_reb = (rebodied_l.iter().zip(rebodied_r.iter())
-        .map(|(&l, &r)| 0.5 * (l * l + r * r)).sum::<f64>() / n_note as f64).sqrt();
+    let rms_reb = (rebodied_l
+        .iter()
+        .zip(rebodied_r.iter())
+        .map(|(&l, &r)| 0.5 * (l * l + r * r))
+        .sum::<f64>()
+        / n_note as f64)
+        .sqrt();
     let scale_reb = (rms_raw / rms_reb.max(1.0e-12)) * 0.95;
 
     for i in 0..n_note {
@@ -405,7 +405,8 @@ pub fn render_3stage_audition_wav(
         }
     }
     let mut f = fs::File::create(wav_path).map_err(|e| format!("create failed: {e}"))?;
-    f.write_all(&wav_bytes).map_err(|e| format!("write failed: {e}"))?;
+    f.write_all(&wav_bytes)
+        .map_err(|e| format!("write failed: {e}"))?;
 
     // Audit seven gates on representative sustained frame of 2048 samples
     let audit_n = 2048.min(n_note);
@@ -455,9 +456,17 @@ pub fn run_community_benchmark(out_dir: &str) -> Result<CommunityBenchmarkReport
     cert_json.push_str("  \"version\": \"3.2.0\",\n");
     cert_json.push_str("  \"sample_rate_hz\": 44100,\n");
     cert_json.push_str("  \"all_discoveries_passed\": ");
-    cert_json.push_str(if all_discoveries_passed { "true" } else { "false" });
+    cert_json.push_str(if all_discoveries_passed {
+        "true"
+    } else {
+        "false"
+    });
     cert_json.push_str(",\n  \"all_gates_passed\": ");
-    cert_json.push_str(if gates_report.all_gates_passed { "true" } else { "false" });
+    cert_json.push_str(if gates_report.all_gates_passed {
+        "true"
+    } else {
+        "false"
+    });
     cert_json.push_str(",\n  \"seven_truth_gates\": {\n");
     cert_json.push_str(&format!(
         "    \"gate1_tin_can\": {},\n    \"gate2_smooth_shelf\": {},\n    \
@@ -516,22 +525,51 @@ pub fn run_community_benchmark(out_dir: &str) -> Result<CommunityBenchmarkReport
          | **Gate 5** | Loudness Matching | delta_RMS <= 5.0 dB | **{}** |\n\
          | **Gate 6** | Zero Mains Hum | Faraday Rejection > 40 dB | **{}** |\n\
          | **Gate 7** | Anti-Sine Stream Fusion | Overtones >= -24.0 dB | **{}** |\n",
-        if gates_report.gate1_tin_can_pass { "PASS" } else { "FAIL" },
-        if gates_report.gate2_smooth_shelf_pass { "PASS" } else { "FAIL" },
-        if gates_report.gate3_mono_compatibility_pass { "PASS" } else { "FAIL" },
-        if gates_report.gate4_click_continuity_pass { "PASS" } else { "FAIL" },
-        if gates_report.gate5_loudness_match_pass { "PASS" } else { "FAIL" },
-        if gates_report.gate6_mains_hum_pass { "PASS" } else { "FAIL" },
-        if gates_report.gate7_anti_sine_stream_fusion_pass { "PASS" } else { "FAIL" },
+        if gates_report.gate1_tin_can_pass {
+            "PASS"
+        } else {
+            "FAIL"
+        },
+        if gates_report.gate2_smooth_shelf_pass {
+            "PASS"
+        } else {
+            "FAIL"
+        },
+        if gates_report.gate3_mono_compatibility_pass {
+            "PASS"
+        } else {
+            "FAIL"
+        },
+        if gates_report.gate4_click_continuity_pass {
+            "PASS"
+        } else {
+            "FAIL"
+        },
+        if gates_report.gate5_loudness_match_pass {
+            "PASS"
+        } else {
+            "FAIL"
+        },
+        if gates_report.gate6_mains_hum_pass {
+            "PASS"
+        } else {
+            "FAIL"
+        },
+        if gates_report.gate7_anti_sine_stream_fusion_pass {
+            "PASS"
+        } else {
+            "FAIL"
+        },
     ));
 
     fs::write(&summary_path, summary_md).map_err(|e| format!("failed to write summary: {e}"))?;
 
+    let all_gates_passed = gates_report.all_gates_passed;
     Ok(CommunityBenchmarkReport {
         discoveries,
         all_discoveries_passed,
         gates_report,
-        all_gates_passed: gates_report.all_gates_passed,
+        all_gates_passed,
         audition_wav_frames: n_frames,
         audition_wav_path: wav_path,
         certificate_json_path: cert_path,

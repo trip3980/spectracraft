@@ -9800,7 +9800,7 @@ mod source_regen_tests {
             .unwrap_or(&sources[1]);
         let rate = 48_000_u32;
         let hop_s = 0.005_f64;
-        let frames = 121;
+        let frames = 121_usize;
         // Note 0: wobbly steady pitch around 440 Hz (+/- 20 cents jitter)
         let wobbly_hz: Vec<f64> = (0..frames)
             .map(|i| 440.0 * if i.is_multiple_of(2) { 1.012 } else { 0.988 })

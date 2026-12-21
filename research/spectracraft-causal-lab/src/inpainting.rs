@@ -152,7 +152,11 @@ pub fn inpaint_eroded_envelope_db(
     sigma_obs_sq: f64,
     sigma_phys_sq: f64,
 ) {
-    let n = obs_db.len().min(phys_db.len()).min(mask.len()).min(out_db.len());
+    let n = obs_db
+        .len()
+        .min(phys_db.len())
+        .min(mask.len())
+        .min(out_db.len());
     for i in 0..n {
         let w = mask[i];
         if !w.is_finite() || w == 0.0 || !obs_db[i].is_finite() || !phys_db[i].is_finite() {
@@ -181,7 +185,10 @@ mod tests {
             *v = -55.0; // spectral-gating hole
         }
         let feat = extract_contamination_features(&eroded, &phys, 4.5, 6.0, -45.0);
-        assert_eq!(classify_contamination(feat), ContaminationKind::SubtractiveNrErosion);
+        assert_eq!(
+            classify_contamination(feat),
+            ContaminationKind::SubtractiveNrErosion
+        );
 
         let mut mask = vec![0.0; 100];
         for m in mask.iter_mut().take(30).skip(15) {
@@ -203,7 +210,9 @@ mod tests {
         assert_eq!(
             decide_repair_action(
                 ContaminationKind::AdditiveTonalInterference,
-                &CausalMode::KnownInstrumentRestoration { instrument_id: "guitar" },
+                &CausalMode::KnownInstrumentRestoration {
+                    instrument_id: "guitar"
+                },
                 true
             ),
             RepairAction::PreserveUntouched
@@ -211,7 +220,9 @@ mod tests {
         assert_eq!(
             decide_repair_action(
                 ContaminationKind::AdditiveTonalInterference,
-                &CausalMode::KnownInstrumentRestoration { instrument_id: "guitar" },
+                &CausalMode::KnownInstrumentRestoration {
+                    instrument_id: "guitar"
+                },
                 false
             ),
             RepairAction::AdditiveAttenuate

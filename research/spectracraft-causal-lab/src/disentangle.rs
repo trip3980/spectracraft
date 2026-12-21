@@ -112,8 +112,8 @@ pub fn joint_disentangle_fixed_pickup(
     let mut e_vec = vec![0.0; n_modes];
 
     for &xu in x_u_grid {
-        for m in 0..n_modes {
-            e_vec[m] = log_pickup_comb_db(m + 1, xu, w_u_frac, floor_lin);
+        for (m, e_slot) in e_vec.iter_mut().enumerate() {
+            *e_slot = log_pickup_comb_db(m + 1, xu, w_u_frac, floor_lin);
         }
         let mut total = 0.0;
         for k in 0..n_obs {

@@ -411,29 +411,77 @@ pub mod dialogs {
 
 /// Native desktop mono audio playback handle backed by `rodio` / `cpal`
 /// (Linux ALSA, Windows WASAPI, macOS CoreAudio).
+///
+/// Owns `rodio::OutputStream` on a dedicated stream-owner thread so opening or tearing down
+/// OS audio endpoints never contends with UI-thread COM/STA apartments (e.g. Windows GPUI STA
+/// vs WASAPI), and guarantees `rodio::Sink` is stopped and dropped strictly before
+/// `rodio::OutputStream` is dropped on its creation thread (`RD-PLAT-001`).
 #[cfg(feature = "playback")]
 pub struct AudioPlayback {
-    _stream: rodio::OutputStream,
-    sink: rodio::Sink,
+    sink: Option<rodio::Sink>,
+    shutdown_tx: Option<std::sync::mpsc::SyncSender<()>>,
+    stream_owner: Option<std::thread::JoinHandle<()>>,
     started_at: f64,
 }
 
 #[cfg(feature = "playback")]
 impl AudioPlayback {
-    /// Opens the default OS audio output device and starts mono playback at `sample_rate`.
+    /// Opens the default OS audio output device on a dedicated stream-owner thread and starts mono playback at `sample_rate`.
     pub fn play_mono(
         sample_rate: u32,
         samples: Vec<f32>,
         started_at: f64,
     ) -> std::result::Result<Self, String> {
-        let (stream, handle) = rodio::OutputStream::try_default().map_err(|e| format!("{e}"))?;
-        let sink = rodio::Sink::try_new(&handle).map_err(|e| format!("{e}"))?;
-        sink.append(rodio::buffer::SamplesBuffer::new(1, sample_rate, samples));
-        Ok(Self {
-            _stream: stream,
-            sink,
-            started_at,
-        })
+        let (init_tx, init_rx) =
+            std::sync::mpsc::sync_channel::<std::result::Result<rodio::Sink, String>>(1);
+        let (shutdown_tx, shutdown_rx) = std::sync::mpsc::sync_channel::<()>(1);
+
+        let owner = std::thread::Builder::new()
+            .name("spectracraft-audio-stream".to_owned())
+            .spawn(move || {
+                let init_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let (stream, handle) =
+                        rodio::OutputStream::try_default().map_err(|e| format!("{e}"))?;
+                    let sink = rodio::Sink::try_new(&handle).map_err(|e| format!("{e}"))?;
+                    sink.append(rodio::buffer::SamplesBuffer::new(1, sample_rate, samples));
+                    Ok::<(rodio::OutputStream, rodio::Sink), String>((stream, sink))
+                }));
+
+                match init_result {
+                    Ok(Ok((stream, sink))) => {
+                        if init_tx.send(Ok(sink)).is_ok() {
+                            let _ = shutdown_rx.recv();
+                        }
+                        drop(stream);
+                    }
+                    Ok(Err(err)) => {
+                        let _ = init_tx.send(Err(err));
+                    }
+                    Err(_) => {
+                        let _ = init_tx.send(Err(
+                            "Audio output driver panicked during initialization".to_owned(),
+                        ));
+                    }
+                }
+            })
+            .map_err(|e| format!("failed to spawn audio stream thread: {e}"))?;
+
+        match init_rx.recv() {
+            Ok(Ok(sink)) => Ok(Self {
+                sink: Some(sink),
+                shutdown_tx: Some(shutdown_tx),
+                stream_owner: Some(owner),
+                started_at,
+            }),
+            Ok(Err(err)) => {
+                let _ = owner.join();
+                Err(err)
+            }
+            Err(_) => {
+                let _ = owner.join();
+                Err("Audio output stream thread exited unexpectedly".to_owned())
+            }
+        }
     }
 
     /// Starts mono playback from only the requested `[start_sample, end_sample)` slice without copying the full track.
@@ -450,23 +498,45 @@ impl AudioPlayback {
 
     /// Returns true once the queued audio buffer has finished playing.
     pub fn is_finished(&self) -> bool {
-        self.sink.empty()
+        self.sink.as_ref().is_none_or(rodio::Sink::empty)
     }
 
     /// Returns the playback-owned timeline cursor position in seconds.
     pub fn position_secs(&self) -> f64 {
-        self.started_at + self.sink.get_pos().as_secs_f64()
+        self.started_at
+            + self
+                .sink
+                .as_ref()
+                .map_or(0.0, |s| s.get_pos().as_secs_f64())
+    }
+
+    fn teardown(&mut self) {
+        if let Some(sink) = self.sink.take() {
+            sink.stop();
+            drop(sink);
+        }
+        drop(self.shutdown_tx.take());
+        if let Some(owner) = self.stream_owner.take() {
+            let _ = owner.join();
+        }
     }
 
     /// Stops playback and returns the final cursor position (falling back to `fallback_cursor` if finished).
-    pub fn stop(self, fallback_cursor: f64) -> f64 {
-        let pos = if self.sink.empty() {
+    pub fn stop(mut self, fallback_cursor: f64) -> f64 {
+        let pos = if self.is_finished() {
             fallback_cursor
         } else {
             self.position_secs()
         };
-        self.sink.stop();
+        self.teardown();
         pos
+    }
+}
+
+#[cfg(feature = "playback")]
+impl Drop for AudioPlayback {
+    fn drop(&mut self) {
+        self.teardown();
     }
 }
 

@@ -231,11 +231,11 @@ fn check_full_laws_6_to_14_and_nan_guards() -> bool {
 fn check_study8_laws_15_to_17() -> bool {
     let n_notes = 6;
     let max_m = 10;
-    let mut obs = vec![vec![-20.0; max_m]; n_notes];
+    let obs = vec![vec![-20.0; max_m]; n_notes];
     let mut mask = vec![vec![true; max_m]; n_notes];
-    for k in 0..n_notes {
-        mask[k][2] = false;
-        mask[k][6] = false;
+    for row in mask.iter_mut().take(n_notes) {
+        row[2] = false;
+        row[6] = false;
     }
     let f0s = [130.0, 146.0, 164.0, 174.0, 196.0, 220.0];
     let Ok(model) = fit_physics_regularized_track_model(&obs, &mask, &f0s, max_m) else {
@@ -304,7 +304,12 @@ fn check_study9_laws_20_to_22() -> bool {
 fn check_vector_engine_laws_18_to_24() -> bool {
     let fs = 44100.0;
     let mut cleaner = BaseCleanHealMask::new(60.0, 110.0, fs);
-    let raw = vec![0.04; 256];
+    let n_samples = 1024;
+    let mut raw = vec![0.0; n_samples];
+    for (i, slot) in raw.iter_mut().enumerate() {
+        let t = i as f64 / fs;
+        *slot = 0.25 * (2.0 * std::f64::consts::PI * 110.0 * t).sin();
+    }
     let cleaned = cleaner.process_clean(&raw);
 
     let vec_layer = VectorSonorityLayer::new(fs);
@@ -315,7 +320,7 @@ fn check_vector_engine_laws_18_to_24() -> bool {
     let (left, right) = stereo_air.encode_stereo(&cleaned, &v_mid, &v_side, 0.65);
 
     let mut mono_ok = true;
-    for i in 0..256 {
+    for i in 0..n_samples {
         let dm = 0.5 * (left[i] + right[i]);
         let target = cleaned[i] + 0.65 * v_mid[i];
         if (dm - target).abs() > 1e-12 {
@@ -328,13 +333,11 @@ fn check_vector_engine_laws_18_to_24() -> bool {
     let test_sig = vec![0.05; 1024];
     let healed = tail_extrap.heal_truncated_note(&test_sig);
 
-    let report = audit_seven_gates(
-        &raw, &cleaned, &left, &right, &v_mid, 110.0, fs,
-    );
+    let report = audit_seven_gates(&raw, &cleaned, &left, &right, &v_mid, 110.0, fs);
 
     mono_ok
-        && cleaned.len() == 256
-        && v_mid.len() == 256
+        && cleaned.len() == n_samples
+        && v_mid.len() == n_samples
         && healed.len() == 1024
         && report.gate1_tin_can_pass
         && report.gate2_smooth_shelf_pass
@@ -409,7 +412,8 @@ fn render_four_ontology_wav(out_path: &str) -> Result<usize, String> {
         }
     }
     let mut f = fs::File::create(out_path).map_err(|e| format!("create failed: {e}"))?;
-    f.write_all(&wav).map_err(|e| format!("write failed: {e}"))?;
+    f.write_all(&wav)
+        .map_err(|e| format!("write failed: {e}"))?;
     Ok(wav.len())
 }
 
@@ -497,8 +501,7 @@ fn main() -> ExitCode {
             let mut raw = vec![0.0; n];
             for (i, v) in raw.iter_mut().enumerate() {
                 let t = i as f64 / fs;
-                *v = 0.5 * (2.0 * PI * f0 * t).sin()
-                    + 0.25 * (2.0 * PI * 2.0 * f0 * t).sin();
+                *v = 0.5 * (2.0 * PI * f0 * t).sin() + 0.25 * (2.0 * PI * 2.0 * f0 * t).sin();
             }
             let mut cleaner = BaseCleanHealMask::new(60.0, f0, fs);
             let cleaned = cleaner.process_clean(&raw);
@@ -507,9 +510,7 @@ fn main() -> ExitCode {
             let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.45);
             let v_side = stereo_air.process_side(&v_mid);
             let (left, right) = stereo_air.encode_stereo(&cleaned, &v_mid, &v_side, 0.65);
-            let report = audit_seven_gates(
-                &raw, &cleaned, &left, &right, &v_mid, f0, fs,
-            );
+            let report = audit_seven_gates(&raw, &cleaned, &left, &right, &v_mid, f0, fs);
             let json = format!(
                 "{{\n  \"gate1_tin_can\": {},\n  \"gate2_smooth_shelf\": {},\n  \
                  \"gate3_mono_compatibility\": {},\n  \"gate4_click_continuity\": {},\n  \
@@ -563,7 +564,11 @@ fn main() -> ExitCode {
                         "Benchmark completed: {}/{} discoveries PASS, 7-Gate audit: {}",
                         report.discoveries.iter().filter(|d| d.passed).count(),
                         report.discoveries.len(),
-                        if report.all_gates_passed { "PASS" } else { "FAIL" }
+                        if report.all_gates_passed {
+                            "PASS"
+                        } else {
+                            "FAIL"
+                        }
                     );
                     println!("Audition WAV: {}", report.audition_wav_path);
                     println!("Certificate: {}", report.certificate_json_path);
@@ -582,7 +587,7 @@ fn main() -> ExitCode {
         }
         other => {
             eprintln!("unknown subcommand: {other}");
-            ExitCode::from(2);
+            ExitCode::from(2)
         }
     }
 }

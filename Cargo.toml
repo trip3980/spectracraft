@@ -9,6 +9,7 @@ default-members = [
 ]
 exclude = [
     "src-tauri",
+    "research/spectracraft-causal-lab",
 ]
 
 [workspace.package]

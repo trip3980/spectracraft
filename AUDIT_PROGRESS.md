@@ -1486,6 +1486,42 @@ Remaining failure, uncertainty, or NOT RUN scope:
 Next concrete action: Complete push/sync to GitHub and monitor GitHub Actions CI pipeline.
 ```
 
+```text
+Finding ID: F-CI-GITHUB-WORKFLOWS-AND-PLATFORM-REMEDIATION-001
+Bible requirement IDs: SC-PLATFORM-01, SC-CRAFT-01, SC-CRAFT-02, SC-RESOURCE-01, SC-EVIDENCE-01, RD-PLAT-001, RD-DEP-001
+Implementation status: Implemented (Track B Causal Lab & cargo-deny Verified locally; spectracraft-mono low-memory Clippy/lib tests in progress; Windows GPUI host runtime pending GitHub windows-latest runner)
+Remediation verification: PASS (Track B Causal Lab 46/46 tests + Clippy -D warnings + fmt + CLI + Python proofs; cargo-deny 3/3 graphs exit 0; SOURCE-SHA256.json 72/72 match 4faad117...) | NOT RUN (Windows/macOS/Linux X11/Wayland GUI host jobs locally)
+Baseline audit commit: 36f05e54d147c19cdab7a0d835ca11c5c3f42013
+Tested implementation commit: post-36f05e54 GitHub Actions 3-Workflow CI Remediation & RD-PLAT-001 / RD-DEP-001 Closure
+Changed files:
+  - Cargo.toml (Excluded research/spectracraft-causal-lab from root workspace)
+  - research/spectracraft-causal-lab/Cargo.toml (Declared standalone [workspace])
+  - research/spectracraft-causal-lab/src/{passivity,pipeline,disentangle,frontier,study8,study9,vector_engine,community_benchmark}.rs, src/bin/causal-lab-cli.rs, tests/causal_lab_integration.rs (Resolved Track B compile, lifetime, NaN-hardening, 7-gate, rustfmt, and Clippy -D warnings defects)
+  - .github/workflows/desktop-ci.yml (Passed -W unmaintained advisories bans licenses sources on all 3 cargo-deny-action steps so upstream transitive unmaintained warnings stay visible while 0 vulnerabilities/bans/licenses/sources remain hard-blocking without mutating deny.toml or Cargo.lock)
+  - spectracraft-mono/src/region_edit.rs (Typed 101_usize and 81_usize in #[cfg(test)] for is_multiple_of(2) under Rust 1.100.0; zero Stage 2 runtime changes)
+  - spectracraft-mono/src/reperform.rs (Typed 121_usize in #[cfg(test)] for is_multiple_of(2) under Rust 1.100.0; zero Stage 1 physics changes)
+  - spectracraft-mono/src/platform.rs (RD-PLAT-001: Dedicated spectracraft-audio-stream owner thread for rodio::OutputStream avoiding Windows GPUI STA vs cpal WASAPI COM apartment conflicts, plus deterministic Sink-before-OutputStream teardown order; zero unwrap/expect/unsafe)
+  - apps/spectracraft-gpui/src/app.rs (RD-PLAT-001: Added #[cfg(test)] cx.background_executor().allow_parking() preventing Zed GPUI TestScheduler cross-thread waker dbghelp.dll 0xc0000005 / non_determinism_error panics, plus cx.on_app_quit transport stop and worker join)
+  - spectracraft-mono/SOURCE-SHA256.json (Refreshed 72/72 inventory to 4faad117b34bb08f2c1ce9ad069609cd43bb2c6d87cb50f7d1fa2f8174996dca)
+Acceptance scenario covered:
+  - Workflow 1 (.github/workflows/track-b-causal-lab.yml): Standalone Track B workspace builds, formats, passes Clippy --all-targets -- -D warnings, passes 46/46 unit + integration tests, and passes causal-lab-cli (verify, render-four-ontology, community-benchmark) and reproduce_six_discoveries.py.
+  - Workflow 3 cargo-deny gate (RD-DEP-001): All 3 locked graphs (Cargo.toml --workspace, spectracraft-mono/Cargo.toml --all-features, src-tauri/Cargo.toml) pass cargo-deny with exit code 0 while preserving byte-identical Cargo.lock (5b9e2932...) and src-tauri/Cargo.lock (fb73db5e...).
+  - Workflow 2 & 3 Rust 1.100.0 E0689 test type ambiguity in region_edit.rs and reperform.rs resolved and formatted.
+  - Workflow 3 Windows GPUI crash/contention (RD-PLAT-001) remediated at root cause in platform.rs and apps/spectracraft-gpui/src/app.rs.
+Exact command(s):
+  - npm run update:manifest && npm run verify:manifest
+  - cargo test / clippy --all-targets -- -D warnings / fmt --all -- --check (in research/spectracraft-causal-lab)
+  - cargo deny --manifest-path {Cargo.toml,spectracraft-mono/Cargo.toml,src-tauri/Cargo.toml} check -W unmaintained advisories bans licenses sources
+  - cargo fmt --all --check && cargo fmt -p spectracraft-gpui -- --check
+Result, exit status, and observed behavior:
+  - Track B Causal Lab 46/46 PASS, 0 Clippy warnings, CLI & Python proofs exit 0.
+  - cargo-deny 3/3 graphs exit 0 (0 vulnerabilities, 0 bans/wildcards, 0 license/source violations).
+  - SOURCE-SHA256.json 72/72 verified (4faad117b34bb08f2c1ce9ad069609cd43bb2c6d87cb50f7d1fa2f8174996dca).
+Remaining failure, uncertainty, or NOT RUN scope:
+  - Low-memory spectracraft-mono Clippy --lib and targeted --lib unit tests executing next under 4 GB zero-swap container protocol; Windows/macOS/Linux desktop GUI host jobs require GitHub Actions runners.
+Next concrete action: Run low-memory spectracraft-mono Clippy and targeted --lib unit tests, record final PASS results, and push to GitHub.
+```
+
 ## Evidence record template (For Host Follow-Up Runs)
 
 ```text

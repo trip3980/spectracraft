@@ -9,6 +9,7 @@
 use std::f64::consts::PI;
 
 pub mod auditor;
+pub mod community_benchmark;
 pub mod disentangle;
 pub mod frontier;
 pub mod inpainting;
@@ -18,7 +19,6 @@ pub mod study7;
 pub mod study8;
 pub mod study9;
 pub mod vector_engine;
-pub mod community_benchmark;
 
 /// Explicit causal ontology prior preventing `One Sound, Two Causes` destruction
 /// (`01_SPECTRACRAFT_BIBLE.md` Law 6).
@@ -139,13 +139,12 @@ pub fn partial_interpolate_log_amp_phase(
 }
 
 /// `02` Section 6.2: Residual synthesis injection preserving untouched regions (`mask == 0`).
-pub fn inject_local_residual_delta(
-    y_obs: &mut [f64],
-    s_obs: &[f64],
-    s_part: &[f64],
-    mask: &[f64],
-) {
-    let n = y_obs.len().min(s_obs.len()).min(s_part.len()).min(mask.len());
+pub fn inject_local_residual_delta(y_obs: &mut [f64], s_obs: &[f64], s_part: &[f64], mask: &[f64]) {
+    let n = y_obs
+        .len()
+        .min(s_obs.len())
+        .min(s_part.len())
+        .min(mask.len());
     for i in 0..n {
         let w = mask[i];
         if w.is_finite() && w != 0.0 && s_part[i].is_finite() && s_obs[i].is_finite() {
@@ -537,9 +536,7 @@ impl FourOntologySynth {
             omega: omega_a,
             alpha: vec![0.45, 0.72, 1.05, 1.45, 1.95, 2.55],
             psi_couple: vec![0.25, 0.42, 0.50, 0.38, 0.30, 0.22],
-            psi_pickup: (1..=n_a)
-                .map(|m| (m as f64 * PI * 0.14).sin())
-                .collect(),
+            psi_pickup: (1..=n_a).map(|m| (m as f64 * PI * 0.14).sin()).collect(),
         };
         let n_b = 4;
         let body_b = ModalBodyConfig {
@@ -612,7 +609,9 @@ impl FourOntologySynth {
         for i in 0..self.n_a {
             self.f_ext[i] = fh_safe * self.resonator.psi_pickup_a[i];
         }
-        let dry = self.resonator.step_sample(&self.f_ext[..self.n_a], g_a, g_b);
+        let dry = self
+            .resonator
+            .step_sample(&self.f_ext[..self.n_a], g_a, g_b);
         let wet1 = self.formant_1.process_sample(dry);
         let wet2 = self.formant_2.process_sample(dry);
         let wet = 0.6 * wet1 + 0.4 * wet2;
@@ -664,7 +663,10 @@ mod tests {
             let y = res.step_sample(&zeros, 1.0, 0.5);
             assert!(y.is_finite());
             let e_now = res.total_energy();
-            assert!(e_now <= e_prev * (1.0 + 1.0e-12), "energy grew: {e_now} > {e_prev}");
+            assert!(
+                e_now <= e_prev * (1.0 + 1.0e-12),
+                "energy grew: {e_now} > {e_prev}"
+            );
             e_prev = e_now;
         }
     }

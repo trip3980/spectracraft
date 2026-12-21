@@ -2,7 +2,7 @@
   "schema_version": 1,
   "record_revision": 22,
   "package_version": "1.0.0",
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-21",
   "date_context": "America/Anchorage",
   "package_scope": "native_rust_implementation_p0_p3_p5",
   "repository": "https://github.com/trip3980/spectracraft",
@@ -49,7 +49,7 @@
       "efficiency_report": "docs/checkpoints/checkpoint9/rev22-efficiency.json (e88c9b4c..., unoptimized debug build): 1s RTF=0.232, 2s RTF=0.255, 4s RTF=0.262 (linear scaling); pretty JSON cues ~90 KB/s (~51% of raw f32 PCM; compact binary/minified encoding recommended next)"
     },
     "listening_package": "artifacts/rev22-listening/ (4 non-circular cases, gain-matched WAVs gitignored, blind A/B/C + UNBLIND_KEY.json, native Rust SVG spectrograms; status=NOT_RUN)",
-    "active_blockers_and_not_run": "NO real audio WAVs present locally (CORPUS_FILES=0 after container restart wiped /tmp/spectracraft-corpus/) and NO Rust toolchain present in this fresh container (rustc/cargo missing after reset): physical violin pair, same-violin-two-players real recordings, Rev 23 real-audio reruns, and room-miked Tier B (Step S6) remain BLOCKED/NOT_RUN; remote GitHub Actions statuses (directive noted Fast Verify 50727642216 success, Full CI 50727642255 in progress on 36f05e54d147c19cdab7a0d835ca11c5c3f42013) cannot be refreshed inside this detached workspace (no .git/auth); V18 human perceptual listening NOT_RUN; SOURCE-SHA256.json refreshed to 72/72 (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871) for uncompiled DynamicPerformanceBundle::validate() / render-bundle edits in measured_harmonics.rs and bin/spectracraft-qa.rs (lexical balance OK; cargo test/clippy/fmt NOT RUN pending Rust toolchain).",
+    "active_blockers_and_not_run": "NO real audio WAVs present locally (CORPUS_FILES=0 after container restart wiped /tmp/spectracraft-corpus/): physical violin pair, same-violin-two-players real recordings, Rev 23 real-audio reruns, and room-miked Tier B (Step S6) remain BLOCKED/NOT_RUN; rustc 1.100.0 + cargo-deny verified Track B Causal Lab (46/46 tests, 0 Clippy warnings, CLI & Python proofs PASS) and cargo-deny (3/3 graphs PASS with -W unmaintained in desktop-ci.yml on unchanged Cargo.lock 5b9e2932... and src-tauri/Cargo.lock fb73db5e...); RD-PLAT-001 Windows GPUI COM/TestScheduler fixes applied in platform.rs and apps/spectracraft-gpui/src/app.rs (pending GitHub windows-latest runner confirmation); SOURCE-SHA256.json refreshed and verified 72/72 (4faad117b34bb08f2c1ce9ad069609cd43bb2c6d87cb50f7d1fa2f8174996dca); low-memory spectracraft-mono --lib Clippy and targeted unit tests in progress under 4 GB zero-swap container protocol; V18 human perceptual listening NOT_RUN.",
     "perceptual_listening_v18": "NOT_RUN"
   },
   "research_continuity": {
@@ -68,13 +68,13 @@
       "docs/bible/06_SPECTRACRAFT_STUDY8_PSYCHOACOUSTIC_SONORITY_AND_TRACK_LEARNING.md",
       "docs/bible/07_SPECTRACRAFT_STUDY9_REAL_SAMPLE_LIBRARY_WOOD_VS_KEYBOARD.md"
     ],
-    "track_b_causal_lab": "research/spectracraft-causal-lab/ (isolated from Track A spectracraft-mono SOURCE-SHA256.json 72/72; README.md; Study 1-9 causal physics; study8.rs Laws 15-17; study9.rs Laws 20-22 tension-sag; vector_engine.rs Laws 18-24 constructive vector layer + Kendall-Gerzon all-pass early air + organic tail extrapolation; verify_vector_engine_laws_18_to_24.py PASS; examples/reproduce_constructive_vector_rebodying.py PASS [0.568s, 6/6 negative controls, 7/7 truth gates]; 16 pure-Python stdlib proofs total; Rust compilation pending CI)",
-    "track_b_ci_workflow": ".github/workflows/track-b-causal-lab.yml (permissions contents:read; runs rustfmt, cargo test incl. integration tests, clippy, causal-lab-cli verify & render-four-ontology WAV, and all 16 pure-Python proofs)",
+    "track_b_causal_lab": "research/spectracraft-causal-lab/ (standalone Cargo [workspace] excluded from root Cargo.toml and isolated from Track A spectracraft-mono SOURCE-SHA256.json 72/72; rustc 1.100.0 verified: cargo fmt --check PASS, cargo clippy --all-targets -- -D warnings PASS [0 warnings], cargo test PASS [37 unit + 9 integration = 46/46], causal-lab-cli verify / render-four-ontology / community-benchmark PASS, examples/reproduce_constructive_vector_rebodying.py & reproduce_six_discoveries.py PASS [6/6 discoveries, 7/7 truth gates])",
+    "track_b_ci_workflow": ".github/workflows/track-b-causal-lab.yml (permissions contents:read; runs rustfmt, cargo test incl. integration tests, clippy, causal-lab-cli verify, render-four-ontology WAV, community-benchmark, and all pure-Python proofs)",
     "reference_remote_commit_from_directive": "36f05e54d147c19cdab7a0d835ca11c5c3f42013",
-    "source_manifest_inventory": "72/72 verified (7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871; includes uncompiled bundle-replay edits in measured_harmonics.rs and bin/spectracraft-qa.rs)",
+    "source_manifest_inventory": "72/72 verified (4faad117b34bb08f2c1ce9ad069609cd43bb2c6d87cb50f7d1fa2f8174996dca; includes Rust 1.100.0 #[cfg(test)] usize fixes in region_edit.rs & reperform.rs plus RD-PLAT-001 dedicated AudioPlayback owner thread & Sink-before-OutputStream teardown in platform.rs)",
     "cargo_lock_sha256": "5b9e2932e7bea57b79174c5d8d870a362e50f188ce94ceef323606e75cc5cc2b",
     "src_tauri_cargo_lock_sha256": "fb73db5e752a06c0084e61aca5a44ef53241ebb757709e019a700ed6ef2e47e2",
-    "cargo_lock_change_note": "Strictly serde_json 1.0.150 -> 1.0.157 patching 3 upstream advisories; all other pins unchanged.",
+    "cargo_lock_change_note": "Strictly serde_json 1.0.150 -> 1.0.157 patching 3 upstream advisories; all other pins unchanged; cargo-deny 3/3 graphs PASS with -W unmaintained in desktop-ci.yml.",
     "partial_rev23_artifacts_not_complete": [
       "docs/checkpoints/checkpoint9/rev23-real-first-attempt-rev22.json (6d58509ab084d629b14c21b0744737ad33f6c45c4eca44adc26095f2c19f3948; 17/17 dyn+tex < static+no-tex, medians 5.046 vs 14.944 dB; both controls changed together)",
       "docs/checkpoints/checkpoint9/rev23-pamies-vila-kinematics.json (e9c4da2ceeb6f39d3128102f8af9d9b682779a0d454fd04d3a04b08f234d1e3c; human/robot separated; force/tilt/friction unknown)"
@@ -85,10 +85,10 @@
   },
   "receiving_worktree": {
     "branch": "detached_or_exported_workspace_no_dot_git",
-    "head": "post-36f05e54-part-a-research-continuity-and-serde-json-1.0.157-audit",
-    "uncommitted_diff_identity": "Cargo.lock:5b9e2932...; src-tauri/Cargo.lock:fb73db5e...; spectracraft-mono/SOURCE-SHA256.json:7949e508... (72/72); criteria.json:32e0ac43...; manifest.json:3898076b...; coverage-matrix.json:d7cf379e...",
-    "reconciled_at": "2026-12-20",
-    "status": "REV19_40_OF_40_PROTECTED_REV22_PARITY_VERIFIED_PARTIAL_REV23_RECONCILED_PART_A_IMPRINTED_CORPUS_ABSENT"
+    "head": "post-36f05e54-ci-workflows-rd-plat-001-rd-dep-001-and-track-b-verified",
+    "uncommitted_diff_identity": "Cargo.lock:5b9e2932...; src-tauri/Cargo.lock:fb73db5e...; spectracraft-mono/SOURCE-SHA256.json:4faad117... (72/72); criteria.json:32e0ac43...; manifest.json:3898076b...; coverage-matrix.json:d7cf379e...",
+    "reconciled_at": "2026-12-21",
+    "status": "REV19_40_OF_40_PROTECTED_REV22_PARITY_VERIFIED_TRACK_B_AND_CARGO_DENY_VERIFIED_CORPUS_ABSENT"
   },
   "architecture_decision": {
     "status": "ENFORCED_IN_CODE",

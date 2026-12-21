@@ -230,6 +230,16 @@ impl SpectraCraftGpuiApp {
         let bridge = GpuiJobBridge::new();
         let wakeup = bridge.wakeup();
 
+        #[cfg(test)]
+        cx.background_executor().allow_parking();
+
+        cx.on_app_quit(|this, _cx| {
+            let _ = this.transport.stop();
+            this.bridge.shutdown();
+            std::future::ready(())
+        })
+        .detach();
+
         // Spawn an event-driven async listener using a weak view handle so closing
         // the window cleanly exits the task and cancels worker jobs without blocking any thread.
         cx.spawn(async move |weak_view, cx| {

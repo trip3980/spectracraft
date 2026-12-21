@@ -25,6 +25,7 @@ pub struct Complex {
     pub im: f64,
 }
 
+#[allow(clippy::should_implement_trait)]
 impl Complex {
     #[inline]
     pub const fn new(re: f64, im: f64) -> Self {
@@ -389,8 +390,13 @@ mod tests {
         let beat: Vec<Complex> = (0..n)
             .map(|i| {
                 let t = i as f64 * dt;
-                exp_phasor(1.0, 0.9, 0.0, 0.2, t)
-                    .add(exp_phasor(0.85, 0.95, 2.0 * PI * 3.5, 0.7, t))
+                exp_phasor(1.0, 0.9, 0.0, 0.2, t).add(exp_phasor(
+                    0.85,
+                    0.95,
+                    2.0 * PI * 3.5,
+                    0.7,
+                    t,
+                ))
             })
             .collect();
         assert_eq!(
@@ -417,12 +423,12 @@ mod tests {
         let mut phase_off = 0.0;
         let mut drop_vec = vec![0.0; n];
         let mut glitch = Vec::with_capacity(n);
-        for i in 0..n {
+        for (i, drop_slot) in drop_vec.iter_mut().enumerate() {
             let t = i as f64 * dt;
             let mut att = 1.0;
             if i == 30 || i == 60 || i == 90 {
                 att = 0.45;
-                drop_vec[i] = 6.9;
+                *drop_slot = 6.9;
                 phase_off += 1.0;
             }
             glitch.push(exp_phasor(att, 0.8, 0.0, phase_off, t));
@@ -473,7 +479,17 @@ mod tests {
 
     #[test]
     fn law9_rayleigh_spread_ignores_isolated_nan_bins() {
-        let mut bins = [-48.0, -47.0, -46.0, -45.0, -44.0, -43.0, -14.0, -10.0, f64::NAN];
+        let mut bins = [
+            -48.0,
+            -47.0,
+            -46.0,
+            -45.0,
+            -44.0,
+            -43.0,
+            -14.0,
+            -10.0,
+            f64::NAN,
+        ];
         let spread = rayleigh_p98_p50_spread_db(&mut bins);
         assert!(spread.is_finite() && spread > 15.0);
         assert_eq!(
