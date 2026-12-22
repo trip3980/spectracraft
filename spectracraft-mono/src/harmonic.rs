@@ -96,10 +96,12 @@ pub fn analyze(x: &[f32], rate: u32, profile: Profile) -> Result<Packet> {
             let region: Vec<_> = (1..spec.len() - 1)
                 .filter(|&k| (2000. ..=2400.).contains(&(k as f64 * df)))
                 .collect();
-            let k = *region
+            let Some(&k) = region
                 .iter()
                 .max_by(|&&a, &&b| spec[a].total_cmp(&spec[b]))
-                .unwrap();
+            else {
+                continue;
+            };
             let floor =
                 (region.iter().map(|&k| spec[k].powi(2)).sum::<f64>() / region.len() as f64).sqrt();
             pitch[frame] = dsp::refined_bin(&spec, k) * df;
@@ -144,6 +146,7 @@ pub fn analyze(x: &[f32], rate: u32, profile: Profile) -> Result<Packet> {
     }
     let good: Vec<_> = (0..count).filter(|&i| voiced[i]).collect();
     if profile == Profile::General && !good.is_empty() {
+        let last_good = good[good.len() - 1];
         let mut k = 0;
         for i in 0..count {
             while k + 1 < good.len() && good[k + 1] < i {
@@ -154,8 +157,8 @@ pub fn analyze(x: &[f32], rate: u32, profile: Profile) -> Result<Packet> {
             if !voiced[i] {
                 pitch[i] = if i <= good[0] {
                     pitch[good[0]]
-                } else if i >= *good.last().unwrap() {
-                    pitch[*good.last().unwrap()]
+                } else if i >= last_good {
+                    pitch[last_good]
                 } else {
                     pitch[a] + (pitch[b] - pitch[a]) * (i - a) as f64 / (b - a) as f64
                 };

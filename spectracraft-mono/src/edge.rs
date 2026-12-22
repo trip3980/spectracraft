@@ -109,13 +109,13 @@ fn quiet_tracks(x: &[f32], p: &harmonic::Packet) -> Vec<Track> {
                 .enumerate()
                 .filter(|(j, t)| {
                     !used.contains(j)
-                        && frame - t.frames.last().unwrap() <= 2
-                        && (hz - t.hz.last().unwrap()).abs() < 29.
+                        && t.frames.last().is_some_and(|&lf| frame - lf <= 2)
+                        && t.hz.last().is_some_and(|&lh| (hz - lh).abs() < 29.)
                 })
                 .min_by(|(_, a), (_, b)| {
-                    (hz - a.hz.last().unwrap())
-                        .abs()
-                        .total_cmp(&(hz - b.hz.last().unwrap()).abs())
+                    let da = (hz - a.hz.last().copied().unwrap_or(hz)).abs();
+                    let db = (hz - b.hz.last().copied().unwrap_or(hz)).abs();
+                    da.total_cmp(&db)
                 })
                 .map(|(j, _)| j);
             used.push(add_observation(&mut tracks, slot, frame, hz, a[k]));
@@ -148,7 +148,7 @@ fn faint_tracks(x: &[f32], p: &harmonic::Packet) -> Vec<Track> {
     let mut tracks: Vec<Track> = Vec::new();
     let mut live: Vec<usize> = Vec::new();
     for frame in (0..p.pitch.len()).step_by(4) {
-        live.retain(|&j| frame - tracks[j].frames.last().unwrap() <= 4);
+        live.retain(|&j| tracks[j].frames.last().is_some_and(|&lf| frame - lf <= 4));
         if !p.voiced[frame] || p.envelope[frame] < 0.006 {
             continue;
         }
@@ -200,7 +200,10 @@ fn faint_tracks(x: &[f32], p: &harmonic::Packet) -> Vec<Track> {
         let mut pairs = Vec::new();
         for &j in &live {
             let t = &tracks[j];
-            let mut predicted = *t.hz.last().unwrap();
+            let Some(&last_hz) = t.hz.last() else {
+                continue;
+            };
+            let mut predicted = last_hz;
             if t.hz.len() > 1 {
                 predicted += (t.hz[t.hz.len() - 1] - t.hz[t.hz.len() - 2]).clamp(-18., 18.);
             }
@@ -237,7 +240,9 @@ fn faint_tracks(x: &[f32], p: &harmonic::Packet) -> Vec<Track> {
     let mut eligible: Vec<_> = tracks
         .into_iter()
         .filter(|t| {
-            (t.frames.last().unwrap() - t.frames[0]) as f64 * HOP as f64 / p.rate as f64 >= 0.10
+            t.frames
+                .last()
+                .is_some_and(|&lf| (lf - t.frames[0]) as f64 * HOP as f64 / p.rate as f64 >= 0.10)
         })
         .collect();
     eligible.sort_by(|a, b| {
@@ -251,7 +256,8 @@ fn faint_tracks(x: &[f32], p: &harmonic::Packet) -> Vec<Track> {
     eligible
         .into_iter()
         .map(|t| {
-            let frames: Vec<_> = (t.frames[0]..=*t.frames.last().unwrap()).collect();
+            let last_f = t.frames.last().copied().unwrap_or(t.frames[0]);
+            let frames: Vec<_> = (t.frames[0]..=last_f).collect();
             let mut hz = Vec::new();
             let mut amp = Vec::new();
             let mut j = 0;
@@ -444,7 +450,7 @@ pub fn render(p: &Packet, seed: u64, guard: bool, entry_shape: bool) -> Result<S
             || t.frames.len() != t.hz.len()
             || t.frames.len() != t.amplitude.len()
             || t.frames.windows(2).any(|w| w[0] >= w[1])
-            || *t.frames.last().unwrap() >= p.base.pitch.len()
+            || t.frames.last().is_none_or(|&lf| lf >= p.base.pitch.len())
             || t.hz
                 .iter()
                 .any(|v| !v.is_finite() || !(0. ..rate / 2.).contains(v))
@@ -460,7 +466,7 @@ pub fn render(p: &Packet, seed: u64, guard: bool, entry_shape: bool) -> Result<S
     let mut rng = dsp::ReferenceRandom::new(seed.wrapping_add(101));
     for t in &p.tracks {
         let first = t.frames[0] * HOP;
-        let last = t.frames.last().unwrap() * HOP;
+        let last = t.frames.last().copied().unwrap_or(t.frames[0]) * HOP;
         let start = first.saturating_sub(HOP);
         let end = (last + HOP + 1).min(n);
         let mut phase = rng.uniform() * TAU;
@@ -483,7 +489,8 @@ pub fn render(p: &Packet, seed: u64, guard: bool, entry_shape: bool) -> Result<S
                 amp = t.amplitude[0] * (1. - (first - i) as f64 / HOP as f64);
             }
             if i > last {
-                amp = *t.amplitude.last().unwrap() * (1. - (i - last) as f64 / HOP as f64);
+                amp = t.amplitude.last().copied().unwrap_or(0.)
+                    * (1. - (i - last) as f64 / HOP as f64);
             }
             phase += TAU * hz / rate;
             *v += (amp * phase.cos()) as f32;

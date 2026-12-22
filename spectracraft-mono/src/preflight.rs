@@ -32,8 +32,10 @@ fn run(root: &Path, args: &[&str]) -> serde_json::Value {
             return serde_json::json!({"command":args,"status":"blocked","reason":e.to_string()})
         }
     };
-    let mut out = child.stdout.take().unwrap();
-    let mut err = child.stderr.take().unwrap();
+    let (Some(mut out), Some(mut err)) = (child.stdout.take(), child.stderr.take()) else {
+        let _ = child.kill();
+        return serde_json::json!({"command":args,"status":"blocked","reason":"failed to capture cargo stdio"});
+    };
     let read = |pipe: &mut dyn Read| {
         let mut output = Vec::new();
         let mut block = [0; 8192];

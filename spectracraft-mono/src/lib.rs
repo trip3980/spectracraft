@@ -14,6 +14,7 @@ pub mod gap;
 pub mod harmonic;
 pub mod layers;
 pub use sc_core::{attack_guard, continuation, digest, dsp};
+pub use sc_reperform::{region_edit, string_state};
 pub mod masked;
 pub mod measured_harmonics;
 pub mod metrics;
@@ -24,7 +25,6 @@ pub mod plugin_host;
 pub mod preflight;
 pub mod qa;
 pub mod reference_profiles;
-pub mod region_edit;
 pub mod reperform;
 pub mod report_export;
 pub mod research_diagnostics;
@@ -34,11 +34,11 @@ pub mod session_ledger;
 pub mod settings_store;
 pub mod shape_profile;
 pub mod source_qualification;
-pub mod string_state;
 pub mod studio_catalog;
 pub mod technical_report;
 pub mod translation_layer;
 pub mod update_manager;
+pub mod vector_audit;
 pub mod visualization;
 pub mod voice_model;
 pub mod workspace;
@@ -727,5 +727,72 @@ mod tests {
                 .unwrap()
                 < -20.0
         );
+    }
+
+    #[test]
+    fn reexported_region_edit_modifies_only_bounds_and_supports_solo_voice() {
+        use crate::region_edit::{apply_dry_region_edit, DryRegionEdit, RegionFixAction};
+        use crate::reperform::{Note, Performance, Shape, VoicingControls};
+        use crate::studio_catalog::source_catalog;
+
+        let sources = source_catalog();
+        let cello = sources.iter().find(|s| s.name == "Cello").unwrap();
+        let rate = 48_000_u32;
+        let frames = 101_usize;
+        let wobbly_hz: Vec<f64> = (0..frames)
+            .map(|i| 220.0 * if i.is_multiple_of(2) { 1.015 } else { 0.985 })
+            .collect();
+        let perf = Performance {
+            rate,
+            samples: (rate as usize) * 2,
+            hop_s: 0.005,
+            notes: vec![
+                Note {
+                    string_id: None,
+                    re_picks: None,
+                    start: 0.10,
+                    end: 0.60,
+                    hz: wobbly_hz,
+                    level_steps: vec![0.35; frames],
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+                Note {
+                    string_id: None,
+                    re_picks: None,
+                    start: 1.10,
+                    end: 1.60,
+                    hz: vec![330.0; frames],
+                    level_steps: vec![0.35; frames],
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+            ],
+            frame_evidence: vec![],
+            voice_track: None,
+        };
+        let base_voicing = VoicingControls::default();
+        let cached_dry = perf
+            .synthesize_dry_for_source_with_voicing(cello, &base_voicing)
+            .unwrap();
+        let edit = DryRegionEdit {
+            id: "r1".into(),
+            kind: "marquee".into(),
+            start_s: 0.08,
+            end_s: 0.64,
+            min_hz: Some(150.0),
+            max_hz: Some(1200.0),
+            note: "straighten pitch wobble".into(),
+            action: RegionFixAction::Straighten,
+            strength: 0.75,
+            crossfade_ms: 12.0,
+        };
+        let out = apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &edit).unwrap();
+        assert!(out.outside_bit_identical);
+        assert_eq!(out.affected_notes, 1);
+        assert_ne!(out.before_slice, out.after_slice);
+        let n1_a = (1.10 * rate as f64) as usize;
+        let n1_b = (1.60 * rate as f64) as usize;
+        assert_eq!(out.edited_dry[n1_a..n1_b], cached_dry[n1_a..n1_b]);
     }
 }

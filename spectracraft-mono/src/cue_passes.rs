@@ -123,7 +123,7 @@ pub fn analyze(x: &[f32], rate: u32) -> Result<Packet> {
                     (score[a] - 0.72 * a.abs_diff(j).min(18) as f64)
                         .total_cmp(&(score[b] - 0.72 * b.abs_diff(j).min(18) as f64))
                 })
-                .unwrap();
+                .unwrap_or(0);
             links[frame][j] = best;
             next[j] = salience[frame][j] + score[best] - 0.72 * best.abs_diff(j).min(18) as f64;
         }
@@ -132,7 +132,7 @@ pub fn analyze(x: &[f32], rate: u32) -> Result<Packet> {
     let mut path = vec![0; frames];
     path[frames - 1] = (0..grid.len())
         .max_by(|&a, &b| score[a].total_cmp(&score[b]))
-        .unwrap();
+        .unwrap_or(0);
     for i in (1..frames).rev() {
         path[i - 1] = links[i][path[i]];
     }

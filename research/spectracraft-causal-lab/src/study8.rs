@@ -415,9 +415,15 @@ pub fn anti_mud_upward_masking_ceiling(
     occupied_bands: &[usize],
     bark_power_lin: &[f64],
 ) -> f64 {
+    let p_m = bark_power_lin
+        .get(z_m)
+        .copied()
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(1.0e-18);
+    let masker_spl_db = 10.0 * p_m.max(1.0e-18).log10() + 90.0;
     let mut min_ceil = f64::INFINITY;
     for &z_art in occupied_bands {
-        let spread = schroeder_spreading_factor(z_art, z_m);
+        let spread = schroeder_spreading_factor_spl(z_art, z_m, masker_spl_db);
         let p_art = bark_power_lin.get(z_art).copied().unwrap_or(1.0e-12);
         let cand = (LAW16_MAX_UPWARD_MASK_RATIO * p_art) / spread.max(1.0e-12);
         if cand < min_ceil {
@@ -488,24 +494,26 @@ pub fn bark_masking_threshold_db(
 
     let mut out_db = [0.0_f64; N_BARK];
     for z_i in 0..N_BARK {
-        let mut m_sim = 0.0_f64;
+        let mut raw_sim = 0.0_f64;
         for (z_j, &spl_j) in masker_spl.iter().enumerate() {
             let p_j = bark_power_lin
                 .get(z_j)
                 .copied()
                 .filter(|v| v.is_finite() && *v > 0.0)
                 .unwrap_or(0.0);
-            m_sim += p_j * schroeder_spreading_factor_spl(z_i, z_j, spl_j);
+            raw_sim += p_j * schroeder_spreading_factor_spl(z_i, z_j, spl_j);
         }
+        let e_sim = 0.25 * raw_sim;
         let prev = if prev_fwd_power_lin[z_i].is_finite() && prev_fwd_power_lin[z_i] > 0.0 {
             prev_fwd_power_lin[z_i]
         } else {
             0.0
         };
-        let m_fwd = m_sim.max(decay * prev);
-        prev_fwd_power_lin[z_i] = m_fwd;
-        let p_ath = 10.0_f64.powf((terhardt_ath_spl(BARK_CENTERS_HZ[z_i]) - spl_off) / 10.0);
-        out_db[z_i] = 10.0 * (m_fwd + p_ath).max(1.0e-18).log10();
+        let f_z = e_sim.max(decay * prev);
+        prev_fwd_power_lin[z_i] = f_z;
+        let ath_db = terhardt_ath_spl(BARK_CENTERS_HZ[z_i]) - spl_off;
+        let mask_db = 10.0 * (e_sim + 0.32 * f_z + 1.0e-18).max(1.0e-18).log10();
+        out_db[z_i] = ath_db.max(mask_db);
     }
     out_db
 }

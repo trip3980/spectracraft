@@ -1389,6 +1389,8 @@ pub struct AppSession {
 
     pub history: SessionHistory,
     pub display: DisplayState,
+    pub vector_mix: crate::vector_audit::VectorLayerMixControls,
+    pub vector_diagnostics: Option<crate::vector_audit::VectorDiagnosticsSnapshot>,
 }
 
 impl AppSession {
@@ -1460,6 +1462,77 @@ impl AppSession {
             last_region_edit: None,
             history: SessionHistory::default(),
             display: DisplayState::default(),
+            vector_mix: crate::vector_audit::VectorLayerMixControls::default(),
+            vector_diagnostics: None,
+        }
+    }
+
+    /// Recompute live 24-Bark sonority corridor and 7-Gate perceptual audit diagnostics
+    /// from the highest active artifact (`capture` -> `dry` -> `source`) without mutating Stage 1 cues.
+    pub fn recompute_vector_diagnostics(&mut self) {
+        let target = self
+            .capture
+            .as_ref()
+            .filter(|_| !self.capture_stale)
+            .or(self.dry.as_ref())
+            .or(self.source.as_ref());
+        let Some(art) = target else {
+            self.vector_diagnostics = None;
+            return;
+        };
+        let f0_hint = self
+            .note_summaries
+            .get(self.selected_note_idx)
+            .or_else(|| self.note_summaries.first())
+            .map(|n| n.median_hz);
+        self.vector_diagnostics = crate::vector_audit::audit_mono_f32_buffer(
+            &art.sha256,
+            &art.samples,
+            art.sample_rate,
+            f0_hint,
+            self.vector_mix,
+        );
+    }
+
+    pub fn toggle_base_clean_solo(&mut self) {
+        self.vector_mix.base_clean_solo = !self.vector_mix.base_clean_solo;
+        if self.vector_mix.base_clean_solo {
+            self.vector_mix.base_clean_mute = false;
+            self.vector_mix.vector_layer_solo = false;
+        }
+        self.recompute_vector_diagnostics();
+    }
+
+    pub fn toggle_base_clean_mute(&mut self) {
+        self.vector_mix.base_clean_mute = !self.vector_mix.base_clean_mute;
+        if self.vector_mix.base_clean_mute {
+            self.vector_mix.base_clean_solo = false;
+        }
+        self.recompute_vector_diagnostics();
+    }
+
+    pub fn toggle_vector_layer_solo(&mut self) {
+        self.vector_mix.vector_layer_solo = !self.vector_mix.vector_layer_solo;
+        if self.vector_mix.vector_layer_solo {
+            self.vector_mix.vector_layer_mute = false;
+            self.vector_mix.base_clean_solo = false;
+        }
+        self.recompute_vector_diagnostics();
+    }
+
+    pub fn toggle_vector_layer_mute(&mut self) {
+        self.vector_mix.vector_layer_mute = !self.vector_mix.vector_layer_mute;
+        if self.vector_mix.vector_layer_mute {
+            self.vector_mix.vector_layer_solo = false;
+        }
+        self.recompute_vector_diagnostics();
+    }
+
+    pub fn step_vector_blend_gain(&mut self, delta: f64) {
+        if delta.is_finite() {
+            self.vector_mix.vector_blend_gain =
+                (self.vector_mix.vector_blend_gain + delta).clamp(0.05, 1.0);
+            self.recompute_vector_diagnostics();
         }
     }
 
@@ -1720,6 +1793,7 @@ impl AppSession {
         self.history.clear();
         self.display.take = DisplayTake::Original;
         self.display.view_range = [0.0, dur];
+        self.recompute_vector_diagnostics();
     }
 
     /// Close the active session cleanly, advancing `SessionEpoch` and clearing loaded audio,
@@ -1754,6 +1828,7 @@ impl AppSession {
         self.history.clear();
         self.display.take = DisplayTake::Original;
         self.display.view_range = [0.0, 1.0];
+        self.vector_diagnostics = None;
     }
 
     /// Record that the active session has been committed into an owned native project bundle
@@ -1872,6 +1947,7 @@ impl AppSession {
             return false;
         };
         self.restore_snapshot(prev);
+        self.recompute_vector_diagnostics();
         true
     }
 
@@ -1882,6 +1958,7 @@ impl AppSession {
             return false;
         };
         self.restore_snapshot(next);
+        self.recompute_vector_diagnostics();
         true
     }
 
@@ -2622,6 +2699,7 @@ impl AppSession {
         self.dry_review.clear();
         self.recompute_capture_staleness();
         self.display.take = DisplayTake::Dry;
+        self.recompute_vector_diagnostics();
         Ok(arc)
     }
 
@@ -2814,6 +2892,7 @@ impl AppSession {
         self.dry_review.clear();
         self.recompute_capture_staleness();
         self.display.take = DisplayTake::Dry;
+        self.recompute_vector_diagnostics();
         Ok(committed)
     }
 
@@ -2961,6 +3040,7 @@ impl AppSession {
         self.dry_review.clear();
         self.recompute_capture_staleness();
         self.display.take = DisplayTake::Dry;
+        self.recompute_vector_diagnostics();
         Ok(arc)
     }
 
@@ -3058,6 +3138,7 @@ impl AppSession {
         self.capture_producing_config = Some(self.post_dry_config());
         self.capture_summary = Some(output.summary);
         self.capture_stale = false;
+        self.recompute_vector_diagnostics();
         Ok(arc)
     }
 
@@ -3648,6 +3729,7 @@ impl AppSession {
             .duration_s()
             .max(0.01);
         self.display.view_range = [0.0, dur];
+        self.recompute_vector_diagnostics();
         Ok(())
     }
 

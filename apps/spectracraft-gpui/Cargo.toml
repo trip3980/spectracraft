@@ -1,3 +1,27 @@
+[workspace]
+resolver = "2"
+
+[workspace.package]
+license = "Apache-2.0"
+repository = "https://github.com/storytold/spectracraft"
+rust-version = "1.95"
+
+[workspace.dependencies]
+craft-atomic = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-docx = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-midi = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
+craft-pdf = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
+craft-settings = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+hound = "=3.5.1"
+rustfft = "=6.4.1"
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+# Pinned to exact verified Zed snapshot rev (Apache-2.0 for gpui & gpui_platform).
+# Isolated in standalone desktop workspace so headless Cargo resolution never fetches zed/wgpu git packs.
+gpui = { version = "=0.2.2", git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf" }
+gpui_platform = { version = "=0.1.0", git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf" }
+
 [package]
 name = "spectracraft-gpui"
 version = "0.1.0"
@@ -9,7 +33,6 @@ publish = false
 description = "Native GPUI desktop workstation for SpectraCraft over shared spectracraft-mono operations"
 
 [dependencies]
-# Pinned to exact verified Zed snapshot rev in root Cargo.toml [workspace.dependencies].
 gpui.workspace = true
 gpui_platform.workspace = true
 image = { version = "0.25.1", default-features = false }

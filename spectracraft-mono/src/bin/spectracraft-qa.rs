@@ -1931,9 +1931,70 @@ fn run() -> Result<()> {
                 "output_sha256": spectracraft_mono::app_session::sha256_f32_slice(&rendered),
             }))
         }
+        ["audit-vector-layer", rest @ ..] => {
+            let mut input_wav: Option<&str> = None;
+            let mut f0_override: Option<f64> = None;
+            let mut json_out: Option<&str> = None;
+            let mut i = 0_usize;
+            while i < rest.len() {
+                match rest[i] {
+                    "--input" => {
+                        input_wav = Some(rest.get(i + 1).ok_or("Missing --input WAV path")?);
+                        i += 2;
+                    }
+                    "--f0" => {
+                        f0_override = Some(rest.get(i + 1).ok_or("Missing --f0 Hz value")?.parse()?);
+                        i += 2;
+                    }
+                    "--json-out" => {
+                        json_out = Some(rest.get(i + 1).ok_or("Missing --json-out path")?);
+                        i += 2;
+                    }
+                    other => {
+                        return Err(format!("Unknown audit-vector-layer flag '{other}'").into());
+                    }
+                }
+            }
+            if let Some(wav_path) = input_wav {
+                let (spec, samples) = qa::read_audio(Path::new(wav_path))?;
+                if spec.channels != 1 {
+                    return Err("Expected mono WAV for audit-vector-layer --input".into());
+                }
+                let sha = spectracraft_mono::app_session::sha256_f32_slice(&samples);
+                let snap = spectracraft_mono::vector_audit::audit_mono_f32_buffer(
+                    &sha,
+                    &samples,
+                    spec.sample_rate,
+                    f0_override,
+                    spectracraft_mono::vector_audit::VectorLayerMixControls::default(),
+                )
+                .ok_or("Audio buffer too short or invalid sample rate for 7-Gate vector audit")?;
+                if let Some(out_path) = json_out {
+                    let bytes = serde_json::to_vec_pretty(&snap)?;
+                    qa::write_new(Path::new(out_path), &bytes)?;
+                }
+                print_json(&snap)?;
+                if !snap.gates.all_gates_passed {
+                    return Err("7-Gate perceptual vector-layer audit FAILED on input WAV".into());
+                }
+                Ok(())
+            } else {
+                let report = spectracraft_mono::vector_audit::run_vector_layer_self_audit_suite();
+                if let Some(out_path) = json_out {
+                    let bytes = serde_json::to_vec_pretty(&report)?;
+                    qa::write_new(Path::new(out_path), &bytes)?;
+                }
+                print_json(&report)?;
+                if report.get("passed").and_then(serde_json::Value::as_bool) != Some(true) {
+                    return Err("7-Gate perceptual vector-layer self-audit suite FAILED".into());
+                }
+                Ok(())
+            }
+        }
         _ => Err(concat!(
             "Usage: spectracraft-qa stereo INPUT | engineering INPUT | measure INPUT | spectrogram INPUT OUTPUT.svg | ",
             "repeat-baseline --slot <SLOT|all> [--manifest PATH] [--corpus-dir DIR] [--json-out PATH] | ",
+            "audit-vector-layer [--input WAV] [--f0 HZ] [--json-out PATH] | ",
             "measured-harmonics analyze-render INPUT.wav OUT_CUES.json OUT_RENDER.wav --f0 HZ [--start S] [--end S] [--hop-s H] [--inharmonicity B] [--auto-inharmonicity] [--noise-bands N] [--max-harmonics K] [--gate-quiet-noise] [--compact] [--seed U64] [--gain-scale G] [--no-texture] [--static-harmonics] [--adaptive-window] [--follow-pitch] | ",
             "measured-harmonics auto-reconstruct INPUT.wav OUT_CUES.json OUT_RENDER.wav [--hop-s H] [--noise-bands N] [--max-harmonics K] [--no-auto-inharmonicity] [--no-gate-quiet-noise] [--no-texture] [--pretty] | ",
             "measured-harmonics render-cues CUES.json OUT_RENDER.wav [--samples N] [--no-texture] | ",

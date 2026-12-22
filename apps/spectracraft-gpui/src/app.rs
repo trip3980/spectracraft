@@ -2933,25 +2933,55 @@ impl SpectraCraftGpuiApp {
             .py(px(4.0))
             .rounded(px(3.0))
             .bg(if disabled {
-                rgb(0x232329)
+                rgb(0x121417)
             } else if active {
-                rgb(0x2a5c96)
+                rgb(0x1c2b42)
             } else {
-                rgb(0x2e2e36)
+                rgb(0x171a1f)
             })
             .border_1()
-            .border_color(if active { rgb(0x378ef0) } else { rgb(0x3a3a44) })
+            .border_color(if active { rgb(0x2d81ff) } else { rgb(0x232730) })
             .text_xs()
             .text_color(if disabled {
-                rgb(0x6c6d78)
+                rgb(0x5c6270)
+            } else if active {
+                rgb(0x9ec5ff)
             } else {
-                rgb(0xeeeef3)
+                rgb(0xdbe0ea)
             })
             .child(label.into());
         if !disabled {
             el = el
                 .cursor_pointer()
-                .hover(|s| s.bg(rgb(0x3a3a45)).border_color(rgb(0x378ef0)))
+                .hover(|s| s.bg(rgb(0x21262e)).border_color(rgb(0x2d81ff)))
+                .on_click(cx.listener(move |this, _, _, cx| on_click(this, cx)));
+        }
+        el
+    }
+
+    fn primary_cta_btn(
+        id: &'static str,
+        label: impl Into<SharedString>,
+        disabled: bool,
+        cx: &mut Context<Self>,
+        on_click: impl Fn(&mut Self, &mut Context<Self>) + 'static,
+    ) -> impl IntoElement {
+        let mut el = div()
+            .id(id)
+            .px(px(10.0))
+            .py(px(5.0))
+            .rounded(px(3.0))
+            .bg(if disabled { rgb(0x171a1f) } else { rgb(0x2d81ff) })
+            .border_1()
+            .border_color(if disabled { rgb(0x232730) } else { rgb(0x2d81ff) })
+            .text_xs()
+            .font_weight(gpui::FontWeight::SEMIBOLD)
+            .text_color(if disabled { rgb(0x5c6270) } else { rgb(0xffffff) })
+            .child(label.into());
+        if !disabled {
+            el = el
+                .cursor_pointer()
+                .hover(|s| s.bg(rgb(0x2370e6)).border_color(rgb(0x5ca0ff)))
                 .on_click(cx.listener(move |this, _, _, cx| on_click(this, cx)));
         }
         el
@@ -2996,9 +3026,9 @@ impl SpectraCraftGpuiApp {
             .gap(px(4.0))
             .px(px(12.0))
             .py(px(4.0))
-            .bg(rgb(0x191a20))
+            .bg(rgb(0x121417))
             .border_b_1()
-            .border_color(rgb(0x2f303a));
+            .border_color(rgb(0x232730));
         for (id, m) in menus {
             let open = self.open_menu == Some(m);
             bar_row = bar_row.child(Self::header_btn(
@@ -3031,9 +3061,9 @@ impl SpectraCraftGpuiApp {
                 .gap(px(4.0))
                 .px(px(12.0))
                 .py(px(6.0))
-                .bg(rgb(0x22232b))
+                .bg(rgb(0x171a1f))
                 .border_b_1()
-                .border_color(rgb(0x378ef0));
+                .border_color(rgb(0x2d81ff));
             drop_row = match open {
                 WorkspaceMenu::File => drop_row
                     .child(Self::menu_item_btn(
@@ -3536,10 +3566,16 @@ impl SpectraCraftGpuiApp {
             .px(px(8.0))
             .py(px(5.0))
             .rounded(px(3.0))
-            .bg(rgb(0x1f1f24))
+            .bg(rgb(0x171a1f))
             .border_1()
-            .border_color(rgb(0x32333d))
-            .child(div().text_xs().text_color(rgb(0xc8c9d4)).child(import_line))
+            .border_color(rgb(0x232730))
+            .child(
+                div()
+                    .font_family("Geist Mono")
+                    .text_xs()
+                    .text_color(rgb(0xc8c9d4))
+                    .child(import_line),
+            )
             .child(
                 div()
                     .flex()
@@ -3547,7 +3583,13 @@ impl SpectraCraftGpuiApp {
                     .items_center()
                     .justify_between()
                     .gap(px(6.0))
-                    .child(div().text_xs().text_color(rgb(0x8dbef7)).child(cursor_line))
+                    .child(
+                        div()
+                            .font_family("Geist Mono")
+                            .text_xs()
+                            .text_color(rgb(0x8dbef7))
+                            .child(cursor_line),
+                    )
                     .child(
                         div()
                             .flex()
@@ -3897,9 +3939,9 @@ impl Render for SpectraCraftGpuiApp {
             .justify_between()
             .px(px(12.0))
             .py(px(8.0))
-            .bg(rgb(0x1f1f24))
+            .bg(rgb(0x121417))
             .border_b_1()
-            .border_color(rgb(0x3a3a44))
+            .border_color(rgb(0x232730))
             .child(
                 div()
                     .flex()
@@ -3909,7 +3951,7 @@ impl Render for SpectraCraftGpuiApp {
                         div()
                             .text_sm()
                             .font_weight(gpui::FontWeight::BOLD)
-                            .text_color(rgb(0xeeeef3))
+                            .text_color(rgb(0xe6e8ee))
                             .child("SpectraCraft"),
                     )
                     .child(
@@ -3917,7 +3959,10 @@ impl Render for SpectraCraftGpuiApp {
                             .px(px(6.0))
                             .py(px(1.0))
                             .rounded(px(3.0))
-                            .bg(rgb(0x2a3346))
+                            .bg(rgb(0x171a1f))
+                            .border_1()
+                            .border_color(rgb(0x232730))
+                            .font_family("Geist Mono")
                             .text_xs()
                             .text_color(rgb(0x7cc4fa))
                             .child(format!("GPUI ({})", platform::current_platform().label())),
@@ -4095,21 +4140,201 @@ impl Render for SpectraCraftGpuiApp {
                 .child(err.clone())
         });
 
+        let has_src = self.session.source.is_some();
+        let has_dry = self.session.dry.is_some();
+        let dry_up_to_date = has_dry && self.session.dry_matches_current_config();
+        let ev_sha_short = self
+            .session
+            .evidence_sha256
+            .as_deref()
+            .map(|s| s.chars().take(10).collect::<String>())
+            .unwrap_or_else(|| "pending".to_owned());
+        let src_profile_name = self.session.current_source_entry().name.clone();
+        let primary_stage_cta = if !has_dry || !dry_up_to_date {
+            Self::primary_cta_btn(
+                "nav-primary-cta",
+                if has_dry {
+                    "Regenerate Updated Dry"
+                } else {
+                    "Regenerate Stage 1 Dry"
+                },
+                !has_src,
+                cx,
+                |this, cx| this.trigger_dry_regeneration(cx),
+            )
+            .into_any_element()
+        } else {
+            Self::primary_cta_btn(
+                "nav-primary-cta",
+                if self.session.capture_stale || self.session.capture.is_none() {
+                    "Render Stages 3-5 Capture"
+                } else {
+                    "Re-Render Capture"
+                },
+                !has_dry,
+                cx,
+                |this, cx| this.trigger_post_dry_render(cx),
+            )
+            .into_any_element()
+        };
+
+        let left_navigator = div()
+            .id("artcraft-left-navigator")
+            .w(px(216.0))
+            .h_full()
+            .flex()
+            .flex_col()
+            .justify_between()
+            .p(px(8.0))
+            .bg(rgb(0x121417))
+            .border_r_1()
+            .border_color(rgb(0x232730))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .p(px(8.0))
+                            .rounded(px(4.0))
+                            .bg(rgb(0x171a1f))
+                            .border_1()
+                            .border_color(rgb(0x232730))
+                            .flex()
+                            .flex_col()
+                            .gap(px(4.0))
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                                    .text_color(rgb(0xe6e8ee))
+                                    .child("Session Takes"),
+                            )
+                            .child(Self::header_btn(
+                                "nav-take-orig",
+                                "1 · Original Source",
+                                self.session.display.take == DisplayTake::Original,
+                                !has_src,
+                                cx,
+                                |this, cx| this.select_take(DisplayTake::Original, cx),
+                            ))
+                            .child(Self::header_btn(
+                                "nav-take-dry",
+                                "2 · Stage 1/2 Dry",
+                                self.session.display.take == DisplayTake::Dry,
+                                !has_dry,
+                                cx,
+                                |this, cx| this.select_take(DisplayTake::Dry, cx),
+                            ))
+                            .child(Self::header_btn(
+                                "nav-take-cap",
+                                if self.session.capture_stale {
+                                    "3 · Capture (Stale)"
+                                } else {
+                                    "3 · Post-Dry Capture"
+                                },
+                                self.session.display.take == DisplayTake::Capture,
+                                self.session.capture.is_none(),
+                                cx,
+                                |this, cx| this.select_take(DisplayTake::Capture, cx),
+                            ))
+                            .child(Self::header_btn(
+                                "nav-take-prev",
+                                "4 · Candidate Preview",
+                                self.session.display.take == DisplayTake::CandidatePreview,
+                                self.session.candidate_preview.is_none(),
+                                cx,
+                                |this, cx| this.select_take(DisplayTake::CandidatePreview, cx),
+                            )),
+                    )
+                    .child(
+                        div()
+                            .p(px(8.0))
+                            .rounded(px(4.0))
+                            .bg(rgb(0x171a1f))
+                            .border_1()
+                            .border_color(rgb(0x232730))
+                            .flex()
+                            .flex_col()
+                            .gap(px(4.0))
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                                    .text_color(rgb(0xe6e8ee))
+                                    .child("Pipeline Lineage"),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(rgb(0x9ca3af))
+                                    .child(format!("Profile: {src_profile_name}")),
+                            )
+                            .child(
+                                div()
+                                    .font_family("Geist Mono")
+                                    .text_xs()
+                                    .text_color(rgb(0x7c8290))
+                                    .child(format!("Evidence: {ev_sha_short}")),
+                            )
+                            .child(
+                                div()
+                                    .font_family("Geist Mono")
+                                    .text_xs()
+                                    .text_color(rgb(0x9ca3af))
+                                    .child(format!(
+                                        "S1 Dry: {} | S2 Edit: {}",
+                                        if dry_up_to_date {
+                                            "READY"
+                                        } else if has_dry {
+                                            "OUTDATED"
+                                        } else {
+                                            "IDLE"
+                                        },
+                                        if self.session.last_region_edit.is_some() {
+                                            "APPLIED"
+                                        } else {
+                                            "CLEAN"
+                                        }
+                                    )),
+                            )
+                            .child(
+                                div()
+                                    .font_family("Geist Mono")
+                                    .text_xs()
+                                    .text_color(rgb(0x9ca3af))
+                                    .child(format!(
+                                        "S3 Mic: {} | S4 Room: {} | S5 Plug: {}",
+                                        if self.session.mic_enabled { "ON" } else { "BYP" },
+                                        if self.session.room_enabled { "ON" } else { "BYP" },
+                                        if self.session.plugin_slot.enabled {
+                                            "ON"
+                                        } else {
+                                            "BYP"
+                                        }
+                                    )),
+                            ),
+                    ),
+            )
+            .child(primary_stage_cta);
+
         let workspace = div()
             .flex_1()
             .flex()
             .flex_col()
             .p(px(10.0))
             .gap(px(6.0))
-            .bg(rgb(0x16161a))
+            .bg(rgb(0x0b0c0e))
             .child(import_and_cursor_strip)
             .child(
                 div()
                     .flex()
                     .items_center()
                     .justify_between()
+                    .font_family("Geist Mono")
                     .text_xs()
-                    .text_color(rgb(0xa1a1ac))
+                    .text_color(rgb(0x9ca3af))
                     .child(format!(
                         "Take: {}{} | Playhead: {:.3}s / {:.3}s | View: {:.2}s - {:.2}s",
                         self.session.display.take.label(),
@@ -4129,6 +4354,10 @@ impl Render for SpectraCraftGpuiApp {
                 div()
                     .flex_1()
                     .size_full()
+                    .rounded(px(4.0))
+                    .border_1()
+                    .border_color(rgb(0x232730))
+                    .bg(rgb(0x0b0c0e))
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(|this, ev: &MouseDownEvent, _, cx| {
@@ -4156,11 +4385,12 @@ impl Render for SpectraCraftGpuiApp {
                     .px(px(8.0))
                     .py(px(5.0))
                     .rounded(px(3.0))
-                    .bg(rgb(0x1f1f24))
+                    .bg(rgb(0x121417))
                     .border_1()
-                    .border_color(rgb(0x3a3a44))
+                    .border_color(rgb(0x232730))
+                    .font_family("Geist Mono")
                     .text_xs()
-                    .text_color(rgb(0xd4d4dc))
+                    .text_color(rgb(0xd4d7e0))
                     .child(self.status_line.clone())
                     .child(format!(
                         "Jobs: {} active / {} queued | Tiles: {} ({} KB) | FFTs: {}",
@@ -4202,8 +4432,8 @@ impl Render for SpectraCraftGpuiApp {
             .flex()
             .flex_col()
             .size_full()
-            .bg(rgb(0x16161a))
-            .text_color(rgb(0xeeeef3))
+            .bg(rgb(0x0b0c0e))
+            .text_color(rgb(0xe6e8ee))
             .child(header)
             .child(menu_bar);
 
@@ -4217,6 +4447,7 @@ impl Render for SpectraCraftGpuiApp {
                 .flex()
                 .flex_row()
                 .size_full()
+                .child(left_navigator)
                 .child(workspace)
                 .child(render_inspector(
                     self,

@@ -153,7 +153,11 @@ pub fn prepare(x: &[f32], rate: u32) -> Result<Vec<f32>> {
     if peak == 0. {
         return Err("Silent benchmark asset".into());
     }
-    let first = e.iter().position(|v| *v >= 0.05 * peak).unwrap() * h;
+    let first = e
+        .iter()
+        .position(|v| *v >= 0.05 * peak)
+        .ok_or("Silent benchmark asset")?
+        * h;
     let start = first.saturating_sub((0.15 * rate as f64).round_ties_even() as usize);
     let end = (start + (1.25 * rate as f64).round_ties_even() as usize).min(x.len());
     let segment = &x[start..end];
@@ -455,14 +459,8 @@ pub fn independent(root: &Path) -> Result<serde_json::Value> {
 
 pub fn masked_holdout(root: &Path) -> Result<serde_json::Value> {
     use crate::masked;
-    let (_, wood) = wav(std::fs::read(
-        root.parent()
-            .ok_or("Missing parent")?
-            .join("iowa-woodblock-test.wav"),
-    )?)?;
-    let (wood_rate, _) = wav(std::fs::read(
-        root.parent().unwrap().join("iowa-woodblock-test.wav"),
-    )?)?;
+    let parent = root.parent().ok_or("Missing parent")?;
+    let (wood_rate, wood) = wav(std::fs::read(parent.join("iowa-woodblock-test.wav"))?)?;
     let wood = resample(&wood, wood_rate, 44100);
     let peak = wood.iter().map(|v| v.abs()).fold(0., f32::max);
     let first = wood

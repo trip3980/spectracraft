@@ -3,11 +3,32 @@
 
 pub mod dsp;
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[inline]
 pub fn valid_rate(rate: u32) -> bool {
     (8_000..=96_000).contains(&rate)
+}
+
+/// Cooperative cancellation token passed into cancellable DSP and analysis jobs.
+#[derive(Clone, Debug, Default)]
+pub struct CancellationToken(Arc<AtomicBool>);
+
+impl CancellationToken {
+    pub fn new() -> Self {
+        Self(Arc::new(AtomicBool::new(false)))
+    }
+
+    pub fn cancel(&self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
 }
 
 /// Pure Rust SHA-256 provenance digest; zero subprocesses or panicking unwraps.

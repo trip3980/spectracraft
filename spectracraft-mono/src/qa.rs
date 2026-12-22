@@ -462,7 +462,7 @@ pub fn guitar_boundaries(root: &Path) -> Result<serde_json::Value> {
         for key in ["start", "end", "level_steps", "shape", "re_picks"] {
             unchanged &= new[key] == old[key];
         }
-        let pitches = new["hz"].as_array().unwrap();
+        let pitches = new["hz"].as_array().ok_or("Missing candidate pitches")?;
         let expected = reference["hz"]
             .as_array()
             .ok_or("Missing archived pitches")?;
@@ -470,8 +470,9 @@ pub fn guitar_boundaries(root: &Path) -> Result<serde_json::Value> {
             return Err("Pitch trajectory length changed".into());
         }
         for (p, q) in pitches.iter().zip(expected) {
-            max_pitch_delta =
-                max_pitch_delta.max((p.as_f64().unwrap() - q.as_f64().unwrap()).abs());
+            let pv = p.as_f64().ok_or("Non-numeric candidate pitch")?;
+            let qv = q.as_f64().ok_or("Non-numeric archived pitch")?;
+            max_pitch_delta = max_pitch_delta.max((pv - qv).abs());
         }
     }
     let unchanged_source = std::fs::read(&source_path)? == source_bytes;
@@ -659,20 +660,24 @@ pub fn guitar_legacy(root: &Path) -> Result<serde_json::Value> {
     let new = serde_json::to_value(&p)?;
     let old: serde_json::Value =
         serde_json::from_reader(std::fs::File::open(root.join("work/new_performance.json"))?)?;
-    let a = new["notes"].as_array().unwrap();
+    let a = new["notes"].as_array().ok_or("Missing candidate notes")?;
     let b = old["notes"].as_array().ok_or("Missing archived notes")?;
     let mut boundary = a.len() == b.len();
     let mut pitch = 0_f64;
     let mut level = 0_f64;
     for (a, b) in a.iter().zip(b) {
         boundary &= a["start"] == b["start"] && a["end"] == b["end"];
-        let aa = a["hz"].as_array().unwrap();
-        let bb = b["hz"].as_array().unwrap();
+        let aa = a["hz"].as_array().ok_or("Missing candidate hz")?;
+        let bb = b["hz"].as_array().ok_or("Missing archived hz")?;
         boundary &= aa.len() == bb.len();
         for (a, b) in aa.iter().zip(bb) {
-            pitch = pitch.max((a.as_f64().unwrap() - b.as_f64().unwrap()).abs());
+            let av = a.as_f64().ok_or("Non-numeric candidate hz")?;
+            let bv = b.as_f64().ok_or("Non-numeric archived hz")?;
+            pitch = pitch.max((av - bv).abs());
         }
-        level = level.max((a["accent"].as_f64().unwrap() - b["accent"].as_f64().unwrap()).abs());
+        let acc_a = a["accent"].as_f64().ok_or("Non-numeric candidate accent")?;
+        let acc_b = b["accent"].as_f64().ok_or("Non-numeric archived accent")?;
+        level = level.max((acc_a - acc_b).abs());
     }
     let rendered = p.synthesize_dry()?;
     let unchanged = bytes == std::fs::read(&source)?;
@@ -888,7 +893,7 @@ pub fn cutoff_export(input: &Path, out: &Path) -> Result<serde_json::Value> {
                 &y,
                 &out.join(format!(
                     "predicted-tail-{:.2}.wav",
-                    row["cut_seconds"].as_f64().unwrap()
+                    row["cut_seconds"].as_f64().ok_or("Missing cut_seconds")?
                 )),
             )?;
         }

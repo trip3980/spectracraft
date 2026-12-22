@@ -11,6 +11,16 @@ use std::f64::consts::{PI, TAU};
 /// Number of modal partials tracked per physical string (modes 1..=19).
 pub const MODE_COUNT: usize = 19;
 
+/// Fletcher (1964) stiff-string harmonic frequency ratio `n * sqrt(1 + B * n^2)`.
+#[inline]
+pub fn stiff_string_ratio(harmonic: f64, inharmonicity_b: f64) -> f64 {
+    if inharmonicity_b <= 0.0 || !inharmonicity_b.is_finite() {
+        harmonic
+    } else {
+        harmonic * (1.0 + inharmonicity_b * harmonic * harmonic).sqrt()
+    }
+}
+
 /// Precomputed per-note modal parameters for one physical string.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StringModeParams {
@@ -70,10 +80,6 @@ impl StringState {
     }
 
     /// Additive re-pick: injects stroke excitation into `c` without resetting `c` or `phase`.
-    ///
-    /// Silent modes seed along `(cos(phase), sin(phase))`; already-vibrating modes
-    /// add constructively along their current envelope direction so a re-pick never
-    /// cancels existing energy when `phase` is near `pi`.
     pub fn repick(&mut self, strength: f64, excitation_weights: &[f64; MODE_COUNT]) {
         let (sin_p, cos_p) = self.phase.sin_cos();
         for (idx, &weight_k) in excitation_weights.iter().enumerate() {
@@ -90,9 +96,6 @@ impl StringState {
     }
 
     /// Advance one sample using precomputed per-sample decay multipliers.
-    ///
-    /// Uses a single fundamental `sin_cos()` plus angle-addition recurrence across
-    /// harmonics `1..=19` to avoid 19 per-sample `exp()` and 19 `sin_cos()` calls.
     #[inline]
     pub fn tick_cached(
         &mut self,
@@ -168,10 +171,7 @@ impl StringState {
     }
 }
 
-/// Default Stage 1 modal parameters for modes `1..=19`:
-/// - `excitation_weights[k - 1] = sin(pi * k * pick) * sinc(pi * 0.029 * k) / k^0.91`
-/// - `decays[k - 1] = 0.71 + 0.39 * k^0.84`
-/// - `pickup_weights[k - 1] = sin(pi * k * pickup)`
+/// Default Stage 1 modal parameters for modes `1..=19`.
 pub fn default_string_mode_params(
     median_hz: f64,
 ) -> ([f64; MODE_COUNT], [f64; MODE_COUNT], [f64; MODE_COUNT]) {
@@ -219,7 +219,6 @@ impl Default for BodyResonanceConfig {
 }
 
 /// Constant-0 dB-peak bandpass biquad (Audio EQ Cookbook, Direct Form II Transposed).
-/// Exploits `b1 == 0` and `b2 == -b0` for minimal per-sample arithmetic.
 #[derive(Clone, Debug)]
 struct BandpassBiquad {
     b0: f64,
@@ -295,7 +294,7 @@ impl BodyResonator {
 /// Single-mode damped oscillator for non-guitar stiff-string sources
 /// with cached Fletcher dispersion ratio `freq_ratio`.
 #[derive(Clone)]
-pub(crate) struct Mode {
+pub struct Mode {
     freq_ratio: f64,
     loss: f64,
     coupling: f64,
@@ -304,12 +303,11 @@ pub(crate) struct Mode {
 }
 
 impl Mode {
-    #[cfg(test)]
-    pub(crate) fn new(harmonic: f64, coupling: f64, decay: f64, rate: f64) -> Self {
+    pub fn new(harmonic: f64, coupling: f64, decay: f64, rate: f64) -> Self {
         Self::new_with_inharmonicity(harmonic, coupling, decay, 0.0, rate)
     }
 
-    pub(crate) fn new_with_inharmonicity(
+    pub fn new_with_inharmonicity(
         harmonic: f64,
         coupling: f64,
         decay: f64,
@@ -317,10 +315,7 @@ impl Mode {
         rate: f64,
     ) -> Self {
         Self {
-            freq_ratio: crate::acoustics_physics::stiff_string_ratio(
-                harmonic,
-                inharmonicity_b.max(0.0),
-            ),
+            freq_ratio: stiff_string_ratio(harmonic, inharmonicity_b.max(0.0)),
             loss: (-decay / rate).exp(),
             coupling,
             re: 0.,
@@ -329,7 +324,7 @@ impl Mode {
     }
 
     #[inline]
-    pub(crate) fn advance(&mut self, f: f64, rate: f64, kick: f64) -> f64 {
+    pub fn advance(&mut self, f: f64, rate: f64, kick: f64) -> f64 {
         let hz = self.freq_ratio * f;
         if hz >= rate * 0.5 {
             self.re = 0.;
@@ -421,7 +416,6 @@ mod tests {
             let f_hz = 220.0 + 180.0 * (i as f64 / 48_000.0);
             let y_fast = fast.tick_cached(f_hz, rate, &losses, &pickups);
 
-            // Direct per-harmonic trig reference
             ref_state.phase = (ref_state.phase + TAU * f_hz / rate).rem_euclid(TAU);
             let nyquist = rate * 0.5;
             let mut y_ref = 0.0_f64;
@@ -473,14 +467,8 @@ mod tests {
         let rms_100 = measure_rms(100.0);
         let rms_200 = measure_rms(200.0);
         let rms_1000 = measure_rms(1000.0);
-        assert!(
-            rms_100 > rms_1000 * 1.15,
-            "100 Hz air cavity should boost ({rms_100} vs {rms_1000})"
-        );
-        assert!(
-            rms_200 > rms_1000 * 1.08,
-            "200 Hz top plate should boost ({rms_200} vs {rms_1000})"
-        );
+        assert!(rms_100 > rms_1000 * 1.15);
+        assert!(rms_200 > rms_1000 * 1.08);
     }
 
     #[test]
@@ -510,9 +498,6 @@ mod tests {
         for _ in 0..480 {
             diff += (ideal.advance(220., 48000., 0.) - stiff.advance(220., 48000., 0.)).abs();
         }
-        assert!(
-            diff > 1.0,
-            "stiff-string upper partial should diverge in phase from integer harmonic"
-        );
+        assert!(diff > 1.0);
     }
 }

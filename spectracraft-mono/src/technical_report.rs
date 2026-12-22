@@ -1075,7 +1075,7 @@ fn extract_blind_signatures(
     let fundamental_range_hz = if f0_list.len() >= 3 {
         [percentile_of(&f0_list, 0.10), percentile_of(&f0_list, 0.90)]
     } else if !f0_list.is_empty() {
-        [f0_list[0], *f0_list.last().unwrap()]
+        [f0_list[0], f0_list[f0_list.len() - 1]]
     } else {
         [0.0, 0.0]
     };

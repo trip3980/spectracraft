@@ -16,9 +16,11 @@ use crate::reperform::{self, Performance};
 use crate::visualization::{self, SpectrogramTile, SpectrogramTileKey, Visual};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
+
+pub use sc_core::CancellationToken;
 
 /// Owned, `Send + Sync` error returned from background SpectraCraft jobs.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,24 +41,6 @@ impl std::fmt::Display for JobError {
 }
 
 impl std::error::Error for JobError {}
-
-/// Cooperative cancellation token passed into background jobs.
-#[derive(Clone, Debug, Default)]
-pub struct CancellationToken(Arc<AtomicBool>);
-
-impl CancellationToken {
-    pub fn new() -> Self {
-        Self(Arc::new(AtomicBool::new(false)))
-    }
-
-    pub fn cancel(&self) {
-        self.0.store(true, Ordering::SeqCst);
-    }
-
-    pub fn is_cancelled(&self) -> bool {
-        self.0.load(Ordering::SeqCst)
-    }
-}
 
 fn overview_max_hz_milli(max_hz: f32) -> u32 {
     if !max_hz.is_finite() || max_hz <= 0.0 {
@@ -254,13 +238,14 @@ impl JobRunner {
             let tx_w = tx.clone();
             let in_flight_w = in_flight.clone();
             let wake_w = on_outcome.clone();
-            let handle = thread::Builder::new()
+            if let Ok(handle) = thread::Builder::new()
                 .name(format!("spectracraft-worker-{idx}"))
                 .spawn(move || {
                     worker_loop(shared_w, tx_w, in_flight_w, wake_w);
                 })
-                .expect("failed to spawn spectracraft worker thread");
-            workers.push(handle);
+            {
+                workers.push(handle);
+            }
         }
 
         Self {
@@ -684,7 +669,7 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
             }
             match region_edit::apply_dry_region_edit(
                 &spec.dry_samples,
-                &spec.performance,
+                &*spec.performance,
                 &spec.source_entry,
                 &spec.voicing,
                 &spec.edit,

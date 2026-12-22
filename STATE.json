@@ -1,30 +1,38 @@
 {
   "schema_version": 1,
-  "active_block": "BLOCK_2_SLICE_1_SC_CORE_EXTRACTED",
-  "updated_at": "2026-12-21T17:30:30-08:00",
+  "active_block": "SLICE_2_SC_REPERFORM_EXTRACTED_AND_ZERO_TRUST_DRIFT_AUDIT_VERIFIED",
+  "updated_at": "2026-12-21T18:40:55-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "math_spec": "docs/MATH_SPEC.md",
     "truth_precedence": "live_rust_source_and_cargo_manifests_override_docs",
     "max_files_per_turn": 10,
     "persistence_mode": "native_fs_write_only",
+    "production_unwrap_expect_count_all_5_crates": 0,
     "purged_context_rot_files": [
       "AUDIT_PROGRESS.md",
       "docs/audio-integration/STATUS.json",
       "docs/audio-integration/RECALL.md",
       "docs/audio-integration/LIVING_ROADMAP.md",
-      "docs/bible/*"
+      "docs/bible/*",
+      "docs/archive/AUDIT_PROGRESS_HISTORICAL_LOGS.md",
+      "docs/archive/RECALL_REVISIONS_13_TO_21.md"
     ]
   },
   "memory_and_build_budget": {
     "container_ram_mib": 4096,
     "swap_mib": 0,
+    "post_cleanup_free_ram_mib": 3812,
     "cargo_env_prefix": "CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTFLAGS=\"-C debuginfo=0 -C link-arg=-Wl,--threads=1\"",
     "root_cargo_profiles_enforced": true,
     "build_override_mirrored": true,
+    "spectracraft_mono_serialized_codegen_units": 16,
+    "gpui_moved_to_workspace_exclude": true,
+    "gpui_packages_in_root_cargo_lock": 0,
     "deny_toml_linux_x86_64_locked": true,
     "dsp_test_opt_level_1_packages": [
       "sc-core",
+      "sc-reperform",
       "rustfft",
       "num-complex",
       "libm",
@@ -37,7 +45,7 @@
   },
   "frozen_ground_truth": {
     "math_spec_path": "docs/MATH_SPEC.md",
-    "laws_covered": "Laws 1-24 with peer-reviewed citation tags + 7-Gate spectracraft-qa inequalities",
+    "laws_covered": "Laws 1-24 with peer-reviewed citation tags + 7-Gate spectracraft-qa & causal-lab-cli inequalities",
     "baseline_repeatability_path": "spectracraft-mono/source-qualification/baseline-repeatability-v1.json",
     "verified_protected_slots": 8,
     "verified_protected_fixtures": 40,
@@ -45,39 +53,54 @@
       "CSB-S6-ROOM-MIKED-TEMPLATE"
     ],
     "source_manifest_path": "spectracraft-mono/SOURCE-SHA256.json",
-    "source_manifest_entries": 68,
-    "source_manifest_sha256": "42347bd8980425774d397de739bdc837755a13556b47da1978449f9afbe52325",
-    "cargo_lock_sha256": "57763e6fad69d30ed67711873c65168fa94db98ed83a64a1ef8981821212e21b",
+    "source_manifest_entries": 67,
+    "source_manifest_sha256": "4828ead4cb29950dcf18597d3435710bc260a44c3a773162229149f68e778638",
+    "cargo_lock_sha256": "622ed470b87ba7ad9b5cad92a0be049b937c9d36d797732eee365d50d337a71f",
     "src_tauri_cargo_lock_sha256": "fb73db5e752a06c0084e61aca5a44ef53241ebb757709e019a700ed6ef2e47e2"
   },
   "workspace_topology": {
-    "current_live_crates": [
+    "workspace_members": [
       "crates/sc-core",
-      "spectracraft-mono",
+      "crates/sc-reperform",
+      "spectracraft-mono"
+    ],
+    "workspace_excluded_standalone": [
       "apps/spectracraft-gpui",
       "research/spectracraft-causal-lab",
       "src-tauri"
     ],
-    "default_members": [
-      "crates/sc-core",
-      "spectracraft-mono"
-    ],
-    "gpui_excluded_from_default_members": true,
+    "remaining_spectracraft_mono_src_lines": 64647,
+    "remaining_spectracraft_mono_reperform_rs_lines": 9453,
     "extracted_crates": {
       "crates/sc-core": {
         "modules": [
           "digest",
           "dsp",
           "attack_guard",
-          "continuation"
+          "continuation",
+          "CancellationToken"
         ],
         "doctest": false,
         "bundled_integration_test": "crates/sc-core/tests/integration/main.rs",
         "production_unwrap_expect_count": 0,
         "reexported_from_spectracraft_mono": true
+      },
+      "crates/sc-reperform": {
+        "lines": 3240,
+        "modules": [
+          "string_state",
+          "region_edit",
+          "reperform::cues",
+          "reperform::capabilities",
+          "reperform::voicing",
+          "reperform::pitch_audit"
+        ],
+        "doctest": false,
+        "production_unwrap_expect_count": 0,
+        "reexported_from_spectracraft_mono": true
       }
     },
-    "remaining_Planned_domain_slices": [
+    "queued_slice_3_submodule_splits": [
       {
         "crate": "crates/sc-instruments",
         "modules_to_move": [
@@ -88,26 +111,17 @@
         ]
       },
       {
-        "crate": "crates/sc-causal-vector",
-        "modules_to_move": [
-          "acoustics_physics.rs",
-          "string_state.rs",
-          "measured_harmonics.rs",
-          "voice_model.rs",
-          "translation_layer.rs"
-        ]
-      },
-      {
-        "crate": "crates/sc-reperform",
-        "modules_to_move": [
-          "reperform.rs (split into 200-500 line submodules)",
+        "crate": "crates/sc-reperform (Slice 3 analyzer/synthesizer continuation)",
+        "modules_to_split_from_spectracraft_mono_reperform_rs": [
+          "reperform::analyzer_strings (clean plucked & bowed strings frame analyzer)",
+          "reperform::analyzer_winds_brass_perc (winds, brass, keyboard & percussion cues)",
+          "reperform::synthesizer_dry (Stage 1 dry modal/harmonic re-performance engine)",
           "cue_passes.rs",
           "harmonic.rs",
           "edge.rs",
           "masked.rs",
           "gap.rs",
-          "layers.rs",
-          "region_edit.rs"
+          "layers.rs"
         ]
       },
       {
@@ -117,26 +131,37 @@
           "metrics.rs",
           "baseline_repeatability.rs",
           "source_qualification.rs",
-          "research_diagnostics.rs"
+          "research_diagnostics.rs",
+          "vector_audit.rs"
         ]
       }
     ]
   },
+  "drift_found_and_repaired": [
+    "Eliminated 39 non-test .unwrap()/.expect() calls across spectracraft-mono/src/{reperform,bench,cue_passes,edge,harmonic,preflight,qa,room_bench,technical_report,workspace}.rs (verified TOTAL_NON_TEST_UNWRAPS = 0 across all 5 crates).",
+    "Repaired Law 16 equations in research/spectracraft-causal-lab/src/study8.rs to match docs/MATH_SPEC.md Eq. 163-173 (SPL-dependent schroeder_spreading_factor_spl in anti_mud_upward_masking_ceiling + 0.25*E_sim + 0.32*F masking threshold in bark_masking_threshold_db).",
+    "Repaired Gate 1 low-mid domain guard (base_low_mid_db <= -45.0 || gate1_margin_db >= -8.0) and Gate 6 +-6.0 Hz 5-point mains-comb bandwidth scan in research/spectracraft-causal-lab/src/vector_engine.rs.",
+    "Created production spectracraft-mono/src/vector_audit.rs, wired AppSession live vector_mix & vector_diagnostics, and added spectracraft-qa audit-vector-layer (healthy guitar phrase passes 7/7 gates; all 4 negative controls fail their target gates).",
+    "Statically upgraded apps/spectracraft-gpui/src/{app,inspector}.rs from 2-pane legacy gray to canonical ArtCraft 3-pane dark shell (#0b0c0e canvas, #121417 panels, #171a1f cards, 1px #232730 borders, Geist Mono numeric readouts, single #2d81ff primary CTA) with live Right Inspector 24-Bark & 7-Gate gauges."
+  ],
   "orthogonal_verification": {
     "deterministic_repeatability": {
-      "source_manifest_68_of_68": "PASS",
+      "source_manifest_67_of_67": "PASS",
       "research_docs_verifier": "PASS",
-      "sc_core_cargo_check_lib": "PASS",
-      "sc_core_unit_and_bundled_integration_6_of_6": "PASS",
-      "spectracraft_mono_cargo_check_lib": "PASS",
-      "track_b_rust_unit_and_integration_51_of_51": "PASS"
+      "dead_code_and_unused_imports_check_all_headless_crates": "PASS",
+      "sc_core_lib_tests_3_of_3": "PASS",
+      "sc_reperform_lib_tests_11_of_11": "PASS",
+      "spectracraft_mono_lib_tests_185_of_185": "PASS",
+      "track_b_causal_lab_tests_51_of_51": "PASS",
+      "repeat_baseline_8_verified_protected_slots_40_fixtures": "PASS",
+      "csb_s6_room_miked_template_status": "pending_not_verified (NOT_RUN)"
     },
     "acoustic_accuracy": {
-      "python_math_and_benchmark_suites_17_of_17": "PASS",
-      "track_b_causal_lab_cli_verify": "PASS"
+      "causal_lab_cli_audit_vector_layer": "PASS",
+      "spectracraft_qa_repeat_baseline_v04_sha256_parity": "PASS"
     },
     "perceptual_fidelity": {
-      "audit_vector_layer_7_of_7_gates_rust_and_python": "PASS",
+      "spectracraft_qa_audit_vector_layer_7_gates_plus_4_negative_controls": "PASS",
       "v18_human_listening": "NOT_RUN"
     },
     "generalization": {
@@ -145,5 +170,5 @@
       "real_wav_corpus_runs": "NOT_RUN (CORPUS_FILES=0)"
     }
   },
-  "next_single_slice": "Open a fresh '+' chat session to extract crates/sc-instruments and begin splitting spectracraft-mono/src/reperform.rs into 200-500 line modules so full spectracraft-mono LLVM codegen stays well below the 4,096 MB zero-swap container ceiling."
+  "next_single_slice": "Open a fresh '+' chat session to extract crates/sc-instruments (studio_catalog, acoustic_math, reference_profiles, shape_profile) and split spectracraft-mono/src/reperform.rs analyzer/synthesizer blocks into crates/sc-reperform."
 }

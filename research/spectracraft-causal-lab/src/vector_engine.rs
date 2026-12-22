@@ -1164,12 +1164,13 @@ pub fn audit_seven_gates(
         downmix.push(0.5 * (left[i] + right[i]));
     }
 
-    // Gate 1: Anti-Tin-Can Full-Range Self-Sufficiency (Law 23, Sec. 16.1)
-    // E_dB(v_mid, 200..600 Hz) - E_dB(v_mid, 1400..4500 Hz) >= -8.0 dB
+    // Gate 1: Anti-Tin-Can Full-Range Self-Sufficiency (Law 23, Sec. 25)
+    // E_dB(v_mid, 200..600 Hz) - E_dB(v_mid, 1400..4500 Hz) >= -8.0 dB (when E_dB(x_healed, 200..600 Hz) > -45.0 dBFS)
+    let base_low_mid_db = band_energy(&x_healed[..analysis_end], 200.0, 600.0, sample_rate);
     let e_mid_body = band_energy(&v_mid[..analysis_end], 200.0, 600.0, sample_rate);
     let e_mid_presence = band_energy(&v_mid[..analysis_end], 1400.0, 4500.0, sample_rate);
     let gate1_margin_db = e_mid_body - e_mid_presence;
-    let gate1_tin_can_pass = gate1_margin_db >= -8.0;
+    let gate1_tin_can_pass = base_low_mid_db <= -45.0 || gate1_margin_db >= -8.0;
 
     // Gate 2: Smooth Shelf / Anti-Resonant-Ring Gate (Law 23, Sec. 16.1)
     // Prominence of H_eff(f) = P_dB(v_mid, f) - P_dB(x_healed, f) above 1-octave trend <= 4.5 dB
@@ -1239,8 +1240,8 @@ pub fn audit_seven_gates(
     for k in 1..=N_MAINS_HARMONICS {
         let fh = (k as f64) * grid_hz;
         if fh < SUB_F0_NOTCH_SAFETY_RATIO * safe_f0 {
-            let dm_h = narrowband_power_db(dm_tail, fh, 3.0, sample_rate);
-            let vm_h = narrowband_power_db(vm_tail, fh, 3.0, sample_rate);
+            let dm_h = narrowband_power_db(dm_tail, fh, 6.0, sample_rate);
+            let vm_h = narrowband_power_db(vm_tail, fh, 6.0, sample_rate);
             if dm_h > max_dm_hum_db {
                 max_dm_hum_db = dm_h;
             }
@@ -1366,10 +1367,15 @@ fn single_freq_power(sig: &[f64], freq_hz: f64, fs: f64) -> f64 {
 }
 
 fn narrowband_power_db(sig: &[f64], center_hz: f64, half_bw_hz: f64, fs: f64) -> f64 {
-    let p_c = single_freq_power(sig, center_hz, fs);
-    let p_lo = single_freq_power(sig, (center_hz - half_bw_hz).max(1.0), fs);
-    let p_hi = single_freq_power(sig, center_hz + half_bw_hz, fs);
-    10.0 * p_c.max(p_lo).max(p_hi).max(1.0e-16).log10()
+    let mut max_p = 1.0e-16_f64;
+    for frac in [-1.0_f64, -0.5, 0.0, 0.5, 1.0] {
+        let f = (center_hz + frac * half_bw_hz).max(1.0);
+        let p = single_freq_power(sig, f, fs);
+        if p > max_p {
+            max_p = p;
+        }
+    }
+    10.0 * max_p.log10()
 }
 
 /// Gate 2: Compute maximum narrow prominence (`dB`) of `H_eff(f) = P_dB(v_mid) - P_dB(x_healed)`

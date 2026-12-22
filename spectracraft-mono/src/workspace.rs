@@ -207,8 +207,8 @@ pub fn render(p: &edge::Packet, seed: u64) -> Result<Rendered> {
         .iter()
         .map(|t| {
             [
-                (t.frames[0] * HOP) as f64 / p.base.rate as f64,
-                (t.frames.last().unwrap() * HOP) as f64 / p.base.rate as f64,
+                (t.frames.first().copied().unwrap_or(0) * HOP) as f64 / p.base.rate as f64,
+                (t.frames.last().copied().unwrap_or(0) * HOP) as f64 / p.base.rate as f64,
             ]
         })
         .collect();

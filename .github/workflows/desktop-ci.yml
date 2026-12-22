@@ -92,6 +92,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "apps/spectracraft-gpui -> target"
       - name: Install Linux GPUI/Vulkan/Wayland/X11/ALSA dev headers
         if: runner.os == 'Linux'
         run: |
@@ -110,15 +112,15 @@ jobs:
             libwayland-dev \
             libvulkan-dev \
             libgtk-3-dev
-      - name: Check native GPUI desktop binary in unified workspace
-        run: cargo check --locked -p spectracraft-gpui
+      - name: Check native GPUI desktop binary via isolated manifest
+        run: cargo check --manifest-path apps/spectracraft-gpui/Cargo.toml
       # Serialize GPUI tests (`--test-threads=1`) so 20 GPUI + audio-backend/worker tests do not contend on WASAPI/ALSA or 4-core Windows runners.
       - name: Run native GPUI headless, DAW state round-trip & parity tests
-        run: cargo test --locked -p spectracraft-gpui -- --test-threads=1
+        run: cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml -- --test-threads=1
       - name: Run strict Clippy on native GPUI desktop
-        run: cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings
+        run: cargo clippy --manifest-path apps/spectracraft-gpui/Cargo.toml --all-targets -- -D warnings
       - name: Check formatting on native GPUI desktop
-        run: cargo fmt -p spectracraft-gpui -- --check
+        run: cargo fmt --manifest-path apps/spectracraft-gpui/Cargo.toml -- --check
 
   tauri-check:
     name: Tauri 2 Mobile-Only Shell Crate Check & Rust IPC Tests (${{ matrix.name }})
@@ -214,3 +216,11 @@ jobs:
           arguments: --locked --config spectracraft-mono/deny.toml
           command-arguments: -W unmaintained advisories bans licenses sources
           manifest-path: src-tauri/Cargo.toml
+      - name: Check isolated GPUI desktop policies
+        if: always()
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          arguments: --config deny.toml
+          command-arguments: -W unmaintained advisories bans licenses sources
+          manifest-path: apps/spectracraft-gpui/Cargo.toml

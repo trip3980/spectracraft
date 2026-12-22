@@ -2,14 +2,16 @@
 resolver = "2"
 members = [
     "crates/sc-core",
+    "crates/sc-reperform",
     "spectracraft-mono",
-    "apps/spectracraft-gpui",
 ]
 default-members = [
     "crates/sc-core",
+    "crates/sc-reperform",
     "spectracraft-mono",
 ]
 exclude = [
+    "apps/spectracraft-gpui",
     "src-tauri",
     "research/spectracraft-causal-lab",
 ]
@@ -24,7 +26,7 @@ rust-version = "1.95"
 # Upstream has no semver Git tags yet; pinned to explicit commit rev.
 # When a release tag (e.g. v0.1.0) is published, switch `rev = "..."` to `tag = "v0.1.0"`.
 # IMPORTANT: Never link `craft-ui*`, `craft-window`, or `ui` features (those pull `egui`/`eframe`);
-# SpectraCraft's native desktop stays exclusively on Zed GPUI (`apps/spectracraft-gpui`).
+# SpectraCraft's native desktop stays exclusively on Zed GPUI (`apps/spectracraft-gpui`, isolated in `exclude`).
 craft-atomic = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
 craft-docx = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
 craft-midi = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
@@ -37,11 +39,6 @@ hound = "=3.5.1"
 rustfft = "=6.4.1"
 serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
-
-# Opt-in Primary Native GPUI Desktop dependencies (Apache-2.0 for gpui & gpui_platform).
-# Pinned to exact verified Zed snapshot rev; never pulled into default/core/plugin/mobile builds.
-gpui = { version = "=0.2.2", git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf" }
-gpui_platform = { version = "=0.1.0", git = "https://github.com/zed-industries/zed", rev = "ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf" }
 
 # Cloud Run 4,096 MB zero-swap in-memory overlay profiles (.agents/AGENTS.md Rule 2).
 # [profile.dev.build-override] mirrors [profile.dev] so shared proc-macro deps compile once.
@@ -64,8 +61,18 @@ debug = 0
 incremental = false
 codegen-units = 1
 
+# Partition remaining monolith into 16 small serial LLVM chunks under CARGO_BUILD_JOBS=1.
+[profile.dev.package.spectracraft-mono]
+codegen-units = 16
+
+[profile.test.package.spectracraft-mono]
+codegen-units = 16
+
 # Accelerate 44.1 kHz DSP math test loops without altering cross-crate monomorphized layouts.
 [profile.test.package.sc-core]
+opt-level = 1
+
+[profile.test.package.sc-reperform]
 opt-level = 1
 
 [profile.test.package.rustfft]
@@ -88,5 +95,3 @@ opt-level = 1
 
 [profile.test.package.primal-check]
 opt-level = 1
-
-

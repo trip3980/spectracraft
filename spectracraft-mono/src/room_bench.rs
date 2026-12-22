@@ -367,10 +367,10 @@ pub fn reference_match(input: &Path, out: &Path) -> Result<serde_json::Value> {
     // Select by training score only. Hidden second-note values are evaluated below.
     let best = (0..candidates.len())
         .min_by(|&i, &j| candidates[i].0.total_cmp(&candidates[j].0))
-        .unwrap();
+        .ok_or("No room candidates generated")?;
     let reflected = (1..candidates.len())
         .min_by(|&i, &j| candidates[i].0.total_cmp(&candidates[j].0))
-        .unwrap();
+        .ok_or("No reflected room candidates generated")?;
     let correlation = |a: &[f64], b: &[f64]| {
         let ma = a.iter().sum::<f64>() / a.len() as f64;
         let mb = b.iter().sum::<f64>() / b.len() as f64;
@@ -396,7 +396,9 @@ pub fn reference_match(input: &Path, out: &Path) -> Result<serde_json::Value> {
         };
         serde_json::json!({"training_error_db":q.0,"heldout_error_db":score(&q.2,3.48,5.53),"relative_mic_xyz_ft_and_assumed_wall_amplitude":q.1,"heldout_sample_correlation":correlation(&reference[lo..hi],&q.2[lo..hi]),"heldout_20ms_level_correlation":correlation(&levels(&reference[lo..hi]),&levels(&q.2[lo..hi])),"reflection_delay_ms":q.3})
     };
-    let [dx, dy, dz, strength] = candidates[reflected].1.unwrap();
+    let [dx, dy, dz, strength] = candidates[reflected]
+        .1
+        .ok_or("Selected reflected candidate missing offset")?;
     let (_, _, base_spec) = metrics::stft(&floats(&candidates[reflected].2), 44100, 2048, 256);
     let mut changes = serde_json::Map::new();
     for (name, offset, g, omni) in [
