@@ -7,7 +7,7 @@ License: MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef
 
 SpectraCraft is an independent, native Rust desktop audio workstation and causal DSP engine.
 It operates under a dual-track isolation law:
-- Track A (Production Baseline, `crates/sc-core` + `crates/sc-reperform` + `spectracraft-mono`): Governed by `spectracraft-mono/SOURCE-SHA256.json` (67 tracked baseline artifacts) and `STATE.json`.
+- Track A (Production Baseline, `crates/sc-core` + `crates/sc-reperform` + `crates/sc-instruments` [204-model `book_priors` + three-stage 972-microphone `studio_pipeline`] + `spectracraft-mono`): Governed by `spectracraft-mono/SOURCE-SHA256.json` (62 tracked baseline artifacts) and `STATE.json`.
 - Track B (Causal Physics & Research Lab, `research/spectracraft-causal-lab`): Zero-dependency, panic-free (`0 .unwrap()`, `0 .expect()`, `0 unsafe`) native Rust implementations of Laws 8–24 (`docs/MATH_SPEC.md`).
 
 Four Orthogonal Measurement Dimensions:

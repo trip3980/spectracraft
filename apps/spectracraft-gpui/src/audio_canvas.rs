@@ -7,6 +7,7 @@
 //! - Spectrogram GPU `RenderImage` handles are cached by `SpectrogramTileKey` in a small
 //!   bounded LRU map matching the worker cache.
 
+use crate::theme;
 use gpui::{
     Bounds, Corners, IntoElement, Pixels, RenderImage, Window, canvas, point, px, quad, rgb, rgba,
     size,
@@ -342,8 +343,8 @@ fn paint_take_lane(
         };
         window.paint_quad(quad(
             wf_bounds,
-            px(3.0),
-            rgb(0x17181f),
+            px(theme::RADIUS_PX),
+            theme::panel(),
             px(1.0),
             rgb(lane_border_hex),
             Default::default(),
@@ -356,7 +357,7 @@ fn paint_take_lane(
                 size: size(px(inner_w), px(1.0)),
             },
             px(0.0),
-            rgb(0x2f313d),
+            theme::line(),
             px(0.0),
             gpui::transparent_black(),
             Default::default(),
@@ -425,8 +426,8 @@ fn paint_take_lane(
         };
         window.paint_quad(quad(
             sp_bounds,
-            px(3.0),
-            rgb(0x0f1420),
+            px(theme::RADIUS_PX),
+            theme::sunken(),
             px(1.0),
             rgb(lane_border_hex),
             Default::default(),

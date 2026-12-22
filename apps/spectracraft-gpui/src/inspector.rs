@@ -13,6 +13,7 @@
 //!   Export & Preset: Explicit Dry vs Current Capture atomic WAV export + honest Settings Preset JSON
 
 use crate::app::SpectraCraftGpuiApp;
+use crate::theme;
 use gpui::{Context, IntoElement, SharedString, div, prelude::*, px, rgb};
 use spectracraft_mono::app_session::{DisplayTake, ExportTarget};
 use spectracraft_mono::capture::DryReviewStatus;
@@ -37,7 +38,7 @@ fn section_card(title: &str, badge: Option<(&str, u32)>) -> gpui::Div {
             div()
                 .text_xs()
                 .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(rgb(0xe6e8ee))
+                .text_color(theme::ink())
                 .child(title.to_owned()),
         );
     if let Some((label, color_hex)) = badge {
@@ -45,8 +46,8 @@ fn section_card(title: &str, badge: Option<(&str, u32)>) -> gpui::Div {
             div()
                 .px(px(6.0))
                 .py(px(1.0))
-                .rounded(px(3.0))
-                .bg(rgb(0x121417))
+                .rounded(px(theme::RADIUS_PX))
+                .bg(theme::bg())
                 .border_1()
                 .border_color(rgb(color_hex))
                 .font_family("Geist Mono")
@@ -60,10 +61,10 @@ fn section_card(title: &str, badge: Option<(&str, u32)>) -> gpui::Div {
         .flex_col()
         .gap(px(5.0))
         .p(px(8.0))
-        .rounded(px(4.0))
-        .bg(rgb(0x171a1f))
+        .rounded(px(theme::RADIUS_PX))
+        .bg(theme::panel())
         .border_1()
-        .border_color(rgb(0x232730))
+        .border_color(theme::line())
         .child(header)
 }
 
@@ -76,26 +77,30 @@ fn action_btn(
     on_click: impl Fn(&mut SpectraCraftGpuiApp, &mut Context<SpectraCraftGpuiApp>) + 'static,
 ) -> impl IntoElement {
     let bg = if disabled {
-        rgb(0x121417)
+        theme::bg()
     } else if active {
         rgb(0x1c2b42)
     } else {
-        rgb(0x1a1e24)
+        theme::controls()
     };
     let fg = if disabled {
-        rgb(0x5c6270)
+        theme::faint()
     } else if active {
-        rgb(0x9ec5ff)
+        theme::accent_ink()
     } else {
-        rgb(0xdbe0ea)
+        theme::ink()
     };
-    let border = if active { rgb(0x2d81ff) } else { rgb(0x232730) };
+    let border = if active {
+        theme::accent()
+    } else {
+        theme::line()
+    };
 
     let mut el = div()
         .id(id)
         .px(px(8.0))
         .py(px(4.0))
-        .rounded(px(3.0))
+        .rounded(px(theme::RADIUS_PX))
         .bg(bg)
         .border_1()
         .border_color(border)
@@ -105,7 +110,7 @@ fn action_btn(
     if !disabled {
         el = el
             .cursor_pointer()
-            .hover(|s| s.bg(rgb(0x21262e)).border_color(rgb(0x2d81ff)))
+            .hover(|s| s.bg(theme::controls()).border_color(theme::accent()))
             .on_click(cx.listener(move |this, _, _, cx| on_click(this, cx)));
     }
     el
@@ -2317,8 +2322,8 @@ fn gate_badge_pill(code: &'static str, passed: bool) -> gpui::Div {
     div()
         .px(px(5.0))
         .py(px(1.0))
-        .rounded(px(3.0))
-        .bg(rgb(0x121417))
+        .rounded(px(theme::RADIUS_PX))
+        .bg(theme::bg())
         .border_1()
         .border_color(rgb(color))
         .font_family("Geist Mono")
@@ -2570,9 +2575,9 @@ pub fn render_inspector(
         .flex_col()
         .gap(px(6.0))
         .p(px(8.0))
-        .bg(rgb(0x121417))
+        .bg(theme::chrome())
         .border_l_1()
-        .border_color(rgb(0x232730))
+        .border_color(theme::line())
         .child(stage1)
         .child(reconstruct_card)
         .child(refinement_card)

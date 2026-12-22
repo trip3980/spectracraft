@@ -14,6 +14,7 @@ mod app;
 mod audio_canvas;
 mod bridge;
 mod inspector;
+mod theme;
 mod transport;
 
 use app::{SpectraCraftGpuiApp, register_keybindings};

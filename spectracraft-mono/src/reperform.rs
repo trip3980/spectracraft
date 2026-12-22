@@ -698,6 +698,7 @@ impl Performance {
         }
         let is_voice = self.voice_track.is_some();
         let max_nyquist_hz = (f64::from(self.rate) * 0.48).max(400.0);
+        let mut min_required_samples = self.samples;
         for patch in patches {
             let note = &mut self.notes[patch.index];
             let note_start = note.start;
@@ -825,6 +826,122 @@ impl Performance {
                 }
             }
 
+            if let Some(ref vc) = patch.vector_curves {
+                if !note.shape.unpitched_transient
+                    && !note.hz.is_empty()
+                    && (vc.pitch_spine_hz.is_some() || vc.vibrato_micro_scale.is_some())
+                {
+                    if let Some(orig_decomp) =
+                        sc_reperform::vector_bezier::decompose_note_pitch_spine(
+                            &note.hz, note_start, self.hop_s, 5,
+                        )
+                    {
+                        let v_scale = vc.vibrato_micro_scale.unwrap_or(1.0).clamp(-1.0, 2.0);
+                        let active_spine =
+                            vc.pitch_spine_hz.as_ref().unwrap_or(&orig_decomp.spine_hz);
+                        let res_len = orig_decomp.micro_residual_cents.len();
+                        for (k, hz_slot) in note.hz.iter_mut().enumerate() {
+                            if !hz_slot.is_finite() || *hz_slot <= 0.0 {
+                                continue;
+                            }
+                            let tk = note_start + (k as f64) * self.hop_s;
+                            let spine_val = active_spine.eval_at(tk).max(20.0);
+                            let res_cents = if res_len == 0 || v_scale.abs() <= 1.0e-9 {
+                                0.0
+                            } else {
+                                let pos = ((tk - orig_decomp.note_start_s)
+                                    / orig_decomp.hop_s.max(1.0e-6))
+                                .max(0.0);
+                                let i0 = (pos.floor() as usize).min(res_len - 1);
+                                let i1 = (i0 + 1).min(res_len - 1);
+                                let frac = (pos - (i0 as f64)).clamp(0.0, 1.0);
+                                (1.0 - frac) * orig_decomp.micro_residual_cents[i0]
+                                    + frac * orig_decomp.micro_residual_cents[i1]
+                            };
+                            *hz_slot = (spine_val * 2.0_f64.powf((v_scale * res_cents) / 1200.0))
+                                .clamp(20.0, max_nyquist_hz);
+                        }
+                    }
+                }
+                if let Some(ref bloom_curve) = vc.timbre_bloom_gain_db {
+                    if !is_muted {
+                        for (k, lv) in note.level_steps.iter_mut().enumerate() {
+                            if lv.is_finite() {
+                                let tk = note_start + (k as f64) * self.hop_s;
+                                let gain_db = bloom_curve.eval_at(tk).clamp(-24.0, 18.0);
+                                let gain_lin = 10.0_f64.powf(gain_db / 20.0);
+                                *lv = (*lv * gain_lin).clamp(0.0, 3.85);
+                            }
+                        }
+                    }
+                }
+                if let Some(ref tilt_curve) = vc.harmonic_tilt_db_per_oct {
+                    let mid_t = 0.5 * (note_start + note_end);
+                    let tilt_db = tilt_curve.eval_at(mid_t).clamp(-18.0, 18.0);
+                    if tilt_db.abs() > 1.0e-6 {
+                        for m in 2..20usize {
+                            let base_w = note
+                                .shape
+                                .mode_weights
+                                .get(&m)
+                                .copied()
+                                .filter(|v| v.is_finite())
+                                .unwrap_or(1.0);
+                            let octaves = (m as f64).log2();
+                            let gain = 10.0_f64.powf((tilt_db * octaves) / 20.0);
+                            note.shape
+                                .mode_weights
+                                .insert(m, (base_w * gain).clamp(0.0, 16.0));
+                        }
+                    }
+                }
+                if let Some(ext_s) = vc.tail_heal_extension_s.filter(|&e| e > 1.0e-4) {
+                    if self.hop_s.is_finite() && self.hop_s > 0.0 && !is_muted {
+                        let extra_hops = ((ext_s / self.hop_s).round() as usize).clamp(1, 1000);
+                        let last_hz = note
+                            .hz
+                            .iter()
+                            .rev()
+                            .copied()
+                            .find(|v| v.is_finite() && *v >= 20.0)
+                            .unwrap_or(220.0);
+                        let last_lv = note
+                            .level_steps
+                            .iter()
+                            .rev()
+                            .copied()
+                            .find(|v| v.is_finite() && *v > 0.0)
+                            .unwrap_or(0.0);
+                        let has_hz = !note.hz.is_empty();
+                        let has_lv = !note.level_steps.is_empty();
+                        let base_end = note.end;
+                        for step in 1..=extra_hops {
+                            let frac = (step as f64) / (extra_hops as f64);
+                            let t_ext = base_end + (step as f64) * self.hop_s;
+                            if has_hz {
+                                let relax_cents = -4.0 * frac;
+                                let ext_hz = (last_hz * 2.0_f64.powf(relax_cents / 1200.0))
+                                    .clamp(20.0, max_nyquist_hz);
+                                note.hz.push(ext_hz);
+                            }
+                            if has_lv {
+                                let fade = if let Some(ref tail_c) = vc.tail_heal_decay_db {
+                                    10.0_f64.powf(tail_c.eval_at(t_ext).clamp(-96.0, 6.0) / 20.0)
+                                } else {
+                                    (1.0 - frac).powi(2)
+                                };
+                                note.level_steps.push((last_lv * fade).clamp(0.0, 3.85));
+                            }
+                        }
+                        note.end += (extra_hops as f64) * self.hop_s;
+                        let needed = (note.end * f64::from(self.rate)).ceil() as usize;
+                        if needed > min_required_samples {
+                            min_required_samples = needed;
+                        }
+                    }
+                }
+            }
+
             let dur = (note_end - note_start).max(0.0);
             let incoming: Option<Vec<RepickPatch>> = if let Some(ref list) = patch.re_picks {
                 Some(list.clone())
@@ -930,6 +1047,9 @@ impl Performance {
                     }
                 }
             }
+        }
+        if min_required_samples > self.samples {
+            self.samples = min_required_samples;
         }
         self.validate_source_free_packet()
     }
@@ -2168,6 +2288,65 @@ impl Performance {
             Cow::Borrowed(self)
         };
         effective_perf.synthesize_non_voice_dry_cancellable(source, voicing, cancel)
+    }
+
+    /// Retargets the continuous time-and-Hz vector cue blueprint onto any valid output clock
+    /// (`8_000..=96_000` Hz, such as `96_000` Hz studio master) with zero source PCM resampling.
+    pub fn retarget_vector_clock(&self, target_output_rate: u32) -> Result<Self> {
+        self.validate_source_free_packet()?;
+        if !valid_rate(target_output_rate) {
+            return Err(
+                format!("Unsupported target output sample rate {target_output_rate} Hz").into(),
+            );
+        }
+        if target_output_rate == self.rate {
+            return Ok(self.clone());
+        }
+        let ratio = f64::from(target_output_rate) / f64::from(self.rate.max(1));
+        let max_nyq = (f64::from(target_output_rate) * 0.48).max(400.0);
+        let mut out = self.clone();
+        out.rate = target_output_rate;
+        out.samples = ((self.samples as f64 * ratio).round() as usize).max(1);
+        for note in &mut out.notes {
+            for hz in &mut note.hz {
+                if hz.is_finite() && *hz > max_nyq {
+                    *hz = max_nyq;
+                }
+            }
+        }
+        if let Some(ref mut vt) = out.voice_track {
+            vt.sample_rate = target_output_rate;
+            vt.original_frames = ((vt.original_frames as f64 * ratio).round() as usize).max(1);
+            let min_hop =
+                crate::voice_model::VoiceTrack::min_hop_samples_for_rate(target_output_rate);
+            vt.hop_samples = ((vt.hop_samples as f64 * ratio).round() as usize).max(min_hop);
+        }
+        Ok(out)
+    }
+
+    /// Rasterizes continuous vector performance cues natively at `target_output_rate` (e.g. `96_000` Hz).
+    pub fn synthesize_dry_with_instructions_at_rate(
+        &self,
+        source: &crate::studio_catalog::SourceEntry,
+        voicing: &VoicingControls,
+        instructions: Option<&DryRenderInstructions>,
+        target_output_rate: u32,
+        cancel: Option<&crate::app_jobs::CancellationToken>,
+    ) -> Result<Vec<f32>> {
+        let retargeted = self.retarget_vector_clock(target_output_rate)?;
+        retargeted.synthesize_dry_with_instructions(source, voicing, instructions, cancel)
+    }
+
+    /// Writes a native 32-bit float studio WAV rasterized directly at `target_output_rate` (`96_000` Hz).
+    pub fn write_dry_wav_for_source_at_rate(
+        &self,
+        source: &crate::studio_catalog::SourceEntry,
+        target_output_rate: u32,
+        path: &Path,
+    ) -> Result<()> {
+        let retargeted = self.retarget_vector_clock(target_output_rate)?;
+        let y = retargeted.synthesize_dry_for_source(source)?;
+        write_dry_samples(target_output_rate, &y, path)
     }
 
     fn synthesize_non_voice_dry_cancellable(
@@ -9467,5 +9646,180 @@ mod source_regen_tests {
             cents_diff(peak_target_hz, 466.164).abs() < 35.0,
             "Rendered PCM fundamental ({peak_target_hz:.2} Hz) must honor explicit out-of-scale target_hz=466.164 Hz under A1"
         );
+    }
+
+    #[test]
+    fn retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz() {
+        let sources = crate::studio_catalog::source_catalog();
+        let flute = sources
+            .iter()
+            .find(|s| {
+                source_analysis_capability(s) == SourceAnalysisCapability::WoodwindReedPitched
+            })
+            .expect("woodwind source");
+
+        let hop_s = 0.010;
+        let frames = 41;
+        let perf_16k = Performance {
+            rate: 16_000,
+            samples: 8_000, // 0.5 s at 16 kHz
+            hop_s,
+            notes: vec![Note {
+                string_id: Some(0),
+                re_picks: None,
+                start: 0.05,
+                end: 0.45,
+                hz: vec![440.0; frames],
+                level_steps: vec![0.18; frames],
+                _accent: None,
+                shape: Shape::default(),
+            }],
+            frame_evidence: Vec::new(),
+            voice_track: None,
+        };
+
+        let y_16k = perf_16k.synthesize_dry_for_source(flute).unwrap();
+        let y_96k = perf_16k
+            .synthesize_dry_with_instructions_at_rate(
+                flute,
+                &VoicingControls::default(),
+                None,
+                96_000,
+                None,
+            )
+            .unwrap();
+        assert_eq!(y_16k.len(), 8_000);
+        assert_eq!(y_96k.len(), y_16k.len() * 6);
+        assert!(y_96k.iter().all(|s| s.is_finite()));
+        let rms_96k = (y_96k
+            .iter()
+            .map(|&s| f64::from(s) * f64::from(s))
+            .sum::<f64>()
+            / y_96k.len() as f64)
+            .sqrt();
+        assert!(
+            rms_96k > 1e-4,
+            "expected finite non-zero 96 kHz energy, got {rms_96k}"
+        );
+        assert_eq!(perf_16k.rate, 16_000);
+        assert_eq!(perf_16k.hop_s, hop_s);
+    }
+
+    #[test]
+    fn vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato() {
+        let hop_s = 0.004;
+        let start_s = 0.10;
+        let frames = 80;
+        let orig_hz: Vec<f64> = (0..frames)
+            .map(|k| {
+                let t = (k as f64) * hop_s;
+                let vib_cents = 30.0 * (TAU * 6.0 * t).sin();
+                440.0 * 2.0_f64.powf(vib_cents / 1200.0)
+            })
+            .collect();
+        let end_s = start_s + ((frames - 1) as f64) * hop_s;
+
+        let mut perf = Performance {
+            rate: 48_000,
+            samples: 48_000,
+            hop_s,
+            notes: vec![Note {
+                string_id: Some(0),
+                re_picks: None,
+                start: start_s,
+                end: end_s,
+                hz: orig_hz.clone(),
+                level_steps: vec![0.20; frames],
+                _accent: None,
+                shape: Shape::default(),
+            }],
+            frame_evidence: Vec::new(),
+            voice_track: None,
+        };
+
+        let shifted_spine = sc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&[
+            (start_s, 880.0),
+            (0.5 * (start_s + end_s), 880.0),
+            (end_s, 880.0),
+        ])
+        .expect("spine curve");
+        let tilt_curve = sc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&[
+            (start_s, -6.0),
+            (end_s, -6.0),
+        ])
+        .expect("tilt curve");
+        let bloom_curve = sc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&[
+            (start_s, 0.0),
+            (end_s, 6.0),
+        ])
+        .expect("bloom curve");
+
+        let ev_sha = perf.evidence_sha256().unwrap();
+        let mut instr = DryRenderInstructions::new(ev_sha.clone());
+        let patch = NoteEditPatch {
+            index: 0,
+            vector_curves: Some(sc_reperform::vector_bezier::NoteVectorBezierPatch {
+                pitch_spine_hz: Some(shifted_spine),
+                vibrato_micro_scale: Some(1.0),
+                harmonic_tilt_db_per_oct: Some(tilt_curve),
+                timbre_bloom_gain_db: Some(bloom_curve),
+                tail_heal_extension_s: Some(0.08),
+                tail_heal_decay_db: None,
+            }),
+            ..Default::default()
+        };
+        instr.upsert_patch(&perf, patch.clone()).unwrap();
+        // Verify DryRenderInstructions v1 baseline stays at version 1 and round-trips vector_curves.
+        assert_eq!(instr.version, DRY_RENDER_INSTRUCTIONS_VERSION);
+        assert_eq!(instr.note_patches.len(), 1);
+        assert!(instr.note_patches[0].vector_curves.is_some());
+
+        let orig_decomp =
+            sc_reperform::vector_bezier::decompose_note_pitch_spine(&orig_hz, start_s, hop_s, 5)
+                .expect("orig decomp");
+        perf.apply_note_patches(&[patch]).unwrap();
+        let edited = &perf.notes[0];
+        // Original frames shifted up ~1 octave (880 Hz) while retaining exact micro-vibrato residual.
+        let mut min_hz = f64::INFINITY;
+        let mut max_hz = f64::NEG_INFINITY;
+        for (k, &orig) in orig_hz.iter().enumerate() {
+            let shifted = edited.hz[k];
+            min_hz = min_hz.min(shifted);
+            max_hz = max_hz.max(shifted);
+            let expected_res = 880.0 * 2.0_f64.powf(orig_decomp.micro_residual_cents[k] / 1200.0);
+            let res_err = (1200.0 * (shifted / expected_res).log2()).abs();
+            assert!(
+                res_err < 0.05,
+                "expected frame {k} to preserve exact micro-residual, got err={res_err:.4}c"
+            );
+            let err_from_octave = (1200.0 * (shifted / (orig * 2.0)).log2()).abs();
+            let bound = if (10..(frames - 10)).contains(&k) {
+                20.0
+            } else {
+                35.0
+            };
+            assert!(
+                err_from_octave < bound,
+                "expected frame {k} near 2x orig vibrato pitch (< {bound:.0}c), got err={err_from_octave:.2}c"
+            );
+        }
+        let vib_span_cents = 1200.0 * (max_hz / min_hz).log2();
+        assert!(
+            vib_span_cents > 40.0,
+            "expected preserved vibrato excursion > 40c, got {vib_span_cents:.2}c"
+        );
+        // Harmonic tilt populated mode_weights[2] = -6 dB (0.5x).
+        let w2 = edited.shape.mode_weights.get(&2).copied().unwrap_or(1.0);
+        assert!(
+            (w2 - 0.501_187).abs() < 0.01,
+            "expected -6 dB tilt on H2, got {w2}"
+        );
+        // Bloom curve boosted end of original envelope by ~+6 dB (~2x).
+        assert!(edited.level_steps[frames - 1] > edited.level_steps[0] * 1.8);
+        // Tail-heal appended 20 hops (0.08 s / 0.004 s) and extended note.end.
+        assert_eq!(edited.hz.len(), frames + 20);
+        assert_eq!(edited.level_steps.len(), frames + 20);
+        assert!((edited.end - (end_s + 0.08)).abs() < 1e-6);
+        assert!(edited.level_steps.last().copied().unwrap_or(1.0) < 1e-9);
     }
 }

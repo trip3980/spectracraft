@@ -151,15 +151,17 @@ impl TransportController {
         #[cfg(all(test, target_os = "windows"))]
         {
             let _ = (rate, samples, start_sample, end_sample, start_s);
-            return Err("Audio output skipped in headless Windows unit tests".to_owned());
+            Err("Audio output skipped in headless Windows unit tests".to_owned())
         }
         #[cfg(not(all(test, target_os = "windows")))]
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            AudioPlayback::play_mono_slice(rate, samples, start_sample, end_sample, start_s)
-        })) {
-            Ok(Ok(playback)) => Ok(playback),
-            Ok(Err(err)) => Err(format!("Audio output unavailable ({err})")),
-            Err(_) => Err("Audio output driver panicked during initialization".to_owned()),
+        {
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                AudioPlayback::play_mono_slice(rate, samples, start_sample, end_sample, start_s)
+            })) {
+                Ok(Ok(playback)) => Ok(playback),
+                Ok(Err(err)) => Err(format!("Audio output unavailable ({err})")),
+                Err(_) => Err("Audio output driver panicked during initialization".to_owned()),
+            }
         }
     }
 

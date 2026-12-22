@@ -6,19 +6,27 @@ SpectraCraft uses crates from [`storytold/craft-libs`](https://github.com/storyt
 
 ## 1. Current Pinned Dependencies
 
-Declared in root `Cargo.toml` under `[workspace.dependencies]` (inherited by `spectracraft-mono/Cargo.toml`, and allowed in both `spectracraft-mono/deny.toml` and root `deny.toml` under `[sources].allow-git`):
+Declared in root `Cargo.toml` under `[workspace.dependencies]` (and mirrored in `apps/spectracraft-gpui/Cargo.toml` and `src-tauri/Cargo.toml`; allowed in both `spectracraft-mono/deny.toml` and root `deny.toml` under `[sources].allow-git`):
 
 ```toml
-craft-atomic    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
-craft-docx      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
-craft-midi      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
-craft-pdf       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
-craft-settings  = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
-craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-atomic    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-audio-dsp = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-docpath   = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-docx      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-ease      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5", features = ["serde"] }
+craft-geom      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-midi      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5", default-features = false }
+craft-naming    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-pathops   = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-pdf       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5", default-features = false }
+craft-settings  = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-zip       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5", default-features = false }
 ```
 
 - **Never track a floating branch** (`branch = "main"` is forbidden).
-- **Strict GPUI Framework Guardrail**: Never link `craft-ui`, `craft-ui-*`, `craft-window`, or any `features = ["ui"]` from `craft-libs` (upstream `craft-ui` targets `egui`/`eframe`). SpectraCraft's sole native desktop (`apps/spectracraft-gpui`) stays 100% on Zed's **GPUI**.
+- **Strict GPUI Framework Guardrail**: Never link `craft-theme`, `craft-theme-*`, `craft-behavior`, `craft-layers`, `craft-menu`, `craft-ui`, `craft-ui-*`, `craft-window`, `storytold/artcraft`, or any `features = ["ui"]` / `["egui"]` from `craft-libs` (`craft-theme` pulls `ecolor = "0.37"` unconditionally; upstream `craft-ui` targets `egui`/`eframe`). SpectraCraft's sole native desktop (`apps/spectracraft-gpui`) stays 100% on Zed's **GPUI**, with design tokens ported directly into `apps/spectracraft-gpui/src/theme.rs`.
+- **Never import `craft-math` for audio DSP or curves**: `craft-math` is strictly the OOXML/OMML/LaTeX equation tree used transitively by `craft-wordmodel` and `craft-docx`.
 - `storytold/craft-libs` does not currently publish semver Git tags; therefore pins use an explicit commit `rev`. Once release tags exist (e.g. `v0.1.0`), replace `rev = "..."` with `tag = "v0.1.0"`.
 - Builds never auto-update `craft-libs` and never fail merely because a newer tag or commit exists upstream.
 
@@ -26,24 +34,33 @@ craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craf
 
 ## 2. Thin Compatibility Isolation Surfaces (`report_export.rs` & `settings_store.rs`)
 
-All direct calls into `craft-libs` crates are isolated inside two thin internal wrapper modules:
-- **`spectracraft-mono/src/report_export.rs`** — isolates `craft_pdf`, `craft_atomic`, `craft_wordmodel` + `craft_docx` (feature `docx`), and `craft_midi`.
-- **`spectracraft-mono/src/settings_store.rs`** — isolates `craft_settings` (local, versioned, uncommitted `config.toml` that preserves unknown ArtCraft suite keys).
-
-No other SpectraCraft module imports `craft_pdf`, `craft_atomic`, `craft_wordmodel`, `craft_docx`, `craft_midi`, or `craft_settings`.
+All direct calls into `craft-libs` crates are isolated inside thin domain-boundary modules:
+- **`spectracraft-mono/src/report_export.rs`** — isolates `craft_pdf`, `craft_atomic`, `craft_wordmodel` + `craft_docx` (feature `docx`), `craft_midi`, plus thin wrappers for `craft_naming` and `craft_docpath`.
+- **`spectracraft-mono/src/settings_store.rs`** — isolates `craft_settings` and `craft_naming::replace_reserved` for preset names.
+- **`spectracraft-mono/src/metrics.rs` & `room_bench.rs`** (feature `loudness`) — isolates `craft_audio_dsp::loudness::LoudnessMeter` (replacing external `ebur128 = "=0.1.10"`).
+- **`spectracraft-mono/src/platform.rs`** — isolates `craft_docpath` for safe local/URL asset path validation.
+- **`spectracraft-mono/src/bench.rs`** (feature `bench`) — isolates `craft_zip::{has_traversal_component, sanitize_path}` alongside unified `zip = "=9.8.2"`.
+- **`crates/sc-reperform/src/vector_bezier.rs`** — isolates `craft_geom`, `craft_pathops`, and `craft_ease` for Base-Spine + Micro-Residual note curves.
 
 ### Exact Upstream Symbols Currently Consumed
 
 | Crate | Wrapper Module | Symbols Consumed |
 | --- | --- | --- |
 | `craft-pdf` (`default-features = false`) | `report_export.rs` | `craft_pdf::classic::Writer::{with_capacity, object, stream, finish}`, `craft_pdf::classic::Error` |
-| `craft-atomic` | `report_export.rs` | `craft_atomic::{atomic_write, write_new}` |
+| `craft-atomic` | `report_export.rs` | `craft_atomic::{atomic_write, write_new, written_but_not_flushed}` |
+| `craft-audio-dsp` (feature `loudness`) | `metrics.rs`, `room_bench.rs` | `craft_audio_dsp::loudness::LoudnessMeter::{new, process_interleaved, end_program, integrated, max_short_term, loudness_range, true_peak_dbtp}` |
+| `craft-docpath` | `report_export.rs`, `platform.rs` | `craft_docpath::{classify, is_local, resolve_absolute, read_file_url, PathKind}` |
+| `craft-ease` (feature `serde`) | `crates/sc-reperform/src/vector_bezier.rs` | `craft_ease::{CustomEase, EasePoint, Vec2, MAX_EASE_POINTS, MAX_EASE_Y}` |
+| `craft-geom` | `crates/sc-reperform/src/vector_bezier.rs` | `craft_geom::{Anchor, AnchorKind, CubicBez, Point, Vec2}` |
+| `craft-naming` | `report_export.rs`, `settings_store.rs` | `craft_naming::{replace_reserved, split_ext}` |
+| `craft-pathops` | `crates/sc-reperform/src/vector_bezier.rs` | `craft_pathops::fit_cubics_through` |
 | `craft-wordmodel` (default feature `docx`) | `report_export.rs` | `craft_wordmodel::{Document, CoreProps, Block, Paragraph, ParaProps, CharProps, Rgb, TextColor, Table, Row, Cell, para_block}` |
 | `craft-docx` (default feature `docx`) | `report_export.rs` | `craft_docx::{set_application_name, write, read, DocxError}` |
 | `craft-midi` (`default-features = false`) | `report_export.rs` | `craft_midi::{PPQ, Smf, SmfTrack, Sequence, Note, write_smf, read_smf}` |
 | `craft-settings` | `settings_store.rs` | `craft_settings::{Settings, Location, SettingsStore, DocumentMut, MigrateError}` |
+| `craft-zip` (`default-features = false`, feature `bench`) | `bench.rs` | `craft_zip::{has_traversal_component, sanitize_path}` |
 
-If a future `craft-libs` release changes any of these signatures, only `report_export.rs` or `settings_store.rs` needs to be adapted; the blind report analyzer (`technical_report.rs`), Stage 1 dry physics (`string_state.rs`, `reperform.rs`), pipeline (`pipeline.rs`), native GPUI desktop (`apps/spectracraft-gpui`), and CLI (`spectracraft-qa.rs`) remain untouched.
+If a future `craft-libs` release changes any of these signatures, only the corresponding wrapper module needs to be adapted; Stage 1 dry physics (`string_state.rs`, `reperform.rs`), pipeline (`pipeline.rs`), native GPUI desktop (`apps/spectracraft-gpui`), and CLI (`spectracraft-qa.rs`) remain untouched.
 
 ---
 
@@ -58,11 +75,11 @@ On startup (opt-in via `settings.updates.check_on_launch` in local `config.toml`
 
 ---
 
-### Optional `bench` Feature Advisory Review (`RUSTSEC-2026-0429` Historical / `zip = 9.9.0`)
+### Optional `bench` Feature Advisory Review (`RUSTSEC-2026-0429` Historical / `zip = 9.8.2` + `craft-zip`)
 
-- `zip = "=9.9.0"` (upgraded from historical `=2.4.2` during `F16`) is strictly an optional dependency behind `--features bench` (never compiled into default CLI, QA, native desktop, or Tauri 2 builds).
+- `zip = "=9.8.2"` (`default-features = false, features = ["deflate-flate2"]`, aligned with `craft-zip` on `flate2/rust_backend` to eliminate the duplicate `zip 9.9.0` / `zlib-rs` split) is strictly an optional dependency behind `--features bench` (never compiled into default CLI, QA, native desktop, or Tauri 2 builds).
 - Historical `RUSTSEC-2026-0429` affected `ZipArchive::extract`, which SpectraCraft **never calls** (`spectracraft-mono/src/bench.rs` only streams individual allowlisted WAV entries in memory).
-- Defense-in-depth bounds enforced in `spectracraft-mono/src/bench.rs`: `MAX_ARCHIVE_ENTRIES = 4096`, per-entry `Read::take(64 MiB)`, shared cumulative archive budget `256 MiB`, and strict rejection of absolute/parent-traversal paths.
+- Defense-in-depth bounds enforced in `spectracraft-mono/src/bench.rs`: `MAX_ARCHIVE_ENTRIES = 4096`, per-entry `Read::take(64 MiB)`, shared cumulative archive budget `256 MiB`, null-byte rejection, and `craft_zip::{has_traversal_component, sanitize_path}`.
 
 From the CLI, run the read-only informational checker (never modifies files or fails builds):
 
@@ -84,13 +101,14 @@ git ls-remote --tags --heads https://github.com/storytold/craft-libs.git
 
 ### Step 2 — Deliberate Pin Bump
 
-1. Diff upstream changes for the exact consumed symbols listed in Section 2 (`crates/pdf/src/classic.rs`, `crates/atomic/src/lib.rs`, `crates/wordmodel/src/`, `crates/docx/src/`, `crates/midi/src/`, `crates/settings/src/lib.rs`).
-2. Update the explicit `tag = "vX.Y.Z"` (or `rev = "<commit>"`) for `craft-pdf`, `craft-atomic`, `craft-wordmodel`, `craft-docx`, `craft-midi`, and `craft-settings` in root `Cargo.toml` (`[workspace.dependencies]`, plus `src-tauri/Cargo.toml`) and update `CRAFT_LIBS_PIN_KIND` / `CRAFT_LIBS_PIN` in `spectracraft-mono/src/report_export.rs`.
-3. Refresh the lockfile deliberately:
+1. Diff upstream changes for the exact consumed symbols listed in Section 2 (`crates/{atomic,audio-dsp,docpath,docx,ease,geom,midi,naming,pathops,pdf,settings,wordmodel,zip}`).
+2. Update the explicit `tag = "vX.Y.Z"` (or `rev = "<commit>"`) for all 13 headless `craft-*` crates across all **three** manifests: root `Cargo.toml`, `apps/spectracraft-gpui/Cargo.toml`, and `src-tauri/Cargo.toml`, and update `CRAFT_LIBS_PIN_KIND` / `CRAFT_LIBS_PIN` in `spectracraft-mono/src/report_export.rs`.
+3. Refresh the root and `src-tauri` lockfiles deliberately (never run `cargo` on `apps/spectracraft-gpui` inside the 4 GB container; CI checks the standalone desktop manifest separately):
    ```sh
-   cargo update -p craft-pdf -p craft-atomic -p craft-wordmodel -p craft-docx -p craft-midi -p craft-settings
+   cargo update -p craft-atomic -p craft-audio-dsp -p craft-docpath -p craft-docx -p craft-ease -p craft-geom -p craft-midi -p craft-naming -p craft-pathops -p craft-pdf -p craft-settings -p craft-wordmodel -p craft-zip
+   cargo update --manifest-path src-tauri/Cargo.toml -p craft-atomic -p craft-audio-dsp -p craft-docpath -p craft-docx -p craft-ease -p craft-geom -p craft-midi -p craft-naming -p craft-pathops -p craft-pdf -p craft-settings -p craft-wordmodel -p craft-zip
    ```
-4. If an upstream API changed, update only `spectracraft-mono/src/report_export.rs` or `spectracraft-mono/src/settings_store.rs`. Do not touch Stage 1 dry physics (`string_state.rs`, `reperform.rs`, `cue_passes.rs`).
+4. If an upstream API changed, update only the corresponding wrapper module (`report_export.rs`, `settings_store.rs`, `metrics.rs`, `room_bench.rs`, `platform.rs`, `bench.rs`, or `crates/sc-reperform/src/vector_bezier.rs`). Do not touch Stage 1 dry physics (`string_state.rs`, `reperform.rs`, `cue_passes.rs`).
 
 ### Step 3 — Mandatory Verification Gate (Must Pass 100%)
 
@@ -109,9 +127,9 @@ cargo test --locked --release -p spectracraft-mono --test technical_report_sweep
 cargo test --locked -p spectracraft-mono --lib
 cargo clippy --locked --lib --bins --tests
 
-# 4. Native GPUI desktop check & tests
-cargo check --locked -p spectracraft-gpui
-cargo test --locked -p spectracraft-gpui
+# 4. Standalone native GPUI desktop check & tests (runs on desktop hosts / GitHub CI)
+cargo check --manifest-path apps/spectracraft-gpui/Cargo.toml --locked
+cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml --locked
 ```
 
 Finally, verify in the native GPUI desktop workstation (`apps/spectracraft-gpui`) that waveform/spectrogram tiles, PDF export (`craft-pdf`), DOCX export (`craft-docx`), and Markdown fallback remain readable.
@@ -125,16 +143,22 @@ If SpectraCraft later shares document models, timelines, preferences, or desktop
 | Shared Crate | Domain | Current Status | Integration Guidance |
 | --- | --- | --- | --- |
 | `craft-pdf` | Dark-mode PDF white papers & embedded plots | **Active** (`report_export.rs`) | Keep all calls behind `report_export.rs`. |
-| `craft-atomic` | Crash-safe atomic file writes | **Active** (`report_export.rs`) | Route all WAV/JSON/PDF/DOCX/MIDI/MD writes through `report_export::atomic_write_bytes`. |
+| `craft-atomic` | Crash-safe atomic file writes (with `written_but_not_flushed`) | **Active** (`report_export.rs`) | Route all WAV/JSON/PDF/DOCX/MIDI/MD writes through `report_export::atomic_write_bytes`. |
+| `craft-audio-dsp` | Pure-Rust BS.1770-4 / EBU R128 loudness metering | **Active** (`metrics.rs`, `room_bench.rs`, feature `loudness`) | Replaces external `ebur128 = "=0.1.10"`; never alters Stage 1 dry physics invariants. |
+| `craft-docpath` | Safe local/URL path classification & resolution | **Active** (`report_export.rs`, `platform.rs`) | Blocks UNC/SMB/ADS/non-file schemes on project & DAW paths. |
 | `craft-wordmodel` | Shared structured document model | **Active** (`report_export.rs`, feature `docx`) | Builds structured headings, metadata, and tables for native OOXML `.docx` reports. |
 | `craft-docx` | Word (`.docx`) export | **Active** (`report_export.rs`, feature `docx`) | Exports OOXML `.docx` white papers natively; minimal `--no-default-features` C-ABI builds keep Markdown fallback. |
+| `craft-ease` | Normalized easing curves (`CustomEase`, `EasePoint`) | **Active** (`crates/sc-reperform/src/vector_bezier.rs`) | Encodes time-monotonic curve envelopes with `serde` support. |
+| `craft-geom` | 2D anchors, cubic Beziers, and geometry types | **Active** (`crates/sc-reperform/src/vector_bezier.rs`) | Stores Base-Spine + Micro-Residual note curves (`Anchor`, `CubicBez`, `Point`). |
 | `craft-midi` | Standard MIDI File (960-PPQ SMF) cues | **Active** (`report_export.rs`) | Emits sample-accurate SMF Format-1 `cues-markers.mid` files in DAW interchange bundles. |
+| `craft-naming` | Cross-platform filename/preset sanitization | **Active** (`report_export.rs`, `settings_store.rs`) | Replaces reserved OS characters via `craft_naming::replace_reserved`. |
+| `craft-pathops` | Cubic Bezier fitting (`fit_cubics_through`) | **Active** (`crates/sc-reperform/src/vector_bezier.rs`) | Fits clean macro pitch spines without over-smoothing micro-vibrato. |
+| `craft-zip` | Safe archive path checks (aligned on `zip 9.8.2`) | **Active** (`bench.rs`, feature `bench`) | Replaces hand-rolled `..` checks and shares one `zip 9.8.2` + `flate2/rust_backend`. |
 | `craft-timeline` | Shared timeline tracks, clips, markers | Stable future integration point | Adopt headless models only (never `features = ["ui"]`) if SpectraCraft expands into multi-clip timelines. |
-| `craft-ui` | Shared ArtCraft desktop widgets & theme | **Excluded** (native desktop uses GPUI) | Strictly keep desktop UI on Zed **GPUI** (`apps/spectracraft-gpui`); never link `craft-ui*`, `craft-window`, or `egui`/`eframe`. |
+| `craft-ui` / `craft-theme` | Shared ArtCraft desktop widgets & theme | **Excluded** (native desktop uses GPUI) | Strictly keep desktop UI on Zed **GPUI** (`apps/spectracraft-gpui`); never link `craft-theme*`, `craft-ui*`, `craft-window`, `storytold/artcraft`, or `egui`/`eframe`. Brutalist tokens ported directly into `apps/spectracraft-gpui/src/theme.rs`. |
 | `craft-settings` | Cross-app settings, preferences & `PresetFolder` | **Active** (`settings_store.rs`) | Stores local uncommitted `config.toml` (`SettingsStore` schema v2 with `WorkspacePrefs` & `ReconstructDefaults`) and named Stage 1 JSON presets via `craft_settings::presets::PresetFolder` (`<settings_dir>/presets/reconstruct/`). |
-| `craft-audio` / `craft-audio-dsp` | Shared audio container / utility DSP | Evaluate selectively | Never replace or alter SpectraCraft Stage 1 dry physics invariants. |
-| `craft-time` / `craft-tracked` / `craft-geom` | Generic rational time, dirty-tracking, 2D primitives | Inspected (`e9331148...`, Checkpoint8, Checkpoint9 & `record_revision: 16`) — not linked | Not added to `Cargo.toml` during Checkpoint8/Checkpoint9/`rev 16` so `Cargo.lock` (`abca9566...`) and `src-tauri/Cargo.lock` (`95da492d...`) stay byte-identical; SpectraCraft sample-frame indices (`u64` / `SampleRange`), `SessionEpoch` CAS, and revision-bound `ArtifactMeasurement` + `bridge.get_or_request_measurement` + `AppSession` (`metrics.rs`, `inspector.rs`, `app.rs`) were reused directly for 6-stage pitch lineage without introducing parallel caches or `craft-libs` F0 crates (`docs/checkpoints/checkpoint9/RESEARCH_AND_ARTCRAFT_DECISIONS.md`). |
-| `storytold/craft-anything` (`43e0021289ee69ab641e5c24d32f6e13f21a1102`) | Binary/format reverse-engineering & `egui` desktop (`crates/{ai,analysis,disasm,engine,engines,evidence,formats,js,mcp,platform,setup,testkit,ui-egui}`) | Inspected (`SC-CRAFT-01`, Checkpoint8, Checkpoint9 & `record_revision: 16`) — **Excluded** | Targets general binary disassembly/format inspection + `egui-wgpu` UI; zero crates imported into SpectraCraft's single-source audio DSP core or Zed GPUI desktop. |
+| `craft-math` | OOXML/OMML/LaTeX equation tree | **Do not import for DSP** | Used transitively by `craft-wordmodel` / `craft-docx` only. |
+| `storytold/craft-anything` (`43e0021289ee69ab641e5c24d32f6e13f21a1102`) | Binary/format reverse-engineering & `egui` desktop | Inspected (`SC-CRAFT-01`) — **Excluded** | Targets general binary disassembly/format inspection + `egui-wgpu` UI; zero crates imported. |
 
 ---
 

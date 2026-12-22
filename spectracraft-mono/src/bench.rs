@@ -56,7 +56,10 @@ fn read_entry_bounded<R: Read + std::io::Seek>(
     name: &str,
     remaining_budget: &mut u64,
 ) -> Result<Vec<u8>> {
-    if name.contains("..") || name.starts_with('/') || name.contains('\0') {
+    if name.contains('\0')
+        || craft_zip::has_traversal_component(name)
+        || craft_zip::sanitize_path(name).is_none()
+    {
         return Err("Unsafe benchmark archive entry path".into());
     }
     let file = archive.by_name(name)?;

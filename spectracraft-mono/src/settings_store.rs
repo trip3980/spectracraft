@@ -203,11 +203,15 @@ pub struct ReconstructPreset {
 
 impl ReconstructPreset {
     pub fn sanitized(mut self) -> Self {
-        self.label = self
+        let cleaned: String = self
             .label
             .trim()
             .chars()
             .filter(|c| !c.is_control())
+            .take(64)
+            .collect();
+        self.label = craft_naming::replace_reserved(&cleaned)
+            .chars()
             .take(64)
             .collect();
         if self.label.is_empty() {

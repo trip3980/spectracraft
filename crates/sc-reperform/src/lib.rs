@@ -7,3 +7,4 @@ pub use sc_core::{digest, dsp, valid_rate, CancellationToken, Result};
 pub mod region_edit;
 pub mod reperform;
 pub mod string_state;
+pub mod vector_bezier;

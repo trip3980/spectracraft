@@ -35,10 +35,15 @@ pub fn convolve(x: &[f64], h: &[f64]) -> Vec<f64> {
     a[..len].iter().map(|v| v.re / n as f64).collect()
 }
 pub fn meter(x: &[f64], rate: u32) -> Result<(f64, f64)> {
-    let mut m = ebur128::EbuR128::new(1, rate, ebur128::Mode::I | ebur128::Mode::TRUE_PEAK)?;
-    m.add_frames_f64(x)?;
-    let l = m.loudness_global()?;
-    let peak = 20. * m.true_peak(0)?.max(1e-20).log10();
+    if rate < 1_000 {
+        return Err("Unsupported sample rate for loudness meter".into());
+    }
+    let mut m = craft_audio_dsp::loudness::LoudnessMeter::new(f64::from(rate), 1);
+    let mono_f32: Vec<f32> = x.iter().map(|&v| v as f32).collect();
+    m.process_interleaved(&mono_f32);
+    m.end_program();
+    let l = m.integrated();
+    let peak = m.true_peak_dbtp();
     if !l.is_finite() {
         return Err("No gated loudness for silent/short input".into());
     }
@@ -231,7 +236,7 @@ fn matched_export(
     }
     write_wav(&folder.join("comparison.wav"), &clips)?;
     Ok(
-        serde_json::json!({"target_lufs":target,"clips":rows,"meter":"ebur128 0.1.10 Rust; no external executable"}),
+        serde_json::json!({"target_lufs":target,"clips":rows,"meter":"craft-audio-dsp 0.1.0 Rust; no external executable"}),
     )
 }
 pub fn capture_experiments(input: &Path, out: &Path) -> Result<serde_json::Value> {

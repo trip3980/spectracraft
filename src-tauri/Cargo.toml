@@ -5,12 +5,19 @@ repository = "https://github.com/trip3980/spectracraft"
 rust-version = "1.95"
 
 [workspace.dependencies]
-craft-atomic = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
-craft-docx = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
-craft-midi = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
-craft-pdf = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913", default-features = false }
-craft-settings = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
-craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "e9331148a476be40bbef463848ad81d11f7d8913" }
+craft-atomic    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-audio-dsp = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-docpath   = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-docx      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-ease      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5", features = ["serde"] }
+craft-geom      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-midi      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5", default-features = false }
+craft-naming    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-pathops   = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-pdf       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5", default-features = false }
+craft-settings  = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5" }
+craft-zip       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "96cf105d3ab38cb435426856d7dc7daa442517b5", default-features = false }
 hound = "=3.5.1"
 rustfft = "=6.4.1"
 serde = { version = "=1.0.228", features = ["derive"] }

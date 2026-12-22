@@ -17,15 +17,18 @@ sc-core.workspace = true
 sc-reperform.workspace = true
 sc-instruments.workspace = true
 craft-atomic.workspace = true
+craft-audio-dsp = { workspace = true, optional = true }
+craft-docpath.workspace = true
 craft-docx = { workspace = true, optional = true }
 craft-midi = { workspace = true, default-features = false }
+craft-naming.workspace = true
 craft-pdf = { workspace = true, default-features = false }
 craft-settings.workspace = true
 craft-wordmodel = { workspace = true, optional = true }
-zip = { version = "=9.9.0", default-features = false, features = ["deflate"], optional = true }
+craft-zip = { workspace = true, optional = true }
+zip = { version = "=9.8.2", default-features = false, features = ["deflate-flate2"], optional = true }
 quick-xml = { version = "=0.41.0", optional = true }
 claxon = { version = "=0.4.3", optional = true }
-ebur128 = { version = "=0.1.10", optional = true }
 hound.workspace = true
 rustfft.workspace = true
 serde.workspace = true
@@ -36,8 +39,8 @@ rodio = { version = "=0.20.1", default-features = false, optional = true }
 [features]
 default = ["docx"]
 docx = ["dep:craft-wordmodel", "dep:craft-docx"]
-loudness = ["dep:ebur128"]
-bench = ["dep:zip", "dep:quick-xml", "dep:claxon", "loudness"]
+loudness = ["dep:craft-audio-dsp"]
+bench = ["dep:zip", "dep:craft-zip", "dep:quick-xml", "dep:claxon", "loudness"]
 playback = ["dep:rodio"]
 dialogs = ["dep:rfd"]
 plugin-ffi = []

@@ -14,6 +14,7 @@ use crate::audio_canvas::{
 };
 use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
 use crate::inspector::render_inspector;
+use crate::theme;
 use crate::transport::TransportController;
 use gpui::{
     App, Bounds, Context, FocusHandle, Focusable, IntoElement, KeyBinding, MouseButton,
@@ -2933,27 +2934,31 @@ impl SpectraCraftGpuiApp {
             .py(px(4.0))
             .rounded(px(3.0))
             .bg(if disabled {
-                rgb(0x121417)
+                theme::bg()
             } else if active {
                 rgb(0x1c2b42)
             } else {
-                rgb(0x171a1f)
+                theme::panel()
             })
             .border_1()
-            .border_color(if active { rgb(0x2d81ff) } else { rgb(0x232730) })
+            .border_color(if active {
+                theme::accent()
+            } else {
+                theme::line()
+            })
             .text_xs()
             .text_color(if disabled {
-                rgb(0x5c6270)
+                theme::faint()
             } else if active {
-                rgb(0x9ec5ff)
+                theme::accent_ink()
             } else {
-                rgb(0xdbe0ea)
+                theme::ink()
             })
             .child(label.into());
         if !disabled {
             el = el
                 .cursor_pointer()
-                .hover(|s| s.bg(rgb(0x21262e)).border_color(rgb(0x2d81ff)))
+                .hover(|s| s.bg(theme::controls()).border_color(theme::accent()))
                 .on_click(cx.listener(move |this, _, _, cx| on_click(this, cx)));
         }
         el
@@ -2972,22 +2977,22 @@ impl SpectraCraftGpuiApp {
             .py(px(5.0))
             .rounded(px(3.0))
             .bg(if disabled {
-                rgb(0x171a1f)
+                theme::panel()
             } else {
-                rgb(0x2d81ff)
+                theme::accent()
             })
             .border_1()
             .border_color(if disabled {
-                rgb(0x232730)
+                theme::line()
             } else {
-                rgb(0x2d81ff)
+                theme::accent()
             })
             .text_xs()
             .font_weight(gpui::FontWeight::SEMIBOLD)
             .text_color(if disabled {
-                rgb(0x5c6270)
+                theme::faint()
             } else {
-                rgb(0xffffff)
+                theme::ink_strong()
             })
             .child(label.into());
         if !disabled {
@@ -3038,9 +3043,9 @@ impl SpectraCraftGpuiApp {
             .gap(px(4.0))
             .px(px(12.0))
             .py(px(4.0))
-            .bg(rgb(0x121417))
+            .bg(theme::chrome())
             .border_b_1()
-            .border_color(rgb(0x232730));
+            .border_color(theme::line());
         for (id, m) in menus {
             let open = self.open_menu == Some(m);
             bar_row = bar_row.child(Self::header_btn(
@@ -3073,9 +3078,9 @@ impl SpectraCraftGpuiApp {
                 .gap(px(4.0))
                 .px(px(12.0))
                 .py(px(6.0))
-                .bg(rgb(0x171a1f))
+                .bg(theme::panel())
                 .border_b_1()
-                .border_color(rgb(0x2d81ff));
+                .border_color(theme::accent());
             drop_row = match open {
                 WorkspaceMenu::File => drop_row
                     .child(Self::menu_item_btn(
@@ -3578,9 +3583,9 @@ impl SpectraCraftGpuiApp {
             .px(px(8.0))
             .py(px(5.0))
             .rounded(px(3.0))
-            .bg(rgb(0x171a1f))
+            .bg(theme::panel())
             .border_1()
-            .border_color(rgb(0x232730))
+            .border_color(theme::line())
             .child(
                 div()
                     .font_family("Geist Mono")
@@ -3951,9 +3956,9 @@ impl Render for SpectraCraftGpuiApp {
             .justify_between()
             .px(px(12.0))
             .py(px(8.0))
-            .bg(rgb(0x121417))
+            .bg(theme::chrome())
             .border_b_1()
-            .border_color(rgb(0x232730))
+            .border_color(theme::line())
             .child(
                 div()
                     .flex()
@@ -3963,20 +3968,20 @@ impl Render for SpectraCraftGpuiApp {
                         div()
                             .text_sm()
                             .font_weight(gpui::FontWeight::BOLD)
-                            .text_color(rgb(0xe6e8ee))
+                            .text_color(theme::ink_strong())
                             .child("SpectraCraft"),
                     )
                     .child(
                         div()
                             .px(px(6.0))
                             .py(px(1.0))
-                            .rounded(px(3.0))
-                            .bg(rgb(0x171a1f))
+                            .rounded(px(theme::RADIUS_PX))
+                            .bg(theme::panel())
                             .border_1()
-                            .border_color(rgb(0x232730))
+                            .border_color(theme::line())
                             .font_family("Geist Mono")
                             .text_xs()
-                            .text_color(rgb(0x7cc4fa))
+                            .text_color(theme::accent_ink())
                             .child(format!("GPUI ({})", platform::current_platform().label())),
                     )
                     .child(Self::header_btn(
@@ -4198,9 +4203,9 @@ impl Render for SpectraCraftGpuiApp {
             .flex_col()
             .justify_between()
             .p(px(8.0))
-            .bg(rgb(0x121417))
+            .bg(theme::chrome())
             .border_r_1()
-            .border_color(rgb(0x232730))
+            .border_color(theme::line())
             .child(
                 div()
                     .flex()
@@ -4209,10 +4214,10 @@ impl Render for SpectraCraftGpuiApp {
                     .child(
                         div()
                             .p(px(8.0))
-                            .rounded(px(4.0))
-                            .bg(rgb(0x171a1f))
+                            .rounded(px(theme::RADIUS_PX))
+                            .bg(theme::panel())
                             .border_1()
-                            .border_color(rgb(0x232730))
+                            .border_color(theme::line())
                             .flex()
                             .flex_col()
                             .gap(px(4.0))
@@ -4220,7 +4225,7 @@ impl Render for SpectraCraftGpuiApp {
                                 div()
                                     .text_xs()
                                     .font_weight(gpui::FontWeight::SEMIBOLD)
-                                    .text_color(rgb(0xe6e8ee))
+                                    .text_color(theme::ink())
                                     .child("Session Takes"),
                             )
                             .child(Self::header_btn(
@@ -4263,10 +4268,10 @@ impl Render for SpectraCraftGpuiApp {
                     .child(
                         div()
                             .p(px(8.0))
-                            .rounded(px(4.0))
-                            .bg(rgb(0x171a1f))
+                            .rounded(px(theme::RADIUS_PX))
+                            .bg(theme::panel())
                             .border_1()
-                            .border_color(rgb(0x232730))
+                            .border_color(theme::line())
                             .flex()
                             .flex_col()
                             .gap(px(4.0))
@@ -4274,7 +4279,7 @@ impl Render for SpectraCraftGpuiApp {
                                 div()
                                     .text_xs()
                                     .font_weight(gpui::FontWeight::SEMIBOLD)
-                                    .text_color(rgb(0xe6e8ee))
+                                    .text_color(theme::ink())
                                     .child("Pipeline Lineage"),
                             )
                             .child(
@@ -4345,7 +4350,7 @@ impl Render for SpectraCraftGpuiApp {
             .flex_col()
             .p(px(10.0))
             .gap(px(6.0))
-            .bg(rgb(0x0b0c0e))
+            .bg(theme::sunken())
             .child(import_and_cursor_strip)
             .child(
                 div()
@@ -4374,10 +4379,10 @@ impl Render for SpectraCraftGpuiApp {
                 div()
                     .flex_1()
                     .size_full()
-                    .rounded(px(4.0))
+                    .rounded(px(theme::RADIUS_PX))
                     .border_1()
-                    .border_color(rgb(0x232730))
-                    .bg(rgb(0x0b0c0e))
+                    .border_color(theme::line())
+                    .bg(theme::sunken())
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(|this, ev: &MouseDownEvent, _, cx| {
@@ -4405,12 +4410,12 @@ impl Render for SpectraCraftGpuiApp {
                     .px(px(8.0))
                     .py(px(5.0))
                     .rounded(px(3.0))
-                    .bg(rgb(0x121417))
+                    .bg(theme::bg())
                     .border_1()
-                    .border_color(rgb(0x232730))
+                    .border_color(theme::line())
                     .font_family("Geist Mono")
                     .text_xs()
-                    .text_color(rgb(0xd4d7e0))
+                    .text_color(theme::ink())
                     .child(self.status_line.clone())
                     .child(format!(
                         "Jobs: {} active / {} queued | Tiles: {} ({} KB) | FFTs: {}",
@@ -4452,8 +4457,8 @@ impl Render for SpectraCraftGpuiApp {
             .flex()
             .flex_col()
             .size_full()
-            .bg(rgb(0x0b0c0e))
-            .text_color(rgb(0xe6e8ee))
+            .bg(theme::sunken())
+            .text_color(theme::ink())
             .child(header)
             .child(menu_bar);
 

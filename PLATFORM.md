@@ -35,7 +35,7 @@ All five audio stages and their supporting math/catalog modules use only Rust `s
 | Portable Paths & Host Metadata | `platform.rs` (non-feature section) | `std::env::temp_dir()`, OS-appropriate home/app-data paths, quote/tilde path normalization, 5-platform capability descriptor |
 
 ### Sole Native Desktop (`apps/spectracraft-gpui` via GPUI)
-- **Native GPUI Desktop (`apps/spectracraft-gpui`)**: Sole native desktop workstation across Linux, Windows, and macOS (legacy `egui`/`eframe` desktop retired in Stage 3). Built on pinned `gpui` / `gpui_platform` (Metal on macOS, DirectX 11/12 on Windows, Vulkan/Wayland/X11 on Linux) sharing `spectracraft-mono`'s `playback` (`rodio`/`cpal`), `dialogs` (`rfd`), `app_session`, `app_jobs`, `visualization`, and `daw_bridge` modules. Included as an opt-in workspace member (`default-members = ["spectracraft-mono"]`, `apps/spectracraft-gpui/rust-toolchain.toml` at Rust `1.100.0`) sharing the single root `Cargo.lock` while core, mobile (`src-tauri/`), and DAW plugin-host dependency trees stay strictly GPUI-free (`SC-WORKSPACE-01`).
+- **Native GPUI Desktop (`apps/spectracraft-gpui`)**: Sole native desktop workstation across Linux, Windows, and macOS (legacy `egui`/`eframe` desktop retired in Stage 3). Built on pinned `gpui` / `gpui_platform` (Metal on macOS, DirectX 11/12 on Windows, Vulkan/Wayland/X11 on Linux) with ArtCraft brutalist tokens ported into `apps/spectracraft-gpui/src/theme.rs` (zero `egui`/`craft-theme` deps), sharing `spectracraft-mono`'s `playback` (`rodio`/`cpal`), `dialogs` (`rfd`), `app_session`, `app_jobs`, `visualization`, and `daw_bridge` modules. Maintained as an isolated standalone workspace (`exclude = ["apps/spectracraft-gpui"]` in root `Cargo.toml`, `apps/spectracraft-gpui/rust-toolchain.toml` at Rust `1.100.0`) using `--manifest-path apps/spectracraft-gpui/Cargo.toml` so root `Cargo.lock`, mobile (`src-tauri/`), and DAW plugin-host dependency trees stay strictly GPUI-free (`SC-WORKSPACE-01`).
 - **Native Desktop Scope & Responsiveness (Audit H13, M05, M06, H08, F18)**:
   - **Stage 1–4 Controls & Project Bundles**: GPUI provides per-note Stage 1 cue patching (`<`/`>`/`Lvl-`/`Lvl+`/`Re-Pick`), Stage 2 surgical dry region editing, validated native numeric controls for room dimensions (`W`/`D`/`H`), full 3D source coordinates (`X`/`Y`/`Z`), up to 4 multi-mic slots (add/remove/select, `X`/`Y`/`Z` offset, manual `Yaw`/`Pitch` aim override, polar pattern override), 6-face surface material selection backed by `AppSession::set_rig` (`StudioRig::validate`), and atomic `SaveKind::FullSession` project directory save/reopen (`project.json`).
   - **Off-Thread Worker & Cache Refill**: All dialog WAV/Report/DAW/Project/Preset exports and loads execute on `GpuiJobBridge`'s dedicated background utility worker (`UtilityOutcome`), overview visuals automatically refill on bounded LRU cache miss, and shorter excerpts map proportionally to their exact timeline sub-rectangle (`artifact_visible_subrect`) without horizontal stretching.
@@ -74,8 +74,8 @@ sudo apt-get install -y \
   libgtk-3-dev
 
 cargo test --locked
-cargo test --locked -p spectracraft-gpui
-cargo build --locked --release -p spectracraft-gpui
+cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml --locked
+cargo build --manifest-path apps/spectracraft-gpui/Cargo.toml --locked --release
 ```
 
 ### Windows (`x86_64-pc-windows-msvc`)
@@ -83,19 +83,19 @@ Install the **Visual Studio Build Tools** ("Desktop development with C++") and t
 
 ```powershell
 cargo test --locked
-cargo test --locked -p spectracraft-gpui
-cargo build --locked --release -p spectracraft-gpui
+cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml --locked
+cargo build --manifest-path apps/spectracraft-gpui/Cargo.toml --locked --release
 ```
 
-Output executable: `target\release\spectracraft-gpui.exe` (and CLI binaries `spectracraft-mono.exe`, `spectracraft-qa.exe`).
+Output executable: `apps\spectracraft-gpui\target\release\spectracraft-gpui.exe` (and CLI binaries `target\release\spectracraft-mono.exe`, `target\release\spectracraft-qa.exe`).
 
 ### macOS (`aarch64-apple-darwin` / `x86_64-apple-darwin`)
 Install **Xcode Command Line Tools** (`xcode-select --install`). CoreAudio, AppKit, Metal, and `NSOpenPanel`/`NSSavePanel` come from the macOS SDK:
 
 ```zsh
 cargo test --locked
-cargo test --locked -p spectracraft-gpui
-cargo build --locked --release -p spectracraft-gpui
+cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml --locked
+cargo build --manifest-path apps/spectracraft-gpui/Cargo.toml --locked --release
 ```
 
 Output executable: `target/release/spectracraft-gpui` (plus `spectracraft-mono` and `spectracraft-qa`).

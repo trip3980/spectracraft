@@ -352,6 +352,35 @@ pub fn normalize_user_path(raw: &str) -> PathBuf {
     PathBuf::from(unquoted)
 }
 
+/// Validates a local project/DAW asset path or `file://` URL using `craft-docpath`,
+/// rejecting remote UNC/SMB shares, device paths, Windows ADS colons, and non-file schemes.
+pub fn validate_safe_local_asset_path(
+    raw: &str,
+    anchor_doc: Option<&std::path::Path>,
+) -> std::result::Result<PathBuf, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("Empty local asset path".to_owned());
+    }
+    let decoded_owned;
+    let candidate = if trimmed.to_ascii_lowercase().starts_with("file:") {
+        decoded_owned = craft_docpath::read_file_url(trimmed)
+            .map_err(|r| format!("Refused file URL ({r:?})"))?;
+        decoded_owned.as_str()
+    } else {
+        trimmed
+    };
+    if craft_docpath::classify(candidate) != craft_docpath::PathKind::Local
+        || !craft_docpath::is_local(candidate)
+    {
+        return Err(format!(
+            "Refused non-local or unsafe asset path: {candidate}"
+        ));
+    }
+    craft_docpath::resolve_absolute(candidate, anchor_doc)
+        .map_err(|r| format!("Refused asset path ({r:?}): {candidate}"))
+}
+
 /// Clamp an optional `[start_sample, end_sample)` audio playback/viewport slice safely within `total_len`.
 pub fn clamp_playback_slice(
     total_len: usize,

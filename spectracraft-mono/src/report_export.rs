@@ -6,18 +6,16 @@
 //! exposed here. If a future `craft-libs` bump changes an upstream API, only this file needs
 //! to be updated.
 //!
-//! # Exact `craft-libs` API Surface Currently Consumed
-//! - Crate `craft-pdf` (pinned Git rev `e9331148a476be40bbef463848ad81d11f7d8913`, `default-features = false`):
-//!   - `craft_pdf::classic::Writer::{with_capacity, object, stream, finish}`
-//!   - `craft_pdf::classic::Error`
-//! - Crate `craft-atomic` (pinned Git rev `e9331148a476be40bbef463848ad81d11f7d8913`):
-//!   - `craft_atomic::atomic_write(path: &Path, contents: &[u8]) -> std::io::Result<()>`
-//!   - `craft_atomic::write_new(path: &Path, contents: &[u8]) -> std::io::Result<()>`
-//! - Crates `craft-wordmodel` + `craft-docx` (pinned Git rev `e9331148a476be40bbef463848ad81d11f7d8913`, Cargo feature `docx`):
-//!   - `craft_wordmodel::{Block, Cell, CharProps, CoreProps, Document, ParaProps, Paragraph, Rgb, Row, Table, TextColor, para_block}`
-//!   - `craft_docx::{set_application_name, write, read}`
-//! - Crate `craft-midi` (pinned Git rev `e9331148a476be40bbef463848ad81d11f7d8913`, `default-features = false`):
-//!   - `craft_midi::{Note, PPQ, Sequence, Smf, SmfTrack, read_smf, write_smf}`
+//! # Exact `craft-libs` API Surface Currently Consumed (pinned Git rev `96cf105d3ab38cb435426856d7dc7daa442517b5`)
+//! - Crate `craft-pdf` (`default-features = false`): `craft_pdf::classic::Writer::{with_capacity, object, stream, finish}`, `Error`
+//! - Crate `craft-atomic`: `craft_atomic::{atomic_write, write_new, written_but_not_flushed}`
+//! - Crate `craft-audio-dsp` (feature `loudness`): `craft_audio_dsp::loudness::LoudnessMeter`
+//! - Crate `craft-docpath`: `craft_docpath::{PathKind, classify, is_local, read_file_url, resolve_absolute}`
+//! - Crate `craft-naming`: `craft_naming::{NameInput, replace_reserved, split_ext}`
+//! - Crate `craft-zip` (feature `bench`, `default-features = false`): `craft_zip::{has_traversal_component, sanitize_path}`
+//! - Crate `craft-ease` (`features = ["serde"]`), `craft-geom`, `craft-pathops` (via `sc-reperform::vector_bezier`)
+//! - Crates `craft-wordmodel` + `craft-docx` (feature `docx`): `Document`, `CoreProps`, `set_application_name`, `write`, `read`
+//! - Crate `craft-midi` (`default-features = false`): `Note`, `PPQ`, `Sequence`, `Smf`, `SmfTrack`, `read_smf`, `write_smf`
 //!
 //! # UI Framework Guardrail
 //! `craft-ui`, `craft-ui-*`, `craft-window`, and any `egui`/`eframe` features are strictly excluded:
@@ -36,8 +34,8 @@ use std::path::Path;
 
 pub const CRAFT_LIBS_REPO: &str = "https://github.com/storytold/craft-libs";
 pub const CRAFT_LIBS_PIN_KIND: &str = "rev";
-pub const CRAFT_LIBS_PIN: &str = "e9331148a476be40bbef463848ad81d11f7d8913";
-pub const CRAFT_LIBS_PIN_SHORT: &str = "e9331148";
+pub const CRAFT_LIBS_PIN: &str = "96cf105d3ab38cb435426856d7dc7daa442517b5";
+pub const CRAFT_LIBS_PIN_SHORT: &str = "96cf105d";
 
 #[derive(Clone, Debug, Serialize)]
 pub struct CraftLibsPinInfo {
@@ -78,7 +76,11 @@ pub const CRAFT_LIBS_PINS: &[CraftLibsPinInfo] = &[
         pin_kind: CRAFT_LIBS_PIN_KIND,
         pin_value: CRAFT_LIBS_PIN,
         features: "default",
-        symbols_used: &["craft_atomic::atomic_write", "craft_atomic::write_new"],
+        symbols_used: &[
+            "craft_atomic::atomic_write",
+            "craft_atomic::write_new",
+            "craft_atomic::written_but_not_flushed",
+        ],
     },
     CraftLibsPinInfo {
         crate_name: "craft-wordmodel",
@@ -130,6 +132,66 @@ pub const CRAFT_LIBS_PINS: &[CraftLibsPinInfo] = &[
             "craft_settings::DocumentMut",
             "craft_settings::MigrateError",
         ],
+    },
+    CraftLibsPinInfo {
+        crate_name: "craft-audio-dsp",
+        git: CRAFT_LIBS_REPO,
+        pin_kind: CRAFT_LIBS_PIN_KIND,
+        pin_value: CRAFT_LIBS_PIN,
+        features: "optional (feature `loudness`)",
+        symbols_used: &[
+            "craft_audio_dsp::loudness::LoudnessMeter::{new, process_interleaved, end_program, integrated, max_short_term, loudness_range, true_peak_dbtp}",
+        ],
+    },
+    CraftLibsPinInfo {
+        crate_name: "craft-docpath",
+        git: CRAFT_LIBS_REPO,
+        pin_kind: CRAFT_LIBS_PIN_KIND,
+        pin_value: CRAFT_LIBS_PIN,
+        features: "default",
+        symbols_used: &[
+            "craft_docpath::{PathKind, classify, is_local, read_file_url, resolve_absolute}",
+        ],
+    },
+    CraftLibsPinInfo {
+        crate_name: "craft-naming",
+        git: CRAFT_LIBS_REPO,
+        pin_kind: CRAFT_LIBS_PIN_KIND,
+        pin_value: CRAFT_LIBS_PIN,
+        features: "default",
+        symbols_used: &["craft_naming::{NameInput, replace_reserved, split_ext}"],
+    },
+    CraftLibsPinInfo {
+        crate_name: "craft-zip",
+        git: CRAFT_LIBS_REPO,
+        pin_kind: CRAFT_LIBS_PIN_KIND,
+        pin_value: CRAFT_LIBS_PIN,
+        features: "optional (feature `bench`, default-features = false)",
+        symbols_used: &["craft_zip::{has_traversal_component, sanitize_path}"],
+    },
+    CraftLibsPinInfo {
+        crate_name: "craft-ease",
+        git: CRAFT_LIBS_REPO,
+        pin_kind: CRAFT_LIBS_PIN_KIND,
+        pin_value: CRAFT_LIBS_PIN,
+        features: "serde (via sc-reperform)",
+        symbols_used: &["craft_ease::{CustomEase, EasePoint, Handle, MAX_EASE_Y}"],
+    },
+    CraftLibsPinInfo {
+        crate_name: "craft-geom",
+        git: CRAFT_LIBS_REPO,
+        pin_kind: CRAFT_LIBS_PIN_KIND,
+        pin_value: CRAFT_LIBS_PIN,
+        features: "default (via sc-reperform)",
+        symbols_used: &["craft_geom::{Anchor, AnchorKind, CubicBez, Point, Vec2}"],
+    },
+    CraftLibsPinInfo {
+        crate_name: "craft-pathops",
+        git: CRAFT_LIBS_REPO,
+        pin_kind: CRAFT_LIBS_PIN_KIND,
+        pin_value: CRAFT_LIBS_PIN,
+        features: "default (via sc-reperform)",
+        symbols_used: &["craft_pathops::fit_cubics_through"],
     },
 ];
 
@@ -183,30 +245,89 @@ pub const ARTCRAFT_SHARED_INTEGRATION_POINTS: &[ArtCraftSharedCratePoint] = &[
         guidance: "Stores local uncommitted config.toml with atomic saves, backups, defaults, reset, and unknown ArtCraft key preservation.",
     },
     ArtCraftSharedCratePoint {
-        crate_name: "craft-audio / craft-audio-dsp",
-        target_domain: "Shared audio containers & utility DSP",
-        status_in_spectracraft: "Evaluate carefully (never replace SpectraCraft Stage 1 physics)",
-        guidance: "May share I/O or utility wrappers in the future, while preserving SpectraCraft Stage 1 dry physics invariants.",
+        crate_name: "craft-audio-dsp",
+        target_domain: "Zero-dependency BS.1770-4 / EBU R128 loudness metering",
+        status_in_spectracraft: "Active (pinned Git dependency via metrics.rs & room_bench.rs, feature `loudness`)",
+        guidance: "Replaces external ebur128 while preserving SpectraCraft Stage 1 dry physics invariants.",
+    },
+    ArtCraftSharedCratePoint {
+        crate_name: "craft-docpath",
+        target_domain: "Lexical local-path and file:// URL validation",
+        status_in_spectracraft: "Active (pinned Git dependency via report_export.rs & platform.rs)",
+        guidance: "Blocks UNC/SMB, device, ADS, and non-file schemes across project and DAW paths.",
+    },
+    ArtCraftSharedCratePoint {
+        crate_name: "craft-naming",
+        target_domain: "Cross-platform safe filename sanitization",
+        status_in_spectracraft: "Active (pinned Git dependency via report_export.rs & settings_store.rs)",
+        guidance: "Sanitizes user preset and export filenames without OS-reserved characters.",
+    },
+    ArtCraftSharedCratePoint {
+        crate_name: "craft-zip",
+        target_domain: "Untrusted ZIP path-traversal safety & unified zip 9.8.2",
+        status_in_spectracraft: "Active (pinned Git dependency via bench.rs, feature `bench`)",
+        guidance: "Routes archive entry checks through has_traversal_component and sanitize_path.",
+    },
+    ArtCraftSharedCratePoint {
+        crate_name: "craft-ease / craft-geom / craft-pathops",
+        target_domain: "Editable cubic Bezier curves & contour fitting",
+        status_in_spectracraft: "Active (pinned Git dependency via sc-reperform::vector_bezier)",
+        guidance: "Represents and fits Base-Spine + Micro-Residual note pitch/harmonic/bloom curves without hand-rolled fitting math.",
     },
 ];
 
 /// Crash-safe file write wrapper around `craft_atomic::atomic_write`.
-/// Automatically ensures parent directories exist before writing.
+/// Automatically ensures parent directories exist before writing and treats
+/// container/overlayfs parent-directory fsync refusals as completed writes.
 pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             std::fs::create_dir_all(parent)?;
         }
     }
-    craft_atomic::atomic_write(path, bytes)?;
-    Ok(())
+    match craft_atomic::atomic_write(path, bytes) {
+        Ok(()) => Ok(()),
+        Err(err) if craft_atomic::written_but_not_flushed(&err) => Ok(()),
+        Err(err) => Err(err.into()),
+    }
 }
 
 /// Crash-safe exclusive-create file write wrapper around `craft_atomic::write_new`
 /// (fails with `AlreadyExists` if the target file already exists).
 pub fn atomic_write_new_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
-    craft_atomic::write_new(path, bytes)?;
-    Ok(())
+    match craft_atomic::write_new(path, bytes) {
+        Ok(()) => Ok(()),
+        Err(err) if craft_atomic::written_but_not_flushed(&err) => Ok(()),
+        Err(err) => Err(err.into()),
+    }
+}
+
+/// Sanitizes an export or preset filename stem for all OS filesystems via `craft-naming`.
+pub fn sanitize_export_filename(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let (stem, ext) = craft_naming::split_ext(trimmed);
+    let safe_stem = craft_naming::replace_reserved(stem);
+    if ext.is_empty() {
+        safe_stem
+    } else {
+        let safe_ext = craft_naming::replace_reserved(ext);
+        format!("{safe_stem}.{safe_ext}")
+    }
+}
+
+/// Validates that `raw` names a local file path (blocking UNC/SMB, device, ADS, and remote URLs)
+/// via `craft-docpath`.
+pub fn validate_local_document_path(
+    raw: &str,
+    base_doc: Option<&Path>,
+) -> Result<std::path::PathBuf> {
+    if craft_docpath::classify(raw) != craft_docpath::PathKind::Local
+        || !craft_docpath::is_local(raw)
+    {
+        return Err(format!("Refused non-local or unsafe document path: {raw}").into());
+    }
+    craft_docpath::resolve_absolute(raw, base_doc)
+        .map_err(|reason| format!("Refused document path ({reason:?}): {raw}").into())
 }
 
 /// Parsed refs returned by `git ls-remote --tags --heads` against `CRAFT_LIBS_REPO`.
@@ -352,7 +473,7 @@ pub fn check_craft_libs_status(online: bool) -> serde_json::Value {
         "manual_bump_steps": [
             "1. Inspect tags/commits: git ls-remote --tags --heads https://github.com/storytold/craft-libs.git",
             "2. Diff consumed symbols in spectracraft-mono/src/report_export.rs and settings_store.rs against upstream changelog.",
-            "3. Update explicit rev/tag pins for craft-pdf, craft-atomic, craft-wordmodel, craft-docx, craft-midi, and craft-settings in root Cargo.toml and CRAFT_LIBS_PIN in report_export.rs (never add craft-ui or egui).",
+            "3. Update explicit rev/tag pins for all 13 headless craft-* crates (craft-atomic, craft-audio-dsp, craft-docpath, craft-docx, craft-ease, craft-geom, craft-midi, craft-naming, craft-pathops, craft-pdf, craft-settings, craft-wordmodel, craft-zip) across Cargo.toml, src-tauri/Cargo.toml, apps/spectracraft-gpui/Cargo.toml, and CRAFT_LIBS_PIN in report_export.rs (never add craft-ui, craft-theme, or egui).",
             "4. Run: cargo update -p craft-pdf -p craft-atomic -p craft-wordmodel -p craft-docx -p craft-midi -p craft-settings",
             "5. Rebuild release binaries and regenerate SOURCE-SHA256.json: cargo build --release --locked && ./target/release/spectracraft-qa source-inventory spectracraft-mono > spectracraft-mono/SOURCE-SHA256.json",
             "6. Run mandatory verification gate: cargo test --locked --release -p spectracraft-mono --test technical_report_sweep && cargo test --locked -p spectracraft-mono --lib && npx --yes tsx --test src/lib/*.test.ts"

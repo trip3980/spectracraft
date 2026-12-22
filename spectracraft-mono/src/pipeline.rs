@@ -8,7 +8,7 @@
 //!   - Stage 5: Optional Plugin / Processing Slot before final output (OFF / empty by default)
 //!
 //! Crash-safe file output uses pinned `craft_atomic::atomic_write` from `storytold/craft-libs`
-//! (MIT OR Apache-2.0, pinned rev e9331148a476be40bbef463848ad81d11f7d8913) via `report_export.rs`.
+//! (MIT OR Apache-2.0, pinned rev 96cf105d3ab38cb435426856d7dc7daa442517b5) via `report_export.rs`.
 
 use crate::{
     capture, digest,

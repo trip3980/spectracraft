@@ -537,7 +537,7 @@ pub struct SpectralDistribution {
 }
 
 /// Observational ITU-R BS.1770-4 / EBU R128 loudness and true-peak report (`SC-LIB-012`).
-/// Populated via the narrow optional `loudness` (`ebur128 = 0.1.10`) feature when enabled.
+/// Populated via the narrow optional `loudness` (`craft-audio-dsp = 0.1.0`) feature when enabled.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct LoudnessMeasurement {
     pub available: bool,
@@ -891,7 +891,7 @@ fn compute_ebur128_loudness(
     duration_s: f64,
     is_silent: bool,
 ) -> LoudnessMeasurement {
-    const BACKEND: &str = "ebur128 0.1.10 (ITU-R BS.1770-4 / EBU R128)";
+    const BACKEND: &str = "craft-audio-dsp 0.1.0 (ITU-R BS.1770-4 / EBU R128)";
     if is_silent {
         return LoudnessMeasurement {
             available: true,
@@ -905,8 +905,7 @@ fn compute_ebur128_loudness(
         };
     }
 
-    let mode = ebur128::Mode::I | ebur128::Mode::S | ebur128::Mode::LRA | ebur128::Mode::TRUE_PEAK;
-    let Ok(mut meter) = ebur128::EbuR128::new(u32::from(channels), sample_rate, mode) else {
+    if channels == 0 || sample_rate < 1_000 {
         return LoudnessMeasurement {
             available: false,
             validity: MeasurementValidity::UnsupportedConfig,
@@ -915,49 +914,19 @@ fn compute_ebur128_loudness(
             loudness_range_lu: None,
             true_peak_dbfs: None,
             backend: BACKEND.to_owned(),
-            note: Some("ebur128 rejected sample_rate/channel configuration".to_owned()),
+            note: Some("craft-audio-dsp rejected sample_rate/channel configuration".to_owned()),
         };
-    };
-
-    // Feed in 100 ms chunks so we can also observe peak 3.0 s short-term loudness.
-    let ch = usize::from(channels);
-    let chunk_frames = ((sample_rate as usize) / 10).max(1);
-    let chunk_samples = chunk_frames * ch;
-    let mut short_term_max: Option<f64> = None;
-    let mut fed_frames = 0_usize;
-
-    for chunk in samples.chunks(chunk_samples) {
-        if meter.add_frames_f32(chunk).is_err() {
-            return LoudnessMeasurement {
-                available: false,
-                validity: MeasurementValidity::UnsupportedConfig,
-                integrated_lufs: None,
-                short_term_max_lufs: None,
-                loudness_range_lu: None,
-                true_peak_dbfs: None,
-                backend: BACKEND.to_owned(),
-                note: Some("ebur128 frame ingestion failed".to_owned()),
-            };
-        }
-        fed_frames += chunk.len() / ch;
-        if fed_frames as f64 / f64::from(sample_rate) >= 3.0 {
-            if let Ok(st) = meter.loudness_shortterm() {
-                if st.is_finite() {
-                    short_term_max = Some(short_term_max.map_or(st, |prev| prev.max(st)));
-                }
-            }
-        }
     }
 
-    let mut max_tp_lin = 0.0_f64;
-    for c in 0..u32::from(channels) {
-        if let Ok(tp) = meter.true_peak(c) {
-            if tp.is_finite() {
-                max_tp_lin = max_tp_lin.max(tp);
-            }
-        }
-    }
-    let true_peak_dbfs = linear_to_dbfs(max_tp_lin);
+    let mut meter = craft_audio_dsp::loudness::LoudnessMeter::new(
+        f64::from(sample_rate),
+        usize::from(channels),
+    );
+    meter.process_interleaved(samples);
+    meter.end_program();
+
+    let tp_db = meter.true_peak_dbtp();
+    let true_peak_dbfs = (tp_db.is_finite() && tp_db > -240.0).then_some(tp_db);
 
     // EBU R128 momentary gating requires at least 400 ms.
     if duration_s < 0.4 {
@@ -976,15 +945,17 @@ fn compute_ebur128_loudness(
         };
     }
 
-    let integrated_lufs = meter
-        .loudness_global()
-        .ok()
-        .and_then(|v| (v.is_finite() && v > -120.0).then_some(v));
-    let loudness_range_lu = if duration_s >= 3.0 {
-        meter
-            .loudness_range()
-            .ok()
-            .and_then(|v| (v.is_finite() && v >= 0.0).then_some(v))
+    let raw_i = meter.integrated();
+    let integrated_lufs = (raw_i.is_finite() && raw_i > -120.0).then_some(raw_i);
+    let short_term_max_lufs = if duration_s >= 3.0 {
+        let st = meter.max_short_term();
+        (st.is_finite() && st > -120.0).then_some(st)
+    } else {
+        None
+    };
+    let loudness_range_lu = if duration_s >= 3.0 && integrated_lufs.is_some() {
+        let lra = meter.loudness_range();
+        (lra.is_finite() && lra >= 0.0).then_some(lra)
     } else {
         None
     };
@@ -1002,7 +973,7 @@ fn compute_ebur128_loudness(
         available: true,
         validity,
         integrated_lufs,
-        short_term_max_lufs: short_term_max,
+        short_term_max_lufs,
         loudness_range_lu,
         true_peak_dbfs,
         backend: BACKEND.to_owned(),

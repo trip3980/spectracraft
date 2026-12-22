@@ -125,6 +125,12 @@ pub struct NoteEditPatch {
     pub damping_scale: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub muted: Option<bool>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        alias = "vectorCurves"
+    )]
+    pub vector_curves: Option<crate::vector_bezier::NoteVectorBezierPatch>,
 }
 
 /// Convert concert MIDI note (`12..=127`, `69 = A4 = 440 Hz`) to Hz.
@@ -169,6 +175,7 @@ impl NoteEditPatch {
             || self.pitch_center_blend.is_some()
             || self.damping_scale.is_some()
             || self.muted.is_some()
+            || self.vector_curves.as_ref().is_some_and(|vc| !vc.is_empty())
     }
 
     pub fn is_effectively_neutral(&self, base_repicks_empty: bool) -> bool {
@@ -184,7 +191,14 @@ impl NoteEditPatch {
         let blend_neutral = self.pitch_center_blend.is_none_or(|b| b.abs() < 1e-6);
         let damp_neutral = self.damping_scale.is_none_or(|d| (d - 1.0).abs() < 1e-6);
         let mute_neutral = !self.muted.unwrap_or(false);
-        lvl_neutral && rp_neutral && pitch_neutral && blend_neutral && damp_neutral && mute_neutral
+        let vector_neutral = self.vector_curves.as_ref().is_none_or(|vc| vc.is_empty());
+        lvl_neutral
+            && rp_neutral
+            && pitch_neutral
+            && blend_neutral
+            && damp_neutral
+            && mute_neutral
+            && vector_neutral
     }
 }
 
@@ -276,10 +290,10 @@ impl DryRenderInstructions {
         has_voice_track: bool,
         expected_evidence_sha: Option<&str>,
     ) -> Result<()> {
-        if self.version != DRY_RENDER_INSTRUCTIONS_VERSION {
+        if !matches!(self.version, 1 | 2) {
             return Err(format!(
-                "Unsupported DryRenderInstructions schema version {} (expected {})",
-                self.version, DRY_RENDER_INSTRUCTIONS_VERSION
+                "Unsupported DryRenderInstructions schema version {} (expected 1 or 2)",
+                self.version
             )
             .into());
         }
@@ -398,6 +412,9 @@ impl DryRenderInstructions {
             if let Some(m) = patch.muted {
                 existing.muted = m.then_some(true);
             }
+            if let Some(ref vc) = patch.vector_curves {
+                existing.vector_curves = (!vc.is_empty()).then(|| vc.clone());
+            }
             if existing.is_effectively_neutral(base_repicks_empty) {
                 self.note_patches.remove(pos);
             }
@@ -413,6 +430,7 @@ impl DryRenderInstructions {
                 pitch_center_blend: norm_blend,
                 damping_scale: norm_damp,
                 muted: patch.muted.and_then(|m| m.then_some(true)),
+                vector_curves: patch.vector_curves.filter(|vc| !vc.is_empty()),
             };
             if !candidate.is_effectively_neutral(base_repicks_empty) {
                 self.note_patches.push(candidate);
@@ -439,7 +457,7 @@ pub fn validate_note_patch_against_notes(
     }
     if !patch.has_any_directive() {
         return Err(
-            "Note patch must specify at least one refinement field (level_scale, re_picks, pitch_offset_cents, target_midi, target_hz, pitch_center_blend, damping_scale, or muted)"
+            "Note patch must specify at least one refinement field (level_scale, re_picks, pitch_offset_cents, target_midi, target_hz, pitch_center_blend, damping_scale, muted, or vector_curves)"
                 .into(),
         );
     }
@@ -525,6 +543,9 @@ pub fn validate_note_patch_against_notes(
         {
             return Err("Note patch re_picks parameters must be finite".into());
         }
+    }
+    if let Some(ref vc) = patch.vector_curves {
+        vc.validate(notes[patch.index].shape.unpitched_transient, max_nyquist_hz)?;
     }
     Ok(())
 }

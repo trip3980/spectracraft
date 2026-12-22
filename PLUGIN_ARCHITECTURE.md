@@ -1,6 +1,6 @@
 # SpectraCraft Plugin Architecture & Host Entry Points
 
-This document defines the UI-free Rust audio processing and DAW plugin host boundary in `spectracraft-mono` so the exact five-stage pipeline (`SPECTRACRAFT_SPEC.md`) can be hosted in **VST3**, **AU / AUv3**, **AAX**, **CLAP**, or **JUCE** bridges without duplicating DSP code or coupling to GPUI, Tauri, or desktop/mobile OS adapters.
+This document defines the UI-free Rust audio processing and DAW plugin host boundary in `spectracraft-mono` so the exact five-stage pipeline (`docs/MATH_SPEC.md`) can be hosted in **VST3**, **AU / AUv3**, **AAX**, **CLAP**, or **JUCE** bridges without duplicating DSP code or coupling to GPUI, Tauri, or desktop/mobile OS adapters.
 
 > **Status**:
 > - **Implemented in Rust Core (zero UI dependencies)**: `AudioPipelineEngine` & `EngineStateSnapshot` (`spectracraft-mono/src/pipeline.rs`), `DawPluginHost`, `PluginDescriptor`, 18-parameter `PLUGIN_PARAMS` automation table, zero-allocation `RealtimeStage5Processor`, and opt-in C-ABI FFI (`--features plugin-ffi`) in `spectracraft-mono/src/plugin_host.rs` + matching C99/C++11 header [`include/spectracraft_plugin.h`](./include/spectracraft_plugin.h).
@@ -29,7 +29,7 @@ This guarantees:
 
 ## 2. Authoritative Five-Stage Pipeline Boundary
 
-All wrappers MUST preserve the exact `SPECTRACRAFT_SPEC.md` processing order and invariants:
+All wrappers MUST preserve the exact `docs/MATH_SPEC.md` processing order and invariants:
 
 ```text
 Reference Audio (read-only shape cue source; NEVER blended or stored)

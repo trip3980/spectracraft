@@ -3,7 +3,7 @@
 > 100% Pure Native Rust reference implementation solving post-DDSP pitch-tracker gargling, single-recording zero-external-corpus physical body learning, spectral-gating musical noise detection, and non-destructive full-range vector audio enhancement.
 > Canonical Repository: https://github.com/trip3980/spectracraft · License: MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0, see LICENSE).
 
-SpectraCraft is an independent native Rust audio workstation (`crates/sc-core`, `crates/sc-reperform`, `spectracraft-mono` production baseline + `research/spectracraft-causal-lab` causal physics engine + `apps/spectracraft-gpui` native desktop) grounded in 24 empirically verified physical and psychoacoustic laws. It provides an artist-sovereign alternative to black-box generative audio replacement, rebuilding the physical vessel around 100% of the authentic recorded performance.
+SpectraCraft is an independent native Rust audio workstation (`crates/sc-core`, `crates/sc-reperform`, `crates/sc-instruments` with 204-model `book_priors` and three-stage 972-microphone `studio_pipeline`, `spectracraft-mono` production baseline + `research/spectracraft-causal-lab` causal physics engine + `apps/spectracraft-gpui` native desktop) grounded in 24 empirically verified physical and psychoacoustic laws. It provides an artist-sovereign alternative to black-box generative audio replacement, rebuilding the physical vessel around 100% of the authentic recorded performance.
 
 ## Core Mathematical Formulations & Governance
 

@@ -15,6 +15,16 @@ Third-party Rust crates, pinned Git dependencies (`storytold/craft-libs`,
 respective upstream open-source licenses as documented in
 `spectracraft-mono/THIRD-PARTY.md` and enforced by `deny.toml`.
 
+- `storytold/craft-libs` (`https://github.com/storytold/craft-libs`, pinned at
+  `96cf105d3ab38cb435426856d7dc7daa442517b5`): 13 headless crates (`craft-atomic`,
+  `craft-audio-dsp`, `craft-docpath`, `craft-docx`, `craft-ease`, `craft-geom`,
+  `craft-midi`, `craft-naming`, `craft-pathops`, `craft-pdf`, `craft-settings`,
+  `craft-wordmodel`, `craft-zip`) — dual-licensed `MIT OR Apache-2.0`.
+- `storytold/artcraft` (`https://github.com/storytold/artcraft`, commit
+  `9dc39b5917408c6dbc63c34dd369bae479b560f8`): brutalist design token constants
+  ported natively into `apps/spectracraft-gpui/src/theme.rs` (zero `egui` or
+  `artcraft-native` Cargo dependency) — dual-licensed `MIT OR Apache-2.0`.
+
 ===============================================================================
 Attribution & Scientific Lineage Notices
 ===============================================================================
