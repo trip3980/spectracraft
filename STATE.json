@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "active_block": "CRAFT_LIBS_96CF105D_AND_ARTCRAFT_9DC39B59_ALIGNED",
-  "updated_at": "2026-12-21T23:57:20-08:00",
+  "active_block": "CARBON_DEEP_AUDIT_AND_HARDENING_AB187D6_TO_EF2AC09_VERIFIED",
+  "updated_at": "2026-12-22T01:31:00-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -18,8 +18,8 @@
     "single_crate_per_chat_rule": true,
     "persistence_mode": "native_fs_write_only",
     "production_unwrap_expect_count_all_7_crates": 0,
-    "scanned_rust_source_files": 80,
-    "scanned_rust_source_lines": 94913,
+    "scanned_rust_source_files": 107,
+    "scanned_rust_source_lines": 106081,
     "purged_context_rot_files": [
       "All 43 legacy Python scripts/wrappers and 16 stale Python-generated JSON verification artifacts across scripts/, examples/, research/spectracraft-causal-lab/, public/assets/aistudio/, and .agents/",
       "SPECTRACRAFT_BIBLE.md",
@@ -40,8 +40,8 @@
   "memory_and_build_budget": {
     "container_ram_mib": 4096,
     "swap_mib": 0,
-    "post_cleanup_free_ram_mib": 3682,
-    "non_root_cleanup_command": "rm -rf /tmp/spectracraft-target target research/spectracraft-causal-lab/target /tmp/cargo/git/checkouts/* /tmp/cargo/git/db/* \"$HOME/.bun/install/cache\"",
+    "post_cleanup_free_ram_mib": 3831,
+    "non_root_cleanup_command": "rm -rf /tmp/spectracraft-target target research/spectracraft-causal-lab/target /tmp/rustup /tmp/cargo \"$HOME/.bun/install/cache\"",
     "cargo_env_prefix": "CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTFLAGS=\"-C debuginfo=0 -C link-arg=-Wl,--threads=1\"",
     "root_cargo_profiles_enforced": true,
     "build_override_mirrored": true,
@@ -74,7 +74,7 @@
     ],
     "source_manifest_path": "spectracraft-mono/SOURCE-SHA256.json",
     "source_manifest_entries": 62,
-    "source_manifest_sha256": "e040ed4c6370da6f75084d1d22d79188bce161100eff9dd67ad9bff165268ab7",
+    "source_manifest_sha256": "dc95a4f8bcf4b65dadb334a5d972a12c0c455577f38de7a235d204e0b8720bde",
     "cargo_lock_sha256": "b0e20dec41c757c8f0d0cd29a27fadc319df70cff7053e2cec36fb232c66bd1a",
     "src_tauri_cargo_lock_sha256": "6e2e3f42c3e640e9169b2ed8b2d770ed2c26fb8574d7768e2f97970a6f58ebd9"
   },
@@ -90,8 +90,8 @@
       "research/spectracraft-causal-lab",
       "src-tauri"
     ],
-    "remaining_spectracraft_mono_src_lines": 58512,
-    "remaining_spectracraft_mono_reperform_rs_lines": 9825,
+    "remaining_spectracraft_mono_src_lines": 58834,
+    "remaining_spectracraft_mono_reperform_rs_lines": 9826,
     "extracted_crates": {
       "crates/sc-core": {
         "modules": [
@@ -107,8 +107,8 @@
         "reexported_from_spectracraft_mono": true
       },
       "crates/sc-reperform": {
-        "lines": 3706,
-        "unit_tests_passed": 13,
+        "lines": 4094,
+        "unit_tests_passed": 16,
         "modules": [
           "string_state",
           "region_edit",
@@ -123,8 +123,8 @@
         "reexported_from_spectracraft_mono": true
       },
       "crates/sc-instruments": {
-        "lines": 9687,
-        "unit_tests_passed": 40,
+        "lines": 10423,
+        "unit_tests_passed": 44,
         "authoritative_physical_prior_engine": "sc_instruments::book_priors (CATALOG_204 + solvers.rs + studio_pipeline.rs + bridge_legacy_studio_source)",
         "three_stage_studio_pipeline": "sc_instruments::book_priors::studio_pipeline (Way-IN analyze_way_in_decoloration + Way-OUT render_way_out_three_stage_studio)",
         "book_priors_count": 204,
@@ -172,12 +172,10 @@
     "Aligned `.github/workflows/desktop-ci.yml` to include `-p sc-instruments` in core `cargo check` and `cargo clippy` gates and to pass absolute `$GITHUB_WORKSPACE/...` `--config` paths to `cargo-deny 0.22.3` (`advisories ok, bans ok, licenses ok, sources ok` verified across `--workspace`, `spectracraft-mono --all-features`, and `src-tauri`).",
     "Updated `SECURITY.md` and `scripts/preview-status.mjs` (adding `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer` response headers, `crates/sc-*` entries, and `--manifest-path apps/spectracraft-gpui/Cargo.toml` commands).",
     "Completed pre-GitHub vulnerability, bug, dead-code, dependency, and hygiene pass: fixed `preflight.rs` GPUI `--manifest-path` invocation, hardened `update_manager.rs` staging dir creation to exclusive Unix `0700` and updated User-Agent to `trip3980/spectracraft`, repaired `src-tauri/src/lib.rs` `get_help_doc` targets (`docs/MATH_SPEC.md`, `.agents/AGENTS.md`, `STATE.json`), gitignored 65.3 MiB of regenerable SVG spectrograms (`artifacts/rev22-listening/**/*.svg`, `artifacts/repeat-baseline/`), and fixed 20 broken links across active docs (remaining 5 are inside vendored `.agents/skills/dimensional-analysis/SKILL.md`).",
-    "Added unified `sc_instruments::book_priors` (`mod.rs`, `solvers.rs`, `catalog_204.rs`): 204 selectable physical instrument and vocal priors across 9 families, 19 Rigaud-Fletcher/Railsback piano scale models, UIowa Steinway Model B anchors, Fant/Sundberg/Prame/Titze vocal solvers, Zollner/Lemme pickup RLC, Topfer organ scaling, Law-23 target projection, and `bridge_legacy_studio_source`. Recorded three-way separation in `.agents/AGENTS.md` without modifying `spectracraft-mono/src/*` or `spectracraft-mono/SOURCE-SHA256.json`.",
-    "Completed post-`book_priors` vulnerability, bug, dead-code, dependency, and GitHub-hygiene pass: fixed `bridge_legacy_studio_source` branch ordering for real `source-profiles-138.json` IDs (`rhodes`, `wurlitzer`, `clavinet`, `electric_grand`, `harpsichord`, `hammond`, `organ`, `upright`, `pedal_harp`, `violin_bass`, `bass_clarinet`, `alto_sax`, `english_horn`), added `is_finite()` / positive-rate guards across `book_priors/solvers.rs`, updated 2 stale `SPECTRACRAFT_SPEC.md` doc references in `acoustics_physics.rs` to `docs/MATH_SPEC.md`, formatted `book_priors/` with `cargo fmt`, and verified `sc-instruments` (36/36 tests, `cargo fmt --check`, `cargo clippy --no-deps -- -D warnings`, 0 `.py`/`.ipynb`/secrets/strays, 204 unique catalog entries).",
-    "Added `sc_instruments::book_priors::studio_pipeline` (`crates/sc-instruments/src/book_priors/studio_pipeline.rs`, 498 lines) coupling Stage 1 (`CATALOG_204` priors & non-integer partial protection), Stage 2 (`StudioRig` 3D room geometry, 32 surfaces, passive Eyring `LateRoomFdn`), and Stage 3 (972 microphones, Olson proximity effect, minimum-phase spec FIR, optional `reference_profiles` character macros) in both Way-IN and Way-OUT directions with bit-identical dry bypass. Updated `.agents/AGENTS.md` and verified `sc-instruments` (39/39 tests, `cargo fmt --check`, `cargo clippy --no-deps -- -D warnings`), `spectracraft-mono --lib` check, 0 `.unwrap()`/`.expect()`/`unsafe`, untouched `SOURCE-SHA256.json` (62/62), and 0 `.py`/`.ipynb` files.",
-    "Completed post-`studio_pipeline` vulnerability, bug, dead-code, dependency, and GitHub-hygiene pass: sanitized `x_in` before `LateRoomFdn::tick` so `NaN`/`Inf` spikes cannot poison the diffuse tail state, added `is_finite()` / positive-value guards in `apply_character_macro_overlay`, `estimate_olson_proximity_excess_db`, and `analyze_way_in_decoloration`, added `non_finite_inputs_never_poison_guards_or_late_room_fdn` regression test, and verified `sc-instruments` (40/40 tests, 9,687 lines, `cargo fmt --check`, `cargo clippy --no-deps -- -D warnings`, 0 non-test `.unwrap()`/`.expect()`/`unsafe`, 0 `.py`/`.ipynb`/secrets/strays, unchanged lockfiles and 62/62 `SOURCE-SHA256.json`).",
-    "Added `sc_reperform::vector_bezier` (`crates/sc-reperform/src/vector_bezier.rs`, 427 lines; `GpuiCubicSegment` alias keeping zero clippy lints in `vector_bezier.rs`), wired optional `vector_curves` onto `NoteEditPatch` keeping `DRY_RENDER_INSTRUCTIONS_VERSION = 1` bit-identical for v1 payloads, implemented `NoteVectorBezierPatch` evaluation (macro pitch spine + micro-vibrato residual, bloom gain, harmonic tilt on `mode_weights` 2..20, and tail-heal extension with EOF `samples` expansion) plus resolution-independent `retarget_vector_clock` / `synthesize_dry_with_instructions_at_rate` / `write_dry_wav_for_source_at_rate` in `spectracraft-mono/src/reperform.rs` (9,825 lines), and applied source-only Windows GPUI Clippy fix (`clippy::needless_return`) in `apps/spectracraft-gpui/src/transport.rs`. Verified `sc-reperform` (13/13 tests), `spectracraft-mono` `source_regen_tests` (18/18 tests incl. 16 kHz->96 kHz 6x rasterization and Bezier spine/vibrato preservation), `dry_render_instructions` (1/1 test), `spectracraft-qa repeat-baseline --slot all` (8/8 `verified_protected` slots matching v04 SHA-256 bit-identically; `CSB-S6-ROOM-MIKED-TEMPLATE` `pending_not_verified`), `rustfmt` check on `apps/spectracraft-gpui/src/transport.rs`, `SOURCE-SHA256.json` (62/62), `verify-research-docs.mjs` (0 `.py`/`.ipynb`), untouched lockfiles, and 3,685 MiB free RAM after cleanup.",
-    "Completed pre-GitHub audit & hygiene pass: updated root `metadata.json` to `SpectraCraft` with cleared `majorCapabilities: []`, verified source-only Windows GPUI `clippy::needless_return` fix in `apps/spectracraft-gpui/src/transport.rs` (0 other `#[cfg(...)]` tail `return` traps, `rustfmt --edition 2024 --check` passing on `build.rs` and `src/*.rs`), synced `llms.txt` and `llms-full.txt` Track A topology to include `crates/sc-instruments` (and fixed `llms-full.txt` manifest count 67->62), updated 2 retired `SPECTRACRAFT_SPEC.md` refs in `PLUGIN_ARCHITECTURE.md` to `docs/MATH_SPEC.md`, verified `cargo fmt --all --check`, `clippy --lib --no-deps -- -D warnings` (PASS on `sc-core` and `sc-instruments`; 2 pre-existing lints noted in `sc-reperform/src/region_edit.rs`), `spectracraft-mono --lib --no-default-features --features plugin-ffi` check (PASS), unit tests (`sc-core` 3/3, `sc-reperform` 13/13, `sc-instruments` 40/40), 0 non-test `.unwrap()`/`.expect()` across 80 `.rs` files (94,913 lines), 0 `unsafe`/`todo!`/`unimplemented!` outside `plugin_host.rs` C FFI, 0 `#[allow(dead_code)]` in `sc-*`, 0 wildcard/unused deps in `sc-*`, intact `0700` staging dirs and strict CSP headers, 0 `.py`/`.ipynb`/secrets/strays, 7/7 valid JSON manifests, 62/62 `SOURCE-SHA256.json`, untouched lockfiles, and 3,682 MiB free RAM after cleanup (`cargo-deny` not installed in ephemeral container; `.git` absent in container)."
+    "Added unified `sc_instruments::book_priors` (`mod.rs`, `solvers.rs`, `catalog_204.rs`): 204 selectable physical instrument and vocal priors across 9 families, 19 Rigaud-Fletcher/Railsback piano scale models, UIowa Steinway Model B anchors, Fant/Sundberg/Prame/Titze vocal solvers, Zollner/Lemme pickup RLC, Topfer organ scaling, Law-23 target projection, and `bridge_legacy_studio_source`. Recorded three-way separation in `.agents/AGENTS.md`.",
+    "Added `sc_instruments::book_priors::studio_pipeline` (`crates/sc-instruments/src/book_priors/studio_pipeline.rs`) coupling Stage 1 (`CATALOG_204` priors & non-integer partial protection), Stage 2 (`StudioRig` 3D room geometry, 32 surfaces, passive Eyring `LateRoomFdn`), and Stage 3 (972 microphones, Olson proximity effect, minimum-phase spec FIR, optional `reference_profiles` character macros) in both Way-IN and Way-OUT directions with bit-identical dry bypass.",
+    "Added `sc_reperform::vector_bezier` (`crates/sc-reperform/src/vector_bezier.rs`), wired optional `vector_curves` onto `NoteEditPatch`, implemented `NoteVectorBezierPatch` evaluation and native 96 kHz / 32-bit float vector rasterization (`retarget_vector_clock` / `synthesize_dry_with_instructions_at_rate`), and fixed Windows GPUI `clippy::needless_return` in `apps/spectracraft-gpui/src/transport.rs`.",
+    "Completed Carbon deep architectural review & repair of the `ab187d6..ef2ac09` Helium stretch: (1) fixed screen-vs-audio free-handle Bezier evaluation in `MonotoneBezierCurve::eval_at` via bounded safeguarded Newton-bisection solving monotonic cubic `x(u) = time_s` (`< 1.0e-9` parity with GPUI `gpui_cubic_segments()`), and normalized endpoint tangents `t0`/`t1` in `MonotoneBezierCurve::from_fit_cubics` before calling `craft_pathops::fit_cubics_through`; (2) fixed both leftover `needless_range_loop` clippy lints and added `LicenseRef-MITNC-1.0` SPDX header in `crates/sc-reperform/src/region_edit.rs`; (3) hardened all public solvers in `crates/sc-instruments/src/book_priors/solvers.rs` against `+Inf`, `-Inf`, `NaN`, `0.0`, negative inputs, and `powf` overflow; (4) audited and repaired `bridge_legacy_studio_source` across all 138 entries of `source-profiles-138.json` (131 exact solo/amp benchmark mappings + 7 explicit `None` abstentions on unknown/full-kit/multi-performer ensembles); (5) wired `macro_targets.dynamic_upper_tilt_boost_db` into `render_way_out_three_stage_studio` via passive first-order TPT tilt shelf while preserving bit-identical dry bypass; (6) re-exported `book_priors` and `vector_bezier` from `spectracraft_mono` and exposed opt-in `capture::{analyze_three_stage_input_guard, render_three_stage_studio_capture}`; (7) fixed Helium's failing `report_export::sanitize_export_filename` bug so `craft_naming::expand` + `NameInput` neutralize Windows device names (`CON.wav`, `LPT1.json`) and `..` traversal; (8) fixed ArtCraft `sidebar_ink()` (`0xffffffb8`) and `line_strong()` (`0xf2f1ee66`) parity in `apps/spectracraft-gpui/src/theme.rs`, swept remaining drifted chrome hex literals in `{app.rs, inspector.rs, audio_canvas.rs}`, and updated `metadata.json`. Verified 100% `--locked --offline` (`sc-core` 3/3, `sc-reperform` 16/16, `sc-instruments` 44/44, `spectracraft-mono --lib --features loudness` 158/158, `spectracraft-causal-lab` 53/53 = 274/274 executed tests passing; `spectracraft-mono` `--no-default-features`, `--features plugin-ffi`, and `--all-features` checks PASS; zero clippy warnings; `cargo fmt --all --check` & `rustfmt --edition 2024 --check` PASS; `SOURCE-SHA256.json` 62/62; untouched lockfiles; 0 `.py`/`.ipynb`; 0 non-test `.unwrap()`/`.expect()`; 3,831 MiB free RAM after cleanup)."
   ],
   "orthogonal_verification": {
     "deterministic_repeatability": {
@@ -191,7 +189,7 @@
       "track_b_causal_lab_tests_53_of_53": "PASS",
       "repeat_baseline_8_verified_protected_slots": "PASS",
       "csb_s6_room_miked_template_status": "pending_not_verified (NOT_RUN)",
-      "craft_libs_96cf105d_13_crates_and_artcraft_9dc39b59_theme_alignment": "PASS (sc-core 3/3, sc-reperform 14/14, sc-instruments 40/40, report_export 2/2, metrics 5/5, settings_store 4/4, platform 5/5, bench & plugin-ffi check PASS, cargo fmt & rustfmt 2024 PASS; cargo-deny NOT INSTALLED in ephemeral container; apps/spectracraft-gpui not compiled inside 4 GB container)"
+      "craft_libs_96cf105d_13_crates_and_artcraft_9dc39b59_theme_alignment": "PASS (sc-core 3/3, sc-reperform 16/16, sc-instruments 44/44, spectracraft-mono lib 158/158 incl. report_export CON.wav/LPT1.json & 96kHz three-stage capture, spectracraft-causal-lab 53/53, --no-default-features / --features plugin-ffi / --all-features checks PASS, 0 clippy warnings, cargo fmt & rustfmt 2024 PASS; apps/spectracraft-gpui not compiled inside 4 GB container)"
     },
     "acoustic_accuracy": {
       "causal_lab_cli_community_benchmark_6_of_6_discoveries": "PASS",

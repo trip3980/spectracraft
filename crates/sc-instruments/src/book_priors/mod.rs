@@ -150,100 +150,320 @@ pub fn search_book_priors(query: &str) -> Vec<&'static InstrumentBookPrior> {
 }
 
 /// Deterministic bridge mapping legacy `studio_catalog` (`source-profiles-138.json`) or
-/// `reference_profiles` identifiers onto the flagship physical benchmark in `CATALOG_204`
-/// so older callers upgrade seamlessly without ambiguity.
+/// `reference_profiles` identifiers onto the matching physical benchmark in `CATALOG_204`
+/// so older callers upgrade seamlessly without cross-family substring collisions.
 pub fn bridge_legacy_studio_source(legacy_hint: &str) -> Option<&'static InstrumentBookPrior> {
-    let h = legacy_hint.trim().to_ascii_lowercase();
-    if h.is_empty() || h.contains("unknown") || h.contains("unspecified") {
+    let raw = legacy_hint.trim().to_ascii_lowercase();
+    if raw.is_empty() {
+        return None;
+    }
+    if let Some(exact) = lookup_book_prior(&raw) {
+        return Some(exact);
+    }
+    // Collapse punctuation/whitespace runs into single `_` separators so both underscored IDs
+    // and human-readable display names match identically.
+    let mut h = String::with_capacity(raw.len());
+    let mut prev_sep = true;
+    for ch in raw.chars() {
+        if ch.is_ascii_alphanumeric() {
+            h.push(ch);
+            prev_sep = false;
+        } else if !prev_sep {
+            h.push('_');
+            prev_sep = true;
+        }
+    }
+    while h.ends_with('_') {
+        h.pop();
+    }
+    if h.is_empty()
+        || h.contains("unknown")
+        || h.contains("unspecified")
+        || h.contains("vocal_duo")
+        || h.contains("a_cappella")
+        || h.contains("quartet")
+        || h.contains("choir")
+        || h.contains("small_acoustic_combo")
+        || h.contains("overhead_drum_kit")
+    {
         return None;
     }
     if let Some(exact) = lookup_book_prior(&h) {
         return Some(exact);
     }
-    let mapped_id = if h.contains("rhodes") || h.contains("tine") {
+
+    let mapped_id = if h.contains("accordion") {
+        "concert_free_reed_accordion"
+    } else if h.contains("bandoneon") || h.contains("concertina") || h.contains("harmonica") {
+        "argentine_rheinische_bandoneon"
+    } else if h.contains("celesta") {
+        "mustel_concert_celesta"
+    } else if h.contains("rhodes") || h.contains("tine") {
         "fender_rhodes_mark_i_stage_73"
     } else if h.contains("wurlitzer") {
         "wurlitzer_200a_reed_ep"
     } else if h.contains("clavinet") {
         "hohner_clavinet_d6_ab"
-    } else if h.contains("electric_grand") || h.contains("cp80") || h.contains("cp-80") {
+    } else if h.contains("pianet") {
+        "hohner_pianet_t"
+    } else if h.contains("electric_grand") || h.contains("cp80") || h.contains("cp_80") {
         "yamaha_cp80_electric_grand"
     } else if h.contains("harpsichord") {
         "taskin_1769_double_harpsichord"
+    } else if h.contains("clavichord") {
+        "silbermann_1746_clavichord"
+    } else if h.contains("virginal") {
+        "italian_cypress_virginal"
     } else if h.contains("hammond") || h.contains("tonewheel") {
         "hammond_b3_tonewheel_full"
     } else if h.contains("organ") {
         "schnitger_1693_st_jacobi_organ"
+    } else if h.contains("pedal_harp")
+        || (h.contains("harp")
+            && !h.contains("harpsichord")
+            && !h.contains("nyckelharpa")
+            && !h.contains("autoharp"))
+    {
+        "lyon_healy_style23_concert_pedal_harp"
     } else if h.contains("piano") && h.contains("upright") {
         "yamaha_u3_studio_upright"
-    } else if h.contains("pedal_harp") || h.contains("harp") && !h.contains("harpsichord") {
-        "lyon_healy_style23_concert_pedal_harp"
-    } else if h.contains("piano") || h.contains("grand") {
+    } else if h.contains("concert_grand") {
+        "steinway_model_d_274"
+    } else if h.contains("baby_grand") {
+        "steinway_model_m_170"
+    } else if h.contains("piano") || h.contains("fortepiano") || h.contains("grand") {
         "steinway_model_b_211_uiowa"
-    } else if h.contains("violin_bass") || h.contains("hofner") {
-        "hofner_500_1_hollow_violin_bass"
-    } else if h.contains("electric_bass") || h.contains("bass_guitar") {
-        "fender_precision_bass_62_split_coil"
-    } else if h.contains("les_paul") || h.contains("humbucker") {
-        "gibson_les_paul_1959_paf_bridge"
-    } else if h.contains("telecaster") {
-        "fender_telecaster_52_bridge_baseplate"
-    } else if h.contains("electric_guitar") || h.contains("strat") {
-        "fender_strat_vintage_neck_alnico5"
-    } else if h.contains("classical_guitar") || h.contains("nylon") {
-        "hauser_1937_segovia_classical"
-    } else if h.contains("guitar") || h.contains("plucked") {
-        "martin_d28_rosewood_dreadnought"
-    } else if h.contains("cello") {
-        "montagnana_cremonese_concert_cello"
-    } else if h.contains("viola") {
-        "stradivari_1690_medici_tenor_viola"
-    } else if h.contains("double_bass") || h.contains("contrabass") || h.contains("upright_bass") {
-        "orchestral_3_4_flatback_double_bass"
-    } else if h.contains("violin") || h.contains("bowed") {
-        "guarneri_1735_plowden_violin"
-    } else if h.contains("bass_clarinet") {
-        "buffet_prestige_low_c_bass_clarinet"
-    } else if h.contains("clarinet") {
-        "buffet_crampon_r13_bb_clarinet"
-    } else if h.contains("alto_sax") {
-        "selmer_mark_vi_alto_saxophone"
-    } else if h.contains("sax") {
-        "selmer_mark_vi_tenor_saxophone"
+    } else if h.contains("piccolo_trumpet") {
+        "schilke_p5_4_four_valve_piccolo_trumpet"
     } else if h.contains("english_horn") || h.contains("cor_anglais") {
         "loree_pear_bulb_english_horn"
     } else if h.contains("oboe") {
         "loree_royal_ak_conservatory_oboe"
+    } else if h.contains("contrabassoon") {
+        "heckel_sub_bb0_contrabassoon"
     } else if h.contains("bassoon") {
         "heckel_german_system_bassoon"
+    } else if h.contains("bass_clarinet") {
+        "buffet_prestige_low_c_bass_clarinet"
+    } else if h.contains("a_clarinet") {
+        "buffet_crampon_r13_a_clarinet"
+    } else if h.contains("clarinet") {
+        "buffet_crampon_r13_bb_clarinet"
+    } else if h.contains("soprano_sax") {
+        "selmer_sa80_soprano_saxophone"
+    } else if h.contains("alto_sax") {
+        "selmer_mark_vi_alto_saxophone"
+    } else if h.contains("baritone_sax") {
+        "selmer_low_a_baritone_saxophone"
+    } else if h.contains("sax") {
+        "selmer_mark_vi_tenor_saxophone"
+    } else if h.contains("pan_flute") || h.contains("panpipe") || h.contains("siku") {
+        "andean_closed_bamboo_siku_panpipe"
+    } else if h.contains("shakuhachi") {
+        "japanese_jiari_bamboo_shakuhachi"
+    } else if h.contains("bansuri") || h.contains("bamboo_flute") || h.contains("traverso") {
+        "baroque_one_key_boxwood_traverso"
+    } else if h.contains("alto_flute") {
+        "boehm_alto_flute_in_g"
+    } else if h.contains("bass_flute") {
+        "boehm_bass_flute_in_c"
+    } else if h.contains("tin_whistle") {
+        "irish_brass_d_tin_whistle"
+    } else if h.contains("recorder") {
+        "rottenburgh_alto_boxwood_recorder"
+    } else if h.contains("piccolo") && !h.contains("cello") {
+        "orchestral_grenadilla_conical_piccolo"
+    } else if h.contains("duduk") {
+        "armenian_apricot_wood_duduk"
     } else if h.contains("flute") || h.contains("woodwind") {
         "boehm_1847_unsw_pearl_concert_flute"
-    } else if h.contains("trombone") {
+    } else if h.contains("flugelhorn") {
+        "couesnon_monopole_conical_flugelhorn"
+    } else if h.contains("euphonium") || h.contains("baritone_horn") {
+        "besson_sovereign_be967_euphonium"
+    } else if h.contains("cornet") {
+        "besson_sovereign_928_shepherds_cornet"
+    } else if h.contains("bass_trombone") {
+        "bach_50b3_independent_bass_trombone"
+    } else if h.contains("alto_trombone") {
+        "king_2b_small_bore_lead_jazz_trombone"
+    } else if h.contains("trombone") || h.contains("sackbut") {
         "conn_88h_rose_brass_tenor_trombone"
+    } else if h.contains("tuba") || h.contains("sousaphone") {
+        "york_style_6_4_cc_contrabass_tuba"
+    } else if h.contains("cimbasso") {
+        "italian_verdi_f_contrabass_cimbasso"
+    } else if h.contains("french_horn") || h.contains("double_horn") || h.contains("vienna_horn") {
+        "alexander_103_gold_brass_double_horn"
+    } else if h.contains("c_trumpet") {
+        "bach_stradivarius_229_25h_c_trumpet"
+    } else if h.contains("trumpet") {
+        "bach_stradivarius_180s37_bb_trumpet"
     } else if h.contains("horn") {
         "alexander_103_gold_brass_double_horn"
-    } else if h.contains("euphonium") {
-        "besson_sovereign_be967_euphonium"
-    } else if h.contains("tuba") {
-        "york_style_6_4_cc_contrabass_tuba"
-    } else if h.contains("trumpet") || h.contains("brass") {
-        "bach_stradivarius_180s37_bb_trumpet"
-    } else if h.contains("marimba") || h.contains("vibraphone") {
+    } else if h.contains("violin_bass") || h.contains("hofner") {
+        "hofner_500_1_hollow_violin_bass"
+    } else if h.contains("acoustic_bass_guitar") {
+        "jazz_pizzicato_gut_upright_bass"
+    } else if h.contains("5_string") && h.contains("bass_guitar") {
+        "music_man_stingray_parallel_alnico"
+    } else if h.contains("electric_bass")
+        || h.contains("bass_guitar")
+        || h.contains("bass_combo")
+        || h.contains("bass_cabinet")
+    {
+        "fender_precision_bass_62_split_coil"
+    } else if h.contains("double_bass") && h.contains("pizz") {
+        "jazz_pizzicato_gut_upright_bass"
+    } else if h.contains("double_bass") || h.contains("contrabass") || h.contains("upright_bass") {
+        "orchestral_3_4_flatback_double_bass"
+    } else if h.contains("viola_da_gamba") || h.contains("gamba") {
+        "seven_string_bass_viola_da_gamba"
+    } else if h.contains("hardanger") || h.contains("nyckelharpa") || h.contains("hurdy_gurdy") {
+        "hardanger_sympathetic_fiddle"
+    } else if h.contains("baroque_violin") {
+        "baroque_gut_strung_violin"
+    } else if h.contains("erhu") {
+        "chinese_python_skin_erhu"
+    } else if h.contains("sarangi") {
+        "indian_35_sympathetic_sarangi"
+    } else if h.contains("cello") {
+        "montagnana_cremonese_concert_cello"
+    } else if h.contains("viola") {
+        "stradivari_1690_medici_tenor_viola"
+    } else if h.contains("violin") || h.contains("fiddle") {
+        "guarneri_1735_plowden_violin"
+    } else if h.contains("mandola") {
+        "neapolitan_bowlback_mandolin"
+    } else if h.contains("mandolin") {
+        "gibson_f5_loar_1923_mandolin"
+    } else if h.contains("banjo") && h.contains("open_back") {
+        "openback_clawhammer_frailing_banjo"
+    } else if h.contains("banjo") {
+        "gibson_mastertone_5string_banjo"
+    } else if h.contains("ukulele") {
+        "kamaka_koaloha_soprano_ukulele"
+    } else if h.contains("sitar") {
+        "ravi_shankar_jawari_concert_sitar"
+    } else if h.contains("oud") {
+        "arabic_11string_fretless_oud"
+    } else if h.contains("koto") {
+        "japanese_13string_paulownia_koto"
+    } else if h.contains("guzheng") {
+        "chinese_21string_concert_guzheng"
+    } else if h.contains("lute") {
+        "renaissance_8course_pearwood_lute"
+    } else if h.contains("les_paul")
+        || h.contains("humbucker")
+        || (h.contains("closed_back") && (h.contains("guitar") || h.contains("4x12")))
+        || h.contains("slanted_guitar_cab")
+    {
+        "gibson_les_paul_1959_paf_bridge"
+    } else if h.contains("7_string") && h.contains("electric_guitar") {
+        "modern_high_gain_ceramic_humbucker"
+    } else if h.contains("baritone") && h.contains("electric_guitar") {
+        "active_emg81_low_z_blade_pickup"
+    } else if h.contains("telecaster") {
+        "fender_telecaster_52_bridge_baseplate"
+    } else if h.contains("electric_guitar") || h.contains("strat") || h.contains("guitar_combo") {
+        "fender_strat_vintage_neck_alnico5"
+    } else if h.contains("flamenco") {
+        "spanish_cypress_flamenco_blanca"
+    } else if h.contains("classical_nylon") || h.contains("classical_guitar") || h.contains("nylon")
+    {
+        "hauser_1937_segovia_classical"
+    } else if h.contains("archtop") {
+        "gibson_l5_17inch_carved_archtop"
+    } else if h.contains("resonator") {
+        "national_style_o_brass_resonator"
+    } else if h.contains("12_string") {
+        "guild_f512_rosewood_twelve_string"
+    } else if h.contains("auditorium") || h.contains("parlor") || h.contains("fingerstyle") {
+        "martin_00028_auditorium_fingerstyle"
+    } else if h.contains("acoustic_instrument_combo") {
+        "taylor_814ce_v_class_auditorium"
+    } else if h.contains("guitar") {
+        "martin_d28_rosewood_dreadnought"
+    } else if h.contains("marimba") {
         "concert_5octave_rosewood_marimba"
+    } else if h.contains("vibraphone") {
+        "motorized_aluminum_jazz_vibraphone"
+    } else if h.contains("xylophone") {
+        "orchestral_rosewood_quint_xylophone"
+    } else if h.contains("glockenspiel") {
+        "orchestral_high_carbon_glockenspiel"
+    } else if h.contains("tubular_bells") || h.contains("chime") {
+        "deagan_orchestral_brass_tubular_chimes"
+    } else if h.contains("carillon") || h.contains("bell") {
+        "hemony_1650_25sector_carillon_bell"
     } else if h.contains("timpani") {
         "dresden_copper_air_loaded_pedal_timpani"
-    } else if h.contains("tabla") {
+    } else if h.contains("concert_bass_drum") || h.contains("gran_cassa") {
+        "orchestral_36inch_calfskin_gran_cassa"
+    } else if h.contains("kick_drum") || h.contains("kick_bass") {
+        "birch_22x18_studio_kick_bass_drum"
+    } else if h.contains("snare") || h.contains("cajon") || h.contains("rack_tom") {
+        "maple_shell_14x65_studio_snare_drum"
+    } else if h.contains("floor_tom") || h.contains("djembe") {
+        "copper_eccentric_syahi_bayan_drum"
+    } else if h.contains("conga") || h.contains("mridangam") {
+        "carnatic_jackwood_double_head_mridangam"
+    } else if h.contains("tabla") || h.contains("bongo") {
         "delhi_syahi_harmonic_dayan_tabla"
-    } else if h.contains("bell") || h.contains("chime") {
-        "hemony_1650_25sector_carillon_bell"
-    } else if h.contains("soprano") {
+    } else if h.contains("frame_drum") || h.contains("bodhran") {
+        "baroque_calfskin_shallow_kettle_timpani"
+    } else if h.contains("cymbal")
+        || h.contains("hi_hat")
+        || h.contains("tambourine")
+        || h.contains("shaker")
+    {
+        "turkish_b20_hand_hammered_jazz_ride"
+    } else if h.contains("tamtam") || h.contains("gong") {
+        "wuhan_chau_nonlinear_36inch_tamtam"
+    } else if h.contains("steelpan") {
+        "trinidad_low_c_tenor_lead_steelpan"
+    } else if h.contains("handpan") {
+        "swiss_nitrided_helmholtz_handpan"
+    } else if h.contains("mbira") {
+        "shona_gourd_resonated_iron_mbira"
+    } else if h.contains("coloratura") {
+        "coloratura_queen_of_night_soprano"
+    } else if h.contains("mezzo_soprano") || h.contains("mezzo") {
+        "operatic_warm_mezzo_soprano"
+    } else if h.contains("soprano") || h.contains("child") || h.contains("treble_voice") {
         "lyric_mozart_soprano_voice"
+    } else if h.contains("contralto") {
+        "deep_classical_contralto_voice"
+    } else if h.contains("countertenor") {
+        "baroque_falsetto_countertenor"
+    } else if h.contains("bass_voice") || h.contains("basso") || h.contains("octavist") {
+        "russian_octavist_basso_profundo"
+    } else if h.contains("baritone") {
+        "verdi_lyric_dramatic_baritone"
+    } else if h.contains("tenor") {
+        "pavarotti_lyric_tenor_voice"
     } else if h.contains("belt") {
         "broadway_contemporary_chest_belt"
-    } else if h.contains("tenor") || h.contains("baritone") {
-        "pavarotti_lyric_tenor_voice"
-    } else if h.contains("voice") || h.contains("vocal") || h.contains("human") {
+    } else if h.contains("whisper") || h.contains("intimate_vocal") || h.contains("breathy") {
+        "intimate_close_mic_breathy_pop_voice"
+    } else if (h.contains("male")
+        && (h.contains("spoken") || h.contains("narrator") || h.contains("audiobook")))
+        || h.contains("crooner")
+    {
+        "vintage_ribbon_mic_jazz_crooner"
+    } else if h.contains("voice")
+        || h.contains("vocal")
+        || h.contains("narrator")
+        || h.contains("audiobook")
+        || h.contains("human")
+    {
         "modern_studio_modal_lead_vocal"
+    } else if h.contains("bowed") {
+        "guarneri_1735_plowden_violin"
+    } else if h.contains("plucked") {
+        "martin_d28_rosewood_dreadnought"
+    } else if h.contains("brass") {
+        "bach_stradivarius_180s37_bb_trumpet"
     } else {
         return None;
     };

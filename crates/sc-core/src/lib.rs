@@ -68,9 +68,10 @@ pub mod digest {
                 raw[56..].copy_from_slice(&(len as u64 * 8).to_be_bytes());
             }
             let mut w = [0u32; 64];
-            for i in 0..16 {
+            for (i, slot) in w.iter_mut().enumerate().take(16) {
                 let base = 4 * i;
-                w[i] = u32::from_be_bytes([raw[base], raw[base + 1], raw[base + 2], raw[base + 3]]);
+                *slot =
+                    u32::from_be_bytes([raw[base], raw[base + 1], raw[base + 2], raw[base + 3]]);
             }
             for i in 16..64 {
                 let a = w[i - 15];

@@ -359,8 +359,8 @@ pub fn validate_safe_local_asset_path(
     anchor_doc: Option<&std::path::Path>,
 ) -> std::result::Result<PathBuf, String> {
     let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Err("Empty local asset path".to_owned());
+    if trimmed.is_empty() || trimmed.chars().any(char::is_control) {
+        return Err("Empty or control-character local asset path".to_owned());
     }
     let decoded_owned;
     let candidate = if trimmed.to_ascii_lowercase().starts_with("file:") {
@@ -641,5 +641,27 @@ mod tests {
         let parsed: serde_json::Value = serde_json::from_str(&report_json).unwrap();
         assert_eq!(parsed["targets"].as_array().map(|a| a.len()), Some(5));
         assert!(!parsed["current"]["os"].as_str().unwrap_or("").is_empty());
+    }
+
+    #[test]
+    fn validate_safe_local_asset_path_blocks_hostile_paths_and_schemes() {
+        for bad in [
+            "",
+            "   ",
+            "\\\\attacker\\share\\track.wav",
+            "//attacker/share/track.wav",
+            "http://example.com/a.wav",
+            "https://example.com/a.wav",
+            "smb://server/share/a.wav",
+            "ms-settings:privacy",
+            "file.wav:stream",
+            "bad\x00name.wav",
+            "bad\nname.wav",
+        ] {
+            assert!(
+                validate_safe_local_asset_path(bad, None).is_err(),
+                "expected hostile path to be rejected: {bad:?}"
+            );
+        }
     }
 }

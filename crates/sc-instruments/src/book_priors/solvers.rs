@@ -252,9 +252,16 @@ impl PianoScaleParameters {
     /// Two-asymptote Fletcher inharmonicity `B_book(m)` across `lowest_midi_key..=highest_midi_key`.
     #[inline]
     pub fn predicted_inharmonicity_b(&self, midi_note: u8) -> f64 {
-        let m = f64::from(midi_note.clamp(self.lowest_midi_key, self.highest_midi_key));
-        (self.treble_slope_st * m + self.treble_intercept_yt).exp()
-            + (self.bass_slope_sb * m + self.bass_intercept_yb).exp()
+        let lo = self.lowest_midi_key.min(self.highest_midi_key);
+        let hi = self.lowest_midi_key.max(self.highest_midi_key);
+        let m = f64::from(midi_note.clamp(lo, hi));
+        let raw = (self.treble_slope_st * m + self.treble_intercept_yt).exp()
+            + (self.bass_slope_sb * m + self.bass_intercept_yb).exp();
+        if raw.is_finite() && raw > 0.0 {
+            raw.clamp(1.0e-7, 0.25)
+        } else {
+            0.000_4
+        }
     }
 
     /// Total active strings per key, including Bluethner's fourth sympathetic Aliquot string above G4.
@@ -275,12 +282,19 @@ impl PianoScaleParameters {
     /// Model-specific Railsback stretch baseline in cents relative to `concert_a4_hz` 12-TET.
     #[inline]
     pub fn model_railsback_cents(&self, midi_note: u8) -> f64 {
-        let m = f64::from(midi_note.clamp(self.lowest_midi_key, self.highest_midi_key));
-        if m <= 69.0 {
-            let bass_span = (69.0 - f64::from(self.lowest_midi_key)).max(12.0);
-            -0.75 * self.treble_railsback_top_cents * ((69.0 - m) / bass_span).powi(2)
+        let lo = self.lowest_midi_key.min(self.highest_midi_key);
+        let hi = self.lowest_midi_key.max(self.highest_midi_key);
+        let m = f64::from(midi_note.clamp(lo, hi));
+        let top = if self.treble_railsback_top_cents.is_finite() {
+            self.treble_railsback_top_cents.clamp(-60.0, 60.0)
         } else {
-            self.treble_railsback_top_cents * ((m - 69.0) / 39.0).powi(2)
+            28.0
+        };
+        if m <= 69.0 {
+            let bass_span = (69.0 - f64::from(lo)).max(12.0);
+            -0.75 * top * ((69.0 - m) / bass_span).powi(2)
+        } else {
+            top * ((m - 69.0) / 39.0).powi(2)
         }
     }
 }
@@ -430,7 +444,8 @@ pub fn flattop_window_weight(index: usize, len: usize) -> f64 {
     if len <= 1 {
         return 1.0;
     }
-    let x = 2.0 * PI * (index as f64) / ((len - 1) as f64);
+    let idx = index.min(len - 1);
+    let x = 2.0 * PI * (idx as f64) / ((len - 1) as f64);
     0.215_578_95 - 0.416_631_58 * x.cos() + 0.277_263_158 * (2.0 * x).cos()
         - 0.083_578_947 * (3.0 * x).cos()
         + 0.006_947_368 * (4.0 * x).cos()
@@ -442,9 +457,15 @@ pub fn estimate_book_guided_piano_f0_and_b(
     scale: &PianoScaleParameters,
     observations: &[(usize, f64, f64)],
 ) -> (f64, f64, f64) {
-    let f_et = scale.concert_a4_hz * 2.0_f64.powf((f64::from(midi_note) - 69.0) / 12.0);
+    let a4 = if scale.concert_a4_hz.is_finite() && scale.concert_a4_hz > 0.0 {
+        scale.concert_a4_hz.clamp(200.0, 880.0)
+    } else {
+        440.0
+    };
+    let f_et = a4 * 2.0_f64.powf((f64::from(midi_note) - 69.0) / 12.0);
     let b_prior = scale.predicted_inharmonicity_b(midi_note);
     let c_prior = scale.model_railsback_cents(midi_note);
+    let fallback = (f_et * 2.0_f64.powf(c_prior / 1200.0), c_prior, b_prior);
 
     let mut s_w = 0.0_f64;
     let mut s_x = 0.0_f64;
@@ -454,13 +475,19 @@ pub fn estimate_book_guided_piano_f0_and_b(
     let mut used = 0_usize;
 
     for &(k, f_hz, rel_db) in observations {
-        if k == 0 || !rel_db.is_finite() || rel_db < -38.0 || !f_hz.is_finite() || f_hz <= 0.0 {
+        if k == 0
+            || k > 128
+            || !rel_db.is_finite()
+            || rel_db < -38.0
+            || !f_hz.is_finite()
+            || !(10.0..=96_000.0).contains(&f_hz)
+        {
             continue;
         }
         let kf = k as f64;
         let x = kf * kf;
         let y = (f_hz / kf).powi(2);
-        let w = 10.0_f64.powf(rel_db / 25.0);
+        let w = 10.0_f64.powf(rel_db.min(36.0) / 25.0);
         s_w += w;
         s_x += w * x;
         s_xx += w * x * x;
@@ -470,13 +497,20 @@ pub fn estimate_book_guided_piano_f0_and_b(
     }
 
     let det = s_w * s_xx - s_x * s_x;
-    if used < 4 || det.abs() <= 1e-12 {
-        return (f_et * 2.0_f64.powf(c_prior / 1200.0), c_prior, b_prior);
+    if used < 4 || !det.is_finite() || det.abs() <= 1e-12 {
+        return fallback;
     }
 
-    let f0_sq = ((s_xx * s_y - s_x * s_xy) / det).max((f_et * 0.98).powi(2));
+    let raw_f0_sq = (s_xx * s_y - s_x * s_xy) / det;
+    if !raw_f0_sq.is_finite() {
+        return fallback;
+    }
+    let f0_sq = raw_f0_sq.max((f_et * 0.98).powi(2));
     let b_raw = (s_w * s_xy - s_x * s_y) / (det * f0_sq);
     let cents_raw = 1200.0 * (f0_sq.sqrt() / f_et).log2();
+    if !b_raw.is_finite() || !cents_raw.is_finite() {
+        return fallback;
+    }
     let (c_min, c_max) = if (55..=74).contains(&midi_note) {
         (-6.0, 4.5)
     } else {
@@ -526,9 +560,10 @@ pub fn render_piano_dry_strings(
 ) {
     out_buffer.fill(0.0);
     if !sample_rate_hz.is_finite()
-        || sample_rate_hz <= 0.0
+        || !(1.0..=1_000_000.0).contains(&sample_rate_hz)
         || !prior.f0_hz.is_finite()
-        || prior.f0_hz <= 0.0
+        || !(5.0..=24_000.0).contains(&prior.f0_hz)
+        || out_buffer.is_empty()
     {
         return;
     }
@@ -538,9 +573,29 @@ pub fn render_piano_dry_strings(
     } else {
         0.5
     };
+    let hold_s = if hold_duration_s.is_finite() {
+        hold_duration_s.clamp(0.0, 3600.0)
+    } else {
+        0.25
+    };
+    let b_safe = if prior.inharmonicity_b.is_finite() {
+        prior.inharmonicity_b.clamp(0.0, 0.25)
+    } else {
+        0.000_4
+    };
+    let dec_fast = if prior.decay_fast_db_per_s.is_finite() {
+        prior.decay_fast_db_per_s.clamp(0.0, 200.0)
+    } else {
+        28.0
+    };
+    let dec_slow = if prior.decay_slow_db_per_s.is_finite() {
+        prior.decay_slow_db_per_s.clamp(0.0, 200.0)
+    } else {
+        3.0
+    };
     let amp_vel = 0.14 + 0.86 * vel.powf(1.35);
-    let alpha_fast = prior.decay_fast_db_per_s / 8.685_889_6;
-    let alpha_slow = prior.decay_slow_db_per_s / 8.685_889_6;
+    let alpha_fast = dec_fast / 8.685_889_6;
+    let alpha_slow = dec_slow / 8.685_889_6;
     let n_total = out_buffer.len();
     let n_taper = ((0.045 * sample_rate_hz) as usize).min(n_total / 4).max(1);
     let aliquot_active = scale.has_aliquot_fourth_string && prior.midi_note >= 67;
@@ -553,16 +608,31 @@ pub fn render_piano_dry_strings(
         .enumerate()
     {
         let k = (k_idx + 1) as f64;
-        let fk_base = k * prior.f0_hz * (1.0 + prior.inharmonicity_b * k * k).sqrt();
-        if fk_base >= sample_rate_hz * 0.44 {
+        let fk_base = k * prior.f0_hz * (1.0 + b_safe * k * k).sqrt();
+        if !fk_base.is_finite() || fk_base >= sample_rate_hz * 0.44 {
             break;
         }
+        let safe_pp = if db_pp.is_finite() {
+            f64::from(db_pp).clamp(-120.0, 24.0)
+        } else {
+            -80.0
+        };
+        let safe_mf = if db_mf.is_finite() {
+            f64::from(db_mf).clamp(-120.0, 24.0)
+        } else {
+            -80.0
+        };
+        let safe_ff = if db_ff.is_finite() {
+            f64::from(db_ff).clamp(-120.0, 24.0)
+        } else {
+            -80.0
+        };
         let rel_db = if vel <= 0.55 {
             let u = vel / 0.55;
-            (1.0 - u) * f64::from(db_pp) + u * f64::from(db_mf)
+            (1.0 - u) * safe_pp + u * safe_mf
         } else {
             let u = (vel - 0.55) / 0.45;
-            (1.0 - u) * f64::from(db_mf) + u * f64::from(db_ff)
+            (1.0 - u) * safe_mf + u * safe_ff
         };
         let aliquot_boost = if aliquot_active && k_idx % 2 == 1 {
             1.14
@@ -578,8 +648,8 @@ pub fn render_piano_dry_strings(
             let t = (i as f64) / sample_rate_hz;
             let attack = 1.0 - (-t / tau_att).exp();
             let mut env = attack * (0.68 * (-damp_fast * t).exp() + 0.32 * (-damp_slow * t).exp());
-            if t > hold_duration_s {
-                let dt = t - hold_duration_s;
+            if t > hold_s {
+                let dt = t - hold_s;
                 env *= (-(11.5 + 1.3 * k) * dt - 18.0 * dt * dt).exp();
             }
             if i + n_taper >= n_total {
@@ -592,8 +662,18 @@ pub fn render_piano_dry_strings(
                 .iter()
                 .zip(scale.trichord_weights.iter())
             {
-                let fk_s = fk_base * 2.0_f64.powf(dc / 1200.0);
-                tri_sum += weight * (2.0 * PI * fk_s * t + 0.17 * k + 0.41 * dc).sin();
+                let safe_dc = if dc.is_finite() {
+                    dc.clamp(-50.0, 50.0)
+                } else {
+                    0.0
+                };
+                let safe_w = if weight.is_finite() {
+                    weight.clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                let fk_s = fk_base * 2.0_f64.powf(safe_dc / 1200.0);
+                tri_sum += safe_w * (2.0 * PI * fk_s * t + 0.17 * k + 0.41 * safe_dc).sin();
             }
             *out_s += gain_k * env * tri_sum;
         }
@@ -674,23 +754,60 @@ pub struct IngestedVocalState {
 }
 
 impl VocalBookBounds {
+    #[inline]
+    fn sanitized_rd_range(&self) -> (f64, f64, f64) {
+        let a = if self.rd_min.is_finite() {
+            self.rd_min.clamp(0.10, 5.0)
+        } else {
+            0.30
+        };
+        let b = if self.rd_max.is_finite() {
+            self.rd_max.clamp(0.10, 5.0)
+        } else {
+            2.70
+        };
+        let lo = a.min(b);
+        let hi = a.max(b);
+        let modal = if self.rd_modal.is_finite() {
+            self.rd_modal.clamp(lo, hi)
+        } else {
+            1.00_f64.clamp(lo, hi)
+        };
+        (lo, hi, modal)
+    }
+
+    #[inline]
+    fn clamp_rd(&self, rd: f64) -> f64 {
+        let (lo, hi, modal) = self.sanitized_rd_range();
+        if rd.is_finite() {
+            rd.clamp(lo, hi)
+        } else {
+            modal
+        }
+    }
+
     /// Gunnar Fant (1995) normalized return-phase duration `R_a = (-1 + 4.8 * R_d) / 100`.
     #[inline]
     pub fn lf_return_phase_ra(&self, rd: f64) -> f64 {
-        let r = rd.clamp(self.rd_min, self.rd_max);
+        let r = self.clamp_rd(rd);
         ((-1.0 + 4.8 * r) / 100.0).clamp(0.004, 0.130)
     }
 
     /// Glottal return-phase corner frequency `f_a = f0 / (2 * pi * R_a)`.
     #[inline]
     pub fn lf_return_corner_hz(&self, f0_hz: f64, rd: f64) -> f64 {
-        f0_hz.clamp(55.0, 1760.0) / (2.0 * PI * self.lf_return_phase_ra(rd))
+        let f0 = if f0_hz.is_finite() && f0_hz > 0.0 {
+            f0_hz.clamp(55.0, 1760.0)
+        } else {
+            220.0
+        };
+        f0 / (2.0 * PI * self.lf_return_phase_ra(rd))
     }
 
     /// Maps clamped `R_d` monotonically onto glottal spectral tilt in dB per octave.
     #[inline]
     pub fn lf_spectral_tilt_db_per_oct(&self, rd: f64) -> f64 {
-        -6.1 - 4.55 * rd.clamp(self.rd_min, self.rd_max)
+        -6.1 - 4.55 * self.clamp_rd(rd)
     }
 
     /// Computes Miller and Titze first-formant tracking (`F1 ~= f0` soprano, `F1 ~= 2*f0` belt).
@@ -701,8 +818,16 @@ impl VocalBookBounds {
         f0_hz: f64,
         neutral_f1_hz: f64,
     ) -> f64 {
-        let f0 = f0_hz.clamp(60.0, 1600.0);
-        let base_f1 = neutral_f1_hz.clamp(250.0, 900.0);
+        let f0 = if f0_hz.is_finite() && f0_hz > 0.0 {
+            f0_hz.clamp(60.0, 1600.0)
+        } else {
+            220.0
+        };
+        let base_f1 = if neutral_f1_hz.is_finite() && neutral_f1_hz > 0.0 {
+            neutral_f1_hz.clamp(250.0, 900.0)
+        } else {
+            500.0
+        };
         match style {
             VocalRegisterStyle::ClassicalSoprano => {
                 if f0 > 480.0 || 1.03 * f0 > base_f1 {
@@ -737,17 +862,18 @@ pub fn estimate_book_guided_vocal_state(
     nominal_rd: f64,
     obs: &VocalFrameObservation,
 ) -> IngestedVocalState {
-    let f0_hz = if obs.f0_hz.is_finite() {
+    let (rd_lo, rd_hi, rd_modal) = bounds.sanitized_rd_range();
+    let f0_hz = if obs.f0_hz.is_finite() && obs.f0_hz > 0.0 {
         obs.f0_hz.clamp(60.0, 1600.0)
     } else {
         220.0
     };
     let nominal_rd = if nominal_rd.is_finite() {
-        nominal_rd.clamp(bounds.rd_min, bounds.rd_max)
+        nominal_rd.clamp(rd_lo, rd_hi)
     } else {
-        bounds.rd_modal
+        rd_modal
     };
-    let neutral_f1_hz = if obs.neutral_f1_hz.is_finite() {
+    let neutral_f1_hz = if obs.neutral_f1_hz.is_finite() && obs.neutral_f1_hz > 0.0 {
         obs.neutral_f1_hz
     } else {
         500.0
@@ -758,11 +884,11 @@ pub fn estimate_book_guided_vocal_state(
         70.0
     };
     let rd_from_tilt = if obs.measured_tilt_db_per_oct.is_finite() {
-        ((-6.1 - obs.measured_tilt_db_per_oct) / 4.55).clamp(bounds.rd_min, bounds.rd_max)
+        ((-6.1 - obs.measured_tilt_db_per_oct) / 4.55).clamp(rd_lo, rd_hi)
     } else {
         nominal_rd
     };
-    let lf_rd = (0.70 * rd_from_tilt + 0.30 * nominal_rd).clamp(bounds.rd_min, bounds.rd_max);
+    let lf_rd = (0.70 * rd_from_tilt + 0.30 * nominal_rd).clamp(rd_lo, rd_hi);
     let lf_return_phase_ra = bounds.lf_return_phase_ra(lf_rd);
     let return_corner_fa_hz = bounds.lf_return_corner_hz(f0_hz, lf_rd);
     let open_quotient_oq = (0.36 + 0.22 * lf_rd).clamp(0.38, 0.96);
@@ -776,8 +902,12 @@ pub fn estimate_book_guided_vocal_state(
         VocalRegisterStyle::StudioModal => 0.45,
         VocalRegisterStyle::StudioBreathy => 0.20,
     };
-    let book_sf_db =
-        style_scale * (effort_above_70 * (bounds.singers_formant_gain_per_spl_db - 1.0)).min(22.0);
+    let sf_gain = if bounds.singers_formant_gain_per_spl_db.is_finite() {
+        bounds.singers_formant_gain_per_spl_db.clamp(1.0, 3.5)
+    } else {
+        1.65
+    };
+    let book_sf_db = style_scale * (effort_above_70 * (sf_gain - 1.0)).min(22.0);
     let measured_sf_excess = if obs.singers_band_rel_db.is_finite() {
         (obs.singers_band_rel_db + 22.0).clamp(0.0, 24.0)
     } else {
@@ -785,23 +915,49 @@ pub fn estimate_book_guided_vocal_state(
     };
     let singers_formant_target_db = 0.65 * measured_sf_excess + 0.35 * book_sf_db;
 
+    let v_rate_a = if bounds.vibrato_rate_min_hz.is_finite() {
+        bounds.vibrato_rate_min_hz.clamp(2.0, 12.0)
+    } else {
+        5.2
+    };
+    let v_rate_b = if bounds.vibrato_rate_max_hz.is_finite() {
+        bounds.vibrato_rate_max_hz.clamp(2.0, 12.0)
+    } else {
+        6.8
+    };
+    let (v_rate_lo, v_rate_hi) = (v_rate_a.min(v_rate_b), v_rate_a.max(v_rate_b));
+    let v_rate_mean = if bounds.vibrato_rate_mean_hz.is_finite() {
+        bounds.vibrato_rate_mean_hz.clamp(v_rate_lo, v_rate_hi)
+    } else {
+        6.0_f64.clamp(v_rate_lo, v_rate_hi)
+    };
     let vibrato_rate_hz = obs
         .vibrato_rate_hz
         .filter(|v| v.is_finite())
-        .map_or(bounds.vibrato_rate_mean_hz, |v| {
-            v.clamp(bounds.vibrato_rate_min_hz, bounds.vibrato_rate_max_hz)
+        .map_or(v_rate_mean, |v| v.clamp(v_rate_lo, v_rate_hi));
+    let accel = if bounds.vibrato_pre_release_accel_ratio.is_finite() {
+        bounds.vibrato_pre_release_accel_ratio.clamp(0.8, 1.5)
+    } else {
+        1.12
+    };
+    let vibrato_release_rate_hz = (vibrato_rate_hz * accel).min(7.6);
+    let v_ext_a = if bounds.vibrato_extent_min_cents.is_finite() {
+        bounds.vibrato_extent_min_cents.clamp(0.0, 400.0)
+    } else {
+        20.0
+    };
+    let v_ext_b = if bounds.vibrato_extent_max_cents.is_finite() {
+        bounds.vibrato_extent_max_cents.clamp(0.0, 400.0)
+    } else {
+        150.0
+    };
+    let (v_ext_lo, v_ext_hi) = (v_ext_a.min(v_ext_b), v_ext_a.max(v_ext_b));
+    let vibrato_extent_cents = obs
+        .vibrato_extent_cents
+        .filter(|v| v.is_finite())
+        .map_or(55.0_f64.clamp(v_ext_lo, v_ext_hi), |v| {
+            v.clamp(v_ext_lo, v_ext_hi)
         });
-    let vibrato_release_rate_hz =
-        (vibrato_rate_hz * bounds.vibrato_pre_release_accel_ratio).min(7.6);
-    let vibrato_extent_cents =
-        obs.vibrato_extent_cents
-            .filter(|v| v.is_finite())
-            .map_or(55.0, |v| {
-                v.clamp(
-                    bounds.vibrato_extent_min_cents,
-                    bounds.vibrato_extent_max_cents,
-                )
-            });
 
     IngestedVocalState {
         f0_hz,
@@ -819,11 +975,20 @@ pub fn estimate_book_guided_vocal_state(
 
 /// Predicts physical partial frequencies `f_k` in Hz for any of the 204 selectable instruments.
 pub fn predict_partial_frequencies_hz(prior: &InstrumentBookPrior, f0_hz: f64) -> Vec<f64> {
-    let base = f0_hz.max(10.0);
+    let fallback_f0 = if prior.f0_range_hz.0.is_finite() && prior.f0_range_hz.0 > 0.0 {
+        prior.f0_range_hz.0.clamp(10.0, 24_000.0)
+    } else {
+        220.0
+    };
+    let base = if f0_hz.is_finite() && f0_hz > 0.0 {
+        f0_hz.clamp(10.0, 24_000.0)
+    } else {
+        fallback_f0
+    };
     match prior.dispersion {
         PhysicalDispersionLaw::ScaleMappedPiano(preset) => {
             let scale = PianoScaleParameters::for_model(preset);
-            let midi_approx = (69.0 + 12.0 * (base / scale.concert_a4_hz).log2())
+            let midi_approx = (69.0 + 12.0 * (base / scale.concert_a4_hz.max(20.0)).log2())
                 .round()
                 .clamp(
                     f64::from(scale.lowest_midi_key),
@@ -833,15 +998,29 @@ pub fn predict_partial_frequencies_hz(prior: &InstrumentBookPrior, f0_hz: f64) -
             prior
                 .overtone_ratios
                 .iter()
+                .filter(|&&k| k.is_finite() && k > 0.0)
                 .map(|&k| base * k * (1.0 + b_key * k * k).sqrt())
                 .collect()
         }
-        PhysicalDispersionLaw::StiffStringFletcher(b_mid) => prior
+        PhysicalDispersionLaw::StiffStringFletcher(b_mid) => {
+            let b_safe = if b_mid.is_finite() {
+                b_mid.clamp(0.0, 0.25)
+            } else {
+                0.0
+            };
+            prior
+                .overtone_ratios
+                .iter()
+                .filter(|&&k| k.is_finite() && k > 0.0)
+                .map(|&k| base * k * (1.0 + b_safe * k * k).sqrt())
+                .collect()
+        }
+        _ => prior
             .overtone_ratios
             .iter()
-            .map(|&k| base * k * (1.0 + b_mid.max(0.0) * k * k).sqrt())
+            .filter(|&&r| r.is_finite() && r > 0.0)
+            .map(|&r| base * r)
             .collect(),
-        _ => prior.overtone_ratios.iter().map(|&r| base * r).collect(),
     }
 }
 
@@ -851,12 +1030,23 @@ pub fn compute_rebody_vector_targets(
     f0_hz: f64,
     dynamic_0_to_1: f64,
 ) -> RebodyVectorTargets {
-    let raw_f0 = if f0_hz.is_finite() {
+    let f_a = if prior.f0_range_hz.0.is_finite() && prior.f0_range_hz.0 > 0.0 {
+        prior.f0_range_hz.0.clamp(10.0, 24_000.0)
+    } else {
+        80.0
+    };
+    let f_b = if prior.f0_range_hz.1.is_finite() && prior.f0_range_hz.1 > 0.0 {
+        prior.f0_range_hz.1.clamp(10.0, 24_000.0)
+    } else {
+        4200.0
+    };
+    let (f_lo, f_hi) = (f_a.min(f_b), f_a.max(f_b));
+    let raw_f0 = if f0_hz.is_finite() && f0_hz > 0.0 {
         f0_hz
     } else {
-        prior.f0_range_hz.0
+        f_lo
     };
-    let clamped_f0 = raw_f0.clamp(prior.f0_range_hz.0 * 0.85, prior.f0_range_hz.1 * 1.15);
+    let clamped_f0 = raw_f0.clamp((f_lo * 0.85).max(10.0), (f_hi * 1.15).min(24_000.0));
     let dyn_norm = if dynamic_0_to_1.is_finite() {
         dynamic_0_to_1.clamp(0.0, 1.0)
     } else {
@@ -876,6 +1066,7 @@ pub fn compute_rebody_vector_targets(
         .modal_or_formant_hz
         .first()
         .copied()
+        .filter(|v| v.is_finite() && *v > 0.0)
         .unwrap_or(clamped_f0);
     let warmth_foundation_hz = match prior.dispersion {
         PhysicalDispersionLaw::GlottalSourceFilterLf(_rd, style) => VocalBookBounds::default()
@@ -883,9 +1074,22 @@ pub fn compute_rebody_vector_targets(
             .clamp(120.0, 1180.0),
         _ => base_warmth.clamp(45.0, 680.0),
     };
-    let presence_bridge_hill_hz = prior.characteristic_cutoff_or_peak_hz.clamp(480.0, 6500.0);
-    let dynamic_upper_tilt_boost_db = (dyn_norm - 0.35) * prior.dynamic_bloom_db_per_oct;
-    let capture_tail_decay_db_per_s = prior.decay_fast_slow_db_per_s.1.max(0.65);
+    let presence_bridge_hill_hz = if prior.characteristic_cutoff_or_peak_hz.is_finite() {
+        prior.characteristic_cutoff_or_peak_hz.clamp(480.0, 6500.0)
+    } else {
+        1950.0
+    };
+    let bloom = if prior.dynamic_bloom_db_per_oct.is_finite() {
+        prior.dynamic_bloom_db_per_oct.clamp(-24.0, 24.0)
+    } else {
+        0.0
+    };
+    let dynamic_upper_tilt_boost_db = (dyn_norm - 0.35) * bloom;
+    let capture_tail_decay_db_per_s = if prior.decay_fast_slow_db_per_s.1.is_finite() {
+        prior.decay_fast_slow_db_per_s.1.clamp(0.65, 200.0)
+    } else {
+        3.5
+    };
 
     RebodyVectorTargets {
         expected_partials_hz,
@@ -900,7 +1104,17 @@ pub fn compute_rebody_vector_targets(
 /// Manfred Zollner and Helmuth Lemme second-order loaded magnetic-pickup transfer gain in dB.
 #[inline]
 pub fn electric_pickup_rlc_response_db(freq_hz: f64, peak_hz: f64, loaded_q: f64) -> f64 {
-    let u = freq_hz.max(1.0) / peak_hz.max(200.0);
+    let safe_freq = if freq_hz.is_finite() && freq_hz > 0.0 {
+        freq_hz.clamp(1.0, 96_000.0)
+    } else {
+        1000.0
+    };
+    let safe_peak = if peak_hz.is_finite() && peak_hz > 0.0 {
+        peak_hz.clamp(200.0, 24_000.0)
+    } else {
+        2400.0
+    };
+    let u = safe_freq / safe_peak;
     let q = if loaded_q.is_finite() {
         loaded_q.clamp(0.35, 8.0)
     } else {
@@ -914,7 +1128,7 @@ pub fn electric_pickup_rlc_response_db(freq_hz: f64, peak_hz: f64, loaded_q: f64
 #[inline]
 pub fn topfer_organ_pipe_diameter_ratio(semitones_above_ref: f64) -> f64 {
     let s = if semitones_above_ref.is_finite() {
-        semitones_above_ref
+        semitones_above_ref.clamp(-128.0, 128.0)
     } else {
         0.0
     };

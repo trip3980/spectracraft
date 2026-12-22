@@ -9,8 +9,8 @@
 
 use crate::theme;
 use gpui::{
-    Bounds, Corners, IntoElement, Pixels, RenderImage, Window, canvas, point, px, quad, rgb, rgba,
-    size,
+    Bounds, Corners, IntoElement, Pixels, RenderImage, Rgba, Window, canvas, point, px, quad, rgb,
+    rgba, size,
 };
 use image::{Frame, RgbaImage};
 use smallvec::smallvec;
@@ -326,7 +326,7 @@ fn paint_take_lane(
     peaks_opt: Option<&Arc<Peaks>>,
     tile_opt: Option<Arc<RenderImage>>,
     accent_hex: u32,
-    lane_border_hex: u32,
+    lane_border: Rgba,
 ) {
     let (wave_y, wave_h, spec_y, spec_h) = compute_wave_spec_sublanes(
         lane_y,
@@ -346,7 +346,7 @@ fn paint_take_lane(
             px(theme::RADIUS_PX),
             theme::panel(),
             px(1.0),
-            rgb(lane_border_hex),
+            lane_border,
             Default::default(),
         ));
 
@@ -410,7 +410,7 @@ fn paint_take_lane(
                         size: size(px((inner_x + inner_w) - art_end_x), px(wave_h)),
                     },
                     px(0.0),
-                    rgba(0x0b0c1088),
+                    theme::sunken_shade(),
                     px(0.0),
                     gpui::transparent_black(),
                     Default::default(),
@@ -429,7 +429,7 @@ fn paint_take_lane(
             px(theme::RADIUS_PX),
             theme::sunken(),
             px(1.0),
-            rgb(lane_border_hex),
+            lane_border,
             Default::default(),
         ));
         if let Some(render_img) = tile_opt
@@ -519,11 +519,11 @@ pub fn audio_canvas_element(
             bounds
         },
         move |bounds, _prepaint, window: &mut Window, _cx| {
-            let bg = rgb(0x121216);
-            let border = rgb(0x3a3a44);
+            let bg = theme::bg();
+            let border = theme::line();
             window.paint_quad(quad(
                 bounds,
-                px(4.0),
+                px(theme::RADIUS_PX),
                 bg,
                 px(1.0),
                 border,
@@ -547,10 +547,10 @@ pub fn audio_canvas_element(
                         origin: point(px(inner_x), px(ov_y)),
                         size: size(px(inner_w), px(ov_h)),
                     },
-                    px(3.0),
-                    rgb(0x161821),
+                    px(theme::RADIUS_PX),
+                    theme::panel(),
                     px(1.0),
-                    rgb(0x2c2e3a),
+                    theme::line(),
                     Default::default(),
                 ));
                 let full_dur = data
@@ -643,7 +643,7 @@ pub fn audio_canvas_element(
                     data.compare_peaks.as_ref(),
                     data.compare_tile_image.clone(),
                     data.compare_accent_hex,
-                    0x2e4a70,
+                    theme::line_dashed(),
                 );
             }
 
@@ -667,7 +667,7 @@ pub fn audio_canvas_element(
                 data.peaks.as_ref(),
                 data.tile_image.clone(),
                 data.accent_hex,
-                0x2a2b34,
+                theme::line(),
             );
 
             // 3. Stage 2 Selection Overlay spanning aligned comparison + primary lanes.
@@ -684,9 +684,9 @@ pub fn audio_canvas_element(
                             size: size(px(sel_w), px(layout.main_total_h)),
                         },
                         px(2.0),
-                        rgba(0x378ef038),
+                        theme::accent_wash(),
                         px(1.0),
-                        rgb(0x378ef0),
+                        theme::accent(),
                         Default::default(),
                     ));
                 }

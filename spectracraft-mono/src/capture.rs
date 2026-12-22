@@ -1632,6 +1632,31 @@ pub fn render_guitar_variant(
     }
 }
 
+/// Analyze Way-IN physical source decoloration guardrails (`Stage 1` prior + modal/formant preservation)
+/// for an opt-in three-stage studio session without mutating default capture paths.
+pub fn analyze_three_stage_input_guard(
+    cfg: &crate::book_priors::ThreeStageSessionConfig,
+    f0_hz: f64,
+    dynamic_0_to_1: f64,
+) -> crate::book_priors::InputDecolorationGuard {
+    crate::book_priors::analyze_way_in_decoloration(cfg, f0_hz, dynamic_0_to_1)
+}
+
+/// Opt-in end-to-end three-stage studio capture helper connecting a dry / 96 kHz vector-reperformed
+/// mono buffer through `sc_instruments::book_priors::render_way_out_three_stage_studio`
+/// (Stage 1 dry physical prior -> Stage 2 6-band image-source + 4-channel Householder FDN room ->
+/// Stage 3 972-microphone axial/off-axis coloration, gentle macro tilt, and ITU-R BS.1770-4 loudness report).
+///
+/// When `cfg.enable_virtual_room_and_mic_out == false`, returns the exact sanitized dry buffer
+/// without adding synthetic room reflections or virtual microphone coloration.
+pub fn render_three_stage_studio_capture(
+    dry_rebody_mono: &[f32],
+    sample_rate: u32,
+    cfg: &crate::book_priors::ThreeStageSessionConfig,
+) -> crate::book_priors::ThreeStageRenderReport {
+    crate::book_priors::render_way_out_three_stage_studio(dry_rebody_mono, sample_rate, cfg)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1776,5 +1801,55 @@ mod tests {
             p_base.six_band_drr_db[3].is_none(),
             "2-inch foam 1 kHz absorption > 1.0 clamps reflectance to 0 -> no 1 kHz reflection energy"
         );
+    }
+
+    #[test]
+    fn opt_in_three_stage_studio_capture_connects_96khz_bezier_rebody_and_preserves_bypass_identity(
+    ) {
+        use crate::book_priors::ThreeStageSessionConfig;
+        use crate::vector_bezier::MonotoneBezierCurve;
+
+        let rate = 96_000_u32;
+        let f0_curve =
+            MonotoneBezierCurve::from_keyframes(&[(0.0, 220.0), (0.04, 221.5), (0.08, 220.0)])
+                .unwrap();
+        let amp_curve =
+            MonotoneBezierCurve::from_keyframes(&[(0.0, 0.05), (0.02, 0.45), (0.08, 0.12)])
+                .unwrap();
+
+        let n_samples = 7_680_usize;
+        let mut phase = 0.0_f64;
+        let mut dry_96k = Vec::with_capacity(n_samples);
+        for i in 0..n_samples {
+            let t = i as f64 / f64::from(rate);
+            let hz = f0_curve.eval_at(t);
+            let amp = amp_curve.eval_at(t);
+            phase = (phase + std::f64::consts::TAU * hz / f64::from(rate))
+                .rem_euclid(std::f64::consts::TAU);
+            dry_96k.push((amp * phase.sin()) as f32);
+        }
+
+        let bypass_cfg = ThreeStageSessionConfig {
+            explicit_book_prior_id: Some("guarneri_1735_plowden_violin".to_owned()),
+            enable_virtual_room_and_mic_out: false,
+            ..ThreeStageSessionConfig::default()
+        };
+        let guard = analyze_three_stage_input_guard(&bypass_cfg, 220.0, 0.55);
+        assert_eq!(
+            guard.resolved_stage1_prior_id,
+            Some("guarneri_1735_plowden_violin")
+        );
+
+        let dry_passthrough = render_three_stage_studio_capture(&dry_96k, rate, &bypass_cfg);
+        assert_eq!(dry_passthrough.audio_mono, dry_96k);
+
+        let mut active_cfg = bypass_cfg;
+        active_cfg.enable_virtual_room_and_mic_out = true;
+        active_cfg.character_macro_id = Some("natural".to_owned());
+        let studio_out = render_three_stage_studio_capture(&dry_96k, rate, &active_cfg);
+        assert!(studio_out.audio_mono.len() > dry_96k.len());
+        assert!(studio_out.audio_mono.iter().all(|s| s.is_finite()));
+        assert!(studio_out.integrated_lufs.is_finite());
+        assert_ne!(&studio_out.audio_mono[..dry_96k.len()], &dry_96k[..]);
     }
 }

@@ -11,7 +11,7 @@
 //! - Crate `craft-atomic`: `craft_atomic::{atomic_write, write_new, written_but_not_flushed}`
 //! - Crate `craft-audio-dsp` (feature `loudness`): `craft_audio_dsp::loudness::LoudnessMeter`
 //! - Crate `craft-docpath`: `craft_docpath::{PathKind, classify, is_local, read_file_url, resolve_absolute}`
-//! - Crate `craft-naming`: `craft_naming::{NameInput, replace_reserved, split_ext}`
+//! - Crate `craft-naming`: `craft_naming::{NameInput, expand, replace_reserved, split_ext}`
 //! - Crate `craft-zip` (feature `bench`, `default-features = false`): `craft_zip::{has_traversal_component, sanitize_path}`
 //! - Crate `craft-ease` (`features = ["serde"]`), `craft-geom`, `craft-pathops` (via `sc-reperform::vector_bezier`)
 //! - Crates `craft-wordmodel` + `craft-docx` (feature `docx`): `Document`, `CoreProps`, `set_application_name`, `write`, `read`
@@ -159,7 +159,7 @@ pub const CRAFT_LIBS_PINS: &[CraftLibsPinInfo] = &[
         pin_kind: CRAFT_LIBS_PIN_KIND,
         pin_value: CRAFT_LIBS_PIN,
         features: "default",
-        symbols_used: &["craft_naming::{NameInput, replace_reserved, split_ext}"],
+        symbols_used: &["craft_naming::{NameInput, expand, replace_reserved, split_ext}"],
     },
     CraftLibsPinInfo {
         crate_name: "craft-zip",
@@ -302,15 +302,31 @@ pub fn atomic_write_new_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
     }
 }
 
-/// Sanitizes an export or preset filename stem for all OS filesystems via `craft-naming`.
+/// Sanitizes an export or preset filename stem for all OS filesystems via `craft-naming`
+/// (replacing reserved/control characters, trimming leading/trailing dots & whitespace, collapsing
+/// `..` traversal sequences, and neutralizing Windows device names such as `CON`, `NUL`, `LPT1`).
 pub fn sanitize_export_filename(raw: &str) -> String {
-    let trimmed = raw.trim();
-    let (stem, ext) = craft_naming::split_ext(trimmed);
-    let safe_stem = craft_naming::replace_reserved(stem);
-    if ext.is_empty() {
+    let cleaned: String = raw.trim().chars().filter(|c| !c.is_control()).collect();
+    let (stem, ext) = craft_naming::split_ext(&cleaned);
+    let mut pre_stem = craft_naming::replace_reserved(stem);
+    while pre_stem.contains("..") {
+        pre_stem = pre_stem.replace("..", "-");
+    }
+    let pre_stem = pre_stem.trim_matches(|c: char| c == '.' || c.is_whitespace());
+    let safe_stem = if pre_stem.is_empty() {
+        "untitled".to_owned()
+    } else {
+        craft_naming::expand("{name}", &craft_naming::NameInput::new(pre_stem), 1)
+    };
+    let ext_no_dot = ext.strip_prefix('.').unwrap_or(ext);
+    let mut safe_ext = craft_naming::replace_reserved(ext_no_dot);
+    while safe_ext.contains("..") {
+        safe_ext = safe_ext.replace("..", "-");
+    }
+    let safe_ext = safe_ext.trim_matches(|c: char| c == '.' || c.is_whitespace());
+    if safe_ext.is_empty() {
         safe_stem
     } else {
-        let safe_ext = craft_naming::replace_reserved(ext);
         format!("{safe_stem}.{safe_ext}")
     }
 }
@@ -1718,5 +1734,31 @@ mod tests {
         let (marker_count, note_count) = inspect_smf_summary(&smf_bytes).expect("read SMF");
         assert_eq!(marker_count, 2);
         assert_eq!(note_count, 1);
+    }
+
+    #[test]
+    fn craft_naming_and_docpath_helpers_reject_hostile_inputs() {
+        let con = sanitize_export_filename("CON.wav");
+        assert!(!con.eq_ignore_ascii_case("CON.wav") && !con.contains(".."));
+        let trav = sanitize_export_filename("../../LPT1.json");
+        assert!(
+            !trav.eq_ignore_ascii_case("LPT1.json")
+                && !trav.contains("..")
+                && !trav.contains('/')
+                && !trav.contains('\\')
+        );
+        let nul_ctrl = sanitize_export_filename("track\x00\nname.wav");
+        assert!(!nul_ctrl.chars().any(char::is_control) && !nul_ctrl.contains(".."));
+        for bad in [
+            "\\\\attacker\\share\\doc.json",
+            "https://example.com/doc.json",
+            "smb://host/share/doc.json",
+            "note.wav:ads",
+        ] {
+            assert!(
+                validate_local_document_path(bad, None).is_err(),
+                "expected hostile document path rejected: {bad:?}"
+            );
+        }
     }
 }

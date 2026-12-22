@@ -113,6 +113,18 @@ pub fn resolve_stage1_prior_for_rig(
         }
     }
     let src_entry = legacy_sources.get(rig.source_index)?;
+    let id_low = src_entry.id.to_ascii_lowercase();
+    if id_low.contains("unknown")
+        || id_low.contains("unspecified")
+        || id_low.contains("vocal_duo")
+        || id_low.contains("a_cappella")
+        || id_low.contains("quartet")
+        || id_low.contains("choir")
+        || id_low.contains("small_acoustic_combo")
+        || id_low.contains("overhead_drum_kit")
+    {
+        return None;
+    }
     bridge_legacy_studio_source(&src_entry.id)
         .or_else(|| bridge_legacy_studio_source(&src_entry.name))
         .or_else(|| bridge_legacy_studio_source(&src_entry.family))
@@ -393,16 +405,23 @@ pub fn render_way_out_three_stage_studio(
         .as_ref()
         .map_or(0.0, |fdn| fdn.recommended_tail_seconds(-60.0, 2.0));
 
-    let mut stage2_audio =
-        render_capture_6band_with_tail(dry_rebody_mono, rate, &plan, extra_tail_s);
+    let clean_input: std::borrow::Cow<'_, [f32]> = if dry_rebody_mono.iter().any(|s| !s.is_finite())
+    {
+        std::borrow::Cow::Owned(
+            dry_rebody_mono
+                .iter()
+                .map(|&s| if s.is_finite() { s } else { 0.0 })
+                .collect(),
+        )
+    } else {
+        std::borrow::Cow::Borrowed(dry_rebody_mono)
+    };
+
+    let mut stage2_audio = render_capture_6band_with_tail(&clean_input, rate, &plan, extra_tail_s);
 
     let applied_late_room_fdn = if let Some(ref mut fdn) = fdn_opt {
         for (idx, out_s) in stage2_audio.iter_mut().enumerate() {
-            let x_in = dry_rebody_mono
-                .get(idx)
-                .copied()
-                .filter(|s| s.is_finite())
-                .map_or(0.0, f64::from);
+            let x_in = clean_input.get(idx).copied().map_or(0.0, f64::from);
             let late = fdn.tick(x_in) as f32;
             if late.is_finite() {
                 *out_s += late;
@@ -427,7 +446,7 @@ pub fn render_way_out_three_stage_studio(
         }
     }
 
-    let (_unused_targets, macro_drive) = apply_character_macro_overlay(
+    let (macro_targets, macro_drive) = apply_character_macro_overlay(
         RebodyVectorTargets {
             expected_partials_hz: [0.0; 8],
             active_partial_count: 0,
@@ -438,9 +457,23 @@ pub fn render_way_out_three_stage_studio(
         },
         cfg.character_macro_id.as_deref(),
     );
+    if macro_targets.dynamic_upper_tilt_boost_db.is_finite()
+        && macro_targets.dynamic_upper_tilt_boost_db.abs() > 1.0e-4
+    {
+        apply_gentle_macro_tilt_shelf(
+            &mut stage3_audio,
+            rate,
+            macro_targets.dynamic_upper_tilt_boost_db,
+        );
+    }
     if macro_drive > 0.01 {
         let mut preamp = PreampStage::new(rate, macro_drive);
         stage3_audio = preamp.apply_slice(&stage3_audio);
+    }
+    for s in &mut stage3_audio {
+        if !s.is_finite() {
+            *s = 0.0;
+        }
     }
 
     let metrics = measure_loudness_bs1770(&[&stage3_audio], rate);
@@ -453,6 +486,34 @@ pub fn render_way_out_three_stage_studio(
         six_band_drr_db: plan.six_band_drr_db,
         integrated_lufs: metrics.integrated_lufs,
         true_peak_dbtp: metrics.true_peak_dbtp,
+    }
+}
+
+/// Applies a bounded, passive first-order TPT spectral-tilt shelf around `950 Hz` when an active
+/// Way-OUT session requests a gentle character macro tilt (`"natural"`, `"analog"`, `"digital"`).
+fn apply_gentle_macro_tilt_shelf(samples: &mut [f32], sample_rate: u32, tilt_db: f64) {
+    if samples.is_empty() || !tilt_db.is_finite() {
+        return;
+    }
+    let clamped_db = tilt_db.clamp(-3.0, 3.0);
+    if clamped_db.abs() <= 1.0e-4 {
+        return;
+    }
+    let sr = f64::from(sample_rate.max(8_000));
+    let fc = 950.0_f64.min(0.35 * sr);
+    let g = (std::f64::consts::PI * fc / sr).tan();
+    let k = g / (1.0 + g);
+    let g_low = 10.0_f64.powf((-0.5 * clamped_db) / 20.0);
+    let g_high = 10.0_f64.powf((0.5 * clamped_db) / 20.0);
+    let mut ic1eq = 0.0_f64;
+    for s in samples.iter_mut() {
+        let x = if s.is_finite() { f64::from(*s) } else { 0.0 };
+        let v = (x - ic1eq) * k;
+        let lp = v + ic1eq;
+        ic1eq = lp + v;
+        let hp = x - lp;
+        let y = g_low * lp + g_high * hp;
+        *s = if y.is_finite() { y as f32 } else { 0.0 };
     }
 }
 
@@ -586,6 +647,61 @@ mod tests {
         assert!(
             tail_energy > 1e-6,
             "FDN tail must stay alive after NaN/Inf input spike"
+        );
+    }
+
+    #[test]
+    fn natural_and_digital_character_macros_apply_measurable_way_out_tonal_balance() {
+        let rate = 48_000_u32;
+        let dry: Vec<f32> = (0..4800)
+            .map(|n| {
+                let t = (n as f64) / f64::from(rate);
+                (0.20 * (2.0 * PI * 180.0 * t).sin() + 0.20 * (2.0 * PI * 3600.0 * t).sin()) as f32
+            })
+            .collect();
+
+        let mut bypass_cfg = ThreeStageSessionConfig {
+            explicit_book_prior_id: Some("steinway_model_b_211_uiowa".into()),
+            character_macro_id: Some("natural".into()),
+            enable_virtual_room_and_mic_out: false,
+            ..ThreeStageSessionConfig::default()
+        };
+        let bypassed = render_way_out_three_stage_studio(&dry, rate, &bypass_cfg);
+        assert_eq!(
+            bypassed.audio_mono, dry,
+            "Way-OUT bypass must remain bit-identical even when character_macro_id is set"
+        );
+
+        bypass_cfg.enable_virtual_room_and_mic_out = true;
+        bypass_cfg.character_macro_id = None;
+        let neutral_out = render_way_out_three_stage_studio(&dry, rate, &bypass_cfg);
+
+        bypass_cfg.character_macro_id = Some("natural".into());
+        let natural_out = render_way_out_three_stage_studio(&dry, rate, &bypass_cfg);
+
+        bypass_cfg.character_macro_id = Some("digital".into());
+        let digital_out = render_way_out_three_stage_studio(&dry, rate, &bypass_cfg);
+
+        assert_eq!(neutral_out.audio_mono.len(), natural_out.audio_mono.len());
+        let max_diff_nat = neutral_out
+            .audio_mono
+            .iter()
+            .zip(natural_out.audio_mono.iter())
+            .map(|(&a, &b)| (f64::from(a) - f64::from(b)).abs())
+            .fold(0.0_f64, f64::max);
+        let max_diff_dig = neutral_out
+            .audio_mono
+            .iter()
+            .zip(digital_out.audio_mono.iter())
+            .map(|(&a, &b)| (f64::from(a) - f64::from(b)).abs())
+            .fold(0.0_f64, f64::max);
+        assert!(
+            max_diff_nat > 1.0e-3,
+            "Some(\"natural\") must impart a measurable tonal tilt on active Way-OUT, got {max_diff_nat}"
+        );
+        assert!(
+            max_diff_dig > 5.0e-4,
+            "Some(\"digital\") must impart a measurable tonal tilt on active Way-OUT, got {max_diff_dig}"
         );
     }
 }

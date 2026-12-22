@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Canonical ArtCraft brutalist design tokens ported as native Zed GPUI constants.
 //!
 //! Source lineage (tokens only — zero `egui`, `eframe`, `ecolor`, or `craft-theme` Cargo deps):
@@ -28,7 +29,7 @@ pub const DIM_ALPHA: u8 = 128;
 pub const FAINT_ALPHA: u8 = 102;
 pub const SIDEBAR_INK_ALPHA: u8 = 184;
 
-// ── Hairlines & washes (alpha bytes over white) ───────────────────────────────
+// ── Hairlines & washes (alpha bytes over white / ink) ─────────────────────────
 
 pub const LINE_ALPHA: u8 = 38;
 pub const LINE_DASHED_ALPHA: u8 = 64;
@@ -128,7 +129,7 @@ pub fn faint() -> Rgba {
 
 #[inline]
 pub fn sidebar_ink() -> Rgba {
-    rgba(hex_with_alpha(INK_HEX, SIDEBAR_INK_ALPHA))
+    rgba(white_with_alpha(SIDEBAR_INK_ALPHA))
 }
 
 #[inline]
@@ -143,7 +144,7 @@ pub fn line_dashed() -> Rgba {
 
 #[inline]
 pub fn line_strong() -> Rgba {
-    rgba(white_with_alpha(LINE_STRONG_ALPHA))
+    rgba(hex_with_alpha(INK_HEX, LINE_STRONG_ALPHA))
 }
 
 #[inline]
@@ -201,6 +202,21 @@ pub fn badge_beta() -> Rgba {
     rgb(BADGE_BETA_HEX)
 }
 
+#[inline]
+pub fn accent_wash() -> Rgba {
+    rgba(hex_with_alpha(ACCENT_HEX, 0x2e))
+}
+
+#[inline]
+pub fn danger_wash() -> Rgba {
+    rgba(hex_with_alpha(DANGER_HEX, 0x33))
+}
+
+#[inline]
+pub fn sunken_shade() -> Rgba {
+    rgba(hex_with_alpha(SUNKEN_HEX, 0x88))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -213,8 +229,12 @@ mod tests {
         assert_eq!(BG_HEX, 0x121316);
         assert_eq!(CONTROLS_HEX, 0x1e1f22);
         assert_eq!(ACCENT_HEX, 0x2d81ff);
+        assert_eq!(white_with_alpha(SIDEBAR_INK_ALPHA), 0xffffffb8);
         assert_eq!(white_with_alpha(LINE_ALPHA), 0xffffff26);
+        assert_eq!(hex_with_alpha(INK_HEX, LINE_STRONG_ALPHA), 0xf2f1ee66);
         assert_eq!(hex_with_alpha(SUNKEN_HEX, 0x88), 0x06060788);
+        assert_eq!(sidebar_ink(), rgba(0xffffffb8));
+        assert_eq!(line_strong(), rgba(0xf2f1ee66));
         assert!(RADIUS_PX == 3.0 && WAVE_BAR_STEP_PX > WAVE_BAR_WIDTH_PX);
         assert!(SIDEBAR_WIDTH_PX > HEADER_HEIGHT_PX);
         assert!(LINE_ALPHA < LINE_DASHED_ALPHA && LINE_DASHED_ALPHA < LINE_STRONG_ALPHA);
@@ -245,6 +265,9 @@ mod tests {
             bad(),
             danger(),
             badge_beta(),
+            accent_wash(),
+            danger_wash(),
+            sunken_shade(),
         );
     }
 }

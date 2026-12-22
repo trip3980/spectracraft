@@ -13,10 +13,10 @@ pub mod harmonic;
 pub mod layers;
 pub use sc_core::{attack_guard, continuation, digest, dsp};
 pub use sc_instruments::{
-    acoustic_math, acoustics_physics, reference_profiles, shape_profile, studio_catalog,
-    PerformanceCuesView,
+    acoustic_math, acoustics_physics, book_priors, reference_profiles, shape_profile,
+    studio_catalog, PerformanceCuesView,
 };
-pub use sc_reperform::{region_edit, string_state};
+pub use sc_reperform::{region_edit, string_state, vector_bezier};
 pub mod masked;
 pub mod measured_harmonics;
 pub mod metrics;

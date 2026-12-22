@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Stage 2 — Surgical Region Editing on the Dry Take.
 //!
 //! Operates strictly on the cached dry take before any optional microphone, room, or plugin stages.
@@ -89,6 +90,7 @@ pub trait DryRegionContext<Src>: Clone {
         source: &Src,
         voicing: &VoicingControls,
     ) -> Result<Vec<f32>>;
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     fn try_solo_voice_region_edit(
         &self,
         source: &Src,
@@ -208,10 +210,10 @@ pub fn bandpass_delta_fft(delta: &[f64], rate: f64, flo: f64, fhi: f64) -> Vec<f
         for c in &mut buf {
             *c = Complex::new(0.0, 0.0);
         }
-        for i in 0..win_len {
+        for (i, (&w, slot)) in win.iter().zip(buf.iter_mut()).enumerate() {
             let idx = start_i + i as isize;
             if idx >= 0 && (idx as usize) < n {
-                buf[i].re = delta[idx as usize] * win[i];
+                slot.re = delta[idx as usize] * w;
             }
         }
         fft.process(&mut buf);
@@ -219,21 +221,20 @@ pub fn bandpass_delta_fft(delta: &[f64], rate: f64, flo: f64, fhi: f64) -> Vec<f
             *c *= g;
         }
         ifft.process(&mut buf);
-        for i in 0..win_len {
+        for (i, (&w, c)) in win.iter().zip(buf.iter()).enumerate() {
             let idx = start_i + i as isize;
             if idx >= 0 && (idx as usize) < n {
                 let u = idx as usize;
-                let w = win[i];
-                out[u] += buf[i].re * inv_fft * w;
+                out[u] += c.re * inv_fft * w;
                 norm[u] += w * w;
             }
         }
         start_i += hop as isize;
     }
 
-    for i in 0..n {
-        if norm[i] > 1e-12 {
-            out[i] /= norm[i];
+    for (o, &nm) in out.iter_mut().zip(norm.iter()) {
+        if nm > 1e-12 {
+            *o /= nm;
         }
     }
     out

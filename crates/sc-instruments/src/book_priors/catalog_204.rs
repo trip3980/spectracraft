@@ -441,4 +441,190 @@ mod tests {
         assert!((topfer_organ_pipe_diameter_ratio(f64::NAN) - 1.0).abs() < 1e-12);
         assert!((topfer_organ_pipe_diameter_ratio(16.0) - 0.5).abs() < 1e-12);
     }
+
+    #[test]
+    fn all_204_priors_satisfy_monotonic_frequency_and_decay_invariants() {
+        for prior in all_book_priors() {
+            assert!(
+                prior.f0_range_hz.0.is_finite()
+                    && prior.f0_range_hz.1.is_finite()
+                    && 0.0 < prior.f0_range_hz.0
+                    && prior.f0_range_hz.0 < prior.f0_range_hz.1,
+                "invalid f0_range_hz on {}",
+                prior.id
+            );
+            assert!(
+                !prior.overtone_ratios.is_empty(),
+                "empty overtone_ratios on {}",
+                prior.id
+            );
+            for (idx, &r) in prior.overtone_ratios.iter().enumerate() {
+                assert!(
+                    r.is_finite() && r > 0.0,
+                    "non-positive overtone ratio on {}",
+                    prior.id
+                );
+                if idx > 0 {
+                    assert!(
+                        r > prior.overtone_ratios[idx - 1],
+                        "non-ascending overtone_ratios on {}",
+                        prior.id
+                    );
+                }
+            }
+            assert!(
+                !prior.modal_or_formant_hz.is_empty(),
+                "empty modal_or_formant_hz on {}",
+                prior.id
+            );
+            for (idx, &m) in prior.modal_or_formant_hz.iter().enumerate() {
+                assert!(
+                    m.is_finite() && m > 0.0,
+                    "non-positive modal_or_formant_hz on {}",
+                    prior.id
+                );
+                if idx > 0 {
+                    assert!(
+                        m > prior.modal_or_formant_hz[idx - 1],
+                        "non-ascending modal_or_formant_hz on {}",
+                        prior.id
+                    );
+                }
+            }
+            let (df, ds) = prior.decay_fast_slow_db_per_s;
+            assert!(
+                df.is_finite() && ds.is_finite() && ds > 0.0 && (df == 0.0 || df >= ds),
+                "invalid decay_fast_slow_db_per_s ({df}, {ds}) on {}",
+                prior.id
+            );
+            assert!(
+                prior.characteristic_cutoff_or_peak_hz.is_finite()
+                    && prior.characteristic_cutoff_or_peak_hz > 0.0
+                    && prior.loaded_q_or_brassiness.is_finite()
+                    && prior.loaded_q_or_brassiness > 0.0
+                    && prior.dynamic_bloom_db_per_oct.is_finite()
+                    && prior.pitch_or_tuning_tolerance_cents.is_finite()
+                    && prior.pitch_or_tuning_tolerance_cents > 0.0,
+                "invalid scalar invariants on {}",
+                prior.id
+            );
+        }
+    }
+
+    #[test]
+    fn all_138_legacy_studio_catalog_sources_bridge_accurately_without_collisions() {
+        let sources = crate::studio_catalog::source_catalog();
+        assert_eq!(sources.len(), 138);
+
+        let mut neutral_indices = Vec::new();
+        for (idx, src) in sources.iter().enumerate() {
+            let rig = crate::studio_catalog::StudioRig {
+                source_index: idx,
+                ..crate::studio_catalog::StudioRig::default()
+            };
+            let resolved = resolve_stage1_prior_for_rig(None, &rig, &sources);
+            match resolved {
+                None => neutral_indices.push(idx),
+                Some(prior) => {
+                    // Verify specific notorious collision cases stay in their true physical families.
+                    if src.id.contains("piano_accordion") {
+                        assert_eq!(prior.id, "concert_free_reed_accordion");
+                    } else if src.id.contains("flugelhorn") {
+                        assert_eq!(prior.id, "couesnon_monopole_conical_flugelhorn");
+                    } else if src.id.contains("baritone_horn") {
+                        assert_eq!(prior.id, "besson_sovereign_be967_euphonium");
+                    } else if src.id.contains("countertenor") {
+                        assert_eq!(prior.id, "baroque_falsetto_countertenor");
+                    } else if src.id.contains("mezzo_soprano") {
+                        assert_eq!(prior.id, "operatic_warm_mezzo_soprano");
+                    } else if src.id.contains("coloratura") {
+                        assert_eq!(prior.id, "coloratura_queen_of_night_soprano");
+                    } else if src.id.contains("guitar_combo") || src.id.contains("guitar_cab") {
+                        assert_eq!(prior.family, InstrumentFamily::ElectricGuitarsAndBasses);
+                    } else if src.id.contains("bass_combo") || src.id.contains("bass_cabinet") {
+                        assert_eq!(prior.family, InstrumentFamily::ElectricGuitarsAndBasses);
+                    } else if src.id.contains("viola_da_gamba") {
+                        assert_eq!(prior.id, "seven_string_bass_viola_da_gamba");
+                    } else if src.id.contains("pan_flute") {
+                        assert_eq!(prior.id, "andean_closed_bamboo_siku_panpipe");
+                    } else if src.id.contains("vibraphone") {
+                        assert_eq!(prior.id, "motorized_aluminum_jazz_vibraphone");
+                    } else if src.id.contains("tubular_bells") {
+                        assert_eq!(prior.id, "deagan_orchestral_brass_tubular_chimes");
+                    } else if src.id.contains("celesta") {
+                        assert_eq!(prior.id, "mustel_concert_celesta");
+                    }
+                }
+            }
+        }
+        // Exactly index 0 (Unknown), index 77 (Full Overhead Drum Kit), and indices 133..=137
+        // (multi-performer vocal/string/combo ensembles) remain neutral (`None`); all 131 solo
+        // instruments, amps, and vocal profiles bridge cleanly onto CATALOG_204.
+        assert_eq!(neutral_indices, vec![0, 77, 133, 134, 135, 136, 137]);
+    }
+
+    #[test]
+    fn public_solvers_resist_plus_minus_infinity_nan_zero_and_negative_inputs() {
+        let bad_vals = [
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            0.0,
+            -1.0,
+            -1.0e9,
+            1.0e9,
+        ];
+        let v_bounds = VocalBookBounds::default();
+        let steinway_b = PianoScaleParameters::default();
+        let c4_note = lookup_piano_note_for_model(60, PianoModelPreset::SteinwayModelB211Uiowa);
+
+        for prior in all_book_priors().iter().step_by(17) {
+            for &bad in &bad_vals {
+                let partials = predict_partial_frequencies_hz(prior, bad);
+                assert!(!partials.is_empty());
+                assert!(
+                    partials.iter().all(|f| f.is_finite() && *f > 0.0),
+                    "non-finite partial on {} for f0={bad}",
+                    prior.id
+                );
+                let targets = compute_rebody_vector_targets(prior, bad, bad);
+                assert!(
+                    targets.expected_partials_hz.iter().all(|f| f.is_finite())
+                        && targets.warmth_foundation_hz.is_finite()
+                        && targets.presence_bridge_hill_hz.is_finite()
+                        && targets.dynamic_upper_tilt_boost_db.is_finite()
+                        && targets.capture_tail_decay_db_per_s.is_finite()
+                );
+            }
+        }
+
+        for &a in &bad_vals {
+            assert!(flattop_window_weight(usize::MAX, 64).is_finite());
+            assert!(v_bounds.lf_return_phase_ra(a).is_finite());
+            assert!(v_bounds.lf_spectral_tilt_db_per_oct(a).is_finite());
+            assert!(topfer_organ_pipe_diameter_ratio(a).is_finite());
+            assert!(topfer_organ_pipe_diameter_ratio(a) > 0.0);
+            for &b in &bad_vals {
+                assert!(v_bounds.lf_return_corner_hz(a, b).is_finite());
+                assert!(v_bounds
+                    .target_f1_resonance_hz(VocalRegisterStyle::ClassicalSoprano, a, b)
+                    .is_finite());
+                assert!(electric_pickup_rlc_response_db(a, b, a).is_finite());
+            }
+            let extreme_obs = [
+                (1, a, a),
+                (2, 660.0, 1.0e300),
+                (3, 990.0, -5.0),
+                (4, 1320.0, -6.0),
+                (5, 1650.0, -7.0),
+            ];
+            let (f0_e, c_e, b_e) =
+                estimate_book_guided_piano_f0_and_b(64, &steinway_b, &extreme_obs);
+            assert!(f0_e.is_finite() && c_e.is_finite() && b_e.is_finite());
+
+            let mut dry_buf = [0.0_f64; 64];
+            render_piano_dry_strings(&c4_note, &steinway_b, a, a, 48_000.0, &mut dry_buf);
+            assert!(dry_buf.iter().all(|s| s.is_finite()));
+        }
+    }
 }

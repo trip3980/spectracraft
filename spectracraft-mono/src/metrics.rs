@@ -918,11 +918,23 @@ fn compute_ebur128_loudness(
         };
     }
 
-    let mut meter = craft_audio_dsp::loudness::LoudnessMeter::new(
-        f64::from(sample_rate),
-        usize::from(channels),
-    );
-    meter.process_interleaved(samples);
+    let ch = usize::from(channels);
+    let usable_len = (samples.len() / ch) * ch;
+    if usable_len == 0 {
+        return LoudnessMeasurement {
+            available: false,
+            validity: MeasurementValidity::UnsupportedConfig,
+            integrated_lufs: None,
+            short_term_max_lufs: None,
+            loudness_range_lu: None,
+            true_peak_dbfs: None,
+            backend: BACKEND.to_owned(),
+            note: Some("Buffer contained no complete audio frames".to_owned()),
+        };
+    }
+
+    let mut meter = craft_audio_dsp::loudness::LoudnessMeter::new(f64::from(sample_rate), ch);
+    meter.process_interleaved(&samples[..usable_len]);
     meter.end_program();
 
     let tp_db = meter.true_peak_dbtp();
@@ -1372,5 +1384,45 @@ mod artifact_measurement_tests {
             m_triad.resolve_rendered_note_pitch(0.10, 0.90, false, false),
             RenderedPitchObservation::AmbiguousPolyphonic
         );
+    }
+
+    #[cfg(feature = "loudness")]
+    #[test]
+    fn craft_audio_dsp_loudness_edge_cases_never_leak_zero_or_panic() {
+        let bad_ch = compute_ebur128_loudness(&[0.1; 100], 0, 48_000, 1.0, false);
+        assert!(!bad_ch.available);
+        assert_eq!(bad_ch.validity, MeasurementValidity::UnsupportedConfig);
+
+        let bad_sr = compute_ebur128_loudness(&[0.1; 100], 1, 500, 1.0, false);
+        assert!(!bad_sr.available);
+        assert_eq!(bad_sr.validity, MeasurementValidity::UnsupportedConfig);
+
+        let empty = compute_ebur128_loudness(&[], 2, 48_000, 0.0, false);
+        assert!(!empty.available);
+
+        let partial = compute_ebur128_loudness(&[0.2], 2, 48_000, 0.0, false);
+        assert!(!partial.available);
+
+        let silence = compute_ebur128_loudness(&[0.0; 48_000], 1, 48_000, 1.0, true);
+        assert_eq!(silence.validity, MeasurementValidity::Silent);
+        assert!(silence.integrated_lufs.is_none());
+        assert!(silence.short_term_max_lufs.is_none());
+        assert!(silence.loudness_range_lu.is_none());
+        assert!(silence.true_peak_dbfs.is_none());
+
+        // Short 1s clip (< 3.0s): integrated/true-peak valid, short-term and LRA must stay None.
+        let one_sec = sine_wave(48_000, 1.0, 1_000.0, 0.25);
+        let short_m = compute_ebur128_loudness(&one_sec, 1, 48_000, 1.0, false);
+        assert!(short_m.available);
+        assert!(short_m.true_peak_dbfs.is_some());
+        assert!(short_m.short_term_max_lufs.is_none());
+        assert!(short_m.loudness_range_lu.is_none());
+
+        // Odd trailing partial frame on stereo input is trimmed safely without panicking.
+        let mut stereo_odd = vec![0.1_f32; 48_000 * 2 + 1];
+        stereo_odd[48_000 * 2] = 0.9;
+        let odd_m = compute_ebur128_loudness(&stereo_odd, 2, 48_000, 1.0, false);
+        assert!(odd_m.available);
+        assert!(odd_m.true_peak_dbfs.is_some());
     }
 }

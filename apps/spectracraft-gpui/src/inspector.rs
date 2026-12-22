@@ -79,7 +79,7 @@ fn action_btn(
     let bg = if disabled {
         theme::bg()
     } else if active {
-        rgb(0x1c2b42)
+        theme::accent_wash()
     } else {
         theme::controls()
     };
@@ -253,9 +253,9 @@ fn render_stage1_card(
             div()
                 .text_xs()
                 .text_color(if source_unsupported {
-                    rgb(0xfca5a5)
+                    theme::bad()
                 } else {
-                    rgb(0x8dbef7)
+                    theme::accent_ink()
                 })
                 .child(source_cap_label),
         )
@@ -263,7 +263,7 @@ fn render_stage1_card(
             el.child(
                 div()
                     .text_xs()
-                    .text_color(rgb(0xf87171))
+                    .text_color(theme::bad())
                     .child("Multi-source ensembles are outside single-source Stage 1 scope; select a solo source profile."),
             )
         })
@@ -1822,11 +1822,11 @@ fn render_scene_subpanel(
         .flex_col()
         .gap(px(4.0))
         .p(px(6.0))
-        .rounded(px(4.0))
-        .bg(rgb(0x191a21))
+        .rounded(px(theme::RADIUS_PX))
+        .bg(theme::bg())
         .border_1()
-        .border_color(rgb(0x2d2e38))
-        .child(div().text_xs().text_color(rgb(0x9ca3af)).child(format!(
+        .border_color(theme::line())
+        .child(div().text_xs().text_color(theme::muted()).child(format!(
             "Room (m): W {rw:.1} × D {rd:.1} × H {rh:.1} | Src ({sx:.2}, {sy:.2}, {sz:.2})"
         )))
         .child(

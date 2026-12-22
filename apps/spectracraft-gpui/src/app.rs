@@ -19,7 +19,7 @@ use crate::transport::TransportController;
 use gpui::{
     App, Bounds, Context, FocusHandle, Focusable, IntoElement, KeyBinding, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Render, SharedString, Window, actions,
-    div, prelude::*, px, rgb,
+    div, prelude::*, px,
 };
 use spectracraft_mono::app_jobs::JobOutcome;
 use spectracraft_mono::app_session::{
@@ -2932,11 +2932,11 @@ impl SpectraCraftGpuiApp {
             .id(id)
             .px(px(9.0))
             .py(px(4.0))
-            .rounded(px(3.0))
+            .rounded(px(theme::RADIUS_PX))
             .bg(if disabled {
                 theme::bg()
             } else if active {
-                rgb(0x1c2b42)
+                theme::accent_wash()
             } else {
                 theme::panel()
             })
@@ -2998,7 +2998,7 @@ impl SpectraCraftGpuiApp {
         if !disabled {
             el = el
                 .cursor_pointer()
-                .hover(|s| s.bg(rgb(0x2370e6)).border_color(rgb(0x5ca0ff)))
+                .hover(|s| s.bg(theme::accent_400()).border_color(theme::accent_ink()))
                 .on_click(cx.listener(move |this, _, _, cx| on_click(this, cx)));
         }
         el
@@ -3582,7 +3582,7 @@ impl SpectraCraftGpuiApp {
             .gap(px(4.0))
             .px(px(8.0))
             .py(px(5.0))
-            .rounded(px(3.0))
+            .rounded(px(theme::RADIUS_PX))
             .bg(theme::panel())
             .border_1()
             .border_color(theme::line())
@@ -3590,7 +3590,7 @@ impl SpectraCraftGpuiApp {
                 div()
                     .font_family("Geist Mono")
                     .text_xs()
-                    .text_color(rgb(0xc8c9d4))
+                    .text_color(theme::sidebar_ink())
                     .child(import_line),
             )
             .child(
@@ -3604,7 +3604,7 @@ impl SpectraCraftGpuiApp {
                         div()
                             .font_family("Geist Mono")
                             .text_xs()
-                            .text_color(rgb(0x8dbef7))
+                            .text_color(theme::accent_ink())
                             .child(cursor_line),
                     )
                     .child(
@@ -4149,11 +4149,11 @@ impl Render for SpectraCraftGpuiApp {
             div()
                 .px(px(12.0))
                 .py(px(5.0))
-                .bg(rgb(0x3a1d22))
+                .bg(theme::danger_wash())
                 .border_b_1()
-                .border_color(rgb(0xe65f5f))
+                .border_color(theme::bad())
                 .text_xs()
-                .text_color(rgb(0xffd2d2))
+                .text_color(theme::ink_strong())
                 .child(err.clone())
         });
 
@@ -4285,21 +4285,21 @@ impl Render for SpectraCraftGpuiApp {
                             .child(
                                 div()
                                     .text_xs()
-                                    .text_color(rgb(0x9ca3af))
+                                    .text_color(theme::muted())
                                     .child(format!("Profile: {src_profile_name}")),
                             )
                             .child(
                                 div()
                                     .font_family("Geist Mono")
                                     .text_xs()
-                                    .text_color(rgb(0x7c8290))
+                                    .text_color(theme::dim())
                                     .child(format!("Evidence: {ev_sha_short}")),
                             )
                             .child(
                                 div()
                                     .font_family("Geist Mono")
                                     .text_xs()
-                                    .text_color(rgb(0x9ca3af))
+                                    .text_color(theme::muted())
                                     .child(format!(
                                         "S1 Dry: {} | S2 Edit: {}",
                                         if dry_up_to_date {
@@ -4320,7 +4320,7 @@ impl Render for SpectraCraftGpuiApp {
                                 div()
                                     .font_family("Geist Mono")
                                     .text_xs()
-                                    .text_color(rgb(0x9ca3af))
+                                    .text_color(theme::muted())
                                     .child(format!(
                                         "S3 Mic: {} | S4 Room: {} | S5 Plug: {}",
                                         if self.session.mic_enabled {
@@ -4359,7 +4359,7 @@ impl Render for SpectraCraftGpuiApp {
                     .justify_between()
                     .font_family("Geist Mono")
                     .text_xs()
-                    .text_color(rgb(0x9ca3af))
+                    .text_color(theme::muted())
                     .child(format!(
                         "Take: {}{} | Playhead: {:.3}s / {:.3}s | View: {:.2}s - {:.2}s",
                         self.session.display.take.label(),

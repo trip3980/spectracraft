@@ -792,9 +792,7 @@ pub fn audit_mono_f32_buffer(
     let vec_layer = VectorSonorityLayer::new(fs);
     let (v_mid, bark_corridor) = vec_layer.process_v_mid_with_corridor(&x_healed);
     let (_, eff_vec_gain) = mix.effective_gains();
-    let g_vec = if mix.base_clean_solo && !mix.vector_layer_solo {
-        0.0
-    } else if mix.vector_layer_mute {
+    let g_vec = if (mix.base_clean_solo && !mix.vector_layer_solo) || mix.vector_layer_mute {
         0.0
     } else {
         eff_vec_gain.max(0.05)

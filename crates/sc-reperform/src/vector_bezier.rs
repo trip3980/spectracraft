@@ -93,12 +93,12 @@ impl MonotoneBezierCurve {
         let mut pts: Vec<(f64, f64)> = raw_points
             .iter()
             .copied()
-            .filter(|(t, y)| t.is_finite() && y.is_finite())
+            .filter(|(t, y)| t.is_finite() && *t >= 0.0 && y.is_finite())
             .collect();
         pts.sort_by(|a, b| a.0.total_cmp(&b.0));
         pts.dedup_by(|b, a| (b.0 - a.0).abs() < 1.0e-7);
         let n = pts.len();
-        if n < 2 {
+        if !(2..=256).contains(&n) {
             return None;
         }
 
@@ -179,22 +179,39 @@ impl MonotoneBezierCurve {
         let mut pts: Vec<Point> = raw_points
             .iter()
             .copied()
-            .filter(|(t, y)| t.is_finite() && y.is_finite())
+            .filter(|(t, y)| t.is_finite() && *t >= 0.0 && y.is_finite())
             .map(|(t, y)| Point::new(t, y))
             .collect();
         pts.sort_by(|a, b| a.x.total_cmp(&b.x));
         pts.dedup_by(|b, a| (b.x - a.x).abs() < 1.0e-7);
-        if pts.len() < 2 {
+        if !(2..=256).contains(&pts.len()) {
             return None;
         }
         let first = pts[0];
         let second = pts[1];
         let prev_last = pts[pts.len() - 2];
         let last = pts[pts.len() - 1];
-        let t0 = Vec2::new(second.x - first.x, second.y - first.y);
-        let t1 = Vec2::new(last.x - prev_last.x, last.y - prev_last.y);
-        let cubics = fit_cubics_through(&pts, t0, t1, tol.max(1.0e-6));
-        if cubics.is_empty() {
+        let raw_t0 = Vec2::new(second.x - first.x, second.y - first.y);
+        let raw_t1 = Vec2::new(last.x - prev_last.x, last.y - prev_last.y);
+        let len0 = raw_t0.length();
+        let t0 = if raw_t0.x.is_finite() && raw_t0.y.is_finite() && len0 > 1.0e-9 {
+            raw_t0 / len0
+        } else {
+            Vec2::new(1.0, 0.0)
+        };
+        let len1 = raw_t1.length();
+        let t1 = if raw_t1.x.is_finite() && raw_t1.y.is_finite() && len1 > 1.0e-9 {
+            raw_t1 / len1
+        } else {
+            Vec2::new(1.0, 0.0)
+        };
+        let safe_tol = if tol.is_finite() {
+            tol.max(1.0e-6)
+        } else {
+            0.25
+        };
+        let cubics = fit_cubics_through(&pts, t0, t1, safe_tol);
+        if cubics.is_empty() || cubics.len() + 1 > 256 {
             return Self::from_keyframes(raw_points);
         }
 
@@ -259,13 +276,14 @@ impl MonotoneBezierCurve {
         for (idx, a) in self.anchors.iter().enumerate() {
             let ca = a.to_craft_anchor();
             if !ca.p.x.is_finite()
+                || ca.p.x < 0.0
                 || !ca.p.y.is_finite()
                 || !ca.h_in.x.is_finite()
                 || !ca.h_in.y.is_finite()
                 || !ca.h_out.x.is_finite()
                 || !ca.h_out.y.is_finite()
             {
-                return Err(format!("Non-finite coordinate on Bezier anchor {idx}"));
+                return Err(format!("Invalid coordinate on Bezier anchor {idx}"));
             }
             if idx > 0 {
                 let prev = self.anchors[idx - 1].to_craft_anchor();
@@ -293,7 +311,7 @@ impl MonotoneBezierCurve {
         let Some(last) = self.anchors.last() else {
             return first.value;
         };
-        if time_s <= first.time_s || self.anchors.len() == 1 {
+        if !time_s.is_finite() || time_s <= first.time_s || self.anchors.len() == 1 {
             return first.value;
         }
         if time_s >= last.time_s {
@@ -306,13 +324,17 @@ impl MonotoneBezierCurve {
             .min(self.anchors.len() - 2);
         let a0 = self.anchors[seg_idx].to_craft_anchor();
         let a1 = self.anchors[seg_idx + 1].to_craft_anchor();
-        let dt = (a1.p.x - a0.p.x).max(1.0e-9);
-        let u = ((time_s - a0.p.x) / dt).clamp(0.0, 1.0);
-        let om = 1.0 - u;
-        om * om * om * a0.p.y
-            + 3.0 * om * om * u * a0.h_out.y
-            + 3.0 * om * u * u * a1.h_in.y
-            + u * u * u * a1.p.y
+        let x0 = a0.p.x;
+        let x3 = a1.p.x;
+        let dt = (x3 - x0).max(1.0e-9);
+        let x1 = a0.h_out.x.clamp(x0, x3);
+        let x2 = a1.h_in.x.clamp(x0, x3);
+        let u = if (x1 - (x0 + dt / 3.0)).abs() > 1.0e-7 || (x2 - (x3 - dt / 3.0)).abs() > 1.0e-7 {
+            solve_monotonic_cubic_u_for_x(x0, x1, x2, x3, time_s.clamp(x0, x3))
+        } else {
+            ((time_s - x0) / dt).clamp(0.0, 1.0)
+        };
+        eval_cubic_bernstein(a0.p.y, a0.h_out.y, a1.h_in.y, a1.p.y, u)
     }
 
     /// Emits upstream `craft_geom::CubicBez` segments (`p0, p1, p2, p3`).
@@ -391,6 +413,55 @@ impl MonotoneBezierCurve {
 }
 
 #[inline]
+fn eval_cubic_bernstein(c0: f64, c1: f64, c2: f64, c3: f64, u: f64) -> f64 {
+    let om = 1.0 - u;
+    om * om * om * c0 + 3.0 * om * om * u * c1 + 3.0 * om * u * u * c2 + u * u * u * c3
+}
+
+/// Solves monotonic cubic `x(u) = (1-u)^3 x0 + 3(1-u)^2 u x1 + 3(1-u) u^2 x2 + u^3 x3 = target_x`
+/// on `u in [0, 1]` using bounded Newton-bisection so 96 kHz DSP evaluation matches GPUI Bezier
+/// rendering even when control handles are asymmetric or fitted via `fit_cubics_through`.
+#[inline]
+fn solve_monotonic_cubic_u_for_x(x0: f64, x1: f64, x2: f64, x3: f64, target_x: f64) -> f64 {
+    let dt = (x3 - x0).max(1.0e-9);
+    if target_x <= x0 {
+        return 0.0;
+    }
+    if target_x >= x3 {
+        return 1.0;
+    }
+    let tol_x = 1.0e-13 * dt.max(1.0);
+    let mut lo = 0.0_f64;
+    let mut hi = 1.0_f64;
+    let mut u = ((target_x - x0) / dt).clamp(0.0, 1.0);
+    for step in 0..24 {
+        let x_u = eval_cubic_bernstein(x0, x1, x2, x3, u);
+        let fx = x_u - target_x;
+        if fx.abs() <= tol_x || (hi - lo) <= 1.0e-13 {
+            break;
+        }
+        if fx < 0.0 {
+            lo = u;
+        } else {
+            hi = u;
+        }
+        let om = 1.0 - u;
+        let dx = 3.0 * (om * om * (x1 - x0) + 2.0 * om * u * (x2 - x1) + u * u * (x3 - x2));
+        // Take Newton step when derivative is well-conditioned and stays strictly inside (lo, hi),
+        // periodically bisecting on degenerate zero-slope cusps to guarantee superlinear bracket collapse.
+        if (step < 8 || step % 2 == 0) && dx > 1.0e-12 * dt {
+            let cand = u - fx / dx;
+            if cand > lo && cand < hi {
+                u = cand;
+                continue;
+            }
+        }
+        u = 0.5 * (lo + hi);
+    }
+    u.clamp(0.0, 1.0)
+}
+
+#[inline]
 fn endpoint_slope(h0: f64, h1: f64, d0: f64, d1: f64) -> f64 {
     let raw = ((2.0 * h0 + h1) * d0 - h0 * d1) / (h0 + h1).max(1.0e-9);
     if raw * d0 <= 0.0 {
@@ -418,7 +489,11 @@ impl PitchSpineDecomposition {
     #[inline]
     pub fn eval_pitch_hz(&self, time_s: f64, vibrato_scale: f64) -> f64 {
         let base_hz = self.spine_hz.eval_at(time_s).max(20.0);
-        if self.micro_residual_cents.is_empty() || vibrato_scale.abs() <= 1.0e-9 {
+        if !time_s.is_finite()
+            || !vibrato_scale.is_finite()
+            || self.micro_residual_cents.is_empty()
+            || vibrato_scale.abs() <= 1.0e-9
+        {
             return base_hz;
         }
         let pos = ((time_s - self.note_start_s) / self.hop_s.max(1.0e-6)).max(0.0);
@@ -427,6 +502,9 @@ impl PitchSpineDecomposition {
         let frac = (pos - (i0 as f64)).clamp(0.0, 1.0);
         let res_cents =
             (1.0 - frac) * self.micro_residual_cents[i0] + frac * self.micro_residual_cents[i1];
+        if !res_cents.is_finite() {
+            return base_hz;
+        }
         let v_scale = vibrato_scale.clamp(-1.0, 2.0);
         base_hz * 2.0_f64.powf((v_scale * res_cents) / 1200.0)
     }
@@ -442,7 +520,12 @@ pub fn decompose_note_pitch_spine(
     max_anchors: usize,
 ) -> Option<PitchSpineDecomposition> {
     let n = hz_hops.len();
-    if n < 2 || !hop_s.is_finite() || hop_s <= 0.0 {
+    if n < 2
+        || !note_start_s.is_finite()
+        || note_start_s < 0.0
+        || !hop_s.is_finite()
+        || hop_s <= 0.0
+    {
         return None;
     }
     let clean_hz: Vec<f64> = hz_hops
@@ -624,5 +707,108 @@ mod tests {
         };
         let mid = ease.apply(0.5);
         assert!(mid.is_finite() && (0.0..=1.0).contains(&mid));
+    }
+
+    #[test]
+    fn degenerate_flat_nonfinite_and_oversized_curve_inputs_are_safe() {
+        assert!(MonotoneBezierCurve::from_keyframes(&[]).is_none());
+        assert!(MonotoneBezierCurve::from_keyframes(&[(0.0, 440.0)]).is_none());
+        assert!(MonotoneBezierCurve::from_keyframes(&[
+            (-1.0, 220.0),
+            (f64::NAN, 440.0),
+            (0.0, f64::INFINITY)
+        ])
+        .is_none());
+        let flat = MonotoneBezierCurve::from_fit_cubics(
+            &[(0.0, 440.0), (0.1, 440.0), (0.2, 440.0)],
+            f64::NAN,
+        );
+        let Some(flat_curve) = flat else {
+            panic!("flat curve should fit cleanly via horizontal tangent fallback");
+        };
+        assert!(flat_curve.validate().is_ok());
+        assert!(flat_curve.eval_at(f64::NAN).is_finite());
+        assert!((flat_curve.eval_at(0.1) - 440.0).abs() < 1.0e-6);
+
+        let too_many: Vec<(f64, f64)> = (0..300).map(|i| (i as f64 * 0.01, 440.0)).collect();
+        assert!(MonotoneBezierCurve::from_keyframes(&too_many).is_none());
+        assert!(MonotoneBezierCurve::from_fit_cubics(&too_many, 0.25).is_none());
+
+        assert!(decompose_note_pitch_spine(&[5.0, 10.0, f64::NAN], -0.5, 0.01, 4).is_none());
+        let Some(sub20) = decompose_note_pitch_spine(&[5.0, 10.0, 0.0, f64::NAN], 0.0, 0.01, 4)
+        else {
+            panic!("sub-20Hz pitch contour should sanitize safely");
+        };
+        assert!(sub20.eval_pitch_hz(f64::NAN, f64::NAN).is_finite());
+        assert!(sub20.eval_pitch_hz(0.01, 1.0) >= 20.0);
+    }
+
+    #[test]
+    fn asymmetric_free_handles_match_gpui_parametric_cubic_within_1e9() {
+        let curve = MonotoneBezierCurve {
+            anchors: vec![
+                BezierAnchor2D {
+                    time_s: 0.10,
+                    value: 220.0,
+                    handle_in: [0.10, 220.0],
+                    handle_out: [0.125, 390.0],
+                    kind: BezierAnchorKind::Smooth,
+                },
+                BezierAnchor2D {
+                    time_s: 0.50,
+                    value: 440.0,
+                    handle_in: [0.485, 250.0],
+                    handle_out: [0.53, 510.0],
+                    kind: BezierAnchorKind::Corner,
+                },
+                BezierAnchor2D {
+                    time_s: 0.85,
+                    value: 330.0,
+                    handle_in: [0.60, 310.0],
+                    handle_out: [0.85, 330.0],
+                    kind: BezierAnchorKind::Smooth,
+                },
+            ],
+        };
+        assert!(curve.validate().is_ok());
+        let gpui_segs = curve.gpui_cubic_segments();
+        assert_eq!(gpui_segs.len(), 2);
+
+        for &(p0, p3, p1, p2) in &gpui_segs {
+            for k in 0..=200 {
+                let u = (k as f64) / 200.0;
+                let param_t = eval_cubic_bernstein(p0[0], p1[0], p2[0], p3[0], u);
+                let param_y = eval_cubic_bernstein(p0[1], p1[1], p2[1], p3[1], u);
+                let audio_y = curve.eval_at(param_t);
+                assert!(
+                    (audio_y - param_y).abs() < 1.0e-9,
+                    "screen-vs-audio mismatch at u={u} (t={param_t}): audio={audio_y}, gpui={param_y}"
+                );
+            }
+        }
+
+        // Verify fitted curves from fit_cubics_through also satisfy < 1e-9 parametric parity.
+        let fitted_pts = [
+            (0.0, 220.0),
+            (0.04, 260.0),
+            (0.15, 415.0),
+            (0.32, 370.0),
+            (0.60, 440.0),
+        ];
+        let Some(fitted) = MonotoneBezierCurve::from_fit_cubics(&fitted_pts, 0.05) else {
+            panic!("expected non-empty fitted Bezier curve");
+        };
+        for (p0, p3, p1, p2) in fitted.gpui_cubic_segments() {
+            for k in 1..100 {
+                let u = (k as f64) / 100.0;
+                let param_t = eval_cubic_bernstein(p0[0], p1[0], p2[0], p3[0], u);
+                let param_y = eval_cubic_bernstein(p0[1], p1[1], p2[1], p3[1], u);
+                let audio_y = fitted.eval_at(param_t);
+                assert!(
+                    (audio_y - param_y).abs() < 1.0e-9,
+                    "fitted curve screen-vs-audio mismatch at u={u}: audio={audio_y}, gpui={param_y}"
+                );
+            }
+        }
     }
 }
