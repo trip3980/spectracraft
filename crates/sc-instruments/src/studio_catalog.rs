@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Native studio catalogs and 6-band virtual capture rig engine for SpectraCraft.
 //!
 //! Offline `capture-reference` datasets embedded at compile time (zero runtime network access):
@@ -685,7 +686,8 @@ fn parse_regen_kind(s: &str) -> SourceRegenKind {
     }
 }
 
-static SOURCE_PROFILES_JSON: &str = include_str!("../capture-reference/source-profiles-138.json");
+static SOURCE_PROFILES_JSON: &str =
+    include_str!("../../../spectracraft-mono/capture-reference/source-profiles-138.json");
 static SOURCE_CATALOG_CACHE: OnceLock<Vec<SourceEntry>> = OnceLock::new();
 
 /// Parse an extensible `capture-reference` source catalog JSON string into `Vec<SourceEntry>`.
@@ -1081,7 +1083,8 @@ fn parse_renderer_profile_key(s: &str) -> MicRendererProfile {
     }
 }
 
-static MIC_ARCHIVE_JSON: &str = include_str!("../capture-reference/mic-archive-972.json");
+static MIC_ARCHIVE_JSON: &str =
+    include_str!("../../../spectracraft-mono/capture-reference/mic-archive-972.json");
 static MIC_CATALOG_CACHE: OnceLock<Vec<MicEntry>> = OnceLock::new();
 
 /// Full offline 972-microphone Mic Archive catalog from `capture-reference/mic-archive-972.json`.
@@ -1247,7 +1250,7 @@ struct RawMaterialEntry {
 }
 
 static ACOUSTIC_MATERIALS_JSON: &str =
-    include_str!("../capture-reference/acoustic-materials-32.json");
+    include_str!("../../../spectracraft-mono/capture-reference/acoustic-materials-32.json");
 static SURFACE_CATALOG_CACHE: OnceLock<Vec<SurfaceEntry>> = OnceLock::new();
 
 /// 32 searchable room/field surface profiles loaded offline from `capture-reference/acoustic-materials-32.json`.
@@ -2976,12 +2979,12 @@ mod tests {
         assert_eq!(parsed[0].regen_model.family_kind, SourceRegenKind::BowedLow);
         assert!(parsed[0].spectral_regions.air_high_hz.is_none());
 
-        // Immediately synthesizable with zero Rust engine changes
-        let perf = crate::reperform::Performance {
+        // Immediately evaluable with zero Rust engine changes
+        let cues = crate::SimplePerformanceCues {
             rate: 48_000,
             samples: 24_000,
             hop_s: 0.005,
-            notes: vec![crate::reperform::Note {
+            notes: vec![sc_reperform::reperform::Note {
                 string_id: None,
                 re_picks: None,
                 start: 0.05,
@@ -2989,16 +2992,21 @@ mod tests {
                 hz: vec![293.66; 71],
                 level_steps: vec![0.35; 71],
                 _accent: None,
-                shape: crate::reperform::Shape::default(),
+                shape: sc_reperform::reperform::Shape::default(),
             }],
             frame_evidence: vec![],
-            voice_track: None,
         };
-        let dry = perf
-            .synthesize_dry_for_source(&parsed[0])
-            .expect("custom catalog entry synthesizes directly");
-        assert_eq!(dry.len(), 24_000);
-        assert!(dry.iter().any(|&v| v.abs() > 0.01));
+        let samples: Vec<f32> = (0..24_000)
+            .map(|i| (0.25 * (std::f64::consts::TAU * 293.66 * i as f64 / 48_000.0).sin()) as f32)
+            .collect();
+        let shape = crate::shape_profile::extract_reference_shape(
+            &samples,
+            48_000,
+            &cues,
+            Some(&parsed[0]),
+        )
+        .expect("custom catalog entry evaluates reference shape cleanly");
+        assert_eq!(shape.pitch_trajectory.out_of_published_range_notes, 0);
     }
 
     #[test]

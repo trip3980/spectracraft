@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Reference Shape extraction for shape-guided regeneration.
 //!
 //! Extracts an inspectable, non-destructive description of the performance shape
@@ -13,13 +14,9 @@
 //! All analysis runs locally in Rust with zero external training sets or network access.
 //! Original samples are read-only evidence and are never copied into synthesized audio.
 
-use crate::{
-    digest,
-    reperform::{EvidenceStatus, Performance},
-    studio_catalog::SourceEntry,
-    Result,
-};
+use crate::{digest, studio_catalog::SourceEntry, PerformanceCuesView, Result};
 use rustfft::{num_complex::Complex, FftPlanner};
+use sc_reperform::reperform::EvidenceStatus;
 use serde::{Deserialize, Serialize};
 use std::f64::consts::TAU;
 
@@ -263,10 +260,10 @@ fn compute_spectral_envelope(samples: &[f32], rate: u32) -> SpectralEnvelopeShap
 /// Extract a full, inspectable ReferenceShape from the imported single-source WAV
 /// and its extracted Performance cues. Optionally compares observed pitch against
 /// the selected SourceEntry's published range without ever clamping or discarding notes.
-pub fn extract_reference_shape(
+pub fn extract_reference_shape<P: PerformanceCuesView>(
     samples: &[f32],
     rate: u32,
-    perf: &Performance,
+    perf: &P,
     selected_source: Option<&SourceEntry>,
 ) -> Result<ReferenceShape> {
     let cues_json = serde_json::to_vec(perf)?;
@@ -694,7 +691,8 @@ pub fn extract_reference_shape(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{reperform::analyze_guitar, studio_catalog::source_catalog};
+    use crate::{studio_catalog::source_catalog, SimplePerformanceCues};
+    use sc_reperform::reperform::{FrameEvidence, Note, PitchHypothesis, Shape};
 
     #[test]
     fn reference_shape_extracts_all_descriptors_and_holds_shape_hash_fixed_across_sources() {
@@ -721,9 +719,93 @@ mod tests {
             *s += (0.28 * env * (phase2.sin() + 0.35 * (2.0 * phase2).sin())) as f32;
         }
 
-        let perf = analyze_guitar(&x, rate).unwrap();
+        let hop_s = 0.005_f64;
+        let note1_frames = 200_usize;
+        let note1_hz: Vec<f64> = (0..note1_frames)
+            .map(|k| 220.0 + 27.0 * (k as f64 / (note1_frames - 1) as f64))
+            .collect();
+        let note1_lvl: Vec<f64> = (0..note1_frames)
+            .map(|k| {
+                let t = k as f64 * hop_s;
+                0.35 * (t / 0.015).min(1.0) * (-2.2 * t).exp()
+            })
+            .collect();
+        let note2_frames = 180_usize;
+        let note2_lvl: Vec<f64> = (0..note2_frames)
+            .map(|k| {
+                let t = k as f64 * hop_s;
+                0.28 * (t / 0.012).min(1.0) * (-1.8 * t).exp()
+            })
+            .collect();
+
+        let frame_evidence: Vec<FrameEvidence> = (0..400)
+            .map(|k| {
+                let t = k as f64 * hop_s;
+                let active = t < 1.85;
+                FrameEvidence {
+                    time_s: t,
+                    status: if active {
+                        EvidenceStatus::Supported
+                    } else {
+                        EvidenceStatus::Silence
+                    },
+                    level_rms: if active { 0.14 } else { 0.0 },
+                    tonal_fraction: if active { 0.86 } else { 0.0 },
+                    selected_hz: if t < 0.9 {
+                        Some(233.5)
+                    } else if active {
+                        Some(330.0)
+                    } else {
+                        None
+                    },
+                    hypotheses: if active {
+                        vec![PitchHypothesis {
+                            hz: if t < 0.9 { 233.5 } else { 330.0 },
+                            score: 0.91,
+                            explained_fraction: 0.86,
+                            harmonic_count: 6,
+                            odd_harmonic_ratio: 0.5,
+                            autocorr: 0.88,
+                            yin_confidence: Some(0.92),
+                        }]
+                    } else {
+                        vec![]
+                    },
+                }
+            })
+            .collect();
+
+        let perf = SimplePerformanceCues {
+            rate,
+            samples: len,
+            hop_s,
+            notes: vec![
+                Note {
+                    string_id: None,
+                    re_picks: None,
+                    start: 0.0,
+                    end: 1.0,
+                    hz: note1_hz,
+                    level_steps: note1_lvl,
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+                Note {
+                    string_id: None,
+                    re_picks: None,
+                    start: 0.9,
+                    end: 1.8,
+                    hz: vec![330.0; note2_frames],
+                    level_steps: note2_lvl,
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+            ],
+            frame_evidence,
+        };
+
         let sources = source_catalog();
-        let src_a = &sources[0]; // Electric Guitar
+        let src_a = &sources[0];
         let src_b = sources
             .iter()
             .find(|s| {
@@ -766,7 +848,27 @@ mod tests {
                 (0.18 * u) as f32
             })
             .collect();
-        let perf = analyze_guitar(&x, rate).unwrap();
+        let frame_evidence: Vec<FrameEvidence> = (0..200)
+            .map(|k| FrameEvidence {
+                time_s: k as f64 * 0.005,
+                status: if k % 3 == 0 {
+                    EvidenceStatus::OutOfTarget
+                } else {
+                    EvidenceStatus::Uncertain
+                },
+                level_rms: 0.10,
+                tonal_fraction: 0.14,
+                selected_hz: None,
+                hypotheses: vec![],
+            })
+            .collect();
+        let perf = SimplePerformanceCues {
+            rate,
+            samples: rate as usize,
+            hop_s: 0.005,
+            notes: vec![],
+            frame_evidence,
+        };
         let shape = extract_reference_shape(&x, rate, &perf, None).unwrap();
         // Pure broadband noise must NOT be silently converted into confident tonal notes
         assert_eq!(shape.pitch_trajectory.note_count, 0);

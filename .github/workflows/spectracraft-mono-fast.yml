@@ -1,4 +1,4 @@
-# Lightweight headless Rust verification workflow for sc-core, sc-reperform & spectracraft-mono.
+# Lightweight headless Rust verification workflow for sc-core, sc-reperform, sc-instruments & spectracraft-mono.
 # Complements desktop-ci.yml without compiling GPUI desktop, Tauri, or OS GUI headers.
 name: SpectraCraft Mono Fast Verify
 
@@ -14,6 +14,7 @@ on:
       - "GEMINI.md"
       - ".agents/**"
       - "crates/**"
+      - "crates/sc-instruments/**"
       - "spectracraft-mono/**"
       - "scripts/verify-source-manifest.mjs"
       - "scripts/verify-research-docs.mjs"
@@ -30,6 +31,7 @@ on:
       - "GEMINI.md"
       - ".agents/**"
       - "crates/**"
+      - "crates/sc-instruments/**"
       - "spectracraft-mono/**"
       - "scripts/verify-source-manifest.mjs"
       - "scripts/verify-research-docs.mjs"
@@ -68,11 +70,14 @@ jobs:
           node scripts/verify-source-manifest.mjs
           node scripts/verify-research-docs.mjs
 
-      - name: Check formatting (sc-core, sc-reperform, spectracraft-mono)
-        run: cargo fmt -p sc-core -p sc-reperform -p spectracraft-mono -- --check
+      - name: Check formatting (sc-core, sc-reperform, sc-instruments, spectracraft-mono)
+        run: cargo fmt -p sc-core -p sc-reperform -p sc-instruments -p spectracraft-mono -- --check
 
       - name: Check core library without desktop/docx heavy optional deps
-        run: cargo check --locked -p sc-core -p sc-reperform -p spectracraft-mono --lib --no-default-features
+        run: cargo check --locked -p sc-core -p sc-reperform -p sc-instruments -p spectracraft-mono --lib --no-default-features
+
+      - name: Run sc-instruments catalog, physics, and shape unit tests
+        run: cargo test --locked -p sc-instruments --lib
 
       - name: Run Phase 1 baseline_repeatability unit tests
         run: cargo test --locked -p spectracraft-mono --lib --no-default-features baseline_repeatability
@@ -101,7 +106,7 @@ jobs:
             --json-out artifacts/repeat-baseline/blind-bundle-replay.json
 
       - name: Run strict Clippy on no-default-features lib & bin
-        run: cargo clippy --locked -p sc-core -p sc-reperform -p spectracraft-mono --lib --bins --no-default-features -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
+        run: cargo clippy --locked -p sc-core -p sc-reperform -p sc-instruments -p spectracraft-mono --lib --bins --no-default-features -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
 
       - name: Upload Tier 1 repeatability & blind bundle replay reports
         if: always()

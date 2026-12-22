@@ -2186,6 +2186,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sc-instruments"
+version = "0.1.0"
+dependencies = [
+ "rustfft",
+ "sc-core",
+ "sc-reperform",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sc-reperform"
 version = "0.1.0"
 dependencies = [
@@ -2347,6 +2358,7 @@ dependencies = [
  "rodio",
  "rustfft",
  "sc-core",
+ "sc-instruments",
  "sc-reperform",
  "serde",
  "serde_json",

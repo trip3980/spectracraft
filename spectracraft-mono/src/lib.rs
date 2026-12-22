@@ -1,5 +1,3 @@
-pub mod acoustic_math;
-pub mod acoustics_physics;
 pub mod app_jobs;
 pub mod app_session;
 pub mod baseline_repeatability;
@@ -14,6 +12,10 @@ pub mod gap;
 pub mod harmonic;
 pub mod layers;
 pub use sc_core::{attack_guard, continuation, digest, dsp};
+pub use sc_instruments::{
+    acoustic_math, acoustics_physics, reference_profiles, shape_profile, studio_catalog,
+    PerformanceCuesView,
+};
 pub use sc_reperform::{region_edit, string_state};
 pub mod masked;
 pub mod measured_harmonics;
@@ -24,7 +26,6 @@ pub mod platform;
 pub mod plugin_host;
 pub mod preflight;
 pub mod qa;
-pub mod reference_profiles;
 pub mod reperform;
 pub mod report_export;
 pub mod research_diagnostics;
@@ -32,9 +33,7 @@ pub mod research_diagnostics;
 pub mod room_bench;
 pub mod session_ledger;
 pub mod settings_store;
-pub mod shape_profile;
 pub mod source_qualification;
-pub mod studio_catalog;
 pub mod technical_report;
 pub mod translation_layer;
 pub mod update_manager;
@@ -794,5 +793,72 @@ mod tests {
         let n1_a = (1.10 * rate as f64) as usize;
         let n1_b = (1.60 * rate as f64) as usize;
         assert_eq!(out.edited_dry[n1_a..n1_b], cached_dry[n1_a..n1_b]);
+    }
+
+    #[test]
+    fn reexported_sc_instruments_custom_catalog_and_shape_integration() {
+        use crate::acoustic_math::analyze_studio_rig;
+        use crate::reference_profiles::estimate_signal_character;
+        use crate::reperform::{Note, Performance, Shape};
+        use crate::shape_profile::extract_reference_shape;
+        use crate::studio_catalog::{
+            mic_catalog, parse_source_catalog_json, source_catalog, surface_catalog,
+            SourceRegenKind, StudioRig,
+        };
+
+        let custom_json = r#"{
+            "sources": [
+                {
+                    "id": "custom_hurdy_gurdy",
+                    "name": "Hurdy-Gurdy (Custom Entry)",
+                    "category": "Instrument",
+                    "family": "Strings — Wheel Bowed",
+                    "symbol": "bowed",
+                    "synthesis_model_hint": "bowed",
+                    "published_range_hz": [196, 1046],
+                    "spectral_regions": {
+                        "body_warmth_hz": [180, 420],
+                        "presence_attack_hz": [1400, 3200],
+                        "air_high_hz": null,
+                        "formants_and_resonances_note": "Wheel-bowed drone & chanter; upper air peak intentionally omitted."
+                    },
+                    "source_references": ["User custom capture-reference entry"],
+                    "uncertainties": ["Air band missing in reference data — left null without invention."]
+                }
+            ]
+        }"#;
+        let parsed = parse_source_catalog_json(custom_json).unwrap();
+        assert_eq!(parsed[0].regen_model.family_kind, SourceRegenKind::BowedLow);
+
+        let perf = Performance {
+            rate: 48_000,
+            samples: 24_000,
+            hop_s: 0.005,
+            notes: vec![Note {
+                string_id: None,
+                re_picks: None,
+                start: 0.05,
+                end: 0.40,
+                hz: vec![293.66; 71],
+                level_steps: vec![0.35; 71],
+                _accent: None,
+                shape: Shape::default(),
+            }],
+            frame_evidence: vec![],
+            voice_track: None,
+        };
+        let dry = perf.synthesize_dry_for_source(&parsed[0]).unwrap();
+        assert_eq!(dry.len(), 24_000);
+        assert!(dry.iter().any(|&v| v.abs() > 0.01));
+
+        let character = estimate_signal_character(&dry, 48_000, &perf, &[0.0; 6], 0.0);
+        assert!(!character.confidence.is_empty() && character.crest_factor_db.is_finite());
+        let shape = extract_reference_shape(&dry, 48_000, &perf, Some(&parsed[0])).unwrap();
+        assert_eq!(shape.pitch_trajectory.out_of_published_range_notes, 0);
+
+        let rig = StudioRig::default();
+        let report =
+            analyze_studio_rig(&rig, &source_catalog(), &mic_catalog(), &surface_catalog());
+        assert!(report.speed_of_sound_mps > 300.0);
     }
 }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Acoustic calculators, formulas, and analytical estimators for SpectraCraft Capture Lab.
 //!
 //! References:
@@ -673,11 +674,22 @@ pub fn analyze_studio_rig(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::capture::render_studio_rig;
     use crate::studio_catalog::{
-        capture_paths_6band, mic_catalog, source_catalog, surface_catalog, Timing, Unit,
-        FEET_TO_METRES,
+        capture_paths_6band, mic_catalog, render_capture_6band, source_catalog, surface_catalog,
+        Timing, Unit, FEET_TO_METRES,
     };
+
+    fn render_rig_6band(
+        input: &[f32],
+        rate: u32,
+        rig: &StudioRig,
+        sources: &[SourceEntry],
+        mics: &[MicEntry],
+        surfaces: &[SurfaceEntry],
+    ) -> Vec<f32> {
+        let plan = capture_paths_6band(rig, sources, mics, surfaces, 4, Timing::Physical);
+        render_capture_6band(input, rate, &plan)
+    }
 
     #[test]
     fn two_feet_distance_delay_matches_1_777_ms_at_343_mps() {
@@ -785,8 +797,8 @@ mod tests {
 
         let mut impulse = vec![0.0_f32; 4800];
         impulse[40] = 0.8;
-        let y_base = render_studio_rig(&impulse, 48000, &base, &sources, &mics, &surfaces);
-        let y_steel = render_studio_rig(&impulse, 48000, &wall_steel, &sources, &mics, &surfaces);
+        let y_base = render_rig_6band(&impulse, 48000, &base, &sources, &mics, &surfaces);
+        let y_steel = render_rig_6band(&impulse, 48000, &wall_steel, &sources, &mics, &surfaces);
         assert_ne!(y_base, y_steel);
     }
 
@@ -862,7 +874,7 @@ mod tests {
 
         let mut impulse = vec![0.0_f32; 4800];
         impulse[40] = 0.8;
-        let y_short = render_studio_rig(&impulse, 48000, &rig, &sources, &mics, &surfaces);
+        let y_short = render_rig_6band(&impulse, 48000, &rig, &sources, &mics, &surfaces);
 
         // Move Mic 2 to 6 ft -> clears 3:1 shortfall & updates rendered capture!
         rig.mics[1].offset_m = [0.0, 6.0 * FEET_TO_METRES, 0.0];
@@ -877,7 +889,7 @@ mod tests {
             (a_clear.placement_guidance.slots[1].level_diff_vs_nearest_db - 9.5424).abs() < 0.02
         );
 
-        let y_clear = render_studio_rig(&impulse, 48000, &rig, &sources, &mics, &surfaces);
+        let y_clear = render_rig_6band(&impulse, 48000, &rig, &sources, &mics, &surfaces);
         assert_ne!(
             y_short, y_clear,
             "moving Mic 2 to 6 ft must change rendered capture"
@@ -896,7 +908,7 @@ mod tests {
         assert!(
             (a_ortf.placement_guidance.slots[1].distance_from_nearest_mic_m - 0.17).abs() < 1e-4
         );
-        let y_ortf = render_studio_rig(&impulse, 48000, &ortf, &sources, &mics, &surfaces);
+        let y_ortf = render_rig_6band(&impulse, 48000, &ortf, &sources, &mics, &surfaces);
         assert_ne!(y_ortf, y_clear);
     }
 }

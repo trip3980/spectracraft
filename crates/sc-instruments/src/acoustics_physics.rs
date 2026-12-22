@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Peer-reviewed acoustic physics & DSP models for SpectraCraft.
 //!
 //! Pure Rust, deterministic, zero runtime network access, and zero external

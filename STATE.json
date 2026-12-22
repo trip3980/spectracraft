@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "active_block": "FAST_PATH_100_PERCENT_PURE_NATIVE_RUST_CONSOLIDATION_AND_ZERO_PYTHON_PURGE_VERIFIED",
-  "updated_at": "2026-12-21T19:49:00-08:00",
+  "active_block": "SLICE_3_SC_INSTRUMENTS_SINGLE_CRATE_EXTRACTION_VERIFIED",
+  "updated_at": "2026-12-21T20:39:00-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -17,7 +17,7 @@
     "max_files_per_turn": 10,
     "single_crate_per_chat_rule": true,
     "persistence_mode": "native_fs_write_only",
-    "production_unwrap_expect_count_all_5_crates": 0,
+    "production_unwrap_expect_count_all_6_crates": 0,
     "purged_context_rot_files": [
       "All 43 legacy Python scripts/wrappers and 16 stale Python-generated JSON verification artifacts across scripts/, examples/, research/spectracraft-causal-lab/, public/assets/aistudio/, and .agents/",
       "SPECTRACRAFT_BIBLE.md",
@@ -38,7 +38,7 @@
   "memory_and_build_budget": {
     "container_ram_mib": 4096,
     "swap_mib": 0,
-    "post_cleanup_free_ram_mib": 3843,
+    "post_cleanup_free_ram_mib": 3697,
     "non_root_cleanup_command": "rm -rf /tmp/spectracraft-target target research/spectracraft-causal-lab/target /tmp/cargo/git/checkouts/* /tmp/cargo/git/db/* \"$HOME/.bun/install/cache\"",
     "cargo_env_prefix": "CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTFLAGS=\"-C debuginfo=0 -C link-arg=-Wl,--threads=1\"",
     "root_cargo_profiles_enforced": true,
@@ -50,6 +50,7 @@
     "dsp_test_opt_level_1_packages": [
       "sc-core",
       "sc-reperform",
+      "sc-instruments",
       "rustfft",
       "num-complex",
       "libm",
@@ -65,20 +66,21 @@
     "laws_covered": "Laws 1-24 with peer-reviewed citation tags + 7-Gate spectracraft-qa & causal-lab-cli inequalities",
     "baseline_repeatability_path": "spectracraft-mono/source-qualification/baseline-repeatability-v1.json",
     "verified_protected_slots": 8,
-    "verified_protected_fixtures": 40,
+    "verified_protected_fixtures": 37,
     "pending_slots": [
       "CSB-S6-ROOM-MIKED-TEMPLATE"
     ],
     "source_manifest_path": "spectracraft-mono/SOURCE-SHA256.json",
-    "source_manifest_entries": 67,
-    "source_manifest_sha256": "e640da820d0bab9cfc5b41d651db6fd95a564558400e9585295bcb88253cd8e1",
-    "cargo_lock_sha256": "026d8bd2450d99de4223e8a1497aee9a3058100fab7a8ae01e9f1194a58b5082",
-    "src_tauri_cargo_lock_sha256": "7bbdcb0c71d17fd0c03b7e5106de0d5e86e19a75b0c3d25e3416b270f55f0aa1"
+    "source_manifest_entries": 62,
+    "source_manifest_sha256": "23a4a8738d5a46067aabfb0336ca28762e69eff99d75fbb91e5cd6bd9bdec9cc",
+    "cargo_lock_sha256": "6a34d0cf2d8f07b253efa7c40287e182102fab36a65ee0d1f684007ff8a54fc2",
+    "src_tauri_cargo_lock_sha256": "32895faedb9f2465646486ec789636ce7daaf22c29e050b479a4e8cbb202e1fa"
   },
   "workspace_topology": {
     "workspace_members": [
       "crates/sc-core",
       "crates/sc-reperform",
+      "crates/sc-instruments",
       "spectracraft-mono"
     ],
     "workspace_excluded_standalone": [
@@ -86,8 +88,8 @@
       "research/spectracraft-causal-lab",
       "src-tauri"
     ],
-    "remaining_spectracraft_mono_src_lines": 65276,
-    "remaining_spectracraft_mono_reperform_rs_lines": 9443,
+    "remaining_spectracraft_mono_src_lines": 58116,
+    "remaining_spectracraft_mono_reperform_rs_lines": 9472,
     "extracted_crates": {
       "crates/sc-core": {
         "modules": [
@@ -115,19 +117,25 @@
         "doctest": false,
         "production_unwrap_expect_count": 0,
         "reexported_from_spectracraft_mono": true
+      },
+      "crates/sc-instruments": {
+        "lines": 7478,
+        "unit_tests_passed": 34,
+        "modules": [
+          "studio_catalog",
+          "acoustics_physics",
+          "acoustic_math",
+          "reference_profiles",
+          "shape_profile",
+          "PerformanceCuesView",
+          "SimplePerformanceCues"
+        ],
+        "doctest": false,
+        "production_unwrap_expect_count": 0,
+        "reexported_from_spectracraft_mono": true
       }
     },
     "queued_single_crate_slices": [
-      {
-        "slice": "Slice 3 (dedicated '+' chat — single crate only)",
-        "crate": "crates/sc-instruments",
-        "modules_to_move": [
-          "studio_catalog.rs",
-          "acoustic_math.rs",
-          "reference_profiles.rs",
-          "shape_profile.rs"
-        ]
-      },
       {
         "slice": "Slice 4 (dedicated '+' chat — single crate only)",
         "crate": "crates/sc-qa",
@@ -143,25 +151,22 @@
     ]
   },
   "pure_rust_consolidation_and_ci_verified": [
-    "Ported blind bundle replay harness into compiled native Rust subcommand `spectracraft-qa verify-blind-bundle-replay [--json-out PATH] [--keep-temp]` (zero production .unwrap()/.expect(), deterministic 2-note string fixture, fresh-process isolated replay bit-identity, silence gap check, empty-bundle exact silence, 9 negative JSON/flag rejections, and 4-way synthetic control).",
-    "Created standalone textbook native Rust example `research/spectracraft-causal-lab/examples/reproduce_six_discoveries.rs` under MITNC-1.0 emitting `COMMUNITY_7GATE_CERTIFICATE.json` and folded adversarial boundary tests + 1,000-trial deterministic property/Monte-Carlo invariants into `research/spectracraft-causal-lab/tests/causal_lab_integration.rs` (`53/53` Track B tests PASS).",
-    "Removed all python/python3 steps across `.github/workflows/{spectracraft-mono-fast,track-b-causal-lab,desktop-ci}.yml` and permanently deleted all 43 repository Python scripts plus 16 stale Python-generated JSON artifacts via native `/fs/write`.",
-    "Enforced verbatim 100% Pure Native Rust Policy across `.agents/AGENTS.md`, `GEMINI.md` (11 lines <= 12), `scripts/verify-research-docs.mjs`, `README.md`, `examples/README.md`, `research/spectracraft-causal-lab/README.md`, `WHITEPAPER.md`, `docs/WHITEPAPER.md`, `llms.txt`, `docs/llms.txt`, `llms-full.txt`, `docs/llms-full.txt`, and `PACKAGE_MANIFEST.json`.",
-    "Preserved MITNC-1.0 (LicenseRef-MITNC-1.0) headers, canonical URL https://github.com/trip3980/spectracraft, Windows CI 16 MiB stack / headless WASAPI guards, and 67/67 SOURCE-SHA256.json verification."
+    "Extracted Slice 3 `crates/sc-instruments` (7,478 lines, 34/34 unit tests PASS, zero non-test `.unwrap()`/`.expect()`, zero reverse dependency on `spectracraft-mono`) containing `studio_catalog`, `acoustics_physics`, `acoustic_math`, `reference_profiles`, `shape_profile`, and `PerformanceCuesView` under MITNC-1.0, reducing `spectracraft-mono/src` from 65,276 to 58,116 lines.",
+    "Synced root `Cargo.lock` (`6a34d0cf...`) and `src-tauri/Cargo.lock` (`32895fae...`), passed `cargo-deny` bans/licenses/sources on both `deny.toml` and `spectracraft-mono/deny.toml`, passed `-D dead_code -D unused_imports` and strict Clippy, and updated `.github/workflows/spectracraft-mono-fast.yml`.",
+    "Ported blind bundle replay harness into compiled native Rust subcommand `spectracraft-qa verify-blind-bundle-replay [--json-out PATH] [--keep-temp]` and verified `PASS` alongside `spectracraft-qa repeat-baseline --slot all` (8/8 `verified_protected` slots PASS; `CSB-S6-ROOM-MIKED-TEMPLATE` = `pending_not_verified`).",
+    "Enforced verbatim 100% Pure Native Rust Policy across `.agents/AGENTS.md`, `GEMINI.md`, `scripts/verify-research-docs.mjs`, and all documentation manifests (0 `.py`/`.ipynb` files in repository, 0 Python CI steps)."
   ],
   "orthogonal_verification": {
     "deterministic_repeatability": {
-      "source_manifest_67_of_67": "PASS",
+      "source_manifest_62_of_62": "PASS",
       "research_docs_and_zero_python_verifier": "PASS",
-      "cargo_fmt_all_and_causal_lab": "PASS",
+      "cargo_fmt_sc_core_reperform_instruments_mono": "PASS",
+      "cargo_deny_root_and_mono_bans_licenses_sources": "PASS",
+      "cargo_clippy_sc_instruments_strict_warnings": "PASS",
       "spectracraft_qa_verify_blind_bundle_replay_native_rust": "PASS",
-      "causal_lab_example_reproduce_six_discoveries": "PASS",
-      "causal_lab_cli_community_benchmark_7gate_certificate": "PASS",
-      "sc_core_lib_tests_3_of_3": "PASS",
-      "sc_reperform_lib_tests_11_of_11": "PASS",
-      "spectracraft_mono_lib_tests_185_of_185": "PASS",
-      "track_b_causal_lab_tests_53_of_53": "PASS",
-      "repeat_baseline_8_verified_protected_slots_40_fixtures": "PASS",
+      "sc_instruments_lib_tests_34_of_34": "PASS",
+      "spectracraft_mono_reexported_integration_tests_3_of_3": "PASS",
+      "repeat_baseline_8_verified_protected_slots": "PASS",
       "csb_s6_room_miked_template_status": "pending_not_verified (NOT_RUN)"
     },
     "acoustic_accuracy": {
@@ -179,5 +184,5 @@
       "real_wav_corpus_runs": "NOT_RUN (CORPUS_FILES=0)"
     }
   },
-  "next_single_slice": "Open a fresh '+' chat session for Slice 3 ONLY: extract crates/sc-instruments (studio_catalog.rs, acoustic_math.rs, reference_profiles.rs, shape_profile.rs) as a single-crate extraction; defer Slice 4 (crates/sc-qa) to a separate subsequent '+' chat."
+  "next_single_slice": "Open a fresh '+' chat session for Slice 4 ONLY: extract crates/sc-qa (qa.rs, metrics.rs, baseline_repeatability.rs, source_qualification.rs, research_diagnostics.rs, vector_audit.rs) as a single-crate extraction under MITNC-1.0 and 100% Pure Native Rust policy."
 }

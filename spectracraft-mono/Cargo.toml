@@ -13,8 +13,9 @@ doctest = false
 
 [dependencies]
 # Shared workspace pins declared in root Cargo.toml [workspace.dependencies].
-sc-core = { version = "=0.1.0", path = "../crates/sc-core" }
-sc-reperform = { version = "=0.1.0", path = "../crates/sc-reperform" }
+sc-core.workspace = true
+sc-reperform.workspace = true
+sc-instruments.workspace = true
 craft-atomic.workspace = true
 craft-docx = { workspace = true, optional = true }
 craft-midi = { workspace = true, default-features = false }

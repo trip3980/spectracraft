@@ -1,10 +1,12 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Loose in-code reference library of spectral profiles and rough signal-character estimation.
 //!
 //! Profiles here are modest, editable approximations derived from broad acoustic characteristics.
 //! They guide reshaping gently and produce low-stakes suggestions with confidence; they are NEVER
 //! ground truth, NEVER hard constraints, and NEVER override extracted performance cues.
 
-use crate::reperform::{EvidenceStatus, Performance};
+use crate::PerformanceCuesView;
+use sc_reperform::reperform::EvidenceStatus;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -250,14 +252,16 @@ pub struct SignalCharacterEstimate {
 
 /// Produce a rough, transparent signal-character estimate + loose profile suggestions
 /// from measurable traits of the single-source signal and extracted performance cues.
-pub fn estimate_signal_character(
+pub fn estimate_signal_character<P: PerformanceCuesView>(
     samples: &[f32],
     sample_rate: u32,
-    perf: &Performance,
+    perf: &P,
     band_relative_db: &[f64; 6],
     mean_tonal_fraction: f64,
 ) -> SignalCharacterEstimate {
     let lib = loose_profile_library();
+    let notes = perf.notes();
+    let frame_evidence = perf.frame_evidence();
     let frame_len = ((sample_rate as usize) / 20).max(256); // 50 ms windows
     let mut frame_rms: Vec<f64> = Vec::new();
     let mut global_peak = 0.0_f64;
@@ -303,7 +307,7 @@ pub fn estimate_signal_character(
     let mut quiet_gap_rms = Vec::new();
     for (idx, &rms) in frame_rms.iter().enumerate() {
         let t = idx as f64 * (frame_len as f64 / f64::from(sample_rate.max(1)));
-        let inside_note = perf.notes.iter().any(|n| t >= n.start && t <= n.end);
+        let inside_note = notes.iter().any(|n| t >= n.start && t <= n.end);
         if !inside_note && rms > 1e-6 {
             quiet_gap_rms.push(rms);
         }
@@ -324,7 +328,7 @@ pub fn estimate_signal_character(
     // excluding intentional smooth bends where direction stays consistent)
     let mut total_note_frames = 0_usize;
     let mut wandering_frames = 0_usize;
-    for note in &perf.notes {
+    for note in notes {
         if note.hz.len() < 4 {
             continue;
         }
@@ -343,13 +347,12 @@ pub fn estimate_signal_character(
     } else {
         0.0
     };
-    let uncertain_ratio = if !perf.frame_evidence.is_empty() {
-        let unc = perf
-            .frame_evidence
+    let uncertain_ratio = if !frame_evidence.is_empty() {
+        let unc = frame_evidence
             .iter()
             .filter(|f| f.status == EvidenceStatus::Uncertain)
             .count();
-        unc as f64 / perf.frame_evidence.len() as f64
+        unc as f64 / frame_evidence.len() as f64
     } else {
         0.0
     };
@@ -361,7 +364,7 @@ pub fn estimate_signal_character(
     .clamp(0.0, 1.0);
 
     // Rough starting character label (always low-stakes & overridable)
-    let (guess, confidence, evidence_summary) = if perf.notes.is_empty() || global_rms < 1e-5 {
+    let (guess, confidence, evidence_summary) = if notes.is_empty() || global_rms < 1e-5 {
         (
             "Unclear".to_string(),
             "Unclear".to_string(),
@@ -431,7 +434,7 @@ pub fn estimate_signal_character(
         }
     }
     let inst_score = (1.0 - best_inst.1 / 85.0).clamp(0.0, 1.0);
-    let source_family_guess = if perf.notes.is_empty() || inst_score < 0.45 {
+    let source_family_guess = if notes.is_empty() || inst_score < 0.45 {
         ProfileSuggestion {
             id: "unclear".into(),
             label: "Unclear".into(),
@@ -453,7 +456,7 @@ pub fn estimate_signal_character(
     };
 
     // Loose room category suggestion
-    let (room_id, room_label, room_conf, room_note) = if perf.notes.is_empty() {
+    let (room_id, room_label, room_conf, room_note) = if notes.is_empty() {
         (
             "unclear",
             "Unclear",
@@ -491,7 +494,7 @@ pub fn estimate_signal_character(
     };
 
     // Loose mic style suggestion
-    let (mic_id, mic_label, mic_conf, mic_note) = if perf.notes.is_empty() {
+    let (mic_id, mic_label, mic_conf, mic_note) = if notes.is_empty() {
         (
             "unclear",
             "Unclear",
@@ -558,7 +561,8 @@ pub fn estimate_signal_character(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::reperform::{Note, Shape};
+    use crate::SimplePerformanceCues;
+    use sc_reperform::reperform::{Note, Shape};
 
     #[test]
     fn loose_library_is_editable_and_estimator_handles_clean_vs_silent_honestly() {
@@ -568,13 +572,12 @@ mod tests {
         assert_eq!(lib.room_categories.len(), 3);
 
         // Silent / empty performance -> Unclear
-        let empty = Performance {
+        let empty = SimplePerformanceCues {
             rate: 48_000,
             samples: 48_000,
             hop_s: 0.005,
             notes: vec![],
             frame_evidence: vec![],
-            voice_track: None,
         };
         let silent = vec![0.0_f32; 48_000];
         let est_empty = estimate_signal_character(&silent, 48_000, &empty, &[-60.0; 6], 0.0);
@@ -593,7 +596,7 @@ mod tests {
                 }
             })
             .collect();
-        let perf = Performance {
+        let perf = SimplePerformanceCues {
             rate,
             samples: rate as usize,
             hop_s: 0.005,
@@ -608,7 +611,6 @@ mod tests {
                 shape: Shape::default(),
             }],
             frame_evidence: vec![],
-            voice_track: None,
         };
         let est_clean = estimate_signal_character(
             &clean,

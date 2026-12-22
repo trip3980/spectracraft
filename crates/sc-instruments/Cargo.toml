@@ -1,0 +1,19 @@
+[package]
+name = "sc-instruments"
+version = "0.1.0"
+edition = "2021"
+license-file.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+description = "SpectraCraft offline instrument/microphone/material catalogs, room acoustic physics, calculators, and reference shape profiles"
+
+[lib]
+doctest = false
+
+[dependencies]
+sc-core.workspace = true
+sc-reperform.workspace = true
+rustfft.workspace = true
+serde.workspace = true
+serde_json.workspace = true

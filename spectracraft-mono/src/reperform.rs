@@ -37,6 +37,32 @@ impl InstructionTarget for Performance {
     }
 }
 
+impl sc_instruments::PerformanceCuesView for Performance {
+    fn rate(&self) -> u32 {
+        self.rate
+    }
+
+    fn samples(&self) -> usize {
+        self.samples
+    }
+
+    fn hop_s(&self) -> f64 {
+        self.hop_s
+    }
+
+    fn notes(&self) -> &[Note] {
+        &self.notes
+    }
+
+    fn frame_evidence(&self) -> &[FrameEvidence] {
+        &self.frame_evidence
+    }
+
+    fn summary(&self) -> PerformanceSummary {
+        Performance::summary(self)
+    }
+}
+
 impl sc_reperform::region_edit::DryRegionContext<crate::studio_catalog::SourceEntry>
     for Performance
 {
