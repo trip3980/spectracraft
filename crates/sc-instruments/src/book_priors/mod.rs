@@ -10,6 +10,7 @@
 
 pub mod catalog_204;
 pub mod solvers;
+pub mod studio_pipeline;
 
 use serde::{Deserialize, Serialize};
 
@@ -21,6 +22,11 @@ pub use solvers::{
     topfer_organ_pipe_diameter_ratio, IngestedVocalState, PianoModelPreset, PianoScaleParameters,
     SteinwayCalibratedNote, VocalBookBounds, VocalFrameObservation, VocalRegisterStyle,
     STEINWAY_B_UIOWA_ANCHORS,
+};
+pub use studio_pipeline::{
+    analyze_way_in_decoloration, apply_character_macro_overlay, estimate_olson_proximity_excess_db,
+    render_way_out_three_stage_studio, resolve_stage1_prior_for_rig, InputDecolorationGuard,
+    ThreeStageRenderReport, ThreeStageSessionConfig,
 };
 
 /// Nine canonical musical families organizing all 204 selectable physical instrument models.

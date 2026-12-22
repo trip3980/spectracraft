@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "active_block": "SC_INSTRUMENTS_UNIFIED_BOOK_PRIORS_204_VERIFIED",
-  "updated_at": "2026-12-21T22:05:34-08:00",
+  "active_block": "SC_INSTRUMENTS_THREE_STAGE_STUDIO_PIPELINE_VERIFIED",
+  "updated_at": "2026-12-21T22:17:52-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -121,9 +121,10 @@
         "reexported_from_spectracraft_mono": true
       },
       "crates/sc-instruments": {
-        "lines": 9090,
-        "unit_tests_passed": 36,
-        "authoritative_physical_prior_engine": "sc_instruments::book_priors (CATALOG_204 + solvers.rs + bridge_legacy_studio_source)",
+        "lines": 9687,
+        "unit_tests_passed": 40,
+        "authoritative_physical_prior_engine": "sc_instruments::book_priors (CATALOG_204 + solvers.rs + studio_pipeline.rs + bridge_legacy_studio_source)",
+        "three_stage_studio_pipeline": "sc_instruments::book_priors::studio_pipeline (Way-IN analyze_way_in_decoloration + Way-OUT render_way_out_three_stage_studio)",
         "book_priors_count": 204,
         "book_priors_families": 9,
         "book_priors_piano_models": 19,
@@ -170,7 +171,9 @@
     "Updated `SECURITY.md` and `scripts/preview-status.mjs` (adding `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer` response headers, `crates/sc-*` entries, and `--manifest-path apps/spectracraft-gpui/Cargo.toml` commands).",
     "Completed pre-GitHub vulnerability, bug, dead-code, dependency, and hygiene pass: fixed `preflight.rs` GPUI `--manifest-path` invocation, hardened `update_manager.rs` staging dir creation to exclusive Unix `0700` and updated User-Agent to `trip3980/spectracraft`, repaired `src-tauri/src/lib.rs` `get_help_doc` targets (`docs/MATH_SPEC.md`, `.agents/AGENTS.md`, `STATE.json`), gitignored 65.3 MiB of regenerable SVG spectrograms (`artifacts/rev22-listening/**/*.svg`, `artifacts/repeat-baseline/`), and fixed 20 broken links across active docs (remaining 5 are inside vendored `.agents/skills/dimensional-analysis/SKILL.md`).",
     "Added unified `sc_instruments::book_priors` (`mod.rs`, `solvers.rs`, `catalog_204.rs`): 204 selectable physical instrument and vocal priors across 9 families, 19 Rigaud-Fletcher/Railsback piano scale models, UIowa Steinway Model B anchors, Fant/Sundberg/Prame/Titze vocal solvers, Zollner/Lemme pickup RLC, Topfer organ scaling, Law-23 target projection, and `bridge_legacy_studio_source`. Recorded three-way separation in `.agents/AGENTS.md` without modifying `spectracraft-mono/src/*` or `spectracraft-mono/SOURCE-SHA256.json`.",
-    "Completed post-`book_priors` vulnerability, bug, dead-code, dependency, and GitHub-hygiene pass: fixed `bridge_legacy_studio_source` branch ordering for real `source-profiles-138.json` IDs (`rhodes`, `wurlitzer`, `clavinet`, `electric_grand`, `harpsichord`, `hammond`, `organ`, `upright`, `pedal_harp`, `violin_bass`, `bass_clarinet`, `alto_sax`, `english_horn`), added `is_finite()` / positive-rate guards across `book_priors/solvers.rs`, updated 2 stale `SPECTRACRAFT_SPEC.md` doc references in `acoustics_physics.rs` to `docs/MATH_SPEC.md`, formatted `book_priors/` with `cargo fmt`, and verified `sc-instruments` (36/36 tests, `cargo fmt --check`, `cargo clippy --no-deps -- -D warnings`, 0 `.py`/`.ipynb`/secrets/strays, 204 unique catalog entries)."
+    "Completed post-`book_priors` vulnerability, bug, dead-code, dependency, and GitHub-hygiene pass: fixed `bridge_legacy_studio_source` branch ordering for real `source-profiles-138.json` IDs (`rhodes`, `wurlitzer`, `clavinet`, `electric_grand`, `harpsichord`, `hammond`, `organ`, `upright`, `pedal_harp`, `violin_bass`, `bass_clarinet`, `alto_sax`, `english_horn`), added `is_finite()` / positive-rate guards across `book_priors/solvers.rs`, updated 2 stale `SPECTRACRAFT_SPEC.md` doc references in `acoustics_physics.rs` to `docs/MATH_SPEC.md`, formatted `book_priors/` with `cargo fmt`, and verified `sc-instruments` (36/36 tests, `cargo fmt --check`, `cargo clippy --no-deps -- -D warnings`, 0 `.py`/`.ipynb`/secrets/strays, 204 unique catalog entries).",
+    "Added `sc_instruments::book_priors::studio_pipeline` (`crates/sc-instruments/src/book_priors/studio_pipeline.rs`, 498 lines) coupling Stage 1 (`CATALOG_204` priors & non-integer partial protection), Stage 2 (`StudioRig` 3D room geometry, 32 surfaces, passive Eyring `LateRoomFdn`), and Stage 3 (972 microphones, Olson proximity effect, minimum-phase spec FIR, optional `reference_profiles` character macros) in both Way-IN and Way-OUT directions with bit-identical dry bypass. Updated `.agents/AGENTS.md` and verified `sc-instruments` (39/39 tests, `cargo fmt --check`, `cargo clippy --no-deps -- -D warnings`), `spectracraft-mono --lib` check, 0 `.unwrap()`/`.expect()`/`unsafe`, untouched `SOURCE-SHA256.json` (62/62), and 0 `.py`/`.ipynb` files.",
+    "Completed post-`studio_pipeline` vulnerability, bug, dead-code, dependency, and GitHub-hygiene pass: sanitized `x_in` before `LateRoomFdn::tick` so `NaN`/`Inf` spikes cannot poison the diffuse tail state, added `is_finite()` / positive-value guards in `apply_character_macro_overlay`, `estimate_olson_proximity_excess_db`, and `analyze_way_in_decoloration`, added `non_finite_inputs_never_poison_guards_or_late_room_fdn` regression test, and verified `sc-instruments` (40/40 tests, 9,687 lines, `cargo fmt --check`, `cargo clippy --no-deps -- -D warnings`, 0 non-test `.unwrap()`/`.expect()`/`unsafe`, 0 `.py`/`.ipynb`/secrets/strays, unchanged lockfiles and 62/62 `SOURCE-SHA256.json`)."
   ],
   "orthogonal_verification": {
     "deterministic_repeatability": {
