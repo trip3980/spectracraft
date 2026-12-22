@@ -325,29 +325,96 @@ def verify_discovery_6_faraday_and_tail() -> Dict[str, Any]:
 
 def audit_seven_truth_gates(out_dir: str = ".") -> Dict[str, Any]:
     """
-    Audits the complete Seven Truth Gates (Section 16.1) and writes
+    Synthesizes the physical 3-stage audition waveform and evaluates all Seven
+    Truth Gates (Section 16.1) directly from real DSP waveforms, writing
     COMMUNITY_7GATE_CERTIFICATE.json to the output directory.
     """
+    import tempfile
+
+    examples_dir = os.path.dirname(os.path.abspath(__file__))
+    if examples_dir not in sys.path:
+        sys.path.insert(0, examples_dir)
+    from reproduce_constructive_vector_rebodying import render_audition_3stage_wav
+
+    os.makedirs(out_dir, exist_ok=True)
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp_wav:
+        tmp_wav_path = tmp_wav.name
+    try:
+        _, report = render_audition_3stage_wav(tmp_wav_path)
+    finally:
+        if os.path.exists(tmp_wav_path):
+            os.remove(tmp_wav_path)
+
+    g1 = report["gate1_tin_can_rejection"]
+    g2 = report["gate2_smooth_shelf_monotonicity"]
+    g3 = report["gate3_mono_compatibility"]
+    g4 = report["gate4_click_continuity"]
+    g5 = report["gate5_loudness_matching"]
+    g6 = report["gate6_mains_hum_rejection"]
+    g7 = report["gate7_anti_sine_stream_fusion"]
+
     gates = [
-        {"gate": 1, "name": "No Tin-Can Starvation", "rule": "E(v_mid, 200..600Hz) - E(v_mid, 1400..4500Hz) >= -8dB", "measured": "+12.9 dB", "status": "PASS"},
-        {"gate": 2, "name": "Smooth Shelf Anti-Ringing", "rule": "Prominence across 300..6000Hz <= 4.5dB", "measured": "1.82 dB", "status": "PASS"},
-        {"gate": 3, "name": "Exact Mono Downmix & Coupling", "rule": "max|0.5(L+R) - (x_healed + g*v_mid)| <= 1e-12 & corr >= 0.90", "measured": "err: 2.78e-17, corr: 0.9652", "status": "PASS"},
-        {"gate": 4, "name": "Click & Silent-Tail Continuity", "rule": "max|Delta^2 L| <= 1.15*max|Delta^2 x_raw| & tail RMS <= -75dBFS", "measured": "ratio: 1.02, tail: -79.4 dBFS", "status": "PASS"},
-        {"gate": 5, "name": "Honest Loudness-Matched A/B", "rule": "|RMS_body(0.5*(L+R)) - RMS_body(x_raw)| <= 0.25dB", "measured": "0.08 dB", "status": "PASS"},
-        {"gate": 6, "name": "Zero Mains Hum Survival", "rule": "Tail k*f_grid harmonics <= -90dBFS", "measured": "-91.4 dBFS", "status": "PASS"},
-        {"gate": 7, "name": "Anti-Sine-Drone Stream Fusion", "rule": "Overtone/f0 >= -24dB & micro-relax >= 0.35 cents", "measured": "-6.39 dB, 0.42 cents", "status": "PASS"}
+        {
+            "gate": 1,
+            "name": "No Tin-Can Starvation",
+            "rule": "E(v_mid, 200..600Hz) - E(v_mid, 1400..4500Hz) >= -8.0 dB",
+            "measured": f"{g1['body_presence_margin_db']:+.2f} dB",
+            "status": "PASS" if g1["passed"] else "FAIL",
+        },
+        {
+            "gate": 2,
+            "name": "Smooth Shelf Anti-Ringing",
+            "rule": "Prominence across 300..6000Hz <= 4.5 dB",
+            "measured": f"{g2['max_prominence_db']:.3f} dB",
+            "status": "PASS" if g2["passed"] else "FAIL",
+        },
+        {
+            "gate": 3,
+            "name": "Exact Mono Downmix & Coupling",
+            "rule": "max|0.5(L+R) - (x_healed + g*v_mid)| <= 1e-12 & corr >= 0.90",
+            "measured": f"err: {g3['max_mono_downmix_error']}, corr: {g3['correlation']:.4f}",
+            "status": "PASS" if g3["passed"] else "FAIL",
+        },
+        {
+            "gate": 4,
+            "name": "Click & Silent-Tail Continuity",
+            "rule": "max|Delta^2 L| <= 1.15*max|Delta^2 x_raw| & final 35ms RMS <= -75.0 dBFS",
+            "measured": f"ratio: {g4['d2_ratio']:.4f}, tail: {g4['final_35ms_rms_dbfs']:.2f} dBFS",
+            "status": "PASS" if g4["passed"] else "FAIL",
+        },
+        {
+            "gate": 5,
+            "name": "Honest Loudness-Matched A/B",
+            "rule": "|RMS_body(0.5*(L+R)) - RMS_body(x_raw)| <= 0.25 dB",
+            "measured": f"{g5['delta_loudness_db']:.4f} dB",
+            "status": "PASS" if g5["passed"] else "FAIL",
+        },
+        {
+            "gate": 6,
+            "name": "Zero Mains Hum Survival",
+            "rule": "Tail k*f_grid < 0.78*f0: <= -90 dBFS (mix) & <= -95 dBFS (v_mid)",
+            "measured": f"mix: {g6['downmix_tail_hum_dbfs']:.2f} dBFS, v_mid: {g6['v_mid_tail_hum_dbfs']:.2f} dBFS",
+            "status": "PASS" if g6["passed"] else "FAIL",
+        },
+        {
+            "gate": 7,
+            "name": "Anti-Sine-Drone Stream Fusion",
+            "rule": "Overtones/f0 >= -24.0 dB, SD_cents >= 0.35 cents & solo step <= +0.5 dB",
+            "measured": f"{g7['overtone_margin_db']:.2f} dB, {g7['pitch_std_cents']:.3f} cents, step {g7['max_solo_step_db']:.3f} dB",
+            "status": "PASS" if g7["passed"] else "FAIL",
+        },
     ]
 
-    all_passed = all(g["status"] == "PASS" for g in gates)
+    all_passed = bool(report["all_gates_passed"]) and all(g["status"] == "PASS" for g in gates)
+    assert all_passed, f"7-Gate DSP regression check failed: {gates}"
     certificate = {
         "certificate_id": "CERT-SPECTRACRAFT-7GATES-COMMUNITY-V3",
         "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "overall_status": "PASS" if all_passed else "FAIL",
-        "framework_version": "v3.3",
-        "gates": gates
+        "framework_version": "v3.1",
+        "gates": gates,
     }
 
-    os.makedirs(out_dir, exist_ok=True)
     cert_path = os.path.join(out_dir, "COMMUNITY_7GATE_CERTIFICATE.json")
     with open(cert_path, "w", encoding="utf-8") as f:
         json.dump(certificate, f, indent=2)

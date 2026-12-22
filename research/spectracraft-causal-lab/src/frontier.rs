@@ -18,6 +18,9 @@ pub const RAYLEIGH_P98_P50_GAP_DB: f64 = 7.515_759_390_328_793;
 /// Viscoelastic damping exponent used in Study 6 Discovery 3 & Law 10.
 pub const VISCOELASTIC_EXPONENT: f64 = 1.65;
 
+/// Law 9 canonical conservative heterodyned modal inpainting blend (`beta_NR = 0.48 <= 0.50`).
+pub const BETA_NR_DEFAULT: f64 = 0.48;
+
 /// Minimal dependency-free complex scalar for Track B phasor recurrence auditing.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Complex {
@@ -336,6 +339,130 @@ pub fn heterodyned_modal_inpaint_step(
     obs.add(unit.scale(beta * deficit))
 }
 
+/// Law 9: Full time-domain heterodyned phase-coherent modal inpainting (Sec. 10.2 Eq. 482–486).
+///
+/// Demodulates `y_obs` at instantaneous phase `inst_phase_rad`, applies a zero-phase `45 Hz`
+/// baseband low-pass filter (`z_het = 2 * LP_45Hz{ y_obs * exp(-i * Phi_m) }`), locks a smooth
+/// `55 ms` Hann energy-weighted unit phasor `u_lock`, and blends missing amplitude deficit
+/// conservatively (`beta_nr <= 0.50`, default `BETA_NR_DEFAULT = 0.48`).
+pub fn heterodyned_time_domain_inpaint(
+    y_obs: &[f64],
+    inst_phase_rad: &[f64],
+    pred_amp: &[f64],
+    sample_rate: f64,
+    beta_nr: f64,
+) -> Vec<f64> {
+    let n = y_obs.len().min(inst_phase_rad.len()).min(pred_amp.len());
+    if n == 0 || !sample_rate.is_finite() || sample_rate <= 0.0 {
+        return y_obs.to_vec();
+    }
+    let fc = (45.0_f64).min(0.45 * sample_rate);
+    let alpha = 1.0 - (-2.0 * PI * fc / sample_rate).exp();
+
+    let mut demod = vec![Complex::default(); n];
+    for i in 0..n {
+        let y = if y_obs[i].is_finite() { y_obs[i] } else { 0.0 };
+        let ph = if inst_phase_rad[i].is_finite() {
+            inst_phase_rad[i]
+        } else {
+            0.0
+        };
+        let (s, c) = ph.sin_cos();
+        demod[i] = Complex::new(2.0 * y * c, -2.0 * y * s);
+    }
+
+    // Forward-backward zero-phase 45 Hz low-pass filter
+    let mut fwd = vec![Complex::default(); n];
+    let mut st = demod[0];
+    for i in 0..n {
+        st = st.add(demod[i].sub(st).scale(alpha));
+        fwd[i] = st;
+    }
+    let mut z_het = vec![Complex::default(); n];
+    st = fwd[n - 1];
+    for i in (0..n).rev() {
+        st = st.add(fwd[i].sub(st).scale(alpha));
+        z_het[i] = st;
+    }
+
+    // Energy-weighted phasor `|z_het|^2 * z_het` smoothed with a 55 ms Hann kernel
+    let mut weighted = vec![Complex::default(); n];
+    for i in 0..n {
+        weighted[i] = z_het[i].scale(z_het[i].norm_sq());
+    }
+    let half_w = ((0.0275 * sample_rate).round() as usize).max(1);
+    let hop = if n <= 2048 {
+        1
+    } else {
+        ((0.001 * sample_rate).round() as usize).max(1)
+    };
+    let mut taps = Vec::with_capacity(2 * half_w + 1);
+    let win_len = (2 * half_w) as f64;
+    for k in 0..=(2 * half_w) {
+        taps.push(0.5 * (1.0 - (2.0 * PI * (k as f64) / win_len).cos()));
+    }
+
+    let mut grid_pts = Vec::with_capacity(n / hop + 2);
+    let mut idx = 0usize;
+    while idx < n {
+        grid_pts.push(idx);
+        idx += hop;
+    }
+    if *grid_pts.last().unwrap_or(&0) != n - 1 {
+        grid_pts.push(n - 1);
+    }
+    let mut grid_vals = Vec::with_capacity(grid_pts.len());
+    for &center in &grid_pts {
+        let mut acc = Complex::default();
+        let k_start = half_w.saturating_sub(center);
+        let k_end = (2 * half_w).min(n - 1 + half_w - center);
+        for (offset, &w) in taps[k_start..=k_end].iter().enumerate() {
+            let k = k_start + offset;
+            let sample_idx = center + k - half_w;
+            acc = acc.add(weighted[sample_idx].scale(w));
+        }
+        grid_vals.push(acc);
+    }
+
+    let beta = if beta_nr.is_finite() {
+        beta_nr.clamp(0.0, 0.50)
+    } else {
+        BETA_NR_DEFAULT
+    };
+    let mut out = y_obs.to_vec();
+    let mut seg = 0usize;
+    for i in 0..n {
+        while seg + 1 < grid_pts.len() && grid_pts[seg + 1] < i {
+            seg += 1;
+        }
+        let sm = if seg + 1 >= grid_pts.len() || grid_pts[seg + 1] == grid_pts[seg] {
+            grid_vals[seg]
+        } else {
+            let t = (i - grid_pts[seg]) as f64 / (grid_pts[seg + 1] - grid_pts[seg]) as f64;
+            grid_vals[seg]
+                .scale(1.0 - t)
+                .add(grid_vals[seg + 1].scale(t))
+        };
+        let sm_norm = sm.norm();
+        if sm_norm <= 1.0e-15 {
+            continue;
+        }
+        let u_lock = sm.scale(1.0 / (sm_norm + 1.0e-12));
+        let p_amp = if pred_amp[i].is_finite() {
+            pred_amp[i]
+        } else {
+            0.0
+        };
+        let deficit = (p_amp - z_het[i].norm()).max(0.0);
+        if deficit > 0.0 {
+            let (s, c) = inst_phase_rad[i].sin_cos();
+            let carrier = u_lock.re * c - u_lock.im * s;
+            out[i] += beta * deficit * carrier;
+        }
+    }
+    out
+}
+
 /// Law 10: Viscoelastic extrapolation leverage `L(m) = (m / m_max)^1.65` for `m > m_max`.
 #[inline]
 pub fn convex_hull_leverage(mode_index: usize, m_max_anchor: usize) -> f64 {
@@ -356,6 +483,55 @@ pub fn convex_hull_gate(mode_index: usize, m_max_anchor: usize) -> f64 {
     1.0 / (1.0 + d * d)
 }
 
+/// Law 10: Three-term Stokes air-viscosity + internal + viscoelastic string damping rate
+/// `alpha_m = sigma_{-1} / f_m + sigma_0 + sigma_1 * m^1.65` (Sec. 10.3 Eq. 494).
+#[inline]
+pub fn three_term_string_alpha(
+    sigma_neg1_hz_per_s: f64,
+    f_m_hz: f64,
+    sigma0_per_s: f64,
+    sigma1_per_s: f64,
+    mode_index: usize,
+) -> f64 {
+    let s_neg1 = if sigma_neg1_hz_per_s.is_finite() {
+        sigma_neg1_hz_per_s.max(0.0)
+    } else {
+        0.0
+    };
+    let s0 = if sigma0_per_s.is_finite() {
+        sigma0_per_s.max(0.0)
+    } else {
+        0.0
+    };
+    let s1 = if sigma1_per_s.is_finite() {
+        sigma1_per_s.max(0.0)
+    } else {
+        0.0
+    };
+    let f_safe = if f_m_hz.is_finite() {
+        f_m_hz.max(1.0)
+    } else {
+        110.0
+    };
+    s_neg1 / f_safe + s0 + s1 * (mode_index.max(1) as f64).powf(VISCOELASTIC_EXPONENT)
+}
+
+/// Law 10: Convex-hull leverage-gated three-term damping rate (Sec. 10.3 Eq. 504).
+#[inline]
+pub fn hull_gated_three_term_alpha(
+    mode_index: usize,
+    m_max_anchor: usize,
+    f_m_hz: f64,
+    sigma_neg1_hat: f64,
+    sigma0_hat: f64,
+    sigma1_hat: f64,
+    alpha_prior: f64,
+) -> f64 {
+    let g = convex_hull_gate(mode_index, m_max_anchor);
+    let est = three_term_string_alpha(sigma_neg1_hat, f_m_hz, sigma0_hat, sigma1_hat, mode_index);
+    g * est + (1.0 - g) * alpha_prior
+}
+
 /// Law 10: Blend estimated viscoelastic damping rate with nominal prior using `gamma_hull`.
 #[inline]
 pub fn hull_gated_alpha(
@@ -365,9 +541,15 @@ pub fn hull_gated_alpha(
     sigma1_hat: f64,
     alpha_prior: f64,
 ) -> f64 {
-    let g = convex_hull_gate(mode_index, m_max_anchor);
-    let est = sigma0_hat + sigma1_hat * (mode_index as f64).powf(VISCOELASTIC_EXPONENT);
-    g * est + (1.0 - g) * alpha_prior
+    hull_gated_three_term_alpha(
+        mode_index,
+        m_max_anchor,
+        110.0,
+        0.0,
+        sigma0_hat,
+        sigma1_hat,
+        alpha_prior,
+    )
 }
 
 #[cfg(test)]
@@ -499,5 +681,33 @@ mod tests {
         let mut all_nan = [f64::NAN, f64::INFINITY];
         let nan_spread = rayleigh_p98_p50_spread_db(&mut all_nan);
         assert!((nan_spread - RAYLEIGH_P98_P50_GAP_DB).abs() < 1e-12);
+    }
+
+    #[test]
+    fn law9_time_domain_inpainting_and_law10_three_term_damping_hold() {
+        let fs = 8000.0;
+        let n = 1600usize;
+        let mut ph = Vec::with_capacity(n);
+        let mut pred = Vec::with_capacity(n);
+        let mut y_eroded = Vec::with_capacity(n);
+        for i in 0..n {
+            let t = (i as f64) / fs;
+            let p = 2.0 * PI * 220.0 * t + 0.3;
+            let amp = (-1.5 * t).exp();
+            ph.push(p);
+            pred.push(amp);
+            let gate = if (500..900).contains(&i) { 0.25 } else { 1.0 };
+            y_eroded.push(gate * amp * p.cos());
+        }
+        let healed = heterodyned_time_domain_inpaint(&y_eroded, &ph, &pred, fs, BETA_NR_DEFAULT);
+        let rms_before: f64 = y_eroded[600..800].iter().map(|v| v * v).sum();
+        let rms_after: f64 = healed[600..800].iter().map(|v| v * v).sum();
+        assert!(rms_after > rms_before * 1.8);
+
+        let a1 = three_term_string_alpha(95.0, 110.0, 1.35, 0.085, 1);
+        let a4 = three_term_string_alpha(95.0, 440.0, 1.35, 0.085, 4);
+        assert!(a1 > 2.0 && a4 > 2.0);
+        let gated = hull_gated_three_term_alpha(16, 2, 1760.0, 500.0, 20.0, 2.0, 4.2);
+        assert!((gated - 4.2).abs() < 0.6);
     }
 }

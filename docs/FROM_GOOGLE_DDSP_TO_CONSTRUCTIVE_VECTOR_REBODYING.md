@@ -116,7 +116,7 @@ This document serves as a direct technical engineering bridge for researchers wo
 
 Run the one-command comparison benchmark in native Rust:
 ```bash
-cargo run -p spectracraft-causal-lab --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out
+cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out
 ```
 Or in standalone Python:
 ```bash

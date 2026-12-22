@@ -53,31 +53,33 @@ Constraints:
 - E_dB(v_mid, 200..600 Hz) - E_dB(v_mid, 1400..4500 Hz) >= -8.0 dB (no tin-can starvation)
 - Zero negative anti-noise bleed in v_mid (anti-noise x_healed - x_raw stays strictly in BaseCleanHealMask).
 
-### Discovery 5: Convex-Hull Damping, Rayleigh 7.516 dB Circuit-Breaker, & 2nd Circular Phase (Laws 9, 10, 14)
-1. Rayleigh Circuit-Breaker (Law 9):
+### Discovery 5: Complex AR(3) Recurrence, Convex-Hull Damping, Rayleigh 7.5158 dB Circuit-Breaker, & 2nd Circular Phase (Laws 8, 9, 10 & 14)
+1. Complex AR(3) Phasor Recurrence (Law 8):
+   Instantaneous-f0-demodulated complex phasors Z_m[n] satisfy 3rd-order linear prediction across rank-2 physical bridge beating and rank-3 tremolo (0% false alarms) while flagging periodic digital frame dropouts.
+2. Rayleigh Circuit-Breaker & Heterodyned Inpainting (Law 9):
    In stationary Gaussian noise, STFT magnitude quantile spread:
        P98 - P50 = 20 * log10( sqrt(-2*ln(0.02)) / sqrt(-2*ln(0.50)) ) = 7.5158 dB
-   If P98 - P50 > 15.0 dB, prior spectral gating has eroded the floor; harmonic subtraction is disabled, routing to conservative modal inpainting.
-2. Convex-Hull Damping (Law 10):
+   If P98 - P50 > 15.0 dB, prior spectral gating has eroded the floor; harmonic subtraction is disabled, routing to conservative (beta_NR = 0.48) 45 Hz zero-phase LP + 55 ms Hann energy-weighted unit-phasor time-domain modal inpainting.
+3. Three-Term Viscoelastic Damping & Convex-Hull Gate (Law 10):
    Viscoelastic string damping alpha_m = sigma_{-1}/f_m + sigma_0 + sigma_1 * m^1.65. Gated by gamma_hull(m) = 1.0 for m <= m_max, decaying smoothly for m > m_max to prevent high-frequency energy blow-up.
-3. 2nd Circular Phase Jitter (Law 14):
+4. 2nd Circular Phase Jitter (Law 14):
    Window-centered continuous-frequency DTFT cross-harmonic phase-locking:
        d_{2,m}(n) = unwrap_2pi( phi_m(n) - m*phi_1(n) - 2*(phi_m(n-1) - m*phi_1(n-1)) + phi_m(n-2) - m*phi_1(n-2) )
    Distinguishes stochastic AI vocoder phase jitter (100% detection) from memoryless tube overdrive and analog chorus pedals (0% false alarms).
 
 ### Discovery 6: Faraday Mains-Comb Pre-Cleaning & Pre-Knee Multi-Harmonic Tail Extrapolation (Laws 18 & 24)
-1. Faraday Mains Comb (Law 24.1):
+1. Faraday Mains Comb (Laws 18 & 24.1):
    Odd flux harmonics 3*f_grid (150/180 Hz) and 5*f_grid (250/300 Hz) are amplified at +6 dB/oct by inductive pickups (V = -N * dPhi/dt).
-   Zero-phase notch cascade across k in 1..7 (skipping active note fundamentals +/- 6%) + 4th-order Butterworth high-pass at 0.74 * f0_min(t) achieves > 49 dB hum rejection before low-body warmth shelves run.
-2. Pre-Knee Multi-Harmonic Tail Extrapolation (Section 15):
-   Lookback steps 200-350 ms ahead of hardware gate knee (t_hand = t_cut - Delta_pre).
-   Synthesizes overtones m=1..6 with continuous carrier phase integration, -3 to -6 cents downward wire tension relaxation, Weinreich dual-polarization micro-beating (+0.60 cents split), and quadratic phrase-release envelope exp(-alpha_m*tau - beta_rel*tau^2) resolving below -79 dBFS.
+   Auto-detected 50/60 Hz zero-phase notch cascade across k in 1..7 (protecting active musical overtones m=1..6 within +/- 6%) + 4th-order Butterworth high-pass at 0.74 * f0_min(t) + 380-570 Hz boxiness relief achieves > 49 dB hum rejection before low-body warmth shelves run.
+2. Pre-Knee Multi-Harmonic Tail Extrapolation (Law 24.2, Section 15):
+   Lookback steps 200-350 ms ahead of hardware gate knee (t_hand = t_cut - Delta_pre), enforcing minimum harmonic ratio floors |Z_m| >= rho_{m,min} * |Z_1|.
+   Synthesizes overtones m=1..6 with sample-by-sample instantaneous carrier phase integration, stiff-string dispersion, -3 to -6 cents downward wire tension relaxation, decaying micro-vibrato, Weinreich dual-polarization micro-beating (+0.60 cents split), and smooth C^3 phrase-release envelope exp(-alpha_m*tau - beta_rel*tau^2) resolving below -79 dBFS.
 
 ---
 
-## 3. Kendall/Gerzon 4-Stage Diffusive All-Pass Orthogonal Mid/Side Stereo Air
+## 3. Kendall/Gerzon 4-Stage Diffusive All-Pass Orthogonal Mid/Side Stereo Air (Section 14.3)
 
-Side-channel excitation is high-passed at 340 Hz and diffused through 4 Schroeder/Gerzon all-pass stages:
+Side-channel excitation (x_healed + 0.5 * v_mid) is high-passed at 340 Hz and diffused through 4 Schroeder/Gerzon all-pass stages:
     D_k = [113, 179, 251, 347] samples
     |g_k| <= 0.55
 Stereo reconstruction:
@@ -89,7 +91,18 @@ Exact zero mono comb filtering (error < 1e-12).
 
 ---
 
-## 4. The Automated 7-Gate Perceptual QA Suite (Section 16.1)
+## 4. Multi-Instrument Physical-Prior Registry (study9.rs · SC-VALIDATE-01 Strings-First Discipline)
+
+Typed physical priors across 5 acoustic families (Meyer, Acoustics and the Performance of Music, 2009):
+- Strings (Strings-First frozen baseline = true): 520 Hz cavity warmth, 958 Hz / 1950 Hz bridge-hill presence, stiff-string dispersion, +14 cents tension-sag.
+- Winds (frozen = false, pending SC-VALIDATE-01 promotion): 480 Hz bore warmth, 1800 Hz reed/air formant, acoustic-tube dispersion.
+- Brass (frozen = false, pending SC-VALIDATE-01 promotion): 430 Hz bell warmth, 2160 Hz brass cuivre formant, lip-reed dispersion.
+- Keys (frozen = false, pending SC-VALIDATE-01 promotion): 360 Hz soundboard warmth, 1380 Hz hammer-bridge presence, stiff-wire dispersion.
+- Vocals (frozen = false, pending SC-VALIDATE-01 promotion): 410 Hz chest warmth, 1300 Hz / 2800 Hz singer's formant cluster, zero wire stiffness.
+
+---
+
+## 5. The Automated 7-Gate Perceptual QA Suite (Section 16.1)
 
 Gate 1 (Anti-Tin-Can Full-Range Self-Sufficiency):
     E_dB(v_mid, 200..600 Hz) - E_dB(v_mid, 1400..4500 Hz) >= -8.0 dB
@@ -99,26 +112,28 @@ Gate 3 (Exact Mono Downmix & Constructive Coupling):
     max_n |0.5*(L[n]+R[n]) - (x_healed[n] + g_vec*v_mid[n])| <= 1e-12
     corr(x_healed, v_mid) >= 0.90
 Gate 4 (Sample-Level Click & Silent-Tail Continuity):
-    max_n |Delta^2 L[n]| <= 1.15 * max_n |Delta^2 x_raw[n]|
-    tail boundary RMS <= -75 dBFS
+    max(max_n |Delta^2 L[n]|, max_n |Delta^2 R[n]|) <= 1.15 * max_n |Delta^2 x_raw[n]|
+    final 35 ms boundary RMS <= -75.0 dBFS
 Gate 5 (Honest Loudness-Matched A/B):
     |RMS_dB(0.5*(L+R)|_body) - RMS_dB(x_raw|_body)| <= 0.25 dB
 Gate 6 (Zero Mains Hum Survival):
-    Tail grid harmonics k * f_grid <= -90.0 dBFS
+    Sub-fundamental tail grid harmonics (k * f_grid < 0.78 * f0): <= -90.0 dBFS (downmix) & <= -95.0 dBFS (solo v_mid)
 Gate 7 (Anti-Sine-Drone Stream-Fusion):
     In healed tail down to -45 dBFS: E_dB(2f0..4f0) - E_dB(f0) >= -24.0 dB
     Micro-relaxation SD(f0_cents) >= 0.35 cents
-    v_mid tail decay monotonic (Delta RMS_tail <= +0.5 dB)
+    v_mid tail decay monotonic (Delta RMS_250ms <= +0.5 dB)
 
 ---
 
-## 5. Verification Commands
+## 6. Verification Commands
 
-Native Rust (Track B CLI):
-    cargo run -p spectracraft-causal-lab --bin causal-lab-cli -- community-benchmark --out-dir artifacts/out
+Native Rust (Track B Standalone Workspace CLI):
+    cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir artifacts/track-b
+    cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- audit-vector-layer --out artifacts/track-b/vector-layer-7gate.json
 
 Python 3.8+ Standard Library:
-    python3 examples/reproduce_constructive_vector_rebodying.py --out-dir artifacts/out
+    python3 examples/reproduce_constructive_vector_rebodying.py --out-dir artifacts/track-b
+    python3 examples/reproduce_six_discoveries.py --out-dir artifacts/track-b
 
 Outputs:
 - COMMUNITY_7GATE_CERTIFICATE.json

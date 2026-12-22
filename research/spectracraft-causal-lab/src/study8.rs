@@ -11,9 +11,9 @@ use std::f64::consts::PI;
 /// Number of Bark critical bands spanning the audible frequency range.
 pub const N_BARK: usize = 24;
 
-/// 24 Bark critical band lower edge frequencies (Hz).
+/// 24 Bark critical band lower edge frequencies (Hz, Sec. 12.3: 20..15500 Hz).
 pub const BARK_EDGES_HZ: [f64; 25] = [
-    0.0, 100.0, 200.0, 300.0, 400.0, 510.0, 630.0, 770.0, 920.0, 1080.0, 1270.0, 1480.0, 1720.0,
+    20.0, 100.0, 200.0, 300.0, 400.0, 510.0, 630.0, 770.0, 920.0, 1080.0, 1270.0, 1480.0, 1720.0,
     2000.0, 2320.0, 2700.0, 3150.0, 3700.0, 4400.0, 5300.0, 6400.0, 7700.0, 9500.0, 12000.0,
     15500.0,
 ];
@@ -29,8 +29,8 @@ pub const LAW15_MIN_TRACK_NOTES: usize = 4;
 /// Law 15: Maximum allowed held-out harmonic prediction MAE (dB) for verified track models.
 pub const LAW15_MAX_HELD_OUT_MAE_DB: f64 = 1.60;
 
-/// Law 16: Minimum audibility offset (dB) above cochlear masking floor for sonority enrichment.
-pub const LAW16_AUDIBILITY_FLOOR_OFFSET_DB: f64 = 7.5;
+/// Law 16: Minimum audibility offset (dB) above cochlear masking floor (`T_mask + 7.0 dB`, Eq. 608).
+pub const LAW16_AUDIBILITY_FLOOR_OFFSET_DB: f64 = 7.0;
 /// Law 16: Maximum upward-masking power ratio into occupied articulation bands (eta_clarity).
 pub const LAW16_MAX_UPWARD_MASK_RATIO: f64 = 0.42;
 /// Law 16: Minimum dynamic range threshold below peak (dB) for occupied articulation bands.
@@ -39,6 +39,8 @@ pub const LAW16_OCCUPIED_BAND_DYN_RANGE_DB: f64 = 32.0;
 pub const LAW16_GUARD_WINDOW_S: f64 = 0.006;
 /// Law 16: Default body resonance bloom build time constant (seconds).
 pub const LAW16_DEFAULT_TAU_BLOOM_S: f64 = 0.036;
+/// Law 16: Post-masker cochlear forward temporal masking decay constant (`50 ms`, Eq. 598).
+pub const LAW16_FORWARD_MASK_TAU_S: f64 = 0.050;
 
 /// Law 17: Coherence cosine threshold above which sub-masking phase recovery is locked.
 pub const LAW17_MIN_PHASE_COHERENCE_COS: f64 = 0.95;
@@ -101,18 +103,33 @@ pub fn ath_internal_db(f_hz: f64) -> f64 {
     terhardt_ath_spl(f_hz) - 90.0
 }
 
-/// Asymmetric Zwicker/Schroeder cochlear spreading factor.
-///
-/// `dz = z_probe - z_masker`.
-/// `dz >= 0`: upward masking slope ~ -11.5 dB/Bark (low maskers mask higher probes).
-/// `dz < 0`: steep downward masking slope ~ -26.0 dB/Bark.
-pub fn schroeder_spreading_factor(z_probe: usize, z_masker: usize) -> f64 {
+/// Terhardt SPL-level-dependent upward cochlear masking slope in dB/Bark (Sec. 12.3 Eq. 588):
+/// `s_up(z_j) = clamp(-11.5 + 0.07 * max(0, L_Bark(z_j) - 65), -11.5, -7.0)`.
+pub fn terhardt_upward_slope_db_per_bark(l_bark_spl_db: f64) -> f64 {
+    if !l_bark_spl_db.is_finite() {
+        return -11.5;
+    }
+    (-11.5 + 0.07 * (l_bark_spl_db - 65.0).max(0.0)).clamp(-11.5, -7.0)
+}
+
+/// Level-dependent Zwicker/Schroeder cochlear spreading factor (Sec. 12.3 Eq. 592).
+pub fn schroeder_spreading_factor_spl(z_probe: usize, z_masker: usize, masker_spl_db: f64) -> f64 {
     let dz = (z_probe as f64) - (z_masker as f64);
     if dz >= 0.0 {
-        10.0_f64.powf(-1.15 * dz)
+        let s_up = terhardt_upward_slope_db_per_bark(masker_spl_db);
+        10.0_f64.powf((s_up / 10.0) * dz)
     } else {
         10.0_f64.powf(2.60 * dz)
     }
+}
+
+/// Asymmetric Zwicker/Schroeder cochlear spreading factor at nominal <= 65 dB SPL.
+///
+/// `dz = z_probe - z_masker`.
+/// `dz >= 0`: upward masking slope `-11.5 dB/Bark`.
+/// `dz < 0`: steep downward masking slope `-26.0 dB/Bark`.
+pub fn schroeder_spreading_factor(z_probe: usize, z_masker: usize) -> f64 {
+    schroeder_spreading_factor_spl(z_probe, z_masker, 65.0)
 }
 
 /// Ideal physical comb filter spectral envelope in dB for plucking location `xp`.
@@ -440,6 +457,96 @@ pub fn delayed_timbral_bloom_envelope(
     rise * decay
 }
 
+/// Law 16: Full 24-Bark simultaneous + `50 ms` forward temporal masking threshold `T_mask,dB`
+/// combined with Terhardt ATH floor (Sec. 12.3 Eq. 595–602).
+pub fn bark_masking_threshold_db(
+    bark_power_lin: &[f64],
+    prev_fwd_power_lin: &mut [f64; N_BARK],
+    hop_dt_s: f64,
+    spl_ref_offset_db: f64,
+) -> [f64; N_BARK] {
+    let dt = if hop_dt_s.is_finite() && hop_dt_s > 0.0 {
+        hop_dt_s
+    } else {
+        0.010
+    };
+    let spl_off = if spl_ref_offset_db.is_finite() {
+        spl_ref_offset_db
+    } else {
+        90.0
+    };
+    let decay = (-dt / LAW16_FORWARD_MASK_TAU_S).exp();
+    let mut masker_spl = [0.0_f64; N_BARK];
+    for (z, slot) in masker_spl.iter_mut().enumerate() {
+        let p = bark_power_lin
+            .get(z)
+            .copied()
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(1.0e-18);
+        *slot = 10.0 * p.max(1.0e-18).log10() + spl_off;
+    }
+
+    let mut out_db = [0.0_f64; N_BARK];
+    for z_i in 0..N_BARK {
+        let mut m_sim = 0.0_f64;
+        for (z_j, &spl_j) in masker_spl.iter().enumerate() {
+            let p_j = bark_power_lin
+                .get(z_j)
+                .copied()
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .unwrap_or(0.0);
+            m_sim += p_j * schroeder_spreading_factor_spl(z_i, z_j, spl_j);
+        }
+        let prev = if prev_fwd_power_lin[z_i].is_finite() && prev_fwd_power_lin[z_i] > 0.0 {
+            prev_fwd_power_lin[z_i]
+        } else {
+            0.0
+        };
+        let m_fwd = m_sim.max(decay * prev);
+        prev_fwd_power_lin[z_i] = m_fwd;
+        let p_ath = 10.0_f64.powf((terhardt_ath_spl(BARK_CENTERS_HZ[z_i]) - spl_off) / 10.0);
+        out_db[z_i] = 10.0 * (m_fwd + p_ath).max(1.0e-18).log10();
+    }
+    out_db
+}
+
+/// Law 17: Envelope-weighted instantaneous-phase coherent heterodyne detection statistic
+/// `C_het,m` (Sec. 12.2 Eq. 570).
+pub fn submasking_coherent_heterodyne_stat(
+    y_obs: &[f64],
+    amp_env: &[f64],
+    inst_phase_rad: &[f64],
+    local_noise_sigma: &[f64],
+) -> f64 {
+    let n = y_obs
+        .len()
+        .min(amp_env.len())
+        .min(inst_phase_rad.len())
+        .min(local_noise_sigma.len());
+    if n == 0 {
+        return 0.0;
+    }
+    let mut re = 0.0_f64;
+    let mut im = 0.0_f64;
+    let mut denom_sq = 0.0_f64;
+    for i in 0..n {
+        let y = y_obs[i];
+        let a = amp_env[i];
+        let ph = inst_phase_rad[i];
+        let sig = local_noise_sigma[i];
+        if !(y.is_finite() && a.is_finite() && ph.is_finite() && sig.is_finite()) {
+            continue;
+        }
+        let a_pos = a.max(0.0);
+        let (s, c) = ph.sin_cos();
+        re += a_pos * y * c;
+        im -= a_pos * y * s;
+        denom_sq += a_pos * a_pos * sig * sig;
+    }
+    let num = (re * re + im * im).sqrt();
+    num / (denom_sq + 1.0e-18).sqrt()
+}
+
 /// Law 17: Whole-note phase-locked heterodyne integration to extract carrier phase.
 pub fn heterodyne_coherent_phase(
     signal: &[f64],
@@ -623,5 +730,34 @@ mod tests {
         assert!(delayed_timbral_bloom_envelope(f64::NAN, 0.006, 0.036, 1.0).abs() < 1.0e-9);
         let (ph, re, im) = heterodyne_coherent_phase(&[], 200.0, 48000.0, 0.0, 0.5);
         assert_eq!((ph, re, im), (0.0, 1.0, 0.0));
+    }
+
+    #[test]
+    fn test_level_dependent_spreading_forward_masking_and_heterodyne_stat() {
+        assert!((terhardt_upward_slope_db_per_bark(60.0) - (-11.5)).abs() < 1.0e-9);
+        assert!((terhardt_upward_slope_db_per_bark(95.0) - (-9.4)).abs() < 1.0e-9);
+        assert!((terhardt_upward_slope_db_per_bark(140.0) - (-7.0)).abs() < 1.0e-9);
+
+        let mut fwd = [0.0_f64; N_BARK];
+        let mut loud = [1.0e-9_f64; N_BARK];
+        loud[4] = 1.0e-1;
+        let t_active = bark_masking_threshold_db(&loud, &mut fwd, 0.010, 90.0);
+        let quiet = [1.0e-9_f64; N_BARK];
+        let t_post = bark_masking_threshold_db(&quiet, &mut fwd, 0.010, 90.0);
+        assert!(t_post[4] > -40.0 && t_post[4] < t_active[4]);
+
+        let n = 400usize;
+        let fs = 16000.0;
+        let mut ph = Vec::with_capacity(n);
+        let mut y = Vec::with_capacity(n);
+        let env = vec![1.0; n];
+        let noise_sig = vec![0.05; n];
+        for i in 0..n {
+            let p = 2.0 * PI * 440.0 * (i as f64) / fs;
+            ph.push(p);
+            y.push(0.08 * p.cos());
+        }
+        let stat = submasking_coherent_heterodyne_stat(&y, &env, &ph, &noise_sig);
+        assert!(stat > 10.0);
     }
 }

@@ -9,3 +9,27 @@ description = "Isolated Track B causal acoustic physics and coupled-modal synthe
 [dependencies]
 
 [workspace]
+
+[profile.dev]
+opt-level = 0
+debug = 0
+incremental = false
+codegen-units = 1
+lto = false
+
+[profile.dev.build-override]
+opt-level = 0
+debug = 0
+incremental = false
+codegen-units = 1
+
+[profile.test]
+opt-level = 0
+debug = 0
+incremental = false
+codegen-units = 1
+lto = false
+
+[profile.test.package.spectracraft-causal-lab]
+opt-level = 1
+

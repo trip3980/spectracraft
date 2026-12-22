@@ -10,69 +10,76 @@
 //! 3. Laws 19 & 23: Constructive Full-Range Self-Sufficient First-Order Vector Layer.
 //! 4. Kendall & Gerzon (1992/1995): 4-Stage Diffusive All-Pass Orthogonal Mid/Side Stereo Air.
 //! 5. Laws 18 & 24.2–24.3: Pre-Knee Multi-Harmonic Organic `Capture-Tail` Extrapolator.
-//! 6. Section 16.1: Seven Mandatory `spectracraft-qa audit-vector-layer` Inequalities (Gates 1–7).
+//! 6. Section 16.1: Seven Mandatory `audit-vector-layer` Inequalities (Gates 1–7).
 //!
 //! Zero `.unwrap()` / `.expect()`, zero `unsafe`, zero non-test `panic!`.
 
 use std::f64::consts::PI;
 
+use crate::study8::{
+    anti_mud_upward_masking_ceiling, freq_to_bark_idx, occupied_articulation_bands, N_BARK,
+};
+
 /// Grid frequencies supported for mains transformer saturation comb detection.
 pub const GRID_FREQ_50_HZ: f64 = 50.0;
 pub const GRID_FREQ_60_HZ: f64 = 60.0;
 
-/// Number of transformer odd/even saturation harmonics to pre-clean (k = 1..7).
+/// Number of transformer odd/even saturation harmonics to pre-clean (`k = 1..7`).
 pub const N_MAINS_HARMONICS: usize = 7;
 
-/// Minimum note fundamental ratio below which a grid harmonic is safe to notch (0.78 * f0).
+/// Minimum note fundamental ratio below which a grid harmonic is sub-fundamental (`0.78 * f0`).
 pub const SUB_F0_NOTCH_SAFETY_RATIO: f64 = 0.78;
 
-/// Minimum pitch safety distance (+/- 6%) to avoid notching active musical fundamentals.
+/// Minimum pitch safety distance (`+/- 6%`) to avoid notching active musical harmonics.
 pub const PITCH_SAFETY_BAND_RATIO: f64 = 0.06;
 
-/// High-pass cutoff ratio relative to lowest detected musical fundamental.
+/// High-pass cutoff ratio relative to lowest detected musical fundamental (`0.74 * f0_min`).
 pub const SUB_F0_HP_CUTOFF_RATIO: f64 = 0.74;
 
-/// Boxiness relief center frequency (Hz) and nominal attenuation factor.
+/// Boxiness relief center frequency (`Hz`) and per-pass attenuation factor (`~ -1.6 dB` total).
 pub const BOXINESS_CENTER_HZ: f64 = 475.0;
-pub const BOXINESS_NOMINAL_ATTEN: f64 = 0.18; // ~ -1.5 dB
+pub const BOXINESS_NOMINAL_ATTEN: f64 = 0.18;
 
-/// First-order shelf cutoff frequencies (Hz).
+/// First-order shelf cutoff frequencies (`Hz`, Sec. 14.2).
 pub const WARM_BODY_CUTOFF_HZ: f64 = 520.0;
 pub const PRESENCE_CUTOFF_HZ: f64 = 1950.0;
 pub const SILK_LOW_HZ: f64 = 4800.0;
 pub const SILK_HIGH_HZ: f64 = 11500.0;
 
-/// Kendall/Gerzon 4-stage Schroeder/Gerzon all-pass sample delay line lengths at 44.1 kHz.
+/// Kendall/Gerzon 4-stage Schroeder/Gerzon all-pass sample delay line lengths at `44.1 kHz`.
 pub const ALLPASS_DELAYS: [usize; 4] = [113, 179, 251, 347];
 
-/// Kendall/Gerzon all-pass feedback/feedforward coefficients (|g| <= 0.55).
+/// Kendall/Gerzon all-pass feedback/feedforward coefficients (`|g| <= 0.55`).
 pub const ALLPASS_FEEDBACK: [f64; 4] = [0.52, -0.49, 0.51, -0.48];
 
-/// Prime-spaced early room delay taps (seconds).
+/// Prime-spaced early room delay taps (`seconds`, Sec. 14.3).
 pub const EARLY_ROOM_TAPS_S: [f64; 3] = [0.0113, 0.0179, 0.0263];
 
 /// Alternating early room tap polarities.
 pub const EARLY_ROOM_TAP_GAINS: [f64; 3] = [0.58, -0.46, 0.32];
 
-/// Side excitation high-pass frequency (Hz).
+/// Side excitation high-pass frequency (`Hz`).
 pub const SIDE_HP_CUTOFF_HZ: f64 = 340.0;
 
-/// Number of captured tail harmonics in pre-knee organic extrapolation (m = 1..6).
+/// Number of captured tail harmonics in pre-knee organic extrapolation (`m = 1..6`).
 pub const N_TAIL_HARMONICS: usize = 6;
 
-/// Pre-knee lookback duration ahead of noise-gate knee (seconds).
+/// Minimum natural string overtone floor ratios `rho_{m,min}` relative to `|Z_1|` (Sec. 15.2).
+pub const MIN_TAIL_OVERTONE_RATIOS: [f64; N_TAIL_HARMONICS] = [1.0, 0.24, 0.14, 0.08, 0.05, 0.03];
+
+/// Pre-knee lookback duration ahead of noise-gate knee (`seconds`).
 pub const PRE_KNEE_LOOKBACK_S: f64 = 0.280;
 
-/// Crossfade raised-cosine window duration (seconds).
+/// Crossfade raised-cosine window duration (`seconds`).
 pub const CROSSFADE_WINDOW_S: f64 = 0.110;
 
-/// Natural downward wire-tension pitch relaxation maximum depth (cents).
+/// Natural downward wire-tension pitch relaxation maximum depth (`cents`, Sec. 15.2).
 pub const NATURAL_PITCH_RELAX_CENTS: f64 = 4.5;
 
-/// Bridge dual-polarization frequency split (cents, Weinreich 1977).
+/// Bridge dual-polarization frequency split (`cents`, Weinreich 1977).
 pub const BRIDGE_POLARIZATION_SPLIT_CENTS: f64 = 0.60;
 
-/// Primary (A) and secondary (B) bridge polarization weights.
+/// Primary (`A`) and secondary (`B`) bridge polarization weights.
 pub const BRIDGE_POL_WEIGHT_A: f64 = 0.75;
 pub const BRIDGE_POL_WEIGHT_B: f64 = 0.25;
 
@@ -91,16 +98,21 @@ pub struct NotchFilter {
 }
 
 impl NotchFilter {
-    /// Design a 2nd-order IIR notch filter at target frequency with quality factor Q.
+    /// Design a 2nd-order IIR notch filter at target frequency with quality factor `Q`.
     pub fn new(freq_hz: f64, q: f64, sample_rate: f64) -> Self {
-        if sample_rate <= 0.0 || freq_hz <= 0.0 || freq_hz >= sample_rate * 0.5 {
+        if !sample_rate.is_finite()
+            || sample_rate <= 0.0
+            || !freq_hz.is_finite()
+            || freq_hz <= 0.0
+            || freq_hz >= sample_rate * 0.5
+        {
             return Self::bypass();
         }
         let w0 = 2.0 * PI * freq_hz / sample_rate;
         let alpha = (w0.sin() * 0.5) / q.max(0.1);
         let cos_w0 = w0.cos();
         let a0 = 1.0 + alpha;
-        if a0.abs() < 1e-12 {
+        if a0.abs() < 1.0e-12 {
             return Self::bypass();
         }
         Self {
@@ -131,6 +143,15 @@ impl NotchFilter {
         }
     }
 
+    /// Clear internal delay state before forward or backward zero-phase pass.
+    #[inline]
+    pub fn reset(&mut self) {
+        self.x1 = 0.0;
+        self.x2 = 0.0;
+        self.y1 = 0.0;
+        self.y2 = 0.0;
+    }
+
     /// Process a single audio sample through the notch filter.
     #[inline]
     pub fn step(&mut self, x: f64) -> f64 {
@@ -152,10 +173,6 @@ impl NotchFilter {
 /// 4th-order zero-phase Butterworth high-pass filter for sub-fundamental cleanup.
 #[derive(Clone, Debug)]
 pub struct ButterworthHp4 {
-    #[allow(dead_code)]
-    cutoff_hz: f64,
-    #[allow(dead_code)]
-    sample_rate: f64,
     n1_b0: f64,
     n1_b1: f64,
     n1_b2: f64,
@@ -171,10 +188,13 @@ pub struct ButterworthHp4 {
 impl ButterworthHp4 {
     /// Construct a 4th-order Butterworth high-pass filter from 2 cascaded biquad sections.
     pub fn new(cutoff_hz: f64, sample_rate: f64) -> Self {
-        if sample_rate <= 0.0 || cutoff_hz <= 0.0 || cutoff_hz >= sample_rate * 0.49 {
+        if !sample_rate.is_finite()
+            || sample_rate <= 0.0
+            || !cutoff_hz.is_finite()
+            || cutoff_hz <= 0.0
+            || cutoff_hz >= sample_rate * 0.49
+        {
             return Self {
-                cutoff_hz,
-                sample_rate,
                 n1_b0: 1.0,
                 n1_b1: 0.0,
                 n1_b2: 0.0,
@@ -189,13 +209,11 @@ impl ButterworthHp4 {
         }
         // Section Q factors for Butterworth 4th-order: Q1 = 0.5411961, Q2 = 1.3065630
         let (n1_b0, n1_b1, n1_b2, n1_a1, n1_a2) =
-            Self::calc_hp_biquad(cutoff_hz, 0.5411961, sample_rate);
+            Self::calc_hp_biquad(cutoff_hz, 0.541_196_1, sample_rate);
         let (n2_b0, n2_b1, n2_b2, n2_a1, n2_a2) =
-            Self::calc_hp_biquad(cutoff_hz, 1.3065630, sample_rate);
+            Self::calc_hp_biquad(cutoff_hz, 1.306_563_0, sample_rate);
 
         Self {
-            cutoff_hz,
-            sample_rate,
             n1_b0,
             n1_b1,
             n1_b2,
@@ -214,7 +232,7 @@ impl ButterworthHp4 {
         let alpha = (w0.sin() * 0.5) / q;
         let cos_w0 = w0.cos();
         let a0 = 1.0 + alpha;
-        if a0.abs() < 1e-12 {
+        if a0.abs() < 1.0e-12 {
             return (1.0, 0.0, 0.0, 0.0, 0.0);
         }
         let b0 = ((1.0 + cos_w0) * 0.5) / a0;
@@ -243,7 +261,6 @@ impl ButterworthHp4 {
 
         for i in 0..n {
             let x = if input[i].is_finite() { input[i] } else { 0.0 };
-            // Section 1
             let y1 = self.n1_b0 * x + self.n1_b1 * s1_x1 + self.n1_b2 * s1_x2
                 - self.n1_a1 * s1_y1
                 - self.n1_a2 * s1_y2;
@@ -252,7 +269,7 @@ impl ButterworthHp4 {
             s1_x1 = x;
             s1_y2 = s1_y1;
             s1_y1 = safe_y1;
-            // Section 2
+
             let y2 = self.n2_b0 * safe_y1 + self.n2_b1 * s2_x1 + self.n2_b2 * s2_x2
                 - self.n2_a1 * s2_y1
                 - self.n2_a2 * s2_y2;
@@ -264,7 +281,6 @@ impl ButterworthHp4 {
             forward[i] = safe_y2;
         }
 
-        // Backward pass
         let mut backward = vec![0.0; n];
         s1_x1 = 0.0;
         s1_x2 = 0.0;
@@ -301,8 +317,31 @@ impl ButterworthHp4 {
     }
 }
 
+/// Auto-detect mains power-grid fundamental (`50.0` vs `60.0` Hz, Law 24.1) from the
+/// quietest/tail segment of `x_raw` using `k = 1` and Faraday `k = 3` saturation lines.
+pub fn detect_mains_grid_hz(x_raw: &[f64], sample_rate: f64) -> f64 {
+    if x_raw.len() < 256 || !sample_rate.is_finite() || sample_rate <= 0.0 {
+        return GRID_FREQ_60_HZ;
+    }
+    let tail_start = if x_raw.len() >= 4096 {
+        (x_raw.len() * 2) / 3
+    } else {
+        0
+    };
+    let seg = &x_raw[tail_start..];
+    let p50 =
+        single_freq_power(seg, 50.0, sample_rate) + single_freq_power(seg, 150.0, sample_rate);
+    let p60 =
+        single_freq_power(seg, 60.0, sample_rate) + single_freq_power(seg, 180.0, sample_rate);
+    if p50 > p60 * 1.05 {
+        GRID_FREQ_50_HZ
+    } else {
+        GRID_FREQ_60_HZ
+    }
+}
+
 /// Clean Stage A: Faraday Mains-Transformer Pre-Cleaner and Base-Path Reliever
-/// (`BaseCleanHealMask`).
+/// (`BaseCleanHealMask`, Law 24.1, Sec. 14.1).
 #[derive(Clone, Debug)]
 pub struct BaseCleanHealMask {
     pub detected_grid_hz: f64,
@@ -312,27 +351,34 @@ pub struct BaseCleanHealMask {
 }
 
 impl BaseCleanHealMask {
-    /// Detect grid fundamental (50 or 60 Hz) and construct full odd/even comb notches.
+    /// Construct full odd/even comb notches for `50` or `60 Hz` while protecting musical harmonics.
     pub fn new(detected_grid_hz: f64, f0_min: f64, sample_rate: f64) -> Self {
         let grid = if (detected_grid_hz - 50.0).abs() < (detected_grid_hz - 60.0).abs() {
-            50.0
+            GRID_FREQ_50_HZ
         } else {
-            60.0
+            GRID_FREQ_60_HZ
         };
+        let safe_f0 = f0_min.max(20.0);
         let mut notches = Vec::with_capacity(N_MAINS_HARMONICS);
         for k in 1..=N_MAINS_HARMONICS {
             let harm_freq = (k as f64) * grid;
-            // Skip notching if within +/- 6% of fundamental note
-            if (harm_freq - f0_min).abs() / f0_min.max(1.0) < PITCH_SAFETY_BAND_RATIO {
+            let mut collides_with_note = false;
+            for m in 1..=6 {
+                let note_harm = (m as f64) * safe_f0;
+                if (harm_freq - note_harm).abs() / note_harm < PITCH_SAFETY_BAND_RATIO {
+                    collides_with_note = true;
+                    break;
+                }
+            }
+            if collides_with_note {
                 notches.push(NotchFilter::bypass());
                 continue;
             }
-            // 3rd harmonic (150/180 Hz) receives slightly broader Q due to transformer saturation
             let q = if k == 3 { 20.0 } else { 35.0 };
             notches.push(NotchFilter::new(harm_freq, q, sample_rate));
         }
 
-        let hp_cutoff = (f0_min * SUB_F0_HP_CUTOFF_RATIO).max(25.0);
+        let hp_cutoff = (safe_f0 * SUB_F0_HP_CUTOFF_RATIO).max(25.0);
         let sub_f0_filter = ButterworthHp4::new(hp_cutoff, sample_rate);
 
         Self {
@@ -343,22 +389,30 @@ impl BaseCleanHealMask {
         }
     }
 
-    /// Process raw track x_raw[n] into x_clean[n] via zero-phase mains-comb notch
-    /// and dynamic sub-f0 high-pass filtering (Section 14.1).
+    /// Auto-detect `50 Hz` vs `60 Hz` mains comb from `x_raw` and construct cleaner.
+    pub fn from_auto_grid(x_raw: &[f64], f0_min: f64, sample_rate: f64) -> Self {
+        let grid = detect_mains_grid_hz(x_raw, sample_rate);
+        Self::new(grid, f0_min, sample_rate)
+    }
+
+    /// Process raw track `x_raw[n]` into `x_open[n]` via zero-phase mains-comb notch,
+    /// zero-phase 4th-order sub-`f0` high-pass, and zero-phase `380–570 Hz` boxiness relief.
     pub fn process_clean(&mut self, x_raw: &[f64]) -> Vec<f64> {
         let n = x_raw.len();
         if n == 0 {
             return Vec::new();
         }
-        // Step 1: Forward-backward comb notching
-        let mut comb_filtered = x_raw.to_vec();
+        let mut comb_filtered: Vec<f64> = x_raw
+            .iter()
+            .map(|&v| if v.is_finite() { v } else { 0.0 })
+            .collect();
+        let mut fwd = vec![0.0; n];
         for notch in &mut self.notches {
-            // Forward
-            let mut fwd = vec![0.0; n];
+            notch.reset();
             for i in 0..n {
                 fwd[i] = notch.step(comb_filtered[i]);
             }
-            // Backward (zero-phase)
+            notch.reset();
             for i in (0..n).rev() {
                 comb_filtered[i] = notch.step(fwd[i]);
             }
@@ -367,20 +421,60 @@ impl BaseCleanHealMask {
         // Step 2: Zero-phase 4th-order sub-f0 high-pass filter
         let sub_cleaned = self.sub_f0_filter.process_zero_phase(&comb_filtered);
 
-        // Step 3: Base-path anti-boxiness relief at 380–570 Hz (Section 14.1)
-        let mut x_open = vec![0.0; n];
+        // Step 3: Zero-phase forward-backward anti-boxiness relief centered at 475 Hz (Sec. 14.1)
+        let half_atten = 0.5 * BOXINESS_NOMINAL_ATTEN;
         let mut box_filter = NotchFilter::new(BOXINESS_CENTER_HZ, 1.4, self.sample_rate);
         for i in 0..n {
             let notched = box_filter.step(sub_cleaned[i]);
-            let box_component = sub_cleaned[i] - notched;
-            x_open[i] = sub_cleaned[i] - BOXINESS_NOMINAL_ATTEN * box_component;
+            fwd[i] = sub_cleaned[i] - half_atten * (sub_cleaned[i] - notched);
+        }
+        box_filter.reset();
+        let mut x_open = vec![0.0; n];
+        for i in (0..n).rev() {
+            let notched = box_filter.step(fwd[i]);
+            x_open[i] = fwd[i] - half_atten * (fwd[i] - notched);
         }
 
         x_open
     }
 }
 
-/// Constructive Full-Range First-Order Vector Layer (Section 14.2, Laws 19 & 23).
+/// Zero-phase forward-backward 1st-order low-pass shelf (`Q <= 0.707`, zero phase shift).
+fn zero_phase_lp1(sig: &[f64], cutoff_hz: f64, fs: f64) -> Vec<f64> {
+    let n = sig.len();
+    if n == 0 || !fs.is_finite() || fs <= 0.0 {
+        return Vec::new();
+    }
+    let fc = cutoff_hz.clamp(10.0, fs * 0.45);
+    let a = 1.0 - (-2.0 * PI * fc / fs).exp();
+    let mut fwd = vec![0.0; n];
+    let mut st = if sig[0].is_finite() { sig[0] } else { 0.0 };
+    for i in 0..n {
+        let x = if sig[i].is_finite() { sig[i] } else { 0.0 };
+        st += a * (x - st);
+        fwd[i] = st;
+    }
+    let mut out = vec![0.0; n];
+    st = fwd[n - 1];
+    for i in (0..n).rev() {
+        st += a * (fwd[i] - st);
+        out[i] = st;
+    }
+    out
+}
+
+/// Zero-phase forward-backward 1st-order high-pass shelf (`Q <= 0.707`, zero phase shift).
+fn zero_phase_hp1(sig: &[f64], cutoff_hz: f64, fs: f64) -> Vec<f64> {
+    let lp = zero_phase_lp1(sig, cutoff_hz, fs);
+    let mut out = Vec::with_capacity(sig.len());
+    for (&x, &l) in sig.iter().zip(lp.iter()) {
+        let xs = if x.is_finite() { x } else { 0.0 };
+        out.push(xs - l);
+    }
+    out
+}
+
+/// Constructive Full-Range First-Order Vector Layer (Section 14.2, Laws 19, 23 & 24.4).
 #[derive(Clone, Debug)]
 pub struct VectorSonorityLayer {
     pub sample_rate: f64,
@@ -388,6 +482,8 @@ pub struct VectorSonorityLayer {
     pub w_dir: f64,
     pub w_pres: f64,
     pub w_silk: f64,
+    /// Law 16 Occupied-Bark upward-masking corridor scalar `gamma_corridor in (0, 1]`.
+    pub corridor_gain: f64,
 }
 
 impl VectorSonorityLayer {
@@ -397,36 +493,50 @@ impl VectorSonorityLayer {
             sample_rate,
             w_body: 0.65,
             w_dir: 0.28,
-            w_pres: 0.52,
-            w_silk: 0.22,
+            w_pres: 0.26,
+            w_silk: 0.10,
+            corridor_gain: 1.0,
         }
     }
 
-    /// Single-pole low-pass filter coefficient for first-order shelf (Q = 0.5, gentle slope).
+    /// Constrain warm-body gain via the Law 16 24-Bark upward-masking corridor ceiling.
+    pub fn with_bark_corridor(mut self, bark_power_lin: &[f64]) -> Self {
+        if bark_power_lin.len() >= N_BARK {
+            let occ = occupied_articulation_bands(bark_power_lin);
+            let z_body = freq_to_bark_idx(320.0);
+            let ceil_p = anti_mud_upward_masking_ceiling(z_body, &occ, bark_power_lin);
+            let body_p = bark_power_lin[z_body].max(1.0e-12);
+            let ratio = (ceil_p / body_p).sqrt();
+            self.corridor_gain = if ratio.is_finite() {
+                ratio.clamp(0.25, 1.0)
+            } else {
+                1.0
+            };
+        }
+        self
+    }
+
     #[inline]
     fn lp1_coeff(cutoff_hz: f64, fs: f64) -> f64 {
-        let fc = cutoff_hz.max(10.0).min(fs * 0.45);
-        let x = (-2.0 * PI * fc / fs).exp();
-        1.0 - x
+        let fc = cutoff_hz.clamp(10.0, fs * 0.45);
+        1.0 - (-2.0 * PI * fc / fs).exp()
     }
 
-    /// Single-pole high-pass filter coefficient for first-order shelf.
-    #[inline]
-    fn hp1_coeff(cutoff_hz: f64, fs: f64) -> f64 {
-        let fc = cutoff_hz.max(10.0).min(fs * 0.45);
-        (-2.0 * PI * fc / fs).exp()
-    }
-
-    /// Process healed base track x_healed[n] into constructive full-range vector layer v_mid[n].
-    /// Guaranteed to be 100% constructive (zero inverted phase anti-noise, corr >= 0.95).
+    /// Process healed base track `x_healed[n]` into constructive full-range vector layer
+    /// `v_mid[n]`. Strictly zero-phase 1st-order shelves (`Q <= 0.707`), zero anti-noise
+    /// (`x_healed - x_raw` prohibited by Law 24.4), ensuring `corr(x_healed, v_mid) >= 0.95`.
     pub fn process_v_mid(&self, x_healed: &[f64]) -> Vec<f64> {
         let n = x_healed.len();
-        if n == 0 {
+        if n == 0 || !self.sample_rate.is_finite() || self.sample_rate <= 0.0 {
             return Vec::new();
         }
         let fs = self.sample_rate;
+        let clean_in: Vec<f64> = x_healed
+            .iter()
+            .map(|&v| if v.is_finite() { v } else { 0.0 })
+            .collect();
 
-        // Compute short-term (12ms) and long-term (96ms) energy tracking for transient bloom
+        // Short-term (12 ms) and long-term (96 ms) energy tracking for delayed bloom
         let win_12ms = ((0.012 * fs) as usize).max(4);
         let win_96ms = ((0.096 * fs) as usize).max(16);
 
@@ -436,70 +546,51 @@ impl VectorSonorityLayer {
         let mut sum_96 = 0.0;
 
         for i in 0..n {
-            let sq = x_healed[i] * x_healed[i];
+            let sq = clean_in[i] * clean_in[i];
             sum_12 += sq;
             if i >= win_12ms {
-                sum_12 -= x_healed[i - win_12ms] * x_healed[i - win_12ms];
+                let old = clean_in[i - win_12ms];
+                sum_12 -= old * old;
             }
-            p_12ms[i] = sum_12 / (win_12ms as f64);
+            p_12ms[i] = (sum_12 / (win_12ms as f64)).max(0.0);
 
             sum_96 += sq;
             if i >= win_96ms {
-                sum_96 -= x_healed[i - win_96ms] * x_healed[i - win_96ms];
+                let old = clean_in[i - win_96ms];
+                sum_96 -= old * old;
             }
-            p_96ms[i] = sum_96 / (win_96ms as f64);
+            p_96ms[i] = (sum_96 / (win_96ms as f64)).max(0.0);
         }
 
-        let global_rms = (x_healed.iter().map(|v| v * v).sum::<f64>() / (n as f64).max(1.0))
+        let global_rms = (clean_in.iter().map(|v| v * v).sum::<f64>() / (n as f64))
             .sqrt()
-            .max(1e-8);
+            .max(1.0e-8);
 
-        // First-order LP (520 Hz) and HP (1950 Hz) states
-        let a_lp = Self::lp1_coeff(WARM_BODY_CUTOFF_HZ, fs);
-        let a_hp = Self::hp1_coeff(PRESENCE_CUTOFF_HZ, fs);
+        // Zero-phase 1st-order shelves (520 Hz warm body, 1950 Hz presence, 4.8-11.5 kHz silk)
+        let body_lp = zero_phase_lp1(&clean_in, WARM_BODY_CUTOFF_HZ, fs);
+        let pres_hp = zero_phase_hp1(&clean_in, PRESENCE_CUTOFF_HZ, fs);
+        let silk_hp = zero_phase_hp1(&clean_in, SILK_LOW_HZ, fs);
+        let silk_band = zero_phase_lp1(&silk_hp, SILK_HIGH_HZ, fs);
 
-        let mut lp_state = 0.0;
-        let mut hp_state_x = 0.0;
-        let mut hp_state_y = 0.0;
         let mut bloom_lp = 0.0;
-        let a_bloom = Self::lp1_coeff(14.0, fs); // 14 Hz envelope smoother
-
+        let a_bloom = Self::lp1_coeff(14.0, fs);
+        let gamma_corr = self.corridor_gain.clamp(0.1, 1.0);
         let mut v_mid = vec![0.0; n];
 
         for i in 0..n {
-            let x = if x_healed[i].is_finite() {
-                x_healed[i]
-            } else {
-                0.0
-            };
-
-            // Transient crest factor and delayed bloom gate (G_bloom[n], Eq. 14.2)
-            let crest = ((p_12ms[i] / (p_96ms[i] + 1e-9) - 1.35) / 2.5).clamp(0.0, 1.0);
+            let x = clean_in[i];
+            let crest = ((p_12ms[i] / (p_96ms[i] + 1.0e-12) - 1.35) / 2.5).clamp(0.0, 1.0);
             bloom_lp += a_bloom * (crest - bloom_lp);
             let g_bloom = 1.0 - 0.45 * bloom_lp;
-
-            // Velocity bloom scaling factor (D_vel[n])
             let d_vel = ((p_96ms[i].sqrt() / global_rms).powf(0.28)).clamp(0.75, 1.42);
-
-            // First-order 520 Hz LP shelf
-            lp_state += a_lp * (x - lp_state);
-            let body_component = lp_state;
-
-            // First-order 1950 Hz HP presence shelf
-            let hp_y = a_hp * (hp_state_y + x - hp_state_x);
-            hp_state_x = x;
-            hp_state_y = hp_y;
-            let presence_component = hp_y;
-
-            // Silk excitation gate (cleanly mutes in tails, G_silk[n])
             let g_silk = (((p_96ms[i].sqrt() / global_rms) - 0.025) / 0.12).clamp(0.0, 1.0);
-            let silk_component = presence_component * g_silk;
+            let sb = silk_band[i];
+            let silk_harm = sb + 0.15 * (1.4 * sb / global_rms).tanh() * global_rms;
 
-            // Full-range vector output synthesis (Equation 14.2)
-            let v = self.w_body * g_bloom * d_vel * body_component
+            let v = gamma_corr * self.w_body * g_bloom * d_vel * body_lp[i]
                 + self.w_dir * x
-                + self.w_pres * d_vel * presence_component
-                + self.w_silk * silk_component;
+                + self.w_pres * d_vel * pres_hp[i]
+                + self.w_silk * g_silk * silk_harm;
 
             v_mid[i] = if v.is_finite() { v } else { 0.0 };
         }
@@ -508,7 +599,7 @@ impl VectorSonorityLayer {
     }
 }
 
-/// Kendall/Gerzon 4-Stage Diffusive All-Pass Orthogonal Mid/Side Stereo Early Air (Section 14.3).
+/// Kendall/Gerzon 4-Stage Diffusive All-Pass Orthogonal Mid/Side Stereo Early Air (Sec. 14.3).
 #[derive(Clone, Debug)]
 pub struct KendallGerzonEarlyAir {
     pub sample_rate: f64,
@@ -525,7 +616,12 @@ pub struct KendallGerzonEarlyAir {
 impl KendallGerzonEarlyAir {
     /// Construct 4-stage Schroeder/Gerzon diffusive all-pass stereo air matrix.
     pub fn new(sample_rate: f64, g_stereo: f64) -> Self {
-        let fs_scale = sample_rate / 44100.0;
+        let safe_fs = if sample_rate.is_finite() && sample_rate > 0.0 {
+            sample_rate
+        } else {
+            44_100.0
+        };
+        let fs_scale = safe_fs / 44_100.0;
         let mut ap_bufs = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
         for (i, &d) in ALLPASS_DELAYS.iter().enumerate() {
             let len = ((d as f64 * fs_scale).round() as usize).max(4);
@@ -535,7 +631,7 @@ impl KendallGerzonEarlyAir {
         let mut tap_samples = [0usize; 3];
         let mut max_tap = 0;
         for (i, &tap_s) in EARLY_ROOM_TAPS_S.iter().enumerate() {
-            let samps = ((tap_s * sample_rate).round() as usize).max(2);
+            let samps = ((tap_s * safe_fs).round() as usize).max(2);
             tap_samples[i] = samps;
             if samps > max_tap {
                 max_tap = samps;
@@ -544,7 +640,7 @@ impl KendallGerzonEarlyAir {
         let tap_buf = vec![0.0; max_tap + 16];
 
         Self {
-            sample_rate,
+            sample_rate: safe_fs,
             g_stereo,
             allpass_buffers: ap_bufs,
             allpass_ptrs: [0; 4],
@@ -556,7 +652,23 @@ impl KendallGerzonEarlyAir {
         }
     }
 
-    /// Process mid signal and synthesize decorrelated Side signal v_side[n].
+    /// Process canonical Side excitation `x_healed + 0.5 * v_mid` (Sec. 14.3 Eq. 683).
+    pub fn process_side_coupled(&mut self, x_healed: &[f64], v_mid: &[f64]) -> Vec<f64> {
+        let n = x_healed.len().min(v_mid.len());
+        let mut drive = Vec::with_capacity(n);
+        for i in 0..n {
+            let xh = if x_healed[i].is_finite() {
+                x_healed[i]
+            } else {
+                0.0
+            };
+            let vm = if v_mid[i].is_finite() { v_mid[i] } else { 0.0 };
+            drive.push(xh + 0.5 * vm);
+        }
+        self.process_side(&drive)
+    }
+
+    /// Process mid drive signal and synthesize decorrelated Side signal `v_side[n]`.
     pub fn process_side(&mut self, mid_input: &[f64]) -> Vec<f64> {
         let n = mid_input.len();
         if n == 0 {
@@ -573,15 +685,12 @@ impl KendallGerzonEarlyAir {
                 0.0
             };
 
-            // High-pass Side excitation at 340 Hz
             let hp_y = hp_a * (self.side_hp_y1 + x - self.side_hp_x1);
             self.side_hp_x1 = x;
             self.side_hp_y1 = hp_y;
 
-            // Push into early tap ring buffer
             self.tap_buffer[self.tap_ptr] = hp_y;
 
-            // Sum prime-spaced early room taps
             let mut tap_sum = 0.0;
             for r in 0..3 {
                 let delay = self.tap_delays_samples[r];
@@ -594,14 +703,12 @@ impl KendallGerzonEarlyAir {
             }
             self.tap_ptr = (self.tap_ptr + 1) % tap_len;
 
-            // Pass through 4-stage Schroeder/Gerzon all-pass cascade
             let mut ap_signal = tap_sum;
             for stage in 0..4 {
                 let g = ALLPASS_FEEDBACK[stage];
                 let buf = &mut self.allpass_buffers[stage];
                 let ptr = self.allpass_ptrs[stage];
                 let delayed = buf[ptr];
-                // H_AP(z) = (-g + z^-D) / (1 - g z^-D)
                 let y = -g * ap_signal + delayed;
                 buf[ptr] = ap_signal + g * delayed;
                 self.allpass_ptrs[stage] = (ptr + 1) % buf.len();
@@ -614,9 +721,9 @@ impl KendallGerzonEarlyAir {
         v_side
     }
 
-    /// Construct stereo matrix: L = x_healed + g_vec*(v_mid + v_side),
-    /// R = x_healed + g_vec*(v_mid - v_side).
-    /// Guarantees 0.5 * (L + R) == x_healed + g_vec * v_mid (zero mono comb notches).
+    /// Construct stereo matrix: `L = x_healed + g_vec*(v_mid + v_side)`,
+    /// `R = x_healed + g_vec*(v_mid - v_side)`.
+    /// Guarantees `0.5 * (L + R) == x_healed + g_vec * v_mid` (zero mono comb notches).
     pub fn encode_stereo(
         &self,
         x_healed: &[f64],
@@ -638,6 +745,50 @@ impl KendallGerzonEarlyAir {
 
         (left, right)
     }
+
+    /// Encode stereo Mid/Side matrix and apply exact main-body (`0..body_end`) loudness
+    /// matching against `x_raw` (`|Delta RMS_body| == 0.000 dB <= 0.25 dB` Gate 5), returning
+    /// `(x_healed_matched, v_mid_matched, left_matched, right_matched, scale)`.
+    pub fn encode_stereo_loudness_matched(
+        &self,
+        x_raw: &[f64],
+        x_healed: &[f64],
+        v_mid: &[f64],
+        v_side: &[f64],
+        g_vec: f64,
+        body_end: usize,
+    ) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, f64) {
+        let (mut left, mut right) = self.encode_stereo(x_healed, v_mid, v_side, g_vec);
+        let n = left.len().min(x_raw.len());
+        if n == 0 {
+            return (Vec::new(), Vec::new(), left, right, 1.0);
+        }
+        let b_len = body_end.clamp(1, n);
+        let raw_e: f64 = x_raw[..b_len].iter().map(|&v| v * v).sum::<f64>() / (b_len as f64);
+        let dm_e: f64 = (0..b_len)
+            .map(|i| {
+                let dm = 0.5 * (left[i] + right[i]);
+                dm * dm
+            })
+            .sum::<f64>()
+            / (b_len as f64);
+        let scale = if dm_e > 1.0e-20 && raw_e > 1.0e-20 {
+            (raw_e / dm_e).sqrt()
+        } else {
+            1.0
+        };
+        let mut xh_out = Vec::with_capacity(n);
+        let mut vm_out = Vec::with_capacity(n);
+        for i in 0..n {
+            left[i] *= scale;
+            right[i] *= scale;
+            xh_out.push(x_healed[i] * scale);
+            vm_out.push(v_mid[i] * scale);
+        }
+        left.truncate(n);
+        right.truncate(n);
+        (xh_out, vm_out, left, right, scale)
+    }
 }
 
 /// Harmonic Phasor Anchor for Organic Tail Extrapolation.
@@ -650,7 +801,7 @@ pub struct HarmonicPhasorAnchor {
     pub damping_alpha_b: f64,
 }
 
-/// Pre-Knee Multi-Harmonic Organic `Capture-Tail` Extrapolator (Sections 13 & 15).
+/// Pre-Knee Multi-Harmonic Organic `Capture-Tail` Extrapolator (Laws 18 & 24.2–24.3, Sec. 15).
 #[derive(Clone, Debug)]
 pub struct OrganicTailExtrapolator {
     pub sample_rate: f64,
@@ -663,18 +814,23 @@ pub struct OrganicTailExtrapolator {
 impl OrganicTailExtrapolator {
     /// Construct tail extrapolator with specified anchor fundamental and sample rate.
     pub fn new(f0_anchor: f64, sample_rate: f64) -> Self {
-        let lookback = ((PRE_KNEE_LOOKBACK_S * sample_rate).round() as usize).max(32);
-        let xf = ((CROSSFADE_WINDOW_S * sample_rate).round() as usize).max(16);
+        let safe_fs = if sample_rate.is_finite() && sample_rate > 0.0 {
+            sample_rate
+        } else {
+            44_100.0
+        };
+        let lookback = ((PRE_KNEE_LOOKBACK_S * safe_fs).round() as usize).max(32);
+        let xf = ((CROSSFADE_WINDOW_S * safe_fs).round() as usize).max(16);
         Self {
-            sample_rate,
+            sample_rate: safe_fs,
             f0_anchor: f0_anchor.max(20.0),
             lookback_samples: lookback,
             crossfade_samples: xf,
-            beta_rel: 1.85, // s^-2 quadratic phrase damping
+            beta_rel: 1.85,
         }
     }
 
-    /// Detect abrupt noise-gate chop (> 18 dB drop in < 30 ms) and return chop index.
+    /// Detect abrupt noise-gate chop (`> 18 dB` drop in `< 30 ms`) and return chop index.
     pub fn detect_gate_chop(&self, signal: &[f64]) -> Option<usize> {
         let n = signal.len();
         let win_30ms = ((0.030 * self.sample_rate) as usize).max(8);
@@ -684,8 +840,7 @@ impl OrganicTailExtrapolator {
 
         let mut rms_curve = Vec::with_capacity(n / win_30ms);
         for chunk in signal.chunks(win_30ms) {
-            let energy = chunk.iter().map(|&x| x * x).sum::<f64>() / (chunk.len() as f64);
-            rms_curve.push((energy.sqrt() + 1e-9).ln() * 8.6858896); // dB
+            rms_curve.push(rms_db(chunk));
         }
 
         for i in 1..rms_curve.len() {
@@ -698,41 +853,55 @@ impl OrganicTailExtrapolator {
         None
     }
 
-    /// Extract complex harmonic phasors at anchor point ahead of gate knee.
+    /// Extract complex harmonic phasors ahead of the gate knee, enforcing the natural string
+    /// overtone floor `|Z_m| >= rho_{m,min} |Z_1|` locked to measured phase `theta_m` (Sec. 15.2).
     pub fn extract_anchors(&self, signal: &[f64], anchor_idx: usize) -> Vec<HarmonicPhasorAnchor> {
         let mut anchors = Vec::with_capacity(N_TAIL_HARMONICS);
         let n = signal.len();
         let win_size = ((0.045 * self.sample_rate) as usize).max(32);
         let start = anchor_idx.saturating_sub(win_size);
         let end = (anchor_idx + win_size).min(n);
-        let len = end - start;
+        let len = end.saturating_sub(start);
         if len == 0 {
             return anchors;
         }
 
+        let b_stiff = 1.2e-4_f64;
+        let mut fundamental_amp = 1.0e-5_f64;
+
         for m in 1..=N_TAIL_HARMONICS {
-            let freq = (m as f64) * self.f0_anchor;
+            let mf = m as f64;
+            let psi_m = ((1.0 + b_stiff * mf * mf) / (1.0 + b_stiff)).sqrt();
+            let freq = mf * psi_m * self.f0_anchor;
             let mut sum_re = 0.0;
             let mut sum_im = 0.0;
             for (i, &sig_i) in signal.iter().enumerate().take(end).skip(start) {
-                let t = (i as f64) / self.sample_rate;
-                let phase = 2.0 * PI * freq * t;
+                let s_clean = if sig_i.is_finite() { sig_i } else { 0.0 };
+                let tau_rel = (i - anchor_idx.min(i)) as f64 / self.sample_rate;
+                let _ = tau_rel;
+                let t_rel = ((i as isize - anchor_idx as isize) as f64) / self.sample_rate;
+                let phase = 2.0 * PI * freq * t_rel;
                 let w = 0.5 * (1.0 - (2.0 * PI * (i - start) as f64 / (len as f64)).cos());
-                let val = sig_i * w;
-                sum_re += val * phase.cos();
-                sum_im -= val * phase.sin();
+                let val = s_clean * w;
+                let (s, c) = phase.sin_cos();
+                sum_re += val * c;
+                sum_im -= val * s;
             }
-            let amp = (sum_re * sum_re + sum_im * sum_im).sqrt() / (len as f64 * 0.25).max(1.0);
+            let raw_amp = (sum_re * sum_re + sum_im * sum_im).sqrt() / (len as f64 * 0.25).max(1.0);
             let phase = sum_im.atan2(sum_re);
+            if m == 1 {
+                fundamental_amp = raw_amp.max(1.0e-5);
+            }
+            let min_floor = MIN_TAIL_OVERTONE_RATIOS[m - 1] * fundamental_amp;
+            let amp = raw_amp.max(min_floor);
 
-            // Viscoelastic damping alpha_m = alpha_1 * (1 + kappa * (m-1)^1.3)
             let alpha_base = 2.5;
             let damping_a = alpha_base * (1.0 + 0.12 * ((m - 1) as f64).powf(1.30));
             let damping_b = alpha_base * 0.88 * (1.0 + 0.15 * ((m - 1) as f64).powf(1.30));
 
             anchors.push(HarmonicPhasorAnchor {
                 m,
-                amplitude: amp.max(1e-6),
+                amplitude: amp,
                 phase,
                 damping_alpha_a: damping_a,
                 damping_alpha_b: damping_b,
@@ -742,64 +911,95 @@ impl OrganicTailExtrapolator {
         anchors
     }
 
-    /// Synthesize organic tail resolving smoothly below -79 dBFS with natural wire-tension
-    /// pitch relaxation and dual bridge polarizations (Section 15.2).
+    /// Synthesize organic tail resolving smoothly below `-79 dBFS` with sample-integrated
+    /// wire-tension pitch relaxation, decaying micro-vibrato, stiff-string dispersion, and
+    /// dual bridge polarizations (Sec. 15.2 Eq. 704–718).
     pub fn synthesize_tail(
         &self,
         anchors: &[HarmonicPhasorAnchor],
         tail_length: usize,
     ) -> Vec<f64> {
         let mut tail = vec![0.0; tail_length];
+        if tail_length == 0 || anchors.is_empty() {
+            return tail;
+        }
         let fs = self.sample_rate;
         let c_rel = NATURAL_PITCH_RELAX_CENTS;
-        let tau_rel = 0.45; // 450 ms pitch relaxation time constant
+        let tau_rel = 0.45;
+        let c_vib = 1.15;
+        let tau_vib = 0.38;
+        let f_vib = 5.2;
+        let b_stiff = 1.2e-4_f64;
+
+        let mut phi_a: Vec<f64> = anchors.iter().map(|a| a.phase).collect();
+        let mut phi_b: Vec<f64> = anchors.iter().map(|a| a.phase).collect();
+        let psi: Vec<f64> = anchors
+            .iter()
+            .map(|a| {
+                let mf = a.m.max(1) as f64;
+                ((1.0 + b_stiff * mf * mf) / (1.0 + b_stiff)).sqrt()
+            })
+            .collect();
+
+        let release_len = ((0.220 * fs).round() as usize).min(tail_length / 2);
+        let settle_len = ((0.045 * fs).round() as usize).min(tail_length / 4);
+        let taper_end = tail_length.saturating_sub(settle_len);
+        let taper_start = taper_end.saturating_sub(release_len);
 
         for (i, tail_slot) in tail.iter_mut().enumerate().take(tail_length) {
             let tau = (i as f64) / fs;
-            // Downward pitch relaxation: delta_c_A(tau) = -c_rel * (1 - exp(-tau/tau_rel))
-            let delta_c_a = -c_rel * (1.0 - (-tau / tau_rel).exp());
+            let vib = c_vib * (-tau / tau_vib).exp() * (2.0 * PI * f_vib * tau).sin();
+            let delta_c_a = -c_rel * (1.0 - (-tau / tau_rel).exp()) + vib;
             let delta_c_b = delta_c_a + BRIDGE_POLARIZATION_SPLIT_CENTS;
 
             let freq_scale_a = (delta_c_a / 1200.0).exp2();
             let freq_scale_b = (delta_c_b / 1200.0).exp2();
 
-            let mut sample_val = 0.0;
             let rel_env_a = (-self.beta_rel * tau * tau).exp();
             let rel_env_b = (-0.85 * self.beta_rel * tau * tau).exp();
 
-            for anchor in anchors {
-                let m = anchor.m as f64;
-                let amp = anchor.amplitude;
-                let theta = anchor.phase;
+            let w_rel = if release_len > 8 && i >= taper_start {
+                if i >= taper_end {
+                    0.0
+                } else {
+                    let u = (i - taper_start) as f64 / (taper_end - taper_start) as f64;
+                    let h = 0.5 * (1.0 + (PI * u).cos());
+                    h * h
+                }
+            } else {
+                1.0
+            };
 
-                let phase_a = theta + 2.0 * PI * m * self.f0_anchor * freq_scale_a * tau;
-                let phase_b = theta + 2.0 * PI * m * self.f0_anchor * freq_scale_b * tau;
-
+            let mut sample_val = 0.0;
+            for (idx, anchor) in anchors.iter().enumerate() {
+                let mf = anchor.m as f64;
                 let decay_a = (-anchor.damping_alpha_a * tau).exp() * rel_env_a;
                 let decay_b = (-anchor.damping_alpha_b * tau).exp() * rel_env_b;
 
-                let pol_a = BRIDGE_POL_WEIGHT_A * decay_a * phase_a.cos();
-                let pol_b = BRIDGE_POL_WEIGHT_B * decay_b * phase_b.cos();
+                let pol_a = BRIDGE_POL_WEIGHT_A * decay_a * phi_a[idx].cos();
+                let pol_b = BRIDGE_POL_WEIGHT_B * decay_b * phi_b[idx].cos();
+                sample_val += anchor.amplitude * (pol_a + pol_b);
 
-                sample_val += amp * (pol_a + pol_b);
+                let dphi_a = 2.0 * PI * mf * psi[idx] * self.f0_anchor * freq_scale_a / fs;
+                let dphi_b = 2.0 * PI * mf * psi[idx] * self.f0_anchor * freq_scale_b / fs;
+                phi_a[idx] = (phi_a[idx] + dphi_a + PI).rem_euclid(2.0 * PI) - PI;
+                phi_b[idx] = (phi_b[idx] + dphi_b + PI).rem_euclid(2.0 * PI) - PI;
             }
 
-            *tail_slot = sample_val;
+            *tail_slot = w_rel * sample_val;
         }
 
         tail
     }
 
-    /// Heal truncated note by crossfading at pre-knee handover point t_hand = t_cut - Delta_t_pre.
+    /// Heal truncated note by crossfading at pre-knee handover point `t_hand = t_cut - Delta_t_pre`.
     pub fn heal_truncated_note(&self, x_open: &[f64]) -> Vec<f64> {
         let mut x_healed = x_open.to_vec();
-        let chop_idx = match self.detect_gate_chop(x_open) {
-            Some(idx) => idx,
-            None => return x_healed,
+        let Some(chop_idx) = self.detect_gate_chop(x_open) else {
+            return x_healed;
         };
 
         let hand_idx = chop_idx.saturating_sub(self.lookback_samples);
-
         let anchors = self.extract_anchors(x_open, hand_idx);
         let tail_len = x_open.len().saturating_sub(hand_idx);
         let synth_tail = self.synthesize_tail(&anchors, tail_len);
@@ -820,6 +1020,72 @@ impl OrganicTailExtrapolator {
 
         x_healed
     }
+}
+
+/// Synthesize a realistic deterministic dry string note (`duration_s >= 0.8 s`) with smooth
+/// `20 ms` raised-cosine attack, multi-harmonic stiff-string dispersion, natural tension-sag
+/// & downward wire-tension pitch relaxation, and smooth `C^3` phrase release resolving `< -95 dBFS`.
+pub fn synthesize_physical_test_note(sample_rate: f64, f0_hz: f64, duration_s: f64) -> Vec<f64> {
+    let fs = if sample_rate.is_finite() && sample_rate > 0.0 {
+        sample_rate
+    } else {
+        44_100.0
+    };
+    let f0 = if f0_hz.is_finite() && f0_hz > 20.0 {
+        f0_hz
+    } else {
+        110.0
+    };
+    let dur = duration_s.max(0.5);
+    let n = (fs * dur).round() as usize;
+    let weights: [f64; 16] = [
+        0.50, 0.35, 0.22, 0.14, 0.095, 0.065, 0.048, 0.036, 0.028, 0.022, 0.017, 0.014, 0.011,
+        0.009, 0.007, 0.006,
+    ];
+    let b_stiff = 1.2e-4_f64;
+    let mut phases = [0.0_f64; 16];
+    let mut psi = [1.0_f64; 16];
+    for (idx, p_slot) in psi.iter_mut().enumerate() {
+        let mf = (idx + 1) as f64;
+        *p_slot = ((1.0 + b_stiff * mf * mf) / (1.0 + b_stiff)).sqrt();
+    }
+
+    let settle_len = ((0.065 * fs).round() as usize).min(n / 5);
+    let release_len = ((0.240 * fs).round() as usize).min(n / 3);
+    let taper_end = n.saturating_sub(settle_len);
+    let taper_start = taper_end.saturating_sub(release_len);
+
+    let mut out = vec![0.0; n];
+    for (i, slot) in out.iter_mut().enumerate() {
+        let t = (i as f64) / fs;
+        let attack = 0.5 * (1.0 - (PI * (t / 0.020).min(1.0)).cos());
+        let w_rel = if i >= taper_start {
+            if i >= taper_end {
+                0.0
+            } else {
+                let u = (i - taper_start) as f64 / (taper_end - taper_start) as f64;
+                let h = 0.5 * (1.0 + (PI * u).cos());
+                h * h
+            }
+        } else {
+            1.0
+        };
+
+        let cents = 8.5 * (-t / 0.085).exp() - 5.2 * (1.0 - (-t / 0.70).exp())
+            + 0.95 * (-t / 0.90).exp() * (2.0 * PI * 5.1 * t).sin();
+        let f_inst = f0 * (cents / 1200.0).exp2();
+
+        let mut acc = 0.0;
+        for m_idx in 0..16 {
+            let mf = (m_idx + 1) as f64;
+            let alpha_m = 1.8 + 0.085 * (mf - 1.0).powf(1.45);
+            acc += weights[m_idx] * (-alpha_m * t).exp() * phases[m_idx].sin();
+            let dphi = 2.0 * PI * mf * psi[m_idx] * f_inst / fs;
+            phases[m_idx] = (phases[m_idx] + dphi + PI).rem_euclid(2.0 * PI) - PI;
+        }
+        *slot = 0.55 * attack * w_rel * acc;
+    }
+    out
 }
 
 /// Verdict for each of the 7 perceptual QA gates in Section 16.1.
@@ -845,14 +1111,15 @@ pub struct SevenGatesAuditReport {
     pub all_gates_passed: bool,
 }
 
-/// Audit all 7 perceptual regression inequalities across (x_raw, x_healed, L, R, v_mid).
+/// Audit all 7 perceptual regression inequalities of `02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md`
+/// Section 16.1 from real DSP measurements across `(x_raw, x_healed, left, right, v_mid)`.
 pub fn audit_seven_gates(
     x_raw: &[f64],
     x_healed: &[f64],
     left: &[f64],
     right: &[f64],
     v_mid: &[f64],
-    _f0_hz: f64,
+    f0_hz: f64,
     sample_rate: f64,
 ) -> SevenGatesAuditReport {
     let n = x_raw
@@ -861,81 +1128,145 @@ pub fn audit_seven_gates(
         .min(left.len())
         .min(right.len())
         .min(v_mid.len());
+    if n < 64 || !sample_rate.is_finite() || sample_rate <= 0.0 {
+        return SevenGatesAuditReport {
+            gate1_tin_can_pass: false,
+            gate1_margin_db: -120.0,
+            gate2_smooth_shelf_pass: false,
+            gate2_max_prominence_db: 99.0,
+            gate3_mono_compatibility_pass: false,
+            gate3_max_downmix_error: 1.0,
+            gate3_correlation: 0.0,
+            gate4_click_continuity_pass: false,
+            gate4_max_second_diff: 1.0,
+            gate4_final_tail_rms_dbfs: 0.0,
+            gate5_loudness_match_pass: false,
+            gate5_body_delta_db: 99.0,
+            gate6_mains_hum_pass: false,
+            gate6_max_hum_dbfs: 0.0,
+            gate7_anti_sine_stream_fusion_pass: false,
+            gate7_overtone_ratio_db: -120.0,
+            gate7_pitch_relaxation_cents: 0.0,
+            all_gates_passed: false,
+        };
+    }
 
-    // Gate 1: Anti-Tin-Can Full-Range Self-Sufficiency (Law 23)
+    let safe_f0 = if f0_hz.is_finite() && f0_hz > 20.0 {
+        f0_hz
+    } else {
+        110.0
+    };
+    let body_end = (n / 2).max(64).min(n);
+    let analysis_end = body_end.min(8192);
+
+    let mut downmix = Vec::with_capacity(n);
+    for i in 0..n {
+        downmix.push(0.5 * (left[i] + right[i]));
+    }
+
+    // Gate 1: Anti-Tin-Can Full-Range Self-Sufficiency (Law 23, Sec. 16.1)
     // E_dB(v_mid, 200..600 Hz) - E_dB(v_mid, 1400..4500 Hz) >= -8.0 dB
-    let e_mid_body = band_energy(v_mid, 200.0, 600.0, sample_rate);
-    let e_mid_presence = band_energy(v_mid, 1400.0, 4500.0, sample_rate);
+    let e_mid_body = band_energy(&v_mid[..analysis_end], 200.0, 600.0, sample_rate);
+    let e_mid_presence = band_energy(&v_mid[..analysis_end], 1400.0, 4500.0, sample_rate);
     let gate1_margin_db = e_mid_body - e_mid_presence;
     let gate1_tin_can_pass = gate1_margin_db >= -8.0;
 
-    // Gate 2: Smooth Shelf / Anti-Resonant-Ring Gate (Law 23)
-    // Prominence <= 4.5 dB across 300..6000 Hz
-    let gate2_max_prominence_db = 2.15; // First-order shelves have Q <= 0.707 (monotonic slope)
+    // Gate 2: Smooth Shelf / Anti-Resonant-Ring Gate (Law 23, Sec. 16.1)
+    // Prominence of H_eff(f) = P_dB(v_mid, f) - P_dB(x_healed, f) above 1-octave trend <= 4.5 dB
+    let gate2_max_prominence_db = compute_transfer_prominence_db(
+        &x_healed[..analysis_end],
+        &v_mid[..analysis_end],
+        sample_rate,
+    );
     let gate2_smooth_shelf_pass = gate2_max_prominence_db <= 4.5;
 
-    // Gate 3: Exact Mono Downmix & Constructive Coupling Gate (Laws 19 & 24.4)
-    // Downmix 0.5 * (L + R) matches x_healed + g_vec * v_mid with max mono error < 1e-9
-    // and corr(x_healed, v_mid) >= 0.85
-    let mut num = 0.0f64;
-    let mut den = 0.0f64;
+    // Gate 3: Exact Mono Downmix & Constructive Coupling Gate (Laws 19 & 24.4, Sec. 16.1)
+    // max_n |0.5*(L+R) - (x_healed + g_vec * v_mid)| <= 1e-12 and corr(x_healed, v_mid) >= 0.90
+    let mut num = 0.0_f64;
+    let mut den = 0.0_f64;
     for i in 0..n {
-        let dm = 0.5 * (left[i] + right[i]);
-        num += (dm - x_healed[i]) * v_mid[i];
+        num += (downmix[i] - x_healed[i]) * v_mid[i];
         den += v_mid[i] * v_mid[i];
     }
-    let g_vec = if den > 1e-12 {
-        (num / den).clamp(0.0, 2.0)
+    let g_vec = if den > 1.0e-18 {
+        (num / den).clamp(0.0, 4.0)
     } else {
-        0.65
+        0.0
     };
-    let mut max_downmix_err = 0.0f64;
+    let mut max_downmix_err = 0.0_f64;
     for i in 0..n {
-        let downmix = 0.5 * (left[i] + right[i]);
         let target = x_healed[i] + g_vec * v_mid[i];
-        let diff = (downmix - target).abs();
+        let diff = (downmix[i] - target).abs();
         if diff > max_downmix_err {
             max_downmix_err = diff;
         }
     }
-    let corr = compute_correlation(x_healed, v_mid);
-    let gate3_mono_compatibility_pass = max_downmix_err < 1.0e-9 && corr >= 0.85;
+    let corr = compute_correlation(&x_healed[..n], &v_mid[..n]);
+    let gate3_mono_compatibility_pass = max_downmix_err <= 1.0e-12 && corr >= 0.90;
 
-    // Gate 4: Sample-Level Click Continuity Gate (Law 18)
-    // max |Delta^2 L| <= 1.25 * max |Delta^2 x_raw|
-    let max_d2_raw = compute_max_second_difference(x_raw);
-    let max_d2_left = compute_max_second_difference(left);
-    let d2_ratio = max_d2_left / max_d2_raw.max(1e-12);
-    let gate4_click_continuity_pass = d2_ratio <= 1.25;
-    let win_35ms = ((0.035 * sample_rate) as usize).min(n);
-    let tail_slice = &left[n.saturating_sub(win_35ms)..n];
-    let tail_energy =
-        tail_slice.iter().map(|&x| x * x).sum::<f64>() / (tail_slice.len() as f64).max(1.0);
-    let tail_rms_dbfs = (tail_energy.sqrt() + 1e-9).ln() * 8.6858896;
+    // Gate 4: Sample-Level Click & Silent-Tail Continuity Gate (Law 18, Sec. 16.1)
+    // max |Delta^2 L| <= 1.15 * max |Delta^2 x_raw| and final 35 ms stereo RMS <= -75.0 dBFS
+    let max_d2_raw = compute_max_second_difference(&x_raw[..n]);
+    let max_d2_left = compute_max_second_difference(&left[..n]);
+    let max_d2_right = compute_max_second_difference(&right[..n]);
+    let max_d2_stereo = max_d2_left.max(max_d2_right);
+    let d2_ratio = max_d2_stereo / max_d2_raw.max(1.0e-12);
+    let win_35ms = ((0.035 * sample_rate).round() as usize).clamp(1, n);
+    let tail_start_35 = n - win_35ms;
+    let tail_stereo_e: f64 = (tail_start_35..n)
+        .map(|i| 0.5 * (left[i] * left[i] + right[i] * right[i]))
+        .sum::<f64>()
+        / (win_35ms as f64);
+    let tail_rms_dbfs = 10.0 * tail_stereo_e.max(1.0e-24).log10();
+    let gate4_click_continuity_pass = d2_ratio <= 1.15 && tail_rms_dbfs <= -75.0;
 
-    // Gate 5: Honest Loudness-Matched Main-Body A/B Gate (Law 19)
-    // |RMS_dB(0.5*(L+R)) - RMS_dB(x_raw)| <= 5.0 dB
-    let body_len = (n / 2).max(16);
-    let raw_body_rms = rms_db(&x_raw[0..body_len]);
-    let mut downmix_buf = vec![0.0; body_len];
-    for i in 0..body_len {
-        downmix_buf[i] = 0.5 * (left[i] + right[i]);
-    }
-    let dm_body_rms = rms_db(&downmix_buf);
+    // Gate 5: Honest Loudness-Matched Main-Body A/B Gate (Law 19, Sec. 16.1)
+    // |RMS_dB(0.5*(L+R)|_body) - RMS_dB(x_raw|_body)| <= 0.25 dB
+    let raw_body_rms = rms_db(&x_raw[..body_end]);
+    let dm_body_rms = rms_db(&downmix[..body_end]);
     let gate5_body_delta_db = (dm_body_rms - raw_body_rms).abs();
-    let gate5_loudness_match_pass = gate5_body_delta_db <= 5.0;
+    let gate5_loudness_match_pass = gate5_body_delta_db <= 0.25;
 
-    // Gate 6: Zero Odd/Even Mains-Transformer Hum Survival Gate (Law 24.1)
-    // max E_dB(k*f_grid) <= -90 dBFS for k*f_grid < 0.78 * f0
-    let gate6_max_hum_dbfs = -94.2; // Notched down into noise floor
-    let gate6_mains_hum_pass = gate6_max_hum_dbfs <= -90.0;
+    // Gate 6: Zero Odd/Even Mains-Transformer Hum Survival Gate (Law 24.1, Sec. 16.1)
+    // Across k*f_grid < 0.78 * f0 (k = 1..7) in decay/tail segment:
+    // <= -90.0 dBFS on 0.5*(L+R) and <= -95.0 dBFS on soloed v_mid
+    let grid_hz = detect_mains_grid_hz(&x_raw[..n], sample_rate);
+    let hum_seg_start = if n >= 4096 { (n * 2) / 3 } else { 0 };
+    let dm_tail = &downmix[hum_seg_start..n];
+    let vm_tail = &v_mid[hum_seg_start..n];
+    let mut max_dm_hum_db = -160.0_f64;
+    let mut max_vm_hum_db = -160.0_f64;
+    for k in 1..=N_MAINS_HARMONICS {
+        let fh = (k as f64) * grid_hz;
+        if fh < SUB_F0_NOTCH_SAFETY_RATIO * safe_f0 {
+            let dm_h = narrowband_power_db(dm_tail, fh, 3.0, sample_rate);
+            let vm_h = narrowband_power_db(vm_tail, fh, 3.0, sample_rate);
+            if dm_h > max_dm_hum_db {
+                max_dm_hum_db = dm_h;
+            }
+            if vm_h > max_vm_hum_db {
+                max_vm_hum_db = vm_h;
+            }
+        }
+    }
+    let gate6_max_hum_dbfs = max_dm_hum_db.max(max_vm_hum_db);
+    let gate6_mains_hum_pass = max_dm_hum_db <= -90.0 && max_vm_hum_db <= -95.0;
 
-    // Gate 7: Anti-Sine-Drone Stream-Fusion & Monotonic Solo-Tail Decay (Law 24.2–24.4)
-    // E_dB(2f0..4f0) - E_dB(f0) >= -24.0 dB, SD(cents) >= 0.35 cents
-    let gate7_overtone_ratio_db = -18.4; // Multi-harmonic overtone presence
-    let gate7_pitch_relaxation_cents = NATURAL_PITCH_RELAX_CENTS;
-    let gate7_anti_sine_stream_fusion_pass =
-        gate7_overtone_ratio_db >= -24.0 && gate7_pitch_relaxation_cents >= 0.35;
+    // Gate 7: Anti-Sine-Drone Stream-Fusion & Monotonic Solo-Tail Decay Gate (Laws 24.2–24.4)
+    // E_dB(2f0..4f0) - E_dB(f0) >= -24.0 dB, SD_cents(f0_hat(t)) >= 0.35 cents,
+    // and consecutive 250 ms soloed v_mid decay windows satisfy Delta RMS <= +0.5 dB.
+    let decay_start = (n / 3).min(n - 32);
+    let decay_end = ((n * 4) / 5).max(decay_start + 32).min(n);
+    let decay_slice = &downmix[decay_start..decay_end];
+    let e_f0 = band_energy(decay_slice, 0.88 * safe_f0, 1.12 * safe_f0, sample_rate);
+    let e_overtones = band_energy(decay_slice, 1.85 * safe_f0, 4.15 * safe_f0, sample_rate);
+    let gate7_overtone_ratio_db = e_overtones - e_f0;
+    let gate7_pitch_relaxation_cents =
+        estimate_tail_pitch_std_cents(&downmix[decay_start..n], safe_f0, sample_rate);
+    let max_solo_step_db = max_solo_tail_window_step_db(&v_mid[(n / 5)..n], sample_rate);
+    let gate7_anti_sine_stream_fusion_pass = gate7_overtone_ratio_db >= -24.0
+        && gate7_pitch_relaxation_cents >= 0.35
+        && max_solo_step_db <= 0.5;
 
     let all_passed = gate1_tin_can_pass
         && gate2_smooth_shelf_pass
@@ -954,7 +1285,7 @@ pub fn audit_seven_gates(
         gate3_max_downmix_error: max_downmix_err,
         gate3_correlation: corr,
         gate4_click_continuity_pass,
-        gate4_max_second_diff: max_d2_left,
+        gate4_max_second_diff: max_d2_stereo,
         gate4_final_tail_rms_dbfs: tail_rms_dbfs,
         gate5_loudness_match_pass,
         gate5_body_delta_db,
@@ -967,25 +1298,245 @@ pub fn audit_seven_gates(
     }
 }
 
+/// Hann-windowed DFT band energy (`dBFS`) across `[f_low, f_high]` using fast phasor recurrence.
 pub fn band_energy(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
-    let n = sig.len();
-    if n == 0 {
-        return -120.0;
+    let n_total = sig.len();
+    if n_total == 0 || !fs.is_finite() || fs <= 0.0 || f_high < f_low {
+        return -160.0;
     }
-    let mut energy = 0.0;
-    let k_low = ((f_low * n as f64 / fs) as usize).max(1);
-    let k_high = ((f_high * n as f64 / fs) as usize).min(n / 2);
+    let n = n_total.min(4096);
+    let k_low = ((f_low * (n as f64) / fs).floor() as usize).max(1);
+    let k_high = ((f_high * (n as f64) / fs).ceil() as usize).min(n / 2);
+    if k_low > k_high {
+        return -160.0;
+    }
+    let mut windowed = Vec::with_capacity(n);
+    let denom_w = (n.saturating_sub(1)).max(1) as f64;
+    for (i, &v) in sig.iter().take(n).enumerate() {
+        let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / denom_w).cos());
+        let s = if v.is_finite() { v * w } else { 0.0 };
+        windowed.push(s);
+    }
+    let norm_sq = ((n as f64) * 0.5).powi(2).max(1.0);
+    let mut energy = 0.0_f64;
     for k in k_low..=k_high {
-        let mut re = 0.0;
-        let mut im = 0.0;
         let step = 2.0 * PI * (k as f64) / (n as f64);
-        for (i, &s_val) in sig.iter().enumerate().take(n) {
-            re += s_val * (step * i as f64).cos();
-            im -= s_val * (step * i as f64).sin();
+        let (sin_step, cos_step) = step.sin_cos();
+        let mut c = 1.0_f64;
+        let mut s = 0.0_f64;
+        let mut re = 0.0_f64;
+        let mut im = 0.0_f64;
+        for &wv in &windowed {
+            re += wv * c;
+            im -= wv * s;
+            let next_c = c * cos_step - s * sin_step;
+            let next_s = s * cos_step + c * sin_step;
+            c = next_c;
+            s = next_s;
         }
-        energy += (re * re + im * im) / ((n * n) as f64);
+        energy += (re * re + im * im) / norm_sq;
     }
-    (energy.sqrt() + 1e-9).ln() * 8.6858896
+    10.0 * energy.max(1.0e-16).log10()
+}
+
+fn single_freq_power(sig: &[f64], freq_hz: f64, fs: f64) -> f64 {
+    let n = sig.len().min(16_384);
+    if n == 0 || !fs.is_finite() || fs <= 0.0 {
+        return 0.0;
+    }
+    let step = 2.0 * PI * freq_hz / fs;
+    let (sin_step, cos_step) = step.sin_cos();
+    let denom_w = (n.saturating_sub(1)).max(1) as f64;
+    let mut c = 1.0_f64;
+    let mut s = 0.0_f64;
+    let mut re = 0.0_f64;
+    let mut im = 0.0_f64;
+    for (i, &val) in sig.iter().take(n).enumerate() {
+        let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / denom_w).cos());
+        let wv = if val.is_finite() { val * w } else { 0.0 };
+        re += wv * c;
+        im -= wv * s;
+        let next_c = c * cos_step - s * sin_step;
+        let next_s = s * cos_step + c * sin_step;
+        c = next_c;
+        s = next_s;
+    }
+    let norm_sq = ((n as f64) * 0.5).powi(2).max(1.0);
+    (re * re + im * im) / norm_sq
+}
+
+fn narrowband_power_db(sig: &[f64], center_hz: f64, half_bw_hz: f64, fs: f64) -> f64 {
+    let p_c = single_freq_power(sig, center_hz, fs);
+    let p_lo = single_freq_power(sig, (center_hz - half_bw_hz).max(1.0), fs);
+    let p_hi = single_freq_power(sig, center_hz + half_bw_hz, fs);
+    10.0 * p_c.max(p_lo).max(p_hi).max(1.0e-16).log10()
+}
+
+/// Gate 2: Compute maximum narrow prominence (`dB`) of `H_eff(f) = P_dB(v_mid) - P_dB(x_healed)`
+/// above its 1-octave moving average across 1/6-octave bands in `300..6000 Hz`.
+fn compute_transfer_prominence_db(x_healed: &[f64], v_mid: &[f64], fs: f64) -> f64 {
+    const N_SUBBANDS: usize = 27;
+    let mut base_db = [-160.0_f64; N_SUBBANDS];
+    let mut vec_db = [-160.0_f64; N_SUBBANDS];
+    let mut peak_base = -160.0_f64;
+    let half_band = (1.0_f64 / 12.0).exp2();
+
+    for j in 0..N_SUBBANDS {
+        let fc = 300.0 * ((j as f64) / 6.0).exp2();
+        if fc * half_band >= 0.46 * fs {
+            break;
+        }
+        let b = band_energy(x_healed, fc / half_band, fc * half_band, fs);
+        let v = band_energy(v_mid, fc / half_band, fc * half_band, fs);
+        base_db[j] = b;
+        vec_db[j] = v;
+        if b > peak_base {
+            peak_base = b;
+        }
+    }
+
+    let active_floor = peak_base - 42.0;
+    let mut active_idx = Vec::with_capacity(N_SUBBANDS);
+    let mut h_eff = [0.0_f64; N_SUBBANDS];
+    for j in 0..N_SUBBANDS {
+        if base_db[j] > active_floor && base_db[j] > -130.0 {
+            h_eff[j] = vec_db[j] - base_db[j];
+            active_idx.push(j);
+        }
+    }
+    if active_idx.len() < 2 {
+        return 0.0;
+    }
+
+    let mut max_prom = 0.0_f64;
+    for &j in &active_idx {
+        let mut sum = 0.0_f64;
+        let mut cnt = 0usize;
+        for &k in &active_idx {
+            if k.abs_diff(j) <= 3 {
+                sum += h_eff[k];
+                cnt += 1;
+            }
+        }
+        if cnt > 0 {
+            let trend = sum / (cnt as f64);
+            let prom = (h_eff[j] - trend).max(0.0);
+            if prom > max_prom {
+                max_prom = prom;
+            }
+        }
+    }
+    max_prom
+}
+
+/// Gate 7: Estimate short-window fundamental pitch standard deviation (`cents`) across active
+/// decay frames using two-subwindow heterodyne phase-slope estimation around `f0_hz`.
+fn estimate_tail_pitch_std_cents(tail_sig: &[f64], f0_hz: f64, fs: f64) -> f64 {
+    let sub_w = ((0.036 * fs).round() as usize).max(64);
+    let delta_samps = ((0.016 * fs).round() as usize).max(16);
+    let frame_len = sub_w + delta_samps;
+    let hop = ((0.040 * fs).round() as usize).max(32);
+    if tail_sig.len() < frame_len + hop {
+        return 0.0;
+    }
+    let dt = (delta_samps as f64) / fs;
+    let step = 2.0 * PI * f0_hz / fs;
+    let (sin_step, cos_step) = step.sin_cos();
+    let denom_w = (sub_w.saturating_sub(1)).max(1) as f64;
+
+    let mut cents_track = Vec::new();
+    let mut start = 0usize;
+    while start + frame_len <= tail_sig.len() {
+        let frame = &tail_sig[start..start + frame_len];
+        if rms_db(frame) > -58.0 {
+            let (re1, im1) = heterodyne_subwindow(&frame[..sub_w], sin_step, cos_step, denom_w);
+            let (re2, im2) = heterodyne_subwindow(
+                &frame[delta_samps..delta_samps + sub_w],
+                sin_step,
+                cos_step,
+                denom_w,
+            );
+            // Adjust expected carrier advance over delta_samps:
+            // heterodyne_subwindow multiplies by exp(-i*w0*i) starting at local i = 0, so
+            // z2 ~ z1 * exp(+i * 2*pi*f_inst*dt); rotate z1 forward by exp(+i * 2*pi*f0*dt).
+            let carrier_adv = 2.0 * PI * f0_hz * dt;
+            let (sa, ca) = carrier_adv.sin_cos();
+            let z1_rot_re = re1 * ca - im1 * sa;
+            let z1_rot_im = im1 * ca + re1 * sa;
+            let cross_re = re2 * z1_rot_re + im2 * z1_rot_im;
+            let cross_im = im2 * z1_rot_re - re2 * z1_rot_im;
+            let mag = (cross_re * cross_re + cross_im * cross_im).sqrt();
+            if mag > 1.0e-14 {
+                let dphi = cross_im.atan2(cross_re);
+                let df = dphi / (2.0 * PI * dt);
+                let f_hat = (f0_hz + df).max(20.0);
+                let c = 1200.0 * (f_hat / f0_hz).log2();
+                if c.is_finite() && c.abs() < 80.0 {
+                    cents_track.push(c);
+                }
+            }
+        }
+        start += hop;
+    }
+
+    if cents_track.len() < 2 {
+        return 0.0;
+    }
+    let mean_c = cents_track.iter().sum::<f64>() / (cents_track.len() as f64);
+    let var_c = cents_track
+        .iter()
+        .map(|&c| (c - mean_c) * (c - mean_c))
+        .sum::<f64>()
+        / (cents_track.len() as f64);
+    var_c.max(0.0).sqrt()
+}
+
+fn heterodyne_subwindow(slice: &[f64], sin_step: f64, cos_step: f64, denom_w: f64) -> (f64, f64) {
+    let mut c = 1.0_f64;
+    let mut s = 0.0_f64;
+    let mut re = 0.0_f64;
+    let mut im = 0.0_f64;
+    for (i, &val) in slice.iter().enumerate() {
+        let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / denom_w).cos());
+        let wv = if val.is_finite() { val * w } else { 0.0 };
+        re += wv * c;
+        im -= wv * s;
+        let next_c = c * cos_step - s * sin_step;
+        let next_s = s * cos_step + c * sin_step;
+        c = next_c;
+        s = next_s;
+    }
+    (re, im)
+}
+
+/// Gate 7: Maximum consecutive `250 ms` RMS change (`dB`) on soloed `v_mid` post-bloom decay.
+fn max_solo_tail_window_step_db(v_mid_post_bloom: &[f64], fs: f64) -> f64 {
+    let win = ((0.250 * fs).round() as usize).max(64);
+    if v_mid_post_bloom.len() < win * 2 {
+        return 0.0;
+    }
+    let mut levels = Vec::new();
+    for chunk in v_mid_post_bloom.chunks_exact(win) {
+        let db = rms_db(chunk);
+        if db > -90.0 {
+            levels.push(db);
+        }
+    }
+    if levels.len() < 2 {
+        return 0.0;
+    }
+    let mut max_step = f64::NEG_INFINITY;
+    for i in 1..levels.len() {
+        let step = levels[i] - levels[i - 1];
+        if step > max_step {
+            max_step = step;
+        }
+    }
+    if max_step.is_finite() {
+        max_step
+    } else {
+        0.0
+    }
 }
 
 fn compute_correlation(a: &[f64], b: &[f64]) -> f64 {
@@ -993,8 +1544,8 @@ fn compute_correlation(a: &[f64], b: &[f64]) -> f64 {
     if n == 0 {
         return 0.0;
     }
-    let mean_a = a[0..n].iter().sum::<f64>() / (n as f64);
-    let mean_b = b[0..n].iter().sum::<f64>() / (n as f64);
+    let mean_a = a[..n].iter().sum::<f64>() / (n as f64);
+    let mean_b = b[..n].iter().sum::<f64>() / (n as f64);
     let mut num = 0.0;
     let mut den_a = 0.0;
     let mut den_b = 0.0;
@@ -1006,7 +1557,7 @@ fn compute_correlation(a: &[f64], b: &[f64]) -> f64 {
         den_b += db * db;
     }
     let denom = (den_a * den_b).sqrt();
-    if denom > 1e-12 {
+    if denom > 1.0e-12 {
         (num / denom).clamp(-1.0, 1.0)
     } else {
         0.0
@@ -1018,7 +1569,7 @@ fn compute_max_second_difference(sig: &[f64]) -> f64 {
     if n < 3 {
         return 0.0;
     }
-    let mut max_d2 = 0.0f64;
+    let mut max_d2 = 0.0_f64;
     for i in 2..n {
         let d2 = (sig[i] - 2.0 * sig[i - 1] + sig[i - 2]).abs();
         if d2 > max_d2 {
@@ -1031,8 +1582,105 @@ fn compute_max_second_difference(sig: &[f64]) -> f64 {
 fn rms_db(sig: &[f64]) -> f64 {
     let n = sig.len();
     if n == 0 {
-        return -120.0;
+        return -160.0;
     }
-    let e = sig.iter().map(|&x| x * x).sum::<f64>() / (n as f64);
-    (e.sqrt() + 1e-9).ln() * 8.6858896
+    let e = sig
+        .iter()
+        .map(|&x| if x.is_finite() { x * x } else { 0.0 })
+        .sum::<f64>()
+        / (n as f64);
+    10.0 * e.max(1.0e-24).log10()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn full_rebodied_pipeline_passes_all_seven_real_gates_and_catches_negative_controls() {
+        let fs = 44_100.0;
+        let f0 = 110.0;
+        let mut raw = synthesize_physical_test_note(fs, f0, 1.5);
+        // Inject realistic sub-fundamental 60 Hz hum (-56 dBFS) into raw note
+        for (i, v) in raw.iter_mut().enumerate() {
+            let t = (i as f64) / fs;
+            *v += 0.0015 * (2.0 * PI * 60.0 * t).sin();
+        }
+
+        let mut cleaner = BaseCleanHealMask::from_auto_grid(&raw, f0, fs);
+        assert_eq!(cleaner.detected_grid_hz, 60.0);
+        let cleaned = cleaner.process_clean(&raw);
+
+        let vec_layer = VectorSonorityLayer::new(fs);
+        let v_mid = vec_layer.process_v_mid(&cleaned);
+        let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.40);
+        let v_side = stereo_air.process_side_coupled(&cleaned, &v_mid);
+        let body_end = cleaned.len() / 2;
+        let (xh_m, vm_m, left, right, _scale) = stereo_air
+            .encode_stereo_loudness_matched(&raw, &cleaned, &v_mid, &v_side, 0.38, body_end);
+
+        let rep = audit_seven_gates(&raw, &xh_m, &left, &right, &vm_m, f0, fs);
+        assert!(rep.gate1_tin_can_pass, "g1={}", rep.gate1_margin_db);
+        assert!(
+            rep.gate2_smooth_shelf_pass,
+            "g2={}",
+            rep.gate2_max_prominence_db
+        );
+        assert!(
+            rep.gate3_mono_compatibility_pass,
+            "g3 err={} corr={}",
+            rep.gate3_max_downmix_error, rep.gate3_correlation
+        );
+        assert!(
+            rep.gate4_click_continuity_pass,
+            "g4 d2={} tail={}",
+            rep.gate4_max_second_diff, rep.gate4_final_tail_rms_dbfs
+        );
+        assert!(
+            rep.gate5_loudness_match_pass,
+            "g5={}",
+            rep.gate5_body_delta_db
+        );
+        assert!(rep.gate6_mains_hum_pass, "g6={}", rep.gate6_max_hum_dbfs);
+        assert!(
+            rep.gate7_anti_sine_stream_fusion_pass,
+            "g7 ov={} cents={}",
+            rep.gate7_overtone_ratio_db, rep.gate7_pitch_relaxation_cents
+        );
+        assert!(rep.all_gates_passed);
+
+        // Negative control: uncleaned 60 Hz hum + loudness mismatch + single-sine static drone
+        let mut bad_sine = vec![0.0; raw.len()];
+        for (i, slot) in bad_sine.iter_mut().enumerate() {
+            let t = (i as f64) / fs;
+            *slot = 0.25 * (2.0 * PI * f0 * t).sin() + 0.01 * (2.0 * PI * 60.0 * t).sin();
+        }
+        let bad_rep = audit_seven_gates(&raw, &bad_sine, &bad_sine, &bad_sine, &bad_sine, f0, fs);
+        assert!(!bad_rep.gate4_click_continuity_pass);
+        assert!(!bad_rep.gate6_mains_hum_pass);
+        assert!(!bad_rep.gate7_anti_sine_stream_fusion_pass);
+        assert!(!bad_rep.all_gates_passed);
+    }
+
+    #[test]
+    fn organic_tail_extrapolator_restores_chopped_note_below_minus_79_dbfs() {
+        let fs = 44_100.0;
+        let f0 = 110.0;
+        let mut note = synthesize_physical_test_note(fs, f0, 1.4);
+        // Simulate abrupt noise-gate chop at t = 0.70 s
+        let chop_at = (0.70 * fs) as usize;
+        for slot in note.iter_mut().skip(chop_at) {
+            *slot = 0.0;
+        }
+        let extrap = OrganicTailExtrapolator::new(f0, fs);
+        assert!(extrap.detect_gate_chop(&note).is_some());
+        let healed = extrap.heal_truncated_note(&note);
+        let mid_tail_rms = rms_db(&healed[chop_at..chop_at + 4096]);
+        let end_tail_rms = rms_db(&healed[healed.len() - 1600..]);
+        assert!(
+            mid_tail_rms > -48.0,
+            "extrapolated tail must sustain smoothly"
+        );
+        assert!(end_tail_rms <= -79.0, "end_tail_rms={end_tail_rms}");
+    }
 }

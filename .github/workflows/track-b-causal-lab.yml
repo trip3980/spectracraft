@@ -54,6 +54,9 @@ jobs:
             --bin causal-lab-cli -- render-four-ontology \
             --out artifacts/track-b/four-ontology-rust.wav
           cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
+            --bin causal-lab-cli -- audit-vector-layer \
+            --out artifacts/track-b/vector-layer-7gate.json
+          cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
             --bin causal-lab-cli -- community-benchmark \
             --out-dir artifacts/track-b/community-benchmark-out
           python3 examples/reproduce_six_discoveries.py \
@@ -107,12 +110,10 @@ jobs:
             --out artifacts/track-b/full-laws-6-to-14-verification.json
           python3 research/spectracraft-causal-lab/verify_adversarial_edge_cases.py \
             --out artifacts/track-b/adversarial-edge-cases-verification.json
-          python3 research/spectracraft-causal-lab/verify_monte_carlo_laws_8_to_14.py
-          cp research/spectracraft-causal-lab/monte-carlo-laws-8-to-14-verification.json \
-            artifacts/track-b/monte-carlo-laws-8-to-14-verification.json
-          python3 research/spectracraft-causal-lab/verify_property_invariants.py
-          cp research/spectracraft-causal-lab/property-invariants-verification.json \
-            artifacts/track-b/property-invariants-verification.json
+          python3 research/spectracraft-causal-lab/verify_monte_carlo_laws_8_to_14.py \
+            --out artifacts/track-b/monte-carlo-laws-8-to-14-verification.json
+          python3 research/spectracraft-causal-lab/verify_property_invariants.py \
+            --out artifacts/track-b/property-invariants-verification.json
 
       - name: Verify Track A source manifest remained untouched
         run: node scripts/verify-source-manifest.mjs

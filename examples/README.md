@@ -16,7 +16,7 @@ The complete benchmark and audio rendering pipeline is fully executable in nativ
 
 ```bash
 # Run benchmark, truth gate audit, and WAV generation
-cargo run -p spectracraft-causal-lab --bin causal-lab-cli -- community-benchmark --out-dir artifacts/community-benchmark-out
+cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir artifacts/track-b
 ```
 
 Produces:
@@ -46,7 +46,7 @@ Audits:
 2. Level-Dependent 24-Bark Occupied-Harmonic Sonority Corridor (Law 16)
 3. Physics-Regularized Intra-Track Self-Supervised Learner (Law 15)
 4. Constructive Vector Sum-and-Solo Orthogonality (Laws 19, 23, 24.4)
-5. Convex-Hull Damping & Rayleigh 7.516 dB Circuit-Breaker (Laws 9, 10, 14)
+5. Complex AR(3), Convex-Hull Damping, Rayleigh 7.5158 dB Circuit-Breaker & 2nd Circular Phase (Laws 8, 9, 10, 14)
 6. Faraday Mains-Comb Pre-Cleaning & Pre-Knee Multi-Harmonic Tail Extrapolation (Laws 18, 24)
 
 Outputs `COMMUNITY_7GATE_CERTIFICATE.json` upon passing all tests.

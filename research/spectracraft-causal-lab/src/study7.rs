@@ -17,6 +17,8 @@ pub const LAW11_MIN_LORENTZ_R: f64 = 0.78;
 pub const LAW11_MIN_RESONANCE_PROX: f64 = 0.20;
 /// Law 11: Minimum mean decay-rate excess (`alpha_obs - alpha_fit > 0.18 1/s`) on resonance.
 pub const LAW11_MIN_TWO_WAY_LOAD_SHIFT: f64 = 0.18;
+/// Law 11: Minimum OLS bridge-admittance coupling slope (`kappa_hat > 0.25 1/s`).
+pub const LAW11_MIN_KAPPA_SLOPE: f64 = 0.25;
 /// Law 11: Maximum shimmer energy below which a phrase is considered clean dry.
 pub const LAW11_MIN_SHIMMER_ENERGY: f64 = 5.0e-4;
 
@@ -26,10 +28,12 @@ pub const LAW12_MIN_DEROOMING_NOTES: usize = 12;
 pub const LAW12_BROADBAND_NOTCH_DB: f64 = 8.5;
 /// Law 12: Thermodynamic slope safety factor over nominal `60 / RT60` room decay rate.
 pub const LAW12_THERMO_SAFETY_FACTOR: f64 = 3.2;
+/// Law 12: Additive reverberant transient margin (`85.0 dB/s`, Sec. 11.2 Eq. 525).
+pub const LAW12_THERMO_MARGIN_DB_PER_S: f64 = 85.0;
 /// Law 12: Clamped lower bound on estimated `RT60` (seconds).
 pub const LAW12_MIN_RT60_S: f64 = 0.15;
 /// Law 12: Clamped upper bound on estimated `RT60` (seconds).
-pub const LAW12_MAX_RT60_S: f64 = 1.50;
+pub const LAW12_MAX_RT60_S: f64 = 2.50;
 
 /// Law 13: Minimum pre-onset lead time (seconds) required to lock Note 1 state.
 pub const LAW13_MIN_PRE_ONSET_LEAD_S: f64 = 0.060;
@@ -153,6 +157,38 @@ pub fn has_three_invariant_world_modes(shimmer_freqs_hz: &[f64]) -> bool {
     max_rel_std < LAW11_MAX_FREQ_REL_STD
 }
 
+/// Law 11: Ordinary-least-squares bridge coupling slope
+/// `kappa_hat = cov(delta_alpha, Lambda) / var(Lambda)` (Sec. 11.1 Eq. 518).
+pub fn estimate_bridge_coupling_kappa(
+    string_decay_excess: &[f64],
+    resonance_proximities: &[f64],
+) -> f64 {
+    let mut pairs = Vec::new();
+    for (&exc, &prox) in string_decay_excess.iter().zip(resonance_proximities.iter()) {
+        if exc.is_finite() && prox.is_finite() {
+            pairs.push((prox, exc));
+        }
+    }
+    if pairs.len() < 2 {
+        return 0.0;
+    }
+    let n = pairs.len() as f64;
+    let mean_x = pairs.iter().map(|(x, _)| *x).sum::<f64>() / n;
+    let mean_y = pairs.iter().map(|(_, y)| *y).sum::<f64>() / n;
+    let mut cov = 0.0_f64;
+    let mut var_x = 0.0_f64;
+    for (x, y) in pairs {
+        let dx = x - mean_x;
+        cov += dx * (y - mean_y);
+        var_x += dx * dx;
+    }
+    if var_x <= 1.0e-12 {
+        0.0
+    } else {
+        cov / var_x
+    }
+}
+
 /// Law 11: Whole-performance body tomography and two-way mechanical coupling classifier.
 pub fn classify_body_tomography(input: &BodyTomographyInput<'_>) -> TomographyVerdict {
     if input.num_notes < LAW11_MIN_NOTES {
@@ -180,6 +216,8 @@ pub fn classify_body_tomography(input: &BodyTomographyInput<'_>) -> TomographyVe
         return TomographyVerdict::ArtificialShimmerDetected;
     }
 
+    let kappa_hat =
+        estimate_bridge_coupling_kappa(input.string_decay_excess, input.resonance_proximities);
     let mut load_sum = 0.0_f64;
     let mut load_count = 0usize;
     for (exc, prox) in input
@@ -192,7 +230,10 @@ pub fn classify_body_tomography(input: &BodyTomographyInput<'_>) -> TomographyVe
             load_count += 1;
         }
     }
-    if load_count >= 2 && (load_sum / (load_count as f64)) > LAW11_MIN_TWO_WAY_LOAD_SHIFT {
+    if kappa_hat > LAW11_MIN_KAPPA_SLOPE
+        && load_count >= 2
+        && (load_sum / (load_count as f64)) > LAW11_MIN_TWO_WAY_LOAD_SHIFT
+    {
         TomographyVerdict::TwoWayMechanicalBodyConfirmed
     } else {
         TomographyVerdict::ConsistentOneWayResonator
@@ -206,11 +247,12 @@ pub fn estimate_rt60_seconds(late_slope_db_per_s: f64) -> f64 {
     (60.0 / slope).clamp(LAW12_MIN_RT60_S, LAW12_MAX_RT60_S)
 }
 
-/// Law 12: Maximum physically allowed broadband room decay slope (`dB/s`).
+/// Law 12: Maximum physically allowed broadband room decay slope (`dB/s`, Sec. 11.2 Eq. 525):
+/// `3.2 * (60 / RT60) + 85.0 dB/s`.
 #[inline]
 pub fn room_thermodynamic_drop_bound_db_per_s(rt60_s: f64) -> f64 {
     let clamped = rt60_s.clamp(LAW12_MIN_RT60_S, LAW12_MAX_RT60_S);
-    LAW12_THERMO_SAFETY_FACTOR * (60.0 / clamped)
+    LAW12_THERMO_SAFETY_FACTOR * (60.0 / clamped) + LAW12_THERMO_MARGIN_DB_PER_S
 }
 
 fn median_slice(vals: &[f64]) -> f64 {
@@ -444,6 +486,8 @@ mod tests {
     fn law12_room_dropout_and_derooming_guard() {
         let rt60 = estimate_rt60_seconds(120.0);
         assert!((rt60 - 0.5).abs() < 1.0e-9);
+        assert!((estimate_rt60_seconds(25.0) - 2.4).abs() < 1.0e-9);
+        assert!((room_thermodynamic_drop_bound_db_per_s(0.5) - 469.0).abs() < 1.0e-9);
         assert!(!allow_spectral_room_subtraction(4));
         assert!(allow_spectral_room_subtraction(12));
 

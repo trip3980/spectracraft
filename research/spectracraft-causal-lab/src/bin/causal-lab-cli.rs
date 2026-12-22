@@ -42,12 +42,13 @@ use spectracraft_causal_lab::study8::{
 };
 use spectracraft_causal_lab::study9::{
     accumulate_carrier_phase, chamber_bloom_envelope, classify_excitation_family,
-    dynamic_defizz_cutoff_hz, extract_organic_breathing_ratio, recommended_vector_blend,
-    upper_harmonic_confidence_gate, ExcitationFamily, TensionSagModel,
+    dynamic_defizz_cutoff_hz, extract_organic_breathing_ratio, prior_for_family,
+    recommended_vector_blend, upper_harmonic_confidence_gate, ExcitationFamily, InstrumentFamilyId,
+    TensionSagModel,
 };
 use spectracraft_causal_lab::vector_engine::{
-    audit_seven_gates, BaseCleanHealMask, KendallGerzonEarlyAir, OrganicTailExtrapolator,
-    VectorSonorityLayer,
+    audit_seven_gates, synthesize_physical_test_note, BaseCleanHealMask, KendallGerzonEarlyAir,
+    OrganicTailExtrapolator, VectorSonorityLayer,
 };
 use spectracraft_causal_lab::{CausalMode, FourOntologySynth};
 
@@ -280,8 +281,8 @@ fn check_study9_laws_20_to_22() -> bool {
     let b_early = chamber_bloom_envelope(1, 0.005);
     let b_late = chamber_bloom_envelope(1, 0.100);
     let l21_ok = ratios.len() == 3
-        && (ratios[0] - 0.35).abs() < 1e-6
-        && (ratios[2] - 1.85).abs() < 1e-6
+        && (ratios[0] - 0.45).abs() < 1e-6
+        && (ratios[2] - 2.20).abs() < 1e-6
         && b_early < 0.65
         && b_late > 0.98;
 
@@ -291,60 +292,70 @@ fn check_study9_laws_20_to_22() -> bool {
     let cut = dynamic_defizz_cutoff_hz(8, 90.0);
     let blend_hi = recommended_vector_blend(320.0, ExcitationFamily::BowedWoodenPlate, false);
     let blend_lo = recommended_vector_blend(110.0, ExcitationFamily::PluckedWoodenCavity, false);
+    let priors_ok = InstrumentFamilyId::ALL
+        .iter()
+        .all(|&fam| prior_for_family(fam).meyer_presence_formant_hz >= 900.0);
     let l22_ok = guitar == ExcitationFamily::PluckedWoodenCavity
         && cello == ExcitationFamily::BowedWoodenPlate
         && trumpet == ExcitationFamily::AirColumnReedBrass
         && cut < 1000.0
         && (blend_hi - 0.35).abs() < 1e-6
-        && (blend_lo - 0.85).abs() < 1e-6;
+        && (blend_lo - 0.85).abs() < 1e-6
+        && priors_ok;
 
     l20_sag_ok && l20_gate_ok && l21_ok && l22_ok
 }
 
 fn check_vector_engine_laws_18_to_24() -> bool {
-    let fs = 44100.0;
-    let mut cleaner = BaseCleanHealMask::new(60.0, 110.0, fs);
-    let n_samples = 1024;
-    let mut raw = vec![0.0; n_samples];
+    let fs = 44_100.0;
+    let f0 = 110.0;
+    let mut raw = synthesize_physical_test_note(fs, f0, 1.5);
     for (i, slot) in raw.iter_mut().enumerate() {
         let t = i as f64 / fs;
-        *slot = 0.25 * (2.0 * std::f64::consts::PI * 110.0 * t).sin();
+        *slot += 0.0012 * (2.0 * PI * 60.0 * t).sin();
     }
+    let mut cleaner = BaseCleanHealMask::from_auto_grid(&raw, f0, fs);
     let cleaned = cleaner.process_clean(&raw);
 
     let vec_layer = VectorSonorityLayer::new(fs);
     let v_mid = vec_layer.process_v_mid(&cleaned);
 
-    let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.45);
-    let v_side = stereo_air.process_side(&v_mid);
-    let (left, right) = stereo_air.encode_stereo(&cleaned, &v_mid, &v_side, 0.65);
+    let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.40);
+    let v_side = stereo_air.process_side_coupled(&cleaned, &v_mid);
+    let (xh_m, vm_m, left, right, _scale) = stereo_air.encode_stereo_loudness_matched(
+        &raw,
+        &cleaned,
+        &v_mid,
+        &v_side,
+        0.38,
+        cleaned.len() / 2,
+    );
 
     let mut mono_ok = true;
-    for i in 0..n_samples {
+    for i in 0..xh_m.len() {
         let dm = 0.5 * (left[i] + right[i]);
-        let target = cleaned[i] + 0.65 * v_mid[i];
+        let target = xh_m[i] + 0.38 * vm_m[i];
         if (dm - target).abs() > 1e-12 {
             mono_ok = false;
             break;
         }
     }
 
-    let tail_extrap = OrganicTailExtrapolator::new(110.0, fs);
-    let test_sig = vec![0.05; 1024];
-    let healed = tail_extrap.heal_truncated_note(&test_sig);
+    let tail_extrap = OrganicTailExtrapolator::new(f0, fs);
+    let mut chopped = raw.clone();
+    let chop_at = (0.70 * fs) as usize;
+    for slot in chopped.iter_mut().skip(chop_at) {
+        *slot = 0.0;
+    }
+    let healed = tail_extrap.heal_truncated_note(&chopped);
 
-    let report = audit_seven_gates(&raw, &cleaned, &left, &right, &v_mid, 110.0, fs);
+    let report = audit_seven_gates(&raw, &xh_m, &left, &right, &vm_m, f0, fs);
 
     mono_ok
-        && cleaned.len() == n_samples
-        && v_mid.len() == n_samples
-        && healed.len() == 1024
-        && report.gate1_tin_can_pass
-        && report.gate2_smooth_shelf_pass
-        && report.gate3_mono_compatibility_pass
-        && report.gate5_loudness_match_pass
-        && report.gate6_mains_hum_pass
-        && report.gate7_anti_sine_stream_fusion_pass
+        && cleaned.len() == raw.len()
+        && v_mid.len() == raw.len()
+        && healed.len() == raw.len()
+        && report.all_gates_passed
 }
 
 fn render_four_ontology_wav(out_path: &str) -> Result<usize, String> {
@@ -495,34 +506,54 @@ fn main() -> ExitCode {
             }
         }
         "audit-vector-layer" => {
-            let fs = 44100.0;
+            let fs = 44_100.0;
             let f0 = 110.0;
-            let n = 2048;
-            let mut raw = vec![0.0; n];
+            let mut raw = synthesize_physical_test_note(fs, f0, 1.5);
             for (i, v) in raw.iter_mut().enumerate() {
                 let t = i as f64 / fs;
-                *v = 0.5 * (2.0 * PI * f0 * t).sin() + 0.25 * (2.0 * PI * 2.0 * f0 * t).sin();
+                *v += 0.0012 * (2.0 * PI * 60.0 * t).sin();
             }
-            let mut cleaner = BaseCleanHealMask::new(60.0, f0, fs);
+            let mut cleaner = BaseCleanHealMask::from_auto_grid(&raw, f0, fs);
             let cleaned = cleaner.process_clean(&raw);
             let vec_layer = VectorSonorityLayer::new(fs);
             let v_mid = vec_layer.process_v_mid(&cleaned);
-            let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.45);
-            let v_side = stereo_air.process_side(&v_mid);
-            let (left, right) = stereo_air.encode_stereo(&cleaned, &v_mid, &v_side, 0.65);
-            let report = audit_seven_gates(&raw, &cleaned, &left, &right, &v_mid, f0, fs);
+            let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.40);
+            let v_side = stereo_air.process_side_coupled(&cleaned, &v_mid);
+            let (xh_m, vm_m, left, right, _scale) = stereo_air.encode_stereo_loudness_matched(
+                &raw,
+                &cleaned,
+                &v_mid,
+                &v_side,
+                0.38,
+                cleaned.len() / 2,
+            );
+            let report = audit_seven_gates(&raw, &xh_m, &left, &right, &vm_m, f0, fs);
             let json = format!(
-                "{{\n  \"gate1_tin_can\": {},\n  \"gate2_smooth_shelf\": {},\n  \
-                 \"gate3_mono_compatibility\": {},\n  \"gate4_click_continuity\": {},\n  \
-                 \"gate5_loudness_match\": {},\n  \"gate6_mains_hum\": {},\n  \
-                 \"gate7_anti_sine_stream_fusion\": {},\n  \"all_gates_passed\": {}\n}}\n",
+                "{{\n  \"gate1_tin_can\": {},\n  \"gate1_margin_db\": {:.4},\n  \
+                 \"gate2_smooth_shelf\": {},\n  \"gate2_max_prominence_db\": {:.4},\n  \
+                 \"gate3_mono_compatibility\": {},\n  \"gate3_max_downmix_error\": {:.3e},\n  \
+                 \"gate3_correlation\": {:.6},\n  \"gate4_click_continuity\": {},\n  \
+                 \"gate4_final_tail_rms_dbfs\": {:.4},\n  \"gate5_loudness_match\": {},\n  \
+                 \"gate5_body_delta_db\": {:.6},\n  \"gate6_mains_hum\": {},\n  \
+                 \"gate6_max_hum_dbfs\": {:.4},\n  \"gate7_anti_sine_stream_fusion\": {},\n  \
+                 \"gate7_overtone_ratio_db\": {:.4},\n  \
+                 \"gate7_pitch_relaxation_cents\": {:.4},\n  \"all_gates_passed\": {}\n}}\n",
                 report.gate1_tin_can_pass,
+                report.gate1_margin_db,
                 report.gate2_smooth_shelf_pass,
+                report.gate2_max_prominence_db,
                 report.gate3_mono_compatibility_pass,
+                report.gate3_max_downmix_error,
+                report.gate3_correlation,
                 report.gate4_click_continuity_pass,
+                report.gate4_final_tail_rms_dbfs,
                 report.gate5_loudness_match_pass,
+                report.gate5_body_delta_db,
                 report.gate6_mains_hum_pass,
+                report.gate6_max_hum_dbfs,
                 report.gate7_anti_sine_stream_fusion_pass,
+                report.gate7_overtone_ratio_db,
+                report.gate7_pitch_relaxation_cents,
                 report.all_gates_passed,
             );
             if let Err(err) = write_text_output(out_arg.as_deref(), &json) {

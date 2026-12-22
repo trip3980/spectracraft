@@ -35,13 +35,13 @@ use spectracraft_causal_lab::study8::{
 };
 use spectracraft_causal_lab::study9::{
     accumulate_carrier_phase, chamber_bloom_envelope, classify_excitation_family,
-    dynamic_defizz_cutoff_hz, extract_organic_breathing_ratio, recommended_vector_blend,
-    upper_harmonic_confidence_gate, ExcitationFamily, TensionSagModel,
-    LAW22_CONSERVATIVE_BLEND_CEILING,
+    dynamic_defizz_cutoff_hz, extract_organic_breathing_ratio, prior_for_family,
+    recommended_vector_blend, upper_harmonic_confidence_gate, ExcitationFamily, InstrumentFamilyId,
+    TensionSagModel, LAW22_CONSERVATIVE_BLEND_CEILING,
 };
 use spectracraft_causal_lab::vector_engine::{
-    audit_seven_gates, BaseCleanHealMask, KendallGerzonEarlyAir, OrganicTailExtrapolator,
-    VectorSonorityLayer,
+    audit_seven_gates, synthesize_physical_test_note, BaseCleanHealMask, KendallGerzonEarlyAir,
+    OrganicTailExtrapolator, VectorSonorityLayer,
 };
 use spectracraft_causal_lab::{
     inject_local_residual_delta, CausalMode, CoupledModalResonator, FormantBiquad,
@@ -369,8 +369,8 @@ fn study9_laws_20_to_22_hold_in_external_integration() -> Result<(), Box<dyn std
     let exp_s = [1.0, 1.0, 1.0];
     let ratios = extract_organic_breathing_ratio(&anc, &exp_s);
     assert_eq!(ratios.len(), 3);
-    assert!((ratios[0] - 0.35).abs() < 1e-6);
-    assert!((ratios[2] - 1.85).abs() < 1e-6);
+    assert!((ratios[0] - 0.45).abs() < 1e-6);
+    assert!((ratios[2] - 2.20).abs() < 1e-6);
     let b_early = chamber_bloom_envelope(1, 0.005);
     let b_late = chamber_bloom_envelope(1, 0.100);
     assert!(b_early < 0.65);
@@ -391,62 +391,81 @@ fn study9_laws_20_to_22_hold_in_external_integration() -> Result<(), Box<dyn std
     let blend_lo = recommended_vector_blend(110.0, ExcitationFamily::PluckedWoodenCavity, false);
     assert_eq!(blend_lo, 0.85);
 
+    assert_eq!(InstrumentFamilyId::ALL.len(), 5);
+    assert!(
+        (prior_for_family(InstrumentFamilyId::Strings).meyer_presence_formant_hz - 958.0).abs()
+            < 1e-9
+    );
+    assert!(
+        (prior_for_family(InstrumentFamilyId::Vocals).meyer_presence_formant_hz - 1300.0).abs()
+            < 1e-9
+    );
+
     Ok(())
 }
 
 #[test]
 fn vector_engine_laws_18_to_24_integration() -> Result<(), Box<dyn std::error::Error>> {
-    let fs = 44100.0;
+    let fs = 44_100.0;
+    let f0 = 110.0;
     // 1. Faraday mains comb & dynamic sub-f0 cleaner
-    let mut cleaner = BaseCleanHealMask::new(60.0, 110.0, fs);
-    assert_eq!(cleaner.detected_grid_hz, 60.0);
-    let n_samples = 1024;
-    let mut raw = vec![0.0; n_samples];
+    let mut raw = synthesize_physical_test_note(fs, f0, 1.5);
     for (i, v) in raw.iter_mut().enumerate() {
         let t = i as f64 / fs;
-        *v = 0.25 * (2.0 * std::f64::consts::PI * 110.0 * t).sin();
+        *v += 0.0012 * (2.0 * std::f64::consts::PI * 60.0 * t).sin();
     }
+    let mut cleaner = BaseCleanHealMask::from_auto_grid(&raw, f0, fs);
+    assert_eq!(cleaner.detected_grid_hz, 60.0);
     let cleaned = cleaner.process_clean(&raw);
-    assert_eq!(cleaned.len(), n_samples);
+    assert_eq!(cleaned.len(), raw.len());
 
     // 2. Constructive full-range first-order vector layer
     let vec_layer = VectorSonorityLayer::new(fs);
     let v_mid = vec_layer.process_v_mid(&cleaned);
-    assert_eq!(v_mid.len(), n_samples);
+    assert_eq!(v_mid.len(), raw.len());
 
-    // 3. Kendall/Gerzon 4-stage diffusive all-pass Mid/Side stereo air
-    let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.45);
-    let v_side = stereo_air.process_side(&v_mid);
-    assert_eq!(v_side.len(), n_samples);
-    let (left, right) = stereo_air.encode_stereo(&cleaned, &v_mid, &v_side, 0.65);
-    assert_eq!(left.len(), n_samples);
-    assert_eq!(right.len(), n_samples);
+    // 3. Kendall/Gerzon 4-stage diffusive all-pass Mid/Side stereo air + loudness match
+    let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.40);
+    let v_side = stereo_air.process_side_coupled(&cleaned, &v_mid);
+    assert_eq!(v_side.len(), raw.len());
+    let (xh_m, vm_m, left, right, _scale) = stereo_air.encode_stereo_loudness_matched(
+        &raw,
+        &cleaned,
+        &v_mid,
+        &v_side,
+        0.38,
+        cleaned.len() / 2,
+    );
+    assert_eq!(left.len(), raw.len());
+    assert_eq!(right.len(), raw.len());
 
-    // Exact mono downmix: 0.5 * (L + R) == cleaned + 0.65 * v_mid
-    for i in 0..n_samples {
+    // Exact mono downmix: 0.5 * (L + R) == xh_m + 0.38 * vm_m
+    for i in 0..xh_m.len() {
         let dm = 0.5 * (left[i] + right[i]);
-        let target = cleaned[i] + 0.65 * v_mid[i];
-        assert!((dm - target).abs() < 1e-12);
+        let target = xh_m[i] + 0.38 * vm_m[i];
+        assert!((dm - target).abs() <= 1e-12);
     }
 
     // 4. Pre-knee organic tail extrapolator
-    let tail_extrap = OrganicTailExtrapolator::new(110.0, fs);
-    let mut test_sig = vec![0.0; 2048];
-    for (i, v) in test_sig.iter_mut().enumerate() {
-        let t = i as f64 / fs;
-        *v = (2.0 * std::f64::consts::PI * 110.0 * t).sin();
+    let tail_extrap = OrganicTailExtrapolator::new(f0, fs);
+    let mut test_sig = raw.clone();
+    let chop_at = (0.70 * fs) as usize;
+    for v in test_sig.iter_mut().skip(chop_at) {
+        *v = 0.0;
     }
     let healed = tail_extrap.heal_truncated_note(&test_sig);
-    assert_eq!(healed.len(), 2048);
+    assert_eq!(healed.len(), raw.len());
 
-    // 5. Seven mandatory perceptual QA gates
-    let report = audit_seven_gates(&raw, &cleaned, &left, &right, &v_mid, 110.0, fs);
+    // 5. All seven mandatory perceptual QA gates (Section 16.1)
+    let report = audit_seven_gates(&raw, &xh_m, &left, &right, &vm_m, f0, fs);
     assert!(report.gate1_tin_can_pass);
     assert!(report.gate2_smooth_shelf_pass);
     assert!(report.gate3_mono_compatibility_pass);
+    assert!(report.gate4_click_continuity_pass);
     assert!(report.gate5_loudness_match_pass);
     assert!(report.gate6_mains_hum_pass);
     assert!(report.gate7_anti_sine_stream_fusion_pass);
+    assert!(report.all_gates_passed);
 
     Ok(())
 }

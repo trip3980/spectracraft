@@ -8,6 +8,7 @@ decision boundaries in `research/spectracraft-causal-lab/src/{frontier,study7}.r
 
 from __future__ import annotations
 
+import argparse
 import cmath
 import json
 import math
@@ -16,7 +17,7 @@ import statistics
 import time
 from pathlib import Path
 
-OUT_PATH = Path(__file__).resolve().parent / "monte-carlo-laws-8-to-14-verification.json"
+DEFAULT_OUT_PATH = Path(__file__).resolve().parent / "monte-carlo-laws-8-to-14-verification.json"
 SEED = 20261222
 TRIALS_PER_LAW = 200
 
@@ -550,6 +551,10 @@ def run_law14(rng: random.Random) -> dict:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="1,400-trial Monte Carlo proof for Laws 8-14")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT_PATH)
+    args = parser.parse_args()
+
     t0 = time.perf_counter()
     rng = random.Random(SEED)
     results = {
@@ -572,7 +577,8 @@ def main() -> None:
         "status": "PASS" if all_passed else "FAIL",
         "results": results,
     }
-    OUT_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     if not all_passed:
         raise SystemExit(1)

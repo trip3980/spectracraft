@@ -9,13 +9,14 @@ immunity across all Track B modules.
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import random
 import time
 from pathlib import Path
 
-OUT_PATH = Path(__file__).resolve().parent / "property-invariants-verification.json"
+DEFAULT_OUT_PATH = Path(__file__).resolve().parent / "property-invariants-verification.json"
 SEED = 20261223
 
 
@@ -244,7 +245,11 @@ def main() -> None:
         "status": "PASS" if all_passed else "FAIL",
         "checks": checks,
     }
-    OUT_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    args_parser = argparse.ArgumentParser(description="1,000-trial property & invariant fuzz proof")
+    args_parser.add_argument("--out", type=Path, default=DEFAULT_OUT_PATH)
+    args = args_parser.parse_args()
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     if not all_passed:
         raise SystemExit(1)

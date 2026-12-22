@@ -60,4 +60,7 @@ __pycache__/
 .aistudio/
 .playwright-cli/
 public/assets/aistudio/
+community-showcase-out/
+artifacts/track-b/
+research/spectracraft-causal-lab/*-verification.json
 

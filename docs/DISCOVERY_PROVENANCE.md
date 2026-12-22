@@ -69,7 +69,7 @@ SpectraCraft inverts this trend:
   3. Derived Faraday Mains-Comb Pre-Cleaning (odd/even notches up to $k=7$ with 4th-order sub-$f_0$ dynamic gating), achieving `49.5 dB` hum rejection.
   4. Enforced strict orthogonal separation between `BaseCleanHealMask` and `VectorSonorityLayer` (Law 24.4), ensuring zero solo anti-noise bleed.
   5. Established Kendall/Gerzon 4-Stage Diffusive All-Pass Orthogonal Mid/Side Stereo Air, proving machine-precision mono downmix compatibility (`< 1e-12`).
-  6. Consolidated all criteria into the automated **7-Gate `spectracraft-qa audit-vector-layer` Suite**.
+  6. Consolidated all criteria into the automated **7-Gate Perceptual QA Suite (`causal-lab-cli -- audit-vector-layer`)**.
 
 ---
 
@@ -77,5 +77,5 @@ SpectraCraft inverts this trend:
 
 All mathematical proofs, simulations, and unit tests are released as open-source, reproducible code. Any researcher, engineer, or musician can verify the entire discovery chain with zero proprietary tools:
 - **Rust Implementation**: `research/spectracraft-causal-lab/src/*.rs`
-- **Pure-Python Proof Suite (16 standalone scripts)**: `research/spectracraft-causal-lab/verify_*.py`
-- **One-Command Community Benchmark**: `python3 -B examples/reproduce_constructive_vector_rebodying.py`
+- **Pure-Python Proof Suite (15 standalone scripts)**: `research/spectracraft-causal-lab/verify_*.py`
+- **One-Command Community Benchmark**: `python3 -B examples/reproduce_constructive_vector_rebodying.py --out-dir ./community-showcase-out`

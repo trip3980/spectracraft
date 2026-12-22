@@ -15,8 +15,8 @@ use std::io::Write;
 use std::path::Path;
 
 use crate::vector_engine::{
-    audit_seven_gates, band_energy, KendallGerzonEarlyAir, SevenGatesAuditReport,
-    VectorSonorityLayer,
+    audit_seven_gates, band_energy, synthesize_physical_test_note, BaseCleanHealMask,
+    KendallGerzonEarlyAir, SevenGatesAuditReport, VectorSonorityLayer,
 };
 
 pub const SAMPLE_RATE: f64 = 44100.0;
@@ -89,7 +89,7 @@ pub fn benchmark_discovery_1_two_way_bridge() -> DiscoveryBenchmarkResult {
     DiscoveryBenchmarkResult {
         id: "DISCOVERY_1",
         name: "Two-Way Bridge Drawdown Tomography",
-        laws: "Laws 8 & 18",
+        laws: "Law 11",
         passed: bidirectional_passed && neg_control_flagged,
         negative_control_flagged: neg_control_flagged,
         primary_metric_name: "bidirectional_aftersound_db",
@@ -127,7 +127,7 @@ pub fn benchmark_discovery_2_occupied_bark() -> DiscoveryBenchmarkResult {
     DiscoveryBenchmarkResult {
         id: "DISCOVERY_2",
         name: "Occupied-Bark Sonority Corridor",
-        laws: "Laws 15 & 19",
+        laws: "Law 16",
         passed,
         negative_control_flagged: naive_violations >= 3,
         primary_metric_name: "max_naive_masking_violation_db",
@@ -137,7 +137,7 @@ pub fn benchmark_discovery_2_occupied_bark() -> DiscoveryBenchmarkResult {
     }
 }
 
-/// Discovery 3: Intra-Track Tikhonov Physical Self-Supervision (Laws 17 & 20).
+/// Discovery 3: Intra-Track Tikhonov Physical Self-Supervision (Law 15).
 pub fn benchmark_discovery_3_intra_track_tikhonov() -> DiscoveryBenchmarkResult {
     let s = [1.0, 0.4, 0.05, 0.0008];
     let cond_unreg = s[0] / s[3];
@@ -159,7 +159,7 @@ pub fn benchmark_discovery_3_intra_track_tikhonov() -> DiscoveryBenchmarkResult 
     DiscoveryBenchmarkResult {
         id: "DISCOVERY_3",
         name: "Intra-Track Tikhonov Physical Self-Supervision",
-        laws: "Laws 17 & 20",
+        laws: "Law 15",
         passed,
         negative_control_flagged: cond_unreg > 1000.0,
         primary_metric_name: "condition_number_tikhonov",
@@ -210,7 +210,7 @@ pub fn benchmark_discovery_4_sum_and_solo_orthogonality() -> DiscoveryBenchmarkR
     DiscoveryBenchmarkResult {
         id: "DISCOVERY_4",
         name: "Constructive Vector Sum-and-Solo Orthogonality",
-        laws: "Laws 21 & 22",
+        laws: "Laws 19, 23 & 24.4",
         passed,
         negative_control_flagged: max_comb_loss > 0.05,
         primary_metric_name: "max_mono_downmix_error",
@@ -220,7 +220,7 @@ pub fn benchmark_discovery_4_sum_and_solo_orthogonality() -> DiscoveryBenchmarkR
     }
 }
 
-/// Discovery 5: Convex-Hull & Rayleigh Safety Kernels (Laws 11, 12, & 23).
+/// Discovery 5: Convex-Hull & Rayleigh Safety Kernels (Laws 8, 9, 10 & 14).
 pub fn benchmark_discovery_5_convex_hull_rayleigh() -> DiscoveryBenchmarkResult {
     let dt = 1.0 / SAMPLE_RATE;
     let omega = 2.0 * PI * 1000.0;
@@ -235,7 +235,7 @@ pub fn benchmark_discovery_5_convex_hull_rayleigh() -> DiscoveryBenchmarkResult 
     DiscoveryBenchmarkResult {
         id: "DISCOVERY_5",
         name: "Convex-Hull & Rayleigh Safety Kernels",
-        laws: "Laws 11, 12, & 23",
+        laws: "Laws 8, 9, 10 & 14",
         passed: fe_unstable && cayley_passive,
         negative_control_flagged: fe_unstable,
         primary_metric_name: "forward_euler_energy_gain_sq",
@@ -245,7 +245,7 @@ pub fn benchmark_discovery_5_convex_hull_rayleigh() -> DiscoveryBenchmarkResult 
     }
 }
 
-/// Discovery 6: Faraday Mains-Comb & Pre-Knee Stream Fusion (Law 24).
+/// Discovery 6: Faraday Mains-Comb & Pre-Knee Stream Fusion (Laws 18 & 24).
 pub fn benchmark_discovery_6_faraday_and_tail() -> DiscoveryBenchmarkResult {
     let n = 2048;
     let fs = SAMPLE_RATE;
@@ -270,7 +270,7 @@ pub fn benchmark_discovery_6_faraday_and_tail() -> DiscoveryBenchmarkResult {
     DiscoveryBenchmarkResult {
         id: "DISCOVERY_6",
         name: "Faraday Mains-Comb & Pre-Knee Stream Fusion",
-        laws: "Law 24",
+        laws: "Laws 18 & 24",
         passed,
         negative_control_flagged: neg_drone_flagged,
         primary_metric_name: "faraday_mains_rejection_db",
@@ -293,51 +293,25 @@ pub fn render_3stage_audition_wav(
     let n_gap = (fs * duration_gap) as usize;
     let f0 = 110.0; // A2 string fundamental
 
-    // Stage 1: Synthesize raw dry string with smooth physical attack
-    let mut raw_sig = vec![0.0; n_note];
-    for (i, slot) in raw_sig.iter_mut().enumerate().take(n_note) {
-        let t = i as f64 / fs;
-        let attack = 0.5 * (1.0 - (PI * (t / 0.020).min(1.0)).cos());
-        let env = attack * (-2.2 * t).exp();
-        let harmonics = 0.50 * (2.0 * PI * f0 * t).sin()
-            + 0.35 * (2.0 * PI * 2.0 * f0 * t).sin()
-            + 0.20 * (2.0 * PI * 3.0 * f0 * t).sin()
-            + 0.12 * (2.0 * PI * 4.0 * f0 * t).sin()
-            + 0.08 * (2.0 * PI * 5.0 * f0 * t).sin();
-        *slot = 0.60 * env * harmonics;
-    }
+    // Stage 1: Synthesize dry string note with physical attack, tension relaxation, and silent tail
+    let raw_sig = synthesize_physical_test_note(fs, f0, duration_note);
+
+    // Stage A pre-cleaning (Faraday mains-comb + sub-f0 high-pass + zero-phase boxiness relief)
+    let mut cleaner = BaseCleanHealMask::from_auto_grid(&raw_sig, f0, fs);
+    let x_healed = cleaner.process_clean(&raw_sig);
 
     // Compute Constructive Vector Layer V_mid
     let vec_layer = VectorSonorityLayer::new(fs);
-    let v_mid = vec_layer.process_v_mid(&raw_sig);
+    let v_mid = vec_layer.process_v_mid(&x_healed);
 
-    // Compute Kendall-Gerzon Diffusive Stereo Early Air V_side
+    // Compute Kendall-Gerzon Diffusive Stereo Early Air V_side (driven by x_healed + 0.5*v_mid)
     let mut stereo_air = KendallGerzonEarlyAir::new(fs, 0.40);
-    let v_side = stereo_air.process_side(&v_mid);
+    let v_side = stereo_air.process_side_coupled(&x_healed, &v_mid);
 
     let g_vec = 0.35;
-    let mut rebodied_l = vec![0.0; n_note];
-    let mut rebodied_r = vec![0.0; n_note];
-    for i in 0..n_note {
-        rebodied_l[i] = raw_sig[i] + g_vec * (v_mid[i] + v_side[i]);
-        rebodied_r[i] = raw_sig[i] + g_vec * (v_mid[i] - v_side[i]);
-    }
-
-    // Loudness normalization to match raw signal level with 6 dB headroom
-    let rms_raw = (raw_sig.iter().map(|&x| x * x).sum::<f64>() / n_note as f64).sqrt();
-    let rms_reb = (rebodied_l
-        .iter()
-        .zip(rebodied_r.iter())
-        .map(|(&l, &r)| 0.5 * (l * l + r * r))
-        .sum::<f64>()
-        / n_note as f64)
-        .sqrt();
-    let scale_reb = (rms_raw / rms_reb.max(1.0e-12)) * 0.95;
-
-    for i in 0..n_note {
-        rebodied_l[i] *= scale_reb;
-        rebodied_r[i] *= scale_reb;
-    }
+    let body_end = n_note / 2;
+    let (xh_matched, vm_matched, rebodied_l, rebodied_r, scale_reb) = stereo_air
+        .encode_stereo_loudness_matched(&raw_sig, &x_healed, &v_mid, &v_side, g_vec, body_end);
 
     // Stage 3: Soloed Vector Layer (wood and air resonance only)
     let mut solo_l = vec![0.0; n_note];
@@ -408,21 +382,13 @@ pub fn render_3stage_audition_wav(
     f.write_all(&wav_bytes)
         .map_err(|e| format!("write failed: {e}"))?;
 
-    // Audit seven gates on representative sustained frame of 2048 samples
-    let audit_n = 2048.min(n_note);
-    let mut raw_scaled = vec![0.0; audit_n];
-    let mut v_mid_scaled = vec![0.0; audit_n];
-    for i in 0..audit_n {
-        raw_scaled[i] = raw_sig[i] * scale_reb;
-        v_mid_scaled[i] = v_mid[i] * scale_reb;
-    }
-
+    // Audit all seven gates across the full 1.5 s note (body + decay + final 35 ms silent settle)
     let report = audit_seven_gates(
-        &raw_scaled,
-        &raw_scaled,
-        &rebodied_l[..audit_n],
-        &rebodied_r[..audit_n],
-        &v_mid_scaled,
+        &raw_sig,
+        &xh_matched,
+        &rebodied_l,
+        &rebodied_r,
+        &vm_matched,
         f0,
         fs,
     );
@@ -519,12 +485,12 @@ pub fn run_community_benchmark(out_dir: &str) -> Result<CommunityBenchmarkReport
     summary_md.push_str("| Gate | Name | Threshold | Status |\n|---|---|---|---|\n");
     summary_md.push_str(&format!(
         "| **Gate 1** | Anti-Tin-Can Rejection | >= -8.0 dB | **{}** |\n\
-         | **Gate 2** | Smooth Shelf Monotonicity | Prominence <= 4.5 dB | **{}** |\n\
-         | **Gate 3** | Mono Compatibility | Downmix Error < 1e-10 | **{}** |\n\
-         | **Gate 4** | Click Continuity | d2_ratio <= 1.25 | **{}** |\n\
-         | **Gate 5** | Loudness Matching | delta_RMS <= 5.0 dB | **{}** |\n\
-         | **Gate 6** | Zero Mains Hum | Faraday Rejection > 40 dB | **{}** |\n\
-         | **Gate 7** | Anti-Sine Stream Fusion | Overtones >= -24.0 dB | **{}** |\n",
+         | **Gate 2** | Smooth Shelf Anti-Ringing | Prominence <= 4.5 dB | **{}** |\n\
+         | **Gate 3** | Exact Mono Downmix & Coupling | Error <= 1e-12 & corr >= 0.90 | **{}** |\n\
+         | **Gate 4** | Click & Silent-Tail Continuity | d2_ratio <= 1.15 & tail <= -75 dBFS | **{}** |\n\
+         | **Gate 5** | Honest Loudness-Matched A/B | |delta_RMS_body| <= 0.25 dB | **{}** |\n\
+         | **Gate 6** | Zero Mains Hum Survival | <= -90 dBFS (mix) & <= -95 dBFS (v_mid) | **{}** |\n\
+         | **Gate 7** | Anti-Sine Stream Fusion | Overtones >= -24 dB & SD >= 0.35 cents | **{}** |\n",
         if gates_report.gate1_tin_can_pass {
             "PASS"
         } else {

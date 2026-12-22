@@ -17,10 +17,10 @@ pub const LAW20_MAX_CHORUSING_EXCESS_DB: f64 = -2.0;
 /// Law 20: Minimum phase-coherent correlation match (dB) against studio reference.
 pub const LAW20_MIN_COHERENCE_MATCH_DB: f64 = 6.0;
 
-/// Law 21: Lower clamp limit on micro-breathing amplitude modulation ratio.
-pub const LAW21_BREATHING_CLAMP_MIN: f64 = 0.35;
-/// Law 21: Upper clamp limit on micro-breathing amplitude modulation ratio.
-pub const LAW21_BREATHING_CLAMP_MAX: f64 = 1.85;
+/// Law 21: Lower clamp limit on micro-breathing amplitude modulation ratio (`0.45`, Eq. 624).
+pub const LAW21_BREATHING_CLAMP_MIN: f64 = 0.45;
+/// Law 21: Upper clamp limit on micro-breathing amplitude modulation ratio (`2.20`, Eq. 624).
+pub const LAW21_BREATHING_CLAMP_MAX: f64 = 2.20;
 /// Law 21: Delayed chamber body resonance bloom time constant (seconds).
 pub const LAW21_CHAMBER_BLOOM_TAU_S: f64 = 0.022;
 
@@ -116,26 +116,59 @@ impl TensionSagModel {
     }
 }
 
-/// Integrate instantaneous carrier phase sample-by-sample for harmonic `m`.
-///
-/// Accumulates `phi_m[n] = 2 * PI * sum_{k=0}^n (m * f0[k] / fs)`.
-pub fn accumulate_carrier_phase(f0_track: &[f64], harmonic: usize, fs: f64) -> Vec<f64> {
+/// Integrate instantaneous dispersive carrier phase sample-by-sample for harmonic `m`
+/// (Sec. 13.1 Eq. 619: `Phi_m[n] = 2 * pi * sum_{r=0}^n m * psi_m * f0[r] / fs`).
+pub fn accumulate_dispersive_carrier_phase(
+    f0_track: &[f64],
+    harmonic: usize,
+    psi_m: f64,
+    fs: f64,
+) -> Vec<f64> {
     if f0_track.is_empty() || fs <= 0.0 || harmonic == 0 {
         return Vec::new();
     }
+    let disp = if psi_m.is_finite() && psi_m > 0.0 {
+        psi_m
+    } else {
+        1.0
+    };
     let mut phases = Vec::with_capacity(f0_track.len());
     let mut current_phase = 0.0;
     let two_pi_over_fs = 2.0 * PI / fs;
-    let m = harmonic as f64;
+    let m_disp = (harmonic as f64) * disp;
 
     for &f0 in f0_track {
         let f = if f0.is_finite() && f0 > 0.0 { f0 } else { 0.0 };
-        current_phase += two_pi_over_fs * m * f;
-        // Wrap to [-PI, +PI] to prevent precision loss over long buffers
+        current_phase += two_pi_over_fs * m_disp * f;
         current_phase = (current_phase + PI).rem_euclid(2.0 * PI) - PI;
         phases.push(current_phase);
     }
     phases
+}
+
+/// Integrate instantaneous carrier phase sample-by-sample for harmonic `m` (`psi_m = 1.0`).
+///
+/// Accumulates `phi_m[n] = 2 * PI * sum_{k=0}^n (m * f0[k] / fs)`.
+pub fn accumulate_carrier_phase(f0_track: &[f64], harmonic: usize, fs: f64) -> Vec<f64> {
+    accumulate_dispersive_carrier_phase(f0_track, harmonic, 1.0, fs)
+}
+
+/// Law 20: Canonical PLV^3 chorus-suppression gate `G_PLV(m)` (Sec. 13.1 Eq. 624):
+/// `1.0` for `1 <= m < 7`, `PLV_anchor^3` for `m >= 7`.
+pub fn chorus_suppression_gate(harmonic: usize, plv_anchor: f64) -> f64 {
+    if harmonic == 0 {
+        return 0.0;
+    }
+    let p = if plv_anchor.is_finite() {
+        plv_anchor.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    if harmonic < LAW20_UPPER_PARTIAL_THRESHOLD_M {
+        1.0
+    } else {
+        p.powi(3)
+    }
 }
 
 /// Law 20: Upper harmonic confidence gate factor based on Phase-Locking Value (PLV).
@@ -273,6 +306,186 @@ pub fn recommended_vector_blend(
     }
 }
 
+/// Canonical instrument families for pluggable Track B physical-prior calibration (`SC-VALIDATE-01`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum InstrumentFamilyId {
+    Strings,
+    Winds,
+    Brass,
+    Keys,
+    Vocals,
+}
+
+impl InstrumentFamilyId {
+    /// Ordered table of all five supported physical-prior families.
+    pub const ALL: [Self; 5] = [
+        Self::Strings,
+        Self::Winds,
+        Self::Brass,
+        Self::Keys,
+        Self::Vocals,
+    ];
+
+    /// Stable machine-readable family identifier.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Strings => "strings",
+            Self::Winds => "winds",
+            Self::Brass => "brass",
+            Self::Keys => "keys",
+            Self::Vocals => "vocals",
+        }
+    }
+}
+
+/// Family-specific modal dispersion law (`psi_m`) governing overtone frequency ratios.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum DispersionLaw {
+    /// Stiff-string Fletcher dispersion `psi_m = sqrt((1 + B m^2) / (1 + B))`.
+    StiffString { b_stiff_nominal: f64 },
+    /// Cylindrical/conical acoustic bore with radiation end-correction factor.
+    AcousticBore { end_correction_factor: f64 },
+    /// Glottal harmonic source coupled to dynamic vocal-tract formants (`psi_m = 1.0`).
+    VocalTractFormantLocked,
+}
+
+impl DispersionLaw {
+    /// Evaluate modal dispersion factor `psi_m` for 1-based harmonic `m`.
+    pub fn psi_for_harmonic(self, m: usize) -> f64 {
+        let mf = m.max(1) as f64;
+        match self {
+            Self::StiffString { b_stiff_nominal } => {
+                let b = b_stiff_nominal.max(0.0);
+                ((1.0 + b * mf * mf) / (1.0 + b)).sqrt()
+            }
+            Self::AcousticBore {
+                end_correction_factor,
+            } => {
+                let e = end_correction_factor.clamp(0.0, 0.01);
+                1.0 - e * (mf - 1.0) / (1.0 + 0.25 * mf)
+            }
+            Self::VocalTractFormantLocked => 1.0,
+        }
+    }
+}
+
+/// Typed physical-prior calibration record per instrument family (Sec. 10.3, 13.1–13.3, Meyer 2009).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct InstrumentPhysicalPrior {
+    pub family: InstrumentFamilyId,
+    pub excitation_default: ExcitationFamily,
+    /// Nominal attack pitch sag (`cents`, positive for plucked/struck tension sag, smaller for air).
+    pub sag_cents_nominal: f64,
+    pub sag_cents_range: (f64, f64),
+    pub tau_sag_s: f64,
+    /// Bridge polarization eigenfrequency split (`Strings`/`Keys`) or column mode coupling (`cents`).
+    pub polarization_or_column_split_cents: f64,
+    /// Micro-breathing amplitude envelope ratio clamp `(min, max)`.
+    pub breathing_clamp: (f64, f64),
+    /// Three-term damping `(sigma_neg1 [Hz/s], sigma0 [1/s], sigma1 [1/s])` per Law 10 Eq. (494).
+    pub damping_three_term: (f64, f64, f64),
+    pub dispersion: DispersionLaw,
+    /// Primary Meyer (2009) upper presence formant center frequency (`Hz`).
+    pub meyer_presence_formant_hz: f64,
+    /// Secondary upper brilliance / singer's-ring formant center frequency (`Hz`).
+    pub secondary_ring_formant_hz: f64,
+    /// True only when frozen as a protected Track A regression family under `SC-VALIDATE-01`.
+    pub strings_first_baseline_frozen: bool,
+}
+
+/// Canonical 5-family Multi-Instrument Physical-Prior Registry (`Strings`, `Winds`, `Brass`, `Keys`, `Vocals`).
+pub const MULTI_INSTRUMENT_PRIORS: [InstrumentPhysicalPrior; 5] = [
+    InstrumentPhysicalPrior {
+        family: InstrumentFamilyId::Strings,
+        excitation_default: ExcitationFamily::PluckedWoodenCavity,
+        sag_cents_nominal: 14.0,
+        sag_cents_range: (4.0, 28.0),
+        tau_sag_s: 0.060,
+        polarization_or_column_split_cents: 1.9,
+        breathing_clamp: (LAW21_BREATHING_CLAMP_MIN, LAW21_BREATHING_CLAMP_MAX),
+        damping_three_term: (95.0, 1.35, 0.085),
+        dispersion: DispersionLaw::StiffString {
+            b_stiff_nominal: 1.2e-4,
+        },
+        meyer_presence_formant_hz: 958.0,
+        secondary_ring_formant_hz: 2150.0,
+        strings_first_baseline_frozen: true,
+    },
+    InstrumentPhysicalPrior {
+        family: InstrumentFamilyId::Winds,
+        excitation_default: ExcitationFamily::AirColumnReedBrass,
+        sag_cents_nominal: 3.5,
+        sag_cents_range: (0.0, 9.0),
+        tau_sag_s: 0.035,
+        polarization_or_column_split_cents: 0.45,
+        breathing_clamp: (0.60, 1.65),
+        damping_three_term: (45.0, 2.40, 0.110),
+        dispersion: DispersionLaw::AcousticBore {
+            end_correction_factor: 6.0e-4,
+        },
+        meyer_presence_formant_hz: 1800.0,
+        secondary_ring_formant_hz: 3100.0,
+        strings_first_baseline_frozen: false,
+    },
+    InstrumentPhysicalPrior {
+        family: InstrumentFamilyId::Brass,
+        excitation_default: ExcitationFamily::AirColumnReedBrass,
+        sag_cents_nominal: 4.5,
+        sag_cents_range: (0.0, 11.0),
+        tau_sag_s: 0.030,
+        polarization_or_column_split_cents: 0.55,
+        breathing_clamp: (0.58, 1.75),
+        damping_three_term: (52.0, 2.80, 0.095),
+        dispersion: DispersionLaw::AcousticBore {
+            end_correction_factor: 4.5e-4,
+        },
+        meyer_presence_formant_hz: 2160.0,
+        secondary_ring_formant_hz: 3400.0,
+        strings_first_baseline_frozen: false,
+    },
+    InstrumentPhysicalPrior {
+        family: InstrumentFamilyId::Keys,
+        excitation_default: ExcitationFamily::PluckedWoodenCavity,
+        sag_cents_nominal: 7.5,
+        sag_cents_range: (1.5, 16.0),
+        tau_sag_s: 0.048,
+        polarization_or_column_split_cents: 1.35,
+        breathing_clamp: (0.50, 1.95),
+        damping_three_term: (78.0, 0.92, 0.062),
+        dispersion: DispersionLaw::StiffString {
+            b_stiff_nominal: 3.4e-4,
+        },
+        meyer_presence_formant_hz: 1380.0,
+        secondary_ring_formant_hz: 2750.0,
+        strings_first_baseline_frozen: false,
+    },
+    InstrumentPhysicalPrior {
+        family: InstrumentFamilyId::Vocals,
+        excitation_default: ExcitationFamily::BowedWoodenPlate,
+        sag_cents_nominal: 6.0,
+        sag_cents_range: (0.0, 18.0),
+        tau_sag_s: 0.055,
+        polarization_or_column_split_cents: 0.80,
+        breathing_clamp: (0.52, 2.05),
+        damping_three_term: (38.0, 3.10, 0.130),
+        dispersion: DispersionLaw::VocalTractFormantLocked,
+        meyer_presence_formant_hz: 1300.0,
+        secondary_ring_formant_hz: 2850.0,
+        strings_first_baseline_frozen: false,
+    },
+];
+
+/// Look up the canonical physical-prior record for `family`.
+pub const fn prior_for_family(family: InstrumentFamilyId) -> &'static InstrumentPhysicalPrior {
+    match family {
+        InstrumentFamilyId::Strings => &MULTI_INSTRUMENT_PRIORS[0],
+        InstrumentFamilyId::Winds => &MULTI_INSTRUMENT_PRIORS[1],
+        InstrumentFamilyId::Brass => &MULTI_INSTRUMENT_PRIORS[2],
+        InstrumentFamilyId::Keys => &MULTI_INSTRUMENT_PRIORS[3],
+        InstrumentFamilyId::Vocals => &MULTI_INSTRUMENT_PRIORS[4],
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -392,5 +605,26 @@ mod tests {
         let blend_lo =
             recommended_vector_blend(110.0, ExcitationFamily::PluckedWoodenCavity, false);
         assert_eq!(blend_lo, 0.85);
+    }
+
+    #[test]
+    fn test_multi_instrument_physical_prior_registry_and_dispersive_phase() {
+        let expected_formants = [
+            (InstrumentFamilyId::Strings, 958.0, true),
+            (InstrumentFamilyId::Winds, 1800.0, false),
+            (InstrumentFamilyId::Brass, 2160.0, false),
+            (InstrumentFamilyId::Keys, 1380.0, false),
+            (InstrumentFamilyId::Vocals, 1300.0, false),
+        ];
+        for (fam, formant_hz, frozen) in expected_formants {
+            let p = prior_for_family(fam);
+            assert_eq!(p.family, fam);
+            assert!((p.meyer_presence_formant_hz - formant_hz).abs() < 1.0e-9);
+            assert_eq!(p.strings_first_baseline_frozen, frozen);
+            assert!(p.damping_three_term.0 > 0.0 && p.damping_three_term.1 > 0.0);
+            assert!(p.dispersion.psi_for_harmonic(5) > 0.98);
+        }
+        assert!((chorus_suppression_gate(4, 0.5) - 1.0).abs() < 1.0e-12);
+        assert!((chorus_suppression_gate(8, 0.5) - 0.125).abs() < 1.0e-12);
     }
 }

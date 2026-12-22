@@ -90,25 +90,25 @@ $$
 
 Vector injection is strictly bounded between the **Audibility Lift Floor** ($M_{\text{dB}} + 7.0\text{ dB}$) and the **Occupied-Harmonic Anti-Mud Ceiling** ($\eta_{\text{clarity}} = 0.42$), while pick scrapes are protected by a $25\text{--}45\text{ ms}$ delayed bloom envelope.
 
-### 3.5 Faraday Mains-Comb Pre-Cleaning & Sub-$f_0$ Gating (Law 24.1)
-AC power transformers operating near magnetic saturation radiate odd flux harmonics ($3 f_{\text{grid}} = 150/180\text{ Hz}$). Inductive guitar pickups differentiate flux ($V = -N \, d\Phi/dt$), providing a $+6\text{ dB/oct}$ boost that makes the 3rd harmonic $\approx 13\text{ dB}$ louder than the 60 Hz fundamental.
+### 3.5 Faraday Mains-Comb Pre-Cleaning & Sub-$f_0$ Gating (Laws 18 & 24.1)
+AC power transformers operating near magnetic saturation radiate odd flux harmonics ($3 f_{\text{grid}} = 150/180\text{ Hz}$). Inductive guitar pickups differentiate flux ($V = -N \, d\Phi/dt$), providing a $+6\text{ dB/oct}$ boost that makes the 3rd harmonic $\approx 13\text{ dB}$ louder than the 50/60 Hz fundamental.
 
-Before applying warmth shelves, SpectraCraft cascades zero-phase notches across $k \in \{1..7\}$ and applies a 4th-order Butterworth high-pass filter at $0.74 f_{0,\min}(t)$, achieving $> 49\text{ dB}$ hum rejection.
+Before applying warmth shelves, SpectraCraft auto-detects the `50/60 Hz` grid, cascades zero-phase notches across $k \in \{1..7\}$ (skipping musical overtones $m \in \{1..6\}$ within $\pm 6\%$), applies a 4th-order Butterworth high-pass filter at $0.74 f_{0,\min}(t)$, and relieves `380–570 Hz` boxiness, achieving $> 49\text{ dB}$ hum rejection.
 
-### 3.6 Strict Prohibition of Anti-Noise in Soloable Layers (Law 24.4)
+### 3.6 Strict Prohibition of Anti-Noise in Soloable Layers (Laws 19 & 24.4)
 If an additive layer embeds inverted cancellation noise ($x_{\text{healed}} - x_{\text{raw}} = -n_{\text{hum}}$), soloing the vector layer plays the inverted hum and post-gate noise bumps aloud at $-54\text{ dB}$. SpectraCraft enforces strict orthogonal separation: subtractive healing resides solely in `BaseCleanHealMask`, and `VectorSonorityLayer` is 100% constructive ($\operatorname{corr}(x_{\text{healed}}, v_{\text{mid}}) \ge 0.95$).
 
-### 3.7 Pre-Knee Multi-Harmonic Organic Capture-Tail Extrapolation (Section 15)
-When a hardware noise gate truncates a resolving note, stepping back $200\text{--}350\text{ ms}$ ahead of the gate knee captures uncorrupted overtones $m=1..6$. The synthesized release incorporates:
-- Continuous carrier phase integration with natural tension relaxation ($-3.5$ to $-5.5\text{ cents}$)
+### 3.7 Pre-Knee Multi-Harmonic Organic Capture-Tail Extrapolation (Law 24.2, Section 15)
+When a hardware noise gate truncates a resolving note, stepping back $200\text{--}350\text{ ms}$ ahead of the gate knee captures uncorrupted overtones $m=1..6$ (enforcing minimum harmonic ratio floors $|Z_m| \ge \rho_{m,\min}|Z_1|$). The synthesized release incorporates:
+- Sample-by-sample instantaneous carrier phase integration with stiff-string dispersion, natural tension relaxation ($-3.5$ to $-5.5\text{ cents}$), and decaying micro-vibrato
 - Weinreich dual-polarization bridge micro-beating ($+0.60\text{ cents}$ split, $0.75:0.25$ weights)
 - Viscoelastic overtone rolloff ($\alpha_m = \alpha_1(1 + \kappa (m-1)^{1.3})$)
-- Quadratic player phrase-release damping ($\exp(-\beta_{\text{rel}} \tau^2)$)
+- Smooth $C^3$ phrase-release damping ($\exp(-\beta_{\text{rel}} \tau^2)$)
 
 This brings resolving notes smoothly below $-79\text{ dBFS}$ without triggering auditory stream segregation.
 
-### 3.8 Kendall/Gerzon 4-Stage Diffusive All-Pass Stereo Air (Section 14.3)
-Side excitation is high-passed at $340\text{ Hz}$, tapped at prime delays ($11.3, 17.9, 26.3\text{ ms}$), and diffused through a 4-stage Schroeder/Gerzon all-pass cascade ($D_k \in \{113, 179, 251, 347\}$ samples, $|g_k| \le 0.55$). Electrical mono summing satisfies:
+### 3.8 Kendall/Gerzon 4-Stage Diffusive All-Pass Stereo Air (Law 23, Section 14.3)
+Side excitation ($x_{\text{healed}} + 0.5 v_{\text{mid}}$) is high-passed at $340\text{ Hz}$, tapped at prime early-reflection delays ($11.3, 17.9, 26.3\text{ ms}$), and diffused through a 4-stage Schroeder/Gerzon all-pass cascade ($D_k \in \{113, 179, 251, 347\}$ samples, $|g_k| \le 0.55$). Electrical mono summing satisfies:
 
 $$
 \frac{L[n] + R[n]}{2} = x_{\text{healed}}[n] + g_{\text{vec}} v_{\text{mid}}[n]
@@ -124,10 +124,10 @@ Every render must pass seven deterministic mathematical gates:
 1. **Gate 1 (Anti-Tin-Can Full-Range Self-Sufficiency)**: $E_{\text{dB}}(v_{\text{mid}}, 200..600\text{ Hz}) - E_{\text{dB}}(v_{\text{mid}}, 1400..4500\text{ Hz}) \ge -8.0\text{ dB}$.
 2. **Gate 2 (Smooth Shelf / Anti-Resonant-Ring)**: Transfer prominence across $300..6000\text{ Hz} \le 4.5\text{ dB}$.
 3. **Gate 3 (Exact Mono Downmix & Constructive Coupling)**: $\max |0.5(L+R) - (x_{\text{healed}} + g_{\text{vec}} v_{\text{mid}})| \le 10^{-12}$ and $\operatorname{corr}(x_{\text{healed}}, v_{\text{mid}}) \ge 0.90$.
-4. **Gate 4 (Sample-Level Click & Silent-Tail Continuity)**: $\max |\Delta^2 L| \le 1.15 \max |\Delta^2 x_{\text{raw}}|$ and tail boundary $\text{RMS} \le -75\text{ dBFS}$.
+4. **Gate 4 (Sample-Level Click & Silent-Tail Continuity)**: $\max(\max|\Delta^2 L|, \max|\Delta^2 R|) \le 1.15 \max |\Delta^2 x_{\text{raw}}|$ and final $35\text{ ms}$ boundary $\text{RMS} \le -75.0\text{ dBFS}$.
 5. **Gate 5 (Honest Loudness-Matched A/B)**: $|\text{RMS}_{\text{dB}}(\frac{L+R}{2}\big|_{\text{body}}) - \text{RMS}_{\text{dB}}(x_{\text{raw}}\big|_{\text{body}})| \le 0.25\text{ dB}$.
-6. **Gate 6 (Zero Mains Hum Survival)**: Tail grid harmonics $k f_{\text{grid}} \le -90\text{ dBFS}$.
-7. **Gate 7 (Anti-Sine-Drone Stream-Fusion)**: $E_{\text{dB}}(2f_0..4f_0) - E_{\text{dB}}(f_0) \ge -24.0\text{ dB}$ and $\text{SD}_{\text{cents}} \ge 0.35\text{ cents}$.
+6. **Gate 6 (Zero Mains Hum Survival)**: Sub-fundamental tail grid harmonics ($k f_{\text{grid}} < 0.78 f_0$) $\le -90.0\text{ dBFS}$ in downmix and $\le -95.0\text{ dBFS}$ in solo $v_{\text{mid}}$.
+7. **Gate 7 (Anti-Sine-Drone Stream-Fusion)**: $E_{\text{dB}}(2f_0..4f_0) - E_{\text{dB}}(f_0) \ge -24.0\text{ dB}$, pitch micro-relaxation $\text{SD}_{\text{cents}} \ge 0.35\text{ cents}$, and monotonic solo $v_{\text{mid}}$ tail decay ($\Delta\text{RMS}_{250\text{ms}} \le +0.5\text{ dB}$).
 
 ---
 
@@ -135,10 +135,10 @@ Every render must pass seven deterministic mathematical gates:
 
 | Discovery / Law | Metric | SpectraCraft Result | Prior Baseline / Negative Control |
 |---|---|---|---|
-| **Law 24.1 (Faraday Hum)** | 180 Hz rejection | **49.54 dB** | 0.0 dB (single 60 Hz notch leaves -41 dB hum) |
-| **Laws 19 & 23 (Vector Layer)** | Correlation & Body Margin | **corr = 0.9652, +12.9 dB** | -19.0 dB margin (1979 exciter fails Gate 1) |
-| **Law 14.3 (Stereo Air)** | Mono downmix error | **2.78e-17** | Comb filtering notches in traditional delays |
-| **Laws 18 & 24.2 (Tail Extrap)** | Overtone-to-$f_0$ ratio | **-6.39 dB (Fused)** | -83.7 dB (Post-knee single-sine drone) |
+| **Laws 18 & 24.1 (Faraday Hum)** | 180 Hz rejection | **49.54 dB** | 0.0 dB (single 60 Hz notch leaves -41 dB hum) |
+| **Laws 19, 23 & 24.4 (Vector Layer)** | Correlation & Body Margin | **corr = 0.9652, +12.9 dB** | -19.0 dB margin (1979 exciter fails Gate 1) |
+| **Section 14.3 / Law 23 (Stereo Air)** | Mono downmix error | **2.78e-17** | Comb filtering notches in traditional delays |
+| **Law 24.2 / Sec. 15 (Tail Extrap)** | Overtone-to-$f_0$ ratio | **-6.39 dB (Fused)** | -83.7 dB (Post-knee single-sine drone) |
 | **Law 15 (Track Learner)** | Gapped track MAE | **0.95 dB** | 29.29 dB (Unregularized ML divergence) |
 | **Law 8 (Complex AR3)** | Beating false alarm rate | **0.0% (0/160)** | 84.3% FA rate for log-dB thresholding |
 | **Law 14 (Neural Phase Smear)** | Jitter detection rate | **100.0% (120/120)** | 0% false alarms on tube overdrive or chorus |

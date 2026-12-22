@@ -80,31 +80,38 @@ fn main() {
                 let initial_wav_for_window = initial_wav.clone();
                 let sink_for_app = Arc::clone(&shutdown_sink);
 
-                let window_handle = cx
-                    .open_window(
-                        WindowOptions {
-                            window_bounds: Some(WindowBounds::Windowed(bounds)),
-                            titlebar: Some(TitlebarOptions {
-                                title: Some("SpectraCraft — Native GPUI Workstation".into()),
-                                ..Default::default()
-                            }),
-                            focus: true,
+                let window_handle = match cx.open_window(
+                    WindowOptions {
+                        window_bounds: Some(WindowBounds::Windowed(bounds)),
+                        titlebar: Some(TitlebarOptions {
+                            title: Some("SpectraCraft — Native GPUI Workstation".into()),
                             ..Default::default()
-                        },
-                        move |_window, cx| {
-                            cx.new(|cx| {
-                                let mut app = SpectraCraftGpuiApp::new(cx);
-                                app.attach_shutdown_sink(Arc::clone(&sink_for_app));
-                                if let Some(wav_path) = initial_wav_for_window {
-                                    app.open_wav_path(wav_path, cx);
-                                } else if load_reference {
-                                    app.load_builtin_reference(cx);
-                                }
-                                app
-                            })
-                        },
-                    )
-                    .expect("failed to open SpectraCraft GPUI workstation window");
+                        }),
+                        focus: true,
+                        ..Default::default()
+                    },
+                    move |_window, cx| {
+                        cx.new(|cx| {
+                            let mut app = SpectraCraftGpuiApp::new(cx);
+                            app.attach_shutdown_sink(Arc::clone(&sink_for_app));
+                            if let Some(wav_path) = initial_wav_for_window {
+                                app.open_wav_path(wav_path, cx);
+                            } else if load_reference {
+                                app.load_builtin_reference(cx);
+                            }
+                            app
+                        })
+                    },
+                ) {
+                    Ok(handle) => handle,
+                    Err(err) => {
+                        eprintln!(
+                            "SpectraCraft GPUI error: failed to open workstation window: {err}"
+                        );
+                        cx.quit();
+                        return;
+                    }
+                };
 
                 let weak_app = window_handle.entity(cx).ok().map(|e| e.downgrade());
                 cx.on_window_closed(move |cx, _window_id| {

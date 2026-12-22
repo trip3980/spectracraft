@@ -48,13 +48,13 @@ Open `./community-showcase-out/constructive_rebodying_audition_3stage.wav` to li
 SpectraCraft bridges Google Magenta's Differentiable Digital Signal Processing (DDSP) line of inquiry into real-time, zero-hallucination causal physics:
 
 1. **Failure of Pitch Trackers on Polyphony & Bleed $\to$ Deterministic Multi-Harmonic Tomography**:
-   DDSP f0 pitch estimators (CREPE/SPICE) catastrophically fail on microtonal bends, polyphony, and bleed. SpectraCraft employs two-way coupled string-bridge ODEs with closed-form analytic solutions (Laws 8 & 18).
+   DDSP $f_0$ pitch estimators (CREPE/SPICE) catastrophically fail on microtonal bends, polyphony, and bleed. SpectraCraft employs complex AR(3) phasor recurrence (`Law 8`) and two-way coupled string-bridge admittance tomography (`Law 11`) with closed-form analytic solutions.
 2. **Single-Clip ML Divergence $\to$ Intra-Track Tikhonov Physical Self-Supervision**:
-   Replaces fragile supervised neural training with self-supervised Tikhonov regularized inversion (Laws 17 & 20) with condition numbers strictly bounded $< 100$.
+   Replaces fragile supervised neural training with self-supervised Tikhonov regularized physical residual learning (`Law 15`) achieving $< 1.0\text{ dB}$ MAE on sparse gapped clips without external corpora.
 3. **One-Way EQ Filters $\to$ Bidirectional Bridge Decay-Drawdown**:
-   Captures the non-linear double-exponential split between prompt attack and aftersound sustain (Weinreich 1977).
+   Captures the non-linear double-exponential split and OLS decay-acceleration slope ($\kappa \ge 0.25$) between prompt attack and aftersound sustain (Weinreich 1977; `Law 11`).
 4. **HAAS Delay Comb Filtering $\to$ 4-Stage Orthogonal Kendall/Gerzon Diffusive All-Pass Air**:
-   Guarantees $\frac{1}{2}(L + R) \equiv x_{\text{healed}} + g_{\text{vec}} \cdot v_{\text{mid}}$ with zero spectral comb notch attenuation.
+   Guarantees $\frac{1}{2}(L + R) \equiv x_{\text{healed}} + g_{\text{vec}} \cdot v_{\text{mid}}$ (`Laws 19, 23 & 24.4`; Section 14.3) with zero spectral comb notch attenuation ($< 10^{-12}$ mono downmix error).
 
 #### Core Literature & Research Treatises
 - **[`WHITEPAPER.md`](./WHITEPAPER.md)** — *Beyond Black-Box Audio: Causal Acoustic Physics and Constructive Vector Re-Bodying* (Comprehensive publication whitepaper covering Sections 10–16).
@@ -131,6 +131,7 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 ├── include/
 │   └── spectracraft_plugin.h          # C99/C++11 ABI header for VST3, AUv3, AAX, CLAP, and JUCE DAW plugin bridges
 ├── apps/spectracraft-gpui/            # Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; opt-in member, Rust 1.100.0)
+├── research/spectracraft-causal-lab/  # Isolated Track B Causal Acoustic Physics & Constructive Vector Re-Bodying Lab (Laws 1–24; standalone workspace)
 ├── package.json                       # Zero-dependency Cargo & SOURCE-SHA256.json task helper scripts (no web or TypeScript build)
 ├── src-tauri/                         # Tauri 2 mobile-only packaging shell (Android & iOS; excluded from root Cargo workspace)
 │   ├── Cargo.toml                     # Standalone crate linking spectracraft-mono (default-features = false)

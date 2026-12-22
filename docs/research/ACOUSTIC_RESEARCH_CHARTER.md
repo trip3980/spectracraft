@@ -4,9 +4,9 @@
 >
 > **Authority:** This canonical research record preserves the scientific questions, permanent principle links (`B1`–`B11` in [`../../SPECTRACRAFT_BIBLE.md`](../../SPECTRACRAFT_BIBLE.md#permanent-research-and-reconstruction-principles-b1b11)), mathematical controls, pilot evidence, experimental protocols, prior-art obligations, limitations, and execution order so any future session can resume without chat history. Production architecture authority remains in [`../../SPECTRACRAFT_SPEC.md`](../../SPECTRACRAFT_SPEC.md).
 
-- **Active checkpoint pointer:** [`../audio-integration/STATUS.json`](../audio-integration/STATUS.json) & [`../audio-integration/RECALL.md`](../audio-integration/RECALL.md)
+- **Active checkpoint pointer:** [`../../STATE.json`](../../STATE.json)
 - **Experiment registry:** [`EXPERIMENT_REGISTRY.json`](EXPERIMENT_REGISTRY.json)
-- **Living roadmap:** [`../audio-integration/LIVING_ROADMAP.md`](../audio-integration/LIVING_ROADMAP.md)
+- **Mathematical specification:** [`../MATH_SPEC.md`](../MATH_SPEC.md)
 - **Protected regressions:** [`../audio-integration/PROTECTED_REGRESSION_REGISTRY.md`](../audio-integration/PROTECTED_REGRESSION_REGISTRY.md)
 - **Verification matrix:** [`../audio-integration/VERIFICATION_MATRIX.md`](../audio-integration/VERIFICATION_MATRIX.md)
 - **Provisional publication title:** *Deterministic Acoustic Reconstruction Through Adaptive Harmonic Evolution, Excitation Classification, and Stochastic Texture Resynthesis*

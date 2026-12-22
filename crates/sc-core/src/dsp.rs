@@ -1,12 +1,16 @@
-//! Shared native analysis primitives. No source samples are retained in packets.
+//! Deterministic spectral, filter, and PRNG primitives (`docs/MATH_SPEC.md` §0).
+//! Invariants: zero source PCM retention; zero non-test `.unwrap()`/`.expect()`.
+
 use rustfft::{num_complex::Complex, FftPlanner};
 use std::f64::consts::TAU;
+
 pub fn hann(n: usize) -> Vec<f64> {
     let denom = n.saturating_sub(1).max(1) as f64;
     (0..n)
         .map(|i| 0.5 - 0.5 * (TAU * i as f64 / denom).cos())
         .collect()
 }
+
 pub fn median(x: &[f64]) -> f64 {
     if x.is_empty() {
         return 0.;
@@ -15,6 +19,7 @@ pub fn median(x: &[f64]) -> f64 {
     v.sort_by(f64::total_cmp);
     (v[v.len() / 2] + v[(v.len() - 1) / 2]) * 0.5
 }
+
 pub fn interp(x: &[f64], t: f64) -> f64 {
     if x.is_empty() {
         return 0.;
@@ -26,6 +31,7 @@ pub fn interp(x: &[f64], t: f64) -> f64 {
     let j = (i + 1).min(x.len() - 1);
     x[i] + (x[j] - x[i]) * (t - i as f64).clamp(0., 1.)
 }
+
 pub fn centered(x: &[f32], center: usize, n: usize) -> Vec<f64> {
     (0..n)
         .map(|i| {
@@ -37,14 +43,17 @@ pub fn centered(x: &[f32], center: usize, n: usize) -> Vec<f64> {
         })
         .collect()
 }
+
 pub fn rms(x: &[f64]) -> f64 {
     (x.iter().map(|v| v * v).sum::<f64>() / x.len().max(1) as f64).sqrt()
 }
+
 pub fn peaks(x: &[f64]) -> Vec<usize> {
     (1..x.len().saturating_sub(1))
         .filter(|&i| x[i] > x[i - 1] && x[i] >= x[i + 1])
         .collect()
 }
+
 pub fn refined_bin(x: &[f64], i: usize) -> f64 {
     let (a, b, c) = (
         x[i - 1].max(1e-20).ln(),
@@ -53,7 +62,9 @@ pub fn refined_bin(x: &[f64], i: usize) -> f64 {
     );
     i as f64 + (0.5 * (a - c) / (a - 2. * b + c).min(-1e-10)).clamp(-0.5, 0.5)
 }
+
 pub struct Random(u64);
+
 impl Random {
     pub fn new(seed: u64) -> Self {
         Self(seed)
@@ -69,6 +80,7 @@ impl Random {
         (-2. * self.uniform().max(1e-16).ln()).sqrt() * (TAU * self.uniform()).cos()
     }
 }
+
 pub fn spectrum(x: &[f64], window: &[f64], n: usize) -> Vec<f64> {
     let mut a = vec![Complex::new(0., 0.); n];
     for ((a, x), w) in a.iter_mut().zip(x).zip(window) {
@@ -79,7 +91,6 @@ pub fn spectrum(x: &[f64], window: &[f64], n: usize) -> Vec<f64> {
 }
 
 /// Bilinear-transform Butterworth bandpass, direct form II in f64.
-/// Zeros at DC/Nyquist, analog prototype poles mapped through the bandpass.
 pub fn bandpass(x: &[f64], rate: u32, low: f64, high: f64, order: usize) -> Vec<f64> {
     if x.is_empty()
         || order == 0
@@ -165,13 +176,12 @@ pub fn bandpass(x: &[f64], rate: u32, low: f64, high: f64, order: usize) -> Vec<
         .collect()
 }
 
-/// PCG XSL RR 128/64 with the four-word SeedSequence expansion used by the
-/// retired experiments. Uniform stream checked against upstream NumPy vectors.
-/// Normal draws elsewhere deliberately retain the separately documented RNG.
+/// PCG XSL RR 128/64 with four-word SeedSequence expansion.
 pub struct ReferenceRandom {
     state: u128,
     increment: u128,
 }
+
 impl ReferenceRandom {
     pub fn new(seed: u64) -> Self {
         fn hash(mut x: u32, c: &mut u32) -> u32 {
@@ -237,6 +247,7 @@ impl ReferenceRandom {
         (self.raw() >> 11) as f64 / (1u64 << 53) as f64
     }
 }
+
 #[cfg(test)]
 mod reference_rng_tests {
     #[test]

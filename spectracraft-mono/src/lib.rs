@@ -2,21 +2,18 @@ pub mod acoustic_math;
 pub mod acoustics_physics;
 pub mod app_jobs;
 pub mod app_session;
-pub mod attack_guard;
 pub mod baseline_repeatability;
 #[cfg(feature = "bench")]
 pub mod bench;
 pub mod capture;
-pub mod continuation;
 pub mod cue_passes;
 pub mod daw_bridge;
-pub mod digest;
-pub mod dsp;
 pub mod edge;
 pub mod figures;
 pub mod gap;
 pub mod harmonic;
 pub mod layers;
+pub use sc_core::{attack_guard, continuation, digest, dsp};
 pub mod masked;
 pub mod measured_harmonics;
 pub mod metrics;
@@ -703,5 +700,32 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reexported_continuation_matches_qa_continuation_score() {
+        let rate = 44_100_u32;
+        let x: Vec<f32> = (0..rate)
+            .map(|i| {
+                let t = f64::from(i) / f64::from(rate);
+                let env = if t >= 0.5 {
+                    (-(t - 0.5) / 0.045).exp()
+                } else {
+                    1.0
+                };
+                (env * (0.12 * (TAU * 560.0 * t).sin() + 0.07 * (TAU * 1110.0 * t + 0.2).cos()))
+                    as f32
+            })
+            .collect();
+        let cut = (0.58 * f64::from(rate)) as usize;
+        let modes = continuation::extract(&x[..cut], rate).unwrap();
+        let a = continuation::generate(&modes, rate, 0.12, 714, true).unwrap();
+        let score = crate::qa::continuation_score(&x[cut..cut + a.len()], &a, rate).unwrap();
+        assert!(
+            score["magnitude_error_relative_to_silence_db"]
+                .as_f64()
+                .unwrap()
+                < -20.0
+        );
     }
 }
