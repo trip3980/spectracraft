@@ -26,3 +26,9 @@
 6. CANONICAL REPOSITORY & MITNC-1.0 LICENSING:
    - Canonical repository URL is `https://github.com/trip3980/spectracraft` (never rewrite external third-party git dependency URLs such as `https://github.com/storytold/craft-libs` or `https://github.com/zed-industries/zed`).
    - All first-party SpectraCraft source code, mathematical specifications, prose, benchmarks, and configurations are governed exclusively by the **MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`)** in root `LICENSE` (`license-file = "LICENSE"` / `publish = false` in Cargo manifests).
+
+7. UNIFIED `sc_instruments::book_priors` AUTHORITY (THREE-WAY SEPARATION):
+   - `crates/sc-instruments/src/book_priors/` (`CATALOG_204` + `solvers.rs` + `bridge_legacy_studio_source`) is the **single authoritative physical-instrument and vocal book-knowledge engine** across all 204 selectable instruments, maker models, piano scales, pickup wirings, woodwinds, brass, organs, tuned percussion, and human vocal archetypes.
+   - Future `sc-reperform` analysis, pitch/inharmonicity solvers, non-integer partial trackers, Law-23 Constructive Vector Re-Bodying target projections, and GPUI instrument pickers MUST consume `sc_instruments::book_priors` (using `bridge_legacy_studio_source` to upgrade legacy hints).
+   - `crates/sc-instruments/src/studio_catalog.rs` remains scoped strictly to virtual capture rooms, 972 microphones, 32 surface absorption materials, and 6-band 3D image-source reflections; legacy `source-profiles-138.json` entries stay for backward compatibility only and never override `book_priors`.
+   - `crates/sc-instruments/src/reference_profiles.rs` remains scoped strictly to legacy gentle UI tone-character slider hints and never competes with `book_priors`.

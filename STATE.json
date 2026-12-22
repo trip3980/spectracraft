@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "active_block": "POST_SLICE_3_GITHUB_HYGIENE_AND_BUGFIX_VERIFIED",
-  "updated_at": "2026-12-21T21:21:32-08:00",
+  "active_block": "SC_INSTRUMENTS_UNIFIED_BOOK_PRIORS_204_VERIFIED",
+  "updated_at": "2026-12-21T22:05:34-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -121,9 +121,19 @@
         "reexported_from_spectracraft_mono": true
       },
       "crates/sc-instruments": {
-        "lines": 7478,
-        "unit_tests_passed": 34,
+        "lines": 9090,
+        "unit_tests_passed": 36,
+        "authoritative_physical_prior_engine": "sc_instruments::book_priors (CATALOG_204 + solvers.rs + bridge_legacy_studio_source)",
+        "book_priors_count": 204,
+        "book_priors_families": 9,
+        "book_priors_piano_models": 19,
+        "legacy_three_way_separation": {
+          "book_priors": "sole authoritative physical-instrument and vocal book-knowledge engine (204 instruments, dispersion laws, solvers, Law-23 targets)",
+          "studio_catalog": "virtual capture room, 972 microphones, 32 surface absorption materials, 6-band 3D image-source reflections (legacy source-profiles-138.json never overrides book_priors)",
+          "reference_profiles": "legacy gentle UI tone-character slider hints only"
+        },
         "modules": [
+          "book_priors",
           "studio_catalog",
           "acoustics_physics",
           "acoustic_math",
@@ -158,7 +168,9 @@
     "Hardened temporary directory and DAW staging directory creation (`spectracraft-mono/src/bin/spectracraft-qa.rs` and `spectracraft-mono/src/daw_bridge.rs`) to use exclusive `DirBuilder` with owner-only `0700` Unix permissions, verified live on `/tmp/sc-blind-replay-*` (`MODE=700`).",
     "Aligned `.github/workflows/desktop-ci.yml` to include `-p sc-instruments` in core `cargo check` and `cargo clippy` gates and to pass absolute `$GITHUB_WORKSPACE/...` `--config` paths to `cargo-deny 0.22.3` (`advisories ok, bans ok, licenses ok, sources ok` verified across `--workspace`, `spectracraft-mono --all-features`, and `src-tauri`).",
     "Updated `SECURITY.md` and `scripts/preview-status.mjs` (adding `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer` response headers, `crates/sc-*` entries, and `--manifest-path apps/spectracraft-gpui/Cargo.toml` commands).",
-    "Completed pre-GitHub vulnerability, bug, dead-code, dependency, and hygiene pass: fixed `preflight.rs` GPUI `--manifest-path` invocation, hardened `update_manager.rs` staging dir creation to exclusive Unix `0700` and updated User-Agent to `trip3980/spectracraft`, repaired `src-tauri/src/lib.rs` `get_help_doc` targets (`docs/MATH_SPEC.md`, `.agents/AGENTS.md`, `STATE.json`), gitignored 65.3 MiB of regenerable SVG spectrograms (`artifacts/rev22-listening/**/*.svg`, `artifacts/repeat-baseline/`), and fixed 20 broken links across active docs (remaining 5 are inside vendored `.agents/skills/dimensional-analysis/SKILL.md`)."
+    "Completed pre-GitHub vulnerability, bug, dead-code, dependency, and hygiene pass: fixed `preflight.rs` GPUI `--manifest-path` invocation, hardened `update_manager.rs` staging dir creation to exclusive Unix `0700` and updated User-Agent to `trip3980/spectracraft`, repaired `src-tauri/src/lib.rs` `get_help_doc` targets (`docs/MATH_SPEC.md`, `.agents/AGENTS.md`, `STATE.json`), gitignored 65.3 MiB of regenerable SVG spectrograms (`artifacts/rev22-listening/**/*.svg`, `artifacts/repeat-baseline/`), and fixed 20 broken links across active docs (remaining 5 are inside vendored `.agents/skills/dimensional-analysis/SKILL.md`).",
+    "Added unified `sc_instruments::book_priors` (`mod.rs`, `solvers.rs`, `catalog_204.rs`): 204 selectable physical instrument and vocal priors across 9 families, 19 Rigaud-Fletcher/Railsback piano scale models, UIowa Steinway Model B anchors, Fant/Sundberg/Prame/Titze vocal solvers, Zollner/Lemme pickup RLC, Topfer organ scaling, Law-23 target projection, and `bridge_legacy_studio_source`. Recorded three-way separation in `.agents/AGENTS.md` without modifying `spectracraft-mono/src/*` or `spectracraft-mono/SOURCE-SHA256.json`.",
+    "Completed post-`book_priors` vulnerability, bug, dead-code, dependency, and GitHub-hygiene pass: fixed `bridge_legacy_studio_source` branch ordering for real `source-profiles-138.json` IDs (`rhodes`, `wurlitzer`, `clavinet`, `electric_grand`, `harpsichord`, `hammond`, `organ`, `upright`, `pedal_harp`, `violin_bass`, `bass_clarinet`, `alto_sax`, `english_horn`), added `is_finite()` / positive-rate guards across `book_priors/solvers.rs`, updated 2 stale `SPECTRACRAFT_SPEC.md` doc references in `acoustics_physics.rs` to `docs/MATH_SPEC.md`, formatted `book_priors/` with `cargo fmt`, and verified `sc-instruments` (36/36 tests, `cargo fmt --check`, `cargo clippy --no-deps -- -D warnings`, 0 `.py`/`.ipynb`/secrets/strays, 204 unique catalog entries)."
   ],
   "orthogonal_verification": {
     "deterministic_repeatability": {

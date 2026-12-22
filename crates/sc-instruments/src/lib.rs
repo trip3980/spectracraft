@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod acoustic_math;
 pub mod acoustics_physics;
+pub mod book_priors;
 pub mod reference_profiles;
 pub mod shape_profile;
 pub mod studio_catalog;

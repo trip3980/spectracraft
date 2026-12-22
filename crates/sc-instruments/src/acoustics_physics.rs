@@ -2,7 +2,7 @@
 //! Peer-reviewed acoustic physics & DSP models for SpectraCraft.
 //!
 //! Pure Rust, deterministic, zero runtime network access, and zero external
-//! training dependencies. Every equation preserves `SPECTRACRAFT_SPEC.md`
+//! training dependencies. Every equation preserves `docs/MATH_SPEC.md`
 //! invariants: published reference parameters are never invented when missing,
 //! and bypassed stages remain bit-identical pass-throughs.
 //!
@@ -90,7 +90,7 @@ pub fn air_absorption_amplitude_6band(dist_m: f64, temp_c: f64, rel_humidity_pct
 /// model (Allard & Atalla 2009).
 ///
 /// Returns `None` if any required Biot-JCA physical parameter or thickness is missing,
-/// strictly upholding `SPECTRACRAFT_SPEC.md` Section 10 (never invent missing measurements).
+/// strictly upholding `docs/MATH_SPEC.md` (never invent missing measurements).
 pub fn jca_reflection_magnitude(
     freq_hz: f64,
     incidence_rad: f64,
