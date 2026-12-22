@@ -2796,8 +2796,9 @@ fn read_scoped_media(
 #[tauri::command(rename_all = "camelCase")]
 fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {
     let (title, rel_path) = match doc_id.trim() {
-        "spec" => ("SpectraCraft Architecture Spec", "SPECTRACRAFT_SPEC.md"),
-        "bible" => ("SpectraCraft Engineering Bible", "SPECTRACRAFT_BIBLE.md"),
+        "spec" | "math-spec" => ("SpectraCraft Math Spec (Laws 1–24)", "docs/MATH_SPEC.md"),
+        "bible" | "agents" => ("SpectraCraft Governance & Rules", ".agents/AGENTS.md"),
+        "state" => ("SpectraCraft Verification State", "STATE.json"),
         "readme" => ("SpectraCraft README", "README.md"),
         "craft-libs" => ("craft-libs Maintenance", "CRAFT_LIBS_MAINTENANCE.md"),
         "design-contract" => (

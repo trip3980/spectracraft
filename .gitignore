@@ -62,5 +62,7 @@ __pycache__/
 public/assets/aistudio/
 community-showcase-out/
 artifacts/track-b/
+artifacts/repeat-baseline/
+artifacts/rev22-listening/**/*.svg
 research/spectracraft-causal-lab/*-verification.json
 

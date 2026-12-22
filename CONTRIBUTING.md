@@ -12,7 +12,7 @@ Thank you for helping improve **SpectraCraft**. Please read the authoritative sy
    - All DSP, Stage 1 persistent-state physics, additive re-pick, continuous pitch bends, blind Before/After reporting, session/revision ledgers, and DAW plugin hosting live strictly in `spectracraft-mono/`.
    - Native shells stay thin Rust control/viewer surfaces over `spectracraft-mono`: `apps/spectracraft-gpui/` is the sole native desktop (Windows/Linux/macOS) and `src-tauri/` is mobile-only packaging (Android/iOS, excluded from root workspace). Never add or re-introduce browser, React, Express, or TypeScript surfaces.
 3. **Dependency Tree Isolation (`SC-WORKSPACE-01`)**:
-   - `apps/spectracraft-gpui/` is an opt-in workspace member sharing the single root `Cargo.lock` while `default-members = ["spectracraft-mono"]` ensures plain `cargo` commands never pull GPUI.
+   - `crates/sc-core`, `crates/sc-reperform`, `crates/sc-instruments`, and `spectracraft-mono` form the headless root workspace; `apps/spectracraft-gpui/`, `src-tauri/`, and `research/spectracraft-causal-lab/` live in `[workspace] exclude` so plain `cargo` commands never pull GPUI or windowing dependencies.
    - Core, DAW plugin-host (`spectracraft-mono --no-default-features --features plugin-ffi`), CLI, and mobile (`src-tauri/`) dependency trees MUST remain 100% free of `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, and `rfd` (enforced by the CI `cargo tree` isolation gate).
 4. **Zero Original PCM Leakage & Blind Reporting**:
    - Never blend original input PCM into Stage 1–5 outputs or pass reference audio into the blind Before/After analyzers.

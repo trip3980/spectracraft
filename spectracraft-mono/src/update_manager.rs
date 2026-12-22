@@ -641,6 +641,15 @@ impl StagedWorkspace {
             std::process::id()
         ));
         let crate_dir = root.join("spectracraft-mono");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            std::fs::DirBuilder::new().mode(0o700).create(&root)?;
+        }
+        #[cfg(not(unix))]
+        {
+            std::fs::DirBuilder::new().create(&root)?;
+        }
         std::fs::create_dir_all(&crate_dir)?;
 
         let root_toml_path = if let Some(root_toml) = patched_root_toml {
@@ -768,7 +777,7 @@ fn query_crates_io_latest_stable(crate_name: &str) -> Option<String> {
             "--max-time",
             "3",
             "-H",
-            "User-Agent: SpectraCraft-UpdateCheck/0.1 (storytold/spectracraft)",
+            "User-Agent: SpectraCraft-UpdateCheck/0.1 (trip3980/spectracraft)",
             &url,
         ])
         .output()

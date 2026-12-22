@@ -12,16 +12,12 @@ The current handoff is a proposal and implementation instruction package. No new
 
 | Document | Responsibility |
 | --- | --- |
-| Existing root specification, Bible, project instructions, platform guide, and audit ledger | Governing architecture and current project obligations |
-| [RECALL.md](RECALL.md) | Compact restart context and next action |
-| [STATUS.json](STATUS.json) | Machine-readable progress, decisions, and evidence references |
+| Existing governance, math spec, platform guide, and live state ledger | [`.agents/AGENTS.md`](../../.agents/AGENTS.md), [`docs/MATH_SPEC.md`](../MATH_SPEC.md), [`STATE.json`](../../STATE.json) |
 | [INTEGRATION_SPEC.md](INTEGRATION_SPEC.md) | Required behavior and architecture boundaries |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Six ordered phases with files, acceptance, and rollback |
 | [DEPENDENCY_DECISIONS.md](DEPENDENCY_DECISIONS.md) | Existing primitives, research references, and excluded integration routes |
 | [VERIFICATION_MATRIX.md](VERIFICATION_MATRIX.md) | Concrete checks and evidence requirements |
 | [SOURCES.md](SOURCES.md) | Commit-pinned repository evidence and primary research references |
-| [Google AI Studio prompt](../../GOOGLE_AI_STUDIO_PROMPT.md) | Complete initial implementation instruction |
-| [Apply instructions](../../APPLY_INSTRUCTIONS.md) | Import, merge, and resume workflow |
 
 ## Meaning of unified Rust integration
 
@@ -31,9 +27,9 @@ A capability counts as integrated when the actual application calls the implemen
 
 ## Document authority and maintenance
 
-The canonical `SPECTRACRAFT_SPEC.md` and current project rules remain authoritative. These documents add proposed `SC-LIB-*` requirements without replacing existing `SC-*` requirements. The user has explicitly selected native Rust implementation for this work.
+The canonical `.agents/AGENTS.md`, `docs/MATH_SPEC.md`, and live Rust source files remain authoritative. These documents add proposed `SC-LIB-*` requirements without replacing existing `SC-*` requirements. The user has explicitly selected native Rust implementation for this work.
 
-Update `RECALL.md` and `STATUS.json` together after meaningful progress. Record source inspection separately from executed checks. Keep historical evidence, identify superseded outcomes, and revalidate affected behavior after relevant code, configuration, dependency, or fixture changes.
+Update `STATE.json` after meaningful progress. Record source inspection separately from executed checks. Keep historical evidence, identify superseded outcomes, and revalidate affected behavior after relevant code, configuration, dependency, or fixture changes.
 
 ## First task
 

@@ -103,7 +103,7 @@ Aggregate phase PASS requires successful evidence for the phase's required scope
 
 ## Current recorded snapshot (`record_revision: 11` — 2026-12-02)
 
-Authoritative structured evidence lives in [`STATUS.json`](STATUS.json) and [`RECALL.md`](RECALL.md) (`record_revision: 11`), with audit history in [`/AUDIT_PROGRESS.md`](../../AUDIT_PROGRESS.md):
+Historical snapshot originally recorded in `STATUS.json` / `RECALL.md` (`record_revision: 11`) and `AUDIT_PROGRESS.md` (superseded by live [`STATE.json`](../../STATE.json)):
 
 - **Automated Linux `x86_64` checks (`PASS` — engineering/unit/headless scope; fresh vs. imported runs strictly separated)**:
   - **Freshly executed in `record_revision: 11` (`rustc 1.100.1`)**: `cargo fmt --all -- --check` (`exit 0`), `spectracraft-mono` Clippy `-D warnings` on `loudness` and `plugin-ffi` (`exit 0`), `source_qualification` (`8/8 PASS`, incl. 3 new controls & monophonic chordal non-support check), `reperform` (`11/11 PASS`, incl. `semitone_legato_pulloff_splits_without_breaking_continuous_slide`), `plugin_host` (`7/7 PASS`) + UI-free `cargo tree` (`exit 0`, forbidden-UI grep `exit 1` with `0` matches), `native_audio_integration --features loudness` (`7/7 PASS` incl. child-process `V04`), `solo_instrument_verification` (`3/3 PASS` non-ignored + **`1/1 PASS`** `--ignored` `controlled_solo_instrument_real_archive_verification` against David Monniaux electric guitar `Slow_solo_20110108_ch0_mono.wav`), `spectracraft-qa` release build (`--no-default-features --features loudness`, `exit 0`), and `SOURCE-SHA256.json` (`69/69`, SHA-256 `13f0a8073ce1457ef4b315703238d18066f997faa45287acc2120e51073ea049` — file-digest consistency only, not runtime correctness) verified via both `node scripts/verify-source-manifest.mjs` and `spectracraft-qa verify-source` (`exit 0`).
@@ -122,7 +122,7 @@ Authoritative structured evidence lives in [`STATUS.json`](STATUS.json) and [`RE
 
 ## Current recorded snapshot (`record_revision: 12` — 2026-12-03, Checkpoint6 Preservation & Full Fresh Verification)
 
-Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECALL.md`](RECALL.md) (`record_revision: 12`), and [`/docs/checkpoints/checkpoint6/`](../checkpoints/checkpoint6/), preserving historical `record_revision <= 11` records:
+Historical snapshot originally recorded in `STATUS.json` / `RECALL.md` (`record_revision: 12`; superseded by live [`STATE.json`](../../STATE.json)) and [`/docs/checkpoints/checkpoint6/`](../checkpoints/checkpoint6/), preserving historical `record_revision <= 11` records:
 
 - **Source & Checkpoint Identity**:
   - Pre-compilation archive `checkpoints/checkpoint6b-recovered-source.tar.gz` (`03dc735ced1b5e27a2cfa03bd9018145b622104ca20e9c719149bd20f65b02a3`, `270/270` files extracted & verified); post-Section-3 engine archive `checkpoints/checkpoint6c-post-section3-engine.tar.gz` (`9461742d0f356152c2e490a8b0f48f8c500c18772abee32f8b42f1e1a218a44d`); final `spectracraft-mono/SOURCE-SHA256.json` (`69/69`, SHA-256 `fbb990fdde068328aad29f251e83fb4ce7bd1dd493a84b1c3b63868a46460868`); unchanged `Cargo.lock` (`abca9566...`), `src-tauri/Cargo.lock` (`95da492d...`), and `criteria.json` (`32e0ac43...`); `manifest.json` `v1.2.0` (`3898076b...`, `22` cases); and `coverage-matrix.json` (`d7cf379e...`, `138` sources across `15` capability classes and `17` renderer classes).
@@ -141,7 +141,7 @@ Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECAL
 
 ## Current recorded snapshot (`record_revision: 13` — 2026-12-03, Checkpoint6 Continuation Contract: Priorities 1–5)
 
-Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECALL.md`](RECALL.md) (`record_revision: 13`), [`/docs/checkpoints/checkpoint7/`](../checkpoints/checkpoint7/), and the separate recoverable qualification evidence archive `checkpoints/checkpoint7-qualification-evidence-pack.tar.gz`, preserving historical `record_revision <= 12` records:
+Historical snapshot originally recorded in `STATUS.json` / `RECALL.md` (`record_revision: 13`; superseded by live [`STATE.json`](../../STATE.json)), [`/docs/checkpoints/checkpoint7/`](../checkpoints/checkpoint7/), and the separate recoverable qualification evidence archive `checkpoints/checkpoint7-qualification-evidence-pack.tar.gz`, preserving historical `record_revision <= 12` records:
 
 - **Source, Baseline & Evidence-Pack Identities**:
   - Untouched published baseline `checkpoints/checkpoint6-verified-handoff.tar.gz` (`6b8dd0dafa890cc51ce5e5f72bf1b09f3abbe37e170da89d14fac0ba74f20b01`; ledger `checkpoints/PUBLISHED_CHECKPOINT6_BASELINE.json` `fb4bbab3...`); final `spectracraft-mono/SOURCE-SHA256.json` (`69/69`, SHA-256 `06391b336173682a800f308ef807ea5b0dc019f6c3496c72586f9157f5332d9b`); unchanged `Cargo.lock` (`abca9566...`), `src-tauri/Cargo.lock` (`95da492d...`), `manifest.json` `v1.2.0` (`3898076b...`), `coverage-matrix.json` (`d7cf379e...`), and frozen `criteria.json` (`32e0ac43...`).
@@ -158,7 +158,7 @@ Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECAL
 
 ## Current recorded snapshot (`record_revision: 14` — 2026-12-04, Checkpoint8 Published Source Recovery, `A0`/`A1` Qualification & Engineer Workflow Audit)
 
-Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECALL.md`](RECALL.md) (`record_revision: 14`), [`/docs/checkpoints/checkpoint8/`](../checkpoints/checkpoint8/), and the separate recoverable qualification evidence archives `checkpoints/checkpoint8-qualification-evidence-pack.tar.gz` and `checkpoints/checkpoint7-reconstructed-qualification-evidence-pack.tar.gz`, preserving historical `record_revision <= 13` records:
+Historical snapshot originally recorded in `STATUS.json` / `RECALL.md` (`record_revision: 14`; superseded by live [`STATE.json`](../../STATE.json)), [`/docs/checkpoints/checkpoint8/`](../checkpoints/checkpoint8/), and the separate recoverable qualification evidence archives `checkpoints/checkpoint8-qualification-evidence-pack.tar.gz` and `checkpoints/checkpoint7-reconstructed-qualification-evidence-pack.tar.gz`, preserving historical `record_revision <= 13` records:
 
 - **Commit Lineage, Source Manifest & Evidence-Pack Identities**:
   - Reconciled GitHub `main` (`https://github.com/trip3980/spectracraft`): `Checkpoint7` `e127d9c4fbcb3d609839d3cc615c92e01a694c83` -> broken `Checkpoint8` `428295393c8dc7ca0a781448a718d39c66dd4c1d` (GitHub Actions Run `47226914333`: `9/9` jobs failed) -> published repair `5e4142b443ac96c341968dac20456bc62b135969` (GitHub Actions Run `47316889862`: `6/10` jobs `PASS`).
@@ -176,7 +176,7 @@ Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECAL
 
 ## Current recorded snapshot (`record_revision: 15` — 2026-12-04, Checkpoint9 Clean-Source Acoustic Intelligence `SC-ACOUSTIC-01`, Windows MSVC GPUI Clippy Fix & Staged Qualification)
 
-Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECALL.md`](RECALL.md) (`record_revision: 15`), [`/docs/checkpoints/checkpoint9/`](../checkpoints/checkpoint9/), `docs/checkpoints/checkpoint9/qualification-evidence-pack-files.sha256` (`76453626...`, `121/121` files verified), and `checkpoints/checkpoint9-qualification-evidence-pack.tar.gz.sha256` (`2bbf1868...`), preserving historical `record_revision <= 14` records:
+Historical snapshot originally recorded in `STATUS.json` / `RECALL.md` (`record_revision: 15`; superseded by live [`STATE.json`](../../STATE.json)), [`/docs/checkpoints/checkpoint9/`](../checkpoints/checkpoint9/), `docs/checkpoints/checkpoint9/qualification-evidence-pack-files.sha256` (`76453626...`, `121/121` files verified), and `checkpoints/checkpoint9-qualification-evidence-pack.tar.gz.sha256` (`2bbf1868...`), preserving historical `record_revision <= 14` records:
 
 - **Baseline Reconciliation (`95df49db749a`) & Live CI (`Run 47383021593`)**:
   - `8/10` GitHub Actions jobs `PASS` on `95df49d` (confirming `macOS GPUI` `145215880051` and `Windows GPUI` `145215879902` Step 7 `cargo test` `PASS`); reproduced and resolved the `Windows GPUI` Step 8 strict Clippy failure (`clippy::needless_bool` at `spectracraft-mono/src/app_session.rs:3843`) via `cargo clippy --locked --offline -p spectracraft-gpui --all-targets --target x86_64-pc-windows-msvc -- -D warnings` (`PASS`, `0` warnings).
@@ -192,7 +192,7 @@ Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECAL
 
 ## Current recorded snapshot (`record_revision: 16` — 2026-12-05, Checkpoint9 Continuation: `SC-EVIDENCE-01`, Polyphonic Evaluator `v2`, 4-Way Attribution, Untouched Holdout & Regression Corrections)
 
-Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECALL.md`](RECALL.md) (`record_revision: 16`), [`/docs/checkpoints/checkpoint9/FOUR_WAY_EVALUATOR_AND_ENGINE_ATTRIBUTION.md`](../checkpoints/checkpoint9/FOUR_WAY_EVALUATOR_AND_ENGINE_ATTRIBUTION.md), Git-tracked `checkpoints/checkpoint9-rev16-verified-handoff.tar.gz` (+ `.sha256`) and [`/docs/checkpoints/checkpoint9/qualification-evidence-pack-files.sha256`](../checkpoints/checkpoint9/qualification-evidence-pack-files.sha256) (`a035ca14...`, `121` files), and the qualification-run extraction-verified WAV packs (kept out of Git source commits per `.gitignore`: `checkpoint9-rev16-qualification-evidence-pack.tar.gz` `9ad369c2...`, `checkpoint9-rev16-clean-and-holdout-rendered-evidence.tar.gz` `b848ae25...`, and `reproduced-59acdba6-qualification-evidence-pack.tar.gz` `6a55f322...`), preserving historical `record_revision <= 15` records:
+Historical snapshot originally recorded in `STATUS.json` / `RECALL.md` (`record_revision: 16`; superseded by live [`STATE.json`](../../STATE.json)), [`/docs/checkpoints/checkpoint9/FOUR_WAY_EVALUATOR_AND_ENGINE_ATTRIBUTION.md`](../checkpoints/checkpoint9/FOUR_WAY_EVALUATOR_AND_ENGINE_ATTRIBUTION.md), Git-tracked `checkpoints/checkpoint9-rev16-verified-handoff.tar.gz` (+ `.sha256`) and [`/docs/checkpoints/checkpoint9/qualification-evidence-pack-files.sha256`](../checkpoints/checkpoint9/qualification-evidence-pack-files.sha256) (`a035ca14...`, `121` files), and the qualification-run extraction-verified WAV packs (kept out of Git source commits per `.gitignore`: `checkpoint9-rev16-qualification-evidence-pack.tar.gz` `9ad369c2...`, `checkpoint9-rev16-clean-and-holdout-rendered-evidence.tar.gz` `b848ae25...`, and `reproduced-59acdba6-qualification-evidence-pack.tar.gz` `6a55f322...`), preserving historical `record_revision <= 15` records:
 
 - **Baseline Reconciliation (`59acdba6bb51f5a8eac86723f30431b78b09bd95`) & Live CI (`Run 47441837228`)**:
   - `8/10` GitHub Actions jobs `PASS` on `59acdba6`; `Sole Native GPUI Desktop (Windows x86_64)` test contention addressed in `.github/workflows/desktop-ci.yml` via `-- --test-threads=1` (pending live Windows CI re-run); `cargo-deny` remains `FAIL` (`exit 1`) on `5/4/1` upstream `unmaintained` advisories (`0` vulnerability advisories).
@@ -207,7 +207,7 @@ Authoritative structured evidence lives in [`STATUS.json`](STATUS.json), [`RECAL
 
 ## Permanent Research Principles (`B1`–`B11`) Verification Mapping
 
-Authoritative principle definitions live in [`../../SPECTRACRAFT_BIBLE.md`](../../SPECTRACRAFT_BIBLE.md#permanent-research-and-reconstruction-principles-b1b11) and experiment records in [`../research/EXPERIMENT_REGISTRY.json`](../research/EXPERIMENT_REGISTRY.json). External pilot figures, drafts, synthetic fixtures, and absent recordings never promote a check to production `PASS`.
+Authoritative governance and equations live in [`.agents/AGENTS.md`](../../.agents/AGENTS.md) and [`../MATH_SPEC.md`](../MATH_SPEC.md), with experiment records in [`../research/EXPERIMENT_REGISTRY.json`](../research/EXPERIMENT_REGISTRY.json). External pilot figures, drafts, synthetic fixtures, and absent recordings never promote a check to production `PASS`.
 
 | Principle | Linked Existing Checks | Proposed Research Check & Current Status |
 | --- | --- | --- |

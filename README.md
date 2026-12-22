@@ -128,11 +128,15 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 
 ```text
 .
-├── Cargo.toml                         # Root Rust workspace (members: spectracraft-mono, apps/spectracraft-gpui; default-members: spectracraft-mono; exclude: src-tauri)
-├── Cargo.lock                         # Single unified workspace lockfile (core/plugin/mobile dependency trees stay strictly GPUI-free via SC-WORKSPACE-01)
+├── Cargo.toml                         # Root Rust workspace (members: crates/sc-{core,reperform,instruments}, spectracraft-mono; exclude: apps/spectracraft-gpui, src-tauri, research/spectracraft-causal-lab)
+├── Cargo.lock                         # Headless workspace lockfile (strictly GPUI-free via SC-WORKSPACE-01)
+├── crates/
+│   ├── sc-core/                       # Acyclic core DSP, SHA-256 digests, attack/continuation primitives
+│   ├── sc-reperform/                  # Stage 1–2 string/voice physics, region editing & cue voicing
+│   └── sc-instruments/                # Offline instrument/mic/material catalogs, room acoustics & shape profiles
 ├── include/
 │   └── spectracraft_plugin.h          # C99/C++11 ABI header for VST3, AUv3, AAX, CLAP, and JUCE DAW plugin bridges
-├── apps/spectracraft-gpui/            # Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; opt-in member, Rust 1.100.0)
+├── apps/spectracraft-gpui/            # Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; standalone manifest in exclude, Rust 1.100.0)
 ├── research/spectracraft-causal-lab/  # Isolated Track B Causal Acoustic Physics & Constructive Vector Re-Bodying Lab (Laws 1–24; standalone workspace)
 ├── package.json                       # Zero-dependency Cargo & SOURCE-SHA256.json task helper scripts (no web or TypeScript build)
 ├── src-tauri/                         # Tauri 2 mobile-only packaging shell (Android & iOS; excluded from root Cargo workspace)

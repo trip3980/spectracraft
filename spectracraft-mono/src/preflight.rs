@@ -138,11 +138,21 @@ pub fn check(
     if desktop {
         checks.push(run(
             &root,
-            &["test", "--locked", "--offline", "-p", "spectracraft-gpui"],
+            &[
+                "test",
+                "--offline",
+                "--manifest-path",
+                "apps/spectracraft-gpui/Cargo.toml",
+            ],
         ));
         checks.push(run(
             &root,
-            &["build", "--locked", "--offline", "-p", "spectracraft-gpui"],
+            &[
+                "build",
+                "--offline",
+                "--manifest-path",
+                "apps/spectracraft-gpui/Cargo.toml",
+            ],
         ));
     }
     if advisories {
