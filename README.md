@@ -1,6 +1,8 @@
 # SpectraCraft
 
-> **SpectraCraft is a native Rust program only; no web or TypeScript surface is supported.** (See [`SPECTRACRAFT_BIBLE.md`](./SPECTRACRAFT_BIBLE.md) Section 01 — Permanent Product Definition.)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-blue.svg)](./LICENSE)
+
+> **SpectraCraft is a native Rust program only; no web or TypeScript surface is supported.** (See [`.agents/AGENTS.md`](./.agents/AGENTS.md) and [`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md).)
 
 A native Rust single-source audio workstation that regenerates a clean dry performance from a reference track, lets you surgically refine it, optionally places it in a chosen microphone and room environment, and exports standard audio/marker interchange bundles to external DAWs and audio editors.
 
@@ -32,10 +34,10 @@ SpectraCraft replaces ambiguous "AI confidence" bars with **Seven Physical Truth
 - 🎚️ **Mastering Headroom Meter**: Enforces calibrated loudness matching with preserved dynamic range.
 
 #### Try the 3-Stage Audition Track
-Hear the transformation immediately in your terminal or DAW:
+Hear the transformation immediately in your terminal or DAW using pure native Rust:
 ```sh
 # Generate the 3-stage audition WAV (Raw DI -> Re-Bodied Wood -> Soloed Acoustic Vector)
-python3 examples/reproduce_constructive_vector_rebodying.py --out-dir ./community-showcase-out
+cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out
 ```
 Open `./community-showcase-out/constructive_rebodying_audition_3stage.wav` to listen!
 
@@ -59,14 +61,15 @@ SpectraCraft bridges Google Magenta's Differentiable Digital Signal Processing (
 #### Core Literature & Research Treatises
 - **[`WHITEPAPER.md`](./WHITEPAPER.md)** — *Beyond Black-Box Audio: Causal Acoustic Physics and Constructive Vector Re-Bodying* (Comprehensive publication whitepaper covering Sections 10–16).
 - **[`docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md`](./docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md)** — Technical bridge comparing DDSP neural bottlenecks against SpectraCraft's physical solutions.
-- **[`docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md`](./docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md)** — Rigorous mathematical formulations for Laws 1–24.
+- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Rigorous mathematical formulations for Laws 1–24 and the 7-Gate perceptual QA suite.
 - **[`docs/DISCOVERY_PROVENANCE.md`](./docs/DISCOVERY_PROVENANCE.md)** — Human-AI Co-Discovery methodology, empirical falsification ledger, and simulation history.
-- **[`CITATION.cff`](./CITATION.cff)** & **[`NOTICE`](./NOTICE)** — Canonical academic citation and attribution records.
+- **[`CITATION.cff`](./CITATION.cff)**, **[`LICENSE`](./LICENSE)** & **[`NOTICE`](./NOTICE)** — Canonical academic citation, `MITNC-1.0` license, and attribution records.
 
-#### One-Command Community Reproducibility Harness
-Verify all 6 foundational discoveries, negative controls, and 7 physical truth gates in under 1 second:
+#### One-Command Community Reproducibility Harness (100% Pure Native Rust)
+Verify all 6 foundational discoveries, negative controls, and 7 physical truth gates in compiled Rust:
 ```sh
-python3 examples/reproduce_constructive_vector_rebodying.py --out-dir ./community-showcase-out
+cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out
+cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries -- --out-dir ./community-showcase-out
 ```
 Emits:
 - `COMMUNITY_7GATE_CERTIFICATE.json` (Machine-verified cryptographic pass certificate)
@@ -88,23 +91,22 @@ Emits:
 
 ## Authoritative Specification & Architecture Docs
 
-- **[`SPECTRACRAFT_SPEC.md`](./SPECTRACRAFT_SPEC.md)** — Canonical Rust architecture, five-stage pipeline contract, acoustic mathematics, UI boundaries, Candidate review policy (Section 14), and verification requirements.
-- **[`SPECTRACRAFT_BIBLE.md`](./SPECTRACRAFT_BIBLE.md)** — Expanded governing document (Sections 00–22, 40+ stable `SC-*` enforcement requirement IDs, permanent native-Rust-only product rule, Stage 4 platform/role decisions, and Section 09 Security & Robustness Checklist).
-- **[`AUDIT_PROGRESS.md`](./AUDIT_PROGRESS.md)** — Implementation and verification evidence ledger tracking all 33 baseline audit findings (`H1–H15`, `M1–M18`) with independent implementation and verification dimensions.
+- **[`.agents/AGENTS.md`](./.agents/AGENTS.md)** & **[`GEMINI.md`](./GEMINI.md)** — Canonical native-Rust governance, Cloud Run 4 GB zero-swap build rules, single-crate pacing, and `MITNC-1.0` policy.
+- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Canonical acoustic mathematics (Laws 1–24, Sherman–Morrison solver, and 7-Gate inequalities).
+- **[`STATE.json`](./STATE.json)** — Live workspace topology and 4-axis orthogonal verification ledger.
 - **[`spectracraft-mono/source-qualification/PROTOCOL.md`](./spectracraft-mono/source-qualification/PROTOCOL.md)** — Recorded-source qualification protocol, versioned fixture manifest, frozen criteria, and generated 138-source coverage matrix.
-- **[`GEMINI.md`](./GEMINI.md)** & **[`.agents/skills/security-robustness-check/SKILL.md`](./.agents/skills/security-robustness-check/SKILL.md)** — Repository guide and standing pre-export security & robustness checklist.
 - **[`PLATFORM.md`](./PLATFORM.md)** — Cross-platform shell architecture & GitHub CI matrix (sole native GPUI desktop for Windows/Linux/macOS, Tauri 2 mobile-only shell for Android/iOS, and GPUI-free `plugin-ffi` host).
 - **[`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md)** — UI-free `AudioPipelineEngine`, `DawPluginHost`, `PLUGIN_PARAMS`, zero-allocation `RealtimeStage5Processor`, C-ABI `--features plugin-ffi` (`include/spectracraft_plugin.h`), and thin DAW/editor interchange layer (`daw_bridge.rs`).
-- **[`spectracraft-mono/DESIGN-CONTRACT.md`](./spectracraft-mono/DESIGN-CONTRACT.md)** — Historical dry-listening checklist & visual/audio separation notes; reconciled under [`SPECTRACRAFT_SPEC.md`](./SPECTRACRAFT_SPEC.md) §14 and `SC-GOV-04` so valid `Candidate` audition and stage export remain available without falsely claiming human listening approval.
+- **[`spectracraft-mono/DESIGN-CONTRACT.md`](./spectracraft-mono/DESIGN-CONTRACT.md)** — Historical dry-listening checklist & visual/audio separation notes; valid `Candidate` audition and stage export remain available without falsely claiming human listening approval.
 - **[`CRAFT_LIBS_MAINTENANCE.md`](./CRAFT_LIBS_MAINTENANCE.md)** — Pinned `storytold/craft-libs` Git dependency policy and thin adapter isolation (`report_export.rs`, `settings_store.rs`, `update_manager.rs`).
 - **[`docs/GPUI_INTEGRATION.md`](./docs/GPUI_INTEGRATION.md)** — Primary native GPUI desktop foundation (`apps/spectracraft-gpui/`), MSRV/workspace isolation, performance budgets, and verification ledger.
-- **[`docs/audio-integration/README.md`](./docs/audio-integration/README.md)** — Native Rust audio integration specification (`SC-LIB-*`), phased implementation plan, dependency decisions, verification matrix, and persistent recall/status records.
+- **[`docs/audio-integration/README.md`](./docs/audio-integration/README.md)** — Native Rust audio integration specification (`SC-LIB-*`), phased implementation plan, dependency decisions, and verification matrix.
 - **[`CONTRIBUTING.md`](./CONTRIBUTING.md)** & **[`SECURITY.md`](./SECURITY.md)** — Contributor verification workflow, invariant checklist, and private vulnerability reporting policy.
 - **[`spectracraft-mono/THIRD-PARTY.md`](./spectracraft-mono/THIRD-PARTY.md)** — Third-party crate and reference attributions.
 
 ## Five-Stage Audio Pipeline
 
-SpectraCraft processes a single-source track in this fixed, ordered pipeline (see [`SPECTRACRAFT_SPEC.md`](./SPECTRACRAFT_SPEC.md)):
+SpectraCraft processes a single-source track in this fixed, ordered pipeline:
 
 1. **Stage 1 — Dry Regeneration** *(always available, cached)*: Extracts performance shape cues and resynthesizes a completely dry signal using persistent-state physics, additive re-pick, and continuous pitch bends with newly synthesized samples only.
 2. **Stage 2 — Surgical Region Editing** *(dry take only)*: Applies localized time-range or rectangular time+frequency marquee fixes to the cached dry take and blends them back with short crossfades. Audio outside the selection remains bit-identical.
@@ -320,8 +322,8 @@ target/release/spectracraft-qa settings-get
 
 ## License
 
-Copyright 2026 Robert Malcolm Sawin III
+Copyright (c) 2026 SpectraCraft Authors & Contributors
 
-Licensed under the Apache License, Version 2.0 (the "License"); you may not use this project except in compliance with the License. You may obtain a copy of the License in [`LICENSE`](./LICENSE) or at <http://www.apache.org/licenses/LICENSE-2.0>.
+Licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`)**; you may not use, modify, or redistribute this project except in compliance with the terms and Section 2 (`NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS`) in [`LICENSE`](./LICENSE) (<https://github.com/trip3980/spectracraft/blob/main/LICENSE>).
 
-Third-party crate and reference attributions are maintained in [`spectracraft-mono/THIRD-PARTY.md`](./spectracraft-mono/THIRD-PARTY.md).
+Third-party crate and reference attributions are maintained in [`NOTICE`](./NOTICE) and [`spectracraft-mono/THIRD-PARTY.md`](./spectracraft-mono/THIRD-PARTY.md).

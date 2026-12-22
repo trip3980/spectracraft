@@ -1,8 +1,7 @@
 [workspace]
 
 [workspace.package]
-license = "Apache-2.0"
-repository = "https://github.com/storytold/spectracraft"
+repository = "https://github.com/trip3980/spectracraft"
 rust-version = "1.95"
 
 [workspace.dependencies]
@@ -22,7 +21,9 @@ name = "spectracraft-tauri"
 version = "0.1.0"
 description = "SpectraCraft mobile-only shell for Android and iOS (Tauri 2)"
 edition = "2021"
-license = "Apache-2.0"
+license-file = "../LICENSE"
+repository.workspace = true
+publish = false
 rust-version = "1.95"
 
 [lib]

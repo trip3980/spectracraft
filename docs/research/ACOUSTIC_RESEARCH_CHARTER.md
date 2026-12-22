@@ -2,7 +2,7 @@
 
 > **Governing Purpose:** *"Render the stroke, not the pixels."*
 >
-> **Authority:** This canonical research record preserves the scientific questions, permanent principle links (`B1`–`B11` in [`../../SPECTRACRAFT_BIBLE.md`](../../SPECTRACRAFT_BIBLE.md#permanent-research-and-reconstruction-principles-b1b11)), mathematical controls, pilot evidence, experimental protocols, prior-art obligations, limitations, and execution order so any future session can resume without chat history. Production architecture authority remains in [`../../SPECTRACRAFT_SPEC.md`](../../SPECTRACRAFT_SPEC.md).
+> **Authority:** This canonical research record preserves the scientific questions, permanent principles (`B1`–`B11`), mathematical controls, pilot evidence, experimental protocols, prior-art obligations, limitations, and execution order so any future session can resume without chat history. Production architecture and build governance live in [`../../.agents/AGENTS.md`](../../.agents/AGENTS.md) and [`../MATH_SPEC.md`](../MATH_SPEC.md).
 
 - **Active checkpoint pointer:** [`../../STATE.json`](../../STATE.json)
 - **Experiment registry:** [`EXPERIMENT_REGISTRY.json`](EXPERIMENT_REGISTRY.json)
@@ -49,7 +49,7 @@ Can a musician hand SpectraCraft an isolated recording with no pitch or timing h
 
 ## 3. Permanent Principles (`B1`–`B11`)
 
-Canonical enforceable table lives in [`../../SPECTRACRAFT_BIBLE.md`](../../SPECTRACRAFT_BIBLE.md#permanent-research-and-reconstruction-principles-b1b11):
+Enforced alongside [`../../.agents/AGENTS.md`](../../.agents/AGENTS.md) and [`../MATH_SPEC.md`](../MATH_SPEC.md):
 `B1` Preserve the event · `B2` Keep native Rust & GPUI architecture · `B3` Preserve source-free rendering · `B4` Separate shared knowledge, private performance record, and original design · `B5` Model motion through time · `B6` Distinguish observation, inference, and invention · `B7` Protect against false repair · `B8` Keep scientific claims separate · `B9` Learn relationships responsibly · `B10` Preserve continuity · `B11` Prove autonomous reconstruction in separate steps.
 
 ---

@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /**
- * Repository-native governance, STATE.json, and MATH_SPEC.md verifier.
+ * Repository-native governance, Zero-Python policy, STATE.json, MATH_SPEC.md, and MITNC-1.0 verifier.
  *
  * Verifies:
- *  - Canonical files (.agents/AGENTS.md, STATE.json, docs/MATH_SPEC.md,
- *    SPECTRACRAFT_BIBLE.md, SPECTRACRAFT_SPEC.md, ACOUSTIC_RESEARCH_CHARTER.md,
- *    EXPERIMENT_REGISTRY.json) exist and parse cleanly.
- *  - Purged context-rot files (RECALL.md, LIVING_ROADMAP.md, AUDIT_PROGRESS.md,
- *    docs/audio-integration/STATUS.json, docs/bible/*) remain absent.
+ *  - Canonical files (.agents/AGENTS.md, GEMINI.md <= 12 lines, STATE.json,
+ *    docs/MATH_SPEC.md, LICENSE, CITATION.cff, .zenodo.json,
+ *    ACOUSTIC_RESEARCH_CHARTER.md, EXPERIMENT_REGISTRY.json) exist and parse cleanly.
+ *  - 100% PURE NATIVE RUST POLICY: Zero .py or .ipynb files anywhere in the repository
+ *    (excluding .git, node_modules, target, and .aistudio platform logs) and zero
+ *    python/python3 invocations in .github/workflows/*.yml.
+ *  - Purged duplicate/context-rot files remain absent, and checkpoints/*.tar.gz remain shed.
  *  - Laws 1..24 + 7-Gate inequalities + Sherman-Morrison are present in docs/MATH_SPEC.md.
+ *  - MITNC-1.0 (LicenseRef-MITNC-1.0) and canonical https://github.com/trip3980/spectracraft
+ *    are enforced consistently.
  *  - STATE.json contains all 4 orthogonal measurement axes.
  *  - Relative markdown links inside ACOUSTIC_RESEARCH_CHARTER.md resolve on disk.
  */
@@ -32,6 +36,9 @@ if (rootIdx !== -1) {
 }
 
 const errors = [];
+
+const PURE_RUST_POLICY_RULE =
+  '100% PURE NATIVE RUST POLICY: Zero Python (.py or .ipynb) scripts, wrappers, or python3 CI commands anywhere in this repository; all physics proofs, corpus audits, CLI subcommands, and public examples must be written in compiled Rust under MITNC-1.0.';
 
 function readText(rel) {
   const full = path.join(root, rel);
@@ -57,27 +64,140 @@ function checkLocalMarkdownLinks(rel, text) {
   }
 }
 
+function scanZeroPythonFiles(dir, relPrefix = '') {
+  const skipDirs = new Set(['.git', 'node_modules', 'target', '.aistudio']);
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (skipDirs.has(entry.name)) continue;
+      scanZeroPythonFiles(
+        path.join(dir, entry.name),
+        relPrefix ? `${relPrefix}/${entry.name}` : entry.name
+      );
+    } else if (entry.name.endsWith('.py') || entry.name.endsWith('.ipynb')) {
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      errors.push(`Zero-Python policy violation (forbidden Python file): ${rel}`);
+    }
+  }
+}
+
+scanZeroPythonFiles(root);
+
+const workflowsDir = path.join(root, '.github', 'workflows');
+if (fs.existsSync(workflowsDir)) {
+  for (const wf of fs.readdirSync(workflowsDir)) {
+    if (!wf.endsWith('.yml') && !wf.endsWith('.yaml')) continue;
+    const wfText = fs.readFileSync(path.join(workflowsDir, wf), 'utf8');
+    if (/\bpython3?\b|\.py\b|\.ipynb\b/.test(wfText)) {
+      errors.push(`Zero-Python CI violation in .github/workflows/${wf}: references python or .py`);
+    }
+  }
+}
+
 for (const purged of [
+  'SPECTRACRAFT_BIBLE.md',
+  'SPECTRACRAFT_SPEC.md',
+  'GOOGLE_AI_STUDIO_PROMPT.md',
+  'APPLY_INSTRUCTIONS.md',
+  'GEMINI_AUDIO_INTEGRATION_SNIPPET.md',
   'AUDIT_PROGRESS.md',
   'docs/audio-integration/STATUS.json',
   'docs/audio-integration/RECALL.md',
   'docs/audio-integration/LIVING_ROADMAP.md',
 ]) {
   if (fs.existsSync(path.join(root, purged))) {
-    errors.push(`Context-rot file should be purged into STATE.json: ${purged}`);
+    errors.push(`Purged legacy/context-rot file must remain absent: ${purged}`);
+  }
+}
+
+const checkpointsDir = path.join(root, 'checkpoints');
+if (fs.existsSync(checkpointsDir)) {
+  for (const entry of fs.readdirSync(checkpointsDir)) {
+    if (entry.endsWith('.tar.gz')) {
+      errors.push(`Heavy archive bundle in checkpoints/ must remain shed: checkpoints/${entry}`);
+    }
   }
 }
 
 const agents = readText('.agents/AGENTS.md');
+const geminiMd = readText('GEMINI.md');
 const stateRaw = readText('STATE.json');
 const mathSpec = readText('docs/MATH_SPEC.md');
-const bible = readText('SPECTRACRAFT_BIBLE.md');
-const spec = readText('SPECTRACRAFT_SPEC.md');
+const licenseText = readText('LICENSE');
+const citationText = readText('CITATION.cff');
+const zenodoRaw = readText('.zenodo.json');
 const charter = readText('docs/research/ACOUSTIC_RESEARCH_CHARTER.md');
 const registryRaw = readText('docs/research/EXPERIMENT_REGISTRY.json');
 
-if (agents && !agents.includes('TRUTH PRECEDENCE')) {
-  errors.push('.agents/AGENTS.md missing TRUTH PRECEDENCE rule');
+if (agents) {
+  if (!agents.includes('TRUTH PRECEDENCE')) {
+    errors.push('.agents/AGENTS.md missing TRUTH PRECEDENCE rule');
+  }
+  if (!agents.includes(PURE_RUST_POLICY_RULE)) {
+    errors.push('.agents/AGENTS.md missing verbatim 100% PURE NATIVE RUST POLICY rule');
+  }
+  if (agents.includes('/root/.bun/install/cache')) {
+    errors.push('.agents/AGENTS.md must use non-root "$HOME/.bun/install/cache"');
+  }
+  if (!agents.includes('MITNC-1.0')) {
+    errors.push('.agents/AGENTS.md missing canonical MITNC-1.0 license rule');
+  }
+}
+
+if (geminiMd) {
+  const lineCount = geminiMd.replace(/\n$/, '').split('\n').length;
+  if (lineCount > 12) {
+    errors.push(`GEMINI.md must remain <= 12 lines (found ${lineCount})`);
+  }
+  if (!geminiMd.includes(PURE_RUST_POLICY_RULE)) {
+    errors.push('GEMINI.md missing verbatim 100% PURE NATIVE RUST POLICY rule');
+  }
+  for (const requiredPtr of ['.agents/AGENTS.md', 'STATE.json', 'docs/MATH_SPEC.md']) {
+    if (!geminiMd.includes(requiredPtr)) {
+      errors.push(`GEMINI.md missing canonical pointer to ${requiredPtr}`);
+    }
+  }
+  for (const staleRef of [
+    'AUDIT_PROGRESS.md',
+    'RECALL.md',
+    'STATUS.json',
+    'LIVING_ROADMAP.md',
+    'docs/bible',
+    '/tmp/spectracraft-target',
+    'CARGO_BUILD_JOBS=2',
+  ]) {
+    if (geminiMd.includes(staleRef)) {
+      errors.push(`GEMINI.md contains stale reference: ${staleRef}`);
+    }
+  }
+}
+
+if (licenseText) {
+  if (!licenseText.includes('MIT + NO CLAUDE License (MITNC-1.0)')) {
+    errors.push('LICENSE missing MIT + NO CLAUDE License (MITNC-1.0) title');
+  }
+  if (!licenseText.includes('SPDX-License-Identifier: LicenseRef-MITNC-1.0')) {
+    errors.push('LICENSE missing SPDX-License-Identifier: LicenseRef-MITNC-1.0');
+  }
+}
+
+if (citationText) {
+  if (!citationText.includes('LicenseRef-MITNC-1.0')) {
+    errors.push('CITATION.cff must declare license: "LicenseRef-MITNC-1.0"');
+  }
+  if (!citationText.includes('https://github.com/trip3980/spectracraft')) {
+    errors.push('CITATION.cff missing canonical https://github.com/trip3980/spectracraft URL');
+  }
+}
+
+if (zenodoRaw) {
+  try {
+    const zen = JSON.parse(zenodoRaw);
+    if (zen.license === 'Apache-2.0') {
+      errors.push('.zenodo.json still lists Apache-2.0');
+    }
+  } catch (err) {
+    errors.push(`.zenodo.json invalid JSON: ${err.message}`);
+  }
 }
 
 if (mathSpec) {
@@ -94,14 +214,6 @@ if (mathSpec) {
   if (!mathSpec.includes('Sherman–Morrison')) {
     errors.push('docs/MATH_SPEC.md missing Sherman–Morrison solver');
   }
-}
-
-if (bible && !bible.includes('### Permanent Research and Reconstruction Principles (`B1`–`B11`)')) {
-  errors.push('SPECTRACRAFT_BIBLE.md missing Section 14 B1-B11 heading');
-}
-
-if (spec && !spec.includes('### Research Boundaries and Permanent Principles Reconciliation (`B1`–`B11`)')) {
-  errors.push('SPECTRACRAFT_SPEC.md missing B1-B11 reconciliation subsection');
 }
 
 if (charter) {
@@ -147,7 +259,7 @@ if (stateRaw) {
 }
 
 if (errors.length > 0) {
-  console.error('Research & governance document verification FAILED:');
+  console.error('Research, governance & Zero-Python verification FAILED:');
   for (const e of errors) {
     console.error(`  - ${e}`);
   }
@@ -155,5 +267,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `OK: verified .agents/AGENTS.md, STATE.json, docs/MATH_SPEC.md (Laws 1-24 + 7 Gates), B1-B11, charter, and EXPERIMENT_REGISTRY.json (${registryCount} entries).`
+  `OK: verified Zero-Python policy (0 .py/.ipynb files, 0 python CI steps), .agents/AGENTS.md, GEMINI.md (<=12 lines), STATE.json, docs/MATH_SPEC.md (Laws 1-24 + 7 Gates), MITNC-1.0 LICENSE, charter, and EXPERIMENT_REGISTRY.json (${registryCount} entries).`
 );

@@ -52,15 +52,20 @@ fn quiet_entry_and_prefix_modal_continuation_contracts() {
             (env * (0.12 * (TAU * 560.0 * t).sin() + 0.07 * (TAU * 1110.0 * t + 0.2).cos())) as f32
         })
         .collect();
-    assert!(continuation::extract(&x[..(0.4 * f64::from(rate)) as usize], rate)
-        .unwrap()
-        .is_empty());
+    assert!(
+        continuation::extract(&x[..(0.4 * f64::from(rate)) as usize], rate)
+            .unwrap()
+            .is_empty()
+    );
     let modes = continuation::extract(&x[..(0.58 * f64::from(rate)) as usize], rate).unwrap();
     assert_eq!(modes.len(), 2);
     assert!(modes.iter().all(|m| (m.decay_time_s - 0.045).abs() < 0.006));
     let a = continuation::generate(&modes, rate, 0.12, 714, true).unwrap();
     let b = continuation::generate(&modes, rate, 0.12, 911, true).unwrap();
     assert_ne!(a, b);
-    assert_eq!(a, continuation::generate(&modes, rate, 0.12, 714, true).unwrap());
+    assert_eq!(
+        a,
+        continuation::generate(&modes, rate, 0.12, 714, true).unwrap()
+    );
     assert!(a.iter().all(|v| v.is_finite()));
 }

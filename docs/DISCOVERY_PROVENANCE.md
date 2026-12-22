@@ -73,9 +73,10 @@ SpectraCraft inverts this trend:
 
 ---
 
-## 5. Reproducibility & Open Verification
+## 5. Reproducibility & Open Verification (100% Pure Native Rust)
 
-All mathematical proofs, simulations, and unit tests are released as open-source, reproducible code. Any researcher, engineer, or musician can verify the entire discovery chain with zero proprietary tools:
-- **Rust Implementation**: `research/spectracraft-causal-lab/src/*.rs`
-- **Pure-Python Proof Suite (15 standalone scripts)**: `research/spectracraft-causal-lab/verify_*.py`
-- **One-Command Community Benchmark**: `python3 -B examples/reproduce_constructive_vector_rebodying.py --out-dir ./community-showcase-out`
+All mathematical proofs, simulations, and unit tests are implemented exclusively in zero-dependency, panic-free compiled Rust under `MITNC-1.0`. Any researcher, engineer, or musician can verify the entire discovery chain with zero external weights or Python wrappers:
+- **Track B Causal Physics Crate**: `research/spectracraft-causal-lab/src/*.rs` and `research/spectracraft-causal-lab/tests/causal_lab_integration.rs`
+- **Textbook Six-Discovery Native Rust Example**: `cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries -- --out-dir ./community-showcase-out`
+- **One-Command Community Benchmark & 3-Stage Audition WAV**: `cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out`
+- **Track A Fresh-Process Blind Bundle Replay**: `cargo run --locked -p spectracraft-mono --no-default-features --bin spectracraft-qa -- verify-blind-bundle-replay`

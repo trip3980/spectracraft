@@ -26,6 +26,7 @@ keywords:
   - "source-separation-reconstruction"
   - "artist-sovereignty"
   - "accessibility"
-license: "Apache-2.0"
+license: "LicenseRef-MITNC-1.0"
+license-url: "https://github.com/trip3980/spectracraft/blob/main/LICENSE"
 version: "1.0.0-alpha.22"
 date-released: "2026-12-21"

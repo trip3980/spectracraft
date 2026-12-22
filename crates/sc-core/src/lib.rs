@@ -366,7 +366,9 @@ pub mod continuation {
             }
             let mut amps = Vec::new();
             for &time in &times {
-                let end = (prefix.len() as isize + (time * rate as f64).round() as isize + w as isize / 2)
+                let end = (prefix.len() as isize
+                    + (time * rate as f64).round() as isize
+                    + w as isize / 2)
                     .min(prefix.len() as isize) as usize;
                 let (re, im) = (0..w).fold((0., 0.), |(re, im), i| {
                     let phase = TAU * hz * i as f64 / rate as f64;

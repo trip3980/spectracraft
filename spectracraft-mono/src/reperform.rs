@@ -1,7 +1,7 @@
 //! Dry rendering from performance cues, delegating extracted domain models to `sc-reperform`.
 use crate::{dsp, valid_rate, Result};
-pub use sc_reperform::reperform::*;
 use rustfft::{num_complex::Complex, FftPlanner};
+pub use sc_reperform::reperform::*;
 use serde::{Deserialize, Serialize};
 use std::{
     borrow::Cow,
@@ -532,8 +532,6 @@ pub fn describe_source_capability(
         limitations,
     }
 }
-
-
 
 fn build_string_mode_params(
     note: &Note,
@@ -2545,7 +2543,6 @@ pub fn analyze_guitar_wav(path: &Path) -> Result<Performance> {
     analyze_guitar(&samples, spec.sample_rate)
 }
 
-
 fn is_continuously_driven_kind(kind: crate::studio_catalog::SourceRegenKind) -> bool {
     use crate::studio_catalog::SourceRegenKind;
     matches!(
@@ -4280,11 +4277,9 @@ fn analyze_guitar_for_source_cancellable(
             / len as f64;
         let max_rate_cents_per_s = if len >= 3 {
             (a..b - 1)
-                .map(|k| {
-                    match (selected[k + 1], selected[k]) {
-                        (Some(f_next), Some(f_cur)) => cents_diff(f_next, f_cur).abs() / HOP_S,
-                        _ => 0.0,
-                    }
+                .map(|k| match (selected[k + 1], selected[k]) {
+                    (Some(f_next), Some(f_cur)) => cents_diff(f_next, f_cur).abs() / HOP_S,
+                    _ => 0.0,
                 })
                 .fold(0., f64::max)
         } else {
@@ -5963,11 +5958,9 @@ fn analyze_pitched_with_config(
             / len as f64;
         let mean_rate_cents_per_s = if len >= 3 {
             (a..b - 1)
-                .map(|k| {
-                    match (selected[k + 1], selected[k]) {
-                        (Some(f_next), Some(f_cur)) => cents_diff(f_next, f_cur).abs() / HOP_S,
-                        _ => 0.0,
-                    }
+                .map(|k| match (selected[k + 1], selected[k]) {
+                    (Some(f_next), Some(f_cur)) => cents_diff(f_next, f_cur).abs() / HOP_S,
+                    _ => 0.0,
                 })
                 .sum::<f64>()
                 / (len - 1) as f64
@@ -7201,7 +7194,10 @@ pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {
         }
         let mut cuts = vec![lo];
         for &j in &candidates {
-            if j >= lo + 14 && j < hi - 10 && cuts.last().is_some_and(|&last_cut| j - last_cut >= 14) {
+            if j >= lo + 14
+                && j < hi - 10
+                && cuts.last().is_some_and(|&last_cut| j - last_cut >= 14)
+            {
                 cuts.push(j);
             }
         }
@@ -7447,8 +7443,6 @@ fn build_source_note_modes(
         .collect()
 }
 
-
-
 fn apply_source_body_contour(
     buf: &mut [f64],
     rate: f64,
@@ -7543,8 +7537,6 @@ fn apply_source_body_contour(
         }
     }
 }
-
-
 
 #[cfg(test)]
 mod source_regen_tests {

@@ -10,9 +10,9 @@ use std::f64::consts::PI;
 
 pub const N_BARK: usize = 24;
 pub const BARK_EDGES_HZ: [f64; 25] = [
-    20.0, 100.0, 200.0, 300.0, 400.0, 510.0, 630.0, 770.0, 920.0, 1080.0, 1270.0, 1480.0,
-    1720.0, 2000.0, 2320.0, 2700.0, 3150.0, 3700.0, 4400.0, 5300.0, 6400.0, 7700.0, 9500.0,
-    12000.0, 15500.0,
+    20.0, 100.0, 200.0, 300.0, 400.0, 510.0, 630.0, 770.0, 920.0, 1080.0, 1270.0, 1480.0, 1720.0,
+    2000.0, 2320.0, 2700.0, 3150.0, 3700.0, 4400.0, 5300.0, 6400.0, 7700.0, 9500.0, 12000.0,
+    15500.0,
 ];
 const N_MAINS_HARMONICS: usize = 7;
 const SUB_F0_NOTCH_SAFETY_RATIO: f64 = 0.78;
@@ -183,7 +183,10 @@ impl BaseCleanHealMask {
         let mut notches = Vec::new();
         for k in 1..=N_MAINS_HARMONICS {
             let fh = (k as f64) * grid_hz;
-            if fh < 0.45 * fs && ((fh - safe_f0).abs() / safe_f0) > 0.06 && fh < SUB_F0_NOTCH_SAFETY_RATIO * safe_f0 {
+            if fh < 0.45 * fs
+                && ((fh - safe_f0).abs() / safe_f0) > 0.06
+                && fh < SUB_F0_NOTCH_SAFETY_RATIO * safe_f0
+            {
                 // Two cascaded Q=20 notches eliminate sub-f0 transformer hum below -96 dBFS.
                 notches.push(Biquad::notch(fh, 20.0, fs));
                 notches.push(Biquad::notch(fh, 20.0, fs));
@@ -356,7 +359,8 @@ impl VectorSonorityLayer {
         let a_lp520 = (-2.0 * PI * 520.0 / self.sample_rate).exp();
         let a_lp1950 = (-2.0 * PI * 1950.0 / self.sample_rate).exp();
         let a_lp4800 = (-2.0 * PI * 4800.0 / self.sample_rate).exp();
-        let a_lp11500 = (-2.0 * PI * (11500.0_f64.min(0.44 * self.sample_rate)) / self.sample_rate).exp();
+        let a_lp11500 =
+            (-2.0 * PI * (11500.0_f64.min(0.44 * self.sample_rate)) / self.sample_rate).exp();
 
         let mut p12 = 0.0_f64;
         let mut p96 = 0.0_f64;
@@ -434,7 +438,12 @@ impl KendallGerzonEarlyAir {
             let r3 = if i >= d3 { 0.32 * hp_src[i - d3] } else { 0.0 };
             early[i] = r1 + r2 + r3;
         }
-        for &(delay, g) in &[(113_usize, 0.51_f64), (179, -0.49), (251, 0.53), (347, -0.50)] {
+        for &(delay, g) in &[
+            (113_usize, 0.51_f64),
+            (179, -0.49),
+            (251, 0.53),
+            (347, -0.50),
+        ] {
             early = run_schroeder_allpass(&early, delay, g);
         }
         let fade = ((0.055 * self.sample_rate).round() as usize).min(n / 4);
@@ -460,7 +469,11 @@ impl KendallGerzonEarlyAir {
         g_vec: f64,
         body_end: usize,
     ) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, f64) {
-        let n = x_raw.len().min(x_healed.len()).min(v_mid.len()).min(v_side.len());
+        let n = x_raw
+            .len()
+            .min(x_healed.len())
+            .min(v_mid.len())
+            .min(v_side.len());
         let b_end = body_end.clamp(1, n.max(1));
         let raw_e: f64 = x_raw[..b_end].iter().map(|v| v * v).sum::<f64>() / (b_end as f64);
         let mid_e: f64 = (0..b_end)
@@ -583,7 +596,12 @@ pub fn audit_seven_gates(
     f0_hz: f64,
     sample_rate: f64,
 ) -> SevenGatesAuditReport {
-    let n = x_raw.len().min(x_healed.len()).min(left.len()).min(right.len()).min(v_mid.len());
+    let n = x_raw
+        .len()
+        .min(x_healed.len())
+        .min(left.len())
+        .min(right.len())
+        .min(v_mid.len());
     if n < 128 || !sample_rate.is_finite() || sample_rate <= 0.0 {
         return SevenGatesAuditReport {
             gate1_tin_can_pass: false,
@@ -606,7 +624,11 @@ pub fn audit_seven_gates(
             all_gates_passed: false,
         };
     }
-    let safe_f0 = if f0_hz.is_finite() && f0_hz > 20.0 { f0_hz } else { 110.0 };
+    let safe_f0 = if f0_hz.is_finite() && f0_hz > 20.0 {
+        f0_hz
+    } else {
+        110.0
+    };
     let body_end = (n / 2).max(64).min(n);
     let analysis_end = body_end.min(8192);
     let downmix: Vec<f64> = (0..n).map(|i| 0.5 * (left[i] + right[i])).collect();
@@ -619,8 +641,11 @@ pub fn audit_seven_gates(
     let gate1_tin_can_pass = base_low_mid_db <= -45.0 || gate1_margin_db >= -8.0;
 
     // Gate 2: Smooth Shelf Prominence <= 4.5 dB
-    let gate2_max_prominence_db =
-        compute_transfer_prominence_db(&x_healed[..analysis_end], &v_mid[..analysis_end], sample_rate);
+    let gate2_max_prominence_db = compute_transfer_prominence_db(
+        &x_healed[..analysis_end],
+        &v_mid[..analysis_end],
+        sample_rate,
+    );
     let gate2_smooth_shelf_pass = gate2_max_prominence_db <= 4.5;
 
     // Gate 3: Exact Mono Downmix <= 1e-12 & corr(x_healed, v_mid) >= 0.90
@@ -630,7 +655,11 @@ pub fn audit_seven_gates(
         num += (downmix[i] - x_healed[i]) * v_mid[i];
         den += v_mid[i] * v_mid[i];
     }
-    let g_vec = if den > 1.0e-18 { (num / den).clamp(0.0, 4.0) } else { 0.0 };
+    let g_vec = if den > 1.0e-18 {
+        (num / den).clamp(0.0, 4.0)
+    } else {
+        0.0
+    };
     let max_downmix_err = (0..n)
         .map(|i| (downmix[i] - (x_healed[i] + g_vec * v_mid[i])).abs())
         .fold(0.0_f64, f64::max);
@@ -661,8 +690,18 @@ pub fn audit_seven_gates(
     for k in 1..=N_MAINS_HARMONICS {
         let fh = (k as f64) * grid_hz;
         if fh < SUB_F0_NOTCH_SAFETY_RATIO * safe_f0 {
-            max_dm_hum = max_dm_hum.max(narrowband_power_db(&downmix[hum_start..n], fh, 6.0, sample_rate));
-            max_vm_hum = max_vm_hum.max(narrowband_power_db(&v_mid[hum_start..n], fh, 6.0, sample_rate));
+            max_dm_hum = max_dm_hum.max(narrowband_power_db(
+                &downmix[hum_start..n],
+                fh,
+                6.0,
+                sample_rate,
+            ));
+            max_vm_hum = max_vm_hum.max(narrowband_power_db(
+                &v_mid[hum_start..n],
+                fh,
+                6.0,
+                sample_rate,
+            ));
         }
     }
     let gate6_max_hum_dbfs = max_dm_hum.max(max_vm_hum);
@@ -671,14 +710,25 @@ pub fn audit_seven_gates(
     // Gate 7: Anti-Sine-Drone Stream-Fusion & Monotonic Solo-Tail Decay
     let decay_start = (n / 3).min(n - 32);
     let decay_end = ((n * 4) / 5).max(decay_start + 32).min(n);
-    let e_f0 = band_energy_db(&downmix[decay_start..decay_end], 0.88 * safe_f0, 1.12 * safe_f0, sample_rate);
-    let e_ov = band_energy_db(&downmix[decay_start..decay_end], 1.85 * safe_f0, 4.15 * safe_f0, sample_rate);
+    let e_f0 = band_energy_db(
+        &downmix[decay_start..decay_end],
+        0.88 * safe_f0,
+        1.12 * safe_f0,
+        sample_rate,
+    );
+    let e_ov = band_energy_db(
+        &downmix[decay_start..decay_end],
+        1.85 * safe_f0,
+        4.15 * safe_f0,
+        sample_rate,
+    );
     let gate7_overtone_ratio_db = e_ov - e_f0;
     let gate7_pitch_relaxation_cents =
         estimate_tail_pitch_std_cents(&downmix[decay_start..n], safe_f0, sample_rate);
     let max_solo_step_db = max_solo_tail_window_step_db(&v_mid[(n / 5)..n], sample_rate);
-    let gate7_anti_sine_stream_fusion_pass =
-        gate7_overtone_ratio_db >= -24.0 && gate7_pitch_relaxation_cents >= 0.35 && max_solo_step_db <= 0.5;
+    let gate7_anti_sine_stream_fusion_pass = gate7_overtone_ratio_db >= -24.0
+        && gate7_pitch_relaxation_cents >= 0.35
+        && max_solo_step_db <= 0.5;
 
     let all_gates_passed = gate1_tin_can_pass
         && gate2_smooth_shelf_pass
@@ -722,7 +772,9 @@ pub fn audit_mono_f32_buffer(
         return None;
     }
     let fs = f64::from(sample_rate);
-    let max_frames = (sample_rate as usize).saturating_mul(6).min(samples_f32.len());
+    let max_frames = (sample_rate as usize)
+        .saturating_mul(6)
+        .min(samples_f32.len());
     let raw: Vec<f64> = samples_f32[..max_frames]
         .iter()
         .map(|&s| if s.is_finite() { f64::from(s) } else { 0.0 })
@@ -749,8 +801,14 @@ pub fn audit_mono_f32_buffer(
     };
     let mut air = KendallGerzonEarlyAir::new(fs, 0.40);
     let v_side = air.process_side_coupled(&x_healed, &v_mid);
-    let (xh_m, vm_m, left, right, _) =
-        air.encode_stereo_loudness_matched(&raw, &x_healed, &v_mid, &v_side, g_vec, x_healed.len() / 2);
+    let (xh_m, vm_m, left, right, _) = air.encode_stereo_loudness_matched(
+        &raw,
+        &x_healed,
+        &v_mid,
+        &v_side,
+        g_vec,
+        x_healed.len() / 2,
+    );
     let gates = audit_seven_gates(&raw, &xh_m, &left, &right, &vm_m, f0_hz, fs);
 
     Some(VectorDiagnosticsSnapshot {
@@ -781,8 +839,14 @@ pub fn run_vector_layer_self_audit_suite() -> serde_json::Value {
     let (v_mid, corridor) = VectorSonorityLayer::new(fs).process_v_mid_with_corridor(&x_healed);
     let mut air = KendallGerzonEarlyAir::new(fs, 0.40);
     let v_side = air.process_side_coupled(&x_healed, &v_mid);
-    let (xh_m, vm_m, left, right, _) =
-        air.encode_stereo_loudness_matched(&phrase, &x_healed, &v_mid, &v_side, 0.38, x_healed.len() / 2);
+    let (xh_m, vm_m, left, right, _) = air.encode_stereo_loudness_matched(
+        &phrase,
+        &x_healed,
+        &v_mid,
+        &v_side,
+        0.38,
+        x_healed.len() / 2,
+    );
     let healthy_report = audit_seven_gates(&phrase, &xh_m, &left, &right, &vm_m, f0, fs);
 
     // Negative Control 1: Tin-can 4th-order highpass-only exciter v_mid (must fail Gate 1)
@@ -811,7 +875,15 @@ pub fn run_vector_layer_self_audit_suite() -> serde_json::Value {
     let sine_drone: Vec<f64> = (0..phrase.len())
         .map(|i| 0.22 * (2.0 * PI * f0 * (i as f64) / fs).sin())
         .collect();
-    let neg_drone = audit_seven_gates(&phrase, &sine_drone, &sine_drone, &sine_drone, &sine_drone, f0, fs);
+    let neg_drone = audit_seven_gates(
+        &phrase,
+        &sine_drone,
+        &sine_drone,
+        &sine_drone,
+        &sine_drone,
+        f0,
+        fs,
+    );
 
     let negative_controls_caught = !neg_tin_can.gate1_tin_can_pass
         && !neg_hum.gate6_mains_hum_pass
@@ -865,9 +937,8 @@ fn synthesize_decayed_guitar_phrase(fs: f64, f0_hz: f64, duration_s: f64) -> Vec
         for m in 1..=28 {
             let mf = m as f64;
             let disp = (1.0 + 0.00018 * mf * mf).sqrt();
-            phases[m - 1] = (phases[m - 1] + 2.0 * PI * mf * disp * f_inst / fs + PI)
-                .rem_euclid(2.0 * PI)
-                - PI;
+            phases[m - 1] =
+                (phases[m - 1] + 2.0 * PI * mf * disp * f_inst / fs + PI).rem_euclid(2.0 * PI) - PI;
             let comb = (0.30 + 0.70 * (PI * mf * 0.21).sin().abs()) / mf.powf(0.92);
             let alpha_m = 1.75 + 0.065 * (mf - 1.0).powf(1.38);
             let decay = (-alpha_m * t).exp();
@@ -881,7 +952,11 @@ fn synthesize_decayed_guitar_phrase(fs: f64, f0_hz: f64, duration_s: f64) -> Vec
 fn detect_mains_grid_hz(sig: &[f64], fs: f64) -> f64 {
     let p50 = single_freq_power(sig, 50.0, fs) + single_freq_power(sig, 150.0, fs);
     let p60 = single_freq_power(sig, 60.0, fs) + single_freq_power(sig, 180.0, fs);
-    if p50 > p60 * 1.15 { 50.0 } else { 60.0 }
+    if p50 > p60 * 1.15 {
+        50.0
+    } else {
+        60.0
+    }
 }
 
 fn heterodyne_amp_phase(sig: &[f64], freq_hz: f64, fs: f64) -> (f64, f64) {
@@ -924,7 +999,11 @@ fn band_energy_db(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
         .enumerate()
         .map(|(i, &v)| {
             let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / denom_w).cos());
-            if v.is_finite() { v * w } else { 0.0 }
+            if v.is_finite() {
+                v * w
+            } else {
+                0.0
+            }
         })
         .collect();
     let norm_sq = ((n as f64) * 0.5).powi(2).max(1.0);
@@ -1121,7 +1200,11 @@ fn compute_correlation(a: &[f64], b: &[f64]) -> f64 {
         db2 += db * db;
     }
     let den = (da2 * db2).sqrt();
-    if den > 1.0e-12 { (num / den).clamp(-1.0, 1.0) } else { 0.0 }
+    if den > 1.0e-12 {
+        (num / den).clamp(-1.0, 1.0)
+    } else {
+        0.0
+    }
 }
 
 fn max_second_diff(sig: &[f64]) -> f64 {

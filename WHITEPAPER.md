@@ -2,7 +2,7 @@
 
 **Authors**: SpectraCraft Contributors & Community  
 **Date**: December 2026  
-**License**: Creative Commons Attribution 4.0 International (CC-BY-4.0)  
+**License**: MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`)  
 **Code Repository**: [https://github.com/trip3980/spectracraft](https://github.com/trip3980/spectracraft)  
 
 ---
@@ -149,4 +149,4 @@ Every render must pass seven deterministic mathematical gates:
 
 SpectraCraft demonstrates that high-fidelity audio restoration and acoustic enrichment do not require black-box generative models that compromise artist sovereignty. By combining rigorous causal physics, closed-form Tikhonov regularizers, psychoacoustic corridors, and non-destructive vector layer architectures, audio engineers and musicians can achieve pristine results with complete transparency and deterministic reproducibility.
 
-All code, mathematical proofs, and benchmarks are openly licensed under Apache-2.0 and CC-BY-4.0. We invite researchers from Google Magenta, DDSP, and the wider audio engineering community to audit, benchmark, and extend this work.
+All first-party code, mathematical proofs, prose, and benchmarks are implemented exclusively in compiled Rust (zero Python wrappers) and licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`; see [`LICENSE`](./LICENSE))**. Reproduce all 6 negative-control discoveries, the 7-Gate certificate (`COMMUNITY_7GATE_CERTIFICATE.json`), and the 3-stage audition WAV via `cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out` and `cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries -- --out-dir ./community-showcase-out`. We invite researchers from Google Magenta, DDSP, and the wider open-science audio engineering community to audit, benchmark, and extend this work.

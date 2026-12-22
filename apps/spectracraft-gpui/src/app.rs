@@ -2971,12 +2971,24 @@ impl SpectraCraftGpuiApp {
             .px(px(10.0))
             .py(px(5.0))
             .rounded(px(3.0))
-            .bg(if disabled { rgb(0x171a1f) } else { rgb(0x2d81ff) })
+            .bg(if disabled {
+                rgb(0x171a1f)
+            } else {
+                rgb(0x2d81ff)
+            })
             .border_1()
-            .border_color(if disabled { rgb(0x232730) } else { rgb(0x2d81ff) })
+            .border_color(if disabled {
+                rgb(0x232730)
+            } else {
+                rgb(0x2d81ff)
+            })
             .text_xs()
             .font_weight(gpui::FontWeight::SEMIBOLD)
-            .text_color(if disabled { rgb(0x5c6270) } else { rgb(0xffffff) })
+            .text_color(if disabled {
+                rgb(0x5c6270)
+            } else {
+                rgb(0xffffff)
+            })
             .child(label.into());
         if !disabled {
             el = el
@@ -4306,8 +4318,16 @@ impl Render for SpectraCraftGpuiApp {
                                     .text_color(rgb(0x9ca3af))
                                     .child(format!(
                                         "S3 Mic: {} | S4 Room: {} | S5 Plug: {}",
-                                        if self.session.mic_enabled { "ON" } else { "BYP" },
-                                        if self.session.room_enabled { "ON" } else { "BYP" },
+                                        if self.session.mic_enabled {
+                                            "ON"
+                                        } else {
+                                            "BYP"
+                                        },
+                                        if self.session.room_enabled {
+                                            "ON"
+                                        } else {
+                                            "BYP"
+                                        },
                                         if self.session.plugin_slot.enabled {
                                             "ON"
                                         } else {

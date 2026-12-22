@@ -3138,6 +3138,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "sc-core"
+version = "0.1.0"
+dependencies = [
+ "rustfft",
+ "serde",
+]
+
+[[package]]
+name = "sc-reperform"
+version = "0.1.0"
+dependencies = [
+ "rustfft",
+ "sc-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "schemars"
 version = "0.8.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3496,6 +3514,8 @@ dependencies = [
  "ebur128",
  "hound",
  "rustfft",
+ "sc-core",
+ "sc-reperform",
  "serde",
  "serde_json",
 ]

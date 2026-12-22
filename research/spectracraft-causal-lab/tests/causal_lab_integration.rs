@@ -501,3 +501,251 @@ fn community_benchmark_runs_in_native_rust() -> Result<(), Box<dyn std::error::E
 
     Ok(())
 }
+
+#[test]
+fn adversarial_boundary_thresholds_laws_6_to_14() {
+    use spectracraft_causal_lab::frontier::{convex_hull_gate, wrap_angle_rad};
+    use spectracraft_causal_lab::study7::{
+        allow_spectral_room_subtraction, detect_post_mic_room_dropout, is_pick_scrape_protected,
+        plan_polyphonic_subtraction, room_thermodynamic_drop_bound_db_per_s, PolyphonyAction,
+    };
+
+    let mut freqs = Vec::with_capacity(18);
+    for _ in 0..6 {
+        freqs.extend_from_slice(&[350.0, 550.0, 840.0]);
+    }
+    let exp = [0.02, 0.05, 0.12, 0.25, 0.04, 0.18, 0.30, 0.09, 0.15];
+    let fake_obs = [0.30, 0.01, 0.22, 0.02, 0.28, 0.01, 0.03, 0.29, 0.01];
+    let prox = [0.05, 0.45, 0.62, 0.03];
+    let exc = [0.01, 0.02, -0.01, 0.00];
+
+    // 1. Law 11 all-NaN energy observations -> InsufficientContext
+    let nan_obs = [f64::NAN; 9];
+    assert_eq!(
+        classify_body_tomography(&BodyTomographyInput {
+            num_notes: 12,
+            max_shimmer_energy: 0.30,
+            shimmer_freqs_hz: &freqs,
+            obs_energies: &nan_obs,
+            lorentz_expected: &exp,
+            string_decay_excess: &exc,
+            resonance_proximities: &prox,
+        }),
+        TomographyVerdict::InsufficientContext
+    );
+
+    // 2. Law 11 partial NaN pair still classifies valid remainder + note boundary 7 vs 8
+    let mut partial_nan_obs = fake_obs;
+    partial_nan_obs[0] = f64::NAN;
+    assert_eq!(
+        classify_body_tomography(&BodyTomographyInput {
+            num_notes: 12,
+            max_shimmer_energy: 0.30,
+            shimmer_freqs_hz: &freqs,
+            obs_energies: &partial_nan_obs,
+            lorentz_expected: &exp,
+            string_decay_excess: &exc,
+            resonance_proximities: &prox,
+        }),
+        TomographyVerdict::ArtificialShimmerDetected
+    );
+    assert_eq!(
+        classify_body_tomography(&BodyTomographyInput {
+            num_notes: 7,
+            max_shimmer_energy: 0.30,
+            shimmer_freqs_hz: &freqs,
+            obs_energies: &fake_obs,
+            lorentz_expected: &exp,
+            string_decay_excess: &exc,
+            resonance_proximities: &prox,
+        }),
+        TomographyVerdict::InsufficientContext
+    );
+    assert_eq!(
+        classify_body_tomography(&BodyTomographyInput {
+            num_notes: 8,
+            max_shimmer_energy: 0.30,
+            shimmer_freqs_hz: &freqs,
+            obs_energies: &fake_obs,
+            lorentz_expected: &exp,
+            string_decay_excess: &exc,
+            resonance_proximities: &prox,
+        }),
+        TomographyVerdict::ArtificialShimmerDetected
+    );
+
+    // 3. Law 12 room dropout NaN immunity, short/zero/NaN hop guards & K=11 vs 12 gate
+    let mut room_clean: Vec<f64> = (0..60).map(|i| -20.0 - 0.12 * (i as f64)).collect();
+    room_clean[25] = f64::NAN;
+    let mut room_drop = room_clean.clone();
+    for slot in room_drop.iter_mut().take(34).skip(30) {
+        *slot -= 18.0;
+    }
+    assert!(!detect_post_mic_room_dropout(&room_clean, 0.008, 0.5));
+    assert!(detect_post_mic_room_dropout(&room_drop, 0.008, 0.5));
+    assert!(!detect_post_mic_room_dropout(&[-20.0; 10], 0.008, 0.5));
+    assert!(!detect_post_mic_room_dropout(&room_drop, 0.0, 0.5));
+    assert!(!detect_post_mic_room_dropout(&room_drop, f64::NAN, 0.5));
+    assert_eq!(
+        room_thermodynamic_drop_bound_db_per_s(0.01),
+        room_thermodynamic_drop_bound_db_per_s(0.15)
+    );
+    assert_eq!(
+        room_thermodynamic_drop_bound_db_per_s(9.0),
+        room_thermodynamic_drop_bound_db_per_s(2.50)
+    );
+    assert!(!allow_spectral_room_subtraction(11));
+    assert!(allow_spectral_room_subtraction(12));
+
+    // 4. Law 13 onset lead boundary (59 ms abstains, 60 ms subtracts) & Law 14 pick-scrape window
+    assert_eq!(
+        plan_polyphonic_subtraction(0.059),
+        PolyphonyAction::AbstainSimultaneousCollision
+    );
+    assert_eq!(
+        plan_polyphonic_subtraction(0.060),
+        PolyphonyAction::SubtractComplexState
+    );
+    assert!(is_pick_scrape_protected(0.045));
+    assert!(!is_pick_scrape_protected(0.046));
+    assert!(!is_pick_scrape_protected(-0.001));
+
+    // 5. Law 10 m_max == 0 guard and +/-PI angle wrap continuity
+    assert_eq!(convex_hull_gate(5, 0), 1.0);
+    let pi = std::f64::consts::PI;
+    assert!((wrap_angle_rad(pi + 0.25) - (-pi + 0.25)).abs() < 1.0e-12);
+    assert!((wrap_angle_rad(-pi - 0.25) - (pi - 0.25)).abs() < 1.0e-12);
+}
+
+#[test]
+fn deterministic_1000_trial_property_and_monte_carlo_invariants() -> Result<(), &'static str> {
+    use spectracraft_causal_lab::frontier::{convex_hull_gate, wrap_angle_rad};
+    use spectracraft_causal_lab::study7::lorentzian_admittance;
+    use spectracraft_causal_lab::{partial_shrinkage_beta, sinc};
+
+    fn next_u64(state: &mut u64) -> u64 {
+        *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = *state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+    fn uniform(state: &mut u64, lo: f64, hi: f64) -> f64 {
+        let u = ((next_u64(state) >> 11) as f64) * (1.0 / ((1_u64 << 53) as f64));
+        lo + (hi - lo) * u
+    }
+
+    let mut seed = 20_261_223_u64;
+    let pi = std::f64::consts::PI;
+
+    // 1. 200 trials: angle-wrapping idempotency & [-pi, pi] range
+    for _ in 0..200 {
+        let a = uniform(&mut seed, -1000.0, 1000.0);
+        let w1 = wrap_angle_rad(a);
+        let w2 = wrap_angle_rad(w1);
+        assert!((-pi..=pi).contains(&w1));
+        assert!((w1 - w2).abs() < 1.0e-12);
+    }
+
+    // 2. 200 trials: Empirical-Bayes shrinkage beta bounds & zero-variance safety
+    for _ in 0..200 {
+        let bmax = uniform(&mut seed, -1.0, 2.0);
+        let w = uniform(&mut seed, -0.5, 1.5);
+        let p = uniform(&mut seed, -0.5, 1.5);
+        let vo = uniform(&mut seed, -1.0, 50.0);
+        let vp = uniform(&mut seed, -1.0, 50.0);
+        let b = partial_shrinkage_beta(bmax, w, p, vo, vp);
+        assert!(b.is_finite() && (0.0..=0.65).contains(&b));
+    }
+    assert_eq!(partial_shrinkage_beta(0.5, 1.0, 1.0, 0.0, 0.0), 0.0);
+
+    // 3. 150 trials: convex-hull gate monotonic non-increasing for m >= m_max
+    for _ in 0..150 {
+        let m_max = ((next_u64(&mut seed) % 8) as usize) + 1;
+        let mut prev = convex_hull_gate(m_max, m_max);
+        assert!((prev - 1.0).abs() <= 1.0e-15);
+        for m in (m_max + 1)..(m_max + 12) {
+            let cur = convex_hull_gate(m, m_max);
+            assert!(cur > 0.0 && cur <= prev + 1.0e-15);
+            prev = cur;
+        }
+    }
+
+    // 4. 150 trials: Lorentzian admittance [0, 1] bounds & resonance peak identity
+    for _ in 0..150 {
+        let f0 = uniform(&mut seed, 50.0, 4000.0);
+        let bw = uniform(&mut seed, 1.0, 200.0);
+        let f = uniform(&mut seed, 0.0, 8000.0);
+        let val = lorentzian_admittance(f, f0, bw);
+        let peak = lorentzian_admittance(f0, f0, bw);
+        assert!((0.0..=1.0).contains(&val));
+        assert!((peak - 1.0).abs() <= 1.0e-15);
+    }
+
+    // 5. 150 trials: NaN/Inf resilience on smooth_energy_window & audit_neural_phase_smear
+    for _ in 0..150 {
+        let mut arr = [0.0_f64; 12];
+        for slot in &mut arr {
+            *slot = uniform(&mut seed, 0.1, 2.0);
+        }
+        arr[(next_u64(&mut seed) % 12) as usize] = f64::NAN;
+        arr[(next_u64(&mut seed) % 12) as usize] = f64::INFINITY;
+        let mut sm = [0.0_f64; 12];
+        smooth_energy_window(&arr, &mut sm, 2);
+        assert!(sm.iter().all(|x| x.is_finite() && *x >= 0.0));
+
+        let smear = [
+            f64::NAN,
+            uniform(&mut seed, 0.15, 0.45),
+            uniform(&mut seed, 0.15, 0.45),
+            uniform(&mut seed, 0.15, 0.45),
+        ];
+        assert!(audit_neural_phase_smear(&smear));
+    }
+    assert!(!audit_neural_phase_smear(&[f64::NAN, f64::INFINITY]));
+
+    // 6. 150 trials x 200 steps: CoupledModalResonator Sherman-Morrison free-decay passivity
+    let rates = [16_000.0_f64, 22_050.0, 44_100.0, 48_000.0];
+    for _ in 0..150 {
+        let fs = rates[(next_u64(&mut seed) % 4) as usize];
+        let k_c = uniform(&mut seed, 0.0, 25_000.0);
+        let d_c = uniform(&mut seed, 0.0, 5.0);
+        let body_a = ModalBodyConfig {
+            mass: (0..3).map(|_| uniform(&mut seed, 0.4, 2.5)).collect(),
+            omega: (0..3)
+                .map(|_| 2.0 * pi * uniform(&mut seed, 90.0, 2200.0))
+                .collect(),
+            alpha: (0..3).map(|_| uniform(&mut seed, 0.05, 4.0)).collect(),
+            psi_couple: (0..3).map(|_| uniform(&mut seed, 0.05, 0.8)).collect(),
+            psi_pickup: vec![0.5, 0.3, 0.2],
+        };
+        let body_b = ModalBodyConfig {
+            mass: (0..2).map(|_| uniform(&mut seed, 0.4, 2.5)).collect(),
+            omega: (0..2)
+                .map(|_| 2.0 * pi * uniform(&mut seed, 90.0, 2200.0))
+                .collect(),
+            alpha: (0..2).map(|_| uniform(&mut seed, 0.05, 4.0)).collect(),
+            psi_couple: (0..2).map(|_| uniform(&mut seed, 0.05, 0.8)).collect(),
+            psi_pickup: vec![0.4, 0.4],
+        };
+        let mut res = CoupledModalResonator::new(fs, &body_a, &body_b, k_c, d_c)?;
+        res.excite_body_a_displacement(&[0.012, -0.007, 0.004]);
+        let mut e_prev = res.total_energy();
+        let zero_ext = [0.0_f64; 3];
+        for _ in 0..200 {
+            let y = res.step_sample(&zero_ext, 1.0, 1.0);
+            assert!(y.is_finite());
+            let e_now = res.total_energy();
+            assert!(e_now.is_finite());
+            if e_prev > 1.0e-18 {
+                let rel = (e_now - e_prev) / e_prev;
+                assert!(rel <= 1.0e-11);
+            }
+            e_prev = e_now;
+        }
+    }
+
+    assert!((sinc(0.0) - 1.0).abs() < 1.0e-15);
+    assert!((sinc(0.37) - sinc(-0.37)).abs() < 1.0e-15);
+    Ok(())
+}

@@ -715,7 +715,7 @@ fn h03_h04_stale_load_after_undo_rejected_and_stage2_config_drift_detected() {
     let s2 = session.begin_region_edit_request().unwrap();
     let edit_out = apply_dry_region_edit(
         &s2.dry_samples,
-        &s2.performance,
+        &*s2.performance,
         &s2.source_entry,
         &s2.voicing,
         &s2.edit,

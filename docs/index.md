@@ -1,8 +1,8 @@
 # SpectraCraft Documentation & Research Portal
 
-Welcome to the documentation portal for **SpectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying**.
+Welcome to the documentation portal for **SpectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying** (<https://github.com/trip3980/spectracraft>, licensed under `MITNC-1.0`).
 
-SpectraCraft is an independent, native Rust desktop audio workstation and causal DSP engine introducing Constructive Vector Re-Bodying—an artist-sovereign alternative to black-box generative audio replacement.
+SpectraCraft is an independent, 100% pure native Rust desktop audio workstation and causal DSP engine introducing Constructive Vector Re-Bodying—an artist-sovereign alternative to black-box generative audio replacement.
 
 ## Quick Links
 
@@ -14,14 +14,14 @@ SpectraCraft is an independent, native Rust desktop audio workstation and causal
 
 ## Canonical Specifications
 
-- [01 The SpectraCraft Bible](bible/01_SPECTRACRAFT_BIBLE.md): Dual-track governance, constitutional laws, and literature-validated prior art.
-- [02 Mathematical Foundations (v3.1)](bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md): Complete continuous and discrete formulations across Sections 1–16.
-- [03 Empirical Ledger & Roadmap](bible/03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md): Benchmark results, negative controls, and promotion criteria.
+- [Canonical Mathematical Specification (Laws 1–24 & 7 Gates)](MATH_SPEC.md): Complete pure-equation formulations, passive O(M) Sherman–Morrison solvers, and 7-Gate perceptual QA inequalities.
+- [System & Workspace Governance](../.agents/AGENTS.md): 100% Pure Native Rust policy, Cloud Run 4 GB zero-swap build rules, and `MITNC-1.0` governance.
+- [Live Verification Ledger](../STATE.json): 4-axis orthogonal verification status (`deterministic_repeatability`, `acoustic_accuracy`, `perceptual_fidelity`, `generalization`).
 - [Acoustic Research Charter](research/ACOUSTIC_RESEARCH_CHARTER.md): Research scope, 4-way attribution model, and falsification guidelines.
 
-## Community Reproducibility
+## Community Reproducibility (100% Pure Native Rust)
 
 - [Native Rust Track B Engine](../research/spectracraft-causal-lab/README.md)
-- [Standalone Python Benchmark](../examples/README.md)
+- [Native Rust Community Benchmarks & Six-Discovery Example](../examples/README.md)
 - [Zenodo Citation Graph](../.zenodo.json)
 - [Citation Metadata](../CITATION.cff)

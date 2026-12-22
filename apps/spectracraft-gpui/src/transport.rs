@@ -148,6 +148,12 @@ impl TransportController {
         end_sample: Option<usize>,
         start_s: f64,
     ) -> Result<AudioPlayback, String> {
+        #[cfg(all(test, target_os = "windows"))]
+        {
+            let _ = (rate, samples, start_sample, end_sample, start_s);
+            return Err("Audio output skipped in headless Windows unit tests".to_owned());
+        }
+        #[cfg(not(all(test, target_os = "windows")))]
         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             AudioPlayback::play_mono_slice(rate, samples, start_sample, end_sample, start_s)
         })) {

@@ -2,7 +2,7 @@
 
 > **SpectraCraft is a native Rust program only; no web or TypeScript surface is supported.**
 
-Thank you for helping improve **SpectraCraft**. Please read the authoritative project specification ([`SPECTRACRAFT_SPEC.md`](./SPECTRACRAFT_SPEC.md)) and operational guide ([`SPECTRACRAFT_BIBLE.md`](./SPECTRACRAFT_BIBLE.md)) before opening a pull request.
+Thank you for helping improve **SpectraCraft**. Please read the authoritative system governance ([`.agents/AGENTS.md`](./.agents/AGENTS.md)), mathematical specification ([`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)), and live verification ledger ([`STATE.json`](./STATE.json)) before opening a pull request.
 
 ## Non-Negotiable Architecture Rules
 
@@ -31,11 +31,11 @@ cargo tree --locked -p spectracraft-mono --no-default-features --features plugin
 cargo clippy --locked --lib --bins --tests -- -D warnings
 cargo fmt --all --check
 
-# Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; opt-in member, Rust 1.100.0 per apps/spectracraft-gpui/rust-toolchain.toml)
-cargo check --locked -p spectracraft-gpui
-cargo test --locked -p spectracraft-gpui
-cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings
-cargo fmt -p spectracraft-gpui -- --check
+# Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; isolated workspace, Rust 1.100.0 per apps/spectracraft-gpui/rust-toolchain.toml)
+cargo check --manifest-path apps/spectracraft-gpui/Cargo.toml
+cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml -- --test-threads=1
+cargo clippy --manifest-path apps/spectracraft-gpui/Cargo.toml --all-targets -- -D warnings
+cargo fmt --manifest-path apps/spectracraft-gpui/Cargo.toml -- --check
 
 # Tauri 2 Mobile-Only Rust Shell (Android/iOS; excluded from root workspace)
 cargo check --locked --manifest-path src-tauri/Cargo.toml
@@ -49,8 +49,8 @@ node scripts/verify-source-manifest.mjs
 ## Evidence & Honest Reporting
 
 - Record any verification you could not run locally (e.g., macOS/Windows native builds, live GPU/audio hardware, or external DAW host loading) explicitly as `NOT RUN` with the missing prerequisite.
-- Update [`AUDIT_PROGRESS.md`](./AUDIT_PROGRESS.md) when addressing tracked findings or platform verification gates.
+- Update [`STATE.json`](./STATE.json) when addressing tracked findings or platform verification gates.
 
 ## License
 
-By contributing to SpectraCraft, you agree that your contributions will be licensed under the Apache License, Version 2.0 (see [`LICENSE`](./LICENSE)).
+By contributing to SpectraCraft, you agree that your contributions will be licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`)** (see [`LICENSE`](./LICENSE)).

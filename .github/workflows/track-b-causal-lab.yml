@@ -7,12 +7,12 @@ on:
     branches: [main]
     paths:
       - "research/spectracraft-causal-lab/**"
-      - "docs/bible/**"
+      - "docs/MATH_SPEC.md"
       - ".github/workflows/track-b-causal-lab.yml"
   pull_request:
     paths:
       - "research/spectracraft-causal-lab/**"
-      - "docs/bible/**"
+      - "docs/MATH_SPEC.md"
       - ".github/workflows/track-b-causal-lab.yml"
   workflow_dispatch:
 
@@ -24,6 +24,7 @@ env:
   CARGO_INCREMENTAL: "0"
   CARGO_BUILD_JOBS: "1"
   RUST_BACKTRACE: "1"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   track-b-causal-lab:
@@ -31,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@1.100.0
         with:
           components: rustfmt, clippy
@@ -45,7 +46,7 @@ jobs:
       - name: Run strict Clippy (Track B isolated crate)
         run: cargo clippy --manifest-path research/spectracraft-causal-lab/Cargo.toml --all-targets -- -D warnings
 
-      - name: Run Track B Rust CLI self-check & deterministic 4-ontology WAV render
+      - name: Run Track B Rust CLI self-check, 6-discovery proof example & deterministic 4-ontology WAV render
         run: |
           mkdir -p artifacts/track-b
           cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
@@ -59,68 +60,18 @@ jobs:
           cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
             --bin causal-lab-cli -- community-benchmark \
             --out-dir artifacts/track-b/community-benchmark-out
-          python3 examples/reproduce_six_discoveries.py \
+          cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
+            --example reproduce_six_discoveries -- \
             --out-dir artifacts/track-b/community-benchmark-out
 
-      - name: Run 15 pure-Python mathematical proofs, Monte Carlo curves & invariant fuzz suite (M2, M3, M4, Studies 1/2/5, Sec 8, Laws 8-10, Discovery 4, Unified Pipeline, Study 7 Laws 11-14, Study 8 Laws 15-17, Study 9 Laws 20-22, Full Laws 6-14, Adversarial Edge Cases, 1400-Trial Monte Carlo Laws 8-14, 1000-Trial Property Invariants)
+      - name: Verify Track A source manifest & Zero-Python governance
         run: |
-          mkdir -p artifacts/track-b
-          python3 -m py_compile \
-            research/spectracraft-causal-lab/verify_causal_physics_math.py \
-            research/spectracraft-causal-lab/verify_m2_auditor.py \
-            research/spectracraft-causal-lab/verify_m3_inpainting.py \
-            research/spectracraft-causal-lab/verify_m4_four_ontology.py \
-            research/spectracraft-causal-lab/verify_study1_5_disentangle.py \
-            research/spectracraft-causal-lab/verify_laws_8_9_10.py \
-            research/spectracraft-causal-lab/verify_discovery4_passivity.py \
-            research/spectracraft-causal-lab/verify_unified_pipeline.py \
-            research/spectracraft-causal-lab/verify_study7_laws_11_14.py \
-            research/spectracraft-causal-lab/verify_study8_sonority_laws_15_to_17.py \
-            research/spectracraft-causal-lab/verify_study9_real_samples_laws_20_to_22.py \
-            research/spectracraft-causal-lab/verify_vector_engine_laws_18_to_24.py \
-            research/spectracraft-causal-lab/verify_full_laws_6_to_14.py \
-            research/spectracraft-causal-lab/verify_adversarial_edge_cases.py \
-            research/spectracraft-causal-lab/verify_monte_carlo_laws_8_to_14.py \
-            research/spectracraft-causal-lab/verify_property_invariants.py
-          python3 research/spectracraft-causal-lab/verify_causal_physics_math.py \
-            --out artifacts/track-b/lab-math-verification.json
-          python3 research/spectracraft-causal-lab/verify_m2_auditor.py \
-            --out artifacts/track-b/m2-auditor-verification.json
-          python3 research/spectracraft-causal-lab/verify_m3_inpainting.py \
-            --out artifacts/track-b/m3-inpainting-verification.json
-          python3 research/spectracraft-causal-lab/verify_m4_four_ontology.py \
-            --out artifacts/track-b/m4-four-ontology-verification.json
-          python3 research/spectracraft-causal-lab/verify_study1_5_disentangle.py \
-            --out artifacts/track-b/study1-5-disentangle-verification.json
-          python3 research/spectracraft-causal-lab/verify_laws_8_9_10.py \
-            --out artifacts/track-b/laws-8-9-10-verification.json
-          python3 research/spectracraft-causal-lab/verify_discovery4_passivity.py \
-            --out artifacts/track-b/discovery4-passivity-verification.json
-          python3 research/spectracraft-causal-lab/verify_unified_pipeline.py \
-            --out artifacts/track-b/unified-pipeline-verification.json
-          python3 research/spectracraft-causal-lab/verify_study7_laws_11_14.py \
-            --out artifacts/track-b/study7-laws-11-14-verification.json
-          python3 research/spectracraft-causal-lab/verify_study8_sonority_laws_15_to_17.py \
-            --out artifacts/track-b/study8-sonority-laws-15-17-verification.json
-          python3 research/spectracraft-causal-lab/verify_study9_real_samples_laws_20_to_22.py \
-            --out artifacts/track-b/study9-real-samples-laws-20-22-verification.json
-          python3 research/spectracraft-causal-lab/verify_vector_engine_laws_18_to_24.py \
-            --out artifacts/track-b/laws-18-to-24-verification.json
-          python3 research/spectracraft-causal-lab/verify_full_laws_6_to_14.py \
-            --out artifacts/track-b/full-laws-6-to-14-verification.json
-          python3 research/spectracraft-causal-lab/verify_adversarial_edge_cases.py \
-            --out artifacts/track-b/adversarial-edge-cases-verification.json
-          python3 research/spectracraft-causal-lab/verify_monte_carlo_laws_8_to_14.py \
-            --out artifacts/track-b/monte-carlo-laws-8-to-14-verification.json
-          python3 research/spectracraft-causal-lab/verify_property_invariants.py \
-            --out artifacts/track-b/property-invariants-verification.json
-
-      - name: Verify Track A source manifest remained untouched
-        run: node scripts/verify-source-manifest.mjs
+          node scripts/verify-source-manifest.mjs
+          node scripts/verify-research-docs.mjs
 
       - name: Upload Track B proof reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: track-b-causal-lab-reports
           path: |

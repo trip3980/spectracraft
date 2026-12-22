@@ -398,7 +398,12 @@ pub struct BoundaryEvidence {
     pub after_audio_hz: Option<f64>,
 }
 
-pub fn local_peaks(source: &[f32], rate: u32, time: f64, half_seconds: f64) -> Result<Vec<(f64, f64)>> {
+pub fn local_peaks(
+    source: &[f32],
+    rate: u32,
+    time: f64,
+    half_seconds: f64,
+) -> Result<Vec<(f64, f64)>> {
     if !time.is_finite() || time < 0. {
         return Err("Invalid boundary time".into());
     }

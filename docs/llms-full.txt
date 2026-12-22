@@ -1,11 +1,14 @@
 # SpectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying — Complete Plain-Text Reference
 
+Canonical Repository: https://github.com/trip3980/spectracraft
+License: MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0 — see LICENSE, Section 2 NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS)
+
 ## 1. System Architecture & Dual-Track Constitution
 
-SpectraCraft is an independent, native Rust desktop audio workstation and causal DSP engine.
+SpectraCraft is an independent, 100% pure native Rust desktop audio workstation and causal DSP engine.
 It operates under a dual-track isolation law:
-- Track A (Production Baseline, `spectracraft-mono`): Governed by `SOURCE-SHA256.json` (72 source files, frozen checksums). Zero modifications permitted without passing all promotion gates.
-- Track B (Causal Physics & Research Lab, `spectracraft-causal-lab`): Zero-dependency, panic-free (`0 .unwrap()`, `0 .expect()`, `0 unsafe`) native Rust implementations of Laws 8–24.
+- Track A (Production Baseline, `crates/sc-core` + `crates/sc-reperform` + `spectracraft-mono`): Governed by `spectracraft-mono/SOURCE-SHA256.json` (67 tracked baseline artifacts) and `STATE.json`.
+- Track B (Causal Physics & Research Lab, `research/spectracraft-causal-lab`): Zero-dependency, panic-free (`0 .unwrap()`, `0 .expect()`, `0 unsafe`) native Rust implementations of Laws 8–24 (`docs/MATH_SPEC.md`).
 
 Four Orthogonal Measurement Dimensions:
 1. deterministic_repeatability: Cryptographic bit-exact identity across runs.
@@ -125,15 +128,16 @@ Gate 7 (Anti-Sine-Drone Stream-Fusion):
 
 ---
 
-## 6. Verification Commands
+## 6. Verification Commands (100% Pure Native Rust)
 
-Native Rust (Track B Standalone Workspace CLI):
+Track B Standalone Workspace CLI & Textbook Proof Example:
     cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir artifacts/track-b
     cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- audit-vector-layer --out artifacts/track-b/vector-layer-7gate.json
+    cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries -- --out-dir artifacts/track-b
 
-Python 3.8+ Standard Library:
-    python3 examples/reproduce_constructive_vector_rebodying.py --out-dir artifacts/track-b
-    python3 examples/reproduce_six_discoveries.py --out-dir artifacts/track-b
+Track A Repeatability & Fresh-Process Blind Bundle Replay:
+    cargo run --locked -p spectracraft-mono --no-default-features --bin spectracraft-qa -- repeat-baseline --slot all
+    cargo run --locked -p spectracraft-mono --no-default-features --bin spectracraft-qa -- verify-blind-bundle-replay --json-out artifacts/repeat-baseline/blind-bundle-replay.json
 
 Outputs:
 - COMMUNITY_7GATE_CERTIFICATE.json

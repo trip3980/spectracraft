@@ -396,7 +396,11 @@ pub fn apply_biquad_lowpass(buf: &mut [f64], rate: f64, f0: f64, q: f64) {
     }
 }
 
-pub fn apply_character_and_path_conditioning(buf: &mut [f64], rate: f64, voicing: &VoicingControls) {
+pub fn apply_character_and_path_conditioning(
+    buf: &mut [f64],
+    rate: f64,
+    voicing: &VoicingControls,
+) {
     let guide = voicing.profile_guidance_strength.clamp(0.0, 1.0);
     if guide <= 0.02 {
         return;

@@ -114,11 +114,8 @@ This document serves as a direct technical engineering bridge for researchers wo
 }
 ```
 
-Run the one-command comparison benchmark in native Rust:
+Run the one-command comparison benchmark and six-discovery proof suite in 100% pure native Rust:
 ```bash
 cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out
-```
-Or in standalone Python:
-```bash
-python3 examples/reproduce_constructive_vector_rebodying.py --out-dir ./community-showcase-out
+cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries -- --out-dir ./community-showcase-out
 ```

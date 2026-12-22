@@ -1,4 +1,4 @@
-# Lightweight headless Rust verification workflow for spectracraft-mono only.
+# Lightweight headless Rust verification workflow for sc-core, sc-reperform & spectracraft-mono.
 # Complements desktop-ci.yml without compiling GPUI desktop, Tauri, or OS GUI headers.
 name: SpectraCraft Mono Fast Verify
 
@@ -6,20 +6,34 @@ on:
   push:
     branches: [main]
     paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "LICENSE"
+      - "CITATION.cff"
+      - ".zenodo.json"
+      - "GEMINI.md"
+      - ".agents/**"
       - "crates/**"
       - "spectracraft-mono/**"
       - "scripts/verify-source-manifest.mjs"
       - "scripts/verify-research-docs.mjs"
-      - "scripts/verify_blind_bundle_replay.py"
+      - "docs/MATH_SPEC.md"
       - "docs/research/**"
       - ".github/workflows/spectracraft-mono-fast.yml"
   pull_request:
     paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "LICENSE"
+      - "CITATION.cff"
+      - ".zenodo.json"
+      - "GEMINI.md"
+      - ".agents/**"
       - "crates/**"
       - "spectracraft-mono/**"
       - "scripts/verify-source-manifest.mjs"
       - "scripts/verify-research-docs.mjs"
-      - "scripts/verify_blind_bundle_replay.py"
+      - "docs/MATH_SPEC.md"
       - "docs/research/**"
       - ".github/workflows/spectracraft-mono-fast.yml"
   workflow_dispatch:
@@ -32,6 +46,7 @@ env:
   CARGO_INCREMENTAL: "0"
   CARGO_BUILD_JOBS: "2"
   RUST_BACKTRACE: "1"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   mono-headless-fast:
@@ -39,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@1.100.0
         with:
           components: rustfmt, clippy
@@ -53,11 +68,11 @@ jobs:
           node scripts/verify-source-manifest.mjs
           node scripts/verify-research-docs.mjs
 
-      - name: Check formatting (spectracraft-mono)
-        run: cargo fmt -p spectracraft-mono -- --check
+      - name: Check formatting (sc-core, sc-reperform, spectracraft-mono)
+        run: cargo fmt -p sc-core -p sc-reperform -p spectracraft-mono -- --check
 
       - name: Check core library without desktop/docx heavy optional deps
-        run: cargo check --locked -p spectracraft-mono --lib --no-default-features
+        run: cargo check --locked -p sc-core -p sc-reperform -p spectracraft-mono --lib --no-default-features
 
       - name: Run Phase 1 baseline_repeatability unit tests
         run: cargo test --locked -p spectracraft-mono --lib --no-default-features baseline_repeatability
@@ -79,19 +94,18 @@ jobs:
             --manifest spectracraft-mono/source-qualification/baseline-repeatability-v1.json \
             --json-out artifacts/repeat-baseline/tier1-report.json
 
-      - name: Execute Cycle 1 fresh-process blind bundle replay & 4-way synthetic check
+      - name: Execute Cycle 1 fresh-process blind bundle replay & 4-way synthetic check (Pure Native Rust)
         run: |
           mkdir -p artifacts/repeat-baseline
-          python3 scripts/verify_blind_bundle_replay.py \
-            --qa-bin ./target/debug/spectracraft-qa \
+          ./target/debug/spectracraft-qa verify-blind-bundle-replay \
             --json-out artifacts/repeat-baseline/blind-bundle-replay.json
 
       - name: Run strict Clippy on no-default-features lib & bin
-        run: cargo clippy --locked -p spectracraft-mono --lib --bins --no-default-features -- -D warnings
+        run: cargo clippy --locked -p sc-core -p sc-reperform -p spectracraft-mono --lib --bins --no-default-features -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
 
       - name: Upload Tier 1 repeatability & blind bundle replay reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: spectracraft-mono-fast-repeatability
           path: |

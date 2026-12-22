@@ -17,8 +17,8 @@ exclude = [
 ]
 
 [workspace.package]
-license = "Apache-2.0"
-repository = "https://github.com/storytold/spectracraft"
+license-file = "LICENSE"
+repository = "https://github.com/trip3980/spectracraft"
 rust-version = "1.95"
 
 [workspace.dependencies]

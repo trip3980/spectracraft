@@ -2,17 +2,17 @@
 name = "sc-reperform"
 version = "0.1.0"
 edition = "2021"
-license.workspace = true
+license-file.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+publish = false
 description = "SpectraCraft Stage 1 dry regeneration, Stage 2 surgical region editing, string/voice physics, and studio catalog domain crate"
 
 [lib]
 doctest = false
 
 [dependencies]
-sc-core = { path = "../sc-core" }
-hound.workspace = true
+sc-core = { version = "=0.1.0", path = "../sc-core" }
 rustfft.workspace = true
 serde.workspace = true
 serde_json.workspace = true

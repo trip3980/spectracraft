@@ -1,34 +1,35 @@
 # SpectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying
 
-> Open-source Rust & Python reference implementation solving post-DDSP pitch-tracker gargling, single-recording zero-external-corpus physical body learning, spectral-gating musical noise detection, and non-destructive full-range vector audio enhancement.
+> 100% Pure Native Rust reference implementation solving post-DDSP pitch-tracker gargling, single-recording zero-external-corpus physical body learning, spectral-gating musical noise detection, and non-destructive full-range vector audio enhancement.
+> Canonical Repository: https://github.com/trip3980/spectracraft · License: MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0, see LICENSE).
 
-SpectraCraft is an independent native Rust audio workstation (`spectracraft-mono` production baseline + `spectracraft-causal-lab` causal physics engine) grounded in 24 empirically verified physical and psychoacoustic laws. It provides an artist-sovereign alternative to black-box generative audio replacement, rebuilding the physical vessel around 100% of the authentic recorded performance.
+SpectraCraft is an independent native Rust audio workstation (`crates/sc-core`, `crates/sc-reperform`, `spectracraft-mono` production baseline + `research/spectracraft-causal-lab` causal physics engine + `apps/spectracraft-gpui` native desktop) grounded in 24 empirically verified physical and psychoacoustic laws. It provides an artist-sovereign alternative to black-box generative audio replacement, rebuilding the physical vessel around 100% of the authentic recorded performance.
 
-## Core Mathematical Formulations
+## Core Mathematical Formulations & Governance
 
-- [Mathematical Foundations](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md): Continuous & discrete formulations across Sections 1–16, passive O(M) solvers, and 7-gate inequalities.
-- [Acoustic Bible](docs/bible/01_SPECTRACRAFT_BIBLE.md): Dual-track governance, empirically falsified laws, literature-driven refinements, and prior-art validation.
-- [Empirical Ledger](docs/bible/03_SPECTRACRAFT_EMPIRICAL_LEDGER_AND_ROADMAP.md): Benchmark results, negative controls, and Track B-to-Track A promotion criteria.
+- [Canonical Mathematical Specification](docs/MATH_SPEC.md): Pure-equation formulations for Laws 1–24, passive O(M) Sherman–Morrison solvers, and 7-gate perceptual QA inequalities.
+- [System & Workspace Governance](.agents/AGENTS.md): Authoritative native-Rust architecture, Cloud Run 4 GB zero-swap build discipline, and MITNC-1.0 licensing rules.
+- [Live Verification Ledger](STATE.json): 4-axis orthogonal verification status (`deterministic_repeatability`, `acoustic_accuracy`, `perceptual_fidelity`, `generalization`).
 - [Acoustic Research Charter](docs/research/ACOUSTIC_RESEARCH_CHARTER.md): Research scope, falsification methodology, and 4-way attribution model.
 - [Scientific Whitepaper](WHITEPAPER.md): Academic white paper detailing causal acoustic physics and constructive vector re-bodying.
 
 ## Post-DDSP & Restoration Problem Solutions
 
 - [Engineering Bridge: From DDSP to Constructive Vector Re-Bodying](docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md): Step-by-step engineering bridge addressing Google Magenta DDSP bottlenecks on wild audio.
-- [Law 8: Complex Phasor AR(3) Recurrence](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md#101-law-8-complex-phasor-ar3-recurrence-auditor): Distinguishing physical two-polarization beating from periodic digital frame dropouts.
-- [Law 9: Scale-Free Rayleigh 7.5158 dB Quantile Circuit-Breaker](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md#102-law-9-rayleigh-7516-db-quantile-spread-circuit-breaker--heterodyned-modal-decay-inpainter): Detecting prior spectral-gating musical noise (`> 15.0 dB`) and routing to `beta_NR = 0.48` heterodyned modal inpainting.
-- [Law 10: Three-Term Viscoelastic Damping & Convex-Hull Gate](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md#103-law-10-three-term-viscoelastic-damping--convex-hull-leverage-shrinkage): Bounding high-harmonic damping extrapolation without energy blow-up.
-- [Law 11: Two-Way Bridge Drawdown Tomography](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md#111-law-11-two-way-bridge-admittance--string-decay-drawdown-tomography): Verifying physical body coupling through coincident Lorentzian admittance and OLS string decay acceleration (`kappa >= 0.25`).
-- [Law 14: Window-Centered DTFT 2nd Circular Phase Differences](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md#114-law-14-window-centered-dtft-second-circular-phase-difference-ai-phase-smear-isolator): Isolating stochastic neural vocoder phase-smear while protecting tube saturation and chorus pedals.
-- [Law 15: Tikhonov-Regularized Intra-Track Physical Residual Learner](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md#122-law-15-intra-track-self-supervised-geometry-and-admittance-residual-learner): Single-recording parameter estimation achieving 0.95 dB MAE without external corpora.
-- [Law 16: Level-Dependent 24-Bark Occupied-Harmonic Sonority Corridor](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md#123-law-16-level-dependent-24-band-bark-occupied-harmonic-sonority-corridor--delayed-bloom): Bounding vector enrichment between `+7.0 dB` Audibility Lift Floor (`50 ms` forward masking + Terhardt ATH) and SPL-adaptive anti-mud ceiling.
-- [Laws 19, 23 & 24.4: Direct Signal-Coupled Full-Range First-Order Vector Shelves](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md#142-law-23-full-range-self-sufficient-first-order-vector-sonority-layer): Eliminating pitch-tracker gargle, tin-can starvation, and solo anti-noise bleed via zero-phase `520 Hz` warmth, `1.95 kHz` presence, and Kendall/Gerzon stereo air.
-- [Laws 18 & 24: Faraday Mains-Comb Pre-Cleaning & Pre-Knee Tail Extrapolation](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md#section-14-mains-odd-and-even-transformer-saturation-comb-pre-cleaning--sub-fundamental-safety): Eliminating auto-detected `50/60 Hz` transformer odd/even harmonics (`k=1..7`) and preventing auditory stream segregation on gated notes.
+- [Law 8: Complex Phasor AR(3) Recurrence](docs/MATH_SPEC.md): Distinguishing physical two-polarization beating from periodic digital frame dropouts.
+- [Law 9: Scale-Free Rayleigh 7.5158 dB Quantile Circuit-Breaker](docs/MATH_SPEC.md): Detecting prior spectral-gating musical noise (`> 15.0 dB`) and routing to `beta_NR = 0.48` heterodyned modal inpainting.
+- [Law 10: Three-Term Viscoelastic Damping & Convex-Hull Gate](docs/MATH_SPEC.md): Bounding high-harmonic damping extrapolation without energy blow-up.
+- [Law 11: Two-Way Bridge Drawdown Tomography](docs/MATH_SPEC.md): Verifying physical body coupling through coincident Lorentzian admittance and OLS string decay acceleration (`kappa >= 0.25`).
+- [Law 14: Window-Centered DTFT 2nd Circular Phase Differences](docs/MATH_SPEC.md): Isolating stochastic neural vocoder phase-smear while protecting tube saturation and chorus pedals.
+- [Law 15: Tikhonov-Regularized Intra-Track Physical Residual Learner](docs/MATH_SPEC.md): Single-recording parameter estimation achieving 0.95 dB MAE without external corpora.
+- [Law 16: Level-Dependent 24-Bark Occupied-Harmonic Sonority Corridor](docs/MATH_SPEC.md): Bounding vector enrichment between `+7.0 dB` Audibility Lift Floor (`50 ms` forward masking + Terhardt ATH) and SPL-adaptive anti-mud ceiling.
+- [Laws 19, 23 & 24.4: Direct Signal-Coupled Full-Range First-Order Vector Shelves](docs/MATH_SPEC.md): Eliminating pitch-tracker gargle, tin-can starvation, and solo anti-noise bleed via zero-phase `520 Hz` warmth, `1.95 kHz` presence, and Kendall/Gerzon stereo air.
+- [Laws 18 & 24: Faraday Mains-Comb Pre-Cleaning & Pre-Knee Tail Extrapolation](docs/MATH_SPEC.md): Eliminating auto-detected `50/60 Hz` transformer odd/even harmonics (`k=1..7`) and preventing auditory stream segregation on gated notes.
 
 ## Reproducible Reference Code & 7-Gate Verification
 
-- [Native Rust Track B Engine](research/spectracraft-causal-lab/README.md): High-performance, zero-dependency, panic-free Rust implementation of Laws 8–24 and the 5-family Multi-Instrument Physical-Prior Registry (`Strings` frozen first per `SC-VALIDATE-01`, plus Meyer formant priors for `Winds`, `Brass`, `Keys`, `Vocals`).
+- [Native Rust Track B Engine](research/spectracraft-causal-lab/README.md): High-performance, zero-dependency, panic-free Rust implementation of Laws 8–24 and the 5-family Multi-Instrument Physical-Prior Registry (`Strings` frozen first, plus Meyer formant priors for `Winds`, `Brass`, `Keys`, `Vocals`).
 - [Native Rust Community Benchmark](research/spectracraft-causal-lab/src/community_benchmark.rs): Single-command 6-discovery negative-control benchmark, real-DSP 7-gate audit, and 3-stage audition WAV renderer.
-- [Python Reference Scripts](examples/reproduce_constructive_vector_rebodying.py): Zero-dependency standard library Python benchmarks (`reproduce_constructive_vector_rebodying.py` and `reproduce_six_discoveries.py`).
-- [Automated 7-Gate Perceptual Suite](docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md#161-the-automated-7-gate-perceptual-regression-suite): Deterministic pass/fail inequalities for anti-tin-can, smooth shelf, mono compatibility, click safety, honest A/B, hum rejection, and tail fusion.
+- [Native Rust Six-Discovery Proof Example](research/spectracraft-causal-lab/examples/reproduce_six_discoveries.rs): Zero-dependency compiled Rust textbook triplets (`cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries`).
+- [Automated 7-Gate Perceptual Suite](docs/MATH_SPEC.md): Deterministic pass/fail inequalities for anti-tin-can, smooth shelf, mono compatibility, click safety, honest A/B, hum rejection, and tail fusion.
 - [Discovery Provenance](docs/DISCOVERY_PROVENANCE.md): Complete chronological record of human-AI falsification, empirical milestones, and co-discovery methodology.

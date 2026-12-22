@@ -96,10 +96,7 @@ pub fn analyze(x: &[f32], rate: u32, profile: Profile) -> Result<Packet> {
             let region: Vec<_> = (1..spec.len() - 1)
                 .filter(|&k| (2000. ..=2400.).contains(&(k as f64 * df)))
                 .collect();
-            let Some(&k) = region
-                .iter()
-                .max_by(|&&a, &&b| spec[a].total_cmp(&spec[b]))
-            else {
+            let Some(&k) = region.iter().max_by(|&&a, &&b| spec[a].total_cmp(&spec[b])) else {
                 continue;
             };
             let floor =

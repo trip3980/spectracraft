@@ -9,7 +9,8 @@
     }
   ],
   "access_right": "open",
-  "license": "Apache-2.0",
+  "license": "other-open",
+  "notes": "Licensed under the MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0); see https://github.com/trip3980/spectracraft/blob/main/LICENSE.",
   "keywords": [
     "audio-dsp",
     "causal-physics",

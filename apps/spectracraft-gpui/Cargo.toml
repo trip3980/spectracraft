@@ -2,8 +2,7 @@
 resolver = "2"
 
 [workspace.package]
-license = "Apache-2.0"
-repository = "https://github.com/storytold/spectracraft"
+repository = "https://github.com/trip3980/spectracraft"
 rust-version = "1.95"
 
 [workspace.dependencies]
@@ -27,7 +26,7 @@ name = "spectracraft-gpui"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100.0"
-license.workspace = true
+license-file = "../../LICENSE"
 repository.workspace = true
 publish = false
 description = "Native GPUI desktop workstation for SpectraCraft over shared spectracraft-mono operations"

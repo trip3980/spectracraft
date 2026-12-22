@@ -336,17 +336,15 @@ where
         });
     }
 
-    if let Some((affected_stretches, baseline_full, regen_full)) = perf
-        .try_solo_voice_region_edit(
-            source,
-            base_voicing,
-            start_s,
-            end_s,
-            band_bounds,
-            eff_action,
-            strength,
-        )?
-    {
+    if let Some((affected_stretches, baseline_full, regen_full)) = perf.try_solo_voice_region_edit(
+        source,
+        base_voicing,
+        start_s,
+        end_s,
+        band_bounds,
+        eff_action,
+        strength,
+    )? {
         if affected_stretches == 0 {
             let slice = cached_dry[start_sample..end_sample].to_vec();
             return Ok(RegionEditOutput {
@@ -650,8 +648,14 @@ mod tests {
 
         let in_band = goertzel_amp(&filtered, 1200.0);
         let out_band = goertzel_amp(&filtered, 220.0);
-        assert!(in_band > 0.9, "in-band delta energy should be preserved, got {in_band}");
-        assert!(out_band < 0.02, "out-of-band delta energy should be suppressed, got {out_band}");
+        assert!(
+            in_band > 0.9,
+            "in-band delta energy should be preserved, got {in_band}"
+        );
+        assert!(
+            out_band < 0.02,
+            "out-of-band delta energy should be suppressed, got {out_band}"
+        );
     }
 
     #[test]

@@ -16,7 +16,7 @@
 use crate::ResidualDecision;
 
 /// Default threshold on normalized upward post-onset total-energy jump
-/// from `spectracraft_frontier_lab.py` Discovery 4 (`0.0045`).
+/// from Study 6 Discovery 4 (`0.0045`).
 pub const DEFAULT_ENERGY_JUMP_THRESH: f64 = 0.0045;
 
 /// 12-mode Chladni/Rayleigh glass shell bending modal ratios (Discovery 4).

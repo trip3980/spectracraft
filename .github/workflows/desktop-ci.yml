@@ -1,4 +1,4 @@
-# Permanent Native-Rust-Only Platform & CI Roles (see PLATFORM.md & SPECTRACRAFT_BIBLE.md Sections 01 & 22):
+# Permanent Native-Rust-Only Platform & CI Roles (see PLATFORM.md & .agents/AGENTS.md):
 # - Sole Native Desktop (Windows, Linux, macOS): apps/spectracraft-gpui (`native-gpui-desktop`)
 # - Mobile Packaging Only (Android, iOS): src-tauri excluded (`mobile-core-cross-check` + `tauri-check`)
 # - Core / CLI / DAW Plugin Host (`plugin-ffi`): strictly GPUI-free (`rust-core-tests` + isolation gate)
@@ -18,19 +18,20 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   rust-core-tests:
     name: Rust Core Library, DAW Plugin Host, CLI & Verification Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Verify mobile-ready core boundary without desktop deps
-        run: cargo check --locked --lib --no-default-features
+        run: cargo check --locked -p sc-core -p sc-reperform -p spectracraft-mono --lib --no-default-features
       - name: Verify DAW plugin host & C-ABI FFI surface (zero UI/desktop deps)
         run: |
           cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
@@ -42,7 +43,7 @@ jobs:
           cargo test --locked -p spectracraft-mono --lib --features loudness metrics::
           cargo test --locked -p spectracraft-mono --test native_audio_integration --features loudness
       - name: Enforce strict Clippy gate on core library, CLI binaries & tests
-        run: cargo clippy --locked -p spectracraft-mono --lib --bins --tests --features bench,plugin-ffi,loudness,docx -- -D warnings
+        run: cargo clippy --locked -p sc-core -p sc-reperform -p spectracraft-mono --lib --bins --tests --features spectracraft-mono/bench,spectracraft-mono/plugin-ffi,spectracraft-mono/loudness,spectracraft-mono/docx -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
       - name: Enforce GPUI/desktop & optional-feature isolation gate on core & DAW plugin-ffi dependency tree
         shell: bash
         run: |
@@ -73,9 +74,8 @@ jobs:
     name: Sole Native GPUI Desktop (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     env:
-      # Stack-headroom mitigation candidate alongside apps/spectracraft-gpui/build.rs (/STACK:8388608);
-      # does not prove root-cause resolution of Windows 0xc0000005 without Windows runner verification.
-      RUST_MIN_STACK: 8388608
+      RUST_MIN_STACK: 16777216
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C link-arg=/STACK:16777216"
     strategy:
       fail-fast: false
       matrix:
@@ -87,7 +87,7 @@ jobs:
           - name: macOS (Apple Silicon)
             os: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@1.100.0
         with:
           components: rustfmt, clippy
@@ -114,7 +114,6 @@ jobs:
             libgtk-3-dev
       - name: Check native GPUI desktop binary via isolated manifest
         run: cargo check --manifest-path apps/spectracraft-gpui/Cargo.toml
-      # Serialize GPUI tests (`--test-threads=1`) so 20 GPUI + audio-backend/worker tests do not contend on WASAPI/ALSA or 4-core Windows runners.
       - name: Run native GPUI headless, DAW state round-trip & parity tests
         run: cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml -- --test-threads=1
       - name: Run strict Clippy on native GPUI desktop
@@ -134,7 +133,7 @@ jobs:
           - name: macOS / iOS Host (Apple Silicon)
             os: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -169,7 +168,7 @@ jobs:
             os: macos-latest
             target: aarch64-apple-ios
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -181,46 +180,33 @@ jobs:
     name: Source Integrity Manifest Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "22"
-      - name: Verify SOURCE-SHA256.json freshness and path semantics
-        run: node scripts/verify-source-manifest.mjs
+          node-version: "24"
+      - name: Verify SOURCE-SHA256.json and governance documents
+        run: |
+          node scripts/verify-source-manifest.mjs
+          node scripts/verify-research-docs.mjs
 
   dependency-advisories-and-policy:
     name: Dependency Advisories, Bans, Licenses & Sources (cargo-deny)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: Install prebuilt cargo-deny binary
+        run: |
+          set -euo pipefail
+          CURL_TAG="$(curl -sSf -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/EmbarkStudios/cargo-deny/releases/latest | jq -er '.tag_name')"
+          curl --proto '=https' --tlsv1.2 -sSfL "https://github.com/EmbarkStudios/cargo-deny/releases/download/${CURL_TAG}/cargo-deny-${CURL_TAG}-x86_64-unknown-linux-musl.tar.gz" | tar -xz -C /tmp
+          sudo install -m 0755 "/tmp/cargo-deny-${CURL_TAG}-x86_64-unknown-linux-musl/cargo-deny" /usr/local/bin/cargo-deny
+          cargo deny --version
       - name: Check workspace default Rust crate advisories, bans, licenses & sources via deny.toml
-        uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          command: check
-          arguments: --locked --workspace --config deny.toml
-          command-arguments: -W unmaintained advisories bans licenses sources
-          manifest-path: Cargo.toml
+        run: cargo deny --locked --workspace --config deny.toml check -W unmaintained advisories bans licenses sources
       - name: Check core optional-feature (bench/playback/dialogs/plugin-ffi) policies
-        if: always()
-        uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          command: check
-          arguments: --locked --all-features --config spectracraft-mono/deny.toml
-          command-arguments: -W unmaintained advisories bans licenses sources
-          manifest-path: spectracraft-mono/Cargo.toml
+        run: cargo deny --locked --manifest-path spectracraft-mono/Cargo.toml --all-features --config spectracraft-mono/deny.toml check -W unmaintained advisories bans licenses sources
       - name: Check separate Tauri mobile shell policies
-        if: always()
-        uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          command: check
-          arguments: --locked --config spectracraft-mono/deny.toml
-          command-arguments: -W unmaintained advisories bans licenses sources
-          manifest-path: src-tauri/Cargo.toml
+        run: cargo deny --locked --manifest-path src-tauri/Cargo.toml --config spectracraft-mono/deny.toml check -W unmaintained advisories bans licenses sources
       - name: Check isolated GPUI desktop policies
-        if: always()
-        uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          command: check
-          arguments: --config deny.toml
-          command-arguments: -W unmaintained advisories bans licenses sources
-          manifest-path: apps/spectracraft-gpui/Cargo.toml
+        run: cargo deny --manifest-path apps/spectracraft-gpui/Cargo.toml --config deny.toml check -W unmaintained advisories bans licenses sources

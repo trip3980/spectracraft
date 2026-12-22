@@ -1,6 +1,5 @@
 //! Native Rust implementation of the Constructive Vector Re-Bodying Community Benchmark.
-//! Migrates the standalone Python verification harness
-//! (`reproduce_constructive_vector_rebodying.py`) into zero-dependency, panic-free native Rust.
+//! Zero-dependency, panic-free native Rust verification suite under MITNC-1.0.
 //!
 //! Proves:
 //! - 6 Foundational Negative-Control Discovery Benchmarks (Laws 8-24).
