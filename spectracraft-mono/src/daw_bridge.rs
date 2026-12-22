@@ -396,6 +396,15 @@ pub fn export_with_adapter_protected(
         ".spectracraft-daw-backup-{}-{nanos}-{nonce}",
         std::process::id()
     ));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        std::fs::DirBuilder::new().mode(0o700).create(&stage_dir)?;
+    }
+    #[cfg(not(unix))]
+    {
+        std::fs::DirBuilder::new().create(&stage_dir)?;
+    }
     let stage_stem_dir = stage_dir.join(stem_dir_rel);
     std::fs::create_dir_all(&stage_stem_dir)?;
 

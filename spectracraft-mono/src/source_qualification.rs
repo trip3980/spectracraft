@@ -2059,20 +2059,26 @@ pub fn evaluate_reference_vs_dry_contour(
         }
         let end = idx;
         if end - start >= 6 {
-            let r_run: Vec<f64> = (start..end).map(|k| ref_frames[k].1.unwrap()).collect();
-            let d_run: Vec<f64> = (start..end).map(|k| dry_frames[k].1.unwrap()).collect();
-            let r_min = r_run.iter().copied().fold(f64::INFINITY, f64::min);
-            let r_max = r_run.iter().copied().fold(0.0_f64, f64::max);
-            let span_cents = cents_diff(r_max, r_min);
-            // Include expressive runs (>= 16 cents span: vibrato, bends, slides, expressive portamento)
-            // that are free of octave jumps inside the run.
-            if (16.0..=700.0).contains(&span_cents) {
-                for k in 0..(r_run.len() - 2) {
-                    let dr = 1200.0 * (r_run[k + 2] / r_run[k]).log2();
-                    let dd = 1200.0 * (d_run[k + 2] / d_run[k]).log2();
-                    if dr.abs() <= 250.0 && dd.abs() <= 250.0 {
-                        vel_ref.push(dr);
-                        vel_dry.push(dd);
+            let r_run: Vec<f64> = (start..end).filter_map(|k| ref_frames[k].1).collect();
+            let d_run: Vec<f64> = (start..end).filter_map(|k| dry_frames[k].1).collect();
+            let run_len = r_run.len().min(d_run.len());
+            if run_len >= 6 {
+                let r_min = r_run[..run_len]
+                    .iter()
+                    .copied()
+                    .fold(f64::INFINITY, f64::min);
+                let r_max = r_run[..run_len].iter().copied().fold(0.0_f64, f64::max);
+                let span_cents = cents_diff(r_max, r_min);
+                // Include expressive runs (>= 16 cents span: vibrato, bends, slides, expressive portamento)
+                // that are free of octave jumps inside the run.
+                if (16.0..=700.0).contains(&span_cents) {
+                    for k in 0..(run_len - 2) {
+                        let dr = 1200.0 * (r_run[k + 2] / r_run[k]).log2();
+                        let dd = 1200.0 * (d_run[k + 2] / d_run[k]).log2();
+                        if dr.abs() <= 250.0 && dd.abs() <= 250.0 {
+                            vel_ref.push(dr);
+                            vel_dry.push(dd);
+                        }
                     }
                 }
             }

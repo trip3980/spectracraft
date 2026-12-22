@@ -2213,7 +2213,15 @@ fn verify_blind_bundle_replay_cmd(json_out: Option<&Path>, keep_temp: bool) -> R
         .unwrap_or(0);
     let work =
         std::env::temp_dir().join(format!("sc-blind-replay-{}-{}", std::process::id(), nanos));
-    std::fs::create_dir_all(&work)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        std::fs::DirBuilder::new().mode(0o700).create(&work)?;
+    }
+    #[cfg(not(unix))]
+    {
+        std::fs::DirBuilder::new().create(&work)?;
+    }
 
     let result = verify_blind_bundle_replay_inner(&exe, &work, json_out);
     if !keep_temp {

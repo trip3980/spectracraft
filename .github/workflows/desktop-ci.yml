@@ -31,7 +31,7 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Verify mobile-ready core boundary without desktop deps
-        run: cargo check --locked -p sc-core -p sc-reperform -p spectracraft-mono --lib --no-default-features
+        run: cargo check --locked -p sc-core -p sc-reperform -p sc-instruments -p spectracraft-mono --lib --no-default-features
       - name: Verify DAW plugin host & C-ABI FFI surface (zero UI/desktop deps)
         run: |
           cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
@@ -43,7 +43,7 @@ jobs:
           cargo test --locked -p spectracraft-mono --lib --features loudness metrics::
           cargo test --locked -p spectracraft-mono --test native_audio_integration --features loudness
       - name: Enforce strict Clippy gate on core library, CLI binaries & tests
-        run: cargo clippy --locked -p sc-core -p sc-reperform -p spectracraft-mono --lib --bins --tests --features spectracraft-mono/bench,spectracraft-mono/plugin-ffi,spectracraft-mono/loudness,spectracraft-mono/docx -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
+        run: cargo clippy --locked -p sc-core -p sc-reperform -p sc-instruments -p spectracraft-mono --lib --bins --tests --features spectracraft-mono/bench,spectracraft-mono/plugin-ffi,spectracraft-mono/loudness,spectracraft-mono/docx -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
       - name: Enforce GPUI/desktop & optional-feature isolation gate on core & DAW plugin-ffi dependency tree
         shell: bash
         run: |
@@ -203,10 +203,10 @@ jobs:
           sudo install -m 0755 "/tmp/cargo-deny-${CURL_TAG}-x86_64-unknown-linux-musl/cargo-deny" /usr/local/bin/cargo-deny
           cargo deny --version
       - name: Check workspace default Rust crate advisories, bans, licenses & sources via deny.toml
-        run: cargo deny --locked --workspace --config deny.toml check -W unmaintained advisories bans licenses sources
+        run: cargo deny --locked --workspace --config "$GITHUB_WORKSPACE/deny.toml" check -W unmaintained advisories bans licenses sources
       - name: Check core optional-feature (bench/playback/dialogs/plugin-ffi) policies
-        run: cargo deny --locked --manifest-path spectracraft-mono/Cargo.toml --all-features --config spectracraft-mono/deny.toml check -W unmaintained advisories bans licenses sources
+        run: cargo deny --locked --manifest-path spectracraft-mono/Cargo.toml --all-features --config "$GITHUB_WORKSPACE/spectracraft-mono/deny.toml" check -W unmaintained advisories bans licenses sources
       - name: Check separate Tauri mobile shell policies
-        run: cargo deny --locked --manifest-path src-tauri/Cargo.toml --config spectracraft-mono/deny.toml check -W unmaintained advisories bans licenses sources
+        run: cargo deny --locked --manifest-path src-tauri/Cargo.toml --config "$GITHUB_WORKSPACE/spectracraft-mono/deny.toml" check -W unmaintained advisories bans licenses sources
       - name: Check isolated GPUI desktop policies
-        run: cargo deny --manifest-path apps/spectracraft-gpui/Cargo.toml --config deny.toml check -W unmaintained advisories bans licenses sources
+        run: cargo deny --manifest-path apps/spectracraft-gpui/Cargo.toml --config "$GITHUB_WORKSPACE/deny.toml" check -W unmaintained advisories bans licenses sources

@@ -3,9 +3,9 @@
  * Zero-dependency read-only host status responder for container preview environments
  * (e.g. Google AI Studio port 3000 health check).
  *
- * Standing rule (`SPECTRACRAFT_BIBLE.md` Section 01 / `SC-PLATFORM-01`):
+ * Standing rule (`.agents/AGENTS.md` & `PLATFORM.md` / `SC-PLATFORM-01`):
  * SpectraCraft is a native Rust program only (`apps/spectracraft-gpui` desktop,
- * `src-tauri` mobile, `spectracraft-mono` core/CLI/plugin-host). No web workstation,
+ * `src-tauri` mobile, `crates/sc-*` + `spectracraft-mono` core/CLI/plugin-host). No web workstation,
  * React UI, Express server, or TypeScript surface is supported.
  */
 
@@ -167,6 +167,11 @@ function renderHtml(status) {
             <td>Android &amp; iOS (excluded from root workspace; GPUI-free <code>RevisionLedger</code>)</td>
           </tr>
           <tr>
+            <td>Modular DSP &amp; Catalog Crates</td>
+            <td><code>crates/sc-{core,reperform,instruments}</code></td>
+            <td>Acyclic leaf crates (SHA-256/DSP, Stage 1–2 voicing/string physics, rig catalogs &amp; acoustic math)</td>
+          </tr>
+          <tr>
             <td>Core Engine, CLI &amp; Plugin Host</td>
             <td><code>spectracraft-mono</code></td>
             <td>Strictly UI-free 5-stage DSP, <code>spectracraft-qa</code>, and C-ABI <code>plugin-ffi</code></td>
@@ -179,9 +184,9 @@ function renderHtml(status) {
         </tbody>
       </table>
       <h2>Native Build &amp; Run Commands</h2>
-      <pre>cargo run --locked -p spectracraft-gpui -- [optional-input.wav]
-cargo test --locked -p spectracraft-gpui
-cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
+      <pre>cargo run --manifest-path apps/spectracraft-gpui/Cargo.toml -- [optional-input.wav]
+cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml
+cargo check --locked -p sc-core -p sc-reperform -p sc-instruments -p spectracraft-mono --lib --no-default-features --features spectracraft-mono/plugin-ffi
 cargo check --locked --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml</pre>
     </main>
@@ -193,9 +198,16 @@ cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml</pre>
 const port = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
 const explicitHost = process.env.HOST ? process.env.HOST.trim() : '';
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+};
+
 function sendResponse(req, res, statusCode, headers, bodyBuffer) {
   const isHead = req.method === 'HEAD';
   res.writeHead(statusCode, {
+    ...SECURITY_HEADERS,
     ...headers,
     'Content-Length': Buffer.byteLength(bodyBuffer),
   });
@@ -215,7 +227,10 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/favicon.ico') {
-    res.writeHead(204, { 'Cache-Control': 'public, max-age=86400' });
+    res.writeHead(204, {
+      ...SECURITY_HEADERS,
+      'Cache-Control': 'public, max-age=86400',
+    });
     res.end();
     return;
   }

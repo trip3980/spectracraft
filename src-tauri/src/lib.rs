@@ -3050,7 +3050,7 @@ async fn get_take_measurement(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    if let Err(err) = tauri::Builder::default()
         .setup(|app| {
             let data_dir = app.path().app_data_dir().ok();
             let stable_base = data_dir
@@ -3095,7 +3095,9 @@ pub fn run() {
             cancel_job,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running SpectraCraft Tauri shell");
+    {
+        eprintln!("error while running SpectraCraft Tauri shell: {err}");
+    }
 }
 
 #[cfg(test)]
