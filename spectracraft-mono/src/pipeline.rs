@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Clean Sequential Post-Dry Pipeline (Stages 3, 4, 5) + Crash-Safe Atomic WAV Export.
 //!
 //! Stage 1 (Dry Regeneration) and Stage 2 (Surgical Region Edits) produce the cached dry take.
@@ -139,6 +140,7 @@ pub struct PipelineStageSummary {
 pub struct PipelineRenderOutput {
     pub samples: Vec<f32>,
     pub summary: PipelineStageSummary,
+    pub hdr_telemetry: Option<crate::book_priors::HdrSolidTelemetry>,
 }
 
 fn hash_f32_samples(samples: &[f32]) -> String {
@@ -489,6 +491,7 @@ pub fn run_post_dry_pipeline_with_options(
             tail_complete,
             tail_capped,
         },
+        hdr_telemetry: None,
     }
 }
 

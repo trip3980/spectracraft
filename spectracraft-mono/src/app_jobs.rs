@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Bounded, cancellable background job runner shared across SpectraCraft native frontends.
 //!
 //! Keeps all heavy DSP, FFT, WAV decoding, hashing, and visualization work off UI callbacks
@@ -57,6 +58,7 @@ enum CoalesceLane {
     None,
     CandidatePreview,
     PostDry,
+    VectorStems,
     OverviewVisual(ArtifactId, u32),
 }
 
@@ -84,6 +86,12 @@ pub enum JobRequest {
         spec: PostDryJobSpec,
         cancel: CancellationToken,
     },
+    PrewarmVectorStems {
+        basis_artifact: Arc<AudioArtifact>,
+        prior_id: String,
+        controls: crate::book_priors::HdrSolidGradingControls,
+        cancel: CancellationToken,
+    },
     OverviewVisual {
         artifact: Arc<AudioArtifact>,
         max_hz: f32,
@@ -105,6 +113,7 @@ impl JobRequest {
         match self {
             Self::CandidateDryPreview { .. } => CoalesceLane::CandidatePreview,
             Self::PostDry { .. } => CoalesceLane::PostDry,
+            Self::PrewarmVectorStems { .. } => CoalesceLane::VectorStems,
             Self::OverviewVisual {
                 artifact, max_hz, ..
             } => CoalesceLane::OverviewVisual(artifact.id, overview_max_hz_milli(*max_hz)),
@@ -119,6 +128,7 @@ impl JobRequest {
             | Self::CandidateDryPreview { cancel, .. }
             | Self::RegionEdit { cancel, .. }
             | Self::PostDry { cancel, .. }
+            | Self::PrewarmVectorStems { cancel, .. }
             | Self::OverviewVisual { cancel, .. }
             | Self::SpectrogramTile { cancel, .. }
             | Self::ComputeMeasurement { cancel, .. } => cancel,
@@ -155,6 +165,14 @@ pub enum JobOutcome {
         guard: CompletionGuard,
         output: PipelineRenderOutput,
     },
+    VectorStemsReady {
+        basis_artifact_id: ArtifactId,
+        basis_sha256: String,
+        stems: Arc<crate::book_priors::CachedHdrVectorStems>,
+    },
+    VectorStemsCancelled {
+        basis_artifact_id: ArtifactId,
+    },
     OverviewVisualReady {
         artifact_id: ArtifactId,
         max_hz: f32,
@@ -190,6 +208,7 @@ struct QueueState {
     max_pending: usize,
     latest_candidate_preview_cancel: Option<CancellationToken>,
     latest_post_dry_cancel: Option<CancellationToken>,
+    latest_vector_stems_cancel: Option<CancellationToken>,
     latest_visual_cancels: HashMap<(ArtifactId, u32), CancellationToken>,
 }
 
@@ -226,6 +245,7 @@ impl JobRunner {
                 max_pending,
                 latest_candidate_preview_cancel: None,
                 latest_post_dry_cancel: None,
+                latest_vector_stems_cancel: None,
                 latest_visual_cancels: HashMap::new(),
             }),
             Condvar::new(),
@@ -325,6 +345,14 @@ impl JobRunner {
                             prev.cancel();
                         }
                     }
+                    CoalesceLane::VectorStems => {
+                        if let Some(prev) = guard
+                            .latest_vector_stems_cancel
+                            .replace(req.cancel_token().clone())
+                        {
+                            prev.cancel();
+                        }
+                    }
                     CoalesceLane::OverviewVisual(art_id, hz_milli) => {
                         if let Some(prev) = guard
                             .latest_visual_cancels
@@ -340,10 +368,18 @@ impl JobRunner {
                 while let Some(queued) = guard.pending.pop_front() {
                     if queued.coalesce_lane() == lane {
                         queued.cancel_token().cancel();
-                        if let JobRequest::OverviewVisual { artifact, .. } = queued {
-                            cancelled_outcomes.push(JobOutcome::OverviewVisualCancelled {
-                                artifact_id: artifact.id,
-                            });
+                        match queued {
+                            JobRequest::OverviewVisual { artifact, .. } => {
+                                cancelled_outcomes.push(JobOutcome::OverviewVisualCancelled {
+                                    artifact_id: artifact.id,
+                                });
+                            }
+                            JobRequest::PrewarmVectorStems { basis_artifact, .. } => {
+                                cancelled_outcomes.push(JobOutcome::VectorStemsCancelled {
+                                    basis_artifact_id: basis_artifact.id,
+                                });
+                            }
+                            _ => {}
                         }
                         removed += 1;
                     } else {
@@ -362,7 +398,9 @@ impl JobRunner {
                 if let Some(pos) = guard.pending.iter().position(|r| {
                     matches!(
                         r,
-                        JobRequest::SpectrogramTile { .. } | JobRequest::OverviewVisual { .. }
+                        JobRequest::SpectrogramTile { .. }
+                            | JobRequest::OverviewVisual { .. }
+                            | JobRequest::PrewarmVectorStems { .. }
                     )
                 }) {
                     if let Some(dropped) = guard.pending.remove(pos) {
@@ -380,6 +418,12 @@ impl JobRunner {
                                     .remove(&(artifact.id, overview_max_hz_milli(max_hz)));
                                 cancelled_outcomes.push(JobOutcome::OverviewVisualCancelled {
                                     artifact_id: artifact.id,
+                                });
+                            }
+                            JobRequest::PrewarmVectorStems { basis_artifact, .. } => {
+                                guard.latest_vector_stems_cancel = None;
+                                cancelled_outcomes.push(JobOutcome::VectorStemsCancelled {
+                                    basis_artifact_id: basis_artifact.id,
                                 });
                             }
                             _ => {}
@@ -422,6 +466,9 @@ impl JobRunner {
                 if let Some(tok) = guard.latest_post_dry_cancel.take() {
                     tok.cancel();
                 }
+                if let Some(tok) = guard.latest_vector_stems_cancel.take() {
+                    tok.cancel();
+                }
                 for (_, tok) in guard.latest_visual_cancels.drain() {
                     tok.cancel();
                 }
@@ -434,6 +481,11 @@ impl JobRunner {
                         JobRequest::OverviewVisual { artifact, .. } => {
                             cancelled_outcomes.push(JobOutcome::OverviewVisualCancelled {
                                 artifact_id: artifact.id,
+                            });
+                        }
+                        JobRequest::PrewarmVectorStems { basis_artifact, .. } => {
+                            cancelled_outcomes.push(JobOutcome::VectorStemsCancelled {
+                                basis_artifact_id: basis_artifact.id,
                             });
                         }
                         JobRequest::ComputeMeasurement { artifact, .. } => {
@@ -487,6 +539,9 @@ impl JobRunner {
                 if let Some(tok) = guard.latest_post_dry_cancel.take() {
                     tok.cancel();
                 }
+                if let Some(tok) = guard.latest_vector_stems_cancel.take() {
+                    tok.cancel();
+                }
                 for (_, tok) in guard.latest_visual_cancels.drain() {
                     tok.cancel();
                 }
@@ -499,6 +554,11 @@ impl JobRunner {
                         JobRequest::OverviewVisual { artifact, .. } => {
                             cancelled_outcomes.push(JobOutcome::OverviewVisualCancelled {
                                 artifact_id: artifact.id,
+                            });
+                        }
+                        JobRequest::PrewarmVectorStems { basis_artifact, .. } => {
+                            cancelled_outcomes.push(JobOutcome::VectorStemsCancelled {
+                                basis_artifact_id: basis_artifact.id,
                             });
                         }
                         JobRequest::ComputeMeasurement { artifact, .. } => {
@@ -667,13 +727,30 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                     },
                 });
             }
-            match region_edit::apply_dry_region_edit(
-                &spec.dry_samples,
-                &*spec.performance,
-                &spec.source_entry,
-                &spec.voicing,
-                &spec.edit,
-            ) {
+            let eff_action =
+                region_edit::resolve_effective_action(spec.edit.action, &spec.edit.note)
+                    .unwrap_or(spec.edit.action);
+            let edit_res = if eff_action.is_anchor_locked_touchup() {
+                let anchor_slice: &[f32] = spec
+                    .anchor_dry_samples
+                    .as_deref()
+                    .unwrap_or(&spec.dry_samples);
+                region_edit::apply_anchor_locked_vector_touchup(
+                    anchor_slice,
+                    &spec.dry_samples,
+                    spec.performance.rate(),
+                    &spec.edit,
+                )
+            } else {
+                region_edit::apply_dry_region_edit(
+                    &spec.dry_samples,
+                    &*spec.performance,
+                    &spec.source_entry,
+                    &spec.voicing,
+                    &spec.edit,
+                )
+            };
+            match edit_res {
                 Ok(output) => {
                     // Audit R06: re-check cancellation AFTER expensive Stage 2 DSP finishes.
                     if cancel.is_cancelled() {
@@ -705,20 +782,80 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
             if cancel.is_cancelled() {
                 return None;
             }
-            let output = pipeline::run_post_dry_pipeline(
-                &spec.dry_samples,
+            let (effective_dry, hdr_telemetry): (
+                std::borrow::Cow<'_, [f32]>,
+                Option<crate::book_priors::HdrSolidTelemetry>,
+            ) = if let Some((ref prior_id, ref hdr_controls)) = spec.hdr_solid {
+                let prior = crate::book_priors::lookup_book_prior(prior_id)
+                    .unwrap_or(&crate::book_priors::CATALOG_204[0]);
+                let (solid_dry, _trash_dry, telemetry) =
+                    crate::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
+                        &spec.dry_samples,
+                        spec.sample_rate,
+                        prior,
+                        &[],
+                        hdr_controls,
+                    );
+                if cancel.is_cancelled() {
+                    return None;
+                }
+                (std::borrow::Cow::Owned(solid_dry), Some(telemetry))
+            } else {
+                (std::borrow::Cow::Borrowed(&spec.dry_samples), None)
+            };
+            let mut output = pipeline::run_post_dry_pipeline(
+                &effective_dry,
                 spec.sample_rate,
                 &spec.config,
                 &spec.sources,
                 &spec.mics,
                 &spec.surfaces,
             );
+            if hdr_telemetry.is_some() {
+                output.summary.dry_sha256 = crate::app_session::sha256_f32_slice(&spec.dry_samples);
+                output.summary.bit_identical_to_dry =
+                    output.samples.as_slice() == spec.dry_samples.as_ref();
+                output.hdr_telemetry = hdr_telemetry;
+            }
             if cancel.is_cancelled() {
                 return None;
             }
             Some(JobOutcome::PostDryReady {
                 guard: spec.guard,
                 output,
+            })
+        }
+        JobRequest::PrewarmVectorStems {
+            basis_artifact,
+            prior_id,
+            mut controls,
+            cancel,
+        } => {
+            if cancel.is_cancelled() {
+                return Some(JobOutcome::VectorStemsCancelled {
+                    basis_artifact_id: basis_artifact.id,
+                });
+            }
+            let prior = crate::book_priors::lookup_book_prior(&prior_id)
+                .unwrap_or(&crate::book_priors::CATALOG_204[0]);
+            controls.max_waves_per_slice = controls.max_waves_per_slice.clamp(16, 48);
+            let stems =
+                crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                    &basis_artifact.samples,
+                    basis_artifact.sample_rate,
+                    prior,
+                    &[],
+                    &controls,
+                );
+            if cancel.is_cancelled() {
+                return Some(JobOutcome::VectorStemsCancelled {
+                    basis_artifact_id: basis_artifact.id,
+                });
+            }
+            Some(JobOutcome::VectorStemsReady {
+                basis_artifact_id: basis_artifact.id,
+                basis_sha256: basis_artifact.sha256.clone(),
+                stems: Arc::new(stems),
             })
         }
         JobRequest::OverviewVisual {
@@ -1122,5 +1259,146 @@ mod tests {
             }
             _ => panic!("expected DryReady for low-bass DryRegen job"),
         }
+    }
+
+    #[test]
+    fn post_dry_job_preserves_dry_bypass_and_executes_hdr_solidifier_when_enabled() {
+        use crate::app_session::AppSession;
+        use std::f64::consts::TAU;
+
+        let rate = 16_000_u32;
+        let samples: Vec<f32> = (0..6_400)
+            .map(|i| {
+                let t = i as f64 / f64::from(rate);
+                let env = (t / 0.010).min(1.0) * (-2.6 * t).exp();
+                (0.38 * env * ((TAU * 220.0 * t).sin() + 0.35 * (TAU * 440.0 * t).sin())) as f32
+            })
+            .collect();
+
+        let mut session = AppSession::new(7);
+        let src_id = session.allocate_artifact_id();
+        let src_art = AudioArtifact::new_mono(
+            src_id,
+            AudioOrigin::OriginalSource,
+            rate,
+            samples.clone(),
+            None,
+            "src".into(),
+        )
+        .unwrap();
+        session.load_source_artifact(PathBuf::from("gtr.wav"), "gtr.wav".into(), src_art);
+        let perf = reperform::analyze_guitar(&samples, rate).unwrap();
+        let dry = perf
+            .synthesize_dry_for_source_with_voicing(
+                session.current_source_entry(),
+                &session.voicing,
+            )
+            .unwrap();
+        let dry_spec = session.begin_dry_request().unwrap();
+        let dry_art = session
+            .publish_dry_result(&dry_spec.guard, perf, dry)
+            .unwrap();
+
+        // 1. Default post-dry (hdr_solid_enabled == false) remains 100% bit-identical to dry.
+        let bypass_spec = session.begin_post_dry_request().unwrap();
+        assert!(bypass_spec.hdr_solid.is_none());
+        let bypass_outcome = execute_job(JobRequest::PostDry {
+            spec: bypass_spec,
+            cancel: CancellationToken::new(),
+        })
+        .unwrap();
+        match bypass_outcome {
+            JobOutcome::PostDryReady { guard, output } => {
+                assert!(output.summary.bit_identical_to_dry);
+                assert!(output.hdr_telemetry.is_none());
+                let cap = session.publish_post_dry_result(&guard, output).unwrap();
+                assert_eq!(cap.sha256, dry_art.sha256);
+            }
+            _ => panic!("expected PostDryReady"),
+        }
+
+        // 2. Enabling Laws 25-28 HDR Solidifier runs pure-mono solidification & publishes telemetry.
+        session.step_book_prior(1);
+        session.hdr_solid_controls.max_waves_per_slice = 24;
+        session.set_hdr_solid_enabled(true);
+        assert!(session.capture_stale);
+        let hdr_spec = session.begin_post_dry_request().unwrap();
+        assert!(hdr_spec.hdr_solid.is_some());
+        let hdr_outcome = execute_job(JobRequest::PostDry {
+            spec: hdr_spec,
+            cancel: CancellationToken::new(),
+        })
+        .unwrap();
+        match hdr_outcome {
+            JobOutcome::PostDryReady { guard, output } => {
+                let telem = output.hdr_telemetry.expect("expected HdrSolidTelemetry");
+                assert!(telem.max_passive_energy_delta <= 1.0e-12);
+                let cap = session.publish_post_dry_result(&guard, output).unwrap();
+                assert!(!session.capture_stale);
+                assert!(session.last_hdr_solid_telemetry.is_some());
+                assert_eq!(cap.frames, dry_art.frames);
+            }
+            _ => panic!("expected PostDryReady for HDR solidifier"),
+        }
+    }
+
+    #[test]
+    fn prewarm_vector_stems_job_produces_ready_stems_and_honors_cancellation() {
+        let rate = 16_000_u32;
+        let samples: Vec<f32> = (0..3_200)
+            .map(|i| {
+                let t = i as f64 / f64::from(rate);
+                (0.25 * (std::f64::consts::TAU * 220.0 * t).sin()) as f32
+            })
+            .collect();
+        let art = Arc::new(
+            AudioArtifact::new_mono(
+                42,
+                AudioOrigin::Stage1Dry,
+                rate,
+                samples.clone(),
+                None,
+                "dry-cfg".into(),
+            )
+            .unwrap(),
+        );
+        let controls = crate::book_priors::HdrSolidGradingControls {
+            max_waves_per_slice: 16,
+            ..Default::default()
+        };
+        let outcome = execute_job(JobRequest::PrewarmVectorStems {
+            basis_artifact: art.clone(),
+            prior_id: crate::book_priors::CATALOG_204[0].id.to_owned(),
+            controls,
+            cancel: CancellationToken::new(),
+        })
+        .expect("PrewarmVectorStems outcome");
+        match outcome {
+            JobOutcome::VectorStemsReady {
+                basis_artifact_id,
+                basis_sha256,
+                stems,
+            } => {
+                assert_eq!(basis_artifact_id, 42);
+                assert_eq!(basis_sha256, art.sha256);
+                assert_eq!(stems.dry_core_strings_mono.len(), samples.len());
+            }
+            _ => panic!("expected VectorStemsReady"),
+        }
+
+        let cancelled = CancellationToken::new();
+        cancelled.cancel();
+        let cancelled_out = execute_job(JobRequest::PrewarmVectorStems {
+            basis_artifact: art,
+            prior_id: crate::book_priors::CATALOG_204[0].id.to_owned(),
+            controls,
+            cancel: cancelled,
+        });
+        assert!(matches!(
+            cancelled_out,
+            Some(JobOutcome::VectorStemsCancelled {
+                basis_artifact_id: 42
+            })
+        ));
     }
 }

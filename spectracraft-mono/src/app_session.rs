@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Framework-neutral SpectraCraft desktop session model and artifact provenance boundary.
 //!
 //! Shared by the native GPUI desktop workstation (`apps/spectracraft-gpui`) and
@@ -489,6 +490,14 @@ pub enum SaveKind {
     FullSession,
 }
 
+/// Sampled screen-exact cubic Bezier pitch spine polyline, anchor knots, and selection flag:
+/// `(polyline_time_hz, anchor_knots_time_hz, is_selected_note)`.
+pub type BezierPitchStroke = (Vec<(f64, f32)>, Vec<(f64, f32)>, bool);
+
+/// Editable Bezier pitch spine anchor knot on the spectrogram canvas:
+/// `(note_idx, knot_idx, time_s, hz, is_selected_note)`.
+pub type EditableBezierPitchKnot = (usize, usize, f64, f32, bool);
+
 /// Versioned settings/session JSON saved atomically through `report_export::atomic_write_bytes`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -504,6 +513,8 @@ pub struct SessionPresetFile {
     #[serde(default)]
     pub approved_dry_sha256: Option<String>,
     pub selected_source_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub book_prior_id: Option<String>,
     pub voicing: VoicingControls,
     pub mic_enabled: bool,
     #[serde(default)]
@@ -511,10 +522,157 @@ pub struct SessionPresetFile {
     pub room_enabled: bool,
     pub rig: StudioRig,
     pub plugin_slot: PluginSlotConfig,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hdr_solid_grading: Option<crate::book_priors::HdrSolidGradingControls>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub realtime_sliders: Option<crate::book_priors::RealtimeSliderParams>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub vector_region_pins: Vec<VectorRegionPin>,
     pub selection: Option<[f64; 2]>,
     pub marquee_hz: Option<[f64; 2]>,
     pub region_edit_draft: DryRegionEdit,
     pub dry_checklist: DryReviewChecklist,
+}
+
+fn sanitize_realtime_sliders(
+    sliders: crate::book_priors::RealtimeSliderParams,
+) -> crate::book_priors::RealtimeSliderParams {
+    crate::book_priors::RealtimeSliderParams {
+        fullness_and_depth_0_to_1: if sliders.fullness_and_depth_0_to_1.is_finite() {
+            sliders.fullness_and_depth_0_to_1.clamp(0.0, 1.0)
+        } else {
+            0.35
+        },
+        pluck_clarity_0_to_1: if sliders.pluck_clarity_0_to_1.is_finite() {
+            sliders.pluck_clarity_0_to_1.clamp(0.0, 1.0)
+        } else {
+            0.53
+        },
+        floor_cleanliness_0_to_1: if sliders.floor_cleanliness_0_to_1.is_finite() {
+            sliders.floor_cleanliness_0_to_1.clamp(0.0, 1.0)
+        } else {
+            0.50
+        },
+        solo_removed_air: sliders.solo_removed_air,
+        pro_solo_stem: sliders.pro_solo_stem,
+    }
+}
+
+fn validate_preset_sliders_and_pins(
+    sliders_opt: Option<crate::book_priors::RealtimeSliderParams>,
+    pins: &[VectorRegionPin],
+) -> Result<
+    (
+        crate::book_priors::RealtimeSliderParams,
+        Vec<VectorRegionPin>,
+    ),
+    String,
+> {
+    let sliders = match sliders_opt {
+        Some(s) => {
+            if !s.fullness_and_depth_0_to_1.is_finite()
+                || !s.pluck_clarity_0_to_1.is_finite()
+                || !s.floor_cleanliness_0_to_1.is_finite()
+            {
+                return Err("Preset realtime_sliders values must be finite".to_owned());
+            }
+            sanitize_realtime_sliders(s)
+        }
+        None => crate::book_priors::RealtimeSliderParams::default(),
+    };
+    if pins.len() > 256 {
+        return Err("Preset vector_region_pins exceeds 256 pins".to_owned());
+    }
+    let mut clean_pins = Vec::with_capacity(pins.len());
+    for pin in pins {
+        if pin.pin_id.trim().is_empty() {
+            return Err("Vector region pin must have a non-empty pin_id".to_owned());
+        }
+        if !pin.start_s.is_finite()
+            || !pin.end_s.is_finite()
+            || pin.start_s < 0.0
+            || pin.end_s <= pin.start_s
+            || !pin.strength.is_finite()
+        {
+            return Err(
+                "Vector region pin time bounds and strength must be finite and ordered".to_owned(),
+            );
+        }
+        match (pin.min_hz, pin.max_hz) {
+            (None, None) => {}
+            (Some(lo), Some(hi)) if lo.is_finite() && hi.is_finite() && lo >= 0.0 && hi > lo => {}
+            _ => {
+                return Err(
+                    "Vector region pin min_hz/max_hz must both be absent or finite with max_hz > min_hz"
+                        .to_owned(),
+                );
+            }
+        }
+        let mut p = pin.clone();
+        p.pass_step = p.pass_step.clamp(1, 8);
+        p.strength = p.strength.clamp(0.0, 1.0);
+        clean_pins.push(p);
+    }
+    Ok((sliders, clean_pins))
+}
+
+fn validate_preset_prior_and_hdr(
+    book_prior_id: Option<&str>,
+    hdr_solid_grading: Option<crate::book_priors::HdrSolidGradingControls>,
+) -> Result<
+    (
+        Option<usize>,
+        bool,
+        crate::book_priors::HdrSolidGradingControls,
+    ),
+    String,
+> {
+    let prior_idx = match book_prior_id {
+        Some(id) => {
+            let Some(idx) = crate::book_priors::CATALOG_204
+                .iter()
+                .position(|p| p.id == id)
+            else {
+                return Err(format!("Unknown book_prior_id '{id}' in preset file"));
+            };
+            Some(idx)
+        }
+        None => None,
+    };
+    let (hdr_enabled, hdr_controls) = match hdr_solid_grading {
+        Some(mut g) => {
+            if !g.pluck_snap.is_finite()
+                || !g.overtone_shimmer.is_finite()
+                || !g.wooden_body_depth.is_finite()
+                || !g.floor_depth.is_finite()
+                || !g.midtone_fullness_zone.is_finite()
+                || !g.damaged_cutoff_hz.is_finite()
+            {
+                return Err("Preset hdr_solid_grading parameters must be finite".to_owned());
+            }
+            if let Some([a, b]) = g.dropout_window_s {
+                if !a.is_finite() || !b.is_finite() || a < 0.0 || b < a {
+                    return Err(
+                        "Preset hdr_solid_grading dropout_window_s must be finite and ordered"
+                            .to_owned(),
+                    );
+                }
+            }
+            g.pluck_snap = g.pluck_snap.clamp(0.50, 1.80);
+            g.overtone_shimmer = g.overtone_shimmer.clamp(0.00, 2.00);
+            g.wooden_body_depth = g.wooden_body_depth.clamp(0.00, 1.50);
+            g.floor_depth = g.floor_depth.clamp(0.60, 2.20);
+            g.midtone_fullness_zone = g.midtone_fullness_zone.clamp(-0.08, 0.08);
+            g.damaged_cutoff_hz = g.damaged_cutoff_hz.clamp(0.0, 48_000.0);
+            g.max_waves_per_slice = g.max_waves_per_slice.clamp(16, 400);
+            (true, g)
+        }
+        None => (
+            false,
+            crate::book_priors::HdrSolidGradingControls::default(),
+        ),
+    };
+    Ok((prior_idx, hdr_enabled, hdr_controls))
 }
 
 impl SessionPresetFile {
@@ -548,6 +706,8 @@ pub struct NativeProjectManifest {
     pub dry_origin: Option<AudioOrigin>,
     #[serde(default)]
     pub dry_pcm_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked_anchor_dry_pcm_sha256: Option<String>,
     #[serde(default)]
     pub dry_excerpt_span: Option<[usize; 2]>,
     #[serde(default)]
@@ -571,10 +731,11 @@ pub struct NativeProjectManifest {
     pub preset: SessionPresetFile,
 }
 
-const PROJECT_BUNDLE_FILENAMES: [&str; 6] = [
+const PROJECT_BUNDLE_FILENAMES: [&str; 7] = [
     "project.json",
     "source.wav",
     "dry.wav",
+    "anchor_dry.wav",
     "cues.json",
     "instructions.json",
     "capture.wav",
@@ -613,6 +774,7 @@ pub struct NativeProjectSaveSpec {
     pub manifest: NativeProjectManifest,
     pub source: Arc<AudioArtifact>,
     pub dry: Option<Arc<AudioArtifact>>,
+    pub locked_anchor_dry: Option<Arc<AudioArtifact>>,
     pub performance: Option<Arc<Performance>>,
     pub render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
     pub capture: Option<Arc<AudioArtifact>>,
@@ -721,6 +883,16 @@ impl NativeProjectSaveSpec {
                 check_failpoint(5)?;
             }
 
+            if let Some(anchor) = &self.locked_anchor_dry {
+                pipeline::write_wav_f32_atomic_with_hash(
+                    &stage_dir.join("anchor_dry.wav"),
+                    anchor.sample_rate,
+                    &anchor.samples,
+                )
+                .map_err(|e| format!("Atomic project anchor_dry.wav write failed: {e}"))?;
+                staged_non_manifest.push("anchor_dry.wav");
+            }
+
             let manifest_bytes = serde_json::to_vec_pretty(&self.manifest)
                 .map_err(|e| format!("Project manifest serialize error: {e}"))?;
             pipeline::write_bytes_atomic(&stage_dir.join("project.json"), &manifest_bytes)
@@ -815,6 +987,7 @@ pub struct LoadedNativeProject {
     pub manifest: NativeProjectManifest,
     pub source_artifact: AudioArtifact,
     pub dry_artifact: Option<AudioArtifact>,
+    pub locked_anchor_dry_artifact: Option<AudioArtifact>,
     pub performance: Option<Performance>,
     pub render_instructions: Option<reperform::DryRenderInstructions>,
     pub evidence_sha256: Option<String>,
@@ -921,6 +1094,24 @@ impl LoadedNativeProject {
                 (None, None, None, None, Arc::from([]))
             };
 
+        let locked_anchor_dry_artifact = if let Some(expected_anchor_sha) =
+            &manifest.locked_anchor_dry_pcm_sha256
+        {
+            let (anchor_art, _) =
+                load_validated_wav_artifact(&bundle_dir.join("anchor_dry.wav"), 4)?;
+            if &anchor_art.sha256 != expected_anchor_sha {
+                return Err("Project anchor_dry.wav PCM SHA-256 mismatch".to_owned());
+            }
+            if dry_artifact.as_ref().is_some_and(|dry_art| {
+                anchor_art.sample_rate != dry_art.sample_rate || anchor_art.frames != dry_art.frames
+            }) {
+                return Err("Project anchor_dry.wav dimensions do not match dry.wav".to_owned());
+            }
+            Some(anchor_art)
+        } else {
+            None
+        };
+
         let capture_artifact = if let Some(expected_cap_sha) = &manifest.capture_pcm_sha256 {
             let (cap_art, _) = load_validated_wav_artifact(&bundle_dir.join("capture.wav"), 3)?;
             if &cap_art.sha256 != expected_cap_sha {
@@ -936,6 +1127,7 @@ impl LoadedNativeProject {
             manifest,
             source_artifact: src_art,
             dry_artifact,
+            locked_anchor_dry_artifact,
             performance,
             render_instructions,
             evidence_sha256,
@@ -1046,12 +1238,149 @@ pub struct DryJobSpec {
     pub render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
 }
 
+/// Non-destructive anchor-locked vector healing pin displayed on the GPUI canvas (`Law 30`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct VectorRegionPin {
+    pub pin_id: String,
+    pub start_s: f64,
+    pub end_s: f64,
+    pub min_hz: Option<f64>,
+    pub max_hz: Option<f64>,
+    pub action: RegionFixAction,
+    pub pass_step: u8,
+    pub strength: f64,
+}
+
+fn build_quick_visual_pyramid(
+    samples: &[f32],
+) -> crate::book_priors::hdr_solid_pipeline::VisualBloomEnvelopePyramid {
+    use crate::book_priors::hdr_solid_pipeline::{
+        VisualBloomColumn, VisualBloomEnvelopePyramid, VISUAL_BLOOM_COLUMNS,
+    };
+    let n_len = samples.len();
+    if n_len == 0 {
+        return VisualBloomEnvelopePyramid::default();
+    }
+    let mut columns = vec![VisualBloomColumn::default(); VISUAL_BLOOM_COLUMNS];
+    for (col_idx, slot) in columns.iter_mut().enumerate() {
+        let i0 = (col_idx * n_len) / VISUAL_BLOOM_COLUMNS;
+        let i1 = (((col_idx + 1) * n_len) / VISUAL_BLOOM_COLUMNS)
+            .max(i0 + 1)
+            .min(n_len);
+        let mut pk = 0.0_f32;
+        let mut diff_pk = 0.0_f32;
+        for idx in i0..i1 {
+            let s = if samples[idx].is_finite() {
+                samples[idx].abs()
+            } else {
+                0.0
+            };
+            pk = pk.max(s);
+            if idx > 0 {
+                let prev = if samples[idx - 1].is_finite() {
+                    samples[idx - 1]
+                } else {
+                    0.0
+                };
+                diff_pk = diff_pk.max((samples[idx] - prev).abs());
+            }
+        }
+        *slot = VisualBloomColumn {
+            dry_peak: pk,
+            halo_peak: pk * 0.08,
+            pluck_peak: (diff_pk * 0.65).min(pk),
+            wood_bloom_peak: pk * 0.48,
+            stage_depth_peak: pk * 0.36,
+            removed_air_peak: pk * 0.04,
+        };
+    }
+    VisualBloomEnvelopePyramid { columns }
+}
+
+fn apply_zero_phase_rbj_bandpass(samples: &[f32], rate: u32, min_hz: f64, max_hz: f64) -> Vec<f32> {
+    if samples.is_empty() || rate == 0 {
+        return Vec::new();
+    }
+    let nyq = (f64::from(rate) * 0.48).max(40.0);
+    let flo = min_hz.min(max_hz).clamp(20.0, nyq - 1.0);
+    let fhi = max_hz.max(min_hz).clamp(flo + 1.0, nyq);
+    let f0 = (flo * fhi).sqrt().clamp(20.0, nyq);
+    let bw_oct = (fhi / flo).log2().max(0.15);
+    let w0 = std::f64::consts::TAU * f0 / f64::from(rate);
+    let sin_w0 = w0.sin();
+    let cos_w0 = w0.cos();
+    let alpha = if sin_w0.abs() > 1.0e-9 {
+        sin_w0 * (std::f64::consts::LN_2 * 0.5 * bw_oct * w0 / sin_w0).sinh()
+    } else {
+        0.0
+    };
+    let a0 = 1.0 + alpha;
+    let b0 = alpha / a0;
+    let b2 = -alpha / a0;
+    let a1 = (-2.0 * cos_w0) / a0;
+    let a2 = (1.0 - alpha) / a0;
+
+    let run_pass = |input: &[f32]| -> Vec<f32> {
+        let mut out = Vec::with_capacity(input.len());
+        let (mut x1, mut x2, mut y1, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+        for &s in input {
+            let x0 = if s.is_finite() { f64::from(s) } else { 0.0 };
+            let y0 = b0 * x0 + b2 * x2 - a1 * y1 - a2 * y2;
+            x2 = x1;
+            x1 = x0;
+            y2 = y1;
+            y1 = y0;
+            out.push(y0 as f32);
+        }
+        out
+    };
+    let mut fwd = run_pass(samples);
+    fwd.reverse();
+    let mut rev = run_pass(&fwd);
+    rev.reverse();
+    rev
+}
+
+fn region_pin_overlaps_60pct(
+    pin: &VectorRegionPin,
+    start_s: f64,
+    end_s: f64,
+    min_hz: Option<f64>,
+    max_hz: Option<f64>,
+) -> bool {
+    let s0 = start_s.min(end_s);
+    let s1 = end_s.max(start_s);
+    let p0 = pin.start_s.min(pin.end_s);
+    let p1 = pin.end_s.max(pin.start_s);
+    let inter = (s1.min(p1) - s0.max(p0)).max(0.0);
+    let span = (s1 - s0).max(p1 - p0).max(1.0e-6);
+    if inter / span <= 0.60 {
+        return false;
+    }
+    match ((min_hz, max_hz), (pin.min_hz, pin.max_hz)) {
+        ((None, None), (None, None)) => true,
+        ((Some(alo), Some(ahi)), (Some(blo), Some(bhi))) => {
+            let flo_a = alo.min(ahi).max(1.0);
+            let fhi_a = ahi.max(alo).max(flo_a + 1.0);
+            let flo_b = blo.min(bhi).max(1.0);
+            let fhi_b = bhi.max(blo).max(flo_b + 1.0);
+            let log_inter = (fhi_a.ln().min(fhi_b.ln()) - flo_a.ln().max(flo_b.ln())).max(0.0);
+            let log_span = (fhi_a.ln() - flo_a.ln())
+                .max(fhi_b.ln() - flo_b.ln())
+                .max(1.0e-4);
+            log_inter / log_span > 0.50
+        }
+        _ => false,
+    }
+}
+
 /// Immutable snapshot of all inputs required to execute Stage 2 surgical region editing off-thread.
 /// Note: strictly receives the cached dry artifact and performance cues, NEVER original PCM.
 #[derive(Clone)]
 pub struct RegionEditJobSpec {
     pub guard: CompletionGuard,
     pub dry_samples: Arc<[f32]>,
+    pub anchor_dry_samples: Option<Arc<[f32]>>,
     pub performance: Arc<Performance>,
     pub source_entry: SourceEntry,
     pub voicing: VoicingControls,
@@ -1069,6 +1398,8 @@ pub struct PostDryJobSpec {
     pub sources: Arc<[SourceEntry]>,
     pub mics: Arc<[MicEntry]>,
     pub surfaces: Arc<[SurfaceEntry]>,
+    /// Optional Laws 25-28 pure-mono Acoustic HDR Solidifier (`(book_prior_id, grading_controls)`).
+    pub hdr_solid: Option<(String, crate::book_priors::HdrSolidGradingControls)>,
 }
 
 /// Which buffer is currently selected for display/auditioning.
@@ -1105,6 +1436,7 @@ pub struct DisplayState {
     pub compare_original_and_dry: bool,
     pub show_overview_bar: bool,
     pub show_piano_roll_overlay: bool,
+    pub show_bezier_pitch_overlay: bool,
     pub unit: Unit,
     pub scale: FrequencyScale,
     pub color_map: crate::visualization::SpectrogramColorMap,
@@ -1124,6 +1456,7 @@ impl Default for DisplayState {
             compare_original_and_dry: false,
             show_overview_bar: true,
             show_piano_roll_overlay: false,
+            show_bezier_pitch_overlay: false,
             unit: Unit::Feet,
             scale: FrequencyScale::Linear,
             color_map: crate::visualization::SpectrogramColorMap::SpectraDark,
@@ -1162,12 +1495,23 @@ pub struct CandidateDryPreview {
 #[derive(Clone)]
 pub struct SessionSnapshot {
     pub selected_source_idx: usize,
+    pub book_prior_override_idx: Option<usize>,
     pub voicing: VoicingControls,
     pub mic_enabled: bool,
     pub preamp_drive: f64,
     pub room_enabled: bool,
     pub rig: StudioRig,
     pub plugin_slot: PluginSlotConfig,
+    pub hdr_solid_enabled: bool,
+    pub hdr_solid_controls: crate::book_priors::HdrSolidGradingControls,
+    pub last_hdr_solid_telemetry: Option<crate::book_priors::HdrSolidTelemetry>,
+    pub locked_vector_anchor_dry: Option<Arc<AudioArtifact>>,
+    pub unmixed_vector_basis_dry: Option<Arc<AudioArtifact>>,
+    pub cached_hdr_stems: Option<Arc<crate::book_priors::hdr_solid_pipeline::CachedHdrVectorStems>>,
+    pub cached_hdr_stems_basis_id: Option<ArtifactId>,
+    pub cached_hdr_stems_basis_sha256: Option<String>,
+    pub realtime_sliders: crate::book_priors::hdr_solid_pipeline::RealtimeSliderParams,
+    pub vector_region_pins: Vec<VectorRegionPin>,
     pub selection: Option<[f64; 2]>,
     pub marquee_hz: Option<[f64; 2]>,
     pub region_edit_draft: DryRegionEdit,
@@ -1193,18 +1537,32 @@ impl PartialEq for SessionSnapshot {
             (Some(a), Some(b)) => a.id == b.id && a.sha256 == b.sha256,
             _ => false,
         };
+        let anchor_same = match (
+            &self.locked_vector_anchor_dry,
+            &other.locked_vector_anchor_dry,
+        ) {
+            (None, None) => true,
+            (Some(a), Some(b)) => a.id == b.id && a.sha256 == b.sha256,
+            _ => false,
+        };
         let cap_same = match (&self.capture, &other.capture) {
             (None, None) => true,
             (Some(a), Some(b)) => a.id == b.id && a.sha256 == b.sha256,
             _ => false,
         };
         self.selected_source_idx == other.selected_source_idx
+            && self.book_prior_override_idx == other.book_prior_override_idx
             && self.voicing == other.voicing
             && self.mic_enabled == other.mic_enabled
             && (self.preamp_drive - other.preamp_drive).abs() < 1e-9
             && self.room_enabled == other.room_enabled
             && self.rig == other.rig
             && self.plugin_slot == other.plugin_slot
+            && self.hdr_solid_enabled == other.hdr_solid_enabled
+            && self.hdr_solid_controls == other.hdr_solid_controls
+            && anchor_same
+            && self.realtime_sliders == other.realtime_sliders
+            && self.vector_region_pins == other.vector_region_pins
             && self.selection == other.selection
             && self.marquee_hz == other.marquee_hz
             && self.region_edit_draft == other.region_edit_draft
@@ -1277,6 +1635,13 @@ impl SessionHistory {
             if let Some(cap) = &snap.capture {
                 let ptr = cap.samples.as_ptr() as usize;
                 let len = cap.samples.len();
+                if !seen_all.iter().any(|&(p, l)| p == ptr && l == len) {
+                    seen_all.push((ptr, len));
+                }
+            }
+            if let Some(anchor) = &snap.locked_vector_anchor_dry {
+                let ptr = anchor.samples.as_ptr() as usize;
+                let len = anchor.samples.len();
                 if !seen_all.iter().any(|&(p, l)| p == ptr && l == len) {
                     seen_all.push((ptr, len));
                 }
@@ -1372,6 +1737,7 @@ pub struct AppSession {
     pub capture_stale: bool,
 
     pub selected_source_idx: usize,
+    pub book_prior_override_idx: Option<usize>,
     pub selected_note_idx: usize,
     pub voicing: VoicingControls,
     pub reconstruct_draft_voicing: VoicingControls,
@@ -1381,6 +1747,21 @@ pub struct AppSession {
     pub room_enabled: bool,
     pub rig: StudioRig,
     pub plugin_slot: PluginSlotConfig,
+    pub hdr_solid_enabled: bool,
+    pub hdr_solid_controls: crate::book_priors::HdrSolidGradingControls,
+    pub last_hdr_solid_telemetry: Option<crate::book_priors::HdrSolidTelemetry>,
+    pub locked_vector_anchor_dry: Option<Arc<AudioArtifact>>,
+    unmixed_vector_basis_dry: Option<Arc<AudioArtifact>>,
+    pub cached_hdr_stems: Option<Arc<crate::book_priors::hdr_solid_pipeline::CachedHdrVectorStems>>,
+    cached_hdr_stems_basis_id: Option<ArtifactId>,
+    cached_hdr_stems_basis_sha256: Option<String>,
+    pub realtime_sliders: crate::book_priors::hdr_solid_pipeline::RealtimeSliderParams,
+    realtime_slider_bus: Arc<crate::platform::AtomicRealtimeSliderBus>,
+    slider_gesture_origin: Option<SessionSnapshot>,
+    knot_gesture_origin: Option<SessionSnapshot>,
+    pub vector_region_pins: Vec<VectorRegionPin>,
+    fallback_visual_pyramid:
+        Option<crate::book_priors::hdr_solid_pipeline::VisualBloomEnvelopePyramid>,
     pub selection: Option<[f64; 2]>,
     pub marquee_hz: Option<[f64; 2]>,
     pub region_edit_draft: DryRegionEdit,
@@ -1401,6 +1782,8 @@ impl AppSession {
         let selected_source_idx = crate::studio_catalog::default_unspecified_source_index(&sources);
         let mut rig = StudioRig::sm7b_foam_reference();
         rig.source_index = selected_source_idx;
+        let default_sliders =
+            crate::book_priors::hdr_solid_pipeline::RealtimeSliderParams::default();
 
         Self {
             session_id,
@@ -1435,6 +1818,7 @@ impl AppSession {
             capture_summary: None,
             capture_stale: false,
             selected_source_idx,
+            book_prior_override_idx: None,
             selected_note_idx: 0,
             voicing: VoicingControls::default(),
             reconstruct_draft_voicing: VoicingControls::default(),
@@ -1444,6 +1828,22 @@ impl AppSession {
             room_enabled: false,
             rig,
             plugin_slot: PluginSlotConfig::default(),
+            hdr_solid_enabled: false,
+            hdr_solid_controls: crate::book_priors::HdrSolidGradingControls::default(),
+            last_hdr_solid_telemetry: None,
+            locked_vector_anchor_dry: None,
+            unmixed_vector_basis_dry: None,
+            cached_hdr_stems: None,
+            cached_hdr_stems_basis_id: None,
+            cached_hdr_stems_basis_sha256: None,
+            realtime_sliders: default_sliders,
+            realtime_slider_bus: Arc::new(crate::platform::AtomicRealtimeSliderBus::new(
+                default_sliders,
+            )),
+            slider_gesture_origin: None,
+            knot_gesture_origin: None,
+            vector_region_pins: Vec::new(),
+            fallback_visual_pyramid: None,
             selection: None,
             marquee_hz: None,
             region_edit_draft: DryRegionEdit {
@@ -1454,9 +1854,11 @@ impl AppSession {
                 min_hz: None,
                 max_hz: None,
                 note: String::new(),
-                action: RegionFixAction::Stabilize,
+                action: RegionFixAction::HealGlitch,
                 strength: 0.55,
                 crossfade_ms: 12.0,
+                pass_step: 1,
+                target_partial_index: None,
             },
             dry_review: DryReviewRecord::default(),
             last_region_edit: None,
@@ -1574,10 +1976,11 @@ impl AppSession {
         }
     }
 
-    /// Effective post-dry configuration digest ignoring parameters of currently bypassed stages
-    /// (Audit R21: changing bypassed preamp drive or room params does not mark capture stale).
-    pub fn post_dry_config_digest(&self) -> String {
-        let mut eff = self.post_dry_config();
+    fn post_dry_config_digest_parts(
+        cfg: &PostDryPipelineConfig,
+        hdr_solid: Option<(&str, &crate::book_priors::HdrSolidGradingControls)>,
+    ) -> String {
+        let mut eff = cfg.clone();
         if !eff.mic_enabled {
             eff.preamp_drive = 0.0;
         }
@@ -1587,7 +1990,502 @@ impl AppSession {
         if !eff.plugin_slot.enabled || eff.plugin_slot.plugin_id == pipeline::PluginId::None {
             eff.plugin_slot = PluginSlotConfig::default();
         }
-        config_digest(&eff)
+        if let Some((prior_id, hdr_controls)) = hdr_solid {
+            #[derive(Serialize)]
+            struct PostDryWithHdr<'a> {
+                post_dry: &'a PostDryPipelineConfig,
+                prior_id: &'a str,
+                hdr_controls: &'a crate::book_priors::HdrSolidGradingControls,
+            }
+            config_digest(&PostDryWithHdr {
+                post_dry: &eff,
+                prior_id,
+                hdr_controls,
+            })
+        } else {
+            config_digest(&eff)
+        }
+    }
+
+    /// Effective post-dry configuration digest ignoring parameters of currently bypassed stages
+    /// (Audit R21: changing bypassed preamp drive or room params does not mark capture stale).
+    pub fn post_dry_config_digest(&self) -> String {
+        let cfg = self.post_dry_config();
+        let hdr = self
+            .hdr_solid_enabled
+            .then(|| (self.resolved_book_prior().id, &self.hdr_solid_controls));
+        Self::post_dry_config_digest_parts(&cfg, hdr)
+    }
+
+    /// Ordered list of all 9 physical families in `sc_instruments::book_priors::CATALOG_204`.
+    pub const BOOK_PRIOR_FAMILIES: [crate::book_priors::InstrumentFamily; 9] = [
+        crate::book_priors::InstrumentFamily::GrandAndUprightPianos,
+        crate::book_priors::InstrumentFamily::ElectromechanicalAndPipeKeys,
+        crate::book_priors::InstrumentFamily::BowedStrings,
+        crate::book_priors::InstrumentFamily::AcousticAndWorldPluckedStrings,
+        crate::book_priors::InstrumentFamily::ElectricGuitarsAndBasses,
+        crate::book_priors::InstrumentFamily::WoodwindsAndFreeReeds,
+        crate::book_priors::InstrumentFamily::BrassInstruments,
+        crate::book_priors::InstrumentFamily::TunedAndAcousticPercussion,
+        crate::book_priors::InstrumentFamily::HumanVocalArchetypes,
+    ];
+
+    pub const fn book_prior_family_label(
+        family: crate::book_priors::InstrumentFamily,
+    ) -> &'static str {
+        match family {
+            crate::book_priors::InstrumentFamily::GrandAndUprightPianos => "Grand & Upright Pianos",
+            crate::book_priors::InstrumentFamily::ElectromechanicalAndPipeKeys => {
+                "Electro-Mech & Pipe Keys"
+            }
+            crate::book_priors::InstrumentFamily::BowedStrings => "Bowed Strings",
+            crate::book_priors::InstrumentFamily::AcousticAndWorldPluckedStrings => {
+                "Acoustic & World Plucked"
+            }
+            crate::book_priors::InstrumentFamily::ElectricGuitarsAndBasses => {
+                "Electric Guitars & Basses"
+            }
+            crate::book_priors::InstrumentFamily::WoodwindsAndFreeReeds => "Woodwinds & Free Reeds",
+            crate::book_priors::InstrumentFamily::BrassInstruments => "Brass Instruments",
+            crate::book_priors::InstrumentFamily::TunedAndAcousticPercussion => {
+                "Tuned & Acoustic Percussion"
+            }
+            crate::book_priors::InstrumentFamily::HumanVocalArchetypes => "Human Vocal Archetypes",
+        }
+    }
+
+    pub const fn provenance_tier_badge(tier: crate::book_priors::ProvenanceTier) -> &'static str {
+        match tier {
+            crate::book_priors::ProvenanceTier::MeasuredSpecimen => "Measured Specimen",
+            crate::book_priors::ProvenanceTier::PublishedModelEngineering => "Published Model Spec",
+            crate::book_priors::ProvenanceTier::FamilyAcousticEquation => "Family Acoustic Law",
+        }
+    }
+
+    /// Resolve the active `CATALOG_204` index from explicit user selection or automatic legacy bridge.
+    pub fn resolved_book_prior_index(&self) -> usize {
+        let total = crate::book_priors::CATALOG_204.len();
+        if let Some(idx) = self.book_prior_override_idx {
+            return idx.min(total.saturating_sub(1));
+        }
+        let cur = self.current_source_entry();
+        if let Some(bridged) = crate::book_priors::bridge_legacy_studio_source(&cur.id)
+            .or_else(|| crate::book_priors::bridge_legacy_studio_source(&cur.name))
+        {
+            if let Some(pos) = crate::book_priors::CATALOG_204
+                .iter()
+                .position(|p| p.id == bridged.id)
+            {
+                return pos;
+            }
+        }
+        0
+    }
+
+    /// Return the authoritative physical book prior (`CATALOG_204`) governing Laws 25-28 solidification.
+    pub fn resolved_book_prior(&self) -> &'static crate::book_priors::InstrumentBookPrior {
+        &crate::book_priors::CATALOG_204[self.resolved_book_prior_index()]
+    }
+
+    pub fn is_book_prior_auto_bridged(&self) -> bool {
+        self.book_prior_override_idx.is_none()
+    }
+
+    pub fn reset_book_prior_to_auto_bridge(&mut self) {
+        if self.book_prior_override_idx.is_none() {
+            return;
+        }
+        self.history.push(self.snapshot());
+        self.book_prior_override_idx = None;
+        self.recompute_capture_staleness();
+    }
+
+    pub fn step_book_prior(&mut self, delta: isize) {
+        let total = crate::book_priors::CATALOG_204.len();
+        if total == 0 || delta == 0 {
+            return;
+        }
+        let cur = self.resolved_book_prior_index();
+        let next = (cur as isize + delta).rem_euclid(total as isize) as usize;
+        if self.book_prior_override_idx == Some(next) {
+            return;
+        }
+        self.history.push(self.snapshot());
+        self.book_prior_override_idx = Some(next);
+        self.recompute_capture_staleness();
+    }
+
+    pub fn step_book_prior_family(&mut self, delta: isize) {
+        if delta == 0 {
+            return;
+        }
+        let cur_fam = self.resolved_book_prior().family;
+        let fam_pos = Self::BOOK_PRIOR_FAMILIES
+            .iter()
+            .position(|&f| f == cur_fam)
+            .unwrap_or(0);
+        let next_fam_pos = (fam_pos as isize + delta)
+            .rem_euclid(Self::BOOK_PRIOR_FAMILIES.len() as isize)
+            as usize;
+        let target_fam = Self::BOOK_PRIOR_FAMILIES[next_fam_pos];
+        if let Some(idx) = crate::book_priors::CATALOG_204
+            .iter()
+            .position(|p| p.family == target_fam)
+        {
+            if self.book_prior_override_idx != Some(idx) {
+                self.history.push(self.snapshot());
+                self.book_prior_override_idx = Some(idx);
+                self.recompute_capture_staleness();
+            }
+        }
+    }
+
+    pub fn set_hdr_solid_enabled(&mut self, enabled: bool) {
+        if self.hdr_solid_enabled == enabled {
+            return;
+        }
+        self.history.push(self.snapshot());
+        self.hdr_solid_enabled = enabled;
+        if !enabled {
+            self.hdr_solid_controls.solo_discarded_trash_bin = false;
+        }
+        self.recompute_capture_staleness();
+    }
+
+    pub fn toggle_hdr_trash_bin_solo(&mut self) {
+        self.history.push(self.snapshot());
+        let next_solo = !self.hdr_solid_controls.solo_discarded_trash_bin;
+        self.hdr_solid_controls.solo_discarded_trash_bin = next_solo;
+        if next_solo && !self.hdr_solid_enabled {
+            self.hdr_solid_enabled = true;
+        }
+        self.recompute_capture_staleness();
+    }
+
+    pub fn step_hdr_pluck_snap(&mut self, delta: f64) {
+        if !delta.is_finite() {
+            return;
+        }
+        let next = (self.hdr_solid_controls.pluck_snap + delta).clamp(0.50, 1.80);
+        if (next - self.hdr_solid_controls.pluck_snap).abs() < 1.0e-6 {
+            return;
+        }
+        self.history.push(self.snapshot());
+        self.hdr_solid_controls.pluck_snap = next;
+        self.recompute_capture_staleness();
+    }
+
+    pub fn step_hdr_overtone_shimmer(&mut self, delta: f64) {
+        if !delta.is_finite() {
+            return;
+        }
+        let next = (self.hdr_solid_controls.overtone_shimmer + delta).clamp(0.00, 2.00);
+        if (next - self.hdr_solid_controls.overtone_shimmer).abs() < 1.0e-6 {
+            return;
+        }
+        self.history.push(self.snapshot());
+        self.hdr_solid_controls.overtone_shimmer = next;
+        self.recompute_capture_staleness();
+    }
+
+    pub fn step_hdr_wooden_body_depth(&mut self, delta: f64) {
+        if !delta.is_finite() {
+            return;
+        }
+        let next = (self.hdr_solid_controls.wooden_body_depth + delta).clamp(0.00, 1.50);
+        if (next - self.hdr_solid_controls.wooden_body_depth).abs() < 1.0e-6 {
+            return;
+        }
+        self.history.push(self.snapshot());
+        self.hdr_solid_controls.wooden_body_depth = next;
+        self.recompute_capture_staleness();
+    }
+
+    pub fn step_hdr_floor_depth(&mut self, delta: f64) {
+        if !delta.is_finite() {
+            return;
+        }
+        let next = (self.hdr_solid_controls.floor_depth + delta).clamp(0.60, 2.20);
+        if (next - self.hdr_solid_controls.floor_depth).abs() < 1.0e-6 {
+            return;
+        }
+        self.history.push(self.snapshot());
+        self.hdr_solid_controls.floor_depth = next;
+        self.recompute_capture_staleness();
+    }
+
+    /// Evaluate visible note pitch spines directly from `MonotoneBezierCurve::gpui_cubic_segments()`
+    /// so the Zed GPUI spectrogram canvas renders the exact cubic Bezier curve and anchor knots
+    /// governing Laws 25-28 vector audio synthesis.
+    pub fn bezier_pitch_overlay_strokes(&self, view_range: [f64; 2]) -> Vec<BezierPitchStroke> {
+        let (perf_opt, instr_opt) = if self.display.take == DisplayTake::CandidatePreview {
+            if let Some(ref cand) = self.candidate_preview {
+                (Some(&cand.performance), cand.render_instructions.as_deref())
+            } else {
+                (
+                    self.performance.as_ref(),
+                    self.render_instructions.as_deref(),
+                )
+            }
+        } else {
+            (
+                self.performance.as_ref(),
+                self.render_instructions.as_deref(),
+            )
+        };
+        let Some(perf) = perf_opt else {
+            return Vec::new();
+        };
+        let t_lo = view_range[0].min(view_range[1]);
+        let t_hi = view_range[0].max(view_range[1]);
+        let hop_s = perf.hop_s().max(1.0e-4);
+        let mut strokes = Vec::new();
+
+        for (note_idx, note) in perf.notes().iter().enumerate() {
+            if note.shape.unpitched_transient
+                || note.hz.len() < 2
+                || note.end < t_lo
+                || note.start > t_hi
+            {
+                continue;
+            }
+            let patch = instr_opt.and_then(|ins| ins.patch_for_note(note_idx));
+            if patch.and_then(|p| p.muted) == Some(true) {
+                continue;
+            }
+            let curve_opt = patch
+                .and_then(|p| p.vector_curves.as_ref())
+                .and_then(|vc| vc.pitch_spine_hz.clone())
+                .or_else(|| {
+                    sc_reperform::vector_bezier::decompose_note_pitch_spine(
+                        &note.hz, note.start, hop_s, 6,
+                    )
+                    .map(|d| d.spine_hz)
+                });
+            let Some(curve) = curve_opt else {
+                continue;
+            };
+            let segments = curve.gpui_cubic_segments();
+            if segments.is_empty() {
+                continue;
+            }
+            let subdiv = 8_usize;
+            let mut poly = Vec::with_capacity(segments.len() * subdiv + 1);
+            for (seg_idx, &(p0, p3, p1, p2)) in segments.iter().enumerate() {
+                let start_step = usize::from(seg_idx > 0);
+                for step in start_step..=subdiv {
+                    let u = (step as f64) / (subdiv as f64);
+                    let om = 1.0 - u;
+                    let om2 = om * om;
+                    let u2 = u * u;
+                    let x = om2 * om * p0[0]
+                        + 3.0 * om2 * u * p1[0]
+                        + 3.0 * om * u2 * p2[0]
+                        + u2 * u * p3[0];
+                    let y = om2 * om * p0[1]
+                        + 3.0 * om2 * u * p1[1]
+                        + 3.0 * om * u2 * p2[1]
+                        + u2 * u * p3[1];
+                    if x.is_finite() && y.is_finite() && y > 0.0 {
+                        poly.push((x, y as f32));
+                    }
+                }
+            }
+            let knots: Vec<(f64, f32)> = curve
+                .anchors
+                .iter()
+                .filter(|a| a.time_s.is_finite() && a.value.is_finite() && a.value > 0.0)
+                .map(|a| (a.time_s, a.value as f32))
+                .collect();
+            if poly.len() >= 2 {
+                strokes.push((poly, knots, note_idx == self.selected_note_idx));
+            }
+        }
+        strokes
+    }
+
+    /// Return editable cubic Bezier pitch spine anchor knots `(note_idx, knot_idx, time_s, hz, is_selected)`
+    /// for all visible pitched notes in `view_range` so the GPUI canvas can hit-test and drag knots directly.
+    pub fn bezier_pitch_editable_knots(
+        &self,
+        view_range: [f64; 2],
+    ) -> Vec<EditableBezierPitchKnot> {
+        if self.display.take == DisplayTake::CandidatePreview {
+            return Vec::new();
+        }
+        let Some(perf) = self.performance.as_ref() else {
+            return Vec::new();
+        };
+        let t_lo = view_range[0].min(view_range[1]);
+        let t_hi = view_range[0].max(view_range[1]);
+        let hop_s = perf.hop_s().max(1.0e-4);
+        let instr_opt = self.render_instructions.as_deref();
+        let mut out = Vec::new();
+
+        for (note_idx, note) in perf.notes().iter().enumerate() {
+            if note.shape.unpitched_transient
+                || note.hz.len() < 2
+                || note.end < t_lo
+                || note.start > t_hi
+            {
+                continue;
+            }
+            let patch = instr_opt.and_then(|ins| ins.patch_for_note(note_idx));
+            if patch.and_then(|p| p.muted) == Some(true) {
+                continue;
+            }
+            let curve_opt = patch
+                .and_then(|p| p.vector_curves.as_ref())
+                .and_then(|vc| vc.pitch_spine_hz.clone())
+                .or_else(|| {
+                    sc_reperform::vector_bezier::decompose_note_pitch_spine(
+                        &note.hz, note.start, hop_s, 6,
+                    )
+                    .map(|d| d.spine_hz)
+                });
+            let Some(curve) = curve_opt else {
+                continue;
+            };
+            let selected = note_idx == self.selected_note_idx;
+            for (knot_idx, anchor) in curve.anchors.iter().enumerate() {
+                if anchor.time_s.is_finite() && anchor.value.is_finite() && anchor.value > 0.0 {
+                    out.push((
+                        note_idx,
+                        knot_idx,
+                        anchor.time_s,
+                        anchor.value as f32,
+                        selected,
+                    ));
+                }
+            }
+        }
+        out
+    }
+
+    pub fn select_note_index(&mut self, note_idx: usize) {
+        let count = self.note_count();
+        if count == 0 {
+            self.selected_note_idx = 0;
+        } else {
+            self.selected_note_idx = note_idx.min(count - 1);
+        }
+    }
+
+    pub fn begin_bezier_knot_gesture(&mut self) {
+        if self.knot_gesture_origin.is_none() {
+            self.knot_gesture_origin = Some(self.snapshot());
+        }
+    }
+
+    pub fn commit_bezier_knot_gesture(&mut self) -> bool {
+        let Some(origin) = self.knot_gesture_origin.take() else {
+            return false;
+        };
+        if self.snapshot() != origin {
+            self.history.push(origin);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Update `knot_idx` on `note_idx`'s cubic Bezier `pitch_spine_hz` curve to `target_hz`,
+    /// preserving strict time-monotonicity and Fritsch-Carlson overshoot-free tangents.
+    pub fn update_note_bezier_pitch_knot_hz(
+        &mut self,
+        note_idx: usize,
+        knot_idx: usize,
+        target_hz: f64,
+        push_history: bool,
+    ) -> Result<(), String> {
+        if !target_hz.is_finite() {
+            return Err("Target Bezier pitch knot frequency must be finite".to_owned());
+        }
+        let perf = self
+            .performance
+            .as_ref()
+            .ok_or_else(|| {
+                "Regenerate Stage 1 dry audio before editing Bezier pitch knots".to_owned()
+            })?
+            .clone();
+        let note = perf
+            .notes()
+            .get(note_idx)
+            .ok_or_else(|| format!("Note index {note_idx} is out of bounds"))?;
+        if note.shape.unpitched_transient || note.hz.len() < 2 {
+            return Err("Unpitched transient notes do not carry a Bezier pitch spine".to_owned());
+        }
+        let max_hz = (f64::from(perf.rate()) * 0.45).clamp(400.0, 12_000.0);
+        let clamped_hz = target_hz.clamp(20.0, max_hz);
+        let hop_s = perf.hop_s().max(1.0e-4);
+
+        let existing_patch = self
+            .render_instructions
+            .as_deref()
+            .and_then(|ins| ins.patch_for_note(note_idx))
+            .cloned();
+        let base_curve = existing_patch
+            .as_ref()
+            .and_then(|p| p.vector_curves.as_ref())
+            .and_then(|vc| vc.pitch_spine_hz.clone())
+            .or_else(|| {
+                sc_reperform::vector_bezier::decompose_note_pitch_spine(
+                    &note.hz, note.start, hop_s, 6,
+                )
+                .map(|d| d.spine_hz)
+            })
+            .ok_or_else(|| "Unable to build Bezier pitch spine for selected note".to_owned())?;
+        if knot_idx >= base_curve.anchors.len() {
+            return Err(format!(
+                "Bezier knot index {knot_idx} out of bounds ({} anchors)",
+                base_curve.anchors.len()
+            ));
+        }
+
+        let keyframes: Vec<(f64, f64)> = base_curve
+            .anchors
+            .iter()
+            .enumerate()
+            .map(|(idx, a)| (a.time_s, if idx == knot_idx { clamped_hz } else { a.value }))
+            .collect();
+        let new_curve =
+            sc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&keyframes)
+                .ok_or_else(|| "Failed to construct monotonic Bezier pitch curve".to_owned())?;
+
+        let ev_sha = match &self.evidence_sha256 {
+            Some(sha) => sha.clone(),
+            None => perf
+                .evidence_sha256()
+                .map_err(|e| format!("Performance evidence digest failed: {e}"))?,
+        };
+        let mut instr = self
+            .render_instructions
+            .as_deref()
+            .cloned()
+            .unwrap_or_else(|| reperform::DryRenderInstructions::new(ev_sha));
+        let mut vc = existing_patch
+            .and_then(|p| p.vector_curves)
+            .unwrap_or_default();
+        vc.pitch_spine_hz = Some(new_curve);
+        let patch = sc_reperform::reperform::cues::NoteEditPatch {
+            index: note_idx,
+            vector_curves: Some(vc),
+            ..Default::default()
+        };
+        instr
+            .upsert_patch(&perf, patch)
+            .map_err(|e| format!("Bezier pitch patch validation failed: {e}"))?;
+
+        if push_history {
+            self.history.push(self.snapshot());
+        }
+        self.selected_note_idx = note_idx;
+        self.render_instructions = (!instr.is_empty()).then(|| Arc::new(instr));
+        self.note_summaries = Arc::from(
+            perf.summarize_notes_with_context(&self.voicing, self.render_instructions.as_deref()),
+        );
+        self.recompute_capture_staleness();
+        Ok(())
     }
 
     fn dry_config_digest_parts(
@@ -1646,6 +2544,52 @@ impl AppSession {
         }
     }
 
+    fn resolved_region_edit_for_request(&self) -> (DryRegionEdit, Option<usize>) {
+        let mut edit = self.region_edit_draft.clone();
+        if let Some([s0, s1]) = self.selection {
+            edit.start_s = s0;
+            edit.end_s = s1;
+        }
+        if let Some([flo, fhi]) = self.marquee_hz {
+            edit.kind = "marquee".into();
+            edit.min_hz = Some(flo);
+            edit.max_hz = Some(fhi);
+        }
+        let eff_action = crate::region_edit::resolve_effective_action(edit.action, &edit.note)
+            .unwrap_or(edit.action);
+        if eff_action.is_anchor_locked_touchup() {
+            if let Some((idx, existing)) =
+                self.vector_region_pins
+                    .iter()
+                    .enumerate()
+                    .rev()
+                    .find(|(_, p)| {
+                        region_pin_overlaps_60pct(
+                            p,
+                            edit.start_s,
+                            edit.end_s,
+                            edit.min_hz,
+                            edit.max_hz,
+                        )
+                    })
+            {
+                edit.pass_step = existing.pass_step.saturating_add(1).clamp(1, 8);
+                edit.id = existing.pin_id.clone();
+                return (edit, Some(idx));
+            }
+            edit.pass_step = 1;
+            edit.id = format!("pin-{}", self.vector_region_pins.len() + 1);
+            return (edit, None);
+        }
+        (edit, None)
+    }
+
+    /// Returns the pass step `1..=8` that the next Vector Touch-Up over the active selection will evaluate.
+    pub fn next_touchup_pass_step(&self) -> u8 {
+        let (edit, _) = self.resolved_region_edit_for_request();
+        edit.pass_step.clamp(1, 8)
+    }
+
     fn region_edit_config_digest(&self, edit: &DryRegionEdit) -> String {
         #[derive(Serialize)]
         struct RegionCfg<'a> {
@@ -1656,15 +2600,6 @@ impl AppSession {
             dry_cfg: self.dry_config_digest(),
             edit,
         })
-    }
-
-    fn current_region_edit_config_digest(&self) -> String {
-        let mut edit = self.region_edit_draft.clone();
-        if let Some([s0, s1]) = self.selection {
-            edit.start_s = s0;
-            edit.end_s = s1;
-        }
-        self.region_edit_config_digest(&edit)
     }
 
     pub fn dry_review_status(&self) -> DryReviewStatus {
@@ -1770,6 +2705,7 @@ impl AppSession {
         self.source_path = Some(path);
         self.project_bundle_dir = None;
         self.source_name = Some(name);
+        self.fallback_visual_pyramid = Some(build_quick_visual_pyramid(&artifact.samples));
         self.source = Some(Arc::new(artifact));
         self.import_inspection = Some(computed_inspection);
         self.performance = None;
@@ -1785,6 +2721,18 @@ impl AppSession {
         self.capture_producing_config = None;
         self.capture_summary = None;
         self.capture_stale = false;
+        self.last_hdr_solid_telemetry = None;
+        self.locked_vector_anchor_dry = None;
+        self.unmixed_vector_basis_dry = None;
+        self.cached_hdr_stems = None;
+        self.cached_hdr_stems_basis_id = None;
+        self.cached_hdr_stems_basis_sha256 = None;
+        self.realtime_sliders = crate::book_priors::RealtimeSliderParams::default();
+        self.realtime_slider_bus.store(self.realtime_sliders);
+        self.slider_gesture_origin = None;
+        self.knot_gesture_origin = None;
+        self.vector_region_pins.clear();
+        self.region_edit_draft.pass_step = 1;
         self.selected_note_idx = 0;
         self.selection = None;
         self.marquee_hz = None;
@@ -1820,6 +2768,19 @@ impl AppSession {
         self.capture_producing_config = None;
         self.capture_summary = None;
         self.capture_stale = false;
+        self.last_hdr_solid_telemetry = None;
+        self.locked_vector_anchor_dry = None;
+        self.unmixed_vector_basis_dry = None;
+        self.cached_hdr_stems = None;
+        self.cached_hdr_stems_basis_id = None;
+        self.cached_hdr_stems_basis_sha256 = None;
+        self.realtime_sliders = crate::book_priors::RealtimeSliderParams::default();
+        self.realtime_slider_bus.store(self.realtime_sliders);
+        self.slider_gesture_origin = None;
+        self.knot_gesture_origin = None;
+        self.vector_region_pins.clear();
+        self.fallback_visual_pyramid = None;
+        self.region_edit_draft.pass_step = 1;
         self.selected_note_idx = 0;
         self.selection = None;
         self.marquee_hz = None;
@@ -1858,12 +2819,23 @@ impl AppSession {
     pub fn snapshot(&self) -> SessionSnapshot {
         SessionSnapshot {
             selected_source_idx: self.selected_source_idx,
+            book_prior_override_idx: self.book_prior_override_idx,
             voicing: self.voicing.clone(),
             mic_enabled: self.mic_enabled,
             preamp_drive: self.preamp_drive,
             room_enabled: self.room_enabled,
             rig: self.rig.clone(),
             plugin_slot: self.plugin_slot.clone(),
+            hdr_solid_enabled: self.hdr_solid_enabled,
+            hdr_solid_controls: self.hdr_solid_controls,
+            last_hdr_solid_telemetry: self.last_hdr_solid_telemetry,
+            locked_vector_anchor_dry: self.locked_vector_anchor_dry.clone(),
+            unmixed_vector_basis_dry: self.unmixed_vector_basis_dry.clone(),
+            cached_hdr_stems: self.cached_hdr_stems.clone(),
+            cached_hdr_stems_basis_id: self.cached_hdr_stems_basis_id,
+            cached_hdr_stems_basis_sha256: self.cached_hdr_stems_basis_sha256.clone(),
+            realtime_sliders: self.realtime_sliders,
+            vector_region_pins: self.vector_region_pins.clone(),
             selection: self.selection,
             marquee_hz: self.marquee_hz,
             region_edit_draft: self.region_edit_draft.clone(),
@@ -1888,9 +2860,14 @@ impl AppSession {
         // load or DSP job from before restoration loses publication authority (Audit R06, H03).
         self.epoch = self.epoch.wrapping_add(1).max(1);
         self.latest_load_seq = self.allocate_request_seq();
+        self.slider_gesture_origin = None;
+        self.knot_gesture_origin = None;
         self.selected_source_idx = snap
             .selected_source_idx
             .min(self.sources.len().saturating_sub(1));
+        self.book_prior_override_idx = snap
+            .book_prior_override_idx
+            .map(|i| i.min(crate::book_priors::CATALOG_204.len().saturating_sub(1)));
         self.voicing = snap.voicing.clone();
         self.reconstruct_draft_voicing = snap.voicing;
         self.mic_enabled = snap.mic_enabled;
@@ -1898,10 +2875,26 @@ impl AppSession {
         self.room_enabled = snap.room_enabled;
         self.rig = snap.rig;
         self.plugin_slot = snap.plugin_slot;
+        self.hdr_solid_enabled = snap.hdr_solid_enabled;
+        self.hdr_solid_controls = snap.hdr_solid_controls;
+        self.last_hdr_solid_telemetry = snap.last_hdr_solid_telemetry;
+        self.locked_vector_anchor_dry = snap.locked_vector_anchor_dry;
+        self.unmixed_vector_basis_dry = snap.unmixed_vector_basis_dry;
+        self.cached_hdr_stems = snap.cached_hdr_stems;
+        self.cached_hdr_stems_basis_id = snap.cached_hdr_stems_basis_id;
+        self.cached_hdr_stems_basis_sha256 = snap.cached_hdr_stems_basis_sha256;
+        self.realtime_sliders = snap.realtime_sliders;
+        self.realtime_slider_bus.store(self.realtime_sliders);
+        self.vector_region_pins = snap.vector_region_pins;
         self.selection = snap.selection;
         self.marquee_hz = snap.marquee_hz;
         self.region_edit_draft = snap.region_edit_draft;
         self.dry = snap.dry;
+        self.fallback_visual_pyramid = self
+            .dry
+            .as_ref()
+            .or(self.source.as_ref())
+            .map(|a| build_quick_visual_pyramid(&a.samples));
         self.dry_producing_config = snap.dry_producing_config;
         self.dry_excerpt_span = snap.dry_excerpt_span;
         self.candidate_preview = None;
@@ -2208,6 +3201,383 @@ impl AppSession {
 
     pub fn set_region_edit_draft(&mut self, draft: DryRegionEdit) {
         self.region_edit_draft = draft;
+    }
+
+    pub fn realtime_sliders(&self) -> crate::book_priors::RealtimeSliderParams {
+        self.realtime_sliders
+    }
+
+    pub fn realtime_slider_bus(&self) -> Arc<crate::platform::AtomicRealtimeSliderBus> {
+        self.realtime_slider_bus.clone()
+    }
+
+    pub fn cached_hdr_stems_with_basis(
+        &self,
+    ) -> Option<(
+        ArtifactId,
+        Arc<crate::book_priors::hdr_solid_pipeline::CachedHdrVectorStems>,
+    )> {
+        Some((
+            self.cached_hdr_stems_basis_id?,
+            self.cached_hdr_stems.as_ref()?.clone(),
+        ))
+    }
+
+    /// Return the off-thread background worker input specification `(basis_artifact, book_prior_id, controls)`
+    /// needed to pre-warm `CachedHdrVectorStems` when the current dry basis does not have warm stems yet.
+    pub fn prewarm_vector_stems_spec(
+        &self,
+    ) -> Option<(
+        Arc<AudioArtifact>,
+        String,
+        crate::book_priors::HdrSolidGradingControls,
+    )> {
+        let basis = self
+            .unmixed_vector_basis_dry
+            .clone()
+            .or_else(|| self.dry.clone())
+            .or_else(|| self.locked_vector_anchor_dry.clone())?;
+        if self.cached_hdr_stems.is_some()
+            && self.cached_hdr_stems_basis_sha256.as_deref() == Some(basis.sha256.as_str())
+        {
+            return None;
+        }
+        let mut controls = self.hdr_solid_controls;
+        controls.max_waves_per_slice = controls.max_waves_per_slice.clamp(16, 48);
+        Some((basis, self.resolved_book_prior().id.to_owned(), controls))
+    }
+
+    /// Publish off-thread pre-warmed `CachedHdrVectorStems` onto the session if `basis_sha256`
+    /// still matches the active dry basis. If the engineer scrubbed sliders while stems were
+    /// warming in the background, immediately materializes the mixed dry buffer in `< 0.5 ms`.
+    pub fn publish_prewarmed_vector_stems(
+        &mut self,
+        basis_artifact_id: ArtifactId,
+        basis_sha256: &str,
+        stems: Arc<crate::book_priors::hdr_solid_pipeline::CachedHdrVectorStems>,
+    ) -> bool {
+        let expected_basis = self
+            .unmixed_vector_basis_dry
+            .as_ref()
+            .or(self.dry.as_ref())
+            .or(self.locked_vector_anchor_dry.as_ref());
+        let Some(basis) = expected_basis else {
+            return false;
+        };
+        if basis.sha256 != basis_sha256 {
+            return false;
+        }
+        let needs_deferred_mix = self.dry.as_ref().is_some_and(|d| d.sha256 == basis_sha256)
+            && self.realtime_sliders != crate::book_priors::RealtimeSliderParams::default();
+        self.last_hdr_solid_telemetry = Some(stems.telemetry);
+        self.cached_hdr_stems_basis_id = Some(basis_artifact_id);
+        self.cached_hdr_stems_basis_sha256 = Some(basis_sha256.to_owned());
+        self.cached_hdr_stems = Some(stems.clone());
+        if needs_deferred_mix {
+            let _ = self.mix_dry_from_warm_stems(&stems, self.realtime_sliders);
+        }
+        true
+    }
+
+    pub fn visual_bloom_pyramid(&self) -> Option<&crate::book_priors::VisualBloomEnvelopePyramid> {
+        if let Some(stems) = &self.cached_hdr_stems {
+            Some(&stems.visual_pyramid_1200)
+        } else {
+            self.fallback_visual_pyramid.as_ref()
+        }
+    }
+
+    pub fn vector_region_pins(&self) -> &[VectorRegionPin] {
+        &self.vector_region_pins
+    }
+
+    /// Return the latest `VectorRegionPin` overlapping the active selection / marquee, if any.
+    pub fn active_overlapping_vector_pin(&self) -> Option<&VectorRegionPin> {
+        let [s0, s1] = self.selection?;
+        let (flo, fhi) = match self.marquee_hz {
+            Some([a, b]) => (Some(a), Some(b)),
+            None => (None, None),
+        };
+        self.vector_region_pins.iter().rev().find(|pin| {
+            ((pin.start_s - s0).abs() < 1.0e-6
+                && (pin.end_s - s1).abs() < 1.0e-6
+                && pin.min_hz == flo
+                && pin.max_hz == fhi)
+                || region_pin_overlaps_60pct(pin, s0, s1, flo, fhi)
+        })
+    }
+
+    /// Focus an existing `VectorRegionPin` on the canvas/inspector by restoring its exact
+    /// `[start_s, end_s]`, `marquee_hz`, `action`, `strength`, and `pass_step` into the draft state.
+    pub fn focus_vector_region_pin(&mut self, pin_id: &str) -> bool {
+        let Some(pin) = self
+            .vector_region_pins
+            .iter()
+            .find(|p| p.pin_id == pin_id)
+            .cloned()
+        else {
+            return false;
+        };
+        self.set_selection(Some([pin.start_s, pin.end_s]));
+        match (pin.min_hz, pin.max_hz) {
+            (Some(lo), Some(hi)) => self.set_marquee_hz(Some([lo, hi])),
+            _ => self.set_marquee_hz(None),
+        }
+        self.region_edit_draft.id = pin.pin_id;
+        self.region_edit_draft.action = pin.action;
+        self.region_edit_draft.strength = pin.strength;
+        self.region_edit_draft.pass_step = pin.pass_step;
+        true
+    }
+
+    /// Remove `pin_id` from `vector_region_pins` and non-destructively restore its region from
+    /// `locked_vector_anchor_dry` with a 12 ms raised-cosine boundary taper (and zero-phase
+    /// RBJ bandpass isolation when another pin overlaps in time), keeping outside samples
+    /// 100% bit-identical and recording a reversible `SessionHistory` entry.
+    pub fn delete_vector_region_pin(&mut self, pin_id: &str) -> Result<Arc<AudioArtifact>, String> {
+        let pin_idx = self
+            .vector_region_pins
+            .iter()
+            .position(|p| p.pin_id == pin_id)
+            .ok_or_else(|| format!("Touch-up pin '{pin_id}' not found"))?;
+        let pin = self.vector_region_pins[pin_idx].clone();
+        let cur_dry = self
+            .dry
+            .as_ref()
+            .ok_or_else(|| "No dry take available to restore pin from".to_owned())?
+            .clone();
+        let anchor = self
+            .locked_vector_anchor_dry
+            .as_ref()
+            .ok_or_else(|| "Locked Stage-1 vector anchor missing".to_owned())?
+            .clone();
+        if anchor.sample_rate != cur_dry.sample_rate || anchor.frames != cur_dry.frames {
+            return Err("Locked vector anchor dimensions do not match active dry take".to_owned());
+        }
+
+        let rate = cur_dry.sample_rate;
+        let n = cur_dry.frames;
+        let i0 = ((pin.start_s.min(pin.end_s).max(0.0) * f64::from(rate)).round() as usize).min(n);
+        let i1 =
+            ((pin.end_s.max(pin.start_s).max(0.0) * f64::from(rate)).round() as usize).clamp(i0, n);
+        if i1 <= i0 {
+            return Err("Pin span maps to zero audio frames".to_owned());
+        }
+
+        let other_pin_overlaps_time =
+            self.vector_region_pins
+                .iter()
+                .enumerate()
+                .any(|(idx, other)| {
+                    if idx == pin_idx {
+                        return false;
+                    }
+                    let o0 = other.start_s.min(other.end_s);
+                    let o1 = other.end_s.max(other.start_s);
+                    o1.min(pin.end_s) > o0.max(pin.start_s)
+                });
+
+        let mut restored = cur_dry.samples.to_vec();
+        let seg_len = i1 - i0;
+        let xfade = ((0.012 * f64::from(rate)).round() as usize).min(seg_len / 3);
+        let raw_delta: Vec<f32> = (i0..i1)
+            .map(|k| anchor.samples[k] - cur_dry.samples[k])
+            .collect();
+        let eff_delta = match (other_pin_overlaps_time, pin.min_hz, pin.max_hz) {
+            (true, Some(flo), Some(fhi)) if fhi > flo => {
+                apply_zero_phase_rbj_bandpass(&raw_delta, rate, flo, fhi)
+            }
+            _ => raw_delta,
+        };
+
+        for (local_idx, &d) in eff_delta.iter().enumerate() {
+            let mut w = 1.0_f64;
+            if xfade > 0 && i0 > 0 && local_idx < xfade {
+                let phase = std::f64::consts::PI * (local_idx as f64) / (xfade as f64);
+                w *= 0.5 * (1.0 - phase.cos());
+            }
+            if xfade > 0 && i1 < n && local_idx >= seg_len - xfade {
+                let rem = (seg_len - 1).saturating_sub(local_idx);
+                let phase = std::f64::consts::PI * (rem as f64) / (xfade as f64);
+                w *= 0.5 * (1.0 - phase.cos());
+            }
+            restored[i0 + local_idx] =
+                (f64::from(cur_dry.samples[i0 + local_idx]) + w * f64::from(d)) as f32;
+        }
+
+        let cfg_digest =
+            digest::sha256(format!("delete-pin:{pin_id}:{}", cur_dry.sha256).as_bytes());
+        let id = self.allocate_artifact_id();
+        let artifact = AudioArtifact::new_mono(
+            id,
+            if self.vector_region_pins.len() <= 1 {
+                AudioOrigin::Stage1Dry
+            } else {
+                AudioOrigin::Stage2SurgicalDry
+            },
+            rate,
+            restored,
+            Some(cur_dry.id),
+            cfg_digest,
+        )?;
+        let arc = Arc::new(artifact);
+
+        self.history.push(self.snapshot());
+        self.vector_region_pins.remove(pin_idx);
+        self.region_edit_draft.pass_step = self.next_touchup_pass_step();
+        self.candidate_preview = None;
+        self.dry = Some(arc.clone());
+        self.unmixed_vector_basis_dry = Some(arc.clone());
+        self.fallback_visual_pyramid = Some(build_quick_visual_pyramid(&arc.samples));
+        self.cached_hdr_stems = None;
+        self.cached_hdr_stems_basis_id = None;
+        self.cached_hdr_stems_basis_sha256 = None;
+        self.dry_review.clear();
+        self.recompute_capture_staleness();
+        self.display.take = DisplayTake::Dry;
+        self.recompute_vector_diagnostics();
+        Ok(arc)
+    }
+
+    fn commit_stage1_locked_anchor_and_stems(&mut self, committed_dry: &Arc<AudioArtifact>) {
+        self.locked_vector_anchor_dry = Some(committed_dry.clone());
+        self.unmixed_vector_basis_dry = Some(committed_dry.clone());
+        self.vector_region_pins.clear();
+        self.region_edit_draft.pass_step = 1;
+        self.fallback_visual_pyramid = Some(build_quick_visual_pyramid(&committed_dry.samples));
+        self.cached_hdr_stems = None;
+        self.cached_hdr_stems_basis_id = None;
+        self.cached_hdr_stems_basis_sha256 = None;
+    }
+
+    fn mix_dry_from_warm_stems(
+        &mut self,
+        stems: &crate::book_priors::hdr_solid_pipeline::CachedHdrVectorStems,
+        clean: crate::book_priors::RealtimeSliderParams,
+    ) -> Option<Arc<AudioArtifact>> {
+        self.hdr_solid_controls.solo_discarded_trash_bin = clean.solo_removed_air
+            || clean.pro_solo_stem == crate::book_priors::SoloVectorStem::RemovedAir;
+        let mixed =
+            crate::book_priors::AcousticHdrSolidPipeline::mix_realtime_from_stems(stems, &clean);
+        let parent_id = self
+            .cached_hdr_stems_basis_id
+            .or_else(|| self.locked_vector_anchor_dry.as_ref().map(|a| a.id))
+            .or_else(|| self.source.as_ref().map(|s| s.id));
+        let cfg_digest = config_digest(&clean);
+        let id = self.allocate_artifact_id();
+        let artifact = AudioArtifact::new_mono(
+            id,
+            AudioOrigin::Stage1Dry,
+            stems.sample_rate,
+            mixed,
+            parent_id,
+            cfg_digest,
+        )
+        .ok()?;
+        let arc = Arc::new(artifact);
+        self.dry = Some(arc.clone());
+        self.dry_review.clear();
+        self.recompute_capture_staleness();
+        if self.display.take != DisplayTake::Capture {
+            self.display.take = DisplayTake::Dry;
+        }
+        Some(arc)
+    }
+
+    /// Capture the pre-drag snapshot before a continuous real-time slider drag gesture so
+    /// multiple drag ticks coalesce into a single Undo/Redo entry on mouse release.
+    pub fn begin_realtime_slider_gesture(&mut self) {
+        if self.slider_gesture_origin.is_none() {
+            self.slider_gesture_origin = Some(self.snapshot());
+        }
+    }
+
+    /// Live-scrub `RealtimeSliderParams` during an interactive drag gesture: updates
+    /// `AtomicRealtimeSliderBus` immediately for `< 5.4 ms` gapless audio playback and mixes
+    /// `dry` in `< 0.5 ms` whenever `cached_hdr_stems` is warm, never stalling the UI thread
+    /// or spamming per-tick `SessionHistory` snapshots.
+    pub fn scrub_realtime_sliders_live(
+        &mut self,
+        sliders: crate::book_priors::RealtimeSliderParams,
+    ) -> Option<Arc<AudioArtifact>> {
+        self.begin_realtime_slider_gesture();
+        let clean = sanitize_realtime_sliders(sliders);
+        self.realtime_sliders = clean;
+        self.realtime_slider_bus.store(clean);
+        self.hdr_solid_controls.solo_discarded_trash_bin = clean.solo_removed_air
+            || clean.pro_solo_stem == crate::book_priors::SoloVectorStem::RemovedAir;
+        let stems = self.cached_hdr_stems.clone()?;
+        self.mix_dry_from_warm_stems(&stems, clean)
+    }
+
+    /// Commit an active real-time slider drag gesture as a single coalesced Undo/Redo entry.
+    pub fn commit_realtime_slider_gesture(&mut self) -> bool {
+        let Some(origin) = self.slider_gesture_origin.take() else {
+            return false;
+        };
+        if self.snapshot() != origin {
+            self.history.push(origin);
+            self.recompute_vector_diagnostics();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Synchronously evaluates `RealtimeSliderParams` against `cached_hdr_stems` in `< 1 ms`
+    /// without spawning a background worker job and without overwriting `locked_vector_anchor_dry`.
+    pub fn set_realtime_sliders(
+        &mut self,
+        sliders: crate::book_priors::RealtimeSliderParams,
+    ) -> Option<Arc<AudioArtifact>> {
+        let clean = sanitize_realtime_sliders(sliders);
+        self.slider_gesture_origin = None;
+
+        if self.cached_hdr_stems.is_none() {
+            let basis_opt = self
+                .unmixed_vector_basis_dry
+                .clone()
+                .or_else(|| self.dry.clone())
+                .or_else(|| self.locked_vector_anchor_dry.clone())
+                .or_else(|| self.source.clone());
+            if let Some(basis) = basis_opt {
+                if self.locked_vector_anchor_dry.is_none() {
+                    self.locked_vector_anchor_dry = Some(basis.clone());
+                }
+                if self.unmixed_vector_basis_dry.is_none() {
+                    self.unmixed_vector_basis_dry = Some(basis.clone());
+                }
+                let mut base_controls = self.hdr_solid_controls;
+                base_controls.max_waves_per_slice = base_controls.max_waves_per_slice.clamp(16, 48);
+                let stems =
+                    crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                        &basis.samples,
+                        basis.sample_rate,
+                        self.resolved_book_prior(),
+                        &[],
+                        &base_controls,
+                    );
+                self.last_hdr_solid_telemetry = Some(stems.telemetry);
+                self.cached_hdr_stems_basis_id = Some(basis.id);
+                self.cached_hdr_stems_basis_sha256 = Some(basis.sha256.clone());
+                self.cached_hdr_stems = Some(Arc::new(stems));
+            }
+        }
+
+        let Some(stems) = self.cached_hdr_stems.clone() else {
+            self.realtime_sliders = clean;
+            self.realtime_slider_bus.store(clean);
+            return None;
+        };
+
+        if self.realtime_sliders != clean {
+            self.history.push(self.snapshot());
+            self.realtime_sliders = clean;
+        }
+        self.realtime_slider_bus.store(clean);
+        let res = self.mix_dry_from_warm_stems(&stems, clean);
+        self.recompute_vector_diagnostics();
+        res
     }
 
     pub fn set_dry_checklist(&mut self, checklist: DryReviewChecklist) {
@@ -2694,6 +4064,7 @@ impl AppSession {
         self.reconstruct_draft_voicing = self.voicing.clone();
         self.candidate_preview = None;
         self.dry = Some(arc.clone());
+        self.commit_stage1_locked_anchor_and_stems(&arc);
         self.last_region_edit = None;
         // Revision-bound approval: new dry revision invalidates prior checklist approval.
         self.dry_review.clear();
@@ -2888,6 +4259,7 @@ impl AppSession {
         });
         let committed = cand.artifact;
         self.dry = Some(committed.clone());
+        self.commit_stage1_locked_anchor_and_stems(&committed);
         self.last_region_edit = None;
         self.dry_review.clear();
         self.recompute_capture_staleness();
@@ -2934,16 +4306,22 @@ impl AppSession {
         } else {
             perf
         };
-        let mut edit = self.region_edit_draft.clone();
-        if let Some([s0, s1]) = self.selection {
-            edit.start_s = s0;
-            edit.end_s = s1;
-        }
+        let (edit, _matched_pin_idx) = self.resolved_region_edit_for_request();
         if edit.end_s <= edit.start_s {
             return Err(
                 "Select a valid region (end_s > start_s) before applying Stage 2 edit".to_owned(),
             );
         }
+
+        let eff_action = crate::region_edit::resolve_effective_action(edit.action, &edit.note)
+            .unwrap_or(edit.action);
+        let anchor_dry_samples = eff_action.is_anchor_locked_touchup().then(|| {
+            self.locked_vector_anchor_dry
+                .as_ref()
+                .unwrap_or(&dry)
+                .samples
+                .clone()
+        });
 
         let seq = self.allocate_request_seq();
         self.latest_region_seq = seq;
@@ -2959,6 +4337,7 @@ impl AppSession {
         Ok(RegionEditJobSpec {
             guard,
             dry_samples: dry.samples.clone(),
+            anchor_dry_samples,
             performance: perf_for_delta,
             source_entry: self.current_source_entry().clone(),
             voicing: self.voicing.clone(),
@@ -2997,7 +4376,8 @@ impl AppSession {
                 got: guard.expected_parent_id,
             });
         }
-        let cur_cfg = self.current_region_edit_config_digest();
+        let (resolved_edit, matched_pin_idx) = self.resolved_region_edit_for_request();
+        let cur_cfg = self.region_edit_config_digest(&resolved_edit);
         if guard.config_digest != cur_cfg {
             return Err(StaleCompletionError::ConfigChanged {
                 expected: cur_cfg,
@@ -3028,6 +4408,31 @@ impl AppSession {
         self.history.push(self.snapshot());
         self.candidate_preview = None;
         self.dry = Some(arc.clone());
+        self.unmixed_vector_basis_dry = Some(arc.clone());
+        self.fallback_visual_pyramid = Some(build_quick_visual_pyramid(&arc.samples));
+        self.cached_hdr_stems = None;
+        self.cached_hdr_stems_basis_id = None;
+        self.cached_hdr_stems_basis_sha256 = None;
+        if output.effective_action.is_anchor_locked_touchup() {
+            self.region_edit_draft.pass_step = resolved_edit.pass_step;
+            let pin = VectorRegionPin {
+                pin_id: resolved_edit.id,
+                start_s: resolved_edit.start_s,
+                end_s: resolved_edit.end_s,
+                min_hz: resolved_edit.min_hz,
+                max_hz: resolved_edit.max_hz,
+                action: output.effective_action,
+                pass_step: resolved_edit.pass_step,
+                strength: resolved_edit.strength,
+            };
+            if let Some(idx) = matched_pin_idx {
+                if let Some(slot) = self.vector_region_pins.get_mut(idx) {
+                    *slot = pin;
+                }
+            } else {
+                self.vector_region_pins.push(pin);
+            }
+        }
         self.last_region_edit = Some(RegionEditSummary {
             start_sample: output.start_sample,
             end_sample: output.end_sample,
@@ -3063,6 +4468,13 @@ impl AppSession {
             config_digest: cfg_hash,
         };
 
+        let hdr_solid = self.hdr_solid_enabled.then(|| {
+            (
+                self.resolved_book_prior().id.to_owned(),
+                self.hdr_solid_controls,
+            )
+        });
+
         Ok(PostDryJobSpec {
             guard,
             dry_samples: dry.samples.clone(),
@@ -3071,6 +4483,7 @@ impl AppSession {
             sources: self.sources.clone(),
             mics: self.mics.clone(),
             surfaces: self.surfaces.clone(),
+            hdr_solid,
         })
     }
 
@@ -3137,6 +4550,7 @@ impl AppSession {
         self.capture = Some(arc.clone());
         self.capture_producing_config = Some(self.post_dry_config());
         self.capture_summary = Some(output.summary);
+        self.last_hdr_solid_telemetry = output.hdr_telemetry;
         self.capture_stale = false;
         self.recompute_vector_diagnostics();
         Ok(arc)
@@ -3234,6 +4648,14 @@ impl AppSession {
 
     /// Build the in-memory `SessionPresetFile` snapshot for off-thread serialization (Audit M05).
     pub fn build_preset_file(&self) -> SessionPresetFile {
+        let book_prior_id = self
+            .book_prior_override_idx
+            .and_then(|i| crate::book_priors::CATALOG_204.get(i))
+            .map(|p| p.id.to_owned());
+        let hdr_solid_grading = self.hdr_solid_enabled.then_some(self.hdr_solid_controls);
+        let realtime_sliders = (self.realtime_sliders
+            != crate::book_priors::RealtimeSliderParams::default())
+        .then_some(self.realtime_sliders);
         SessionPresetFile {
             version: 2,
             kind: SaveKind::SettingsPreset,
@@ -3242,12 +4664,16 @@ impl AppSession {
             dry_sha256: self.dry.as_ref().map(|d| d.sha256.clone()),
             approved_dry_sha256: self.dry_review.approved_dry_sha256.clone(),
             selected_source_id: self.current_source_entry().id.clone(),
+            book_prior_id,
             voicing: self.voicing.clone(),
             mic_enabled: self.mic_enabled,
             preamp_drive: self.preamp_drive,
             room_enabled: self.room_enabled,
             rig: self.rig.clone(),
             plugin_slot: self.plugin_slot.clone(),
+            hdr_solid_grading,
+            realtime_sliders,
+            vector_region_pins: self.vector_region_pins.clone(),
             selection: self.selection,
             marquee_hz: self.marquee_hz,
             region_edit_draft: self.region_edit_draft.clone(),
@@ -3291,6 +4717,10 @@ impl AppSession {
                 doc.selected_source_id
             ));
         };
+        let (prior_idx, hdr_enabled, hdr_controls) =
+            validate_preset_prior_and_hdr(doc.book_prior_id.as_deref(), doc.hdr_solid_grading)?;
+        let (validated_sliders, validated_pins) =
+            validate_preset_sliders_and_pins(doc.realtime_sliders, &doc.vector_region_pins)?;
         if !doc.preamp_drive.is_finite() {
             return Err("Preset preamp_drive must be finite".to_owned());
         }
@@ -3340,7 +4770,10 @@ impl AppSession {
         self.history.push(self.snapshot());
         self.epoch = self.epoch.wrapping_add(1).max(1);
         self.latest_load_seq = self.allocate_request_seq();
+        self.slider_gesture_origin = None;
+        self.knot_gesture_origin = None;
         self.selected_source_idx = source_idx;
+        self.book_prior_override_idx = prior_idx;
         self.voicing = voicing.clone();
         self.reconstruct_draft_voicing = voicing;
         self.candidate_preview = None;
@@ -3349,6 +4782,15 @@ impl AppSession {
         self.room_enabled = doc.room_enabled;
         self.rig = validated_rig;
         self.plugin_slot = doc.plugin_slot;
+        self.hdr_solid_enabled = hdr_enabled;
+        self.hdr_solid_controls = hdr_controls;
+        self.realtime_sliders = validated_sliders;
+        self.realtime_slider_bus.store(validated_sliders);
+        if self.dry.as_ref().map(|d| d.sha256.as_str()) == doc.dry_sha256.as_deref()
+            && doc.dry_sha256.is_some()
+        {
+            self.vector_region_pins = validated_pins;
+        }
         self.selection = doc.selection;
         self.marquee_hz = doc.marquee_hz;
         self.region_edit_draft = doc.region_edit_draft;
@@ -3397,6 +4839,7 @@ impl AppSession {
             dir.join("project.json"),
             dir.join("source.wav"),
             dir.join("dry.wav"),
+            dir.join("anchor_dry.wav"),
             dir.join("cues.json"),
             dir.join("instructions.json"),
             dir.join("capture.wav"),
@@ -3460,6 +4903,17 @@ impl AppSession {
                 _ => (None, None, None, None),
             };
 
+        let locked_anchor_for_save = match (&dry_for_save, &self.locked_vector_anchor_dry) {
+            (Some(d), Some(a))
+                if a.sha256 != d.sha256
+                    && a.sample_rate == d.sample_rate
+                    && a.frames == d.frames =>
+            {
+                Some(a.clone())
+            }
+            _ => None,
+        };
+
         let manifest = NativeProjectManifest {
             version: 2,
             kind: SaveKind::FullSession,
@@ -3475,6 +4929,7 @@ impl AppSession {
             source_pcm_sha256: source.sha256.clone(),
             dry_origin: dry_for_save.as_ref().map(|d| d.origin),
             dry_pcm_sha256: dry_for_save.as_ref().map(|d| d.sha256.clone()),
+            locked_anchor_dry_pcm_sha256: locked_anchor_for_save.as_ref().map(|a| a.sha256.clone()),
             dry_excerpt_span: self.dry_excerpt_span,
             dry_producing_source_id: self
                 .dry_producing_config
@@ -3499,6 +4954,7 @@ impl AppSession {
             manifest,
             source,
             dry: dry_for_save,
+            locked_anchor_dry: locked_anchor_for_save,
             performance: perf_for_save,
             render_instructions: instr_for_save,
             capture: self.capture.clone(),
@@ -3522,6 +4978,10 @@ impl AppSession {
                 doc.selected_source_id
             ));
         };
+        let (prior_idx, hdr_enabled, hdr_controls) =
+            validate_preset_prior_and_hdr(doc.book_prior_id.as_deref(), doc.hdr_solid_grading)?;
+        let (validated_sliders, validated_pins) =
+            validate_preset_sliders_and_pins(doc.realtime_sliders, &doc.vector_region_pins)?;
         if !doc.preamp_drive.is_finite()
             || !doc.voicing.profile_guidance_strength.is_finite()
             || doc
@@ -3617,6 +5077,41 @@ impl AppSession {
                 (None, None, None, None, Arc::from([]), None)
             };
 
+        let anchor_art = match (&dry_art, loaded.locked_anchor_dry_artifact) {
+            (Some(_), Some(anchor_loaded)) => {
+                let anchor_id = self.allocate_artifact_id();
+                let anchor_cfg = dry_prod
+                    .as_ref()
+                    .map(|p| p.config_digest.clone())
+                    .unwrap_or_else(|| "restored-locked-anchor".to_owned());
+                Some(Arc::new(anchor_loaded.rebind_provenance(
+                    anchor_id,
+                    AudioOrigin::Stage1Dry,
+                    Some(src_id),
+                    anchor_cfg,
+                )))
+            }
+            (Some(d), None) => Some(d.clone()),
+            (None, _) => None,
+        };
+        let unmixed_basis_art = if validated_pins.is_empty()
+            && validated_sliders != crate::book_priors::RealtimeSliderParams::default()
+        {
+            anchor_art.clone().or_else(|| dry_art.clone())
+        } else {
+            dry_art.clone()
+        };
+
+        let restored_prior_id: &'static str = match prior_idx {
+            Some(idx) => crate::book_priors::CATALOG_204[idx].id,
+            None => {
+                let src_entry = &self.sources[source_idx];
+                crate::book_priors::bridge_legacy_studio_source(&src_entry.id)
+                    .or_else(|| crate::book_priors::bridge_legacy_studio_source(&src_entry.name))
+                    .unwrap_or(&crate::book_priors::CATALOG_204[0])
+                    .id
+            }
+        };
         let cap_art = if let Some(cap_loaded) = loaded.capture_artifact {
             let cap_id = self.allocate_artifact_id();
             let cap_cfg_digest = loaded
@@ -3624,19 +5119,8 @@ impl AppSession {
                 .capture_producing_config
                 .as_ref()
                 .map(|cfg| {
-                    let mut eff = cfg.clone();
-                    if !eff.mic_enabled {
-                        eff.preamp_drive = 0.0;
-                    }
-                    if !eff.mic_enabled && !eff.room_enabled {
-                        eff.rig = StudioRig::sm7b_foam_reference();
-                    }
-                    if !eff.plugin_slot.enabled
-                        || eff.plugin_slot.plugin_id == pipeline::PluginId::None
-                    {
-                        eff.plugin_slot = PluginSlotConfig::default();
-                    }
-                    config_digest(&eff)
+                    let hdr = hdr_enabled.then_some((restored_prior_id, &hdr_controls));
+                    Self::post_dry_config_digest_parts(cfg, hdr)
                 })
                 .unwrap_or_else(|| "restored-capture".to_owned());
             Some(Arc::new(cap_loaded.rebind_provenance(
@@ -3659,6 +5143,8 @@ impl AppSession {
 
         self.epoch = self.epoch.wrapping_add(1).max(1);
         self.latest_load_seq = self.allocate_request_seq();
+        self.slider_gesture_origin = None;
+        self.knot_gesture_origin = None;
         let restored_inspection = compute_import_inspection(
             &loaded.manifest.source_name,
             &src_art,
@@ -3672,7 +5158,16 @@ impl AppSession {
         self.source_name = Some(loaded.manifest.source_name);
         self.source = Some(src_art.clone());
         self.import_inspection = Some(restored_inspection);
-        self.dry = dry_art;
+        self.fallback_visual_pyramid = dry_art
+            .as_ref()
+            .or(Some(&src_art))
+            .map(|a| build_quick_visual_pyramid(&a.samples));
+        self.dry = dry_art.clone();
+        self.locked_vector_anchor_dry = anchor_art;
+        self.unmixed_vector_basis_dry = unmixed_basis_art;
+        self.cached_hdr_stems = None;
+        self.cached_hdr_stems_basis_id = None;
+        self.cached_hdr_stems_basis_sha256 = None;
         self.dry_producing_config = dry_prod;
         self.dry_excerpt_span = loaded.manifest.dry_excerpt_span;
         self.candidate_preview = None;
@@ -3685,6 +5180,7 @@ impl AppSession {
         self.capture_producing_config = loaded.manifest.capture_producing_config;
         self.capture_summary = loaded.manifest.capture_summary;
         self.selected_source_idx = source_idx;
+        self.book_prior_override_idx = prior_idx;
         self.selected_note_idx = 0;
         self.voicing = voicing.clone();
         self.reconstruct_draft_voicing = voicing;
@@ -3693,6 +5189,16 @@ impl AppSession {
         self.room_enabled = doc.room_enabled;
         self.rig = validated_rig;
         self.plugin_slot = doc.plugin_slot;
+        self.hdr_solid_enabled = hdr_enabled;
+        self.hdr_solid_controls = hdr_controls;
+        self.last_hdr_solid_telemetry = None;
+        self.realtime_sliders = validated_sliders;
+        self.realtime_slider_bus.store(validated_sliders);
+        self.vector_region_pins = if dry_art.is_some() {
+            validated_pins
+        } else {
+            Vec::new()
+        };
         self.selection = doc.selection;
         self.marquee_hz = doc.marquee_hz;
         self.region_edit_draft = doc.region_edit_draft;
@@ -4047,5 +5553,391 @@ mod project_transaction_tests {
         assert!(proj_dir.join("instructions.json").exists());
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn catalog_204_hdr_solid_grading_and_bezier_pitch_strokes_round_trip_cleanly() {
+        let mut session = AppSession::new(1);
+        let default_digest = session.post_dry_config_digest();
+        assert!(session.is_book_prior_auto_bridged());
+        assert!(!session.hdr_solid_enabled);
+
+        // Default preset serialization omits optional fields cleanly.
+        let default_preset = session.build_preset_file();
+        assert!(default_preset.book_prior_id.is_none());
+        assert!(default_preset.hdr_solid_grading.is_none());
+        let default_json = serde_json::to_string(&default_preset).unwrap();
+        assert!(!default_json.contains("book_prior_id"));
+        assert!(!default_json.contains("hdr_solid_grading"));
+
+        // Stepping CATALOG_204 and family cycling work across all 204 priors and Undo restores auto bridge.
+        let initial_family = session.resolved_book_prior().family;
+        session.step_book_prior_family(1);
+        assert!(!session.is_book_prior_auto_bridged());
+        assert_ne!(session.resolved_book_prior().family, initial_family);
+        let fam1_idx = session.resolved_book_prior_index();
+        session.step_book_prior(1);
+        assert_ne!(session.resolved_book_prior_index(), fam1_idx);
+        session.reset_book_prior_to_auto_bridge();
+        assert!(session.is_book_prior_auto_bridged());
+
+        // Enabling HDR solidifier changes post_dry_config_digest and round-trips via SessionPresetFile.
+        session.step_book_prior(3);
+        let chosen_id = session.resolved_book_prior().id.to_owned();
+        session.set_hdr_solid_enabled(true);
+        session.step_hdr_pluck_snap(0.10);
+        session.step_hdr_overtone_shimmer(0.15);
+        session.step_hdr_wooden_body_depth(0.10);
+        session.step_hdr_floor_depth(0.10);
+        let hdr_digest = session.post_dry_config_digest();
+        assert_ne!(hdr_digest, default_digest);
+
+        let hdr_preset = session.build_preset_file();
+        assert_eq!(
+            hdr_preset.book_prior_id.as_deref(),
+            Some(chosen_id.as_str())
+        );
+        assert!(hdr_preset.hdr_solid_grading.is_some());
+
+        let mut restored = AppSession::new(2);
+        restored.apply_preset_file(hdr_preset).unwrap();
+        assert_eq!(restored.resolved_book_prior().id, chosen_id);
+        assert!(restored.hdr_solid_enabled);
+        assert!((restored.hdr_solid_controls.pluck_snap - 1.16).abs() < 1.0e-6);
+        assert_eq!(restored.post_dry_config_digest(), hdr_digest);
+
+        // Unknown book_prior_id is rejected before mutating session state.
+        let mut bad_preset = restored.build_preset_file();
+        bad_preset.book_prior_id = Some("nonexistent_prior_999".to_owned());
+        assert!(restored.apply_preset_file(bad_preset).is_err());
+
+        // Bezier pitch spine overlay strokes produce screen-exact cubic samples and anchor knots.
+        let rate = 48_000_u32;
+        let samples: Vec<f32> = (0..24_000)
+            .map(|i| {
+                let t = i as f64 / f64::from(rate);
+                let env = (t / 0.012).min(1.0) * (-2.2 * t).exp();
+                let vib = 1.0 + 0.008 * (TAU * 5.6 * t).sin();
+                (0.45 * env * (TAU * 220.0 * vib * t).sin()) as f32
+            })
+            .collect();
+        let art_id = session.allocate_artifact_id();
+        let art = AudioArtifact::new_mono(
+            art_id,
+            AudioOrigin::OriginalSource,
+            rate,
+            samples.clone(),
+            None,
+            "src".to_owned(),
+        )
+        .unwrap();
+        session.load_source_artifact(PathBuf::from("vib.wav"), "vib.wav".to_owned(), art);
+        let perf = reperform::analyze_guitar(&samples, rate).unwrap();
+        let dry = perf
+            .synthesize_dry_for_source_with_voicing(
+                session.current_source_entry(),
+                &session.voicing,
+            )
+            .unwrap();
+        let spec = session.begin_dry_request().unwrap();
+        session.publish_dry_result(&spec.guard, perf, dry).unwrap();
+
+        let strokes = session.bezier_pitch_overlay_strokes([0.0, 0.5]);
+        assert!(!strokes.is_empty(), "expected Bezier pitch spine stroke");
+        let (poly, knots, selected) = &strokes[0];
+        assert!(poly.len() >= 9);
+        assert!(knots.len() >= 2);
+        assert!(*selected);
+    }
+
+    #[test]
+    fn five_overlapping_touchup_passes_increment_against_locked_anchor_and_undo_step_by_step() {
+        let mut session = AppSession::new(42);
+        let rate = 16_000_u32;
+        let n = 8_000_usize;
+        let samples: Vec<f32> = (0..n)
+            .map(|idx| {
+                let t = (idx as f64) / f64::from(rate);
+                let bass = 0.40 * (TAU * 146.83 * t).cos();
+                let treble = if (0.180..=0.220).contains(&t) {
+                    0.0
+                } else {
+                    0.26 * (TAU * 880.0 * t).cos()
+                };
+                (bass + treble) as f32
+            })
+            .collect();
+        let art_id = session.allocate_artifact_id();
+        let art = AudioArtifact::new_mono(
+            art_id,
+            AudioOrigin::OriginalSource,
+            rate,
+            samples.clone(),
+            None,
+            "src-heal".to_owned(),
+        )
+        .unwrap();
+        session.load_source_artifact(PathBuf::from("heal.wav"), "heal.wav".to_owned(), art);
+        let perf = reperform::analyze_guitar(&samples, rate).unwrap();
+        let dry0_samples = perf
+            .synthesize_dry_for_source_with_voicing(
+                session.current_source_entry(),
+                &session.voicing,
+            )
+            .unwrap();
+        let dry_spec = session.begin_dry_request().unwrap();
+        let dry0 = session
+            .publish_dry_result(&dry_spec.guard, perf, dry0_samples)
+            .unwrap();
+
+        let locked_sha = session
+            .locked_vector_anchor_dry
+            .as_ref()
+            .unwrap()
+            .sha256
+            .clone();
+        assert_eq!(locked_sha, dry0.sha256);
+        assert!(session.visual_bloom_pyramid().is_some());
+        assert!(session.vector_region_pins().is_empty());
+
+        session.set_selection(Some([0.175, 0.225]));
+        session.set_marquee_hz(Some([650.0, 1_200.0]));
+        session.region_edit_draft.action = RegionFixAction::HealGlitch;
+        session.region_edit_draft.strength = 0.80;
+
+        let mut pass_hashes = Vec::with_capacity(5);
+        for expected_step in 1..=5_u8 {
+            assert_eq!(session.next_touchup_pass_step(), expected_step);
+            let spec = session.begin_region_edit_request().unwrap();
+            assert_eq!(spec.edit.pass_step, expected_step);
+            let anchor_buf = spec.anchor_dry_samples.as_ref().unwrap();
+            assert_eq!(anchor_buf.as_ref(), dry0.samples.as_ref());
+
+            let out = crate::region_edit::apply_anchor_locked_vector_touchup(
+                anchor_buf,
+                &spec.dry_samples,
+                spec.performance.rate(),
+                &spec.edit,
+            )
+            .unwrap();
+            let committed = session
+                .publish_region_edit_result(&spec.guard, out)
+                .unwrap();
+            pass_hashes.push(committed.sha256.clone());
+            assert_eq!(session.vector_region_pins().len(), 1);
+            assert_eq!(session.vector_region_pins()[0].pass_step, expected_step);
+            // Locked anchor never drifts across 5 repeated passes!
+            assert_eq!(
+                session.locked_vector_anchor_dry.as_ref().unwrap().sha256,
+                locked_sha
+            );
+        }
+
+        // Undo step-by-step from Pass 5 -> 4 -> 3 -> 2 -> 1 -> initial Stage-1 dry!
+        for prev_step in (1..=4_u8).rev() {
+            assert!(session.undo());
+            assert_eq!(session.vector_region_pins().len(), 1);
+            assert_eq!(session.vector_region_pins()[0].pass_step, prev_step);
+            assert_eq!(
+                session.dry.as_ref().unwrap().sha256,
+                pass_hashes[usize::from(prev_step - 1)]
+            );
+        }
+        assert!(session.undo());
+        assert!(session.vector_region_pins().is_empty());
+        assert_eq!(session.dry.as_ref().unwrap().sha256, dry0.sha256);
+
+        // Real-time slider mix builds stems once, reuses Arc on subsequent drags, and preserves locked_vector_anchor_dry.
+        let sliders_100 = crate::book_priors::RealtimeSliderParams {
+            fullness_and_depth_0_to_1: 1.0,
+            ..session.realtime_sliders()
+        };
+        let mixed_art = session.set_realtime_sliders(sliders_100).unwrap();
+        let stems_ptr_1 = session.cached_hdr_stems.as_ref().unwrap().clone();
+        let sliders_60 = crate::book_priors::RealtimeSliderParams {
+            fullness_and_depth_0_to_1: 0.60,
+            ..sliders_100
+        };
+        let mixed_60 = session.set_realtime_sliders(sliders_60).unwrap();
+        let stems_ptr_2 = session.cached_hdr_stems.as_ref().unwrap().clone();
+        assert!(Arc::ptr_eq(&stems_ptr_1, &stems_ptr_2));
+        assert_ne!(mixed_art.sha256, dry0.sha256);
+        assert_ne!(mixed_60.sha256, mixed_art.sha256);
+        assert_eq!(
+            session.locked_vector_anchor_dry.as_ref().unwrap().sha256,
+            locked_sha
+        );
+    }
+
+    #[test]
+    fn drag_coalesced_sliders_pin_delete_bezier_knot_and_scproj_persistence_roundtrip() {
+        let mut session = AppSession::new(99);
+        let rate = 16_000_u32;
+        let n = 8_000_usize;
+        let samples: Vec<f32> = (0..n)
+            .map(|idx| {
+                let t = (idx as f64) / f64::from(rate);
+                let env = (t / 0.010).min(1.0) * (-2.2 * t).exp();
+                (0.42 * env * ((TAU * 220.0 * t).sin() + 0.30 * (TAU * 440.0 * t).sin())) as f32
+            })
+            .collect();
+        let tmp_root =
+            std::env::temp_dir().join(format!("sc-live-slider-pin-proj-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp_root);
+        std::fs::create_dir_all(&tmp_root).unwrap();
+        let ext_src_path = tmp_root.join("orig-guitar.wav");
+        pipeline::write_wav_f32_atomic_with_hash(&ext_src_path, rate, &samples).unwrap();
+
+        let art_id = session.allocate_artifact_id();
+        let art = AudioArtifact::new_mono(
+            art_id,
+            AudioOrigin::OriginalSource,
+            rate,
+            samples.clone(),
+            None,
+            "src-proj".to_owned(),
+        )
+        .unwrap();
+        session.load_source_artifact(ext_src_path, "orig-guitar.wav".to_owned(), art);
+        let perf = reperform::analyze_guitar(&samples, rate).unwrap();
+        let dry0_samples = perf
+            .synthesize_dry_for_source_with_voicing(
+                session.current_source_entry(),
+                &session.voicing,
+            )
+            .unwrap();
+        let dry_spec = session.begin_dry_request().unwrap();
+        let dry0 = session
+            .publish_dry_result(&dry_spec.guard, perf, dry0_samples)
+            .unwrap();
+        let past_after_stage1 = session.history.past_len();
+
+        // 1. Off-thread vector stem pre-warm spec + publication.
+        let (basis_art, prior_id, controls) = session
+            .prewarm_vector_stems_spec()
+            .expect("expected prewarm_vector_stems_spec");
+        assert_eq!(basis_art.id, dry0.id);
+        let prior = crate::book_priors::lookup_book_prior(&prior_id).unwrap();
+        let prewarmed = Arc::new(
+            crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                &basis_art.samples,
+                basis_art.sample_rate,
+                prior,
+                &[],
+                &controls,
+            ),
+        );
+        assert!(session.publish_prewarmed_vector_stems(basis_art.id, &basis_art.sha256, prewarmed));
+        assert!(session.prewarm_vector_stems_spec().is_none());
+
+        // 2. Drag-coalesced slider gesture across 10 ticks records ONLY 1 Undo snapshot and updates atomic bus!
+        session.begin_realtime_slider_gesture();
+        for step in 1..=10 {
+            let v = f64::from(step) * 0.08;
+            let scrubbed = session
+                .scrub_realtime_sliders_live(crate::book_priors::RealtimeSliderParams {
+                    fullness_and_depth_0_to_1: v,
+                    pluck_clarity_0_to_1: 0.75,
+                    floor_cleanliness_0_to_1: 0.65,
+                    ..Default::default()
+                })
+                .expect("warm stems mix synchronously");
+            assert_ne!(scrubbed.sha256, dry0.sha256);
+        }
+        assert_eq!(
+            session.history.past_len(),
+            past_after_stage1,
+            "live drag ticks must not spam SessionHistory"
+        );
+        assert!(session.commit_realtime_slider_gesture());
+        assert_eq!(session.history.past_len(), past_after_stage1 + 1);
+        assert!(
+            (session
+                .realtime_slider_bus()
+                .load()
+                .fullness_and_depth_0_to_1
+                - 0.80)
+                .abs()
+                < 1.0e-12
+        );
+        assert!(session.undo());
+        assert_eq!(
+            session.realtime_sliders(),
+            crate::book_priors::RealtimeSliderParams::default()
+        );
+        assert_eq!(
+            session.realtime_slider_bus().load(),
+            crate::book_priors::RealtimeSliderParams::default()
+        );
+        assert!(session.redo());
+
+        // 3. Apply a touch-up pin, focus it, save `.scproj` (including `anchor_dry.wav`, pins, & sliders), reload, and delete pin!
+        session.set_selection(Some([0.12, 0.24]));
+        session.set_marquee_hz(Some([300.0, 1_400.0]));
+        session.region_edit_draft.action = RegionFixAction::HealGlitch;
+        session.region_edit_draft.strength = 0.70;
+        let reg_spec = session.begin_region_edit_request().unwrap();
+        let reg_out = crate::region_edit::apply_anchor_locked_vector_touchup(
+            reg_spec.anchor_dry_samples.as_ref().unwrap(),
+            &reg_spec.dry_samples,
+            reg_spec.performance.rate(),
+            &reg_spec.edit,
+        )
+        .unwrap();
+        let pinned_dry = session
+            .publish_region_edit_result(&reg_spec.guard, reg_out)
+            .unwrap();
+        assert_eq!(session.vector_region_pins().len(), 1);
+        let pin_id = session.vector_region_pins()[0].pin_id.clone();
+
+        // Interactive Bezier pitch knot drag coalesces to 1 Undo step.
+        let knots = session.bezier_pitch_editable_knots([0.0, 0.5]);
+        assert!(!knots.is_empty());
+        let (n_idx, k_idx, _kt, orig_hz, _) = knots[0];
+        let past_before_knot = session.history.past_len();
+        session.begin_bezier_knot_gesture();
+        session
+            .update_note_bezier_pitch_knot_hz(n_idx, k_idx, f64::from(orig_hz) * 1.05, false)
+            .unwrap();
+        session
+            .update_note_bezier_pitch_knot_hz(n_idx, k_idx, f64::from(orig_hz) * 1.08, false)
+            .unwrap();
+        assert!(session.commit_bezier_knot_gesture());
+        assert_eq!(session.history.past_len(), past_before_knot + 1);
+
+        let proj_dir = tmp_root.join("saved.scproj");
+        let save_spec = session.build_project_save_spec(&proj_dir).unwrap();
+        assert!(save_spec.locked_anchor_dry.is_some());
+        save_spec.write_atomic().unwrap();
+        assert!(proj_dir.join("anchor_dry.wav").is_file());
+
+        let loaded = LoadedNativeProject::read_from_dir(&proj_dir).unwrap();
+        let mut restored = AppSession::new(100);
+        restored.apply_loaded_project(loaded).unwrap();
+        assert_eq!(restored.vector_region_pins().len(), 1);
+        assert_eq!(restored.vector_region_pins()[0].pin_id, pin_id);
+        assert_eq!(
+            restored.locked_vector_anchor_dry.as_ref().unwrap().sha256,
+            dry0.sha256
+        );
+        assert_eq!(restored.dry.as_ref().unwrap().sha256, pinned_dry.sha256);
+        assert!((restored.realtime_sliders().fullness_and_depth_0_to_1 - 0.80).abs() < 1.0e-12);
+
+        // Focus pin and delete it non-destructively!
+        restored.set_selection(None);
+        assert!(restored.focus_vector_region_pin(&pin_id));
+        assert!(restored.active_overlapping_vector_pin().is_some());
+        let after_del = restored.delete_vector_region_pin(&pin_id).unwrap();
+        assert!(restored.vector_region_pins().is_empty());
+        // Samples outside `[0.12, 0.24]` remain 100% bit-identical, and interior returns to anchor!
+        let s_before = (0.10 * f64::from(rate)) as usize;
+        assert_eq!(
+            &after_del.samples[..s_before],
+            &pinned_dry.samples[..s_before]
+        );
+        let s_mid = (0.18 * f64::from(rate)) as usize;
+        assert!((after_del.samples[s_mid] - dry0.samples[s_mid]).abs() < 1.0e-6);
+
+        let _ = std::fs::remove_dir_all(&tmp_root);
     }
 }

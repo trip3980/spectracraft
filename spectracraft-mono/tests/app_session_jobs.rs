@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Headless integration tests for the shared framework-neutral session (`app_session`)
 //! and bounded cancellable job engine (`app_jobs`).
 //!
@@ -249,6 +250,8 @@ fn end_to_end_parity_bypass_identity_undo_redo_and_export_guards() {
         action: RegionFixAction::Smooth,
         strength: 0.65,
         crossfade_ms: 12.0,
+        pass_step: 1,
+        target_partial_index: None,
     });
     let edit_spec = session.begin_region_edit_request().unwrap();
     runner

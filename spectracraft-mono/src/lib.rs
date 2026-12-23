@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 pub mod app_jobs;
 pub mod app_session;
 pub mod baseline_repeatability;
@@ -11,6 +12,7 @@ pub mod figures;
 pub mod gap;
 pub mod harmonic;
 pub mod layers;
+pub use app_session::VectorRegionPin;
 pub use sc_core::{attack_guard, continuation, digest, dsp};
 pub use sc_instruments::{
     acoustic_math, acoustics_physics, book_priors, reference_profiles, shape_profile,
@@ -785,6 +787,8 @@ mod tests {
             action: RegionFixAction::Straighten,
             strength: 0.75,
             crossfade_ms: 12.0,
+            pass_step: 1,
+            target_partial_index: None,
         };
         let out = apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &edit).unwrap();
         assert!(out.outside_bit_identical);

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Background worker & bounded spectrogram tile cache bridge for the GPUI frontend.
 //!
 //! Wraps `spectracraft_mono::app_jobs::JobRunner` and `SpectrogramTileCache` so all DSP,
@@ -443,6 +444,21 @@ impl GpuiJobBridge {
             .submit(JobRequest::PostDry { spec, cancel })
     }
 
+    pub fn submit_prewarm_vector_stems(
+        &mut self,
+        basis_artifact: Arc<AudioArtifact>,
+        prior_id: String,
+        controls: spectracraft_mono::book_priors::HdrSolidGradingControls,
+    ) -> Result<(), JobError> {
+        let cancel = CancellationToken::new();
+        self.runner_ref()?.submit(JobRequest::PrewarmVectorStems {
+            basis_artifact,
+            prior_id,
+            controls,
+            cancel,
+        })
+    }
+
     pub fn submit_overview_visual(
         &mut self,
         artifact: Arc<AudioArtifact>,
@@ -568,6 +584,7 @@ impl GpuiJobBridge {
                     self.in_flight_measurements
                         .remove(&(artifact_id, artifact_sha256));
                 }
+                JobOutcome::VectorStemsCancelled { .. } => {}
                 JobOutcome::Failed { guard, error } => {
                     if error.stage == "overview_visual" {
                         self.in_flight_visuals.clear();

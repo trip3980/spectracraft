@@ -9,12 +9,20 @@
 //! surface materials, and `reference_profiles` remains legacy gentle tone-shaping slider hints.
 
 pub mod catalog_204;
+pub mod hdr_solid_pipeline;
 pub mod solvers;
 pub mod studio_pipeline;
 
 use serde::{Deserialize, Serialize};
 
 pub use catalog_204::CATALOG_204;
+pub use hdr_solid_pipeline::{
+    davinci_intermediate_decode, davinci_intermediate_encode, hable_filmic_s_curve,
+    peel_gabor_exposure_mono, sanitize_open_string_tuning_hz, solve_screened_biharmonic_1d,
+    AcousticHdrSolidPipeline, CachedHdrVectorStems, HdrSolidGradingControls, HdrSolidTelemetry,
+    PassiveMonoSympatheticBody, PeeledWaveAtom, RealtimeSliderParams, SoloVectorStem,
+    VisualBloomColumn, VisualBloomEnvelopePyramid, VISUAL_BLOOM_COLUMNS,
+};
 pub use solvers::{
     compute_rebody_vector_targets, electric_pickup_rlc_response_db,
     estimate_book_guided_piano_f0_and_b, estimate_book_guided_vocal_state, flattop_window_weight,

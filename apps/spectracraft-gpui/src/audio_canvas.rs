@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Custom GPUI audio canvas rendering cached spectrogram tiles, downsampled waveform peaks,
 //! bounded selection overlays, and lightweight playhead cursors.
 //!
@@ -9,16 +10,44 @@
 
 use crate::theme;
 use gpui::{
-    Bounds, Corners, IntoElement, Pixels, RenderImage, Rgba, Window, canvas, point, px, quad, rgb,
-    rgba, size,
+    Bounds, Corners, IntoElement, PathBuilder, Pixels, RenderImage, Rgba, Window, canvas, point,
+    px, quad, rgb, rgba, size,
 };
 use image::{Frame, RgbaImage};
 use smallvec::smallvec;
+use spectracraft_mono::VectorRegionPin;
+use spectracraft_mono::book_priors::{RealtimeSliderParams, VisualBloomEnvelopePyramid};
 use spectracraft_mono::visualization::{
     FrequencyScale, Peaks, SpectrogramTile, SpectrogramTileKey, freq_hz_to_y_frac,
+    y_frac_to_freq_hz,
 };
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
+
+pub const THREAD_BOX_MIN_HZ: f64 = 40.0;
+pub const THREAD_BOX_MAX_HZ: f64 = 16_000.0;
+
+/// Map normalized vertical position inside the main lane (`0.0` = top, `1.0` = bottom)
+/// logarithmically onto `[40.0, 16_000.0]` Hz for `Shift + Drag` 2-D Harmonic Thread Boxes.
+pub fn lane_y_frac_top_to_thread_hz(y_frac_top: f32) -> f64 {
+    let clamped_from_bottom = if y_frac_top.is_finite() {
+        f64::from((1.0 - y_frac_top).clamp(0.0, 1.0))
+    } else {
+        0.5
+    };
+    THREAD_BOX_MIN_HZ * (THREAD_BOX_MAX_HZ / THREAD_BOX_MIN_HZ).powf(clamped_from_bottom)
+}
+
+/// Map a thread frequency in `[40.0, 16_000.0]` Hz back to normalized top-down lane fraction `[0.0, 1.0]`.
+pub fn thread_hz_to_lane_y_frac_top(hz: f64) -> f32 {
+    let safe_hz = if hz.is_finite() {
+        hz.clamp(THREAD_BOX_MIN_HZ, THREAD_BOX_MAX_HZ)
+    } else {
+        THREAD_BOX_MIN_HZ
+    };
+    let ratio = (safe_hz / THREAD_BOX_MIN_HZ).ln() / (THREAD_BOX_MAX_HZ / THREAD_BOX_MIN_HZ).ln();
+    (1.0 - ratio.clamp(0.0, 1.0)) as f32
+}
 
 /// Lightweight snapshot of audio visualization data passed into the GPUI `canvas` paint closure.
 #[derive(Clone)]
@@ -30,6 +59,12 @@ pub struct AudioCanvasData {
     pub wave_spec_blend: f32,
     pub show_overview_bar: bool,
     pub show_piano_roll_overlay: bool,
+    pub bezier_pitch_strokes: Vec<spectracraft_mono::app_session::BezierPitchStroke>,
+    pub visual_pyramid: Option<Arc<VisualBloomEnvelopePyramid>>,
+    pub realtime_sliders: RealtimeSliderParams,
+    pub marquee_hz: Option<[f64; 2]>,
+    pub vector_pins: Vec<VectorRegionPin>,
+    pub active_pin_id: Option<String>,
     pub scale: FrequencyScale,
     pub display_max_hz: f32,
     pub nyquist_hz: f32,
@@ -307,6 +342,193 @@ pub fn canvas_point_to_time_and_spec_y(
     (time_s, spec_frac, false)
 }
 
+/// Compute the exact `(badge_x, badge_y, badge_w, badge_h)` rectangle of a `VectorRegionPin`'s
+/// `P{pass_step}` badge inside the primary lane `[inner_x..inner_x + inner_w, pri_y..pri_y + pri_h]`.
+pub fn pin_badge_rect_in_primary_lane(
+    inner_x: f32,
+    inner_w: f32,
+    pri_y: f32,
+    pri_h: f32,
+    view_range: [f64; 2],
+    pin: &VectorRegionPin,
+) -> Option<(f32, f32, f32, f32)> {
+    if pri_h < 24.0 || inner_w <= 1.0 || pin.end_s < view_range[0] || pin.start_s > view_range[1] {
+        return None;
+    }
+    let span = (view_range[1] - view_range[0]).max(1e-6);
+    let f0 = ((pin.start_s - view_range[0]) / span).clamp(0.0, 1.0) as f32;
+    let f1 = ((pin.end_s - view_range[0]) / span).clamp(0.0, 1.0) as f32;
+    let x0 = inner_x + f0 * inner_w;
+    let x3 = (inner_x + f1 * inner_w).max(x0 + 4.0);
+    let base_y = match (pin.min_hz, pin.max_hz) {
+        (Some(lo), Some(hi)) => {
+            let mid_hz = (lo.max(THREAD_BOX_MIN_HZ) * hi.max(lo)).sqrt();
+            pri_y + thread_hz_to_lane_y_frac_top(mid_hz) * pri_h
+        }
+        _ => (pri_y + 22.0).min(pri_y + pri_h * 0.45),
+    };
+    let arch_lift =
+        (10.0 + f32::from(pin.pass_step.min(8)) * 1.75).min((base_y - pri_y - 4.0).max(4.0));
+    let apex_x = 0.5 * (x0 + x3);
+    let apex_y = (base_y - 0.75 * arch_lift - 13.0).max(pri_y + 2.0);
+    Some((apex_x - 9.5, apex_y, 19.0, 11.0))
+}
+
+/// Hit-test a window-space pointer `(px_x, px_y)` against visible `VectorRegionPin` `P{pass_step}`
+/// badges in reverse paint order (topmost badge wins), using a `3.0 px` comfort margin.
+#[allow(clippy::too_many_arguments)]
+pub fn hit_test_vector_pin_badge(
+    bounds_x: f32,
+    bounds_y: f32,
+    bounds_w: f32,
+    bounds_h: f32,
+    show_overview_bar: bool,
+    split_compare: bool,
+    view_range: [f64; 2],
+    pins: &[VectorRegionPin],
+    px_x: f32,
+    px_y: f32,
+) -> Option<String> {
+    let pad = 6.0_f32;
+    let inner_x = bounds_x + pad;
+    let inner_y = bounds_y + pad;
+    let inner_w = (bounds_w - pad * 2.0).max(1.0);
+    let inner_h = (bounds_h - pad * 2.0).max(1.0);
+    let layout = compute_canvas_lane_rects(inner_y, inner_h, show_overview_bar, split_compare);
+    let (pri_y, pri_h) = layout.primary_lane;
+    let hit_pad = 3.0_f32;
+    for pin in pins.iter().rev() {
+        if let Some((bx, by, bw, bh)) =
+            pin_badge_rect_in_primary_lane(inner_x, inner_w, pri_y, pri_h, view_range, pin)
+            && px_x >= bx - hit_pad
+            && px_x <= bx + bw + hit_pad
+            && px_y >= by - hit_pad
+            && px_y <= by + bh + hit_pad
+        {
+            return Some(pin.pin_id.clone());
+        }
+    }
+    None
+}
+
+/// Hit-test a window-space pointer `(px_x, px_y)` against visible cubic Bezier pitch spine anchor
+/// knots `(note_idx, knot_idx, time_s, hz, is_selected)` inside the primary spectrogram sub-lane.
+#[allow(clippy::too_many_arguments)]
+pub fn hit_test_bezier_pitch_knot(
+    bounds_x: f32,
+    bounds_y: f32,
+    bounds_w: f32,
+    bounds_h: f32,
+    show_overview_bar: bool,
+    split_compare: bool,
+    show_waveform: bool,
+    show_spectrogram: bool,
+    wave_spec_blend: f32,
+    display_max_hz: f32,
+    nyquist_hz: f32,
+    scale: FrequencyScale,
+    view_range: [f64; 2],
+    knots: &[spectracraft_mono::app_session::EditableBezierPitchKnot],
+    px_x: f32,
+    px_y: f32,
+) -> Option<(usize, usize)> {
+    if !show_spectrogram || knots.is_empty() {
+        return None;
+    }
+    let pad = 6.0_f32;
+    let inner_x = bounds_x + pad;
+    let inner_y = bounds_y + pad;
+    let inner_w = (bounds_w - pad * 2.0).max(1.0);
+    let inner_h = (bounds_h - pad * 2.0).max(1.0);
+    let layout = compute_canvas_lane_rects(inner_y, inner_h, show_overview_bar, split_compare);
+    let (pri_y, pri_h) = layout.primary_lane;
+    let (_, _, spec_y, spec_h) = compute_wave_spec_sublanes(
+        pri_y,
+        pri_h,
+        show_waveform,
+        show_spectrogram,
+        wave_spec_blend,
+    );
+    if spec_h < 28.0 || px_y < spec_y || px_y > spec_y + spec_h {
+        return None;
+    }
+    let max_vis = if nyquist_hz > 0.0 {
+        display_max_hz.min(nyquist_hz)
+    } else {
+        display_max_hz
+    };
+    let max_dist_sq = 7.5_f32 * 7.5_f32;
+    let mut best: Option<((usize, usize), f32)> = None;
+    for &(note_idx, knot_idx, t_s, hz, is_selected) in knots {
+        if !(20.0..=max_vis).contains(&hz) {
+            continue;
+        }
+        let Some(x_frac) = time_secs_to_frac(t_s, view_range) else {
+            continue;
+        };
+        let y_frac = freq_hz_to_y_frac(hz, display_max_hz, scale);
+        let kx = inner_x + x_frac * inner_w;
+        let ky = spec_y + (1.0 - y_frac) * spec_h;
+        if ky <= spec_y + 1.5 || ky >= spec_y + spec_h - 1.5 {
+            continue;
+        }
+        let dx = px_x - kx;
+        let dy = px_y - ky;
+        let dist_sq = dx * dx + dy * dy;
+        if dist_sq <= max_dist_sq {
+            let eff_dist_sq = if is_selected { dist_sq * 0.85 } else { dist_sq };
+            if best.is_none_or(|(_, b_sq)| eff_dist_sq < b_sq) {
+                best = Some(((note_idx, knot_idx), eff_dist_sq));
+            }
+        }
+    }
+    best.map(|(pair, _)| pair)
+}
+
+/// Convert a window-space vertical pointer `px_y` inside the primary spectrogram sub-lane back to
+/// an exact frequency in Hz using the inverse of `freq_hz_to_y_frac`.
+#[allow(clippy::too_many_arguments)]
+pub fn pointer_y_to_spectrogram_hz(
+    bounds_y: f32,
+    bounds_h: f32,
+    show_overview_bar: bool,
+    split_compare: bool,
+    show_waveform: bool,
+    show_spectrogram: bool,
+    wave_spec_blend: f32,
+    display_max_hz: f32,
+    nyquist_hz: f32,
+    scale: FrequencyScale,
+    px_y: f32,
+) -> Option<f64> {
+    if !show_spectrogram || !px_y.is_finite() {
+        return None;
+    }
+    let pad = 6.0_f32;
+    let inner_y = bounds_y + pad;
+    let inner_h = (bounds_h - pad * 2.0).max(1.0);
+    let layout = compute_canvas_lane_rects(inner_y, inner_h, show_overview_bar, split_compare);
+    let (pri_y, pri_h) = layout.primary_lane;
+    let (_, _, spec_y, spec_h) = compute_wave_spec_sublanes(
+        pri_y,
+        pri_h,
+        show_waveform,
+        show_spectrogram,
+        wave_spec_blend,
+    );
+    if spec_h < 28.0 {
+        return None;
+    }
+    let max_vis = if nyquist_hz > 0.0 {
+        display_max_hz.min(nyquist_hz)
+    } else {
+        display_max_hz
+    };
+    let frac_from_bottom = (1.0 - ((px_y - spec_y) / spec_h)).clamp(0.0, 1.0);
+    let hz = f64::from(y_frac_to_freq_hz(frac_from_bottom, display_max_hz, scale));
+    Some(hz.clamp(20.0, f64::from(max_vis).max(40.0)))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn paint_take_lane(
     window: &mut Window,
@@ -318,6 +540,9 @@ fn paint_take_lane(
     show_spectrogram: bool,
     wave_spec_blend: f32,
     show_piano_roll_overlay: bool,
+    bezier_pitch_strokes: &[spectracraft_mono::app_session::BezierPitchStroke],
+    visual_pyramid: Option<&VisualBloomEnvelopePyramid>,
+    realtime_sliders: &RealtimeSliderParams,
     scale: FrequencyScale,
     display_max_hz: f32,
     nyquist_hz: f32,
@@ -376,6 +601,43 @@ fn paint_take_lane(
             let bar_w = (art_w / bars as f32).max(1.0);
             let half_h = wave_h * 0.44;
             let wave_color = rgb(accent_hex);
+
+            // Translucent theme::accent_400() (#59a7ff @ alpha 68 = 0x44) concert-body bloom contour
+            // painted strictly behind the dry string waveform bars at 60–120 fps.
+            if let Some(pyr) = visual_pyramid
+                && !pyr.columns.is_empty()
+            {
+                let n_cols = pyr.columns.len();
+                let c0 = ((v0 * n_cols as f64).floor() as usize).min(n_cols.saturating_sub(1));
+                let c1 = ((v1 * n_cols as f64).ceil() as usize).clamp(c0 + 1, n_cols);
+                let vis_cols = c1 - c0;
+                let bloom_rgba = rgba((theme::ACCENT_400_HEX << 8) | 68);
+                for b in 0..bars {
+                    let ca = c0 + (b * vis_cols / bars);
+                    let ce = (c0 + ((b + 1) * vis_cols / bars)).clamp(ca + 1, c1);
+                    let mut bloom_env = 0.0_f32;
+                    for col_idx in ca..ce {
+                        let (_, tot_env) = pyr.evaluate_column_envelope(col_idx, realtime_sliders);
+                        bloom_env = bloom_env.max(tot_env);
+                    }
+                    if bloom_env > 1.0e-4 {
+                        let bh = (bloom_env.clamp(0.0, 1.0) * half_h * 2.0).max(2.0);
+                        let by = mid_y - bh * 0.5;
+                        let bx = art_x + b as f32 * bar_w;
+                        window.paint_quad(quad(
+                            Bounds {
+                                origin: point(px(bx), px(by)),
+                                size: size(px(bar_w.max(1.0)), px(bh)),
+                            },
+                            px(0.0),
+                            bloom_rgba,
+                            px(0.0),
+                            gpui::transparent_black(),
+                            Default::default(),
+                        ));
+                    }
+                }
+            }
 
             for b in 0..bars {
                 let a = b * visible.len() / bars;
@@ -484,6 +746,80 @@ fn paint_take_lane(
                         gpui::transparent_black(),
                         Default::default(),
                     ));
+                }
+            }
+        }
+        // Time-monotonic cubic Bezier pitch spine & anchor knot overlay (`gpui_cubic_segments()`).
+        if !bezier_pitch_strokes.is_empty() && spec_h >= 28.0 {
+            let max_vis = if nyquist_hz > 0.0 {
+                display_max_hz.min(nyquist_hz)
+            } else {
+                display_max_hz
+            };
+            let map_pt = |(t_s, hz): (f64, f32)| -> Option<(f32, f32)> {
+                if !(20.0..=max_vis).contains(&hz) {
+                    return None;
+                }
+                let x_frac = time_secs_to_frac(t_s, view_range)?;
+                let y_frac = freq_hz_to_y_frac(hz, display_max_hz, scale);
+                let px_x = inner_x + x_frac * inner_w;
+                let px_y = spec_y + (1.0 - y_frac) * spec_h;
+                if px_y <= spec_y + 1.5 || px_y >= spec_y + spec_h - 1.5 {
+                    None
+                } else {
+                    Some((px_x, px_y))
+                }
+            };
+            for (poly, knots, is_selected) in bezier_pitch_strokes {
+                let stroke_color = if *is_selected {
+                    rgb(0x38bdf8)
+                } else {
+                    rgba(0x38bdf899)
+                };
+                let stroke_thick = if *is_selected { 2.0_f32 } else { 1.5_f32 };
+                for pair in poly.windows(2) {
+                    if let (Some((x0, y0)), Some((x1, y1))) = (map_pt(pair[0]), map_pt(pair[1])) {
+                        let dx = x1 - x0;
+                        let dy = y1 - y0;
+                        let steps = ((dx.abs().max(dy.abs()) / 3.0).ceil() as usize).clamp(1, 24);
+                        let step_w = (dx.abs() / steps as f32).max(stroke_thick);
+                        for s in 0..steps {
+                            let f = (s as f32 + 0.5) / steps as f32;
+                            let sx = x0 + dx * f - step_w * 0.5;
+                            let sy = y0 + dy * f - stroke_thick * 0.5;
+                            window.paint_quad(quad(
+                                Bounds {
+                                    origin: point(px(sx), px(sy)),
+                                    size: size(px(step_w), px(stroke_thick)),
+                                },
+                                px(0.5),
+                                stroke_color,
+                                px(0.0),
+                                gpui::transparent_black(),
+                                Default::default(),
+                            ));
+                        }
+                    }
+                }
+                let knot_fill = if *is_selected {
+                    rgb(0xfbbf24)
+                } else {
+                    rgb(0xe2e8f0)
+                };
+                for &knot in knots {
+                    if let Some((kx, ky)) = map_pt(knot) {
+                        window.paint_quad(quad(
+                            Bounds {
+                                origin: point(px(kx - 2.25), px(ky - 2.25)),
+                                size: size(px(4.5), px(4.5)),
+                            },
+                            px(1.0),
+                            knot_fill,
+                            px(1.0),
+                            rgb(0x0b0c0e),
+                            Default::default(),
+                        ));
+                    }
                 }
             }
         }
@@ -635,6 +971,9 @@ pub fn audio_canvas_element(
                     data.show_spectrogram,
                     data.wave_spec_blend,
                     data.show_piano_roll_overlay,
+                    &[],
+                    None,
+                    &data.realtime_sliders,
                     data.scale,
                     data.display_max_hz,
                     data.compare_nyquist_hz,
@@ -659,6 +998,9 @@ pub fn audio_canvas_element(
                 data.show_spectrogram,
                 data.wave_spec_blend,
                 data.show_piano_roll_overlay,
+                &data.bezier_pitch_strokes,
+                data.visual_pyramid.as_deref(),
+                &data.realtime_sliders,
                 data.scale,
                 data.display_max_hz,
                 data.nyquist_hz,
@@ -670,7 +1012,8 @@ pub fn audio_canvas_element(
                 theme::line(),
             );
 
-            // 3. Stage 2 Selection Overlay spanning aligned comparison + primary lanes.
+            // 3. Stage 2 Selection Overlay + Optional Logarithmic [40..16,000 Hz] 2-D Thread Box.
+            let mut sel_horiz: Option<(f32, f32)> = None;
             if let Some([s0, s1]) = data.selection {
                 let span = (data.view_range[1] - data.view_range[0]).max(1e-6);
                 let f0 = ((s0 - data.view_range[0]) / span).clamp(0.0, 1.0) as f32;
@@ -678,6 +1021,7 @@ pub fn audio_canvas_element(
                 if f1 > f0 {
                     let sel_x = inner_x + f0 * inner_w;
                     let sel_w = ((f1 - f0) * inner_w).max(2.0);
+                    sel_horiz = Some((sel_x, sel_w));
                     window.paint_quad(quad(
                         Bounds {
                             origin: point(px(sel_x), px(layout.main_top_y)),
@@ -689,6 +1033,93 @@ pub fn audio_canvas_element(
                         theme::accent(),
                         Default::default(),
                     ));
+                }
+            }
+
+            if let Some([lo_hz, hi_hz]) = data.marquee_hz {
+                let y_top_frac = thread_hz_to_lane_y_frac_top(lo_hz.max(hi_hz));
+                let y_bot_frac = thread_hz_to_lane_y_frac_top(lo_hz.min(hi_hz));
+                let box_y = pri_y + y_top_frac * pri_h;
+                let box_h = ((y_bot_frac - y_top_frac) * pri_h).max(4.0);
+                let (box_x, box_w) = sel_horiz.unwrap_or((inner_x, inner_w));
+                window.paint_quad(quad(
+                    Bounds {
+                        origin: point(px(box_x), px(box_y)),
+                        size: size(px(box_w), px(box_h)),
+                    },
+                    px(theme::RADIUS_PX),
+                    rgba((theme::ACCENT_400_HEX << 8) | 0x2a),
+                    px(1.5),
+                    theme::accent_400(),
+                    Default::default(),
+                ));
+            }
+
+            // 3B. Committed Non-Destructive Anchor-Locked VectorRegionPin Bezier Arcs & P{pass_step} Badges.
+            if !data.vector_pins.is_empty() && pri_h >= 24.0 {
+                let span = (data.view_range[1] - data.view_range[0]).max(1e-6);
+                for pin in &data.vector_pins {
+                    if pin.end_s < data.view_range[0] || pin.start_s > data.view_range[1] {
+                        continue;
+                    }
+                    let f0 = ((pin.start_s - data.view_range[0]) / span).clamp(0.0, 1.0) as f32;
+                    let f1 = ((pin.end_s - data.view_range[0]) / span).clamp(0.0, 1.0) as f32;
+                    let x0 = inner_x + f0 * inner_w;
+                    let x3 = (inner_x + f1 * inner_w).max(x0 + 4.0);
+                    let base_y = match (pin.min_hz, pin.max_hz) {
+                        (Some(lo), Some(hi)) => {
+                            let mid_hz = (lo.max(THREAD_BOX_MIN_HZ) * hi.max(lo)).sqrt();
+                            pri_y + thread_hz_to_lane_y_frac_top(mid_hz) * pri_h
+                        }
+                        _ => (pri_y + 22.0).min(pri_y + pri_h * 0.45),
+                    };
+                    let arch_lift = (10.0 + f32::from(pin.pass_step.min(8)) * 1.75)
+                        .min((base_y - pri_y - 4.0).max(4.0));
+                    let dx = x3 - x0;
+                    let p0 = point(px(x0), px(base_y));
+                    let p3 = point(px(x3), px(base_y));
+                    let c1 = point(px(x0 + dx * 0.33), px(base_y - arch_lift));
+                    let c2 = point(px(x0 + dx * 0.67), px(base_y - arch_lift));
+
+                    let is_active = data.active_pin_id.as_deref() == Some(pin.pin_id.as_str());
+                    let mut builder = PathBuilder::stroke(px(if is_active { 2.25 } else { 1.75 }));
+                    builder.move_to(p0);
+                    builder.cubic_bezier_to(p3, c1, c2);
+                    if let Ok(path) = builder.build() {
+                        window.paint_path(
+                            path,
+                            if is_active {
+                                theme::accent_ink()
+                            } else {
+                                theme::accent_400()
+                            },
+                        );
+                    }
+
+                    for ax in [x0, x3] {
+                        window.paint_quad(quad(
+                            Bounds {
+                                origin: point(px(ax - 2.5), px(base_y - 2.5)),
+                                size: size(px(5.0), px(5.0)),
+                            },
+                            px(1.0),
+                            theme::accent_ink(),
+                            px(1.0),
+                            theme::panel(),
+                            Default::default(),
+                        ));
+                    }
+
+                    if let Some((bx, by, _, _)) = pin_badge_rect_in_primary_lane(
+                        inner_x,
+                        inner_w,
+                        pri_y,
+                        pri_h,
+                        data.view_range,
+                        pin,
+                    ) {
+                        paint_pin_pass_badge(window, bx, by, pin.pass_step, is_active);
+                    }
                 }
             }
 
@@ -709,6 +1140,69 @@ pub fn audio_canvas_element(
             }
         },
     )
+}
+
+/// Paint a crisp `P{1..8}` ArtCraft pass-step badge using pure GPUI quads (`0` platform font allocations).
+fn paint_pin_pass_badge(window: &mut Window, x: f32, y: f32, pass_step: u8, is_active: bool) {
+    const GLYPH_P: [u8; 5] = [0b1110, 0b1001, 0b1110, 0b1000, 0b1000];
+    const DIGITS: [[u8; 5]; 10] = [
+        [0b0110, 0b1001, 0b1001, 0b1001, 0b0110],
+        [0b0100, 0b1100, 0b0100, 0b0100, 0b1110],
+        [0b1110, 0b0001, 0b0110, 0b1000, 0b1111],
+        [0b1110, 0b0001, 0b0110, 0b0001, 0b1110],
+        [0b1001, 0b1001, 0b1111, 0b0001, 0b0001],
+        [0b1111, 0b1000, 0b1110, 0b0001, 0b1110],
+        [0b0111, 0b1000, 0b1110, 0b1001, 0b0110],
+        [0b1111, 0b0001, 0b0010, 0b0100, 0b0100],
+        [0b0110, 0b1001, 0b0110, 0b1001, 0b0110],
+        [0b0110, 0b1001, 0b0111, 0b0001, 0b1110],
+    ];
+
+    window.paint_quad(quad(
+        Bounds {
+            origin: point(px(x), px(y)),
+            size: size(px(19.0), px(11.0)),
+        },
+        px(2.0),
+        if is_active {
+            theme::accent()
+        } else {
+            theme::panel()
+        },
+        px(1.0),
+        if is_active {
+            theme::accent_ink()
+        } else {
+            theme::accent_400()
+        },
+        Default::default(),
+    ));
+
+    let digit = usize::from(pass_step.clamp(1, 9));
+    let glyphs = [(x + 3.0, &GLYPH_P), (x + 10.0, &DIGITS[digit])];
+    let fg = theme::ink_strong();
+    for (gx, rows) in glyphs {
+        for (ry, &mask) in rows.iter().enumerate() {
+            for col in 0..4_u8 {
+                if (mask & (1 << (3 - col))) != 0 {
+                    window.paint_quad(quad(
+                        Bounds {
+                            origin: point(
+                                px(gx + f32::from(col) * 1.35),
+                                px(y + 2.0 + ry as f32 * 1.4),
+                            ),
+                            size: size(px(1.35), px(1.35)),
+                        },
+                        px(0.0),
+                        fg,
+                        px(0.0),
+                        gpui::transparent_black(),
+                        Default::default(),
+                    ));
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -755,5 +1249,106 @@ mod tests {
         assert!((cy - 40.0).abs() < 1e-4);
         assert!((ch - ph).abs() < 1e-4);
         assert!(py > cy + ch);
+    }
+
+    #[test]
+    fn logarithmic_thread_box_frequency_roundtrips_40_to_16000_hz() {
+        assert!((lane_y_frac_top_to_thread_hz(1.0) - 40.0).abs() < 1e-6);
+        assert!((lane_y_frac_top_to_thread_hz(0.0) - 16_000.0).abs() < 1e-6);
+        for hz in [40.0, 110.0, 440.0, 1_760.0, 6_400.0, 16_000.0] {
+            let y_frac = thread_hz_to_lane_y_frac_top(hz);
+            let roundtrip = lane_y_frac_top_to_thread_hz(y_frac);
+            assert!((roundtrip - hz).abs() / hz < 1e-5);
+        }
+    }
+
+    #[test]
+    fn hit_test_vector_pin_badge_matches_painted_apex_rect() {
+        let pin = VectorRegionPin {
+            pin_id: "pin-1".to_owned(),
+            start_s: 1.0,
+            end_s: 2.0,
+            min_hz: Some(400.0),
+            max_hz: Some(1_600.0),
+            action: spectracraft_mono::region_edit::RegionFixAction::HealGlitch,
+            strength: 0.75,
+            pass_step: 2,
+        };
+        let layout = compute_canvas_lane_rects(6.0, 388.0, true, false);
+        let (pri_y, pri_h) = layout.primary_lane;
+        let (bx, by, bw, bh) =
+            pin_badge_rect_in_primary_lane(6.0, 788.0, pri_y, pri_h, [0.0, 4.0], &pin).unwrap();
+        let hit = hit_test_vector_pin_badge(
+            0.0,
+            0.0,
+            800.0,
+            400.0,
+            true,
+            false,
+            [0.0, 4.0],
+            std::slice::from_ref(&pin),
+            bx + bw * 0.5,
+            by + bh * 0.5,
+        );
+        assert_eq!(hit.as_deref(), Some("pin-1"));
+        let miss = hit_test_vector_pin_badge(
+            0.0,
+            0.0,
+            800.0,
+            400.0,
+            true,
+            false,
+            [0.0, 4.0],
+            std::slice::from_ref(&pin),
+            bx - 20.0,
+            by - 20.0,
+        );
+        assert!(miss.is_none());
+    }
+
+    #[test]
+    fn hit_test_bezier_pitch_knot_and_spectrogram_hz_inverse_roundtrip() {
+        let knots = vec![(0_usize, 1_usize, 1.5_f64, 440.0_f32, true)];
+        let layout = compute_canvas_lane_rects(6.0, 388.0, true, false);
+        let (pri_y, pri_h) = layout.primary_lane;
+        let (_, _, spec_y, spec_h) = compute_wave_spec_sublanes(pri_y, pri_h, true, true, 0.36);
+        let kx = 6.0 + 0.5 * 788.0;
+        let ky = spec_y + (1.0 - freq_hz_to_y_frac(440.0, 12_000.0, FrequencyScale::Log)) * spec_h;
+
+        let hit = hit_test_bezier_pitch_knot(
+            0.0,
+            0.0,
+            800.0,
+            400.0,
+            true,
+            false,
+            true,
+            true,
+            0.36,
+            12_000.0,
+            24_000.0,
+            FrequencyScale::Log,
+            [0.0, 3.0],
+            &knots,
+            kx + 2.0,
+            ky - 1.5,
+        );
+        assert_eq!(hit, Some((0, 1)));
+
+        let inv_hz = pointer_y_to_spectrogram_hz(
+            0.0,
+            400.0,
+            true,
+            false,
+            true,
+            true,
+            0.36,
+            12_000.0,
+            24_000.0,
+            FrequencyScale::Log,
+            ky,
+        )
+        .unwrap();
+        assert!((inv_hz - 440.0).abs() < 0.5);
     }
 }

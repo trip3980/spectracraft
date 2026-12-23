@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Top-level native GPUI desktop workstation view for SpectraCraft.
 //!
 //! Coordinates:
@@ -10,9 +11,11 @@
 
 use crate::audio_canvas::{
     AudioCanvasData, TileTextureCache, audio_canvas_element, canvas_point_to_time_and_spec_y,
-    compute_canvas_lane_rects, x_to_time_secs,
+    compute_canvas_lane_rects, hit_test_bezier_pitch_knot, hit_test_vector_pin_badge,
+    lane_y_frac_top_to_thread_hz, pointer_y_to_spectrogram_hz, x_to_time_secs,
 };
 use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
+use crate::help_about::{HelpAboutTab, render_help_about_modal};
 use crate::inspector::render_inspector;
 use crate::theme;
 use crate::transport::TransportController;
@@ -26,6 +29,7 @@ use spectracraft_mono::app_session::{
     AppSession, AudioArtifact, AudioOrigin, DisplayTake, ExportTarget, LoadedNativeProject,
     SessionPresetFile, compute_import_inspection,
 };
+use spectracraft_mono::book_priors::{RealtimeSliderParams, SoloVectorStem};
 use spectracraft_mono::daw_bridge::{
     self, EditorTarget, ExportBitDepth, InterchangeExportRequest, StemTrack,
 };
@@ -56,6 +60,7 @@ actions!(
     [
         PlayPause,
         StopTransport,
+        OpenHelpModal,
         UndoEdit,
         RedoEdit,
         ZoomIn,
@@ -73,6 +78,7 @@ pub fn register_keybindings(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("space", PlayPause, Some("SpectraCraftWorkspace")),
         KeyBinding::new("escape", StopTransport, Some("SpectraCraftWorkspace")),
+        KeyBinding::new("f1", OpenHelpModal, Some("SpectraCraftWorkspace")),
         KeyBinding::new("ctrl-z", UndoEdit, Some("SpectraCraftWorkspace")),
         KeyBinding::new("cmd-z", UndoEdit, Some("SpectraCraftWorkspace")),
         KeyBinding::new("ctrl-shift-z", RedoEdit, Some("SpectraCraftWorkspace")),
@@ -100,6 +106,7 @@ pub enum WorkspaceMenu {
     Region,
     Capture,
     Export,
+    Help,
 }
 
 impl WorkspaceMenu {
@@ -113,6 +120,7 @@ impl WorkspaceMenu {
             Self::Region => "Region",
             Self::Capture => "Capture",
             Self::Export => "Export",
+            Self::Help => "Help",
         }
     }
 }
@@ -126,6 +134,8 @@ pub struct SpectraCraftGpuiApp {
     pub settings: SpectraCraftSettings,
     pub settings_dir: Option<PathBuf>,
     pub open_menu: Option<WorkspaceMenu>,
+    pub pro_vector_drawer_open: bool,
+    pub help_modal_tab: Option<HelpAboutTab>,
     pub cursor_readout: Option<CursorMeasurementReadout>,
     pub saved_reconstruct_presets: Vec<String>,
     pub selected_reconstruct_preset_idx: usize,
@@ -137,7 +147,10 @@ pub struct SpectraCraftGpuiApp {
     focus_handle: FocusHandle,
     last_canvas_bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
     drag_anchor_secs: Option<f64>,
+    drag_anchor_hz: Option<f64>,
     is_dragging_selection: bool,
+    pub active_slider_scrub: Option<&'static str>,
+    dragging_bezier_knot: Option<(usize, usize)>,
     peaks_cache: Option<(u64, Arc<Peaks>)>,
     compare_peaks_cache: Option<(u64, Arc<Peaks>)>,
     preset_request_seq: u64,
@@ -265,6 +278,8 @@ impl SpectraCraftGpuiApp {
             settings: settings_snap.settings,
             settings_dir,
             open_menu: None,
+            pro_vector_drawer_open: false,
+            help_modal_tab: None,
             cursor_readout: None,
             saved_reconstruct_presets: saved_presets,
             selected_reconstruct_preset_idx: 0,
@@ -278,7 +293,10 @@ impl SpectraCraftGpuiApp {
             focus_handle,
             last_canvas_bounds: Rc::new(RefCell::new(None)),
             drag_anchor_secs: None,
+            drag_anchor_hz: None,
             is_dragging_selection: false,
+            active_slider_scrub: None,
+            dragging_bezier_knot: None,
             peaks_cache: None,
             compare_peaks_cache: None,
             preset_request_seq: 0,
@@ -374,6 +392,7 @@ impl SpectraCraftGpuiApp {
                     if let Some(active) = self.session.active_display_artifact() {
                         let _ = self.bridge.submit_overview_visual(active, max_hz);
                     }
+                    self.request_vector_stems_prewarm();
                     self.error_banner = None;
                     self.status_line = format!(
                         "Reopened native project from {} (SHA-256 verified, active take: {}).",
@@ -485,11 +504,10 @@ impl SpectraCraftGpuiApp {
                     samples,
                 ) {
                     Ok(dry) => {
-                        self.transport.reconcile_displayed_artifact(
-                            self.session.active_display_artifact().map(|a| a.id),
-                        );
+                        self.reconcile_transport_for_active_take();
                         let max_hz = self.session.display.display_max_hz;
                         let _ = self.bridge.submit_overview_visual(dry.clone(), max_hz);
+                        self.request_vector_stems_prewarm();
                         self.error_banner = None;
                         let excerpt_note = if self.session.is_dry_excerpt_truncated() {
                             format!(
@@ -546,11 +564,10 @@ impl SpectraCraftGpuiApp {
                 JobOutcome::RegionEditReady { guard, output } => {
                     match self.session.publish_region_edit_result(&guard, output) {
                         Ok(dry) => {
-                            self.transport.reconcile_displayed_artifact(
-                                self.session.active_display_artifact().map(|a| a.id),
-                            );
+                            self.reconcile_transport_for_active_take();
                             let max_hz = self.session.display.display_max_hz;
                             let _ = self.bridge.submit_overview_visual(dry.clone(), max_hz);
+                            self.request_vector_stems_prewarm();
                             self.error_banner = None;
                             self.status_line = format!(
                                 "Stage 2 dry edit applied (outside bit-identical, SHA {}).",
@@ -593,7 +610,27 @@ impl SpectraCraftGpuiApp {
                         self.status_line = format!("Error: {}", error.message);
                     }
                 }
-                JobOutcome::OverviewVisualReady { .. }
+                JobOutcome::VectorStemsReady {
+                    basis_artifact_id,
+                    basis_sha256,
+                    stems,
+                } => {
+                    if self.session.publish_prewarmed_vector_stems(
+                        basis_artifact_id,
+                        &basis_sha256,
+                        stems,
+                    ) {
+                        if let Some(dry) = self.session.dry.clone()
+                            && dry.sha256 != basis_sha256
+                        {
+                            let max_hz = self.session.display.display_max_hz;
+                            let _ = self.bridge.submit_overview_visual(dry, max_hz);
+                        }
+                        self.reconcile_transport_for_active_take();
+                    }
+                }
+                JobOutcome::VectorStemsCancelled { .. }
+                | JobOutcome::OverviewVisualReady { .. }
                 | JobOutcome::OverviewVisualCancelled { .. }
                 | JobOutcome::SpectrogramTileReady { .. }
                 | JobOutcome::SpectrogramTileCancelled { .. }
@@ -1955,14 +1992,60 @@ impl SpectraCraftGpuiApp {
         cx.notify();
     }
 
+    pub fn request_vector_stems_prewarm(&mut self) {
+        if let Some((basis, prior_id, controls)) = self.session.prewarm_vector_stems_spec() {
+            #[cfg(test)]
+            let controls = spectracraft_mono::book_priors::HdrSolidGradingControls {
+                max_waves_per_slice: 16,
+                ..controls
+            };
+            let _ = self
+                .bridge
+                .submit_prewarm_vector_stems(basis, prior_id, controls);
+        }
+    }
+
+    fn live_stem_basis_for_active_take(
+        &self,
+    ) -> Option<spectracraft_mono::app_session::ArtifactId> {
+        if self.session.display.take == DisplayTake::Dry {
+            self.session.cached_hdr_stems_with_basis().map(|(id, _)| id)
+        } else {
+            None
+        }
+    }
+
+    fn live_stems_for_active_take(
+        &self,
+    ) -> Option<(
+        spectracraft_mono::app_session::ArtifactId,
+        Arc<spectracraft_mono::book_priors::hdr_solid_pipeline::CachedHdrVectorStems>,
+        Arc<spectracraft_mono::platform::AtomicRealtimeSliderBus>,
+    )> {
+        if self.session.display.take != DisplayTake::Dry {
+            return None;
+        }
+        let (basis_id, stems) = self.session.cached_hdr_stems_with_basis()?;
+        Some((basis_id, stems, self.session.realtime_slider_bus()))
+    }
+
+    fn reconcile_transport_for_active_take(&mut self) {
+        let displayed_id = self.session.active_display_artifact().map(|a| a.id);
+        let live_basis = self.live_stem_basis_for_active_take();
+        self.transport
+            .reconcile_displayed_or_live_basis(displayed_id, live_basis);
+    }
+
     pub fn perform_undo(&mut self, cx: &mut Context<Self>) {
+        self.active_slider_scrub = None;
+        self.dragging_bezier_knot = None;
         if self.session.undo() {
             self.bridge.cancel_pending();
-            self.transport
-                .reconcile_displayed_artifact(self.session.active_display_artifact().map(|a| a.id));
+            self.reconcile_transport_for_active_take();
             if let Some(dry) = self.session.dry.clone() {
                 let max_hz = self.session.display.display_max_hz;
                 let _ = self.bridge.submit_overview_visual(dry, max_hz);
+                self.request_vector_stems_prewarm();
             }
             self.status_line = "Undo restored prior session & dry audio revision.".to_owned();
             cx.notify();
@@ -1970,13 +2053,15 @@ impl SpectraCraftGpuiApp {
     }
 
     pub fn perform_redo(&mut self, cx: &mut Context<Self>) {
+        self.active_slider_scrub = None;
+        self.dragging_bezier_knot = None;
         if self.session.redo() {
             self.bridge.cancel_pending();
-            self.transport
-                .reconcile_displayed_artifact(self.session.active_display_artifact().map(|a| a.id));
+            self.reconcile_transport_for_active_take();
             if let Some(dry) = self.session.dry.clone() {
                 let max_hz = self.session.display.display_max_hz;
                 let _ = self.bridge.submit_overview_visual(dry, max_hz);
+                self.request_vector_stems_prewarm();
             }
             self.status_line = "Redo restored next session & dry audio revision.".to_owned();
             cx.notify();
@@ -1987,7 +2072,12 @@ impl SpectraCraftGpuiApp {
 
     pub fn toggle_playback(&mut self, cx: &mut Context<Self>) {
         let art = self.session.active_display_artifact();
-        match self.transport.toggle(art.as_ref(), self.session.selection) {
+        let live_stems = self.live_stems_for_active_take();
+        match self.transport.toggle_with_live_stems(
+            art.as_ref(),
+            live_stems,
+            self.session.selection,
+        ) {
             Ok(true) => {
                 self.error_banner = None;
                 self.status_line = format!("Playing {}...", self.session.display.take.label());
@@ -2018,14 +2108,19 @@ impl SpectraCraftGpuiApp {
             let _ = self.transport.stop();
         }
         self.session.display.take = take;
-        if was_playing
-            && let Some(a) = self.session.active_display_artifact()
-            && self
-                .transport
-                .play_artifact(&a, self.session.selection)
-                .is_ok()
-        {
-            self.start_playhead_observer(cx);
+        if was_playing && let Some(a) = self.session.active_display_artifact() {
+            let started = if let Some((basis_id, stems, bus)) = self.live_stems_for_active_take() {
+                self.transport
+                    .play_live_vector_stems(&a, basis_id, stems, bus, self.session.selection)
+                    .is_ok()
+            } else {
+                self.transport
+                    .play_artifact(&a, self.session.selection)
+                    .is_ok()
+            };
+            if started {
+                self.start_playhead_observer(cx);
+            }
         }
         cx.notify();
     }
@@ -2135,6 +2230,229 @@ impl SpectraCraftGpuiApp {
         self.session.display.show_piano_roll_overlay =
             !self.session.display.show_piano_roll_overlay;
         self.persist_workspace_prefs(cx);
+    }
+
+    pub fn toggle_bezier_pitch_overlay(&mut self, cx: &mut Context<Self>) {
+        self.session.display.show_bezier_pitch_overlay =
+            !self.session.display.show_bezier_pitch_overlay;
+        cx.notify();
+    }
+
+    pub fn step_book_prior(&mut self, delta: isize, cx: &mut Context<Self>) {
+        self.session.step_book_prior(delta);
+        self.request_vector_stems_prewarm();
+        cx.notify();
+    }
+
+    pub fn step_book_prior_family(&mut self, delta: isize, cx: &mut Context<Self>) {
+        self.session.step_book_prior_family(delta);
+        self.request_vector_stems_prewarm();
+        cx.notify();
+    }
+
+    pub fn reset_book_prior_auto(&mut self, cx: &mut Context<Self>) {
+        self.session.reset_book_prior_to_auto_bridge();
+        self.request_vector_stems_prewarm();
+        cx.notify();
+    }
+
+    pub fn toggle_hdr_solid(&mut self, cx: &mut Context<Self>) {
+        self.session
+            .set_hdr_solid_enabled(!self.session.hdr_solid_enabled);
+        cx.notify();
+    }
+
+    pub fn toggle_hdr_trash_solo(&mut self, cx: &mut Context<Self>) {
+        self.session.toggle_hdr_trash_bin_solo();
+        cx.notify();
+    }
+
+    pub fn step_hdr_pluck_snap(&mut self, delta: f64, cx: &mut Context<Self>) {
+        self.session.step_hdr_pluck_snap(delta);
+        cx.notify();
+    }
+
+    pub fn step_hdr_overtone_shimmer(&mut self, delta: f64, cx: &mut Context<Self>) {
+        self.session.step_hdr_overtone_shimmer(delta);
+        cx.notify();
+    }
+
+    pub fn step_hdr_wooden_body(&mut self, delta: f64, cx: &mut Context<Self>) {
+        self.session.step_hdr_wooden_body_depth(delta);
+        cx.notify();
+    }
+
+    pub fn step_hdr_floor_depth(&mut self, delta: f64, cx: &mut Context<Self>) {
+        self.session.step_hdr_floor_depth(delta);
+        cx.notify();
+    }
+
+    fn upgrade_or_keep_live_playback_after_slider_change(
+        &mut self,
+        was_playing: bool,
+        mixed_dry: &Arc<AudioArtifact>,
+        cx: &mut Context<Self>,
+    ) {
+        self.reconcile_transport_for_active_take();
+        if was_playing && !self.transport.is_playing() {
+            let started = if let Some((basis_id, stems, bus)) = self.live_stems_for_active_take() {
+                self.transport
+                    .play_live_vector_stems(mixed_dry, basis_id, stems, bus, self.session.selection)
+                    .is_ok()
+            } else {
+                self.transport
+                    .play_artifact(mixed_dry, self.session.selection)
+                    .is_ok()
+            };
+            if started {
+                self.start_playhead_observer(cx);
+            }
+        }
+    }
+
+    fn apply_realtime_slider_update(&mut self, next: RealtimeSliderParams, cx: &mut Context<Self>) {
+        let was_playing =
+            self.transport.is_playing() && self.session.display.take == DisplayTake::Dry;
+        if let Some(mixed_dry) = self.session.set_realtime_sliders(next) {
+            let max_hz = self.session.display.display_max_hz;
+            let _ = self
+                .bridge
+                .submit_overview_visual(Arc::clone(&mixed_dry), max_hz);
+            self.upgrade_or_keep_live_playback_after_slider_change(was_playing, &mixed_dry, cx);
+        }
+        cx.notify();
+    }
+
+    pub fn begin_realtime_slider_scrub(&mut self, slider_id: &'static str) {
+        self.active_slider_scrub = Some(slider_id);
+        self.session.begin_realtime_slider_gesture();
+    }
+
+    fn apply_realtime_slider_scrub(&mut self, next: RealtimeSliderParams, cx: &mut Context<Self>) {
+        let was_playing =
+            self.transport.is_playing() && self.session.display.take == DisplayTake::Dry;
+        if let Some(mixed_dry) = self.session.scrub_realtime_sliders_live(next) {
+            self.upgrade_or_keep_live_playback_after_slider_change(was_playing, &mixed_dry, cx);
+        } else {
+            self.request_vector_stems_prewarm();
+        }
+        cx.notify();
+    }
+
+    pub fn commit_realtime_slider_scrub(&mut self, cx: &mut Context<Self>) {
+        self.active_slider_scrub = None;
+        if self.session.commit_realtime_slider_gesture()
+            && let Some(dry) = self.session.dry.clone()
+        {
+            let max_hz = self.session.display.display_max_hz;
+            let _ = self.bridge.submit_overview_visual(dry, max_hz);
+        }
+        cx.notify();
+    }
+
+    pub fn scrub_realtime_fullness(&mut self, v: f64, cx: &mut Context<Self>) {
+        let mut next = self.session.realtime_sliders();
+        next.fullness_and_depth_0_to_1 = v.clamp(0.0, 1.0);
+        self.apply_realtime_slider_scrub(next, cx);
+    }
+
+    pub fn scrub_realtime_pluck_clarity(&mut self, v: f64, cx: &mut Context<Self>) {
+        let mut next = self.session.realtime_sliders();
+        next.pluck_clarity_0_to_1 = v.clamp(0.0, 1.0);
+        self.apply_realtime_slider_scrub(next, cx);
+    }
+
+    pub fn scrub_realtime_floor_cleanliness(&mut self, v: f64, cx: &mut Context<Self>) {
+        let mut next = self.session.realtime_sliders();
+        next.floor_cleanliness_0_to_1 = v.clamp(0.0, 1.0);
+        self.apply_realtime_slider_scrub(next, cx);
+    }
+
+    pub fn set_realtime_fullness(&mut self, v: f64, cx: &mut Context<Self>) {
+        let mut next = self.session.realtime_sliders();
+        next.fullness_and_depth_0_to_1 = v.clamp(0.0, 1.0);
+        self.apply_realtime_slider_update(next, cx);
+    }
+
+    pub fn set_realtime_pluck_clarity(&mut self, v: f64, cx: &mut Context<Self>) {
+        let mut next = self.session.realtime_sliders();
+        next.pluck_clarity_0_to_1 = v.clamp(0.0, 1.0);
+        self.apply_realtime_slider_update(next, cx);
+    }
+
+    pub fn set_realtime_floor_cleanliness(&mut self, v: f64, cx: &mut Context<Self>) {
+        let mut next = self.session.realtime_sliders();
+        next.floor_cleanliness_0_to_1 = v.clamp(0.0, 1.0);
+        self.apply_realtime_slider_update(next, cx);
+    }
+
+    pub fn toggle_solo_removed_air(&mut self, cx: &mut Context<Self>) {
+        let mut next = self.session.realtime_sliders();
+        next.solo_removed_air = !next.solo_removed_air;
+        self.apply_realtime_slider_update(next, cx);
+    }
+
+    pub fn set_pro_solo_stem(&mut self, stem: SoloVectorStem, cx: &mut Context<Self>) {
+        let mut next = self.session.realtime_sliders();
+        next.pro_solo_stem = stem;
+        next.solo_removed_air = stem == SoloVectorStem::RemovedAir;
+        self.apply_realtime_slider_update(next, cx);
+    }
+
+    pub fn clear_thread_box(&mut self, cx: &mut Context<Self>) {
+        self.session.set_marquee_hz(None);
+        cx.notify();
+    }
+
+    pub fn remove_vector_region_pin(&mut self, pin_id: &str, cx: &mut Context<Self>) {
+        match self.session.delete_vector_region_pin(pin_id) {
+            Ok(restored_dry) => {
+                self.reconcile_transport_for_active_take();
+                let max_hz = self.session.display.display_max_hz;
+                let _ = self
+                    .bridge
+                    .submit_overview_visual(restored_dry.clone(), max_hz);
+                self.request_vector_stems_prewarm();
+                self.error_banner = None;
+                self.status_line = format!(
+                    "Removed touch-up pin {pin_id} and restored region from locked Stage-1 anchor (SHA {}).",
+                    &restored_dry.sha256[..12.min(restored_dry.sha256.len())]
+                );
+            }
+            Err(err) => {
+                self.error_banner = Some(err);
+            }
+        }
+        cx.notify();
+    }
+
+    pub fn apply_vector_touchup(&mut self, cx: &mut Context<Self>) {
+        if self.session.dry.is_some() && self.session.display.take != DisplayTake::Dry {
+            self.select_take(DisplayTake::Dry, cx);
+        }
+        self.trigger_region_edit(cx);
+    }
+
+    pub fn open_help_modal(&mut self, tab: HelpAboutTab, cx: &mut Context<Self>) {
+        self.open_menu = None;
+        self.help_modal_tab = Some(tab);
+        cx.notify();
+    }
+
+    pub fn handle_escape_key(&mut self, cx: &mut Context<Self>) {
+        if self.help_modal_tab.is_some() {
+            self.help_modal_tab = None;
+            cx.notify();
+        } else if self.open_menu.is_some() {
+            self.open_menu = None;
+            cx.notify();
+        } else if self.transport.is_playing() {
+            self.stop_playback(cx);
+        } else if self.session.selection.is_some() || self.session.marquee_hz.is_some() {
+            self.session.set_selection(None);
+            self.session.set_marquee_hz(None);
+            cx.notify();
+        }
     }
 
     pub fn toggle_waveform(&mut self, cx: &mut Context<Self>) {
@@ -2473,9 +2791,10 @@ impl SpectraCraftGpuiApp {
         if self.session.candidate_preview.is_some() {
             match self.session.apply_candidate_preview() {
                 Ok(dry) => {
-                    self.transport.reconcile_displayed_artifact(Some(dry.id));
+                    self.reconcile_transport_for_active_take();
                     let max_hz = self.session.display.display_max_hz;
                     let _ = self.bridge.submit_overview_visual(dry.clone(), max_hz);
+                    self.request_vector_stems_prewarm();
                     self.error_banner = None;
                     self.status_line = format!(
                         "Committed Candidate Preview to Stage 1 Dry (SHA {}, Undo recorded).",
@@ -2498,8 +2817,7 @@ impl SpectraCraftGpuiApp {
 
     pub fn cancel_candidate_preview_action(&mut self, cx: &mut Context<Self>) {
         self.session.cancel_candidate_preview();
-        self.transport
-            .reconcile_displayed_artifact(self.session.active_display_artifact().map(|a| a.id));
+        self.reconcile_transport_for_active_take();
         self.error_banner = None;
         self.status_line =
             "Cancelled uncommitted Reconstruct draft & preview; restored committed Stage 1 settings."
@@ -2823,6 +3141,30 @@ impl SpectraCraftGpuiApp {
 
     // ---------- Pointer Helpers ----------
 
+    fn pointer_y_to_main_lane_thread_hz(&self, bounds: Bounds<Pixels>, px_y: f32) -> f64 {
+        let inner_y = f32::from(bounds.origin.y) + 6.0;
+        let inner_h = (f32::from(bounds.size.height) - 12.0).max(1.0);
+        let split_active = self.session.display.compare_original_and_dry
+            && self.session.source.is_some()
+            && self.session.dry.is_some();
+        let layout = compute_canvas_lane_rects(
+            inner_y,
+            inner_h,
+            self.session.display.show_overview_bar,
+            split_active,
+        );
+        let (lane_y, lane_h) = if let Some((cmp_y, cmp_h)) = layout.compare_lane
+            && px_y >= cmp_y
+            && px_y <= cmp_y + cmp_h
+        {
+            (cmp_y, cmp_h)
+        } else {
+            layout.primary_lane
+        };
+        let y_frac_top = ((px_y - lane_y) / lane_h.max(1.0)).clamp(0.0, 1.0);
+        lane_y_frac_top_to_thread_hz(y_frac_top)
+    }
+
     fn handle_canvas_mouse_down(&mut self, ev: &MouseDownEvent, cx: &mut Context<Self>) {
         self.open_menu = None;
         let Some(bounds) = *self.last_canvas_bounds.borrow() else {
@@ -2873,13 +3215,86 @@ impl SpectraCraftGpuiApp {
             cx.notify();
             return;
         }
-        let secs = x_to_time_secs(
-            f32::from(ev.position.x),
-            inner_x,
-            inner_w,
-            self.session.display.view_range,
-        );
+        let px_x = f32::from(ev.position.x);
+        let can_edit_dry_overlays = self.session.display.take == DisplayTake::Dry || split_active;
+        if !ev.modifiers.shift
+            && can_edit_dry_overlays
+            && !self.session.vector_region_pins().is_empty()
+            && let Some(pin_id) = hit_test_vector_pin_badge(
+                f32::from(bounds.origin.x),
+                f32::from(bounds.origin.y),
+                f32::from(bounds.size.width),
+                f32::from(bounds.size.height),
+                self.session.display.show_overview_bar,
+                split_active,
+                self.session.display.view_range,
+                self.session.vector_region_pins(),
+                px_x,
+                click_y,
+            )
+            && self.session.focus_vector_region_pin(&pin_id)
+        {
+            if let Some([s0, _]) = self.session.selection {
+                self.transport.seek(s0.min(dur), dur);
+            }
+            self.status_line = format!(
+                "Focused touch-up pin {pin_id} (adjust action or click Remove Pin to restore from locked Stage-1 anchor)."
+            );
+            cx.notify();
+            return;
+        }
+        if !ev.modifiers.shift
+            && self.session.display.show_bezier_pitch_overlay
+            && self.session.display.show_spectrogram
+        {
+            let knots = self
+                .session
+                .bezier_pitch_editable_knots(self.session.display.view_range);
+            let nyquist_hz = self
+                .session
+                .active_display_artifact()
+                .map(|a| a.sample_rate as f32 * 0.5)
+                .unwrap_or(24_000.0);
+            if let Some((note_idx, knot_idx)) = hit_test_bezier_pitch_knot(
+                f32::from(bounds.origin.x),
+                f32::from(bounds.origin.y),
+                f32::from(bounds.size.width),
+                f32::from(bounds.size.height),
+                self.session.display.show_overview_bar,
+                split_active,
+                self.session.display.show_waveform,
+                self.session.display.show_spectrogram,
+                self.session.display.wave_spec_blend,
+                self.session.display.display_max_hz,
+                nyquist_hz,
+                self.session.display.scale,
+                self.session.display.view_range,
+                &knots,
+                px_x,
+                click_y,
+            ) {
+                self.session.begin_bezier_knot_gesture();
+                self.session.select_note_index(note_idx);
+                self.dragging_bezier_knot = Some((note_idx, knot_idx));
+                self.is_dragging_selection = false;
+                self.status_line = format!(
+                    "Dragging Note {} Bezier pitch knot #{} — release to commit Undo point, then Regenerate Updated Dry.",
+                    note_idx + 1,
+                    knot_idx + 1
+                );
+                cx.notify();
+                return;
+            }
+        }
+        let secs = x_to_time_secs(px_x, inner_x, inner_w, self.session.display.view_range);
         self.drag_anchor_secs = Some(secs);
+        if ev.modifiers.shift {
+            let hz = self.pointer_y_to_main_lane_thread_hz(bounds, click_y);
+            self.drag_anchor_hz = Some(hz);
+        } else {
+            self.drag_anchor_hz = None;
+            self.session.set_marquee_hz(None);
+        }
         self.is_dragging_selection = true;
         self.transport.seek(secs, dur);
         cx.notify();
@@ -2888,6 +3303,44 @@ impl SpectraCraftGpuiApp {
     fn handle_canvas_mouse_move(&mut self, ev: &MouseMoveEvent, cx: &mut Context<Self>) {
         let cursor_updated =
             self.update_cursor_readout_at_point(f32::from(ev.position.x), f32::from(ev.position.y));
+        if let Some((note_idx, knot_idx)) = self.dragging_bezier_knot {
+            let Some(bounds) = *self.last_canvas_bounds.borrow() else {
+                return;
+            };
+            let split_active = self.session.display.compare_original_and_dry
+                && self.session.source.is_some()
+                && self.session.dry.is_some();
+            let nyquist_hz = self
+                .session
+                .active_display_artifact()
+                .map(|a| a.sample_rate as f32 * 0.5)
+                .unwrap_or(24_000.0);
+            if let Some(target_hz) = pointer_y_to_spectrogram_hz(
+                f32::from(bounds.origin.y),
+                f32::from(bounds.size.height),
+                self.session.display.show_overview_bar,
+                split_active,
+                self.session.display.show_waveform,
+                self.session.display.show_spectrogram,
+                self.session.display.wave_spec_blend,
+                self.session.display.display_max_hz,
+                nyquist_hz,
+                self.session.display.scale,
+                f32::from(ev.position.y),
+            ) && self
+                .session
+                .update_note_bezier_pitch_knot_hz(note_idx, knot_idx, target_hz, false)
+                .is_ok()
+            {
+                self.status_line = format!(
+                    "Note {} Bezier knot #{} -> {target_hz:.1} Hz (click Regenerate Updated Dry to synthesize).",
+                    note_idx + 1,
+                    knot_idx + 1
+                );
+                cx.notify();
+            }
+            return;
+        }
         if !self.is_dragging_selection {
             if cursor_updated {
                 cx.notify();
@@ -2906,10 +3359,38 @@ impl SpectraCraftGpuiApp {
             (f32::from(bounds.size.width) - 12.0).max(1.0),
             self.session.display.view_range,
         );
+        if ev.modifiers.shift {
+            let cur_hz = self.pointer_y_to_main_lane_thread_hz(bounds, f32::from(ev.position.y));
+            let anchor_hz = *self.drag_anchor_hz.get_or_insert(cur_hz);
+            let lo_hz = anchor_hz.min(cur_hz).clamp(40.0, 16_000.0);
+            let hi_hz = anchor_hz
+                .max(cur_hz)
+                .clamp((lo_hz + 15.0).min(16_000.0), 16_000.0);
+            self.session.set_marquee_hz(Some([lo_hz, hi_hz]));
+        } else {
+            self.drag_anchor_hz = None;
+            self.session.set_marquee_hz(None);
+        }
         if (secs - anchor).abs() > 0.01 {
             self.session.set_selection(Some([anchor, secs]));
             cx.notify();
-        } else if cursor_updated {
+        } else if ev.modifiers.shift || cursor_updated {
+            cx.notify();
+        }
+    }
+
+    pub fn finish_active_pointer_gestures(&mut self, cx: &mut Context<Self>) {
+        if self.active_slider_scrub.is_some() {
+            self.commit_realtime_slider_scrub(cx);
+        }
+        if let Some((note_idx, knot_idx)) = self.dragging_bezier_knot.take() {
+            if self.session.commit_bezier_knot_gesture() {
+                self.status_line = format!(
+                    "Committed Note {} Bezier knot #{} edit (Undo recorded; click Regenerate Updated Dry to render).",
+                    note_idx + 1,
+                    knot_idx + 1
+                );
+            }
             cx.notify();
         }
     }
@@ -2917,6 +3398,8 @@ impl SpectraCraftGpuiApp {
     fn handle_canvas_mouse_up(&mut self, _ev: &MouseUpEvent, cx: &mut Context<Self>) {
         self.is_dragging_selection = false;
         self.drag_anchor_secs = None;
+        self.drag_anchor_hz = None;
+        self.finish_active_pointer_gestures(cx);
         cx.notify();
     }
 
@@ -3036,6 +3519,7 @@ impl SpectraCraftGpuiApp {
             ("menu-region", WorkspaceMenu::Region),
             ("menu-cap", WorkspaceMenu::Capture),
             ("menu-export", WorkspaceMenu::Export),
+            ("menu-help", WorkspaceMenu::Help),
         ];
         let mut bar_row = div()
             .flex()
@@ -3500,6 +3984,52 @@ impl SpectraCraftGpuiApp {
                             t.trigger_export_daw_dialog(cx);
                         },
                     )),
+                WorkspaceMenu::Help => drop_row
+                    .child(Self::menu_item_btn(
+                        "m-help-vec",
+                        "1. Vector Sound (Adobe Illustrator for Sound)",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_help_modal(HelpAboutTab::WelcomeVectorConcept, cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-help-sliders",
+                        "2. Live Sliders & Removed Air",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_help_modal(HelpAboutTab::SlidersAndTrashBin, cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-help-brush",
+                        "3. Non-Destructive Healing Brush",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_help_modal(HelpAboutTab::VectorHealingBrush, cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-help-pro",
+                        "4. Pro Layers & Shortcuts",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_help_modal(HelpAboutTab::ProLayersAndShortcuts, cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-help-about",
+                        "5. About SpectraCraft",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_help_modal(HelpAboutTab::AboutSpectraCraft, cx);
+                        },
+                    )),
             };
             wrapper = wrapper.child(drop_row);
         }
@@ -3687,6 +4217,14 @@ impl SpectraCraftGpuiApp {
                                 false,
                                 cx,
                                 |t, cx| t.toggle_piano_roll_overlay(cx),
+                            ))
+                            .child(Self::header_btn(
+                                "bezier-pitch-overlay",
+                                "Bezier",
+                                self.session.display.show_bezier_pitch_overlay,
+                                false,
+                                cx,
+                                |t, cx| t.toggle_bezier_pitch_overlay(cx),
                             ))
                             .child(Self::header_btn(
                                 "floor-dn",
@@ -3926,6 +4464,25 @@ impl Render for SpectraCraftGpuiApp {
                 (peaks_arc, tile_image, duration_secs, active_nyquist_hz, acc)
             };
 
+        let bezier_pitch_strokes = if self.session.display.show_bezier_pitch_overlay
+            && self.session.display.show_spectrogram
+        {
+            self.session
+                .bezier_pitch_overlay_strokes(self.session.display.view_range)
+        } else {
+            Vec::new()
+        };
+
+        let visual_pyramid = if self.session.display.take == DisplayTake::Dry
+            || (split_compare_active && self.session.display.take == DisplayTake::Original)
+        {
+            self.session
+                .visual_bloom_pyramid()
+                .map(|pyr| Arc::new(pyr.clone()))
+        } else {
+            None
+        };
+
         let canvas_data = AudioCanvasData {
             peaks: primary_peaks,
             tile_image: primary_tile,
@@ -3937,6 +4494,15 @@ impl Render for SpectraCraftGpuiApp {
             nyquist_hz: primary_nyquist_hz,
             show_overview_bar: self.session.display.show_overview_bar,
             show_piano_roll_overlay: self.session.display.show_piano_roll_overlay,
+            bezier_pitch_strokes,
+            visual_pyramid,
+            realtime_sliders: self.session.realtime_sliders(),
+            marquee_hz: self.session.marquee_hz,
+            vector_pins: self.session.vector_region_pins().to_vec(),
+            active_pin_id: self
+                .session
+                .active_overlapping_vector_pin()
+                .map(|p| p.pin_id.clone()),
             compare_peaks,
             compare_tile_image,
             compare_duration_secs,
@@ -4342,7 +4908,23 @@ impl Render for SpectraCraftGpuiApp {
                             ),
                     ),
             )
-            .child(primary_stage_cta);
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.0))
+                    .child(primary_stage_cta)
+                    .child(Self::header_btn(
+                        "nav-help-about",
+                        "Help & About (F1)",
+                        self.help_modal_tab.is_some(),
+                        false,
+                        cx,
+                        |this, cx| {
+                            this.open_help_modal(HelpAboutTab::WelcomeVectorConcept, cx);
+                        },
+                    )),
+            );
 
         let workspace = div()
             .flex_1()
@@ -4429,10 +5011,20 @@ impl Render for SpectraCraftGpuiApp {
 
         let mut root = div()
             .id("spectracraft-gpui-root")
+            .relative()
             .key_context("SpectraCraftWorkspace")
             .track_focus(&self.focus_handle)
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseUpEvent, _, cx| {
+                    this.finish_active_pointer_gestures(cx);
+                }),
+            )
             .on_action(cx.listener(|this, _: &PlayPause, _, cx| this.toggle_playback(cx)))
-            .on_action(cx.listener(|this, _: &StopTransport, _, cx| this.stop_playback(cx)))
+            .on_action(cx.listener(|this, _: &StopTransport, _, cx| this.handle_escape_key(cx)))
+            .on_action(cx.listener(|this, _: &OpenHelpModal, _, cx| {
+                this.open_help_modal(HelpAboutTab::WelcomeVectorConcept, cx);
+            }))
             .on_action(cx.listener(|this, _: &UndoEdit, _, cx| this.perform_undo(cx)))
             .on_action(cx.listener(|this, _: &RedoEdit, _, cx| this.perform_redo(cx)))
             .on_action(cx.listener(|this, _: &ZoomIn, _, cx| this.zoom_timeline(0.5, cx)))
@@ -4466,7 +5058,7 @@ impl Render for SpectraCraftGpuiApp {
             root = root.child(err_el);
         }
 
-        root.child(
+        root = root.child(
             div()
                 .flex_1()
                 .flex()
@@ -4480,7 +5072,13 @@ impl Render for SpectraCraftGpuiApp {
                     rendered_pitch_measurement.as_deref(),
                     cx,
                 )),
-        )
+        );
+
+        if let Some(help_tab) = self.help_modal_tab {
+            root = root.child(render_help_about_modal(help_tab, cx));
+        }
+
+        root
     }
 }
 

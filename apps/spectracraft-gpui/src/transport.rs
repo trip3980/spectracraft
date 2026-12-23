@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Playback transport controller for the native GPUI desktop workstation.
 //!
 //! Owns the authoritative playback clock via `spectracraft_mono::platform::AudioPlayback`
@@ -6,7 +7,8 @@
 //! environments and CI runs remain deterministic.
 
 use spectracraft_mono::app_session::{ArtifactId, AudioArtifact};
-use spectracraft_mono::platform::AudioPlayback;
+use spectracraft_mono::book_priors::CachedHdrVectorStems;
+use spectracraft_mono::platform::{AtomicRealtimeSliderBus, AudioPlayback};
 use std::sync::Arc;
 
 /// Resolve ordered, duration-safe playback bounds `[start_s, end_opt]` without panicking
@@ -39,11 +41,29 @@ pub fn resolve_playback_window(
     (s, None)
 }
 
+/// Pure reconciliation decision for whether an active transport stream remains valid
+/// when the displayed artifact or live vector-stem basis changes.
+pub fn should_keep_active_stream(
+    active_artifact_id: Option<ArtifactId>,
+    active_live_basis_id: Option<ArtifactId>,
+    displayed_id: Option<ArtifactId>,
+    live_basis_id: Option<ArtifactId>,
+) -> bool {
+    if displayed_id.is_some()
+        && active_live_basis_id.is_some()
+        && active_live_basis_id == live_basis_id
+    {
+        return true;
+    }
+    active_artifact_id == displayed_id
+}
+
 /// Authoritative transport state for the GPUI workstation.
 #[derive(Default)]
 pub struct TransportController {
     active: Option<AudioPlayback>,
     active_artifact_id: Option<ArtifactId>,
+    active_live_stem_basis_id: Option<ArtifactId>,
     cursor_secs: f64,
     saved_full_take_cursor_secs: Option<f64>,
     last_audition_request: Option<(ArtifactId, [f64; 2])>,
@@ -58,6 +78,10 @@ impl TransportController {
         self.cursor_secs
     }
 
+    pub fn active_live_stem_basis_id(&self) -> Option<ArtifactId> {
+        self.active_live_stem_basis_id
+    }
+
     pub fn last_audition_request(&self) -> Option<(ArtifactId, [f64; 2])> {
         self.last_audition_request
     }
@@ -65,11 +89,30 @@ impl TransportController {
     /// Reconcile active playback when the displayed/accepted revision changes (e.g. Undo,
     /// Stage 1/2 completion, or source swap) so audible and displayed revisions never diverge (R15).
     pub fn reconcile_displayed_artifact(&mut self, displayed_id: Option<ArtifactId>) -> bool {
-        if self.is_playing() && self.active_artifact_id != displayed_id {
-            let _ = self.stop();
-            return true;
+        self.reconcile_displayed_or_live_basis(displayed_id, None)
+    }
+
+    /// Reconcile active playback while allowing gapless live vector-stem streaming across
+    /// real-time slider scrubs as long as `live_basis_id` matches the active stream's stem basis.
+    pub fn reconcile_displayed_or_live_basis(
+        &mut self,
+        displayed_id: Option<ArtifactId>,
+        live_basis_id: Option<ArtifactId>,
+    ) -> bool {
+        if !self.is_playing() {
+            return false;
         }
-        false
+        if should_keep_active_stream(
+            self.active_artifact_id,
+            self.active_live_stem_basis_id,
+            displayed_id,
+            live_basis_id,
+        ) {
+            self.active_artifact_id = displayed_id;
+            return false;
+        }
+        let _ = self.stop();
+        true
     }
 
     /// Authoritative playhead position in seconds (derived from audio device clock while playing).
@@ -94,6 +137,7 @@ impl TransportController {
                     }
                 }
                 self.active_artifact_id = None;
+                self.active_live_stem_basis_id = None;
             } else {
                 let pos = play.position_secs();
                 if pos.is_finite() {
@@ -121,6 +165,7 @@ impl TransportController {
             let _ = play.stop(clamped);
         }
         self.active_artifact_id = None;
+        self.active_live_stem_basis_id = None;
         self.cursor_secs = clamped;
     }
 
@@ -138,6 +183,7 @@ impl TransportController {
             self.cursor_secs = saved;
         }
         self.active_artifact_id = None;
+        self.active_live_stem_basis_id = None;
         self.cursor_secs
     }
 
@@ -157,6 +203,36 @@ impl TransportController {
         {
             match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 AudioPlayback::play_mono_slice(rate, samples, start_sample, end_sample, start_s)
+            })) {
+                Ok(Ok(playback)) => Ok(playback),
+                Ok(Err(err)) => Err(format!("Audio output unavailable ({err})")),
+                Err(_) => Err("Audio output driver panicked during initialization".to_owned()),
+            }
+        }
+    }
+
+    fn start_live_stems_guarded(
+        stems: Arc<CachedHdrVectorStems>,
+        bus: Arc<AtomicRealtimeSliderBus>,
+        start_sample: usize,
+        end_sample: Option<usize>,
+        start_s: f64,
+    ) -> Result<AudioPlayback, String> {
+        #[cfg(all(test, target_os = "windows"))]
+        {
+            let _ = (stems, bus, start_sample, end_sample, start_s);
+            Err("Audio output skipped in headless Windows unit tests".to_owned())
+        }
+        #[cfg(not(all(test, target_os = "windows")))]
+        {
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                AudioPlayback::play_live_vector_stems_slice(
+                    stems,
+                    bus,
+                    start_sample,
+                    end_sample,
+                    start_s,
+                )
             })) {
                 Ok(Ok(playback)) => Ok(playback),
                 Ok(Err(err)) => Err(format!("Audio output unavailable ({err})")),
@@ -187,6 +263,39 @@ impl TransportController {
         self.cursor_secs = start_s;
         self.active = Some(playback);
         self.active_artifact_id = Some(artifact.id);
+        self.active_live_stem_basis_id = None;
+        Ok(())
+    }
+
+    /// Start gapless live playback backed directly by `CachedHdrVectorStems` and
+    /// `AtomicRealtimeSliderBus` so real-time slider scrubs mix in `< 5.4 ms` at 48 kHz
+    /// without restarting the OS audio stream.
+    pub fn play_live_vector_stems(
+        &mut self,
+        artifact: &Arc<AudioArtifact>,
+        basis_artifact_id: ArtifactId,
+        stems: Arc<CachedHdrVectorStems>,
+        bus: Arc<AtomicRealtimeSliderBus>,
+        selection: Option<[f64; 2]>,
+    ) -> Result<(), String> {
+        if stems.sample_rate != artifact.sample_rate || stems.len() != artifact.frames {
+            return self.play_artifact(artifact, selection);
+        }
+        self.saved_full_take_cursor_secs = None;
+        self.stop();
+        let rate = artifact.sample_rate;
+        let duration = artifact.duration_s();
+        let (start_s, end_opt) = resolve_playback_window(duration, self.cursor_secs, selection);
+        let start_sample = ((start_s * f64::from(rate)).round() as usize).min(artifact.frames);
+        let end_sample =
+            end_opt.map(|e| ((e * f64::from(rate)).round() as usize).min(artifact.frames));
+
+        let playback =
+            Self::start_live_stems_guarded(stems, bus, start_sample, end_sample, start_s)?;
+        self.cursor_secs = start_s;
+        self.active = Some(playback);
+        self.active_artifact_id = Some(artifact.id);
+        self.active_live_stem_basis_id = Some(basis_artifact_id);
         Ok(())
     }
 
@@ -202,6 +311,7 @@ impl TransportController {
             let _ = play.stop(prior_cursor);
         }
         self.active_artifact_id = None;
+        self.active_live_stem_basis_id = None;
 
         let duration = artifact.duration_s();
         if !span_s[0].is_finite() || !span_s[1].is_finite() || duration <= 0.0 {
@@ -248,6 +358,21 @@ impl TransportController {
         artifact: Option<&Arc<AudioArtifact>>,
         selection: Option<[f64; 2]>,
     ) -> Result<bool, String> {
+        self.toggle_with_live_stems(artifact, None, selection)
+    }
+
+    /// Toggle play/pause, preferring gapless `LiveVectorStemSource` streaming when `live_stems`
+    /// is available for the active dry take.
+    pub fn toggle_with_live_stems(
+        &mut self,
+        artifact: Option<&Arc<AudioArtifact>>,
+        live_stems: Option<(
+            ArtifactId,
+            Arc<CachedHdrVectorStems>,
+            Arc<AtomicRealtimeSliderBus>,
+        )>,
+        selection: Option<[f64; 2]>,
+    ) -> Result<bool, String> {
         if self.is_playing() {
             self.stop();
             return Ok(false);
@@ -255,7 +380,11 @@ impl TransportController {
         let Some(art) = artifact else {
             return Err("No audio artifact loaded for the selected take".to_owned());
         };
-        self.play_artifact(art, selection)?;
+        if let Some((basis_id, stems, bus)) = live_stems {
+            self.play_live_vector_stems(art, basis_id, stems, bus, selection)?;
+        } else {
+            self.play_artifact(art, selection)?;
+        }
         Ok(true)
     }
 }
@@ -287,6 +416,45 @@ mod tests {
         let (start3, end3) = resolve_playback_window(1.0, 0.0, Some([0.8, 0.2]));
         assert!((start3 - 0.2).abs() < 1e-9);
         assert_eq!(end3, Some(0.8));
+    }
+
+    #[test]
+    fn live_stem_basis_reconciliation_keeps_stream_alive_across_slider_revisions() {
+        // While live stems from basis 10 are streaming, slider scrubs produce new mixed
+        // artifact IDs (11, 12, ...) with the same basis 10 — stream must stay alive!
+        assert!(should_keep_active_stream(
+            Some(10),
+            Some(10),
+            Some(11),
+            Some(10)
+        ));
+        assert!(should_keep_active_stream(
+            Some(11),
+            Some(10),
+            Some(12),
+            Some(10)
+        ));
+
+        // Switching to Wet take (`live_basis_id = None`) or a new Stage-1 Dry basis (`Some(20)`)
+        // must stop the stale stream.
+        assert!(!should_keep_active_stream(
+            Some(12),
+            Some(10),
+            Some(99),
+            None
+        ));
+        assert!(!should_keep_active_stream(
+            Some(12),
+            Some(10),
+            Some(20),
+            Some(20)
+        ));
+        assert!(!should_keep_active_stream(
+            Some(12),
+            Some(10),
+            None,
+            Some(10)
+        ));
     }
 
     #[test]

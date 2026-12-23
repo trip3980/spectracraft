@@ -1,6 +1,6 @@
 {
   "name": "SpectraCraft",
-  "description": "100% pure native Rust causal acoustic physics and Constructive Vector Re-Bodying audio workstation featuring 24 verified physical and psychoacoustic laws, 204 physical instrument and vocal book priors, craft-libs time-monotonic Bezier performance curves with native 96 kHz / 32-bit float vector rasterization, a three-stage 972-microphone studio pipeline, 7-gate perceptual auditing, and an ArtCraft-aligned native Zed GPUI desktop interface.",
+  "description": "100% pure native Rust Acoustic Vector & Physical Instrument Studio featuring 30 verified physical and psychoacoustic laws, a 4-stage pure-mono vector reconstruction engine (0.0% raw noisy passthrough, multi-exposure Gabor peeling, tandem monotone cubic Bezier strokes, Rosetta-Stone fourth-order biharmonic healing across 204 calibrated instrument priors, and DaVinci Intermediate logarithmic zone grading), real-time 0%..100% pre-split vector stem sliders with 750..2,400 Hz ear-midrange parity and passive palm-mute damping, a non-destructive anchor-locked multi-pass vector healing brush with 2-D harmonic thread isolation, an ArtCraft progressive 3-pane Zed GPUI desktop interface, and a built-in Help & About studio manual.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 use spectracraft_mono::{qa, studio_catalog, Result};
 use std::{io::Write, path::Path};
 
@@ -1991,6 +1992,135 @@ fn run() -> Result<()> {
                 Ok(())
             }
         }
+        ["audit-hdr-solid", rest @ ..] => {
+            let mut input_wav: Option<&str> = None;
+            let mut prior_id: Option<&str> = None;
+            let mut cutoff_hz: f64 = 0.0;
+            let mut dropout_window_s: Option<[f64; 2]> = None;
+            let mut force_study12 = false;
+            let mut out_wav: Option<&str> = None;
+            let mut out_trash_wav: Option<&str> = None;
+            let mut json_out: Option<&str> = None;
+            let mut i = 0_usize;
+            while i < rest.len() {
+                match rest[i] {
+                    "--input" => {
+                        input_wav = Some(rest.get(i + 1).ok_or("Missing --input WAV path")?);
+                        i += 2;
+                    }
+                    "--prior" => {
+                        prior_id = Some(rest.get(i + 1).ok_or("Missing --prior CATALOG_204 ID")?);
+                        i += 2;
+                    }
+                    "--cutoff-hz" => {
+                        cutoff_hz = rest
+                            .get(i + 1)
+                            .ok_or("Missing --cutoff-hz value")?
+                            .parse()?;
+                        i += 2;
+                    }
+                    "--dropout" => {
+                        let raw_span = rest
+                            .get(i + 1)
+                            .ok_or("Missing --dropout START_S:END_S span")?;
+                        let (a_str, b_str) = raw_span
+                            .split_once(':')
+                            .ok_or("Expected --dropout START_S:END_S")?;
+                        let a: f64 = a_str.parse()?;
+                        let b: f64 = b_str.parse()?;
+                        if !a.is_finite() || !b.is_finite() || b <= a || a < 0.0 {
+                            return Err("Invalid --dropout span (expected 0 <= START_S < END_S)"
+                                .into());
+                        }
+                        dropout_window_s = Some([a, b]);
+                        i += 2;
+                    }
+                    "--study12-suite" => {
+                        force_study12 = true;
+                        i += 1;
+                    }
+                    "--out-wav" => {
+                        out_wav = Some(rest.get(i + 1).ok_or("Missing --out-wav path")?);
+                        i += 2;
+                    }
+                    "--out-trash-wav" => {
+                        out_trash_wav =
+                            Some(rest.get(i + 1).ok_or("Missing --out-trash-wav path")?);
+                        i += 2;
+                    }
+                    "--json-out" => {
+                        json_out = Some(rest.get(i + 1).ok_or("Missing --json-out path")?);
+                        i += 2;
+                    }
+                    other if !other.starts_with('-') && input_wav.is_none() => {
+                        input_wav = Some(other);
+                        i += 1;
+                    }
+                    other => {
+                        return Err(format!("Unknown audit-hdr-solid flag '{other}'").into());
+                    }
+                }
+            }
+            if let Some(wav_path) = input_wav.filter(|_| !force_study12) {
+                let (spec, samples) = qa::read_audio(Path::new(wav_path))?;
+                if spec.channels != 1 {
+                    return Err("Expected 1-channel mono WAV for audit-hdr-solid --input".into());
+                }
+                let sha = spectracraft_mono::app_session::sha256_f32_slice(&samples);
+                let controls = spectracraft_mono::book_priors::HdrSolidGradingControls {
+                    damaged_cutoff_hz: if cutoff_hz.is_finite() && cutoff_hz > 0.0 {
+                        cutoff_hz
+                    } else {
+                        0.0
+                    },
+                    dropout_window_s,
+                    ..spectracraft_mono::book_priors::HdrSolidGradingControls::default()
+                };
+                let (solid, trash, report) =
+                    spectracraft_mono::vector_audit::audit_hdr_solid_buffer_with_outputs(
+                        &sha,
+                        &samples,
+                        spec.sample_rate,
+                        prior_id,
+                        controls,
+                    )
+                    .ok_or("Audio buffer too short or unsupported sample rate for HDR solid audit")?;
+                if let Some(dst_wav) = out_wav {
+                    spectracraft_mono::pipeline::write_wav_f32_atomic(
+                        Path::new(dst_wav),
+                        spec.sample_rate,
+                        &solid,
+                    )?;
+                }
+                if let Some(dst_trash) = out_trash_wav {
+                    spectracraft_mono::pipeline::write_wav_f32_atomic(
+                        Path::new(dst_trash),
+                        spec.sample_rate,
+                        &trash,
+                    )?;
+                }
+                if let Some(out_path) = json_out {
+                    let bytes = serde_json::to_vec_pretty(&report)?;
+                    qa::write_new(Path::new(out_path), &bytes)?;
+                }
+                print_json(&report)?;
+                if !report.all_gates_passed {
+                    return Err("Laws 25-28 HDR solidification buffer audit FAILED".into());
+                }
+                Ok(())
+            } else {
+                let suite = spectracraft_mono::vector_audit::run_study12_hdr_solid_suite();
+                if let Some(out_path) = json_out {
+                    let bytes = serde_json::to_vec_pretty(&suite)?;
+                    qa::write_new(Path::new(out_path), &bytes)?;
+                }
+                print_json(&suite)?;
+                if !suite.passed {
+                    return Err("Study 12 (Laws 25-28) synthetic proof suite FAILED".into());
+                }
+                Ok(())
+            }
+        }
         ["verify-blind-bundle-replay", rest @ ..] => {
             let mut json_out: Option<&str> = None;
             let mut keep_temp = false;
@@ -2018,6 +2148,7 @@ fn run() -> Result<()> {
             "Usage: spectracraft-qa stereo INPUT | engineering INPUT | measure INPUT | spectrogram INPUT OUTPUT.svg | ",
             "repeat-baseline --slot <SLOT|all> [--manifest PATH] [--corpus-dir DIR] [--json-out PATH] | ",
             "audit-vector-layer [--input WAV] [--f0 HZ] [--json-out PATH] | ",
+            "audit-hdr-solid [--input WAV] [--prior ID] [--cutoff-hz HZ] [--dropout A:B] [--study12-suite] [--out-wav PATH] [--out-trash-wav PATH] [--json-out PATH] | ",
             "verify-blind-bundle-replay [--json-out PATH] [--keep-temp] | ",
             "measured-harmonics analyze-render INPUT.wav OUT_CUES.json OUT_RENDER.wav --f0 HZ [--start S] [--end S] [--hop-s H] [--inharmonicity B] [--auto-inharmonicity] [--noise-bands N] [--max-harmonics K] [--gate-quiet-noise] [--compact] [--seed U64] [--gain-scale G] [--no-texture] [--static-harmonics] [--adaptive-window] [--follow-pitch] | ",
             "measured-harmonics auto-reconstruct INPUT.wav OUT_CUES.json OUT_RENDER.wav [--hop-s H] [--noise-bands N] [--max-harmonics K] [--no-auto-inharmonicity] [--no-gate-quiet-noise] [--no-texture] [--pretty] | ",

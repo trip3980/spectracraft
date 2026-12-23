@@ -4,6 +4,8 @@
 
 > **SpectraCraft is a native Rust program only; no web or TypeScript surface is supported.** (See [`.agents/AGENTS.md`](./.agents/AGENTS.md) and [`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md).)
 
+**Start Here:** [User Guide & Studio Reference](docs/HELP.md) · [About SpectraCraft & Scientific Lineage](docs/ABOUT.md)
+
 A native Rust single-source audio workstation that regenerates a clean dry performance from a reference track, lets you surgically refine it, optionally places it in a chosen microphone and room environment, and exports standard audio/marker interchange bundles to external DAWs and audio editors.
 
 Repository: <https://github.com/trip3980/spectracraft>

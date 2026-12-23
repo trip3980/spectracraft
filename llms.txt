@@ -7,7 +7,9 @@ SpectraCraft is an independent native Rust audio workstation (`crates/sc-core`, 
 
 ## Core Mathematical Formulations & Governance
 
-- [Canonical Mathematical Specification](docs/MATH_SPEC.md): Pure-equation formulations for Laws 1–24, passive O(M) Sherman–Morrison solvers, and 7-gate perceptual QA inequalities.
+- [User Guide & Studio Reference](docs/HELP.md): Complete studio guide to 4-stage pure-mono vector reconstruction, real-time pre-split vector stem sliders, passive palm-mute damping, and non-destructive anchor-locked healing.
+- [About SpectraCraft & Scientific Lineage](docs/ABOUT.md): Core engineering pillars, three-bucket scientific provenance (Laws 1–30), and Storytold ArtCraft / Craft-Libs suite discipline.
+- [Canonical Mathematical Specification](docs/MATH_SPEC.md): Pure-equation formulations for Laws 1–30, passive O(M) Sherman–Morrison solvers, and 7-gate perceptual QA inequalities.
 - [System & Workspace Governance](.agents/AGENTS.md): Authoritative native-Rust architecture, Cloud Run 4 GB zero-swap build discipline, and MITNC-1.0 licensing rules.
 - [Live Verification Ledger](STATE.json): 4-axis orthogonal verification status (`deterministic_repeatability`, `acoustic_accuracy`, `perceptual_fidelity`, `generalization`).
 - [Acoustic Research Charter](docs/research/ACOUSTIC_RESEARCH_CHARTER.md): Research scope, falsification methodology, and 4-way attribution model.

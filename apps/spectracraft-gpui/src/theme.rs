@@ -66,13 +66,13 @@ pub const WAVE_BAR_STEP_PX: f32 = 3.5;
 // ── Packed RGBA helper ────────────────────────────────────────────────────────
 
 #[inline]
-const fn white_with_alpha(alpha: u8) -> u32 {
-    0xffffff00 | (alpha as u32)
+fn white_with_alpha(alpha: u8) -> u32 {
+    0xffffff00 | u32::from(alpha)
 }
 
 #[inline]
-const fn hex_with_alpha(hex: u32, alpha: u8) -> u32 {
-    (hex << 8) | (alpha as u32)
+fn hex_with_alpha(hex: u32, alpha: u8) -> u32 {
+    (hex << 8) | u32::from(alpha)
 }
 
 // ── GPUI color accessors ──────────────────────────────────────────────────────
@@ -218,6 +218,7 @@ pub fn sunken_shade() -> Rgba {
 }
 
 #[cfg(test)]
+#[allow(clippy::assertions_on_constants)]
 mod tests {
     use super::*;
 
@@ -235,7 +236,7 @@ mod tests {
         assert_eq!(hex_with_alpha(SUNKEN_HEX, 0x88), 0x06060788);
         assert_eq!(sidebar_ink(), rgba(0xffffffb8));
         assert_eq!(line_strong(), rgba(0xf2f1ee66));
-        assert!(RADIUS_PX == 3.0 && WAVE_BAR_STEP_PX > WAVE_BAR_WIDTH_PX);
+        assert!((RADIUS_PX - 3.0).abs() < f32::EPSILON && WAVE_BAR_STEP_PX > WAVE_BAR_WIDTH_PX);
         assert!(SIDEBAR_WIDTH_PX > HEADER_HEIGHT_PX);
         assert!(LINE_ALPHA < LINE_DASHED_ALPHA && LINE_DASHED_ALPHA < LINE_STRONG_ALPHA);
         assert!(WASH_ALPHA < WASH_SELECTED_ALPHA && WASH_SELECTED_ALPHA < WASH_HOVER_ALPHA);

@@ -1,5 +1,7 @@
 # SpectraCraft — Rust source handoff
 
+**Studio & Architecture Guides:** [User Guide & Studio Reference](../docs/HELP.md) · [About SpectraCraft & Scientific Lineage](../docs/ABOUT.md)
+
 The existing `audit-preview5` project has been continued in place. Application code, analysis, synthesis, experiments, visual reports, and QA are implemented in Rust. `MIGRATION.tsv` accounts for all 38 retired scripts individually, with replacement entry points, evidence, and numerical/presentation differences. All 38 ledger entries have a verified Rust replacement. After verification, the retired project sources were deleted. Their baseline hashes are preserved in `RETIRED-DELETIONS.tsv`. Source audio was not overwritten.
 
 ## Verified behavior

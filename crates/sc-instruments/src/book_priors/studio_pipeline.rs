@@ -48,10 +48,15 @@ pub struct ThreeStageSessionConfig {
     /// Stage-2 room geometry / 32 surface materials and Stage-3 972-microphone rig.
     pub studio_rig: StudioRig,
     /// Enables Way-OUT virtual room reflection and 972-microphone rendering; `false` yields
-    /// bit-identical dry pass-through.
+    /// bit-identical dry pass-through when `hdr_solid_grading` is `None`.
     pub enable_virtual_room_and_mic_out: bool,
     /// Maximum geometric image-source reflection order (`0..=3`, default `2`).
     pub max_reflection_order: i32,
+    /// Optional 4-stage pure-mono Acoustic HDR Peeling, Rosetta-Stone Biharmonic Healing, and
+    /// DaVinci Intermediate Logarithmic Zone Grading hook (`None` by default so legacy dry-bypass
+    /// and v04 SHA-256 baseline digests remain bit-identical).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hdr_solid_grading: Option<super::hdr_solid_pipeline::HdrSolidGradingControls>,
 }
 
 impl Default for ThreeStageSessionConfig {
@@ -64,6 +69,7 @@ impl Default for ThreeStageSessionConfig {
             studio_rig: StudioRig::default(),
             enable_virtual_room_and_mic_out: false,
             max_reflection_order: 2,
+            hdr_solid_grading: None,
         }
     }
 }
@@ -357,11 +363,51 @@ pub fn render_way_out_three_stage_studio(
         |m| format!("{} {}", m.brand, m.model),
     );
 
-    if !cfg.enable_virtual_room_and_mic_out || dry_rebody_mono.is_empty() {
+    if dry_rebody_mono.is_empty()
+        || (!cfg.enable_virtual_room_and_mic_out && cfg.hdr_solid_grading.is_none())
+    {
         let passthrough = dry_rebody_mono.to_vec();
         let metrics = measure_loudness_bs1770(&[&passthrough], rate);
         return ThreeStageRenderReport {
             audio_mono: passthrough,
+            resolved_stage1_prior_id: prior_id,
+            resolved_stage3_mic_label: mic_label,
+            applied_published_mic_fir: false,
+            applied_late_room_fdn: false,
+            six_band_drr_db: [None; 6],
+            integrated_lufs: metrics.integrated_lufs,
+            true_peak_dbtp: metrics.true_peak_dbtp,
+        };
+    }
+
+    let clean_input: std::borrow::Cow<'_, [f32]> =
+        if let Some(ref hdr_controls) = cfg.hdr_solid_grading {
+            let active_prior = resolved_prior.unwrap_or(&super::CATALOG_204[0]);
+            let (solid_mono, _trash_mono, _hdr_tel) =
+                super::hdr_solid_pipeline::AcousticHdrSolidPipeline::solidify_and_grade_mono(
+                    dry_rebody_mono,
+                    rate,
+                    active_prior,
+                    &[],
+                    hdr_controls,
+                );
+            std::borrow::Cow::Owned(solid_mono)
+        } else if dry_rebody_mono.iter().any(|s| !s.is_finite()) {
+            std::borrow::Cow::Owned(
+                dry_rebody_mono
+                    .iter()
+                    .map(|&s| if s.is_finite() { s } else { 0.0 })
+                    .collect(),
+            )
+        } else {
+            std::borrow::Cow::Borrowed(dry_rebody_mono)
+        };
+
+    if !cfg.enable_virtual_room_and_mic_out {
+        let out_mono = clean_input.into_owned();
+        let metrics = measure_loudness_bs1770(&[&out_mono], rate);
+        return ThreeStageRenderReport {
+            audio_mono: out_mono,
             resolved_stage1_prior_id: prior_id,
             resolved_stage3_mic_label: mic_label,
             applied_published_mic_fir: false,
@@ -404,18 +450,6 @@ pub fn render_way_out_three_stage_studio(
     let extra_tail_s = fdn_opt
         .as_ref()
         .map_or(0.0, |fdn| fdn.recommended_tail_seconds(-60.0, 2.0));
-
-    let clean_input: std::borrow::Cow<'_, [f32]> = if dry_rebody_mono.iter().any(|s| !s.is_finite())
-    {
-        std::borrow::Cow::Owned(
-            dry_rebody_mono
-                .iter()
-                .map(|&s| if s.is_finite() { s } else { 0.0 })
-                .collect(),
-        )
-    } else {
-        std::borrow::Cow::Borrowed(dry_rebody_mono)
-    };
 
     let mut stage2_audio = render_capture_6band_with_tail(&clean_input, rate, &plan, extra_tail_s);
 
@@ -703,5 +737,36 @@ mod tests {
             max_diff_dig > 5.0e-4,
             "Some(\"digital\") must impart a measurable tonal tilt on active Way-OUT, got {max_diff_dig}"
         );
+    }
+
+    #[test]
+    fn optional_hdr_solid_grading_hook_solidifies_mono_while_none_preserves_bypass() {
+        let rate = 16_000_u32;
+        let dry: Vec<f32> = (0..2400)
+            .map(|n| {
+                let t = (n as f64) / f64::from(rate);
+                (0.35 * (2.0 * PI * 220.0 * t).cos() + 0.16 * (2.0 * PI * 440.0 * t).cos()) as f32
+            })
+            .collect();
+
+        let mut cfg = ThreeStageSessionConfig {
+            explicit_book_prior_id: Some("martin_d28_rosewood_dreadnought".into()),
+            enable_virtual_room_and_mic_out: false,
+            hdr_solid_grading: None,
+            ..ThreeStageSessionConfig::default()
+        };
+        let bypass_report = render_way_out_three_stage_studio(&dry, rate, &cfg);
+        assert_eq!(bypass_report.audio_mono, dry);
+
+        cfg.hdr_solid_grading = Some(super::super::hdr_solid_pipeline::HdrSolidGradingControls {
+            max_waves_per_slice: 16,
+            damaged_cutoff_hz: 600.0,
+            ..super::super::hdr_solid_pipeline::HdrSolidGradingControls::default()
+        });
+        let solid_report = render_way_out_three_stage_studio(&dry, rate, &cfg);
+        assert_eq!(solid_report.audio_mono.len(), dry.len());
+        assert!(solid_report.audio_mono.iter().all(|s| s.is_finite()));
+        assert_ne!(solid_report.audio_mono, dry);
+        assert!(solid_report.integrated_lufs.is_finite());
     }
 }

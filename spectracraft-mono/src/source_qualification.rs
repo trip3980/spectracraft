@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Manifest-driven recorded-source qualification runner and independent Rust scorer.
 //!
 //! Enforces strict separation between:
@@ -2990,6 +2991,8 @@ fn evaluate_case(
                 action: RegionFixAction::Smooth,
                 strength: 0.0,
                 crossfade_ms: 12.0,
+                pass_step: 1,
+                target_partial_index: None,
             };
             match region_edit::apply_dry_region_edit(
                 &dry_a,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! SpectraCraft-owned Harmonic-Plus-Stochastic Source-Filter Solo-Voice Model (Decision D07).
 //!
 //! Independently implemented in native Rust using only SpectraCraft's existing `rustfft`
@@ -1619,7 +1620,11 @@ pub fn apply_voice_region_directive(
                     dst.rms = (f64::from(dst.rms) * unv_scale).clamp(0.0, 3.85) as f32;
                 }
             }
-            RegionFixAction::NoteOnly => {}
+            RegionFixAction::NoteOnly
+            | RegionFixAction::HealGlitch
+            | RegionFixAction::TightenTail
+            | RegionFixAction::QuietHiss
+            | RegionFixAction::BalanceBody => {}
         }
     }
 

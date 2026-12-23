@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Right-hand Five-Stage Pipeline Inspector & Review Gate for the native GPUI desktop workstation.
 //!
 //! Renders the canonical SpectraCraft sequence without hiding stage semantics:
@@ -14,8 +15,12 @@
 
 use crate::app::SpectraCraftGpuiApp;
 use crate::theme;
-use gpui::{Context, IntoElement, SharedString, div, prelude::*, px, rgb};
+use gpui::{
+    Context, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, SharedString, div,
+    prelude::*, px, rgb,
+};
 use spectracraft_mono::app_session::{DisplayTake, ExportTarget};
+use spectracraft_mono::book_priors::SoloVectorStem;
 use spectracraft_mono::capture::DryReviewStatus;
 use spectracraft_mono::metrics::{
     ArtifactMeasurement, MeasurementValidity, RenderedPitchObservation,
@@ -114,6 +119,140 @@ fn action_btn(
             .on_click(cx.listener(move |this, _, _, cx| on_click(this, cx)));
     }
     el
+}
+
+pub fn artcraft_slider_row(
+    id_prefix: &'static str,
+    label: &'static str,
+    value_0_to_1: f64,
+    default_0_to_1: f64,
+    cx: &mut gpui::Context<SpectraCraftGpuiApp>,
+    on_scrub: impl Fn(&mut SpectraCraftGpuiApp, f64, &mut gpui::Context<SpectraCraftGpuiApp>)
+    + 'static
+    + Clone,
+) -> impl gpui::IntoElement {
+    let clamped = if value_0_to_1.is_finite() {
+        value_0_to_1.clamp(0.0, 1.0)
+    } else {
+        default_0_to_1
+    };
+    let pct_num = (clamped * 100.0).round() as usize;
+    let on_reset = on_scrub.clone();
+
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(4.0))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .text_size(px(theme::HUD_SIZE_PX))
+                        .text_color(theme::ink())
+                        .child(label),
+                )
+                .child(
+                    div()
+                        .id((id_prefix, 999_usize))
+                        .cursor_pointer()
+                        .px(px(5.0))
+                        .py(px(1.0))
+                        .rounded(px(theme::RADIUS_PX))
+                        .bg(theme::controls())
+                        .text_size(px(theme::HUD_SIZE_PX))
+                        .text_color(theme::accent_ink())
+                        .on_click(cx.listener(move |this, _ev, _win, cx| {
+                            this.begin_realtime_slider_scrub(id_prefix);
+                            on_reset(this, default_0_to_1, cx);
+                            this.commit_realtime_slider_scrub(cx);
+                        }))
+                        .child(format!("{pct_num}%")),
+                ),
+        )
+        .child({
+            // 21 precision tactile segments (0%, 5%, 10%, ..., 100%) supporting both click-to-jump
+            // and continuous drag-coalesced scrubbing across segments without raw pixel casts.
+            let mut track = div()
+                .h(px(22.0))
+                .w_full()
+                .flex()
+                .items_center()
+                .rounded(px(theme::RADIUS_PX))
+                .bg(theme::controls())
+                .border_1()
+                .border_color(theme::line())
+                .overflow_hidden();
+            for step_idx in 0..=20_usize {
+                let target_v = (step_idx as f64) * 0.05;
+                let filled = target_v <= clamped + 0.001;
+                let cb_down = on_scrub.clone();
+                let cb_move = on_scrub.clone();
+                track = track.child(
+                    div()
+                        .id((id_prefix, step_idx))
+                        .flex_1()
+                        .h_full()
+                        .cursor_pointer()
+                        .bg(if filled {
+                            theme::accent()
+                        } else {
+                            theme::sunken()
+                        })
+                        .hover(|s| s.bg(theme::accent_400()))
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            cx.listener(move |this, _: &MouseDownEvent, _win, cx| {
+                                this.begin_realtime_slider_scrub(id_prefix);
+                                cb_down(this, target_v, cx);
+                            }),
+                        )
+                        .on_mouse_move(cx.listener(move |this, _: &MouseMoveEvent, _win, cx| {
+                            if this.active_slider_scrub == Some(id_prefix) {
+                                cb_move(this, target_v, cx);
+                            }
+                        })),
+                );
+            }
+            track
+        })
+}
+
+pub fn artcraft_disclosure_section(
+    id: &'static str,
+    title: &'static str,
+    is_open: bool,
+    cx: &mut gpui::Context<SpectraCraftGpuiApp>,
+    on_toggle: impl Fn(&mut SpectraCraftGpuiApp, &mut gpui::Context<SpectraCraftGpuiApp>) + 'static,
+) -> gpui::Div {
+    let glyph = if is_open { "▾" } else { "▸" };
+    div()
+        .w_full()
+        .border_t_1()
+        .border_color(theme::line())
+        .child(
+            div()
+                .id(id)
+                .h(px(theme::ROW_HEIGHT_PX))
+                .px(px(10.0))
+                .flex()
+                .items_center()
+                .justify_between()
+                .cursor_pointer()
+                .bg(theme::panel())
+                .hover(|s| s.bg(theme::controls()))
+                .on_click(cx.listener(move |this, _ev, _win, cx| {
+                    on_toggle(this, cx);
+                }))
+                .child(
+                    div()
+                        .text_size(px(theme::HUD_SIZE_PX))
+                        .text_color(theme::ink())
+                        .child(format!("{glyph}  {title}")),
+                ),
+        )
 }
 
 fn render_stage1_card(
@@ -1461,6 +1600,338 @@ fn render_stage2_card(
         )
 }
 
+fn render_hdr_solid_and_book_prior_card(
+    app: &SpectraCraftGpuiApp,
+    cx: &mut Context<SpectraCraftGpuiApp>,
+) -> gpui::Div {
+    let prior = app.session.resolved_book_prior();
+    let prior_idx = app.session.resolved_book_prior_index();
+    let total_priors = spectracraft_mono::book_priors::CATALOG_204.len();
+    let family_label =
+        spectracraft_mono::app_session::AppSession::book_prior_family_label(prior.family);
+    let prov_label =
+        spectracraft_mono::app_session::AppSession::provenance_tier_badge(prior.provenance);
+    let auto_bridged = app.session.is_book_prior_auto_bridged();
+    let hdr_on = app.session.hdr_solid_enabled;
+    let hdr = &app.session.hdr_solid_controls;
+    let has_dry = app.session.dry.is_some();
+
+    let badge = if hdr.solo_discarded_trash_bin && hdr_on {
+        ("Trash Solo", 0xf59e0b)
+    } else if hdr_on {
+        ("Active Mono HDR", 0x34d399)
+    } else {
+        ("Bypass (0% Raw)", 0x9ca3af)
+    };
+
+    let mut card = section_card("Laws 25-28 - Book Prior & HDR Solidifier", Some(badge))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .font_family("Geist Mono")
+                        .text_xs()
+                        .text_color(theme::ink_strong())
+                        .child(format!(
+                            "[{:03}/{}] {}",
+                            prior_idx + 1,
+                            total_priors,
+                            prior.display_name
+                        )),
+                )
+                .child(
+                    div()
+                        .font_family("Geist Mono")
+                        .text_xs()
+                        .text_color(if auto_bridged {
+                            theme::muted()
+                        } else {
+                            theme::accent()
+                        })
+                        .child(if auto_bridged {
+                            "Auto Bridge"
+                        } else {
+                            "Manual 204"
+                        }),
+                ),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(theme::muted())
+                .child(format!("{family_label} · {prov_label}")),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(4.0))
+                .child(action_btn(
+                    "prior-fam-prev",
+                    "< Fam",
+                    false,
+                    false,
+                    cx,
+                    |t, cx| {
+                        t.step_book_prior_family(-1, cx);
+                    },
+                ))
+                .child(action_btn(
+                    "prior-fam-next",
+                    "Fam >",
+                    false,
+                    false,
+                    cx,
+                    |t, cx| {
+                        t.step_book_prior_family(1, cx);
+                    },
+                ))
+                .child(action_btn(
+                    "prior-prev",
+                    "< Prior",
+                    false,
+                    false,
+                    cx,
+                    |t, cx| {
+                        t.step_book_prior(-1, cx);
+                    },
+                ))
+                .child(action_btn(
+                    "prior-next",
+                    "Prior >",
+                    false,
+                    false,
+                    cx,
+                    |t, cx| {
+                        t.step_book_prior(1, cx);
+                    },
+                ))
+                .child(action_btn(
+                    "prior-auto",
+                    "Auto",
+                    auto_bridged,
+                    auto_bridged,
+                    cx,
+                    |t, cx| t.reset_book_prior_auto(cx),
+                )),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(4.0))
+                .child(action_btn(
+                    "tog-hdr-solid",
+                    if hdr_on {
+                        "HDR Solidifier: ON"
+                    } else {
+                        "HDR Solidifier: OFF"
+                    },
+                    hdr_on,
+                    false,
+                    cx,
+                    |t, cx| t.toggle_hdr_solid(cx),
+                ))
+                .child(action_btn(
+                    "tog-hdr-trash-solo",
+                    if hdr.solo_discarded_trash_bin && hdr_on {
+                        "Solo Trash Bin: ON"
+                    } else {
+                        "Solo Trash Bin"
+                    },
+                    hdr.solo_discarded_trash_bin && hdr_on,
+                    false,
+                    cx,
+                    |t, cx| t.toggle_hdr_trash_solo(cx),
+                ))
+                .child(action_btn(
+                    "tog-bezier-overlay-insp",
+                    if app.session.display.show_bezier_pitch_overlay {
+                        "Bezier Spine: ON"
+                    } else {
+                        "Bezier Spine"
+                    },
+                    app.session.display.show_bezier_pitch_overlay,
+                    false,
+                    cx,
+                    |t, cx| t.toggle_bezier_pitch_overlay(cx),
+                )),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(3.0))
+                .p(px(6.0))
+                .rounded(px(theme::RADIUS_PX))
+                .bg(theme::bg())
+                .border_1()
+                .border_color(theme::line())
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .font_family("Geist Mono")
+                                .text_xs()
+                                .text_color(theme::ink())
+                                .child(format!("Pluck Snap {:.2}x", hdr.pluck_snap)),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .gap(px(3.0))
+                                .child(action_btn("hdr-snap-dn", "-", false, false, cx, |t, cx| {
+                                    t.step_hdr_pluck_snap(-0.05, cx);
+                                }))
+                                .child(action_btn(
+                                    "hdr-snap-up",
+                                    "+",
+                                    false,
+                                    false,
+                                    cx,
+                                    |t, cx| {
+                                        t.step_hdr_pluck_snap(0.05, cx);
+                                    },
+                                )),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .font_family("Geist Mono")
+                                .text_xs()
+                                .text_color(theme::ink())
+                                .child(format!("Overtone Shimmer {:.2}x", hdr.overtone_shimmer)),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .gap(px(3.0))
+                                .child(action_btn("hdr-shim-dn", "-", false, false, cx, |t, cx| {
+                                    t.step_hdr_overtone_shimmer(-0.10, cx);
+                                }))
+                                .child(action_btn(
+                                    "hdr-shim-up",
+                                    "+",
+                                    false,
+                                    false,
+                                    cx,
+                                    |t, cx| {
+                                        t.step_hdr_overtone_shimmer(0.10, cx);
+                                    },
+                                )),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .font_family("Geist Mono")
+                                .text_xs()
+                                .text_color(theme::ink())
+                                .child(format!("Wooden Body {:.2}", hdr.wooden_body_depth)),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .gap(px(3.0))
+                                .child(action_btn("hdr-body-dn", "-", false, false, cx, |t, cx| {
+                                    t.step_hdr_wooden_body(-0.05, cx);
+                                }))
+                                .child(action_btn(
+                                    "hdr-body-up",
+                                    "+",
+                                    false,
+                                    false,
+                                    cx,
+                                    |t, cx| {
+                                        t.step_hdr_wooden_body(0.05, cx);
+                                    },
+                                )),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .font_family("Geist Mono")
+                                .text_xs()
+                                .text_color(theme::ink())
+                                .child(format!("Floor Depth {:.2}x", hdr.floor_depth)),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .gap(px(3.0))
+                                .child(action_btn("hdr-flr-dn", "-", false, false, cx, |t, cx| {
+                                    t.step_hdr_floor_depth(-0.10, cx);
+                                }))
+                                .child(action_btn("hdr-flr-up", "+", false, false, cx, |t, cx| {
+                                    t.step_hdr_floor_depth(0.10, cx);
+                                })),
+                        ),
+                ),
+        );
+
+    if let Some(telem) = app.session.last_hdr_solid_telemetry {
+        card = card.child(
+            div()
+                .font_family("Geist Mono")
+                .text_xs()
+                .text_color(theme::muted())
+                .child(format!(
+                    "Atoms {}/{} · Healed {} · Trash {:.1} dBFS · dE {:.1e}",
+                    telem.peeled_shadow_atoms,
+                    telem.peeled_highlight_atoms,
+                    telem.healed_upper_partials,
+                    telem.trash_bin_rms_dbfs,
+                    telem.max_passive_energy_delta
+                )),
+        );
+    }
+
+    if hdr_on {
+        card = card.child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(action_btn(
+                    "run-hdr-post-dry",
+                    "Render Solidified Capture",
+                    false,
+                    !has_dry,
+                    cx,
+                    |t, cx| t.trigger_post_dry_render(cx),
+                ))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme::muted())
+                        .child("Pure 1-ch Mono"),
+                ),
+        );
+    }
+
+    card
+}
+
 fn render_stage345_card(
     app: &SpectraCraftGpuiApp,
     cap_sha_short: &str,
@@ -2523,50 +2994,334 @@ fn render_vector_sonority_audit_card(
     card
 }
 
+fn render_tone_and_body_studio_card(
+    app: &SpectraCraftGpuiApp,
+    cx: &mut Context<SpectraCraftGpuiApp>,
+) -> gpui::Div {
+    let sliders = app.session.realtime_sliders();
+    let badge = if sliders.solo_removed_air {
+        ("Removed Air Solo", 0xf59e0b)
+    } else if app.session.cached_hdr_stems_with_basis().is_some() {
+        ("Live <1 ms Stems", 0x34d399)
+    } else if app.session.dry.is_some() {
+        ("Warming Stems...", 0x59a7ff)
+    } else {
+        ("0% Raw Passthrough", 0x59a7ff)
+    };
+
+    section_card("TONE & BODY STUDIO", Some(badge))
+        .child(artcraft_slider_row(
+            "slider-fullness",
+            "FULLNESS & DEPTH",
+            sliders.fullness_and_depth_0_to_1,
+            0.35,
+            cx,
+            |this, v, cx| this.scrub_realtime_fullness(v, cx),
+        ))
+        .child(artcraft_slider_row(
+            "slider-pluck",
+            "PLUCK CLARITY",
+            sliders.pluck_clarity_0_to_1,
+            0.53,
+            cx,
+            |this, v, cx| this.scrub_realtime_pluck_clarity(v, cx),
+        ))
+        .child(artcraft_slider_row(
+            "slider-clean",
+            "FLOOR CLEANLINESS",
+            sliders.floor_cleanliness_0_to_1,
+            0.50,
+            cx,
+            |this, v, cx| this.scrub_realtime_floor_cleanliness(v, cx),
+        ))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .pt(px(2.0))
+                .child(action_btn(
+                    "btn-solo-removed-air",
+                    if sliders.solo_removed_air {
+                        "SOLO REMOVED AIR: ON"
+                    } else {
+                        "SOLO REMOVED AIR"
+                    },
+                    sliders.solo_removed_air,
+                    false,
+                    cx,
+                    |this, cx| this.toggle_solo_removed_air(cx),
+                ))
+                .child(
+                    div()
+                        .text_size(px(theme::HUD_SIZE_PX))
+                        .text_color(theme::muted())
+                        .child("750..2.4k Ear Parity"),
+                ),
+        )
+}
+
+fn render_vector_touchup_card(
+    app: &SpectraCraftGpuiApp,
+    cx: &mut Context<SpectraCraftGpuiApp>,
+) -> gpui::Div {
+    let has_dry = app.session.dry.is_some();
+    let step = app.session.next_touchup_pass_step();
+    let draft_action = app.session.region_edit_draft.action;
+    let pass_badge = format!("Pass {step}/8 — Locked Original Anchors");
+    let sel_text = match app.session.selection {
+        Some([a, b]) => format!("Span: {a:.3}s - {b:.3}s"),
+        None => "Drag canvas to select span (Shift+Drag for 2-D Thread Box)".to_owned(),
+    };
+
+    let mut card = section_card("VECTOR TOUCH-UP", None)
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(div().text_xs().text_color(theme::muted()).child(sel_text))
+                .child(
+                    div()
+                        .px(px(6.0))
+                        .py(px(1.0))
+                        .rounded(px(theme::RADIUS_PX))
+                        .bg(theme::bg())
+                        .border_1()
+                        .border_color(theme::accent())
+                        .font_family("Geist Mono")
+                        .text_size(px(10.0))
+                        .text_color(theme::accent_ink())
+                        .child(pass_badge),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .gap(px(4.0))
+                .child(div().flex_1().child(action_btn(
+                    "tu-heal-glitch",
+                    "Heal Glitch",
+                    draft_action == RegionFixAction::HealGlitch,
+                    false,
+                    cx,
+                    |this, cx| this.set_region_action(RegionFixAction::HealGlitch, cx),
+                )))
+                .child(div().flex_1().child(action_btn(
+                    "tu-tighten-tail",
+                    "Tighten Tail",
+                    draft_action == RegionFixAction::TightenTail,
+                    false,
+                    cx,
+                    |this, cx| this.set_region_action(RegionFixAction::TightenTail, cx),
+                ))),
+        )
+        .child(
+            div()
+                .flex()
+                .gap(px(4.0))
+                .child(div().flex_1().child(action_btn(
+                    "tu-quiet-hiss",
+                    "Quiet Hiss",
+                    draft_action == RegionFixAction::QuietHiss,
+                    false,
+                    cx,
+                    |this, cx| this.set_region_action(RegionFixAction::QuietHiss, cx),
+                )))
+                .child(div().flex_1().child(action_btn(
+                    "tu-balance-body",
+                    "Balance Body",
+                    draft_action == RegionFixAction::BalanceBody,
+                    false,
+                    cx,
+                    |this, cx| this.set_region_action(RegionFixAction::BalanceBody, cx),
+                ))),
+        );
+
+    if let Some([lo_hz, hi_hz]) = app.session.marquee_hz {
+        card = card.child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .px(px(6.0))
+                .py(px(4.0))
+                .rounded(px(theme::RADIUS_PX))
+                .bg(theme::bg())
+                .border_1()
+                .border_color(theme::accent_400())
+                .child(
+                    div()
+                        .font_family("Geist Mono")
+                        .text_xs()
+                        .text_color(theme::accent_ink())
+                        .child(format!("2-D Thread Box [{lo_hz:.0}..{hi_hz:.0} Hz]")),
+                )
+                .child(action_btn(
+                    "tu-clear-thread-box",
+                    "Clear Thread Box",
+                    false,
+                    false,
+                    cx,
+                    |this, cx| this.clear_thread_box(cx),
+                )),
+        );
+    }
+
+    if let Some(active_pin) = app.session.active_overlapping_vector_pin() {
+        let action_name = match active_pin.action {
+            RegionFixAction::HealGlitch => "Heal Glitch",
+            RegionFixAction::TightenTail => "Tighten Tail",
+            RegionFixAction::QuietHiss => "Quiet Hiss",
+            RegionFixAction::BalanceBody => "Balance Body",
+            RegionFixAction::Stabilize => "Stabilize",
+            RegionFixAction::Smooth => "Smooth",
+            RegionFixAction::Straighten => "Straighten",
+            RegionFixAction::ReduceNoise => "Reduce Noise",
+            RegionFixAction::NoteOnly => "Note Only",
+        };
+        let pin_id = active_pin.pin_id.clone();
+        card = card.child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .px(px(6.0))
+                .py(px(4.0))
+                .rounded(px(theme::RADIUS_PX))
+                .bg(theme::bg())
+                .border_1()
+                .border_color(theme::accent())
+                .child(
+                    div()
+                        .font_family("Geist Mono")
+                        .text_xs()
+                        .text_color(theme::accent_ink())
+                        .child(format!(
+                            "Pin {} · P{}/8 ({action_name})",
+                            active_pin.pin_id, active_pin.pass_step
+                        )),
+                )
+                .child(action_btn(
+                    "tu-remove-pin",
+                    "Remove Pin",
+                    false,
+                    !has_dry,
+                    cx,
+                    move |this, cx| this.remove_vector_region_pin(&pin_id, cx),
+                )),
+        );
+    }
+
+    card.child(
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(px(4.0))
+            .child(action_btn(
+                "tu-apply-btn",
+                "Apply Touch-Up",
+                has_dry && app.session.selection.is_some(),
+                !has_dry || app.session.selection.is_none(),
+                cx,
+                |this, cx| this.apply_vector_touchup(cx),
+            ))
+            .child(action_btn(
+                "tu-undo-btn",
+                format!("Undo ({})", app.session.history.past_len()),
+                false,
+                !app.session.history.can_undo(),
+                cx,
+                |this, cx| this.perform_undo(cx),
+            ))
+            .child(action_btn(
+                "tu-redo-btn",
+                format!("Redo ({})", app.session.history.future_len()),
+                false,
+                !app.session.history.can_redo(),
+                cx,
+                |this, cx| this.perform_redo(cx),
+            )),
+    )
+}
+
+fn render_pro_vector_layers_card(
+    app: &SpectraCraftGpuiApp,
+    cx: &mut Context<SpectraCraftGpuiApp>,
+) -> gpui::Div {
+    let sliders = app.session.realtime_sliders();
+    let active_stem = if sliders.solo_removed_air {
+        SoloVectorStem::RemovedAir
+    } else {
+        sliders.pro_solo_stem
+    };
+    let stems = [
+        ("stem-full", "Full Mix", SoloVectorStem::FullMix),
+        ("stem-pluck", "Pluck", SoloVectorStem::PluckDetail),
+        ("stem-strings", "Strings", SoloVectorStem::DryStrings),
+        ("stem-wood", "Wooden Body", SoloVectorStem::WoodenBody),
+        ("stem-stage", "Stage Depth", SoloVectorStem::StageDepth),
+        ("stem-air", "Removed Air", SoloVectorStem::RemovedAir),
+    ];
+
+    let mut pills = div().flex().flex_wrap().gap(px(4.0));
+    for (id, label, stem) in stems {
+        pills = pills.child(action_btn(
+            id,
+            label,
+            active_stem == stem,
+            false,
+            cx,
+            move |this, cx| this.set_pro_solo_stem(stem, cx),
+        ));
+    }
+
+    let mut card = section_card("Vector Stem Solo & HDR Solid Telemetry", None).child(pills);
+    if let Some(telem) = app.session.last_hdr_solid_telemetry {
+        card = card.child(
+            div()
+                .font_family("Geist Mono")
+                .text_xs()
+                .text_color(theme::ink())
+                .child(format!(
+                    "Shadow {} | Highlight {} | Healed {} | Trash {:+.1} dBFS | max dE {:.3e}",
+                    telem.peeled_shadow_atoms,
+                    telem.peeled_highlight_atoms,
+                    telem.healed_upper_partials,
+                    telem.trash_bin_rms_dbfs,
+                    telem.max_passive_energy_delta
+                )),
+        );
+    } else {
+        card =
+            card.child(div().text_xs().text_color(theme::muted()).child(
+                "Stage-1 vector stems populate automatically when Dry reconstruction commits.",
+            ));
+    }
+    card
+}
+
 pub fn render_inspector(
     app: &SpectraCraftGpuiApp,
     measurement: Option<&ArtifactMeasurement>,
     rendered_pitch_measurement: Option<&ArtifactMeasurement>,
     cx: &mut Context<SpectraCraftGpuiApp>,
 ) -> impl IntoElement {
-    let source_entry = app.session.current_source_entry();
-    let source_cap = source_analysis_capability(source_entry);
-    let dry_sha_short = app
-        .session
-        .dry
-        .as_ref()
-        .map(|d| d.sha256.chars().take(12).collect::<String>())
-        .unwrap_or_else(|| "none".to_owned());
-    let evidence_sha_short = app
-        .session
-        .evidence_sha256
-        .as_deref()
-        .map(|s| s.chars().take(10).collect::<String>())
-        .unwrap_or_else(|| "none".to_owned());
-    let cap_sha_short = app
-        .session
-        .capture
-        .as_ref()
-        .map(|c| c.sha256.chars().take(12).collect::<String>())
-        .unwrap_or_else(|| "none".to_owned());
-
-    let stage1 = render_stage1_card(app, source_cap, &dry_sha_short, &evidence_sha_short, cx);
-    let reconstruct_card = render_reconstruct_settings_card(app, source_cap, cx);
-    let refinement_card = render_note_refinement_card(
-        app,
-        source_cap,
-        &evidence_sha_short,
-        rendered_pitch_measurement,
+    let tone_studio_card = render_tone_and_body_studio_card(app, cx);
+    let touchup_card = render_vector_touchup_card(app, cx);
+    let disclosure = artcraft_disclosure_section(
+        "toggle-pro-layers",
+        "INSPECT VECTOR LAYERS & PRO TELEMETRY",
+        app.pro_vector_drawer_open,
         cx,
+        |this, cx| {
+            this.pro_vector_drawer_open = !this.pro_vector_drawer_open;
+            cx.notify();
+        },
     );
-    let review_card = render_review_card(app, &dry_sha_short, cx);
-    let stage2 = render_stage2_card(app, cx);
-    let stage345 = render_stage345_card(app, &cap_sha_short, cx);
-    let vector_card = render_vector_sonority_audit_card(app, cx);
-    let measurement_card = render_measurement_card(app, measurement);
-    let export_card = render_export_card(app, cx);
 
-    div()
+    let mut col = div()
         .id("inspector-scroll")
         .w(px(368.0))
         .h_full()
@@ -2578,13 +3333,63 @@ pub fn render_inspector(
         .bg(theme::chrome())
         .border_l_1()
         .border_color(theme::line())
-        .child(stage1)
-        .child(reconstruct_card)
-        .child(refinement_card)
-        .child(review_card)
-        .child(stage2)
-        .child(stage345)
-        .child(vector_card)
-        .child(measurement_card)
-        .child(export_card)
+        .child(tone_studio_card)
+        .child(touchup_card)
+        .child(disclosure);
+
+    if app.pro_vector_drawer_open {
+        let source_entry = app.session.current_source_entry();
+        let source_cap = source_analysis_capability(source_entry);
+        let dry_sha_short = app
+            .session
+            .dry
+            .as_ref()
+            .map(|d| d.sha256.chars().take(12).collect::<String>())
+            .unwrap_or_else(|| "none".to_owned());
+        let evidence_sha_short = app
+            .session
+            .evidence_sha256
+            .as_deref()
+            .map(|s| s.chars().take(10).collect::<String>())
+            .unwrap_or_else(|| "none".to_owned());
+        let cap_sha_short = app
+            .session
+            .capture
+            .as_ref()
+            .map(|c| c.sha256.chars().take(12).collect::<String>())
+            .unwrap_or_else(|| "none".to_owned());
+
+        let pro_layers_card = render_pro_vector_layers_card(app, cx);
+        let stage1 = render_stage1_card(app, source_cap, &dry_sha_short, &evidence_sha_short, cx);
+        let reconstruct_card = render_reconstruct_settings_card(app, source_cap, cx);
+        let refinement_card = render_note_refinement_card(
+            app,
+            source_cap,
+            &evidence_sha_short,
+            rendered_pitch_measurement,
+            cx,
+        );
+        let review_card = render_review_card(app, &dry_sha_short, cx);
+        let stage2 = render_stage2_card(app, cx);
+        let hdr_solid_card = render_hdr_solid_and_book_prior_card(app, cx);
+        let stage345 = render_stage345_card(app, &cap_sha_short, cx);
+        let vector_card = render_vector_sonority_audit_card(app, cx);
+        let measurement_card = render_measurement_card(app, measurement);
+        let export_card = render_export_card(app, cx);
+
+        col = col
+            .child(pro_layers_card)
+            .child(stage1)
+            .child(reconstruct_card)
+            .child(refinement_card)
+            .child(review_card)
+            .child(stage2)
+            .child(hdr_solid_card)
+            .child(stage345)
+            .child(vector_card)
+            .child(measurement_card)
+            .child(export_card);
+    }
+
+    col
 }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Cross-platform native GPUI desktop entry point for SpectraCraft (Windows, macOS, Linux).
 //!
 //! Launches a standalone GPUI workstation backed by shared `spectracraft-mono`
@@ -13,6 +14,7 @@
 mod app;
 mod audio_canvas;
 mod bridge;
+mod help_about;
 mod inspector;
 mod theme;
 mod transport;

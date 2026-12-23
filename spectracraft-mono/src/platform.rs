@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Small cross-platform compatibility layer for SpectraCraft.
 //!
 //! Responsibilities isolated here:
 //! - Always-available host metadata & portable path helpers (Linux, Windows, macOS, and future mobile targets).
+//! - Lock-free `AtomicRealtimeSliderBus` shared between UI faders and the streaming audio callback.
 //! - Optional platform adapters behind fine-grained features (consumed by `apps/spectracraft-gpui`):
 //!   - Native file dialogs (`#[cfg(feature = "dialogs")]`, `rfd`: Linux xdg-portal, Windows IFileDialog, macOS NSOpenPanel/NSSavePanel)
 //!   - Native audio output device (`#[cfg(feature = "playback")]`, `rodio` / `cpal`: Linux ALSA, Windows WASAPI, macOS CoreAudio)
@@ -9,8 +11,10 @@
 //! Core audio stages (dry regeneration, surgical region editing, microphone, room, plugin slot)
 //! MUST NOT depend on desktop platform APIs.
 
+use crate::book_priors::{RealtimeSliderParams, SoloVectorStem};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 
 /// Target operating system family across desktop and mobile platforms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -392,6 +396,104 @@ pub fn clamp_playback_slice(
     (start, end)
 }
 
+fn solo_stem_to_u8(stem: SoloVectorStem) -> u8 {
+    match stem {
+        SoloVectorStem::FullMix => 0,
+        SoloVectorStem::PluckDetail => 1,
+        SoloVectorStem::DryStrings => 2,
+        SoloVectorStem::WoodenBody => 3,
+        SoloVectorStem::StageDepth => 4,
+        SoloVectorStem::RemovedAir => 5,
+    }
+}
+
+fn solo_stem_from_u8(code: u8) -> SoloVectorStem {
+    match code {
+        1 => SoloVectorStem::PluckDetail,
+        2 => SoloVectorStem::DryStrings,
+        3 => SoloVectorStem::WoodenBody,
+        4 => SoloVectorStem::StageDepth,
+        5 => SoloVectorStem::RemovedAir,
+        _ => SoloVectorStem::FullMix,
+    }
+}
+
+fn sanitize_slider_coord(v: f64, default_v: f64) -> f64 {
+    if v.is_finite() {
+        v.clamp(0.0, 1.0)
+    } else {
+        default_v
+    }
+}
+
+/// Wait-free, zero-allocation atomic parameter bus connecting UI slider drags directly to the
+/// real-time audio playback thread so fader scrubs audition gaplessly without restarting OS streams.
+#[derive(Debug)]
+pub struct AtomicRealtimeSliderBus {
+    fullness_bits: AtomicU64,
+    pluck_bits: AtomicU64,
+    cleanliness_bits: AtomicU64,
+    solo_removed_air: AtomicBool,
+    pro_solo_stem: AtomicU8,
+}
+
+impl Default for AtomicRealtimeSliderBus {
+    fn default() -> Self {
+        Self::new(RealtimeSliderParams::default())
+    }
+}
+
+impl AtomicRealtimeSliderBus {
+    pub fn new(initial: RealtimeSliderParams) -> Self {
+        let bus = Self {
+            fullness_bits: AtomicU64::new(0.35_f64.to_bits()),
+            pluck_bits: AtomicU64::new(0.53_f64.to_bits()),
+            cleanliness_bits: AtomicU64::new(0.50_f64.to_bits()),
+            solo_removed_air: AtomicBool::new(false),
+            pro_solo_stem: AtomicU8::new(0),
+        };
+        bus.store(initial);
+        bus
+    }
+
+    #[inline]
+    pub fn store(&self, params: RealtimeSliderParams) {
+        let f = sanitize_slider_coord(params.fullness_and_depth_0_to_1, 0.35);
+        let p = sanitize_slider_coord(params.pluck_clarity_0_to_1, 0.53);
+        let c = sanitize_slider_coord(params.floor_cleanliness_0_to_1, 0.50);
+        self.fullness_bits.store(f.to_bits(), Ordering::Relaxed);
+        self.pluck_bits.store(p.to_bits(), Ordering::Relaxed);
+        self.cleanliness_bits.store(c.to_bits(), Ordering::Relaxed);
+        self.solo_removed_air
+            .store(params.solo_removed_air, Ordering::Relaxed);
+        self.pro_solo_stem
+            .store(solo_stem_to_u8(params.pro_solo_stem), Ordering::Relaxed);
+    }
+
+    #[inline]
+    pub fn load(&self) -> RealtimeSliderParams {
+        let f = sanitize_slider_coord(
+            f64::from_bits(self.fullness_bits.load(Ordering::Relaxed)),
+            0.35,
+        );
+        let p = sanitize_slider_coord(
+            f64::from_bits(self.pluck_bits.load(Ordering::Relaxed)),
+            0.53,
+        );
+        let c = sanitize_slider_coord(
+            f64::from_bits(self.cleanliness_bits.load(Ordering::Relaxed)),
+            0.50,
+        );
+        RealtimeSliderParams {
+            fullness_and_depth_0_to_1: f,
+            pluck_clarity_0_to_1: p,
+            floor_cleanliness_0_to_1: c,
+            solo_removed_air: self.solo_removed_air.load(Ordering::Relaxed),
+            pro_solo_stem: solo_stem_from_u8(self.pro_solo_stem.load(Ordering::Relaxed)),
+        }
+    }
+}
+
 /// Native desktop file dialogs (Linux xdg-portal, Windows IFileDialog, macOS NSOpenPanel/NSSavePanel).
 #[cfg(feature = "dialogs")]
 pub mod dialogs {
@@ -525,6 +627,72 @@ impl AudioPlayback {
         Self::play_mono(sample_rate, samples[s0..s1].to_vec(), started_at)
     }
 
+    /// Starts gapless real-time streaming mono playback mixed in 256-sample blocks directly from
+    /// `CachedHdrVectorStems` and `AtomicRealtimeSliderBus` (`0` heap allocations per audio block,
+    /// `< 5.4 ms` fader response at 48 kHz, and `0` stream restarts while dragging sliders).
+    pub fn play_live_vector_stems_slice(
+        stems: std::sync::Arc<crate::book_priors::CachedHdrVectorStems>,
+        bus: std::sync::Arc<AtomicRealtimeSliderBus>,
+        start_sample: usize,
+        end_sample: Option<usize>,
+        started_at: f64,
+    ) -> std::result::Result<Self, String> {
+        let total_len = stems.dry_core_strings_mono.len();
+        let (s0, s1) = clamp_playback_slice(total_len, start_sample, end_sample);
+        let source = LiveVectorStemSource::new(stems, bus, s0, s1);
+
+        let (init_tx, init_rx) =
+            std::sync::mpsc::sync_channel::<std::result::Result<rodio::Sink, String>>(1);
+        let (shutdown_tx, shutdown_rx) = std::sync::mpsc::sync_channel::<()>(1);
+
+        let owner = std::thread::Builder::new()
+            .name("spectracraft-audio-stream".to_owned())
+            .spawn(move || {
+                let init_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let (stream, handle) =
+                        rodio::OutputStream::try_default().map_err(|e| format!("{e}"))?;
+                    let sink = rodio::Sink::try_new(&handle).map_err(|e| format!("{e}"))?;
+                    sink.append(source);
+                    Ok::<(rodio::OutputStream, rodio::Sink), String>((stream, sink))
+                }));
+
+                match init_result {
+                    Ok(Ok((stream, sink))) => {
+                        if init_tx.send(Ok(sink)).is_ok() {
+                            let _ = shutdown_rx.recv();
+                        }
+                        drop(stream);
+                    }
+                    Ok(Err(err)) => {
+                        let _ = init_tx.send(Err(err));
+                    }
+                    Err(_) => {
+                        let _ = init_tx.send(Err(
+                            "Audio output driver panicked during initialization".to_owned(),
+                        ));
+                    }
+                }
+            })
+            .map_err(|e| format!("failed to spawn audio stream thread: {e}"))?;
+
+        match init_rx.recv() {
+            Ok(Ok(sink)) => Ok(Self {
+                sink: Some(sink),
+                shutdown_tx: Some(shutdown_tx),
+                stream_owner: Some(owner),
+                started_at,
+            }),
+            Ok(Err(err)) => {
+                let _ = owner.join();
+                Err(err)
+            }
+            Err(_) => {
+                let _ = owner.join();
+                Err("Audio output stream thread exited unexpectedly".to_owned())
+            }
+        }
+    }
+
     /// Returns true once the queued audio buffer has finished playing.
     pub fn is_finished(&self) -> bool {
         self.sink.as_ref().is_none_or(rodio::Sink::empty)
@@ -566,6 +734,124 @@ impl AudioPlayback {
 impl Drop for AudioPlayback {
     fn drop(&mut self) {
         self.teardown();
+    }
+}
+
+pub const LIVE_STEM_CHUNK_FRAMES: usize = 256;
+
+/// Zero-allocation streaming audio iterator (and `rodio::Source` under `playback`) mixing
+/// pre-split `CachedHdrVectorStems` in 256-frame blocks using live parameters from `AtomicRealtimeSliderBus`.
+pub struct LiveVectorStemSource {
+    stems: std::sync::Arc<crate::book_priors::CachedHdrVectorStems>,
+    bus: std::sync::Arc<AtomicRealtimeSliderBus>,
+    sample_rate: u32,
+    start_sample: usize,
+    end_sample: usize,
+    next_frame: usize,
+    chunk_buf: [f32; LIVE_STEM_CHUNK_FRAMES],
+    chunk_len: usize,
+    chunk_idx: usize,
+}
+
+impl LiveVectorStemSource {
+    pub fn new(
+        stems: std::sync::Arc<crate::book_priors::CachedHdrVectorStems>,
+        bus: std::sync::Arc<AtomicRealtimeSliderBus>,
+        start_sample: usize,
+        end_sample: usize,
+    ) -> Self {
+        let total = stems.dry_core_strings_mono.len();
+        let (s0, s1) = clamp_playback_slice(total, start_sample, end_sample.into());
+        let sample_rate = stems.sample_rate.max(8_000);
+        Self {
+            stems,
+            bus,
+            sample_rate,
+            start_sample: s0,
+            end_sample: s1,
+            next_frame: s0,
+            chunk_buf: [0.0; LIVE_STEM_CHUNK_FRAMES],
+            chunk_len: 0,
+            chunk_idx: 0,
+        }
+    }
+
+    #[inline]
+    pub const fn sample_rate_hz(&self) -> u32 {
+        self.sample_rate
+    }
+
+    #[inline]
+    pub const fn total_frames(&self) -> usize {
+        self.end_sample.saturating_sub(self.start_sample)
+    }
+
+    #[inline]
+    fn refill_chunk(&mut self) -> bool {
+        if self.next_frame >= self.end_sample {
+            return false;
+        }
+        let n = (self.end_sample - self.next_frame).min(LIVE_STEM_CHUNK_FRAMES);
+        let sliders = self.bus.load();
+        crate::book_priors::AcousticHdrSolidPipeline::mix_realtime_slice_into(
+            &self.stems,
+            &sliders,
+            self.next_frame,
+            &mut self.chunk_buf[..n],
+        );
+        self.next_frame += n;
+        self.chunk_len = n;
+        self.chunk_idx = 0;
+        true
+    }
+}
+
+impl Iterator for LiveVectorStemSource {
+    type Item = f32;
+
+    #[inline]
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.chunk_idx >= self.chunk_len && !self.refill_chunk() {
+            return None;
+        }
+        let sample = self.chunk_buf[self.chunk_idx];
+        self.chunk_idx += 1;
+        Some(sample)
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let buffered = self.chunk_len.saturating_sub(self.chunk_idx);
+        let unmixed = self.end_sample.saturating_sub(self.next_frame);
+        let rem = buffered.saturating_add(unmixed);
+        (rem, Some(rem))
+    }
+}
+
+#[cfg(feature = "playback")]
+impl rodio::Source for LiveVectorStemSource {
+    fn current_frame_len(&self) -> Option<usize> {
+        let buffered = self.chunk_len.saturating_sub(self.chunk_idx);
+        if buffered > 0 {
+            Some(buffered)
+        } else {
+            let unmixed = self.end_sample.saturating_sub(self.next_frame);
+            (unmixed > 0).then(|| unmixed.min(LIVE_STEM_CHUNK_FRAMES))
+        }
+    }
+
+    fn channels(&self) -> u16 {
+        1
+    }
+
+    fn sample_rate(&self) -> u32 {
+        self.sample_rate
+    }
+
+    fn total_duration(&self) -> Option<std::time::Duration> {
+        let frames = self.end_sample.saturating_sub(self.start_sample);
+        Some(std::time::Duration::from_secs_f64(
+            (frames as f64) / f64::from(self.sample_rate.max(1)),
+        ))
     }
 }
 
@@ -663,5 +949,119 @@ mod tests {
                 "expected hostile path to be rejected: {bad:?}"
             );
         }
+    }
+
+    #[test]
+    fn atomic_realtime_slider_bus_roundtrips_and_sanitizes_non_finite_values() {
+        let bus = AtomicRealtimeSliderBus::default();
+        assert_eq!(bus.load(), RealtimeSliderParams::default());
+
+        let custom = RealtimeSliderParams {
+            fullness_and_depth_0_to_1: 0.82,
+            pluck_clarity_0_to_1: 0.27,
+            floor_cleanliness_0_to_1: 0.91,
+            solo_removed_air: true,
+            pro_solo_stem: SoloVectorStem::WoodenBody,
+        };
+        bus.store(custom);
+        assert_eq!(bus.load(), custom);
+
+        bus.store(RealtimeSliderParams {
+            fullness_and_depth_0_to_1: f64::NAN,
+            pluck_clarity_0_to_1: f64::INFINITY,
+            floor_cleanliness_0_to_1: -3.0,
+            solo_removed_air: false,
+            pro_solo_stem: SoloVectorStem::StageDepth,
+        });
+        let sanitized = bus.load();
+        assert!((sanitized.fullness_and_depth_0_to_1 - 0.35).abs() < 1.0e-12);
+        assert!((sanitized.pluck_clarity_0_to_1 - 0.53).abs() < 1.0e-12);
+        assert!((sanitized.floor_cleanliness_0_to_1 - 0.0).abs() < 1.0e-12);
+        assert!(!sanitized.solo_removed_air);
+        assert_eq!(sanitized.pro_solo_stem, SoloVectorStem::StageDepth);
+
+        bus.store(RealtimeSliderParams {
+            fullness_and_depth_0_to_1: 0.35,
+            pluck_clarity_0_to_1: 4.5,
+            floor_cleanliness_0_to_1: 0.50,
+            solo_removed_air: false,
+            pro_solo_stem: SoloVectorStem::FullMix,
+        });
+        assert!((bus.load().pluck_clarity_0_to_1 - 1.0).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn live_vector_stem_source_responds_to_mid_stream_slider_bus_scrub_within_256_samples() {
+        let rate = 48_000_u32;
+        let frames = 640_usize;
+        let input: Vec<f32> = (0..frames)
+            .map(|i| {
+                let t = i as f64 / f64::from(rate);
+                (0.35 * (std::f64::consts::TAU * 220.0 * t).sin()
+                    + 0.15 * (std::f64::consts::TAU * 880.0 * t).sin()) as f32
+            })
+            .collect();
+        let controls = crate::book_priors::HdrSolidGradingControls {
+            max_waves_per_slice: 16,
+            ..Default::default()
+        };
+        let stems = std::sync::Arc::new(
+            crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                &input,
+                rate,
+                &crate::book_priors::CATALOG_204[0],
+                &[],
+                &controls,
+            ),
+        );
+        let s_initial = RealtimeSliderParams {
+            fullness_and_depth_0_to_1: 0.10,
+            pluck_clarity_0_to_1: 0.25,
+            floor_cleanliness_0_to_1: 0.50,
+            solo_removed_air: false,
+            pro_solo_stem: SoloVectorStem::FullMix,
+        };
+        let s_updated = RealtimeSliderParams {
+            fullness_and_depth_0_to_1: 0.95,
+            pluck_clarity_0_to_1: 0.85,
+            floor_cleanliness_0_to_1: 0.20,
+            solo_removed_air: false,
+            pro_solo_stem: SoloVectorStem::WoodenBody,
+        };
+        let bus = std::sync::Arc::new(AtomicRealtimeSliderBus::new(s_initial));
+        let mut src = LiveVectorStemSource::new(stems.clone(), bus.clone(), 0, frames);
+        assert_eq!(src.sample_rate_hz(), rate);
+        assert_eq!(src.total_frames(), frames);
+
+        // Pull first 256-sample quantum with initial sliders.
+        let chunk0: Vec<f32> = src.by_ref().take(LIVE_STEM_CHUNK_FRAMES).collect();
+        assert_eq!(chunk0.len(), LIVE_STEM_CHUNK_FRAMES);
+        let mut expected0 = [0.0_f32; LIVE_STEM_CHUNK_FRAMES];
+        crate::book_priors::AcousticHdrSolidPipeline::mix_realtime_slice_into(
+            &stems,
+            &s_initial,
+            0,
+            &mut expected0,
+        );
+        assert_eq!(chunk0.as_slice(), expected0.as_slice());
+
+        // Mutate atomic bus mid-stream without restarting the source; very next 256-sample quantum
+        // (< 5.4 ms at 48 kHz) must mix with s_updated bit-identically!
+        bus.store(s_updated);
+        let chunk1: Vec<f32> = src.by_ref().take(LIVE_STEM_CHUNK_FRAMES).collect();
+        assert_eq!(chunk1.len(), LIVE_STEM_CHUNK_FRAMES);
+        let mut expected1 = [0.0_f32; LIVE_STEM_CHUNK_FRAMES];
+        crate::book_priors::AcousticHdrSolidPipeline::mix_realtime_slice_into(
+            &stems,
+            &s_updated,
+            LIVE_STEM_CHUNK_FRAMES,
+            &mut expected1,
+        );
+        assert_eq!(chunk1.as_slice(), expected1.as_slice());
+        assert_ne!(chunk1.as_slice(), &expected0[..]);
+
+        // Drain tail frames (640 - 512 = 128).
+        let tail: Vec<f32> = src.collect();
+        assert_eq!(tail.len(), frames - 2 * LIVE_STEM_CHUNK_FRAMES);
     }
 }

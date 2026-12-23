@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Focused regression tests for SpectraCraft audit recovery findings
 //! R04, R06, R07, R08, R16, R17, R18, R20, R21.
 
@@ -68,6 +69,8 @@ fn make_edit(action: RegionFixAction, strength: f64) -> DryRegionEdit {
         action,
         strength,
         crossfade_ms: 12.0,
+        pass_step: 1,
+        target_partial_index: None,
     }
 }
 

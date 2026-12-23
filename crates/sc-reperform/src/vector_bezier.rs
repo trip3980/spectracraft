@@ -508,6 +508,149 @@ impl PitchSpineDecomposition {
         let v_scale = vibrato_scale.clamp(-1.0, 2.0);
         base_hz * 2.0_f64.powf((v_scale * res_cents) / 1200.0)
     }
+
+    /// Evaluates Law-26 scale-separated time-elastic pitch `f0(t')` under horizontal note stretch
+    /// `horizontal_stretch_ratio`: the macro Bezier pitch spine stretches horizontally with the
+    /// note (`tau = note_start_s + (t' - note_start_s) / stretch`), while physiological vibrato
+    /// (`micro_residual_cents`) advances at unwarped 1.0x wall-clock rate `t'` with phase-locked
+    /// autocorrelation period continuation when `stretch > 1.0`.
+    pub fn eval_time_elastic_pitch_hz(
+        &self,
+        wall_time_s: f64,
+        horizontal_stretch_ratio: f64,
+        vibrato_scale: f64,
+    ) -> f64 {
+        let safe_stretch = if horizontal_stretch_ratio.is_finite() {
+            horizontal_stretch_ratio.clamp(0.125, 8.0)
+        } else {
+            1.0
+        };
+        if !wall_time_s.is_finite() {
+            return self.spine_hz.eval_at(self.note_start_s).max(20.0);
+        }
+        let dt_wall = (wall_time_s - self.note_start_s).max(0.0);
+        let warped_spine_time_s = self.note_start_s + dt_wall / safe_stretch;
+        let base_hz = self.spine_hz.eval_at(warped_spine_time_s).max(20.0);
+
+        let n = self.micro_residual_cents.len();
+        if !vibrato_scale.is_finite() || n < 2 || vibrato_scale.abs() <= 1.0e-9 {
+            return base_hz;
+        }
+
+        let hop = self.hop_s.max(1.0e-6);
+        let raw_pos = dt_wall / hop;
+        let max_pos = (n - 1) as f64;
+        let edge_trim = if n > 32 { (n / 10).min(12) } else { 0 };
+        let wrap_hi = ((n - 1).saturating_sub(edge_trim) as f64).max(1.0);
+        let pos = if raw_pos <= wrap_hi {
+            raw_pos
+        } else {
+            let period_hops = self.estimate_vibrato_period_hops(edge_trim);
+            let cycles_back = ((raw_pos - wrap_hi) / period_hops).ceil().max(1.0);
+            let wrapped = raw_pos - cycles_back * period_hops;
+            if wrapped >= 0.0 && wrapped <= max_pos {
+                wrapped
+            } else {
+                raw_pos.rem_euclid(max_pos.max(1.0))
+            }
+        };
+
+        let i0 = (pos.floor() as usize).min(n - 1);
+        let i1 = (i0 + 1).min(n - 1);
+        let frac = (pos - (i0 as f64)).clamp(0.0, 1.0);
+        let res_cents =
+            (1.0 - frac) * self.micro_residual_cents[i0] + frac * self.micro_residual_cents[i1];
+        if !res_cents.is_finite() {
+            return base_hz;
+        }
+        let v_scale = vibrato_scale.clamp(-1.0, 2.0);
+        base_hz * 2.0_f64.powf((v_scale * res_cents) / 1200.0)
+    }
+
+    fn estimate_vibrato_period_hops(&self, edge_trim: usize) -> f64 {
+        let n = self.micro_residual_cents.len();
+        let max_pos = (n.saturating_sub(1) as f64).max(1.0);
+        let slice_end = n.saturating_sub(edge_trim);
+        let interior = if slice_end > edge_trim + 16 {
+            &self.micro_residual_cents[edge_trim..slice_end]
+        } else {
+            &self.micro_residual_cents[..]
+        };
+        let m = interior.len();
+        let hop = self.hop_s.max(1.0e-6);
+        if m < 12 || (m as f64) * hop < 0.20 {
+            return max_pos;
+        }
+
+        let mut sum = 0.0_f64;
+        let mut cnt = 0_usize;
+        for &v in interior {
+            if v.is_finite() {
+                sum += v;
+                cnt += 1;
+            }
+        }
+        let mean = if cnt > 0 { sum / (cnt as f64) } else { 0.0 };
+
+        // Hann-windowed quadrature sweep across physiological vibrato band [3.6..8.8 Hz] (0.10 Hz grid).
+        let num_grid = 53_usize;
+        let f_lo = 3.6_f64;
+        let df = 0.10_f64;
+        let mut mags = [0.0_f64; 53];
+        let mut best_k = 0_usize;
+        let mut best_mag = 0.0_f64;
+        let denom_w = ((m - 1).max(1)) as f64;
+
+        for (k, slot) in mags.iter_mut().enumerate().take(num_grid) {
+            let f_hz = f_lo + (k as f64) * df;
+            let omega_hop = std::f64::consts::TAU * f_hz * hop;
+            let mut re = 0.0_f64;
+            let mut im = 0.0_f64;
+            for (i, &raw_v) in interior.iter().enumerate() {
+                let v = if raw_v.is_finite() { raw_v - mean } else { 0.0 };
+                let w = 0.5 * (1.0 - (std::f64::consts::TAU * (i as f64) / denom_w).cos());
+                let ang = omega_hop * (i as f64);
+                re += v * w * ang.cos();
+                im += v * w * ang.sin();
+            }
+            let mag = re.hypot(im);
+            *slot = mag;
+            if mag > best_mag {
+                best_mag = mag;
+                best_k = k;
+            }
+        }
+
+        if best_mag <= 1.0e-6 {
+            return max_pos;
+        }
+        let delta = if best_k > 0 && best_k + 1 < num_grid {
+            let y0 = (mags[best_k - 1] + 1.0e-15).ln();
+            let y1 = (mags[best_k] + 1.0e-15).ln();
+            let y2 = (mags[best_k + 1] + 1.0e-15).ln();
+            let denom = y0 - 2.0 * y1 + y2;
+            if denom.abs() > 1.0e-12 {
+                (0.5 * (y0 - y2) / denom).clamp(-0.5, 0.5)
+            } else {
+                0.0
+            }
+        } else {
+            0.0
+        };
+        let f_est = (f_lo + ((best_k as f64) + delta) * df).clamp(3.2, 9.5);
+        (1.0 / (f_est * hop)).clamp(2.0, max_pos)
+    }
+}
+
+/// Evaluates Law-26 scale-separated time-elastic pitch `f0(t')` for a decomposed note spine.
+#[inline]
+pub fn eval_time_elastic_pitch_hz(
+    decomp: &PitchSpineDecomposition,
+    wall_time_s: f64,
+    horizontal_stretch_ratio: f64,
+    vibrato_scale: f64,
+) -> f64 {
+    decomp.eval_time_elastic_pitch_hz(wall_time_s, horizontal_stretch_ratio, vibrato_scale)
 }
 
 /// Decomposes raw per-hop `hz_hops` into `max_anchors` (`3..=8`) smooth Bezier knots fitted via
@@ -535,7 +678,10 @@ pub fn decompose_note_pitch_spine(
         .collect();
 
     let anchor_count = max_anchors.clamp(2, 8).min(n);
-    let win_radius = (n / (anchor_count * 2)).clamp(1, 6);
+    let phys_vib_half_cycle = ((0.086 / hop_s).round() as usize).clamp(1, (n / 3).max(1));
+    let win_radius = (n / (anchor_count * 2))
+        .clamp(1, 6)
+        .max(phys_vib_half_cycle);
     let mut keyframes = Vec::with_capacity(anchor_count);
 
     for a_idx in 0..anchor_count {
@@ -810,5 +956,80 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn time_elastic_pitch_preserves_5_8hz_vibrato_rate_under_2x_horizontal_stretch() {
+        let hop_s = 0.004;
+        let start_s = 0.50;
+        let orig_hops = 151_usize; // 0.60 s original note duration
+        let orig_dur_s = ((orig_hops - 1) as f64) * hop_s;
+        let f_vib_target = 5.8_f64;
+
+        let hops: Vec<f64> = (0..orig_hops)
+            .map(|k| {
+                let t = (k as f64) * hop_s;
+                let glide_hz = 220.0 + 110.0 * (t / orig_dur_s);
+                let vib_cents = 35.0 * (2.0 * PI * f_vib_target * t).sin();
+                glide_hz * 2.0_f64.powf(vib_cents / 1200.0)
+            })
+            .collect();
+
+        let Some(decomp) = decompose_note_pitch_spine(&hops, start_s, hop_s, 6) else {
+            panic!("expected pitch spine decomposition");
+        };
+
+        // Under 2.0x stretch (1.20 s stretched wall-clock duration), macro spine midpoint (t' = +0.60 s)
+        // must match unstretched midpoint (t = +0.30 s).
+        let unstretched_mid = decomp.eval_pitch_hz(start_s + 0.30, 0.0);
+        let stretched_mid = eval_time_elastic_pitch_hz(&decomp, start_s + 0.60, 2.0, 0.0);
+        assert!((stretched_mid - unstretched_mid).abs() < 1.0e-9);
+
+        // Measure wall-clock vibrato frequency across the full 2.0x stretched note [0.06..1.14 s].
+        let sample_dt = 0.001_f64;
+        let n_eval = 1080_usize;
+        let mut cents_trace = Vec::with_capacity(n_eval);
+        for i in 0..n_eval {
+            let rel_wall_s = 0.06 + (i as f64) * sample_dt;
+            let wall_t = start_s + rel_wall_s;
+            let f_full = eval_time_elastic_pitch_hz(&decomp, wall_t, 2.0, 1.0);
+            let f_macro = eval_time_elastic_pitch_hz(&decomp, wall_t, 2.0, 0.0);
+            cents_trace.push(1200.0 * (f_full / f_macro).log2());
+        }
+        let mean_c = cents_trace.iter().sum::<f64>() / (n_eval as f64);
+
+        // Sweep candidate frequencies [2.0..8.5 Hz] in 0.01 Hz steps with Hann windowing.
+        let mut best_freq = 0.0_f64;
+        let mut best_mag = 0.0_f64;
+        let mut w_sum = 0.0_f64;
+        for i in 0..n_eval {
+            w_sum += 0.5 * (1.0 - (2.0 * PI * (i as f64) / ((n_eval - 1) as f64)).cos());
+        }
+        for step in 200..=850 {
+            let f_cand = (step as f64) * 0.01;
+            let mut re = 0.0_f64;
+            let mut im = 0.0_f64;
+            for (i, &c_val) in cents_trace.iter().enumerate() {
+                let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / ((n_eval - 1) as f64)).cos());
+                let t = 0.06 + (i as f64) * sample_dt;
+                let ang = 2.0 * PI * f_cand * t;
+                re += (c_val - mean_c) * w * ang.cos();
+                im += (c_val - mean_c) * w * ang.sin();
+            }
+            let mag = re.hypot(im) * 2.0 / w_sum;
+            if mag > best_mag {
+                best_mag = mag;
+                best_freq = f_cand;
+            }
+        }
+
+        assert!(
+            (best_freq - f_vib_target).abs() <= 0.05,
+            "expected 5.8 Hz wall-clock vibrato invariance under 2.0x stretch, measured {best_freq:.3} Hz"
+        );
+        assert!(
+            best_mag > 28.0,
+            "vibrato amplitude must remain intact across both halves of 2.0x stretched note, got {best_mag:.2} cents"
+        );
     }
 }
