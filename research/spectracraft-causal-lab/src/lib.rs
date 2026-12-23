@@ -1,16 +1,20 @@
-//! Isolated Track B Causal Acoustic Physics & Coupled-Modal Synthesis Lab.
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+//! Isolated Track B Causal Acoustic Physics, Coupled-Modal Synthesis & Two-Lane Breakthrough Lab.
 //!
-//! Strictly separated from Track A (`spectracraft-mono`) per
-//! `docs/bible/01_SPECTRACRAFT_BIBLE.md` Section 2 (Dual-Track Isolation Law).
+//! Strictly separated from Track A (`spectracraft-mono`) per `.agents/AGENTS.md`
+//! and `docs/research/ACOUSTIC_RESEARCH_CHARTER.md`.
 //! Zero `.unwrap()` / `.expect()` calls; zero heap allocations inside sample-step methods.
 //!
-//! Equation citations map directly to `docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md`.
+//! Equation citations map directly to `docs/MATH_SPEC.md` and `WHITEPAPER.md` (Laws 1–30).
+
+#![forbid(unsafe_code)]
 
 use std::f64::consts::PI;
 
 pub mod auditor;
 pub mod community_benchmark;
 pub mod disentangle;
+pub mod evolve_gate;
 pub mod frontier;
 pub mod inpainting;
 pub mod passivity;
@@ -21,7 +25,7 @@ pub mod study9;
 pub mod vector_engine;
 
 /// Explicit causal ontology prior preventing `One Sound, Two Causes` destruction
-/// (`01_SPECTRACRAFT_BIBLE.md` Law 6).
+/// (`docs/MATH_SPEC.md` Law 6 & `docs/research/ACOUSTIC_RESEARCH_CHARTER.md`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CausalMode {
     KnownInstrumentRestoration { instrument_id: &'static str },

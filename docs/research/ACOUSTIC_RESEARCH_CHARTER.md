@@ -7,6 +7,7 @@
 - **Active checkpoint pointer:** [`../../STATE.json`](../../STATE.json)
 - **Experiment registry:** [`EXPERIMENT_REGISTRY.json`](EXPERIMENT_REGISTRY.json)
 - **Mathematical specification:** [`../MATH_SPEC.md`](../MATH_SPEC.md)
+- **Unified Technical White Paper (Laws 1–30, Zenodo DOI `10.5281/zenodo.25549024`):** [`../../WHITEPAPER.md`](../../WHITEPAPER.md)
 - **Protected regressions:** [`../audio-integration/PROTECTED_REGRESSION_REGISTRY.md`](../audio-integration/PROTECTED_REGRESSION_REGISTRY.md)
 - **Verification matrix:** [`../audio-integration/VERIFICATION_MATRIX.md`](../audio-integration/VERIFICATION_MATRIX.md)
 - **Provisional publication title:** *Deterministic Acoustic Reconstruction Through Adaptive Harmonic Evolution, Excitation Classification, and Stochastic Texture Resynthesis*
@@ -121,3 +122,17 @@ Never use pilot numbers below as pass thresholds or hard-coded exceptions.
 3. Run the first unfinished engineering step (fresh-process validated `DynamicPerformanceBundle` replay in `spectracraft-mono`, deterministic string fixture test, 4-way flag check, and 17-case arithmetic check; rerun real CC-BY-4.0 WAVs once approved corpus is present).
 4. Keep Python research, Rust compilation, actual Rust rendering, physical measurements, and human listening results separately labeled.
 5. End every work period reporting: (a) exact files changed, stable Bible IDs, and section headings; (b) startup path, doc check results, and cold-start recovery outcome; (c) source version, recovery archive location, and remote sync verification status; (d) reproduced vs predicted vs created results with confidence and limitations; (e) strongest alternative explanation, evidence against hypothesis, and next decisive experiment; (f) exact next executable action, unresolved blockers, and unverified work.
+
+---
+
+## 9. Two-Lane Breakthrough Proving Ground (`evolve_gate.rs` 4-Stage Cascade Protocol)
+
+To sustain algorithmic and physical DSP innovation without destabilizing the production Version 1.0 spine, SpectraCraft enforces a strict Two-Lane protocol implemented in [`../../research/spectracraft-causal-lab/src/evolve_gate.rs`](../../research/spectracraft-causal-lab/src/evolve_gate.rs):
+
+1. **Lane 1 — Production Version 1.0 Spine** (`crates/*`, `spectracraft-mono`, `apps/spectracraft-gpui`): Governs user-facing deterministic rendering, session persistence, and cross-platform CI stability under the SHA-256 audit ratchet (`STATE.json -> v1_audit_ratchet`).
+2. **Lane 2 — Breakthrough Proving Ground** (`research/spectracraft-causal-lab/`): Isolates candidate mathematical and algorithmic challengers inside `// EVOLVE-BLOCK-START` .. `// EVOLVE-BLOCK-END` delimiters and evaluates every candidate sequentially through four non-bypassable stages:
+   - **Stage 0 (Static & Isolation Gate)**: Enforces `#![forbid(unsafe_code)]`, zero non-test `.unwrap()`/`.expect()`, and locked evaluation harnesses.
+   - **Stage 1 (4-Distribution & Metamorphic Physics Gate)**: Probes nominal (`D1: 1.0x`), hot chord crest (`D2: 3.0x`), near-silence underflow (`D3: 0.01x`), and polarity-inverted sign-shortcut trap (`D4: -1.0x`) distributions alongside antisymmetry/passivity invariants (`H[n+1] - H[n] <= 1.0e-12`).
+   - **Stage 2 (Zero-Allocation & 10,000-Sample Subnormal Tail Gate)**: Verifies zero IEEE-754 `f64` subnormal leaks across extended silence ring-down (`|x| < 1.0e-15 -> 0.0`), preventing 20x–50x x86 microcode stalls.
+   - **Stage 3 (Mutation-Kill & Multi-Repetition Timing Gate)**: Separates **mathematically equivalent speedups** (`L_inf <= 1.0e-12` across `D1..D4` AND `>= 1.15x` median speedup, eligible for Lane-1 promotion after `verify_mutant_is_killed` confirmation) from **perceptual challengers** (`L_inf > 1.0e-12`), which are never auto-promoted into Lane 1 and instead enter `CANDIDATE_AWAITING_EAR_AUDIT` in `EXPERIMENT_REGISTRY.json` and `STATE.json` for human listening sign-off.
+

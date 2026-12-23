@@ -18,7 +18,7 @@
 | `cargo test --locked` | | |
 | `cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host` | | |
 | `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` (isolation gate) | | |
-| `cargo test --locked -p spectracraft-gpui` | | |
+| `cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml` | | |
 | `cargo check --locked --manifest-path src-tauri/Cargo.toml` | | |
 | `node scripts/verify-source-manifest.mjs` | | |
 

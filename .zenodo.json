@@ -1,36 +1,42 @@
 {
-  "title": "SpectraCraft: Causal Acoustic Physics, Constructive Vector Re-Bodying & Accessible Truth-Gauge Audio Workstation",
+  "title": "SpectraCraft: From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids (Laws 1–30)",
   "upload_type": "software",
-  "description": "Open-source native Rust workstation and causal DSP engine introducing Constructive Vector Re-Bodying—an artist-sovereign alternative to black-box generative audio replacement. Incorporating 24 empirically validated physical and psychoacoustic laws, SpectraCraft provides single-track physics-regularized body learning, level-dependent Bark occupied-harmonic sonority corridors, Faraday mains-comb pre-cleaning, pre-knee organic tail extrapolation, Kendall/Gerzon 4-stage diffusive all-pass Mid/Side stereo air, and an automated 7-gate perceptual regression audit suite.",
+  "description": "Open-source 100% pure-Rust acoustic vector workstation and causal DSP engine unifying Mode A Constructive Vector Re-Bodying (Laws 1–24) and Mode B Zero-Passthrough 3-Exposure HDR Peeling, Monotone Cubic Bezier Strokes, Rosetta-Stone Fourth-Order Screened Biharmonic Healing, Idempotent B-Rep Manifold Solidification, DaVinci Intermediate Logarithmic Sustain Grading, Lock-Free 6-Stem Bus at 750–2,400 Hz Ear-Midrange Parity, and Anchor-Locked Zero-Blur Multi-Pass Healing (Laws 25–30) across 204 calibrated physical instrument and vocal priors.",
   "creators": [
     {
-      "name": "SpectraCraft Contributors",
-      "affiliation": "SpectraCraft Open Science Initiative"
+      "name": "Sawin, Robert Malcolm, III",
+      "affiliation": "Independent Researcher"
     }
   ],
   "access_right": "open",
   "license": "other-open",
-  "notes": "Licensed under the MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0); see https://github.com/trip3980/spectracraft/blob/main/LICENSE.",
+  "notes": "Licensed under the MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0); see https://github.com/trip3980/spectracraft/blob/main/LICENSE. Companion Unified Technical White Paper archived at Zenodo DOI 10.5281/zenodo.25549024 (Concept DOI 10.5281/zenodo.25549023).",
   "keywords": [
     "audio-dsp",
     "causal-physics",
     "physical-modeling",
+    "acoustic-vectors",
     "ddsp",
     "psychoacoustics",
     "rust",
-    "source-separation-reconstruction",
-    "artist-sovereignty",
-    "accessibility"
+    "audio-restoration",
+    "artist-sovereignty"
   ],
   "related_identifiers": [
     {
-      "identifier": "10.48550/arXiv.2001.04643",
-      "relation": "references",
+      "identifier": "10.5281/zenodo.25549024",
+      "relation": "isSupplementedBy",
       "scheme": "doi",
-      "resource_type": "publication-article"
+      "resource_type": "publication-technicalnote"
     },
     {
-      "identifier": "10.48550/arXiv.1912.10292",
+      "identifier": "10.5281/zenodo.25549023",
+      "relation": "isSupplementedBy",
+      "scheme": "doi",
+      "resource_type": "publication-technicalnote"
+    },
+    {
+      "identifier": "10.48550/arXiv.2001.04643",
       "relation": "references",
       "scheme": "doi",
       "resource_type": "publication-article"
@@ -49,12 +55,6 @@
     },
     {
       "identifier": "10.1109/89.279283",
-      "relation": "references",
-      "scheme": "doi",
-      "resource_type": "publication-article"
-    },
-    {
-      "identifier": "10.1109/TASL.2011.2168211",
       "relation": "references",
       "scheme": "doi",
       "resource_type": "publication-article"

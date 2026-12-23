@@ -1,11 +1,15 @@
 {
   "schema_version": 1,
-  "active_block": "REPORT_EXPORT_TECHNICAL_REPORT_TRANSLATION_BENCH_AND_INSTRUMENTS_HARDENED_AND_VERIFIED",
-  "updated_at": "2026-12-23T09:08:15+00:00",
+  "active_block": "V1_CONVERGENCE_RATCHET_ALPHAEVOLVE_GATE_AND_WHITEPAPER_LAWS_1_TO_30",
+  "v1_convergence_status": "ACTIVE_RATCHET_IN_PROGRESS",
+  "zenodo_whitepaper_doi": "10.5281/zenodo.25549024",
+  "zenodo_concept_doi": "10.5281/zenodo.25549023",
+  "updated_at": "2026-12-23T10:07:00+00:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
     "math_spec": "docs/MATH_SPEC.md",
+    "unified_whitepaper": "WHITEPAPER.md",
     "canonical_repository_url": "https://github.com/trip3980/spectracraft",
     "first_party_license": "LicenseRef-MITNC-1.0",
     "first_party_license_upstream": "https://github.com/the-shop/mitnc",
@@ -74,9 +78,169 @@
     ],
     "source_manifest_path": "spectracraft-mono/SOURCE-SHA256.json",
     "source_manifest_entries": 62,
-    "source_manifest_sha256": "c8ee0f22688d5aff33e22d772b748604c16848e5a2511f386dca13008d386cb4",
+    "source_manifest_sha256": "b6a8b11c94cfbd507744aec4abb3af7e6a52e3c195be927435e9d2a05d8e216b",
+    "whitepaper_sha256": "bf6ea0155232d50984c59db6a175ad7559639360a031420cac813cdc5463cc5c",
     "cargo_lock_sha256": "b0e20dec41c757c8f0d0cd29a27fadc319df70cff7053e2cec36fb232c66bd1a",
     "src_tauri_cargo_lock_sha256": "6e2e3f42c3e640e9169b2ed8b2d770ed2c26fb8574d7768e2f97970a6f58ebd9"
+  },
+  "v1_scope_walls": {
+    "wall_1_single_source_acoustic_vector_core_8k_to_384k": "Single-track pitched mono recording -> Mode A Constructive Vector Re-Bodying (Laws 1-24) and Mode B Zero-Passthrough 3-Exposure HDR Peeling, Monotone Cubic Bezier Strokes, Rosetta-Stone 4th-Order Screened Biharmonic Healing, Idempotent B-Rep Solidification, DaVinci Intermediate Log Sustain Grading, Lock-Free 6-Stem Bus (750-2,400 Hz ear-midrange parity), and Anchor-Locked Zero-Blur Multi-Pass Healing (Laws 25-30) across CATALOG_204.",
+    "wall_2_indestructible_project_and_session_spine": "Atomic craft-atomic .scproj save/reload (dry.wav, anchor_dry.wav, optional unmixed_basis_dry.wav with SHA-256 verification), 64-step COW Undo/Redo, unmixed_vector_basis_dry isolation from slider mixes, collision-free P1..P8 pins, and deterministic worker cancellation/teardown.",
+    "wall_3_cross_platform_ci_green_and_subnormal_safe_live_bus": "< 1% single-core CPU zero-allocation real-time stem callback (< 5.4 ms slider latency), recursive feedback subnormal flush (|x| < 1.0e-15 -> 0.0), zero non-test .unwrap()/.expect(), and 10/10 GitHub Actions workflows green including Sole Native GPUI Desktop strict -D warnings Clippy across Linux, Windows, and macOS.",
+    "wall_4_human_listening_convergence": "Never mark v18_human_listening as PASS autonomously; converge cleanly to CONVERGED_READY_FOR_HUMAN_LISTENING once all 9 v1_audit_ratchet seams verify green.",
+    "v2_deferred": [
+      "multitrack_daw_timeline_mixer",
+      "blind_unpitched_drum_separation",
+      "polyphonic_sheet_music_engraving",
+      "external_vst3_au_sdk_binaries"
+    ]
+  },
+  "breakthrough_candidates_awaiting_ear_audit": [],
+  "v1_audit_ratchet": {
+    "seam_01_hdr_peeler_resonator_subnormals": {
+      "files": [
+        "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs"
+      ],
+      "verified_sha256_map": {
+        "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs": "4431e7a2b1d2f4b638a660af60f230bcf2beaa0f945eb75a0aed559d3ebc8a0a"
+      },
+      "proof_test_symbols": [
+        "book_priors::hdr_solid_pipeline::tests::subnormal_silence_decay_384khz_and_four_distribution_passivity_hold",
+        "book_priors::hdr_solid_pipeline::tests::one_sample_nan_and_8khz_early_dropout_inputs_stay_finite_and_matched_len",
+        "book_priors::hdr_solid_pipeline::tests::cached_stems_len_and_rustfft_peeler_preserve_dense_128_wave_chord_overtones",
+        "book_priors::hdr_solid_pipeline::tests::palm_mute_damper_eliminates_semitone_clashes_and_silences_tail_passively"
+      ],
+      "mutation_kill_verified": "PassiveMonoSympatheticBody::from_prior_and_tuning sample_rate.clamp(8_000, 384_000) -> 192_000 killed by subnormal_silence_decay_384khz_and_four_distribution_passivity_hold",
+      "passes": true
+    },
+    "seam_02_anchor_touchup_and_string_state": {
+      "files": [
+        "crates/sc-reperform/src/region_edit.rs",
+        "crates/sc-reperform/src/string_state.rs",
+        "crates/sc-reperform/src/vector_bezier.rs"
+      ],
+      "verified_sha256_map": {
+        "crates/sc-reperform/src/region_edit.rs": "1a6a5234bde8466770d5417138a1e5459a5c4563b258dd3fb7f44f00edeadca8",
+        "crates/sc-reperform/src/string_state.rs": "b8c7df33d2358ed18836d5b88b522e19d4cdbb99a021f587d5c49dd4108ab165",
+        "crates/sc-reperform/src/vector_bezier.rs": "9a8b08813a772f5663cca7c834838fb853ecd3332d4eed3f7e9f8f371c1bfb9e"
+      },
+      "proof_test_symbols": [
+        "region_edit::tests::anchor_locked_touchup_rejects_short_or_non_finite_and_clamps_high_marquee_at_8khz",
+        "string_state::tests::non_positive_tiny_and_nan_sample_rates_never_panic_or_emit_nan",
+        "vector_bezier::tests::eval_at_inverts_non_uniform_bezier_handle_x_coordinates_accurately"
+      ],
+      "passes": true
+    },
+    "seam_03_session_dst_undo_scproj": {
+      "files": [
+        "spectracraft-mono/src/app_session.rs",
+        "spectracraft-mono/src/session_ledger.rs"
+      ],
+      "verified_sha256_map": {
+        "spectracraft-mono/src/app_session.rs": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
+        "spectracraft-mono/src/session_ledger.rs": "bd65ca271b1d04f2054511b57043520fcf12e6bd3de0341991de3d2d609b7775"
+      },
+      "proof_test_symbols": [
+        "app_session::project_transaction_tests::dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip",
+        "app_session::project_transaction_tests::scproj_roundtrip_preserves_unmixed_pinned_spine_and_undo_redo_across_slider_mix",
+        "app_session::project_transaction_tests::apply_loaded_project_rejects_non_finite_selection_marquee_and_draft_without_mutation",
+        "app_session::project_transaction_tests::touchup_and_pin_delete_after_100pct_fullness_slider_preserve_unmixed_spine_without_double_baking"
+      ],
+      "mutation_kill_verified": "AppSession::publish_region_edit_result guard.expected_parent_id != expected_parent bypass killed by dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip (also fixed 1-ULP f32 delta mantissa loss in delete_vector_region_pin)",
+      "passes": true
+    },
+    "seam_04_plugin_ffi_and_daw_bridge": {
+      "files": [
+        "spectracraft-mono/src/plugin_host.rs",
+        "spectracraft-mono/src/daw_bridge.rs"
+      ],
+      "verified_sha256_map": {
+        "spectracraft-mono/src/plugin_host.rs": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
+        "spectracraft-mono/src/daw_bridge.rs": "11c3257cbc6e0e55c932219c9c0ca694479993fbeca54531ec8803486f53cd27"
+      },
+      "proof_test_symbols": [
+        "plugin_host::tests::ffi_rejects_misaligned_pointers_with_invalid_arg",
+        "plugin_host::tests::unnamed_vector_touchup_pins_avoid_id_collisions_after_delete",
+        "daw_bridge::tests::non_finite_markers_serialize_safely_in_daw_adapters"
+      ],
+      "passes": true
+    },
+    "seam_05_blind_report_pdf_and_translation": {
+      "files": [
+        "spectracraft-mono/src/report_export.rs",
+        "spectracraft-mono/src/technical_report.rs",
+        "spectracraft-mono/src/translation_layer.rs"
+      ],
+      "verified_sha256_map": {
+        "spectracraft-mono/src/report_export.rs": "13d5b3db036a6dc00a1e767e9d5f2fd6196909b1be248d2fb8a0581945a123f8",
+        "spectracraft-mono/src/technical_report.rs": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
+        "spectracraft-mono/src/translation_layer.rs": "35cd8e09486c9bb3d472c8ae6dccdd87af6ee7e10ae0ee39714882821a5da5a0"
+      },
+      "proof_test_symbols": [
+        "report_export::tests::export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens",
+        "technical_report::tests::technical_report_handles_high_rates_and_isolated_nan_samples_without_panic_or_nan_cepstrum",
+        "translation_layer::tests::short_buffers_and_non_finite_hop_never_panic_in_translation_layer"
+      ],
+      "passes": true
+    },
+    "seam_06_worker_jobs_pipeline_cancellation": {
+      "files": [
+        "spectracraft-mono/src/app_jobs.rs",
+        "spectracraft-mono/src/pipeline.rs",
+        "spectracraft-mono/src/platform.rs"
+      ],
+      "verified_sha256_map": {
+        "spectracraft-mono/src/app_jobs.rs": "UNVERIFIED",
+        "spectracraft-mono/src/pipeline.rs": "UNVERIFIED",
+        "spectracraft-mono/src/platform.rs": "UNVERIFIED"
+      },
+      "proof_test_symbols": [],
+      "passes": false
+    },
+    "seam_07_stage1_reperform_cues_and_harmonic": {
+      "files": [
+        "spectracraft-mono/src/reperform.rs",
+        "spectracraft-mono/src/cue_passes.rs",
+        "spectracraft-mono/src/harmonic.rs"
+      ],
+      "verified_sha256_map": {
+        "spectracraft-mono/src/reperform.rs": "UNVERIFIED",
+        "spectracraft-mono/src/cue_passes.rs": "UNVERIFIED",
+        "spectracraft-mono/src/harmonic.rs": "UNVERIFIED"
+      },
+      "proof_test_symbols": [],
+      "passes": false
+    },
+    "seam_08_studio_pipeline_and_room_acoustics": {
+      "files": [
+        "crates/sc-instruments/src/book_priors/studio_pipeline.rs",
+        "crates/sc-instruments/src/acoustics_physics.rs",
+        "crates/sc-instruments/src/studio_catalog.rs"
+      ],
+      "verified_sha256_map": {
+        "crates/sc-instruments/src/book_priors/studio_pipeline.rs": "UNVERIFIED",
+        "crates/sc-instruments/src/acoustics_physics.rs": "UNVERIFIED",
+        "crates/sc-instruments/src/studio_catalog.rs": "UNVERIFIED"
+      },
+      "proof_test_symbols": [],
+      "passes": false
+    },
+    "seam_09_gpui_canvas_transport_bridge_help": {
+      "files": [
+        "apps/spectracraft-gpui/src/audio_canvas.rs",
+        "apps/spectracraft-gpui/src/transport.rs",
+        "apps/spectracraft-gpui/src/bridge.rs",
+        "apps/spectracraft-gpui/src/help_about.rs"
+      ],
+      "verified_sha256_map": {
+        "apps/spectracraft-gpui/src/audio_canvas.rs": "UNVERIFIED",
+        "apps/spectracraft-gpui/src/transport.rs": "UNVERIFIED",
+        "apps/spectracraft-gpui/src/bridge.rs": "UNVERIFIED",
+        "apps/spectracraft-gpui/src/help_about.rs": "UNVERIFIED"
+      },
+      "proof_test_symbols": [],
+      "passes": false
+    }
   },
   "workspace_topology": {
     "workspace_members": [
@@ -123,8 +287,8 @@
         "reexported_from_spectracraft_mono": true
       },
       "crates/sc-instruments": {
-        "lines": 12892,
-        "unit_tests_passed": 55,
+        "lines": 12966,
+        "unit_tests_passed": 56,
         "authoritative_physical_prior_engine": "sc_instruments::book_priors (CATALOG_204 + solvers.rs + hdr_solid_pipeline.rs + studio_pipeline.rs + bridge_legacy_studio_source)",
         "pure_mono_hdr_solid_engine": "sc_instruments::book_priors::hdr_solid_pipeline (AcousticHdrSolidPipeline, CachedHdrVectorStems, RealtimeSliderParams, SoloVectorStem, VisualBloomEnvelopePyramid, sanitize_open_string_tuning_hz, PassiveMonoSympatheticBody::tick_mono_with_palm_mute)",
         "three_stage_studio_pipeline": "sc_instruments::book_priors::studio_pipeline (Way-IN analyze_way_in_decoloration + Way-OUT render_way_out_three_stage_studio with optional hdr_solid_grading hook)",
@@ -185,7 +349,9 @@
     "Hardened `.scproj` persistence and zero-suppression Clippy parity: (1) merged identical `guitar_combo`/`guitar_cab` and `bass_combo`/`bass_cabinet` assertions in `crates/sc-instruments/src/book_priors/catalog_204.rs` so strict `cargo clippy -D warnings` passes with zero CLI suppressions across `sc-core`, `sc-reperform`, `sc-instruments`, `spectracraft-mono`, and `spectracraft-causal-lab`; (2) persisted optional `unmixed_basis_dry.wav` + `unmixed_vector_basis_dry_pcm_sha256` inside `.scproj` bundles (`NativeProjectManifest`, `NativeProjectSaveSpec`, `LoadedNativeProject`, `build_project_save_spec`, `apply_loaded_project`) when touch-up pins and active real-time slider mixes diverge from both `dry.wav` and `anchor_dry.wav`, and tracked `unmixed_vector_basis_dry` in `SessionSnapshot::eq` and `SessionHistory::unique_audio_usage` (`scproj_roundtrip_preserves_unmixed_pinned_spine_and_undo_redo_across_slider_mix`).",
     "Hardened edge-case safety and state validation across `sc-reperform`, `sc-instruments`, and `spectracraft-mono`: (1) `apply_anchor_locked_vector_touchup` now rejects `< 4`-sample or non-finite buffers/parameters before indexing and clamps marquee bands cleanly at low sample rates (`anchor_locked_touchup_rejects_short_or_non_finite_and_clamps_high_marquee_at_8khz`); (2) `string_state.rs` (`per_sample_losses`, `StringState::tick_cached`, `decay_only`, `BandpassBiquad::new`, `Mode`) guards non-positive, tiny, and non-finite sample rates/frequencies (`non_positive_tiny_and_nan_sample_rates_never_panic_or_emit_nan`); (3) `hdr_solid_pipeline.rs` aligns dropout-healing phase when `t_l < 0` and clamps `valid_hi_hz` safely for 8 kHz inputs (`one_sample_nan_and_8khz_early_dropout_inputs_stay_finite_and_matched_len`); (4) `AppSession::apply_loaded_project` shares `validate_preset_selection_and_region_draft` with `apply_preset_file` to reject non-finite `selection`/`marquee_hz`/`region_edit_draft` fields before mutating session state (`apply_loaded_project_rejects_non_finite_selection_marquee_and_draft_without_mutation`).",
     "Hardened FFI alignment, pin IDs, bandpass math, DAW marker export, and ablation NaN checks in `spectracraft-mono`: (1) `plugin_host.rs` assigns monotonic collision-free fallback `pin-{n}` IDs in `apply_vector_touchup_pin` (`unnamed_vector_touchup_pins_avoid_id_collisions_after_delete`) and enforces `.is_aligned()` checks on raw pointers across all `extern \"C\"` FFI entry points (`ffi_rejects_misaligned_pointers_with_invalid_arg`); (2) `app_session.rs` guards `apply_zero_phase_rbj_bandpass` against non-finite frequencies, `rate < 100`, and `sinh` overflow (`apply_zero_phase_rbj_bandpass_stays_finite_on_non_finite_and_tiny_rates`), and normalizes pin span bounds and finiteness in `delete_vector_region_pin`; (3) `daw_bridge.rs` shares `clamp_marker_seconds` across `format_hms_ms`, `sec_to_samples`, Adobe Audition TSV, Logic Pro JSON, and Generic DAW CSV plus guards `ctx.sample_rate.max(1)` (`non_finite_markers_serialize_safely_in_daw_adapters`); (4) `cue_passes.rs` fails closed on non-finite differences in the shared-phase ablation sum verification.",
-    "Hardened PDF report export, technical report cepstrum bounds, translation layer, benchmark resampler, harmonic window selection, multi-pitch qualification, and `sc-instruments` rig/biquad safety: (1) `report_export.rs` sanitizes non-finite plot/spectrogram values and enforces `>= 1x1` PDF image XObject dimensions (`export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens`); (2) `technical_report.rs` guards `probe_narrowband_tone_db`, clamps `q_lo` to prevent high-rate `q_lo + 4` clamp inversion, and sanitizes isolated `NaN` samples before `cep_fwd.process` (`technical_report_handles_high_rates_and_isolated_nan_samples_without_panic_or_nan_cepstrum`); (3) `translation_layer.rs` checks `input.len() < 512` before clamping in `detect_mains_hum_hz` and sanitizes `hop_s` in `extract_spectral_envelope_trajectory` (`short_buffers_and_non_finite_hop_never_panic_in_translation_layer`); (4) `bench.rs`, `measured_harmonics.rs`, and `source_qualification.rs` guard zero sample rates, non-finite hints/frames, and `< 16`-bin spectral sorting; (5) `studio_catalog.rs::StudioRig::clamp_all` heals non-finite `source_offset_m` and `acoustics_physics.rs` guards `Biquad2` + `ModalBodyResonator::for_source` against tiny or non-finite sample rates."
+    "Hardened PDF report export, technical report cepstrum bounds, translation layer, benchmark resampler, harmonic window selection, multi-pitch qualification, and `sc-instruments` rig/biquad safety: (1) `report_export.rs` sanitizes non-finite plot/spectrogram values and enforces `>= 1x1` PDF image XObject dimensions (`export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens`); (2) `technical_report.rs` guards `probe_narrowband_tone_db`, clamps `q_lo` to prevent high-rate `q_lo + 4` clamp inversion, and sanitizes isolated `NaN` samples before `cep_fwd.process` (`technical_report_handles_high_rates_and_isolated_nan_samples_without_panic_or_nan_cepstrum`); (3) `translation_layer.rs` checks `input.len() < 512` before clamping in `detect_mains_hum_hz` and sanitizes `hop_s` in `extract_spectral_envelope_trajectory` (`short_buffers_and_non_finite_hop_never_panic_in_translation_layer`); (4) `bench.rs`, `measured_harmonics.rs`, and `source_qualification.rs` guard zero sample rates, non-finite hints/frames, and `< 16`-bin spectral sorting; (5) `studio_catalog.rs::StudioRig::clamp_all` heals non-finite `source_offset_m` and `acoustics_physics.rs` guards `Biquad2` + `ModalBodyResonator::for_source` against tiny or non-finite sample rates.",
+    "Prepared repository for GitHub sync (`https://github.com/trip3980/spectracraft`, `LicenseRef-MITNC-1.0`): deleted leftover AI Studio scratch prompt attachments under `public/assets/aistudio/`, aligned GPUI `--manifest-path apps/spectracraft-gpui/Cargo.toml` commands and 22-parameter `PLUGIN_PARAMS` counts across `README.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/GPUI_INTEGRATION.md`, and `PLUGIN_ARCHITECTURE.md`, and verified zero secrets/binaries/Python scripts, `SOURCE-SHA256.json` 62/62 parity, and research doc integrity.",
+    "Completed Version 1.0 Convergence Foundation, SHA-256 Audit Ratchet, AlphaEvolve Cascade Gate, Embedded Unified White Paper (Laws 1-30), and GPUI Clippy Green Fix: (1) resolved all GPUI `clippy::manual_range_contains` and `clippy::useless_vec` lints in `apps/spectracraft-gpui/src/audio_canvas.rs` and `app.rs`; (2) added `flush_subnormal_f64` (`|x| < 1.0e-15 -> 0.0`) across `PassiveMonoSympatheticBody`, `BiquadBandFilter`, and `SchroederAllpassDiffuser` and lifted sample-rate ceiling to `384_000 Hz` (`subnormal_silence_decay_384khz_and_four_distribution_passivity_hold`, mutation-killed); (3) added 16-seed SplitMix64 Deterministic Simulation Test (`dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip`, mutation-killed) and fixed a real 1-ULP `f32` subtraction mantissa loss in `AppSession::delete_vector_region_pin`; (4) added Two-Lane `AlphaEvolve` + `KernelBench-Verified` 4-Stage Cascade Evaluator (`research/spectracraft-causal-lab/src/evolve_gate.rs`, 57/57 Track B tests passing); (5) embedded Unified Technical White Paper (`Laws 1-30`, Zenodo DOI `10.5281/zenodo.25549024`) byte-for-byte in `WHITEPAPER.md`, `docs/WHITEPAPER.md`, and GPUI Help Tab 6 (`HelpAboutTab::TechnicalWhitePaper`); (6) upgraded `.agents/AGENTS.md` (Rules 1-11), `GEMINI.md`, `.zenodo.json`, `CITATION.cff`, `README.md`, `ACOUSTIC_RESEARCH_CHARTER.md`, `EXPERIMENT_REGISTRY.json`, and 9-seam `v1_audit_ratchet` in `STATE.json`."
   ],
   "orthogonal_verification": {
     "deterministic_repeatability": {
@@ -196,10 +362,10 @@
       "cargo_clippy_all_4_workspace_crates_plus_track_b": "PASS",
       "spectracraft_qa_verify_blind_bundle_replay_mode_0700": "PASS",
       "plugin_host_ffi_daw_bridge_and_source_qualification_tests_24_of_24": "PASS",
-      "track_b_causal_lab_tests_53_of_53": "PASS",
+      "track_b_causal_lab_tests_53_of_53": "PASS (57/57 with evolve_gate 4-stage cascade suite)",
       "repeat_baseline_8_verified_protected_slots": "PASS",
       "csb_s6_room_miked_template_status": "pending_not_verified (NOT_RUN)",
-      "gpui_ci_rustfft_peeler_400_wave_and_unmixed_spine_hotfix": "PASS (spectracraft-mono lib 186/186 + all 16 integration targets 92/92 passed + 1 manual-WAV ignore; sc-core 6/6, sc-reperform 20/20, sc-instruments 55/55, spectracraft-causal-lab 53/53; 0 clippy warnings with zero -A suppressions across all workspace crates & spectracraft-causal-lab; cargo fmt, rustfmt 2024, & rustfmt 2021 PASS; spectracraft-qa verify-blind-bundle-replay/audit-hdr-solid/audit-vector-layer/repeat-baseline & causal-lab-cli community-benchmark PASS; SOURCE-SHA256 62/62; 0 .py/.ipynb; 4,782 MiB free RAM)"
+      "gpui_ci_rustfft_peeler_400_wave_and_unmixed_spine_hotfix": "PASS (spectracraft-mono lib 187/187 incl. 16-seed DST + mutation-kill; sc-core 6/6, sc-reperform 20/20, sc-instruments 56/56 incl. 384 kHz subnormal decay + mutation-kill, spectracraft-causal-lab 57/57 incl. evolve_gate; 0 clippy warnings; cargo fmt & rustfmt 2024/2021 PASS; SOURCE-SHA256 62/62; 0 .py/.ipynb; 4,782 MiB free RAM)"
     },
     "acoustic_accuracy": {
       "causal_lab_cli_community_benchmark_6_of_6_discoveries": "PASS",

@@ -3773,16 +3773,16 @@ impl AppSession {
         }
 
         let rate = cur_basis.sample_rate;
+        let fs_clamped = f64::from(rate.clamp(8_000, 192_000));
         let n = cur_basis.frames;
-        let i0 = ((pin.start_s.min(pin.end_s).max(0.0) * f64::from(rate)).round() as usize).min(n);
-        let i1 =
-            ((pin.end_s.max(pin.start_s).max(0.0) * f64::from(rate)).round() as usize).clamp(i0, n);
-        if i1 <= i0 {
+        if n < 4 {
             return Err("Pin span maps to zero audio frames".to_owned());
         }
+        let pin_0 = pin.start_s.min(pin.end_s).max(0.0);
+        let pin_1 = pin.end_s.max(pin.start_s).max(pin_0 + 0.002);
+        let i0 = ((pin_0 * fs_clamped).round() as usize).min(n - 2);
+        let i1 = ((pin_1 * fs_clamped).round() as usize).clamp(i0 + 2, n);
 
-        let pin_0 = pin.start_s.min(pin.end_s);
-        let pin_1 = pin.end_s.max(pin.start_s);
         let other_pin_overlaps_time =
             self.vector_region_pins
                 .iter()
@@ -3791,41 +3791,41 @@ impl AppSession {
                     if idx == pin_idx {
                         return false;
                     }
-                    let o0 = other.start_s.min(other.end_s);
-                    let o1 = other.end_s.max(other.start_s);
+                    let o0 = other.start_s.min(other.end_s).max(0.0);
+                    let o1 = other.end_s.max(other.start_s).max(o0 + 0.002);
                     o1.min(pin_1) > o0.max(pin_0)
                 });
 
         let mut restored = cur_basis.samples.to_vec();
-        let seg_len = i1 - i0;
-        let xfade = if other_pin_overlaps_time {
-            ((0.012 * f64::from(rate)).round() as usize).min(seg_len / 3)
+        if !other_pin_overlaps_time {
+            restored[i0..i1].copy_from_slice(&anchor.samples[i0..i1]);
         } else {
-            0
-        };
-        let raw_delta: Vec<f32> = (i0..i1)
-            .map(|k| anchor.samples[k] - cur_basis.samples[k])
-            .collect();
-        let eff_delta = match (other_pin_overlaps_time, pin.min_hz, pin.max_hz) {
-            (true, Some(flo), Some(fhi)) if flo.is_finite() && fhi.is_finite() && fhi > flo => {
-                apply_zero_phase_rbj_bandpass(&raw_delta, rate, flo, fhi)
-            }
-            _ => raw_delta,
-        };
+            let seg_len = i1 - i0;
+            let xfade = ((0.012 * f64::from(rate)).round() as usize).min(seg_len / 3);
+            let raw_delta: Vec<f32> = (i0..i1)
+                .map(|k| (f64::from(anchor.samples[k]) - f64::from(cur_basis.samples[k])) as f32)
+                .collect();
+            let eff_delta = match (pin.min_hz, pin.max_hz) {
+                (Some(flo), Some(fhi)) if flo.is_finite() && fhi.is_finite() && fhi > flo => {
+                    apply_zero_phase_rbj_bandpass(&raw_delta, rate, flo, fhi)
+                }
+                _ => raw_delta,
+            };
 
-        for (local_idx, &d) in eff_delta.iter().enumerate() {
-            let mut w = 1.0_f64;
-            if xfade > 0 && i0 > 0 && local_idx < xfade {
-                let phase = std::f64::consts::PI * (local_idx as f64) / (xfade as f64);
-                w *= 0.5 * (1.0 - phase.cos());
+            for (local_idx, &d) in eff_delta.iter().enumerate() {
+                let mut w = 1.0_f64;
+                if xfade > 0 && i0 > 0 && local_idx < xfade {
+                    let phase = std::f64::consts::PI * (local_idx as f64) / (xfade as f64);
+                    w *= 0.5 * (1.0 - phase.cos());
+                }
+                if xfade > 0 && i1 < n && local_idx >= seg_len - xfade {
+                    let rem = (seg_len - 1).saturating_sub(local_idx);
+                    let phase = std::f64::consts::PI * (rem as f64) / (xfade as f64);
+                    w *= 0.5 * (1.0 - phase.cos());
+                }
+                restored[i0 + local_idx] =
+                    (f64::from(cur_basis.samples[i0 + local_idx]) + w * f64::from(d)) as f32;
             }
-            if xfade > 0 && i1 < n && local_idx >= seg_len - xfade {
-                let rem = (seg_len - 1).saturating_sub(local_idx);
-                let phase = std::f64::consts::PI * (rem as f64) / (xfade as f64);
-                w *= 0.5 * (1.0 - phase.cos());
-            }
-            restored[i0 + local_idx] =
-                (f64::from(cur_basis.samples[i0 + local_idx]) + w * f64::from(d)) as f32;
         }
 
         let cfg_digest =
@@ -6927,5 +6927,286 @@ mod project_transaction_tests {
         let normal = apply_zero_phase_rbj_bandpass(&sig, 48_000, 100.0, 2_000.0);
         assert_eq!(normal.len(), sig.len());
         assert!(normal.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip() {
+        // Deterministic SplitMix64 PRNG driving interleaved UI & worker state transitions
+        // without OS thread sleeps (TigerBeetle / Polar Signals DST discipline).
+        fn next_u64(state: &mut u64) -> u64 {
+            *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut z = *state;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^ (z >> 31)
+        }
+
+        let sr = 48_000_u32;
+        let frames = 4_800_usize; // 100 ms fast deterministic buffer
+        let base_samples: Vec<f32> = (0..frames)
+            .map(|n| {
+                let t = (n as f32) / (sr as f32);
+                let env = (-3.5 * t).exp();
+                env * (0.35 * (std::f32::consts::TAU * 220.0 * t).sin()
+                    + 0.14 * (std::f32::consts::TAU * 440.0 * t).sin()
+                    + 0.06 * (std::f32::consts::TAU * 660.0 * t).sin())
+            })
+            .collect();
+
+        // Precompute Stage-1 cues, regenerated dry take, and warm HDR stems once for sub-100ms 16-seed execution.
+        let template_session = AppSession::new(9_000);
+        let base_perf =
+            reperform::analyze_guitar(&base_samples, sr).expect("analyze synthetic guitar");
+        let base_dry_pcm = base_perf
+            .synthesize_dry_for_source_with_voicing(
+                template_session.current_source_entry(),
+                &template_session.voicing,
+            )
+            .expect("synthesize Stage 1 dry");
+        let base_prior = template_session.resolved_book_prior();
+        let precomputed_stems = Arc::new(
+            crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                &base_dry_pcm,
+                sr,
+                base_prior,
+                &[],
+                &template_session.hdr_solid_controls,
+            ),
+        );
+
+        for seed in 1_u64..=16_u64 {
+            let mut rng = seed.wrapping_mul(0xD1B5_4A32_D192_ED03);
+            let mut session = AppSession::new(9_000 + seed);
+            let src_art = AudioArtifact::new_mono(
+                1,
+                AudioOrigin::OriginalSource,
+                sr,
+                base_samples.clone(),
+                None,
+                "dst-src".to_owned(),
+            )
+            .expect("valid synthetic import");
+            session.load_source_artifact(
+                PathBuf::from("dst_guitar.wav"),
+                "dst_guitar.wav".to_owned(),
+                src_art,
+            );
+            let dry_req = session.begin_dry_request().expect("begin dry request");
+            let anchor_art = session
+                .publish_dry_result(&dry_req.guard, base_perf.clone(), base_dry_pcm.clone())
+                .expect("publish dry regeneration");
+            assert!(session.publish_prewarmed_vector_stems(
+                anchor_art.id,
+                &anchor_art.sha256,
+                precomputed_stems.clone(),
+            ));
+
+            let initial_anchor_sha = session
+                .locked_vector_anchor_dry
+                .as_ref()
+                .map(|a| a.sha256.clone())
+                .expect("locked anchor present");
+
+            for step in 0..24_usize {
+                let op = (next_u64(&mut rng) % 7) as usize;
+                match op {
+                    0 => {
+                        // Slider scrub + commit must NEVER mutate locked_vector_anchor_dry or unmixed_vector_basis_dry.
+                        if let Some((basis_art, _, _)) = session.prewarm_vector_stems_spec() {
+                            if basis_art.sha256 == anchor_art.sha256 {
+                                let _ = session.publish_prewarmed_vector_stems(
+                                    basis_art.id,
+                                    &basis_art.sha256,
+                                    precomputed_stems.clone(),
+                                );
+                            }
+                        }
+                        let pre_unmixed_sha = session
+                            .unmixed_vector_basis_dry
+                            .as_ref()
+                            .map(|a| a.sha256.clone());
+                        let mut sliders = session.realtime_sliders();
+                        sliders.fullness_and_depth_0_to_1 =
+                            ((next_u64(&mut rng) % 101) as f64) * 0.01;
+                        sliders.pluck_clarity_0_to_1 = ((next_u64(&mut rng) % 101) as f64) * 0.01;
+                        session.begin_realtime_slider_gesture();
+                        let _ = session.scrub_realtime_sliders_live(sliders);
+                        let _ = session.commit_realtime_slider_gesture();
+                        assert_eq!(
+                            session
+                                .unmixed_vector_basis_dry
+                                .as_ref()
+                                .map(|a| a.sha256.clone()),
+                            pre_unmixed_sha,
+                            "seed={seed} step={step}: slider scrub mutated unmixed vector spine"
+                        );
+                    }
+                    1 => {
+                        // Selection + anchor-locked pin creation & immediate pin deletion roundtrip when 0 prior pins exist.
+                        let had_zero_pins = session.vector_region_pins().is_empty();
+                        let pre_unmixed_sha = session
+                            .unmixed_vector_basis_dry
+                            .as_ref()
+                            .map(|a| a.sha256.clone());
+                        session.set_selection(Some([0.020, 0.055]));
+                        session.set_marquee_hz(Some([180.0, 2_400.0]));
+                        session.region_edit_draft.action = RegionFixAction::TightenTail;
+                        session.region_edit_draft.strength = 0.65;
+                        if let Ok(req) = session.begin_region_edit_request() {
+                            if let Some(anchor_pcm) = req.anchor_dry_samples.as_ref() {
+                                if let Ok(reg_out) =
+                                    crate::region_edit::apply_anchor_locked_vector_touchup(
+                                        anchor_pcm,
+                                        &req.dry_samples,
+                                        req.performance.rate(),
+                                        &req.edit,
+                                    )
+                                {
+                                    let _ = session.publish_region_edit_result(&req.guard, reg_out);
+                                    if had_zero_pins && session.vector_region_pins().len() == 1 {
+                                        let pid = session.vector_region_pins()[0].pin_id.clone();
+                                        assert!(session.delete_vector_region_pin(&pid).is_ok());
+                                        assert_eq!(
+                                            session
+                                                .unmixed_vector_basis_dry
+                                                .as_ref()
+                                                .map(|a| a.sha256.clone()),
+                                            pre_unmixed_sha,
+                                            "seed={seed} step={step}: deleting sole pin failed bit-identical unmixed restoration"
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    2 => {
+                        // Stale out-of-order worker completion with mismatched parent ArtifactId must be rejected cleanly.
+                        session.set_selection(Some([0.015, 0.045]));
+                        session.region_edit_draft.action = RegionFixAction::HealGlitch;
+                        if let Ok(req) = session.begin_region_edit_request() {
+                            let pre_dry_sha = session.dry.as_ref().map(|d| d.sha256.clone());
+                            let mut stale_guard = req.guard.clone();
+                            stale_guard.expected_parent_id = Some(999_999_999_u64);
+                            let fake_out = RegionEditOutput {
+                                edited_dry: vec![0.0_f32; frames],
+                                before_slice: Vec::new(),
+                                after_slice: Vec::new(),
+                                start_sample: 720,
+                                end_sample: 2_160,
+                                crossfade_samples: 576,
+                                affected_notes: 0,
+                                effective_action: RegionFixAction::HealGlitch,
+                                unresolved_note: None,
+                                outside_bit_identical: true,
+                            };
+                            let accepted =
+                                session.publish_region_edit_result(&stale_guard, fake_out);
+                            assert!(
+                                matches!(
+                                    accepted,
+                                    Err(StaleCompletionError::ParentMismatch { .. })
+                                ),
+                                "seed={seed} step={step}: stale parent ID must not overwrite dry"
+                            );
+                            assert_eq!(session.dry.as_ref().map(|d| d.sha256.clone()), pre_dry_sha);
+                        }
+                    }
+                    3 => {
+                        // Coalesced Bezier pitch knot edit must preserve time-monotonicity and locked anchor invariance.
+                        let target_hz = 205.0 + ((next_u64(&mut rng) % 45) as f64);
+                        session.begin_bezier_knot_gesture();
+                        let _ = session.update_note_bezier_pitch_knot_hz(0, 0, target_hz, false);
+                        let _ = session.commit_bezier_knot_gesture();
+                    }
+                    4 => {
+                        let _ = session.undo();
+                    }
+                    5 => {
+                        let _ = session.redo();
+                    }
+                    _ => {
+                        // Non-finite selection/marquee fuzz inputs must clamp or reject without NaN leak.
+                        session.set_selection(Some([f64::NAN, 0.05]));
+                        session.set_marquee_hz(Some([120.0, f64::INFINITY]));
+                        if let Some(sel) = session.selection {
+                            assert!(sel[0].is_finite() && sel[1].is_finite());
+                        }
+                        if let Some(mq) = session.marquee_hz {
+                            assert!(mq[0].is_finite() && mq[1].is_finite());
+                        }
+                    }
+                }
+
+                // Global post-step invariant: whenever Stage-1 dry is active, locked anchor never drifts and
+                // all dry samples remain finite; if Undo walked back before Stage-1 regeneration, anchor/basis/pins clear cleanly.
+                if let Some(dry) = &session.dry {
+                    assert_eq!(
+                        session
+                            .locked_vector_anchor_dry
+                            .as_ref()
+                            .map(|a| a.sha256.as_str()),
+                        Some(initial_anchor_sha.as_str()),
+                        "seed={seed} step={step}: locked Stage-1 vector anchor drifted"
+                    );
+                    assert!(
+                        dry.samples.iter().all(|x| x.is_finite()),
+                        "seed={seed} step={step}: non-finite sample entered dry buffer"
+                    );
+                } else {
+                    assert!(
+                        session.locked_vector_anchor_dry.is_none()
+                            && session.unmixed_vector_basis_dry.is_none()
+                            && session.vector_region_pins().is_empty(),
+                        "seed={seed} step={step}: pre-Stage-1 undo left orphaned anchor/basis/pins"
+                    );
+                }
+            }
+
+            // On seed 1, verify atomic .scproj roundtrip preserves locked anchor & unmixed spine.
+            if seed == 1 {
+                if session.dry.is_none() {
+                    let _ = session.redo();
+                }
+                let tmp_proj = std::env::temp_dir().join(format!(
+                    "sc-dst-roundtrip-{}-{}.scproj",
+                    std::process::id(),
+                    seed
+                ));
+                let expected_unmixed_sha = session
+                    .unmixed_vector_basis_dry
+                    .as_ref()
+                    .map(|a| a.sha256.clone());
+                let expected_dry_sha = session.dry.as_ref().map(|a| a.sha256.clone());
+                let save_spec = session
+                    .build_project_save_spec(&tmp_proj)
+                    .expect("build dst .scproj spec");
+                save_spec.write_atomic().expect("atomic dst .scproj write");
+                let loaded =
+                    LoadedNativeProject::read_from_dir(&tmp_proj).expect("read dst .scproj bundle");
+                let mut reloaded = AppSession::new(9_999);
+                reloaded
+                    .apply_loaded_project(loaded)
+                    .expect("apply dst .scproj bundle");
+                assert_eq!(
+                    reloaded
+                        .locked_vector_anchor_dry
+                        .as_ref()
+                        .map(|a| a.sha256.as_str()),
+                    Some(initial_anchor_sha.as_str())
+                );
+                assert_eq!(
+                    reloaded
+                        .unmixed_vector_basis_dry
+                        .as_ref()
+                        .map(|a| a.sha256.clone()),
+                    expected_unmixed_sha
+                );
+                assert_eq!(
+                    reloaded.dry.as_ref().map(|a| a.sha256.clone()),
+                    expected_dry_sha
+                );
+                let _ = std::fs::remove_dir_all(&tmp_proj);
+            }
+        }
     }
 }

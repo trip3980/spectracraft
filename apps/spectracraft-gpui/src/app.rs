@@ -3162,8 +3162,7 @@ impl SpectraCraftGpuiApp {
             split_active,
         );
         let (lane_y, lane_h) = if let Some((cmp_y, cmp_h)) = layout.compare_lane
-            && px_y >= cmp_y
-            && px_y <= cmp_y + cmp_h
+            && (cmp_y..=cmp_y + cmp_h).contains(&px_y)
         {
             (cmp_y, cmp_h)
         } else {
@@ -3203,8 +3202,7 @@ impl SpectraCraftGpuiApp {
         );
         let click_y = f32::from(ev.position.y);
         if let Some((ov_y, ov_h)) = layout.overview_rect
-            && click_y >= ov_y
-            && click_y <= ov_y + ov_h
+            && (ov_y..=ov_y + ov_h).contains(&click_y)
         {
             let full_dur = self
                 .session
@@ -4158,6 +4156,15 @@ impl SpectraCraftGpuiApp {
                         cx,
                         |t, cx| {
                             t.open_help_modal(HelpAboutTab::AboutSpectraCraft, cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-help-whitepaper",
+                        "6. Technical White Paper (Laws 1-30)",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_help_modal(HelpAboutTab::TechnicalWhitePaper, cx);
                         },
                     )),
             };

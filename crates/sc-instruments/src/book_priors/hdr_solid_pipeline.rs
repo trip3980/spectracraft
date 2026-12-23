@@ -27,6 +27,17 @@ const DI_M: f64 = 10.44426855;
 const DI_LIN_CUT: f64 = 0.00262409;
 const DI_LOG_CUT: f64 = 0.02740668;
 
+/// Flushes non-finite values and ultra-quiet recursive subnormal tails (`|x| < 1.0e-15`, `-300 dBFS`)
+/// deterministically to `+0.0` under `#![forbid(unsafe_code)]`, preventing x86 denormal microcode spikes.
+#[inline]
+fn flush_subnormal_f64(x: f64) -> f64 {
+    if x.is_finite() && x.abs() >= 1.0e-15 {
+        x
+    } else {
+        0.0
+    }
+}
+
 /// Four clean musician-facing grading controls for the ArtCraft 3-pane inspector,
 /// paired with the one-click discarded trash-bin solo audition switch.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -309,7 +320,7 @@ impl PassiveMonoSympatheticBody {
         open_string_hz: &[f64],
         depth_0_to_1: f64,
     ) -> Self {
-        let fs = f64::from(sample_rate.clamp(8_000, 192_000));
+        let fs = f64::from(sample_rate.clamp(8_000, 384_000));
         let dt = 1.0 / fs;
         let depth = if depth_0_to_1.is_finite() {
             depth_0_to_1.clamp(0.0, 1.5)
@@ -447,17 +458,17 @@ impl PassiveMonoSympatheticBody {
         let mut out_mono = 0.0_f64;
         for idx in 0..n_tot {
             let v_mid = self.z_scratch[idx] - scale * self.sm_u[idx];
-            self.q[idx] += self.dt * v_mid;
+            self.q[idx] = flush_subnormal_f64(self.q[idx] + self.dt * v_mid);
             let mut v_next = 2.0 * v_mid - self.v[idx];
             v_next *= if idx < self.n_strings {
                 str_mute_atten
             } else {
                 body_mute_atten
             };
-            self.v[idx] = v_next;
+            self.v[idx] = flush_subnormal_f64(v_next);
             out_mono += self.read_w[idx] * self.v[idx];
         }
-        out_mono
+        flush_subnormal_f64(out_mono)
     }
 
     /// Exact discrete Hamiltonian stored energy `H[n] >= 0` in Joules.
@@ -642,14 +653,11 @@ impl BiquadBandFilter {
 
     #[inline]
     fn tick(&mut self, x: f64) -> f64 {
-        let y = self.b0 * x + self.z1;
-        self.z1 = self.b1 * x - self.a1 * y + self.z2;
-        self.z2 = self.b2 * x - self.a2 * y;
-        if y.is_finite() {
-            y
-        } else {
-            0.0
-        }
+        let x_safe = if x.is_finite() { x } else { 0.0 };
+        let y = self.b0 * x_safe + self.z1;
+        self.z1 = flush_subnormal_f64(self.b1 * x_safe - self.a1 * y + self.z2);
+        self.z2 = flush_subnormal_f64(self.b2 * x_safe - self.a2 * y);
+        flush_subnormal_f64(y)
     }
 }
 
@@ -672,19 +680,16 @@ impl SchroederAllpassDiffuser {
 
     #[inline]
     fn tick(&mut self, x: f64) -> f64 {
+        let x_safe = if x.is_finite() { x } else { 0.0 };
         let delayed = self.buf[self.cursor];
-        let v = x + self.gain * delayed;
+        let v = x_safe + self.gain * delayed;
         let y = delayed - self.gain * v;
-        self.buf[self.cursor] = if v.is_finite() { v } else { 0.0 };
+        self.buf[self.cursor] = flush_subnormal_f64(v);
         self.cursor += 1;
         if self.cursor >= self.buf.len() {
             self.cursor = 0;
         }
-        if y.is_finite() {
-            y
-        } else {
-            0.0
-        }
+        flush_subnormal_f64(y)
     }
 }
 
@@ -805,7 +810,7 @@ pub fn peel_gabor_exposure_mono(
 ) -> (Vec<f64>, Vec<Vec<PeeledWaveAtom>>, usize) {
     use rustfft::{num_complex::Complex, FftPlanner};
 
-    let fs = f64::from(sample_rate.clamp(8_000, 192_000));
+    let fs = f64::from(sample_rate.clamp(8_000, 384_000));
     let dt = 1.0 / fs;
     let win_len = (n_win.max(64) / 4) * 4;
     let hop = win_len / 4;
@@ -1079,7 +1084,7 @@ impl AcousticHdrSolidPipeline {
             );
         }
 
-        let fs = f64::from(sample_rate.clamp(8_000, 192_000));
+        let fs = f64::from(sample_rate.clamp(8_000, 384_000));
         let dt = 1.0 / fs;
         let x_in: Vec<f64> = input_mono
             .iter()
@@ -1518,7 +1523,7 @@ impl AcousticHdrSolidPipeline {
             };
         }
 
-        let fs = f64::from(sample_rate.clamp(8_000, 192_000));
+        let fs = f64::from(sample_rate.clamp(8_000, 384_000));
         let x_in: Vec<f64> = input_mono
             .iter()
             .map(|&s| if s.is_finite() { f64::from(s) } else { 0.0 })
@@ -2314,5 +2319,108 @@ mod tests {
             .dry_core_strings_mono
             .iter()
             .all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn subnormal_silence_decay_384khz_and_four_distribution_passivity_hold() {
+        let Some(guitar) = lookup_book_prior("martin_d28_rosewood_dreadnought") else {
+            panic!("missing guitar prior");
+        };
+        let tuning = [82.41, 110.0, 146.83, 196.0, 246.94, 329.63];
+        let distributions = [1.0_f64, 3.0_f64, 0.01_f64, -1.0_f64];
+
+        for sr in [48_000_u32, 384_000_u32] {
+            let expected_dt = 1.0 / f64::from(sr);
+            let mut d1_trace = Vec::with_capacity(12_256);
+            let mut d4_trace = Vec::with_capacity(12_256);
+
+            for &scale in &distributions {
+                let mut body =
+                    PassiveMonoSympatheticBody::from_prior_and_tuning(guitar, sr, &tuning, 0.85);
+                assert!(
+                    (body.dt - expected_dt).abs() <= 1.0e-18,
+                    "sr={sr}: expected exact dt={expected_dt}, got {}",
+                    body.dt
+                );
+                let mut bq =
+                    BiquadBandFilter::new_bandpass_constant_skirt(220.0, 1.4, f64::from(sr));
+                let mut ap = SchroederAllpassDiffuser::new(2.7, 0.52, f64::from(sr));
+
+                for n in 0..256_usize {
+                    let t = (n as f64) * expected_dt;
+                    let drive = scale
+                        * (0.55 * (TAU * 110.0 * t).sin()
+                            + 0.30 * (TAU * 220.0 * t).cos()
+                            + 0.15 * (TAU * 329.63 * t).sin());
+                    let y = body.tick_mono_with_palm_mute(drive, 0.0);
+                    let y_bq = bq.tick(y);
+                    let y_ap = ap.tick(y_bq);
+                    assert!(y.is_finite() && (y == 0.0 || y.is_normal()));
+                    assert!(y_ap.is_finite() && (y_ap == 0.0 || y_ap.is_normal()));
+                    if (scale - 1.0).abs() < 1.0e-12 {
+                        d1_trace.push(y);
+                    } else if (scale + 1.0).abs() < 1.0e-12 {
+                        d4_trace.push(y);
+                    }
+                }
+
+                let mut e_prev = body.total_energy_joules();
+                assert!(e_prev > 0.0 && e_prev.is_finite());
+
+                for _ in 0..12_000_usize {
+                    let y = body.tick_mono_with_palm_mute(0.0, 1.0);
+                    let y_bq = bq.tick(0.0);
+                    let y_ap = ap.tick(0.0);
+                    let e_next = body.total_energy_joules();
+                    assert!(
+                        e_next <= e_prev + 1.0e-12,
+                        "sr={sr} scale={scale}: Hamiltonian energy grew {e_next} > {e_prev}"
+                    );
+                    assert!(
+                        body.q
+                            .iter()
+                            .chain(body.v.iter())
+                            .all(|&s| s == 0.0 || s.is_normal()),
+                        "sr={sr} scale={scale}: subnormal or non-finite modal state detected"
+                    );
+                    assert!(
+                        (bq.z1 == 0.0 || bq.z1.is_normal())
+                            && (bq.z2 == 0.0 || bq.z2.is_normal())
+                            && (y_bq == 0.0 || y_bq.is_normal())
+                            && (y_ap == 0.0 || y_ap.is_normal()),
+                        "sr={sr} scale={scale}: subnormal filter/allpass state detected"
+                    );
+                    if (scale - 1.0).abs() < 1.0e-12 {
+                        d1_trace.push(y);
+                    } else if (scale + 1.0).abs() < 1.0e-12 {
+                        d4_trace.push(y);
+                    }
+                    e_prev = e_next;
+                }
+
+                // Complete full palm-mute ring-down (~0.85 s wall-clock) to verify exact +0.0 quiescence.
+                let ringdown_rem = ((sr as usize) * 85 / 100).saturating_sub(12_000);
+                for _ in 0..ringdown_rem {
+                    let y = body.tick_mono_with_palm_mute(0.0, 1.0);
+                    assert!(y == 0.0 || y.is_normal());
+                }
+                assert!(
+                    body.q
+                        .iter()
+                        .chain(body.v.iter())
+                        .all(|&s| s == 0.0 && !s.is_sign_negative()),
+                    "sr={sr} scale={scale}: expected exact +0.0 quiescent modal state after palm-mute ring-down"
+                );
+                assert_eq!(body.total_energy_joules(), 0.0);
+            }
+
+            assert_eq!(d1_trace.len(), d4_trace.len());
+            for (idx, (&yp, &yn)) in d1_trace.iter().zip(d4_trace.iter()).enumerate() {
+                assert!(
+                    (yp + yn).abs() <= 1.0e-15,
+                    "sr={sr} sample={idx}: polarity antisymmetry violated ({yp} vs {yn})"
+                );
+            }
+        }
     }
 }

@@ -1,7 +1,7 @@
 # SpectraCraft Native GPUI Desktop Foundation
 
 > **Status**: **Sole Native Desktop Foundation** (`apps/spectracraft-gpui/`).
-> **Workspace & Legacy Status**: `apps/spectracraft-gpui/` is an opt-in member of the unified root Cargo workspace (`members = ["spectracraft-mono", "apps/spectracraft-gpui"]`, `default-members = ["spectracraft-mono"]`, single root `Cargo.lock`, `apps/spectracraft-gpui/rust-toolchain.toml` pinned to Rust `1.100.0`). Core, CLI, mobile (`src-tauri/`), and DAW plugin-host (`spectracraft-mono --no-default-features --features plugin-ffi`) dependency trees remain strictly GPUI-free (`SC-WORKSPACE-01`). The legacy `egui`/`eframe` desktop (`spectracraft-desktop`) was retired in Stage 3; Tauri 2 (`src-tauri/`) remains mobile-only and excluded from the root workspace.
+> **Workspace & Legacy Status**: `apps/spectracraft-gpui/` is isolated in root `[workspace] exclude` (`exclude = ["apps/spectracraft-gpui", "src-tauri", "research/spectracraft-causal-lab"]`, `apps/spectracraft-gpui/rust-toolchain.toml` pinned to Rust `1.100.0`) so root `Cargo.lock`, core crates (`crates/sc-{core,reperform,instruments}`, `spectracraft-mono`), CLI, mobile (`src-tauri/`), and DAW plugin-host (`spectracraft-mono --no-default-features --features plugin-ffi`) dependency trees remain strictly GPUI-free (`SC-WORKSPACE-01`, 0 GPUI packages in root `Cargo.lock`). The legacy `egui`/`eframe` desktop (`spectracraft-desktop`) was retired in Stage 3; Tauri 2 (`src-tauri/`) remains mobile-only and excluded from the root workspace.
 > **Honest Hardware Verification Note**: Headless GPUI logic, tile cache, and DAW bundle state round-trip tests are wired in `apps/spectracraft-gpui/` and enforced in `.github/workflows/desktop-ci.yml` across Linux, Windows, and macOS; physical GPU/display-server rendering and real OS audio-device audition remain `NOT RUN` inside this headless Linux container.
 
 ---
@@ -23,10 +23,10 @@
 | Sole Native GPUI Desktop (`apps/spectracraft-gpui/rust-toolchain.toml`) | `channel = "1.100.0"` | 2024 | Matches pinned Zed snapshot `ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf` (`gpui 0.2.2`, `gpui_platform 0.1.0`, Apache-2.0). |
 
 ### Dependency Isolation (`SC-WORKSPACE-01`)
-- Root `Cargo.toml` sets `members = ["spectracraft-mono", "apps/spectracraft-gpui"]`, `default-members = ["spectracraft-mono"]`, and `exclude = ["src-tauri"]`, with `[workspace.dependencies]` as the single source of truth for shared crates (`craft-libs` pins, `hound`, `rustfft`, `serde`, `serde_json`) and pinned `gpui` / `gpui_platform`.
-- There is a single root `Cargo.lock` (regenerated on Rust `1.100.0`); `apps/spectracraft-gpui/Cargo.lock` is removed.
-- Because `default-members = ["spectracraft-mono"]`, plain `cargo check`/`cargo test`/`cargo build` commands never pull GPUI. GPUI is opt-in only (`cargo ... --locked -p spectracraft-gpui`) using `apps/spectracraft-gpui/rust-toolchain.toml` (`1.100.0`).
-- CI enforces the full `cargo tree` isolation gate (`cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi`) confirming zero `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, or `rfd` across the entire core/plugin/mobile dependency tree.
+- Root `Cargo.toml` sets `members = ["crates/sc-core", "crates/sc-reperform", "crates/sc-instruments", "spectracraft-mono"]`, `default-members = ["crates/sc-core", "crates/sc-reperform", "crates/sc-instruments", "spectracraft-mono"]`, and `exclude = ["apps/spectracraft-gpui", "src-tauri", "research/spectracraft-causal-lab"]`, with `[workspace.dependencies]` as the single source of truth for shared headless crates (`craft-libs` pins, `hound`, `rustfft`, `serde`, `serde_json`).
+- Root `Cargo.lock` contains **zero** GPUI/`wgpu`/`zed` packages so 4 GB headless builds never fetch GPUI Git packs; `apps/spectracraft-gpui/Cargo.toml` pins Zed snapshot `ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf` (`gpui 0.2.2`, `gpui_platform 0.1.0`) directly and links `spectracraft-mono`, `sc-reperform`, and `sc-instruments` by path.
+- Plain `cargo check`/`cargo test`/`cargo build` commands never pull GPUI. Build, test, and lint GPUI explicitly via `cargo ... --manifest-path apps/spectracraft-gpui/Cargo.toml` using `apps/spectracraft-gpui/rust-toolchain.toml` (`1.100.0`).
+- CI enforces both the `cargo tree` isolation gate (`cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi`) and `cargo deny --manifest-path apps/spectracraft-gpui/Cargo.toml --config deny.toml check advisories bans licenses sources`, confirming zero `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, or `rfd` across the entire core/plugin/mobile dependency tree.
 - `spectracraft-mono/Cargo.toml` exposes fine-grained `playback = ["dep:rodio"]` and `dialogs = ["dep:rfd"]` features consumed by `apps/spectracraft-gpui`, while the retired `desktop` (`eframe`) feature and `egui_kittest` dev-dependency were removed in Stage 3.
 
 ---
@@ -46,13 +46,15 @@ spectracraft-mono (framework-neutral Rust engine)
 ├── src/report_export.rs    # Pinned craft-pdf / craft-atomic isolation layer (unchanged)
 └── src/settings_store.rs   # Pinned craft-settings isolation layer (unchanged)
 
-apps/spectracraft-gpui (opt-in sole native GPUI desktop workspace member — Windows/Linux/macOS)
+apps/spectracraft-gpui (sole native GPUI desktop in [workspace] exclude — Windows/Linux/macOS)
 ├── src/main.rs             # gpui_platform::application() bootstrap + window options
 ├── src/app.rs              # SpectraCraftGpuiApp entity, keyboard actions, WeakEntity worker wakeups, DAW target/bit-depth export + live EngineStateSnapshot
 ├── src/bridge.rs           # GpuiJobBridge wrapping JobRunner + 64-tile / 32 MiB SpectrogramTileCache
 ├── src/transport.rs        # TransportController wrapping rodio AudioPlayback (clock owned by audio)
-├── src/audio_canvas.rs     # Custom GPUI canvas: cached RenderImage tiles + peaks + selection + playhead
-└── src/inspector.rs        # Five-stage inspector (incl. Stage 5 EQ/amount/ceiling), SC-GOV-04 review checklist, DAW bundle & atomic export
+├── src/audio_canvas.rs     # Custom GPUI canvas: cached RenderImage tiles + peaks + selection + playhead + Bezier pitch spine
+├── src/inspector.rs        # Five-stage & HDR vector-stem inspector, SC-GOV-04 review checklist, DAW bundle & atomic export
+├── src/help_about.rs       # Native F1 / Escape Help & About modal reference
+└── src/theme.rs            # ArtCraft dark palette (#0b0c0e / #121417 / #171a1f) & tabular typography
 ```
 
 ### Enforced Invariants
@@ -96,7 +98,7 @@ apps/spectracraft-gpui (opt-in sole native GPUI desktop workspace member — Win
 | Core unit tests (pre-removal Step A snapshot) | `cargo test --locked -p spectracraft-mono --lib` | **PASS (140/140)** |
 | Core `plugin-ffi` unit tests (pre-removal Step A snapshot) | `cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi` | **PASS (141/141)** |
 | Mobile Android core cross-check (Step A snapshot) | `cargo check --locked -p spectracraft-mono --lib --no-default-features --target aarch64-linux-android` | **PASS** |
-| Native GPUI headless tests & strict Clippy | `cargo test --locked -p spectracraft-gpui` / `cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings` | **INTERRUPTED / BLOCKED** (container memory/time ceiling; run on local host or CI) |
+| Native GPUI headless tests & strict Clippy | `cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml` / `cargo clippy --manifest-path apps/spectracraft-gpui/Cargo.toml --all-targets -- -D warnings` | **CI ENFORCED** across Linux, Windows, and macOS in `.github/workflows/desktop-ci.yml` (skipped locally in 4 GB container) |
 | Source integrity manifest | `node scripts/verify-source-manifest.mjs` | **PASS** |
 | Live GPU / Wayland / X11 interactive GPUI window | *(requires physical display server + GPU driver)* | **NOT RUN** |
 | Live OS audio output hardware audition | *(requires physical ALSA/CoreAudio/WASAPI audio device)* | **NOT RUN** |
@@ -104,11 +106,11 @@ apps/spectracraft-gpui (opt-in sole native GPUI desktop workspace member — Win
 
 ---
 
-## 5. Single-Workspace Opt-In Isolation Guarantee (`SC-WORKSPACE-01`)
+## 5. Workspace Exclude Isolation Guarantee (`SC-WORKSPACE-01`)
 
-`apps/spectracraft-gpui/` is a first-class opt-in member of the root Cargo workspace (`members = ["spectracraft-mono", "apps/spectracraft-gpui"]`, `default-members = ["spectracraft-mono"]`, `exclude = ["src-tauri"]`):
+`apps/spectracraft-gpui/` is isolated in root `[workspace] exclude` (`exclude = ["apps/spectracraft-gpui", "src-tauri", "research/spectracraft-causal-lab"]`):
 
-1. **Zero GPUI leakage into core/mobile/DAW dependency trees**: `spectracraft-mono --no-default-features`, `spectracraft-mono --no-default-features --features plugin-ffi`, and `src-tauri/` (iOS/Android mobile-only) never depend on `gpui` or `gpui_platform`. Plain `cargo` commands build only `spectracraft-mono`.
-2. **Unified CI enforcement**: `.github/workflows/desktop-ci.yml` enforces the full `cargo tree` isolation gate in `rust-core-tests` and runs `native-gpui-desktop` (`cargo ... --locked -p spectracraft-gpui`) across Linux, Windows, and macOS with shared workspace caching.
-3. **Deliberate pin-bump discipline (`SC-WORKSPACE-02`)**: Any future bump of the pinned `gpui` / `gpui_platform` revision in root `[workspace.dependencies]` must be treated as a deliberate `Cargo.lock` + `spectracraft-mono/SOURCE-SHA256.json` + `deny.toml` change verified across both core (`1.95+`) and GPUI (`1.100.0`) toolchains.
+1. **Zero GPUI leakage into core/mobile/DAW dependency trees**: `crates/sc-{core,reperform,instruments}`, `spectracraft-mono --no-default-features`, `spectracraft-mono --no-default-features --features plugin-ffi`, and `src-tauri/` (iOS/Android mobile-only) never depend on `gpui` or `gpui_platform`, and root `Cargo.lock` contains zero GPUI packages.
+2. **Unified CI enforcement**: `.github/workflows/desktop-ci.yml` enforces the full `cargo tree` isolation gate in `rust-core-tests`, runs `native-gpui-desktop` (`cargo ... --manifest-path apps/spectracraft-gpui/Cargo.toml`) across Linux, Windows, and macOS, and validates `cargo deny --manifest-path apps/spectracraft-gpui/Cargo.toml --config deny.toml`.
+3. **Deliberate pin-bump discipline (`SC-WORKSPACE-02`)**: Any future bump of the pinned `gpui` / `gpui_platform` revision in `apps/spectracraft-gpui/Cargo.toml` must be accompanied by a matching `/deny.toml` update and verified across Linux, Windows, and macOS on Rust `1.100.0`.
 4. **Permanent native-Rust-only surface roles (`SC-PLATFORM-01`)**: `apps/spectracraft-gpui` is the sole native desktop workstation (Windows, Linux, macOS); `src-tauri/` remains excluded from the root workspace and mobile-only (Android, iOS, backed by `spectracraft_mono::session_ledger::RevisionLedger`); `spectracraft-mono` owns all DSP, CLI/QA, `AppSession`/`JobRunner`, and GPUI-free DAW plugin-host (`plugin-ffi`) state (`spectracraft-state.json`). Zero browser, React, Express, or TypeScript surfaces are supported.

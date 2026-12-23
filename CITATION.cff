@@ -1,32 +1,41 @@
 cff-version: 1.2.0
-message: "If you use SpectraCraft, Constructive Vector Re-Bodying, or the literature-validated 24-law acoustic physics formulations in your research or creative work, please cite this repository as below."
-title: "SpectraCraft: Causal Acoustic Physics, Constructive Vector Re-Bodying & Accessible Truth-Gauge Audio Workstation"
+message: "When referencing SpectraCraft, Constructive Vector Re-Bodying, or the unified 30-law acoustic vector formulations in research or creative production, please cite this software and the companion Zenodo technical monograph."
+title: "SpectraCraft: From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids (Laws 1-30)"
 authors:
-  - family-names: "SpectraCraft Contributors"
-    given-names: "Principal Architect & Community"
+  - family-names: "Sawin"
+    given-names: "Robert Malcolm"
+    name-suffix: "III"
+    affiliation: "Independent Researcher"
     email: "trip3980@gmail.com"
 repository-code: "https://github.com/trip3980/spectracraft"
 url: "https://github.com/trip3980/spectracraft"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25549024"
+    description: "Unified Technical White Paper (Volumes I & II, Laws 1-30)"
+  - type: doi
+    value: "10.5281/zenodo.25549023"
+    description: "Zenodo Concept DOI (All Versions)"
 abstract: >-
-  SpectraCraft is an independent, native Rust workstation and causal DSP engine
-  introducing Constructive Vector Re-Bodying—an artist-sovereign alternative to
-  black-box generative audio replacement. Incorporating 24 empirically validated
-  physical and psychoacoustic laws, SpectraCraft provides single-track
-  physics-regularized body learning, level-dependent Bark occupied-harmonic
-  sonority corridors, Faraday mains-comb pre-cleaning, pre-knee organic tail
-  extrapolation, Kendall/Gerzon 4-stage diffusive all-pass Mid/Side stereo air,
-  and an automated 7-gate perceptual regression audit suite.
+  SpectraCraft is a 100% pure-Rust acoustic vector workstation and causal DSP
+  engine unifying Mode A Constructive Vector Re-Bodying (Laws 1-24) and Mode B
+  Zero-Passthrough 3-Exposure HDR Gabor Peeling, Monotone Cubic Bezier Note
+  Strokes, Rosetta-Stone Fourth-Order Screened Biharmonic Healing, Idempotent
+  B-Rep Manifold Solidification, DaVinci Intermediate Logarithmic Sustain
+  Grading, Lock-Free 6-Stem Live Mixing under 750-2,400 Hz Ear-Midrange Parity,
+  and Anchor-Locked Zero-Blur Multi-Pass Healing (Laws 25-30) across 204
+  calibrated physical instrument and vocal priors.
 keywords:
   - "audio-dsp"
   - "causal-physics"
   - "physical-modeling"
+  - "acoustic-vectors"
   - "ddsp"
   - "psychoacoustics"
   - "rust"
-  - "source-separation-reconstruction"
+  - "audio-restoration"
   - "artist-sovereignty"
-  - "accessibility"
 license: "LicenseRef-MITNC-1.0"
 license-url: "https://github.com/trip3980/spectracraft/blob/main/LICENSE"
-version: "1.0.0-alpha.22"
-date-released: "2026-12-21"
+version: "1.0.0-rc.1"
+date-released: "2026-12-23"

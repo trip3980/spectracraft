@@ -60,10 +60,13 @@ SpectraCraft bridges Google Magenta's Differentiable Digital Signal Processing (
 4. **HAAS Delay Comb Filtering $\to$ 4-Stage Orthogonal Kendall/Gerzon Diffusive All-Pass Air**:
    Guarantees $\frac{1}{2}(L + R) \equiv x_{\text{healed}} + g_{\text{vec}} \cdot v_{\text{mid}}$ (`Laws 19, 23 & 24.4`; Section 14.3) with zero spectral comb notch attenuation ($< 10^{-12}$ mono downmix error).
 
+5. **Unified Dual-Mode Acoustic Vector Architecture (`Laws 1–30`)**:
+   Unifies **Mode A: Constructive Vector Re-Bodying (`Laws 1–24`)** around $100\%$ of an intact healed performance with **Mode B: Zero-Passthrough 3-Exposure HDR Gabor Peeling, Monotone Cubic Bezier Note Strokes, Rosetta-Stone Fourth-Order Screened Biharmonic Healing, Idempotent B-Rep Manifold Solidification, DaVinci Intermediate Log Grading, Lock-Free 6-Stem Live Mixing (`750–2,400 Hz` ear-midrange parity), and Anchor-Locked Zero-Blur Multi-Pass Healing (`Laws 25–30`)** across `CATALOG_204`.
+
 #### Core Literature & Research Treatises
-- **[`WHITEPAPER.md`](./WHITEPAPER.md)** — *Beyond Black-Box Audio: Causal Acoustic Physics and Constructive Vector Re-Bodying* (Comprehensive publication whitepaper covering Sections 10–16).
+- **[`WHITEPAPER.md`](./WHITEPAPER.md)** — *From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids: Causal Instrument Physics, Cross-Domain Operators, and Real-Time Sound Grading* (Unified Technical White Paper covering Volumes I & II, Laws 1–30; Zenodo Monograph DOI `10.5281/zenodo.25549024`, Concept DOI `10.5281/zenodo.25549023`; embedded directly in GPUI Help Tab 6).
 - **[`docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md`](./docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md)** — Technical bridge comparing DDSP neural bottlenecks against SpectraCraft's physical solutions.
-- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Rigorous mathematical formulations for Laws 1–24 and the 7-Gate perceptual QA suite.
+- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Rigorous mathematical formulations for Laws 1–30 and the 7-Gate perceptual QA suite.
 - **[`docs/DISCOVERY_PROVENANCE.md`](./docs/DISCOVERY_PROVENANCE.md)** — Human-AI Co-Discovery methodology, empirical falsification ledger, and simulation history.
 - **[`CITATION.cff`](./CITATION.cff)**, **[`LICENSE`](./LICENSE)** & **[`NOTICE`](./NOTICE)** — Canonical academic citation, `MITNC-1.0` license, and attribution records.
 
@@ -81,10 +84,11 @@ Emits:
 #### Academic Citation
 ```bibtex
 @software{spectracraft2026,
-  author = {SpectraCraft Open Community},
-  title = {SpectraCraft: Native Causal Acoustic Physics & Constructive Vector Re-Bodying Workstation},
+  author = {Sawin, Robert Malcolm, III},
+  title = {SpectraCraft: From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids (Laws 1--30)},
   year = {2026},
-  publisher = {GitHub},
+  publisher = {Zenodo / GitHub},
+  doi = {10.5281/zenodo.25549024},
   url = {https://github.com/trip3980/spectracraft}
 }
 ```
@@ -94,7 +98,7 @@ Emits:
 ## Authoritative Specification & Architecture Docs
 
 - **[`.agents/AGENTS.md`](./.agents/AGENTS.md)** & **[`GEMINI.md`](./GEMINI.md)** — Canonical native-Rust governance, Cloud Run 4 GB zero-swap build rules, single-crate pacing, and `MITNC-1.0` policy.
-- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Canonical acoustic mathematics (Laws 1–24, Sherman–Morrison solver, and 7-Gate inequalities).
+- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Canonical acoustic mathematics (Laws 1–30, Sherman–Morrison solver, and 7-Gate inequalities).
 - **[`STATE.json`](./STATE.json)** — Live workspace topology and 4-axis orthogonal verification ledger.
 - **[`spectracraft-mono/source-qualification/PROTOCOL.md`](./spectracraft-mono/source-qualification/PROTOCOL.md)** — Recorded-source qualification protocol, versioned fixture manifest, frozen criteria, and generated 138-source coverage matrix.
 - **[`PLATFORM.md`](./PLATFORM.md)** — Cross-platform shell architecture & GitHub CI matrix (sole native GPUI desktop for Windows/Linux/macOS, Tauri 2 mobile-only shell for Android/iOS, and GPUI-free `plugin-ffi` host).
@@ -139,7 +143,7 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 ├── include/
 │   └── spectracraft_plugin.h          # C99/C++11 ABI header for VST3, AUv3, AAX, CLAP, and JUCE DAW plugin bridges
 ├── apps/spectracraft-gpui/            # Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; standalone manifest in exclude, Rust 1.100.0)
-├── research/spectracraft-causal-lab/  # Isolated Track B Causal Acoustic Physics & Constructive Vector Re-Bodying Lab (Laws 1–24; standalone workspace)
+├── research/spectracraft-causal-lab/  # Isolated Track B Causal Acoustic Physics & Two-Lane Breakthrough Proving Ground (Laws 1–30 + evolve_gate.rs; standalone workspace)
 ├── package.json                       # Zero-dependency Cargo & SOURCE-SHA256.json task helper scripts (no web or TypeScript build)
 ├── src-tauri/                         # Tauri 2 mobile-only packaging shell (Android & iOS; excluded from root Cargo workspace)
 │   ├── Cargo.toml                     # Standalone crate linking spectracraft-mono (default-features = false)
@@ -152,7 +156,7 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
     ├── src/
     │   ├── lib.rs                     # Core DSP library & module exports
     │   ├── pipeline.rs                # 5-stage pipeline, AudioPipelineEngine, EngineStateSnapshot
-    │   ├── plugin_host.rs             # DawPluginHost, PLUGIN_PARAMS (18 params), RealtimeStage5Processor, opt-in plugin-ffi
+    │   ├── plugin_host.rs             # DawPluginHost, PLUGIN_PARAMS (22 params), RealtimeStage5Processor, opt-in plugin-ffi
     │   ├── app_session.rs             # Framework-neutral session, project save/load, provenance, Undo/Redo, EngineStateSnapshot bridge
     │   ├── session_ledger.rs          # Disk-backed multi-revision ledger & all-or-nothing restore contract
     │   ├── daw_bridge.rs              # Thin DAW/editor interchange layer (Audition, Logic Pro, DAW, SoundCraft)
@@ -192,23 +196,23 @@ This produces `target/release/spectracraft-mono` and `target/release/spectracraf
 
 ### 2. Native Desktop Workstation (`apps/spectracraft-gpui` via GPUI — Sole Native Desktop)
 
-SpectraCraft's sole native desktop workstation is `apps/spectracraft-gpui/` (Linux, Windows, macOS). `apps/spectracraft-gpui/` is an opt-in member of the root Cargo workspace sharing the single root `Cargo.lock` and `[workspace.dependencies]` pins, while `default-members = ["spectracraft-mono"]` and the CI `cargo tree` isolation gate (`SC-WORKSPACE-01`) ensure plain `cargo` commands, mobile targets (`src-tauri/`), and DAW plugin hosts stay strictly GPUI-free. It shares `spectracraft-mono`'s authoritative `AppSession`, native project save/reopen (`project.json`), background worker pool (`JobRunner`), spectrogram tile cache, `rodio` playback clock, blind PDF/DOCX/Markdown reports, and DAW bundle exports:
+SpectraCraft's sole native desktop workstation is `apps/spectracraft-gpui/` (Linux, Windows, macOS). `apps/spectracraft-gpui/` is isolated in root `[workspace] exclude` (pinned to Rust `1.100.0` via `apps/spectracraft-gpui/rust-toolchain.toml`) so the root headless `Cargo.lock`, mobile targets (`src-tauri/`), and DAW plugin hosts stay strictly GPUI-free (`SC-WORKSPACE-01`). It links `spectracraft-mono` (`playback`, `dialogs`), `sc-reperform`, and `sc-instruments` directly by path, sharing `AppSession`, native project save/reopen (`.scproj` / `project.json`), background worker pool (`JobRunner`), spectrogram tile cache, `rodio` playback clock, blind PDF/DOCX/Markdown reports, and DAW bundle exports:
 
 ```sh
 # Check, test, run, or build the native GPUI desktop workstation (Rust 1.100.0)
-cargo check --locked -p spectracraft-gpui
-cargo test --locked -p spectracraft-gpui
-cargo run --locked -p spectracraft-gpui -- [optional-input.wav]
-cargo build --locked --release -p spectracraft-gpui
+cargo check --manifest-path apps/spectracraft-gpui/Cargo.toml
+cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml
+cargo run --manifest-path apps/spectracraft-gpui/Cargo.toml -- [optional-input.wav]
+cargo build --release --manifest-path apps/spectracraft-gpui/Cargo.toml
 ```
 
-> **Packaging note:** `spectracraft-gpui` outputs standalone native executables (`target/release/spectracraft-gpui`). Use platform packagers (`cargo-deb`, `cargo-packager`, `cargo-bundle`, Inno Setup / WiX) for distributable desktop installers.
+> **Packaging note:** `spectracraft-gpui` outputs standalone native executables (`apps/spectracraft-gpui/target/release/spectracraft-gpui`). Use platform packagers (`cargo-deb`, `cargo-packager`, `cargo-bundle`, Inno Setup / WiX) for distributable desktop installers.
 
 See [`docs/GPUI_INTEGRATION.md`](./docs/GPUI_INTEGRATION.md) for MSRV reconciliation, pinned Zed revision details, performance budgets, and verification ledger.
 
 ### 3. DAW Plugin Host & C-ABI FFI Surface (`spectracraft-mono --features plugin-ffi`)
 
-For **VST3**, **AU / AUv3**, **AAX**, **CLAP**, and **JUCE** plugin wrappers, `spectracraft-mono::plugin_host` exposes `DawPluginHost`, `PluginDescriptor`, the 18-parameter `PLUGIN_PARAMS` automation table, the zero-allocation `RealtimeStage5Processor` (with PDC `latency_samples()`), and the opt-in C99/C++11 FFI (`include/spectracraft_plugin.h`):
+For **VST3**, **AU / AUv3**, **AAX**, **CLAP**, and **JUCE** plugin wrappers, `spectracraft-mono::plugin_host` exposes `DawPluginHost`, `PluginDescriptor`, the 22-parameter `PLUGIN_PARAMS` automation table, the zero-allocation `RealtimeStage5Processor` (with PDC `latency_samples()`) and Law-29 vector stem block mixer, and the opt-in C99/C++11 FFI (`include/spectracraft_plugin.h`):
 
 ```sh
 cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
@@ -279,11 +283,12 @@ cargo clippy --locked --lib --bins --tests -- -D warnings
 cargo deny --locked --workspace --config deny.toml check advisories bans licenses sources
 cargo deny --locked --manifest-path spectracraft-mono/Cargo.toml --all-features --config spectracraft-mono/deny.toml check advisories bans licenses sources
 cargo deny --locked --manifest-path src-tauri/Cargo.toml --config spectracraft-mono/deny.toml check advisories bans licenses sources
+cargo deny --manifest-path apps/spectracraft-gpui/Cargo.toml --config deny.toml check advisories bans licenses sources
 
 # Native GPUI desktop tests & lint (Rust 1.100.0)
-cargo test --locked -p spectracraft-gpui
-cargo clippy --locked -p spectracraft-gpui --all-targets -- -D warnings
-cargo fmt -p spectracraft-gpui -- --check
+cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml
+cargo clippy --manifest-path apps/spectracraft-gpui/Cargo.toml --all-targets -- -D warnings
+cargo fmt --manifest-path apps/spectracraft-gpui/Cargo.toml -- --check
 
 # Tauri 2 mobile Rust crate checks
 cargo check --locked --manifest-path src-tauri/Cargo.toml
@@ -300,7 +305,7 @@ target/release/spectracraft-qa verify-source spectracraft-mono spectracraft-mono
 | --- | --- | --- | --- | --- |
 | **Native GPUI Desktop** (`apps/spectracraft-gpui`) | Mono or stereo (explicitly folded to mono) | 8–96 kHz | 600 s import / 30 s Stage 1 excerpt | Bounded background worker renders Stages 1–5, spectrogram tiles, and native `project.json` bundles off the UI thread; dry review binds to `dry.sha256` |
 | **Tauri 2 Mobile IPC** (`src-tauri`) | Mono or stereo (explicitly folded to mono) | 8–96 kHz | 90 s mobile session budget | Sandboxed `app_cache_dir`/`app_data_dir`, owner-only permissions (`0o700`/`0o600`), `RevisionLedger` CAS & all-or-nothing restore |
-| **Core CLI / QA** (`spectracraft-mono`, `spectracraft-qa`) | Mono (or explicit mono conversion) | 8–96 kHz | Unbounded offline file I/O | Deterministic WAV/JSON/PDF/DOCX/MIDI/DAW export via `craft-atomic` |
+| **Core CLI / QA & DSP Resonators** (`spectracraft-mono`, `spectracraft-qa`, `sc-instruments`) | Mono (or explicit mono conversion) | 8–384 kHz | Unbounded offline file I/O | Deterministic WAV/JSON/PDF/DOCX/MIDI/DAW export via `craft-atomic`; `PassiveMonoSympatheticBody`, HDR Gabor peeler, and cepstral report analyzers hardened up to `384 kHz` with recursive subnormal flush (`|x| < 1.0e-15 -> 0.0`) |
 
 ## CLI Quick Reference
 

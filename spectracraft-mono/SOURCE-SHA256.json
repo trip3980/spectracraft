@@ -8,7 +8,7 @@
   "RETIRED-DELETIONS.tsv": "bb62de0c25aeebfbe4eaf624ace3455b2d1dd3aec20c87c1108d81a1b0f0cf15",
   "THIRD-PARTY.md": "a795a1cfdf64823517711c1005ffd510550e6679e9495b519b2c3a86e398dc2b",
   "src/app_jobs.rs": "7c63e63a6316cbf53ee38a8ba0f42153626ae9fc50204525238fceb03b58fb85",
-  "src/app_session.rs": "5916f453ddfa470c2debc3ff8cf5bce65643590d983ae375fdae4d72cc5c7f83",
+  "src/app_session.rs": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
   "src/baseline_repeatability.rs": "96eda9f7ce4f8f2e4fd398e9eac5663b6f01dd8953e2f5847c632bf433c9ac59",
   "src/bench.rs": "500664d185a17e1abd22612dd19f9336cf7a710358dda82710ac030e670e652f",
   "src/bin/spectracraft-qa.rs": "dc508c66b7fbbdd19485e48ab362d8cfad8ff0e8e56a46ac7552f11f43271327",

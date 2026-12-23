@@ -1,152 +1,233 @@
-# Beyond Black-Box Audio: Causal Acoustic Physics and Constructive Vector Re-Bodying
+# From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids: Causal Instrument Physics, Cross-Domain Operators, and Real-Time Sound Grading
 
-**Authors**: SpectraCraft Contributors & Community  
+**Unified Technical White Paper (Merging Volumes I & II, Laws 1–30)**  
+**Authors**: Robert Malcolm Sawin III & SpectraCraft Engineering Contributors  
 **Date**: December 2026  
+**Architecture**: 100% Pure Safe Rust (`spectracraft-mono` & `apps/spectracraft-gpui`, `#![forbid(unsafe_code)]`, zero Python runtime dependencies, zero external neural weights)  
 **License**: MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`)  
-**Code Repository**: [https://github.com/trip3980/spectracraft](https://github.com/trip3980/spectracraft)  
-
----
+**Repository**: [https://github.com/trip3980/spectracraft](https://github.com/trip3980/spectracraft)  
+**Zenodo Monograph DOI**: `10.5281/zenodo.25549024` (Concept DOI: `10.5281/zenodo.25549023`)
 
 ## Abstract
 
-Recent advances in neural audio generation and Differentiable Digital Signal Processing (DDSP) have demonstrated the power of end-to-end learning for acoustic synthesis. However, deep generative audio models suffer from fundamental limitations in professional music production: stochastic phase jitter, timbre homogenization, black-box failure modes on out-of-distribution inputs, and an ethical tension with **artist sovereignty**—replacing authentic human performances with synthetic averages.
+End-to-end neural audio codecs, diffusion vocoders, and pitch-conditioned Differentiable Digital Signal Processing (DDSP) models [1] have demonstrated strong generative synthesis capacity, yet encounter structural failures inside professional music production and forensic audio restoration. Corpus-trained neural generators introduce stochastic cross-harmonic phase smear, homogenize performer micro-articulation, collapse on single-clip out-of-distribution adaptation ($29.29\text{ dB}$ missing-harmonic error), gargle when pitch trackers jump across rapid slides ($830\text{--}883\text{ Hz}$) or polyphonic bleed, and compromise artist sovereignty by substituting learned statistical averages for human touch. Conversely, forty years of Short-Time Fourier Transform (STFT) raster editing suffer from window sidelobe glare, musical-noise erosion [13, 14], and $k\sigma^2$ cumulative multi-pass diffusion blur.
 
-This paper presents **Constructive Vector Re-Bodying**, an artist-sovereign causal DSP paradigm that reconstructs missing acoustic body, resonance, and spatial openness *around* 100% of the original recorded performance without generative substitution. Grounded in 24 empirically verified physical and psychoacoustic laws, our system introduces:
-1. **Intra-Track Physics-Regularized Self-Supervised Learning**: Estimating physical body admittance and velocity bloom from sparse healthy anchors without external corpora.
-2. **Level-Dependent 24-Bark Occupied-Harmonic Sonority Corridors**: Bounding vector enrichment between the cochlear masking floor and an SPL-adaptive anti-mud ceiling.
-3. **Faraday Mains-Comb Pre-Cleaning & Sub-$f_0$ High-Pass Gating**: Notching transformer saturation odd/even flux harmonics ($k=1..7$) boosted by pickup differentiation.
-4. **Pre-Knee Multi-Harmonic Organic Capture-Tail Extrapolation**: Stepping 200–350 ms ahead of gate thresholds to prevent auditory stream segregation into electronic drones.
-5. **Kendall/Gerzon 4-Stage Diffusive All-Pass Orthogonal Mid/Side Stereo Air**: Achieving natural 3D width with machine-precision ($< 10^{-12}$) electrical mono downmix cancellation.
-6. **Automated 7-Gate Perceptual QA Suite**: Deterministic inequalities eliminating tin-can exciter starvation, solo-layer anti-noise bleed, and click discontinuities.
+This unified technical white paper consolidates two sequential research programs—originally formulated as *Volume I: Constructive Vector Re-Bodying* (Laws 1–24) and *Volume II: Zero-Passthrough Living Acoustic Vectors* (Laws 25–30)—into one formal engineering specification suitable for direct compile-time embedding inside the pure-Rust **SpectraCraft** workstation (`include_str!`). **Mode A (Laws 1–24)** reconstructs missing wooden cavity admittance, dynamic velocity bloom, Faraday hum rejection ($49.54\text{ dB}$), pre-knee multi-harmonic organic release tails, and orthogonal Mid/Side stereo air ($2.78 \times 10^{-17}$ mono cancellation error) *around* $100\%$ of an intact human performance. **Mode B (Laws 25–30)** breaks the raw digital sample chain altogether ($0.0\%$ raw sample passthrough), peeling three glare-free virtual High-Dynamic-Range (HDR) exposures from a single mono file via $O(L\log L)$ phase-centered `rustfft` Gabor projection ($9.89 \times 10^{-16}$ to $6.63 \times 10^{-15}$ normalized amplitude equivalence against brute-force $O(L^2)$ quadrature), binding harmonics onto Fritsch–Carlson monotone cubic Bezier strokes, healing severed $40\text{ ms}$ dropouts ($0.1\text{ dB}$ accuracy, $r = 0.9174$ phase lock) and $3.35\text{ kHz}$ brickwall cutoffs ($0.4\text{ dB}$ accuracy) via a physics-guided fourth-order screened biharmonic boundary-value solver, projecting degraded audio onto an idempotent Hamiltonian-passive B-Rep instrument solid ($\Pi_{\mathcal{M}}$, closed-loop correlation $0.99981$), and grading six pre-split physical vector stems in real time ($< 0.3\text{ ms}$, $< 1\%$ single-core CPU) under $750\text{--}2{,}400\text{ Hz}$ human-ear midrange parity. Across $9{,}000+$ controlled physical trials, $59$ University of Iowa anechoic instrument recordings, and $96\text{ kHz}$ wild studio benchmarks, every borrowed physical foundation, cross-domain mathematical adaptation, novel formulation, and negative experimental falsification is documented in full.
 
-Over 9,000 controlled trials, Constructive Vector Re-Bodying demonstrates superior acoustic accuracy, bit-exact deterministic repeatability, and universal mono compatibility.
+## 1. Epistemological Framing: Raster Pixels, Generative Neural Priors, and Deterministic Acoustic Vectors
 
----
+Modern computational audio sits at an impasse between two dominant representations, neither of which satisfies the simultaneous demands of physical causality, local editability, and performer sovereignty:
 
-## 1. Introduction: The Crisis of Generative Audio Replacement
+1. **Time-Frequency Raster Grids (The Bitmap Paradigm, 1977–Present)**: Classical spectral editors discretize pressure waveforms $x[n]$ onto a fixed two-dimensional STFT lattice $X(m, k)$. Just as bitmap photo retouching smears pixel neighborhoods when cloning over dust, attenuating or interpolating STFT cells treats phase and magnitude as decoupled raster intensities. High-energy low strings cast finite-window sidelobe glare across neighboring bins; spectral subtraction carves non-Gaussian holes that chirp as musical noise [13, 14]; and applying a local spectral healing brush $k$ consecutive times composes smoothing kernel $\mathcal{G}$ recursively ($\mathbf{y}^{(k)} = \mathcal{G}^k(\mathbf{y}^{(0)})$), expanding time-frequency blur variance linearly as $k\sigma^2$.
+2. **Corpus-Trained Generative & Differentiable Neural Synthesis (2016–Present)**: Autoregressive waveform decoders, adversarial vocoders, latent diffusion models, and Differentiable Digital Signal Processing (DDSP) [1] replace direct pixel manipulation with neural parameter prediction. While Engel et al. [1] demonstrated that classical additive-plus-filtered-noise synthesis provides a stronger inductive bias than raw sample autoregression, production studio deployment exposes four hard structural bottlenecks: (a) conditioning free-running harmonic oscillators on external pitch trackers (CREPE/YIN) triggers severe gargling during fast guitar slides ($830\text{--}883\text{ Hz}$), pick-attack wire-tension pitch sag ($+8.7$ to $+24.59\text{ cents}$ [5]), and polyphonic string ring-over; (b) optimizing an unregularized neural prior directly on a single isolated studio track (the Deep Audio Prior regime) diverges to $29.29\text{ dB}$ mean absolute error (MAE) across unobserved frequency bands; (c) stochastic frame-to-frame neural vocoder phase jitter destroys transient punch and triggers auditory stream segregation [16]; and (d) statistical waveform hallucination overwrites the micro-timing and timbral signature of the human player.
 
-Modern studio recording often suffers from poor capture environments: piezo pickups lacking wooden cavity resonance, direct-injected electric guitars stripped of cabinet air, harsh room reflections, and abrupt hardware noise gates. In response, modern audio AI has gravitated toward deep generative approaches (autoregressive transformers, diffusion models, and neural audio codecs).
+*(Companion PDF Figure 1: `fig1_unified_architecture.png` — Unified Dual-Mode Causal Physics & Acoustic Vector Architecture contrasting Mode A Constructive Vector Re-Bodying [Laws 1–24] and Mode B Zero-Passthrough HDR Vector Solidification & Lock-Free Stem Bus [Laws 25–30].)*
 
-While impressive in text-to-audio benchmarks, generative audio introduces critical flaws in real-world creative workflows:
-- **Destruction of Human Nuance**: Every micro-timing articulation, bow drag, and vibrato shape created by a musician represents artistic expression. Generative networks discard these nuances in favor of synthetic approximations.
-- **Auditory Stream Segregation**: When a generative model fails at low signal-to-noise ratios, the output splits into two perceptually distinct sounds—the original instrument and an artificial background layer (Bregman, 1990).
-- **Solo-Layer Failure**: Traditional studio exciters (such as 1970s high-pass nonlinear generators) sound like thin "tin cans" when soloed, lacking any low-mid fundamental weight.
+SpectraCraft resolves this impasse by treating recorded audio not as a raster image to smudge or a text prompt to hallucinate, rather as **physical motion capture** of a coupled mechanical resonator governed by conservation laws:
 
-SpectraCraft resolves this crisis through **Constructive Vector Re-Bodying**. Inspired by non-destructive vector design tools (like Adobe Illustrator), audio is modeled as an inspectable layer stack:
-- **Base Track ($x_{\text{healed}}$)**: Subtractive cleaning, transformer hum elimination, and gate healing.
-- **Vector Sonority Layer ($\mathbf{V}_{\text{stereo}}$)**: 100% constructive, full-range, self-sufficient acoustic body enrichment driven directly by the performance.
+- **Mode A — Constructive Vector Re-Bodying (Laws 1–24)**: Preserves $100\%$ of the healed human recording $x_{\mathrm{healed}}[n]$ for intact studio, direct-injection (DI), piezo, or close-miked tracks. Subtractive remediation (Faraday $50/60\text{ Hz}$ odd/even transformer comb notches and pre-knee multi-harmonic gate-tail extrapolation) is strictly isolated inside `BaseCleanHealMask`, while `VectorSonorityLayer` excites constructive first-order shelves ($Q \le 1/\sqrt{2}$) directly from $x_{\mathrm{healed}}[n]$ without pitch trackers, bounded by a level-dependent 24-Bark masking corridor and diffused through an orthogonal 4-stage Gerzon Mid/Side all-pass network.
+- **Mode B — Zero-Passthrough HDR Vector Solidification & Live Stem Grading (Laws 25–30)**: Built for recordings where microphone preamp hiss ($-61\text{ dBFS}$), low-bit archival quantization ($9\text{-bit}$ grit), digital wireless dropouts ($40\text{ ms}$ dead holes), brickwall bandwidth cutoffs ($3.35\text{ kHz}$), or non-manifold AI stem artifacts contaminate the raw sample grid directly. Mode B passes $0.0\%$ of raw incoming PCM samples to output, peeling every physical partial across three virtual exposures into continuous Fritsch–Carlson cubic Bezier vector geometry, solidifying onto an energy-passive Boundary-Representation (B-Rep) physical manifold $\mathcal{M}_{\mathrm{phys}}$, and partitioning six sample-aligned stems for sub-millisecond real-time concert grading.
 
----
+## 2. Three-Bucket Scientific Provenance Taxonomy: Borrowed, Adapted, and Novel
 
-## 2. Theoretical Foundations: Literature Context & The Post-DDSP Frontier
+Rigorous engineering requires separating classical acoustic foundations from cross-domain adaptations and genuinely new mathematics. Table 1 classifies every mechanism across Laws 1–30 into three disjoint scientific buckets.
 
-Google Magenta's DDSP (*Engel et al., 2020*) bridged classical signal processing and deep learning by making classical synthesis primitives differentiable. However, in wild audio scenarios, DDSP encounters key engineering bottlenecks:
-1. **$f_0$-Tracker Dependence**: Complex polyphonic passages, expressive pitch slides (`830–883 Hz`), and multi-instrument bleed cause neural pitch trackers to hallucinate or gargle.
-2. **Single-Clip Overfitting**: Training neural networks on a single short recording causes massive unregularized divergence (`> 29 dB` error).
-3. **Mono Comb Filtering**: Parallel synthetic delays and fixed-phase reverb tails produce audible phase cancellation when mixed down to mono.
+| Subsystem | Bucket I: Borrowed Foundations (Acoustics & Statistical DSP) | Bucket II: Cross-Domain Adaptations (Vision, Cinema & 3-D CAD) | Bucket III: Genuinely Novel SpectraCraft Formulations |
+| :--- | :--- | :--- | :--- |
+| **Dispersive Wave & Onset Physics** (Laws 1–2, 10–11, 20–22) | Euler–Bernoulli stiff-string PDE [4]; pluck/pickup spatial comb zeros [8]; viscoelastic & air damping [9, 10]; nonlinear tension pitch sag [5]. | Furui delta-cepstral trajectory invariance adapted into coloration-invariant harmonic velocity covariance (Law 2). | Multi-note pluck vs. pickup disentanglement ($34.75 \to 18.71\text{ mm}$, Law 1); convex-hull damping leverage gate ($117.34 \to 15.77\text{ dB}$, Law 10); two-way bridge drawdown tomography ($90/90$, Law 11). |
+| **Forensic Signal Auditing** (Laws 3–6, 8–9, 12–14) | Sinusoidal phase prediction [2, 3]; Ephraim–Malah / Cappé spectral gating statistics [13, 14]; Efron–Morris Empirical-Bayes shrinkage; Sabine $RT_{60}$ bounds. | Computer-vision binary mask inpainting reframed as local conditional residual waveform injection ($\mathrm{MSE}_{\mathrm{local}} < \mathrm{MSE}_{\mathrm{raw}}$, Law 6). | Demodulated complex-phasor AR(3) dropout vs. Weinreich beating auditor ($0/160$ FA, Law 8); scale-free Rayleigh $7.5158\text{ dB}$ NR circuit-breaker (Law 9); window-centered DTFT 2nd circular phase-smear detector ($120/120$, Law 14). |
+| **Self-Supervision & Sonority** (Laws 15–19, 23–24) | Tikhonov ridge regression; Zwicker–Terhardt 24-Bark masking [15]; Bregman stream fusion [16]; Schroeder / Gerzon / Kendall all-pass stereo decorrelation [17, 18, 19]. | Vector graphics non-destructive soloable layer stack orthogonality (separating subtractive `BaseCleanHealMask` from constructive `VectorSonorityLayer`). | Single-track Tikhonov physical residual learner ($0.95\text{ dB}$ vs. $29.29\text{ dB}$ ML, Law 15); 24-Bark occupied-harmonic corridor ($180/180$ wins, Law 16); $-10\text{ dB}$ SMR heterodyne extractor (Law 17); Faraday $k=1..7$ pickup comb & pre-knee 6-harmonic tail (Laws 18, 24). |
+| **Multi-Exposure HDR Peeling & Bezier Strokes** (Laws 25–26) | Högbom CLEAN [20]; Mallat–Zhang MP & Pati OMP [21, 22]; Breiman Non-Negative Garrote [23]; Fritsch–Carlson monotone cubics [24]. | Multi-exposure HDR radiance recovery & certainty fusion [25, 26, 27] + dual-ADC latitude concepts [28] + 2-D vector pen-tool Bezier handles. | Post-capture single-file 3-exposure residual HDR peeling via exact $O(L\log L)$ phase-centered `rustfft` Gabor projection ($10^{-15}$ precision, Law 25); Newton–bisection $x(u)=t$ Bezier inversion with vibrato-separated time elasticity (Law 26). |
+| **4th-Order Healing & B-Rep Solids** (Laws 27, 30) | Consistent audio inpainting [31]; Fletcher dispersion, Traube pluck comb, and Woodhouse viscoelastic priors. | Poisson & 4th-order Biharmonic image healing [29, 30]; Screened Poisson & Winding Numbers [32, 33]; CAD B-Rep solidification [34, 35]. | Rosetta-Stone physics-guided 4th-order screened biharmonic ODE; closed-loop idempotent B-Rep projection $\Pi_{\mathcal{M}}$ ($0.99981$ corr, Law 27); anchor-locked multi-pass zero-blur healing ($\mathcal{B}_{\mu,\lambda_k}(\mathcal{A}^{(0)})$, Law 30). |
+| **Cinema Zone Grading & Live Stem Bus** (Laws 28–29) | Weinreich coupled strings [6]; Conklin $2f_0$ tension coupling [7]; Sherman–Morrison rank-1 solve; passive Hamiltonian schemes [11, 12]. | Blackmagic DaVinci Intermediate log curve [36]; Farbman WLS edge-preserving base/detail split [37]; Hable filmic shoulder [38]; ArtCraft 3-pane UI [39, 40]. | $\ge 3.5$-semitone open-string spacing + passive Hamiltonian performer palm-mute velocity damper ($\sim 85\text{ ms}$ choke, Law 28); pre-split 6-stem lock-free atomic bus anchored to $750\text{--}2{,}400\text{ Hz}$ ear-midrange parity (Law 29). |
 
-Constructive Vector Re-Bodying addresses these bottlenecks through closed-form physical constraints:
-- **Direct Signal-Coupled Excitation**: Vector body layers are driven directly by $x_{\text{healed}}[n]$—eliminating pitch-tracker gargle entirely.
-- **Tikhonov-Regularized Physical Priors**: Shared excitation geometry $G_m(x_p)$ and Lorentzian admittance are fitted via convex closed-form ridge regression, keeping prediction errors below $1.5\text{ dB}$ on gapped clips.
-- **Orthogonal Mid/Side All-Pass Air**: Diffusive decorrelation operates strictly in the Side channel, guaranteeing exact mathematical cancellation in mono sums.
+### Why Cross-Domain Operators Require Non-Trivial Acoustic Reformulation
 
----
+Three mathematical barriers prevent direct copy-paste of computer-vision and cinema equations onto sound:
 
-## 3. Mathematical Formulations (Laws 8–24)
+1. **Signed Oscillatory Superposition vs. Non-Negative Radiance**: Camera sensors integrate non-negative photon irradiance $E(\mathbf{x}) \ge 0$; weighted exposure sums $w_1 E_1 + w_2 E_2$ never cancel energy. Acoustic waveforms oscillate symmetrically around zero, and finite observation windows convolve every loud partial $A_p e^{i\omega_p t}$ with window spectrum $W(\omega - \omega_p)$, casting $-13$ to $-32\text{ dB}$ sidelobe glare across quiet shadow overtones. Multi-exposure HDR in audio works *only* after coherent time-domain foreground subtraction removes bright partials prior to shadow evaluation, and *only* when phase is fused on the unit circle $\mathbb{S}^1$ via circular vector expectation rather than linear angle averaging.
+2. **Anisotropic Physical Dispersion vs. Isotropic Spatial Smoothness**: Georgiev's fourth-order image healing brush ($\Delta^2 u = 0$) [30] assumes isotropic smoothness. On a severed guitar chord or brickwall-filtered master, $\Delta^2 u = 0$ produces a generic cubic polynomial ignorant of stiff-string dispersion $f_n = n f_0 \sqrt{1 + B n^2}$, pluck-point nodes $\sin(n\pi x_p/L)$, and frequency-quadratic viscoelastic decay $\sigma_n(\omega_n)$. Embedding those physical derivatives as inhomogeneous forcing terms turns blind spline interpolation into causal physical completion.
+3. **Hamiltonian Energy Passivity Under Performer Damping**: Coupled-resonator reverbs and sympathetic string banks inject spurious energy or ring indefinitely past a performer's hand mute unless discretized via unconditionally passive implicit-trapezoidal schemes where performer palm contact acts strictly as a contractive kinetic-energy dissipation factor $\gamma_i^2[n] \in (0, 1]$.
 
-### 3.1 Complex AR(3) Phasor Recurrence Auditor (Law 8)
-To distinguish genuine physical beating from digital frame dropouts without log-magnitude cusp singularities, each harmonic is demodulated by its carrier phase $\Phi_m(t)$ and audited via 3rd-order complex linear prediction:
+## 3. Causal Instrument Physics, Forensic Auditing, and Single-Track Self-Supervision (Laws 1–17)
 
-$$
-Z_m[n] = a_1 Z_m[n-1] + a_2 Z_m[n-2] + a_3 Z_m[n-3]
-$$
+### 3.1 Stiff Dispersive Modal PDE and Multi-Note Excitation Disentanglement (Section 0, Laws 1–2)
 
-Physical two-polarization bridge beating (Weinreich, 1977) spans a rank-2 subspace; sinusoidal tremolo spans rank 3. Periodic dropouts break complex linear recurrence, enabling 100% detection with 0% false alarms on natural acoustic beating.
+Every pitched acoustic family inside SpectraCraft's 204-instrument calibrated prior catalog (`CATALOG_204`) obeys a dispersive damped modal partial differential equation. For a stiff viscoelastic string of linear density $\mu$, tension $T$, bending stiffness $EI$, length $L$, air-damping parameter $\sigma_0$, and internal viscoelastic parameter $\sigma_1$ [4]:
 
-### 3.2 Rayleigh $7.516\text{ dB}$ NR-Erosion Circuit-Breaker (Law 9)
-In stationary Gaussian noise, the STFT magnitude quantile difference between the 98th and 50th percentiles is mathematically constant (Cappé, 1994):
+$$\mu \frac{\partial^2 y(x,t)}{\partial t^2} = T \frac{\partial^2 y(x,t)}{\partial x^2} - EI \frac{\partial^4 y(x,t)}{\partial x^4} - 2\mu\sigma_0 \frac{\partial y(x,t)}{\partial t} + 2\mu\sigma_1 \frac{\partial^3 y(x,t)}{\partial t\,\partial x^2} + f_{\mathrm{ext}}(x,t), \quad x \in [0, L]$$
 
-$$
-P_{98} - P_{50} = 20\log_{10}\left(\frac{\sqrt{-2\ln(0.02)}}{\sqrt{-2\ln(0.50)}}\right) \approx 7.516\text{ dB}
-$$
+Under hinged boundary conditions $y(0,t)=y(L,t)=0$ and $y_{xx}(0,t)=y_{xx}(L,t)=0$, modal spatial eigenfunctions $\phi_m(x) = \sin(m\pi x / L)$ yield family-specific dispersive eigenfrequencies $f_m(t) = m f_0(t)\psi_m(\theta_{\mathrm{disp}})$:
 
-When previous digital spectral gating has eroded the noise floor, $P_{98} - P_{50}$ blows up beyond $15.0\text{ dB}$. Upon detecting this signature, the engine disables destructive subtraction and switches to conservative ($\beta = 0.48$) heterodyned modal inpainting.
+$$\psi_m^{\mathrm{string}}(B_{\mathrm{stiff}}) = \sqrt{1 + B_{\mathrm{stiff}} m^2}, \quad B_{\mathrm{stiff}} = \frac{\pi^2 EI}{T L^2}; \qquad \psi_m^{\mathrm{bore}}(c_1, c_2) = 1 + \frac{c_1}{m} + c_2 m^2; \qquad f_m^{\mathrm{bar}} = f_0\!\left(\frac{\lambda_m}{\lambda_1}\right)^2$$
 
-### 3.3 Two-Way Bridge Drawdown Tomography (Law 11)
-A physical wooden soundboard absorbs string energy at its mechanical resonance frequencies $\Omega_b$. By analyzing multi-note decays, true physical coupling is verified when both Lorentzian admittance peaks and two-way string decay acceleration ($\Delta\alpha_{k,m} > 0$) coincide:
+**Law 1 (Pluck-Comb & Pickup Disentanglement)**: Plucking at coordinate $x_p \in (0, L)$ with plectrum/finger width $w_p$ and displacement $h_0$ imprints spatial comb envelope $C_m^{\mathrm{pluck}}$, while an electromagnetic or bridge pickup chain $H_{\mathrm{chain}}(\omega)$ multiplies a frequency-locked equipment transfer $E_m$ [8]:
 
-$$
-\Delta\alpha_{k,m} = \frac{\operatorname{Re}(Y_{\text{bridge}}(m f_{0,k}))}{2 M_{\text{string}}} > 0
-$$
+$$C_m^{\mathrm{pluck}}(x_p, w_p, h_0) = \frac{2 h_0 L^2}{m^2 \pi^2 x_p(L - x_p)} \sin\!\left(\frac{m\pi x_p}{L}\right) \operatorname{sinc}\!\left(\frac{m w_p}{2L}\right), \qquad L_{k,m}(0^+) = a_{0,k} + G_m(x_{p,k}, w_{p,k}) + E_m(2\pi m f_{0,k}; \theta_{\mathrm{equip}})$$
 
-This separates genuine instrument resonance from static post-equalization.
+On a single note ($K=1$), $G_m(x_p)$ and $E_m(\omega)$ are collinear ($34.75\text{ mm}$ pluck localization error). Across $K \ge 2$ distinct pitches, $G_m$ scales with harmonic index $m$ whereas $E_m$ scales with absolute frequency $\omega_{k,m} = 2\pi m f_{0,k}$; minimizing Huber loss penalized by log-frequency equipment curvature disentangles hand geometry from gear coloration ($18.71\text{ mm}$ error at $K=8$). **Law 2 (Coloration-Invariant Temporal Trajectories)** computes symmetric regression slope $v_m(n) = \sum_{\tau=-W}^W \tau \tilde{L}_m(n+\tau) / \sum_{\tau=-W}^W \tau^2$, annihilating any static microphone EQ offset identically ($\sum_{\tau=-W}^W \tau = 0$) while yielding $103/240$ forward physical classification wins versus $30/240$ time-reversed ($0/240$ sensitivity to static coloration).
 
-### 3.4 Level-Dependent 24-Bark Occupied-Harmonic Sonority Corridor (Law 16)
-Spectrum is partitioned into 24 Zwicker Bark critical bands. Incorporating Terhardt's (1979) level dependence, upward masking spreading slopes widen with playback sound pressure level:
+### 3.2 Forensic Defect Detection, Empirical-Bayes Shrinkage, and Passive Coupling (Laws 3–14)
 
-$$
-s_{\text{up}}(z', n) = \operatorname{clamp}\left(-11.5 + 0.07 \max(0, L_{\text{Bark,SPL}}(z', n) - 65.0), \; -11.5, \; -7.0\right)\text{ dB/Bark}
-$$
+**Laws 3–6 (Phase-Energy Defect Gating, NR Inequality, and Local Conditional Shrinkage)**: One-step circular phase innovation $\kappa_{\phi,m}(n) = 1 - \cos(\phi_m(n) - \hat{\phi}_m(n\mid n-1))$ (Law 3) and leave-one-out dispersive fundamental prediction $\hat{f}_0^{(-m)}(t)$ (Law 4) pair with Cappé's spectral-gating erosion decomposition $Y_{\mathrm{NR}} = G_{\mathrm{NR}}(S + N) = S - E_{\mathrm{erode}} + D_{\mathrm{MN}}$ to prove why cascaded spectral subtraction damages pre-gated audio ($65/120$ trials worsened):
 
-Vector injection is strictly bounded between the **Audibility Lift Floor** ($M_{\text{dB}} + 7.0\text{ dB}$) and the **Occupied-Harmonic Anti-Mud Ceiling** ($\eta_{\text{clarity}} = 0.42$), while pick scrapes are protected by a $25\text{--}45\text{ ms}$ delayed bloom envelope.
+$$\operatorname{Re}\langle \Delta_{\mathrm{sub}}, E_{\mathrm{erode}} \rangle > 0 \implies \|Y_{\mathrm{NR}} - \Delta_{\mathrm{sub}} - S\|_2^2 > \|Y_{\mathrm{NR}} - S\|_2^2$$
 
-### 3.5 Faraday Mains-Comb Pre-Cleaning & Sub-$f_0$ Gating (Laws 18 & 24.1)
-AC power transformers operating near magnetic saturation radiate odd flux harmonics ($3 f_{\text{grid}} = 150/180\text{ Hz}$). Inductive guitar pickups differentiate flux ($V = -N \, d\Phi/dt$), providing a $+6\text{ dB/oct}$ boost that makes the 3rd harmonic $\approx 13\text{ dB}$ louder than the 50/60 Hz fundamental.
+Restricting repair strictly to detected defect support $\mathcal{D}$ via conservative Efron–Morris Empirical-Bayes partial shrinkage $\beta_m(n) \le \beta_{\max} \le 0.65$ (Law 5) and residual waveform injection (Law 6) guarantees strict L2 improvement over raw audio ($\operatorname{MSE}_{\mathrm{local}}(\beta^\star) < \operatorname{MSE}_{\mathrm{raw}}$), improving $237/237$ damaged recordings with $0$ worsened clean controls (whereas full-track resynthesis collapsed from $118/120$ to $6/120$ under body mismatch).
 
-Before applying warmth shelves, SpectraCraft auto-detects the `50/60 Hz` grid, cascades zero-phase notches across $k \in \{1..7\}$ (skipping musical overtones $m \in \{1..6\}$ within $\pm 6\%$), applies a 4th-order Butterworth high-pass filter at $0.74 f_{0,\min}(t)$, and relieves `380–570 Hz` boxiness, achieving $> 49\text{ dB}$ hum rejection.
+**Law 7 (Unconditionally Passive $O(M_A + M_B)$ Sherman–Morrison Bridge Solver)**: Coupling $M_A$ string modes to $M_B$ body/sympathetic modes via implicit-trapezoidal midpoint integration produces diagonal matrix $\boldsymbol{\Lambda} = \mathbf{M} + \frac{\Delta t}{2}\mathbf{D} + \frac{\Delta t^2}{4}\mathbf{K}$ plus rank-1 bridge coupling $c_\gamma \boldsymbol{\gamma}\boldsymbol{\gamma}^\top$ ($c_\gamma = \frac{\Delta t}{2}d_c + \frac{\Delta t^2}{4}k_c \ge 0$), solved exactly in $O(M_A + M_B)$ operations [11, 12]:
 
-### 3.6 Strict Prohibition of Anti-Noise in Soloable Layers (Laws 19 & 24.4)
-If an additive layer embeds inverted cancellation noise ($x_{\text{healed}} - x_{\text{raw}} = -n_{\text{hum}}$), soloing the vector layer plays the inverted hum and post-gate noise bumps aloud at $-54\text{ dB}$. SpectraCraft enforces strict orthogonal separation: subtractive healing resides solely in `BaseCleanHealMask`, and `VectorSonorityLayer` is 100% constructive ($\operatorname{corr}(x_{\text{healed}}, v_{\text{mid}}) \ge 0.95$).
+$$\left(\boldsymbol{\Lambda} + c_\gamma \boldsymbol{\gamma}\boldsymbol{\gamma}^\top\right)^{-1}\mathbf{r} = \boldsymbol{\Lambda}^{-1}\mathbf{r} - \frac{c_\gamma\left(\boldsymbol{\gamma}^\top\boldsymbol{\Lambda}^{-1}\mathbf{r}\right)}{1 + c_\gamma\left(\boldsymbol{\gamma}^\top\boldsymbol{\Lambda}^{-1}\boldsymbol{\gamma}\right)}\boldsymbol{\Lambda}^{-1}\boldsymbol{\gamma}$$
 
-### 3.7 Pre-Knee Multi-Harmonic Organic Capture-Tail Extrapolation (Law 24.2, Section 15)
-When a hardware noise gate truncates a resolving note, stepping back $200\text{--}350\text{ ms}$ ahead of the gate knee captures uncorrupted overtones $m=1..6$ (enforcing minimum harmonic ratio floors $|Z_m| \ge \rho_{m,\min}|Z_1|$). The synthesized release incorporates:
-- Sample-by-sample instantaneous carrier phase integration with stiff-string dispersion, natural tension relaxation ($-3.5$ to $-5.5\text{ cents}$), and decaying micro-vibrato
-- Weinreich dual-polarization bridge micro-beating ($+0.60\text{ cents}$ split, $0.75:0.25$ weights)
-- Viscoelastic overtone rolloff ($\alpha_m = \alpha_1(1 + \kappa (m-1)^{1.3})$)
-- Smooth $C^3$ phrase-release damping ($\exp(-\beta_{\text{rel}} \tau^2)$)
+Explicit Euler integration exploded $120/120$ times under stiff bridge coupling; Sherman–Morrison trapezoidal integration achieved $0/120$ blow-ups and $0.0$ free-decay energy excess.
 
-This brings resolving notes smoothly below $-79\text{ dBFS}$ without triggering auditory stream segregation.
+**Laws 8–14 (Forensic Discrimination Without Expressive False Alarms)**:
+- *Law 8 (Complex AR(3) Phasor Recurrence)*: Demodulated Weinreich two-polarization beating [6] spans rank 2 in $\mathbb{C}$ ($Z_m[n] = \sum_{k=1}^3 a_{m,k}Z_m[n-k]$), eliminating log-dB cusp singularities ($0/160$ beating false alarms vs. $160/160$ for log-cusp detectors; $160/160$ periodic digital dropouts caught).
+- *Law 9 (Scale-Free Rayleigh $7.515759\text{ dB}$ Quantile Circuit-Breaker)*: Stationary Gaussian off-harmonic magnitudes satisfy $\Delta_{\mathrm{Rayleigh}}(0.98, 0.50) = 10\log_{10}(\ln 0.02 / \ln 0.50) = 7.515759\text{ dB}$. Prior spectral gating inflates $P_{98} - P_{50} > 15.0\text{ dB}$, automatically disabling subtraction and switching to $\beta_{\mathrm{NR}} = 0.48$ heterodyne modal inpainting ($103/120$ healed, $0/120$ clean modified).
+- *Laws 10–13*: Three-term air-plus-viscoelastic damping regularized by an observed-harmonic convex-hull leverage gate reduces 14-of-16 band-loss extrapolation error from $117.34\text{ dB} \to 15.77\text{ dB}$ (Law 10); Lorentzian admittance paired with string decay acceleration $\Delta\alpha_{k,m} > 0$ separates real wooden soundboards ($90/90$) from static post-EQ ($0/90$ false bridge confirmation, Law 11); Sabine thermodynamic drop-speed bound $-\Delta L_{\mathrm{bb}}/\Delta t_{\mathrm{hop}} > 3.2(60/\widehat{RT}_{60}) + 85\text{ dB/s}$ catches $120/120$ post-mic dropouts inside reverberant rooms ($0/120$ clean FA, Law 12); and persistent complex-state ring-over subtraction resolves staggered polyphonic collisions ($\Delta t \ge 60\text{ ms}$) to $0.02\text{ dB}$ error (Law 13).
+- *Law 14 (Window-Centered DTFT Second Circular Phase Difference)*: Evaluating cross-harmonic relative phase $u_{\mathrm{rel},m}(n) = \hat{Z}_m^{\mathrm{cent}}(n)(\overline{\hat{Z}_1^{\mathrm{cent}}(n)})^m$ and second circular difference $d_{2,m}(n) = d_{1,m}(n)\overline{d_{1,m}(n-1)}$ catches $120/120$ ($100\%$) neural vocoder phase-smear clips with $0/120$ false alarms on memoryless tube overdrive and $0/120$ on LFO chorus pedals.
 
-### 3.8 Kendall/Gerzon 4-Stage Diffusive All-Pass Stereo Air (Law 23, Section 14.3)
-Side excitation ($x_{\text{healed}} + 0.5 v_{\text{mid}}$) is high-passed at $340\text{ Hz}$, tapped at prime early-reflection delays ($11.3, 17.9, 26.3\text{ ms}$), and diffused through a 4-stage Schroeder/Gerzon all-pass cascade ($D_k \in \{113, 179, 251, 347\}$ samples, $|g_k| \le 0.55$). Electrical mono summing satisfies:
+### 3.3 Single-Track Tikhonov Physical Self-Supervision and 24-Bark Corridors (Laws 15–17)
 
-$$
-\frac{L[n] + R[n]}{2} = x_{\text{healed}}[n] + g_{\text{vec}} v_{\text{mid}}[n]
-$$
+**Law 15 (Tikhonov Intra-Track Physical Residual Learner)** fits shared Lorentzian body modes $\phi_q(f)$ and dynamic velocity bloom $\beta_{\mathrm{vel}}$ across healthy anchors $\mathcal{A}_{\mathrm{healthy}} = \{(k,m) : \mathrm{SMR}_{k,m} \ge 8.0\text{ dB}\}$ after subtracting $G_m(\hat{x}_p)$:
 
-with machine-precision cancellation ($< 10^{-12}$), eliminating mono comb filtering and headphone fatigue.
+$$(\hat{\mathbf{a}}, \hat{\beta}_{\mathrm{vel}}, \hat{\mathbf{w}}_{\mathrm{body}}) = \arg\min \sum_{(k,m)\in\mathcal{A}_{\mathrm{healthy}}} \!\left(L_{k,m}^{\mathrm{obs}} - G_m(\hat{x}_p) - a_k - \beta_{\mathrm{vel}}\hat{v}_k\!\left(\frac{m-1}{M}\right)^{1.3} - \sum_{q=1}^Q w_{\mathrm{body},q}\phi_q(m f_{0,k})\right)^{\!2} + \lambda_a\|\mathbf{a}\|_2^2 + \lambda_v\beta_{\mathrm{vel}}^2 + \lambda_{\mathrm{body}}\|\mathbf{w}_{\mathrm{body}}\|_2^2$$
 
----
+Across $360$ gapped phrase trials, Law 15 achieved **$0.95\text{ dB}$ MAE** versus $29.29\text{ dB}$ for unregularized single-clip ML, $3.87\text{ dB}$ for generic physics ($360/360$ wins), and $2.63\text{ dB}$ for nearest-note paste. Sub-masking ($\mathrm{SMR} = -10\text{ dB}$) coherent heterodyne integration (Law 17) adds $+38\text{ dB}$ processing gain ($0.24\text{ dB}$ level error, $1.000$ phase cosine). **Law 16 (Level-Dependent 24-Bark Occupied-Harmonic Sonority Corridor)** bounds constructive enrichment between audibility floor $P_{\mathrm{floor}}(z_m,n) = 10^{(M_{\mathrm{dB}}(z_m,n)+7.0)/10}$ and occupied-articulation clarity ceiling $P_{\mathrm{ceiling}}(z_m,n) = \min_{z_{\mathrm{art}}\in\mathcal{B}_{\mathrm{occ}}(n)}(\eta_{\mathrm{clarity}}P_{\mathrm{Bark}}(z_{\mathrm{art}},n)/S_{z_{\mathrm{art}},z_m}(n))$ ($\eta_{\mathrm{clarity}} = 0.42$), defeating post-EQ+exciter+reverb $180/180$ times.
 
-## 4. The Automated 7-Gate Perceptual QA Suite (Section 16.1)
+## 4. Constructive Vector Re-Bodying, Faraday Hum Physics, and the 7-Gate QA Suite (Laws 18–24)
 
-Every render must pass seven deterministic mathematical gates:
-1. **Gate 1 (Anti-Tin-Can Full-Range Self-Sufficiency)**: $E_{\text{dB}}(v_{\text{mid}}, 200..600\text{ Hz}) - E_{\text{dB}}(v_{\text{mid}}, 1400..4500\text{ Hz}) \ge -8.0\text{ dB}$.
-2. **Gate 2 (Smooth Shelf / Anti-Resonant-Ring)**: Transfer prominence across $300..6000\text{ Hz} \le 4.5\text{ dB}$.
-3. **Gate 3 (Exact Mono Downmix & Constructive Coupling)**: $\max |0.5(L+R) - (x_{\text{healed}} + g_{\text{vec}} v_{\text{mid}})| \le 10^{-12}$ and $\operatorname{corr}(x_{\text{healed}}, v_{\text{mid}}) \ge 0.90$.
-4. **Gate 4 (Sample-Level Click & Silent-Tail Continuity)**: $\max(\max|\Delta^2 L|, \max|\Delta^2 R|) \le 1.15 \max |\Delta^2 x_{\text{raw}}|$ and final $35\text{ ms}$ boundary $\text{RMS} \le -75.0\text{ dBFS}$.
-5. **Gate 5 (Honest Loudness-Matched A/B)**: $|\text{RMS}_{\text{dB}}(\frac{L+R}{2}\big|_{\text{body}}) - \text{RMS}_{\text{dB}}(x_{\text{raw}}\big|_{\text{body}})| \le 0.25\text{ dB}$.
-6. **Gate 6 (Zero Mains Hum Survival)**: Sub-fundamental tail grid harmonics ($k f_{\text{grid}} < 0.78 f_0$) $\le -90.0\text{ dBFS}$ in downmix and $\le -95.0\text{ dBFS}$ in solo $v_{\text{mid}}$.
-7. **Gate 7 (Anti-Sine-Drone Stream-Fusion)**: $E_{\text{dB}}(2f_0..4f_0) - E_{\text{dB}}(f_0) \ge -24.0\text{ dB}$, pitch micro-relaxation $\text{SD}_{\text{cents}} \ge 0.35\text{ cents}$, and monotonic solo $v_{\text{mid}}$ tail decay ($\Delta\text{RMS}_{250\text{ms}} \le +0.5\text{ dB}$).
+Mode A drives mid-channel vector body $v_{\mathrm{mid}}[n]$ directly from $x_{\mathrm{healed}}[n]$ via zero-phase first-order shelves ($Q_{\mathrm{shelf}} \le 1/\sqrt{2}$, Laws 19 & 23), eliminating pitch-tracker slide gargle and 1979 exciter $-68.5\text{ dBFS}$ fundamental starvation:
 
----
+$$v_{\mathrm{mid}}[n] = \gamma_{\mathrm{corridor}}\!\left(w_{\mathrm{body}} G_{\mathrm{bloom}}[n] D_{\mathrm{vel}}[n]\mathcal{H}_{\mathrm{LP1},520}\{x_{\mathrm{healed}}\}[n] + w_{\mathrm{dir}} x_{\mathrm{healed}}[n] + w_{\mathrm{pres}} D_{\mathrm{vel}}[n]\mathcal{H}_{\mathrm{HP1},1950}\{x_{\mathrm{healed}}\}[n] + w_{\mathrm{silk}} G_{\mathrm{silk}}[n]\mathcal{S}_{\mathrm{silk}}\{x_{\mathrm{healed}}\}[n]\right)$$
 
-## 5. Experimental Results & Verification Summary
+Modal synthesis paths incorporate nonlinear wire-tension pitch sag ($+8.7$ to $+24.59\text{ cents}$, Law 20), $\mathrm{PLV}_{\mathrm{anchor}}^3$ upper-overtone chorus gating, wooden bridge breathing $\mathcal{B}_{\mathrm{wood}}(t)$ (Law 21), and multi-formant admittance peaks within $1.5\%$ of Meyer's acoustic measurements (Law 22). **Law 24** cancels Faraday pickup-differentiated transformer saturation hum ($V_{\mathrm{hum}} = -N_c\,d\Phi_B/dt$, $+6\text{ dB/oct}$ boost making $180\text{ Hz}$ $+9.54\text{ dB}$ stronger relative to $60\text{ Hz}$) via zero-phase combs across $k \in \{1,\dots,7\}$ plus a dynamic $0.74\hat{f}_0$ high-pass (**$49.54\text{ dB}$ rejection**), while strictly forbidding inverted anti-noise inside soloable vector layers ($\partial v_{\mathrm{mid}}/\partial(x_{\mathrm{raw}}-x_{\mathrm{healed}}) \equiv 0$). **Law 18** steps $200\text{--}350\text{ ms}$ ahead of hardware noise-gate knees to extrapolate harmonics $m=1\dots 6$ with dual-polarization Weinreich micro-beating ($+0.60\text{ cents}$ split) and downward tension relaxation below $-79\text{ dBFS}$. Orthogonal Side-channel 4-stage Schroeder/Gerzon all-pass diffusion ($D_k \in \{113, 179, 251, 347\}$) guarantees exact mono downmix $(L+R)/2 = x_{\mathrm{healed}} + g_{\mathrm{vec}}v_{\mathrm{mid}}$ ($2.78\times 10^{-17}$ error), audited across **7 Automated Perceptual QA Gates** (Gate 1: $\ge -8.0\text{ dB}$ body-to-presence self-sufficiency; Gate 2: $\le 4.5\text{ dB}$ shelf prominence; Gate 3: $\le 10^{-12}$ M/S cancellation & $\operatorname{corr} \ge 0.90$; Gate 4: click-free $\le -75\text{ dBFS}$ tail silence; Gate 5: $\pm 0.25\text{ dB}$ loudness parity; Gate 6: $\le -90\text{ dBFS}$ sub-$f_0$ hum floor; Gate 7: $\ge -24\text{ dB}$ multi-harmonic stream fusion).
 
-| Discovery / Law | Metric | SpectraCraft Result | Prior Baseline / Negative Control |
-|---|---|---|---|
-| **Laws 18 & 24.1 (Faraday Hum)** | 180 Hz rejection | **49.54 dB** | 0.0 dB (single 60 Hz notch leaves -41 dB hum) |
-| **Laws 19, 23 & 24.4 (Vector Layer)** | Correlation & Body Margin | **corr = 0.9652, +12.9 dB** | -19.0 dB margin (1979 exciter fails Gate 1) |
-| **Section 14.3 / Law 23 (Stereo Air)** | Mono downmix error | **2.78e-17** | Comb filtering notches in traditional delays |
-| **Law 24.2 / Sec. 15 (Tail Extrap)** | Overtone-to-$f_0$ ratio | **-6.39 dB (Fused)** | -83.7 dB (Post-knee single-sine drone) |
-| **Law 15 (Track Learner)** | Gapped track MAE | **0.95 dB** | 29.29 dB (Unregularized ML divergence) |
-| **Law 8 (Complex AR3)** | Beating false alarm rate | **0.0% (0/160)** | 84.3% FA rate for log-dB thresholding |
-| **Law 14 (Neural Phase Smear)** | Jitter detection rate | **100.0% (120/120)** | 0% false alarms on tube overdrive or chorus |
+## 5. Zero-Passthrough Post-Capture Acoustic HDR Peeling, Phase-Centered `rustfft` Equivalence, and Tandem Bezier Solids (Laws 25–26)
 
----
+### 5.1 Symmetric Partition-of-Unity Residual Peeling and Three-Exposure HDR Fusion (Law 25)
 
-## 6. Conclusion & Open Science Call to Action
+For virtual exposures $k \in \{H, M, S\}$ ($L_H = 256$ [$2.67\text{ ms}$], $L_M = 1{,}024$ [$10.67\text{ ms}$], $L_S = 4{,}096$ [$42.67\text{ ms}$] at $96\text{ kHz}$, hop $H_k = L_k/4$), Law 25 defines symmetric local time $t_{\mathrm{loc}}[n] = (n + \frac{1}{2} - \frac{L_k}{2})\Delta t$ and sine window $w_k[n] = \sin(\pi(n+\tfrac{1}{2})/L_k)$ satisfying Partition of Unity $\sum_m \frac{1}{2}w_k^2[n - m H_k] \equiv 1$ and exact discrete cosine/sine orthogonality $\langle c_\omega, s_\omega \rangle \equiv 0$ for every $\omega > 0$. Subtracting each noise-whitened wave $(a_j c_{\omega_j}[n] + b_j s_{\omega_j}[n])$ directly from the time-domain residual before evaluating quieter shadow partials, then gating via pitch-persistence Breiman Non-Negative Garrote $d_j = \max(0, 1 - \lambda_{\mathrm{pers}}(\omega_j)/\mathrm{SNR}_j^2)$ [23] and fusing across $\{H, M, S\}$:
 
-SpectraCraft demonstrates that high-fidelity audio restoration and acoustic enrichment do not require black-box generative models that compromise artist sovereignty. By combining rigorous causal physics, closed-form Tikhonov regularizers, psychoacoustic corridors, and non-destructive vector layer architectures, audio engineers and musicians can achieve pristine results with complete transparency and deterministic reproducibility.
+$$\hat{\ell}_{\mathrm{HDR}}(\tau,\omega) = \sum_{k\in\{H,M,S\}} \hat{W}_k(\tau,\omega)\,\ell_k(\tau,\omega), \qquad \hat{\phi}_{\mathrm{HDR}}(\tau,\omega) = \arg\!\left(\sum_{k\in\{H,M,S\}} \hat{W}_k(\tau,\omega)\,e^{i\phi_k(\tau,\omega)}\right)$$
 
-All first-party code, mathematical proofs, prose, and benchmarks are implemented exclusively in compiled Rust (zero Python wrappers) and licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`; see [`../LICENSE`](../LICENSE))**. Reproduce all 6 negative-control discoveries, the 7-Gate certificate (`COMMUNITY_7GATE_CERTIFICATE.json`), and the 3-stage audition WAV via `cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out` and `cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries -- --out-dir ./community-showcase-out`. We invite researchers from Google Magenta, DDSP, and the wider open-science audio engineering community to audit, benchmark, and extend this work.
+reconstructs $96\text{ kHz}$ studio classical guitar from $0.0\%$ raw samples at $\mathrm{WaveCorr} = 0.9997$ ($32.07\text{ dB}$ SNR, $0$ birdies), dropping $-61\text{ dBFS}$ preamp hiss below $-95\text{ dBFS}$ while isolating rejected hiss in soloable $r_{\mathrm{trash}}[n]$.
+
+*(Companion PDF Figure 2: `fig2_hdr_peeling_and_fft.png` — 3-Exposure Residual Peeling PSD & $O(L\log L)$ Phase-Centered Zero-Padded `rustfft` Inner-Product Equivalence.)*
+
+### 5.2 Phase-Centered $O(L\log L)$ Zero-Padded `rustfft` Gabor Projection Identity
+
+Let $N_{\mathrm{fft}} = 4 L_k$, $z[n] = r_{\mathrm{win}}[n]w_k[n]$ zero-padded to $N_{\mathrm{fft}}$, forward DFT $Z[q] = \sum_{n=0}^{N_{\mathrm{fft}}-1} z[n]e^{-i 2\pi q n/N_{\mathrm{fft}}}$, and half-window phase rotation $\alpha_q = \pi q(L_k - 1)/N_{\mathrm{fft}}$. Because $\omega_q t_{\mathrm{loc}}[n] = \frac{2\pi q n}{N_{\mathrm{fft}}} - \alpha_q$, exact discrete Gabor projections satisfy:
+
+$$\langle r_{\mathrm{win}}, c_{\omega_q}\rangle \equiv \operatorname{Re}\!\left(Z[q]\,e^{+i\alpha_q}\right), \qquad \langle r_{\mathrm{win}}, s_{\omega_q}\rangle \equiv -\operatorname{Im}\!\left(Z[q]\,e^{+i\alpha_q}\right)$$
+
+yielding $25\times\text{--}3{,}626\times$ empirical speedup over dense $O(L_k^2)$ matrix quadrature at $9.89\times 10^{-16}\text{--}6.63\times 10^{-15}$ normalized precision while eliminating 40-MB precomputed trig tables and $48$-wave chord caps. **Law 26** bundles peeled harmonic ridges onto Fritsch–Carlson monotone cubic Bezier strokes $\mathbf{B}_p(u)$ [24], inverting non-uniform handle abscissae $x(u) = t$ via bracketed Newton–bisection to $< 10^{-9}$ and preserving wall-clock physiological vibrato ($4.7\text{--}7.0\text{ Hz}$) under horizontal time stretching.
+
+## 6. Rosetta-Stone Fourth-Order Screened Biharmonic Healing, Idempotent B-Rep Solids, and Zero-Blur Multi-Pass Editing (Laws 27 & 30)
+
+Inferring $(B_{\mathrm{stiff}}, x_p/L, \sigma_n(\omega_n))$ from surviving mid-band anchors drives the inhomogeneous fourth-order screened biharmonic boundary-value ODE across damaged intervals $\Omega = (t_a, t_b)$ [29, 30, 32]:
+
+$$\mu \frac{d^4 u_n}{dt^4} - \frac{d^2 u_n}{dt^2} + \lambda u_n = \mu \frac{d^3 v_{\mathrm{phys},n}}{dt^3} - \frac{d v_{\mathrm{phys},n}}{dt} + \lambda u_n^{\mathrm{prior}}(t), \qquad u_n\big|_{\partial\Omega} = u_n^*, \quad \frac{d u_n}{dt}\Big|_{\partial\Omega} = \frac{d u_n^*}{dt}$$
+
+Global **Acoustic B-Rep Manifold Solidification** projects noisy or phase-scrambled stems onto admissible physical solid $\mathcal{M}_{\mathrm{phys}}$:
+
+$$\Pi_{\mathcal{M}}(x) = \arg\min_{\mathcal{S}\in\mathcal{M}_{\mathrm{phys}}} \!\left[\mathcal{L}_{\mathrm{spec}}\big(\mathcal{R}(\mathcal{S}), x\big) + \alpha\sum_k w_k\big\|\Phi_k(\mathcal{S}) - \Phi_k^{\mathrm{obs}}(x)\big\|_2^2 + \lambda_{\mathrm{reg}}\mathcal{J}_{C^2}(\mathbf{c})\right], \qquad \Pi_{\mathcal{M}}\!\big(\mathcal{R}(\Pi_{\mathcal{M}}(x))\big) = \Pi_{\mathcal{M}}(x)$$
+
+*(Companion PDF Figure 3: `fig3_rosetta_biharmonic_and_idempotence.png` — Study 12 $40\text{ ms}$ Dropout Recovery [$0.1\text{ dB}$ match, $r=0.9174$], $3.35\text{ kHz}$ Brickwall Extension [$0.4\text{ dB}$], $-23.6\text{ dB}$ 9-Bit Grit Drop, and Law 30 Multi-Pass Zero Cumulative Blur Proof.)*
+
+**Law 30 (Zero Cumulative Blur Theorem)**: Whereas recursive raster/STFT brushes ($\mathbf{y}^{(k)} = \mathcal{G}_\sigma^k(\mathbf{y}^{(0)})$) widen blur variance as $k\sigma^2$, anchor-referenced `VectorRegionPin` pass $k \in \{1,\dots,8\}$ re-solves Eq. (`Law 27`) directly from immutable Stage-1 spine $\mathcal{A}^{(0)}$ (`unmixed_vector_basis_dry`) across expanded clean margin $\delta t_k = 18 + 4(k-1)\text{ ms}$ and $\lambda_k = \lambda_0 \cdot 0.72^{k-1}$:
+
+$$u_n^{(k)}(t) = \mathcal{B}_{\mu,\lambda_k}\!\left(\mathcal{A}^{(0)}\big|_{\partial\Omega(\delta t_k)}\right) \quad \forall \omega_n \in [\omega_{\min}, \omega_{\max}], \qquad \mathcal{B}_{\mu,\lambda_k}\!\big(\mathcal{B}_{\mu,\lambda_k}(\mathcal{A}^{(0)})\big) \equiv \mathcal{B}_{\mu,\lambda_k}(\mathcal{A}^{(0)})$$
+
+preserving crisp $1.0\times$ spline curvature, $> 42\text{ dB}$ simultaneous cross-string isolation, and bit-identical exterior samples.
+
+## 7. Cinema Logarithmic Sound Grading, Passive Palm-Mute Physics, and Lock-Free Real-Time Stem Architecture (Laws 28–29)
+
+**Law 28** maps normalized harmonic amplitude $L(t) = 0.18\,A(t)/A_{\mathrm{rms}}$ into Blackmagic **DaVinci Intermediate** logarithmic camera space [36] ($a=0.0075$, $b=7.0$, $c=0.07329248$, $m=10.44426855$, $L_{\mathrm{cut}}=0.00262409$, $V_{\mathrm{cut}}=0.02740668$):
+
+$$V(L) = \begin{cases} m L, & L \le L_{\mathrm{cut}} \\ c\big(\log_2(L + a) + b\big), & L > L_{\mathrm{cut}} \end{cases}, \qquad V(t) = V_{\mathrm{base}}(t) + V_{\mathrm{detail}}(t)$$
+
+Farbman edge-preserving decomposition [37] protects millisecond pluck transients inside $V_{\mathrm{detail}}(t)$ while Hable soft-knee sustain grading [38] lifts mid-shadow chord bloom ($V_{\mathrm{base}} \approx 0.285$) by $+6.13\text{ dB}$. Coupled sympathetic open strings enforce $\ge 3.5$-semitone physical spacing ($f_{k+1}/f_k \ge 1.222$, $N \le 6$) to forbid artificial $\mathrm{F\#3/G3}$ Weinreich half-step beats, paired with Hamiltonian-passive performer palm-mute velocity attenuation $\gamma_{\mathrm{str}}[n] = \exp(-96.0\,m_{\mathrm{palm}}[n]\Delta t)$ and $\gamma_{\mathrm{body}}[n] = \exp(-78.0\,m_{\mathrm{palm}}[n]\Delta t)$ ($\sim 85\text{ ms}$ choke to $-240\text{ dBFS}$, $\mathcal{H}[n+1] - \mathcal{H}[n] \le 0$).
+
+*(Companion PDF Figure 4: `fig4_davinci_fullness_and_palmmute.png` — DaVinci Log Sustain Curve, $100\%$ Concert Fullness Band Deltas at $750\text{--}2{,}400\text{ Hz}$ Ear-Midrange Parity, and $\sim 85\text{ ms}$ Hamiltonian Palm-Mute Tail Closure.)*
+
+**Law 29** pre-splits Stage 1–3 ingestion into six sample-aligned `f32` vector stems (`s_dry`, `s_halo`, `s_pluck`, `s_wood100`, `s_stage100`, `r_trash`) mixed lock-free in $256$-sample streaming callbacks via `AtomicRealtimeSliderBus` under **$750\text{--}2{,}400\text{ Hz}$ human-ear midrange RMS parity** $\Gamma_{\mathrm{mid}}(s_{\mathrm{full}})$:
+
+$$y[n] = \mathcal{C}_{0.80,0.94}\!\Big(\Gamma_{\mathrm{mid}}(s_{\mathrm{full}})\big[s_{\mathrm{dry}}[n] + (1 - s_{\mathrm{clean}})s_{\mathrm{halo}}[n] + g_{\mathrm{pluck}}(s_{\mathrm{pluck}})s_{\mathrm{pluck}}[n] + s_{\mathrm{full}}^{0.82}s_{\mathrm{wood100}}[n] + s_{\mathrm{full}}^{1.15}s_{\mathrm{stage100}}[n]\big]\Big)$$
+
+## 8. Candid Process Learnings: Twelve Negative Results and Falsifications
+
+*(Companion PDF Figure 5: `fig5_empirical_ablations.png` — Empirical Falsifications Across Studies 6–8.)*
+
+| Hypothesis / Baseline | Observed Failure Mode & Mechanism | Closed-Form Causal Fix | Measured Delta |
+| :--- | :--- | :--- | :--- |
+| 1. Single-clip neural prior (Deep Audio Prior) | Overfits observed pitches; diverges explosively across gapped bands without external corpus. | Subtract $G_m(\hat{x}_p)$ + closed-form Tikhonov Lorentzian/velocity ridge (Law 15). | $29.29\text{ dB} \to \mathbf{0.95\text{ dB}}$ MAE |
+| 2. Pitch-tracked oscillator bank (CREPE / DDSP) | Pitch quantization & octave jumps during $830\text{--}883\text{ Hz}$ guitar slides, tension sag, and bleed cause gargling. | Direct signal-coupled $Q \le 0.707$ vector shelves driven by $x_{\mathrm{healed}}[n]$ (Laws 19, 23). | $\operatorname{corr} = \mathbf{0.9652}$, $0$ gargle |
+| 3. Simultaneous single-FFT peak picking | Finite-window sidelobe glare from loud bass strings creates false upper peaks ("birdie chirps"). | Iterative time-domain Gabor subtraction across 3 virtual exposures (Law 25). | $+29\text{ dB}$ birdies $\to \mathbf{0}$ birdies |
+| 4. Hard binary partial track pruning | Deleting short/quiet tracks punches $38.4\%$ upper-harmonic holes (underwater robot bleeps). | Soft pitch-persistence Breiman Non-Negative Garrote + onset exemption (Law 25). | $38.4\% \to \mathbf{0.00\%}$ holes |
+| 5. Fixed $1.50\text{ s}$ note box & post-knee sine tail | Hard clip boundary clicked at $12.4332\text{ s}$; post-gate single sine segregated into electronic test drone. | $-60\text{ dB}$ decay horizon + $200\text{--}350\text{ ms}$ pre-knee 6-harmonic dual-pol tail (Law 18). | $-83.7 \to \mathbf{-6.39\text{ dB}}$ fusion |
+| 6. Parallel $3.4\text{ ms}$ delay & 1979 HP exciter + anti-noise | $3.4\text{ ms}$ mono sum carved $-15.9\text{ dB}$ comb notches; exciter soloed at $-68.5\text{ dBFS}$ low-mids with $-54\text{ dB}$ hum bleed. | Zero-delay Mid shelves + orthogonal 4-stage Gerzon Side all-pass + zero anti-noise (Laws 19, 24). | $\mathbf{2.78\times 10^{-17}}$ mono err |
+| 7. Single $60\text{ Hz}$ notch on electric guitar hum | Transformer saturation radiates $3f_{\mathrm{grid}} = 180\text{ Hz}$; pickup $V = -N d\Phi/dt$ boosts $3f_{\mathrm{grid}}$ by $+9.54\text{ dB}$, leaving $-41\text{ dB}$ buzz. | Auto-grid $50/60\text{ Hz}$ Faraday comb across $k=1..7$ + dynamic $0.74\hat{f}_0$ HPF (Law 24.1). | $0 \to \mathbf{49.54\text{ dB}}$ $180\text{ Hz}$ rej. |
+| 8. Log-dB cusp & naive phase-jitter detectors | Two-polarization acoustic beating hits $-\infty\text{ dB}$ cusps ($160/160$ FA); tube overdrive triggers naive phase alarms ($120/120$ FA). | Complex-plane AR(3) recurrence (Law 8) + window-centered DTFT 2nd circular diff (Law 14). | $\mathbf{0.0\%}$ FA, $\mathbf{100\%}$ TPR |
+| 9. Cascaded spectral subtraction on archival audio | Subtracting from pre-gated audio correlates positively with eroded signal ($\operatorname{Re}\langle\Delta_{\mathrm{sub}}, E_{\mathrm{erode}}\rangle > 0$), degrading $65/120$ clips. | Scale-free Rayleigh $P_{98}-P_{50} = 7.5158\text{ dB}$ invariant circuit-breaker at $>15\text{ dB}$ (Law 9). | $103/120$ healed, $0$ clean mod |
+| 10. Explicit Euler bridge & unregularized damping | Explicit Euler coupled bridge exploded $120/120$ times; unregularized $m^{1.65}$ fit blew up to $117.34\text{ dB}$ on 14/16 band loss. | Implicit-trapezoidal Sherman–Morrison (Law 7) + convex-hull leverage gate (Law 10). | $\mathbf{0/120}$ blowups, $15.77\text{ dB}$ |
+| 11. Unconstrained sympathetic strings (blind listen) | $\mathrm{F\#3/G3}$ half-step caused $6.4\text{ Hz}$ Weinreich beat; virtual strings rang $1.5\text{ s}$ past guitarist's $7.88\text{ s}$ real palm mute. | $\ge 3.5$-semitone open-string spacing + passive Hamiltonian palm-mute damper (Law 28). | $\mathbf{\sim 85\text{ ms}}$ choke to $-240\text{ dB}$ |
+| 12. Recursive brush, $48$-wave cap & mutable spine | 5-pass raster brush blurs by $5\sigma^2$; $48$-wave cap starves 6-string chords; mutating displayed dry double-bakes slider EQ. | Immutable Stage-1 `unmixed_vector_basis_dry` ($\mathcal{A}^{(0)}$) + `rustfft` $K_{\max}=400$ peeler (Laws 25, 30). | $1.0\times$ crisp, bit-exact undo |
+
+## 9. Consolidated Empirical Benchmark Ledger (Studies 1–12)
+
+| Benchmark / Study | Dataset / Corpus | Primary SpectraCraft Metric | Comparator / Baseline |
+| :--- | :--- | :--- | :--- |
+| **Pluck vs. Pickup Disentanglement** (Law 1) | Multi-note stiff-string corpus ($K=1..8$) | **$18.71\text{ mm}$** pluck-point error ($K=8$) | $34.75\text{ mm}$ ($K=1$ collinear baseline) |
+| **Local Empirical-Bayes Shrinkage** (Laws 5–6) | $237$ damaged + $120$ mismatched body trials | **$237/237$** improved, **$0$** clean worsened | Complete resynthesis collapses $118/120 \to 6/120$ |
+| **Complex AR(3) & DTFT Phase-Smear** (Laws 8, 14) | $960$ beating/dropout + $480$ vocoder/pedal trials | **$160/160$** dropouts & **$120/120$** AI smear; **$0\%$** FA | $100\%$ FA on beating (log-cusp) & overdrive |
+| **Rayleigh $7.5158\text{ dB}$ NR Gate** (Law 9) | $480$ clean, additive, and pre-gated clips | **$103/120$** NR-damaged healed; **$120/120$** clean untouched | Cascaded subtraction worsens $65/120$ ($25.15 \to 20.32\text{ dB}$) |
+| **Tikhonov Track Learner & Corridor** (Laws 15–16) | $360$ gapped phrases + $180$ AI/bedroom stems | **$0.95\text{ dB}$** MAE; **$180/180$** corridor wins ($r=0.894$) | $29.29\text{ dB}$ single-clip ML; $-21.1\text{ dB}$ post-EQ phase loss |
+| **Iowa Anechoic Wood vs. Static Layer** (Laws 20–22) | $48$ UIowa guitar, cello, violin, oboe, trumpet notes | **$42/48$** wins ($13/13$ guitar, $9/10$ cello/trumpet); $<1.5\%$ Meyer err | Static keyboard layer adds $+5.53\text{ dB}$ cello roughness |
+| **Wild Electric Guitar Cue Rebuild** (`mono`) | David Monniaux *Slow Solo* ($40.311\text{ s}$, $44.1\text{ kHz}$) | **$0.9750$** full-track env. corr; octave errs $260 \to \mathbf{21}$; bit-exact SHA | $0.7132$ Nov 2026 baseline; $201/201$ ambiguous frames retained |
+| **Zero-Passthrough $96\text{ kHz}$ HDR Peel** (Study 11) | $96\text{ kHz}$ pure-mono studio classical guitar | **$0.9997$** WaveCorr ($32.07\text{ dB}$ SNR), $0.0\%$ raw PCM, $0$ birdies | Studio mic hiss dropped $-61 \to \mathbf{-95\text{ dBFS}}$ |
+| **Triple-Damage Rosetta B-Rep Heal** (Study 12) | $9\text{-bit}$ + $3.35\text{ kHz}$ cutoff + $40\text{ ms}$ dead hole | **$0.1\text{ dB}$** gap heal ($r=0.9174$), **$0.4\text{ dB}$** upper band, $-23.6\text{ dB}$ grit | **$0.99981$** closed-loop B-Rep idempotence ($33.46\text{ dB}$ SNR) |
+| **100% Concert Stem Bus & Palm Mute** (Laws 28–29) | $96\text{ kHz}$ classical guitar + $256$-frame GPUI bus | $+5.14\text{ dB}$ chest, $+3.56\text{ dB}$ silk at **$+0.01\text{ dB}$** ear parity; $<0.3\text{ ms}$ mix | $\sim 85\text{ ms}$ passive palm-mute choke to $-240\text{ dBFS}$; $0.0$ energy excess |
+
+## References
+
+1. J. Engel, L. Hantrakul, C. Gu, and A. Roberts, "DDSP: Differentiable Digital Signal Processing," *ICLR*, 2020. [https://arxiv.org/abs/2001.04643](https://arxiv.org/abs/2001.04643)
+2. R. J. McAulay and T. F. Quatieri, "Speech analysis/synthesis based on a sinusoidal representation," *IEEE Trans. ASSP*, vol. 34, no. 4, pp. 744–754, 1986.
+3. X. Serra and J. O. Smith, "Spectral modeling synthesis: A sound analysis/synthesis system based on a deterministic plus stochastic decomposition," *Computer Music Journal*, vol. 14, no. 4, pp. 12–24, 1990.
+4. H. Fletcher, "Normal vibration frequencies of a stiff piano string," *J. Acoust. Soc. Am.*, vol. 36, no. 1, pp. 203–209, 1964. [http://www.jbsand.dk/div/StivStreng.pdf](http://www.jbsand.dk/div/StivStreng.pdf)
+5. K. A. Legge and N. H. Fletcher, "Nonlinear generation of missing modes on a vibrating string," *J. Acoust. Soc. Am.*, vol. 76, no. 1, pp. 5–12, 1984.
+6. G. Weinreich, "Coupled piano strings," *J. Acoust. Soc. Am.*, vol. 62, no. 6, pp. 1474–1484, 1977. [https://pubs.aip.org/asa/jasa/article/62/6/1474/744524/Coupled-piano-strings](https://pubs.aip.org/asa/jasa/article/62/6/1474/744524/Coupled-piano-strings)
+7. H. A. Conklin Jr., "Generation of partials due to nonlinear mixing in a stringed instrument," *J. Acoust. Soc. Am.*, vol. 105, no. 1, pp. 536–545, 1999.
+8. C. Traube and J. O. Smith, "Estimating the plucking point on a guitar string and the fingering from a recording," *IEEE WASPAA*, 2001. [https://www.researchgate.net/publication/3927332_Extracting_the_fingering_and_the_plucking_points_on_a_guitar_string_from_a_recording](https://www.researchgate.net/publication/3927332_Extracting_the_fingering_and_the_plucking_points_on_a_guitar_string_from_a_recording)
+9. J. Woodhouse, "Plucked guitar transients: Comparison of measurements and synthesis," *Acta Acustica united with Acustica*, vol. 90, pp. 945–965, 2004. [https://euphonics.org/wp-content/uploads/2022/03/Guitar_II.pdf](https://euphonics.org/wp-content/uploads/2022/03/Guitar_II.pdf)
+10. J. Woodhouse and N. Lynch-Aird, "Choosing strings for plucked musical instruments," *Acta Acustica united with Acustica*, vol. 105, pp. 516–529, 2019. [https://www.researchgate.net/publication/333143680_Choosing_Strings_for_Plucked_Musical_Instruments](https://www.researchgate.net/publication/333143680_Choosing_Strings_for_Plucked_Musical_Instruments)
+11. S. Bilbao, M. Ducceschi, and F. Zama, "Explicit exactly energy-conserving methods for Hamiltonian systems," *J. Comput. Phys.*, 2023. [https://mdphys.org/PDF/ast_2023.pdf](https://mdphys.org/PDF/ast_2023.pdf)
+12. M. Ducceschi et al., "Passive energy-balanced physical modeling of coupled string-bridge networks," *arXiv:2612.14918v1*, Dec. 2026. [https://arxiv.org/html/2612.14918v1](https://arxiv.org/html/2612.14918v1)
+13. Y. Ephraim and D. Malah, "Speech enhancement using a minimum-mean square error short-time spectral amplitude estimator," *IEEE Trans. ASSP*, vol. 32, no. 6, pp. 1109–1121, 1984.
+14. O. Cappé, "Elimination of the musical noise phenomenon with the Ephraim and Malah noise suppressor," *IEEE Trans. Speech Audio Process.*, vol. 2, no. 2, pp. 345–349, 1994. [https://pzs.dstu.dp.ua/DataMining/mls/bibl/advanced-digital-signal-processing.pdf](https://pzs.dstu.dp.ua/DataMining/mls/bibl/advanced-digital-signal-processing.pdf)
+15. E. Terhardt, "Calculating virtual pitch," *Hearing Research*, vol. 1, no. 2, pp. 155–182, 1979; and E. Zwicker and H. Fastl, *Psychoacoustics: Facts and Models*, Springer, 1999.
+16. A. S. Bregman, *Auditory Scene Analysis: The Perceptual Organization of Sound*, MIT Press, 1990.
+17. M. R. Schroeder, "Natural sounding artificial reverberation," *J. Audio Eng. Soc.*, vol. 10, no. 3, pp. 219–223, 1962.
+18. M. A. Gerzon, "Optimum reproduction matrices for multispeaker stereo," *J. Audio Eng. Soc.*, vol. 40, no. 7/8, pp. 571–589, 1992.
+19. G. S. Kendall, "Decorrelation of audio signals and spatial imagery," *Computer Music Journal*, vol. 19, no. 4, pp. 71–87, 1995.
+20. J. A. Högbom, "CLEAN—A technique for reducing effects of sidelobes," *Astron. Astrophys. Suppl.*, vol. 15, pp. 417–426, 1974.
+21. S. G. Mallat and Z. Zhang, "Matching pursuits with time-frequency dictionaries," *IEEE Trans. Signal Process.*, vol. 41, no. 12, pp. 3397–3415, 1993. [https://www.di.ens.fr/~mallat/papiers/MallatPursuit93.pdf](https://www.di.ens.fr/~mallat/papiers/MallatPursuit93.pdf)
+22. Y. C. Pati, R. Rezaiifar, and P. S. Krishnaprasad, "Orthogonal matching pursuit: Recursive function approximation with applications to wavelet decomposition," *27th Asilomar Conf.*, 1993. [https://www.khoury.northeastern.edu/home/eelhami/courses/EE290A/OMP_Krishnaprasad.pdf](https://www.khoury.northeastern.edu/home/eelhami/courses/EE290A/OMP_Krishnaprasad.pdf)
+23. L. Breiman, "Better subset regression using the nonnegative garrote," *Technometrics*, vol. 37, no. 4, pp. 373–384, 1995. [http://www-personal.umich.edu/~jizhu/jizhu/wuke/Breiman-Technometrics95.pdf](http://www-personal.umich.edu/~jizhu/jizhu/wuke/Breiman-Technometrics95.pdf)
+24. F. N. Fritsch and R. E. Carlson, "Monotone piecewise cubic interpolation," *SIAM J. Numer. Anal.*, vol. 17, no. 2, pp. 238–246, 1980. [https://epubs.siam.org/doi/10.1137/0717021](https://epubs.siam.org/doi/10.1137/0717021)
+25. P. E. Debevec and J. Malik, "Recovering high dynamic range radiance maps from photographs," *ACM SIGGRAPH*, pp. 369–378, 1997. [https://www.pauldebevec.com/Research/HDR/debevec-siggraph97.pdf](https://www.pauldebevec.com/Research/HDR/debevec-siggraph97.pdf)
+26. T. Mertens, J. Kautz, and F. Van Reeth, "Exposure fusion," *Pacific Graphics*, pp. 382–390, 2007. [https://www.ipol.im/pub/art/2018/230/article_lr.pdf](https://www.ipol.im/pub/art/2018/230/article_lr.pdf)
+27. S. W. Hasinoff et al., "Burst photography for high dynamic range and low-light imaging on mobile cameras," *ACM Trans. Graph. (SIGGRAPH Asia)*, vol. 35, no. 6, 2016. [https://graphics.stanford.edu/papers/hdrp/hasinoff-hdrplus-sigasia16.pdf](https://graphics.stanford.edu/papers/hdrp/hasinoff-hdrplus-sigasia16.pdf)
+28. M. T. Anderson and J. K. Tatooles (Sound Devices, LLC), "High dynamic range analog-to-digital converter system," U.S. Patent 9,654,134 B2, 2017. [https://patents.google.com/patent/US9654134B2/en](https://patents.google.com/patent/US9654134B2/en)
+29. P. Pérez, M. Gangnet, and A. Blake, "Poisson image editing," *ACM Trans. Graph. (SIGGRAPH)*, vol. 22, no. 3, pp. 313–318, 2003. [https://www.cs.jhu.edu/~misha/Fall07/Papers/Perez03.pdf](https://www.cs.jhu.edu/~misha/Fall07/Papers/Perez03.pdf)
+30. T. Georgiev, "Photoshop Healing Brush: A tool for seamless cloning," *ECCV Workshop*, 2004. [https://ftp.lip6.fr/pub/gimp/references/Photoshop_Healing_Brush_a_Tool_for_Seamless_Clonin.pdf](https://ftp.lip6.fr/pub/gimp/references/Photoshop_Healing_Brush_a_Tool_for_Seamless_Clonin.pdf)
+31. A. Adler et al., "Audio inpainting," *IEEE Trans. Audio Speech Lang. Process.*, vol. 20, no. 3, pp. 922–932, 2012. [https://dblp.org/rec/journals/taslp/AdlerEJEGP12](https://dblp.org/rec/journals/taslp/AdlerEJEGP12)
+32. M. Kazhdan and H. Hoppe, "Screened Poisson surface reconstruction," *ACM Trans. Graph.*, vol. 32, no. 3, 2013. [https://hhoppe.com/screenedpoisson.pdf](https://hhoppe.com/screenedpoisson.pdf)
+33. A. Jacobson, L. Kavan, and O. Sorkine-Hornung, "Robust inside-outside segmentation using generalized winding numbers," *ACM Trans. Graph. (SIGGRAPH)*, vol. 32, no. 4, 2013. [https://users.cs.utah.edu/~ladislav/jacobson13robust/jacobson13robust.pdf](https://users.cs.utah.edu/~ladislav/jacobson13robust/jacobson13robust.pdf)
+34. T. Várady, R. R. Martin, and J. Cox, "Reverse engineering of geometric models—An introduction," *Computer-Aided Design*, vol. 29, no. 4, pp. 255–268, 1997. [https://www.semanticscholar.org/paper/bacfc96d8da86d7871040dc3e7d328116b7ec961](https://www.semanticscholar.org/paper/bacfc96d8da86d7871040dc3e7d328116b7ec961)
+35. J. Huang, Y. Zhou, and L. Guibas, "ManifoldPlus: A robust and scalable watertight manifold surface generation method for triangle soups," *arXiv:2005.11621*, 2020. [https://arxiv.org/abs/2005.11621](https://arxiv.org/abs/2005.11621)
+36. Blackmagic Design, *DaVinci Resolve Wide Gamut Intermediate Technical Specification*, 2021. [https://documents.blackmagicdesign.com/InformationNotes/DaVinci_Resolve_17_Wide_Gamut_Intermediate.pdf?_v=1628751610000](https://documents.blackmagicdesign.com/InformationNotes/DaVinci_Resolve_17_Wide_Gamut_Intermediate.pdf?_v=1628751610000)
+37. Z. Farbman, R. Fattal, D. Lischinski, and R. Szeliski, "Edge-preserving decompositions for multi-scale tone and detail manipulation," *ACM Trans. Graph. (SIGGRAPH)*, vol. 27, no. 3, 2008. [https://www.cs.huji.ac.il/~danix/epd/epd.pdf](https://www.cs.huji.ac.il/~danix/epd/epd.pdf)
+38. J. Hable, "Filmic tonemapping operators," *GDC / Filmic Worlds*, 2010. [https://filmicworlds.com/blog/filmic-tonemapping-operators/](https://filmicworlds.com/blog/filmic-tonemapping-operators/)
+39. Storytold Contributors, *ArtCraft Creative Workstation Architecture*, 2026. [https://github.com/storytold/artcraft](https://github.com/storytold/artcraft)
+40. Storytold Contributors, *Craft-Libs Modular Rust Workspace Primitives*, 2026. [https://github.com/storytold/craft-libs](https://github.com/storytold/craft-libs)

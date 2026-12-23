@@ -10,6 +10,9 @@ use crate::app::SpectraCraftGpuiApp;
 use crate::theme;
 use gpui::{Context, IntoElement, div, prelude::*, px};
 
+/// Unified Technical White Paper (`Laws 1–30`, Zenodo DOI `10.5281/zenodo.25549024`) embedded at compile time.
+pub const EMBEDDED_WHITEPAPER_MD: &str = include_str!("../../../WHITEPAPER.md");
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HelpAboutTab {
     WelcomeVectorConcept,
@@ -17,15 +20,17 @@ pub enum HelpAboutTab {
     VectorHealingBrush,
     ProLayersAndShortcuts,
     AboutSpectraCraft,
+    TechnicalWhitePaper,
 }
 
 impl HelpAboutTab {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::WelcomeVectorConcept,
         Self::SlidersAndTrashBin,
         Self::VectorHealingBrush,
         Self::ProLayersAndShortcuts,
         Self::AboutSpectraCraft,
+        Self::TechnicalWhitePaper,
     ];
 
     pub fn label(self) -> &'static str {
@@ -35,8 +40,27 @@ impl HelpAboutTab {
             Self::VectorHealingBrush => "3. Healing Brush",
             Self::ProLayersAndShortcuts => "4. Pro & Keys",
             Self::AboutSpectraCraft => "5. About",
+            Self::TechnicalWhitePaper => "6. White Paper",
         }
     }
+}
+
+pub fn parse_embedded_whitepaper_sections(md: &'static str) -> Vec<(&'static str, &'static str)> {
+    let trimmed = md.trim();
+    if trimmed.is_empty() {
+        return Vec::new();
+    }
+    let mut sections = Vec::new();
+    let mut parts = trimmed.split("\n## ");
+    if let Some(lead) = parts.next() {
+        let (title, rest) = lead.split_once('\n').unwrap_or((lead, ""));
+        sections.push((title.trim_start_matches("# ").trim(), rest.trim()));
+    }
+    for part in parts {
+        let (heading, body) = part.split_once('\n').unwrap_or((part, ""));
+        sections.push((heading.trim(), body.trim()));
+    }
+    sections
 }
 
 fn help_section(heading: &'static str, body: &'static str) -> gpui::Div {
@@ -173,6 +197,13 @@ pub fn render_help_about_modal(
                 "SCIENTIFIC & SUITE LINEAGE",
                 "Combines Multi-Exposure Residual Gabor Peeling & Breiman Non-Negative Garrote Shrinkage, Tandem Monotone Cubic Bezier Note Strokes (craft-geom, craft-pathops, craft-ease), Rosetta-Stone Fourth-Order Screened Biharmonic Healing across 204 calibrated acoustic instrument priors, Blackmagic DaVinci Intermediate Logarithmic Dynamic Zone Grading, and Unconditionally Passive O(N + B) Sherman-Morrison Shared-Bridge Body Coupling. UI tokens and headless document/DSP primitives align with Storytold ArtCraft (9dc39b59) and Storytold Craft-Libs (96cf105d).",
             )),
+        HelpAboutTab::TechnicalWhitePaper => {
+            let mut col = div().flex().flex_col().gap(px(10.0));
+            for (heading, body) in parse_embedded_whitepaper_sections(EMBEDDED_WHITEPAPER_MD) {
+                col = col.child(help_section(heading, body));
+            }
+            col
+        }
     };
 
     // ArtCraft canonical modal shell: black @ 153 wash, square 0px outer PANEL #101014 frame, 1px LINE hairline.
@@ -187,8 +218,8 @@ pub fn render_help_about_modal(
         .child(
             div()
                 .id("help-about-sheet")
-                .w(px(760.0))
-                .max_h(px(620.0))
+                .w(px(820.0))
+                .max_h(px(660.0))
                 .p(px(16.0))
                 .flex()
                 .flex_col()
@@ -240,4 +271,16 @@ pub fn render_help_about_modal(
                         .child(content),
                 ),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn embedded_whitepaper_contains_all_30_laws_and_zenodo_doi() {
+        assert!(EMBEDDED_WHITEPAPER_MD.contains("10.5281/zenodo.25549024"));
+        assert!(EMBEDDED_WHITEPAPER_MD.contains("Laws 1–30"));
+        assert!(parse_embedded_whitepaper_sections(EMBEDDED_WHITEPAPER_MD).len() >= 10);
+    }
 }

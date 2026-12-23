@@ -307,8 +307,7 @@ pub fn canvas_point_to_time_and_spec_y(
     let layout = compute_canvas_lane_rects(inner_y, inner_h, show_overview_bar, split_compare);
 
     if let Some((cmp_y, cmp_h)) = layout.compare_lane
-        && px_y >= cmp_y
-        && px_y <= cmp_y + cmp_h
+        && (cmp_y..=cmp_y + cmp_h).contains(&px_y)
     {
         let (_, _, spec_y, spec_h) = compute_wave_spec_sublanes(
             cmp_y,
@@ -318,7 +317,7 @@ pub fn canvas_point_to_time_and_spec_y(
             wave_spec_blend,
         );
         let spec_frac =
-            if show_spectrogram && spec_h > 4.0 && px_y >= spec_y && px_y <= spec_y + spec_h {
+            if show_spectrogram && spec_h > 4.0 && (spec_y..=spec_y + spec_h).contains(&px_y) {
                 Some(((px_y - spec_y) / spec_h).clamp(0.0, 1.0))
             } else {
                 None
@@ -334,12 +333,12 @@ pub fn canvas_point_to_time_and_spec_y(
         show_spectrogram,
         wave_spec_blend,
     );
-    let spec_frac = if show_spectrogram && spec_h > 4.0 && px_y >= spec_y && px_y <= spec_y + spec_h
-    {
-        Some(((px_y - spec_y) / spec_h).clamp(0.0, 1.0))
-    } else {
-        None
-    };
+    let spec_frac =
+        if show_spectrogram && spec_h > 4.0 && (spec_y..=spec_y + spec_h).contains(&px_y) {
+            Some(((px_y - spec_y) / spec_h).clamp(0.0, 1.0))
+        } else {
+            None
+        };
     (time_s, spec_frac, false)
 }
 
@@ -401,10 +400,8 @@ pub fn hit_test_vector_pin_badge(
     for pin in pins.iter().rev() {
         if let Some((bx, by, bw, bh)) =
             pin_badge_rect_in_primary_lane(inner_x, inner_w, pri_y, pri_h, view_range, pin)
-            && px_x >= bx - hit_pad
-            && px_x <= bx + bw + hit_pad
-            && px_y >= by - hit_pad
-            && px_y <= by + bh + hit_pad
+            && (bx - hit_pad..=bx + bw + hit_pad).contains(&px_x)
+            && (by - hit_pad..=by + bh + hit_pad).contains(&px_y)
         {
             return Some(pin.pin_id.clone());
         }
@@ -1443,7 +1440,7 @@ mod tests {
 
     #[test]
     fn hit_test_bezier_pitch_knot_and_spectrogram_hz_inverse_roundtrip() {
-        let knots = vec![(0_usize, 1_usize, 1.5_f64, 440.0_f32, true)];
+        let knots = [(0_usize, 1_usize, 1.5_f64, 440.0_f32, true)];
         let layout = compute_canvas_lane_rects(6.0, 388.0, true, false);
         let (pri_y, pri_h) = layout.primary_lane;
         let (_, _, spec_y, spec_h) = compute_wave_spec_sublanes(pri_y, pri_h, true, true, 0.36);
@@ -1489,7 +1486,7 @@ mod tests {
 
     #[test]
     fn hit_test_bezier_pitch_handle_and_time_mapping_roundtrip() {
-        let handles = vec![(
+        let handles = [(
             0_usize, 1_usize, true, 1.0_f64, 440.0_f32, 1.5_f64, 523.25_f32,
         )];
         let layout = compute_canvas_lane_rects(6.0, 388.0, true, false);
