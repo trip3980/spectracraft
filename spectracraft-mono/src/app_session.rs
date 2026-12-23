@@ -498,6 +498,33 @@ pub type BezierPitchStroke = (Vec<(f64, f32)>, Vec<(f64, f32)>, bool);
 /// `(note_idx, knot_idx, time_s, hz, is_selected_note)`.
 pub type EditableBezierPitchKnot = (usize, usize, f64, f32, bool);
 
+/// Editable 2-D cubic Bezier tangent control handle for the selected note's pitch spine:
+/// `(note_idx, knot_idx, is_out_handle, anchor_time_s, anchor_hz, handle_time_s, handle_hz)`.
+pub type EditableBezierPitchHandle = (usize, usize, bool, f64, f32, f64, f32);
+
+/// Snap an arbitrary positive frequency `hz` to the nearest 12-TET equal-temperament semitone
+/// (`A4 = 440.0 Hz`, MIDI note `69`), returning `(snapped_hz, midi_note_u8)`.
+pub fn snap_hz_to_nearest_equal_temperament(hz: f64) -> (f64, u8) {
+    if !hz.is_finite() || hz <= 0.0 {
+        return (440.0, 69);
+    }
+    let clamped = hz.clamp(8.175_798_915_6, 12_543.853_951_4);
+    let midi_f = 69.0 + 12.0 * (clamped / 440.0).log2();
+    let midi_clamped = midi_f.round().clamp(0.0, 127.0) as u8;
+    let snapped_hz = 440.0 * 2.0_f64.powf((f64::from(midi_clamped) - 69.0) / 12.0);
+    (snapped_hz, midi_clamped)
+}
+
+/// Format a standard MIDI note number (`0..=127`) as an scientific pitch label (e.g. `69 -> "A4"`).
+pub fn midi_note_label(midi: u8) -> String {
+    const NAMES: [&str; 12] = [
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+    ];
+    let pitch_class = usize::from(midi % 12);
+    let octave = i32::from(midi / 12) - 1;
+    format!("{}{octave}", NAMES[pitch_class])
+}
+
 /// Versioned settings/session JSON saved atomically through `report_export::atomic_write_bytes`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -2362,6 +2389,91 @@ impl AppSession {
         out
     }
 
+    /// Return editable 2-D cubic Bezier incoming/outgoing tangent handles for `selected_note_idx`
+    /// when visible inside `view_range`.
+    pub fn bezier_pitch_selected_handles(
+        &self,
+        view_range: [f64; 2],
+    ) -> Vec<EditableBezierPitchHandle> {
+        if self.display.take == DisplayTake::CandidatePreview {
+            return Vec::new();
+        }
+        let Some(perf) = self.performance.as_ref() else {
+            return Vec::new();
+        };
+        let note_idx = self.selected_note_idx;
+        let Some(note) = perf.notes().get(note_idx) else {
+            return Vec::new();
+        };
+        let t_lo = view_range[0].min(view_range[1]);
+        let t_hi = view_range[0].max(view_range[1]);
+        if note.shape.unpitched_transient
+            || note.hz.len() < 2
+            || note.end < t_lo
+            || note.start > t_hi
+        {
+            return Vec::new();
+        }
+        let patch = self
+            .render_instructions
+            .as_deref()
+            .and_then(|ins| ins.patch_for_note(note_idx));
+        if patch.and_then(|p| p.muted) == Some(true) {
+            return Vec::new();
+        }
+        let hop_s = perf.hop_s().max(1.0e-4);
+        let Some(curve) = patch
+            .and_then(|p| p.vector_curves.as_ref())
+            .and_then(|vc| vc.pitch_spine_hz.clone())
+            .or_else(|| {
+                sc_reperform::vector_bezier::decompose_note_pitch_spine(
+                    &note.hz, note.start, hop_s, 6,
+                )
+                .map(|d| d.spine_hz)
+            })
+        else {
+            return Vec::new();
+        };
+        let anchor_count = curve.anchors.len();
+        let mut out = Vec::with_capacity(anchor_count * 2);
+        for (knot_idx, anchor) in curve.anchors.iter().enumerate() {
+            if !anchor.time_s.is_finite() || !anchor.value.is_finite() || anchor.value <= 0.0 {
+                continue;
+            }
+            if knot_idx > 0
+                && anchor.handle_in[0].is_finite()
+                && anchor.handle_in[1].is_finite()
+                && anchor.handle_in[1] > 0.0
+            {
+                out.push((
+                    note_idx,
+                    knot_idx,
+                    false,
+                    anchor.time_s,
+                    anchor.value as f32,
+                    anchor.handle_in[0],
+                    anchor.handle_in[1] as f32,
+                ));
+            }
+            if knot_idx + 1 < anchor_count
+                && anchor.handle_out[0].is_finite()
+                && anchor.handle_out[1].is_finite()
+                && anchor.handle_out[1] > 0.0
+            {
+                out.push((
+                    note_idx,
+                    knot_idx,
+                    true,
+                    anchor.time_s,
+                    anchor.value as f32,
+                    anchor.handle_out[0],
+                    anchor.handle_out[1] as f32,
+                ));
+            }
+        }
+        out
+    }
+
     pub fn select_note_index(&mut self, note_idx: usize) {
         let count = self.note_count();
         if count == 0 {
@@ -2442,15 +2554,44 @@ impl AppSession {
             ));
         }
 
-        let keyframes: Vec<(f64, f64)> = base_curve
-            .anchors
-            .iter()
-            .enumerate()
-            .map(|(idx, a)| (a.time_s, if idx == knot_idx { clamped_hz } else { a.value }))
-            .collect();
-        let new_curve =
+        let has_custom_handles = base_curve.anchors.windows(2).any(|pair| {
+            let dt = pair[1].time_s - pair[0].time_s;
+            pair[0].kind == sc_reperform::vector_bezier::BezierAnchorKind::Corner
+                || pair[1].kind == sc_reperform::vector_bezier::BezierAnchorKind::Corner
+                || (pair[0].handle_out[0] - (pair[0].time_s + dt / 3.0)).abs() > 1.0e-5
+                || (pair[1].handle_in[0] - (pair[1].time_s - dt / 3.0)).abs() > 1.0e-5
+        });
+
+        let new_curve = if has_custom_handles {
+            let mut shifted = base_curve.clone();
+            let delta_hz = clamped_hz - shifted.anchors[knot_idx].value;
+            shifted.anchors[knot_idx].value = clamped_hz;
+            shifted.anchors[knot_idx].handle_in[1] =
+                (shifted.anchors[knot_idx].handle_in[1] + delta_hz).clamp(20.0, max_hz);
+            shifted.anchors[knot_idx].handle_out[1] =
+                (shifted.anchors[knot_idx].handle_out[1] + delta_hz).clamp(20.0, max_hz);
+            if shifted.validate().is_ok() {
+                shifted
+            } else {
+                let keyframes: Vec<(f64, f64)> = base_curve
+                    .anchors
+                    .iter()
+                    .enumerate()
+                    .map(|(idx, a)| (a.time_s, if idx == knot_idx { clamped_hz } else { a.value }))
+                    .collect();
+                sc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&keyframes)
+                    .ok_or_else(|| "Failed to construct monotonic Bezier pitch curve".to_owned())?
+            }
+        } else {
+            let keyframes: Vec<(f64, f64)> = base_curve
+                .anchors
+                .iter()
+                .enumerate()
+                .map(|(idx, a)| (a.time_s, if idx == knot_idx { clamped_hz } else { a.value }))
+                .collect();
             sc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&keyframes)
-                .ok_or_else(|| "Failed to construct monotonic Bezier pitch curve".to_owned())?;
+                .ok_or_else(|| "Failed to construct monotonic Bezier pitch curve".to_owned())?
+        };
 
         let ev_sha = match &self.evidence_sha256 {
             Some(sha) => sha.clone(),
@@ -2475,6 +2616,158 @@ impl AppSession {
         instr
             .upsert_patch(&perf, patch)
             .map_err(|e| format!("Bezier pitch patch validation failed: {e}"))?;
+
+        if push_history {
+            self.history.push(self.snapshot());
+        }
+        self.selected_note_idx = note_idx;
+        self.render_instructions = (!instr.is_empty()).then(|| Arc::new(instr));
+        self.note_summaries = Arc::from(
+            perf.summarize_notes_with_context(&self.voicing, self.render_instructions.as_deref()),
+        );
+        self.recompute_capture_staleness();
+        Ok(())
+    }
+
+    /// Shape a 2-D cubic Bezier incoming (`is_out_handle == false`) or outgoing (`is_out_handle == true`)
+    /// tangent handle on `note_idx`'s `pitch_spine_hz` curve while guaranteeing strict time-monotonicity
+    /// (`handle_in[0] in [prev.time_s, anchor.time_s]`, `handle_out[0] in [anchor.time_s, next.time_s]`).
+    /// When `symmetric_smooth` is `true`, mirrors the tangent slope smoothly onto the opposite handle;
+    /// when `false` (e.g. `Alt`-drag), switches the anchor to `BezierAnchorKind::Corner` for independent inflection.
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_note_bezier_pitch_handle(
+        &mut self,
+        note_idx: usize,
+        knot_idx: usize,
+        is_out_handle: bool,
+        target_time_s: f64,
+        target_hz: f64,
+        symmetric_smooth: bool,
+        push_history: bool,
+    ) -> Result<(), String> {
+        if !target_time_s.is_finite() || !target_hz.is_finite() {
+            return Err("Target Bezier handle time and frequency must be finite".to_owned());
+        }
+        let perf = self
+            .performance
+            .as_ref()
+            .ok_or_else(|| {
+                "Regenerate Stage 1 dry audio before editing Bezier pitch handles".to_owned()
+            })?
+            .clone();
+        let note = perf
+            .notes()
+            .get(note_idx)
+            .ok_or_else(|| format!("Note index {note_idx} is out of bounds"))?;
+        if note.shape.unpitched_transient || note.hz.len() < 2 {
+            return Err("Unpitched transient notes do not carry a Bezier pitch spine".to_owned());
+        }
+        let max_hz = (f64::from(perf.rate()) * 0.45).clamp(400.0, 12_000.0);
+        let clamped_hz = target_hz.clamp(20.0, max_hz);
+        let hop_s = perf.hop_s().max(1.0e-4);
+
+        let existing_patch = self
+            .render_instructions
+            .as_deref()
+            .and_then(|ins| ins.patch_for_note(note_idx))
+            .cloned();
+        let mut new_curve = existing_patch
+            .as_ref()
+            .and_then(|p| p.vector_curves.as_ref())
+            .and_then(|vc| vc.pitch_spine_hz.clone())
+            .or_else(|| {
+                sc_reperform::vector_bezier::decompose_note_pitch_spine(
+                    &note.hz, note.start, hop_s, 6,
+                )
+                .map(|d| d.spine_hz)
+            })
+            .ok_or_else(|| "Unable to build Bezier pitch spine for selected note".to_owned())?;
+        let anchor_count = new_curve.anchors.len();
+        if knot_idx >= anchor_count {
+            return Err(format!(
+                "Bezier knot index {knot_idx} out of bounds ({anchor_count} anchors)"
+            ));
+        }
+
+        let anchor_t = new_curve.anchors[knot_idx].time_s;
+        let anchor_v = new_curve.anchors[knot_idx].value;
+        if is_out_handle {
+            if knot_idx + 1 >= anchor_count {
+                return Err("Final Bezier anchor has no outgoing segment handle".to_owned());
+            }
+            let next_t = new_curve.anchors[knot_idx + 1].time_s;
+            let clamped_t = target_time_s.clamp(anchor_t, next_t);
+            new_curve.anchors[knot_idx].handle_out = [clamped_t, clamped_hz];
+            if symmetric_smooth && knot_idx > 0 {
+                let prev_t = new_curve.anchors[knot_idx - 1].time_s;
+                let cur_in_t = new_curve.anchors[knot_idx].handle_in[0].clamp(prev_t, anchor_t);
+                let dt_in = (anchor_t - cur_in_t).max(0.0);
+                let dt_out = clamped_t - anchor_t;
+                let mirrored_hz = if dt_out > 1.0e-6 {
+                    let slope = (clamped_hz - anchor_v) / dt_out;
+                    (anchor_v - slope * dt_in).clamp(20.0, max_hz)
+                } else {
+                    anchor_v
+                };
+                new_curve.anchors[knot_idx].handle_in = [anchor_t - dt_in, mirrored_hz];
+                new_curve.anchors[knot_idx].kind =
+                    sc_reperform::vector_bezier::BezierAnchorKind::Smooth;
+            } else if !symmetric_smooth {
+                new_curve.anchors[knot_idx].kind =
+                    sc_reperform::vector_bezier::BezierAnchorKind::Corner;
+            }
+        } else {
+            if knot_idx == 0 {
+                return Err("Initial Bezier anchor has no incoming segment handle".to_owned());
+            }
+            let prev_t = new_curve.anchors[knot_idx - 1].time_s;
+            let clamped_t = target_time_s.clamp(prev_t, anchor_t);
+            new_curve.anchors[knot_idx].handle_in = [clamped_t, clamped_hz];
+            if symmetric_smooth && knot_idx + 1 < anchor_count {
+                let next_t = new_curve.anchors[knot_idx + 1].time_s;
+                let cur_out_t = new_curve.anchors[knot_idx].handle_out[0].clamp(anchor_t, next_t);
+                let dt_out = (cur_out_t - anchor_t).max(0.0);
+                let dt_in = anchor_t - clamped_t;
+                let mirrored_hz = if dt_in > 1.0e-6 {
+                    let slope = (anchor_v - clamped_hz) / dt_in;
+                    (anchor_v + slope * dt_out).clamp(20.0, max_hz)
+                } else {
+                    anchor_v
+                };
+                new_curve.anchors[knot_idx].handle_out = [anchor_t + dt_out, mirrored_hz];
+                new_curve.anchors[knot_idx].kind =
+                    sc_reperform::vector_bezier::BezierAnchorKind::Smooth;
+            } else if !symmetric_smooth {
+                new_curve.anchors[knot_idx].kind =
+                    sc_reperform::vector_bezier::BezierAnchorKind::Corner;
+            }
+        }
+
+        new_curve.validate()?;
+
+        let ev_sha = match &self.evidence_sha256 {
+            Some(sha) => sha.clone(),
+            None => perf
+                .evidence_sha256()
+                .map_err(|e| format!("Performance evidence digest failed: {e}"))?,
+        };
+        let mut instr = self
+            .render_instructions
+            .as_deref()
+            .cloned()
+            .unwrap_or_else(|| reperform::DryRenderInstructions::new(ev_sha));
+        let mut vc = existing_patch
+            .and_then(|p| p.vector_curves)
+            .unwrap_or_default();
+        vc.pitch_spine_hz = Some(new_curve);
+        let patch = sc_reperform::reperform::cues::NoteEditPatch {
+            index: note_idx,
+            vector_curves: Some(vc),
+            ..Default::default()
+        };
+        instr
+            .upsert_patch(&perf, patch)
+            .map_err(|e| format!("Bezier pitch handle patch validation failed: {e}"))?;
 
         if push_history {
             self.history.push(self.snapshot());
@@ -3221,6 +3514,35 @@ impl AppSession {
             self.cached_hdr_stems_basis_id?,
             self.cached_hdr_stems.as_ref()?.clone(),
         ))
+    }
+
+    /// Return verified `CachedHdrVectorStems` matching the active dry artifact's basis, sample rate,
+    /// and frame count so DAW interchange bundle exports include all Law-29 physical vector stems.
+    pub fn active_cached_hdr_stems_for_daw_export(
+        &self,
+    ) -> Option<Arc<crate::book_priors::hdr_solid_pipeline::CachedHdrVectorStems>> {
+        let dry = self.dry.as_ref()?;
+        let stems = self.cached_hdr_stems.as_ref()?.clone();
+        if stems.sample_rate != dry.sample_rate || stems.dry_core_strings_mono.len() != dry.frames {
+            return None;
+        }
+        let expected_basis = self
+            .unmixed_vector_basis_dry
+            .as_ref()
+            .unwrap_or(dry)
+            .sha256
+            .as_str();
+        if self.cached_hdr_stems_basis_sha256.as_deref() != Some(expected_basis) {
+            return None;
+        }
+        Some(stems)
+    }
+
+    /// Whether DAW interchange exports should also write the optional `vector_removed_air` stem
+    /// alongside the 4 musical Law-29 vector layers.
+    pub fn daw_export_include_removed_air(&self) -> bool {
+        self.realtime_sliders.solo_removed_air
+            || self.realtime_sliders.pro_solo_stem == crate::book_priors::SoloVectorStem::RemovedAir
     }
 
     /// Return the off-thread background worker input specification `(basis_artifact, book_prior_id, controls)`
@@ -5939,5 +6261,119 @@ mod project_transaction_tests {
         assert!((after_del.samples[s_mid] - dry0.samples[s_mid]).abs() < 1.0e-6);
 
         let _ = std::fs::remove_dir_all(&tmp_root);
+    }
+
+    #[test]
+    fn equal_temperament_snap_bezier_handle_shaping_and_daw_vector_stem_export_gate() {
+        let (hz_a4, midi_a4) = snap_hz_to_nearest_equal_temperament(442.3);
+        assert_eq!(midi_a4, 69);
+        assert!((hz_a4 - 440.0).abs() < 1.0e-9);
+        assert_eq!(midi_note_label(midi_a4), "A4");
+        let (hz_c4, midi_c4) = snap_hz_to_nearest_equal_temperament(260.1);
+        assert_eq!(midi_c4, 60);
+        assert!((hz_c4 - 261.625_565_300_6).abs() < 1.0e-6);
+        assert_eq!(midi_note_label(midi_c4), "C4");
+        assert_eq!(snap_hz_to_nearest_equal_temperament(f64::NAN), (440.0, 69));
+
+        let mut session = AppSession::new(313);
+        let rate = 24_000_u32;
+        let samples: Vec<f32> = (0..12_000)
+            .map(|i| {
+                let t = i as f32 / rate as f32;
+                0.40 * (std::f32::consts::TAU * 220.0 * t).sin()
+                    + 0.14 * (std::f32::consts::TAU * 440.0 * t).sin()
+            })
+            .collect();
+        let art_id = session.allocate_artifact_id();
+        let art = AudioArtifact::new_mono(
+            art_id,
+            AudioOrigin::OriginalSource,
+            rate,
+            samples.clone(),
+            None,
+            "src-handle-test".to_owned(),
+        )
+        .unwrap();
+        session.load_source_artifact(
+            PathBuf::from("handle_test.wav"),
+            "handle_test.wav".to_owned(),
+            art,
+        );
+        let perf = reperform::analyze_guitar(&samples, rate).unwrap();
+        let dry_pcm = perf
+            .synthesize_dry_for_source_with_voicing(
+                session.current_source_entry(),
+                &session.voicing,
+            )
+            .unwrap();
+        let dry_req = session.begin_dry_request().unwrap();
+        let dry_art = session
+            .publish_dry_result(&dry_req.guard, perf, dry_pcm)
+            .unwrap();
+
+        // Warm stems off-thread and verify active_cached_hdr_stems_for_daw_export unlocks!
+        assert!(session.active_cached_hdr_stems_for_daw_export().is_none());
+        let (basis_art, prior_id, controls) = session.prewarm_vector_stems_spec().unwrap();
+        let prior = crate::book_priors::lookup_book_prior(&prior_id).unwrap();
+        let warm_stems =
+            crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                &basis_art.samples,
+                basis_art.sample_rate,
+                prior,
+                &[],
+                &controls,
+            );
+        assert!(session.publish_prewarmed_vector_stems(
+            basis_art.id,
+            &basis_art.sha256,
+            Arc::new(warm_stems),
+        ));
+        assert_eq!(dry_art.id, basis_art.id);
+        assert!(session.active_cached_hdr_stems_for_daw_export().is_some());
+        assert!(!session.daw_export_include_removed_air());
+
+        // Inspect and shape 2-D Bezier tangent handles (smooth symmetric and asymmetric corner).
+        let handles = session.bezier_pitch_selected_handles([0.0, 0.5]);
+        assert!(!handles.is_empty());
+        let (note_idx, knot_idx, is_out, anchor_t, _anchor_hz, handle_t, handle_hz) = handles
+            .iter()
+            .copied()
+            .find(|h| h.1 > 0 && h.2)
+            .unwrap_or(handles[0]);
+        session.begin_bezier_knot_gesture();
+        session
+            .update_note_bezier_pitch_handle(
+                note_idx,
+                knot_idx,
+                is_out,
+                if is_out {
+                    handle_t + 0.015
+                } else {
+                    (handle_t - 0.015).max(0.0)
+                },
+                f64::from(handle_hz) * 1.06,
+                true,
+                false,
+            )
+            .unwrap();
+        // Corner mode (`Alt`-drag) decouples incoming and outgoing slopes while clamping time monotonically.
+        session
+            .update_note_bezier_pitch_handle(
+                note_idx,
+                knot_idx,
+                is_out,
+                if is_out { anchor_t + 5.0 } else { 0.0 },
+                f64::from(handle_hz) * 1.10,
+                false,
+                false,
+            )
+            .unwrap();
+        assert!(session.commit_bezier_knot_gesture());
+        let updated_handles = session.bezier_pitch_selected_handles([0.0, 0.5]);
+        let edited = updated_handles
+            .iter()
+            .find(|h| h.0 == note_idx && h.1 == knot_idx && h.2 == is_out)
+            .unwrap();
+        assert!((f64::from(edited.6) - f64::from(handle_hz) * 1.10).abs() < 1.0e-3);
     }
 }

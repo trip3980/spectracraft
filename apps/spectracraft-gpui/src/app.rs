@@ -11,8 +11,9 @@
 
 use crate::audio_canvas::{
     AudioCanvasData, TileTextureCache, audio_canvas_element, canvas_point_to_time_and_spec_y,
-    compute_canvas_lane_rects, hit_test_bezier_pitch_knot, hit_test_vector_pin_badge,
-    lane_y_frac_top_to_thread_hz, pointer_y_to_spectrogram_hz, x_to_time_secs,
+    compute_canvas_lane_rects, hit_test_bezier_pitch_handle, hit_test_bezier_pitch_knot,
+    hit_test_vector_pin_badge, lane_y_frac_top_to_thread_hz, pointer_x_to_spectrogram_time_secs,
+    pointer_y_to_spectrogram_hz, x_to_time_secs,
 };
 use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
 use crate::help_about::{HelpAboutTab, render_help_about_modal};
@@ -27,7 +28,8 @@ use gpui::{
 use spectracraft_mono::app_jobs::JobOutcome;
 use spectracraft_mono::app_session::{
     AppSession, AudioArtifact, AudioOrigin, DisplayTake, ExportTarget, LoadedNativeProject,
-    SessionPresetFile, compute_import_inspection,
+    SessionPresetFile, compute_import_inspection, midi_note_label,
+    snap_hz_to_nearest_equal_temperament,
 };
 use spectracraft_mono::book_priors::{RealtimeSliderParams, SoloVectorStem};
 use spectracraft_mono::daw_bridge::{
@@ -151,6 +153,7 @@ pub struct SpectraCraftGpuiApp {
     is_dragging_selection: bool,
     pub active_slider_scrub: Option<&'static str>,
     dragging_bezier_knot: Option<(usize, usize)>,
+    dragging_bezier_handle: Option<(usize, usize, bool)>,
     peaks_cache: Option<(u64, Arc<Peaks>)>,
     compare_peaks_cache: Option<(u64, Arc<Peaks>)>,
     preset_request_seq: u64,
@@ -297,6 +300,7 @@ impl SpectraCraftGpuiApp {
             is_dragging_selection: false,
             active_slider_scrub: None,
             dragging_bezier_knot: None,
+            dragging_bezier_handle: None,
             peaks_cache: None,
             compare_peaks_cache: None,
             preset_request_seq: 0,
@@ -1254,6 +1258,15 @@ impl SpectraCraftGpuiApp {
         } else {
             vec!["dry"]
         };
+        let mut stem_slugs = stem_slugs;
+        let cached_stems_opt = self.session.active_cached_hdr_stems_for_daw_export();
+        let include_removed_air = self.session.daw_export_include_removed_air();
+        if cached_stems_opt.is_some() {
+            stem_slugs.extend_from_slice(&daw_bridge::VECTOR_STEM_SLUGS);
+            if include_removed_air {
+                stem_slugs.push(daw_bridge::VECTOR_REMOVED_AIR_SLUG);
+            }
+        }
         if let Err(err) =
             self.session
                 .preflight_daw_bundle_export(out_dir, self.daw_target, &stem_slugs)
@@ -1282,12 +1295,16 @@ impl SpectraCraftGpuiApp {
                 samples: &cap.samples,
             });
         }
-        let markers = self
-            .session
-            .performance
-            .as_deref()
-            .map(daw_bridge::markers_from_performance)
-            .unwrap_or_default();
+        if let Some(cached_stems) = cached_stems_opt.as_deref() {
+            stems.extend(daw_bridge::vector_stem_tracks_from_cached(
+                cached_stems,
+                include_removed_air,
+            ));
+        }
+        let markers = daw_bridge::markers_from_performance_and_pins(
+            self.session.performance.as_deref(),
+            self.session.vector_region_pins(),
+        );
         let title = self
             .session
             .source_name
@@ -1349,11 +1366,19 @@ impl SpectraCraftGpuiApp {
                 None
             };
             let include_capture = cap_opt.is_some();
-            let stem_slugs: Vec<&str> = if include_capture {
+            let mut stem_slugs: Vec<&str> = if include_capture {
                 vec!["dry", "capture"]
             } else {
                 vec!["dry"]
             };
+            let cached_stems_opt = self.session.active_cached_hdr_stems_for_daw_export();
+            let include_removed_air = self.session.daw_export_include_removed_air();
+            if cached_stems_opt.is_some() {
+                stem_slugs.extend_from_slice(&daw_bridge::VECTOR_STEM_SLUGS);
+                if include_removed_air {
+                    stem_slugs.push(daw_bridge::VECTOR_REMOVED_AIR_SLUG);
+                }
+            }
             if let Err(err) =
                 self.session
                     .preflight_daw_bundle_export(&dir, self.daw_target, &stem_slugs)
@@ -1371,6 +1396,7 @@ impl SpectraCraftGpuiApp {
                 }
             };
             let perf = self.session.performance.clone();
+            let vector_pins = self.session.vector_region_pins().to_vec();
             let title = self
                 .session
                 .source_name
@@ -1413,10 +1439,14 @@ impl SpectraCraftGpuiApp {
                         samples: &cap.samples,
                     });
                 }
-                let markers = perf
-                    .as_deref()
-                    .map(daw_bridge::markers_from_performance)
-                    .unwrap_or_default();
+                if let Some(cached_stems) = cached_stems_opt.as_deref() {
+                    stems.extend(daw_bridge::vector_stem_tracks_from_cached(
+                        cached_stems,
+                        include_removed_air,
+                    ));
+                }
+                let markers =
+                    daw_bridge::markers_from_performance_and_pins(perf.as_deref(), &vector_pins);
                 let req = InterchangeExportRequest {
                     session_title: &title,
                     sample_rate: dry.sample_rate,
@@ -2039,6 +2069,7 @@ impl SpectraCraftGpuiApp {
     pub fn perform_undo(&mut self, cx: &mut Context<Self>) {
         self.active_slider_scrub = None;
         self.dragging_bezier_knot = None;
+        self.dragging_bezier_handle = None;
         if self.session.undo() {
             self.bridge.cancel_pending();
             self.reconcile_transport_for_active_take();
@@ -2055,6 +2086,7 @@ impl SpectraCraftGpuiApp {
     pub fn perform_redo(&mut self, cx: &mut Context<Self>) {
         self.active_slider_scrub = None;
         self.dragging_bezier_knot = None;
+        self.dragging_bezier_handle = None;
         if self.session.redo() {
             self.bridge.cancel_pending();
             self.reconcile_transport_for_active_take();
@@ -3247,14 +3279,49 @@ impl SpectraCraftGpuiApp {
             && self.session.display.show_bezier_pitch_overlay
             && self.session.display.show_spectrogram
         {
-            let knots = self
-                .session
-                .bezier_pitch_editable_knots(self.session.display.view_range);
             let nyquist_hz = self
                 .session
                 .active_display_artifact()
                 .map(|a| a.sample_rate as f32 * 0.5)
                 .unwrap_or(24_000.0);
+            let handles = self
+                .session
+                .bezier_pitch_selected_handles(self.session.display.view_range);
+            if let Some((note_idx, knot_idx, is_out)) = hit_test_bezier_pitch_handle(
+                f32::from(bounds.origin.x),
+                f32::from(bounds.origin.y),
+                f32::from(bounds.size.width),
+                f32::from(bounds.size.height),
+                self.session.display.show_overview_bar,
+                split_active,
+                self.session.display.show_waveform,
+                self.session.display.show_spectrogram,
+                self.session.display.wave_spec_blend,
+                self.session.display.display_max_hz,
+                nyquist_hz,
+                self.session.display.scale,
+                self.session.display.view_range,
+                &handles,
+                px_x,
+                click_y,
+            ) {
+                self.session.begin_bezier_knot_gesture();
+                self.session.select_note_index(note_idx);
+                self.dragging_bezier_handle = Some((note_idx, knot_idx, is_out));
+                self.dragging_bezier_knot = None;
+                self.is_dragging_selection = false;
+                let dir_label = if is_out { "out" } else { "in" };
+                self.status_line = format!(
+                    "Shaping Note {} Bezier knot #{} {dir_label}-handle (hold Alt for corner inflection, Cmd/Ctrl for semitone snap).",
+                    note_idx + 1,
+                    knot_idx + 1
+                );
+                cx.notify();
+                return;
+            }
+            let knots = self
+                .session
+                .bezier_pitch_editable_knots(self.session.display.view_range);
             if let Some((note_idx, knot_idx)) = hit_test_bezier_pitch_knot(
                 f32::from(bounds.origin.x),
                 f32::from(bounds.origin.y),
@@ -3276,9 +3343,10 @@ impl SpectraCraftGpuiApp {
                 self.session.begin_bezier_knot_gesture();
                 self.session.select_note_index(note_idx);
                 self.dragging_bezier_knot = Some((note_idx, knot_idx));
+                self.dragging_bezier_handle = None;
                 self.is_dragging_selection = false;
                 self.status_line = format!(
-                    "Dragging Note {} Bezier pitch knot #{} — release to commit Undo point, then Regenerate Updated Dry.",
+                    "Dragging Note {} Bezier pitch knot #{} (hold Cmd/Ctrl to snap to 12-TET semitones).",
                     note_idx + 1,
                     knot_idx + 1
                 );
@@ -3303,6 +3371,72 @@ impl SpectraCraftGpuiApp {
     fn handle_canvas_mouse_move(&mut self, ev: &MouseMoveEvent, cx: &mut Context<Self>) {
         let cursor_updated =
             self.update_cursor_readout_at_point(f32::from(ev.position.x), f32::from(ev.position.y));
+        if let Some((note_idx, knot_idx, is_out)) = self.dragging_bezier_handle {
+            let Some(bounds) = *self.last_canvas_bounds.borrow() else {
+                return;
+            };
+            let split_active = self.session.display.compare_original_and_dry
+                && self.session.source.is_some()
+                && self.session.dry.is_some();
+            let nyquist_hz = self
+                .session
+                .active_display_artifact()
+                .map(|a| a.sample_rate as f32 * 0.5)
+                .unwrap_or(24_000.0);
+            if let (Some(target_t), Some(raw_hz)) = (
+                pointer_x_to_spectrogram_time_secs(
+                    f32::from(bounds.origin.x),
+                    f32::from(bounds.size.width),
+                    self.session.display.view_range,
+                    f32::from(ev.position.x),
+                ),
+                pointer_y_to_spectrogram_hz(
+                    f32::from(bounds.origin.y),
+                    f32::from(bounds.size.height),
+                    self.session.display.show_overview_bar,
+                    split_active,
+                    self.session.display.show_waveform,
+                    self.session.display.show_spectrogram,
+                    self.session.display.wave_spec_blend,
+                    self.session.display.display_max_hz,
+                    nyquist_hz,
+                    self.session.display.scale,
+                    f32::from(ev.position.y),
+                ),
+            ) {
+                let snap_semi = ev.modifiers.control || ev.modifiers.platform;
+                let (target_hz, snap_tag) = if snap_semi {
+                    let (snapped, midi) = snap_hz_to_nearest_equal_temperament(raw_hz);
+                    (snapped, format!(" [12-TET {}]", midi_note_label(midi)))
+                } else {
+                    (raw_hz, String::new())
+                };
+                let symmetric_smooth = !ev.modifiers.alt;
+                if self
+                    .session
+                    .update_note_bezier_pitch_handle(
+                        note_idx,
+                        knot_idx,
+                        is_out,
+                        target_t,
+                        target_hz,
+                        symmetric_smooth,
+                        false,
+                    )
+                    .is_ok()
+                {
+                    let dir_label = if is_out { "out" } else { "in" };
+                    let mode_label = if symmetric_smooth { "smooth" } else { "corner" };
+                    self.status_line = format!(
+                        "Note {} Bezier knot #{} {dir_label}-handle ({mode_label}) -> t={target_t:.3}s, {target_hz:.1} Hz{snap_tag}.",
+                        note_idx + 1,
+                        knot_idx + 1
+                    );
+                    cx.notify();
+                }
+            }
+            return;
+        }
         if let Some((note_idx, knot_idx)) = self.dragging_bezier_knot {
             let Some(bounds) = *self.last_canvas_bounds.borrow() else {
                 return;
@@ -3315,7 +3449,7 @@ impl SpectraCraftGpuiApp {
                 .active_display_artifact()
                 .map(|a| a.sample_rate as f32 * 0.5)
                 .unwrap_or(24_000.0);
-            if let Some(target_hz) = pointer_y_to_spectrogram_hz(
+            if let Some(raw_hz) = pointer_y_to_spectrogram_hz(
                 f32::from(bounds.origin.y),
                 f32::from(bounds.size.height),
                 self.session.display.show_overview_bar,
@@ -3327,17 +3461,26 @@ impl SpectraCraftGpuiApp {
                 nyquist_hz,
                 self.session.display.scale,
                 f32::from(ev.position.y),
-            ) && self
-                .session
-                .update_note_bezier_pitch_knot_hz(note_idx, knot_idx, target_hz, false)
-                .is_ok()
-            {
-                self.status_line = format!(
-                    "Note {} Bezier knot #{} -> {target_hz:.1} Hz (click Regenerate Updated Dry to synthesize).",
-                    note_idx + 1,
-                    knot_idx + 1
-                );
-                cx.notify();
+            ) {
+                let snap_semi = ev.modifiers.control || ev.modifiers.platform;
+                let (target_hz, snap_tag) = if snap_semi {
+                    let (snapped, midi) = snap_hz_to_nearest_equal_temperament(raw_hz);
+                    (snapped, format!(" [12-TET {}]", midi_note_label(midi)))
+                } else {
+                    (raw_hz, String::new())
+                };
+                if self
+                    .session
+                    .update_note_bezier_pitch_knot_hz(note_idx, knot_idx, target_hz, false)
+                    .is_ok()
+                {
+                    self.status_line = format!(
+                        "Note {} Bezier knot #{} -> {target_hz:.1} Hz{snap_tag} (click Regenerate Updated Dry to synthesize).",
+                        note_idx + 1,
+                        knot_idx + 1
+                    );
+                    cx.notify();
+                }
             }
             return;
         }
@@ -3382,6 +3525,17 @@ impl SpectraCraftGpuiApp {
     pub fn finish_active_pointer_gestures(&mut self, cx: &mut Context<Self>) {
         if self.active_slider_scrub.is_some() {
             self.commit_realtime_slider_scrub(cx);
+        }
+        if let Some((note_idx, knot_idx, is_out)) = self.dragging_bezier_handle.take() {
+            if self.session.commit_bezier_knot_gesture() {
+                let dir_label = if is_out { "out" } else { "in" };
+                self.status_line = format!(
+                    "Committed Note {} Bezier knot #{} {dir_label}-handle edit (Undo recorded; click Regenerate Updated Dry to render).",
+                    note_idx + 1,
+                    knot_idx + 1
+                );
+            }
+            cx.notify();
         }
         if let Some((note_idx, knot_idx)) = self.dragging_bezier_knot.take() {
             if self.session.commit_bezier_knot_gesture() {
@@ -4464,14 +4618,19 @@ impl Render for SpectraCraftGpuiApp {
                 (peaks_arc, tile_image, duration_secs, active_nyquist_hz, acc)
             };
 
-        let bezier_pitch_strokes = if self.session.display.show_bezier_pitch_overlay
-            && self.session.display.show_spectrogram
-        {
-            self.session
-                .bezier_pitch_overlay_strokes(self.session.display.view_range)
-        } else {
-            Vec::new()
-        };
+        let (bezier_pitch_strokes, bezier_pitch_handles) =
+            if self.session.display.show_bezier_pitch_overlay
+                && self.session.display.show_spectrogram
+            {
+                (
+                    self.session
+                        .bezier_pitch_overlay_strokes(self.session.display.view_range),
+                    self.session
+                        .bezier_pitch_selected_handles(self.session.display.view_range),
+                )
+            } else {
+                (Vec::new(), Vec::new())
+            };
 
         let visual_pyramid = if self.session.display.take == DisplayTake::Dry
             || (split_compare_active && self.session.display.take == DisplayTake::Original)
@@ -4495,6 +4654,7 @@ impl Render for SpectraCraftGpuiApp {
             show_overview_bar: self.session.display.show_overview_bar,
             show_piano_roll_overlay: self.session.display.show_piano_roll_overlay,
             bezier_pitch_strokes,
+            bezier_pitch_handles,
             visual_pyramid,
             realtime_sliders: self.session.realtime_sliders(),
             marquee_hz: self.session.marquee_hz,

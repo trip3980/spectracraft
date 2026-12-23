@@ -19,7 +19,7 @@ When graphic artists first encountered Adobe Illustrator after years of working 
 
 ## 3. Daily Studio Workflow: Three Real-Time Sliders & Solo Removed Air
 
-SpectraCraft separates everyday artistic feel from deep acoustic telemetry so anyone can shape a world-class sound in seconds without drowning in technical clutter. During import, SpectraCraft pre-splits the performance into cached vector stems and a `1,200`-column visual bloom pyramid—so dragging any slider responds live (`< 1%` CPU, zero re-rendering delay) while the blue concert-bloom contour breathes in real time on the waveform canvas:
+SpectraCraft separates everyday artistic feel from deep acoustic telemetry so anyone can shape a world-class sound in seconds without drowning in technical clutter. Immediately after Stage-1 peeling or project open, SpectraCraft pre-warms separated Law-29 vector stems off-thread and builds a `1,200`-column visual bloom pyramid—so dragging any slider responds live (`< 5.4 ms` lock-free audio callback mixing with zero playback dropouts, `< 1%` CPU, and drag-coalesced single-step Undo) while the blue concert-bloom contour breathes in real time on the waveform canvas:
 
 - **Fullness & Depth (`0%` to `100%`, Studio Default `35%`)**:
   - `0%` delivers the pure, ultra-clean rebuilt dry strings.
@@ -45,16 +45,18 @@ Even in a great take, a single moment can have a cord bump, a `40 ms` wireless d
 3. **Why Going Over the Same Spot 5+ Times Never Blurs or Smudges (`Law 30`)**:
    - In early Photoshop healing brushes or STFT spectral editors, brushing over the same spot five times feeds blurred output back into the next blur pass ($y^{(5)} = \mathcal{G}^5(y^{(0)})$), turning crisp audio into cloudy mush.
    - **SpectraCraft never re-filters prior brush passes.** Every pass (`Pass 1/8` through `Pass 8/8`) goes back to the **Locked Original Peeled Vector Anchors**, widens the clean boundary anchor margin by `4 ms` per step, and solves one fresh, razor-sharp fourth-order Bezier bridge.
-   - Each committed touch-up renders as a crisp vector spline pin (`P1..P8`) on the canvas, keeps every sample outside the crossfade **bit-identical**, and steps backward or forward effortlessly through **64-step Non-Destructive Undo / Redo** (`Cmd/Ctrl + Z` / `Cmd/Ctrl + Shift + Z`).
+    - Each committed touch-up renders as a crisp interactive vector spline pin (`P1..P8`) on the canvas, keeps every sample outside the crossfade **bit-identical**, and steps backward or forward effortlessly through **64-step Non-Destructive Undo / Redo** (`Cmd/Ctrl + Z` / `Cmd/Ctrl + Shift + Z`). Click any `P1..P8` badge directly on the canvas to focus its span and frequency corridor, or click **Remove Pin** to restore that region bit-identically from the locked Stage-1 anchor while keeping every other touch-up pin intact.
 
-## 5. Inspect Vector Layers & Pro Engineer Telemetry
+## 5. Direct Bezier Pitch Shaping, Pro Telemetry & DAW Vector-Stem Interchange
 
-Click **`▸ INSPECT VECTOR LAYERS & PRO TELEMETRY`** in the right inspector whenever deep diagnostic control is needed:
+Click **`▸ INSPECT VECTOR LAYERS & PRO TELEMETRY`** in the right inspector or enable the Bezier Pitch Overlay on the spectrogram canvas whenever deep vector control or session handoff is needed:
 
+- **Direct Cubic Bezier Pitch Knots & 2-D Tangent Handles**: Drag any anchor knot on a note's Bezier pitch spine vertically to re-intonate (`Cmd/Ctrl + Drag` snaps cleanly to 12-TET equal-temperament semitones), or drag the selected note's cyan incoming/outgoing `h_in` / `h_out` tangent handles in 2-D (`Alt + Drag` switches an anchor from smooth mirrored slope to independent corner inflection while enforcing strict monotonic time bounds).
 - **Individual Vector Layer Solo Switches**: Audition `Full Mix`, `Pluck`, `Strings`, `Wooden Body`, `Stage Depth`, or `Removed Air` independently to hear exactly how each physical component contributes.
+- **DAW Interchange Bundles with Law-29 Vector Stems & `P1..P8` Markers**: Exporting a DAW bundle (REAPER `.rpp`, Audacity, DaVinci Resolve / FCPXML, or Generic DAW) writes verified multi-track WAV stems—including pre-split `Core Strings`, `Pluck Detail`, `Wooden Body`, and `Stage Depth` vector layers (plus `Removed Air` when soloed)—alongside note cue markers, `P1..P8` surgical touch-up region markers, and `.scproj` anchor provenance.
 - **Rosetta-Stone Bandwidth Completion (`Damaged Cutoff Hz`)**: Reconstructs missing upper harmonics above archival tape, telephone, or low-bitrate brickwall cutoffs using exact fundamental phase locking, stiff-string dispersion, and pluck-comb geometry.
 - **204 Calibrated Book-Prior Instruments**: Choose among `204` peer-reviewed acoustic models spanning classical and steel-string guitars, concert grand pianos, bowed strings, brass, woodwinds, tuned percussion, and human vocal registers.
-- **Physical & Loudness Telemetry**: Verify peeled shadow/highlight wave counts, trash-bin floor dBFS,ITU-R BS.1770-4 / EBU R128 loudness (`craft-audio-dsp`), and discrete Hamiltonian energy passivity (`0.000e+00` spurious energy creation).
+- **Physical & Loudness Telemetry**: Verify peeled shadow/highlight wave counts, trash-bin floor dBFS, ITU-R BS.1770-4 / EBU R128 loudness (`craft-audio-dsp`), and discrete Hamiltonian energy passivity (`0.000e+00` spurious energy creation).
 
 ## 6. Two-Take A/B Listening Verification Standard
 

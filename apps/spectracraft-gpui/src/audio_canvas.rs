@@ -60,6 +60,7 @@ pub struct AudioCanvasData {
     pub show_overview_bar: bool,
     pub show_piano_roll_overlay: bool,
     pub bezier_pitch_strokes: Vec<spectracraft_mono::app_session::BezierPitchStroke>,
+    pub bezier_pitch_handles: Vec<spectracraft_mono::app_session::EditableBezierPitchHandle>,
     pub visual_pyramid: Option<Arc<VisualBloomEnvelopePyramid>>,
     pub realtime_sliders: RealtimeSliderParams,
     pub marquee_hz: Option<[f64; 2]>,
@@ -485,6 +486,97 @@ pub fn hit_test_bezier_pitch_knot(
     best.map(|(pair, _)| pair)
 }
 
+/// Hit-test a 2-D cubic Bezier pitch tangent handle `(note_idx, knot_idx, is_out_handle)` on the
+/// selected note's pitch spine inside the primary spectrogram sub-lane.
+#[allow(clippy::too_many_arguments)]
+pub fn hit_test_bezier_pitch_handle(
+    bounds_x: f32,
+    bounds_y: f32,
+    bounds_w: f32,
+    bounds_h: f32,
+    show_overview_bar: bool,
+    split_compare: bool,
+    show_waveform: bool,
+    show_spectrogram: bool,
+    wave_spec_blend: f32,
+    display_max_hz: f32,
+    nyquist_hz: f32,
+    scale: FrequencyScale,
+    view_range: [f64; 2],
+    handles: &[spectracraft_mono::app_session::EditableBezierPitchHandle],
+    px_x: f32,
+    px_y: f32,
+) -> Option<(usize, usize, bool)> {
+    if !show_spectrogram || handles.is_empty() || !px_x.is_finite() || !px_y.is_finite() {
+        return None;
+    }
+    let pad = 6.0_f32;
+    let inner_x = bounds_x + pad;
+    let inner_y = bounds_y + pad;
+    let inner_w = (bounds_w - pad * 2.0).max(1.0);
+    let inner_h = (bounds_h - pad * 2.0).max(1.0);
+    let layout = compute_canvas_lane_rects(inner_y, inner_h, show_overview_bar, split_compare);
+    let (pri_y, pri_h) = layout.primary_lane;
+    let (_, _, spec_y, spec_h) = compute_wave_spec_sublanes(
+        pri_y,
+        pri_h,
+        show_waveform,
+        show_spectrogram,
+        wave_spec_blend,
+    );
+    if spec_h < 28.0 || px_y < spec_y || px_y > spec_y + spec_h {
+        return None;
+    }
+    let max_vis = if nyquist_hz > 0.0 {
+        display_max_hz.min(nyquist_hz)
+    } else {
+        display_max_hz
+    };
+    let max_dist_sq = 7.5_f32 * 7.5_f32;
+    let mut best: Option<((usize, usize, bool), f32)> = None;
+    for &(note_idx, knot_idx, is_out, _anchor_t, _anchor_hz, handle_t, handle_hz) in handles {
+        if !(20.0..=max_vis).contains(&handle_hz) {
+            continue;
+        }
+        let Some(x_frac) = time_secs_to_frac(handle_t, view_range) else {
+            continue;
+        };
+        let y_frac = freq_hz_to_y_frac(handle_hz, display_max_hz, scale);
+        let hx = inner_x + x_frac * inner_w;
+        let hy = spec_y + (1.0 - y_frac) * spec_h;
+        if hy <= spec_y + 1.5 || hy >= spec_y + spec_h - 1.5 {
+            continue;
+        }
+        let dx = px_x - hx;
+        let dy = px_y - hy;
+        let dist_sq = dx * dx + dy * dy;
+        if dist_sq <= max_dist_sq && best.is_none_or(|(_, b_sq)| dist_sq < b_sq) {
+            best = Some(((note_idx, knot_idx, is_out), dist_sq));
+        }
+    }
+    best.map(|(triple, _)| triple)
+}
+
+/// Convert a window-space horizontal pointer `px_x` inside the padded canvas back to continuous
+/// audio time in seconds within `view_range`.
+pub fn pointer_x_to_spectrogram_time_secs(
+    bounds_x: f32,
+    bounds_w: f32,
+    view_range: [f64; 2],
+    px_x: f32,
+) -> Option<f64> {
+    if !px_x.is_finite() || !view_range[0].is_finite() || !view_range[1].is_finite() {
+        return None;
+    }
+    let pad = 6.0_f32;
+    let inner_x = bounds_x + pad;
+    let inner_w = (bounds_w - pad * 2.0).max(1.0);
+    let t_lo = view_range[0].min(view_range[1]);
+    let t_hi = view_range[0].max(view_range[1]);
+    let frac = f64::from(((px_x - inner_x) / inner_w).clamp(0.0, 1.0));
+    Some(t_lo + frac * (t_hi - t_lo))
+}
+
 /// Convert a window-space vertical pointer `px_y` inside the primary spectrogram sub-lane back to
 /// an exact frequency in Hz using the inverse of `freq_hz_to_y_frac`.
 #[allow(clippy::too_many_arguments)]
@@ -541,6 +633,7 @@ fn paint_take_lane(
     wave_spec_blend: f32,
     show_piano_roll_overlay: bool,
     bezier_pitch_strokes: &[spectracraft_mono::app_session::BezierPitchStroke],
+    bezier_pitch_handles: &[spectracraft_mono::app_session::EditableBezierPitchHandle],
     visual_pyramid: Option<&VisualBloomEnvelopePyramid>,
     realtime_sliders: &RealtimeSliderParams,
     scale: FrequencyScale,
@@ -822,6 +915,46 @@ fn paint_take_lane(
                     }
                 }
             }
+            for &(_note_idx, _knot_idx, _is_out, anchor_t, anchor_hz, handle_t, handle_hz) in
+                bezier_pitch_handles
+            {
+                if let (Some((ax, ay)), Some((hx, hy))) =
+                    (map_pt((anchor_t, anchor_hz)), map_pt((handle_t, handle_hz)))
+                {
+                    let dx = hx - ax;
+                    let dy = hy - ay;
+                    let steps = ((dx.abs().max(dy.abs()) / 3.0).ceil() as usize).clamp(1, 20);
+                    let step_w = (dx.abs() / steps as f32).max(1.0);
+                    for s in 0..steps {
+                        let f = (s as f32 + 0.5) / steps as f32;
+                        window.paint_quad(quad(
+                            Bounds {
+                                origin: point(
+                                    px(ax + dx * f - step_w * 0.5),
+                                    px(ay + dy * f - 0.5),
+                                ),
+                                size: size(px(step_w), px(1.0)),
+                            },
+                            px(0.0),
+                            rgba(0x38bdf8bf),
+                            px(0.0),
+                            gpui::transparent_black(),
+                            Default::default(),
+                        ));
+                    }
+                    window.paint_quad(quad(
+                        Bounds {
+                            origin: point(px(hx - 1.75), px(hy - 1.75)),
+                            size: size(px(3.5), px(3.5)),
+                        },
+                        px(1.0),
+                        rgb(0x101014),
+                        px(1.0),
+                        rgb(0x38bdf8),
+                        Default::default(),
+                    ));
+                }
+            }
         }
         // Explicit > Nyquist boundary line when display ceiling exceeds Nyquist.
         if nyquist_hz > 0.0 && display_max_hz > nyquist_hz + 1.0 {
@@ -972,6 +1105,7 @@ pub fn audio_canvas_element(
                     data.wave_spec_blend,
                     data.show_piano_roll_overlay,
                     &[],
+                    &[],
                     None,
                     &data.realtime_sliders,
                     data.scale,
@@ -999,6 +1133,7 @@ pub fn audio_canvas_element(
                 data.wave_spec_blend,
                 data.show_piano_roll_overlay,
                 &data.bezier_pitch_strokes,
+                &data.bezier_pitch_handles,
                 data.visual_pyramid.as_deref(),
                 &data.realtime_sliders,
                 data.scale,
@@ -1350,5 +1485,40 @@ mod tests {
         )
         .unwrap();
         assert!((inv_hz - 440.0).abs() < 0.5);
+    }
+
+    #[test]
+    fn hit_test_bezier_pitch_handle_and_time_mapping_roundtrip() {
+        let handles = vec![(
+            0_usize, 1_usize, true, 1.0_f64, 440.0_f32, 1.5_f64, 523.25_f32,
+        )];
+        let layout = compute_canvas_lane_rects(6.0, 388.0, true, false);
+        let (pri_y, pri_h) = layout.primary_lane;
+        let (_, _, spec_y, spec_h) = compute_wave_spec_sublanes(pri_y, pri_h, true, true, 0.36);
+        let hx = 6.0 + 0.5 * 788.0;
+        let hy = spec_y + (1.0 - freq_hz_to_y_frac(523.25, 12_000.0, FrequencyScale::Log)) * spec_h;
+
+        let hit = hit_test_bezier_pitch_handle(
+            0.0,
+            0.0,
+            800.0,
+            400.0,
+            true,
+            false,
+            true,
+            true,
+            0.36,
+            12_000.0,
+            24_000.0,
+            FrequencyScale::Log,
+            [0.0, 3.0],
+            &handles,
+            hx - 1.0,
+            hy + 1.0,
+        );
+        assert_eq!(hit, Some((0, 1, true)));
+
+        let inv_t = pointer_x_to_spectrogram_time_secs(0.0, 800.0, [0.0, 3.0], hx).unwrap();
+        assert!((inv_t - 1.5).abs() < 1.0e-5);
     }
 }

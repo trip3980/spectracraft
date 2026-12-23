@@ -122,8 +122,8 @@ pub fn render_help_about_modal(
             .flex_col()
             .gap(px(10.0))
             .child(help_section(
-                "WHY REAL-TIME SLIDERS RESPOND INSTANTLY WITH ZERO RE-RENDERING",
-                "During import, SpectraCraft performs the heavy multi-exposure harmonic peeling once and caches separated pure-mono vector stems in memory (Dry Strings, Soft Persistence Halo, Pluck Transient Detail, Concert Wood & Sub-Octave Bloom, 3-D Mono Wooden Stage Depth, and Removed Air). Moving any slider mixes those pre-split physical layers in under a millisecond while updating the blue concert-bloom contour live on the waveform canvas.",
+                "WHY REAL-TIME SLIDERS RESPOND GAPLESSLY DURING LIVE PLAYBACK",
+                "Immediately after Stage-1 peeling or opening a .scproj bundle, SpectraCraft pre-warms separated pure-mono Law-29 vector stems off-thread (Dry Strings, Soft Persistence Halo, Pluck Transient Detail, Concert Wood & Sub-Octave Bloom, 3-D Mono Wooden Stage Depth, and Removed Air). Scrubbing any slider streams through a lock-free atomic slider bus directly into the live audio callback (< 5.4 ms latency, zero dropouts or transport restarts), coalesces the entire drag into one Undo step, and updates the blue concert-bloom contour live on the canvas.",
             ))
             .child(help_section(
                 "FULLNESS & DEPTH (0% TO 100%) + PASSIVE PALM-MUTE DAMPER",
@@ -143,7 +143,7 @@ pub fn render_help_about_modal(
             ))
             .child(help_section(
                 "WHY BRUSHING THE SAME SPOT 5+ TIMES NEVER BLURS OR SMUDGES",
-                "In pixel photo editors and traditional spectral repair tools, brushing over the same blemish five times blurs the already-blurred pixels from prior strokes until detail turns into muddy fog. SpectraCraft never re-filters prior strokes: every touch-up references the LOCKED original Stage-1 peeled vector anchors, stepping the clean anchor margin outward by 4 ms per pass and solving one crisp fourth-order Rosetta-Stone Bezier bridge. Every pass appears as a clean vector pin on the canvas and steps backward cleanly with Undo.",
+                "In pixel photo editors and traditional spectral repair tools, brushing over the same blemish five times blurs the already-blurred pixels from prior strokes until detail turns into muddy fog. SpectraCraft never re-filters prior strokes: every touch-up references the LOCKED original Stage-1 peeled vector anchors, stepping the clean anchor margin outward by 4 ms per pass and solving one crisp fourth-order Rosetta-Stone Bezier bridge. Click any P1..P8 pin badge on the canvas to focus its span, or click Remove Pin to restore that spot bit-identically from the locked anchor.",
             ))
             .child(help_section(
                 "SHIFT + DRAG: NARROW SINGLE-THREAD HARMONIC ISOLATION",
@@ -154,12 +154,12 @@ pub fn render_help_about_modal(
             .flex_col()
             .gap(px(10.0))
             .child(help_section(
-                "INSPECT VECTOR LAYERS & PRO ENGINEER DRAWER",
-                "SpectraCraft keeps the default inspector uncluttered for fast creative decisions while tucking deep engineering controls inside Inspect Vector Layers & Pro Telemetry. Expand that drawer anytime to solo individual vector stems (Pluck, Strings, Wooden Body, Stage Depth, Removed Air), engage Rosetta-Stone upper-harmonic completion above damaged archival or phone frequency cutoffs, select among 204 peer-reviewed acoustic instrument priors, or inspect BS.1770-4 loudness and Hamiltonian passivity metrics.",
+                "BEZIER PITCH SPINES, PRO TELEMETRY & DAW VECTOR-STEM EXPORT",
+                "Drag Bezier pitch knots vertically on the spectrogram (hold Cmd/Ctrl for 12-TET semitone snap) or shape the selected note's 2-D cyan tangent handles (hold Alt for independent corner inflection). Expand Inspect Vector Layers & Pro Telemetry to solo individual vector stems, reconstruct missing upper harmonics above archival frequency cutoffs, choose among 204 calibrated acoustic instrument priors, or export multi-track Law-29 vector stems + P1..P8 surgical region markers directly to REAPER, Audacity, DaVinci Resolve, or Generic DAW bundles.",
             ))
             .child(help_section(
                 "KEYBOARD & POINTER SHORTCUTS",
-                "Space: Play / Pause Transport  |  Drag Canvas: Select Time Span  |  Shift + Drag Canvas: 2-D Harmonic Thread Box  |  Click Percentage Badge on Slider: Reset Slider to Studio Default  |  Cmd/Ctrl + Z: 64-Step Non-Destructive Undo  |  Cmd/Ctrl + Shift + Z: Redo  |  F1: Open Help & About  |  Escape: Close Help Modal or Clear Selection.",
+                "Space: Play / Pause Transport  |  Drag Canvas: Select Time Span  |  Shift + Drag Canvas: 2-D Harmonic Thread Box  |  Click P1..P8 Badge: Focus or Remove Pin  |  Drag Bezier Knot / Handle: Reshape Pitch (Cmd/Ctrl = 12-TET Snap, Alt = Corner Handle)  |  Click Slider % Badge: Reset Default  |  Cmd/Ctrl + Z / Shift + Z: 64-Step Undo / Redo  |  F1: Help & About  |  Esc: Close Modal.",
             )),
         HelpAboutTab::AboutSpectraCraft => div()
             .flex()

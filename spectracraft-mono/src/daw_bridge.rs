@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Thin audio-editor and DAW interchange compatibility layer.
 //!
 //! Exports standard lossless WAV stems, sample-accurate markers, and serialized
@@ -12,13 +13,15 @@
 //!   descriptor aligned with `craft-scraft-format` (`Source`, `TrackKind`, `MemoryLocation`).
 
 use crate::{
+    book_priors::CachedHdrVectorStems,
     digest::sha256,
     pipeline::{
         write_wav_f32_atomic_with_hash, write_wav_i24_tpdf_atomic_with_hash, EngineStateSnapshot,
     },
+    region_edit::RegionFixAction,
     reperform::{EvidenceStatus, Performance},
     report_export::{atomic_write_bytes, encode_session_markers_smf_craft, SmfCueSpec},
-    Result,
+    Result, VectorRegionPin,
 };
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -287,6 +290,121 @@ pub fn markers_from_performance(perf: &Performance) -> Vec<SessionMarker> {
         });
     }
 
+    markers.sort_by(|a, b| a.start_s.total_cmp(&b.start_s));
+    markers
+}
+
+/// Canonical stem slugs for Law-29 pre-split physical vector stems inside DAW bundles.
+pub const VECTOR_STEM_SLUGS: [&str; 4] = [
+    "vector-core-strings",
+    "vector-pluck-detail",
+    "vector-wood-body",
+    "vector-stage-depth",
+];
+
+/// Optional stem slug for the subtracted unpitched trash-bin residual (`Solo Removed Air`).
+pub const VECTOR_REMOVED_AIR_SLUG: &str = "vector-removed-air";
+
+fn region_fix_action_label(action: RegionFixAction) -> &'static str {
+    match action {
+        RegionFixAction::Straighten => "Straighten",
+        RegionFixAction::Smooth => "Smooth",
+        RegionFixAction::ReduceNoise => "Reduce Noise",
+        RegionFixAction::Stabilize => "Stabilize",
+        RegionFixAction::NoteOnly => "Note Only",
+        RegionFixAction::HealGlitch => "Heal Glitch",
+        RegionFixAction::TightenTail => "Tighten Tail",
+        RegionFixAction::QuietHiss => "Quiet Hiss",
+        RegionFixAction::BalanceBody => "Balance Body",
+    }
+}
+
+/// Build [`StemTrack`] descriptors for the cached Law-29 pre-split physical vector layers
+/// (`Core Strings`, `Pluck Detail`, `Wooden Body`, `Stage Depth`, plus optional `Removed Air`).
+/// Empty buffers are automatically skipped so [`export_for_editor`] never receives a zero-sample track.
+pub fn vector_stem_tracks_from_cached(
+    stems: &CachedHdrVectorStems,
+    include_removed_air: bool,
+) -> Vec<StemTrack<'_>> {
+    let mut out = Vec::with_capacity(5);
+    let core_layers: [(&str, &str, &[f32]); 4] = [
+        (
+            "Vector Core Strings (Law 29)",
+            VECTOR_STEM_SLUGS[0],
+            &stems.dry_core_strings_mono,
+        ),
+        (
+            "Vector Pluck Transient Detail (Law 29)",
+            VECTOR_STEM_SLUGS[1],
+            &stems.pluck_transient_detail_mono,
+        ),
+        (
+            "Vector Concert Wooden Body (Law 29)",
+            VECTOR_STEM_SLUGS[2],
+            &stems.fullness_wood_bloom_mono,
+        ),
+        (
+            "Vector Wooden Stage Depth (Law 29)",
+            VECTOR_STEM_SLUGS[3],
+            &stems.wooden_stage_depth_mono,
+        ),
+    ];
+    for (name, slug, samples) in core_layers {
+        if !samples.is_empty() {
+            out.push(StemTrack {
+                name,
+                slug,
+                samples,
+            });
+        }
+    }
+    if include_removed_air && !stems.discarded_trash_bin_mono.is_empty() {
+        out.push(StemTrack {
+            name: "Vector Removed Air (Trash Bin)",
+            slug: VECTOR_REMOVED_AIR_SLUG,
+            samples: &stems.discarded_trash_bin_mono,
+        });
+    }
+    out
+}
+
+/// Combine Stage 1 performance cue markers with non-destructive `P1..P8` [`VectorRegionPin`]
+/// touch-up markers (`MarkerKind::SurgicalRegion`), sorted monotonically by `start_s`.
+pub fn markers_from_performance_and_pins(
+    perf: Option<&Performance>,
+    pins: &[VectorRegionPin],
+) -> Vec<SessionMarker> {
+    let mut markers = perf.map(markers_from_performance).unwrap_or_default();
+    for pin in pins {
+        if !pin.start_s.is_finite() || !pin.end_s.is_finite() {
+            continue;
+        }
+        let start_s = pin.start_s.min(pin.end_s).max(0.0);
+        let end_s = pin.end_s.max(pin.start_s).max(start_s);
+        let pass = pin.pass_step.clamp(1, 8);
+        let action_label = region_fix_action_label(pin.action);
+        let strength_pct = (if pin.strength.is_finite() {
+            pin.strength.clamp(0.0, 1.0)
+        } else {
+            0.55
+        } * 100.0)
+            .round() as i32;
+        let band_note = match (pin.min_hz, pin.max_hz) {
+            (Some(lo), Some(hi)) if lo.is_finite() && hi.is_finite() && hi > lo => {
+                format!(" [{lo:.0}-{hi:.0} Hz 2-D thread]")
+            }
+            _ => String::new(),
+        };
+        markers.push(SessionMarker {
+            name: format!("Pin {} (P{pass}/8 {action_label})", pin.pin_id),
+            start_s,
+            duration_s: (end_s - start_s).max(0.0),
+            kind: MarkerKind::SurgicalRegion,
+            comment: format!(
+                "Anchor-locked vector touch-up P{pass}/8 ({action_label}, {strength_pct}% strength){band_note}"
+            ),
+        });
+    }
     markers.sort_by(|a, b| a.start_s.total_cmp(&b.start_s));
     markers
 }
@@ -1499,6 +1617,81 @@ mod tests {
             !backup_dir.exists(),
             "backup directory must be cleaned up after clean rollback"
         );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn vector_stems_and_surgical_pin_markers_export_across_all_daw_targets() {
+        use crate::book_priors::{AcousticHdrSolidPipeline, HdrSolidGradingControls, CATALOG_204};
+
+        let rate = 48_000_u32;
+        let dry: Vec<f32> = (0..4_800)
+            .map(|i| {
+                let t = f64::from(i) / f64::from(rate);
+                (0.32 * (2.0 * std::f64::consts::PI * 220.0 * t).sin()
+                    + 0.14 * (2.0 * std::f64::consts::PI * 440.0 * t).sin()) as f32
+            })
+            .collect();
+        let controls = HdrSolidGradingControls {
+            max_waves_per_slice: 16,
+            ..Default::default()
+        };
+        let cached = AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+            &dry,
+            rate,
+            &CATALOG_204[0],
+            &[],
+            &controls,
+        );
+        let mut stems = vec![StemTrack {
+            name: "Stage 1-2 Dry Regeneration",
+            slug: "dry",
+            samples: &dry,
+        }];
+        stems.extend(vector_stem_tracks_from_cached(&cached, true));
+        assert_eq!(stems.len(), 6);
+
+        let pins = vec![VectorRegionPin {
+            pin_id: "pin-1".to_owned(),
+            start_s: 0.020,
+            end_s: 0.065,
+            min_hz: Some(320.0),
+            max_hz: Some(1_450.0),
+            action: RegionFixAction::HealGlitch,
+            pass_step: 3,
+            strength: 0.72,
+        }];
+        let markers = markers_from_performance_and_pins(None, &pins);
+        assert_eq!(markers.len(), 1);
+        assert_eq!(markers[0].kind, MarkerKind::SurgicalRegion);
+        assert!(markers[0].name.contains("P3/8 Heal Glitch"));
+        assert!(markers[0].comment.contains("320-1450 Hz"));
+
+        let base = std::env::temp_dir().join(format!(
+            "spectracraft-daw-vector-pins-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+
+        for target in EditorTarget::ALL {
+            let out_dir = base.join(target.id());
+            let req = InterchangeExportRequest {
+                session_title: "Vector Stems & Pins",
+                sample_rate: rate,
+                bit_depth: ExportBitDepth::Float32,
+                target,
+                stems: &stems,
+                markers: &markers,
+                engine_state: None,
+                source_signature_note: Some("vector_stems=5 pins=1"),
+            };
+            let receipt = export_for_editor(&out_dir, &req).expect("export vector stems + pins");
+            assert_eq!(receipt.stem_count, 6);
+            assert_eq!(receipt.marker_count, 1);
+            let stem_rel = format!("{}/{}.wav", target.stem_subdir(), VECTOR_STEM_SLUGS[2]);
+            assert!(out_dir.join(&stem_rel).is_file());
+        }
 
         let _ = std::fs::remove_dir_all(&base);
     }

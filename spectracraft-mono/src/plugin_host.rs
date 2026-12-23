@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! DAW Plugin Host Contract, Automation Parameter Table, Real-Time Stage 5 Streaming DSP,
 //! and Optional C-ABI Bridge (`--features plugin-ffi`).
 //!
@@ -13,18 +14,24 @@
 //! - Display isolation: zero UI/layout parameters exist in the automation table or state chunks.
 
 use crate::acoustics_physics::sinc8_weights_phase;
+use crate::book_priors::{
+    AcousticHdrSolidPipeline, CachedHdrVectorStems, HdrSolidGradingControls, RealtimeSliderParams,
+    SoloVectorStem, CATALOG_204,
+};
 use crate::pipeline::{
     AudioPipelineEngine, EngineStateSnapshot, PipelineStageSummary, PluginId, PluginSlotConfig,
     PostDryPipelineConfig,
 };
-use crate::region_edit::{DryRegionEdit, RegionEditOutput};
+use crate::platform::AtomicRealtimeSliderBus;
+use crate::region_edit::{apply_anchor_locked_vector_touchup, DryRegionEdit, RegionEditOutput};
 use crate::reperform::{
     CharacterTarget, SignalPathStyle, SourceCharacterVariant, StraightenMode, VoicingControls,
 };
 use crate::studio_catalog::RoomPreset;
-use crate::Result;
+use crate::{Result, VectorRegionPin};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::TAU;
+use std::sync::Arc;
 
 /// Semantic version of the DAW plugin host ABI (`include/spectracraft_plugin.h`).
 pub const PLUGIN_ABI_VERSION: u32 = 1;
@@ -90,10 +97,14 @@ pub enum PluginParamId {
     PluginEqHighDb = 15,
     PluginAmount = 16,
     PluginCeilingDbfs = 17,
+    VectorFullnessAndDepth = 18,
+    VectorPluckClarity = 19,
+    VectorFloorCleanliness = 20,
+    VectorSoloStem = 21,
 }
 
 impl PluginParamId {
-    pub const ALL: [PluginParamId; 18] = [
+    pub const ALL: [PluginParamId; 22] = [
         Self::SourceIndex,
         Self::CharacterTarget,
         Self::SignalPath,
@@ -112,6 +123,10 @@ impl PluginParamId {
         Self::PluginEqHighDb,
         Self::PluginAmount,
         Self::PluginCeilingDbfs,
+        Self::VectorFullnessAndDepth,
+        Self::VectorPluckClarity,
+        Self::VectorFloorCleanliness,
+        Self::VectorSoloStem,
     ];
 
     pub const fn from_u32(raw: u32) -> Option<Self> {
@@ -134,6 +149,10 @@ impl PluginParamId {
             15 => Some(Self::PluginEqHighDb),
             16 => Some(Self::PluginAmount),
             17 => Some(Self::PluginCeilingDbfs),
+            18 => Some(Self::VectorFullnessAndDepth),
+            19 => Some(Self::VectorPluckClarity),
+            20 => Some(Self::VectorFloorCleanliness),
+            21 => Some(Self::VectorSoloStem),
             _ => None,
         }
     }
@@ -192,7 +211,7 @@ impl PluginParamSpec {
 }
 
 /// Authoritative DAW automation parameter registry (zero display-only fields).
-pub const PLUGIN_PARAMS: [PluginParamSpec; 18] = [
+pub const PLUGIN_PARAMS: [PluginParamSpec; 22] = [
     PluginParamSpec {
         id: PluginParamId::SourceIndex,
         key: "stage1.source_index",
@@ -407,6 +426,54 @@ pub const PLUGIN_PARAMS: [PluginParamSpec; 18] = [
         max: -0.1,
         default_plain: -1.0,
         step_count: 0,
+        automatable_realtime: true,
+    },
+    PluginParamSpec {
+        id: PluginParamId::VectorFullnessAndDepth,
+        key: "stage1.vector_fullness_depth",
+        name: "Vector Fullness & Depth",
+        stage: 1,
+        unit: ParameterUnit::Percent,
+        min: 0.0,
+        max: 1.0,
+        default_plain: 0.35,
+        step_count: 0,
+        automatable_realtime: true,
+    },
+    PluginParamSpec {
+        id: PluginParamId::VectorPluckClarity,
+        key: "stage1.vector_pluck_clarity",
+        name: "Vector Pluck Clarity",
+        stage: 1,
+        unit: ParameterUnit::Percent,
+        min: 0.0,
+        max: 1.0,
+        default_plain: 0.53,
+        step_count: 0,
+        automatable_realtime: true,
+    },
+    PluginParamSpec {
+        id: PluginParamId::VectorFloorCleanliness,
+        key: "stage1.vector_floor_cleanliness",
+        name: "Vector Floor Cleanliness",
+        stage: 1,
+        unit: ParameterUnit::Percent,
+        min: 0.0,
+        max: 1.0,
+        default_plain: 0.50,
+        step_count: 0,
+        automatable_realtime: true,
+    },
+    PluginParamSpec {
+        id: PluginParamId::VectorSoloStem,
+        key: "stage1.vector_solo_stem",
+        name: "Vector Solo Layer",
+        stage: 1,
+        unit: ParameterUnit::DiscreteIndex,
+        min: 0.0,
+        max: 5.0,
+        default_plain: 0.0,
+        step_count: 5,
         automatable_realtime: true,
     },
 ];
@@ -958,18 +1025,33 @@ impl RealtimeStage5Processor {
 // ======================= UNIFIED DAW PLUGIN HOST FACADE =======================
 
 /// Complete, UI-free DAW plugin host combining [`AudioPipelineEngine`] (Stages 1–5 + ARA2 clip
-/// processing + preset chunks), automated parameter mapping (`PLUGIN_PARAMS`), and
-/// [`RealtimeStage5Processor`] (zero-allocation audio-thread Stage 5 streaming).
+/// processing + preset chunks), automated parameter mapping (`PLUGIN_PARAMS`),
+/// [`AtomicRealtimeSliderBus`] zero-allocation Law-29 vector stem mixing, Law-30 anchor-locked
+/// `P1..P8` surgical touch-up pins, and [`RealtimeStage5Processor`] (zero-allocation Stage 5 streaming).
 pub struct DawPluginHost {
     engine: AudioPipelineEngine,
     rt_stage5: RealtimeStage5Processor,
+    slider_bus: Arc<AtomicRealtimeSliderBus>,
+    cached_vector_stems: Option<Arc<CachedHdrVectorStems>>,
+    locked_anchor_dry: Option<Vec<f32>>,
+    active_vector_dry: Option<Vec<f32>>,
+    vector_pins: Vec<(VectorRegionPin, DryRegionEdit)>,
 }
 
 impl DawPluginHost {
     pub fn new(sample_rate: u32, max_block_size: usize) -> Result<Self> {
         let engine = AudioPipelineEngine::new(sample_rate)?;
         let rt_stage5 = RealtimeStage5Processor::new(sample_rate, max_block_size)?;
-        Ok(Self { engine, rt_stage5 })
+        let slider_bus = Arc::new(AtomicRealtimeSliderBus::default());
+        Ok(Self {
+            engine,
+            rt_stage5,
+            slider_bus,
+            cached_vector_stems: None,
+            locked_anchor_dry: None,
+            active_vector_dry: None,
+            vector_pins: Vec::new(),
+        })
     }
 
     pub const fn descriptor() -> PluginDescriptor {
@@ -981,8 +1063,15 @@ impl DawPluginHost {
     }
 
     pub fn prepare(&mut self, sample_rate: u32, max_block_size: usize) -> Result<()> {
+        let prev_rate = self.engine.sample_rate();
         self.engine.prepare(sample_rate)?;
         self.rt_stage5.prepare(sample_rate, max_block_size)?;
+        if prev_rate != sample_rate {
+            self.cached_vector_stems = None;
+            self.locked_anchor_dry = None;
+            self.active_vector_dry = None;
+            self.vector_pins.clear();
+        }
         Ok(())
     }
 
@@ -1010,6 +1099,16 @@ impl DawPluginHost {
 
     pub fn engine_mut(&mut self) -> &mut AudioPipelineEngine {
         &mut self.engine
+    }
+
+    /// Shared lock-free atomic slider bus read directly during real-time vector stem mixing.
+    pub fn realtime_slider_bus(&self) -> Arc<AtomicRealtimeSliderBus> {
+        self.slider_bus.clone()
+    }
+
+    /// Current Law-29 real-time vector stem fader parameters loaded atomically from the bus.
+    pub fn realtime_sliders(&self) -> RealtimeSliderParams {
+        self.slider_bus.load()
     }
 
     /// Read plain value for any parameter in `PLUGIN_PARAMS`.
@@ -1097,6 +1196,28 @@ impl DawPluginHost {
             PluginParamId::PluginEqHighDb => p.plugin_slot.eq_high_db,
             PluginParamId::PluginAmount => p.plugin_slot.amount,
             PluginParamId::PluginCeilingDbfs => p.plugin_slot.ceiling_dbfs,
+            PluginParamId::VectorFullnessAndDepth => {
+                self.slider_bus.load().fullness_and_depth_0_to_1
+            }
+            PluginParamId::VectorPluckClarity => self.slider_bus.load().pluck_clarity_0_to_1,
+            PluginParamId::VectorFloorCleanliness => {
+                self.slider_bus.load().floor_cleanliness_0_to_1
+            }
+            PluginParamId::VectorSoloStem => {
+                let s = self.slider_bus.load();
+                if s.solo_removed_air || s.pro_solo_stem == SoloVectorStem::RemovedAir {
+                    5.0
+                } else {
+                    match s.pro_solo_stem {
+                        SoloVectorStem::FullMix => 0.0,
+                        SoloVectorStem::PluckDetail => 1.0,
+                        SoloVectorStem::DryStrings => 2.0,
+                        SoloVectorStem::WoodenBody => 3.0,
+                        SoloVectorStem::StageDepth => 4.0,
+                        SoloVectorStem::RemovedAir => 5.0,
+                    }
+                }
+            }
         }
     }
 
@@ -1232,6 +1353,35 @@ impl DawPluginHost {
                 self.engine.post_dry_config_mut().plugin_slot.ceiling_dbfs =
                     plain.clamp(-6.0, -0.1);
             }
+            PluginParamId::VectorFullnessAndDepth => {
+                let mut cur = self.slider_bus.load();
+                cur.fullness_and_depth_0_to_1 = plain.clamp(0.0, 1.0);
+                self.slider_bus.store(cur);
+            }
+            PluginParamId::VectorPluckClarity => {
+                let mut cur = self.slider_bus.load();
+                cur.pluck_clarity_0_to_1 = plain.clamp(0.0, 1.0);
+                self.slider_bus.store(cur);
+            }
+            PluginParamId::VectorFloorCleanliness => {
+                let mut cur = self.slider_bus.load();
+                cur.floor_cleanliness_0_to_1 = plain.clamp(0.0, 1.0);
+                self.slider_bus.store(cur);
+            }
+            PluginParamId::VectorSoloStem => {
+                let mut cur = self.slider_bus.load();
+                let stem = match plain.round().clamp(0.0, 5.0) as u8 {
+                    1 => SoloVectorStem::PluckDetail,
+                    2 => SoloVectorStem::DryStrings,
+                    3 => SoloVectorStem::WoodenBody,
+                    4 => SoloVectorStem::StageDepth,
+                    5 => SoloVectorStem::RemovedAir,
+                    _ => SoloVectorStem::FullMix,
+                };
+                cur.pro_solo_stem = stem;
+                cur.solo_removed_air = stem == SoloVectorStem::RemovedAir;
+                self.slider_bus.store(cur);
+            }
         }
         Ok(())
     }
@@ -1254,18 +1404,203 @@ impl DawPluginHost {
         self.set_param_plain(id, plain)
     }
 
-    // ---- Stage 1 & 2 (ARA2 / Clip-Level Offline Operations) ----
+    // ---- Stage 1 & 2 (ARA2 / Clip-Level Offline Operations & Law 29/30 Vector Stems/Pins) ----
 
     pub fn regenerate_dry_from_reference(&mut self, reference_mono: &[f32]) -> Result<&[f32]> {
-        self.engine.regenerate_dry_from_reference(reference_mono)
+        let dry_vec = self
+            .engine
+            .regenerate_dry_from_reference(reference_mono)?
+            .to_vec();
+        self.locked_anchor_dry = Some(dry_vec.clone());
+        self.active_vector_dry = Some(dry_vec);
+        self.vector_pins.clear();
+        self.cached_vector_stems = None;
+        self.engine
+            .dry_buffer()
+            .ok_or_else(|| "Dry buffer unavailable after Stage 1 regeneration".into())
     }
 
     pub fn resynthesize_dry_from_cues(&mut self) -> Result<&[f32]> {
-        self.engine.resynthesize_dry_from_cues()
+        let dry_vec = self.engine.resynthesize_dry_from_cues()?.to_vec();
+        self.locked_anchor_dry = Some(dry_vec.clone());
+        self.active_vector_dry = Some(dry_vec);
+        self.vector_pins.clear();
+        self.cached_vector_stems = None;
+        self.engine
+            .dry_buffer()
+            .ok_or_else(|| "Dry buffer unavailable after cue resynthesis".into())
     }
 
     pub fn apply_dry_region_edit(&mut self, edit: &DryRegionEdit) -> Result<RegionEditOutput> {
         self.engine.apply_dry_region_edit(edit)
+    }
+
+    /// Seed or replace the locked Stage-1 dry anchor buffer used by Law-30 `P1..P8` touch-up pins.
+    pub fn set_locked_vector_anchor_dry(&mut self, dry_mono: &[f32]) -> Result<()> {
+        if dry_mono.is_empty() || dry_mono.iter().any(|v| !v.is_finite()) {
+            return Err("Locked vector anchor dry buffer must be non-empty and finite".into());
+        }
+        self.locked_anchor_dry = Some(dry_mono.to_vec());
+        self.active_vector_dry = Some(dry_mono.to_vec());
+        self.vector_pins.clear();
+        self.cached_vector_stems = None;
+        Ok(())
+    }
+
+    /// Active dry buffer incorporating any committed Law-30 `P1..P8` touch-up pins.
+    pub fn active_vector_dry(&self) -> Option<&[f32]> {
+        self.active_vector_dry
+            .as_deref()
+            .or_else(|| self.engine.dry_buffer())
+    }
+
+    /// Committed Law-30 non-destructive touch-up pins currently active on this plugin instance.
+    pub fn vector_region_pins(&self) -> Vec<VectorRegionPin> {
+        self.vector_pins.iter().map(|(p, _)| p.clone()).collect()
+    }
+
+    /// Apply a Law-30 non-destructive anchor-locked `P1..P8` vector touch-up pin (`HealGlitch`,
+    /// `TightenTail`, `QuietHiss`, `BalanceBody`), evaluating strictly from `locked_anchor_dry`
+    /// so repeated passes never accumulate spectral blur and outside samples stay bit-identical.
+    pub fn apply_vector_touchup_pin(
+        &mut self,
+        edit: &DryRegionEdit,
+    ) -> Result<(RegionEditOutput, VectorRegionPin)> {
+        if self.locked_anchor_dry.is_none() {
+            if let Some(engine_dry) = self.engine.dry_buffer() {
+                let seeded = engine_dry.to_vec();
+                self.locked_anchor_dry = Some(seeded.clone());
+                self.active_vector_dry = Some(seeded);
+            }
+        }
+        let anchor = self.locked_anchor_dry.as_ref().ok_or(
+            "No locked Stage 1 dry anchor loaded; call set_locked_vector_anchor_dry or regenerate_dry_from_reference first",
+        )?;
+        let current = self.active_vector_dry.as_ref().unwrap_or(anchor);
+        let rate = self.engine.sample_rate();
+
+        let existing_idx = self
+            .vector_pins
+            .iter()
+            .position(|(p, _)| p.pin_id == edit.id);
+        let next_step = match existing_idx {
+            Some(idx) => {
+                if edit.pass_step > 1 {
+                    edit.pass_step.clamp(1, 8)
+                } else {
+                    self.vector_pins[idx]
+                        .0
+                        .pass_step
+                        .saturating_add(1)
+                        .clamp(1, 8)
+                }
+            }
+            None => edit.pass_step.clamp(1, 8),
+        };
+        let mut clean_edit = edit.clone();
+        clean_edit.pass_step = next_step;
+        if clean_edit.id.trim().is_empty() {
+            clean_edit.id = format!("pin-{}", self.vector_pins.len() + 1);
+        }
+
+        let out = apply_anchor_locked_vector_touchup(anchor, current, rate, &clean_edit)?;
+        let start_s = clean_edit.start_s.min(clean_edit.end_s).max(0.0);
+        let end_s = clean_edit
+            .end_s
+            .max(clean_edit.start_s)
+            .max(start_s + 0.002);
+        let strength = if clean_edit.strength.is_finite() {
+            clean_edit.strength.clamp(0.0, 1.0)
+        } else {
+            0.55
+        };
+        let pin = VectorRegionPin {
+            pin_id: clean_edit.id.clone(),
+            start_s,
+            end_s,
+            min_hz: clean_edit.min_hz,
+            max_hz: clean_edit.max_hz,
+            action: out.effective_action,
+            pass_step: next_step,
+            strength,
+        };
+        self.active_vector_dry = Some(out.edited_dry.clone());
+        match existing_idx {
+            Some(idx) => self.vector_pins[idx] = (pin.clone(), clean_edit),
+            None => self.vector_pins.push((pin.clone(), clean_edit)),
+        }
+        self.cached_vector_stems = None;
+        Ok((out, pin))
+    }
+
+    /// Remove `pin_id` and deterministically reconstruct the dry buffer from `locked_anchor_dry`
+    /// plus any remaining pins (`100%` bit-identical to `locked_anchor_dry` when all pins are removed).
+    pub fn remove_vector_touchup_pin(&mut self, pin_id: &str) -> Result<Vec<f32>> {
+        let idx = self
+            .vector_pins
+            .iter()
+            .position(|(p, _)| p.pin_id == pin_id)
+            .ok_or_else(|| format!("Vector touch-up pin '{pin_id}' not found"))?;
+        let anchor = self
+            .locked_anchor_dry
+            .as_ref()
+            .ok_or("Locked Stage 1 vector anchor missing")?;
+        self.vector_pins.remove(idx);
+        let rate = self.engine.sample_rate();
+        let mut rebuilt = anchor.clone();
+        for (_, rem_edit) in &self.vector_pins {
+            let out = apply_anchor_locked_vector_touchup(anchor, &rebuilt, rate, rem_edit)?;
+            rebuilt = out.edited_dry;
+        }
+        self.active_vector_dry = Some(rebuilt.clone());
+        self.cached_vector_stems = None;
+        Ok(rebuilt)
+    }
+
+    /// Pre-split `dry_mono` into cached Law-29 physical vector stems (`CachedHdrVectorStems`) using
+    /// `CATALOG_204[prior_index]` so real-time audio blocks mix live automation in `< 1%` CPU with zero allocation.
+    pub fn prepare_vector_stems_from_dry(
+        &mut self,
+        dry_mono: &[f32],
+        prior_index: usize,
+    ) -> Result<()> {
+        if dry_mono.is_empty() || dry_mono.iter().any(|v| !v.is_finite()) {
+            return Err("Vector stem input dry buffer must be non-empty and finite".into());
+        }
+        if self.locked_anchor_dry.is_none() {
+            self.locked_anchor_dry = Some(dry_mono.to_vec());
+            self.active_vector_dry = Some(dry_mono.to_vec());
+        }
+        let prior = &CATALOG_204[prior_index.min(CATALOG_204.len() - 1)];
+        let controls = HdrSolidGradingControls {
+            max_waves_per_slice: 32,
+            ..Default::default()
+        };
+        let stems = AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+            dry_mono,
+            self.engine.sample_rate(),
+            prior,
+            &[],
+            &controls,
+        );
+        self.cached_vector_stems = Some(Arc::new(stems));
+        Ok(())
+    }
+
+    /// Zero-allocation audio-callback Law-29 vector stem block mixer reading live faders from
+    /// [`AtomicRealtimeSliderBus`] (`VectorFullnessAndDepth`, `VectorPluckClarity`,
+    /// `VectorFloorCleanliness`, `VectorSoloStem`).
+    pub fn mix_realtime_vector_stems_block(
+        &self,
+        start_frame: usize,
+        out_mono: &mut [f32],
+    ) -> Result<()> {
+        let stems = self.cached_vector_stems.as_ref().ok_or(
+            "Cached vector stems are not prepared; call prepare_vector_stems_from_dry first",
+        )?;
+        let sliders = self.slider_bus.load();
+        AcousticHdrSolidPipeline::mix_realtime_slice_into(stems, &sliders, start_frame, out_mono);
+        Ok(())
     }
 
     // ---- Stages 3–5 (Fixed-Block Post-Dry Mono & Stereo) ----
@@ -1785,6 +2120,74 @@ pub mod ffi {
             Err(_) => SC_ERR_PANIC,
         }
     }
+
+    /// Pre-split `dry_mono` (`frames` samples) into cached Law-29 vector stems for `prior_index` (`0..204`).
+    ///
+    /// # Safety
+    /// `handle` and `dry_mono` must be non-null and valid for `frames` `f32` samples.
+    #[no_mangle]
+    pub unsafe extern "C" fn spectracraft_plugin_prepare_vector_stems(
+        handle: *mut SpectraCraftPluginHandle,
+        dry_mono: *const f32,
+        frames: usize,
+        prior_index: u32,
+    ) -> i32 {
+        if handle.is_null() || (frames > 0 && dry_mono.is_null()) {
+            return SC_ERR_NULL;
+        }
+        if frames == 0 || frames > MAX_FFI_F32_FRAMES {
+            return SC_ERR_INVALID_ARG;
+        }
+        match catch_unwind(AssertUnwindSafe(|| {
+            let slice = std::slice::from_raw_parts(dry_mono, frames);
+            match (&mut *handle)
+                .inner
+                .prepare_vector_stems_from_dry(slice, prior_index as usize)
+            {
+                Ok(()) => SC_OK,
+                Err(_) => SC_ERR_INVALID_ARG,
+            }
+        })) {
+            Ok(code) => code,
+            Err(_) => SC_ERR_PANIC,
+        }
+    }
+
+    /// Zero-allocation audio-thread Law-29 vector stem block mixer reading live parameters `18..=21`
+    /// from the lock-free `AtomicRealtimeSliderBus`.
+    ///
+    /// # Safety
+    /// `handle` and `out_mono` must be non-null and valid for `frames` `f32` samples.
+    #[no_mangle]
+    pub unsafe extern "C" fn spectracraft_plugin_mix_vector_stems_mono(
+        handle: *const SpectraCraftPluginHandle,
+        start_frame: usize,
+        out_mono: *mut f32,
+        frames: usize,
+    ) -> i32 {
+        if handle.is_null() || (frames > 0 && out_mono.is_null()) {
+            return SC_ERR_NULL;
+        }
+        if frames == 0 {
+            return SC_OK;
+        }
+        if frames > MAX_FFI_F32_FRAMES {
+            return SC_ERR_INVALID_ARG;
+        }
+        match catch_unwind(AssertUnwindSafe(|| {
+            let out_slice = std::slice::from_raw_parts_mut(out_mono, frames);
+            match (&*handle)
+                .inner
+                .mix_realtime_vector_stems_block(start_frame, out_slice)
+            {
+                Ok(()) => SC_OK,
+                Err(_) => SC_ERR_PROCESSING,
+            }
+        })) {
+            Ok(code) => code,
+            Err(_) => SC_ERR_PANIC,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -2181,6 +2584,122 @@ mod tests {
                     "Stage 5 model {model_idx} offline vs streaming parity drifted (diff={offline_diff})"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn daw_plugin_vector_sliders_and_non_destructive_pins_roundtrip_bit_identically() {
+        use crate::region_edit::RegionFixAction;
+
+        let rate = 48_000_u32;
+        let frames = 9_600_usize;
+        let dry: Vec<f32> = (0..frames)
+            .map(|i| {
+                let t = (i as f64) / f64::from(rate);
+                (0.30 * (TAU * 220.0 * t).sin() + 0.12 * (TAU * 440.0 * t).sin()) as f32
+            })
+            .collect();
+
+        let mut host = DawPluginHost::new(rate, 256).expect("plugin host");
+        host.prepare_vector_stems_from_dry(&dry, 0)
+            .expect("prepare vector stems");
+
+        let mut blk_default = vec![0.0_f32; 256];
+        host.mix_realtime_vector_stems_block(1_024, &mut blk_default)
+            .expect("default block mix");
+        assert!(blk_default.iter().any(|v| v.abs() > 1.0e-3));
+
+        host.set_param_normalized(PluginParamId::VectorFullnessAndDepth, 1.0)
+            .expect("set fullness 100%");
+        host.set_param_normalized(PluginParamId::VectorPluckClarity, 0.85)
+            .expect("set pluck clarity");
+        host.set_param_normalized(PluginParamId::VectorFloorCleanliness, 0.90)
+            .expect("set floor cleanliness");
+        assert!((host.realtime_sliders().fullness_and_depth_0_to_1 - 1.0).abs() < 1.0e-9);
+
+        let mut blk_full = vec![0.0_f32; 256];
+        host.mix_realtime_vector_stems_block(1_024, &mut blk_full)
+            .expect("100% fullness block mix");
+        assert_ne!(blk_full, blk_default);
+
+        host.set_param_plain(PluginParamId::VectorSoloStem, 5.0)
+            .expect("solo removed air");
+        assert!(host.realtime_sliders().solo_removed_air);
+        assert_eq!(
+            host.realtime_sliders().pro_solo_stem,
+            SoloVectorStem::RemovedAir
+        );
+
+        // Law-30 anchor-locked touch-up pin apply + non-destructive removal restores exact anchor dry.
+        let edit = DryRegionEdit {
+            id: "pin-daw-1".to_owned(),
+            kind: "range".to_owned(),
+            start_s: 0.040,
+            end_s: 0.110,
+            min_hz: None,
+            max_hz: None,
+            note: String::new(),
+            action: RegionFixAction::TightenTail,
+            strength: 0.70,
+            crossfade_ms: 10.0,
+            pass_step: 1,
+            target_partial_index: None,
+        };
+        let (out1, pin1) = host.apply_vector_touchup_pin(&edit).expect("apply pin p1");
+        assert!(out1.outside_bit_identical);
+        assert_eq!(pin1.pass_step, 1);
+        assert_ne!(out1.edited_dry, dry);
+
+        let (_out2, pin2) = host
+            .apply_vector_touchup_pin(&DryRegionEdit {
+                pass_step: 0,
+                ..edit.clone()
+            })
+            .expect("apply pin p2");
+        assert_eq!(pin2.pass_step, 2);
+        assert_eq!(host.vector_region_pins().len(), 1);
+
+        let restored = host
+            .remove_vector_touchup_pin("pin-daw-1")
+            .expect("remove pin");
+        assert_eq!(
+            restored, dry,
+            "removing pin must restore Stage-1 anchor bit-identically"
+        );
+        assert!(host.vector_region_pins().is_empty());
+    }
+
+    #[cfg(feature = "plugin-ffi")]
+    #[test]
+    fn ffi_vector_stems_prepare_and_mix_block_safely() {
+        unsafe {
+            let h = ffi::spectracraft_plugin_create(48_000, 256);
+            assert!(!h.is_null());
+            assert_eq!(ffi::spectracraft_plugin_param_count(), 22);
+
+            let dry: Vec<f32> = (0..4_800)
+                .map(|i| (0.28 * (TAU * 330.0 * i as f64 / 48_000.0).sin()) as f32)
+                .collect();
+            assert_eq!(
+                ffi::spectracraft_plugin_prepare_vector_stems(h, dry.as_ptr(), dry.len(), 0),
+                ffi::SC_OK
+            );
+            assert_eq!(
+                ffi::spectracraft_plugin_set_param_normalized(
+                    h,
+                    PluginParamId::VectorFullnessAndDepth as u32,
+                    0.85,
+                ),
+                ffi::SC_OK
+            );
+            let mut out = vec![0.0_f32; 256];
+            assert_eq!(
+                ffi::spectracraft_plugin_mix_vector_stems_mono(h, 512, out.as_mut_ptr(), out.len()),
+                ffi::SC_OK
+            );
+            assert!(out.iter().all(|v| v.is_finite()));
+            assert!(out.iter().any(|v| v.abs() > 1.0e-3));
+            ffi::spectracraft_plugin_destroy(h);
         }
     }
 }

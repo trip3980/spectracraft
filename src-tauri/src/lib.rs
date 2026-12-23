@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Tauri 2 mobile-only shell (Android and iOS) over the canonical `spectracraft-mono` Rust core.
 //!
 //! Audit H1, H5, H13, H14, H15, M10, M15:
@@ -14,10 +15,14 @@
 use serde::Serialize;
 use spectracraft_mono::{
     acoustic_math,
+    book_priors::{
+        AcousticHdrSolidPipeline, HdrSolidGradingControls, RealtimeSliderParams, SoloVectorStem,
+        CATALOG_204,
+    },
     capture::DryReviewStatus,
     daw_bridge::{
-        export_for_editor_protected, markers_from_performance, EditorTarget, ExportBitDepth,
-        InterchangeExportRequest, StemTrack,
+        export_for_editor_protected, markers_from_performance, vector_stem_tracks_from_cached,
+        EditorTarget, ExportBitDepth, InterchangeExportRequest, StemTrack,
     },
     digest, edge, gap,
     pipeline::{
@@ -2563,6 +2568,7 @@ async fn export_technical_report(
     }))
 }
 
+#[allow(clippy::too_many_arguments)]
 #[tauri::command(rename_all = "camelCase")]
 async fn export_daw_interchange(
     session_id: String,
@@ -2570,6 +2576,9 @@ async fn export_daw_interchange(
     bit_depth: String,
     cues_run_id: String,
     pipeline_run_id: String,
+    include_vector_stems: Option<bool>,
+    include_removed_air: Option<bool>,
+    book_prior_id: Option<String>,
     job_id: Option<String>,
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
@@ -2578,6 +2587,15 @@ async fn export_daw_interchange(
     })?;
     let depth = ExportBitDepth::from_id(&bit_depth)
         .ok_or_else(|| TauriError::invalid("Unsupported bit depth (expected 24 or 32)"))?;
+    let want_vector_stems = include_vector_stems.unwrap_or(false);
+    let want_removed_air = include_removed_air.unwrap_or(false);
+    let prior_idx = match book_prior_id.as_deref() {
+        Some(raw) if !raw.trim().is_empty() => CATALOG_204
+            .iter()
+            .position(|p| p.id == raw.trim())
+            .ok_or_else(|| TauriError::invalid("Unknown bookPriorId in CATALOG_204"))?,
+        _ => 0,
+    };
 
     let (source_wav, dry_wav, final_wav, cues_path, title, out_dir) = {
         let guard = state
@@ -2633,7 +2651,23 @@ async fn export_daw_interchange(
             .map(|perf| markers_from_performance(&perf))
             .unwrap_or_default();
 
-        let stems = [
+        let cached_vector_opt = if want_vector_stems {
+            let controls = HdrSolidGradingControls {
+                max_waves_per_slice: 32,
+                ..Default::default()
+            };
+            Some(AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                &dry_samples,
+                dry_spec.sample_rate,
+                &CATALOG_204[prior_idx],
+                &[],
+                &controls,
+            ))
+        } else {
+            None
+        };
+
+        let mut stems = vec![
             StemTrack {
                 name: "Dry Take (Stage 1)",
                 slug: "dry-take",
@@ -2645,6 +2679,9 @@ async fn export_daw_interchange(
                 samples: &final_samples,
             },
         ];
+        if let Some(ref cached) = cached_vector_opt {
+            stems.extend(vector_stem_tracks_from_cached(cached, want_removed_air));
+        }
 
         // Audit M10: Never fabricate a default AudioPipelineEngine snapshot when no live snapshot exists.
         // Audit H02: Protect original source recording during staged DAW bundle export.
@@ -2796,7 +2833,9 @@ fn read_scoped_media(
 #[tauri::command(rename_all = "camelCase")]
 fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {
     let (title, rel_path) = match doc_id.trim() {
-        "spec" | "math-spec" => ("SpectraCraft Math Spec (Laws 1–24)", "docs/MATH_SPEC.md"),
+        "help" | "user-guide" => ("SpectraCraft User Guide & Studio Reference", "docs/HELP.md"),
+        "about" => ("About SpectraCraft", "docs/ABOUT.md"),
+        "spec" | "math-spec" => ("SpectraCraft Math Spec (Laws 1–30)", "docs/MATH_SPEC.md"),
         "bible" | "agents" => ("SpectraCraft Governance & Rules", ".agents/AGENTS.md"),
         "state" => ("SpectraCraft Verification State", "STATE.json"),
         "readme" => ("SpectraCraft README", "README.md"),
@@ -3049,6 +3088,162 @@ async fn get_take_measurement(
     .await
 }
 
+#[tauri::command]
+fn get_book_priors_catalog() -> serde_json::Value {
+    let items: Vec<serde_json::Value> = CATALOG_204
+        .iter()
+        .enumerate()
+        .map(|(idx, p)| {
+            serde_json::json!({
+                "index": idx,
+                "id": p.id,
+                "displayName": p.display_name,
+                "family": format!("{:?}", p.family),
+                "f0MinHz": p.f0_range_hz.0,
+                "f0MaxHz": p.f0_range_hz.1,
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "count": items.len(),
+        "priors": items,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+#[tauri::command(rename_all = "camelCase")]
+async fn render_vector_slider_mix(
+    session_id: String,
+    cues_run_id: Option<String>,
+    fullness_and_depth: f64,
+    pluck_clarity: f64,
+    floor_cleanliness: f64,
+    solo_stem: Option<String>,
+    book_prior_id: Option<String>,
+    job_id: Option<String>,
+    state: State<'_, ManagedAppState>,
+) -> Result<serde_json::Value, TauriError> {
+    if !fullness_and_depth.is_finite()
+        || !pluck_clarity.is_finite()
+        || !floor_cleanliness.is_finite()
+    {
+        return Err(TauriError::invalid(
+            "Vector slider parameters must be finite numbers in [0.0, 1.0].",
+        ));
+    }
+    let pro_solo = match solo_stem
+        .as_deref()
+        .unwrap_or("full_mix")
+        .trim()
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "full_mix" | "full" | "" => SoloVectorStem::FullMix,
+        "pluck_detail" | "pluck" => SoloVectorStem::PluckDetail,
+        "dry_strings" | "strings" => SoloVectorStem::DryStrings,
+        "wooden_body" | "wood" => SoloVectorStem::WoodenBody,
+        "stage_depth" | "stage" => SoloVectorStem::StageDepth,
+        "removed_air" | "trash" => SoloVectorStem::RemovedAir,
+        _ => {
+            return Err(TauriError::invalid(
+                "Unsupported soloStem (expected full_mix, pluck_detail, dry_strings, wooden_body, stage_depth, or removed_air).",
+            ));
+        }
+    };
+    let prior_idx = match book_prior_id.as_deref() {
+        Some(raw) if !raw.trim().is_empty() => CATALOG_204
+            .iter()
+            .position(|p| p.id == raw.trim())
+            .ok_or_else(|| TauriError::invalid("Unknown bookPriorId in CATALOG_204"))?,
+        _ => 0,
+    };
+    let sliders = RealtimeSliderParams {
+        fullness_and_depth_0_to_1: fullness_and_depth.clamp(0.0, 1.0),
+        pluck_clarity_0_to_1: pluck_clarity.clamp(0.0, 1.0),
+        floor_cleanliness_0_to_1: floor_cleanliness.clamp(0.0, 1.0),
+        solo_removed_air: pro_solo == SoloVectorStem::RemovedAir,
+        pro_solo_stem: pro_solo,
+    };
+
+    let (dry_wav, work_dir) = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let rec = guard
+            .sessions
+            .get(&session_id)
+            .ok_or_else(|| TauriError::not_found("Session not found"))?;
+        let (dry, _cues) = rec.resolve_cues_run(cues_run_id.as_deref())?;
+        (dry, rec.work_dir.clone())
+    };
+
+    let run_id = next_uid("vmix");
+    let run_dir = work_dir.join("vector-slider-runs").join(&run_id);
+    let run_dir_bg = run_dir.clone();
+
+    let bg_res = run_blocking_cancellable(&state, job_id.as_deref(), move |cancel| {
+        let (spec, dry_samples) =
+            qa::read_audio(&dry_wav).map_err(|e| TauriError::internal(e.to_string()))?;
+        if is_job_cancelled(&cancel) {
+            return Err(TauriError::cancelled("Vector slider mix cancelled."));
+        }
+        let controls = HdrSolidGradingControls {
+            max_waves_per_slice: 32,
+            ..Default::default()
+        };
+        let prior = &CATALOG_204[prior_idx];
+        let stems = AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+            &dry_samples,
+            spec.sample_rate,
+            prior,
+            &[],
+            &controls,
+        );
+        let mixed = AcousticHdrSolidPipeline::mix_realtime_from_stems(&stems, &sliders);
+        if is_job_cancelled(&cancel) {
+            return Err(TauriError::cancelled("Vector slider mix cancelled."));
+        }
+        ensure_private_dir(&run_dir_bg).map_err(|e| TauriError::internal(e.to_string()))?;
+        let out_wav = run_dir_bg.join("vector-mix.wav");
+        let wav_info = write_wav_f32_atomic_with_hash(&out_wav, spec.sample_rate, &mixed)
+            .map_err(|e| TauriError::internal(e.to_string()))?;
+        Ok((
+            out_wav,
+            wav_info.sha256,
+            spec.sample_rate,
+            mixed.len(),
+            stems.telemetry,
+            prior.id,
+        ))
+    })
+    .await;
+
+    let (out_wav, sha256, sample_rate, frames, telemetry, prior_id) = match bg_res {
+        Ok(v) => v,
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&run_dir);
+            return Err(e);
+        }
+    };
+
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let wav_handle = guard.registry.register(&out_wav)?;
+    Ok(serde_json::json!({
+        "runId": run_id,
+        "bookPriorId": prior_id,
+        "sampleRate": sample_rate,
+        "frames": frames,
+        "sha256": sha256,
+        "wavUrl": wav_handle,
+        "sliders": sliders,
+        "telemetry": telemetry,
+    }))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     if let Err(err) = tauri::Builder::default()
@@ -3069,6 +3264,7 @@ pub fn run() {
             platform_info,
             supported_daw_targets,
             get_studio_catalogs,
+            get_book_priors_catalog,
             analyze_studio_rig,
             load_reference_session,
             import_wav,
@@ -3077,6 +3273,7 @@ pub fn run() {
             render_cues,
             regenerate_source,
             dry_region_edit,
+            render_vector_slider_mix,
             pipeline_render,
             repair_gap,
             render_variants,

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "active_block": "GAPLESS_LIVE_STEM_PLAYBACK_BACKGROUND_PREWARM_COALESCED_UNDO_AND_DIRECT_CANVAS_PIN_KNOT_EDITING_VERIFIED",
-  "updated_at": "2026-12-22T16:07:39-08:00",
+  "active_block": "DAW_VECTOR_STEM_PIN_INTERCHANGE_PLUGIN_TAURI_PARITY_AND_2D_BEZIER_HANDLE_SEMITONE_SNAP_VERIFIED",
+  "updated_at": "2026-12-22T16:57:34-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -19,7 +19,7 @@
     "persistence_mode": "native_fs_write_only",
     "production_unwrap_expect_count_all_7_crates": 0,
     "scanned_rust_source_files": 104,
-    "scanned_rust_source_lines": 114160,
+    "scanned_rust_source_lines": 115835,
     "purged_context_rot_files": [
       "All 43 legacy Python scripts/wrappers and 16 stale Python-generated JSON verification artifacts across scripts/, examples/, research/spectracraft-causal-lab/, public/assets/aistudio/, and .agents/",
       "SPECTRACRAFT_BIBLE.md",
@@ -40,7 +40,7 @@
   "memory_and_build_budget": {
     "container_ram_mib": 4096,
     "swap_mib": 0,
-    "post_cleanup_free_ram_mib": 3759,
+    "post_cleanup_free_ram_mib": 3758,
     "non_root_cleanup_command": "rm -rf /tmp/spectracraft-target target research/spectracraft-causal-lab/target /tmp/rustup /tmp/cargo \"$HOME/.bun/install/cache\"",
     "cargo_env_prefix": "CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTFLAGS=\"-C debuginfo=0 -C link-arg=-Wl,--threads=1\"",
     "root_cargo_profiles_enforced": true,
@@ -74,7 +74,7 @@
     ],
     "source_manifest_path": "spectracraft-mono/SOURCE-SHA256.json",
     "source_manifest_entries": 62,
-    "source_manifest_sha256": "feb55da96f65a8d0c43ded66e8085249c8a1c730ae6cb6cad0fdde87a802caf8",
+    "source_manifest_sha256": "633ac16a2a5f4adf52094e0ce582b89715945213f33d2bc65e20ccacd6b38c8a",
     "cargo_lock_sha256": "b0e20dec41c757c8f0d0cd29a27fadc319df70cff7053e2cec36fb232c66bd1a",
     "src_tauri_cargo_lock_sha256": "6e2e3f42c3e640e9169b2ed8b2d770ed2c26fb8574d7768e2f97970a6f58ebd9"
   },
@@ -90,7 +90,7 @@
       "research/spectracraft-causal-lab",
       "src-tauri"
     ],
-    "remaining_spectracraft_mono_src_lines": 62014,
+    "remaining_spectracraft_mono_src_lines": 63162,
     "remaining_spectracraft_mono_reperform_rs_lines": 9826,
     "extracted_crates": {
       "crates/sc-core": {
@@ -180,7 +180,8 @@
     "Implemented Laws 25-28 4-Stage Pure-Mono Acoustic HDR Solidification, Tandem Time-Elastic Bezier Pitch Evaluation, Rosetta-Stone Fourth-Order Screened Biharmonic Healing, DaVinci Intermediate Logarithmic Zone Grading, and GPUI `theme.rs` Clippy repair (`sc-core` 3/3, `sc-reperform` 17/17, `sc-instruments` 49/49, `spectracraft-causal-lab` 53/53).",
     "Wired Laws 25-28 & `CATALOG_204` into `spectracraft-mono` + native Zed GPUI desktop (`apps/spectracraft-gpui`) and added `spectracraft-qa audit-hdr-solid` CLI subcommand: (1) audited all `apps/spectracraft-gpui` source files for Linux/macOS/Windows `-D warnings` Clippy & `rustfmt --edition 2024 --check` safety; (2) exposed `CATALOG_204` family/prior selector (with legacy source auto-bridge), 4-knob `HdrSolidGradingControls` (`pluck_snap`, `overtone_shimmer`, `wooden_body_depth`, `floor_depth`), `solo_discarded_trash_bin` toggle, Undo/Redo & `.scproj`/preset persistence (byte-identical v2 default bypass), and `gpui_cubic_segments()` cubic Bezier pitch spine + anchor knot spectrogram overlay across `pipeline.rs`, `app_session.rs`, `app_jobs.rs`, `audio_canvas.rs`, `app.rs`, and `inspector.rs`; (3) added `audit_hdr_solid_buffer_with_outputs`, `audit_hdr_solid_buffer`, `run_study12_hdr_solid_suite`, and `spectracraft-qa audit-hdr-solid` (`--study12-suite` & `--input` WAV 5-gate auditor) in `vector_audit.rs` and `spectracraft-qa.rs`.",
     "Implemented Laws 29-30 + Law 28 open-string/palm-mute addendum, real-time `0%..100%` pre-split vector stem sliders (`CachedHdrVectorStems`, `VisualBloomEnvelopePyramid` 1,200 columns, `RealtimeSliderParams`, `SoloVectorStem`), non-destructive anchor-referenced multi-pass region & 2-D narrow-thread healing (`HealGlitch`, `TightenTail`, `QuietHiss`, `BalanceBody`, `locked_vector_anchor_dry`, `VectorRegionPin` pass `1..=8` with 64-step COW Undo/Redo), progressive ArtCraft right inspector + `Shift + Drag` logarithmic 2-D Thread Box + live `#59a7ff` concert-bloom contour + cubic Bezier pin badges in native Zed GPUI, and complete in-app (`F1` / `Escape` `WorkspaceMenu::Help`, `apps/spectracraft-gpui/src/help_about.rs`) & repository (`docs/HELP.md`, `docs/ABOUT.md`) documentation. Verified 100% `--locked --offline` (`sc-core` 3/3, `sc-reperform` 18/18, `sc-instruments` 52/52, `spectracraft-mono --lib --features loudness` 162/162, `spectracraft-causal-lab` 53/53 = 288/288 passing tests; `plugin-ffi` & integration test checks PASS; 0 clippy warnings; `cargo fmt --all --check` & `rustfmt --edition 2024 --check` PASS; `SOURCE-SHA256.json` 62/62; untouched lockfiles; 0 `.py`/`.ipynb`; 0 non-test `.unwrap()`/`.expect()`; 3,905 MiB free RAM after cleanup).",
-    "Implemented gapless live vector-stem playback during real-time slider scrubs (`AtomicRealtimeSliderBus` + zero-allocation 256-sample `LiveVectorStemSource` streaming through `rodio::Source` / `TransportController::reconcile_displayed_or_live_basis` without restarting OS audio streams), off-thread coalesced `JobRequest::PrewarmVectorStems` (`CoalesceLane::VectorStems`) background worker stem pre-warming, drag-coalesced Undo/Redo + `.scproj` (`anchor_dry.wav`, `locked_anchor_dry_pcm_sha256`, `realtime_sliders`, `vector_region_pins`) & `SessionPresetFile` persistence, continuous ArtCraft slider drag scrubbing, non-destructive `P{k}` touch-up pin focus/deletion (`Remove Pin`), and direct spectrogram canvas `P{k}` pin badge hit-testing & vertical Bezier pitch knot dragging across `platform.rs`, `app_jobs.rs`, `app_session.rs`, `transport.rs`, `bridge.rs`, `audio_canvas.rs`, `inspector.rs`, and `app.rs`. Verified 100% `--locked --offline` (`sc-core` 3/3, `sc-reperform` 18/18, `sc-instruments` 52/52, `spectracraft-mono --lib --features loudness` 166/166, `app_session_jobs` 7/7, `audit_recovery_regressions` 11/11, `spectracraft-causal-lab` 53/53 = 310/310 passing tests; `loudness,playback` & `plugin-ffi` checks PASS; 0 clippy warnings; `cargo fmt --all --check` & `rustfmt --edition 2024 --check` PASS; `SOURCE-SHA256.json` 62/62; untouched lockfiles; 0 `.py`/`.ipynb`; 0 non-test `.unwrap()`/`.expect()`; 3,759 MiB free RAM after cleanup)."
+    "Implemented gapless live vector-stem playback during real-time slider scrubs (`AtomicRealtimeSliderBus` + zero-allocation 256-sample `LiveVectorStemSource` streaming through `rodio::Source` / `TransportController::reconcile_displayed_or_live_basis` without restarting OS audio streams), off-thread coalesced `JobRequest::PrewarmVectorStems` (`CoalesceLane::VectorStems`) background worker stem pre-warming, drag-coalesced Undo/Redo + `.scproj` (`anchor_dry.wav`, `locked_anchor_dry_pcm_sha256`, `realtime_sliders`, `vector_region_pins`) & `SessionPresetFile` persistence, continuous ArtCraft slider drag scrubbing, non-destructive `P{k}` touch-up pin focus/deletion (`Remove Pin`), and direct spectrogram canvas `P{k}` pin badge hit-testing & vertical Bezier pitch knot dragging across `platform.rs`, `app_jobs.rs`, `app_session.rs`, `transport.rs`, `bridge.rs`, `audio_canvas.rs`, `inspector.rs`, and `app.rs`. Verified 100% `--locked --offline` (`sc-core` 3/3, `sc-reperform` 18/18, `sc-instruments` 52/52, `spectracraft-mono --lib --features loudness` 166/166, `app_session_jobs` 7/7, `audit_recovery_regressions` 11/11, `spectracraft-causal-lab` 53/53 = 310/310 passing tests; `loudness,playback` & `plugin-ffi` checks PASS; 0 clippy warnings; `cargo fmt --all --check` & `rustfmt --edition 2024 --check` PASS; `SOURCE-SHA256.json` 62/62; untouched lockfiles; 0 `.py`/`.ipynb`; 0 non-test `.unwrap()`/`.expect()`; 3,759 MiB free RAM after cleanup).",
+    "Added Law-29 physical vector-stem (`vector_core_strings`, `vector_pluck_detail`, `vector_wooden_body`, `vector_stage_depth`, optional `vector_removed_air`) & `P1..P8` surgical region marker (`MarkerKind::SurgicalRegion`) DAW interchange bundle export (`daw_bridge.rs`, `app_session.rs`, `apps/spectracraft-gpui/src/app.rs`, `src-tauri/src/lib.rs`), DAW plugin host & C99 ABI (`plugin_host.rs` params `18..=21`, zero-allocation `mix_realtime_vector_stems_block`, non-destructive `apply_vector_touchup_pin` / `remove_vector_touchup_pin`, `spectracraft_plugin_prepare_vector_stems` / `spectracraft_plugin_mix_vector_stems_mono`, `include/spectracraft_plugin.h`) + Tauri mobile IPC (`get_book_priors_catalog`, `render_vector_slider_mix`, `get_help_doc` `help`/`about`) parity, 2-D cubic Bezier `h_in`/`h_out` pitch tangent-handle rendering/hit-testing/shaping (`Alt` corner vs. smooth slope, `Cmd/Ctrl` 12-TET semitone snap across `app_session.rs`, `audio_canvas.rs`, `app.rs`), and synced `docs/HELP.md` + `apps/spectracraft-gpui/src/help_about.rs`. Verified 100% `--locked --offline` (`sc-core` 3/3, `sc-reperform` 18/18, `sc-instruments` 52/52, `spectracraft-mono --lib --features loudness` 169/169 + `plugin-ffi` 9/9 = 170 unique lib tests, `app_session_jobs` 7/7, `audit_recovery_regressions` 11/11, `spectracraft-causal-lab` 53/53 = 314/314 passing tests; 0 clippy warnings; `cargo fmt`, `rustfmt 2024`, & `rustfmt 2021` PASS; `SOURCE-SHA256.json` 62/62; untouched lockfiles; 0 `.py`/`.ipynb`; 0 non-test `.unwrap()`/`.expect()`; 3,758 MiB free RAM after cleanup)."
   ],
   "orthogonal_verification": {
     "deterministic_repeatability": {
@@ -194,7 +195,7 @@
       "track_b_causal_lab_tests_53_of_53": "PASS",
       "repeat_baseline_8_verified_protected_slots": "PASS",
       "csb_s6_room_miked_template_status": "pending_not_verified (NOT_RUN)",
-      "laws_25_to_30_realtime_vector_stems_palm_mute_zero_blur_heal_artcraft_ui_and_help": "PASS (sc-core 3/3, sc-reperform 18/18, sc-instruments 52/52, spectracraft-mono lib 166/166, app_session_jobs 7/7, audit_recovery_regressions 11/11, spectracraft-causal-lab 53/53 = 310/310 tests; loudness+playback & plugin-ffi checks PASS; 0 clippy warnings; cargo fmt & rustfmt 2024 PASS; 3,759 MiB free RAM)"
+      "laws_25_to_30_realtime_vector_stems_palm_mute_zero_blur_heal_artcraft_ui_and_help": "PASS (sc-core 3/3, sc-reperform 18/18, sc-instruments 52/52, spectracraft-mono lib 169/169 + plugin-ffi 9/9, app_session_jobs 7/7, audit_recovery_regressions 11/11, spectracraft-causal-lab 53/53 = 314/314 unique tests; 0 clippy warnings; cargo fmt, rustfmt 2024, & rustfmt 2021 PASS; 3,758 MiB free RAM)"
     },
     "acoustic_accuracy": {
       "causal_lab_cli_community_benchmark_6_of_6_discoveries": "PASS",

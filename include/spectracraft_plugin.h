@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * SpectraCraft DAW Plugin C-ABI Header (ABI v1)
  *
@@ -50,7 +51,11 @@ typedef enum SpectraCraftParamId {
     SC_PARAM_PLUGIN_EQ_LOW_DB = 14,
     SC_PARAM_PLUGIN_EQ_HIGH_DB = 15,
     SC_PARAM_PLUGIN_AMOUNT = 16,
-    SC_PARAM_PLUGIN_CEILING_DBFS = 17
+    SC_PARAM_PLUGIN_CEILING_DBFS = 17,
+    SC_PARAM_VECTOR_FULLNESS_DEPTH = 18,
+    SC_PARAM_VECTOR_PLUCK_CLARITY = 19,
+    SC_PARAM_VECTOR_FLOOR_CLEANLINESS = 20,
+    SC_PARAM_VECTOR_SOLO_STEM = 21
 } SpectraCraftParamId;
 
 typedef struct SpectraCraftPluginHandle SpectraCraftPluginHandle;
@@ -125,6 +130,22 @@ int32_t spectracraft_plugin_import_state_json(
     SpectraCraftPluginHandle *handle,
     const uint8_t *data,
     size_t len
+);
+
+/* Pre-splits dry_mono into cached Law-29 physical vector stems for CATALOG_204[prior_index]. */
+int32_t spectracraft_plugin_prepare_vector_stems(
+    SpectraCraftPluginHandle *handle,
+    const float *dry_mono,
+    size_t frames,
+    uint32_t prior_index
+);
+
+/* Zero-alloc audio-thread Law-29 vector stem block mixer reading live params 18..=21 atomically. */
+int32_t spectracraft_plugin_mix_vector_stems_mono(
+    const SpectraCraftPluginHandle *handle,
+    size_t start_frame,
+    float *out_mono,
+    size_t frames
 );
 
 #ifdef __cplusplus
