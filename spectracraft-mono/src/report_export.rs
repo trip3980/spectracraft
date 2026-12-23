@@ -533,7 +533,11 @@ fn truncate_chars(s: &str, max: usize) -> String {
 }
 
 fn magma_rgb(u: f32) -> [u8; 3] {
-    let u = u.clamp(0.0, 1.0);
+    let u = if u.is_finite() {
+        u.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let (r, g, b) = if u < 0.25 {
         let t = u / 0.25;
         (14.0 + 38.0 * t, 17.0 + 20.0 * t, 28.0 + 96.0 * t)
@@ -551,7 +555,15 @@ fn magma_rgb(u: f32) -> [u8; 3] {
 }
 
 fn diverging_diff_rgb(diff_db: f32, max_abs: f32) -> [u8; 3] {
-    let u = (diff_db / max_abs.max(1.0)).clamp(-1.0, 1.0);
+    if !diff_db.is_finite() {
+        return [24, 28, 36];
+    }
+    let denom = if max_abs.is_finite() {
+        max_abs.max(1.0)
+    } else {
+        1.0
+    };
+    let u = (diff_db / denom).clamp(-1.0, 1.0);
     if u >= 0.0 {
         let r = 24.0 + 230.0 * u;
         let g = 28.0 + 152.0 * u;
@@ -568,11 +580,25 @@ fn diverging_diff_rgb(diff_db: f32, max_abs: f32) -> [u8; 3] {
 
 fn spectrogram_to_rgb_bytes(grid: &[f32], cols: usize, rows: usize, db_range: [f32; 2]) -> Vec<u8> {
     let mut rgb = Vec::with_capacity(cols * rows * 3);
-    let span = (db_range[1] - db_range[0]).max(1.0);
+    let lo = if db_range[0].is_finite() {
+        db_range[0]
+    } else {
+        -96.0
+    };
+    let hi = if db_range[1].is_finite() {
+        db_range[1]
+    } else {
+        0.0
+    };
+    let span = (hi - lo).max(1.0);
     for row in (0..rows).rev() {
         for col in 0..cols {
-            let db = grid.get(row * cols + col).copied().unwrap_or(db_range[0]);
-            let u = (db - db_range[0]) / span;
+            let db = grid.get(row * cols + col).copied().unwrap_or(lo);
+            let u = if db.is_finite() {
+                (db - lo) / span
+            } else {
+                0.0
+            };
             rgb.extend_from_slice(&magma_rgb(u));
         }
     }
@@ -824,6 +850,31 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
         page_h - 30.0,
         "AUDIO BUFFER DIAGNOSTIC PLOTS (SHARED SCALES)",
     );
+    let safe_wf_scale = if report.plots.waveform_scale_linear.is_finite() {
+        report.plots.waveform_scale_linear.max(1e-4)
+    } else {
+        1.0
+    };
+    let safe_max_hz = if report.plots.max_hz.is_finite() {
+        report.plots.max_hz.max(20.0)
+    } else {
+        20_000.0
+    };
+    let safe_db_lo = if report.plots.spectrogram_db_range[0].is_finite() {
+        report.plots.spectrogram_db_range[0]
+    } else {
+        -96.0
+    };
+    let safe_db_hi = if report.plots.spectrogram_db_range[1].is_finite() {
+        report.plots.spectrogram_db_range[1]
+    } else {
+        0.0
+    };
+    let safe_diff_hi = if report.plots.diff_db_range[1].is_finite() {
+        report.plots.diff_db_range[1].abs().max(1.0)
+    } else {
+        24.0
+    };
     pdf_text(
         &mut p2,
         "F3",
@@ -832,12 +883,7 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
         36.0,
         page_h - 42.0,
         &format!(
-            "Waveform scale: +/-{:.3} linear | Spectrogram: 20 Hz - {:.0} Hz ({:.0} to {:.0} dBFS) | Diff: +/-{:.0} dB",
-            report.plots.waveform_scale_linear,
-            report.plots.max_hz,
-            report.plots.spectrogram_db_range[0],
-            report.plots.spectrogram_db_range[1],
-            report.plots.diff_db_range[1]
+            "Waveform scale: +/-{safe_wf_scale:.3} linear | Spectrogram: 20 Hz - {safe_max_hz:.0} Hz ({safe_db_lo:.0} to {safe_db_hi:.0} dBFS) | Diff: +/-{safe_diff_hi:.0} dB",
         ),
     );
 
@@ -867,12 +913,27 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
         }
         let mid = y0 + h * 0.5;
         let half = h * 0.44;
-        let inv = 1.0 / scale.max(1e-4) as f64;
+        let denom = if scale.is_finite() {
+            f64::from(scale.max(1e-4))
+        } else {
+            1.0
+        };
+        let inv = 1.0 / denom;
         let _ = writeln!(stream, "0.75 w {:.3} {:.3} {:.3} RG", rgb.0, rgb.1, rgb.2);
         for (i, &[lo, hi]) in bins.iter().enumerate() {
             let x = plot_x + (i as f64 + 0.5) * plot_w / bins.len() as f64;
-            let y_lo = mid + (lo as f64 * inv).clamp(-1.0, 1.0) * half;
-            let y_hi = mid + (hi as f64 * inv).clamp(-1.0, 1.0) * half;
+            let lo_norm = if lo.is_finite() {
+                (f64::from(lo) * inv).clamp(-1.0, 1.0)
+            } else {
+                0.0
+            };
+            let hi_norm = if hi.is_finite() {
+                (f64::from(hi) * inv).clamp(-1.0, 1.0)
+            } else {
+                0.0
+            };
+            let y_lo = mid + lo_norm * half;
+            let y_hi = mid + hi_norm * half;
             let _ = writeln!(stream, "{x:.2} {y_lo:.2} m {x:.2} {y_hi:.2} l S");
         }
     };
@@ -951,8 +1012,16 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
             .get(i)
             .copied()
             .unwrap_or(-96.0);
-        let ub = ((b_db + 96.0) / 96.0).clamp(0.0, 1.0) as f64;
-        let ua = ((a_db + 96.0) / 96.0).clamp(0.0, 1.0) as f64;
+        let ub = if b_db.is_finite() {
+            f64::from(((b_db + 96.0) / 96.0).clamp(0.0, 1.0))
+        } else {
+            0.0
+        };
+        let ua = if a_db.is_finite() {
+            f64::from(((a_db + 96.0) / 96.0).clamp(0.0, 1.0))
+        } else {
+            0.0
+        };
         pdf_rect_fill(
             &mut p2,
             (0.28, 0.52, 0.78),
@@ -999,7 +1068,12 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
         let _ = writeln!(stream, "1.0 w {:.3} {:.3} {:.3} RG", rgb.0, rgb.1, rgb.2);
         for (i, &v) in ys.iter().enumerate() {
             let x = rx + 6.0 + (i as f64 / (ys.len() - 1) as f64) * (half_w - 12.0);
-            let y = bot_y + 14.0 + (v.clamp(0.0, 1.0) as f64) * (bot_h - 22.0);
+            let v_clamped = if v.is_finite() {
+                f64::from(v.clamp(0.0, 1.0))
+            } else {
+                0.0
+            };
+            let y = bot_y + 14.0 + v_clamped * (bot_h - 22.0);
             let _ = writeln!(stream, "{x:.2} {y:.2} {}", if i == 0 { "m" } else { "l" });
         }
         let _ = writeln!(stream, "S");
@@ -1041,26 +1115,22 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
         ),
     );
 
-    let cols = report.plots.spectrogram_cols;
-    let rows = report.plots.spectrogram_rows;
+    let cols = report.plots.spectrogram_cols.max(1);
+    let rows = report.plots.spectrogram_rows.max(1);
     let im1_rgb = spectrogram_to_rgb_bytes(
         &report.plots.spectrogram_before_db,
         cols,
         rows,
-        report.plots.spectrogram_db_range,
+        [safe_db_lo, safe_db_hi],
     );
     let im2_rgb = spectrogram_to_rgb_bytes(
         &report.plots.spectrogram_after_db,
         cols,
         rows,
-        report.plots.spectrogram_db_range,
+        [safe_db_lo, safe_db_hi],
     );
-    let im3_rgb = diff_spectrogram_to_rgb_bytes(
-        &report.plots.spectrogram_diff_db,
-        cols,
-        rows,
-        report.plots.diff_db_range[1],
-    );
+    let im3_rgb =
+        diff_spectrogram_to_rgb_bytes(&report.plots.spectrogram_diff_db, cols, rows, safe_diff_hi);
 
     let mut doc = craft_pdf::classic::Writer::with_capacity(im1_rgb.len() * 3 + 64_000)?;
     doc.object(1, "<< /Type /Catalog /Pages 2 0 R >>")?;
@@ -1760,5 +1830,70 @@ mod tests {
                 "expected hostile document path rejected: {bad:?}"
             );
         }
+    }
+
+    #[test]
+    fn export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens() {
+        assert_eq!(magma_rgb(f32::NAN), magma_rgb(0.0));
+        assert_eq!(diverging_diff_rgb(f32::NAN, f32::NAN), [24, 28, 36]);
+
+        let rate = 48_000_u32;
+        let tone: Vec<f32> = (0..4_800)
+            .map(|i| (0.2 * (std::f64::consts::TAU * 440.0 * i as f64 / 48_000.0).sin()) as f32)
+            .collect();
+        let mut report = crate::technical_report::build_technical_report(
+            &tone,
+            &tone,
+            rate,
+            "PDF Non-Finite Sanitization",
+            "unit-test",
+        )
+        .expect("build baseline report");
+
+        report.plots.waveform_scale_linear = f32::NAN;
+        report.plots.max_hz = f32::NAN;
+        report.plots.spectrogram_db_range = [f32::NAN, f32::INFINITY];
+        report.plots.diff_db_range = [f32::NEG_INFINITY, f32::NAN];
+        if let Some(bin) = report.plots.waveform_before.first_mut() {
+            *bin = [f32::NAN, f32::INFINITY];
+        }
+        if let Some(v) = report.plots.spectrogram_before_db.first_mut() {
+            *v = f32::NAN;
+        }
+        if let Some(v) = report.plots.spectrogram_diff_db.first_mut() {
+            *v = f32::NAN;
+        }
+        if let Some(v) = report.plots.third_octave.before_db.first_mut() {
+            *v = f32::NAN;
+        }
+        if let Some(v) = report.plots.third_octave.after_db.first_mut() {
+            *v = f32::NEG_INFINITY;
+        }
+        if let Some(v) = report.plots.upper_band.before_phase_coherence.first_mut() {
+            *v = f32::NAN;
+        }
+        if let Some(v) = report.plots.upper_band.after_modulation_depth.first_mut() {
+            *v = f32::INFINITY;
+        }
+
+        let pdf_path = std::env::temp_dir().join(format!(
+            "spectracraft_pdf_nan_guard_{}.pdf",
+            std::process::id()
+        ));
+        let receipt = export_report_pdf_craft(&report, &pdf_path).expect("export PDF");
+        assert!(receipt.bytes > 1024);
+        let raw = std::fs::read(&pdf_path).expect("read exported PDF");
+        let _ = std::fs::remove_file(&pdf_path);
+
+        let lossy = String::from_utf8_lossy(&raw);
+        let before_images = lossy.split("10 0 obj").next().unwrap_or(&lossy);
+        assert!(
+            !before_images.contains("NaN")
+                && !before_images.contains("inf ")
+                && !before_images.contains("-inf ")
+                && !before_images.contains("-inf)")
+                && !before_images.contains("+/-inf"),
+            "PDF content streams must never contain non-finite numeric tokens"
+        );
     }
 }

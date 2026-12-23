@@ -610,9 +610,18 @@ pub fn select_analysis_window(
     span_samples: usize,
     cfg: &DynamicAnalysisConfig,
 ) -> (usize, f64) {
-    let fs = f64::from(rate);
-    let safe_f0 = f0_hint_hz.max(35.0);
-    let raw_target = (cfg.target_periods * fs / safe_f0).ceil() as usize;
+    let fs = f64::from(rate.max(8_000));
+    let safe_f0 = if f0_hint_hz.is_finite() {
+        f0_hint_hz.clamp(35.0, fs * 0.45)
+    } else {
+        110.0
+    };
+    let safe_target_periods = if cfg.target_periods.is_finite() {
+        cfg.target_periods.clamp(2.0, 64.0)
+    } else {
+        12.0
+    };
+    let raw_target = (safe_target_periods * fs / safe_f0).ceil() as usize;
     let win_len = if cfg.adaptive_window {
         let max_cap = if safe_f0 < 110.0 { 8192 } else { 4096 };
         let desired = raw_target.clamp(512, max_cap);
@@ -2396,5 +2405,18 @@ mod tests {
         let mut bad_harm = multi;
         bad_harm.events[0].frames[0].rel_harmonics[0] = f64::NAN;
         assert!(render_blind_bundle(&bad_harm, true).is_err());
+    }
+
+    #[test]
+    fn select_analysis_window_stays_finite_on_zero_rate_and_non_finite_hints() {
+        let mut cfg = DynamicAnalysisConfig::default();
+        let (w0, p0) = select_analysis_window(0, f64::NAN, 0, &cfg);
+        assert!((512..=8192).contains(&w0));
+        assert!(p0.is_finite() && p0 > 0.0);
+
+        cfg.target_periods = f64::INFINITY;
+        let (w1, p1) = select_analysis_window(48_000, f64::INFINITY, 200, &cfg);
+        assert!((64..=8192).contains(&w1));
+        assert!(p1.is_finite() && p1 > 0.0);
     }
 }

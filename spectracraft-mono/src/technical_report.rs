@@ -403,7 +403,12 @@ fn db_from_amp(a: f64) -> f64 {
 }
 
 fn probe_narrowband_tone_db(samples: &[f32], fs: f64, freq_hz: f64) -> f64 {
-    if samples.len() < 512 || freq_hz <= 0.0 || freq_hz >= fs * 0.48 {
+    if samples.len() < 512
+        || !fs.is_finite()
+        || !freq_hz.is_finite()
+        || freq_hz <= 0.0
+        || freq_hz >= fs * 0.48
+    {
         return -120.0;
     }
     let block_len = ((fs * 0.25).round() as usize).clamp(512, samples.len());
@@ -1297,7 +1302,7 @@ fn extract_blind_signatures(
         .map(|i| 0.5 * (1.0 - (TAU * i as f64 / cep_nfft as f64).cos()))
         .collect();
     let mut cep_buf = vec![Complex::new(0.0_f64, 0.0_f64); cep_nfft];
-    let q_lo = ((0.0035 * fs).round() as usize).clamp(16, cep_nfft / 2 - 2);
+    let q_lo = ((0.0035 * fs).round() as usize).clamp(16, cep_nfft / 2 - 5);
     let q_hi = ((0.0180 * fs).round() as usize).clamp(q_lo + 4, cep_nfft / 2 - 1);
     let mut avg_cep = vec![0.0_f64; q_hi + 1];
     let mut cep_frames = 0usize;
@@ -1315,7 +1320,12 @@ fn extract_blind_signatures(
             / cep_nfft as f64;
         if db_from_power(p_seg) >= active_thresh + 4.0 {
             for i in 0..cep_nfft {
-                cep_buf[i] = Complex::new(f64::from(seg[i]) * cep_win[i], 0.0);
+                let sv = if seg[i].is_finite() {
+                    f64::from(seg[i])
+                } else {
+                    0.0
+                };
+                cep_buf[i] = Complex::new(sv * cep_win[i], 0.0);
             }
             cep_fwd.process(&mut cep_buf);
             for z in &mut cep_buf {
@@ -3113,5 +3123,38 @@ mod tests {
             report.plots.waveform_after[tail_bin][1] - report.plots.waveform_after[tail_bin][0]
                 > 1e-4
         );
+    }
+
+    #[test]
+    fn technical_report_handles_high_rates_and_isolated_nan_samples_without_panic_or_nan_cepstrum()
+    {
+        assert_eq!(
+            probe_narrowband_tone_db(&[0.1; 1024], f64::NAN, 60.0),
+            -120.0
+        );
+        assert_eq!(
+            probe_narrowband_tone_db(&[0.1; 1024], 48_000.0, f64::NAN),
+            -120.0
+        );
+        assert!(analyze_before_blind(&[0.1; 4096], 384_000).is_err());
+
+        let rate = 192_000_u32;
+        let n = 48_000_usize;
+        let mut sig: Vec<f32> = (0..n)
+            .map(|i| (0.3 * (TAU * 440.0 * i as f64 / f64::from(rate)).sin()) as f32)
+            .collect();
+        sig[100] = f32::NAN;
+        let rep = analyze_before_blind(&sig, rate).expect("192 kHz blind report must succeed");
+        assert!(rep
+            .signatures
+            .spatial
+            .direct_to_reverberant_ratio_db
+            .is_finite());
+        if let Some(dist_ft) = rep.signatures.spatial.estimated_mic_distance_ft {
+            assert!(dist_ft.is_finite());
+        }
+        if let Some(delay_ms) = rep.signatures.spatial.early_reflection_delay_ms {
+            assert!(delay_ms.is_finite());
+        }
     }
 }

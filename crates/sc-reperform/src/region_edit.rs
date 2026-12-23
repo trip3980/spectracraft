@@ -777,35 +777,44 @@ pub fn apply_anchor_locked_vector_touchup(
     edit: &DryRegionEdit,
 ) -> Result<RegionEditOutput> {
     let n_total = current_dry.len();
-    if n_total == 0 || anchor_baseline_dry.len() != n_total {
+    if n_total < 4 || anchor_baseline_dry.len() != n_total {
         return Err(
-            "region touch-up requires non-empty matching anchor and current buffers".into(),
+            "region touch-up requires matching anchor and current buffers of at least 4 samples"
+                .into(),
         );
+    }
+    if !edit.start_s.is_finite()
+        || !edit.end_s.is_finite()
+        || !edit.strength.is_finite()
+        || !edit.crossfade_ms.is_finite()
+        || edit.min_hz.is_some_and(|v| !v.is_finite())
+        || edit.max_hz.is_some_and(|v| !v.is_finite())
+    {
+        return Err("region touch-up edit parameters must be finite".into());
+    }
+    if anchor_baseline_dry.iter().any(|s| !s.is_finite())
+        || current_dry.iter().any(|s| !s.is_finite())
+    {
+        return Err("region touch-up audio buffers must contain only finite samples".into());
     }
     let fs = f64::from(sample_rate.clamp(8_000, 192_000));
     let dt = 1.0 / fs;
     let t0 = edit.start_s.min(edit.end_s).max(0.0);
     let t1 = edit.end_s.max(edit.start_s).max(t0 + 0.002);
-    let start_sample = ((t0 * fs).round() as usize).min(n_total.saturating_sub(2));
+    let start_sample = ((t0 * fs).round() as usize).min(n_total - 2);
     let end_sample = ((t1 * fs).round() as usize).clamp(start_sample + 2, n_total);
-    let xfade_ms = if edit.crossfade_ms.is_finite() {
-        edit.crossfade_ms.clamp(4.0, 60.0)
-    } else {
-        12.0
-    };
+    let xfade_ms = edit.crossfade_ms.clamp(4.0, 60.0);
     let crossfade_samples = ((xfade_ms * 0.001 * fs).round() as usize)
         .max(4)
         .min((end_sample - start_sample) / 2);
 
     let step = edit.pass_step.clamp(1, 8);
-    let strength = if edit.strength.is_finite() {
-        edit.strength.clamp(0.0, 1.0)
-    } else {
-        0.55
-    };
+    let strength = edit.strength.clamp(0.0, 1.0);
     let band_opt: Option<(f64, f64)> = match (edit.min_hz, edit.max_hz) {
-        (Some(lo), Some(hi)) if lo.is_finite() && hi.is_finite() && hi > lo + 15.0 => {
-            Some((lo.max(25.0), hi.min(0.46 * fs)))
+        (Some(lo), Some(hi)) => {
+            let lo_c = lo.min(hi).max(25.0);
+            let hi_c = hi.max(lo).min(0.46 * fs);
+            (hi_c > lo_c + 15.0).then_some((lo_c, hi_c))
         }
         _ => None,
     };
@@ -830,7 +839,7 @@ pub fn apply_anchor_locked_vector_touchup(
 
     let base_seg: Vec<f64> = anchor_baseline_dry[start_sample..end_sample]
         .iter()
-        .map(|&s| if s.is_finite() { f64::from(s) } else { 0.0 })
+        .map(|&s| f64::from(s))
         .collect();
 
     let target_seg: Vec<f64> = match eff_action {
@@ -1106,5 +1115,45 @@ mod tests {
         let tightened = apply_anchor_locked_vector_touchup(&anchor, &anchor, fs, &edit)
             .unwrap_or_else(|e| panic!("tighten failed: {e}"));
         assert!(tightened.outside_bit_identical);
+    }
+
+    #[test]
+    fn anchor_locked_touchup_rejects_short_or_non_finite_and_clamps_high_marquee_at_8khz() {
+        let edit = DryRegionEdit {
+            id: "pin-edge".to_string(),
+            kind: "marquee".to_string(),
+            start_s: 0.01,
+            end_s: 0.05,
+            min_hz: Some(5_000.0),
+            max_hz: Some(6_000.0),
+            note: String::new(),
+            action: RegionFixAction::HealGlitch,
+            strength: 0.7,
+            crossfade_ms: 8.0,
+            pass_step: 1,
+            target_partial_index: None,
+        };
+        for len in 0..4 {
+            let short = vec![0.1_f32; len];
+            assert!(
+                apply_anchor_locked_vector_touchup(&short, &short, 16_000, &edit).is_err(),
+                "len {len} should return Err rather than panic"
+            );
+        }
+
+        let valid = vec![0.2_f32; 1_600];
+        let mut with_nan = valid.clone();
+        with_nan[10] = f32::NAN;
+        assert!(apply_anchor_locked_vector_touchup(&with_nan, &valid, 16_000, &edit).is_err());
+        assert!(apply_anchor_locked_vector_touchup(&valid, &with_nan, 16_000, &edit).is_err());
+
+        let mut bad_edit = edit.clone();
+        bad_edit.strength = f64::NAN;
+        assert!(apply_anchor_locked_vector_touchup(&valid, &valid, 16_000, &bad_edit).is_err());
+
+        let out_8k = apply_anchor_locked_vector_touchup(&valid, &valid, 8_000, &edit)
+            .unwrap_or_else(|e| panic!("8 kHz touchup with high marquee failed: {e}"));
+        assert!(out_8k.edited_dry.iter().all(|v| v.is_finite()));
+        assert!(out_8k.outside_bit_identical);
     }
 }

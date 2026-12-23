@@ -643,6 +643,38 @@ fn validate_preset_sliders_and_pins(
     Ok((sliders, clean_pins))
 }
 
+fn validate_preset_selection_and_region_draft(
+    doc: &SessionPresetFile,
+    context: &str,
+) -> Result<(), String> {
+    if let Some([a, b]) = doc.selection {
+        if !a.is_finite() || !b.is_finite() {
+            return Err(format!(
+                "Invalid selection bounds in {context}: must be finite"
+            ));
+        }
+    }
+    if let Some([a, b]) = doc.marquee_hz {
+        if !a.is_finite() || !b.is_finite() {
+            return Err(format!(
+                "Invalid marquee frequency bounds in {context}: must be finite"
+            ));
+        }
+    }
+    if !doc.region_edit_draft.start_s.is_finite()
+        || !doc.region_edit_draft.end_s.is_finite()
+        || !doc.region_edit_draft.strength.is_finite()
+        || !doc.region_edit_draft.crossfade_ms.is_finite()
+        || doc.region_edit_draft.min_hz.is_some_and(|v| !v.is_finite())
+        || doc.region_edit_draft.max_hz.is_some_and(|v| !v.is_finite())
+    {
+        return Err(format!(
+            "Invalid region edit draft parameters in {context}: must be finite"
+        ));
+    }
+    Ok(())
+}
+
 fn validate_preset_prior_and_hdr(
     book_prior_id: Option<&str>,
     hdr_solid_grading: Option<crate::book_priors::HdrSolidGradingControls>,
@@ -1364,6 +1396,9 @@ fn apply_zero_phase_rbj_bandpass(samples: &[f32], rate: u32, min_hz: f64, max_hz
     if samples.is_empty() || rate == 0 {
         return Vec::new();
     }
+    if !min_hz.is_finite() || !max_hz.is_finite() || rate < 100 {
+        return samples.to_vec();
+    }
     let nyq = (f64::from(rate) * 0.48).max(40.0);
     let flo = min_hz.min(max_hz).clamp(20.0, nyq - 1.0);
     let fhi = max_hz.max(min_hz).clamp(flo + 1.0, nyq);
@@ -1373,7 +1408,13 @@ fn apply_zero_phase_rbj_bandpass(samples: &[f32], rate: u32, min_hz: f64, max_hz
     let sin_w0 = w0.sin();
     let cos_w0 = w0.cos();
     let alpha = if sin_w0.abs() > 1.0e-9 {
-        sin_w0 * (std::f64::consts::LN_2 * 0.5 * bw_oct * w0 / sin_w0).sinh()
+        let sinh_arg = (std::f64::consts::LN_2 * 0.5 * bw_oct * w0 / sin_w0).clamp(-20.0, 20.0);
+        let a = sin_w0 * sinh_arg.sinh();
+        if a.is_finite() {
+            a
+        } else {
+            0.0
+        }
     } else {
         0.0
     };
@@ -3740,6 +3781,8 @@ impl AppSession {
             return Err("Pin span maps to zero audio frames".to_owned());
         }
 
+        let pin_0 = pin.start_s.min(pin.end_s);
+        let pin_1 = pin.end_s.max(pin.start_s);
         let other_pin_overlaps_time =
             self.vector_region_pins
                 .iter()
@@ -3750,7 +3793,7 @@ impl AppSession {
                     }
                     let o0 = other.start_s.min(other.end_s);
                     let o1 = other.end_s.max(other.start_s);
-                    o1.min(pin.end_s) > o0.max(pin.start_s)
+                    o1.min(pin_1) > o0.max(pin_0)
                 });
 
         let mut restored = cur_basis.samples.to_vec();
@@ -3764,7 +3807,7 @@ impl AppSession {
             .map(|k| anchor.samples[k] - cur_basis.samples[k])
             .collect();
         let eff_delta = match (other_pin_overlaps_time, pin.min_hz, pin.max_hz) {
-            (true, Some(flo), Some(fhi)) if fhi > flo => {
+            (true, Some(flo), Some(fhi)) if flo.is_finite() && fhi.is_finite() && fhi > flo => {
                 apply_zero_phase_rbj_bandpass(&raw_delta, rate, flo, fhi)
             }
             _ => raw_delta,
@@ -5125,25 +5168,7 @@ impl AppSession {
         doc.plugin_slot
             .validate()
             .map_err(|e| format!("Invalid plugin slot in preset file: {e}"))?;
-        if let Some([a, b]) = doc.selection {
-            if !a.is_finite() || !b.is_finite() {
-                return Err("Preset selection bounds must be finite".to_owned());
-            }
-        }
-        if let Some([a, b]) = doc.marquee_hz {
-            if !a.is_finite() || !b.is_finite() {
-                return Err("Preset marquee frequency bounds must be finite".to_owned());
-            }
-        }
-        if !doc.region_edit_draft.start_s.is_finite()
-            || !doc.region_edit_draft.end_s.is_finite()
-            || !doc.region_edit_draft.strength.is_finite()
-            || !doc.region_edit_draft.crossfade_ms.is_finite()
-            || doc.region_edit_draft.min_hz.is_some_and(|v| !v.is_finite())
-            || doc.region_edit_draft.max_hz.is_some_and(|v| !v.is_finite())
-        {
-            return Err("Preset region edit draft parameters must be finite".to_owned());
-        }
+        validate_preset_selection_and_region_draft(&doc, "preset file")?;
         let mut validated_rig = doc.rig;
         validated_rig.source_index = source_idx;
         validated_rig
@@ -5402,6 +5427,7 @@ impl AppSession {
         doc.plugin_slot
             .validate()
             .map_err(|e| format!("Invalid plugin slot in project bundle: {e}"))?;
+        validate_preset_selection_and_region_draft(&doc, "project bundle")?;
         let mut validated_rig = doc.rig;
         validated_rig.source_index = source_idx;
         validated_rig
@@ -6808,5 +6834,98 @@ mod project_transaction_tests {
         assert!(restored.vector_region_pins().is_empty());
 
         let _ = std::fs::remove_dir_all(&tmp_root);
+    }
+
+    #[test]
+    fn apply_loaded_project_rejects_non_finite_selection_marquee_and_draft_without_mutation() {
+        let mut session = AppSession::new(501);
+        let rate = 16_000_u32;
+        let samples: Vec<f32> = (0..1_600)
+            .map(|i| 0.25 * (std::f32::consts::TAU * 220.0 * (i as f32) / (rate as f32)).sin())
+            .collect();
+        let src_sha = sha256_f32_slice(&samples);
+        let src_art = AudioArtifact {
+            id: 1,
+            origin: AudioOrigin::OriginalSource,
+            parent_id: None,
+            config_digest: "src".to_owned(),
+            sha256: src_sha.clone(),
+            sample_rate: rate,
+            channels: 1,
+            frames: samples.len(),
+            samples: Arc::from(samples),
+        };
+        let mut base_preset = session.build_preset_file();
+        base_preset.kind = SaveKind::FullSession;
+        let base_manifest = NativeProjectManifest {
+            version: 2,
+            kind: SaveKind::FullSession,
+            source_name: "src.wav".to_owned(),
+            original_source_path: None,
+            source_sample_rate: rate,
+            source_pcm_sha256: src_sha,
+            dry_origin: None,
+            dry_pcm_sha256: None,
+            locked_anchor_dry_pcm_sha256: None,
+            unmixed_vector_basis_dry_pcm_sha256: None,
+            dry_excerpt_span: Some([0, 1_600]),
+            dry_producing_source_id: None,
+            dry_producing_voicing: None,
+            evidence_sha256: None,
+            render_instructions_sha256: None,
+            evidence_capability: None,
+            capture_pcm_sha256: None,
+            capture_stale: false,
+            capture_producing_config: None,
+            capture_summary: None,
+            preset: base_preset,
+        };
+        let make_loaded = |mutate: &dyn Fn(&mut SessionPresetFile)| {
+            let mut m = base_manifest.clone();
+            mutate(&mut m.preset);
+            LoadedNativeProject {
+                dir: PathBuf::from("/tmp/sc-nonfinite-test.scproj"),
+                manifest: m,
+                source_artifact: src_art.clone(),
+                dry_artifact: None,
+                locked_anchor_dry_artifact: None,
+                unmixed_basis_dry_artifact: None,
+                performance: None,
+                render_instructions: None,
+                note_summaries: Arc::from([]),
+                evidence_sha256: None,
+                capture_artifact: None,
+            }
+        };
+
+        let epoch_before = session.epoch;
+        assert!(session
+            .apply_loaded_project(make_loaded(&|p| p.selection = Some([f64::NAN, 0.2])))
+            .is_err());
+        assert!(session
+            .apply_loaded_project(make_loaded(&|p| p.marquee_hz = Some([100.0, f64::INFINITY])))
+            .is_err());
+        assert!(session
+            .apply_loaded_project(make_loaded(&|p| p.region_edit_draft.strength = f64::NAN))
+            .is_err());
+        assert_eq!(session.epoch, epoch_before);
+        assert!(session.source.is_none());
+    }
+
+    #[test]
+    fn apply_zero_phase_rbj_bandpass_stays_finite_on_non_finite_and_tiny_rates() {
+        let sig = vec![0.1_f32, -0.2, 0.3, -0.1, 0.05, 0.0];
+        assert_eq!(
+            apply_zero_phase_rbj_bandpass(&sig, 48_000, f64::NAN, 800.0),
+            sig
+        );
+        assert_eq!(
+            apply_zero_phase_rbj_bandpass(&sig, 48_000, 100.0, f64::INFINITY),
+            sig
+        );
+        assert_eq!(apply_zero_phase_rbj_bandpass(&sig, 40, 100.0, 500.0), sig);
+        let normal = apply_zero_phase_rbj_bandpass(&sig, 48_000, 100.0, 2_000.0);
+        assert_eq!(normal.len(), sig.len());
+        assert!(normal.iter().all(|v| v.is_finite()));
     }
 }

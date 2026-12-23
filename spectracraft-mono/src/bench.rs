@@ -150,7 +150,13 @@ pub fn assets(root: &Path, pack: &str, scope: &str, needles: &[&str]) -> Result<
     Ok(out)
 }
 pub fn prepare(x: &[f32], rate: u32) -> Result<Vec<f32>> {
-    let h = (rate as f64 * 0.001).round_ties_even() as usize;
+    if rate == 0 || x.is_empty() {
+        return Err("Empty or invalid sample rate in benchmark asset".into());
+    }
+    if !x.iter().all(|v| v.is_finite()) {
+        return Err("Non-finite sample in benchmark asset".into());
+    }
+    let h = ((rate as f64 * 0.001).round_ties_even() as usize).max(1);
     let e = metrics::envelope(x, h);
     let peak = e.iter().copied().fold(0., f64::max);
     if peak == 0. {
@@ -165,6 +171,9 @@ pub fn prepare(x: &[f32], rate: u32) -> Result<Vec<f32>> {
     let end = (start + (1.25 * rate as f64).round_ties_even() as usize).min(x.len());
     let segment = &x[start..end];
     let peak = segment.iter().map(|v| v.abs()).fold(0., f32::max);
+    if !peak.is_finite() || peak <= 1e-12 {
+        return Err("Silent benchmark asset".into());
+    }
     let mut out = vec![0.; (0.08 * rate as f64).round_ties_even() as usize];
     out.extend(segment.iter().map(|v| v * 0.65 / peak));
     Ok(out)
@@ -248,6 +257,9 @@ pub fn round3(root: &Path) -> Result<serde_json::Value> {
     Ok(report.into())
 }
 pub fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
+    if x.is_empty() || from == 0 || to == 0 {
+        return Vec::new();
+    }
     if from == to {
         return x.to_vec();
     }
@@ -836,5 +848,18 @@ mod tests {
             read_entry_bounded(&mut archive, "b.txt", &mut tight_budget).is_err(),
             "second entry must be rejected when remaining cumulative budget is exhausted"
         );
+    }
+
+    #[test]
+    fn prepare_and_resample_handle_zero_rates_and_non_finite_inputs() {
+        assert!(resample(&[0.5, -0.5], 0, 44_100).is_empty());
+        assert!(resample(&[0.5, -0.5], 48_000, 0).is_empty());
+        assert!(resample(&[], 48_000, 44_100).is_empty());
+
+        assert!(prepare(&[0.25; 128], 0).is_err());
+        assert!(prepare(&[], 48_000).is_err());
+        assert!(prepare(&[0.25, f32::NAN, -0.25], 48_000).is_err());
+        let prepared = prepare(&[0.25; 4_800], 48_000).expect("valid tone prepares cleanly");
+        assert!(prepared.iter().all(|v| v.is_finite()));
     }
 }

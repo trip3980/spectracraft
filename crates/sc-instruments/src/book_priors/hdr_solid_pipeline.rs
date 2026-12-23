@@ -1091,11 +1091,12 @@ impl AcousticHdrSolidPipeline {
         } else {
             1.0
         };
-        let valid_hi_hz = if controls.damaged_cutoff_hz > 250.0 {
-            (controls.damaged_cutoff_hz - 40.0).max(200.0)
-        } else {
-            0.44 * fs
-        };
+        let valid_hi_hz =
+            if controls.damaged_cutoff_hz.is_finite() && controls.damaged_cutoff_hz > 250.0 {
+                (controls.damaged_cutoff_hz - 40.0).clamp(200.0, 0.44 * fs)
+            } else {
+                0.44 * fs
+            };
 
         // Stage 1A: Long Shadow & Core Harmonic Exposure Pass.
         let win_shadow = ((0.032 * fs).round() as usize / 4).max(64) * 4;
@@ -1219,9 +1220,12 @@ impl AcousticHdrSolidPipeline {
                                 );
 
                                 // Phase-lock to intact boundaries at `i_l` and `i_r` via cubic Hermite phase bridge.
-                                let mut phase_acc = atom_l.phase_rad;
+                                let dt_start = (i_l as f64) * dt - t_l;
+                                let mut phase_acc =
+                                    atom_l.phase_rad + TAU * atom_l.freq_hz * dt_start;
                                 for idx in 0..(i_r - i_l) {
-                                    let u_norm = (idx as f64) / ((i_r - i_l) as f64);
+                                    let t_cur = ((i_l + idx) as f64) * dt;
+                                    let u_norm = ((t_cur - t_l) / span_s).clamp(0.0, 1.0);
                                     let pos = u_norm * ((m_nodes - 1) as f64);
                                     let k0 = (pos.floor() as usize).min(m_nodes - 2);
                                     let frac = pos - (k0 as f64);
@@ -1520,8 +1524,10 @@ impl AcousticHdrSolidPipeline {
             .map(|&s| if s.is_finite() { f64::from(s) } else { 0.0 })
             .collect();
 
-        let valid_hi_hz = if base_controls.damaged_cutoff_hz > 250.0 {
-            (base_controls.damaged_cutoff_hz - 40.0).max(200.0)
+        let valid_hi_hz = if base_controls.damaged_cutoff_hz.is_finite()
+            && base_controls.damaged_cutoff_hz > 250.0
+        {
+            (base_controls.damaged_cutoff_hz - 40.0).clamp(200.0, 0.44 * fs)
         } else {
             0.44 * fs
         };
@@ -2262,5 +2268,51 @@ mod tests {
             recovered_tail_partials >= 11,
             "expected partials 49..60 (>= 11 upper chord overtones) preserved at 128-wave ceiling, got {recovered_tail_partials}"
         );
+    }
+
+    #[test]
+    fn one_sample_nan_and_8khz_early_dropout_inputs_stay_finite_and_matched_len() {
+        let Some(guitar) = lookup_book_prior("martin_d28_rosewood_dreadnought") else {
+            panic!("missing guitar prior");
+        };
+        let cfg_hi = HdrSolidGradingControls {
+            damaged_cutoff_hz: 10_000.0,
+            dropout_window_s: Some([0.002, 0.014]),
+            ..HdrSolidGradingControls::default()
+        };
+
+        let one = [0.25_f32];
+        let (out1, trash1, tel1) =
+            AcousticHdrSolidPipeline::solidify_and_grade_mono(&one, 8_000, guitar, &[], &cfg_hi);
+        assert_eq!(out1.len(), 1);
+        assert_eq!(trash1.len(), 1);
+        assert!(out1[0].is_finite() && trash1[0].is_finite());
+        assert!(tel1.trash_bin_rms_dbfs.is_finite());
+
+        let nan_buf = [f32::NAN, 0.3, f32::INFINITY, -0.3, f32::NEG_INFINITY];
+        let (out_nan, trash_nan, _) = AcousticHdrSolidPipeline::solidify_and_grade_mono(
+            &nan_buf,
+            8_000,
+            guitar,
+            &[],
+            &cfg_hi,
+        );
+        assert_eq!(out_nan.len(), nan_buf.len());
+        assert_eq!(trash_nan.len(), nan_buf.len());
+        assert!(out_nan.iter().all(|v| v.is_finite()));
+        assert!(trash_nan.iter().all(|v| v.is_finite()));
+
+        let stems_nan = AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+            &nan_buf,
+            8_000,
+            guitar,
+            &[],
+            &cfg_hi,
+        );
+        assert_eq!(stems_nan.len(), nan_buf.len());
+        assert!(stems_nan
+            .dry_core_strings_mono
+            .iter()
+            .all(|v| v.is_finite()));
     }
 }

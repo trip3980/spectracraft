@@ -1316,7 +1316,7 @@ fn estimate_multi_pitch_frames(
             .sum::<f64>()
             / half as f64)
             .sqrt();
-        if rms < 5e-3 || rms_half < 5e-3 {
+        if !rms.is_finite() || rms < 5e-3 || !rms_half.is_finite() || rms_half < 5e-3 {
             out.push((center_s, Vec::new()));
             pos += hop;
             continue;
@@ -1351,8 +1351,13 @@ fn estimate_multi_pitch_frames(
 
         // Guard against broadband aperiodic noise: require top spectral peaks to concentrate energy.
         let mut sorted_bins = res_mag[1..=max_bin].to_vec();
+        if sorted_bins.is_empty() {
+            out.push((center_s, Vec::new()));
+            pos += hop;
+            continue;
+        }
         sorted_bins.sort_by(|a, b| b.total_cmp(a));
-        let top_bins = (pad_bins * 16).clamp(16, sorted_bins.len());
+        let top_bins = (pad_bins * 16).max(16).min(sorted_bins.len());
         let top_power: f64 = sorted_bins[..top_bins].iter().map(|v| v * v).sum();
         let median_bin = sorted_bins[sorted_bins.len() / 2].max(1e-12);
         if top_power / init_power < 0.42 || init_max / median_bin < 6.0 {
@@ -5196,5 +5201,27 @@ mod tests {
         assert_eq!(rep_a0.cases[0].overall_automated_status, "PASS");
         assert_eq!(rep_a1.cases[0].overall_automated_status, "PASS");
         let _ = std::fs::remove_dir_all(&tmp_dir);
+    }
+
+    #[test]
+    fn estimate_multi_pitch_frames_ignores_nan_frames_without_panic() {
+        let mut sig = vec![0.25_f32; 8_192];
+        sig[500] = f32::NAN;
+        let frames = estimate_multi_pitch_frames(
+            &sig,
+            48_000,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+        );
+        assert!(!frames.is_empty());
+        assert!(frames
+            .iter()
+            .all(|(t, f0s)| t.is_finite() && f0s.iter().all(|f| f.is_finite())));
+        assert!(estimate_multi_pitch_frames(
+            &[0.25; 512],
+            20,
+            reperform::SourceAnalysisCapability::GuitarPitched,
+        )
+        .iter()
+        .all(|(t, f0s)| t.is_finite() && f0s.iter().all(|f| f.is_finite())));
     }
 }

@@ -921,8 +921,25 @@ impl Biquad2 {
         }
     }
 
+    #[inline]
+    fn sanitize_fs_fc(fs: f64, fc: f64, min_fc: f64, nyq_frac: f64) -> (f64, f64) {
+        let safe_fs = if fs.is_finite() {
+            fs.max(100.0)
+        } else {
+            48_000.0
+        };
+        let max_fc = (safe_fs * nyq_frac).max(min_fc);
+        let safe_fc = if fc.is_finite() {
+            fc.clamp(min_fc, max_fc)
+        } else {
+            min_fc
+        };
+        (safe_fs, safe_fc)
+    }
+
     fn butterworth_lp(fs: f64, fc: f64) -> Self {
-        let w = TAU * fc.clamp(15.0, fs * 0.45) / fs;
+        let (fs, fc) = Self::sanitize_fs_fc(fs, fc, 15.0, 0.45);
+        let w = TAU * fc / fs;
         let (s, c) = w.sin_cos();
         let alpha = s / 2.0_f64.sqrt();
         Self::from_norm(
@@ -936,7 +953,8 @@ impl Biquad2 {
     }
 
     fn butterworth_hp(fs: f64, fc: f64) -> Self {
-        let w = TAU * fc.clamp(15.0, fs * 0.45) / fs;
+        let (fs, fc) = Self::sanitize_fs_fc(fs, fc, 15.0, 0.45);
+        let w = TAU * fc / fs;
         let (s, c) = w.sin_cos();
         let alpha = s / 2.0_f64.sqrt();
         Self::from_norm(
@@ -950,16 +968,20 @@ impl Biquad2 {
     }
 
     fn bandpass_const_peak(fs: f64, fc: f64, q: f64) -> Self {
-        let w = TAU * fc.clamp(20.0, fs * 0.45) / fs;
+        let (fs, fc) = Self::sanitize_fs_fc(fs, fc, 20.0, 0.45);
+        let safe_q = if q.is_finite() { q.max(0.5) } else { 0.707 };
+        let w = TAU * fc / fs;
         let (s, c) = w.sin_cos();
-        let alpha = s / (2.0 * q.max(0.5));
+        let alpha = s / (2.0 * safe_q);
         Self::from_norm(alpha, 0.0, -alpha, 1.0 + alpha, -2.0 * c, 1.0 - alpha)
     }
 
     fn highpass_q(fs: f64, fc: f64, q: f64) -> Self {
-        let w = TAU * fc.clamp(10.0, fs * 0.45) / fs;
+        let (fs, fc) = Self::sanitize_fs_fc(fs, fc, 10.0, 0.45);
+        let safe_q = if q.is_finite() { q.max(0.25) } else { 0.707 };
+        let w = TAU * fc / fs;
         let (s, c) = w.sin_cos();
-        let alpha = s / (2.0 * q.max(0.25));
+        let alpha = s / (2.0 * safe_q);
         Self::from_norm(
             (1.0 + c) * 0.5,
             -(1.0 + c),
@@ -971,9 +993,11 @@ impl Biquad2 {
     }
 
     fn lowpass_q(fs: f64, fc: f64, q: f64) -> Self {
-        let w = TAU * fc.clamp(20.0, fs * 0.46) / fs;
+        let (fs, fc) = Self::sanitize_fs_fc(fs, fc, 20.0, 0.46);
+        let safe_q = if q.is_finite() { q.max(0.25) } else { 0.707 };
+        let w = TAU * fc / fs;
         let (s, c) = w.sin_cos();
-        let alpha = s / (2.0 * q.max(0.25));
+        let alpha = s / (2.0 * safe_q);
         Self::from_norm(
             (1.0 - c) * 0.5,
             1.0 - c,
@@ -985,10 +1009,17 @@ impl Biquad2 {
     }
 
     fn high_shelf(fs: f64, fc: f64, q: f64, gain_db: f64) -> Self {
-        let w = TAU * fc.clamp(20.0, fs * 0.45) / fs;
+        let (fs, fc) = Self::sanitize_fs_fc(fs, fc, 20.0, 0.45);
+        let safe_q = if q.is_finite() { q.max(0.25) } else { 0.707 };
+        let safe_gain = if gain_db.is_finite() {
+            gain_db.clamp(-36.0, 36.0)
+        } else {
+            0.0
+        };
+        let w = TAU * fc / fs;
         let (s, c) = w.sin_cos();
-        let a = 10.0_f64.powf(gain_db / 40.0);
-        let beta = (a.sqrt() / q.max(0.25)) * s;
+        let a = 10.0_f64.powf(safe_gain / 40.0);
+        let beta = (a.sqrt() / safe_q) * s;
         Self::from_norm(
             a * ((a + 1.0) + (a - 1.0) * c + beta),
             -2.0 * a * ((a - 1.0) + (a + 1.0) * c),
@@ -1001,7 +1032,8 @@ impl Biquad2 {
 
     /// 2nd-order Butterworth allpass matching the phase response of `LP4 + HP4` at `fc`.
     fn allpass_butterworth(fs: f64, fc: f64) -> Self {
-        let w = TAU * fc.clamp(20.0, fs * 0.45) / fs;
+        let (fs, fc) = Self::sanitize_fs_fc(fs, fc, 20.0, 0.45);
+        let w = TAU * fc / fs;
         let (s, c) = w.sin_cos();
         let alpha = s * std::f64::consts::FRAC_1_SQRT_2;
         Self::from_norm(
@@ -1124,6 +1156,9 @@ pub struct ModalBodyResonator {
 
 impl ModalBodyResonator {
     pub fn for_source(sample_rate: f64, kind: SourceRegenKind) -> Option<Self> {
+        if !sample_rate.is_finite() || sample_rate <= 0.0 {
+            return None;
+        }
         // (center_hz, Q, modal_gain)
         let specs: (&[(f64, f64, f64)], f64) = match kind {
             SourceRegenKind::Neutral => return None,
@@ -1894,5 +1929,20 @@ mod tests {
 
         let mut preamp = PreampStage::new(48_000, f64::NAN);
         assert_eq!(preamp.apply_slice(&[0.1_f32, -0.1]), vec![0.1_f32, -0.1]);
+
+        for bad_fs in [0.0, -48_000.0, 20.0, f64::NAN, f64::INFINITY] {
+            let mut bq = Biquad2::high_shelf(bad_fs, f64::NAN, f64::NAN, f64::NAN);
+            assert!(bq.tick(0.25).is_finite());
+            let mut lp = Biquad2::butterworth_lp(bad_fs, f64::INFINITY);
+            assert!(lp.tick(0.25).is_finite());
+        }
+        assert!(
+            ModalBodyResonator::for_source(f64::NAN, SourceRegenKind::PluckedAcoustic).is_none()
+        );
+        assert!(
+            ModalBodyResonator::for_source(f64::INFINITY, SourceRegenKind::PluckedAcoustic)
+                .is_none()
+        );
+        assert!(ModalBodyResonator::for_source(0.0, SourceRegenKind::PluckedAcoustic).is_none());
     }
 }

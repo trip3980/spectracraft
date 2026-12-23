@@ -76,10 +76,10 @@ fn rms_dbfs(samples: &[f32]) -> f64 {
 /// Detect prominent stationary 50 Hz or 60 Hz AC mains hum using narrowband
 /// Hann-windowed DFT probes across 0.25 s blocks (4 Hz resolution at any sample rate).
 fn detect_mains_hum_hz(input: &[f32], fs: f64) -> Option<f64> {
-    let block_len = ((fs * 0.25).round() as usize).clamp(512, input.len());
-    if block_len < 512 {
+    if input.len() < 512 || !fs.is_finite() || fs <= 0.0 {
         return None;
     }
+    let block_len = ((fs * 0.25).round() as usize).clamp(512, input.len());
     let hop = (block_len / 2).max(1);
     let win: Vec<f64> = (0..block_len)
         .map(|i| 0.5 * (1.0 - (TAU * i as f64 / block_len as f64).cos()))
@@ -532,7 +532,12 @@ pub fn extract_spectral_envelope_trajectory(
     let n = analysis_audio.len();
     let fs = f64::from(rate.max(8_000));
     let win_len = 1024_usize;
-    let hop = ((hop_s.clamp(0.002, 0.05) * fs).round() as usize).max(64);
+    let safe_hop_s = if hop_s.is_finite() {
+        hop_s.clamp(0.002, 0.05)
+    } else {
+        0.01
+    };
+    let hop = ((safe_hop_s * fs).round() as usize).max(64);
     if n < win_len {
         return Vec::new();
     }
@@ -803,5 +808,18 @@ mod tests {
             noisy_35.estimated_snr_db,
             noisy_20.estimated_snr_db
         );
+    }
+
+    #[test]
+    fn short_buffers_and_non_finite_hop_never_panic_in_translation_layer() {
+        assert_eq!(detect_mains_hum_hz(&[0.1; 128], 48_000.0), None);
+        assert_eq!(detect_mains_hum_hz(&[0.1; 1024], f64::NAN), None);
+        let sig: Vec<f32> = (0..4096)
+            .map(|i| (0.25 * (TAU * 440.0 * i as f64 / 48_000.0).sin()) as f32)
+            .collect();
+        let frames_nan = extract_spectral_envelope_trajectory(&sig, 48_000, f64::NAN);
+        let frames_10ms = extract_spectral_envelope_trajectory(&sig, 48_000, 0.01);
+        assert_eq!(frames_nan.len(), frames_10ms.len());
+        assert!(!frames_nan.is_empty());
     }
 }

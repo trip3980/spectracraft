@@ -1866,6 +1866,14 @@ impl StudioRig {
                 3.048
             };
         }
+        for (axis, off) in self.source_offset_m.iter_mut().enumerate() {
+            let max_off = self.dimensions_m[axis];
+            *off = if off.is_finite() {
+                off.clamp(-max_off, max_off)
+            } else {
+                0.0
+            };
+        }
         let size = self.dimensions_m;
         let src = self.source_pos_m();
         for mic in &mut self.mics {
@@ -3055,5 +3063,23 @@ mod tests {
                 "roll_y_deg={bad_roll} must be rejected"
             );
         }
+    }
+
+    #[test]
+    fn clamp_all_heals_non_finite_source_offsets_and_passes_validate() {
+        let sources = source_catalog();
+        let mics = mic_catalog();
+        let surfaces = surface_catalog();
+        let mut rig = StudioRig {
+            source_offset_m: [f32::NAN, f32::INFINITY, f32::NEG_INFINITY],
+            temperature_c: f32::NAN,
+            dimensions_m: [f32::NAN, 0.2, 999.0],
+            ..StudioRig::default()
+        };
+        rig.mics[0].offset_m = [f32::NAN, f32::INFINITY, -999.0];
+        rig.clamp_all();
+        assert!(rig.source_offset_m.iter().all(|v| v.is_finite()));
+        rig.validate(sources.len(), mics.len(), surfaces.len())
+            .expect("clamped StudioRig must pass validate()");
     }
 }

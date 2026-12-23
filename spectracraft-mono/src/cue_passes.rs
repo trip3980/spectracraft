@@ -282,9 +282,10 @@ pub fn render(p: &Packet) -> Result<[Vec<f64>; 4]> {
         invert(&masked, p.samples)
     });
     let reference = invert(&full, p.samples);
-    if (0..p.samples)
-        .any(|i| (stems.iter().map(|s| s[i]).sum::<f64>() - reference[i]).abs() > 1e-11)
-    {
+    if (0..p.samples).any(|i| {
+        let diff = stems.iter().map(|s| s[i]).sum::<f64>() - reference[i];
+        !diff.is_finite() || diff.abs() > 1e-11
+    }) {
         return Err("Shared-phase ablation sum failed".into());
     }
     Ok(stems)

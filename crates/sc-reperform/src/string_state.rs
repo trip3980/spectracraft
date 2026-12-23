@@ -46,12 +46,26 @@ impl StringModeParams {
     }
 }
 
+#[inline]
+fn sanitize_sample_rate(sample_rate: f64) -> f64 {
+    if sample_rate.is_finite() && sample_rate >= 1.0 {
+        sample_rate
+    } else {
+        48_000.0
+    }
+}
+
 /// Precompute per-sample exponential decay multipliers `exp(-decay_k / sample_rate)`.
 pub fn per_sample_losses(decays: &[f64; MODE_COUNT], sample_rate: f64) -> [f64; MODE_COUNT] {
-    let inv_rate = 1.0 / sample_rate;
+    let inv_rate = 1.0 / sanitize_sample_rate(sample_rate);
     let mut losses = [0.0_f64; MODE_COUNT];
     for idx in 0..MODE_COUNT {
-        losses[idx] = (-decays[idx] * inv_rate).exp();
+        let decay = if decays[idx].is_finite() {
+            decays[idx].max(0.0)
+        } else {
+            0.0
+        };
+        losses[idx] = (-decay * inv_rate).exp();
     }
     losses
 }
@@ -104,10 +118,12 @@ impl StringState {
         sample_losses: &[f64; MODE_COUNT],
         pickup_weights: &[f64; MODE_COUNT],
     ) -> f64 {
-        self.phase = (self.phase + TAU * f_hz / sample_rate).rem_euclid(TAU);
+        let sr = sanitize_sample_rate(sample_rate);
+        let safe_f_hz = if f_hz.is_finite() { f_hz.max(0.0) } else { 0.0 };
+        self.phase = (self.phase + TAU * safe_f_hz / sr).rem_euclid(TAU);
         let (sin_1, cos_1) = self.phase.sin_cos();
-        let nyquist = sample_rate * 0.5;
-        let max_harmonic = ((nyquist / f_hz.max(1e-9)).ceil() as usize)
+        let nyquist = sr * 0.5;
+        let max_harmonic = ((nyquist / safe_f_hz.max(1e-9)).ceil() as usize)
             .saturating_sub(1)
             .min(MODE_COUNT);
 
@@ -156,10 +172,17 @@ impl StringState {
         if samples == 0 {
             return;
         }
-        let dt = samples as f64 / sample_rate;
-        self.phase = (self.phase + TAU * f_hz * dt).rem_euclid(TAU);
+        let sr = sanitize_sample_rate(sample_rate);
+        let safe_f_hz = if f_hz.is_finite() { f_hz.max(0.0) } else { 0.0 };
+        let dt = samples as f64 / sr;
+        self.phase = (self.phase + TAU * safe_f_hz * dt).rem_euclid(TAU);
         for idx in 0..MODE_COUNT {
-            let loss = (-decays[idx] * dt).exp();
+            let decay = if decays[idx].is_finite() {
+                decays[idx].max(0.0)
+            } else {
+                0.0
+            };
+            let loss = (-decay * dt).exp();
             self.c[idx].0 *= loss;
             self.c[idx].1 *= loss;
         }
@@ -230,9 +253,15 @@ struct BandpassBiquad {
 
 impl BandpassBiquad {
     fn new(freq_hz: f64, q: f64, sample_rate: f64) -> Self {
-        let f = freq_hz.clamp(20.0, sample_rate * 0.45);
-        let q_clamped = q.clamp(0.5, 24.0);
-        let (sin_w0, cos_w0) = (TAU * f / sample_rate).sin_cos();
+        let sr = if sample_rate.is_finite() && sample_rate >= 60.0 {
+            sample_rate
+        } else {
+            48_000.0
+        };
+        let safe_freq = if freq_hz.is_finite() { freq_hz } else { 100.0 };
+        let f = safe_freq.clamp(20.0, sr * 0.45);
+        let q_clamped = if q.is_finite() { q } else { 1.0 }.clamp(0.5, 24.0);
+        let (sin_w0, cos_w0) = (TAU * f / sr).sin_cos();
         let alpha = sin_w0 / (2.0 * q_clamped);
         let inv_a0 = 1.0 / (1.0 + alpha);
         Self {
@@ -314,10 +343,16 @@ impl Mode {
         inharmonicity_b: f64,
         rate: f64,
     ) -> Self {
+        let sr = sanitize_sample_rate(rate);
+        let safe_decay = if decay.is_finite() {
+            decay.max(0.0)
+        } else {
+            0.0
+        };
         Self {
             freq_ratio: stiff_string_ratio(harmonic, inharmonicity_b.max(0.0)),
-            loss: (-decay / rate).exp(),
-            coupling,
+            loss: (-safe_decay / sr).exp(),
+            coupling: if coupling.is_finite() { coupling } else { 0.0 },
             re: 0.,
             im: 0.,
         }
@@ -325,15 +360,18 @@ impl Mode {
 
     #[inline]
     pub fn advance(&mut self, f: f64, rate: f64, kick: f64) -> f64 {
-        let hz = self.freq_ratio * f;
-        if hz >= rate * 0.5 {
+        let sr = sanitize_sample_rate(rate);
+        let safe_f = if f.is_finite() { f.max(0.0) } else { 0.0 };
+        let safe_kick = if kick.is_finite() { kick } else { 0.0 };
+        let hz = self.freq_ratio * safe_f;
+        if !hz.is_finite() || hz >= sr * 0.5 {
             self.re = 0.;
             self.im = 0.;
             return 0.;
         }
-        let (s, c) = (TAU * hz / rate).sin_cos();
+        let (s, c) = (TAU * hz / sr).sin_cos();
         let (re, im) = (self.re, self.im);
-        self.re = self.loss * (c * re - s * im) + self.coupling * kick;
+        self.re = self.loss * (c * re - s * im) + self.coupling * safe_kick;
         self.im = self.loss * (s * re + c * im);
         self.im
     }
@@ -499,5 +537,30 @@ mod tests {
             diff += (ideal.advance(220., 48000., 0.) - stiff.advance(220., 48000., 0.)).abs();
         }
         assert!(diff > 1.0);
+    }
+
+    #[test]
+    fn non_positive_tiny_and_nan_sample_rates_never_panic_or_emit_nan() {
+        let (weights, decays, pickups) = default_string_mode_params(220.0);
+        for &bad_rate in &[0.0, -48_000.0, 12.0, f64::NAN, f64::INFINITY] {
+            let params = StringModeParams::new(weights, decays, pickups, bad_rate);
+            assert!(params.sample_losses.iter().all(|v| v.is_finite()));
+
+            let mut state = StringState::new();
+            state.repick(0.5, &params.weights);
+            let out = state.tick_cached(220.0, bad_rate, &params.sample_losses, &params.pickups);
+            assert!(out.is_finite());
+            state.decay_only(32, 220.0, bad_rate, &params.decays);
+            assert!(state.modal_energy().is_finite());
+
+            let mut body = BodyResonator::new(bad_rate, BodyResonanceConfig::default());
+            let mut buf = [0.25_f64; 16];
+            body.process_buffer(&mut buf);
+            assert!(buf.iter().all(|v| v.is_finite()));
+
+            let mut mode = Mode::new(1.0, 0.5, 1.2, bad_rate);
+            let m_out = mode.advance(220.0, bad_rate, 0.5);
+            assert!(m_out.is_finite());
+        }
     }
 }

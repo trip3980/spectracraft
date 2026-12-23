@@ -1500,7 +1500,22 @@ impl DawPluginHost {
         let mut clean_edit = edit.clone();
         clean_edit.pass_step = next_step;
         if clean_edit.id.trim().is_empty() {
-            clean_edit.id = format!("pin-{}", self.vector_pins.len() + 1);
+            let mut next_num = self
+                .vector_pins
+                .iter()
+                .filter_map(|(p, _)| p.pin_id.strip_prefix("pin-")?.parse::<usize>().ok())
+                .max()
+                .unwrap_or(0)
+                .saturating_add(1)
+                .max(self.vector_pins.len().saturating_add(1));
+            loop {
+                let candidate = format!("pin-{next_num}");
+                if !self.vector_pins.iter().any(|(p, _)| p.pin_id == candidate) {
+                    clean_edit.id = candidate;
+                    break;
+                }
+                next_num = next_num.saturating_add(1);
+            }
         }
 
         let out = apply_anchor_locked_vector_touchup(anchor, current, rate, &clean_edit)?;
@@ -1746,7 +1761,7 @@ pub mod ffi {
     /// `handle` must be null or a pointer previously returned by `spectracraft_plugin_create`.
     #[no_mangle]
     pub unsafe extern "C" fn spectracraft_plugin_destroy(handle: *mut SpectraCraftPluginHandle) {
-        if handle.is_null() {
+        if handle.is_null() || !handle.is_aligned() {
             return;
         }
         let _ = catch_unwind(AssertUnwindSafe(|| {
@@ -1764,6 +1779,9 @@ pub mod ffi {
     ) -> i32 {
         if handle.is_null() {
             return SC_ERR_NULL;
+        }
+        if !handle.is_aligned() {
+            return SC_ERR_INVALID_ARG;
         }
         match catch_unwind(AssertUnwindSafe(|| {
             let h = &mut *handle;
@@ -1786,6 +1804,9 @@ pub mod ffi {
         if handle.is_null() {
             return SC_ERR_NULL;
         }
+        if !handle.is_aligned() {
+            return SC_ERR_INVALID_ARG;
+        }
         match catch_unwind(AssertUnwindSafe(|| {
             (&mut *handle).inner.reset();
             SC_OK
@@ -1801,7 +1822,7 @@ pub mod ffi {
     pub unsafe extern "C" fn spectracraft_plugin_latency_samples(
         handle: *const SpectraCraftPluginHandle,
     ) -> u32 {
-        if handle.is_null() {
+        if handle.is_null() || !handle.is_aligned() {
             return 0;
         }
         catch_unwind(AssertUnwindSafe(|| {
@@ -1820,6 +1841,9 @@ pub mod ffi {
     ) -> i32 {
         if handle.is_null() || out_value.is_null() {
             return SC_ERR_NULL;
+        }
+        if !handle.is_aligned() || !out_value.is_aligned() {
+            return SC_ERR_INVALID_ARG;
         }
         match catch_unwind(AssertUnwindSafe(|| {
             let Some(id) = PluginParamId::from_u32(param_id) else {
@@ -1843,6 +1867,9 @@ pub mod ffi {
     ) -> i32 {
         if handle.is_null() {
             return SC_ERR_NULL;
+        }
+        if !handle.is_aligned() {
+            return SC_ERR_INVALID_ARG;
         }
         match catch_unwind(AssertUnwindSafe(|| {
             let Some(id) = PluginParamId::from_u32(param_id) else {
@@ -1889,10 +1916,13 @@ pub mod ffi {
         if handle.is_null() || (frames > 0 && (in_mono.is_null() || out_mono.is_null())) {
             return SC_ERR_NULL;
         }
+        if !handle.is_aligned() {
+            return SC_ERR_INVALID_ARG;
+        }
         if frames == 0 {
             return SC_OK;
         }
-        if frames > MAX_FFI_F32_FRAMES {
+        if frames > MAX_FFI_F32_FRAMES || !in_mono.is_aligned() || !out_mono.is_aligned() {
             return SC_ERR_INVALID_ARG;
         }
         let in_place = std::ptr::eq(in_mono, out_mono);
@@ -1936,10 +1966,13 @@ pub mod ffi {
         if handle.is_null() || (frames > 0 && (in_mono.is_null() || out_mono.is_null())) {
             return SC_ERR_NULL;
         }
+        if !handle.is_aligned() {
+            return SC_ERR_INVALID_ARG;
+        }
         if frames == 0 {
             return SC_OK;
         }
-        if frames > MAX_FFI_F32_FRAMES {
+        if frames > MAX_FFI_F32_FRAMES || !in_mono.is_aligned() || !out_mono.is_aligned() {
             return SC_ERR_INVALID_ARG;
         }
         let in_place = std::ptr::eq(in_mono, out_mono);
@@ -1995,10 +2028,18 @@ pub mod ffi {
         {
             return SC_ERR_NULL;
         }
+        if !handle.is_aligned() {
+            return SC_ERR_INVALID_ARG;
+        }
         if frames == 0 {
             return SC_OK;
         }
-        if frames > MAX_FFI_F32_FRAMES {
+        if frames > MAX_FFI_F32_FRAMES
+            || !in_left.is_aligned()
+            || !in_right.is_aligned()
+            || !out_left.is_aligned()
+            || !out_right.is_aligned()
+        {
             return SC_ERR_INVALID_ARG;
         }
         if ranges_overlap_f32(out_left as *const f32, out_right as *const f32, frames) {
@@ -2055,6 +2096,9 @@ pub mod ffi {
         if handle.is_null() || out_ptr.is_null() || out_len.is_null() {
             return SC_ERR_NULL;
         }
+        if !handle.is_aligned() || !out_ptr.is_aligned() || !out_len.is_aligned() {
+            return SC_ERR_INVALID_ARG;
+        }
         match catch_unwind(AssertUnwindSafe(|| {
             match (&*handle).inner.export_state_json() {
                 Ok(bytes) => {
@@ -2102,7 +2146,7 @@ pub mod ffi {
         if handle.is_null() || (len > 0 && data.is_null()) {
             return SC_ERR_NULL;
         }
-        if len > (isize::MAX as usize) {
+        if !handle.is_aligned() || len > (isize::MAX as usize) {
             return SC_ERR_INVALID_ARG;
         }
         match catch_unwind(AssertUnwindSafe(|| {
@@ -2135,7 +2179,11 @@ pub mod ffi {
         if handle.is_null() || (frames > 0 && dry_mono.is_null()) {
             return SC_ERR_NULL;
         }
-        if frames == 0 || frames > MAX_FFI_F32_FRAMES {
+        if !handle.is_aligned()
+            || frames == 0
+            || frames > MAX_FFI_F32_FRAMES
+            || !dry_mono.is_aligned()
+        {
             return SC_ERR_INVALID_ARG;
         }
         match catch_unwind(AssertUnwindSafe(|| {
@@ -2168,10 +2216,13 @@ pub mod ffi {
         if handle.is_null() || (frames > 0 && out_mono.is_null()) {
             return SC_ERR_NULL;
         }
+        if !handle.is_aligned() {
+            return SC_ERR_INVALID_ARG;
+        }
         if frames == 0 {
             return SC_OK;
         }
-        if frames > MAX_FFI_F32_FRAMES {
+        if frames > MAX_FFI_F32_FRAMES || !out_mono.is_aligned() {
             return SC_ERR_INVALID_ARG;
         }
         match catch_unwind(AssertUnwindSafe(|| {
@@ -2699,6 +2750,85 @@ mod tests {
             );
             assert!(out.iter().all(|v| v.is_finite()));
             assert!(out.iter().any(|v| v.abs() > 1.0e-3));
+            ffi::spectracraft_plugin_destroy(h);
+        }
+    }
+
+    #[test]
+    fn unnamed_vector_touchup_pins_avoid_id_collisions_after_delete() {
+        let rate = 48_000_u32;
+        let dry: Vec<f32> = (0..4_800)
+            .map(|i| (0.25 * (TAU * 220.0 * i as f64 / rate as f64).sin()) as f32)
+            .collect();
+        let mut host = DawPluginHost::new(rate, 256).expect("plugin host");
+        host.set_locked_vector_anchor_dry(&dry).expect("set anchor");
+
+        let make_edit = |start_s: f64, end_s: f64| DryRegionEdit {
+            id: String::new(),
+            kind: "range".to_owned(),
+            start_s,
+            end_s,
+            min_hz: None,
+            max_hz: None,
+            note: String::new(),
+            action: crate::region_edit::RegionFixAction::TightenTail,
+            strength: 0.5,
+            crossfade_ms: 8.0,
+            pass_step: 1,
+            target_partial_index: None,
+        };
+        let (_, p1) = host
+            .apply_vector_touchup_pin(&make_edit(0.01, 0.03))
+            .expect("pin 1");
+        let (_, p2) = host
+            .apply_vector_touchup_pin(&make_edit(0.035, 0.055))
+            .expect("pin 2");
+        assert_eq!(p1.pin_id, "pin-1");
+        assert_eq!(p2.pin_id, "pin-2");
+
+        host.remove_vector_touchup_pin("pin-1")
+            .expect("remove pin-1");
+        let (_, p3) = host
+            .apply_vector_touchup_pin(&make_edit(0.06, 0.08))
+            .expect("pin 3");
+        assert_ne!(p3.pin_id, p2.pin_id);
+        assert_eq!(p3.pin_id, "pin-3");
+        assert_eq!(host.vector_region_pins().len(), 2);
+    }
+
+    #[cfg(feature = "plugin-ffi")]
+    #[test]
+    fn ffi_rejects_misaligned_pointers_with_invalid_arg() {
+        unsafe {
+            let h = ffi::spectracraft_plugin_create(48_000, 128);
+            assert!(!h.is_null());
+
+            let raw_bytes = [0u8; 64];
+            let unaligned_f32 = raw_bytes.as_ptr().add(1) as *const f32;
+            let unaligned_f32_mut = raw_bytes.as_ptr().add(1) as *mut f32;
+            let unaligned_f64_mut = raw_bytes.as_ptr().add(1) as *mut f64;
+
+            assert_eq!(
+                ffi::spectracraft_plugin_get_param_normalized(h, 0, unaligned_f64_mut),
+                ffi::SC_ERR_INVALID_ARG
+            );
+            assert_eq!(
+                ffi::spectracraft_plugin_process_realtime_stage5_mono(
+                    h,
+                    unaligned_f32,
+                    unaligned_f32_mut,
+                    4
+                ),
+                ffi::SC_ERR_INVALID_ARG
+            );
+            assert_eq!(
+                ffi::spectracraft_plugin_prepare_vector_stems(h, unaligned_f32, 4, 0),
+                ffi::SC_ERR_INVALID_ARG
+            );
+            assert_eq!(
+                ffi::spectracraft_plugin_mix_vector_stems_mono(h, 0, unaligned_f32_mut, 4),
+                ffi::SC_ERR_INVALID_ARG
+            );
             ffi::spectracraft_plugin_destroy(h);
         }
     }

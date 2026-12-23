@@ -920,12 +920,16 @@ fn xml_escape(s: &str) -> String {
     out
 }
 
-fn format_hms_ms(seconds: f64) -> String {
-    let clamped = if seconds.is_finite() {
+fn clamp_marker_seconds(seconds: f64) -> f64 {
+    if seconds.is_finite() {
         seconds.clamp(0.0, 86_400.0 * 10.0)
     } else {
         0.0
-    };
+    }
+}
+
+fn format_hms_ms(seconds: f64) -> String {
+    let clamped = clamp_marker_seconds(seconds);
     let total_ms = (clamped * 1000.0).round() as u64;
     let ms = total_ms % 1000;
     let total_s = total_ms / 1000;
@@ -937,11 +941,7 @@ fn format_hms_ms(seconds: f64) -> String {
 }
 
 fn sec_to_samples(seconds: f64, sample_rate: u32) -> u64 {
-    let clamped = if seconds.is_finite() {
-        seconds.clamp(0.0, 86_400.0 * 10.0)
-    } else {
-        0.0
-    };
+    let clamped = clamp_marker_seconds(seconds);
     (clamped * f64::from(sample_rate)).round() as u64
 }
 
@@ -966,7 +966,7 @@ impl EditorInterchangeAdapter for AdobeAuditionAdapter {
         // Standard Adobe Audition Markers Panel TSV format.
         let mut tsv = String::from("Name\tStart\tDuration\tTime Format\tType\tDescription\n");
         for m in ctx.markers {
-            let marker_type = if m.duration_s > 0.001 {
+            let marker_type = if clamp_marker_seconds(m.duration_s) > 0.001 {
                 "Subclip"
             } else {
                 "Cue"
@@ -989,7 +989,7 @@ impl EditorInterchangeAdapter for AdobeAuditionAdapter {
 
         // Minimal standards-compliant Adobe Audition multitrack .sesx XML referencing relative stems.
         let max_samples = ctx.stems.iter().map(|s| s.sample_count).max().unwrap_or(0);
-        let duration_s = max_samples as f64 / f64::from(ctx.sample_rate);
+        let duration_s = max_samples as f64 / f64::from(ctx.sample_rate.max(1));
         let mut xml = String::new();
         xml.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n");
         xml.push_str("<!DOCTYPE sesx>\n");
@@ -1108,8 +1108,8 @@ impl EditorInterchangeAdapter for LogicProAdapter {
             "markers": ctx.markers.iter().enumerate().map(|(i, m)| serde_json::json!({
                 "number": i + 1,
                 "name": m.name,
-                "start_s": m.start_s,
-                "duration_s": m.duration_s,
+                "start_s": clamp_marker_seconds(m.start_s),
+                "duration_s": clamp_marker_seconds(m.duration_s),
                 "start_sample": sec_to_samples(m.start_s, ctx.sample_rate),
                 "length_samples": sec_to_samples(m.duration_s, ctx.sample_rate),
                 "kind": m.kind,
@@ -1151,8 +1151,8 @@ impl EditorInterchangeAdapter for GenericDawAdapter {
             csv.push_str(&format!(
                 "{},{:.6},{:.6},{},{},{}\n",
                 csv_escape(&m.name),
-                m.start_s.max(0.0),
-                m.duration_s.max(0.0),
+                clamp_marker_seconds(m.start_s),
+                clamp_marker_seconds(m.duration_s),
                 sec_to_samples(m.start_s, ctx.sample_rate),
                 m.kind.label(),
                 csv_escape(&m.comment),
@@ -1693,6 +1693,76 @@ mod tests {
             assert!(out_dir.join(&stem_rel).is_file());
         }
 
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn non_finite_markers_serialize_safely_in_daw_adapters() {
+        let base = std::env::temp_dir().join(format!(
+            "spectracraft-daw-nonfinite-markers-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let stem = vec![0.1_f32; 256];
+        let stems = [StemTrack {
+            name: "Dry",
+            slug: "dry",
+            samples: &stem,
+        }];
+        let markers = [
+            SessionMarker {
+                name: "Inf Marker".to_owned(),
+                start_s: f64::INFINITY,
+                duration_s: f64::NEG_INFINITY,
+                kind: MarkerKind::SurgicalRegion,
+                comment: String::new(),
+            },
+            SessionMarker {
+                name: "NaN Marker".to_owned(),
+                start_s: f64::NAN,
+                duration_s: f64::NAN,
+                kind: MarkerKind::CuePoint,
+                comment: String::new(),
+            },
+        ];
+        for target in [
+            EditorTarget::GenericDaw,
+            EditorTarget::LogicPro,
+            EditorTarget::AdobeAudition,
+        ] {
+            let out_dir = base.join(target.id());
+            let req = InterchangeExportRequest {
+                session_title: "NonFinite Check",
+                sample_rate: 48_000,
+                bit_depth: ExportBitDepth::Float32,
+                target,
+                stems: &stems,
+                markers: &markers,
+                engine_state: None,
+                source_signature_note: None,
+            };
+            export_for_editor(&out_dir, &req).expect("export with clamped markers");
+        }
+        let csv = std::fs::read_to_string(base.join("daw/markers.csv")).expect("read csv");
+        let rows: Vec<&str> = csv.lines().skip(1).collect();
+        assert_eq!(rows.len(), 2);
+        for row in rows {
+            let cols: Vec<&str> = row.split(',').collect();
+            assert_eq!(cols[1], "0.000000");
+            assert_eq!(cols[2], "0.000000");
+            assert_eq!(cols[3], "0");
+        }
+        let json_str = std::fs::read_to_string(base.join("logic/logic-interchange.json"))
+            .expect("read logic json");
+        let json: serde_json::Value = serde_json::from_str(&json_str).expect("parse logic json");
+        let json_markers = json["markers"].as_array().expect("markers array");
+        assert_eq!(json_markers.len(), 2);
+        for m in json_markers {
+            assert_eq!(m["start_s"].as_f64(), Some(0.0));
+            assert_eq!(m["duration_s"].as_f64(), Some(0.0));
+            assert_eq!(m["start_sample"].as_u64(), Some(0));
+            assert_eq!(m["length_samples"].as_u64(), Some(0));
+        }
         let _ = std::fs::remove_dir_all(&base);
     }
 }
