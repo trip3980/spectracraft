@@ -2045,13 +2045,7 @@ impl SpectraCraftGpuiApp {
         }
     }
 
-    fn live_stems_for_active_take(
-        &self,
-    ) -> Option<(
-        spectracraft_mono::app_session::ArtifactId,
-        Arc<spectracraft_mono::book_priors::hdr_solid_pipeline::CachedHdrVectorStems>,
-        Arc<spectracraft_mono::platform::AtomicRealtimeSliderBus>,
-    )> {
+    fn live_stems_for_active_take(&self) -> Option<crate::transport::LiveStemStreamBundle> {
         if self.session.display.take != DisplayTake::Dry {
             return None;
         }
@@ -2398,24 +2392,6 @@ impl SpectraCraftGpuiApp {
         let mut next = self.session.realtime_sliders();
         next.floor_cleanliness_0_to_1 = v.clamp(0.0, 1.0);
         self.apply_realtime_slider_scrub(next, cx);
-    }
-
-    pub fn set_realtime_fullness(&mut self, v: f64, cx: &mut Context<Self>) {
-        let mut next = self.session.realtime_sliders();
-        next.fullness_and_depth_0_to_1 = v.clamp(0.0, 1.0);
-        self.apply_realtime_slider_update(next, cx);
-    }
-
-    pub fn set_realtime_pluck_clarity(&mut self, v: f64, cx: &mut Context<Self>) {
-        let mut next = self.session.realtime_sliders();
-        next.pluck_clarity_0_to_1 = v.clamp(0.0, 1.0);
-        self.apply_realtime_slider_update(next, cx);
-    }
-
-    pub fn set_realtime_floor_cleanliness(&mut self, v: f64, cx: &mut Context<Self>) {
-        let mut next = self.session.realtime_sliders();
-        next.floor_cleanliness_0_to_1 = v.clamp(0.0, 1.0);
-        self.apply_realtime_slider_update(next, cx);
     }
 
     pub fn toggle_solo_removed_air(&mut self, cx: &mut Context<Self>) {

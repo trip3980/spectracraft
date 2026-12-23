@@ -539,9 +539,11 @@ mod tests {
                         assert_eq!(prior.id, "operatic_warm_mezzo_soprano");
                     } else if src.id.contains("coloratura") {
                         assert_eq!(prior.id, "coloratura_queen_of_night_soprano");
-                    } else if src.id.contains("guitar_combo") || src.id.contains("guitar_cab") {
-                        assert_eq!(prior.family, InstrumentFamily::ElectricGuitarsAndBasses);
-                    } else if src.id.contains("bass_combo") || src.id.contains("bass_cabinet") {
+                    } else if src.id.contains("guitar_combo")
+                        || src.id.contains("guitar_cab")
+                        || src.id.contains("bass_combo")
+                        || src.id.contains("bass_cabinet")
+                    {
                         assert_eq!(prior.family, InstrumentFamily::ElectricGuitarsAndBasses);
                     } else if src.id.contains("viola_da_gamba") {
                         assert_eq!(prior.id, "seven_string_bass_viola_da_gamba");

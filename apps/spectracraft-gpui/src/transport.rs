@@ -11,6 +11,13 @@ use spectracraft_mono::book_priors::CachedHdrVectorStems;
 use spectracraft_mono::platform::{AtomicRealtimeSliderBus, AudioPlayback};
 use std::sync::Arc;
 
+/// Tuple carrying `(basis_artifact_id, pre_split_vector_stems, lock_free_slider_bus)` for live streaming.
+pub type LiveStemStreamBundle = (
+    ArtifactId,
+    Arc<CachedHdrVectorStems>,
+    Arc<AtomicRealtimeSliderBus>,
+);
+
 /// Resolve ordered, duration-safe playback bounds `[start_s, end_opt]` without panicking
 /// even when a previous selection exceeds a shorter active artifact's duration (Audit R15).
 pub fn resolve_playback_window(
@@ -76,10 +83,6 @@ impl TransportController {
 
     pub fn cursor_secs(&self) -> f64 {
         self.cursor_secs
-    }
-
-    pub fn active_live_stem_basis_id(&self) -> Option<ArtifactId> {
-        self.active_live_stem_basis_id
     }
 
     pub fn last_audition_request(&self) -> Option<(ArtifactId, [f64; 2])> {
@@ -366,11 +369,7 @@ impl TransportController {
     pub fn toggle_with_live_stems(
         &mut self,
         artifact: Option<&Arc<AudioArtifact>>,
-        live_stems: Option<(
-            ArtifactId,
-            Arc<CachedHdrVectorStems>,
-            Arc<AtomicRealtimeSliderBus>,
-        )>,
+        live_stems: Option<LiveStemStreamBundle>,
         selection: Option<[f64; 2]>,
     ) -> Result<bool, String> {
         if self.is_playing() {

@@ -299,6 +299,7 @@ pub struct PassiveMonoSympatheticBody {
     read_w: Vec<f64>,
     q: Vec<f64>,
     v: Vec<f64>,
+    z_scratch: Vec<f64>,
 }
 
 impl PassiveMonoSympatheticBody {
@@ -390,6 +391,7 @@ impl PassiveMonoSympatheticBody {
             read_w,
             q: vec![0.0; n_tot],
             v: vec![0.0; n_tot],
+            z_scratch: vec![0.0; n_tot],
         }
     }
 
@@ -421,7 +423,9 @@ impl PassiveMonoSympatheticBody {
             du += self.gamma[idx] * self.q[idx];
         }
 
-        let mut z = vec![0.0_f64; n_tot];
+        if self.z_scratch.len() != n_tot {
+            self.z_scratch.resize(n_tot, 0.0);
+        }
         let mut gamma_dot_z = 0.0_f64;
         for idx in 0..n_tot {
             let rhs = self.masses[idx] * self.v[idx]
@@ -429,7 +433,7 @@ impl PassiveMonoSympatheticBody {
                 - half_dt * self.k_c * self.gamma[idx] * du
                 + half_dt * f_in * self.ext_w[idx];
             let zi = self.inv_lam[idx] * rhs;
-            z[idx] = zi;
+            self.z_scratch[idx] = zi;
             gamma_dot_z += self.gamma[idx] * zi;
         }
 
@@ -442,7 +446,7 @@ impl PassiveMonoSympatheticBody {
 
         let mut out_mono = 0.0_f64;
         for idx in 0..n_tot {
-            let v_mid = z[idx] - scale * self.sm_u[idx];
+            let v_mid = self.z_scratch[idx] - scale * self.sm_u[idx];
             self.q[idx] += self.dt * v_mid;
             let mut v_next = 2.0 * v_mid - self.v[idx];
             v_next *= if idx < self.n_strings {
@@ -590,6 +594,20 @@ pub struct CachedHdrVectorStems {
     pub ear_mid_full100_rms: f64,
     pub visual_pyramid_1200: VisualBloomEnvelopePyramid,
     pub telemetry: HdrSolidTelemetry,
+}
+
+impl CachedHdrVectorStems {
+    /// Total mono audio frames across every sample-aligned vector stem.
+    #[inline]
+    pub fn len(&self) -> usize {
+        self.dry_core_strings_mono.len()
+    }
+
+    /// Returns `true` when the cached vector stems hold zero frames.
+    #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.dry_core_strings_mono.is_empty()
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -772,7 +790,8 @@ fn synthesize_100pct_concert_frames(
     out_pad[pad..(pad + n_len)].to_vec()
 }
 
-/// Peels one multi-exposure Partition-of-Unity Gabor pass in pure time-domain Rust without external FFT crates.
+/// Peels one multi-exposure Partition-of-Unity Gabor pass using `rustfft` O(L log L) exact
+/// phase-centered spectral scanning plus continuous sub-bin time-domain orthogonal projection.
 #[allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 pub fn peel_gabor_exposure_mono(
     input_mono: &[f64],
@@ -784,6 +803,8 @@ pub fn peel_gabor_exposure_mono(
     snr_persist: f64,
     snr_orphan: f64,
 ) -> (Vec<f64>, Vec<Vec<PeeledWaveAtom>>, usize) {
+    use rustfft::{num_complex::Complex, FftPlanner};
+
     let fs = f64::from(sample_rate.clamp(8_000, 192_000));
     let dt = 1.0 / fs;
     let win_len = (n_win.max(64) / 4) * 4;
@@ -796,14 +817,16 @@ pub fn peel_gabor_exposure_mono(
     let mut win = vec![0.0_f64; win_len];
     let mut syn_win = vec![0.0_f64; win_len];
     let mut t_loc = vec![0.0_f64; win_len];
+    let mut sum_w2 = 0.0_f64;
     for idx in 0..win_len {
         let w = (PI * ((idx as f64) + 0.5) / (win_len as f64)).sin();
         win[idx] = w;
-        syn_win[idx] = 0.5 * w * w;
+        let w2 = w * w;
+        sum_w2 += w2;
+        syn_win[idx] = 0.5 * w2;
         t_loc[idx] = ((idx as f64) + 0.5 - 0.5 * (win_len as f64)) * dt;
     }
 
-    // Coarse-to-fine frequency grid spacing df = fs / (2 * win_len).
     let n_grid = win_len * 2;
     let df = fs / (n_grid as f64);
     let b_lo = ((f_min_hz.max(25.0) / df).ceil() as usize).max(2);
@@ -813,28 +836,36 @@ pub fn peel_gabor_exposure_mono(
     }
     let num_bins = b_hi - b_lo + 1;
 
-    // Precompute cosine/sine basis inner-product norms across candidate grid bins.
-    let mut cos_table = vec![0.0_f64; num_bins * win_len];
-    let mut sin_table = vec![0.0_f64; num_bins * win_len];
+    let mut planner = FftPlanner::<f64>::new();
+    let fft = planner.plan_fft_forward(n_grid);
+    let mut fft_scratch = vec![Complex::new(0.0_f64, 0.0_f64); fft.get_inplace_scratch_len()];
+    let mut fft_buf = vec![Complex::new(0.0_f64, 0.0_f64); n_grid];
+
+    // Precompute exact basis norms `cc_norm` and `ss_norm` plus phase-centering rotators in O(L log L)
+    // using a single forward FFT of `win^2` (zero 40-MB cos/sin table allocations!).
+    for idx in 0..win_len {
+        fft_buf[idx] = Complex::new(win[idx] * win[idx], 0.0);
+    }
+    fft.process_with_scratch(&mut fft_buf, &mut fft_scratch);
+
+    let mut rot_cos = vec![0.0_f64; num_bins];
+    let mut rot_sin = vec![0.0_f64; num_bins];
     let mut cc_norm = vec![1.0_f64; num_bins];
     let mut ss_norm = vec![1.0_f64; num_bins];
+    let phase_scale = PI * (1.0 - (win_len as f64)) / (n_grid as f64);
     for b in 0..num_bins {
-        let f_hz = ((b_lo + b) as f64) * df;
-        let w_rad = TAU * f_hz;
-        let mut cc = 0.0_f64;
-        let mut ss = 0.0_f64;
-        let row = b * win_len;
-        for idx in 0..win_len {
-            let theta = w_rad * t_loc[idx];
-            let cv = theta.cos() * win[idx];
-            let sv = theta.sin() * win[idx];
-            cos_table[row + idx] = cv;
-            sin_table[row + idx] = sv;
-            cc += cv * cv;
-            ss += sv * sv;
-        }
-        cc_norm[b] = cc.max(1.0e-18);
-        ss_norm[b] = ss.max(1.0e-18);
+        let k = b_lo + b;
+        let theta0 = (k as f64) * phase_scale;
+        let (s1, c1) = theta0.sin_cos();
+        rot_cos[b] = c1;
+        rot_sin[b] = s1;
+
+        let (s2, c2) = (2.0 * theta0).sin_cos();
+        let w2_bin = fft_buf[(2 * k) % n_grid];
+        // Re(conj(w2_bin) * (c2 + i * s2)) = w2_bin.re * c2 + w2_bin.im * s2
+        let re_2theta = w2_bin.re * c2 + w2_bin.im * s2;
+        cc_norm[b] = (0.5 * (sum_w2 + re_2theta)).max(1.0e-18);
+        ss_norm[b] = (0.5 * (sum_w2 - re_2theta)).max(1.0e-18);
     }
 
     let pad = win_len;
@@ -847,10 +878,11 @@ pub fn peel_gabor_exposure_mono(
     let cap_atoms = max_atoms.clamp(1, 400);
     let mut raw_frames: Vec<Vec<PeeledWaveAtom>> = Vec::with_capacity(n_frames);
     let mut mag_buf = vec![0.0_f64; num_bins];
+    let mut sorted_mags = vec![0.0_f64; num_bins];
+    let mut r_win = vec![0.0_f64; win_len];
 
     for fr in 0..n_frames {
         let s0 = fr * hop;
-        let mut r_win = vec![0.0_f64; win_len];
         let mut energy = 0.0_f64;
         for idx in 0..win_len {
             let v = sig_pad[s0 + idx] * win[idx];
@@ -862,36 +894,38 @@ pub fn peel_gabor_exposure_mono(
             continue;
         }
 
-        // Estimate robust per-frame Rayleigh noise floor via median spectral projection magnitude.
-        for b in 0..num_bins {
-            let row = b * win_len;
-            let mut dc = 0.0_f64;
-            let mut ds = 0.0_f64;
-            for idx in 0..win_len {
-                let rv = r_win[idx];
-                dc += rv * cos_table[row + idx];
-                ds += rv * sin_table[row + idx];
-            }
-            let ac = dc / cc_norm[b];
-            let bs = ds / ss_norm[b];
-            mag_buf[b] = ac.hypot(bs);
+        // First O(L log L) spectral projection + per-frame median Rayleigh noise floor.
+        for idx in 0..win_len {
+            fft_buf[idx] = Complex::new(r_win[idx] * win[idx], 0.0);
         }
-        let mut sorted_mags = mag_buf.clone();
+        for slot in &mut fft_buf[win_len..] {
+            *slot = Complex::new(0.0, 0.0);
+        }
+        fft.process_with_scratch(&mut fft_buf, &mut fft_scratch);
+        for b in 0..num_bins {
+            let xb = fft_buf[b_lo + b];
+            let dc = xb.re * rot_cos[b] + xb.im * rot_sin[b];
+            let ds = xb.re * rot_sin[b] - xb.im * rot_cos[b];
+            mag_buf[b] = (dc / cc_norm[b]).hypot(ds / ss_norm[b]);
+        }
+        sorted_mags.copy_from_slice(&mag_buf);
         sorted_mags.sort_by(|a, b| a.total_cmp(b));
         let floor_amp = sorted_mags[num_bins / 2].max(1.0e-9);
 
         let mut atoms = Vec::new();
-        for iter in 0..cap_atoms {
-            if iter > 0 {
+        for step_idx in 0..cap_atoms {
+            if step_idx > 0 {
+                for idx in 0..win_len {
+                    fft_buf[idx] = Complex::new(r_win[idx] * win[idx], 0.0);
+                }
+                for slot in &mut fft_buf[win_len..] {
+                    *slot = Complex::new(0.0, 0.0);
+                }
+                fft.process_with_scratch(&mut fft_buf, &mut fft_scratch);
                 for b in 0..num_bins {
-                    let row = b * win_len;
-                    let mut dc = 0.0_f64;
-                    let mut ds = 0.0_f64;
-                    for idx in 0..win_len {
-                        let rv = r_win[idx];
-                        dc += rv * cos_table[row + idx];
-                        ds += rv * sin_table[row + idx];
-                    }
+                    let xb = fft_buf[b_lo + b];
+                    let dc = xb.re * rot_cos[b] + xb.im * rot_sin[b];
+                    let ds = xb.re * rot_sin[b] - xb.im * rot_cos[b];
                     mag_buf[b] = (dc / cc_norm[b]).hypot(ds / ss_norm[b]);
                 }
             }
@@ -909,7 +943,6 @@ pub fn peel_gabor_exposure_mono(
                 break;
             }
 
-            // Sub-bin log-parabolic frequency refinement + exact orthogonal time-domain projection.
             let delta = if pk_b > 0 && pk_b + 1 < num_bins {
                 let y0 = (mag_buf[pk_b - 1] + 1.0e-18).ln();
                 let y1 = (pk_amp + 1.0e-18).ln();
@@ -932,8 +965,9 @@ pub fn peel_gabor_exposure_mono(
             let mut ds = 0.0_f64;
             for idx in 0..win_len {
                 let theta = w_atom * t_loc[idx];
-                let cv = theta.cos() * win[idx];
-                let sv = theta.sin() * win[idx];
+                let (s_th, c_th) = theta.sin_cos();
+                let cv = c_th * win[idx];
+                let sv = s_th * win[idx];
                 let rv = r_win[idx];
                 cc += cv * cv;
                 ss += sv * sv;
@@ -944,9 +978,8 @@ pub fn peel_gabor_exposure_mono(
             let b_sin = ds / ss.max(1.0e-18);
             for idx in 0..win_len {
                 let theta = w_atom * t_loc[idx];
-                let cv = theta.cos() * win[idx];
-                let sv = theta.sin() * win[idx];
-                r_win[idx] -= a_cos * cv + b_sin * sv;
+                let (s_th, c_th) = theta.sin_cos();
+                r_win[idx] -= (a_cos * c_th + b_sin * s_th) * win[idx];
             }
 
             atoms.push(PeeledWaveAtom {
@@ -959,7 +992,6 @@ pub fn peel_gabor_exposure_mono(
         raw_frames.push(atoms);
     }
 
-    // Cross-slice pitch-persistence Breiman Non-Negative Garrote shrinkage + 0%-passthrough synthesis.
     let bin_hz = fs / (win_len as f64);
     let mut kept_frames: Vec<Vec<PeeledWaveAtom>> = Vec::with_capacity(n_frames);
     let mut total_kept = 0_usize;
@@ -2139,5 +2171,96 @@ mod tests {
         let (dry_h, tot_h) = pyr.evaluate_column_envelope(0, &high);
         assert!((dry_l - dry_h).abs() < 1.0e-6);
         assert!(tot_h > tot_l);
+    }
+
+    #[test]
+    fn cached_stems_len_and_rustfft_peeler_preserve_dense_128_wave_chord_overtones() {
+        let Some(guitar) = lookup_book_prior("martin_d28_rosewood_dreadnought") else {
+            panic!("missing guitar prior");
+        };
+        let fs = 48_000_u32;
+        let n = 12_288_usize;
+        let mut chord_f64 = vec![0.0_f64; n];
+        let mut chord_f32 = Vec::with_capacity(n);
+        let mut partial_freqs = Vec::with_capacity(60);
+        for p in 0..60_usize {
+            // 60 well-resolved chord overtones spanning 92 Hz .. ~4,160 Hz (partials 49..60 sit > 3,400 Hz).
+            partial_freqs.push(92.0 + 68.95 * (p as f64));
+        }
+        for (idx, slot) in chord_f64.iter_mut().enumerate() {
+            let t = (idx as f64) / f64::from(fs);
+            let env = 0.85 + 0.15 * (-1.2 * t).exp();
+            let mut acc = 0.0_f64;
+            for (p, &f_hz) in partial_freqs.iter().enumerate() {
+                let amp = 0.032 * (0.988_f64).powi(p as i32);
+                let phase = 0.37 * (p as f64);
+                acc += amp * (TAU * f_hz * t + phase).cos();
+            }
+            let s = env * acc;
+            *slot = s;
+            chord_f32.push(s as f32);
+        }
+
+        let controls = HdrSolidGradingControls {
+            max_waves_per_slice: 128,
+            ..HdrSolidGradingControls::default()
+        };
+        let stems = AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+            &chord_f32,
+            fs,
+            guitar,
+            &[82.41, 110.0, 146.83, 196.0, 246.94, 329.63],
+            &controls,
+        );
+        assert_eq!(stems.len(), n);
+        assert!(!stems.is_empty());
+
+        let empty_stems = AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+            &[],
+            fs,
+            guitar,
+            &[],
+            &controls,
+        );
+        assert_eq!(empty_stems.len(), 0);
+        assert!(empty_stems.is_empty());
+
+        // Direct 128-wave rustfft peel on the 60-partial chord must reconstruct with > 0.99
+        // waveform correlation and preserve partials 49..60 without starvation.
+        let (recon, kept_frames, _total_kept) =
+            peel_gabor_exposure_mono(&chord_f64, fs, 4_096, 45.0, 12_000.0, 128, 3.0, 4.8);
+        assert_eq!(recon.len(), n);
+
+        let margin = 2_048_usize;
+        let mut dot = 0.0_f64;
+        let mut e_ref = 0.0_f64;
+        let mut e_rec = 0.0_f64;
+        for idx in margin..(n - margin) {
+            let r0 = chord_f64[idx];
+            let r1 = recon[idx];
+            dot += r0 * r1;
+            e_ref += r0 * r0;
+            e_rec += r1 * r1;
+        }
+        let corr = dot / (e_ref * e_rec).sqrt().max(1.0e-18);
+        assert!(
+            corr > 0.99,
+            "expected > 0.99 waveform correlation on 60-partial chord, got {corr:.6}"
+        );
+
+        let high_tail_cutoff_hz = partial_freqs[48] - 20.0;
+        let recovered_tail_partials = kept_frames
+            .iter()
+            .map(|fr| {
+                fr.iter()
+                    .filter(|a| a.freq_hz >= high_tail_cutoff_hz)
+                    .count()
+            })
+            .max()
+            .unwrap_or(0);
+        assert!(
+            recovered_tail_partials >= 11,
+            "expected partials 49..60 (>= 11 upper chord overtones) preserved at 128-wave ceiling, got {recovered_tail_partials}"
+        );
     }
 }

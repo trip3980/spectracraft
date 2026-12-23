@@ -16,7 +16,7 @@ SpectraCraft is an independent, 100% pure native Rust desktop audio workstation 
 
 ## Canonical Specifications
 
-- [Canonical Mathematical Specification (Laws 1–24 & 7 Gates)](MATH_SPEC.md): Complete pure-equation formulations, passive O(M) Sherman–Morrison solvers, and 7-Gate perceptual QA inequalities.
+- [Canonical Mathematical Specification (Laws 1–30 & 7 Gates)](MATH_SPEC.md): Complete pure-equation formulations, passive O(M) Sherman–Morrison solvers, and 7-Gate perceptual QA inequalities.
 - [System & Workspace Governance](../.agents/AGENTS.md): 100% Pure Native Rust policy, Cloud Run 4 GB zero-swap build rules, and `MITNC-1.0` governance.
 - [Live Verification Ledger](../STATE.json): 4-axis orthogonal verification status (`deterministic_repeatability`, `acoustic_accuracy`, `perceptual_fidelity`, `generalization`).
 - [Acoustic Research Charter](research/ACOUSTIC_RESEARCH_CHARTER.md): Research scope, 4-way attribution model, and falsification guidelines.

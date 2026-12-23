@@ -2,7 +2,7 @@
 
 Canonical Repository: https://github.com/trip3980/spectracraft
 License: MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0 — see LICENSE, Section 2 NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS)
-Primary Guides: [User Guide & Studio Reference](docs/HELP.md) · [About SpectraCraft & Scientific Lineage](docs/ABOUT.md)
+Primary Guides: [User Guide & Studio Reference](HELP.md) · [About SpectraCraft & Scientific Lineage](ABOUT.md)
 
 ## 1. System Architecture & Dual-Track Constitution
 

@@ -735,6 +735,8 @@ pub struct NativeProjectManifest {
     pub dry_pcm_sha256: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub locked_anchor_dry_pcm_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unmixed_vector_basis_dry_pcm_sha256: Option<String>,
     #[serde(default)]
     pub dry_excerpt_span: Option<[usize; 2]>,
     #[serde(default)]
@@ -758,11 +760,12 @@ pub struct NativeProjectManifest {
     pub preset: SessionPresetFile,
 }
 
-const PROJECT_BUNDLE_FILENAMES: [&str; 7] = [
+const PROJECT_BUNDLE_FILENAMES: [&str; 8] = [
     "project.json",
     "source.wav",
     "dry.wav",
     "anchor_dry.wav",
+    "unmixed_basis_dry.wav",
     "cues.json",
     "instructions.json",
     "capture.wav",
@@ -802,6 +805,7 @@ pub struct NativeProjectSaveSpec {
     pub source: Arc<AudioArtifact>,
     pub dry: Option<Arc<AudioArtifact>>,
     pub locked_anchor_dry: Option<Arc<AudioArtifact>>,
+    pub unmixed_basis_dry: Option<Arc<AudioArtifact>>,
     pub performance: Option<Arc<Performance>>,
     pub render_instructions: Option<Arc<reperform::DryRenderInstructions>>,
     pub capture: Option<Arc<AudioArtifact>>,
@@ -854,7 +858,7 @@ impl NativeProjectSaveSpec {
 
         let stage_dir = create_private_work_subdir(&self.dir, "project-stage")?;
         let stage_result = (|| -> Result<Vec<&'static str>, String> {
-            let mut staged_non_manifest: Vec<&'static str> = Vec::with_capacity(5);
+            let mut staged_non_manifest: Vec<&'static str> = Vec::with_capacity(7);
 
             pipeline::write_wav_f32_atomic_with_hash(
                 &stage_dir.join("source.wav"),
@@ -918,6 +922,16 @@ impl NativeProjectSaveSpec {
                 )
                 .map_err(|e| format!("Atomic project anchor_dry.wav write failed: {e}"))?;
                 staged_non_manifest.push("anchor_dry.wav");
+            }
+
+            if let Some(basis) = &self.unmixed_basis_dry {
+                pipeline::write_wav_f32_atomic_with_hash(
+                    &stage_dir.join("unmixed_basis_dry.wav"),
+                    basis.sample_rate,
+                    &basis.samples,
+                )
+                .map_err(|e| format!("Atomic project unmixed_basis_dry.wav write failed: {e}"))?;
+                staged_non_manifest.push("unmixed_basis_dry.wav");
             }
 
             let manifest_bytes = serde_json::to_vec_pretty(&self.manifest)
@@ -1015,6 +1029,7 @@ pub struct LoadedNativeProject {
     pub source_artifact: AudioArtifact,
     pub dry_artifact: Option<AudioArtifact>,
     pub locked_anchor_dry_artifact: Option<AudioArtifact>,
+    pub unmixed_basis_dry_artifact: Option<AudioArtifact>,
     pub performance: Option<Performance>,
     pub render_instructions: Option<reperform::DryRenderInstructions>,
     pub evidence_sha256: Option<String>,
@@ -1139,6 +1154,26 @@ impl LoadedNativeProject {
             None
         };
 
+        let unmixed_basis_dry_artifact = if let Some(expected_basis_sha) =
+            &manifest.unmixed_vector_basis_dry_pcm_sha256
+        {
+            let (basis_art, _) =
+                load_validated_wav_artifact(&bundle_dir.join("unmixed_basis_dry.wav"), 5)?;
+            if &basis_art.sha256 != expected_basis_sha {
+                return Err("Project unmixed_basis_dry.wav PCM SHA-256 mismatch".to_owned());
+            }
+            if dry_artifact.as_ref().is_some_and(|dry_art| {
+                basis_art.sample_rate != dry_art.sample_rate || basis_art.frames != dry_art.frames
+            }) {
+                return Err(
+                    "Project unmixed_basis_dry.wav dimensions do not match dry.wav".to_owned(),
+                );
+            }
+            Some(basis_art)
+        } else {
+            None
+        };
+
         let capture_artifact = if let Some(expected_cap_sha) = &manifest.capture_pcm_sha256 {
             let (cap_art, _) = load_validated_wav_artifact(&bundle_dir.join("capture.wav"), 3)?;
             if &cap_art.sha256 != expected_cap_sha {
@@ -1155,6 +1190,7 @@ impl LoadedNativeProject {
             source_artifact: src_art,
             dry_artifact,
             locked_anchor_dry_artifact,
+            unmixed_basis_dry_artifact,
             performance,
             render_instructions,
             evidence_sha256,
@@ -1572,6 +1608,14 @@ impl PartialEq for SessionSnapshot {
             (Some(a), Some(b)) => a.id == b.id && a.sha256 == b.sha256,
             _ => false,
         };
+        let unmixed_basis_same = match (
+            &self.unmixed_vector_basis_dry,
+            &other.unmixed_vector_basis_dry,
+        ) {
+            (None, None) => true,
+            (Some(a), Some(b)) => a.id == b.id && a.sha256 == b.sha256,
+            _ => false,
+        };
         let cap_same = match (&self.capture, &other.capture) {
             (None, None) => true,
             (Some(a), Some(b)) => a.id == b.id && a.sha256 == b.sha256,
@@ -1588,6 +1632,7 @@ impl PartialEq for SessionSnapshot {
             && self.hdr_solid_enabled == other.hdr_solid_enabled
             && self.hdr_solid_controls == other.hdr_solid_controls
             && anchor_same
+            && unmixed_basis_same
             && self.realtime_sliders == other.realtime_sliders
             && self.vector_region_pins == other.vector_region_pins
             && self.selection == other.selection
@@ -1669,6 +1714,13 @@ impl SessionHistory {
             if let Some(anchor) = &snap.locked_vector_anchor_dry {
                 let ptr = anchor.samples.as_ptr() as usize;
                 let len = anchor.samples.len();
+                if !seen_all.iter().any(|&(p, l)| p == ptr && l == len) {
+                    seen_all.push((ptr, len));
+                }
+            }
+            if let Some(basis) = &snap.unmixed_vector_basis_dry {
+                let ptr = basis.samples.as_ptr() as usize;
+                let len = basis.samples.len();
                 if !seen_all.iter().any(|&(p, l)| p == ptr && l == len) {
                     seen_all.push((ptr, len));
                 }
@@ -3523,7 +3575,7 @@ impl AppSession {
     ) -> Option<Arc<crate::book_priors::hdr_solid_pipeline::CachedHdrVectorStems>> {
         let dry = self.dry.as_ref()?;
         let stems = self.cached_hdr_stems.as_ref()?.clone();
-        if stems.sample_rate != dry.sample_rate || stems.dry_core_strings_mono.len() != dry.frames {
+        if stems.sample_rate != dry.sample_rate || stems.len() != dry.frames {
             return None;
         }
         let expected_basis = self
@@ -3565,7 +3617,7 @@ impl AppSession {
             return None;
         }
         let mut controls = self.hdr_solid_controls;
-        controls.max_waves_per_slice = controls.max_waves_per_slice.clamp(16, 48);
+        controls.max_waves_per_slice = controls.max_waves_per_slice.clamp(16, 400);
         Some((basis, self.resolved_book_prior().id.to_owned(), controls))
     }
 
@@ -3663,22 +3715,24 @@ impl AppSession {
             .position(|p| p.pin_id == pin_id)
             .ok_or_else(|| format!("Touch-up pin '{pin_id}' not found"))?;
         let pin = self.vector_region_pins[pin_idx].clone();
-        let cur_dry = self
-            .dry
+        let cur_basis = self
+            .unmixed_vector_basis_dry
             .as_ref()
+            .or(self.dry.as_ref())
             .ok_or_else(|| "No dry take available to restore pin from".to_owned())?
             .clone();
+        let parent_id = self.dry.as_ref().map(|d| d.id).or(Some(cur_basis.id));
         let anchor = self
             .locked_vector_anchor_dry
             .as_ref()
             .ok_or_else(|| "Locked Stage-1 vector anchor missing".to_owned())?
             .clone();
-        if anchor.sample_rate != cur_dry.sample_rate || anchor.frames != cur_dry.frames {
+        if anchor.sample_rate != cur_basis.sample_rate || anchor.frames != cur_basis.frames {
             return Err("Locked vector anchor dimensions do not match active dry take".to_owned());
         }
 
-        let rate = cur_dry.sample_rate;
-        let n = cur_dry.frames;
+        let rate = cur_basis.sample_rate;
+        let n = cur_basis.frames;
         let i0 = ((pin.start_s.min(pin.end_s).max(0.0) * f64::from(rate)).round() as usize).min(n);
         let i1 =
             ((pin.end_s.max(pin.start_s).max(0.0) * f64::from(rate)).round() as usize).clamp(i0, n);
@@ -3699,11 +3753,15 @@ impl AppSession {
                     o1.min(pin.end_s) > o0.max(pin.start_s)
                 });
 
-        let mut restored = cur_dry.samples.to_vec();
+        let mut restored = cur_basis.samples.to_vec();
         let seg_len = i1 - i0;
-        let xfade = ((0.012 * f64::from(rate)).round() as usize).min(seg_len / 3);
+        let xfade = if other_pin_overlaps_time {
+            ((0.012 * f64::from(rate)).round() as usize).min(seg_len / 3)
+        } else {
+            0
+        };
         let raw_delta: Vec<f32> = (i0..i1)
-            .map(|k| anchor.samples[k] - cur_dry.samples[k])
+            .map(|k| anchor.samples[k] - cur_basis.samples[k])
             .collect();
         let eff_delta = match (other_pin_overlaps_time, pin.min_hz, pin.max_hz) {
             (true, Some(flo), Some(fhi)) if fhi > flo => {
@@ -3724,11 +3782,11 @@ impl AppSession {
                 w *= 0.5 * (1.0 - phase.cos());
             }
             restored[i0 + local_idx] =
-                (f64::from(cur_dry.samples[i0 + local_idx]) + w * f64::from(d)) as f32;
+                (f64::from(cur_basis.samples[i0 + local_idx]) + w * f64::from(d)) as f32;
         }
 
         let cfg_digest =
-            digest::sha256(format!("delete-pin:{pin_id}:{}", cur_dry.sha256).as_bytes());
+            digest::sha256(format!("delete-pin:{pin_id}:{}", cur_basis.sha256).as_bytes());
         let id = self.allocate_artifact_id();
         let artifact = AudioArtifact::new_mono(
             id,
@@ -3739,7 +3797,7 @@ impl AppSession {
             },
             rate,
             restored,
-            Some(cur_dry.id),
+            parent_id,
             cfg_digest,
         )?;
         let arc = Arc::new(artifact);
@@ -3870,7 +3928,8 @@ impl AppSession {
                     self.unmixed_vector_basis_dry = Some(basis.clone());
                 }
                 let mut base_controls = self.hdr_solid_controls;
-                base_controls.max_waves_per_slice = base_controls.max_waves_per_slice.clamp(16, 48);
+                base_controls.max_waves_per_slice =
+                    base_controls.max_waves_per_slice.clamp(16, 400);
                 let stems =
                     crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
                         &basis.samples,
@@ -4608,9 +4667,14 @@ impl AppSession {
 
     /// Prepare a Stage 2 surgical region edit job. Strictly requires cached Stage 1/2 dry audio.
     pub fn begin_region_edit_request(&mut self) -> Result<RegionEditJobSpec, String> {
-        let dry = self.dry.clone().ok_or_else(|| {
+        let display_dry = self.dry.clone().ok_or_else(|| {
             "Regenerate Stage 1 dry audio before applying Stage 2 edits".to_owned()
         })?;
+        let basis_dry = self
+            .unmixed_vector_basis_dry
+            .clone()
+            .filter(|b| b.sample_rate == display_dry.sample_rate && b.frames == display_dry.frames)
+            .unwrap_or_else(|| display_dry.clone());
         let perf = self
             .performance
             .clone()
@@ -4640,7 +4704,7 @@ impl AppSession {
         let anchor_dry_samples = eff_action.is_anchor_locked_touchup().then(|| {
             self.locked_vector_anchor_dry
                 .as_ref()
-                .unwrap_or(&dry)
+                .unwrap_or(&basis_dry)
                 .samples
                 .clone()
         });
@@ -4652,13 +4716,13 @@ impl AppSession {
             session_id: self.session_id,
             epoch: self.epoch,
             request_seq: seq,
-            expected_parent_id: Some(dry.id),
+            expected_parent_id: Some(display_dry.id),
             config_digest: self.region_edit_config_digest(&edit),
         };
 
         Ok(RegionEditJobSpec {
             guard,
-            dry_samples: dry.samples.clone(),
+            dry_samples: basis_dry.samples.clone(),
             anchor_dry_samples,
             performance: perf_for_delta,
             source_entry: self.current_source_entry().clone(),
@@ -5162,6 +5226,7 @@ impl AppSession {
             dir.join("source.wav"),
             dir.join("dry.wav"),
             dir.join("anchor_dry.wav"),
+            dir.join("unmixed_basis_dry.wav"),
             dir.join("cues.json"),
             dir.join("instructions.json"),
             dir.join("capture.wav"),
@@ -5235,6 +5300,19 @@ impl AppSession {
             }
             _ => None,
         };
+        let unmixed_basis_for_save = match (&dry_for_save, &self.unmixed_vector_basis_dry) {
+            (Some(d), Some(b))
+                if b.sha256 != d.sha256
+                    && locked_anchor_for_save
+                        .as_ref()
+                        .is_none_or(|a| a.sha256 != b.sha256)
+                    && b.sample_rate == d.sample_rate
+                    && b.frames == d.frames =>
+            {
+                Some(b.clone())
+            }
+            _ => None,
+        };
 
         let manifest = NativeProjectManifest {
             version: 2,
@@ -5252,6 +5330,9 @@ impl AppSession {
             dry_origin: dry_for_save.as_ref().map(|d| d.origin),
             dry_pcm_sha256: dry_for_save.as_ref().map(|d| d.sha256.clone()),
             locked_anchor_dry_pcm_sha256: locked_anchor_for_save.as_ref().map(|a| a.sha256.clone()),
+            unmixed_vector_basis_dry_pcm_sha256: unmixed_basis_for_save
+                .as_ref()
+                .map(|b| b.sha256.clone()),
             dry_excerpt_span: self.dry_excerpt_span,
             dry_producing_source_id: self
                 .dry_producing_config
@@ -5277,6 +5358,7 @@ impl AppSession {
             source,
             dry: dry_for_save,
             locked_anchor_dry: locked_anchor_for_save,
+            unmixed_basis_dry: unmixed_basis_for_save,
             performance: perf_for_save,
             render_instructions: instr_for_save,
             capture: self.capture.clone(),
@@ -5416,12 +5498,30 @@ impl AppSession {
             (Some(d), None) => Some(d.clone()),
             (None, _) => None,
         };
-        let unmixed_basis_art = if validated_pins.is_empty()
-            && validated_sliders != crate::book_priors::RealtimeSliderParams::default()
-        {
-            anchor_art.clone().or_else(|| dry_art.clone())
-        } else {
-            dry_art.clone()
+        let unmixed_basis_art = match (&dry_art, loaded.unmixed_basis_dry_artifact) {
+            (Some(_), Some(basis_loaded)) => {
+                let basis_id = self.allocate_artifact_id();
+                let basis_cfg = dry_prod
+                    .as_ref()
+                    .map(|p| p.config_digest.clone())
+                    .unwrap_or_else(|| "restored-unmixed-basis".to_owned());
+                Some(Arc::new(basis_loaded.rebind_provenance(
+                    basis_id,
+                    if validated_pins.is_empty() {
+                        AudioOrigin::Stage1Dry
+                    } else {
+                        AudioOrigin::Stage2SurgicalDry
+                    },
+                    Some(src_id),
+                    basis_cfg,
+                )))
+            }
+            _ if validated_pins.is_empty()
+                && validated_sliders != crate::book_priors::RealtimeSliderParams::default() =>
+            {
+                anchor_art.clone().or_else(|| dry_art.clone())
+            }
+            _ => dry_art.clone(),
         };
 
         let restored_prior_id: &'static str = match prior_idx {
@@ -6375,5 +6475,338 @@ mod project_transaction_tests {
             .find(|h| h.0 == note_idx && h.1 == knot_idx && h.2 == is_out)
             .unwrap();
         assert!((f64::from(edited.6) - f64::from(handle_hz) * 1.10).abs() < 1.0e-3);
+    }
+
+    #[test]
+    fn touchup_and_pin_delete_after_100pct_fullness_slider_preserve_unmixed_spine_without_double_baking(
+    ) {
+        let mut session = AppSession::new(319);
+        let rate = 24_000_u32;
+        let samples: Vec<f32> = (0..12_000)
+            .map(|i| {
+                let t = i as f32 / rate as f32;
+                let env = (-1.8 * t).exp();
+                env * (0.42 * (std::f32::consts::TAU * 146.83 * t).sin()
+                    + 0.19 * (std::f32::consts::TAU * 293.66 * t).sin()
+                    + 0.09 * (std::f32::consts::TAU * 440.49 * t).sin())
+            })
+            .collect();
+        let art_id = session.allocate_artifact_id();
+        let art = AudioArtifact::new_mono(
+            art_id,
+            AudioOrigin::OriginalSource,
+            rate,
+            samples.clone(),
+            None,
+            "src-spine-isolation".to_owned(),
+        )
+        .unwrap();
+        session.load_source_artifact(
+            PathBuf::from("spine_isolation.wav"),
+            "spine_isolation.wav".to_owned(),
+            art,
+        );
+        let perf = reperform::analyze_guitar(&samples, rate).unwrap();
+        let dry_pcm = perf
+            .synthesize_dry_for_source_with_voicing(
+                session.current_source_entry(),
+                &session.voicing,
+            )
+            .unwrap();
+        let dry_req = session.begin_dry_request().unwrap();
+        session
+            .publish_dry_result(&dry_req.guard, perf, dry_pcm)
+            .unwrap();
+
+        let orig_anchor_samples = session
+            .locked_vector_anchor_dry
+            .as_ref()
+            .unwrap()
+            .samples
+            .clone();
+
+        // Push Fullness & Depth to 100% (`1.0`): displayed `dry` is mixed, while `unmixed_vector_basis_dry` stays 0% unmixed.
+        let sliders_100 = crate::book_priors::RealtimeSliderParams {
+            fullness_and_depth_0_to_1: 1.0,
+            ..Default::default()
+        };
+        let mixed_before_touchup = session
+            .set_realtime_sliders(sliders_100)
+            .expect("expected synchronous slider mix");
+        assert_ne!(
+            session.dry.as_ref().unwrap().sha256,
+            session.unmixed_vector_basis_dry.as_ref().unwrap().sha256
+        );
+        assert_eq!(
+            session.unmixed_vector_basis_dry.as_ref().unwrap().samples,
+            orig_anchor_samples
+        );
+
+        // Apply TightenTail touch-up across `[0.05, 0.15]` AFTER 100% fullness slider was active.
+        session.set_selection(Some([0.05, 0.15]));
+        session.set_marquee_hz(None);
+        session.region_edit_draft.action = RegionFixAction::TightenTail;
+        session.region_edit_draft.strength = 0.75;
+        let reg_spec = session.begin_region_edit_request().unwrap();
+        let start_sample = reg_spec.edit.start_s * f64::from(rate);
+        let end_sample = reg_spec.edit.end_s * f64::from(rate);
+        let reg_out = crate::region_edit::apply_anchor_locked_vector_touchup(
+            reg_spec.anchor_dry_samples.as_ref().unwrap(),
+            &reg_spec.dry_samples,
+            reg_spec.performance.rate(),
+            &reg_spec.edit,
+        )
+        .unwrap();
+        let s0 = reg_out.start_sample.min(start_sample.floor() as usize);
+        let s1 = reg_out.end_sample.max(end_sample.ceil() as usize);
+        session
+            .publish_region_edit_result(&reg_spec.guard, reg_out)
+            .unwrap();
+
+        let basis_after_touchup = session.unmixed_vector_basis_dry.as_ref().unwrap();
+        assert_eq!(
+            &basis_after_touchup.samples[..s0],
+            &orig_anchor_samples[..s0],
+            "samples before [0.05, 0.15] in unmixed_vector_basis_dry must stay bit-identical to unmixed Stage-1 anchor"
+        );
+        assert_eq!(
+            &basis_after_touchup.samples[s1..],
+            &orig_anchor_samples[s1..],
+            "samples after [0.05, 0.15] in unmixed_vector_basis_dry must stay bit-identical to unmixed Stage-1 anchor"
+        );
+
+        // Delete the touch-up pin and verify the entire unmixed spine returns to `< 1.0e-6` parity with `orig_anchor_samples`.
+        let pin_id = session.vector_region_pins()[0].pin_id.clone();
+        session.delete_vector_region_pin(&pin_id).unwrap();
+        assert!(session.vector_region_pins().is_empty());
+        let basis_after_delete = session.unmixed_vector_basis_dry.as_ref().unwrap();
+        assert_eq!(
+            &basis_after_delete.samples[..s0],
+            &orig_anchor_samples[..s0]
+        );
+        assert_eq!(
+            &basis_after_delete.samples[s1..],
+            &orig_anchor_samples[s1..]
+        );
+        let max_err = basis_after_delete
+            .samples
+            .iter()
+            .zip(orig_anchor_samples.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(
+            max_err < 1.0e-6,
+            "expected restored unmixed spine within 1e-6 of original Stage-1 anchor, got {max_err}"
+        );
+
+        // Re-warming stems on the restored basis must defer-mix 100% fullness ONCE (matching single-pass mix without 200% double-baking).
+        let (pre_basis, prior_id, controls) = session.prewarm_vector_stems_spec().unwrap();
+        assert_eq!(controls.max_waves_per_slice, 128);
+        let prior = crate::book_priors::lookup_book_prior(&prior_id).unwrap();
+        let warm_stems =
+            crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                &pre_basis.samples,
+                pre_basis.sample_rate,
+                prior,
+                &[],
+                &controls,
+            );
+        assert!(session.publish_prewarmed_vector_stems(
+            pre_basis.id,
+            &pre_basis.sha256,
+            Arc::new(warm_stems),
+        ));
+        let max_mix_diff = session
+            .dry
+            .as_ref()
+            .unwrap()
+            .samples
+            .iter()
+            .zip(mixed_before_touchup.samples.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(
+            max_mix_diff < 1.0e-5,
+            "expected deferred 100% mix after pin deletion to match single-pass 100% mix without double-baking, got {max_mix_diff}"
+        );
+    }
+
+    #[test]
+    fn scproj_roundtrip_preserves_unmixed_pinned_spine_and_undo_redo_across_slider_mix() {
+        let mut session = AppSession::new(401);
+        let rate = 24_000_u32;
+        let samples: Vec<f32> = (0..12_000)
+            .map(|i| {
+                let t = i as f32 / rate as f32;
+                let env = (-1.6 * t).exp();
+                env * (0.40 * (std::f32::consts::TAU * 146.83 * t).sin()
+                    + 0.18 * (std::f32::consts::TAU * 293.66 * t).sin()
+                    + 0.08 * (std::f32::consts::TAU * 440.49 * t).sin())
+            })
+            .collect();
+        let art_id = session.allocate_artifact_id();
+        let art = AudioArtifact::new_mono(
+            art_id,
+            AudioOrigin::OriginalSource,
+            rate,
+            samples.clone(),
+            None,
+            "src-scproj-unmixed".to_owned(),
+        )
+        .unwrap();
+        let tmp_root = std::env::temp_dir().join(format!(
+            "sc-scproj-unmixed-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&tmp_root).unwrap();
+        session.load_source_artifact(tmp_root.join("orig.wav"), "orig.wav".to_owned(), art);
+
+        let perf = reperform::analyze_guitar(&samples, rate).unwrap();
+        let dry_pcm = perf
+            .synthesize_dry_for_source_with_voicing(
+                session.current_source_entry(),
+                &session.voicing,
+            )
+            .unwrap();
+        let dry_req = session.begin_dry_request().unwrap();
+        let anchor_dry = session
+            .publish_dry_result(&dry_req.guard, perf, dry_pcm)
+            .unwrap();
+
+        // 1. Apply touch-up pin P1, warm stems, and scrub fullness to 100% (mixed dry != unmixed P1 basis != anchor).
+        session.set_selection(Some([0.08, 0.22]));
+        session.set_marquee_hz(Some([260.0, 1_300.0]));
+        session.region_edit_draft.action = RegionFixAction::TightenTail;
+        session.region_edit_draft.strength = 0.72;
+        let reg_spec = session.begin_region_edit_request().unwrap();
+        let reg_out = crate::region_edit::apply_anchor_locked_vector_touchup(
+            reg_spec.anchor_dry_samples.as_ref().unwrap(),
+            &reg_spec.dry_samples,
+            reg_spec.performance.rate(),
+            &reg_spec.edit,
+        )
+        .unwrap();
+        let unmixed_pinned = session
+            .publish_region_edit_result(&reg_spec.guard, reg_out)
+            .unwrap();
+
+        let (basis_art, prior_id, controls) = session.prewarm_vector_stems_spec().unwrap();
+        assert_eq!(basis_art.sha256, unmixed_pinned.sha256);
+        let prior = crate::book_priors::lookup_book_prior(&prior_id).unwrap();
+        let warm_stems =
+            crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                &basis_art.samples,
+                basis_art.sample_rate,
+                prior,
+                &[],
+                &controls,
+            );
+        let warm_stems_arc = Arc::new(warm_stems);
+        let single_pass_default_mix =
+            crate::book_priors::AcousticHdrSolidPipeline::mix_realtime_from_stems(
+                &warm_stems_arc,
+                &crate::book_priors::RealtimeSliderParams::default(),
+            );
+        assert!(session.publish_prewarmed_vector_stems(
+            basis_art.id,
+            &basis_art.sha256,
+            warm_stems_arc,
+        ));
+        let sliders_100 = crate::book_priors::RealtimeSliderParams {
+            fullness_and_depth_0_to_1: 1.0,
+            ..Default::default()
+        };
+        let mixed_pinned = session.scrub_realtime_sliders_live(sliders_100).unwrap();
+        assert!(session.commit_realtime_slider_gesture());
+        assert_ne!(mixed_pinned.sha256, unmixed_pinned.sha256);
+        assert_ne!(unmixed_pinned.sha256, anchor_dry.sha256);
+
+        // 2. Save .scproj while pin + 100% slider mix are both active; bundle must store anchor_dry.wav, unmixed_basis_dry.wav, and dry.wav.
+        let proj_dir = tmp_root.join("pinned_mixed.scproj");
+        let save_spec = session.build_project_save_spec(&proj_dir).unwrap();
+        assert_eq!(
+            save_spec.locked_anchor_dry.as_ref().unwrap().sha256,
+            anchor_dry.sha256
+        );
+        assert_eq!(
+            save_spec.unmixed_basis_dry.as_ref().unwrap().sha256,
+            unmixed_pinned.sha256
+        );
+        assert_eq!(save_spec.dry.as_ref().unwrap().sha256, mixed_pinned.sha256);
+        save_spec.write_atomic().unwrap();
+        assert!(proj_dir.join("anchor_dry.wav").is_file());
+        assert!(proj_dir.join("unmixed_basis_dry.wav").is_file());
+
+        // 3. Reload .scproj and verify resetting sliders to default recovers single-pass default mix from P1 basis without double-baking,
+        //    and multi-step undo/redo cleanly restores/re-applies pin deletion.
+        let loaded = LoadedNativeProject::read_from_dir(&proj_dir).unwrap();
+        let mut restored = AppSession::new(402);
+        restored.apply_loaded_project(loaded).unwrap();
+        assert_eq!(
+            restored.locked_vector_anchor_dry.as_ref().unwrap().sha256,
+            anchor_dry.sha256
+        );
+        assert_eq!(restored.dry.as_ref().unwrap().sha256, mixed_pinned.sha256);
+
+        let (pre_basis, r_prior_id, r_ctrl) = restored.prewarm_vector_stems_spec().unwrap();
+        assert_eq!(
+            pre_basis.sha256, unmixed_pinned.sha256,
+            "prewarm after reload must read unmixed P1 basis rather than mixed dry.wav"
+        );
+        let r_prior = crate::book_priors::lookup_book_prior(&r_prior_id).unwrap();
+        let r_stems =
+            crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                &pre_basis.samples,
+                pre_basis.sample_rate,
+                r_prior,
+                &[],
+                &r_ctrl,
+            );
+        assert!(restored.publish_prewarmed_vector_stems(
+            pre_basis.id,
+            &pre_basis.sha256,
+            Arc::new(r_stems),
+        ));
+
+        let reset_sliders = crate::book_priors::RealtimeSliderParams::default();
+        let reset_mix = restored.set_realtime_sliders(reset_sliders).unwrap();
+        let max_default_err = reset_mix
+            .samples
+            .iter()
+            .zip(single_pass_default_mix.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(
+            max_default_err < 1.0e-5,
+            "expected resetting sliders to default after reload to match single-pass P1 mix without double-baking, got {max_default_err}"
+        );
+
+        let pin_id = restored.vector_region_pins()[0].pin_id.clone();
+        let after_del = restored.delete_vector_region_pin(&pin_id).unwrap();
+        assert!(restored.vector_region_pins().is_empty());
+        let max_anchor_err = after_del
+            .samples
+            .iter()
+            .zip(anchor_dry.samples.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(max_anchor_err < 1.0e-6);
+
+        // Undo pin deletion + slider reset back to restored state, then Redo forward.
+        assert!(restored.undo());
+        assert_eq!(restored.vector_region_pins().len(), 1);
+        assert_eq!(restored.dry.as_ref().unwrap().sha256, reset_mix.sha256);
+        assert!(restored.undo());
+        assert_eq!(restored.dry.as_ref().unwrap().sha256, mixed_pinned.sha256);
+        assert!((restored.realtime_sliders().fullness_and_depth_0_to_1 - 1.0).abs() < 1.0e-12);
+        assert!(restored.redo());
+        assert!(restored.redo());
+        assert!(restored.vector_region_pins().is_empty());
+
+        let _ = std::fs::remove_dir_all(&tmp_root);
     }
 }

@@ -838,7 +838,7 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
             }
             let prior = crate::book_priors::lookup_book_prior(&prior_id)
                 .unwrap_or(&crate::book_priors::CATALOG_204[0]);
-            controls.max_waves_per_slice = controls.max_waves_per_slice.clamp(16, 48);
+            controls.max_waves_per_slice = controls.max_waves_per_slice.clamp(16, 400);
             let stems =
                 crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
                     &basis_artifact.samples,
