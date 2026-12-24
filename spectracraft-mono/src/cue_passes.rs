@@ -64,7 +64,14 @@ fn invert(z: &[Vec<Complex<f64>>], samples: usize) -> Vec<f64> {
         }
     }
     (0..samples)
-        .map(|i| y[i + WIN / 2] / den[i + WIN / 2].max(1e-10))
+        .map(|i| {
+            let v = y[i + WIN / 2] / den[i + WIN / 2].max(1e-10);
+            if v.is_finite() && v.abs() >= 1.0e-18 {
+                v
+            } else {
+                0.0
+            }
+        })
         .collect()
 }
 fn reflect(i: isize, n: usize) -> usize {
@@ -229,6 +236,11 @@ pub fn render(p: &Packet) -> Result<[Vec<f64>; 4]> {
         || p.samples > 480000
         || p.magnitudes.len() != frames
         || p.piles.len() != frames
+        || p.pitch.len() != frames
+        || p.voiced.len() != frames
+        || p.pitch
+            .iter()
+            .any(|v| !v.is_finite() || !(20. ..24_000.).contains(v))
         || p.magnitudes
             .iter()
             .any(|r| r.len() != 1025 || r.iter().any(|v| !v.is_finite() || !(0. ..=4.).contains(v)))
@@ -332,5 +344,62 @@ mod tests {
         let y = render(&p).unwrap();
         assert_ne!(y[0], x.iter().map(|v| *v as f64).collect::<Vec<_>>());
         assert!(y.iter().flatten().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn cue_passes_rejects_poison_micro_buffers_and_flushes_silence_tail() {
+        // Empty, out-of-domain rate, and NaN/Inf inputs fail cleanly without panic.
+        assert!(analyze(&[], 48_000).is_err());
+        assert!(analyze(&[0.1; 64], 0).is_err());
+        assert!(analyze(&[0.1; 64], 8_000).is_err());
+        assert!(analyze(&[0.1; 64], 384_000).is_err());
+        assert!(analyze(&[0.1, f32::NAN, 0.1], 48_000).is_err());
+        assert!(analyze(&[0.1, f32::INFINITY, 0.1], 48_000).is_err());
+
+        // 1-sample and 511-sample micro-buffers analyze, round-trip JSON, and render cleanly.
+        for len in [1_usize, 511_usize] {
+            let micro: Vec<f32> = (0..len)
+                .map(|i| 0.2 * (std::f64::consts::TAU * 220.0 * i as f64 / 48_000.0).sin() as f32)
+                .collect();
+            let pkt = analyze(&micro, 48_000).unwrap();
+            let json = serde_json::to_vec(&pkt).unwrap();
+            let restored: Packet = serde_json::from_slice(&json).unwrap();
+            let stems = render(&restored).unwrap();
+            for s in &stems {
+                assert_eq!(s.len(), len);
+                assert!(s.iter().all(|v| v.is_finite()));
+            }
+        }
+
+        // Poisoned deserialized Packet pitch or mismatched voiced length must be rejected by render().
+        let base = analyze(&[0.15_f32; 256], 48_000).unwrap();
+        let mut bad_pitch =
+            serde_json::from_slice::<Packet>(&serde_json::to_vec(&base).unwrap()).unwrap();
+        bad_pitch.pitch[0] = f64::NAN;
+        assert!(render(&bad_pitch).is_err());
+
+        let mut bad_voiced =
+            serde_json::from_slice::<Packet>(&serde_json::to_vec(&base).unwrap()).unwrap();
+        bad_voiced.voiced.pop();
+        assert!(render(&bad_voiced).is_err());
+
+        // Active burst followed by >10,000 samples of silence emits zero IEEE-754 f64 or f32 subnormals.
+        let mut burst_then_silence = vec![0.0_f32; 16_000];
+        for (i, slot) in burst_then_silence.iter_mut().take(3_000).enumerate() {
+            *slot = 0.25 * (std::f64::consts::TAU * 220.0 * i as f64 / 48_000.0).sin() as f32;
+        }
+        let pkt = analyze(&burst_then_silence, 48_000).unwrap();
+        let stems = render(&pkt).unwrap();
+        for s in &stems {
+            for &v in &s[6_000..] {
+                assert!(v.is_finite());
+                assert!(!v.is_subnormal(), "unexpected f64 subnormal {v:e}");
+                assert!(
+                    !(v as f32).is_subnormal(),
+                    "unexpected f32 subnormal {:e}",
+                    v as f32
+                );
+            }
+        }
     }
 }

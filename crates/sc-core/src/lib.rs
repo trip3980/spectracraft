@@ -10,7 +10,7 @@ pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[inline]
 pub fn valid_rate(rate: u32) -> bool {
-    (8_000..=96_000).contains(&rate)
+    (8_000..=384_000).contains(&rate)
 }
 
 /// Cooperative cancellation token passed into cancellable DSP and analysis jobs.
@@ -178,30 +178,35 @@ pub mod attack_guard {
         Ok(out)
     }
 
-    fn validate(input: &[f32], events: &[AttackEvidence]) -> Result<()> {
+    pub fn validate_for_len(samples: usize, events: &[AttackEvidence]) -> Result<()> {
         let h = events.first().map(|ev| ev.samples_per_block);
-        if input.iter().any(|v| !v.is_finite())
-            || events.iter().any(|ev| {
-                let b = ev.samples_per_block;
-                !(8..=96).contains(&b)
-                    || Some(b) != h
-                    || ev.start_sample > input.len()
-                    || !ev.start_sample.is_multiple_of(b)
-                    || ev.pre_rms.len() != 20
-                    || ev.pre_rms.len() * b > ev.start_sample
-                    || ev.entry_rms.len() > 48
-                    || !ev.peak_rms.is_finite()
-                    || ev.peak_rms < 0.
-                    || ev
-                        .pre_rms
-                        .iter()
-                        .chain(&ev.entry_rms)
-                        .any(|v| !v.is_finite() || *v < 0.)
-            })
-        {
+        if events.iter().any(|ev| {
+            let b = ev.samples_per_block;
+            !(8..=384).contains(&b)
+                || Some(b) != h
+                || ev.start_sample > samples
+                || !ev.start_sample.is_multiple_of(b)
+                || ev.pre_rms.len() != 20
+                || ev.pre_rms.len() * b > ev.start_sample
+                || ev.entry_rms.len() > 48
+                || !ev.peak_rms.is_finite()
+                || ev.peak_rms < 0.
+                || ev
+                    .pre_rms
+                    .iter()
+                    .chain(&ev.entry_rms)
+                    .any(|v| !v.is_finite() || *v < 0.)
+        }) {
             return Err("Invalid quiet-attack evidence".into());
         }
         Ok(())
+    }
+
+    fn validate(input: &[f32], events: &[AttackEvidence]) -> Result<()> {
+        if input.iter().any(|v| !v.is_finite()) {
+            return Err("Invalid quiet-attack evidence".into());
+        }
+        validate_for_len(input.len(), events)
     }
 
     /// Unity-bounded pre-attack gain curve shared across all synthesized layers.
@@ -497,5 +502,25 @@ mod tests {
         assert!(gain[4200] < 0.001);
         assert!(gain[4800..9600].iter().all(|&g| g == 1.));
         assert!(gain.iter().all(|&g| (0. ..=1.).contains(&g)));
+    }
+
+    #[test]
+    fn attack_guard_supports_8k_to_384k_and_validates_event_bounds() {
+        for rate in [8_000_u32, 384_000_u32] {
+            let n = (rate as usize) / 10; // 100 ms => 100 blocks >= 48
+            let mut reference = vec![0.0_f32; n];
+            let onset = (rate as usize) / 25; // 40 ms
+            let end = (rate as usize) / 14;
+            reference[onset..end].fill(0.25);
+            let ev = attack_guard::measure_quiet_attacks(&reference, rate).unwrap();
+            assert!(
+                !ev.is_empty(),
+                "expected quiet attack detection at {rate} Hz"
+            );
+            attack_guard::validate_for_len(n, &ev).unwrap();
+            assert!(attack_guard::validate_for_len(onset - 1, &ev).is_err());
+        }
+        assert!(attack_guard::measure_quiet_attacks(&[0.0; 64], 0).is_err());
+        assert!(attack_guard::measure_quiet_attacks(&[0.0; 64], 384_001).is_err());
     }
 }

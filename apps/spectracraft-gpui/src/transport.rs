@@ -6,6 +6,8 @@
 //! Handles unavailable OS audio output devices honestly without panicking so headless
 //! environments and CI runs remain deterministic.
 
+#![forbid(unsafe_code)]
+
 use spectracraft_mono::app_session::{ArtifactId, AudioArtifact};
 use spectracraft_mono::book_priors::CachedHdrVectorStems;
 use spectracraft_mono::platform::{AtomicRealtimeSliderBus, AudioPlayback};
@@ -130,7 +132,11 @@ impl TransportController {
                 if let Some(done) = self.active.take() {
                     let final_pos = done.stop(safe_dur);
                     if let Some(saved) = self.saved_full_take_cursor_secs.take() {
-                        self.cursor_secs = saved.clamp(0.0, safe_dur);
+                        self.cursor_secs = if saved.is_finite() {
+                            saved.clamp(0.0, safe_dur)
+                        } else {
+                            0.0
+                        };
                     } else {
                         self.cursor_secs = if final_pos.is_finite() {
                             final_pos.clamp(0.0, safe_dur)
@@ -147,6 +153,12 @@ impl TransportController {
                     self.cursor_secs = pos.clamp(0.0, safe_dur);
                 }
             }
+        } else {
+            self.cursor_secs = if self.cursor_secs.is_finite() {
+                self.cursor_secs.clamp(0.0, safe_dur)
+            } else {
+                0.0
+            };
         }
         self.cursor_secs
     }
@@ -175,15 +187,21 @@ impl TransportController {
     /// Stop active audio playback and retain the authoritative stop position
     /// (or restore the full-take cursor if stopping a bounded note/region audition).
     pub fn stop(&mut self) -> f64 {
+        let sanitize = |v: f64| {
+            if v.is_finite() && v >= 0.0 { v } else { 0.0 }
+        };
+        let fallback = sanitize(self.cursor_secs);
         if let Some(play) = self.active.take() {
-            let pos = play.stop(self.cursor_secs);
+            let pos = play.stop(fallback);
             if let Some(saved) = self.saved_full_take_cursor_secs.take() {
-                self.cursor_secs = saved;
+                self.cursor_secs = sanitize(saved);
             } else {
-                self.cursor_secs = pos;
+                self.cursor_secs = sanitize(pos);
             }
         } else if let Some(saved) = self.saved_full_take_cursor_secs.take() {
-            self.cursor_secs = saved;
+            self.cursor_secs = sanitize(saved);
+        } else {
+            self.cursor_secs = fallback;
         }
         self.active_artifact_id = None;
         self.active_live_stem_basis_id = None;
@@ -254,12 +272,18 @@ impl TransportController {
     ) -> Result<(), String> {
         self.saved_full_take_cursor_secs = None;
         self.stop();
-        let rate = artifact.sample_rate;
+        let rate = artifact.sample_rate.clamp(8_000, 384_000);
         let duration = artifact.duration_s();
         let (start_s, end_opt) = resolve_playback_window(duration, self.cursor_secs, selection);
         let start_sample = ((start_s * f64::from(rate)).round() as usize).min(artifact.frames);
-        let end_sample =
-            end_opt.map(|e| ((e * f64::from(rate)).round() as usize).min(artifact.frames));
+        let end_sample = end_opt.map(|e| {
+            let raw = ((e * f64::from(rate)).round() as usize).min(artifact.frames);
+            if start_sample < artifact.frames {
+                raw.max(start_sample + 1).min(artifact.frames)
+            } else {
+                raw
+            }
+        });
 
         let playback =
             Self::start_stream_guarded(rate, &artifact.samples, start_sample, end_sample, start_s)?;
@@ -286,12 +310,18 @@ impl TransportController {
         }
         self.saved_full_take_cursor_secs = None;
         self.stop();
-        let rate = artifact.sample_rate;
+        let rate = artifact.sample_rate.clamp(8_000, 384_000);
         let duration = artifact.duration_s();
         let (start_s, end_opt) = resolve_playback_window(duration, self.cursor_secs, selection);
         let start_sample = ((start_s * f64::from(rate)).round() as usize).min(artifact.frames);
-        let end_sample =
-            end_opt.map(|e| ((e * f64::from(rate)).round() as usize).min(artifact.frames));
+        let end_sample = end_opt.map(|e| {
+            let raw = ((e * f64::from(rate)).round() as usize).min(artifact.frames);
+            if start_sample < artifact.frames {
+                raw.max(start_sample + 1).min(artifact.frames)
+            } else {
+                raw
+            }
+        });
 
         let playback =
             Self::start_live_stems_guarded(stems, bus, start_sample, end_sample, start_s)?;
@@ -309,20 +339,30 @@ impl TransportController {
         artifact: &Arc<AudioArtifact>,
         span_s: [f64; 2],
     ) -> Result<(), String> {
-        let prior_cursor = self.saved_full_take_cursor_secs.unwrap_or(self.cursor_secs);
+        let duration = artifact.duration_s();
+        let safe_dur = if duration.is_finite() && duration > 0.0 {
+            duration
+        } else {
+            0.0
+        };
+        let raw_prior = self.saved_full_take_cursor_secs.unwrap_or(self.cursor_secs);
+        let prior_cursor = if raw_prior.is_finite() {
+            raw_prior.clamp(0.0, safe_dur)
+        } else {
+            0.0
+        };
         if let Some(play) = self.active.take() {
             let _ = play.stop(prior_cursor);
         }
         self.active_artifact_id = None;
         self.active_live_stem_basis_id = None;
 
-        let duration = artifact.duration_s();
-        if !span_s[0].is_finite() || !span_s[1].is_finite() || duration <= 0.0 {
+        if !span_s[0].is_finite() || !span_s[1].is_finite() || safe_dur <= 0.0 {
             self.cursor_secs = prior_cursor;
             return Err("Invalid audition time span".to_owned());
         }
-        let lo = span_s[0].min(span_s[1]).clamp(0.0, duration);
-        let hi = span_s[0].max(span_s[1]).clamp(lo, duration);
+        let lo = span_s[0].min(span_s[1]).clamp(0.0, safe_dur);
+        let hi = span_s[0].max(span_s[1]).clamp(lo, safe_dur);
         if hi <= lo + 0.005 {
             self.cursor_secs = prior_cursor;
             return Err("Audition span is shorter than 5 ms or outside take bounds".to_owned());
@@ -330,9 +370,11 @@ impl TransportController {
         self.last_audition_request = Some((artifact.id, [lo, hi]));
         self.saved_full_take_cursor_secs = Some(prior_cursor);
 
-        let rate = artifact.sample_rate;
+        let rate = artifact.sample_rate.clamp(8_000, 384_000);
         let start_sample = ((lo * f64::from(rate)).round() as usize).min(artifact.frames);
-        let end_sample = ((hi * f64::from(rate)).round() as usize).min(artifact.frames);
+        let end_sample = ((hi * f64::from(rate)).round() as usize)
+            .max(start_sample.saturating_add(1))
+            .min(artifact.frames);
 
         match Self::start_stream_guarded(
             rate,
@@ -480,6 +522,69 @@ mod tests {
             assert!((restored - 1.37).abs() < 1e-9);
         } else {
             assert!((tc.cursor_secs() - 1.37).abs() < 1e-9);
+        }
+    }
+
+    #[test]
+    fn seam09_transport_handles_8k_to_384k_micro_buffers_nan_poison_and_reconcile() {
+        // Non-finite durations, cursors, and selections resolve deterministically without NaN.
+        let (s_nan, e_nan) =
+            resolve_playback_window(f64::NAN, f64::INFINITY, Some([f64::NAN, 1.0]));
+        assert_eq!((s_nan, e_nan), (0.0, None));
+        let (s_inf, e_inf) = resolve_playback_window(f64::INFINITY, -5.0, Some([-2.0, 10.0]));
+        assert_eq!((s_inf, e_inf), (0.0, None));
+
+        let mut tc = TransportController::default();
+        tc.seek(f64::NAN, f64::INFINITY);
+        assert_eq!(tc.cursor_secs(), 0.0);
+
+        // Seeking on a longer take then querying position_secs on a shorter take or micro-buffer clamps cursor.
+        tc.seek(42.0, 60.0);
+        assert!((tc.position_secs(2.5) - 2.5).abs() < 1.0e-12);
+        assert!((tc.cursor_secs() - 2.5).abs() < 1.0e-12);
+
+        // Poisoned internal cursor heals cleanly across stop(), position_secs(), and failed audition_span().
+        tc.cursor_secs = f64::NAN;
+        assert_eq!(tc.stop(), 0.0);
+        assert_eq!(tc.cursor_secs(), 0.0);
+
+        for rate in [8_000_u32, 48_000, 96_000, 384_000] {
+            for len in [1_usize, 7, 255] {
+                let id = u64::from(rate) + len as u64;
+                let art = Arc::new(if rate <= 96_000 {
+                    AudioArtifact::new_mono(
+                        id,
+                        AudioOrigin::Stage1Dry,
+                        rate,
+                        vec![0.02_f32; len],
+                        None,
+                        "micro".into(),
+                    )
+                    .unwrap()
+                } else {
+                    AudioArtifact {
+                        id,
+                        origin: AudioOrigin::Stage1Dry,
+                        sample_rate: rate,
+                        channels: 1,
+                        frames: len,
+                        sha256: "micro-384k".into(),
+                        parent_id: None,
+                        config_digest: "micro".into(),
+                        samples: Arc::from(vec![0.02_f32; len]),
+                    }
+                });
+                tc.cursor_secs = f64::NAN;
+                assert!(tc.audition_span(&art, [f64::NAN, 0.5]).is_err());
+                assert!(tc.cursor_secs().is_finite() && tc.cursor_secs() == 0.0);
+
+                let _ = tc.toggle(Some(&art), Some([0.0, art.duration_s()]));
+                let pos = tc.position_secs(art.duration_s());
+                assert!(pos.is_finite() && (0.0..=art.duration_s()).contains(&pos));
+                let stopped = tc.stop();
+                assert!(stopped.is_finite() && stopped >= 0.0);
+                assert!(!tc.reconcile_displayed_artifact(Some(art.id)));
+            }
         }
     }
 }

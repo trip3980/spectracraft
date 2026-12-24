@@ -1,6 +1,6 @@
 # From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids: Causal Instrument Physics, Cross-Domain Operators, and Real-Time Sound Grading
 
-**Unified Technical White Paper (Merging Volumes I & II, Laws 1–30)**  
+**Unified Technical White Paper (Merging Volumes I & II, Laws 1–30, and Volume III, Laws 31–34)**  
 **Authors**: Robert Malcolm Sawin III & SpectraCraft Engineering Contributors  
 **Date**: December 2026  
 **Architecture**: 100% Pure Safe Rust (`spectracraft-mono` & `apps/spectracraft-gpui`, `#![forbid(unsafe_code)]`, zero Python runtime dependencies, zero external neural weights)  
@@ -40,6 +40,7 @@ Rigorous engineering requires separating classical acoustic foundations from cro
 | **Multi-Exposure HDR Peeling & Bezier Strokes** (Laws 25–26) | Högbom CLEAN [20]; Mallat–Zhang MP & Pati OMP [21, 22]; Breiman Non-Negative Garrote [23]; Fritsch–Carlson monotone cubics [24]. | Multi-exposure HDR radiance recovery & certainty fusion [25, 26, 27] + dual-ADC latitude concepts [28] + 2-D vector pen-tool Bezier handles. | Post-capture single-file 3-exposure residual HDR peeling via exact $O(L\log L)$ phase-centered `rustfft` Gabor projection ($10^{-15}$ precision, Law 25); Newton–bisection $x(u)=t$ Bezier inversion with vibrato-separated time elasticity (Law 26). |
 | **4th-Order Healing & B-Rep Solids** (Laws 27, 30) | Consistent audio inpainting [31]; Fletcher dispersion, Traube pluck comb, and Woodhouse viscoelastic priors. | Poisson & 4th-order Biharmonic image healing [29, 30]; Screened Poisson & Winding Numbers [32, 33]; CAD B-Rep solidification [34, 35]. | Rosetta-Stone physics-guided 4th-order screened biharmonic ODE; closed-loop idempotent B-Rep projection $\Pi_{\mathcal{M}}$ ($0.99981$ corr, Law 27); anchor-locked multi-pass zero-blur healing ($\mathcal{B}_{\mu,\lambda_k}(\mathcal{A}^{(0)})$, Law 30). |
 | **Cinema Zone Grading & Live Stem Bus** (Laws 28–29) | Weinreich coupled strings [6]; Conklin $2f_0$ tension coupling [7]; Sherman–Morrison rank-1 solve; passive Hamiltonian schemes [11, 12]. | Blackmagic DaVinci Intermediate log curve [36]; Farbman WLS edge-preserving base/detail split [37]; Hable filmic shoulder [38]; ArtCraft 3-pane UI [39, 40]. | $\ge 3.5$-semitone open-string spacing + passive Hamiltonian performer palm-mute velocity damper ($\sim 85\text{ ms}$ choke, Law 28); pre-split 6-stem lock-free atomic bus anchored to $750\text{--}2{,}400\text{ Hz}$ ear-midrange parity (Law 29). |
+| **WAV-Free `.scvec v2`, Rosetta v2 & `MirrorReceiptV2`** (Laws 31–34) | Coltman/Verge flute jet & bore physics [41, 42]; Chafe pulsed bow noise [43]; Steffen monotone cubics [44]; Arfib Chebyshev waveshaping [45]; Harris $-92\text{ dB}$ window [46]; $\log_2 e$ PSD median factor [47]; FSST2 [48, 49] & $W_2$ displacement [50]; PEAQ/ViSQOL background [51, 52]. | 2-D vector `Smooth`/`Corner` Bézier knots on $56{,}448{,}000\text{ Hz}$ exact studio-rate integer ticks; self-auditing receipt invariants adapted into reference-free acoustic QA. | Dual-window ($23.2\text{ ms}$ Hann + $46.4\text{ ms}$ $-92\text{ dB}$ Harris $\pm 250\text{ Hz}$-excised valley) `.scvec v2` codec; 204-prior `RosettaAcousticContract` Chebyshev vs. 32-frame rotor dispatch & $\sqrt{\pi f_c/(2Qf_s)}$ bore normalization; WAV-free $72$-byte `MirrorReceiptV2` & cutoff-aware `PerceptualAcousticSanityAuditor`. |
 
 ### Why Cross-Domain Operators Require Non-Trivial Acoustic Reformulation
 
@@ -155,9 +156,33 @@ Farbman edge-preserving decomposition [37] protects millisecond pluck transients
 
 $$y[n] = \mathcal{C}_{0.80,0.94}\!\Big(\Gamma_{\mathrm{mid}}(s_{\mathrm{full}})\big[s_{\mathrm{dry}}[n] + (1 - s_{\mathrm{clean}})s_{\mathrm{halo}}[n] + g_{\mathrm{pluck}}(s_{\mathrm{pluck}})s_{\mathrm{pluck}}[n] + s_{\mathrm{full}}^{0.82}s_{\mathrm{wood100}}[n] + s_{\mathrm{full}}^{1.15}s_{\mathrm{stage100}}[n]\big]\Big)$$
 
-## 8. Candid Process Learnings: Twelve Negative Results and Falsifications
+## 7B. WAV-Free `.scvec v2` Adaptive Psychoacoustic Splines, Rosetta Stone v2 Multi-Family Dispersion Routing, and Reference-Free `MirrorReceiptV2` Auditing (Laws 31–34)
 
-*(Companion PDF Figure 5: `fig5_empirical_ablations.png` — Empirical Falsifications Across Studies 6–8.)*
+### Law 31 — `56,448,000 Hz` Master Integer Tick Grid & M. Steffen Monotone Cubic Bézier Curves
+
+To eliminate PCM intermediate storage while supporting sample-accurate re-clocking across every archival, broadcast, and DXD rate $f_s \in \{8{,}000,\, 16{,}000,\, 22{,}050,\, 24{,}000,\, 32{,}000,\, 44{,}100,\, 48{,}000,\, 88{,}200,\, 96{,}000,\, 176{,}400,\, 192{,}000,\, 352{,}800,\, 384{,}000\}\text{ Hz}$, `.scvec v2` (`SCV2`) anchors every spline knot onto $F_{\mathrm{tick}} = 56{,}448{,}000\text{ Hz} = 2^{10}\cdot 3^2\cdot 5^3\cdot 7^2$, yielding exact integer tick strides $\Delta\tau(f_s) = F_{\mathrm{tick}}/f_s \in \mathbb{N}$ ($7{,}056$ down to $147$ ticks). Interior `Smooth` knots obey M. Steffen's monotone derivative bound [44] ($m_i^{\mathrm{smooth}} = 0$ if $s_{i-1}s_i \le 0$, else $\operatorname{sgn}(p_i)\min(|p_i|, 2\min(|s_{i-1}|, |s_i|))$), guaranteeing zero overshoot into $-120\text{ dBFS}$ floors while `Corner` knots preserve sharp attack/release slopes under Zwicker simultaneous-masking knot thinning ($\tau_h \in [0.40, 4.20]\text{ dB}$, $\tau_{f_0} = 0.55\text{ cents}$) [15].
+
+### Law 32 — Dual-Window Sidelobe-Immune Valley Decomposition & `Corner` Micro-Transient Atoms
+
+Single-window Hann spectral modeling leaks $-31\text{ dB}$ harmonic sidelobes into adjacent inter-harmonic valleys, tricking stochastic noise estimators into synthesizing continuous broadband `"ocean surf"`. Law 32 pairs a fast $23.2\text{ ms}$ Hann ridge window ($H_1 \dots H_K$) with a simultaneous $46.4\text{ ms}$ 4-term Blackman–Harris ($-92\text{ dB}$ sidelobe) valley window [46], excising $\pm 250\text{ Hz}$ guard bands around active partials $r_k f_0$ and scaling the surviving valley median by the unbiased exponential-distribution median-to-mean constant $\log_2 e = 1/\ln 2 \approx 1.44269504$ [47]:
+
+$$\hat{A}_{\mathrm{valley},b} = \sqrt{\left(\log_2 e\right)\cdot \operatorname{median}_{k \in \mathcal{V}_b}\!\left(\frac{2\big|X_{\mathrm{BH}}[k]\big|^2}{N_{\mathrm{deep}}\sum_n w_{\mathrm{BH}}^2[n]}\right)\cdot \frac{f_{\mathrm{hi},b} - f_{\mathrm{lo},b}}{\Delta f_{\mathrm{deep}}}}$$
+
+Sub-$25\text{ ms}$ onset chiff, bow-bite, and plectrum clicks inside family window $T_{\mathrm{onset}}$ are preserved separately as raised-cosine bandpass `ScvecTransientAtom` bursts.
+
+### Law 33 — Rosetta v2 Dispersion-Branched Synthesis, Analytical Bore Normalization & Cycle-Locked Turbulence
+
+Each of the $204$ physical priors in `CATALOG_204` projects onto a unified `RosettaAcousticContract` governing out-gest synthesis:
+1. **Integer Chebyshev vs. Inharmonic Complex Rotors**: Strictly integer-harmonic bores and voices ($r_k = k$, $B_{\mathrm{stiff}} = 0$) execute Daniel Arfib's three-term Chebyshev recurrence $S_m = 2\cos\theta\,S_{m-1} - S_{m-2}$ [45]; dispersive instruments (`ScaleMappedPiano` / `StiffStringFletcher(B)` $r_k = k\sqrt{1+Bk^2}$ [4], `CantileverTineOrReed` $1:6.2669:17.5475$, `UndercutArchBar`, `AirLoadedKettleMembrane`, `CarillonBellShell`) dispatch automatically to 32-frame unit-circle-re-anchored block complex rotors $z_k[n+1] = z_k[n]e^{i 2\pi r_k \bar{f}_0/f_s}$.
+2. **Analytical High-$Q$ Sub-Fundamental Normalization & Unit-RMS Phase-Gated Noise**: Open-pipe embouchure air modes ($Q_{\mathrm{sub}} = 26$ [41]) and wooden body cavities ($Q_{\mathrm{sub}} = 0.72$) normalize white excitation by $\mathrm{RMS}_{\mathrm{analytic}} = \sqrt{\pi f_c / (2 Q_{\mathrm{sub}} f_s)}$, while 8th-order (`-24 dB/oct` HP + `-24 dB/oct` LP) Butterworth valley bands multiply unit-RMS cycle-locked jet/glottal ($g_{\mathrm{aero}}(\theta) = (d_0 + d_1\cos\theta)/\sqrt{d_0^2 + \tfrac{1}{2}d_1^2}$ [42]) or bow-slip ($g_{\mathrm{bow}}(\theta) = c_\alpha((1+\cos\theta)/2)^\alpha$ [43]) gates and clamp below $L_{H_1}(t) - \Delta L_{\mathrm{rel}}$ during release tails.
+
+### Law 34 — Reference-Free `MirrorReceiptV2`, Cutoff-Aware `PerceptualAcousticSanityAuditor` & FSST2-$W_2$ Healing
+
+Unlike full-reference `PEAQ` [51] or `ViSQOLAudio` [52], `.scvec v2` embeds a $72$-byte self-verifying `MirrorReceiptV2` auditing rendered audio $\hat{y}[n]$ without any reference WAV: rejecting inter-harmonic valley excess $> +2.2\text{ dB}$ ($> +1.2\text{ dB}$ on strings/pianos) across five $16{,}384$-pt Blackman zones, release-tail $> 4\text{ kHz}$ squeals, $> 1.8\text{ dB}$ loudness drift, and `< 55%` `3–9 Hz` `H3` vibrato modulation retention. In parallel, `PerceptualAcousticSanityAuditor` enforces Stage-4 headless perceptual gates on real-recording repair (`Fsst2ChirpletExtractor` [48, 49] + `RealRecordingWassersteinHealer` 1-D $W_2$ displacement [50] + `PassiveSoundboardBodyCoupler`), blocking upward `"boing"` centroid heating ($\dot{C}_{\mathrm{spec}} > 320\text{ Hz/s}$), exterior sample drift, boundary clicks, and mid-register single-sine collapse while scaling upper-harmonic expectations smoothly down near $f_{\mathrm{cutoff}}$ so $C_7/C_8$ piano and $1\text{ kHz}$ flute-organ notes pass cleanly.
+
+## 8. Candid Process Learnings: Fifteen Negative Results and Falsifications
+
+*(Companion PDF Figure 5: `fig5_empirical_ablations.png` — Empirical Falsifications Across Studies 6–14.)*
 
 | Hypothesis / Baseline | Observed Failure Mode & Mechanism | Closed-Form Causal Fix | Measured Delta |
 | :--- | :--- | :--- | :--- |
@@ -173,8 +198,11 @@ $$y[n] = \mathcal{C}_{0.80,0.94}\!\Big(\Gamma_{\mathrm{mid}}(s_{\mathrm{full}})\
 | 10. Explicit Euler bridge & unregularized damping | Explicit Euler coupled bridge exploded $120/120$ times; unregularized $m^{1.65}$ fit blew up to $117.34\text{ dB}$ on 14/16 band loss. | Implicit-trapezoidal Sherman–Morrison (Law 7) + convex-hull leverage gate (Law 10). | $\mathbf{0/120}$ blowups, $15.77\text{ dB}$ |
 | 11. Unconstrained sympathetic strings (blind listen) | $\mathrm{F\#3/G3}$ half-step caused $6.4\text{ Hz}$ Weinreich beat; virtual strings rang $1.5\text{ s}$ past guitarist's $7.88\text{ s}$ real palm mute. | $\ge 3.5$-semitone open-string spacing + passive Hamiltonian palm-mute damper (Law 28). | $\mathbf{\sim 85\text{ ms}}$ choke to $-240\text{ dB}$ |
 | 12. Recursive brush, $48$-wave cap & mutable spine | 5-pass raster brush blurs by $5\sigma^2$; $48$-wave cap starves 6-string chords; mutating displayed dry double-bakes slider EQ. | Immutable Stage-1 `unmixed_vector_basis_dry` ($\mathcal{A}^{(0)}$) + `rustfft` $K_{\max}=400$ peeler (Laws 25, 30). | $1.0\times$ crisp, bit-exact undo |
+| 13. Synthetic cosine/SAV "guitar" & jaw-harp active boost | Synthetic harmonic sweeps pass L2 SNR yet sound like electronic jaw-harps (`+450 Hz/s` upward `"boing"`) or collapse to dead single sines. | Stage-4 `PerceptualAcousticSanityAuditor` ($\dot{C}_{\mathrm{spec}} \le 320\text{ Hz/s}$, cutoff-aware $\rho_{>2.5 f_0}$) + passive TPT `PassiveSoundboardBodyCoupler` (Law 34). | $100\%$ jaw-harp/sine traps rejected |
+| 14. Single-window Hann valley noise & unnormalized $Q=26$ bore | Hann $-31\text{ dB}$ sidelobes flood flute valleys with $+16\text{ dB}$ `"ocean surf"`; unnormalized $Q=26$ bore filter inflates sub-noise $+14\text{ dB}$ & tail squeals. | Dual-window $46.4\text{ ms}$ $-92\text{ dB}$ Harris $\pm 250\text{ Hz}$-notched $\log_2 e$ valley estimator + $\sqrt{\pi f_c/(2 Q f_s)}$ norm + release clamp (Laws 32–33). | Valley excess $\le \mathbf{+2.2\text{ dB}}$, $0$ squeal |
+| 15. Integer Chebyshev recurrence on stiff piano & tines | Forcing $S_m = 2\cos\theta\,S_{m-1} - S_{m-2}$ onto Steinway ($B > 0$) or Rhodes tines ($1:6.27:17.55$) erases stretched octave shimmer and bell clang. | `RosettaAcousticContract` dispatches integer bores to Chebyshev and dispersive priors ($B > 0$ / non-integer modes) to 32-frame re-anchored complex rotors (Law 33). | **$204/204$** priors exact dispersion |
 
-## 9. Consolidated Empirical Benchmark Ledger (Studies 1–12)
+## 9. Consolidated Empirical Benchmark Ledger (Studies 1–14)
 
 | Benchmark / Study | Dataset / Corpus | Primary SpectraCraft Metric | Comparator / Baseline |
 | :--- | :--- | :--- | :--- |
@@ -188,6 +216,8 @@ $$y[n] = \mathcal{C}_{0.80,0.94}\!\Big(\Gamma_{\mathrm{mid}}(s_{\mathrm{full}})\
 | **Zero-Passthrough $96\text{ kHz}$ HDR Peel** (Study 11) | $96\text{ kHz}$ pure-mono studio classical guitar | **$0.9997$** WaveCorr ($32.07\text{ dB}$ SNR), $0.0\%$ raw PCM, $0$ birdies | Studio mic hiss dropped $-61 \to \mathbf{-95\text{ dBFS}}$ |
 | **Triple-Damage Rosetta B-Rep Heal** (Study 12) | $9\text{-bit}$ + $3.35\text{ kHz}$ cutoff + $40\text{ ms}$ dead hole | **$0.1\text{ dB}$** gap heal ($r=0.9174$), **$0.4\text{ dB}$** upper band, $-23.6\text{ dB}$ grit | **$0.99981$** closed-loop B-Rep idempotence ($33.46\text{ dB}$ SNR) |
 | **100% Concert Stem Bus & Palm Mute** (Laws 28–29) | $96\text{ kHz}$ classical guitar + $256$-frame GPUI bus | $+5.14\text{ dB}$ chest, $+3.56\text{ dB}$ silk at **$+0.01\text{ dB}$** ear parity; $<0.3\text{ ms}$ mix | $\sim 85\text{ ms}$ passive palm-mute choke to $-240\text{ dBFS}$; $0.0$ energy excess |
+| **Event-Preserving Guard & FSST2-$W_2$ Healer** (Study 13) | Pluck + chirplet gap + $C_7$ piano / organ cutoff controls | **$0.0$** exterior sample drift; jaw-harp `"boing"` & dead-sine rejected; $C_7$ passes | Synthetic SAV jaw-harp falsified & retired; passive TPT body coupler verified |
+| **WAV-Free `.scvec v2` & Rosetta v2 Mirror Audit** (Study 14) | Sonja Feig UIowa KM 84 Flute + `CATALOG_204` ($204$ priors) | `SCV2` roundtrip (`48` & `96 kHz` DXD ticks), valley excess $\le +2.2\text{ dB}$, **$204/204$** priors | `MirrorReceiptV2` rejects $+18\text{ dB}$ `"ocean surf"` & $6.4\text{ kHz}$ tail squeal WAV-free |
 
 ## References
 
@@ -231,3 +261,15 @@ $$y[n] = \mathcal{C}_{0.80,0.94}\!\Big(\Gamma_{\mathrm{mid}}(s_{\mathrm{full}})\
 38. J. Hable, "Filmic tonemapping operators," *GDC / Filmic Worlds*, 2010. [https://filmicworlds.com/blog/filmic-tonemapping-operators/](https://filmicworlds.com/blog/filmic-tonemapping-operators/)
 39. Storytold Contributors, *ArtCraft Creative Workstation Architecture*, 2026. [https://github.com/storytold/artcraft](https://github.com/storytold/artcraft)
 40. Storytold Contributors, *Craft-Libs Modular Rust Workspace Primitives*, 2026. [https://github.com/storytold/craft-libs](https://github.com/storytold/craft-libs)
+41. J. W. Coltman, "Sounding mechanism of the flute and organ pipe," *J. Acoust. Soc. Am.*, vol. 44, no. 4, pp. 983–992, 1968. [https://pubs.aip.org/asa/jasa/article/44/4/983/722820](https://pubs.aip.org/asa/jasa/article/44/4/983/722820)
+42. M.-P. Verge, R. Caussé, B. Fabre, A. Hirschberg, A. P. J. Wijnands, and A. van Steenbergen, "Jet oscillations and jet drive in recorder-like instruments," *Acta Acustica*, vol. 2, pp. 403–419, 1994.
+43. C. Chafe, "Pulsed noise in self-sustained oscillations of musical instruments," *IEEE ICASSP*, pp. 1157–1160, 1990.
+44. M. Steffen, "A simple method for monotonic interpolation in one dimension," *Astron. Astrophys.*, vol. 239, pp. 443–450, 1990. [https://articles.adsabs.harvard.edu/pdf/1990A%26A...239..443S](https://articles.adsabs.harvard.edu/pdf/1990A%26A...239..443S)
+45. D. Arfib, "Digital synthesis of complex spectra by means of multiplication of nonlinear distorted sine waves," *J. Audio Eng. Soc.*, vol. 27, no. 10, pp. 757–768, 1979.
+46. F. J. Harris, "On the use of windows for harmonic analysis with the discrete Fourier transform," *Proc. IEEE*, vol. 66, no. 1, pp. 51–83, 1978.
+47. "Unbiased median estimation of power spectral density background floors under exponential Welch statistics," *Rev. Sci. Instrum.*, vol. 96, no. 3, 035101, 2025. [https://pubs.aip.org/aip/rsi/article/96/3/035101/3337837](https://pubs.aip.org/aip/rsi/article/96/3/035101/3337837)
+48. T. Oberlin, S. Meignen, and V. Perrier, "Second-order synchrosqueezing transform or invertible reassignment? Towards ideal time-frequency representations," *IEEE Trans. Signal Process.*, vol. 63, no. 5, pp. 1335–1344, 2015. [https://arxiv.org/abs/1405.1389](https://arxiv.org/abs/1405.1389)
+49. D. Fourer, F. Auger, K. Czarnecki, S. Meignen, and P. Flandrin, "Chirplet transform and synchrosqueezing for nonstationary acoustic ridge extraction," *IEEE Trans. Signal Process.*, vol. 65, no. 16, pp. 4235–4246, 2017.
+50. N. Bonneel, M. van de Panne, S. Paris, and W. Heidrich, "Displacement interpolation using Lagrangian mass transport," *ACM Trans. Graph. (SIGGRAPH Asia)*, vol. 30, no. 6, 2011. [https://perso.liris.cnrs.fr/nicolas.bonneel/WassersteinInterpolation/DisplacementInterpolation.pdf](https://perso.liris.cnrs.fr/nicolas.bonneel/WassersteinInterpolation/DisplacementInterpolation.pdf)
+51. ITU-R Recommendation BS.1387-2, *Method for Objective Measurements of Perceived Audio Quality (PEAQ)*, International Telecommunication Union, 2023.
+52. A. Hines, E. Gillen, D. Kelly, J. Skoglund, A. Kokaram, and N. Harte, "ViSQOLAudio: An objective audio quality metric for low bitrate codecs," *J. Acoust. Soc. Am.*, vol. 137, no. 6, pp. EL449–EL455, 2015. [https://pubs.aip.org/asa/jasa/article/137/6/EL449/929698](https://pubs.aip.org/asa/jasa/article/137/6/EL449/929698)

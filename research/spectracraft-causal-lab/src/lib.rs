@@ -5,7 +5,7 @@
 //! and `docs/research/ACOUSTIC_RESEARCH_CHARTER.md`.
 //! Zero `.unwrap()` / `.expect()` calls; zero heap allocations inside sample-step methods.
 //!
-//! Equation citations map directly to `docs/MATH_SPEC.md` and `WHITEPAPER.md` (Laws 1–30).
+//! Equation citations map directly to `docs/MATH_SPEC.md` and `WHITEPAPER.md` (Laws 1–34).
 
 #![forbid(unsafe_code)]
 
@@ -19,6 +19,9 @@ pub mod frontier;
 pub mod inpainting;
 pub mod passivity;
 pub mod pipeline;
+pub mod real_recording_acoustic_guard_and_healer;
+pub mod rosetta_v2_contract;
+pub mod scvec_v2_engine;
 pub mod study7;
 pub mod study8;
 pub mod study9;

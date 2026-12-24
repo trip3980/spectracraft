@@ -1,5 +1,5 @@
 //! Dry rendering from performance cues, delegating extracted domain models to `sc-reperform`.
-use crate::{dsp, valid_rate, Result};
+use crate::{dsp, Result};
 use rustfft::{num_complex::Complex, FftPlanner};
 pub use sc_reperform::reperform::*;
 use serde::{Deserialize, Serialize};
@@ -9,6 +9,20 @@ use std::{
     f64::consts::{PI, TAU},
     path::Path,
 };
+
+#[inline]
+fn valid_stage1_rate(rate: u32) -> bool {
+    (8_000..=384_000).contains(&rate)
+}
+
+#[inline]
+fn flush_subnormal_f32(x: f32) -> f32 {
+    if x.is_finite() && x.abs() >= f32::MIN_POSITIVE {
+        x
+    } else {
+        0.0
+    }
+}
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -1888,7 +1902,7 @@ impl Performance {
     /// Validate that this `Performance` packet is bounded, finite, and strictly adheres to the
     /// source-free parameter contract before synthesis or serialization reuse (`SC-LIB-004`, `A06`).
     pub fn validate_source_free_packet(&self) -> Result<()> {
-        if !valid_rate(self.rate)
+        if !valid_stage1_rate(self.rate)
             || self.samples == 0
             || self.samples > self.rate as usize * 90
             || !self.hop_s.is_finite()
@@ -2032,7 +2046,7 @@ impl Performance {
         cancel: Option<&crate::app_jobs::CancellationToken>,
     ) -> Result<Vec<f64>> {
         let rate = f64::from(self.rate);
-        if !valid_rate(self.rate)
+        if !valid_stage1_rate(self.rate)
             || self.samples == 0
             || self.samples > self.rate as usize * 90
             || !(0.001..=0.100).contains(&self.hop_s)
@@ -2183,7 +2197,9 @@ impl Performance {
 
     pub fn synthesize_dry(&self) -> Result<Vec<f32>> {
         let y = self.synthesize_dry_f64()?;
-        Ok(y.into_iter().map(|x| x as f32).collect())
+        Ok(y.into_iter()
+            .map(|x| flush_subnormal_f32(x as f32))
+            .collect())
     }
 
     /// Optional Stage 1 dry render with parallel two-biquad body resonance
@@ -2195,7 +2211,10 @@ impl Performance {
         let mut buf = self.synthesize_dry_f64()?;
         let mut resonator = crate::string_state::BodyResonator::new(f64::from(self.rate), *body);
         resonator.process_buffer(&mut buf);
-        Ok(buf.into_iter().map(|x| x as f32).collect())
+        Ok(buf
+            .into_iter()
+            .map(|x| flush_subnormal_f32(x as f32))
+            .collect())
     }
 
     pub fn write_dry_wav(&self, path: &Path) -> Result<()> {
@@ -2291,10 +2310,10 @@ impl Performance {
     }
 
     /// Retargets the continuous time-and-Hz vector cue blueprint onto any valid output clock
-    /// (`8_000..=96_000` Hz, such as `96_000` Hz studio master) with zero source PCM resampling.
+    /// (`8_000..=384_000` Hz, such as `96_000` or `384_000` Hz studio master) with zero source PCM resampling.
     pub fn retarget_vector_clock(&self, target_output_rate: u32) -> Result<Self> {
         self.validate_source_free_packet()?;
-        if !valid_rate(target_output_rate) {
+        if !valid_stage1_rate(target_output_rate) {
             return Err(
                 format!("Unsupported target output sample rate {target_output_rate} Hz").into(),
             );
@@ -2365,10 +2384,13 @@ impl Performance {
             )
         {
             let y = self.synthesize_dry_f64_cancellable(cancel)?;
-            return Ok(y.into_iter().map(|x| x as f32).collect());
+            return Ok(y
+                .into_iter()
+                .map(|x| flush_subnormal_f32(x as f32))
+                .collect());
         }
         let rate = f64::from(self.rate);
-        if !valid_rate(self.rate)
+        if !valid_stage1_rate(self.rate)
             || self.samples == 0
             || self.samples > self.rate as usize * 90
             || !(0.001..=0.100).contains(&self.hop_s)
@@ -2446,6 +2468,11 @@ impl Performance {
                 let inv_atk = inv_rate / 0.0015;
                 let inv_rel = inv_rate / 0.006;
                 for (i, sample) in y[start..end].iter_mut().enumerate() {
+                    if i.is_multiple_of(8192)
+                        && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+                    {
+                        return Err("Stage 1 synthesis cancelled".into());
+                    }
                     let step_pos = i as f64 * inv_rate_hop;
                     let lvl = interp(&note.level_steps, step_pos);
                     let env =
@@ -2510,6 +2537,11 @@ impl Performance {
                 .max(1e-4);
             let mut cycles = 0.0_f64;
             for (i, sample) in y[start..end].iter_mut().enumerate() {
+                if i.is_multiple_of(8192)
+                    && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+                {
+                    return Err("Stage 1 synthesis cancelled".into());
+                }
                 let t = i as f64 * inv_rate;
                 let step_pos = i as f64 * inv_rate_hop;
                 let f = interp(&effective_hz, step_pos);
@@ -2574,6 +2606,9 @@ impl Performance {
                 let air = if breath_amt > 0.0 || t <= 0.012 {
                     let white = next_centered_white_noise(&mut noise_state);
                     lp_noise = lp_noise * 0.65 + white * 0.35;
+                    if lp_noise.abs() < 1.0e-30 {
+                        lp_noise = 0.0;
+                    }
                     let onset_boost = 1.0 + 1.5 * (-t / 0.045).exp();
                     let breath = if breath_amt > 0.0 {
                         breath_amt * ref_texture_scale * onset_boost * (white - lp_noise * 0.5)
@@ -2625,7 +2660,9 @@ impl Performance {
         if cur_peak * gain > 0.94 {
             gain = 0.94 / cur_peak.max(1e-9);
         }
-        Ok(y.into_iter().map(|x| (x * gain) as f32).collect())
+        Ok(y.into_iter()
+            .map(|x| flush_subnormal_f32((x * gain) as f32))
+            .collect())
     }
 
     pub fn write_dry_wav_for_source(
@@ -2728,11 +2765,11 @@ pub fn analyze_guitar_wav(path: &Path) -> Result<Performance> {
     let mut wav = hound::WavReader::open(path)?;
     let spec = wav.spec();
     if spec.channels != 1
-        || !valid_rate(spec.sample_rate)
+        || !valid_stage1_rate(spec.sample_rate)
         || wav.duration() == 0
         || wav.duration() > spec.sample_rate * 90
     {
-        return Err("Expected a mono guitar WAV at 8–96 kHz, up to 90 seconds".into());
+        return Err("Expected a mono guitar WAV at 8–384 kHz, up to 90 seconds".into());
     }
     let samples: Vec<f32> = match spec.sample_format {
         hound::SampleFormat::Float => wav
@@ -3293,7 +3330,7 @@ fn analyze_yin_pitched_band(
     sustained_kind: Option<crate::studio_catalog::SourceRegenKind>,
     cancel: Option<&crate::app_jobs::CancellationToken>,
 ) -> Result<Performance> {
-    if !valid_rate(rate)
+    if !valid_stage1_rate(rate)
         || input.is_empty()
         || input.len() > rate as usize * 90
         || input.iter().any(|v| !v.is_finite() || v.abs() > 4.)
@@ -3303,18 +3340,29 @@ fn analyze_yin_pitched_band(
     let hop_s = hop_ds as f64 / fs;
     let ratio = f64::from(rate) / fs;
     let cutoff = 0.42 / ratio.max(1.0);
+    let half_taps: isize = if rate <= 96_000 {
+        16
+    } else {
+        ((4.0 * ratio).ceil() as isize).clamp(16, 256)
+    };
+    let win_denom = (half_taps + 1) as f64;
     let mut smooth_dc = 0.0_f64;
     let hp = 1.0 - (-TAU * hp_hz / fs).exp();
     let ds_len = (input.len() as f64 / ratio).ceil() as usize;
     let mut s = Vec::with_capacity(ds_len + 1);
     for i in 0..ds_len {
+        if i.is_multiple_of(2048)
+            && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+        {
+            return Err("Pitched-band analysis cancelled".into());
+        }
         let t = i as f64 * ratio;
         let c = t.floor() as isize;
         let mut v = 0.0;
         let mut wsum = 0.0;
-        for j in -16..=16 {
+        for j in -half_taps..=half_taps {
             let d = (c + j) as f64 - t;
-            let w = 0.5 + 0.5 * (PI * d / 17.0).cos();
+            let w = 0.5 + 0.5 * (PI * d / win_denom).cos();
             let h = if d.abs() < 1e-12 {
                 2.0 * cutoff
             } else {
@@ -3327,6 +3375,9 @@ fn analyze_yin_pitched_band(
         }
         let v = if wsum.abs() > 1e-6 { v / wsum } else { 0.0 };
         smooth_dc += hp * (v - smooth_dc);
+        if smooth_dc.abs() < 1.0e-30 {
+            smooth_dc = 0.0;
+        }
         s.push(v - smooth_dc);
     }
 
@@ -3827,7 +3878,7 @@ fn analyze_unpitched_percussion_cancellable(
     rate: u32,
     cancel: Option<&crate::app_jobs::CancellationToken>,
 ) -> Result<Performance> {
-    if !valid_rate(rate)
+    if !valid_stage1_rate(rate)
         || input.is_empty()
         || input.len() > rate as usize * 90
         || input.iter().any(|v| !v.is_finite() || v.abs() > 4.)
@@ -3955,7 +4006,7 @@ fn analyze_guitar_for_source_cancellable(
     let is_plucked_acoustic = source_for_headroom.is_some_and(|src| {
         src.regen_model.family_kind == crate::studio_catalog::SourceRegenKind::PluckedAcoustic
     });
-    if !valid_rate(rate)
+    if !valid_stage1_rate(rate)
         || input.is_empty()
         || input.len() > rate as usize * 90
         || input.iter().any(|v| !v.is_finite() || v.abs() > 4.)
@@ -3974,18 +4025,29 @@ fn analyze_guitar_for_source_cancellable(
     let mut s = Vec::with_capacity((input.len() * 12000 / rate as usize) + 1);
     let ratio = f64::from(rate) / FS;
     let cutoff = 0.42 / ratio.max(1.);
+    let half_taps: isize = if rate <= 96_000 {
+        24
+    } else {
+        ((4.0 * ratio).ceil() as isize).clamp(24, 256)
+    };
+    let win_denom = (half_taps + 1) as f64;
     let mut smooth_dc = 0.;
     // 65 Hz DC/rumble filter preserves low E2 (82.41 Hz) fundamental energy.
     let hp = 1. - (-TAU * 65. / FS).exp();
     // Windowed sinc prevents high partials from aliasing during downsampling.
     for i in 0..(input.len() as f64 / ratio).ceil() as usize {
+        if i.is_multiple_of(2048)
+            && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+        {
+            return Err("Guitar analysis cancelled".into());
+        }
         let t = i as f64 * ratio;
         let c = t.floor() as isize;
         let mut v = 0.;
         let mut wsum = 0.;
-        for j in -24..=24 {
+        for j in -half_taps..=half_taps {
             let d = (c + j) as f64 - t;
-            let w = 0.5 + 0.5 * (PI * d / 25.).cos();
+            let w = 0.5 + 0.5 * (PI * d / win_denom).cos();
             let h = if d.abs() < 1e-12 {
                 2. * cutoff
             } else {
@@ -3998,6 +4060,9 @@ fn analyze_guitar_for_source_cancellable(
         }
         let v = if wsum.abs() > 1e-6 { v / wsum } else { 0. };
         smooth_dc += hp * (v - smooth_dc);
+        if smooth_dc.abs() < 1.0e-30 {
+            smooth_dc = 0.;
+        }
         s.push(v - smooth_dc);
     }
 
@@ -5074,7 +5139,7 @@ fn analyze_pitched_with_config(
     source_for_headroom: Option<&crate::studio_catalog::SourceEntry>,
     cancel: Option<&crate::app_jobs::CancellationToken>,
 ) -> Result<Performance> {
-    if !valid_rate(rate)
+    if !valid_stage1_rate(rate)
         || input.is_empty()
         || input.len() > rate as usize * 90
         || input.iter().any(|v| !v.is_finite() || v.abs() > 4.)
@@ -5097,18 +5162,29 @@ fn analyze_pitched_with_config(
 
     let ratio = f64::from(rate) / fs;
     let cutoff = 0.42 / ratio.max(1.0);
+    let half_taps: isize = if rate <= 96_000 {
+        24
+    } else {
+        ((4.0 * ratio).ceil() as isize).clamp(24, 256)
+    };
+    let win_denom = (half_taps + 1) as f64;
     let ds_len = (input.len() as f64 / ratio).ceil() as usize;
     let mut s = Vec::with_capacity(ds_len + 1);
     let mut smooth_dc = 0.0_f64;
     let hp = 1.0 - (-TAU * cfg.hp_hz / fs).exp();
     for i in 0..ds_len {
+        if i.is_multiple_of(2048)
+            && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+        {
+            return Err("Pitched source analysis cancelled".into());
+        }
         let t = i as f64 * ratio;
         let c = t.floor() as isize;
         let mut v = 0.0;
         let mut wsum = 0.0;
-        for j in -24..=24 {
+        for j in -half_taps..=half_taps {
             let d = (c + j) as f64 - t;
-            let w = 0.5 + 0.5 * (PI * d / 25.0).cos();
+            let w = 0.5 + 0.5 * (PI * d / win_denom).cos();
             let h = if d.abs() < 1e-12 {
                 2.0 * cutoff
             } else {
@@ -5121,6 +5197,9 @@ fn analyze_pitched_with_config(
         }
         let v = if wsum.abs() > 1e-6 { v / wsum } else { 0.0 };
         smooth_dc += hp * (v - smooth_dc);
+        if smooth_dc.abs() < 1.0e-30 {
+            smooth_dc = 0.0;
+        }
         s.push(v - smooth_dc);
     }
 
@@ -9821,5 +9900,141 @@ mod source_regen_tests {
         assert_eq!(edited.level_steps.len(), frames + 20);
         assert!((edited.end - (end_s + 0.08)).abs() < 1e-6);
         assert!(edited.level_steps.last().copied().unwrap_or(1.0) < 1e-9);
+    }
+
+    #[test]
+    fn stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_free_tails() {
+        let sources = crate::studio_catalog::source_catalog();
+        let acoustic = sources
+            .iter()
+            .find(|s| {
+                s.regen_model.family_kind == crate::studio_catalog::SourceRegenKind::PluckedAcoustic
+            })
+            .expect("acoustic source");
+        let bowed = sources
+            .iter()
+            .find(|s| s.name == "Cello")
+            .expect("cello source");
+
+        // 1. NaN/Inf poison and invalid sample rates (0, 7999, 384001 Hz) reject cleanly.
+        for bad_rate in [0_u32, 7_999, 384_001] {
+            assert!(analyze_guitar(&[0.1; 128], bad_rate).is_err());
+            assert!(analyze_for_source(&[0.1; 128], bad_rate, bowed).is_err());
+            assert!(analyze_unpitched_percussion(&[0.1; 128], bad_rate).is_err());
+        }
+        assert!(analyze_guitar(&[], 48_000).is_err());
+        assert!(analyze_guitar(&[0.1, f32::NAN, 0.1], 48_000).is_err());
+        assert!(analyze_for_source(&[0.1, f32::INFINITY, 0.1], 48_000, bowed).is_err());
+
+        // 2. Micro-buffers (1, 3, 511 samples) across 8 kHz and 384 kHz analyze, validate, round-trip JSON, and synthesize.
+        for rate in [8_000_u32, 384_000_u32] {
+            for len in [1_usize, 3_usize, 511_usize] {
+                let micro: Vec<f32> = (0..len)
+                    .map(|i| 0.2 * (TAU * 220.0 * i as f64 / f64::from(rate)).sin() as f32)
+                    .collect();
+                let (perf, _) = analyze_for_source(&micro, rate, acoustic).unwrap();
+                perf.validate_source_free_packet().unwrap();
+                let json = serde_json::to_vec(&perf).unwrap();
+                let restored: Performance = serde_json::from_slice(&json).unwrap();
+                restored.validate_source_free_packet().unwrap();
+                let dry = restored.synthesize_dry_for_source(acoustic).unwrap();
+                assert_eq!(dry.len(), len);
+                assert!(dry.iter().all(|v| v.is_finite() && !v.is_subnormal()));
+            }
+        }
+
+        // 3. 384 kHz pitched guitar + YIN bowed analysis, vector-clock retargeting, and subnormal-free 10,000-sample silence decay.
+        let rate_384k = 384_000_u32;
+        let note_samples = 96_000_usize; // 250 ms active note at 384 kHz
+        let total_samples = note_samples + 16_000; // >10,000-sample post-note digital silence tail
+        let mut sig_384k = vec![0.0_f32; total_samples];
+        for (i, slot) in sig_384k.iter_mut().take(note_samples).enumerate() {
+            let t = i as f64 / f64::from(rate_384k);
+            let env = (t / 0.008).min(1.0) * (-2.2 * t).exp();
+            *slot = (0.30
+                * env
+                * ((TAU * 220.0 * t).sin()
+                    + 0.45 * (TAU * 440.0 * t).sin()
+                    + 0.22 * (TAU * 660.0 * t).sin())) as f32;
+        }
+        let (perf_384k, _) = analyze_for_source(&sig_384k, rate_384k, acoustic).unwrap();
+        assert!(
+            !perf_384k.notes.is_empty(),
+            "expected detected 220 Hz note at 384 kHz"
+        );
+        let med_hz = dsp::median(&perf_384k.notes[0].hz);
+        assert!(
+            (med_hz - 220.0).abs() < 4.0,
+            "expected ~220 Hz at 384 kHz, got {med_hz:.2} Hz"
+        );
+        let dry_384k = perf_384k.synthesize_dry_for_source(acoustic).unwrap();
+        assert_eq!(dry_384k.len(), total_samples);
+        assert!(dry_384k.iter().all(|v| v.is_finite() && !v.is_subnormal()));
+
+        // Retarget 8 kHz packet -> 384 kHz vector clock and rasterize cleanly.
+        let perf_8k = perf_384k.retarget_vector_clock(8_000).unwrap();
+        let retargeted_384k = perf_8k.retarget_vector_clock(384_000).unwrap();
+        let dry_retargeted = retargeted_384k
+            .synthesize_dry_with_instructions_at_rate(
+                bowed,
+                &VoicingControls::default(),
+                None,
+                384_000,
+                None,
+            )
+            .unwrap();
+        assert_eq!(dry_retargeted.len(), retargeted_384k.samples);
+        assert!(dry_retargeted
+            .iter()
+            .all(|v| v.is_finite() && !v.is_subnormal()));
+
+        // 4. Cooperative cancellation aborts promptly during both downsampling and mid-note single long-note synthesis.
+        let pre_cancelled = crate::app_jobs::CancellationToken::new();
+        pre_cancelled.cancel();
+        assert!(analyze_for_source_cancellable(
+            &sig_384k,
+            rate_384k,
+            acoustic,
+            Some(&pre_cancelled)
+        )
+        .is_err());
+        assert!(
+            analyze_for_source_cancellable(&sig_384k, rate_384k, bowed, Some(&pre_cancelled))
+                .is_err()
+        );
+        let single_long_note = Performance {
+            rate: 384_000,
+            samples: 384_000 * 20,
+            hop_s: 0.010,
+            notes: vec![Note {
+                string_id: None,
+                re_picks: None,
+                start: 0.0,
+                end: 20.0,
+                hz: vec![220.0; 2_000],
+                level_steps: vec![0.25; 2_000],
+                _accent: None,
+                shape: Shape::default(),
+            }],
+            frame_evidence: Vec::new(),
+            voice_track: None,
+        };
+        let mid_cancel = crate::app_jobs::CancellationToken::new();
+        let trigger = mid_cancel.clone();
+        let cancel_handle = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            trigger.cancel();
+        });
+        let synth_res = single_long_note.synthesize_dry_with_instructions(
+            bowed,
+            &VoicingControls::default(),
+            None,
+            Some(&mid_cancel),
+        );
+        cancel_handle.join().unwrap();
+        assert!(
+            synth_res.is_err(),
+            "mid-note cancellation during single 20s 384 kHz note must abort synthesis with Err"
+        );
     }
 }

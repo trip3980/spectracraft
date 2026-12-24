@@ -6,6 +6,8 @@
 //! Supports an explicit wakeup counter/condvar so GPUI async tasks wake on completions
 //! without busy-polling timers and shut down cleanly via weak entity handles.
 
+#![forbid(unsafe_code)]
+
 use spectracraft_mono::app_jobs::{CancellationToken, JobError, JobOutcome, JobRequest, JobRunner};
 use spectracraft_mono::app_session::{
     ArtifactId, AudioArtifact, CompletionGuard, DryJobSpec, ExportReceiptInfo, LoadedNativeProject,
@@ -36,6 +38,18 @@ pub const MAX_CACHED_VISUALS: usize = 16;
 pub const MAX_CACHED_MEASUREMENTS: usize = 16;
 /// Bounded utility file-I/O queue capacity (`A14`: prevents unbounded memory growth from queued project/WAV/DAW payloads).
 pub const MAX_QUEUED_UTILITY_JOBS: usize = 8;
+
+/// Sanitize a requested spectrogram ceiling in Hz against `sample_rate` (`8 kHz..=384 kHz`,
+/// Nyquist up to `192 kHz`) so `NaN`/`±Inf` display ceilings never overflow `max_hz_milli`.
+pub fn sanitize_tile_max_hz(sample_rate: u32, max_hz: f32) -> f32 {
+    let safe_rate = sample_rate.clamp(8_000, 384_000);
+    let nyquist_hz = (safe_rate as f32 * 0.5).clamp(150.0, 192_000.0);
+    if max_hz.is_finite() {
+        max_hz.clamp(150.0, 192_000.0)
+    } else {
+        nyquist_hz.clamp(150.0, 12_000.0)
+    }
+}
 
 /// Off-thread export/report/preset/project outcomes (Audit M05: zero synchronous UI-thread disk/DSP work).
 pub enum UtilityOutcome {
@@ -110,7 +124,8 @@ type UtilityTask = Box<dyn FnOnce() -> UtilityOutcome + Send + 'static>;
 struct WakeState {
     seq: u64,
     closed: bool,
-    wakers: Vec<Waker>,
+    next_waiter_id: u64,
+    wakers: Vec<(u64, Waker)>,
 }
 
 /// Non-blocking async wakeup signal fired by worker threads when a `JobOutcome` is ready.
@@ -128,7 +143,7 @@ impl WorkerWakeup {
         } else {
             Vec::new()
         };
-        for w in wakers {
+        for (_, w) in wakers {
             w.wake();
         }
     }
@@ -140,7 +155,7 @@ impl WorkerWakeup {
         } else {
             Vec::new()
         };
-        for w in wakers {
+        for (_, w) in wakers {
             w.wake();
         }
     }
@@ -150,6 +165,7 @@ impl WorkerWakeup {
         WaitNextFuture {
             wakeup: Arc::clone(self),
             last_seq,
+            waiter_id: None,
         }
     }
 }
@@ -157,23 +173,51 @@ impl WorkerWakeup {
 pub struct WaitNextFuture {
     wakeup: Arc<WorkerWakeup>,
     last_seq: u64,
+    waiter_id: Option<u64>,
 }
 
 impl Future for WaitNextFuture {
     type Output = Option<u64>;
 
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
-        let Ok(mut guard) = self.wakeup.state.lock() else {
+        let this = self.get_mut();
+        let Ok(mut guard) = this.wakeup.state.lock() else {
             return Poll::Ready(None);
         };
         if guard.closed {
             return Poll::Ready(None);
         }
-        if guard.seq != self.last_seq {
+        if guard.seq != this.last_seq {
+            if let Some(id) = this.waiter_id.take() {
+                guard.wakers.retain(|(wid, _)| *wid != id);
+            }
             return Poll::Ready(Some(guard.seq));
         }
-        guard.wakers.push(cx.waker().clone());
+        let id = match this.waiter_id {
+            Some(existing) => existing,
+            None => {
+                let allocated = guard.next_waiter_id;
+                guard.next_waiter_id = guard.next_waiter_id.wrapping_add(1);
+                this.waiter_id = Some(allocated);
+                allocated
+            }
+        };
+        if let Some((_, slot)) = guard.wakers.iter_mut().find(|(wid, _)| *wid == id) {
+            slot.clone_from(cx.waker());
+        } else {
+            guard.wakers.push((id, cx.waker().clone()));
+        }
         Poll::Pending
+    }
+}
+
+impl Drop for WaitNextFuture {
+    fn drop(&mut self) {
+        if let Some(id) = self.waiter_id.take()
+            && let Ok(mut guard) = self.wakeup.state.lock()
+        {
+            guard.wakers.retain(|(wid, _)| *wid != id);
+        }
     }
 }
 
@@ -465,10 +509,11 @@ impl GpuiJobBridge {
         max_hz: f32,
     ) -> Result<(), JobError> {
         let id = artifact.id;
+        let safe_max_hz = sanitize_tile_max_hz(artifact.sample_rate, max_hz);
         let cancel = CancellationToken::new();
         let res = self.runner_ref()?.submit(JobRequest::OverviewVisual {
             artifact,
-            max_hz,
+            max_hz: safe_max_hz,
             cancel,
         });
         if res.is_ok() {
@@ -484,16 +529,20 @@ impl GpuiJobBridge {
         artifact: &Arc<AudioArtifact>,
         req: TileViewportRequest,
     ) -> Option<Arc<SpectrogramTile>> {
+        let safe_rate = artifact.sample_rate.clamp(8_000, 384_000);
+        let safe_max_hz = sanitize_tile_max_hz(safe_rate, req.max_hz);
+        let clamped_start = req.frame_start.min(artifact.frames);
+        let clamped_end = req.frame_end.clamp(clamped_start, artifact.frames);
         let key = SpectrogramTileKey {
             artifact_id: artifact.id,
-            sample_rate: artifact.sample_rate,
+            sample_rate: safe_rate,
             channel: 0,
-            frame_start: req.frame_start,
-            frame_end: req.frame_end,
-            fft_size: req.resolution.fft_size_for(artifact.sample_rate),
+            frame_start: clamped_start,
+            frame_end: clamped_end,
+            fft_size: req.resolution.fft_size_for(safe_rate),
             width: req.width.clamp(64, 512),
             height: req.height.clamp(48, 192),
-            max_hz_milli: (req.max_hz.max(150.0) * 1000.0).round() as u32,
+            max_hz_milli: (safe_max_hz * 1000.0).round() as u32,
             scale: req.scale,
             floor_db_deci: SpectrogramTileKey::floor_db_to_deci(req.floor_db),
             color_map: req.color_map,
@@ -590,6 +639,8 @@ impl GpuiJobBridge {
                         self.in_flight_visuals.clear();
                     } else if error.stage == "measurement" {
                         self.in_flight_measurements.clear();
+                    } else if error.stage == "spectrogram_tile" {
+                        self.in_flight_tiles.clear();
                     }
                     session_outcomes.push(JobOutcome::Failed { guard, error });
                 }
@@ -892,5 +943,92 @@ mod tests {
             active_save_completed.load(Ordering::SeqCst),
             "already-accepted active project save must finish cleanly before join returns"
         );
+    }
+
+    #[test]
+    fn seam09_bridge_handles_8k_to_384k_micro_buffers_nan_max_hz_and_tile_cancel_recovery() {
+        assert_eq!(sanitize_tile_max_hz(48_000, f32::NAN), 12_000.0);
+        assert_eq!(sanitize_tile_max_hz(48_000, f32::INFINITY), 12_000.0);
+        assert_eq!(sanitize_tile_max_hz(8_000, f32::NEG_INFINITY), 4_000.0);
+        assert_eq!(sanitize_tile_max_hz(384_000, 250_000.0), 192_000.0);
+        assert_eq!(sanitize_tile_max_hz(384_000, 192_000.0), 192_000.0);
+
+        // Waker slot deduplication under repeated pending polls + Drop cleanup
+        let wakeup = Arc::new(WorkerWakeup::default());
+        let waker = std::task::Waker::noop();
+        let mut cx = Context::from_waker(waker);
+        {
+            let mut dropped_fut = std::pin::pin!(wakeup.wait_next_async(0));
+            assert_eq!(dropped_fut.as_mut().poll(&mut cx), Poll::Pending);
+            assert_eq!(wakeup.state.lock().unwrap().wakers.len(), 1);
+        }
+        assert_eq!(wakeup.state.lock().unwrap().wakers.len(), 0);
+        let mut fut = std::pin::pin!(wakeup.wait_next_async(0));
+        assert_eq!(fut.as_mut().poll(&mut cx), Poll::Pending);
+        assert_eq!(fut.as_mut().poll(&mut cx), Poll::Pending);
+        assert_eq!(wakeup.state.lock().unwrap().wakers.len(), 1);
+        wakeup.notify();
+        assert_eq!(fut.as_mut().poll(&mut cx), Poll::Ready(Some(1)));
+
+        let mut bridge = GpuiJobBridge::new();
+        for (idx, rate) in [8_000_u32, 96_000, 384_000].into_iter().enumerate() {
+            let art = Arc::new(if rate <= 96_000 {
+                AudioArtifact::new_mono(
+                    900 + idx as u64,
+                    AudioOrigin::Stage1Dry,
+                    rate,
+                    vec![0.0; 1], // 1-sample silence micro-buffer
+                    None,
+                    "micro-tile".into(),
+                )
+                .unwrap()
+            } else {
+                AudioArtifact {
+                    id: 900 + idx as u64,
+                    origin: AudioOrigin::Stage1Dry,
+                    sample_rate: rate,
+                    channels: 1,
+                    frames: 1,
+                    sha256: "micro-384k".into(),
+                    parent_id: None,
+                    config_digest: "micro-tile".into(),
+                    samples: Arc::from(vec![0.0_f32; 1]),
+                }
+            });
+            let req = TileViewportRequest {
+                frame_start: 999,
+                frame_end: 5, // inverted & beyond artifact.frames
+                width: 8,
+                height: 8,
+                max_hz: f32::INFINITY,
+                scale: FrequencyScale::Log,
+                floor_db: f32::NAN,
+                color_map: SpectrogramColorMap::SpectraDark,
+                resolution: SpectrogramResolution::Balanced,
+            };
+            assert!(bridge.get_or_request_tile(&art, req).is_none());
+            assert_eq!(bridge.in_flight_tiles.len(), 1);
+            let key = *bridge.in_flight_tiles.iter().next().unwrap();
+            assert_eq!(key.frame_start, 1);
+            assert_eq!(key.frame_end, 1);
+            assert!(key.max_hz_milli <= 192_000_000);
+
+            let deadline = Instant::now() + Duration::from_secs(3);
+            let mut tile_opt = None;
+            while Instant::now() < deadline {
+                let _ = bridge.drain_outcomes();
+                if let Some(hit) = bridge.get_or_request_tile(&art, req) {
+                    tile_opt = Some(hit);
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            let tile = tile_opt.expect("micro-buffer spectrogram tile must complete and cache");
+            assert_eq!(
+                tile.rgba.len(),
+                (tile.key.width as usize) * (tile.key.height as usize) * 4
+            );
+        }
+        bridge.shutdown();
     }
 }

@@ -39,7 +39,10 @@ pub fn speed_of_sound_celsius(celsius: f64) -> f64 {
 
 /// Convert MIDI note number to equal-temperament frequency in Hz (A4 = 69 = 440 Hz).
 pub fn midi_to_hz(midi: f64) -> f64 {
-    440.0 * 2.0_f64.powf((midi - 69.0) / 12.0)
+    if !midi.is_finite() {
+        return 440.0;
+    }
+    440.0 * 2.0_f64.powf((midi.clamp(-120.0, 240.0) - 69.0) / 12.0)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,7 +99,12 @@ impl Unit {
     }
     /// Clean human-friendly grid square size in metres for a given visible span.
     pub fn nice_grid_step_m(self, visible_span_m: f32) -> f32 {
-        let span_u = self.from_metres(visible_span_m.max(0.1));
+        let safe_span = if visible_span_m.is_finite() {
+            visible_span_m.clamp(0.1, 1.0e6)
+        } else {
+            1.0
+        };
+        let span_u = self.from_metres(safe_span);
         let raw = span_u / 8.0;
         let mag = 10_f32.powf(raw.max(1e-4).log10().floor());
         let norm = raw / mag;
@@ -1425,8 +1433,18 @@ impl Default for MicAim {
 impl MicAim {
     /// Unit direction vector in world metres `[x, y, z]` where the microphone capsule points.
     pub fn direction(&self) -> [f32; 3] {
-        let tilt = self.tilt_x_deg.clamp(-90., 90.).to_radians();
-        let heading = self.heading_z_deg.to_radians();
+        let safe_tilt = if self.tilt_x_deg.is_finite() {
+            self.tilt_x_deg.clamp(-90., 90.)
+        } else {
+            0.0
+        };
+        let safe_heading = if self.heading_z_deg.is_finite() {
+            self.heading_z_deg.rem_euclid(360.0)
+        } else {
+            0.0
+        };
+        let tilt = safe_tilt.to_radians();
+        let heading = safe_heading.to_radians();
         let horiz = tilt.cos();
         let x = horiz * heading.sin();
         let y = -horiz * heading.cos();
@@ -1437,6 +1455,9 @@ impl MicAim {
     /// Set aim angles to point from `mic_offset` (relative to source at origin) toward source `[0,0,0]`.
     /// Never modifies the microphone position.
     pub fn point_at_source(&mut self, mic_offset: [f32; 3]) {
+        if !mic_offset.iter().all(|v| v.is_finite()) {
+            return;
+        }
         let to_src = [-mic_offset[0], -mic_offset[1], -mic_offset[2]];
         let horiz = (to_src[0] * to_src[0] + to_src[1] * to_src[1]).sqrt();
         let len = (horiz * horiz + to_src[2] * to_src[2]).sqrt();
@@ -1477,11 +1498,25 @@ impl MicAim {
         }
     }
     pub fn snap_angles(&mut self, step_deg: f32) {
-        if step_deg > 0. {
-            self.tilt_x_deg = ((self.tilt_x_deg / step_deg).round() * step_deg).clamp(-90., 90.);
-            self.roll_y_deg = ((self.roll_y_deg / step_deg).round() * step_deg).clamp(-180., 180.);
-            self.heading_z_deg =
-                ((self.heading_z_deg / step_deg).round() * step_deg).clamp(-180., 180.);
+        if step_deg.is_finite() && step_deg > 0. {
+            let t = if self.tilt_x_deg.is_finite() {
+                self.tilt_x_deg
+            } else {
+                0.0
+            };
+            let r = if self.roll_y_deg.is_finite() {
+                self.roll_y_deg
+            } else {
+                0.0
+            };
+            let h = if self.heading_z_deg.is_finite() {
+                self.heading_z_deg
+            } else {
+                0.0
+            };
+            self.tilt_x_deg = ((t / step_deg).round() * step_deg).clamp(-90., 90.);
+            self.roll_y_deg = ((r / step_deg).round() * step_deg).clamp(-180., 180.);
+            self.heading_z_deg = ((h / step_deg).round() * step_deg).clamp(-180., 180.);
         }
     }
 }
@@ -1573,7 +1608,13 @@ impl StudioRig {
     /// Defined baseline source position: horizontally centered, 5 ft (1.524 m) above floor
     /// plus any explicit user adjustment `source_offset_m` (clamped safely inside room bounds).
     pub fn source_pos_m(&self) -> [f32; 3] {
-        let [w, d, h] = self.dimensions_m;
+        let [w, d, h] = self.dimensions_m.map(|v| {
+            if v.is_finite() {
+                v.clamp(1.5, 40.0)
+            } else {
+                3.048
+            }
+        });
         let base_z = (5.0 * FEET_TO_METRES).min((h - 0.25).max(0.25));
         let ox = if self.source_lock_center_xy {
             0.0
@@ -1599,7 +1640,13 @@ impl StudioRig {
     /// microphones in world coordinates; re-aims mics that have `follow_source` enabled.
     pub fn set_source_pos_m(&mut self, target_m: [f32; 3]) {
         let old_src = self.source_pos_m();
-        let [w, d, h] = self.dimensions_m;
+        let [w, d, h] = self.dimensions_m.map(|v| {
+            if v.is_finite() {
+                v.clamp(1.5, 40.0)
+            } else {
+                3.048
+            }
+        });
         let base_z = (5.0 * FEET_TO_METRES).min((h - 0.25).max(0.25));
         let safe = |v: f32, fallback: f32| if v.is_finite() { v } else { fallback };
         let next_x = if self.source_lock_center_xy {
@@ -1626,15 +1673,26 @@ impl StudioRig {
         ];
         // Keep every microphone stationary in room world coordinates
         for mic in &mut self.mics {
-            mic.offset_m[0] -= delta[0];
-            mic.offset_m[1] -= delta[1];
-            mic.offset_m[2] -= delta[2];
+            for axis in 0..3 {
+                let prev = if mic.offset_m[axis].is_finite() {
+                    mic.offset_m[axis]
+                } else {
+                    0.0
+                };
+                mic.offset_m[axis] = prev - delta[axis];
+            }
         }
         self.clamp_all();
     }
     /// Reset source to centered footprint + 5 ft height without changing mic model, world position, or materials.
     pub fn reset_source_center_5ft(&mut self) {
-        let [w, d, h] = self.dimensions_m;
+        let [w, d, h] = self.dimensions_m.map(|v| {
+            if v.is_finite() {
+                v.clamp(1.5, 40.0)
+            } else {
+                3.048
+            }
+        });
         let base_z = (5.0 * FEET_TO_METRES).min((h - 0.25).max(0.25));
         let lock_xy = self.source_lock_center_xy;
         let lock_z = self.source_lock_height_5ft;
@@ -1650,7 +1708,9 @@ impl StudioRig {
         let off = self
             .mics
             .get(idx)
-            .map_or([0.0, 2.0 * FEET_TO_METRES, 0.0], |m| m.offset_m);
+            .map_or([0.0, 2.0 * FEET_TO_METRES, 0.0], |m| {
+                m.offset_m.map(|v| if v.is_finite() { v } else { 0.0 })
+            });
         [src[0] + off[0], src[1] + off[1], src[2] + off[2]]
     }
     pub fn link_all(&mut self) {
@@ -1677,13 +1737,22 @@ impl StudioRig {
             return;
         }
         let clamped = new_val_m.clamp(1.5, 40.0);
-        let old = self.dimensions_m[axis].max(0.1);
+        let old = if self.dimensions_m[axis].is_finite() {
+            self.dimensions_m[axis].clamp(0.1, 40.0)
+        } else {
+            clamped
+        };
         let ratio = clamped / old;
         self.dimensions_m[axis] = clamped;
         if self.dim_linked[axis] {
             for other in 0..3 {
                 if other != axis && self.dim_linked[other] {
-                    self.dimensions_m[other] = (self.dimensions_m[other] * ratio).clamp(1.5, 40.0);
+                    let prev_other = if self.dimensions_m[other].is_finite() {
+                        self.dimensions_m[other]
+                    } else {
+                        3.048
+                    };
+                    self.dimensions_m[other] = (prev_other * ratio).clamp(1.5, 40.0);
                 }
             }
         }
@@ -1891,29 +1960,28 @@ impl StudioRig {
             if dist < 0.20 {
                 mic.offset_m = [0.0, 0.20, 0.0];
             }
+            mic.aim.heading_z_deg = if mic.aim.heading_z_deg.is_finite() {
+                let wrapped = (mic.aim.heading_z_deg + 180.0).rem_euclid(360.0) - 180.0;
+                if wrapped == -180.0 && mic.aim.heading_z_deg > 0.0 {
+                    180.0
+                } else {
+                    wrapped
+                }
+            } else {
+                0.0
+            };
+            mic.aim.tilt_x_deg = if mic.aim.tilt_x_deg.is_finite() {
+                mic.aim.tilt_x_deg.clamp(-89.0, 89.0)
+            } else {
+                0.0
+            };
+            mic.aim.roll_y_deg = if mic.aim.roll_y_deg.is_finite() {
+                mic.aim.roll_y_deg.clamp(-180.0, 180.0)
+            } else {
+                0.0
+            };
             if mic.aim.follow_source {
                 mic.aim.point_at_source(mic.offset_m);
-            } else {
-                mic.aim.heading_z_deg = if mic.aim.heading_z_deg.is_finite() {
-                    let wrapped = (mic.aim.heading_z_deg + 180.0).rem_euclid(360.0) - 180.0;
-                    if wrapped == -180.0 && mic.aim.heading_z_deg > 0.0 {
-                        180.0
-                    } else {
-                        wrapped
-                    }
-                } else {
-                    0.0
-                };
-                mic.aim.tilt_x_deg = if mic.aim.tilt_x_deg.is_finite() {
-                    mic.aim.tilt_x_deg.clamp(-89.0, 89.0)
-                } else {
-                    0.0
-                };
-                mic.aim.roll_y_deg = if mic.aim.roll_y_deg.is_finite() {
-                    mic.aim.roll_y_deg.clamp(-180.0, 180.0)
-                } else {
-                    0.0
-                };
             }
         }
     }
@@ -2320,15 +2388,27 @@ pub fn render_capture_6band_with_tail(
     if input.is_empty() {
         return Vec::new();
     }
-    let fs = f64::from(rate.max(1));
+    let safe_rate = rate.clamp(8_000, 384_000);
+    let fs = f64::from(safe_rate);
     // Always reserve >= 80 ms of zero-excitation drainage past the last reflection so LR4
     // crossover IIRs, fractional-delay kernels, and downstream mic FIR/proximity filters drain cleanly.
     let filter_drain_s = 0.08_f64;
-    let tail_samples = ((plan.last_path_s.max(0.0) + extra_tail_s.max(0.0) + filter_drain_s) * fs)
-        .ceil() as usize
-        + 16;
-    let out_len = input.len() + tail_samples.min(rate.max(1) as usize * 12);
-    render_capture_6band_len(input, rate, plan, out_len)
+    let safe_last = if plan.last_path_s.is_finite() {
+        plan.last_path_s.clamp(0.0, 12.0)
+    } else {
+        0.0
+    };
+    let safe_extra = if extra_tail_s.is_finite() {
+        extra_tail_s.clamp(0.0, 12.0)
+    } else {
+        0.0
+    };
+    let max_tail = (safe_rate as usize).saturating_mul(12);
+    let tail_samples = (((safe_last + safe_extra + filter_drain_s) * fs).ceil() as usize)
+        .saturating_add(16)
+        .min(max_tail);
+    let out_len = input.len().saturating_add(tail_samples);
+    render_capture_6band_len(input, safe_rate, plan, out_len)
 }
 
 fn render_capture_6band_len(
@@ -2341,10 +2421,16 @@ fn render_capture_6band_len(
         return Vec::new();
     }
     let n = input.len();
-    let safe_rate = rate.max(1);
+    let safe_rate = rate.clamp(8_000, 384_000);
     let clean_in: Vec<f64> = input
         .iter()
-        .map(|&s| if s.is_finite() { f64::from(s) } else { 0.0 })
+        .map(|&s| {
+            if s.is_finite() {
+                crate::acoustics_physics::flush_subnormal(f64::from(s))
+            } else {
+                0.0
+            }
+        })
         .collect();
     // 24 dB/oct Linkwitz-Riley 4th-order crossover isolates octave-band room reflections cleanly,
     // while order==0 direct arrival bypasses crossover splitting for zero-lag sample alignment.
@@ -2414,7 +2500,13 @@ fn render_capture_6band_len(
         }
     }
     out.into_iter()
-        .map(|v| if v.is_finite() { v as f32 } else { 0.0 })
+        .map(|v| {
+            if v.is_finite() {
+                crate::acoustics_physics::flush_subnormal_f32(v as f32)
+            } else {
+                0.0
+            }
+        })
         .collect()
 }
 
@@ -3081,5 +3173,77 @@ mod tests {
         assert!(rig.source_offset_m.iter().all(|v| v.is_finite()));
         rig.validate(sources.len(), mics.len(), surfaces.len())
             .expect("clamped StudioRig must pass validate()");
+    }
+
+    #[test]
+    fn seam08_catalog_capture_handles_8k_to_384k_micro_buffers_scproj_json_roundtrip_and_subnormals(
+    ) {
+        let sources = source_catalog();
+        let mics = mic_catalog();
+        let surfaces = surface_catalog();
+
+        // 1. JSON serialization round-trip & poisoned MicAim healing under follow_source == true
+        let mut rig = StudioRig::default();
+        rig.apply_preset(RoomPreset::Medium);
+        let json = serde_json::to_string(&rig).expect("StudioRig serializes");
+        let rt: StudioRig = serde_json::from_str(&json).expect("StudioRig deserializes");
+        assert_eq!(rt, rig);
+
+        assert!(midi_to_hz(f64::NAN).is_finite());
+        assert!(midi_to_hz(f64::INFINITY).is_finite());
+        assert!(Unit::Metres.nice_grid_step_m(f32::NAN).is_finite());
+        assert!(Unit::Metres.nice_grid_step_m(f32::INFINITY).is_finite());
+
+        let mut bad_rig = rig.clone();
+        bad_rig.dimensions_m = [f32::NAN, -10.0, f32::INFINITY];
+        bad_rig.mics[0].aim.follow_source = true;
+        bad_rig.mics[0].aim.roll_y_deg = f32::NAN;
+        bad_rig.mics[0].aim.heading_z_deg = f32::INFINITY;
+        bad_rig.mics[0].aim.tilt_x_deg = f32::NAN;
+        bad_rig.mics[0].offset_m = [0.0, 0.0, 0.45]; // vertical offset (horiz == 0)
+                                                     // Unclamped accessors must never emit NaN
+        assert!(bad_rig.source_pos_m().iter().all(|v| v.is_finite()));
+        assert!(bad_rig.mic_world_pos_m(0).iter().all(|v| v.is_finite()));
+        assert!(bad_rig.mics[0]
+            .aim
+            .direction()
+            .iter()
+            .all(|v| v.is_finite()));
+        let _ = bad_rig.acoustic_fingerprint();
+        bad_rig.clamp_all();
+        bad_rig
+            .validate(sources.len(), mics.len(), surfaces.len())
+            .expect("clamp_all must heal roll_y_deg/heading_z_deg even when follow_source is true");
+
+        // 2. Micro-buffers (0, 1, 511), extreme sample rates (0, 8k, 384k, u32::MAX), & Inf tail overflow safety
+        let mut plan = capture_paths_6band(&rig, &sources, &mics, &surfaces, 2, Timing::Physical);
+        for &rate in &[0_u32, 8_000, 48_000, 192_000, 384_000, u32::MAX] {
+            assert!(render_capture_6band(&[], rate, &plan).is_empty());
+            assert!(render_capture_6band_with_tail(&[], rate, &plan, 1.0).is_empty());
+
+            for &len in &[1_usize, 511] {
+                let mut sig = vec![0.0_f32; len];
+                sig[0] = 0.4;
+                let y = render_capture_6band(&sig, rate, &plan);
+                assert_eq!(y.len(), len);
+                assert!(y.iter().all(|s| s.is_finite() && !s.is_subnormal()));
+            }
+        }
+        let inf_tail = render_capture_6band_with_tail(&[0.25_f32], 8_000, &plan, f64::INFINITY);
+        assert!(inf_tail.iter().all(|s| s.is_finite() && !s.is_subnormal()));
+        plan.last_path_s = f64::NAN;
+        let nan_last = render_capture_6band_with_tail(&[0.25_f32], 8_000, &plan, f64::NAN);
+        assert!(nan_last.iter().all(|s| s.is_finite() && !s.is_subnormal()));
+
+        // 3. 10,000-sample post-impulse silence decay at 384 kHz emits zero f32 subnormals
+        let clean_plan =
+            capture_paths_6band(&rig, &sources, &mics, &surfaces, 2, Timing::AlignDirect);
+        let mut imp = vec![0.0_f32; 10_200];
+        imp[0] = 1.0e-26_f32;
+        let decayed = render_capture_6band(&imp, 384_000, &clean_plan);
+        assert!(
+            decayed.iter().all(|s| s.is_finite() && !s.is_subnormal()),
+            "render_capture_6band 384 kHz silence tail must contain zero f32 subnormals"
+        );
     }
 }

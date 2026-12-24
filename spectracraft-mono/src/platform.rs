@@ -563,6 +563,12 @@ impl AudioPlayback {
         samples: Vec<f32>,
         started_at: f64,
     ) -> std::result::Result<Self, String> {
+        let safe_rate = sample_rate.clamp(8_000, 384_000);
+        let safe_started_at = if started_at.is_finite() {
+            started_at.max(0.0)
+        } else {
+            0.0
+        };
         let (init_tx, init_rx) =
             std::sync::mpsc::sync_channel::<std::result::Result<rodio::Sink, String>>(1);
         let (shutdown_tx, shutdown_rx) = std::sync::mpsc::sync_channel::<()>(1);
@@ -574,7 +580,7 @@ impl AudioPlayback {
                     let (stream, handle) =
                         rodio::OutputStream::try_default().map_err(|e| format!("{e}"))?;
                     let sink = rodio::Sink::try_new(&handle).map_err(|e| format!("{e}"))?;
-                    sink.append(rodio::buffer::SamplesBuffer::new(1, sample_rate, samples));
+                    sink.append(rodio::buffer::SamplesBuffer::new(1, safe_rate, samples));
                     Ok::<(rodio::OutputStream, rodio::Sink), String>((stream, sink))
                 }));
 
@@ -602,7 +608,7 @@ impl AudioPlayback {
                 sink: Some(sink),
                 shutdown_tx: Some(shutdown_tx),
                 stream_owner: Some(owner),
-                started_at,
+                started_at: safe_started_at,
             }),
             Ok(Err(err)) => {
                 let _ = owner.join();
@@ -637,7 +643,12 @@ impl AudioPlayback {
         end_sample: Option<usize>,
         started_at: f64,
     ) -> std::result::Result<Self, String> {
-        let total_len = stems.dry_core_strings_mono.len();
+        let safe_started_at = if started_at.is_finite() {
+            started_at.max(0.0)
+        } else {
+            0.0
+        };
+        let total_len = stems.len();
         let (s0, s1) = clamp_playback_slice(total_len, start_sample, end_sample);
         let source = LiveVectorStemSource::new(stems, bus, s0, s1);
 
@@ -680,7 +691,7 @@ impl AudioPlayback {
                 sink: Some(sink),
                 shutdown_tx: Some(shutdown_tx),
                 stream_owner: Some(owner),
-                started_at,
+                started_at: safe_started_at,
             }),
             Ok(Err(err)) => {
                 let _ = owner.join();
@@ -760,9 +771,9 @@ impl LiveVectorStemSource {
         start_sample: usize,
         end_sample: usize,
     ) -> Self {
-        let total = stems.dry_core_strings_mono.len();
+        let total = stems.len();
         let (s0, s1) = clamp_playback_slice(total, start_sample, end_sample.into());
-        let sample_rate = stems.sample_rate.max(8_000);
+        let sample_rate = stems.sample_rate.clamp(8_000, 384_000);
         Self {
             stems,
             bus,
@@ -799,6 +810,11 @@ impl LiveVectorStemSource {
             self.next_frame,
             &mut self.chunk_buf[..n],
         );
+        for s in &mut self.chunk_buf[..n] {
+            if !s.is_finite() || s.abs() < 1.0e-15 {
+                *s = 0.0;
+            }
+        }
         self.next_frame += n;
         self.chunk_len = n;
         self.chunk_idx = 0;
@@ -1063,5 +1079,51 @@ mod tests {
         // Drain tail frames (640 - 512 = 128).
         let tail: Vec<f32> = src.collect();
         assert_eq!(tail.len(), frames - 2 * LIVE_STEM_CHUNK_FRAMES);
+    }
+
+    #[test]
+    fn live_vector_stem_source_handles_micro_slices_extreme_rates_and_flushes_subnormals() {
+        let controls = crate::book_priors::HdrSolidGradingControls {
+            max_waves_per_slice: 16,
+            ..Default::default()
+        };
+        let mut raw_stems =
+            crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+                &[0.25_f32, -0.20_f32, 0.15_f32],
+                8_000,
+                &crate::book_priors::CATALOG_204[0],
+                &[],
+                &controls,
+            );
+        raw_stems.sample_rate = 0;
+        raw_stems.dry_core_strings_mono = vec![0.25_f32, f32::NAN, 1.0e-40_f32];
+        raw_stems.discarded_trash_bin_mono = vec![f32::INFINITY, -1.0e-39_f32, 0.5_f32];
+        let bus = std::sync::Arc::new(AtomicRealtimeSliderBus::default());
+
+        // 0 Hz clamps cleanly to 8_000 Hz; inverted [3, 1] slice yields 0 frames without panic.
+        let stems_zero_rate = std::sync::Arc::new(raw_stems.clone());
+        let mut empty_src = LiveVectorStemSource::new(stems_zero_rate.clone(), bus.clone(), 3, 1);
+        assert_eq!(empty_src.sample_rate_hz(), 8_000);
+        assert_eq!(empty_src.total_frames(), 0);
+        assert_eq!(empty_src.next(), None);
+
+        // 1-frame and 3-frame micro-buffers flush NaN and subnormals (< 1.0e-15) to exact 0.0.
+        let one_src: Vec<f32> =
+            LiveVectorStemSource::new(stems_zero_rate.clone(), bus.clone(), 0, 1).collect();
+        assert_eq!(one_src.len(), 1);
+        assert!(one_src[0].is_finite());
+
+        bus.store(RealtimeSliderParams {
+            solo_removed_air: true,
+            ..RealtimeSliderParams::default()
+        });
+        let three_src: Vec<f32> =
+            LiveVectorStemSource::new(stems_zero_rate, bus.clone(), 0, 3).collect();
+        assert_eq!(three_src, vec![0.0_f32, 0.0_f32, 0.5_f32]);
+
+        // Above-ceiling sample rates clamp cleanly to 384_000 Hz.
+        raw_stems.sample_rate = 768_000;
+        let hi_src = LiveVectorStemSource::new(std::sync::Arc::new(raw_stems), bus, 0, 0);
+        assert_eq!(hi_src.sample_rate_hz(), 384_000);
     }
 }

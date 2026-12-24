@@ -329,7 +329,71 @@ $$u_{n}^{(k)}(t) = \mathcal{B}_{\mu, \lambda_k}\!\Big(\mathcal{A}^{(0)}\big|_{\p
 
 Harmonics outside $[\omega_{\min}, \omega_{\max}]$ remain untouched via linear-phase Partition-of-Unity band-delta isolation, samples outside $[t_a - \tau_{\mathrm{xfade}}, t_b + \tau_{\mathrm{xfade}}]$ remain bit-identical (`outside_bit_identical == true`), and every pass step pushes a copy-on-write `SessionSnapshot` onto `SessionHistory`.
 
-## 31. Mandatory Verification Gates `[ITU-BS1770; Bregman1990]`
+## 31. Law 31 — `56,448,000 Hz` Exact Sample-Rate-Divisor Integer Tick Grid & Simultaneous-Masking M. Steffen Monotone Cubic Bézier Curves `[Steffen1990; ZwickerFastl1999]`
+
+### Governing Equations
+All `.scvec v2` (`SCV2`) curve knots, onset transient atoms, and `MirrorReceiptV2` durations are quantized onto the exact least-common-multiple master integer tick clock:
+
+$$F_{\mathrm{tick}} = 56{,}448{,}000\text{ Hz} = 2^{10}\cdot 3^2\cdot 5^3\cdot 7^2$$
+
+so that every standard studio, broadcast, archival, and DXD sample rate $f_s \in \{8{,}000,\, 16{,}000,\, 22{,}050,\, 24{,}000,\, 32{,}000,\, 44{,}100,\, 48{,}000,\, 88{,}200,\, 96{,}000,\, 176{,}400,\, 192{,}000,\, 352{,}800,\, 384{,}000\}\text{ Hz}$ divides into an exact integer tick stride $\Delta\tau(f_s) = F_{\mathrm{tick}} / f_s \in \mathbb{N}$ ($7{,}056$ ticks at $8\text{ kHz}$ down to $147$ ticks at $384\text{ kHz}$) with zero cumulative floating-point clock drift.
+
+Given non-uniform knot intervals $h_i = (\tau_{i+1} - \tau_i)/F_{\mathrm{tick}} > 0$ and secant slopes $s_i = (y_{i+1} - y_i)/h_i$, interior `Smooth` anchors satisfy M. Steffen's zero-overshoot monotone derivative bound (while explicit `Corner` anchors preserve unilateral attack/release slopes $m_i^{\mathrm{in}} = s_{i-1}$, $m_i^{\mathrm{out}} = s_i$):
+
+$$p_i = \frac{s_{i-1} h_i + s_i h_{i-1}}{h_{i-1} + h_i}, \qquad m_i^{\mathrm{smooth}} = \begin{cases} 0, & s_{i-1} s_i \le 0 \\ \operatorname{sgn}(p_i)\,\min\!\Big(|p_i|,\, 2\min(|s_{i-1}|, |s_i|)\Big), & s_{i-1} s_i > 0 \end{cases}$$
+
+Converting Hermite tangents to explicit cubic Bézier control ordinates $(P_0, P_1, P_2, P_3) = \big(y_i,\, y_i + \frac{h_i}{3}m_i^{\mathrm{out}},\, y_{i+1} - \frac{h_i}{3}m_{i+1}^{\mathrm{in}},\, y_{i+1}\big)$ evaluates each trajectory in $O(1)$ per sample at normalized span parameter $u = (\tau - \tau_i)/(\tau_{i+1} - \tau_i) \in [0, 1]$ without overshooting silent $-120\text{ dBFS}$ floors or introducing Gibb's ringing across note boundaries. Adaptive knot thinning eliminates interior frames whenever piecewise-monotone error stays beneath the Zwicker simultaneous-masking threshold $\tau_h[n] = \operatorname{clamp}\!\big(0.40 + 0.08\max(0, L_{H_1}[n] - L_{H_h}[n] - 12.0),\, 0.40,\, 4.20\big)\text{ dB}$ for harmonic amplitudes and $\tau_{f_0} = 0.55\text{ cents}$ pitch JND for $f_0(\tau)$.
+
+## 32. Law 32 — Dual-Window Sidelobe-Immune Valley Decomposition, Unbiased Exponential-Median Variance Scaling & Corner Micro-Transient Atoms `[Harris1978; AIP-RSI2025]`
+
+### Governing Equations
+To prevent loud low-order harmonics ($H_1 \dots H_4$) from leaking window sidelobes into quiet aero-acoustic breath/bow valleys—the failure mode that inflates resynthesized noise floors into broadband `"ocean surf"`—`.scvec v2` decouples harmonic ridge tracking from inter-harmonic valley estimation across two simultaneous analysis windows:
+
+1. **Fast $23.2\text{ ms}$ Hann Harmonic Exposure**: Tracks $f_0(t)$ and dispersive partial trajectories $L_{H_1}(t) \dots L_{H_K}(t)$ down to $-96\text{ dBFS}$ with sharp vibrato and attack responsiveness.
+2. **Deep $46.4\text{ ms}$ 4-Term Harris ($-92\text{ dB}$ Sidelobe) Valley Exposure**: Applies the 4-term Blackman–Harris window $w_{\mathrm{BH}}[n] = 0.35875 - 0.48829\cos\theta_n + 0.14128\cos 2\theta_n - 0.01168\cos 3\theta_n$ ($\theta_n = 2\pi n/(N_{\mathrm{deep}}-1)$), excises $\pm 250\text{ Hz}$ guard notches around every active partial $f_k = r_k f_0$, and estimates unbiased band amplitude across surviving valley bins $\mathcal{V}_b \subset [f_{\mathrm{lo},b}, f_{\mathrm{hi},b}]$ via the exponential-distribution median-to-mean factor $\log_2 e = 1/\ln 2 \approx 1.44269504$:
+
+$$\hat{A}_{\mathrm{valley},b} = \sqrt{\left(\log_2 e\right)\cdot \operatorname{median}_{k \in \mathcal{V}_b}\!\left(\frac{2\big|X_{\mathrm{BH}}[k]\big|^2}{N_{\mathrm{deep}}\sum_{n=0}^{N_{\mathrm{deep}}-1} w_{\mathrm{BH}}^2[n]}\right)\cdot \frac{f_{\mathrm{hi},b} - f_{\mathrm{lo},b}}{\Delta f_{\mathrm{deep}}}}$$
+
+Sub-$25\text{ ms}$ non-stationary onset articulations (flute chiff, bow-bite scratch, nail/hammer clicks, consonant plosives) inside family window $T_{\mathrm{onset}}$ are extracted prior to spline smoothing as discrete `Corner`-bounded raised-cosine bandpass `ScvecTransientAtom` bursts $(\tau_{\mathrm{start}}, \Delta\tau, f_c, Q_b, A_{\mathrm{pk}})$.
+
+## 33. Law 33 — Rosetta-Driven Multi-Family Synthesis: Dispersion-Branched Chebyshev vs. Rotor Accumulation, Analytical High-Q Bore Normalization & Cycle-Locked Turbulence `[Arfib1979; Fletcher1964; Coltman1968; Verge1994; Chafe1990]`
+
+### Governing Equations
+Out-gest synthesis queries the instrument's `RosettaAcousticContract` derived from `CATALOG_204` (`sc_instruments::book_priors`) to route each specimen through its physically admissible synthesis branch at arbitrary target rate $f_s \in [8{,}000,\, 384{,}000]\text{ Hz}$:
+
+1. **Dispersion-Branched Coherent Partial Synthesis**:
+   - *Integer-Harmonic Branch* ($r_k = k \in \mathbb{N}$, $B_{\mathrm{stiff}} = 0$, e.g. cylindrical/conical woodwinds, brass, pipe organs, human voice): Evaluates $S_1 = \sin\theta[n]$, $C_1 = \cos\theta[n]$ once per sample and generates all $K$ harmonics trigonometrically-free via Daniel Arfib's three-term Chebyshev recurrence $S_0 = 0,\; S_m = 2 C_1 S_{m-1} - S_{m-2}$.
+   - *Dispersive / Non-Integer Modal Branch* (`StiffStringFletcher(B)` / `ScaleMappedPiano` $r_k = k\sqrt{1 + B k^2}$, `CantileverTineOrReed` $1 : 6.2669 : 17.5475$, `UndercutArchBar` $1 : 4 : 10$, `FreeTubeVirtualPitch`, `AirLoadedKettleMembrane`, `CarillonBellShell`): Advances per-partial complex rotors $z_k[n+1] = z_k[n]\,e^{i 2\pi r_k \bar{f}_0 / f_s}$ re-anchored onto the unit circle every $32$ frames so stiff piano strings, guitars, bells, and percussion preserve exact non-integer modal dispersion without aliasing above $0.475 f_s$.
+2. **Analytical High-$Q$ Sub-Fundamental Bore/Body Normalization**: Sub-fundamental open-pipe embouchure resonances ($Q_{\mathrm{sub}} = 26$, e.g. concert flute $C_4$ / $B_3$ bore minima) and low-$Q$ wooden soundboard air modes ($Q_{\mathrm{sub}} = 0.72$) normalize unit-variance white excitation by the exact continuous-time 2nd-order bandpass noise integral $\mathrm{RMS}_{\mathrm{analytic}} = \sqrt{\pi f_c / (2 Q_{\mathrm{sub}} f_s)}$, preventing $+14\text{ dB}$ high-$Q$ feedback inflation.
+3. **Unit-RMS Cycle-Locked Turbulence & Decay Floor Clamp**: Four cascaded 8th-order Butterworth valley bands (`-24 dB/oct` HP + `-24 dB/oct` LP across `450–1,300`, `1,300–2,800`, `2,800–5,800`, `5,800–13,500 Hz`) multiply unit-RMS instantaneous phase gates ($\mathbb{E}[g^2(\theta)] \equiv 1$):
+
+$$g_{\mathrm{aero}}(\theta) = \frac{d_0 + d_1\cos\theta}{\sqrt{d_0^2 + \tfrac{1}{2}d_1^2}}, \qquad g_{\mathrm{bow}}(\theta) = c_{\alpha}\!\left(\frac{1 + \cos\theta}{2}\right)^{\alpha}, \qquad g_{\mathrm{plucked}}(\theta) \equiv 0$$
+
+and clamp valley noise below $L_{H_1}(t) - \Delta L_{\mathrm{rel}}$ ($\Delta L_{\mathrm{rel}} \in [24, 28]\text{ dB}$) whenever $L_{H_1}(t) < -22\text{ dBFS}$ so note releases decay cleanly into silence with zero high-frequency tail squeal.
+
+## 34. Law 34 — Reference-Free `MirrorReceiptV2` & Cutoff-Aware Multi-Regime Headless Perceptual Gate `[ITU-BS1387; Hines2015; OberlinMeignen2017; Bonneel2011]`
+
+### Governing Equations
+Every `.scvec v2` file embeds a compact $72$-byte self-verifying `MirrorReceiptV2` $\mathcal{M} = \big(f_s^{(0)}, T_{\mathrm{ticks}}, L_{\mathrm{rms}}, \sigma_{\mathrm{vib}}, M_{H_3}, L_{H_2..H_4}, \mathbf{V}_{\mathrm{med}}^{(1..5)}, \rho_{\mathrm{rel,HF}}\big)$, and every repair/evolution candidate in `PerceptualAcousticSanityAuditor` is audited headlessly without requiring an external clean reference WAV:
+
+1. **Impulsive Free-Decay & Cutoff-Aware Dead-Sine Gate** (`ExcitationRegime::ImpulsiveFreeDecay`): Enforces monotonic passive decay ($\dot{C}_{\mathrm{spec}} \le 320\text{ Hz/s}$, envelope reversals $\le 3$) so passive wood coupling never creates upward jaw-harp `"boing"` sweeps, while scaling required upper-harmonic energy share $\rho_{> 2.5 f_0} \ge \rho_{\min}(f_0 / f_{\mathrm{cutoff}})$ smoothly down from $0.11$ ($f_0 \le 0.55 f_{\mathrm{cutoff}}$) to $10^{-4}$ ($f_0 \ge 0.88 f_{\mathrm{cutoff}}$) so high-register $C_7/C_8$ piano and $1\text{ kHz}$ sine-like organ flutes are never falsely rejected near their physical radiation cutoff $f_{\mathrm{cutoff}}$, while lifeless single-sine collapse on mid-register guitars/strings ($f_0 \ll f_{\mathrm{cutoff}}$) is deterministically blocked.
+2. **Event-Preserving FSST2 Chirplet & 1-D Wasserstein-2 Displacement Healer**: Inside masked interior spans $[a, b]$, second-order synchrosqueezed ridge extraction (`Fsst2ChirpletExtractor`) paired with 1-D optimal-transport displacement interpolation $Q_t(u) = (1 - \alpha)Q_L(u) + \alpha Q_R(u)$ (`RealRecordingWassersteinHealer`) bridges spectral energy along continuous frequency transport paths while keeping exterior samples bit-identical ($\max_{n \notin [a,b]} |\hat{y}[n] - x[n]| \equiv 0$) and boundary second differences click-free.
+3. **5-Zone Inter-Harmonic Valley Ocean-Surf & Release-Tail Squeal Gates**: Across five $16{,}384$-point Blackman valley zones $\mathcal{Z}_1 \dots \mathcal{Z}_5$ (`350–12,000 Hz` with $\pm 220\text{ Hz}$ partial masks), rendered audio $\hat{y}[n]$ must satisfy:
+
+$$\max_{z \in \{1,\dots,5\}}\!\Big(V_{\mathrm{med},z}(\hat{y}) - V_{\mathrm{med},z}^{\mathrm{receipt}}\Big) \le \Delta V_{\max}, \qquad \rho_{\mathrm{rel,HF}}(\hat{y}) \le \rho_{\mathrm{rel,HF}}^{\mathrm{receipt}} + \Delta\rho_{\max}, \qquad \big|L_{\mathrm{rms}}(\hat{y}) - L_{\mathrm{rms}}^{\mathrm{receipt}}\big| \le 1.8\text{ dB}$$
+
+with family-tightened thresholds ($\Delta V_{\max} = +2.2\text{ dB}$, $\Delta\rho_{\max} = +0.08$ for aero-acoustic winds/voices; $\Delta V_{\max} = +1.2\text{ dB}$, $\Delta\rho_{\max} = +0.04$ for plucked/struck strings and pianos) and `3–9 Hz` `H3` modulation retention $\ge 55\%$.
+
+## 35. Three-Bucket Scientific & Prior-Art Provenance Matrix (Laws 31–34)
+
+| Mechanism (`Laws 31–34`) | Bucket I: Borrowed Classical Foundations | Bucket II: Cross-Domain Adaptations | Bucket III: Novel SpectraCraft Formulations |
+| :--- | :--- | :--- | :--- |
+| **`56,448,000 Hz` Integer Tick Grid & Steffen Splines** (Law 31) | M. Steffen monotone piecewise cubic interpolation; Zwicker simultaneous masking; Arfib Chebyshev waveshaping. | 2-D vector illustration `Smooth` vs. `Corner` cubic Bézier anchor handles mapped onto dB/cent acoustic trajectories. | Exact $56{,}448{,}000\text{ Hz}$ studio-rate integer tick invariant across $8\text{--}384\text{ kHz}$ paired with simultaneous-masking greedy spline thinning. |
+| **Dual-Window $-92\text{ dB}$ Valley Peeling & Onset Atoms** (Law 32) | 4-term Harris ($-92\text{ dB}$) window; exponential PSD median-to-mean factor $\log_2 e$; Serra–Smith deterministic+stochastic split. | High-contrast astronomical / radar sidelobe excision adapted to harmonic-notched inter-partial valley floors. | Dual-exposure ($23.2\text{ ms}$ Hann ridge + $46.4\text{ ms}$ Blackman–Harris $\pm 250\text{ Hz}$-excised valley) preventing sidelobe-induced `"ocean surf"` + `Corner` micro-transient atoms. |
+| **Rosetta v2 Multi-Family Dispersion & Cycle-Locked Noise** (Law 33) | Fletcher stiff-string $r_k = k\sqrt{1+Bk^2}$; Coltman/Verge jet-drive physics; Chafe pulsed bow noise; Euler–Bernoulli bar/tine modes. | Compiler static dispatch / CAD parametric material contracts unified across all 204 `CATALOG_204` physical priors. | Automatic `RosettaAcousticContract` Chebyshev vs. 32-frame re-anchored complex-rotor dispatch + analytical $\sqrt{\pi f_c/(2 Q f_s)}$ high-$Q$ bore normalization + unit-RMS cycle-locked valley gates. |
+| **Reference-Free `MirrorReceiptV2` & FSST2-$W_2$ Healer** (Law 34) | Oberlin–Meignen 2nd-order FSST; Bonneel displacement interpolation; ITU-R BS.1387 (PEAQ) / ViSQOL perceptual concepts. | Cryptographic / financial self-auditing receipt invariants reframed as reference-free perceptual audio contracts. | WAV-free $72$-byte `MirrorReceiptV2` catching $+2.2\text{ dB}$ valley `"ocean surf"` and release-tail squeals without a reference WAV + cutoff-aware `ImpulsiveFreeDecay` dead-sine & upward `"boing"` rejection. |
+
+## 36. Mandatory Verification Gates `[ITU-BS1770; Bregman1990]`
 
 $$\text{Gate 1:}\quad E_{\text{dB}}(v_{\text{mid}}, 200\text{–}600\text{ Hz}) - E_{\text{dB}}(v_{\text{mid}}, 1400\text{–}4500\text{ Hz}) \ge -8.0\text{ dB} \quad \left(E_{\text{dB}}(x_{\text{healed}}, 200\text{–}600\text{ Hz}) > -45.0\text{ dBFS}\right)$$
 

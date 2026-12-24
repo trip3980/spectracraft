@@ -148,6 +148,34 @@ fn hash_f32_samples(samples: &[f32]) -> String {
     digest::sha256(&bytes)
 }
 
+#[inline]
+fn flush_subnormal_f64(x: f64) -> f64 {
+    if x.is_finite() && x.abs() >= 1.0e-15 {
+        x
+    } else {
+        0.0
+    }
+}
+
+fn sanitize_active_dry_input(dry_samples: &[f32]) -> std::borrow::Cow<'_, [f32]> {
+    if dry_samples.iter().all(|s| s.is_finite()) {
+        std::borrow::Cow::Borrowed(dry_samples)
+    } else {
+        std::borrow::Cow::Owned(
+            dry_samples
+                .iter()
+                .map(|&s| {
+                    if s.is_finite() && s.abs() >= 1.0e-15 {
+                        s
+                    } else {
+                        0.0
+                    }
+                })
+                .collect(),
+        )
+    }
+}
+
 /// Integrity metadata computed from the in-memory WAV bytes written atomically to disk.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AtomicWavReceipt {
@@ -375,6 +403,7 @@ pub fn run_post_dry_pipeline_with_options(
     let mut bypassed_stages = Vec::new();
 
     // Stages 3 & 4: Optional Microphone + Optional Space/Room
+    let eff_rate = rate.clamp(8_000, 384_000);
     let mut capture_tail_complete = true;
     let mut capture_tail_capped = false;
     let mut signal: Vec<f32> = if !cfg.mic_enabled && !cfg.room_enabled {
@@ -394,25 +423,33 @@ pub fn run_post_dry_pipeline_with_options(
             // Stage 4 ONLY: Apply room size, 6-face materials, and free 3D source+mic geometry
             // using a strictly flat ideal omnidirectional pickup (zero mic capsule EQ coloration).
             bypassed_stages.push("microphone".into());
-            for slot in &mut effective_rig.mics {
-                slot.pattern_override = Some(Pattern::Omni);
-            }
         }
-
-        let active_indices: Vec<usize> = effective_rig
-            .mics
-            .iter()
-            .enumerate()
-            .filter(|(_, m)| m.enabled)
-            .map(|(i, _)| i)
-            .collect();
 
         // Explicit all-disabled behavior: if every microphone slot is disabled (or empty),
         // produce clean silence rather than silently re-enabling an unmuted slot.
-        if active_indices.is_empty() {
+        if effective_rig.mics.iter().all(|m| !m.enabled) {
             bypassed_stages.push("all_mics_disabled".into());
             vec![0.0_f32; dry_samples.len()]
+        } else if dry_samples.is_empty() {
+            Vec::new()
         } else {
+            effective_rig.clamp_all();
+            if !cfg.room_enabled {
+                effective_rig.room_preset = RoomPreset::Direct;
+            }
+            if !cfg.mic_enabled {
+                for slot in &mut effective_rig.mics {
+                    slot.pattern_override = Some(Pattern::Omni);
+                }
+            }
+            let active_indices: Vec<usize> = effective_rig
+                .mics
+                .iter()
+                .enumerate()
+                .filter(|(_, m)| m.enabled)
+                .map(|(i, _)| i)
+                .collect();
+            let clean_dry = sanitize_active_dry_input(dry_samples);
             let eff_preamp = if cfg.mic_enabled && cfg.preamp_drive.is_finite() {
                 cfg.preamp_drive.clamp(0.0, 1.0)
             } else {
@@ -423,8 +460,8 @@ pub fn run_post_dry_pipeline_with_options(
                 let mut slot_rig = effective_rig.clone();
                 slot_rig.selected_mic = mi;
                 let (rendered, status) = capture::render_studio_rig_with_timing_and_status(
-                    dry_samples,
-                    rate,
+                    &clean_dry,
+                    eff_rate,
                     &slot_rig,
                     sources,
                     mics,
@@ -448,10 +485,12 @@ pub fn run_post_dry_pipeline_with_options(
                 dry_samples.len()
             };
             let mut mixed = vec![0.0_f32; out_len];
-            let inv_count = 1.0 / (per_mic_outputs.len() as f32);
+            let inv_count = 1.0 / (per_mic_outputs.len().max(1) as f32);
             for rendered in per_mic_outputs {
                 for (dst, &v) in mixed.iter_mut().zip(rendered.iter()) {
-                    *dst += v * inv_count;
+                    if v.is_finite() {
+                        *dst += v * inv_count;
+                    }
                 }
             }
             mixed
@@ -520,6 +559,7 @@ pub fn run_post_dry_pipeline_stereo(
     let dry_sha256 = hash_f32_samples(dry_samples);
     let mut bypassed_stages = Vec::new();
 
+    let eff_rate = rate.clamp(8_000, 384_000);
     let mut capture_tail_complete = true;
     let mut capture_tail_capped = false;
     let mut stereo = if !cfg.mic_enabled && !cfg.room_enabled {
@@ -537,9 +577,6 @@ pub fn run_post_dry_pipeline_stereo(
         }
         if !cfg.mic_enabled {
             bypassed_stages.push("microphone".into());
-            for slot in &mut effective_rig.mics {
-                slot.pattern_override = Some(Pattern::Omni);
-            }
         }
         let eff_preamp = if cfg.mic_enabled && cfg.preamp_drive.is_finite() {
             cfg.preamp_drive.clamp(0.0, 1.0)
@@ -547,60 +584,42 @@ pub fn run_post_dry_pipeline_stereo(
             0.0
         };
 
-        let active_indices: Vec<usize> = effective_rig
-            .mics
-            .iter()
-            .enumerate()
-            .filter(|(_, m)| m.enabled)
-            .map(|(i, _)| i)
-            .collect();
-
-        if active_indices.is_empty() {
+        if effective_rig.mics.iter().all(|m| !m.enabled) {
             bypassed_stages.push("all_mics_disabled".into());
             capture::StereoAudio {
                 left: vec![0.0_f32; dry_samples.len()],
                 right: vec![0.0_f32; dry_samples.len()],
             }
-        } else if active_indices.len() == 1 {
-            let mut slot_rig = effective_rig.clone();
-            slot_rig.selected_mic = active_indices[0];
-            let (st, status) = capture::render_studio_rig_stereo_with_options_and_status(
-                dry_samples,
-                rate,
-                &slot_rig,
-                sources,
-                mics,
-                surfaces,
-                cfg.mic_enabled,
-                eff_preamp,
-                preserve_tail,
-            );
-            capture_tail_complete &= status.tail_complete;
-            capture_tail_capped |= status.tail_capped;
-            st
+        } else if dry_samples.is_empty() {
+            capture::StereoAudio {
+                left: Vec::new(),
+                right: Vec::new(),
+            }
         } else {
-            let indices = active_indices;
-            // Multi-mic stereo array: preserve physical inter-mic arrival delay relative to
-            // closest mic and apply constant-power stereo panning from each mic's lateral X offset.
-            let c = crate::studio_catalog::speed_of_sound_celsius(f64::from(
-                effective_rig.temperature_c,
-            ));
-            let fs = f64::from(rate.max(1));
-            let mut per_mic = Vec::with_capacity(indices.len());
-            let mut min_dist = f64::INFINITY;
-            for &mi in &indices {
-                let off = effective_rig.mics[mi].offset_m;
-                let dist = (f64::from(off[0]).powi(2)
-                    + f64::from(off[1]).powi(2)
-                    + f64::from(off[2]).powi(2))
-                .sqrt()
-                .max(0.20);
-                min_dist = min_dist.min(dist);
+            effective_rig.clamp_all();
+            if !cfg.room_enabled {
+                effective_rig.room_preset = RoomPreset::Direct;
+            }
+            if !cfg.mic_enabled {
+                for slot in &mut effective_rig.mics {
+                    slot.pattern_override = Some(Pattern::Omni);
+                }
+            }
+            let active_indices: Vec<usize> = effective_rig
+                .mics
+                .iter()
+                .enumerate()
+                .filter(|(_, m)| m.enabled)
+                .map(|(i, _)| i)
+                .collect();
+            let clean_dry = sanitize_active_dry_input(dry_samples);
+
+            if active_indices.len() == 1 {
                 let mut slot_rig = effective_rig.clone();
-                slot_rig.selected_mic = mi;
+                slot_rig.selected_mic = active_indices[0];
                 let (st, status) = capture::render_studio_rig_stereo_with_options_and_status(
-                    dry_samples,
-                    rate,
+                    &clean_dry,
+                    eff_rate,
                     &slot_rig,
                     sources,
                     mics,
@@ -611,52 +630,104 @@ pub fn run_post_dry_pipeline_stereo(
                 );
                 capture_tail_complete &= status.tail_complete;
                 capture_tail_capped |= status.tail_capped;
-                per_mic.push((mi, dist, f64::from(off[0]), st));
-            }
-            // When preserve_tail is true, render_studio_rig_stereo_with_options already applies
-            // absolute Timing::Physical propagation (dist / c) for each mic slot; adding ITD again
-            // would double inter-mic separation (Audit R16). Only apply relative ITD when aligned.
-            let max_len = per_mic
-                .iter()
-                .map(|(_, d, _, st)| {
-                    let itd = if preserve_tail {
+                st
+            } else {
+                let indices = active_indices;
+                // Multi-mic stereo array: preserve physical inter-mic arrival delay relative to
+                // closest mic and apply constant-power stereo panning from each mic's lateral X offset.
+                let c = crate::studio_catalog::speed_of_sound_celsius(f64::from(
+                    effective_rig.temperature_c,
+                ))
+                .max(200.0);
+                let fs = f64::from(eff_rate);
+                let mut per_mic = Vec::with_capacity(indices.len());
+                let mut min_dist = f64::INFINITY;
+                for &mi in &indices {
+                    let off = effective_rig.mics[mi].offset_m;
+                    let dist = (f64::from(off[0]).powi(2)
+                        + f64::from(off[1]).powi(2)
+                        + f64::from(off[2]).powi(2))
+                    .sqrt()
+                    .clamp(0.20, 80.0);
+                    min_dist = min_dist.min(dist);
+                    let mut slot_rig = effective_rig.clone();
+                    slot_rig.selected_mic = mi;
+                    let (st, status) = capture::render_studio_rig_stereo_with_options_and_status(
+                        &clean_dry,
+                        eff_rate,
+                        &slot_rig,
+                        sources,
+                        mics,
+                        surfaces,
+                        cfg.mic_enabled,
+                        eff_preamp,
+                        preserve_tail,
+                    );
+                    capture_tail_complete &= status.tail_complete;
+                    capture_tail_capped |= status.tail_capped;
+                    let safe_x = if off[0].is_finite() {
+                        f64::from(off[0])
+                    } else {
+                        0.0
+                    };
+                    per_mic.push((mi, dist, safe_x, st));
+                }
+                // When preserve_tail is true, render_studio_rig_stereo_with_options already applies
+                // absolute Timing::Physical propagation (dist / c) for each mic slot; adding ITD again
+                // would double inter-mic separation (Audit R16). Only apply relative ITD when aligned.
+                let max_len = per_mic
+                    .iter()
+                    .map(|(_, d, _, st)| {
+                        let itd = if preserve_tail {
+                            0
+                        } else {
+                            (((*d - min_dist).clamp(0.0, 80.0) / c) * fs).round() as usize
+                        };
+                        st.left.len().saturating_add(itd)
+                    })
+                    .max()
+                    .unwrap_or(dry_samples.len());
+                let mut mix_l = vec![0.0_f32; max_len];
+                let mut mix_r = vec![0.0_f32; max_len];
+                let norm_scale = 1.0 / (per_mic.len().max(1) as f64).sqrt();
+                let max_abs_x = per_mic
+                    .iter()
+                    .map(|(_, _, x, _)| x.abs())
+                    .fold(0.25_f64, f64::max);
+
+                for (_, dist, x_m, st) in per_mic {
+                    let safe_x = if x_m.is_finite() { x_m } else { 0.0 };
+                    let pan = (safe_x / max_abs_x).clamp(-1.0, 1.0); // -1 = left, +1 = right
+                    let angle = (pan + 1.0) * 0.25 * std::f64::consts::PI; // [0, pi/2]
+                    let gl = (angle.cos() * norm_scale) as f32;
+                    let gr = (angle.sin() * norm_scale) as f32;
+                    let itd_samp = if preserve_tail {
                         0
                     } else {
-                        (((*d - min_dist).max(0.0) / c) * fs).round() as usize
+                        (((dist - min_dist).clamp(0.0, 80.0) / c) * fs).round() as usize
                     };
-                    st.left.len() + itd
-                })
-                .max()
-                .unwrap_or(dry_samples.len());
-            let mut mix_l = vec![0.0_f32; max_len];
-            let mut mix_r = vec![0.0_f32; max_len];
-            let norm_scale = 1.0 / (per_mic.len() as f64).sqrt();
-            let max_abs_x = per_mic
-                .iter()
-                .map(|(_, _, x, _)| x.abs())
-                .fold(0.25_f64, f64::max);
-
-            for (_, dist, x_m, st) in per_mic {
-                let pan = (x_m / max_abs_x).clamp(-1.0, 1.0); // -1 = left, +1 = right
-                let angle = (pan + 1.0) * 0.25 * std::f64::consts::PI; // [0, pi/2]
-                let gl = (angle.cos() * norm_scale) as f32;
-                let gr = (angle.sin() * norm_scale) as f32;
-                let itd_samp = if preserve_tail {
-                    0
-                } else {
-                    (((dist - min_dist).max(0.0) / c) * fs).round() as usize
-                };
-                for i in 0..st.left.len() {
-                    let dst = i + itd_samp;
-                    if dst < max_len {
-                        mix_l[dst] += st.left[i] * gl;
-                        mix_r[dst] += st.right[i] * gr;
+                    for i in 0..st.left.len().min(st.right.len()) {
+                        let dst = i + itd_samp;
+                        if dst < max_len {
+                            let l_val = if st.left[i].is_finite() {
+                                st.left[i]
+                            } else {
+                                0.0
+                            };
+                            let r_val = if st.right[i].is_finite() {
+                                st.right[i]
+                            } else {
+                                0.0
+                            };
+                            mix_l[dst] += l_val * gl;
+                            mix_r[dst] += r_val * gr;
+                        }
                     }
                 }
-            }
-            capture::StereoAudio {
-                left: mix_l,
-                right: mix_r,
+                capture::StereoAudio {
+                    left: mix_l,
+                    right: mix_r,
+                }
             }
         }
     };
@@ -669,7 +740,7 @@ pub fn run_post_dry_pipeline_stereo(
         apply_plugin_slot_stereo_with_tail(
             &mut stereo.left,
             &mut stereo.right,
-            rate,
+            eff_rate,
             &cfg.plugin_slot,
             preserve_tail,
         )
@@ -678,7 +749,7 @@ pub fn run_post_dry_pipeline_stereo(
     let tail_capped = capture_tail_capped || plugin_tail_capped;
 
     let loudness =
-        crate::acoustics_physics::measure_loudness_bs1770(&[&stereo.left, &stereo.right], rate);
+        crate::acoustics_physics::measure_loudness_bs1770(&[&stereo.left, &stereo.right], eff_rate);
     let mut interleave = Vec::with_capacity(stereo.left.len() * 2);
     for (&l, &r) in stereo.left.iter().zip(stereo.right.iter()) {
         interleave.push(l);
@@ -753,13 +824,13 @@ fn apply_biquad_shelf(buf: &mut [f32], rate: f64, f0: f64, gain_db: f64, high_sh
     }
     let (mut x1, mut x2, mut y1, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
     for s in buf.iter_mut() {
-        let x0 = if s.is_finite() { f64::from(*s) } else { 0.0 };
-        let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1e-30 {
-            0.0
+        let x0 = if s.is_finite() {
+            flush_subnormal_f64(f64::from(*s))
         } else {
-            raw_y0
+            0.0
         };
+        let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let y0 = flush_subnormal_f64(raw_y0);
         x2 = x1;
         x1 = x0;
         y2 = y1;
@@ -825,13 +896,13 @@ fn apply_biquad_shelf_with_tail(
     }
     let (mut x1, mut x2, mut y1, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
     for s in buf.iter_mut() {
-        let x0 = if s.is_finite() { f64::from(*s) } else { 0.0 };
-        let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1e-30 {
-            0.0
+        let x0 = if s.is_finite() {
+            flush_subnormal_f64(f64::from(*s))
         } else {
-            raw_y0
+            0.0
         };
+        let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let y0 = flush_subnormal_f64(raw_y0);
         x2 = x1;
         x1 = x0;
         y2 = y1;
@@ -839,21 +910,17 @@ fn apply_biquad_shelf_with_tail(
         *s = y0 as f32;
     }
 
-    // Drain IIR impulse tail while state or output remains above -96 dBFS.
+    // Drain IIR impulse tail while state or output remains above -96 dBFS (up to 2.0 s at up to 384 kHz).
     const TAIL_FLOOR: f64 = 1.584_893_192e-5; // -96 dBFS
     const QUIET_HOLD_SAMPLES: usize = 64;
-    let max_tail = ((rate.max(8_000.0) * 2.0).round() as usize).min(192_000);
+    let max_tail = ((rate.clamp(8_000.0, 384_000.0) * 2.0).round() as usize).min(768_000);
     let orig_len = buf.len();
     let mut quiet_run = 0usize;
     let mut last_active_tail = 0usize;
     let mut tail_complete = false;
     for step in 1..=max_tail {
         let raw_y0 = b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1e-30 {
-            0.0
-        } else {
-            raw_y0
-        };
+        let y0 = flush_subnormal_f64(raw_y0);
         x2 = x1;
         x1 = 0.0;
         y2 = y1;
@@ -886,7 +953,7 @@ fn apply_plugin_slot_with_tail(
     preserve_tail: bool,
 ) -> (bool, bool) {
     if preserve_tail && slot.plugin_id == PluginId::GentleEq {
-        let fs = f64::from(rate.max(1));
+        let fs = f64::from(rate.clamp(8_000, 384_000));
         let low = if slot.eq_low_db.is_finite() {
             slot.eq_low_db.clamp(-6.0, 6.0)
         } else {
@@ -931,11 +998,7 @@ fn apply_plugin_slot_stereo(
     slot: &PluginSlotConfig,
 ) {
     if slot.plugin_id == PluginId::PhaseLimiter {
-        let n = left.len().min(right.len());
-        if n == 0 {
-            return;
-        }
-        let fs = f64::from(rate.max(1));
+        let fs = f64::from(rate.clamp(8_000, 384_000));
         let amount = if slot.amount.is_finite() {
             slot.amount.clamp(0.0, 1.0)
         } else {
@@ -948,13 +1011,31 @@ fn apply_plugin_slot_stereo(
         };
         let ceiling = 10.0_f64.powf(ceiling_db / 20.0);
         let drive = 10.0_f64.powf((3.5 * amount) / 20.0);
-        let lookahead = ((0.003 * fs).round() as usize).clamp(16, 256);
+        let n = left.len().min(right.len());
+        for s in &mut left[n..] {
+            *s = if s.is_finite() {
+                flush_subnormal_f64((f64::from(*s) * drive).clamp(-ceiling, ceiling)) as f32
+            } else {
+                0.0
+            };
+        }
+        for s in &mut right[n..] {
+            *s = if s.is_finite() {
+                flush_subnormal_f64((f64::from(*s) * drive).clamp(-ceiling, ceiling)) as f32
+            } else {
+                0.0
+            };
+        }
+        if n == 0 {
+            return;
+        }
+        let lookahead = ((0.003 * fs).round() as usize).clamp(16, 1152);
 
         let driven_l: Vec<f64> = left[..n]
             .iter()
             .map(|&s| {
                 if s.is_finite() {
-                    f64::from(s) * drive
+                    flush_subnormal_f64(f64::from(s) * drive)
                 } else {
                     0.0
                 }
@@ -964,7 +1045,7 @@ fn apply_plugin_slot_stereo(
             .iter()
             .map(|&s| {
                 if s.is_finite() {
-                    f64::from(s) * drive
+                    flush_subnormal_f64(f64::from(s) * drive)
                 } else {
                     0.0
                 }
@@ -1009,9 +1090,12 @@ fn apply_plugin_slot_stereo(
                 g = gain_curve[i];
             } else {
                 g = rel * g + (1.0 - rel) * gain_curve[i];
+                if (1.0 - g).abs() < 1.0e-15 && (1.0 - gain_curve[i]).abs() < 1.0e-15 {
+                    g = 1.0;
+                }
             }
-            left[i] = ((driven_l[i] * g).clamp(-ceiling, ceiling)) as f32;
-            right[i] = ((driven_r[i] * g).clamp(-ceiling, ceiling)) as f32;
+            left[i] = flush_subnormal_f64((driven_l[i] * g).clamp(-ceiling, ceiling)) as f32;
+            right[i] = flush_subnormal_f64((driven_r[i] * g).clamp(-ceiling, ceiling)) as f32;
         }
         return;
     }
@@ -1020,7 +1104,7 @@ fn apply_plugin_slot_stereo(
 }
 
 fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
-    let fs = f64::from(rate.max(1));
+    let fs = f64::from(rate.clamp(8_000, 384_000));
     let amount = if slot.amount.is_finite() {
         slot.amount.clamp(0.0, 1.0)
     } else {
@@ -1051,23 +1135,25 @@ fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
             let mut env = 0.0_f64;
             let makeup = 1.0 + 0.18 * amount;
             for s in buf.iter_mut() {
-                let sample = if s.is_finite() { f64::from(*s) } else { 0.0 };
+                let sample = if s.is_finite() {
+                    flush_subnormal_f64(f64::from(*s))
+                } else {
+                    0.0
+                };
                 let x = sample.abs();
                 env = if x > env {
                     atk * env + (1.0 - atk) * x
                 } else {
                     rel * env + (1.0 - rel) * x
                 };
-                if env < 1e-30 {
-                    env = 0.0;
-                }
+                env = flush_subnormal_f64(env);
                 let g = if env > thresh {
                     let over = env / thresh;
                     over.powf(1.0 / ratio - 1.0)
                 } else {
                     1.0
                 };
-                *s = ((sample * g * makeup).clamp(-0.98, 0.98)) as f32;
+                *s = flush_subnormal_f64((sample * g * makeup).clamp(-0.98, 0.98)) as f32;
             }
         }
         PluginId::NoiseControl => {
@@ -1078,23 +1164,25 @@ fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
             let rel = (-1.0 / (0.080 * fs)).exp();
             let mut env = 0.0_f64;
             for s in buf.iter_mut() {
-                let sample = if s.is_finite() { f64::from(*s) } else { 0.0 };
+                let sample = if s.is_finite() {
+                    flush_subnormal_f64(f64::from(*s))
+                } else {
+                    0.0
+                };
                 let x = sample.abs();
                 env = if x > env {
                     atk * env + (1.0 - atk) * x
                 } else {
                     rel * env + (1.0 - rel) * x
                 };
-                if env < 1e-30 {
-                    env = 0.0;
-                }
+                env = flush_subnormal_f64(env);
                 let g = if env >= thresh {
                     1.0
                 } else {
                     let t = (env / thresh.max(1e-9)).clamp(0.0, 1.0);
                     floor_gain + (1.0 - floor_gain) * t * t
                 };
-                *s = (sample * g) as f32;
+                *s = flush_subnormal_f64(sample * g) as f32;
             }
         }
         PluginId::PhaseLimiter => {
@@ -1106,7 +1194,7 @@ fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
             };
             let ceiling = 10.0_f64.powf(ceiling_db / 20.0);
             let drive = 10.0_f64.powf((3.5 * amount) / 20.0);
-            let lookahead = ((0.003 * fs).round() as usize).clamp(16, 256);
+            let lookahead = ((0.003 * fs).round() as usize).clamp(16, 1152);
             let n = buf.len();
             if n == 0 {
                 return;
@@ -1115,7 +1203,7 @@ fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
                 .iter()
                 .map(|&s| {
                     if s.is_finite() {
-                        f64::from(s) * drive
+                        flush_subnormal_f64(f64::from(s) * drive)
                     } else {
                         0.0
                     }
@@ -1160,8 +1248,11 @@ fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {
                     g = gain_curve[i];
                 } else {
                     g = rel * g + (1.0 - rel) * gain_curve[i];
+                    if (1.0 - g).abs() < 1.0e-15 && (1.0 - gain_curve[i]).abs() < 1.0e-15 {
+                        g = 1.0;
+                    }
                 }
-                buf[i] = ((driven[i] * g).clamp(-ceiling, ceiling)) as f32;
+                buf[i] = flush_subnormal_f64((driven[i] * g).clamp(-ceiling, ceiling)) as f32;
             }
         }
     }
@@ -2229,5 +2320,131 @@ mod tests {
             booth_stereo.summary.tail_complete && !booth_stereo.summary.tail_capped,
             "padded booth stereo must drain cleanly below -96 dBFS with tail_complete=true, tail_capped=false"
         );
+    }
+
+    #[test]
+    fn post_dry_pipeline_handles_nan_rig_micro_buffers_extreme_rates_and_subnormal_decay() {
+        let sources = source_catalog();
+        let mics = mic_catalog();
+        let surfaces = surface_catalog();
+
+        // 1. Hostile multi-mic rig with NaN/Inf/huge coordinates and NaN temperature across
+        //    micro-buffers (0, 1, 3 samples with embedded NaN) and extreme rates (0..=384_000 Hz).
+        let mut hostile_cfg = PostDryPipelineConfig {
+            mic_enabled: true,
+            preamp_drive: f64::NAN,
+            room_enabled: true,
+            ..PostDryPipelineConfig::default()
+        };
+        hostile_cfg.rig.temperature_c = f32::NAN;
+        hostile_cfg.rig.dimensions_m = [f32::NAN, f32::INFINITY, -5.0];
+        hostile_cfg
+            .rig
+            .mics
+            .push(crate::studio_catalog::MicSlot::sm7_baseline());
+        hostile_cfg.rig.mics[0].offset_m = [f32::NAN, f32::INFINITY, 1.0e15];
+        hostile_cfg.rig.mics[1].offset_m = [-1.0e15, f32::NEG_INFINITY, f32::NAN];
+        hostile_cfg.plugin_slot.enabled = true;
+        hostile_cfg.plugin_slot.plugin_id = PluginId::GentleEq;
+        hostile_cfg.plugin_slot.eq_low_db = 3.5;
+        hostile_cfg.plugin_slot.eq_high_db = 2.5;
+
+        let micro_buffers: [&[f32]; 3] = [&[], &[0.45_f32], &[0.25_f32, f32::NAN, -0.25_f32]];
+        for &rate in &[0_u32, 8_000, 44_100, 96_000, 384_000] {
+            for micro in micro_buffers {
+                let mono =
+                    run_post_dry_pipeline(micro, rate, &hostile_cfg, &sources, &mics, &surfaces);
+                assert!(
+                    mono.samples.iter().all(|s| s.is_finite()),
+                    "non-finite mono output at rate={rate}, len={}",
+                    micro.len()
+                );
+                if micro.is_empty() {
+                    assert!(mono.samples.is_empty() && mono.summary.tail_complete);
+                }
+
+                let stereo = run_post_dry_pipeline_stereo(
+                    micro,
+                    rate,
+                    &hostile_cfg,
+                    &sources,
+                    &mics,
+                    &surfaces,
+                    false,
+                );
+                assert!(
+                    stereo.audio.left.iter().all(|s| s.is_finite())
+                        && stereo.audio.right.iter().all(|s| s.is_finite()),
+                    "non-finite stereo output at rate={rate}, len={}",
+                    micro.len()
+                );
+                if micro.is_empty() {
+                    assert!(stereo.audio.left.is_empty() && stereo.summary.tail_complete);
+                }
+            }
+        }
+
+        // 2. >= 10,000-sample (>= 100 ms) post-note silence & subnormal input flush across all 4
+        //    Stage-5 plugins at 48 kHz and 384 kHz: zero subnormals (< 1.0e-15) may survive.
+        for &rate in &[48_000_u32, 384_000_u32] {
+            let silence_len = ((rate as usize) / 10).max(10_000);
+            for plugin_id in [
+                PluginId::GentleEq,
+                PluginId::SoftDynamics,
+                PluginId::NoiseControl,
+                PluginId::PhaseLimiter,
+            ] {
+                let mut sig = vec![0.0_f32; 256 + silence_len];
+                for (i, s) in sig[..256].iter_mut().enumerate() {
+                    let t = i as f64 / f64::from(rate);
+                    *s = (0.85 * (TAU * 440.0 * t).sin()) as f32;
+                }
+                // Seed trailing silence with f32 subnormals to verify active subnormal flush.
+                for s in &mut sig[256..512] {
+                    *s = 1.0e-40_f32;
+                }
+                let slot = PluginSlotConfig {
+                    enabled: true,
+                    plugin_id,
+                    eq_low_db: 4.0,
+                    eq_high_db: 4.0,
+                    amount: 0.75,
+                    ceiling_dbfs: -1.5,
+                };
+                let mut mono_buf = sig.clone();
+                let (complete, capped) =
+                    apply_plugin_slot_with_tail(&mut mono_buf, rate, &slot, true);
+                assert!(
+                    complete && !capped,
+                    "plugin {plugin_id:?} at {rate} Hz must complete tail without capping"
+                );
+                for (idx, &v) in mono_buf.iter().enumerate() {
+                    assert!(v.is_finite(), "non-finite sample at {idx}");
+                    assert!(
+                        v == 0.0 || f64::from(v).abs() >= 1.0e-15,
+                        "subnormal leak ({v:e}) in {plugin_id:?} at {rate} Hz index {idx}"
+                    );
+                }
+                assert_eq!(
+                    mono_buf.last().copied().unwrap_or(0.0),
+                    0.0,
+                    "post-note silence tail must decay to exact 0.0 for {plugin_id:?} at {rate} Hz"
+                );
+
+                let mut left_buf = sig.clone();
+                let mut right_buf = sig[..512].to_vec();
+                let (st_complete, st_capped) = apply_plugin_slot_stereo_with_tail(
+                    &mut left_buf,
+                    &mut right_buf,
+                    rate,
+                    &slot,
+                    true,
+                );
+                assert!(st_complete && !st_capped);
+                for &v in left_buf.iter().chain(right_buf.iter()) {
+                    assert!(v.is_finite() && (v == 0.0 || f64::from(v).abs() >= 1.0e-15));
+                }
+            }
+        }
     }
 }

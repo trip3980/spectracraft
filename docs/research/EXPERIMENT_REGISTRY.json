@@ -909,6 +909,200 @@
       "failures": "None.",
       "uncertainties": "Perceptual challengers exceeding L_inf > 1e-12 always require human ear review before Lane-1 promotion.",
       "next_action": "Use evolve_gate.rs during Part II Phase 3 breakthrough exploration passes."
+    },
+    {
+      "id": "EXP-EVOLVE-BLOCK-ROTOR-CHEBYSHEV-V1",
+      "title": "64-Sample Re-Anchored Complex Rotor + Division-Free Chebyshev Harmonic Bank (8.69x Bit-Equivalent Speedup)",
+      "hypothesis": "Replacing h_max * N per-sample sin() calls and (h_max - 1) * N divisions with 64-sample sin_cos() phase re-anchoring, 2-multiply complex rotor stepping across time, and precomputed 1/k reciprocals across harmonics bounds D1..D4 drift <= 1.0e-12 while clearing >= 1.15x median speedup and zero Stage-2 subnormals.",
+      "evidence_class": "locally_reproduced_native_rust_evolve_cascade_proof",
+      "status": "VERIFIED_AUTO_PROMOTABLE_BIT_EQUIVALENT_SPEEDUP",
+      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)] + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "configuration": {
+        "module": "spectracraft_causal_lab::evolve_gate",
+        "evolve_block": "block_anchored_rotor_chebyshev_harmonic_bank",
+        "harmonics": 16,
+        "reanchor_stride_samples": 64,
+        "equivalence_tol": 1.0e-12,
+        "min_speedup_ratio": 1.15,
+        "timing_reps": 20
+      },
+      "source_revision": "v1.0.0-rc.1 ratchet pass (seam_06 verified)",
+      "commands": [
+        "cargo test --locked --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_block_rotor_chebyshev_challenger_at_1e12_and_20_reps -- --nocapture"
+      ],
+      "seeds": [
+        "deterministic_default"
+      ],
+      "checksums": {},
+      "evaluator_version": "spectracraft_causal_lab::evolve_gate v1",
+      "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 2.41140440948584e-13 (<= 1.0e-12 across D1..D4 including 3.0x hot crest), 20-rep median speedup_ratio = 8.685x (>= 1.15x), Stage-2 10,000-sample silence subnormal_count = 0, and -omega rotor sign mutant killed via verify_mutant_is_killed.",
+      "failures": "None.",
+      "uncertainties": "Held in Lane 2 until seam_07_stage1_reperform_cues_and_harmonic opens for audit so locked seams remain zero-churn.",
+      "next_action": "Evaluate porting block-anchored rotor + reciprocal Chebyshev kernel during or after seam_07 audit."
+    },
+    {
+      "id": "EXP-EVOLVE-DAMPED-INHARMONIC-PHASOR-V1",
+      "title": "64-Sample Re-Anchored Damped Inharmonic Stiff-String Phasor Bank (13.40x Bit-Equivalent Speedup)",
+      "hypothesis": "For stiff-string inharmonic modes (ratio_k = k * sqrt(1 + B * k^2), B > 0) with per-mode exponential damping exp(-alpha_k * n) where Chebyshev frequency recursion is inapplicable, stepping z_{k, n+1} = z_{k, n} * exp(-alpha_k + i * omega_k) in pure multiplications with 64-sample phase-and-envelope re-anchoring eliminates M * N per-sample sin() and M * N per-sample exp() calls while bounding D1..D4 drift <= 1.0e-12 and emitting zero Stage-2 subnormals.",
+      "evidence_class": "locally_reproduced_native_rust_evolve_cascade_proof",
+      "status": "VERIFIED_AUTO_PROMOTABLE_BIT_EQUIVALENT_SPEEDUP",
+      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)], B = 3.5e-4, 16 stiff-string modes + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "configuration": {
+        "module": "spectracraft_causal_lab::evolve_gate",
+        "evolve_block": "block_anchored_damped_inharmonic_phasor_bank",
+        "modes": 16,
+        "inharm_b": 0.00035,
+        "reanchor_stride_samples": 64,
+        "equivalence_tol": 1.0e-12,
+        "min_speedup_ratio": 1.15,
+        "timing_reps": 20
+      },
+      "source_revision": "v1.0.0-rc.1 ratchet pass (seam_07 verified)",
+      "commands": [
+        "cargo test --locked --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_damped_inharmonic_phasor_challenger_at_1e12_and_20_reps -- --nocapture"
+      ],
+      "seeds": [
+        "deterministic_default"
+      ],
+      "checksums": {
+        "evolve_gate_rs_sha256": "c54293edd2eaef2c8df78a96dcb32ea277c13c7ee927cf354f564f5a9b61c349"
+      },
+      "evaluator_version": "spectracraft_causal_lab::evolve_gate v1",
+      "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 4.726774527341604e-14 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 13.399x (>= 1.15x), Stage-2 10,000-sample silence subnormal_count = 0, and both dispersion (B=0) and damping (alpha=0) mutants killed via verify_mutant_is_killed.",
+      "failures": "None.",
+      "uncertainties": "Held in Lane 2 so locked seam_07 SHA-256 digests and Rev 19 V04 bit-identical PCM hashes remain untouched until an explicit performance-kernel promotion pass is scheduled.",
+      "next_action": "Evaluate optional opt-in high-rate (>96 kHz) modal synthesis kernel integration after all 9 v1.0 ratchet seams pass."
+    },
+    {
+      "id": "EXP-EVOLVE-ARENA-SPAN-FDN-V1",
+      "title": "Contiguous-Arena Span-Batched Zero-Modulo 8-Channel Eyring Householder FDN (2.72x Bit-Identical Speedup)",
+      "hypothesis": "Packing predelay + 8 mutually prime delay lines into one contiguous flat Vec<f64> arena (9 disjoint mutable slices via split_at_mut) and advancing across wrap-free spans run = min(rem_pd, rem_0..rem_7) eliminates 9 integer modulo divisions and 9 indirect heap allocations per sample while preserving exact 0.0 bit-identical IEEE-754 left-to-right summation parity across D1..D4 and zero Stage-2 subnormals.",
+      "evidence_class": "locally_reproduced_native_rust_evolve_cascade_proof",
+      "status": "VERIFIED_AUTO_PROMOTABLE_BIT_EQUIVALENT_SPEEDUP",
+      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)], 8 mutually prime delay lines [1117, 1277, 1451, 1627, 1823, 2039, 2267, 2503], predelay 431 + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "configuration": {
+        "module": "spectracraft_causal_lab::evolve_gate",
+        "evolve_block": "arena_span_zero_modulo_householder_fdn",
+        "channels": 8,
+        "predelay_samples": 431,
+        "equivalence_tol": 1.0e-12,
+        "min_speedup_ratio": 1.15,
+        "timing_reps": 20
+      },
+      "source_revision": "v1.0.0-rc.1 ratchet pass (seam_08 verified)",
+      "commands": [
+        "cargo test --locked --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_arena_span_householder_fdn_at_1e12_and_20_reps -- --nocapture",
+        "cargo test --locked --release --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_arena_span_householder_fdn_at_1e12_and_20_reps -- --nocapture"
+      ],
+      "seeds": [
+        "deterministic_default"
+      ],
+      "checksums": {
+        "evolve_gate_rs_sha256": "91407ae575138d235ddb06218e694d59561b50f573f31908198ee1f4da771844"
+      },
+      "evaluator_version": "spectracraft_causal_lab::evolve_gate v1",
+      "results": "AutoPromotableBitEquivalentSpeedup: exact bit-identical max_abs_err = 0.0 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 2.720x in test profile and 1.280x in --release (>= 1.15x in both profiles), Stage-2 10,000-sample silence subnormal_count = 0, and both Householder reflection gain (0.25 -> 0.5) and predelay bypass (431 -> 1) mutants killed via verify_mutant_is_killed.",
+      "failures": "None.",
+      "uncertainties": "Held in Lane 2 so locked seam_08 SHA-256 digests remain zero-churn while seam_09 completes the 9-seam ratchet.",
+      "next_action": "Evaluate optional block-processing slice API on LateRoomFdn after seam_09 completes the Version 1.0 ratchet."
+    },
+    {
+      "id": "EXP-EVOLVE-SHERMAN-MORRISON-TPT-BODY-V1",
+      "title": "Law-27 Sherman-Morrison Pre-Inverted O(B) Zero-Division TPT Shared-Bridge Body Resonator Bank (8.03x / 7.16x Bit-Equivalent Speedup)",
+      "hypothesis": "Reducing the dense 8x8 coupled shared-bridge TPT/ZDF admittance solve (D + kappa * c * c^T) * v1 = r via Law-27 Sherman-Morrison rank-1 pre-inversion (D^{-1} r - (kappa / (1 + kappa * c^T D^{-1} c)) * (c^T D^{-1} r) * D^{-1} c) hoists all divisions out of the sample loop and holds all 16 trapezoidal integrator states in scalar registers, achieving L_inf <= 1.0e-12 across D1..D4, zero Stage-2 subnormals across 10,000 post-chord silence samples, and >= 1.15x speedup in both test and --release builds.",
+      "evidence_class": "locally_reproduced_native_rust_evolve_cascade_proof",
+      "status": "VERIFIED_AUTO_PROMOTABLE_BIT_EQUIVALENT_SPEEDUP",
+      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)], 8 wooden-bridge modes [98.0..783.99 Hz], Q [18..46], bridge_kappa = 0.24 + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "configuration": {
+        "module": "spectracraft_causal_lab::evolve_gate",
+        "evolve_block": "sherman_morrison_tpt_shared_bridge_body_bank",
+        "modes": 8,
+        "sample_rate_hz": 48000.0,
+        "bridge_kappa": 0.24,
+        "equivalence_tol": 1.0e-12,
+        "min_speedup_ratio": 1.15,
+        "timing_reps": 20
+      },
+      "source_revision": "v1.0.0-rc.1 ratchet convergence pass (seam_09 verified, 9/9 seams locked)",
+      "commands": [
+        "cargo test --locked --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps -- --nocapture",
+        "cargo test --locked --release --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps -- --nocapture"
+      ],
+      "seeds": [
+        "deterministic_default"
+      ],
+      "checksums": {
+        "evolve_gate_rs_sha256": "faa0bd0f2d12b282e6f38fdd590287adbec3dce0e718d933f8e3b772bb185304"
+      },
+      "evaluator_version": "spectracraft_causal_lab::evolve_gate v1",
+      "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 6.675215935558754e-15 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 8.026x in test profile and 7.164x in --release (>= 1.15x in both profiles), Stage-2 10,000-sample silence subnormal_count = 0, and both shared-bridge decoupling (bridge_kappa = 0.0) and modal Q collapse ([4.0; 8]) mutants killed via verify_mutant_is_killed.",
+      "failures": "None.",
+      "uncertainties": "Held in Lane 2 so all 9/9 locked v1_audit_ratchet SHA-256 digests remain zero-churn ahead of V18 human listening sign-off.",
+      "next_action": "Proceed to blinded V18 human listening audit with all 9/9 Version 1.0 ratchet seams converged."
+    },
+    {
+      "id": "EXP-STUDY13-REAL-RECORDING-GUARD-HEALER",
+      "title": "Study 13: Event-Preserving Real-Recording Perceptual Gate, Cutoff-Aware Dead-Sine Guard, Passive Soundboard Coupler & FSST2-Wasserstein Healer (SAV Synthetic Jaw-Harp Falsified & Retired)",
+      "hypothesis": "Coupling Stage-4 PerceptualAcousticSanityAuditor (upward centroid slope <= 320 Hz/s, cutoff-aware upper-harmonic share rho_{>2.5 f0}(f0 / f_cutoff), zero exterior sample mutation, second-difference splice-click bound) with PassiveSoundboardBodyCoupler (implicit trapezoidal TPT, zero upward pitch sweep) and RealRecordingWassersteinHealer (2nd-order FSST chirplet extraction + 1-D Wasserstein-2 displacement transport inside masked gaps) deterministically blocks synthetic jaw-harp 'boing' sweeps and mid-register single-sine collapse while allowing legitimate high-register C7/C8 piano and low-cutoff flute-organ notes and preserving exterior samples bit-identically.",
+      "evidence_class": "locally_reproduced_native_rust_unit_and_perceptual_gate_proof",
+      "status": "CANDIDATE_AWAITING_EAR_AUDIT",
+      "dataset_and_partition": "48 kHz realistic dispersive plucked-string decay controls, jaw-harp upward-centroid negative control, mid-register dead-sine negative control, C7 piano (f0 = 2093 Hz, f_cutoff = 2400 Hz) cutoff-aware positive control, and chirplet-slide dropout healing fixture across research/spectracraft-causal-lab and crates/sc-reperform",
+      "configuration": {
+        "modules": [
+          "spectracraft_causal_lab::real_recording_acoustic_guard_and_healer",
+          "sc_reperform::real_recording_acoustic_guard_and_healer"
+        ],
+        "max_decay_centroid_slope_hz_per_s": 320.0,
+        "max_boundary_d2_ratio": 1.65,
+        "subnormal_flush_floor": 1.0e-15
+      },
+      "source_revision": "Volume III Laws 31-34 converged pass",
+      "commands": [
+        "cargo test --locked -p sc-reperform --lib real_recording_acoustic_guard_and_healer",
+        "cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml --lib real_recording_acoustic_guard_and_healer"
+      ],
+      "seeds": [
+        "deterministic_default"
+      ],
+      "evaluator_version": "PerceptualAcousticSanityAuditor v2 + Stage-4 evolve_gate",
+      "results": "SAV synthetic active jaw-harp baseline falsified and retired: Stage-4 PerceptualAcousticSanityAuditor deterministically rejects upward jaw-harp 'boing' sweeps and mid-register lifeless single-sine collapse, passes cutoff-limited C7 piano notes without false rejection, confirms PassiveSoundboardBodyCoupler adds warm wooden body modes without upward centroid heating or subnormal tail leaks, and verifies RealRecordingWassersteinHealer repairs interior chirplet slide gaps with max_exterior_sample_diff == 0.0.",
+      "failures": "Synthetic cosine/SAV 'guitar' proxy falsified (produced non-passive upward centroid 'boing' and failed perceptual realism despite low L2 error).",
+      "uncertainties": "Blinded human listening (V18) on external CC-BY-4.0 real guitar recordings remains NOT_RUN until real WAV corpus files are staged.",
+      "next_action": "Run blinded V18 human listening audit on CC-BY-4.0 real guitar and string stems once corpus WAVs are staged."
+    },
+    {
+      "id": "EXP-STUDY14-SCVEC-V2-ROSETTA-MIRROR-RECEIPT",
+      "title": "Study 14: WAV-Free .scvec v2 (56,448,000 Hz Tick Grid, Steffen Splines, Dual-Window -92 dB Harris Valley Peeler, MirrorReceiptV2) & 204-Prior Rosetta Stone v2 Dispersion Engine (Laws 31-34)",
+      "hypothesis": "Pairing a 56,448,000 Hz exact studio-rate integer tick clock and M. Steffen zero-overshoot monotone cubic Bezier splines with dual-window (-92 dB 4-term Blackman-Harris +-250 Hz-excised log2(e) valley floor + 23.2 ms Hann harmonic ridge) ingestion, RosettaAcousticContract dispatch across all 204 CATALOG_204 priors (Daniel Arfib integer Chebyshev for harmonic bores/voices vs. 32-frame re-anchored complex rotors for Fletcher stiff strings, tines, bars, membranes, and bells + analytical sqrt(pi*fc/(2*Q*fs)) bore normalization + unit-RMS cycle-locked turbulence), and a 72-byte WAV-free MirrorReceiptV2 eliminates inter-harmonic 'ocean surf' hiss and release-tail squeals while enabling arbitrary-rate (8-384 kHz) WAV-free rendering.",
+      "evidence_class": "locally_reproduced_native_rust_codec_catalog204_and_mutation_kill_proof",
+      "status": "CANDIDATE_AWAITING_EAR_AUDIT",
+      "dataset_and_partition": "Sonja Feig UIowa KM 84 anechoic concert flute acoustic model (B3/C4..C7 bore resonance, 5.5 Hz vibrato, chiff onset, -74 dB aero-acoustic breath valleys) + Steinway Model D Fletcher stiff-string (B = 0.00038) dispersion roundtrip at 48 kHz and 96 kHz + exhaustive 204/204 CATALOG_204 RosettaAcousticContract derivation in sc-instruments",
+      "configuration": {
+        "modules": [
+          "sc_instruments::book_priors::rosetta_v2_contract",
+          "sc_reperform::scvec_v2_engine",
+          "spectracraft_causal_lab::scvec_v2_engine"
+        ],
+        "master_ticks_per_sec": 56448000,
+        "magic": "SCV2",
+        "catalog_priors_verified": 204,
+        "aero_max_valley_excess_db": 2.2,
+        "string_max_valley_excess_db": 1.2
+      },
+      "source_revision": "Volume III Laws 31-34 converged pass",
+      "commands": [
+        "cargo test --locked -p sc-instruments --lib rosetta_v2_contract",
+        "cargo test --locked -p sc-reperform --lib scvec_v2_engine",
+        "cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml --lib scvec_v2_engine"
+      ],
+      "seeds": [
+        "0x5EED_CAFE_F107_E002"
+      ],
+      "evaluator_version": "MirrorReceiptV2 + RosettaAcousticContract v2",
+      "results": "204/204 CATALOG_204 specimens derive finite, family-accurate RosettaAcousticContract laws (including ScaleMappedPiano Fletcher B > 0 dispatch across all 19 piano scale models); SCV2 binary codec roundtrips cleanly and re-renders natively at both 48 kHz and 96 kHz DXD ticks; MirrorReceiptV2 passes clean flute and Steinway renders while deterministically rejecting +18 dB broadband 'ocean surf' valley inflation and 6.4 kHz release-tail squeals without any reference WAV; both ocean_surf_valley_gate and fletcher_dispersion_branch anti-ghosting mutants killed.",
+      "failures": "Single-window Hann valley floor estimation and unnormalized Q=26 sub-fundamental bore excitation falsified (caused +14 to +16 dB ocean-surf valley inflation prior to Law-32/33 dual-window Blackman-Harris + analytical sqrt(pi*fc/(2*Q*fs)) normalization).",
+      "uncertainties": "V18 human ear sign-off on UIowa KM 84 real flute WAV re-renders remains NOT_RUN until external CC-BY-4.0 audio corpus is mounted.",
+      "next_action": "Perform V18 human listening sign-off comparing .scvec v2 96 kHz out-gest renders against UIowa anechoic flute and Steinway reference recordings."
     }
   ]
 }

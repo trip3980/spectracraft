@@ -53,13 +53,21 @@ fn band(hz: f64) -> usize {
 fn sample_spectrum(spec: &[f64], hz: f64, df: f64) -> f64 {
     dsp::interp(spec, hz / df)
 }
+#[inline]
+fn flush_subnormal_f32(x: f32) -> f32 {
+    if x.is_finite() && x.abs() >= f32::MIN_POSITIVE {
+        x
+    } else {
+        0.0
+    }
+}
 pub fn analyze(x: &[f32], rate: u32, profile: Profile) -> Result<Packet> {
-    if !(16000..=96000).contains(&rate)
+    if !(8_000..=384_000).contains(&rate)
         || x.is_empty()
         || x.len() > rate as usize * 30
         || x.iter().any(|v| !v.is_finite() || v.abs() > 4.)
     {
-        return Err("Expected finite mono 16–96 kHz audio, up to 30 seconds".into());
+        return Err("Expected finite mono 8–384 kHz audio, up to 30 seconds".into());
     }
     if profile == Profile::FluteReference && rate != 44100 {
         return Err("Flute reference profile requires 44.1 kHz".into());
@@ -108,6 +116,9 @@ pub fn analyze(x: &[f32], rate: u32, profile: Profile) -> Result<Packet> {
         let region: Vec<_> = (1..spec.len() - 1)
             .filter(|&k| (40. ..=3500_f64.min(rate as f64 * 0.4)).contains(&(k as f64 * df)))
             .collect();
+        if region.is_empty() {
+            continue;
+        }
         let floor =
             (region.iter().map(|&k| spec[k].powi(2)).sum::<f64>() / region.len() as f64).sqrt();
         let mut candidates: Vec<_> = region
@@ -241,8 +252,12 @@ pub fn analyze(x: &[f32], rate: u32, profile: Profile) -> Result<Packet> {
 impl Packet {
     pub fn validate(&self) -> Result<()> {
         let n = self.samples.div_ceil(HOP) + 1;
+        let rate_ok = match self.profile {
+            Profile::General => (8_000..=384_000).contains(&self.rate),
+            Profile::FluteReference => self.rate == 44_100,
+        };
         if self.version != 1
-            || !(16000..=96000).contains(&self.rate)
+            || !rate_ok
             || self.samples == 0
             || self.samples > self.rate as usize * 30
             || self.pitch.len() != n
@@ -264,6 +279,7 @@ impl Packet {
         {
             return Err("Invalid harmonic packet".into());
         }
+        attack_guard::validate_for_len(self.samples, &self.attacks)?;
         Ok(())
     }
 }
@@ -348,22 +364,90 @@ pub(crate) fn render_inner(
         texture[i] *= g;
     }
     let mut stems = Stems {
-        tone: tone.into_iter().map(|v| v as f32).collect(),
-        texture: texture.into_iter().map(|v| v as f32).collect(),
+        tone: tone
+            .into_iter()
+            .map(|v| flush_subnormal_f32(v as f32))
+            .collect(),
+        texture: texture
+            .into_iter()
+            .map(|v| flush_subnormal_f32(v as f32))
+            .collect(),
     };
     if guard {
         let g = attack_guard::pre_attack_gain(&stems.mix(), &packet.attacks)?;
         for i in 0..n {
-            stems.tone[i] *= g[i];
-            stems.texture[i] *= g[i];
+            stems.tone[i] = flush_subnormal_f32(stems.tone[i] * g[i]);
+            stems.texture[i] = flush_subnormal_f32(stems.texture[i] * g[i]);
         }
     }
     if entry_shape {
         let g = attack_guard::quiet_entry_gain(&stems.mix(), &packet.attacks)?;
         for i in 0..n {
-            stems.tone[i] *= g[i];
-            stems.texture[i] *= g[i];
+            stems.tone[i] = flush_subnormal_f32(stems.tone[i] * g[i]);
+            stems.texture[i] = flush_subnormal_f32(stems.texture[i] * g[i]);
         }
     }
     Ok(stems)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn general_profile_supports_8k_to_384k_micro_buffers_nan_rejection_and_subnormal_free_silence()
+    {
+        // Out-of-domain rates, empty buffers, and NaN/Inf inputs fail cleanly.
+        assert!(analyze(&[], 48_000, Profile::General).is_err());
+        for bad_rate in [0_u32, 7_999, 384_001] {
+            assert!(analyze(&[0.1; 128], bad_rate, Profile::General).is_err());
+        }
+        assert!(analyze(&[0.1, f32::NAN, 0.0], 48_000, Profile::General).is_err());
+        assert!(analyze(&[0.1, f32::NEG_INFINITY, 0.0], 48_000, Profile::General).is_err());
+        assert!(analyze(&[0.1; 128], 8_000, Profile::FluteReference).is_err());
+
+        // Extreme valid rates (8 kHz and 384 kHz) + micro-buffers (1, 64, 511 samples) + JSON roundtrip.
+        for rate in [8_000_u32, 384_000_u32] {
+            for len in [1_usize, 64_usize, 511_usize] {
+                let x: Vec<f32> = (0..len)
+                    .map(|i| 0.22 * (TAU * 220.0 * i as f64 / rate as f64).sin() as f32)
+                    .collect();
+                let pkt = analyze(&x, rate, Profile::General).unwrap();
+                let json = serde_json::to_vec(&pkt).unwrap();
+                let restored: Packet = serde_json::from_slice(&json).unwrap();
+                let stems = render(&restored, 734, true, true).unwrap();
+                assert_eq!(stems.tone.len(), len);
+                assert_eq!(stems.texture.len(), len);
+                assert!(stems
+                    .tone
+                    .iter()
+                    .chain(&stems.texture)
+                    .all(|v| v.is_finite() && !v.is_subnormal()));
+            }
+        }
+
+        // Corrupted attack-evidence metadata is rejected by Packet::validate even when guard/entry_shape are false.
+        let mut quiet_entry = vec![0.0_f32; 12_000];
+        for (i, slot) in quiet_entry[1_200..2_200].iter_mut().enumerate() {
+            *slot = 0.25 * (TAU * 220.0 * i as f64 / 8_000.0).sin() as f32;
+        }
+        let pkt = analyze(&quiet_entry, 8_000, Profile::General).unwrap();
+        assert!(
+            !pkt.attacks.is_empty(),
+            "expected detected quiet attack at 8 kHz"
+        );
+        let mut val = serde_json::to_value(&pkt).unwrap();
+        val["attacks"][0]["samples_per_block"] = serde_json::json!(999_usize);
+        let poisoned: Packet = serde_json::from_value(val).unwrap();
+        assert!(poisoned.validate().is_err());
+        assert!(render(&poisoned, 734, false, false).is_err());
+
+        // >10,000-sample post-burst silence tail produces zero IEEE-754 f32 subnormals.
+        let stems = render(&pkt, 734, true, true).unwrap();
+        let tail_slice = &quiet_entry.len().saturating_sub(9_500);
+        assert!(stems.tone[*tail_slice..]
+            .iter()
+            .chain(&stems.texture[*tail_slice..])
+            .all(|v| v.is_finite() && !v.is_subnormal()));
+    }
 }

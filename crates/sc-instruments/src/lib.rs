@@ -2,6 +2,7 @@
 //! Offline instrument, microphone, and acoustic surface catalogs, peer-reviewed room
 //! and body acoustic physics, studio calculators, loose reference profiles, and
 //! single-source reference shape extraction for SpectraCraft.
+#![forbid(unsafe_code)]
 
 pub use sc_core::{digest, dsp, valid_rate, Result};
 use sc_reperform::reperform::{EvidenceStatus, FrameEvidence, Note, PerformanceSummary};

@@ -266,9 +266,11 @@ pub fn analyze_way_in_decoloration(
     let (macro_targets, macro_drive) =
         apply_character_macro_overlay(base_targets, cfg.character_macro_id.as_deref());
 
+    let mut clamped_rig = cfg.studio_rig.clone();
+    clamped_rig.clamp_all();
     let order = cfg.max_reflection_order.clamp(0, 3);
     let plan = capture_paths_6band(
-        &cfg.studio_rig,
+        &clamped_rig,
         &sources,
         &mics,
         &surfaces,
@@ -278,7 +280,7 @@ pub fn analyze_way_in_decoloration(
 
     let in_pat = cfg
         .input_capture_pattern
-        .unwrap_or_else(|| cfg.studio_rig.active_mic().effective_pattern(&mics));
+        .unwrap_or_else(|| clamped_rig.active_mic().effective_pattern(&mics));
     let raw_in_dist = cfg
         .input_capture_distance_m
         .filter(|d| d.is_finite())
@@ -344,7 +346,7 @@ pub fn render_way_out_three_stage_studio(
     sample_rate: u32,
     cfg: &ThreeStageSessionConfig,
 ) -> ThreeStageRenderReport {
-    let rate = sample_rate.max(8_000);
+    let rate = sample_rate.clamp(8_000, 384_000);
     let sources = source_catalog();
     let mics = mic_catalog();
     let surfaces = surface_catalog();
@@ -404,7 +406,10 @@ pub fn render_way_out_three_stage_studio(
         };
 
     if !cfg.enable_virtual_room_and_mic_out {
-        let out_mono = clean_input.into_owned();
+        let mut out_mono = clean_input.into_owned();
+        for s in &mut out_mono {
+            *s = crate::acoustics_physics::flush_subnormal_f32(*s);
+        }
         let metrics = measure_loudness_bs1770(&[&out_mono], rate);
         return ThreeStageRenderReport {
             audio_mono: out_mono,
@@ -418,9 +423,11 @@ pub fn render_way_out_three_stage_studio(
         };
     }
 
+    let mut clamped_rig = cfg.studio_rig.clone();
+    clamped_rig.clamp_all();
     let order = cfg.max_reflection_order.clamp(0, 3);
     let plan = capture_paths_6band(
-        &cfg.studio_rig,
+        &clamped_rig,
         &sources,
         &mics,
         &surfaces,
@@ -428,14 +435,14 @@ pub fn render_way_out_three_stage_studio(
         Timing::Physical,
     );
 
-    let faces_alpha: [[f64; 6]; 6] = cfg.studio_rig.surface_faces.map(|face_idx| {
+    let faces_alpha: [[f64; 6]; 6] = clamped_rig.surface_faces.map(|face_idx| {
         surfaces
             .get(face_idx)
             .map_or([1.0; 6], SurfaceEntry::effective_absorption)
     });
-    let dims_f64 = cfg.studio_rig.dimensions_m.map(f64::from);
+    let dims_f64 = clamped_rig.dimensions_m.map(f64::from);
 
-    let mut fdn_opt = match cfg.studio_rig.room_preset {
+    let mut fdn_opt = match clamped_rig.room_preset {
         RoomPreset::Direct | RoomPreset::Open => None,
         _ => LateRoomFdn::from_room_physics(
             rate,
@@ -456,17 +463,16 @@ pub fn render_way_out_three_stage_studio(
     let applied_late_room_fdn = if let Some(ref mut fdn) = fdn_opt {
         for (idx, out_s) in stage2_audio.iter_mut().enumerate() {
             let x_in = clean_input.get(idx).copied().map_or(0.0, f64::from);
-            let late = fdn.tick(x_in) as f32;
-            if late.is_finite() {
-                *out_s += late;
-            }
+            let late = crate::acoustics_physics::flush_subnormal_f32(fdn.tick(x_in) as f32);
+            *out_s = crate::acoustics_physics::flush_subnormal_f32(*out_s + late);
         }
         true
     } else {
         false
     };
 
-    let pat = slot.effective_pattern(&mics);
+    let active_slot = clamped_rig.active_mic();
+    let pat = active_slot.effective_pattern(&mics);
     let mut prox = ProximityFilter::new(rate, pat, plan.distance_m, plan.speed_of_sound_mps);
     let mut stage3_audio = prox.apply_slice(&stage2_audio);
 
@@ -505,9 +511,7 @@ pub fn render_way_out_three_stage_studio(
         stage3_audio = preamp.apply_slice(&stage3_audio);
     }
     for s in &mut stage3_audio {
-        if !s.is_finite() {
-            *s = 0.0;
-        }
+        *s = crate::acoustics_physics::flush_subnormal_f32(*s);
     }
 
     let metrics = measure_loudness_bs1770(&[&stage3_audio], rate);
@@ -533,7 +537,7 @@ fn apply_gentle_macro_tilt_shelf(samples: &mut [f32], sample_rate: u32, tilt_db:
     if clamped_db.abs() <= 1.0e-4 {
         return;
     }
-    let sr = f64::from(sample_rate.max(8_000));
+    let sr = f64::from(sample_rate.clamp(8_000, 384_000));
     let fc = 950.0_f64.min(0.35 * sr);
     let g = (std::f64::consts::PI * fc / sr).tan();
     let k = g / (1.0 + g);
@@ -544,10 +548,14 @@ fn apply_gentle_macro_tilt_shelf(samples: &mut [f32], sample_rate: u32, tilt_db:
         let x = if s.is_finite() { f64::from(*s) } else { 0.0 };
         let v = (x - ic1eq) * k;
         let lp = v + ic1eq;
-        ic1eq = lp + v;
+        ic1eq = crate::acoustics_physics::flush_subnormal(lp + v);
         let hp = x - lp;
         let y = g_low * lp + g_high * hp;
-        *s = if y.is_finite() { y as f32 } else { 0.0 };
+        *s = if y.is_finite() {
+            crate::acoustics_physics::flush_subnormal_f32(y as f32)
+        } else {
+            0.0
+        };
     }
 }
 
@@ -768,5 +776,88 @@ mod tests {
         assert!(solid_report.audio_mono.iter().all(|s| s.is_finite()));
         assert_ne!(solid_report.audio_mono, dry);
         assert!(solid_report.integrated_lufs.is_finite());
+    }
+
+    #[test]
+    fn seam08_three_stage_studio_handles_8k_to_384k_micro_buffers_roundtrip_and_subnormal_decay() {
+        let mut cfg = ThreeStageSessionConfig {
+            explicit_book_prior_id: Some("guarneri_1735_plowden_violin".into()),
+            character_macro_id: Some("analog".into()),
+            input_capture_distance_m: Some(0.18),
+            input_capture_pattern: Some(Pattern::Cardioid),
+            enable_virtual_room_and_mic_out: true,
+            max_reflection_order: 2,
+            ..ThreeStageSessionConfig::default()
+        };
+        cfg.studio_rig.apply_preset(RoomPreset::Medium);
+
+        // 1. JSON serialization/deserialization round-trip
+        let json = serde_json::to_string(&cfg).expect("ThreeStageSessionConfig serializes");
+        let roundtrip: ThreeStageSessionConfig =
+            serde_json::from_str(&json).expect("ThreeStageSessionConfig deserializes");
+        assert_eq!(roundtrip, cfg);
+
+        // 2. Micro-buffers (0, 1, 511 samples) & extreme sample rates (0, 8k, 384k, u32::MAX)
+        for &rate in &[0_u32, 8_000, 48_000, 192_000, 384_000, u32::MAX] {
+            let empty_rep = render_way_out_three_stage_studio(&[], rate, &cfg);
+            assert!(empty_rep.audio_mono.is_empty());
+            assert!(empty_rep.integrated_lufs.is_finite());
+            assert!(empty_rep.true_peak_dbtp.is_finite());
+
+            for &len in &[1_usize, 511] {
+                let mut micro = vec![0.0_f32; len];
+                micro[0] = 0.35;
+                if len > 2 {
+                    micro[1] = f32::NAN;
+                    micro[2] = f32::NEG_INFINITY;
+                }
+                let rep = render_way_out_three_stage_studio(&micro, rate, &cfg);
+                assert!(rep.audio_mono.len() > len);
+                assert!(
+                    rep.audio_mono
+                        .iter()
+                        .all(|s| s.is_finite() && !s.is_subnormal()),
+                    "rate={rate} len={len} produced non-finite or subnormal output"
+                );
+                assert!(rep.integrated_lufs.is_finite());
+                assert!(rep.true_peak_dbtp.is_finite());
+            }
+        }
+
+        // 3. Unclamped / poisoned deserialized StudioRig geometry heals without OOM or NaN
+        let mut poisoned_cfg = cfg.clone();
+        poisoned_cfg.studio_rig.dimensions_m = [1.0e6, -25.0, f32::NAN];
+        poisoned_cfg.studio_rig.temperature_c = f32::NAN;
+        poisoned_cfg.studio_rig.mics.clear();
+        let guard = analyze_way_in_decoloration(&poisoned_cfg, 440.0, 0.75);
+        assert!(guard.estimated_proximity_excess_125hz_db.is_finite());
+        assert!(guard
+            .recommended_6band_debox_cut_db
+            .iter()
+            .all(|v| v.is_finite()));
+        let healed_rep =
+            render_way_out_three_stage_studio(&[0.25, -0.20, 0.10], 48_000, &poisoned_cfg);
+        assert!(healed_rep
+            .audio_mono
+            .iter()
+            .all(|s| s.is_finite() && !s.is_subnormal()));
+
+        // 4. 10,000-sample post-note silence decay at 384 kHz (including tilt shelf) emits zero subnormals
+        let mut impulse_and_silence = vec![0.0_f32; 10_256];
+        impulse_and_silence[0] = 1.0e-12;
+        let mut shelf_buf = impulse_and_silence.clone();
+        apply_gentle_macro_tilt_shelf(&mut shelf_buf, 384_000, 2.0);
+        assert!(
+            shelf_buf.iter().all(|s| s.is_finite() && !s.is_subnormal()),
+            "apply_gentle_macro_tilt_shelf must flush subnormal decay tail at 384 kHz"
+        );
+        let tail_rep = render_way_out_three_stage_studio(&impulse_and_silence, 384_000, &cfg);
+        assert!(
+            tail_rep
+                .audio_mono
+                .iter()
+                .all(|s| s.is_finite() && !s.is_subnormal()),
+            "Way-OUT 384 kHz tail must contain zero IEEE-754 f32 subnormals"
+        );
     }
 }

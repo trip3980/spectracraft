@@ -207,7 +207,7 @@ impl ProximityFilter {
         } else {
             343.0
         };
-        let fs = f64::from(sample_rate.max(1));
+        let fs = f64::from(sample_rate.clamp(8_000, 384_000));
 
         // Pure omni (alpha == 1.0) or very far field (> 8 m) has negligible proximity boost.
         if grad_frac < 1e-6 || r > 8.0 {
@@ -246,11 +246,16 @@ impl ProximityFilter {
 
     #[inline]
     pub fn process(&mut self, x: f64) -> f64 {
+        let safe_x = if x.is_finite() {
+            flush_subnormal(x)
+        } else {
+            0.0
+        };
         if self.bypass {
-            return x;
+            return safe_x;
         }
-        let y = self.b0 * x + self.b1 * self.x1 - self.a1 * self.y1;
-        self.x1 = x;
+        let y = flush_subnormal(self.b0 * safe_x + self.b1 * self.x1 - self.a1 * self.y1);
+        self.x1 = safe_x;
         self.y1 = y;
         y
     }
@@ -265,7 +270,7 @@ impl ProximityFilter {
                 let v = if s.is_finite() { f64::from(s) } else { 0.0 };
                 let out = self.process(v);
                 if out.is_finite() {
-                    out as f32
+                    flush_subnormal_f32(out as f32)
                 } else {
                     0.0
                 }
@@ -326,7 +331,7 @@ pub fn minimum_phase_fir_from_fr_points(
 
     let n_taps = taps.clamp(32, 256);
     let fft_len = (n_taps * 8).next_power_of_two().max(512);
-    let fs = f64::from(sample_rate.max(8_000));
+    let fs = f64::from(sample_rate.clamp(8_000, 384_000));
 
     // Normalize curve relative to 1 kHz reference so overall loudness stays calibrated
     let ref_1k_db = interpolate_fr_db(&pts, 1000.0);
@@ -404,13 +409,17 @@ pub fn apply_fir(input: &[f32], kernel: &[f64]) -> Vec<f32> {
     for (i, dst) in out.iter_mut().enumerate() {
         let max_k = m.min(i + 1);
         let mut acc = 0.0_f64;
-        for k in 0..max_k {
+        for (k, &h_k) in kernel.iter().take(max_k).enumerate() {
             let s = f64::from(input[i - k]);
-            if s.is_finite() {
-                acc += s * kernel[k];
+            if s.is_finite() && h_k.is_finite() {
+                acc += s * h_k;
             }
         }
-        *dst = if acc.is_finite() { acc as f32 } else { 0.0 };
+        *dst = if acc.is_finite() {
+            flush_subnormal_f32(acc as f32)
+        } else {
+            0.0
+        };
     }
     out
 }
@@ -418,7 +427,12 @@ pub fn apply_fir(input: &[f32], kernel: &[f64]) -> Vec<f32> {
 // ======================= 5. FREQUENCY-DEPENDENT OFF-AXIS POLAR =======================
 
 fn interp_table_db(freqs: &[f32], vals: &[f32], target_hz: f64) -> Option<f64> {
-    if freqs.is_empty() || freqs.len() != vals.len() {
+    if freqs.is_empty()
+        || freqs.len() != vals.len()
+        || !target_hz.is_finite()
+        || !freqs.iter().all(|f| f.is_finite() && *f > 0.0)
+        || !vals.iter().all(|v| v.is_finite())
+    {
         return None;
     }
     if target_hz <= f64::from(freqs[0]) {
@@ -454,7 +468,11 @@ pub fn offaxis_6band_pressure(
     {
         return None;
     }
-    let c = cos_theta.clamp(-1.0, 1.0);
+    let c = if cos_theta.is_finite() {
+        cos_theta.clamp(-1.0, 1.0)
+    } else {
+        1.0
+    };
     let deg = c.acos().to_degrees();
     let sign = if fallback_pattern.pressure(c) < 0.0 {
         -1.0
@@ -587,7 +605,7 @@ impl LateRoomFdn {
         let rt_low = eyring_rt60_seconds(volume, total_area, alpha_low)?;
         let rt_high = eyring_rt60_seconds(volume, total_area, alpha_high).unwrap_or(rt_low * 0.65);
 
-        let fs = f64::from(sample_rate.max(8_000));
+        let fs = f64::from(sample_rate.clamp(8_000, 384_000));
         let c = if speed_of_sound_mps.is_finite() {
             speed_of_sound_mps.clamp(250.0, 420.0)
         } else {
@@ -712,8 +730,13 @@ impl LateRoomFdn {
     /// (caller sums this with the early image-source capture output).
     #[inline]
     pub fn tick(&mut self, x: f64) -> f64 {
+        let safe_x = if x.is_finite() {
+            flush_subnormal(x)
+        } else {
+            0.0
+        };
         let delayed_in = self.predelay[self.predelay_pos];
-        self.predelay[self.predelay_pos] = x;
+        self.predelay[self.predelay_pos] = safe_x;
         self.predelay_pos = (self.predelay_pos + 1) % self.predelay.len();
 
         let mut d_out = [0.0_f64; 8];
@@ -740,7 +763,7 @@ impl LateRoomFdn {
             self.pos[i] = (self.pos[i] + 1) % self.delays[i].len();
             out_sample += d_out[i] * signs[i];
         }
-        out_sample * (self.wet_gain / 8.0_f64.sqrt())
+        flush_subnormal(out_sample * (self.wet_gain / 8.0_f64.sqrt()))
     }
 
     /// Process one input sample and return genuinely decorrelated stereo `[left, right]`
@@ -748,8 +771,13 @@ impl LateRoomFdn {
     /// (`L · R == 0`), preserving passive Eyring decay energy across both channels.
     #[inline]
     pub fn tick_stereo(&mut self, x: f64) -> [f64; 2] {
+        let safe_x = if x.is_finite() {
+            flush_subnormal(x)
+        } else {
+            0.0
+        };
         let delayed_in = self.predelay[self.predelay_pos];
-        self.predelay[self.predelay_pos] = x;
+        self.predelay[self.predelay_pos] = safe_x;
         self.predelay_pos = (self.predelay_pos + 1) % self.predelay.len();
 
         let mut d_out = [0.0_f64; 8];
@@ -778,16 +806,28 @@ impl LateRoomFdn {
             out_r += d_out[i] * signs_r[i];
         }
         let scale = self.wet_gain / 8.0_f64.sqrt();
-        [out_l * scale, out_r * scale]
+        [
+            flush_subnormal(out_l * scale),
+            flush_subnormal(out_r * scale),
+        ]
     }
 }
 
 #[inline]
-fn flush_subnormal(v: f64) -> f64 {
-    if v.abs() < 1e-30 {
-        0.0
-    } else {
+pub(crate) fn flush_subnormal(v: f64) -> f64 {
+    if v.is_finite() && v.abs() >= 1.0e-30 {
         v
+    } else {
+        0.0
+    }
+}
+
+#[inline]
+pub(crate) fn flush_subnormal_f32(v: f32) -> f32 {
+    if v.is_finite() && v.abs() >= 1.0e-30 {
+        v
+    } else {
+        0.0
     }
 }
 
@@ -797,6 +837,9 @@ fn flush_subnormal(v: f64) -> f64 {
 /// Returns exact `k` when `inharmonicity_b <= 0.0`.
 #[inline]
 pub fn stiff_string_ratio(harmonic: f64, inharmonicity_b: f64) -> f64 {
+    if !harmonic.is_finite() {
+        return 0.0;
+    }
     if inharmonicity_b <= 0.0 || !inharmonicity_b.is_finite() {
         harmonic
     } else {
@@ -924,7 +967,7 @@ impl Biquad2 {
     #[inline]
     fn sanitize_fs_fc(fs: f64, fc: f64, min_fc: f64, nyq_frac: f64) -> (f64, f64) {
         let safe_fs = if fs.is_finite() {
-            fs.max(100.0)
+            fs.clamp(100.0, 768_000.0)
         } else {
             48_000.0
         };
@@ -1048,9 +1091,14 @@ impl Biquad2 {
 
     #[inline]
     fn tick(&mut self, x: f64) -> f64 {
-        let y = self.b0 * x + self.z1;
-        self.z1 = flush_subnormal(self.b1 * x - self.a1 * y + self.z2);
-        self.z2 = flush_subnormal(self.b2 * x - self.a2 * y);
+        let safe_x = if x.is_finite() {
+            flush_subnormal(x)
+        } else {
+            0.0
+        };
+        let y = self.b0 * safe_x + self.z1;
+        self.z1 = flush_subnormal(self.b1 * safe_x - self.a1 * y + self.z2);
+        self.z2 = flush_subnormal(self.b2 * safe_x - self.a2 * y);
         flush_subnormal(y)
     }
 }
@@ -1102,7 +1150,7 @@ pub struct Lr4SixBandSplit {
 
 impl Lr4SixBandSplit {
     pub fn new(sample_rate: u32) -> Self {
-        let fs = f64::from(sample_rate.max(8_000));
+        let fs = f64::from(sample_rate.clamp(8_000, 384_000));
         let f0 = (125.0_f64 * 250.0).sqrt();
         let f1 = (250.0_f64 * 500.0).sqrt();
         let f2 = (500.0_f64 * 1000.0).sqrt();
@@ -1280,11 +1328,12 @@ impl ModalBodyResonator {
                 0.74,
             ),
         };
+        let safe_fs = sample_rate.clamp(8_000.0, 384_000.0);
         let modes = specs
             .0
             .iter()
-            .filter(|&&(fc, _, _)| fc < sample_rate * 0.44)
-            .map(|&(fc, q, g)| (Biquad2::bandpass_const_peak(sample_rate, fc, q), g))
+            .filter(|&&(fc, _, _)| fc < safe_fs * 0.44)
+            .map(|&(fc, q, g)| (Biquad2::bandpass_const_peak(safe_fs, fc, q), g))
             .collect();
         Some(Self {
             modes,
@@ -1294,12 +1343,16 @@ impl ModalBodyResonator {
 
     pub fn process_inplace(&mut self, buf: &mut [f64]) {
         for sample in buf.iter_mut() {
-            let x = *sample;
+            let x = if sample.is_finite() {
+                flush_subnormal(*sample)
+            } else {
+                0.0
+            };
             let mut body = 0.0_f64;
             for (filt, gain) in &mut self.modes {
                 body += filt.tick(x) * *gain;
             }
-            *sample = self.dry_mix * x + body;
+            *sample = flush_subnormal(self.dry_mix * x + body);
         }
     }
 }
@@ -1314,7 +1367,11 @@ pub fn synthesize_onset_transient(
     white_sample: f64,
     onset_level: f64,
 ) -> f64 {
-    if t_s < 0.0 || t_s > 0.012 {
+    if !t_s.is_finite()
+        || !(0.0..=0.012).contains(&t_s)
+        || !white_sample.is_finite()
+        || !onset_level.is_finite()
+    {
         return 0.0;
     }
     let (tau_s, amp) = match kind {
@@ -1333,7 +1390,7 @@ pub fn synthesize_onset_transient(
         SourceRegenKind::Percussion => (0.0016, 0.16),
     };
     let env = (-t_s / tau_s).exp();
-    amp * onset_level.clamp(0.05, 1.5) * env * white_sample
+    flush_subnormal(amp * onset_level.clamp(0.05, 1.5) * env * white_sample)
 }
 
 // ======================= 11. STAGE 3 OVERSAMPLED PREAMP STAGE =======================
@@ -1358,7 +1415,7 @@ pub struct PreampStage {
 
 impl PreampStage {
     pub fn new(sample_rate: u32, drive_0_to_1: f64) -> Self {
-        let fs = f64::from(sample_rate.max(8_000));
+        let fs = f64::from(sample_rate.clamp(8_000, 384_000));
         let os_fs = fs * 2.0;
         let d = if drive_0_to_1.is_finite() {
             drive_0_to_1.clamp(0.0, 1.0)
@@ -1389,7 +1446,11 @@ impl PreampStage {
         }
         let mut out = Vec::with_capacity(input.len());
         for &s in input {
-            let cur_x = if s.is_finite() { f64::from(s) } else { 0.0 };
+            let cur_x = if s.is_finite() {
+                flush_subnormal(f64::from(s))
+            } else {
+                0.0
+            };
             let pair = [0.5 * (self.prev_x + cur_x), cur_x];
             self.prev_x = cur_x;
             let mut y = 0.0_f64;
@@ -1410,7 +1471,11 @@ impl PreampStage {
                 y = self.aa_dn.tick(xformer);
             }
             let clean = self.dc_block.tick(y);
-            out.push(if clean.is_finite() { clean as f32 } else { 0.0 });
+            out.push(if clean.is_finite() {
+                flush_subnormal_f32(clean as f32)
+            } else {
+                0.0
+            });
         }
         out
     }
@@ -1501,7 +1566,7 @@ pub fn measure_loudness_bs1770(channels: &[&[f32]], rate: u32) -> LoudnessMetric
             true_peak_dbtp: -120.0,
         };
     }
-    let fs = f64::from(rate.max(8_000));
+    let fs = f64::from(rate.clamp(8_000, 384_000));
     let n = channels.iter().map(|c| c.len()).min().unwrap_or(0);
     let mut sample_peak = 0.0_f64;
     let mut true_peak = 0.0_f64;
@@ -1944,5 +2009,106 @@ mod tests {
                 .is_none()
         );
         assert!(ModalBodyResonator::for_source(0.0, SourceRegenKind::PluckedAcoustic).is_none());
+    }
+
+    #[test]
+    fn seam08_physics_handles_8k_to_384k_micro_buffers_nan_healing_and_subnormal_free_decay() {
+        // 1. Direct NaN / Inf healing in flush_subnormal, LateRoomFdn, ProximityFilter,
+        //    Lr4SixBandSplit, ModalBodyResonator, synthesize_onset_transient, offaxis_6band_pressure, stiff_string_ratio
+        assert_eq!(flush_subnormal(f64::NAN), 0.0);
+        assert_eq!(flush_subnormal(f64::INFINITY), 0.0);
+        assert_eq!(flush_subnormal(1.0e-308), 0.0);
+        assert_eq!(flush_subnormal_f32(f32::NAN), 0.0);
+        assert_eq!(flush_subnormal_f32(1.0e-40_f32), 0.0);
+        assert_eq!(stiff_string_ratio(f64::NAN, 3.5e-4), 0.0);
+        assert_eq!(
+            synthesize_onset_transient(SourceRegenKind::PluckedAcoustic, f64::NAN, 0.5, 0.8),
+            0.0
+        );
+        assert_eq!(
+            synthesize_onset_transient(SourceRegenKind::PluckedAcoustic, 0.001, f64::NAN, 0.8),
+            0.0
+        );
+        assert_eq!(
+            synthesize_onset_transient(SourceRegenKind::PluckedAcoustic, 0.001, 0.5, f64::NAN),
+            0.0
+        );
+
+        let tbl = PublishedOffaxisTable {
+            freqs_hz: vec![125.0, 1000.0, 4000.0],
+            atten_90deg_db: vec![-6.0, -6.5, -8.0],
+            atten_180deg_db: vec![-18.0, -22.0, -20.0],
+        };
+        let off_nan = offaxis_6band_pressure(&tbl, f64::NAN, Pattern::Cardioid)
+            .expect("valid table with NaN cos_theta must fall back cleanly");
+        assert!(off_nan.iter().all(|g| g.is_finite()));
+
+        // 2. Extreme rates (0, 8k, 48k, 384k, u32::MAX OOM safety) & micro-buffers (0, 1, 511)
+        let live_faces = [[0.14; 6]; 6];
+        for &rate in &[0_u32, 8_000, 48_000, 192_000, 384_000, u32::MAX] {
+            let mut fdn = LateRoomFdn::from_room_physics(
+                rate,
+                [8.0, 6.0, 3.5],
+                &live_faces,
+                343.0,
+                1.0,
+                0.020,
+            )
+            .expect("live room FDN builds safely across all clamped sample rates");
+
+            // Inject NaN and Inf directly into tick() and tick_stereo() — delay lines must self-heal!
+            let y_nan = fdn.tick(f64::NAN);
+            let [l_inf, r_inf] = fdn.tick_stereo(f64::INFINITY);
+            let y_imp = fdn.tick(0.5);
+            assert!(
+                y_nan.is_finite() && l_inf.is_finite() && r_inf.is_finite() && y_imp.is_finite()
+            );
+            for _ in 0..512 {
+                let y = fdn.tick(0.0);
+                assert!(y.is_finite() && !y.is_subnormal());
+            }
+
+            let mut prox = ProximityFilter::new(rate, Pattern::Figure8, 0.12, 343.0);
+            assert!(prox.apply_slice(&[]).is_empty());
+            assert_eq!(prox.apply_slice(&[0.25]).len(), 1);
+            assert!(prox.process(f64::NAN).is_finite());
+            let p511 = prox.apply_slice(&vec![0.1_f32; 511]);
+            assert_eq!(p511.len(), 511);
+            assert!(p511.iter().all(|s| s.is_finite() && !s.is_subnormal()));
+
+            let mut preamp = PreampStage::new(rate, 0.55);
+            assert!(preamp.apply_slice(&[]).is_empty());
+            assert_eq!(preamp.apply_slice(&[f32::NAN]).len(), 1);
+
+            let m0 = measure_loudness_bs1770(&[&[]], rate);
+            let m1 = measure_loudness_bs1770(&[&[0.25_f32]], rate);
+            assert!(m0.integrated_lufs.is_finite() && m1.true_peak_dbtp.is_finite());
+        }
+
+        // 3. 10,000-sample post-impulse silence decay at 384 kHz emits zero f64 or f32 subnormals
+        let mut prox_384 = ProximityFilter::new(384_000, Pattern::Figure8, 0.10, 343.0);
+        let mut tail_in = vec![0.0_f32; 10_200];
+        tail_in[0] = 1.0e-28_f32;
+        let prox_tail = prox_384.apply_slice(&tail_in);
+        assert!(
+            prox_tail.iter().all(|s| s.is_finite() && !s.is_subnormal()),
+            "ProximityFilter 384 kHz tail must contain zero f32 subnormals"
+        );
+
+        let mut xover = Lr4SixBandSplit::new(384_000);
+        let _ = xover.split(f64::NAN);
+        let _ = xover.split(1.0e-28);
+        for _ in 0..10_000 {
+            let b = xover.split(0.0);
+            assert!(b.iter().all(|v| v.is_finite() && !v.is_subnormal()));
+        }
+
+        let mut body =
+            ModalBodyResonator::for_source(384_000.0, SourceRegenKind::BowedHigh).expect("body");
+        let mut body_buf = vec![0.0_f64; 10_002];
+        body_buf[0] = f64::NAN;
+        body_buf[1] = 1.0e-28;
+        body.process_inplace(&mut body_buf);
+        assert!(body_buf.iter().all(|v| v.is_finite() && !v.is_subnormal()));
     }
 }

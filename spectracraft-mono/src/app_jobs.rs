@@ -47,7 +47,15 @@ fn overview_max_hz_milli(max_hz: f32) -> u32 {
     if !max_hz.is_finite() || max_hz <= 0.0 {
         0
     } else {
-        (max_hz * 1000.0).round() as u32
+        (max_hz.min(1_000_000.0) * 1000.0).round() as u32
+    }
+}
+
+fn sanitize_overview_max_hz(max_hz: f32, sample_rate: u32) -> f32 {
+    if max_hz.is_finite() && max_hz > 0.0 {
+        max_hz.clamp(150.0, 192_000.0)
+    } else {
+        (sample_rate as f32 * 0.5).clamp(150.0, 192_000.0)
     }
 }
 
@@ -206,6 +214,7 @@ struct QueueState {
     pending: VecDeque<JobRequest>,
     shutdown: bool,
     max_pending: usize,
+    active_worker_cancels: Vec<Option<CancellationToken>>,
     latest_candidate_preview_cancel: Option<CancellationToken>,
     latest_post_dry_cancel: Option<CancellationToken>,
     latest_vector_stems_cancel: Option<CancellationToken>,
@@ -243,6 +252,7 @@ impl JobRunner {
                 pending: VecDeque::with_capacity(max_pending),
                 shutdown: false,
                 max_pending,
+                active_worker_cancels: vec![None; worker_count],
                 latest_candidate_preview_cancel: None,
                 latest_post_dry_cancel: None,
                 latest_vector_stems_cancel: None,
@@ -261,7 +271,7 @@ impl JobRunner {
             if let Ok(handle) = thread::Builder::new()
                 .name(format!("spectracraft-worker-{idx}"))
                 .spawn(move || {
-                    worker_loop(shared_w, tx_w, in_flight_w, wake_w);
+                    worker_loop(idx, shared_w, tx_w, in_flight_w, wake_w);
                 })
             {
                 workers.push(handle);
@@ -401,6 +411,7 @@ impl JobRunner {
                         JobRequest::SpectrogramTile { .. }
                             | JobRequest::OverviewVisual { .. }
                             | JobRequest::PrewarmVectorStems { .. }
+                            | JobRequest::ComputeMeasurement { .. }
                     )
                 }) {
                     if let Some(dropped) = guard.pending.remove(pos) {
@@ -424,6 +435,12 @@ impl JobRunner {
                                 guard.latest_vector_stems_cancel = None;
                                 cancelled_outcomes.push(JobOutcome::VectorStemsCancelled {
                                     basis_artifact_id: basis_artifact.id,
+                                });
+                            }
+                            JobRequest::ComputeMeasurement { artifact, .. } => {
+                                cancelled_outcomes.push(JobOutcome::MeasurementCancelled {
+                                    artifact_id: artifact.id,
+                                    artifact_sha256: artifact.sha256.clone(),
                                 });
                             }
                             _ => {}
@@ -460,6 +477,11 @@ impl JobRunner {
         {
             let (lock, _) = &*self.shared;
             if let Ok(mut guard) = lock.lock() {
+                for slot in &mut guard.active_worker_cancels {
+                    if let Some(tok) = slot.take() {
+                        tok.cancel();
+                    }
+                }
                 if let Some(tok) = guard.latest_candidate_preview_cancel.take() {
                     tok.cancel();
                 }
@@ -533,6 +555,11 @@ impl JobRunner {
             let (lock, cvar) = &*self.shared;
             if let Ok(mut guard) = lock.lock() {
                 guard.shutdown = true;
+                for slot in &mut guard.active_worker_cancels {
+                    if let Some(tok) = slot.take() {
+                        tok.cancel();
+                    }
+                }
                 if let Some(tok) = guard.latest_candidate_preview_cancel.take() {
                     tok.cancel();
                 }
@@ -613,7 +640,23 @@ impl Drop for InFlightGuard<'_> {
     }
 }
 
+struct ActiveCancelSlotGuard<'a> {
+    lock: &'a Mutex<QueueState>,
+    worker_idx: usize,
+}
+
+impl Drop for ActiveCancelSlotGuard<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut guard) = self.lock.lock() {
+            if let Some(slot) = guard.active_worker_cancels.get_mut(self.worker_idx) {
+                *slot = None;
+            }
+        }
+    }
+}
+
 fn worker_loop(
+    worker_idx: usize,
     shared: Arc<(Mutex<QueueState>, Condvar)>,
     tx: mpsc::Sender<JobOutcome>,
     in_flight: Arc<AtomicUsize>,
@@ -636,13 +679,19 @@ fn worker_loop(
                 return;
             }
             match guard.pending.pop_front() {
-                Some(job) => job,
+                Some(job) => {
+                    if let Some(slot) = guard.active_worker_cancels.get_mut(worker_idx) {
+                        *slot = Some(job.cancel_token().clone());
+                    }
+                    job
+                }
                 None => continue,
             }
         };
 
         let outcome = {
             let _in_flight_guard = InFlightGuard::new(&in_flight);
+            let _active_cancel_guard = ActiveCancelSlotGuard { lock, worker_idx };
             match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| execute_job(req))) {
                 Ok(res) => res,
                 Err(_) => Some(JobOutcome::Failed {
@@ -868,7 +917,9 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                     artifact_id: artifact.id,
                 });
             }
-            let visual = Visual::measure_range(&artifact.samples, artifact.sample_rate, max_hz);
+            let safe_max_hz = sanitize_overview_max_hz(max_hz, artifact.sample_rate);
+            let visual =
+                Visual::measure_range(&artifact.samples, artifact.sample_rate, safe_max_hz);
             if cancel.is_cancelled() {
                 return Some(JobOutcome::OverviewVisualCancelled {
                     artifact_id: artifact.id,
@@ -876,7 +927,7 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
             }
             Some(JobOutcome::OverviewVisualReady {
                 artifact_id: artifact.id,
-                max_hz,
+                max_hz: safe_max_hz,
                 visual,
             })
         }
@@ -1400,5 +1451,138 @@ mod tests {
                 basis_artifact_id: 42
             })
         ));
+    }
+
+    #[test]
+    fn cancel_all_pending_cancels_in_flight_worker_and_evicts_measurements_and_sanitizes_inf_hz() {
+        use crate::app_session::AppSession;
+        use std::f64::consts::TAU;
+
+        // 1. Non-finite / +Inf OverviewVisual max_hz is sanitized before FFT binning & outcome publication.
+        let art = Arc::new(
+            AudioArtifact::new_mono(
+                77,
+                AudioOrigin::OriginalSource,
+                48_000,
+                vec![0.12_f32; 2_400],
+                None,
+                "src-77".into(),
+            )
+            .unwrap(),
+        );
+        assert_eq!(overview_max_hz_milli(f32::NAN), 0);
+        assert_eq!(overview_max_hz_milli(f32::INFINITY), 0);
+        assert_eq!(overview_max_hz_milli(-50.0), 0);
+        assert_eq!(overview_max_hz_milli(f32::MAX), 1_000_000_000);
+        for bad_hz in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, -100.0, 0.0] {
+            let out = execute_job(JobRequest::OverviewVisual {
+                artifact: art.clone(),
+                max_hz: bad_hz,
+                cancel: CancellationToken::new(),
+            })
+            .expect("OverviewVisual outcome");
+            match out {
+                JobOutcome::OverviewVisualReady { max_hz, visual, .. } => {
+                    assert!(max_hz.is_finite() && (150.0..=192_000.0).contains(&max_hz));
+                    assert!(visual.spectrum.max_hz.is_finite());
+                    assert!(visual.spectrum.dbfs.iter().all(|v| v.is_finite()));
+                }
+                _ => panic!("expected OverviewVisualReady"),
+            }
+        }
+
+        // 2. Active in-flight DryRegen worker popped from pending queue MUST still be cancelled by
+        //    cancel_all_pending(), and full-queue ComputeMeasurement eviction MUST emit MeasurementCancelled.
+        let rate = 48_000_u32;
+        let long_sig: Vec<f32> = (0..(rate as usize * 6))
+            .map(|i| {
+                let t = i as f64 / f64::from(rate);
+                (0.30 * (TAU * 220.0 * t).sin() + 0.12 * (TAU * 440.0 * t).sin()) as f32
+            })
+            .collect();
+        let mut session = AppSession::new(9);
+        let src_id = session.allocate_artifact_id();
+        let src_art = AudioArtifact::new_mono(
+            src_id,
+            AudioOrigin::OriginalSource,
+            rate,
+            long_sig,
+            None,
+            "long-src".into(),
+        )
+        .unwrap();
+        session.load_source_artifact(PathBuf::from("long.wav"), "long.wav".into(), src_art);
+        let dry_spec = session.begin_dry_request().unwrap();
+
+        let runner = JobRunner::new(1, 2, None);
+        let in_flight_tok = CancellationToken::new();
+        runner
+            .submit(JobRequest::DryRegen {
+                spec: dry_spec,
+                cancel: in_flight_tok.clone(),
+            })
+            .unwrap();
+
+        // Wait until the worker thread pops DryRegen from pending and begins executing it.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while runner.in_flight_count() == 0 && std::time::Instant::now() < deadline {
+            std::thread::yield_now();
+        }
+
+        // While worker 0 is busy, fill max_pending (2) with ComputeMeasurement jobs and then
+        // submit a non-coalescable LoadWav job to verify ComputeMeasurement eviction emits
+        // terminal MeasurementCancelled instead of failing with queue-full.
+        runner
+            .submit(JobRequest::ComputeMeasurement {
+                artifact: art.clone(),
+                cancel: CancellationToken::new(),
+            })
+            .unwrap();
+        runner
+            .submit(JobRequest::ComputeMeasurement {
+                artifact: art.clone(),
+                cancel: CancellationToken::new(),
+            })
+            .unwrap();
+        runner
+            .submit(JobRequest::LoadWav {
+                guard: None,
+                path: PathBuf::from("/nonexistent-eviction-probe.wav"),
+                artifact_id: 999,
+                cancel: CancellationToken::new(),
+            })
+            .unwrap();
+
+        // Now cancel all pending AND in-flight work: in_flight_tok MUST be signalled even though
+        // DryRegen was already popped from QueueState.pending!
+        runner.cancel_all_pending();
+        assert!(
+            in_flight_tok.is_cancelled(),
+            "cancel_all_pending must signal active in-flight worker CancellationToken"
+        );
+
+        let mut saw_measurement_cancelled = false;
+        let drain_deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+        while std::time::Instant::now() < drain_deadline {
+            for item in runner.drain_outcomes() {
+                if matches!(
+                    item,
+                    JobOutcome::MeasurementCancelled {
+                        artifact_id: 77,
+                        ..
+                    }
+                ) {
+                    saw_measurement_cancelled = true;
+                }
+            }
+            if saw_measurement_cancelled && runner.in_flight_count() == 0 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(
+            saw_measurement_cancelled,
+            "evicted/cancelled ComputeMeasurement must emit MeasurementCancelled"
+        );
     }
 }

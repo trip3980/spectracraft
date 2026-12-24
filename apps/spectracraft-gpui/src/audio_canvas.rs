@@ -8,6 +8,8 @@
 //! - Spectrogram GPU `RenderImage` handles are cached by `SpectrogramTileKey` in a small
 //!   bounded LRU map matching the worker cache.
 
+#![forbid(unsafe_code)]
+
 use crate::theme;
 use gpui::{
     Bounds, Corners, IntoElement, PathBuilder, Pixels, RenderImage, Rgba, Window, canvas, point,
@@ -26,6 +28,24 @@ use std::sync::Arc;
 
 pub const THREAD_BOX_MIN_HZ: f64 = 40.0;
 pub const THREAD_BOX_MAX_HZ: f64 = 16_000.0;
+pub const MAX_SUPPORTED_NYQUIST_HZ: f32 = 192_000.0;
+
+/// Normalize `(display_max_hz, nyquist_hz)` into finite `(safe_display_max_hz, max_visible_hz)`
+/// across `8 kHz..=384 kHz` sample rates (`150 Hz..=192 kHz` Nyquist ceiling).
+#[inline]
+pub fn sanitize_spectrogram_ceilings(display_max_hz: f32, nyquist_hz: f32) -> (f32, f32) {
+    let safe_display = if display_max_hz.is_finite() {
+        display_max_hz.clamp(150.0, MAX_SUPPORTED_NYQUIST_HZ)
+    } else {
+        12_000.0
+    };
+    let max_vis = if nyquist_hz.is_finite() && nyquist_hz > 0.0 {
+        safe_display.min(nyquist_hz.clamp(150.0, MAX_SUPPORTED_NYQUIST_HZ))
+    } else {
+        safe_display
+    };
+    (safe_display, max_vis)
+}
 
 /// Map normalized vertical position inside the main lane (`0.0` = top, `1.0` = bottom)
 /// logarithmically onto `[40.0, 16_000.0]` Hz for `Shift + Drag` 2-D Harmonic Thread Boxes.
@@ -99,16 +119,22 @@ pub fn compute_canvas_lane_rects(
     show_overview: bool,
     split_compare: bool,
 ) -> CanvasLaneLayout {
-    let (overview_rect, main_y, main_h) = if show_overview && inner_h >= 120.0 {
+    let safe_y = if inner_y.is_finite() { inner_y } else { 0.0 };
+    let safe_h = if inner_h.is_finite() {
+        inner_h.clamp(1.0, 32_768.0)
+    } else {
+        1.0
+    };
+    let (overview_rect, main_y, main_h) = if show_overview && safe_h >= 120.0 {
         let ov_h = 24.0_f32;
         let gap = 6.0_f32;
         (
-            Some((inner_y, ov_h)),
-            inner_y + ov_h + gap,
-            (inner_h - ov_h - gap).max(40.0),
+            Some((safe_y, ov_h)),
+            safe_y + ov_h + gap,
+            (safe_h - ov_h - gap).max(40.0),
         )
     } else {
-        (None, inner_y, inner_h.max(1.0))
+        (None, safe_y, safe_h.max(1.0))
     };
 
     if split_compare && main_h >= 96.0 {
@@ -157,11 +183,14 @@ impl TileTextureCache {
     }
 
     pub fn get_or_build(&mut self, tile: &SpectrogramTile) -> Option<Arc<RenderImage>> {
-        if let Some(existing) = self.entries.get(&tile.key) {
-            return Some(existing.clone());
+        if let Some(existing) = self.entries.get(&tile.key).cloned() {
+            self.order.retain(|k| k != &tile.key);
+            self.order.push_back(tile.key);
+            return Some(existing);
         }
         let img = build_render_image_from_tile(tile)?;
         self.entries.insert(tile.key, img.clone());
+        self.order.retain(|k| k != &tile.key);
         self.order.push_back(tile.key);
         while self.entries.len() > self.max_entries {
             if let Some(oldest) = self.order.pop_front() {
@@ -179,6 +208,9 @@ impl TileTextureCache {
 pub fn build_render_image_from_tile(tile: &SpectrogramTile) -> Option<Arc<RenderImage>> {
     let w = tile.key.width;
     let h = tile.key.height;
+    if w == 0 || h == 0 {
+        return None;
+    }
     let expected = (w as usize).checked_mul(h as usize)?.checked_mul(4)?;
     if tile.rgba.len() != expected {
         return None;
@@ -232,10 +264,21 @@ pub fn artifact_visible_subrect(
     inner_x: f32,
     inner_w: f32,
 ) -> Option<(f32, f32, f64, f64)> {
-    if !duration_secs.is_finite() || duration_secs <= 1e-6 || inner_w <= 0.0 {
+    if !duration_secs.is_finite()
+        || duration_secs <= 0.0
+        || !inner_x.is_finite()
+        || !inner_w.is_finite()
+        || inner_w <= 0.0
+        || !view_range[0].is_finite()
+        || !view_range[1].is_finite()
+    {
         return None;
     }
-    let span = (view_range[1] - view_range[0]).max(1e-6);
+    let raw_span = view_range[1] - view_range[0];
+    if !raw_span.is_finite() || raw_span <= 0.0 {
+        return None;
+    }
+    let span = raw_span.max(1e-9);
     let vis_t0 = view_range[0].max(0.0);
     let vis_t1 = view_range[1].min(duration_secs);
     if vis_t1 <= vis_t0 {
@@ -261,6 +304,12 @@ pub fn compute_wave_spec_sublanes(
     show_spectrogram: bool,
     wave_spec_blend: f32,
 ) -> (f32, f32, f32, f32) {
+    let safe_y = if lane_y.is_finite() { lane_y } else { 0.0 };
+    let safe_h = if lane_h.is_finite() {
+        lane_h.clamp(0.0, 32_768.0)
+    } else {
+        0.0
+    };
     let blend = if wave_spec_blend.is_finite() {
         wave_spec_blend.clamp(0.0, 1.0)
     } else {
@@ -268,20 +317,20 @@ pub fn compute_wave_spec_sublanes(
     };
     if show_waveform && show_spectrogram {
         if blend <= 0.02 {
-            (lane_y, 0.0, lane_y, lane_h)
+            (safe_y, 0.0, safe_y, safe_h)
         } else if blend >= 0.98 {
-            (lane_y, lane_h, lane_y, 0.0)
+            (safe_y, safe_h, safe_y, 0.0)
         } else {
             let gap = 5.0_f32;
-            let usable = (lane_h - gap).max(36.0);
+            let usable = (safe_h - gap).max(36.0);
             let wh = (usable * blend).clamp(18.0, (usable - 18.0).max(18.0));
-            let sh = (lane_h - wh - gap).max(18.0);
-            (lane_y, wh, lane_y + wh + gap, sh)
+            let sh = (safe_h - wh - gap).max(18.0);
+            (safe_y, wh, safe_y + wh + gap, sh)
         }
     } else if show_waveform {
-        (lane_y, lane_h, lane_y, 0.0)
+        (safe_y, safe_h, safe_y, 0.0)
     } else {
-        (lane_y, 0.0, lane_y, lane_h)
+        (safe_y, 0.0, safe_y, safe_h)
     }
 }
 
@@ -342,6 +391,55 @@ pub fn canvas_point_to_time_and_spec_y(
     (time_s, spec_frac, false)
 }
 
+fn pin_arc_geometry_in_primary_lane(
+    inner_x: f32,
+    inner_w: f32,
+    pri_y: f32,
+    pri_h: f32,
+    view_range: [f64; 2],
+    pin: &VectorRegionPin,
+) -> Option<(f32, f32, f32, f32)> {
+    if !inner_x.is_finite()
+        || !inner_w.is_finite()
+        || !pri_y.is_finite()
+        || !pri_h.is_finite()
+        || pri_h < 24.0
+        || inner_w <= 1.0
+        || !view_range[0].is_finite()
+        || !view_range[1].is_finite()
+        || !pin.start_s.is_finite()
+        || !pin.end_s.is_finite()
+    {
+        return None;
+    }
+    let raw_span = view_range[1] - view_range[0];
+    if !raw_span.is_finite() || raw_span <= 0.0 {
+        return None;
+    }
+    let p_start = pin.start_s.min(pin.end_s);
+    let p_end = pin.start_s.max(pin.end_s);
+    if p_end < view_range[0] || p_start > view_range[1] {
+        return None;
+    }
+    let span = raw_span.max(1e-9);
+    let f0 = ((p_start - view_range[0]) / span).clamp(0.0, 1.0) as f32;
+    let f1 = ((p_end - view_range[0]) / span).clamp(0.0, 1.0) as f32;
+    let x0 = inner_x + f0 * inner_w;
+    let x3 = (inner_x + f1 * inner_w).max(x0 + 4.0);
+    let base_y = match (pin.min_hz, pin.max_hz) {
+        (Some(lo), Some(hi)) if lo.is_finite() && hi.is_finite() => {
+            let safe_lo = lo.clamp(THREAD_BOX_MIN_HZ, THREAD_BOX_MAX_HZ);
+            let safe_hi = hi.clamp(safe_lo, THREAD_BOX_MAX_HZ);
+            let mid_hz = (safe_lo * safe_hi).sqrt();
+            pri_y + thread_hz_to_lane_y_frac_top(mid_hz) * pri_h
+        }
+        _ => (pri_y + 22.0).min(pri_y + pri_h * 0.45),
+    };
+    let arch_lift =
+        (10.0 + f32::from(pin.pass_step.min(8)) * 1.75).min((base_y - pri_y - 4.0).max(4.0));
+    Some((x0, x3, base_y, arch_lift))
+}
+
 /// Compute the exact `(badge_x, badge_y, badge_w, badge_h)` rectangle of a `VectorRegionPin`'s
 /// `P{pass_step}` badge inside the primary lane `[inner_x..inner_x + inner_w, pri_y..pri_y + pri_h]`.
 pub fn pin_badge_rect_in_primary_lane(
@@ -352,23 +450,8 @@ pub fn pin_badge_rect_in_primary_lane(
     view_range: [f64; 2],
     pin: &VectorRegionPin,
 ) -> Option<(f32, f32, f32, f32)> {
-    if pri_h < 24.0 || inner_w <= 1.0 || pin.end_s < view_range[0] || pin.start_s > view_range[1] {
-        return None;
-    }
-    let span = (view_range[1] - view_range[0]).max(1e-6);
-    let f0 = ((pin.start_s - view_range[0]) / span).clamp(0.0, 1.0) as f32;
-    let f1 = ((pin.end_s - view_range[0]) / span).clamp(0.0, 1.0) as f32;
-    let x0 = inner_x + f0 * inner_w;
-    let x3 = (inner_x + f1 * inner_w).max(x0 + 4.0);
-    let base_y = match (pin.min_hz, pin.max_hz) {
-        (Some(lo), Some(hi)) => {
-            let mid_hz = (lo.max(THREAD_BOX_MIN_HZ) * hi.max(lo)).sqrt();
-            pri_y + thread_hz_to_lane_y_frac_top(mid_hz) * pri_h
-        }
-        _ => (pri_y + 22.0).min(pri_y + pri_h * 0.45),
-    };
-    let arch_lift =
-        (10.0 + f32::from(pin.pass_step.min(8)) * 1.75).min((base_y - pri_y - 4.0).max(4.0));
+    let (x0, x3, base_y, arch_lift) =
+        pin_arc_geometry_in_primary_lane(inner_x, inner_w, pri_y, pri_h, view_range, pin)?;
     let apex_x = 0.5 * (x0 + x3);
     let apex_y = (base_y - 0.75 * arch_lift - 13.0).max(pri_y + 2.0);
     Some((apex_x - 9.5, apex_y, 19.0, 11.0))
@@ -389,6 +472,18 @@ pub fn hit_test_vector_pin_badge(
     px_x: f32,
     px_y: f32,
 ) -> Option<String> {
+    if pins.is_empty()
+        || !px_x.is_finite()
+        || !px_y.is_finite()
+        || !bounds_x.is_finite()
+        || !bounds_y.is_finite()
+        || !bounds_w.is_finite()
+        || !bounds_h.is_finite()
+        || bounds_w <= 0.0
+        || bounds_h <= 0.0
+    {
+        return None;
+    }
     let pad = 6.0_f32;
     let inner_x = bounds_x + pad;
     let inner_y = bounds_y + pad;
@@ -430,7 +525,17 @@ pub fn hit_test_bezier_pitch_knot(
     px_x: f32,
     px_y: f32,
 ) -> Option<(usize, usize)> {
-    if !show_spectrogram || knots.is_empty() {
+    if !show_spectrogram
+        || knots.is_empty()
+        || !px_x.is_finite()
+        || !px_y.is_finite()
+        || !bounds_x.is_finite()
+        || !bounds_y.is_finite()
+        || !bounds_w.is_finite()
+        || !bounds_h.is_finite()
+        || bounds_w <= 0.0
+        || bounds_h <= 0.0
+    {
         return None;
     }
     let pad = 6.0_f32;
@@ -450,21 +555,17 @@ pub fn hit_test_bezier_pitch_knot(
     if spec_h < 28.0 || px_y < spec_y || px_y > spec_y + spec_h {
         return None;
     }
-    let max_vis = if nyquist_hz > 0.0 {
-        display_max_hz.min(nyquist_hz)
-    } else {
-        display_max_hz
-    };
+    let (safe_display_max_hz, max_vis) = sanitize_spectrogram_ceilings(display_max_hz, nyquist_hz);
     let max_dist_sq = 7.5_f32 * 7.5_f32;
     let mut best: Option<((usize, usize), f32)> = None;
     for &(note_idx, knot_idx, t_s, hz, is_selected) in knots {
-        if !(20.0..=max_vis).contains(&hz) {
+        if !hz.is_finite() || !(20.0..=max_vis).contains(&hz) {
             continue;
         }
         let Some(x_frac) = time_secs_to_frac(t_s, view_range) else {
             continue;
         };
-        let y_frac = freq_hz_to_y_frac(hz, display_max_hz, scale);
+        let y_frac = freq_hz_to_y_frac(hz, safe_display_max_hz, scale);
         let kx = inner_x + x_frac * inner_w;
         let ky = spec_y + (1.0 - y_frac) * spec_h;
         if ky <= spec_y + 1.5 || ky >= spec_y + spec_h - 1.5 {
@@ -504,7 +605,17 @@ pub fn hit_test_bezier_pitch_handle(
     px_x: f32,
     px_y: f32,
 ) -> Option<(usize, usize, bool)> {
-    if !show_spectrogram || handles.is_empty() || !px_x.is_finite() || !px_y.is_finite() {
+    if !show_spectrogram
+        || handles.is_empty()
+        || !px_x.is_finite()
+        || !px_y.is_finite()
+        || !bounds_x.is_finite()
+        || !bounds_y.is_finite()
+        || !bounds_w.is_finite()
+        || !bounds_h.is_finite()
+        || bounds_w <= 0.0
+        || bounds_h <= 0.0
+    {
         return None;
     }
     let pad = 6.0_f32;
@@ -524,21 +635,17 @@ pub fn hit_test_bezier_pitch_handle(
     if spec_h < 28.0 || px_y < spec_y || px_y > spec_y + spec_h {
         return None;
     }
-    let max_vis = if nyquist_hz > 0.0 {
-        display_max_hz.min(nyquist_hz)
-    } else {
-        display_max_hz
-    };
+    let (safe_display_max_hz, max_vis) = sanitize_spectrogram_ceilings(display_max_hz, nyquist_hz);
     let max_dist_sq = 7.5_f32 * 7.5_f32;
     let mut best: Option<((usize, usize, bool), f32)> = None;
     for &(note_idx, knot_idx, is_out, _anchor_t, _anchor_hz, handle_t, handle_hz) in handles {
-        if !(20.0..=max_vis).contains(&handle_hz) {
+        if !handle_hz.is_finite() || !(20.0..=max_vis).contains(&handle_hz) {
             continue;
         }
         let Some(x_frac) = time_secs_to_frac(handle_t, view_range) else {
             continue;
         };
-        let y_frac = freq_hz_to_y_frac(handle_hz, display_max_hz, scale);
+        let y_frac = freq_hz_to_y_frac(handle_hz, safe_display_max_hz, scale);
         let hx = inner_x + x_frac * inner_w;
         let hy = spec_y + (1.0 - y_frac) * spec_h;
         if hy <= spec_y + 1.5 || hy >= spec_y + spec_h - 1.5 {
@@ -562,7 +669,13 @@ pub fn pointer_x_to_spectrogram_time_secs(
     view_range: [f64; 2],
     px_x: f32,
 ) -> Option<f64> {
-    if !px_x.is_finite() || !view_range[0].is_finite() || !view_range[1].is_finite() {
+    if !px_x.is_finite()
+        || !bounds_x.is_finite()
+        || !bounds_w.is_finite()
+        || bounds_w <= 0.0
+        || !view_range[0].is_finite()
+        || !view_range[1].is_finite()
+    {
         return None;
     }
     let pad = 6.0_f32;
@@ -590,7 +703,12 @@ pub fn pointer_y_to_spectrogram_hz(
     scale: FrequencyScale,
     px_y: f32,
 ) -> Option<f64> {
-    if !show_spectrogram || !px_y.is_finite() {
+    if !show_spectrogram
+        || !px_y.is_finite()
+        || !bounds_y.is_finite()
+        || !bounds_h.is_finite()
+        || bounds_h <= 0.0
+    {
         return None;
     }
     let pad = 6.0_f32;
@@ -608,13 +726,13 @@ pub fn pointer_y_to_spectrogram_hz(
     if spec_h < 28.0 {
         return None;
     }
-    let max_vis = if nyquist_hz > 0.0 {
-        display_max_hz.min(nyquist_hz)
-    } else {
-        display_max_hz
-    };
+    let (safe_display_max_hz, max_vis) = sanitize_spectrogram_ceilings(display_max_hz, nyquist_hz);
     let frac_from_bottom = (1.0 - ((px_y - spec_y) / spec_h)).clamp(0.0, 1.0);
-    let hz = f64::from(y_frac_to_freq_hz(frac_from_bottom, display_max_hz, scale));
+    let hz = f64::from(y_frac_to_freq_hz(
+        frac_from_bottom,
+        safe_display_max_hz,
+        scale,
+    ));
     Some(hz.clamp(20.0, f64::from(max_vis).max(40.0)))
 }
 
@@ -732,11 +850,14 @@ fn paint_take_lane(
             for b in 0..bars {
                 let a = b * visible.len() / bars;
                 let e = ((b + 1) * visible.len() / bars).clamp(a + 1, visible.len());
-                let (lo, hi) = visible[a..e]
-                    .iter()
-                    .fold((0.0_f32, 0.0_f32), |(acc_lo, acc_hi), &(l, h)| {
-                        (acc_lo.min(l), acc_hi.max(h))
-                    });
+                let (lo, hi) =
+                    visible[a..e]
+                        .iter()
+                        .fold((0.0_f32, 0.0_f32), |(acc_lo, acc_hi), &(l, h)| {
+                            let sl = if l.is_finite() { l } else { 0.0 };
+                            let sh = if h.is_finite() { h } else { 0.0 };
+                            (acc_lo.min(sl), acc_hi.max(sh))
+                        });
                 let y_top = mid_y - hi.clamp(-1.0, 1.0) * half_h;
                 let y_bot = mid_y - lo.clamp(-1.0, 1.0) * half_h;
                 let h_px = (y_bot - y_top).max(1.5);
@@ -801,13 +922,10 @@ fn paint_take_lane(
                 false,
             );
         }
+        let (safe_display_max_hz, max_vis) =
+            sanitize_spectrogram_ceilings(display_max_hz, nyquist_hz);
         // Optional MIDI octave (`C`) and fifth (`G`) frequency overlay lines (display-only, `Priority 6.2`).
         if show_piano_roll_overlay && spec_h >= 28.0 {
-            let max_vis = if nyquist_hz > 0.0 {
-                display_max_hz.min(nyquist_hz)
-            } else {
-                display_max_hz
-            };
             for midi in 24..=116_i32 {
                 let pc = midi.rem_euclid(12);
                 if pc != 0 && pc != 7 {
@@ -817,7 +935,7 @@ fn paint_take_lane(
                 if !(20.0..=max_vis).contains(&hz) {
                     continue;
                 }
-                let frac_from_bottom = freq_hz_to_y_frac(hz, display_max_hz, scale);
+                let frac_from_bottom = freq_hz_to_y_frac(hz, safe_display_max_hz, scale);
                 let guide_y = spec_y + (1.0 - frac_from_bottom) * spec_h;
                 if guide_y > spec_y + 1.5 && guide_y < spec_y + spec_h - 1.5 {
                     let line_rgba = if pc == 0 {
@@ -841,17 +959,12 @@ fn paint_take_lane(
         }
         // Time-monotonic cubic Bezier pitch spine & anchor knot overlay (`gpui_cubic_segments()`).
         if !bezier_pitch_strokes.is_empty() && spec_h >= 28.0 {
-            let max_vis = if nyquist_hz > 0.0 {
-                display_max_hz.min(nyquist_hz)
-            } else {
-                display_max_hz
-            };
             let map_pt = |(t_s, hz): (f64, f32)| -> Option<(f32, f32)> {
-                if !(20.0..=max_vis).contains(&hz) {
+                if !hz.is_finite() || !(20.0..=max_vis).contains(&hz) {
                     return None;
                 }
                 let x_frac = time_secs_to_frac(t_s, view_range)?;
-                let y_frac = freq_hz_to_y_frac(hz, display_max_hz, scale);
+                let y_frac = freq_hz_to_y_frac(hz, safe_display_max_hz, scale);
                 let px_x = inner_x + x_frac * inner_w;
                 let px_y = spec_y + (1.0 - y_frac) * spec_h;
                 if px_y <= spec_y + 1.5 || px_y >= spec_y + spec_h - 1.5 {
@@ -954,8 +1067,8 @@ fn paint_take_lane(
             }
         }
         // Explicit > Nyquist boundary line when display ceiling exceeds Nyquist.
-        if nyquist_hz > 0.0 && display_max_hz > nyquist_hz + 1.0 {
-            let nyq_y_frac = freq_hz_to_y_frac(nyquist_hz, display_max_hz, scale);
+        if nyquist_hz.is_finite() && nyquist_hz > 0.0 && safe_display_max_hz > nyquist_hz + 1.0 {
+            let nyq_y_frac = freq_hz_to_y_frac(nyquist_hz, safe_display_max_hz, scale);
             let nyq_y = spec_y + (1.0 - nyq_y_frac) * spec_h;
             if nyq_y > spec_y + 1.0 && nyq_y < spec_y + spec_h - 1.0 {
                 window.paint_quad(quad(
@@ -1019,11 +1132,27 @@ pub fn audio_canvas_element(
                     theme::line(),
                     Default::default(),
                 ));
-                let full_dur = data
-                    .duration_secs
-                    .max(data.compare_duration_secs)
-                    .max(data.view_range[1])
-                    .max(1e-3);
+                let safe_d0 = if data.duration_secs.is_finite() {
+                    data.duration_secs
+                } else {
+                    0.0
+                };
+                let safe_d1 = if data.compare_duration_secs.is_finite() {
+                    data.compare_duration_secs
+                } else {
+                    0.0
+                };
+                let safe_vr0 = if data.view_range[0].is_finite() {
+                    data.view_range[0]
+                } else {
+                    0.0
+                };
+                let safe_vr1 = if data.view_range[1].is_finite() {
+                    data.view_range[1]
+                } else {
+                    safe_d0
+                };
+                let full_dur = safe_d0.max(safe_d1).max(safe_vr1).max(1e-3);
                 let ov_peaks = data.peaks.as_ref().or(data.compare_peaks.as_ref());
                 if let Some(peaks) = ov_peaks
                     && !peaks.is_empty()
@@ -1035,11 +1164,14 @@ pub fn audio_canvas_element(
                     for b in 0..bars {
                         let a = b * peaks.len() / bars;
                         let e = ((b + 1) * peaks.len() / bars).clamp(a + 1, peaks.len());
-                        let (lo, hi) = peaks[a..e]
-                            .iter()
-                            .fold((0.0_f32, 0.0_f32), |(al, ah), &(l, h)| {
-                                (al.min(l), ah.max(h))
-                            });
+                        let (lo, hi) =
+                            peaks[a..e]
+                                .iter()
+                                .fold((0.0_f32, 0.0_f32), |(al, ah), &(l, h)| {
+                                    let sl = if l.is_finite() { l } else { 0.0 };
+                                    let sh = if h.is_finite() { h } else { 0.0 };
+                                    (al.min(sl), ah.max(sh))
+                                });
                         let y_top = mid_y - hi.clamp(-1.0, 1.0) * half_h;
                         let y_bot = mid_y - lo.clamp(-1.0, 1.0) * half_h;
                         window.paint_quad(quad(
@@ -1059,8 +1191,8 @@ pub fn audio_canvas_element(
                     }
                 }
                 // Active zoom viewport bracket in overview strip
-                let vf0 = (data.view_range[0] / full_dur).clamp(0.0, 1.0) as f32;
-                let vf1 = (data.view_range[1] / full_dur).clamp(f64::from(vf0), 1.0) as f32;
+                let vf0 = (safe_vr0 / full_dur).clamp(0.0, 1.0) as f32;
+                let vf1 = (safe_vr1 / full_dur).clamp(f64::from(vf0), 1.0) as f32;
                 let vx = inner_x + vf0 * inner_w;
                 let vw = ((vf1 - vf0) * inner_w).max(4.0);
                 window.paint_quad(quad(
@@ -1146,8 +1278,14 @@ pub fn audio_canvas_element(
 
             // 3. Stage 2 Selection Overlay + Optional Logarithmic [40..16,000 Hz] 2-D Thread Box.
             let mut sel_horiz: Option<(f32, f32)> = None;
-            if let Some([s0, s1]) = data.selection {
-                let span = (data.view_range[1] - data.view_range[0]).max(1e-6);
+            if let Some([s0, s1]) = data.selection
+                && s0.is_finite()
+                && s1.is_finite()
+                && data.view_range[0].is_finite()
+                && data.view_range[1].is_finite()
+                && data.view_range[1] > data.view_range[0]
+            {
+                let span = (data.view_range[1] - data.view_range[0]).max(1e-9);
                 let f0 = ((s0 - data.view_range[0]) / span).clamp(0.0, 1.0) as f32;
                 let f1 = ((s1 - data.view_range[0]) / span).clamp(0.0, 1.0) as f32;
                 if f1 > f0 {
@@ -1168,7 +1306,10 @@ pub fn audio_canvas_element(
                 }
             }
 
-            if let Some([lo_hz, hi_hz]) = data.marquee_hz {
+            if let Some([lo_hz, hi_hz]) = data.marquee_hz
+                && lo_hz.is_finite()
+                && hi_hz.is_finite()
+            {
                 let y_top_frac = thread_hz_to_lane_y_frac_top(lo_hz.max(hi_hz));
                 let y_bot_frac = thread_hz_to_lane_y_frac_top(lo_hz.min(hi_hz));
                 let box_y = pri_y + y_top_frac * pri_h;
@@ -1189,24 +1330,17 @@ pub fn audio_canvas_element(
 
             // 3B. Committed Non-Destructive Anchor-Locked VectorRegionPin Bezier Arcs & P{pass_step} Badges.
             if !data.vector_pins.is_empty() && pri_h >= 24.0 {
-                let span = (data.view_range[1] - data.view_range[0]).max(1e-6);
                 for pin in &data.vector_pins {
-                    if pin.end_s < data.view_range[0] || pin.start_s > data.view_range[1] {
+                    let Some((x0, x3, base_y, arch_lift)) = pin_arc_geometry_in_primary_lane(
+                        inner_x,
+                        inner_w,
+                        pri_y,
+                        pri_h,
+                        data.view_range,
+                        pin,
+                    ) else {
                         continue;
-                    }
-                    let f0 = ((pin.start_s - data.view_range[0]) / span).clamp(0.0, 1.0) as f32;
-                    let f1 = ((pin.end_s - data.view_range[0]) / span).clamp(0.0, 1.0) as f32;
-                    let x0 = inner_x + f0 * inner_w;
-                    let x3 = (inner_x + f1 * inner_w).max(x0 + 4.0);
-                    let base_y = match (pin.min_hz, pin.max_hz) {
-                        (Some(lo), Some(hi)) => {
-                            let mid_hz = (lo.max(THREAD_BOX_MIN_HZ) * hi.max(lo)).sqrt();
-                            pri_y + thread_hz_to_lane_y_frac_top(mid_hz) * pri_h
-                        }
-                        _ => (pri_y + 22.0).min(pri_y + pri_h * 0.45),
                     };
-                    let arch_lift = (10.0 + f32::from(pin.pass_step.min(8)) * 1.75)
-                        .min((base_y - pri_y - 4.0).max(4.0));
                     let dx = x3 - x0;
                     let p0 = point(px(x0), px(base_y));
                     let p3 = point(px(x3), px(base_y));
@@ -1517,5 +1651,90 @@ mod tests {
 
         let inv_t = pointer_x_to_spectrogram_time_secs(0.0, 800.0, [0.0, 3.0], hx).unwrap();
         assert!((inv_t - 1.5).abs() < 1.0e-5);
+    }
+
+    #[test]
+    fn seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings() {
+        // 1-sample micro-buffer at 384 kHz (2.6041667e-6 s) renders a valid visible sub-rectangle.
+        let one_sample_384k_dur = 1.0 / 384_000.0;
+        let (ax, aw, f0, f1) =
+            artifact_visible_subrect([0.0, one_sample_384k_dur], one_sample_384k_dur, 6.0, 788.0)
+                .expect("1-sample 384 kHz micro-buffer must produce visible subrect");
+        assert!(ax.is_finite() && aw.is_finite() && aw >= 1.0);
+        assert_eq!((f0, f1), (0.0, 1.0));
+
+        // Non-finite view ranges, durations, and bounds never emit NaN/Inf coordinates.
+        assert!(artifact_visible_subrect([0.0, f64::INFINITY], 1.0, 6.0, 788.0).is_none());
+        assert!(artifact_visible_subrect([0.0, 1.0], 1.0, 6.0, f32::NAN).is_none());
+        assert!(artifact_visible_subrect([0.0, 1.0], 0.0, 6.0, 788.0).is_none());
+        assert!(pointer_x_to_spectrogram_time_secs(f32::NAN, 800.0, [0.0, 3.0], 100.0).is_none());
+        assert!(
+            pointer_x_to_spectrogram_time_secs(0.0, f32::INFINITY, [0.0, 3.0], 100.0).is_none()
+        );
+
+        let nan_layout = compute_canvas_lane_rects(f32::NAN, f32::INFINITY, true, true);
+        assert!(
+            nan_layout.primary_lane.0.is_finite()
+                && nan_layout.primary_lane.1.is_finite()
+                && nan_layout.primary_lane.1 >= 1.0
+        );
+        let (wy, wh, sy, sh) =
+            compute_wave_spec_sublanes(f32::NAN, f32::NEG_INFINITY, true, true, f32::NAN);
+        assert!(wy.is_finite() && wh.is_finite() && sy.is_finite() && sh.is_finite());
+
+        // Poisoned pin timestamps or frequency bounds never emit NaN badge rects.
+        let nan_pin = VectorRegionPin {
+            pin_id: "nan-pin".to_owned(),
+            start_s: f64::NAN,
+            end_s: 2.0,
+            min_hz: Some(f64::INFINITY),
+            max_hz: Some(f64::NAN),
+            action: spectracraft_mono::region_edit::RegionFixAction::HealGlitch,
+            strength: 0.5,
+            pass_step: 1,
+        };
+        assert!(
+            pin_badge_rect_in_primary_lane(6.0, 788.0, 40.0, 300.0, [0.0, 4.0], &nan_pin).is_none()
+        );
+        assert!(
+            hit_test_vector_pin_badge(
+                0.0,
+                0.0,
+                800.0,
+                400.0,
+                true,
+                false,
+                [0.0, 4.0],
+                std::slice::from_ref(&nan_pin),
+                f32::NAN,
+                100.0,
+            )
+            .is_none()
+        );
+
+        // 384 kHz (192 kHz Nyquist) and 8 kHz (4 kHz Nyquist) spectrogram ceiling roundtrips.
+        assert_eq!(
+            sanitize_spectrogram_ceilings(192_000.0, 192_000.0),
+            (192_000.0, 192_000.0)
+        );
+        assert_eq!(
+            sanitize_spectrogram_ceilings(f32::NAN, 4_000.0),
+            (12_000.0, 4_000.0)
+        );
+        let top_hz_384k = pointer_y_to_spectrogram_hz(
+            0.0,
+            400.0,
+            false,
+            false,
+            false,
+            true,
+            0.0,
+            192_000.0,
+            192_000.0,
+            FrequencyScale::Linear,
+            6.0,
+        )
+        .unwrap();
+        assert!((top_hz_384k - 192_000.0).abs() < 1.0);
     }
 }

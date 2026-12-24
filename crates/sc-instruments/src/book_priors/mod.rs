@@ -10,6 +10,7 @@
 
 pub mod catalog_204;
 pub mod hdr_solid_pipeline;
+pub mod rosetta_v2_contract;
 pub mod solvers;
 pub mod studio_pipeline;
 
@@ -22,6 +23,10 @@ pub use hdr_solid_pipeline::{
     AcousticHdrSolidPipeline, CachedHdrVectorStems, HdrSolidGradingControls, HdrSolidTelemetry,
     PassiveMonoSympatheticBody, PeeledWaveAtom, RealtimeSliderParams, SoloVectorStem,
     VisualBloomColumn, VisualBloomEnvelopePyramid, VISUAL_BLOOM_COLUMNS,
+};
+pub use rosetta_v2_contract::{
+    ExcitationRegime, NoiseCouplingLaw, PhysicalDispersionKind, RosettaAcousticContract,
+    RosettaFamily, RosettaPriorView, RosettaSpecimenPrior, ROSETTA_SPECIMEN_CATALOG,
 };
 pub use solvers::{
     compute_rebody_vector_targets, electric_pickup_rlc_response_db,

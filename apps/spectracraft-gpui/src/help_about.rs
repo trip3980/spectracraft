@@ -54,11 +54,19 @@ pub fn parse_embedded_whitepaper_sections(md: &'static str) -> Vec<(&'static str
     let mut parts = trimmed.split("\n## ");
     if let Some(lead) = parts.next() {
         let (title, rest) = lead.split_once('\n').unwrap_or((lead, ""));
-        sections.push((title.trim_start_matches("# ").trim(), rest.trim()));
+        let clean_title = title.trim().trim_start_matches('#').trim();
+        let clean_body = rest.trim();
+        if !clean_title.is_empty() || !clean_body.is_empty() {
+            sections.push((clean_title, clean_body));
+        }
     }
     for part in parts {
         let (heading, body) = part.split_once('\n').unwrap_or((part, ""));
-        sections.push((heading.trim(), body.trim()));
+        let clean_heading = heading.trim().trim_start_matches('#').trim();
+        let clean_body = body.trim();
+        if !clean_heading.is_empty() || !clean_body.is_empty() {
+            sections.push((clean_heading, clean_body));
+        }
     }
     sections
 }
@@ -282,5 +290,23 @@ mod tests {
         assert!(EMBEDDED_WHITEPAPER_MD.contains("10.5281/zenodo.25549024"));
         assert!(EMBEDDED_WHITEPAPER_MD.contains("Laws 1–30"));
         assert!(parse_embedded_whitepaper_sections(EMBEDDED_WHITEPAPER_MD).len() >= 10);
+    }
+
+    #[test]
+    fn seam09_help_tabs_and_whitepaper_parser_handle_crlf_empty_and_heading_variants() {
+        assert_eq!(HelpAboutTab::ALL.len(), 6);
+        for tab in HelpAboutTab::ALL {
+            assert!(!tab.label().is_empty());
+        }
+        assert!(parse_embedded_whitepaper_sections("   \r\n\t  ").is_empty());
+        let crlf_doc = "## First Heading\r\nLine A\r\n\r\n## Second Heading\r\nLine B\r\n";
+        let parsed = parse_embedded_whitepaper_sections(crlf_doc);
+        assert_eq!(
+            parsed,
+            vec![("First Heading", "Line A"), ("Second Heading", "Line B")]
+        );
+        for (heading, _) in parse_embedded_whitepaper_sections(EMBEDDED_WHITEPAPER_MD) {
+            assert!(!heading.is_empty() && !heading.starts_with('#'));
+        }
     }
 }

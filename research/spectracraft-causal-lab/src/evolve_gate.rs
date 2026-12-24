@@ -263,6 +263,642 @@ pub fn challenger_chebyshev_harmonic_sum(input: &[f64], omega: f64, harmonics: u
 }
 // EVOLVE-BLOCK-END
 
+// EVOLVE-BLOCK-START: block_anchored_rotor_chebyshev_harmonic_bank
+/// Division-free 64-sample re-anchored complex rotor + Chebyshev harmonic recurrence.
+///
+/// Replaces `h_max * N` transcendental `sin` calls and `(h_max - 1) * N` `f64` divisions with
+/// `1 + ceil(N / 64)` `sin_cos` anchors, 2-multiply rotor stepping across time, and reciprocal
+/// multiplication across harmonics (`k = 2..=h_max`) while bounding `D1..D4` drift `<= 1.0e-12`.
+pub fn challenger_block_rotor_chebyshev_harmonic_sum(
+    input: &[f64],
+    omega: f64,
+    harmonics: usize,
+) -> Vec<f64> {
+    let h_max = harmonics.clamp(1, 32);
+    let mut inv_k = [0.0_f64; 33];
+    for (k, slot) in inv_k.iter_mut().enumerate().skip(1).take(h_max) {
+        *slot = 1.0 / (k as f64);
+    }
+    let (sin_w, cos_w) = omega.sin_cos();
+    let mut out = Vec::with_capacity(input.len());
+
+    for (chunk_idx, chunk) in input.chunks(64).enumerate() {
+        let base_n = chunk_idx * 64;
+        let (mut s1, mut c1) = (omega * (base_n as f64)).sin_cos();
+        for &env in chunk {
+            let two_c1 = 2.0 * c1;
+            let mut s_prev = 0.0_f64;
+            let mut s_curr = s1;
+            let mut acc = s_curr;
+            for &recip in inv_k.iter().skip(2).take(h_max.saturating_sub(1)) {
+                let s_next = two_c1 * s_curr - s_prev;
+                acc += s_next * recip;
+                s_prev = s_curr;
+                s_curr = s_next;
+            }
+            let y = env * acc;
+            if y.is_finite() && y.abs() >= 1.0e-15 {
+                out.push(y);
+            } else {
+                out.push(0.0);
+            }
+            let next_s1 = s1 * cos_w + c1 * sin_w;
+            let next_c1 = c1 * cos_w - s1 * sin_w;
+            s1 = next_s1;
+            c1 = next_c1;
+        }
+    }
+    out
+}
+// EVOLVE-BLOCK-END
+
+/// Reference direct `sin() * exp()` stiff-string inharmonic damped modal bank
+/// (`ratio_k = k * sqrt(1 + B * k^2)`, `decay_k = base_decay * (1 + 0.35 * k)`, `reperform.rs:2546`).
+pub fn reference_direct_inharmonic_damped_modal_bank(
+    input: &[f64],
+    omega: f64,
+    inharm_b: f64,
+    base_decay_per_sample: f64,
+    modes: usize,
+) -> Vec<f64> {
+    let m_max = modes.clamp(1, 32);
+    let b_clamped = if inharm_b.is_finite() {
+        inharm_b.clamp(0.0, 0.05)
+    } else {
+        0.0
+    };
+    let d_base = if base_decay_per_sample.is_finite() {
+        base_decay_per_sample.clamp(0.0, 0.05)
+    } else {
+        0.0
+    };
+    input
+        .iter()
+        .enumerate()
+        .map(|(n, &env)| {
+            let nf = n as f64;
+            let mut acc = 0.0_f64;
+            for k in 1..=m_max {
+                let kf = k as f64;
+                let ratio = kf * (1.0 + b_clamped * kf * kf).sqrt();
+                let alpha = d_base * (1.0 + 0.35 * kf);
+                let weight = 1.0 / kf;
+                acc += weight * (-alpha * nf).exp() * (ratio * omega * nf).sin();
+            }
+            let y = env * acc;
+            if y.is_finite() && y.abs() >= 1.0e-15 {
+                y
+            } else {
+                0.0
+            }
+        })
+        .collect()
+}
+
+// EVOLVE-BLOCK-START: block_anchored_damped_inharmonic_phasor_bank
+/// 64-sample re-anchored damped complex phasor bank for stiff-string inharmonic modes (`B >= 0`).
+///
+/// Eliminates both `M * N` per-sample `sin()` and `M * N` per-sample `exp()` calls simultaneously
+/// (where Chebyshev frequency recursion is inapplicable due to irrational stiff-string dispersion
+/// `ratio_k = k * sqrt(1 + B * k^2)`), stepping `z_{k, n+1} = z_{k, n} * exp((-alpha_k + i * omega_k))`
+/// in pure multiplications with 64-sample phase-and-envelope re-anchoring (`D1..D4` drift `<= 1e-12`).
+pub fn challenger_block_damped_inharmonic_phasor_bank(
+    input: &[f64],
+    omega: f64,
+    inharm_b: f64,
+    base_decay_per_sample: f64,
+    modes: usize,
+) -> Vec<f64> {
+    let m_max = modes.clamp(1, 32);
+    let b_clamped = if inharm_b.is_finite() {
+        inharm_b.clamp(0.0, 0.05)
+    } else {
+        0.0
+    };
+    let d_base = if base_decay_per_sample.is_finite() {
+        base_decay_per_sample.clamp(0.0, 0.05)
+    } else {
+        0.0
+    };
+
+    let mut omega_k = [0.0_f64; 32];
+    let mut alpha_k = [0.0_f64; 32];
+    let mut weight_k = [0.0_f64; 32];
+    let mut step_r = [0.0_f64; 32];
+    let mut step_i = [0.0_f64; 32];
+    for idx in 0..m_max {
+        let kf = (idx + 1) as f64;
+        let ratio = kf * (1.0 + b_clamped * kf * kf).sqrt();
+        let wk = ratio * omega;
+        let ak = d_base * (1.0 + 0.35 * kf);
+        let damp = (-ak).exp();
+        let (sw, cw) = wk.sin_cos();
+        omega_k[idx] = wk;
+        alpha_k[idx] = ak;
+        weight_k[idx] = 1.0 / kf;
+        step_r[idx] = damp * cw;
+        step_i[idx] = damp * sw;
+    }
+
+    let mut zr = [0.0_f64; 32];
+    let mut zi = [0.0_f64; 32];
+    let mut out = Vec::with_capacity(input.len());
+
+    for (chunk_idx, chunk) in input.chunks(64).enumerate() {
+        let base_nf = (chunk_idx * 64) as f64;
+        for idx in 0..m_max {
+            let amp = (-alpha_k[idx] * base_nf).exp();
+            let (s, c) = (omega_k[idx] * base_nf).sin_cos();
+            zr[idx] = amp * c;
+            zi[idx] = amp * s;
+        }
+        for &env in chunk {
+            let mut acc = 0.0_f64;
+            for idx in 0..m_max {
+                acc += weight_k[idx] * zi[idx];
+                let nr = zr[idx] * step_r[idx] - zi[idx] * step_i[idx];
+                let ni = zr[idx] * step_i[idx] + zi[idx] * step_r[idx];
+                zr[idx] = nr;
+                zi[idx] = ni;
+            }
+            let y = env * acc;
+            if y.is_finite() && y.abs() >= 1.0e-15 {
+                out.push(y);
+            } else {
+                out.push(0.0);
+            }
+        }
+    }
+    out
+}
+// EVOLVE-BLOCK-END
+
+/// Reference 8-channel Eyring Householder Feedback Delay Network (`LateRoomFdn::tick` structure
+/// in `crates/sc-instruments/src/acoustics_physics.rs:714`) using 8 separate `Vec<f64>` delay
+/// allocations and 9 `% len` integer modulo divisions per sample.
+pub fn reference_modulo_vec_householder_fdn8(
+    input: &[f64],
+    delay_lens: [usize; 8],
+    predelay_len: usize,
+    g_dc: [f64; 8],
+    g_lp_coeff: [f64; 8],
+    wet_gain: f64,
+) -> Vec<f64> {
+    let flush = |v: f64| -> f64 {
+        if v.is_finite() && v.abs() >= 1.0e-30 {
+            v
+        } else {
+            0.0
+        }
+    };
+    let safe_pre_len = predelay_len.clamp(8, 65_536);
+    let safe_lens = delay_lens.map(|l| l.clamp(17, 65_536));
+    let mut delays: [Vec<f64>; 8] = std::array::from_fn(|i| vec![0.0_f64; safe_lens[i]]);
+    let mut pos = [0_usize; 8];
+    let mut lp_state = [0.0_f64; 8];
+    let mut predelay = vec![0.0_f64; safe_pre_len];
+    let mut predelay_pos = 0_usize;
+    let signs: [f64; 8] = [1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0];
+
+    let mut out = Vec::with_capacity(input.len());
+    for &x in input {
+        let safe_x = if x.is_finite() { flush(x) } else { 0.0 };
+        let delayed_in = predelay[predelay_pos];
+        predelay[predelay_pos] = safe_x;
+        predelay_pos = (predelay_pos + 1) % predelay.len();
+
+        let mut d_out = [0.0_f64; 8];
+        let mut sum = 0.0_f64;
+        for i in 0..8 {
+            let raw = delays[i][pos[i]];
+            let p = g_lp_coeff[i];
+            let filt = flush((1.0 - p) * raw + p * lp_state[i]);
+            lp_state[i] = filt;
+            let damped = filt * g_dc[i];
+            d_out[i] = damped;
+            sum += damped;
+        }
+
+        let mean2 = 0.25 * sum;
+        let inj = delayed_in * (1.0 / 8.0_f64.sqrt());
+        let mut out_sample = 0.0_f64;
+        for i in 0..8 {
+            let mixed = d_out[i] - mean2;
+            delays[i][pos[i]] = flush(mixed + inj * signs[i]);
+            pos[i] = (pos[i] + 1) % delays[i].len();
+            out_sample += d_out[i] * signs[i];
+        }
+        out.push(flush(out_sample * (wet_gain / 8.0_f64.sqrt())));
+    }
+    out
+}
+
+// EVOLVE-BLOCK-START: arena_span_zero_modulo_householder_fdn
+/// Contiguous-arena, span-batched zero-modulo 8-channel Eyring Householder FDN challenger.
+///
+/// Packs predelay and all 8 mutually prime delay lines into a single contiguous `Vec<f64>` arena
+/// and steps across maximal wrap-free spans `run = min_head_remaining`, eliminating 8 separate
+/// heap allocations, 16 nested `Vec` indirections per sample, and all 9 integer `%` modulo
+/// divisions per sample while preserving exact IEEE-754 summation order (`max_abs_err == 0.0`).
+pub fn challenger_arena_span_householder_fdn8(
+    input: &[f64],
+    delay_lens: [usize; 8],
+    predelay_len: usize,
+    g_dc: [f64; 8],
+    g_lp_coeff: [f64; 8],
+    wet_gain: f64,
+) -> Vec<f64> {
+    #[inline(always)]
+    fn flush(v: f64) -> f64 {
+        if v.is_finite() && v.abs() >= 1.0e-30 {
+            v
+        } else {
+            0.0
+        }
+    }
+
+    let safe_pre_len = predelay_len.clamp(8, 65_536);
+    let safe_lens = delay_lens.map(|l| l.clamp(17, 65_536));
+    let mut bases = [0_usize; 8];
+    let mut cursor = safe_pre_len;
+    for i in 0..8 {
+        bases[i] = cursor;
+        cursor += safe_lens[i];
+    }
+    let mut arena = vec![0.0_f64; cursor];
+
+    let one_minus_p = g_lp_coeff.map(|p| 1.0 - p);
+    let inv_sqrt8 = 1.0 / 8.0_f64.sqrt();
+    let out_scale = wet_gain / 8.0_f64.sqrt();
+
+    let mut pre_pos = 0_usize;
+    let mut pos = [0_usize; 8];
+    let mut f0 = 0.0_f64;
+    let mut f1 = 0.0_f64;
+    let mut f2 = 0.0_f64;
+    let mut f3 = 0.0_f64;
+    let mut f4 = 0.0_f64;
+    let mut f5 = 0.0_f64;
+    let mut f6 = 0.0_f64;
+    let mut f7 = 0.0_f64;
+    let n_total = input.len();
+    let mut out = vec![0.0_f64; n_total];
+
+    let (pre_buf, rest0) = arena.split_at_mut(bases[0]);
+    let (l0_buf, rest1) = rest0.split_at_mut(safe_lens[0]);
+    let (l1_buf, rest2) = rest1.split_at_mut(safe_lens[1]);
+    let (l2_buf, rest3) = rest2.split_at_mut(safe_lens[2]);
+    let (l3_buf, rest4) = rest3.split_at_mut(safe_lens[3]);
+    let (l4_buf, rest5) = rest4.split_at_mut(safe_lens[4]);
+    let (l5_buf, rest6) = rest5.split_at_mut(safe_lens[5]);
+    let (l6_buf, l7_buf) = rest6.split_at_mut(safe_lens[6]);
+
+    let mut idx = 0_usize;
+    while idx < n_total {
+        let mut run = (n_total - idx).min(safe_pre_len - pre_pos);
+        for i in 0..8 {
+            let rem = safe_lens[i] - pos[i];
+            if rem < run {
+                run = rem;
+            }
+        }
+
+        let slice_in = &input[idx..idx + run];
+        let slice_out = &mut out[idx..idx + run];
+        let pre_s = &mut pre_buf[pre_pos..pre_pos + run];
+        let s0 = &mut l0_buf[pos[0]..pos[0] + run];
+        let s1 = &mut l1_buf[pos[1]..pos[1] + run];
+        let s2 = &mut l2_buf[pos[2]..pos[2] + run];
+        let s3 = &mut l3_buf[pos[3]..pos[3] + run];
+        let s4 = &mut l4_buf[pos[4]..pos[4] + run];
+        let s5 = &mut l5_buf[pos[5]..pos[5] + run];
+        let s6 = &mut l6_buf[pos[6]..pos[6] + run];
+        let s7 = &mut l7_buf[pos[7]..pos[7] + run];
+
+        for step in 0..run {
+            let x = slice_in[step];
+            let safe_x = if x.is_finite() { flush(x) } else { 0.0 };
+            let delayed_in = pre_s[step];
+            pre_s[step] = safe_x;
+
+            f0 = flush(one_minus_p[0] * s0[step] + g_lp_coeff[0] * f0);
+            f1 = flush(one_minus_p[1] * s1[step] + g_lp_coeff[1] * f1);
+            f2 = flush(one_minus_p[2] * s2[step] + g_lp_coeff[2] * f2);
+            f3 = flush(one_minus_p[3] * s3[step] + g_lp_coeff[3] * f3);
+            f4 = flush(one_minus_p[4] * s4[step] + g_lp_coeff[4] * f4);
+            f5 = flush(one_minus_p[5] * s5[step] + g_lp_coeff[5] * f5);
+            f6 = flush(one_minus_p[6] * s6[step] + g_lp_coeff[6] * f6);
+            f7 = flush(one_minus_p[7] * s7[step] + g_lp_coeff[7] * f7);
+
+            let d0 = f0 * g_dc[0];
+            let d1 = f1 * g_dc[1];
+            let d2 = f2 * g_dc[2];
+            let d3 = f3 * g_dc[3];
+            let d4 = f4 * g_dc[4];
+            let d5 = f5 * g_dc[5];
+            let d6 = f6 * g_dc[6];
+            let d7 = f7 * g_dc[7];
+
+            let sum = ((((((d0 + d1) + d2) + d3) + d4) + d5) + d6) + d7;
+            let mean2 = 0.25 * sum;
+            let inj = delayed_in * inv_sqrt8;
+
+            s0[step] = flush((d0 - mean2) + inj);
+            s1[step] = flush((d1 - mean2) - inj);
+            s2[step] = flush((d2 - mean2) + inj);
+            s3[step] = flush((d3 - mean2) - inj);
+            s4[step] = flush((d4 - mean2) + inj);
+            s5[step] = flush((d5 - mean2) - inj);
+            s6[step] = flush((d6 - mean2) + inj);
+            s7[step] = flush((d7 - mean2) - inj);
+
+            let out_sample = ((((((d0 - d1) + d2) - d3) + d4) - d5) + d6) - d7;
+            slice_out[step] = flush(out_sample * out_scale);
+        }
+
+        pre_pos += run;
+        if pre_pos == safe_pre_len {
+            pre_pos = 0;
+        }
+        for i in 0..8 {
+            pos[i] += run;
+            if pos[i] == safe_lens[i] {
+                pos[i] = 0;
+            }
+        }
+        idx += run;
+    }
+    out
+}
+// EVOLVE-BLOCK-END
+
+// EVOLVE-BLOCK-START: sherman_morrison_tpt_shared_bridge_body_bank
+/// Reference 8-mode coupled wooden-bridge TPT/ZDF body resonator bank solving the dense `8 x 8`
+/// shared-bridge admittance matrix `(D + kappa * c * c^T) * v1 = r` via per-sample Gaussian elimination.
+pub fn reference_dense_gaussian_shared_bridge_tpt_body8(
+    input: &[f64],
+    sample_rate_hz: f64,
+    freqs_hz: [f64; 8],
+    q_factors: [f64; 8],
+    coupling: [f64; 8],
+    bridge_kappa: f64,
+    out_gain: f64,
+) -> Vec<f64> {
+    #[inline]
+    fn flush(x: f64) -> f64 {
+        if x.is_finite() && x.abs() >= 1.0e-15 {
+            x
+        } else {
+            0.0
+        }
+    }
+
+    let fs = if sample_rate_hz.is_finite() {
+        sample_rate_hz.clamp(8_000.0, 384_000.0)
+    } else {
+        48_000.0
+    };
+    let kappa = if bridge_kappa.is_finite() {
+        bridge_kappa.clamp(0.0, 16.0)
+    } else {
+        0.0
+    };
+    let gain = if out_gain.is_finite() { out_gain } else { 0.0 };
+
+    let mut g = [0.0_f64; 8];
+    let mut diag = [1.0_f64; 8];
+    let mut c = [0.0_f64; 8];
+    for b in 0..8 {
+        let f_clamped = if freqs_hz[b].is_finite() {
+            freqs_hz[b].clamp(20.0, 0.49 * fs)
+        } else {
+            100.0
+        };
+        let two_r = 1.0
+            / (if q_factors[b].is_finite() {
+                q_factors[b].clamp(0.5, 500.0)
+            } else {
+                20.0
+            });
+        g[b] = (std::f64::consts::PI * f_clamped / fs).tan();
+        diag[b] = 1.0 + g[b] * (g[b] + two_r);
+        c[b] = if coupling[b].is_finite() {
+            coupling[b].clamp(-4.0, 4.0)
+        } else {
+            0.0
+        };
+    }
+
+    let mut ic1 = [0.0_f64; 8];
+    let mut ic2 = [0.0_f64; 8];
+    let mut out = Vec::with_capacity(input.len());
+
+    for &x in input {
+        let safe_x = flush(x);
+        let mut mat = [[0.0_f64; 8]; 8];
+        let mut rhs = [0.0_f64; 8];
+        for r in 0..8 {
+            rhs[r] = g[r] * (safe_x - ic2[r]) + ic1[r];
+            for col in 0..8 {
+                mat[r][col] = kappa * c[r] * c[col];
+            }
+            mat[r][r] += diag[r];
+        }
+
+        // Dense 8x8 Gaussian elimination with partial pivoting.
+        for col in 0..8 {
+            let mut piv = col;
+            let mut max_v = mat[col][col].abs();
+            for (r, row) in mat.iter().enumerate().skip(col + 1) {
+                let cand = row[col].abs();
+                if cand > max_v {
+                    max_v = cand;
+                    piv = r;
+                }
+            }
+            if piv != col {
+                mat.swap(col, piv);
+                rhs.swap(col, piv);
+            }
+            let inv_piv = 1.0 / mat[col][col];
+            for r in (col + 1)..8 {
+                let factor = mat[r][col] * inv_piv;
+                if factor != 0.0 {
+                    for k in col..8 {
+                        mat[r][k] -= factor * mat[col][k];
+                    }
+                    rhs[r] -= factor * rhs[col];
+                }
+            }
+        }
+
+        let mut v1 = [0.0_f64; 8];
+        for r in (0..8).rev() {
+            let mut acc = rhs[r];
+            for k in (r + 1)..8 {
+                acc -= mat[r][k] * v1[k];
+            }
+            v1[r] = acc / mat[r][r];
+        }
+
+        let mut y_acc = 0.0_f64;
+        for b in 0..8 {
+            let v2 = ic2[b] + g[b] * v1[b];
+            ic1[b] = flush(2.0 * v1[b] - ic1[b]);
+            ic2[b] = flush(2.0 * v2 - ic2[b]);
+            y_acc += c[b] * v1[b];
+        }
+        out.push(flush(gain * y_acc));
+    }
+    out
+}
+
+/// Law-27 Sherman-Morrison pre-inverted `O(B)` zero-division TPT/ZDF shared-bridge body bank:
+/// reduces `(D + kappa * c * c^T)^{-1} r` to `D^{-1} r - (kappa / (1 + kappa * c^T D^{-1} c)) * (c^T D^{-1} r) * D^{-1} c`
+/// with all divisions hoisted out of the sample loop and state held in scalar registers.
+pub fn challenger_sherman_morrison_preinverted_tpt_body8(
+    input: &[f64],
+    sample_rate_hz: f64,
+    freqs_hz: [f64; 8],
+    q_factors: [f64; 8],
+    coupling: [f64; 8],
+    bridge_kappa: f64,
+    out_gain: f64,
+) -> Vec<f64> {
+    #[inline(always)]
+    fn flush(x: f64) -> f64 {
+        if x.is_finite() && x.abs() >= 1.0e-15 {
+            x
+        } else {
+            0.0
+        }
+    }
+
+    let fs = if sample_rate_hz.is_finite() {
+        sample_rate_hz.clamp(8_000.0, 384_000.0)
+    } else {
+        48_000.0
+    };
+    let kappa = if bridge_kappa.is_finite() {
+        bridge_kappa.clamp(0.0, 16.0)
+    } else {
+        0.0
+    };
+    let gain = if out_gain.is_finite() { out_gain } else { 0.0 };
+
+    let mut g = [0.0_f64; 8];
+    let mut inv_d = [1.0_f64; 8];
+    let mut c = [0.0_f64; 8];
+    let mut inv_d_c = [0.0_f64; 8];
+    let mut sherman_sum = 0.0_f64;
+
+    for b in 0..8 {
+        let f_clamped = if freqs_hz[b].is_finite() {
+            freqs_hz[b].clamp(20.0, 0.49 * fs)
+        } else {
+            100.0
+        };
+        let two_r = 1.0
+            / (if q_factors[b].is_finite() {
+                q_factors[b].clamp(0.5, 500.0)
+            } else {
+                20.0
+            });
+        let gb = (std::f64::consts::PI * f_clamped / fs).tan();
+        let db = 1.0 + gb * (gb + two_r);
+        let ab = 1.0 / db;
+        let cb = if coupling[b].is_finite() {
+            coupling[b].clamp(-4.0, 4.0)
+        } else {
+            0.0
+        };
+        g[b] = gb;
+        inv_d[b] = ab;
+        c[b] = cb;
+        inv_d_c[b] = ab * cb;
+        sherman_sum += cb * cb * ab;
+    }
+
+    let kappa_over_denom = kappa / (1.0 + kappa * sherman_sum);
+
+    let (mut s1_0, mut s1_1, mut s1_2, mut s1_3, mut s1_4, mut s1_5, mut s1_6, mut s1_7) =
+        (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    let (mut s2_0, mut s2_1, mut s2_2, mut s2_3, mut s2_4, mut s2_5, mut s2_6, mut s2_7) =
+        (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+
+    let mut out = vec![0.0_f64; input.len()];
+    for (&x, dst) in input.iter().zip(out.iter_mut()) {
+        let safe_x = flush(x);
+
+        let vf0 = inv_d[0] * (g[0] * (safe_x - s2_0) + s1_0);
+        let vf1 = inv_d[1] * (g[1] * (safe_x - s2_1) + s1_1);
+        let vf2 = inv_d[2] * (g[2] * (safe_x - s2_2) + s1_2);
+        let vf3 = inv_d[3] * (g[3] * (safe_x - s2_3) + s1_3);
+        let vf4 = inv_d[4] * (g[4] * (safe_x - s2_4) + s1_4);
+        let vf5 = inv_d[5] * (g[5] * (safe_x - s2_5) + s1_5);
+        let vf6 = inv_d[6] * (g[6] * (safe_x - s2_6) + s1_6);
+        let vf7 = inv_d[7] * (g[7] * (safe_x - s2_7) + s1_7);
+
+        let dot_cr = c[0] * vf0
+            + c[1] * vf1
+            + c[2] * vf2
+            + c[3] * vf3
+            + c[4] * vf4
+            + c[5] * vf5
+            + c[6] * vf6
+            + c[7] * vf7;
+        let bridge_force = kappa_over_denom * dot_cr;
+
+        let v1_0 = vf0 - inv_d_c[0] * bridge_force;
+        let v1_1 = vf1 - inv_d_c[1] * bridge_force;
+        let v1_2 = vf2 - inv_d_c[2] * bridge_force;
+        let v1_3 = vf3 - inv_d_c[3] * bridge_force;
+        let v1_4 = vf4 - inv_d_c[4] * bridge_force;
+        let v1_5 = vf5 - inv_d_c[5] * bridge_force;
+        let v1_6 = vf6 - inv_d_c[6] * bridge_force;
+        let v1_7 = vf7 - inv_d_c[7] * bridge_force;
+
+        let v2_0 = s2_0 + g[0] * v1_0;
+        let v2_1 = s2_1 + g[1] * v1_1;
+        let v2_2 = s2_2 + g[2] * v1_2;
+        let v2_3 = s2_3 + g[3] * v1_3;
+        let v2_4 = s2_4 + g[4] * v1_4;
+        let v2_5 = s2_5 + g[5] * v1_5;
+        let v2_6 = s2_6 + g[6] * v1_6;
+        let v2_7 = s2_7 + g[7] * v1_7;
+
+        s1_0 = flush(2.0 * v1_0 - s1_0);
+        s1_1 = flush(2.0 * v1_1 - s1_1);
+        s1_2 = flush(2.0 * v1_2 - s1_2);
+        s1_3 = flush(2.0 * v1_3 - s1_3);
+        s1_4 = flush(2.0 * v1_4 - s1_4);
+        s1_5 = flush(2.0 * v1_5 - s1_5);
+        s1_6 = flush(2.0 * v1_6 - s1_6);
+        s1_7 = flush(2.0 * v1_7 - s1_7);
+
+        s2_0 = flush(2.0 * v2_0 - s2_0);
+        s2_1 = flush(2.0 * v2_1 - s2_1);
+        s2_2 = flush(2.0 * v2_2 - s2_2);
+        s2_3 = flush(2.0 * v2_3 - s2_3);
+        s2_4 = flush(2.0 * v2_4 - s2_4);
+        s2_5 = flush(2.0 * v2_5 - s2_5);
+        s2_6 = flush(2.0 * v2_6 - s2_6);
+        s2_7 = flush(2.0 * v2_7 - s2_7);
+
+        let y_acc = c[0] * v1_0
+            + c[1] * v1_1
+            + c[2] * v1_2
+            + c[3] * v1_3
+            + c[4] * v1_4
+            + c[5] * v1_5
+            + c[6] * v1_6
+            + c[7] * v1_7;
+        *dst = flush(gain * y_acc);
+    }
+    out
+}
+// EVOLVE-BLOCK-END
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -361,6 +997,294 @@ mod tests {
             },
             &sig,
             1.0e-6,
+        ));
+    }
+
+    #[test]
+    fn cascade_evaluates_block_rotor_chebyshev_challenger_at_1e12_and_20_reps() {
+        let sig = test_signal(4_096);
+        let omega = std::f64::consts::TAU * 220.0 / 48_000.0;
+        let verdict = evaluate_dsp_challenger_cascade(
+            |x| reference_direct_trig_harmonic_sum(x, omega, 16),
+            |x| challenger_block_rotor_chebyshev_harmonic_sum(x, omega, 16),
+            &sig,
+            true,
+            1.0e-12,
+            1.15,
+            20,
+        );
+        eprintln!("BLOCK_ROTOR_CHEBYSHEV_VERDICT: {verdict:?}");
+        match verdict {
+            EvolveDisposition::AutoPromotableBitEquivalentSpeedup {
+                max_abs_err,
+                speedup_ratio,
+            } => {
+                assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
+                assert!(speedup_ratio >= 1.15, "speedup_ratio={speedup_ratio:.3}");
+            }
+            EvolveDisposition::EquivalentNoMaterialSpeedup { max_abs_err, .. } => {
+                assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
+            }
+            other => panic!("unexpected verdict: {other:?}"),
+        }
+
+        // Anti-ghosting check: flipping the rotor imaginary sign (`c1 * cos_w + s1 * sin_w`)
+        // must be killed immediately by verify_mutant_is_killed.
+        assert!(verify_mutant_is_killed(
+            |x| challenger_block_rotor_chebyshev_harmonic_sum(x, omega, 16),
+            |x| challenger_block_rotor_chebyshev_harmonic_sum(x, -omega, 16),
+            &sig,
+            1.0e-6,
+        ));
+    }
+
+    #[test]
+    fn cascade_evaluates_damped_inharmonic_phasor_challenger_at_1e12_and_20_reps() {
+        let sig = test_signal(4_096);
+        let omega = std::f64::consts::TAU * 220.0 / 48_000.0;
+        let inharm_b = 3.5e-4_f64; // Acoustic steel-string / piano stiff-string dispersion B > 0
+        let base_decay = 2.4 / 48_000.0;
+        let verdict = evaluate_dsp_challenger_cascade(
+            |x| reference_direct_inharmonic_damped_modal_bank(x, omega, inharm_b, base_decay, 16),
+            |x| challenger_block_damped_inharmonic_phasor_bank(x, omega, inharm_b, base_decay, 16),
+            &sig,
+            true,
+            1.0e-12,
+            1.15,
+            20,
+        );
+        eprintln!("DAMPED_INHARMONIC_PHASOR_VERDICT: {verdict:?}");
+        match verdict {
+            EvolveDisposition::AutoPromotableBitEquivalentSpeedup {
+                max_abs_err,
+                speedup_ratio,
+            } => {
+                assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
+                assert!(speedup_ratio >= 1.15, "speedup_ratio={speedup_ratio:.3}");
+            }
+            EvolveDisposition::EquivalentNoMaterialSpeedup { max_abs_err, .. } => {
+                assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
+            }
+            other => panic!("unexpected verdict: {other:?}"),
+        }
+
+        // Anti-ghosting check: dropping stiff-string dispersion (`inharm_b = 0.0`) or damping (`0.0`)
+        // must be killed immediately by verify_mutant_is_killed.
+        assert!(verify_mutant_is_killed(
+            |x| challenger_block_damped_inharmonic_phasor_bank(x, omega, inharm_b, base_decay, 16),
+            |x| challenger_block_damped_inharmonic_phasor_bank(x, omega, 0.0, base_decay, 16),
+            &sig,
+            1.0e-6,
+        ));
+        assert!(verify_mutant_is_killed(
+            |x| challenger_block_damped_inharmonic_phasor_bank(x, omega, inharm_b, base_decay, 16),
+            |x| challenger_block_damped_inharmonic_phasor_bank(x, omega, inharm_b, 0.0, 16),
+            &sig,
+            1.0e-6,
+        ));
+    }
+
+    #[test]
+    fn cascade_evaluates_arena_span_householder_fdn_at_1e12_and_20_reps() {
+        let sig = test_signal(8_192);
+        let delay_lens: [usize; 8] = [149, 191, 239, 293, 353, 419, 499, 577];
+        let predelay_len = 96_usize;
+        let g_dc: [f64; 8] = [0.945, 0.938, 0.931, 0.922, 0.914, 0.903, 0.892, 0.881];
+        let g_lp: [f64; 8] = [0.22, 0.24, 0.26, 0.28, 0.30, 0.32, 0.34, 0.36];
+        let wet_gain = 0.28_f64;
+
+        let verdict = evaluate_dsp_challenger_cascade(
+            |x| {
+                reference_modulo_vec_householder_fdn8(
+                    x,
+                    delay_lens,
+                    predelay_len,
+                    g_dc,
+                    g_lp,
+                    wet_gain,
+                )
+            },
+            |x| {
+                challenger_arena_span_householder_fdn8(
+                    x,
+                    delay_lens,
+                    predelay_len,
+                    g_dc,
+                    g_lp,
+                    wet_gain,
+                )
+            },
+            &sig,
+            true,
+            1.0e-12,
+            1.15,
+            20,
+        );
+        eprintln!("ARENA_SPAN_HOUSEHOLDER_FDN_VERDICT: {verdict:?}");
+        match verdict {
+            EvolveDisposition::AutoPromotableBitEquivalentSpeedup {
+                max_abs_err,
+                speedup_ratio,
+            } => {
+                assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
+                assert!(speedup_ratio >= 1.15, "speedup_ratio={speedup_ratio:.3}");
+            }
+            EvolveDisposition::EquivalentNoMaterialSpeedup { max_abs_err, .. } => {
+                assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
+            }
+            other => panic!("unexpected verdict: {other:?}"),
+        }
+
+        // Anti-ghosting checks: mutating Eyring damping (`g_lp = [0.0; 8]`) or feedback (`g_dc = [0.5; 8]`)
+        // must be killed immediately by verify_mutant_is_killed.
+        assert!(verify_mutant_is_killed(
+            |x| {
+                challenger_arena_span_householder_fdn8(
+                    x,
+                    delay_lens,
+                    predelay_len,
+                    g_dc,
+                    g_lp,
+                    wet_gain,
+                )
+            },
+            |x| {
+                challenger_arena_span_householder_fdn8(
+                    x,
+                    delay_lens,
+                    predelay_len,
+                    g_dc,
+                    [0.0; 8],
+                    wet_gain,
+                )
+            },
+            &sig,
+            1.0e-6,
+        ));
+        assert!(verify_mutant_is_killed(
+            |x| {
+                challenger_arena_span_householder_fdn8(
+                    x,
+                    delay_lens,
+                    predelay_len,
+                    g_dc,
+                    g_lp,
+                    wet_gain,
+                )
+            },
+            |x| {
+                challenger_arena_span_householder_fdn8(
+                    x,
+                    delay_lens,
+                    predelay_len,
+                    [0.5; 8],
+                    g_lp,
+                    wet_gain,
+                )
+            },
+            &sig,
+            1.0e-6,
+        ));
+    }
+
+    #[test]
+    fn cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps() {
+        let sig = test_signal(4_096);
+        let fs = 48_000.0_f64;
+        let freqs_hz = [98.0, 146.83, 196.0, 246.94, 329.63, 440.0, 587.33, 783.99];
+        let q_factors = [18.0, 22.0, 26.0, 30.0, 34.0, 38.0, 42.0, 46.0];
+        let coupling = [0.62, 0.54, 0.48, 0.43, 0.37, 0.32, 0.27, 0.22];
+        let bridge_kappa = 0.24_f64;
+        let out_gain = 0.35_f64;
+
+        let verdict = evaluate_dsp_challenger_cascade(
+            |x| {
+                reference_dense_gaussian_shared_bridge_tpt_body8(
+                    x,
+                    fs,
+                    freqs_hz,
+                    q_factors,
+                    coupling,
+                    bridge_kappa,
+                    out_gain,
+                )
+            },
+            |x| {
+                challenger_sherman_morrison_preinverted_tpt_body8(
+                    x,
+                    fs,
+                    freqs_hz,
+                    q_factors,
+                    coupling,
+                    bridge_kappa,
+                    out_gain,
+                )
+            },
+            &sig,
+            true,
+            1.0e-12,
+            1.15,
+            20,
+        );
+        eprintln!("SHERMAN_MORRISON_TPT_BODY8_VERDICT: {verdict:?}");
+        match verdict {
+            EvolveDisposition::AutoPromotableBitEquivalentSpeedup {
+                max_abs_err,
+                speedup_ratio,
+            } => {
+                assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
+                assert!(speedup_ratio >= 1.15, "speedup_ratio={speedup_ratio:.3}");
+            }
+            other => panic!("expected AutoPromotableBitEquivalentSpeedup, got: {other:?}"),
+        }
+
+        // Anti-ghosting checks: dropping Sherman-Morrison shared-bridge coupling (`bridge_kappa = 0.0`)
+        // or collapsing modal Q factors (`[4.0; 8]`) must be killed immediately by verify_mutant_is_killed.
+        assert!(verify_mutant_is_killed(
+            |x| {
+                challenger_sherman_morrison_preinverted_tpt_body8(
+                    x,
+                    fs,
+                    freqs_hz,
+                    q_factors,
+                    coupling,
+                    bridge_kappa,
+                    out_gain,
+                )
+            },
+            |x| {
+                challenger_sherman_morrison_preinverted_tpt_body8(
+                    x, fs, freqs_hz, q_factors, coupling, 0.0, out_gain,
+                )
+            },
+            &sig,
+            1.0e-4,
+        ));
+        assert!(verify_mutant_is_killed(
+            |x| {
+                challenger_sherman_morrison_preinverted_tpt_body8(
+                    x,
+                    fs,
+                    freqs_hz,
+                    q_factors,
+                    coupling,
+                    bridge_kappa,
+                    out_gain,
+                )
+            },
+            |x| {
+                challenger_sherman_morrison_preinverted_tpt_body8(
+                    x,
+                    fs,
+                    freqs_hz,
+                    [4.0; 8],
+                    coupling,
+                    bridge_kappa,
+                    out_gain,
+                )
+            },
+            &sig,
+            1.0e-4,
         ));
     }
 }
