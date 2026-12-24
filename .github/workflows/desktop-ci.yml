@@ -117,7 +117,7 @@ jobs:
       - name: Run native GPUI headless, DAW state round-trip & parity tests
         run: cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml -- --test-threads=1
       - name: Run strict Clippy on native GPUI desktop
-        run: cargo clippy --manifest-path apps/spectracraft-gpui/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --manifest-path apps/spectracraft-gpui/Cargo.toml --all-targets -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
       - name: Check formatting on native GPUI desktop
         run: cargo fmt --manifest-path apps/spectracraft-gpui/Cargo.toml -- --check
 

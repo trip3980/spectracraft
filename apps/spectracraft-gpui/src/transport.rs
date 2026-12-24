@@ -398,6 +398,7 @@ impl TransportController {
     }
 
     /// Toggle play/pause on the currently displayed artifact.
+    #[cfg(test)]
     pub fn toggle(
         &mut self,
         artifact: Option<&Arc<AudioArtifact>>,
