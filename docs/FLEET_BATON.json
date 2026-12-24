@@ -1,5 +1,6 @@
 {
   "schema_version": 2,
+  "initial_full_patrol_complete": true,
   "updated_at": "2026-12-24T09:01:00.000Z",
   "needs_hydrogen_resurvey": true,
   "helium_crate_crash_harvest_complete": false,

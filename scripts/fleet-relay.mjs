@@ -231,22 +231,26 @@ function computePatrolStats(territoryMap) {
   };
 }
 
+function isActiveCard(card) {
+  return card && (card.status === 'open' || card.status === 'patched_awaiting_cargo_test');
+}
+
 function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
   const stats = computePatrolStats(baton.territory_map);
-  const openPeons = (baton.tier1_peon_queue || []).filter((c) => c.status === 'open');
-  const openStruct = (baton.tier2_structural_queue || []).filter((c) => c.status === 'open');
-  const openKingpin = (baton.tier3_kingpin_queue || []).filter((c) => c.status === 'open');
+  const openPeons = (baton.tier1_peon_queue || []).filter(isActiveCard);
+  const openStruct = (baton.tier2_structural_queue || []).filter(isActiveCard);
+  const openKingpin = (baton.tier3_kingpin_queue || []).filter(isActiveCard);
   const zeroSweeps = baton.depletion_scoreboard?.consecutive_zero_bug_full_sweeps ?? 0;
   const reqSweeps = baton.depletion_scoreboard?.required_zero_bug_full_sweeps ?? 3;
   const plateau = baton.breakthrough_plateau_scoreboard?.consecutive_sub_threshold_rounds ?? 0;
   const reqPlateau = baton.breakthrough_plateau_scoreboard?.required_plateau_rounds ?? 3;
 
-  if (stats.unpatrolledBlocks > 0 || staleHashFiles.length > 0 || baton.needs_hydrogen_resurvey) {
+  if (!baton.initial_full_patrol_complete) {
     const pct = stats.totalBlocks > 0 ? ((100 * stats.patrolledBlocks) / stats.totalBlocks).toFixed(1) : '0.0';
     return {
       rung: 1,
       active_baton_model: 'GEMINI HYDROGEN',
-      reason: `Patrol at ${stats.patrolledBlocks}/${stats.totalBlocks} 400-line blocks (${pct}%) across ${stats.totalFiles} files (${stats.unpatrolledBlocks} unpatrolled blocks, ${staleHashFiles.length} changed files)`,
+      reason: `Initial patrol at ${stats.patrolledBlocks}/${stats.totalBlocks} 400-line blocks (${pct}%) across ${stats.totalFiles} files (${stats.unpatrolledBlocks} unpatrolled blocks, ${staleHashFiles.length} changed files)`,
       stop_when:
         'KEEP PATROLLING via `issue-ticket` -> `read_file` -> `write_to_file(docs/PATROL_TICKET_SUBMISSION.json)` -> `checkin` -> `write_to_file(docs/FLEET_BATON.json)` until unpatrolledBlocks == 0 (100.0%). Do NOT stop early!',
     };
@@ -256,9 +260,9 @@ function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
     return {
       rung: 2,
       active_baton_model: 'GEMINI HELIUM',
-      reason: `All ${stats.totalBlocks} blocks patrolled; ${openPeons.length} open TIER_1_PEON bugs to eliminate directly + full-crate compiled crash harvest (${baton.helium_crate_crash_harvest_complete ? 'done' : 'pending'})`,
+      reason: `Initial full patrol complete; ${openPeons.length} active TIER_1_PEON cards (open or patched_awaiting_cargo_test) + full-crate compiled crash harvest (${baton.helium_crate_crash_harvest_complete ? 'done' : 'pending'})`,
       stop_when:
-        'Fix all open TIER_1_PEON cards directly in Rust code with compiled tests, complete compiled crash-test probes across uncovered crates, and set helium_crate_crash_harvest_complete=true and needs_hydrogen_resurvey=true.',
+        'Fix and cargo-test all active TIER_1_PEON cards directly in Rust code, complete compiled crash-test probes across uncovered crates, and set helium_crate_crash_harvest_complete=true and needs_hydrogen_resurvey=true.',
     };
   }
 
@@ -266,9 +270,9 @@ function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
     return {
       rung: 3,
       active_baton_model: 'GEMINI NEON',
-      reason: `0 Tier-1 peons remain; ${openStruct.length} open TIER_2_STRUCTURAL crate/monolith/GPUI waves ready for framing`,
+      reason: `0 active Tier-1 peons remain; ${openStruct.length} active TIER_2_STRUCTURAL crate/monolith/GPUI waves ready for framing`,
       stop_when:
-        'Complete all open TIER_2_STRUCTURAL waves with 0 Clippy -D warnings, refresh SOURCE-SHA256.json, and set needs_hydrogen_resurvey=true.',
+        'Complete all active TIER_2_STRUCTURAL waves with 0 Clippy -D warnings, refresh SOURCE-SHA256.json, and set needs_hydrogen_resurvey=true.',
     };
   }
 
@@ -276,17 +280,28 @@ function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
     return {
       rung: 4,
       active_baton_model: 'GEMINI CARBON',
-      reason: `All 117 files patrolled, 0 Tier-1 peons, 0 Tier-2 structural tangles; ${openKingpin.length} TIER_3_KINGPIN deep physics boss fights and ${ratchetMismatches.length} ratchet seal(s) ready for Kingpin resolution`,
+      reason: `Initial patrol complete, 0 active Tier-1 peons, 0 active Tier-2 structural tangles; ${openKingpin.length} active TIER_3_KINGPIN deep physics boss fights and ${ratchetMismatches.length} ratchet seal(s) ready for Kingpin resolution`,
       stop_when:
-        'Solve all open TIER_3_KINGPIN physics cards with anti-ghosting mutation-kill proofs, seal all v1_audit_ratchet hashes, run 1 bounded evolve_gate breakthrough trial, and set needs_hydrogen_resurvey=true.',
+        'Solve all active TIER_3_KINGPIN physics cards with anti-ghosting mutation-kill proofs, seal all v1_audit_ratchet hashes, run 1 bounded evolve_gate breakthrough trial, and set needs_hydrogen_resurvey=true.',
+    };
+  }
+
+  if (stats.unpatrolledBlocks > 0 || staleHashFiles.length > 0 || baton.needs_hydrogen_resurvey) {
+    const pct = stats.totalBlocks > 0 ? ((100 * stats.patrolledBlocks) / stats.totalBlocks).toFixed(1) : '0.0';
+    return {
+      rung: '5a',
+      active_baton_model: 'GEMINI HYDROGEN',
+      reason: `Modified-block resurvey pending after Rung 4 (${stats.patrolledBlocks}/${stats.totalBlocks} blocks, ${pct}%, ${stats.unpatrolledBlocks} unpatrolled blocks, ${staleHashFiles.length} changed files)`,
+      stop_when:
+        'Resurvey modified/unpatrolled 400-line blocks via `issue-ticket` -> `read_file` -> `write_to_file(docs/PATROL_TICKET_SUBMISSION.json)` -> `checkin` until unpatrolledBlocks == 0 and needs_hydrogen_resurvey == false.',
     };
   }
 
   if (zeroSweeps < reqSweeps) {
     return {
-      rung: 5,
+      rung: '5b',
       active_baton_model: 'GEMINI HELIUM',
-      reason: `All Tier 1/2/3 queues at 0! Running post-Kingpin full-codebase zero-bug verification sweep (${zeroSweeps}/${reqSweeps} consecutive zero-bug sweeps; ${stats.prodProbedInSweep}/${stats.prodModules} modules verified in active sweep)`,
+      reason: `All Tier 1/2/3 queues at 0 and resurvey clean! Running post-Kingpin full-codebase zero-bug verification sweep (${zeroSweeps}/${reqSweeps} consecutive zero-bug sweeps; ${stats.prodProbedInSweep}/${stats.prodModules} modules verified in active sweep)`,
       stop_when:
         'Verify 100% of production modules under fresh adversarial seeds: if any new bug appears, route to Tier 1/2/3 and reset consecutive_zero_bug_full_sweeps=0; if 0 bugs across all modules, increment consecutive_zero_bug_full_sweeps (+1) and reset probed_in_post_kingpin_sweep=false if still < 3.',
     };
@@ -320,6 +335,7 @@ function loadOrInitBaton(liveFiles, forceV2Init = false) {
     ? existing
     : {
         schema_version: 2,
+        initial_full_patrol_complete: false,
         updated_at: new Date().toISOString(),
         needs_hydrogen_resurvey: false,
         helium_crate_crash_harvest_complete: false,
@@ -404,6 +420,7 @@ if (cmd === 'issue-ticket') {
   }
   if (pending.length === 0) {
     baton.active_ticket = null;
+    baton.initial_full_patrol_complete = true;
     baton.needs_hydrogen_resurvey = false;
     fs.writeFileSync(batonPath, `${JSON.stringify(baton, null, 2)}\n`, 'utf8');
     console.log('ALL_BLOCKS_PATROLLED: 0 unpatrolled blocks remain! Run `node scripts/fleet-relay.mjs status` for handoff banner.');
@@ -514,7 +531,10 @@ if (cmd === 'checkin') {
 
   baton.active_ticket = null;
   const postStats = computePatrolStats(baton.territory_map);
-  if (postStats.unpatrolledBlocks === 0) baton.needs_hydrogen_resurvey = false;
+  if (postStats.unpatrolledBlocks === 0) {
+    baton.initial_full_patrol_complete = true;
+    baton.needs_hydrogen_resurvey = false;
+  }
   baton.updated_at = new Date().toISOString();
   fs.writeFileSync(batonPath, `${JSON.stringify(baton, null, 2)}\n`, 'utf8');
   console.log(
@@ -525,10 +545,10 @@ if (cmd === 'checkin') {
 
 const stats = computePatrolStats(baton.territory_map);
 const decision = decideActiveModel(baton, cmd === 'init-v2' ? [] : staleHashFiles, ratchetMismatches);
-const t1 = (baton.tier1_peon_queue || []).filter((c) => c.status === 'open').length;
-const t2 = (baton.tier2_structural_queue || []).filter((c) => c.status === 'open');
+const t1 = (baton.tier1_peon_queue || []).filter(isActiveCard).length;
+const t2 = (baton.tier2_structural_queue || []).filter(isActiveCard);
 const t2Len = t2.length;
-const t3 = (baton.tier3_kingpin_queue || []).filter((c) => c.status === 'open').length;
+const t3 = (baton.tier3_kingpin_queue || []).filter(isActiveCard).length;
 
 console.log('========================================================================');
 console.log(

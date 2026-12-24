@@ -6,6 +6,7 @@
 
 3. MULTI-CORE WARM-CACHE NATIVE RUST BUILD & VERIFICATION DISCIPLINE:
    - Scale Cargo parallelism to available sandbox or host cores (`CARGO_BUILD_JOBS=$(nproc)`) and retain warm incremental `target/` build caches across waves during active multi-hour runs so `cargo check`, `cargo clippy --all-targets -- -D warnings`, and `8 kHz..=384 kHz` DSP suites recompile in seconds.
+   - Before invoking `cargo` or `rustc`, check `export RUSTUP_HOME=/tmp/rustup/rustup CARGO_HOME=/tmp/rustup/cargo PATH="/tmp/rustup/cargo/bin:$PATH"` and keep `/tmp/rustup` intact across shifts (bootstrap via `rustup.rs` minimal stable toolchain with `clippy` and `rustfmt` only if `cargo` is still missing).
    - Maintain mirrored `[profile.dev]`, `[profile.dev.build-override]`, and `[profile.test]` profiles (`incremental = true`, `codegen-units = 16`, `debug = 0`) alongside `opt-level = 1` on `[profile.test.package.*]` DSP math crates.
    - Run `node scripts/fleet-relay.mjs status`, `node scripts/verify-source-manifest.mjs`, `node scripts/verify-research-docs.mjs`, and `node scripts/verify-gpui-and-mirror-hygiene.mjs` as `< 60 ms` pre-flight gates, and run native `cargo clippy --all-targets -- -D warnings` plus `cargo test` across workspace crates, `research/spectracraft-causal-lab`, and `apps/spectracraft-gpui` (enforcing `set -euo pipefail` and explicit non-zero test-count checks).
    - Never commit `target/` directories, `.wav` corpora, PDFs, `.tar.gz`/ZIP archives, or `$HOME/.bun/install/cache` artifacts into Git or persistent source trees.
