@@ -1236,7 +1236,7 @@ pub struct HdrSolidBufferAuditReport {
     pub frames_audited: usize,
     pub book_prior_id: String,
     pub book_prior_display_name: String,
-    pub telemetry: crate::book_priors::HdrSolidTelemetry,
+    pub telemetry: sc_instruments::book_priors::HdrSolidTelemetry,
     pub input_rms_dbfs: f64,
     pub solid_rms_dbfs: f64,
     pub midband_anchor_correlation: f64,
@@ -1276,17 +1276,17 @@ pub struct HdrSolidStudy12SuiteReport {
 
 fn resolve_audit_book_prior(
     prior_hint: Option<&str>,
-) -> &'static crate::book_priors::InstrumentBookPrior {
+) -> &'static sc_instruments::book_priors::InstrumentBookPrior {
     if let Some(hint) = prior_hint {
-        if let Some(exact) = crate::book_priors::lookup_book_prior(hint) {
+        if let Some(exact) = sc_instruments::book_priors::lookup_book_prior(hint) {
             return exact;
         }
-        if let Some(bridged) = crate::book_priors::bridge_legacy_studio_source(hint) {
+        if let Some(bridged) = sc_instruments::book_priors::bridge_legacy_studio_source(hint) {
             return bridged;
         }
     }
-    crate::book_priors::lookup_book_prior("martin_d28_rosewood_dreadnought")
-        .unwrap_or(&crate::book_priors::CATALOG_204[0])
+    sc_instruments::book_priors::lookup_book_prior("martin_d28_rosewood_dreadnought")
+        .unwrap_or(&sc_instruments::book_priors::CATALOG_204[0])
 }
 
 /// Run Laws 25, 27 & 28 pure-mono HDR solidification on `samples_f32` and return the solidified
@@ -1296,7 +1296,7 @@ pub fn audit_hdr_solid_buffer_with_outputs(
     samples_f32: &[f32],
     sample_rate: u32,
     prior_id: Option<&str>,
-    controls: crate::book_priors::HdrSolidGradingControls,
+    controls: sc_instruments::book_priors::HdrSolidGradingControls,
 ) -> Option<(Vec<f32>, Vec<f32>, HdrSolidBufferAuditReport)> {
     if samples_f32.len() < 256 || !(8_000..=192_000).contains(&sample_rate) {
         return None;
@@ -1310,7 +1310,7 @@ pub fn audit_hdr_solid_buffer_with_outputs(
     eval_controls.solo_discarded_trash_bin = false;
 
     let (solid, trash, telemetry) =
-        crate::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
+        sc_instruments::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
             slice,
             sample_rate,
             prior,
@@ -1359,7 +1359,7 @@ pub fn audit_hdr_solid_buffer_with_outputs(
     };
 
     // Gate 5: Closed-loop re-ingestion idempotence under neutral grading controls.
-    let reingest_controls = crate::book_priors::HdrSolidGradingControls {
+    let reingest_controls = sc_instruments::book_priors::HdrSolidGradingControls {
         pluck_snap: 1.0,
         overtone_shimmer: 0.0,
         wooden_body_depth: 0.0,
@@ -1370,13 +1370,14 @@ pub fn audit_hdr_solid_buffer_with_outputs(
         max_waves_per_slice: eval_controls.max_waves_per_slice.clamp(8, 32),
         solo_discarded_trash_bin: false,
     };
-    let (reingested, _, _) = crate::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
-        &solid,
-        sample_rate,
-        prior,
-        &[],
-        &reingest_controls,
-    );
+    let (reingested, _, _) =
+        sc_instruments::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
+            &solid,
+            sample_rate,
+            prior,
+            &[],
+            &reingest_controls,
+        );
     let reingest_f64: Vec<f64> = reingested.iter().map(|&s| f64::from(s)).collect();
     let closed_loop_reingest_correlation = compute_correlation(&solid_f64, &reingest_f64);
     let closed_loop_rms_drift_db = (rms_db(&reingest_f64) - solid_rms_dbfs).abs();
@@ -1391,8 +1392,8 @@ pub fn audit_hdr_solid_buffer_with_outputs(
 
     let report = HdrSolidBufferAuditReport {
         artifact_sha256: artifact_sha256.to_owned(),
-        output_sha256: crate::app_session::sha256_f32_slice(&solid),
-        trash_bin_sha256: crate::app_session::sha256_f32_slice(&trash),
+        output_sha256: crate::sha256_f32_slice(&solid),
+        trash_bin_sha256: crate::sha256_f32_slice(&trash),
         sample_rate_hz: sample_rate,
         frames_audited: slice.len(),
         book_prior_id: prior.id.to_owned(),
@@ -1420,7 +1421,7 @@ pub fn audit_hdr_solid_buffer(
     samples_f32: &[f32],
     sample_rate: u32,
     prior_id: Option<&str>,
-    controls: crate::book_priors::HdrSolidGradingControls,
+    controls: sc_instruments::book_priors::HdrSolidGradingControls,
 ) -> Option<HdrSolidBufferAuditReport> {
     audit_hdr_solid_buffer_with_outputs(
         artifact_sha256,
@@ -1477,7 +1478,7 @@ pub fn run_study12_hdr_solid_suite() -> HdrSolidStudy12SuiteReport {
         let quant_9bit = (f64::from(clean_ref[i]) * 256.0).round() / 256.0;
         staircase_noisy[i] = (quant_9bit + 0.008 * u) as f32;
     }
-    let neutral_hdr = crate::book_priors::HdrSolidGradingControls {
+    let neutral_hdr = sc_instruments::book_priors::HdrSolidGradingControls {
         pluck_snap: 1.0,
         overtone_shimmer: 0.0,
         wooden_body_depth: 0.25,
@@ -1489,7 +1490,7 @@ pub fn run_study12_hdr_solid_suite() -> HdrSolidStudy12SuiteReport {
         solo_discarded_trash_bin: false,
     };
     let (solid_p1, _trash_p1, tel_p1) =
-        crate::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
+        sc_instruments::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
             &staircase_noisy,
             sample_rate,
             prior,
@@ -1510,7 +1511,7 @@ pub fn run_study12_hdr_solid_suite() -> HdrSolidStudy12SuiteReport {
     for s in &mut severed[g0..g1] {
         *s = 0.0;
     }
-    let no_heal_cfg = crate::book_priors::HdrSolidGradingControls {
+    let no_heal_cfg = sc_instruments::book_priors::HdrSolidGradingControls {
         wooden_body_depth: 0.0,
         midtone_fullness_zone: 0.0,
         pluck_snap: 1.0,
@@ -1518,25 +1519,26 @@ pub fn run_study12_hdr_solid_suite() -> HdrSolidStudy12SuiteReport {
         dropout_window_s: None,
         ..neutral_hdr
     };
-    let heal_cfg = crate::book_priors::HdrSolidGradingControls {
+    let heal_cfg = sc_instruments::book_priors::HdrSolidGradingControls {
         dropout_window_s: Some([0.095, 0.120]),
         ..no_heal_cfg
     };
     let (unhealed_gap, _, _) =
-        crate::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
+        sc_instruments::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
             &severed,
             sample_rate,
             prior,
             &[],
             &no_heal_cfg,
         );
-    let (healed_gap, _, _) = crate::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
-        &severed,
-        sample_rate,
-        prior,
-        &[],
-        &heal_cfg,
-    );
+    let (healed_gap, _, _) =
+        sc_instruments::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
+            &severed,
+            sample_rate,
+            prior,
+            &[],
+            &heal_cfg,
+        );
     let mid_g0 = g0 + (g1 - g0) / 4;
     let mid_g1 = g1 - (g1 - g0) / 4;
     let unhealed_gap_db = rms_db(
@@ -1570,14 +1572,14 @@ pub fn run_study12_hdr_solid_suite() -> HdrSolidStudy12SuiteReport {
         && proof2_intact_outside_max_diff <= 0.015;
 
     // Proof 3: Brickwall 1.28 kHz cutoff -> Law 27.2 Rosetta-Stone upper-harmonic completion.
-    let rosetta_cfg = crate::book_priors::HdrSolidGradingControls {
+    let rosetta_cfg = sc_instruments::book_priors::HdrSolidGradingControls {
         damaged_cutoff_hz: 1_280.0,
         overtone_shimmer: 1.25,
         wooden_body_depth: 0.20,
         ..neutral_hdr
     };
     let (completed, _, tel_p3) =
-        crate::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
+        sc_instruments::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
             &brickwall_in,
             sample_rate,
             prior,
@@ -1679,10 +1681,10 @@ mod tests {
         let fs = 16_000_u32;
         let phrase_f64 = synthesize_decayed_guitar_phrase(f64::from(fs), 146.83, 0.22);
         let phrase_f32: Vec<f32> = phrase_f64.iter().map(|&v| v as f32).collect();
-        let sha = crate::app_session::sha256_f32_slice(&phrase_f32);
-        let controls = crate::book_priors::HdrSolidGradingControls {
+        let sha = crate::sha256_f32_slice(&phrase_f32);
+        let controls = sc_instruments::book_priors::HdrSolidGradingControls {
             max_waves_per_slice: 18,
-            ..crate::book_priors::HdrSolidGradingControls::default()
+            ..sc_instruments::book_priors::HdrSolidGradingControls::default()
         };
         let buf_rep = audit_hdr_solid_buffer(
             &sha,

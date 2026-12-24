@@ -1,0 +1,27 @@
+[package]
+name = "sc-qa"
+version = "0.1.0"
+edition = "2021"
+license-file.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+description = "SpectraCraft verification, diagnostics, frozen metrics, baseline repeatability, vector audit, and source qualification crate"
+
+[lib]
+doctest = false
+
+[dependencies]
+sc-core = { version = "=0.1.0", path = "../sc-core" }
+sc-reperform = { version = "=0.1.0", path = "../sc-reperform" }
+sc-instruments = { version = "=0.1.0", path = "../sc-instruments" }
+craft-atomic.workspace = true
+craft-audio-dsp = { workspace = true, optional = true }
+hound.workspace = true
+rustfft.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[features]
+default = []
+loudness = ["dep:craft-audio-dsp"]

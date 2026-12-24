@@ -31,7 +31,7 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Verify mobile-ready core boundary without desktop deps
-        run: cargo check --locked -p sc-core -p sc-reperform -p sc-instruments -p spectracraft-mono --lib --no-default-features
+        run: cargo check --locked -p sc-core -p sc-reperform -p sc-instruments -p sc-qa -p spectracraft-mono --lib --no-default-features
       - name: Verify DAW plugin host & C-ABI FFI surface (zero UI/desktop deps)
         run: |
           cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
@@ -40,10 +40,11 @@ jobs:
         run: |
           cargo check --locked -p spectracraft-mono --features bench,loudness
           cargo test --locked -p spectracraft-mono --lib --features bench bench::tests
+          cargo test --locked -p sc-qa --lib --features loudness
           cargo test --locked -p spectracraft-mono --lib --features loudness metrics::
           cargo test --locked -p spectracraft-mono --test native_audio_integration --features loudness
       - name: Enforce strict Clippy gate on core library, CLI binaries & tests
-        run: cargo clippy --locked -p sc-core -p sc-reperform -p sc-instruments -p spectracraft-mono --lib --bins --tests --features spectracraft-mono/bench,spectracraft-mono/plugin-ffi,spectracraft-mono/loudness,spectracraft-mono/docx -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
+        run: cargo clippy --locked -p sc-core -p sc-reperform -p sc-instruments -p sc-qa -p spectracraft-mono --lib --bins --tests --features spectracraft-mono/bench,spectracraft-mono/plugin-ffi,spectracraft-mono/loudness,spectracraft-mono/docx -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
       - name: Enforce GPUI/desktop & optional-feature isolation gate on core & DAW plugin-ffi dependency tree
         shell: bash
         run: |

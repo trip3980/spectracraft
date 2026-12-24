@@ -4,12 +4,14 @@ members = [
     "crates/sc-core",
     "crates/sc-reperform",
     "crates/sc-instruments",
+    "crates/sc-qa",
     "spectracraft-mono",
 ]
 default-members = [
     "crates/sc-core",
     "crates/sc-reperform",
     "crates/sc-instruments",
+    "crates/sc-qa",
     "spectracraft-mono",
 ]
 exclude = [
@@ -27,6 +29,7 @@ rust-version = "1.95"
 sc-core = { version = "=0.1.0", path = "crates/sc-core" }
 sc-reperform = { version = "=0.1.0", path = "crates/sc-reperform" }
 sc-instruments = { version = "=0.1.0", path = "crates/sc-instruments" }
+sc-qa = { version = "=0.1.0", path = "crates/sc-qa" }
 # Pinned headless Git dependencies from storytold/craft-libs (never track a floating branch).
 # Upstream has no semver Git tags yet; pinned to explicit commit rev.
 # When a release tag (e.g. v0.1.0) is published, switch `rev = "..."` to `tag = "v0.1.0"`.
@@ -87,6 +90,9 @@ opt-level = 1
 opt-level = 1
 
 [profile.test.package.sc-instruments]
+opt-level = 1
+
+[profile.test.package.sc-qa]
 opt-level = 1
 
 [profile.test.package.rustfft]

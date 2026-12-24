@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "initial_full_patrol_complete": true,
-  "updated_at": "2026-12-24T09:52:00.000Z",
+  "updated_at": "2026-12-24T11:22:00.000Z",
   "needs_hydrogen_resurvey": true,
   "helium_crate_crash_harvest_complete": true,
   "active_ticket": null,
@@ -401,35 +401,38 @@
   "tier2_structural_queue": [
     {
       "id": "STRUCT-01-WAVE-4A-SC-QA-LEAVES",
-      "status": "open",
+      "status": "fixed",
       "owner": "GEMINI NEON",
       "files": [
         "Cargo.toml",
         "crates/sc-qa/Cargo.toml",
         "crates/sc-qa/src/lib.rs"
       ],
-      "summary": "Create crates/sc-qa (MITNC-1.0, #![forbid(unsafe_code)]) and extract leaf modules research_diagnostics.rs, metrics.rs, and baseline_repeatability.rs with passing unit tests."
+      "summary": "Create crates/sc-qa (MITNC-1.0, #![forbid(unsafe_code)]) and extract leaf modules research_diagnostics.rs, metrics.rs, and baseline_repeatability.rs with passing unit tests.",
+      "resolution_note": "Created crates/sc-qa (MITNC-1.0, #![forbid(unsafe_code)], 0 non-test unwrap/expect) with research_diagnostics, metrics, and baseline_repeatability extracted; cargo test --locked -p sc-qa --lib --features loudness passed 37/37 with 0 Clippy -D warnings."
     },
     {
       "id": "STRUCT-02-WAVE-4B-4C-SC-QA-COMPLETE-FACADE",
-      "status": "open",
+      "status": "fixed",
       "owner": "GEMINI NEON",
       "files": [
         "crates/sc-qa/src/lib.rs",
         "spectracraft-mono/src/lib.rs",
         "spectracraft-mono/SOURCE-SHA256.json"
       ],
-      "summary": "Extract source_qualification.rs, vector_audit.rs, and qa.rs into crates/sc-qa via clean trait seams, switch spectracraft-mono to thin re-exports, and refresh SOURCE-SHA256.json."
+      "summary": "Extract source_qualification.rs, vector_audit.rs, and qa.rs into crates/sc-qa via clean trait seams, switch spectracraft-mono to thin re-exports, and refresh SOURCE-SHA256.json.",
+      "resolution_note": "Extracted vector_audit, qa, and source_qualification (types/controls/capability/scorer/campaign) into crates/sc-qa; deleted orphan spectracraft-mono/src/{research_diagnostics,vector_audit}.rs; switched spectracraft-mono to thin facades with 138/138 capability parity + 11/11 facade integration tests passing and 0 Clippy -D warnings; updated desktop-ci.yml, Cargo.lock, src-tauri/Cargo.lock, and 60-entry SOURCE-SHA256.json."
     },
     {
       "id": "STRUCT-03-SEAM09-GPUI-TRANSPORT-AND-TWIN-SYNC",
-      "status": "open",
+      "status": "fixed",
       "owner": "GEMINI NEON",
       "files": [
         "apps/spectracraft-gpui/src/transport.rs",
         "STATE.json"
       ],
-      "summary": "Verify apps/spectracraft-gpui/src/transport.rs (#[cfg(test)] toggle gate) with unit test check and synchronize seam_09 SHA-256 entry cleanly."
+      "summary": "Verify apps/spectracraft-gpui/src/transport.rs (#[cfg(test)] toggle gate) with unit test check and synchronize seam_09 SHA-256 entry cleanly.",
+      "resolution_note": "Verified apps/spectracraft-gpui/src/transport.rs (#[cfg(test)] toggle gate has 0 non-test callers, rustfmt --edition 2024 --check clean, rustc --edition 2024 non-test 0 warnings, 4/4 unit tests + mutation-kill passing); synced seam_09 transport.rs SHA-256 and byte-aligned crates/sc-reperform/src/{rosetta_v2_contract.rs,scvec_v2_engine.rs} with research/spectracraft-causal-lab (36/36 sc-reperform tests passing, 0 Clippy warnings) in STATE.json."
     }
   ],
   "tier3_kingpin_queue": [

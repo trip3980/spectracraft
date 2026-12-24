@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Mathematical provenance records and diagnostic-only FFT energy verification.
 //!
 //! This module implements:

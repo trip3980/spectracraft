@@ -3238,6 +3238,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "sc-qa"
+version = "0.1.0"
+dependencies = [
+ "craft-atomic",
+ "craft-audio-dsp",
+ "hound",
+ "rustfft",
+ "sc-core",
+ "sc-instruments",
+ "sc-reperform",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sc-reperform"
 version = "0.1.0"
 dependencies = [
@@ -3624,6 +3639,7 @@ dependencies = [
  "rustfft",
  "sc-core",
  "sc-instruments",
+ "sc-qa",
  "sc-reperform",
  "serde",
  "serde_json",

@@ -18,6 +18,7 @@ pub use sc_instruments::{
     acoustic_math, acoustics_physics, book_priors, reference_profiles, shape_profile,
     studio_catalog, PerformanceCuesView,
 };
+pub use sc_qa::{research_diagnostics, vector_audit};
 pub use sc_reperform::{region_edit, string_state, vector_bezier};
 pub mod masked;
 pub mod measured_harmonics;
@@ -30,7 +31,6 @@ pub mod preflight;
 pub mod qa;
 pub mod reperform;
 pub mod report_export;
-pub mod research_diagnostics;
 #[cfg(feature = "bench")]
 pub mod room_bench;
 pub mod session_ledger;
@@ -39,7 +39,6 @@ pub mod source_qualification;
 pub mod technical_report;
 pub mod translation_layer;
 pub mod update_manager;
-pub mod vector_audit;
 pub mod visualization;
 pub mod voice_model;
 pub mod workspace;

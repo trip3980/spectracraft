@@ -1037,7 +1037,12 @@ fn next_splitmix_gaussian(state: &mut u64) -> f64 {
     2.0 * ((next_u() - 0.5) + (next_u() - 0.5) + (next_u() - 0.5))
 }
 
-/// Rosetta-driven `.scvec v2` ingest (`Laws 31–33`).
+/// Rosetta-driven `.scvec v2` ingest (`Laws 31–33`):
+/// - Tracks `f0` and dispersed/harmonic partials `f_k = r_k(B) * f0` continuously down to `-96 dBFS`.
+/// - Extracts sub-fundamental/passive bore or body modes + `46.4 ms` 4-term Blackman-Harris (`-92 dB`)
+///   unbiased `* LOG2_E` median valley whisper according to `prior.acoustic_contract()`.
+/// - Extracts dedicated `onset_transient_window_ms` corner attack micro-transient atoms so pick
+///   snaps, hammer strikes, and flutist `"tuh"` tongue clicks retain crisp sub-15ms articulation.
 pub fn ingest_with_rosetta_prior(
     samples: &[f64],
     sample_rate: u32,
@@ -1162,6 +1167,7 @@ pub fn ingest_with_rosetta_prior(
         }
     }
 
+    // Nearest-strong-frame hold so pre-attack tails inherit the opening note pitch cleanly.
     let mut last_f = raw_f0_hz
         .iter()
         .zip(strong_pitch.iter())
@@ -1376,6 +1382,7 @@ pub fn ingest_with_rosetta_prior(
         val_db.push(j_db);
     }
 
+    // Detect note spans & extract compact onset micro-transient atoms (`onset_transient_window_ms`)
     let mut note_spans = Vec::new();
     let mut idx = 0_usize;
     while idx < strong_pitch.len() {
@@ -1549,7 +1556,14 @@ pub fn ingest_with_rosetta_prior(
     }
 }
 
-/// Rosetta-driven `.scvec v2` out-gest (`Law 33`).
+/// Rosetta-driven `.scvec v2` out-gest (`Law 33`):
+/// - Automatically branches between **Three-Term Chebyshev Harmonic Recurrence** (for strictly
+///   integer-harmonic wind pipes, vocals, and tonewheels) and **Dispersion-Warped Block Rotor
+///   Accumulators** (for Fletcher stiff piano/guitar strings `B > 0`, Rhodes cantilever tines,
+///   marimba bars, timpani kettles, and carillon bells).
+/// - Synthesizes sub-fundamental/passive resonances at `contract.sub_fundamental_or_body_q`,
+///   couples inter-harmonic valley texture via `contract.noise_law`, and injects micro-transient
+///   corner attack atoms at any target studio sample rate (`8 kHz..=384 kHz`).
 pub fn outgest_with_rosetta_prior(
     doc: &ScvecDocumentV2,
     target_sample_rate: u32,
@@ -1616,6 +1630,7 @@ pub fn outgest_with_rosetta_prior(
     let block = 32_usize;
     let mut out = vec![0.0_f64; num_samples];
     let mut fund_phase = 0.0_f64;
+    // Per-partial dispersion-warped rotor state `z_k = (cos phi_k, sin phi_k)` for inharmonic families
     let mut partial_phases = vec![0.0_f64; n_harm];
 
     let mut rng_val = 0x5EC7_2AC2_2026_0002_u64;
@@ -1770,6 +1785,7 @@ pub fn outgest_with_rosetta_prior(
 
             let mut tonal = 0.0_f64;
             if use_chebyshev {
+                // Three-term Chebyshev sine recurrence: `S_k = 2 cos(theta) S_{k-1} - S_{k-2}`
                 let two_cos1 = 2.0 * cos1;
                 let mut s_prev2 = 0.0_f64;
                 let mut s_prev1 = sin1;
@@ -1789,6 +1805,7 @@ pub fn outgest_with_rosetta_prior(
                     }
                 }
             } else {
+                // Dispersion-warped block complex rotor `z_k <- z_k * exp(i * dphi_k)`
                 for h in 0..n_harm {
                     cur_h[h] += dh[h];
                     let fk = cur_f0 * ratios[h];
@@ -1848,6 +1865,7 @@ pub fn outgest_with_rosetta_prior(
         pos = blk_end;
     }
 
+    // Superimpose short onset micro-transient atoms (`0.5–25 ms`) with raised-cosine Hann envelope
     let mut atom_rng = 0x72A4_51E4_7A70_0001_u64;
     for atom in &doc.transient_atoms {
         if !atom.center_hz.is_finite()
@@ -1909,6 +1927,7 @@ pub fn audit_outgest_with_rosetta_receipt(
     let contract = prior.acoustic_contract();
     let ticks_per_sample = (MASTER_TICKS_PER_SEC / u64::from(sr)).max(1);
 
+    // 1. Impulsive free-decay families must pass cutoff-aware monotonic cooling & boing rejection.
     if contract.excitation == ExcitationRegime::ImpulsiveFreeDecay {
         let auditor = PerceptualAcousticSanityAuditor {
             min_upper_harmonic_energy_ratio: prior
@@ -1924,6 +1943,7 @@ pub fn audit_outgest_with_rosetta_receipt(
         }
     }
 
+    // 2. Integrated loudness parity check against embedded MirrorReceiptV2.
     let rend_rms = (rendered.iter().map(|&x| x * x).sum::<f64>() / (rendered.len() as f64)).sqrt();
     let rend_dbfs = amp_to_db(rend_rms);
     let rms_err_db = rend_dbfs - f64::from(receipt.integrated_rms_dbfs);
@@ -1934,6 +1954,7 @@ pub fn audit_outgest_with_rosetta_receipt(
         };
     }
 
+    // 3. 16,384-point Blackman Inter-Harmonic Valley Median PSD Ocean-Surf Gate (`<= max_allowed_valley_excess_db`).
     let (s0_tick, e0_tick) = receipt.note_spans_ticks[0];
     let center_sample = if e0_tick > s0_tick {
         Some((((s0_tick + e0_tick) / 2) / ticks_per_sample) as usize)
@@ -1959,6 +1980,7 @@ pub fn audit_outgest_with_rosetta_receipt(
         };
     }
 
+    // 4. Release-Tail `> 4 kHz` Pinch/Squeal Gate.
     let last_end_tick = if receipt.note_spans_ticks[1].1 > 0 {
         receipt.note_spans_ticks[1].1
     } else {
@@ -1975,6 +1997,7 @@ pub fn audit_outgest_with_rosetta_receipt(
         };
     }
 
+    // 5. Sustained vibrato upper-harmonic modulation depth check (`H3` 3-9 Hz modulation).
     if matches!(
         contract.excitation,
         ExcitationRegime::ContinuousAeroAcousticJetOrReed
@@ -2043,7 +2066,11 @@ mod tests {
             192_000, 352_800, 384_000,
         ];
         for r in rates {
-            assert_eq!(MASTER_TICKS_PER_SEC % r, 0);
+            assert_eq!(
+                MASTER_TICKS_PER_SEC % r,
+                0,
+                "MASTER_TICKS_PER_SEC must divide {r} Hz into exact integer ticks"
+            );
         }
     }
 
@@ -2062,7 +2089,13 @@ mod tests {
         assert!(!piano
             .dispersion
             .supports_integer_chebyshev_recurrence(&piano_ratios));
-        assert!(piano_ratios[7] > 8.0 * 1.012);
+        assert!(
+            piano_ratios[7] > 8.0 * 1.012,
+            "Steinway 8th partial must exhibit Fletcher stiffness stretch"
+        );
+        // Cutoff-aware upper harmonic threshold prevents false rejection on C7 (2150 Hz > 2050 Hz cutoff)
+        assert!(flute.expected_min_upper_harmonic_ratio(2150.0, 44_100) <= 0.001);
+        assert!(piano.expected_min_upper_harmonic_ratio(220.0, 44_100) >= 0.10);
     }
 
     #[test]
@@ -2071,6 +2104,7 @@ mod tests {
         let fs = f64::from(sr);
         let prior = boehm_flute_prior();
         let len = (2.2 * fs) as usize;
+        // Realistic sustained C7 flute signal with 5.5 Hz vibrato + subtle cycle-locked air
         let mut rng = 0x1234_5678_9ABC_DEF0_u64;
         let mut ph = 0.0_f64;
         let sig: Vec<f64> = (0..len)
@@ -2102,11 +2136,15 @@ mod tests {
         let clean_render = outgest_with_rosetta_prior(&decoded, sr, &prior);
         let clean_verdict =
             audit_outgest_with_rosetta_receipt(&clean_render, sr, &decoded.receipt, &prior, 2150.0);
-        assert!(matches!(
-            clean_verdict,
-            RosettaMirrorVerdict::PassedCleanPerceptualParity { .. }
-        ));
+        assert!(
+            matches!(
+                clean_verdict,
+                RosettaMirrorVerdict::PassedCleanPerceptualParity { .. }
+            ),
+            "clean render failed MirrorReceiptV2: {clean_verdict:?}"
+        );
 
+        // Inject +8 dB stationary white ocean-surf hiss -> must be REJECTED headlessly!
         let mut surf_rng = 0xBAD5_02F0_u64;
         let surf_render: Vec<f64> = clean_render
             .iter()
@@ -2114,10 +2152,42 @@ mod tests {
             .collect();
         let surf_verdict =
             audit_outgest_with_rosetta_receipt(&surf_render, sr, &decoded.receipt, &prior, 2150.0);
-        assert!(matches!(
-            surf_verdict,
-            RosettaMirrorVerdict::RejectedOceanSurfValleyHissExcess { .. }
-        ));
+        assert!(
+            matches!(
+                surf_verdict,
+                RosettaMirrorVerdict::RejectedOceanSurfValleyHissExcess { .. }
+            ),
+            "auditor failed to catch ocean surf: {surf_verdict:?}"
+        );
+
+        // Inject >4 kHz high-frequency release squeal in tail -> must be REJECTED headlessly!
+        let mut squeal_render = clean_render.clone();
+        let tail_start = ((decoded.receipt.note_spans_ticks[0].1
+            / (MASTER_TICKS_PER_SEC / u64::from(sr))) as usize)
+            .min(squeal_render.len().saturating_sub(4096));
+        for (k, slot) in squeal_render
+            .iter_mut()
+            .take((tail_start + 4096).min(len))
+            .skip(tail_start)
+            .enumerate()
+        {
+            let t = (k as f64) / fs;
+            *slot += 0.015 * (TAU * 7200.0 * t).sin();
+        }
+        let squeal_verdict = audit_outgest_with_rosetta_receipt(
+            &squeal_render,
+            sr,
+            &decoded.receipt,
+            &prior,
+            2150.0,
+        );
+        assert!(
+            matches!(
+                squeal_verdict,
+                RosettaMirrorVerdict::RejectedReleaseTailHfSqueal { .. }
+            ),
+            "auditor failed to catch release-tail HF squeal: {squeal_verdict:?}"
+        );
     }
 
     #[test]
@@ -2133,6 +2203,7 @@ mod tests {
                 let mut s = 0.0_f64;
                 for (k, &r) in ratios.iter().enumerate() {
                     let fk = 220.0 * r;
+                    // Higher partials decay faster -> natural downward spectral cooling
                     let decay = (-t * (2.6 + 1.45 * (k as f64))).exp();
                     let amp = 0.42 / ((k + 1) as f64).powf(0.82);
                     s += amp * decay * (TAU * fk * t).sin();
@@ -2142,16 +2213,20 @@ mod tests {
             .collect();
 
         let doc = ingest_with_rosetta_prior(&sig, sr, &piano);
+        // SilentSustainOnsetContactOnly guarantees valley noise curves stay at -120 dBFS floor!
         for curve in &doc.valley_noise_db {
             assert!(curve.anchors.iter().all(|a| a.val <= -119.0));
         }
         let rendered = outgest_with_rosetta_prior(&doc, sr, &piano);
         let verdict =
             audit_outgest_with_rosetta_receipt(&rendered, sr, &doc.receipt, &piano, 220.0);
-        assert!(matches!(
-            verdict,
-            RosettaMirrorVerdict::PassedCleanPerceptualParity { .. }
-        ));
+        assert!(
+            matches!(
+                verdict,
+                RosettaMirrorVerdict::PassedCleanPerceptualParity { .. }
+            ),
+            "Steinway dispersive render failed Rosetta audit: {verdict:?}"
+        );
     }
 
     #[test]
@@ -2159,7 +2234,6 @@ mod tests {
         let flute = boehm_flute_prior();
         let piano = steinway_b_prior();
 
-        // 1. Micro-buffers (0, 1, 63 samples) across 8 kHz..=384 kHz + NaN/Inf-poisoned input
         for &sr in &[8_000_u32, 44_100, 384_000] {
             let empty_doc = ingest_with_rosetta_prior(&[], sr, &flute);
             assert!(outgest_with_rosetta_prior(&empty_doc, sr, &flute).is_empty());
@@ -2185,14 +2259,11 @@ mod tests {
             assert!(p_out.iter().all(|x| x.is_finite()));
         }
 
-        // 2. Crafted u64::MAX duration_ticks OOM DoS header must be rejected by decode_binary
         let valid_doc = ingest_with_rosetta_prior(&[0.2; 128], 48_000, &piano);
         let mut oom_bytes = valid_doc.encode_binary();
-        // Bytes 10..18 store duration_ticks (after 4-byte magic, 2-byte version, 4-byte sample_rate)
         oom_bytes[10..18].copy_from_slice(&u64::MAX.to_le_bytes());
         assert!(ScvecDocumentV2::decode_binary(&oom_bytes).is_err());
 
-        // 3. Mismatched sub_mode_freq_hz / sub_mode_db vector lengths must never panic or corrupt SCV2
         let mut mismatched = ingest_with_rosetta_prior(&[0.15; 256], 48_000, &flute);
         mismatched.sub_mode_freq_hz.truncate(1);
         let mm_bytes = mismatched.encode_binary();
@@ -2203,7 +2274,6 @@ mod tests {
         assert_eq!(mm_out.len(), 256);
         assert!(mm_out.iter().all(|x| x.is_finite()));
 
-        // 4. NaN MirrorReceiptV2 or NaN nominal_f0_hz must be rejected by audit_outgest_with_rosetta_receipt
         let mut nan_receipt = mm_dec.receipt;
         nan_receipt.integrated_rms_dbfs = f32::NAN;
         assert_eq!(
@@ -2215,7 +2285,6 @@ mod tests {
             RosettaMirrorVerdict::RejectedNonFiniteOrEmpty
         );
 
-        // 5. 10,000-sample silence tail produces zero IEEE-754 subnormal floats
         let silence_doc = ingest_with_rosetta_prior(&vec![0.0; 10_000], 48_000, &flute);
         let silence_out = outgest_with_rosetta_prior(&silence_doc, 48_000, &flute);
         assert_eq!(silence_out.len(), 10_000);

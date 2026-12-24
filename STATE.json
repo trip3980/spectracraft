@@ -4,7 +4,7 @@
   "v1_convergence_status": "ACTIVE_FOUR_RUNG_GRADUATION_LADDER_SEE_DOCS_FLEET_BATON_JSON",
   "zenodo_whitepaper_doi": "10.5281/zenodo.25549024",
   "zenodo_concept_doi": "10.5281/zenodo.25549023",
-  "updated_at": "2026-12-23T23:50:00-08:00",
+  "updated_at": "2026-12-24T03:22:00-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -89,11 +89,11 @@
       "CSB-S6-ROOM-MIKED-TEMPLATE"
     ],
     "source_manifest_path": "spectracraft-mono/SOURCE-SHA256.json",
-    "source_manifest_entries": 62,
-    "source_manifest_sha256": "66785dab6e06c2736be68816205150daff33935ccf5be07e7ad05ef244350351",
+    "source_manifest_entries": 60,
+    "source_manifest_sha256": "8ec89c128ccbff9c6efd9a81be8edde6cf48b794759dcd30f56c6c2187ba5afc",
     "whitepaper_sha256": "0d228c22851f7e57f52e6781e99eed091ab74a864ff4cfa0b058fb97d6e1d222",
-    "cargo_lock_sha256": "b0e20dec41c757c8f0d0cd29a27fadc319df70cff7053e2cec36fb232c66bd1a",
-    "src_tauri_cargo_lock_sha256": "6e2e3f42c3e640e9169b2ed8b2d770ed2c26fb8574d7768e2f97970a6f58ebd9"
+    "cargo_lock_sha256": "9846bc5c0ac658c9883e75b676883cba43c7a2d9d5602dfac0f4d4752e0308cd",
+    "src_tauri_cargo_lock_sha256": "b89178eb220ccfe7217cb858388268a408a408210339c70ae79f63edbc6f08fa"
   },
   "v1_scope_walls": {
     "wall_1_single_source_acoustic_vector_core_8k_to_384k": "Single-track pitched mono recording -> Mode A Constructive Vector Re-Bodying (Laws 1-24), Mode B Zero-Passthrough 3-Exposure HDR Peeling, Monotone Cubic Bezier Strokes, Rosetta-Stone 4th-Order Screened Biharmonic Healing, Idempotent B-Rep Solidification, DaVinci Intermediate Log Sustain Grading, Lock-Free 6-Stem Bus (750-2,400 Hz ear-midrange parity), and Anchor-Locked Zero-Blur Multi-Pass Healing (Laws 25-30) plus Laws 31-34 (.scvec v2 16-sample chirp-rotor, CATALOG_204 RosettaAcousticContract, PerceptualAcousticSanityAuditor, FSST2 + Wasserstein healer, and MirrorReceiptV2) across CATALOG_204.",
@@ -268,7 +268,7 @@
       ],
       "verified_sha256_map": {
         "apps/spectracraft-gpui/src/audio_canvas.rs": "d061733d0ac02453653c55c16a8c6794793ebdf9e2db9d6559bdfcd06cc84830",
-        "apps/spectracraft-gpui/src/transport.rs": "499a56936385700a3d825df35ff2f05cfd7eca7dd3133b36fe9480ecfe97833a",
+        "apps/spectracraft-gpui/src/transport.rs": "b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c",
         "apps/spectracraft-gpui/src/bridge.rs": "40c860e859f34b3662eead11f2022900104b4d97e8c4805b9798c29d2e7ac3e2",
         "apps/spectracraft-gpui/src/help_about.rs": "fce5572ffe4eb9e8535fa2235afd4f5099d5a614eeda1d04fdc1af219a3c1ed0"
       },
@@ -298,9 +298,9 @@
         "crates/sc-instruments/src/book_priors/mod.rs": "dc0580be1875ef321269cca5b64050357ab486ec2027f3c060cc50edb82321d5",
         "crates/sc-instruments/src/book_priors/rosetta_v2_contract.rs": "9cfacc9833225c94da2ca19b5199fd12e05c39fb8a6d8e414488eda857092646",
         "crates/sc-reperform/src/lib.rs": "85265e1270a27b4907a2a910eb1e9c4368b0106d412dd019d8c7d33006f33fd8",
-        "crates/sc-reperform/src/rosetta_v2_contract.rs": "63ca035c677dfe641b191cb98b4be584a43edfac5245b4d472d6ca6a18467a24",
+        "crates/sc-reperform/src/rosetta_v2_contract.rs": "228dc3623b9983ae73c7429261446e9c740e75d51b97a2c8eceaa6e3c96fb10f",
         "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "6d9179f7efc4b6ec09d9d6ba8110a8e769389c2425ade3e586c0185fc6e7026c",
-        "crates/sc-reperform/src/scvec_v2_engine.rs": "facbf93d4cedb58e73e1cc470e46dcb9cd2104cd84fc9415d98e707b547fd020",
+        "crates/sc-reperform/src/scvec_v2_engine.rs": "2f2a12faa32d82c5992971484498c12bb31de8d148af0a1cd76f9177c78902b0",
         "research/spectracraft-causal-lab/src/lib.rs": "8f5efcfda06a7cd9d25daff17b86c3e98527c4061fb44d6c73261edab1a6c0be",
         "research/spectracraft-causal-lab/src/rosetta_v2_contract.rs": "228dc3623b9983ae73c7429261446e9c740e75d51b97a2c8eceaa6e3c96fb10f",
         "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "7b79010369af66b44a1cf64bef7ac8478aef5d6e04a3a019a1c6efba43b60022",
@@ -333,6 +333,7 @@
       "crates/sc-core",
       "crates/sc-reperform",
       "crates/sc-instruments",
+      "crates/sc-qa",
       "spectracraft-mono"
     ],
     "workspace_excluded_standalone": [
@@ -340,7 +341,7 @@
       "research/spectracraft-causal-lab",
       "src-tauri"
     ],
-    "remaining_spectracraft_mono_src_lines": 64185,
+    "remaining_spectracraft_mono_src_lines": 55177,
     "remaining_spectracraft_mono_reperform_rs_lines": 9826,
     "extracted_crates": {
       "crates/sc-core": {
@@ -357,8 +358,8 @@
         "reexported_from_spectracraft_mono": true
       },
       "crates/sc-reperform": {
-        "lines": 9529,
-        "unit_tests_passed": 29,
+        "lines": 9804,
+        "unit_tests_passed": 36,
         "modules": [
           "string_state",
           "region_edit",
@@ -398,6 +399,21 @@
           "shape_profile",
           "PerformanceCuesView",
           "SimplePerformanceCues"
+        ],
+        "doctest": false,
+        "production_unwrap_expect_count": 0,
+        "reexported_from_spectracraft_mono": true
+      },
+      "crates/sc-qa": {
+        "lines": 11379,
+        "unit_tests_passed": 37,
+        "modules": [
+          "research_diagnostics",
+          "metrics",
+          "baseline_repeatability",
+          "vector_audit",
+          "qa",
+          "source_qualification"
         ],
         "doctest": false,
         "production_unwrap_expect_count": 0,
