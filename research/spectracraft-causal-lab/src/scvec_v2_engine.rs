@@ -17,6 +17,9 @@ use std::f64::consts::{LOG2_E, PI, TAU};
 /// `48 kHz` (`1,176`), `88.2 kHz` (`640`), `96 kHz` (`588`), `176.4 kHz` (`320`),
 /// `192 kHz` (`294`), `352.8 kHz` (`160`), and `384 kHz` (`147` ticks) into exact integers!
 pub const MASTER_TICKS_PER_SEC: u64 = 56_448_000;
+/// Maximum `.scvec v2` document duration (`600 s` = `10` minutes at `56.448 MHz`) guarding binary
+/// decode and out-gest synthesis against crafted `u64::MAX` OOM headers.
+pub const MAX_SCVEC_DURATION_TICKS: u64 = 600 * MASTER_TICKS_PER_SEC;
 pub const SCVEC_MAGIC: [u8; 4] = *b"SCV2";
 pub const SCVEC_SCHEMA_VERSION: u16 = 2;
 
@@ -67,12 +70,13 @@ impl ScvecCurve {
         if self.anchors.is_empty() {
             return 0.0;
         }
+        let fin32 = |v: f32| if v.is_finite() { f64::from(v) } else { 0.0 };
         if tick <= self.anchors[0].tick {
-            return f64::from(self.anchors[0].val);
+            return fin32(self.anchors[0].val);
         }
         let last = self.anchors.len() - 1;
         if tick >= self.anchors[last].tick {
-            return f64::from(self.anchors[last].val);
+            return fin32(self.anchors[last].val);
         }
         let mut lo = 0_usize;
         let mut hi = last;
@@ -89,12 +93,18 @@ impl ScvecCurve {
         let dt_ticks = (a1.tick.saturating_sub(a0.tick)).max(1) as f64;
         let dt_sec = dt_ticks / (MASTER_TICKS_PER_SEC as f64);
         let u = (((tick.saturating_sub(a0.tick)) as f64) / dt_ticks).clamp(0.0, 1.0);
-        let p0 = f64::from(a0.val);
-        let p1 = p0 + (dt_sec / 3.0) * f64::from(a0.slope_out);
-        let p3 = f64::from(a1.val);
-        let p2 = p3 - (dt_sec / 3.0) * f64::from(a1.slope_in);
+        let p0 = fin32(a0.val);
+        let p1 = p0 + (dt_sec / 3.0) * fin32(a0.slope_out);
+        let p3 = fin32(a1.val);
+        let p2 = p3 - (dt_sec / 3.0) * fin32(a1.slope_in);
         let om = 1.0 - u;
-        om * om * om * p0 + 3.0 * om * om * u * p1 + 3.0 * om * u * u * p2 + u * u * u * p3
+        let res =
+            om * om * om * p0 + 3.0 * om * om * u * p1 + 3.0 * om * u * u * p2 + u * u * u * p3;
+        if res.is_finite() {
+            res
+        } else {
+            0.0
+        }
     }
 
     /// Non-destructively transposes or offsets anchors inside `[tick_start..=tick_end]` in microseconds.
@@ -303,22 +313,29 @@ impl ScvecDocumentV2 {
             }
         };
 
-        out.push(self.harm_db.len() as u8);
-        out.push(self.sub_mode_db.len() as u8);
-        out.push(self.valley_noise_db.len() as u8);
+        let n_harm = self.harm_db.len().min(255);
+        let n_sub = self
+            .sub_mode_freq_hz
+            .len()
+            .min(self.sub_mode_db.len())
+            .min(255);
+        let n_val = self.valley_noise_db.len().min(255);
+        out.push(n_harm as u8);
+        out.push(n_sub as u8);
+        out.push(n_val as u8);
         push_varint_u64(&mut out, self.transient_atoms.len() as u64);
 
         encode_curve(&mut out, &self.f0_cents);
-        for c in &self.harm_db {
+        for c in self.harm_db.iter().take(n_harm) {
             encode_curve(&mut out, c);
         }
-        for c in &self.sub_mode_freq_hz {
+        for c in self.sub_mode_freq_hz.iter().take(n_sub) {
             encode_curve(&mut out, c);
         }
-        for c in &self.sub_mode_db {
+        for c in self.sub_mode_db.iter().take(n_sub) {
             encode_curve(&mut out, c);
         }
-        for c in &self.valley_noise_db {
+        for c in self.valley_noise_db.iter().take(n_val) {
             encode_curve(&mut out, c);
         }
         for atom in &self.transient_atoms {
@@ -347,6 +364,9 @@ impl ScvecDocumentV2 {
             u32::from_le_bytes([bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]]);
         pos += 4;
         let duration_ticks = read_u64_le(bytes, &mut pos)?;
+        if duration_ticks > MAX_SCVEC_DURATION_TICKS {
+            return Err("SCV2 duration_ticks exceeds 600s safety ceiling");
+        }
         let integrated_rms_dbfs = read_f32_le(bytes, &mut pos)?;
         let vibrato_std_cents = read_f32_le(bytes, &mut pos)?;
         let h3_mod_3_9hz_db = read_f32_le(bytes, &mut pos)?;
@@ -787,6 +807,9 @@ pub fn measure_h3_vibrato_mod_db(
     nominal_f0_hz: f64,
     span_samples: (usize, usize),
 ) -> f64 {
+    if !nominal_f0_hz.is_finite() || nominal_f0_hz <= 0.0 {
+        return 0.0;
+    }
     let fs = f64::from(sample_rate.clamp(8_000, 384_000));
     let h3_hz = 3.0 * nominal_f0_hz.max(40.0);
     if h3_hz >= 0.46 * fs || span_samples.1 <= span_samples.0 {
@@ -794,8 +817,10 @@ pub fn measure_h3_vibrato_mod_db(
     }
     let s0 = span_samples.0.min(sig.len());
     let s1 = span_samples.1.min(sig.len());
-    let win = 1024_usize;
-    let hop = 128_usize;
+    let win = ((0.0213 * fs).round() as usize)
+        .next_power_of_two()
+        .clamp(256, 8192);
+    let hop = (win / 8).max(32);
     if s1.saturating_sub(s0) < win + 8 * hop {
         return 0.0;
     }
@@ -867,8 +892,8 @@ struct SubnormalSafeBiquad {
 
 impl SubnormalSafeBiquad {
     fn bandpass_q(fs: f64, fc_hz: f64, q: f64) -> Self {
-        let fc = fc_hz.clamp(30.0, 0.46 * fs);
-        let q_safe = q.clamp(0.4, 60.0);
+        let fc = (if fc_hz.is_finite() { fc_hz } else { 440.0 }).clamp(30.0, (0.46 * fs).max(31.0));
+        let q_safe = (if q.is_finite() { q } else { 1.0 }).clamp(0.4, 60.0);
         let w0 = TAU * fc / fs;
         let alpha = w0.sin() / (2.0 * q_safe);
         let a0 = 1.0 + alpha;
@@ -884,7 +909,7 @@ impl SubnormalSafeBiquad {
     }
 
     fn lowpass_butter2(fs: f64, fc_hz: f64) -> Self {
-        let fc = fc_hz.clamp(30.0, 0.46 * fs);
+        let fc = (if fc_hz.is_finite() { fc_hz } else { 440.0 }).clamp(30.0, (0.46 * fs).max(31.0));
         let w0 = TAU * fc / fs;
         let alpha = w0.sin() / 2.0_f64.sqrt();
         let cosw = w0.cos();
@@ -901,7 +926,7 @@ impl SubnormalSafeBiquad {
     }
 
     fn highpass_butter2(fs: f64, fc_hz: f64) -> Self {
-        let fc = fc_hz.clamp(30.0, 0.46 * fs);
+        let fc = (if fc_hz.is_finite() { fc_hz } else { 440.0 }).clamp(30.0, (0.46 * fs).max(31.0));
         let w0 = TAU * fc / fs;
         let alpha = w0.sin() / 2.0_f64.sqrt();
         let cosw = w0.cos();
@@ -919,9 +944,10 @@ impl SubnormalSafeBiquad {
 
     #[inline]
     fn step(&mut self, x: f64) -> f64 {
-        let y = flush_subnormal(self.b0 * x + self.z1);
-        self.z1 = flush_subnormal(self.b1 * x - self.a1 * y + self.z2);
-        self.z2 = flush_subnormal(self.b2 * x - self.a2 * y);
+        let xc = if x.is_finite() { x } else { 0.0 };
+        let y = flush_subnormal(self.b0 * xc + self.z1);
+        self.z1 = flush_subnormal(self.b1 * xc - self.a1 * y + self.z2);
+        self.z2 = flush_subnormal(self.b2 * xc - self.a2 * y);
         y
     }
 }
@@ -937,7 +963,12 @@ struct SteepValleyFilter {
 
 impl SteepValleyFilter {
     fn new_calibrated(fs: f64, f_lo: f64, f_hi: f64, seed: u64) -> Self {
-        if f_lo >= 0.44 * fs {
+        if !fs.is_finite()
+            || fs <= 0.0
+            || !f_lo.is_finite()
+            || !f_hi.is_finite()
+            || f_lo + 120.0 >= 0.45 * fs
+        {
             return Self::default();
         }
         let hi_safe = f_hi.min(0.45 * fs).max(f_lo + 120.0);
@@ -1371,10 +1402,14 @@ pub fn ingest_with_rosetta_prior(
                 fs,
                 1.8 * raw_f0_hz[s_hop],
             );
-            let burst_rms =
-                (slice.iter().map(|&x| x * x).sum::<f64>() / (slice.len() as f64)).sqrt();
+            let burst_rms = (slice
+                .iter()
+                .map(|&x| if x.is_finite() { x * x } else { 0.0 })
+                .sum::<f64>()
+                / (slice.len() as f64))
+                .sqrt();
             let transient_amp = (burst_rms * up_ratio.sqrt() * 0.35) as f32;
-            if transient_amp > 1.0e-4 && cent.is_finite() {
+            if transient_amp.is_finite() && transient_amp > 1.0e-4 && cent.is_finite() {
                 transient_atoms.push(ScvecTransientAtom {
                     start_tick: (s_frame as u64) * ticks_per_sample,
                     duration_ticks: ((e_frame - s_frame) as u64) * ticks_per_sample,
@@ -1528,7 +1563,8 @@ pub fn outgest_with_rosetta_prior(
     let fs = f64::from(sr);
     let dt = 1.0 / fs;
     let ticks_per_sample = (MASTER_TICKS_PER_SEC / u64::from(sr)).max(1);
-    let num_samples = (doc.receipt.duration_ticks / ticks_per_sample) as usize;
+    let safe_duration_ticks = doc.receipt.duration_ticks.min(MAX_SCVEC_DURATION_TICKS);
+    let num_samples = (safe_duration_ticks / ticks_per_sample) as usize;
     if num_samples == 0 || doc.harm_db.is_empty() {
         return Vec::new();
     }
@@ -1562,11 +1598,16 @@ pub fn outgest_with_rosetta_prior(
         }
     }
 
+    let n_sub_active = doc
+        .sub_mode_freq_hz
+        .len()
+        .min(doc.sub_mode_db.len())
+        .min(NUM_BORE_OR_BODY_MODES);
     let sub_q = contract.sub_fundamental_or_body_q.clamp(0.5, 60.0);
     let mut sub_resonators = [SubnormalSafeBiquad::default(); NUM_BORE_OR_BODY_MODES];
     let mut sub_norm = [0.0_f64; NUM_BORE_OR_BODY_MODES];
     if emit_valley_noise {
-        for b in 0..doc.sub_mode_freq_hz.len().min(NUM_BORE_OR_BODY_MODES) {
+        for b in 0..n_sub_active {
             let fc0 = doc.sub_mode_freq_hz[b]
                 .eval_at_tick(0)
                 .clamp(60.0, 0.44 * fs);
@@ -1591,11 +1632,7 @@ pub fn outgest_with_rosetta_prior(
         *slot = db_to_amp(doc.harm_db[h].eval_at_tick(0));
     }
     let mut cur_b = [0.0_f64; NUM_BORE_OR_BODY_MODES];
-    for (b, slot) in cur_b
-        .iter_mut()
-        .enumerate()
-        .take(doc.sub_mode_db.len().min(NUM_BORE_OR_BODY_MODES))
-    {
+    for (b, slot) in cur_b.iter_mut().enumerate().take(n_sub_active) {
         *slot = db_to_amp(doc.sub_mode_db[b].eval_at_tick(0));
     }
     let mut cur_j = [0.0_f64; NUM_VALLEY_BANDS];
@@ -1606,6 +1643,21 @@ pub fn outgest_with_rosetta_prior(
     {
         *slot = db_to_amp(doc.valley_noise_db[j].eval_at_tick(0));
     }
+
+    let aero_norm = match contract.noise_law {
+        NoiseCouplingLaw::CycleLockedAeroVelocity {
+            dc_floor,
+            cos_depth,
+            ..
+        } => {
+            1.0 / (dc_floor * dc_floor + 0.5 * cos_depth * cos_depth)
+                .sqrt()
+                .max(1.0e-6)
+        }
+        _ => 1.0,
+    };
+    let need_fund_trig = use_chebyshev || emit_valley_noise;
+    let tau_dt = TAU * dt;
 
     let mut pos = 0_usize;
     let mut dh = vec![0.0_f64; n_harm];
@@ -1629,7 +1681,7 @@ pub fn outgest_with_rosetta_prior(
             if !use_chebyshev {
                 let fk = mid_f0 * ratios[h];
                 if fk < 0.485 * fs {
-                    let dphi = TAU * fk * dt;
+                    let dphi = tau_dt * fk;
                     rotor_re[h] = dphi.cos();
                     rotor_im[h] = dphi.sin();
                     state_re[h] = partial_phases[h].cos();
@@ -1645,7 +1697,7 @@ pub fn outgest_with_rosetta_prior(
 
         let mut db_step = [0.0_f64; NUM_BORE_OR_BODY_MODES];
         if emit_valley_noise {
-            for b in 0..doc.sub_mode_db.len().min(NUM_BORE_OR_BODY_MODES) {
+            for b in 0..n_sub_active {
                 let fc = doc.sub_mode_freq_hz[b]
                     .eval_at_tick(next_tick)
                     .clamp(60.0, 0.44 * fs);
@@ -1670,25 +1722,67 @@ pub fn outgest_with_rosetta_prior(
             }
         }
 
+        // 16-sample re-anchored second-order coupled complex chirp-rotor (`EXP-EVOLVE-CHIRP-ROTOR-CHEBYSHEV-SCVEC-V2`)
+        let (s_a, c_a) = if need_fund_trig {
+            (tau_dt * df0).sin_cos()
+        } else {
+            (0.0, 1.0)
+        };
+        let mut c_z = 1.0_f64;
+        let mut s_z = 0.0_f64;
+        let mut c_w = 1.0_f64;
+        let mut s_w = 0.0_f64;
+        let mut sub_rem = 0_usize;
+
         for slot in out.iter_mut().take(blk_end).skip(pos) {
-            cur_f0 += df0;
-            fund_phase += TAU * cur_f0 * dt;
-            if fund_phase >= TAU {
-                fund_phase -= TAU;
-            }
+            let (cos1, sin1) = if need_fund_trig {
+                if sub_rem == 0 {
+                    (s_z, c_z) = fund_phase.sin_cos();
+                    (s_w, c_w) = (tau_dt * (cur_f0 + df0)).sin_cos();
+                    sub_rem = 16;
+                }
+                sub_rem -= 1;
+
+                cur_f0 += df0;
+                fund_phase += tau_dt * cur_f0;
+                if fund_phase >= TAU {
+                    fund_phase -= TAU;
+                } else if fund_phase < 0.0 {
+                    fund_phase = fund_phase.rem_euclid(TAU);
+                }
+
+                let next_cz = c_z * c_w - s_z * s_w;
+                let next_sz = c_z * s_w + s_z * c_w;
+                c_z = next_cz;
+                s_z = next_sz;
+
+                let next_cw = c_w * c_a - s_w * s_a;
+                let next_sw = c_w * s_a + s_w * c_a;
+                c_w = next_cw;
+                s_w = next_sw;
+
+                (c_z, s_z)
+            } else {
+                cur_f0 += df0;
+                fund_phase += tau_dt * cur_f0;
+                if fund_phase >= TAU {
+                    fund_phase -= TAU;
+                } else if fund_phase < 0.0 {
+                    fund_phase = fund_phase.rem_euclid(TAU);
+                }
+                (1.0, 0.0)
+            };
 
             let mut tonal = 0.0_f64;
-            let cos1 = fund_phase.cos();
-            let sin1 = fund_phase.sin();
-
             if use_chebyshev {
                 // Three-term Chebyshev sine recurrence: `S_k = 2 cos(theta) S_{k-1} - S_{k-2}`
+                let two_cos1 = 2.0 * cos1;
                 let mut s_prev2 = 0.0_f64;
                 let mut s_prev1 = sin1;
                 let mut cheb_s = [0.0_f64; 33];
                 cheb_s[1] = sin1;
                 for slot_s in cheb_s.iter_mut().take(max_cheb_order + 1).skip(2) {
-                    let sm = 2.0 * cos1 * s_prev1 - s_prev2;
+                    let sm = two_cos1 * s_prev1 - s_prev2;
                     *slot_s = sm;
                     s_prev2 = s_prev1;
                     s_prev1 = sm;
@@ -1719,7 +1813,7 @@ pub fn outgest_with_rosetta_prior(
             let mut val_sum = 0.0_f64;
             if emit_valley_noise {
                 let w_sub = next_splitmix_gaussian(&mut rng_sub);
-                for b in 0..doc.sub_mode_db.len().min(NUM_BORE_OR_BODY_MODES) {
+                for b in 0..n_sub_active {
                     cur_b[b] += db_step[b];
                     if cur_b[b] > 1.0e-7 {
                         sub_sum += cur_b[b] * sub_resonators[b].step(w_sub) * sub_norm[b];
@@ -1731,10 +1825,7 @@ pub fn outgest_with_rosetta_prior(
                         dc_floor,
                         cos_depth,
                         ..
-                    } => {
-                        let norm = 1.0 / (dc_floor * dc_floor + 0.5 * cos_depth * cos_depth).sqrt();
-                        (dc_floor + cos_depth * cos1) * norm
-                    }
+                    } => (dc_floor + cos_depth * cos1) * aero_norm,
                     NoiseCouplingLaw::HelmholtzCornerStickSlip {
                         pulse_sharpness, ..
                     } => {
@@ -1767,6 +1858,13 @@ pub fn outgest_with_rosetta_prior(
     // Superimpose short onset micro-transient atoms (`0.5–25 ms`) with raised-cosine Hann envelope
     let mut atom_rng = 0x72A4_51E4_7A70_0001_u64;
     for atom in &doc.transient_atoms {
+        if !atom.center_hz.is_finite()
+            || !atom.bandwidth_q.is_finite()
+            || !atom.peak_amp.is_finite()
+            || atom.center_hz <= 0.0
+        {
+            continue;
+        }
         let s_idx = (atom.start_tick / ticks_per_sample) as usize;
         let len = ((atom.duration_ticks / ticks_per_sample) as usize).clamp(8, 4096);
         if s_idx >= num_samples {
@@ -1802,7 +1900,17 @@ pub fn audit_outgest_with_rosetta_receipt(
     prior: &RosettaPriorView<'_>,
     nominal_f0_hz: f64,
 ) -> RosettaMirrorVerdict {
-    if rendered.is_empty() || rendered.iter().any(|x| !x.is_finite()) {
+    if rendered.is_empty()
+        || !nominal_f0_hz.is_finite()
+        || nominal_f0_hz <= 0.0
+        || !receipt.integrated_rms_dbfs.is_finite()
+        || !receipt.vibrato_std_cents.is_finite()
+        || !receipt.h3_mod_3_9hz_db.is_finite()
+        || !receipt.harm_h2_h4_db.is_finite()
+        || !receipt.release_tail_hf_ratio.is_finite()
+        || receipt.valley_median_psd_db.iter().any(|v| !v.is_finite())
+        || rendered.iter().any(|x| !x.is_finite())
+    {
         return RosettaMirrorVerdict::RejectedNonFiniteOrEmpty;
     }
     let sr = render_sample_rate.clamp(8_000, 384_000);
@@ -2109,5 +2217,69 @@ mod tests {
             ),
             "Steinway dispersive render failed Rosetta audit: {verdict:?}"
         );
+    }
+
+    #[test]
+    fn seam10_scvec_v2_rejects_oom_headers_nan_receipts_and_handles_micro_buffers_8k_to_384k() {
+        let flute = boehm_flute_prior();
+        let piano = steinway_b_prior();
+
+        for &sr in &[8_000_u32, 44_100, 384_000] {
+            let empty_doc = ingest_with_rosetta_prior(&[], sr, &flute);
+            assert!(outgest_with_rosetta_prior(&empty_doc, sr, &flute).is_empty());
+
+            let one_doc = ingest_with_rosetta_prior(&[0.25], sr, &flute);
+            let one_bytes = one_doc.encode_binary();
+            let one_dec = ScvecDocumentV2::decode_binary(&one_bytes).expect("1-sample decode");
+            let one_out = outgest_with_rosetta_prior(&one_dec, sr, &flute);
+            assert_eq!(one_out.len(), 1);
+            assert!(one_out[0].is_finite());
+
+            let mut micro_poison: Vec<f64> = (0..512)
+                .map(|i| 0.35 * (TAU * 440.0 * (i as f64) / f64::from(sr)).sin())
+                .collect();
+            micro_poison[3] = f64::NAN;
+            micro_poison[19] = f64::INFINITY;
+            micro_poison[47] = f64::NEG_INFINITY;
+            let p_doc = ingest_with_rosetta_prior(&micro_poison, sr, &flute);
+            let p_bytes = p_doc.encode_binary();
+            let p_dec = ScvecDocumentV2::decode_binary(&p_bytes).expect("poisoned input roundtrip");
+            let p_out = outgest_with_rosetta_prior(&p_dec, sr, &flute);
+            assert_eq!(p_out.len(), micro_poison.len());
+            assert!(p_out.iter().all(|x| x.is_finite()));
+        }
+
+        let valid_doc = ingest_with_rosetta_prior(&[0.2; 128], 48_000, &piano);
+        let mut oom_bytes = valid_doc.encode_binary();
+        oom_bytes[10..18].copy_from_slice(&u64::MAX.to_le_bytes());
+        assert!(ScvecDocumentV2::decode_binary(&oom_bytes).is_err());
+
+        let mut mismatched = ingest_with_rosetta_prior(&[0.15; 256], 48_000, &flute);
+        mismatched.sub_mode_freq_hz.truncate(1);
+        let mm_bytes = mismatched.encode_binary();
+        let mm_dec = ScvecDocumentV2::decode_binary(&mm_bytes).expect("mismatched sub_mode decode");
+        assert_eq!(mm_dec.sub_mode_freq_hz.len(), 1);
+        assert_eq!(mm_dec.sub_mode_db.len(), 1);
+        let mm_out = outgest_with_rosetta_prior(&mismatched, 48_000, &flute);
+        assert_eq!(mm_out.len(), 256);
+        assert!(mm_out.iter().all(|x| x.is_finite()));
+
+        let mut nan_receipt = mm_dec.receipt;
+        nan_receipt.integrated_rms_dbfs = f32::NAN;
+        assert_eq!(
+            audit_outgest_with_rosetta_receipt(&mm_out, 48_000, &nan_receipt, &flute, 440.0),
+            RosettaMirrorVerdict::RejectedNonFiniteOrEmpty
+        );
+        assert_eq!(
+            audit_outgest_with_rosetta_receipt(&mm_out, 48_000, &mm_dec.receipt, &flute, f64::NAN),
+            RosettaMirrorVerdict::RejectedNonFiniteOrEmpty
+        );
+
+        let silence_doc = ingest_with_rosetta_prior(&vec![0.0; 10_000], 48_000, &flute);
+        let silence_out = outgest_with_rosetta_prior(&silence_doc, 48_000, &flute);
+        assert_eq!(silence_out.len(), 10_000);
+        assert!(silence_out
+            .iter()
+            .all(|&x| x.is_finite() && (x == 0.0 || x.is_normal())));
     }
 }

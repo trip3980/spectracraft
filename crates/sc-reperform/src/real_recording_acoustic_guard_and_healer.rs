@@ -310,7 +310,11 @@ impl PerceptualAcousticSanityAuditor {
         nominal_f0_hz: f64,
     ) -> AcousticDecayVerdict {
         let fs = f64::from(sample_rate.clamp(8_000, 384_000));
-        if samples.len() < (0.12 * fs) as usize || samples.iter().any(|x| !x.is_finite()) {
+        if !nominal_f0_hz.is_finite()
+            || nominal_f0_hz <= 0.0
+            || samples.len() < (0.12 * fs) as usize
+            || samples.iter().any(|x| !x.is_finite())
+        {
             return AcousticDecayVerdict::RejectedInvalidOrSilent;
         }
         let win = ((0.030 * fs).round() as usize).clamp(128, 16_384);
@@ -448,7 +452,12 @@ impl PerceptualAcousticSanityAuditor {
         let mut mutated = 0_usize;
         let mut max_diff = 0.0_f64;
         for idx in (0..gap_start).chain(gap_end..n) {
-            let d = (input_with_intact_exterior[idx] - repaired[idx]).abs();
+            let ext_in = input_with_intact_exterior[idx];
+            let ext_rep = repaired[idx];
+            if !ext_in.is_finite() || !ext_rep.is_finite() {
+                return RepairSeamVerdict::RejectedInvalidBuffer;
+            }
+            let d = (ext_in - ext_rep).abs();
             if d > 0.0 {
                 mutated += 1;
                 if d > max_diff {
@@ -641,7 +650,6 @@ impl PassiveSoundboardBodyCoupler {
     /// Processes one sample of a real recorded instrument waveform with zero heap allocations.
     #[inline]
     pub fn process_real_sample(&mut self, x_real: f64) -> f64 {
-        let x = if x_real.is_finite() { x_real } else { 0.0 };
         let wet = if self.cfg.wet_body_blend.is_finite() {
             self.cfg.wet_body_blend.clamp(0.0, 0.45)
         } else {
@@ -653,8 +661,9 @@ impl PassiveSoundboardBodyCoupler {
             0.0
         };
         if wet == 0.0 && trim == 0.0 {
-            return x_real;
+            return if x_real.is_finite() { x_real } else { 0.0 };
         }
+        let x = flush_subnormal(x_real);
 
         let hp = flush_subnormal(x - self.dc_x_prev + self.dc_pole * self.dc_y_prev);
         self.dc_x_prev = x;
@@ -1069,7 +1078,9 @@ impl RealRecordingWassersteinHealer {
         let i0 = p.floor() as usize;
         let i1 = (i0 + 1).min(buf.len() - 1);
         let f = p - (i0 as f64);
-        buf[i0] * (1.0 - f) + buf[i1] * f
+        let v0 = if buf[i0].is_finite() { buf[i0] } else { 0.0 };
+        let v1 = if buf[i1].is_finite() { buf[i1] } else { 0.0 };
+        v0 * (1.0 - f) + v1 * f
     }
 
     #[inline]
@@ -1438,23 +1449,30 @@ impl RealRecordingWassersteinHealer {
             {
                 let gap_len = gap_end - gap_start;
                 out[gap_start..gap_end].copy_from_slice(&warped_gap);
-                let feather = (gap_len / 6).clamp(2, 32);
-                let left_val = signal[gap_start - 1];
-                let left_slope = signal[gap_start - 1] - signal[gap_start - 2];
-                let err_start = (left_val + left_slope) - out[gap_start];
-                let right_val = signal[gap_end];
-                let right_slope = signal[gap_end + 1] - right_val;
-                let err_end = (right_val - right_slope) - out[gap_end - 1];
-                for k in 0..feather {
-                    let tau = (k as f64) / (feather as f64);
-                    let tau2 = tau * tau;
-                    let tau3 = tau2 * tau;
-                    let w = 1.0 - 10.0 * tau3 + 15.0 * tau2 * tau2 - 6.0 * tau3 * tau2;
-                    out[gap_start + k] = flush_subnormal(out[gap_start + k] + w * err_start);
-                    out[gap_end - 1 - k] = flush_subnormal(out[gap_end - 1 - k] + w * err_end);
-                }
-                for sample in out[gap_start..gap_end].iter_mut() {
-                    *sample = flush_subnormal(*sample);
+                let fin = |v: f64| if v.is_finite() { v } else { 0.0 };
+                let left_val = fin(signal[gap_start - 1]);
+                let left_slope = left_val - fin(signal[gap_start - 2]);
+                let right_val = fin(signal[gap_end]);
+                let right_slope = fin(signal[gap_end + 1]) - right_val;
+                if gap_len == 1 {
+                    out[gap_start] = flush_subnormal(
+                        0.5 * ((left_val + left_slope) + (right_val - right_slope)),
+                    );
+                } else {
+                    let feather = (gap_len / 6).clamp(1, 32).min(gap_len / 2);
+                    let err_start = (left_val + left_slope) - out[gap_start];
+                    let err_end = (right_val - right_slope) - out[gap_end - 1];
+                    for k in 0..feather {
+                        let tau = (k as f64) / (feather as f64);
+                        let tau2 = tau * tau;
+                        let tau3 = tau2 * tau;
+                        let w = 1.0 - 10.0 * tau3 + 15.0 * tau2 * tau2 - 6.0 * tau3 * tau2;
+                        out[gap_start + k] = flush_subnormal(out[gap_start + k] + w * err_start);
+                        out[gap_end - 1 - k] = flush_subnormal(out[gap_end - 1 - k] + w * err_end);
+                    }
+                    for sample in out[gap_start..gap_end].iter_mut() {
+                        *sample = flush_subnormal(*sample);
+                    }
                 }
                 let pair_cnt = atoms_l.len().min(atoms_r.len()).max(1);
                 return (
@@ -1650,8 +1668,16 @@ impl RealRecordingWassersteinHealer {
             .clamp(32, 2048)
             .min(gap_start)
             .min(signal.len() - gap_end);
+        let fin = |v: f64| if v.is_finite() { v } else { 0.0 };
         let rms_slice = |s: &[f64]| -> f64 {
-            (s.iter().map(|&x| x * x).sum::<f64>() / (s.len().max(1) as f64)).sqrt()
+            (s.iter()
+                .map(|&x| {
+                    let v = fin(x);
+                    v * v
+                })
+                .sum::<f64>()
+                / (s.len().max(1) as f64))
+                .sqrt()
         };
         let rms_l = rms_slice(&signal[gap_start - collar_len..gap_start]);
         let rms_r = rms_slice(&signal[gap_end..gap_end + collar_len]);
@@ -1664,12 +1690,12 @@ impl RealRecordingWassersteinHealer {
             .skip(gap_start - collar_len)
         {
             let dt = ((idx as isize - left_anchor as isize) as f64) / self.sample_rate;
-            res_l.push(sig_val - Self::eval_atom_bank_at_dt(&atoms_l, dt));
+            res_l.push(fin(sig_val) - Self::eval_atom_bank_at_dt(&atoms_l, dt));
         }
         let mut res_r = Vec::with_capacity(collar_len);
         for (idx, &sig_val) in signal.iter().enumerate().skip(gap_end).take(collar_len) {
             let dt = ((idx as isize - right_anchor as isize) as f64) / self.sample_rate;
-            res_r.push(sig_val - Self::eval_atom_bank_at_dt(&atoms_r, dt));
+            res_r.push(fin(sig_val) - Self::eval_atom_bank_at_dt(&atoms_r, dt));
         }
 
         let raw_res_rms_l = rms_slice(&res_l).max(1.0e-12);
@@ -1719,30 +1745,34 @@ impl RealRecordingWassersteinHealer {
             *slot = val;
         }
 
-        let feather = (gap_len / 5).clamp(2, 48);
-        let left_val = signal[gap_start - 1];
-        let left_slope = signal[gap_start - 1] - signal[gap_start - 2];
-        let err_start = (left_val + left_slope) - out[gap_start];
-        let slope_err_start = left_slope - (out[gap_start + 1.min(gap_len - 1)] - out[gap_start]);
+        let left_val = fin(signal[gap_start - 1]);
+        let left_slope = left_val - fin(signal[gap_start - 2]);
+        let right_val = fin(signal[gap_end]);
+        let right_slope = fin(signal[gap_end + 1]) - right_val;
 
-        let right_val = signal[gap_end];
-        let right_slope = signal[gap_end + 1] - right_val;
-        let err_end = (right_val - right_slope) - out[gap_end - 1];
-        let slope_err_end =
-            right_slope - (out[gap_end - 1] - out[gap_end - 1 - 1.min(gap_len - 1)]);
+        if gap_len == 1 {
+            out[gap_start] =
+                flush_subnormal(0.5 * ((left_val + left_slope) + (right_val - right_slope)));
+        } else {
+            let feather = (gap_len / 5).clamp(1, 48).min(gap_len / 2);
+            let err_start = (left_val + left_slope) - out[gap_start];
+            let slope_err_start = left_slope - (out[gap_start + 1] - out[gap_start]);
+            let err_end = (right_val - right_slope) - out[gap_end - 1];
+            let slope_err_end = right_slope - (out[gap_end - 1] - out[gap_end - 2]);
 
-        for k in 0..feather {
-            let tau = (k as f64) / (feather as f64);
-            let tau2 = tau * tau;
-            let tau3 = tau2 * tau;
-            let w = 1.0 - 10.0 * tau3 + 15.0 * tau2 * tau2 - 6.0 * tau3 * tau2;
-            let corr_l = w * (err_start + (k as f64) * 0.35 * slope_err_start * (1.0 - tau));
-            let corr_r = w * (err_end - (k as f64) * 0.35 * slope_err_end * (1.0 - tau));
-            out[gap_start + k] = flush_subnormal(out[gap_start + k] + corr_l);
-            out[gap_end - 1 - k] = flush_subnormal(out[gap_end - 1 - k] + corr_r);
-        }
-        for sample in out[gap_start..gap_end].iter_mut() {
-            *sample = flush_subnormal(*sample);
+            for k in 0..feather {
+                let tau = (k as f64) / (feather as f64);
+                let tau2 = tau * tau;
+                let tau3 = tau2 * tau;
+                let w = 1.0 - 10.0 * tau3 + 15.0 * tau2 * tau2 - 6.0 * tau3 * tau2;
+                let corr_l = w * (err_start + (k as f64) * 0.35 * slope_err_start * (1.0 - tau));
+                let corr_r = w * (err_end - (k as f64) * 0.35 * slope_err_end * (1.0 - tau));
+                out[gap_start + k] = flush_subnormal(out[gap_start + k] + corr_l);
+                out[gap_end - 1 - k] = flush_subnormal(out[gap_end - 1 - k] + corr_r);
+            }
+            for sample in out[gap_start..gap_end].iter_mut() {
+                *sample = flush_subnormal(*sample);
+            }
         }
 
         let tex_ratio = if tot_energy > 1.0e-18 {
@@ -2011,5 +2041,87 @@ mod tests {
             healed_verdict,
             RepairSeamVerdict::PassedSeamlessEventPreservingRepair { .. }
         ));
+    }
+
+    #[test]
+    fn seam10_guard_coupler_and_healer_handle_micro_gaps_nan_poison_and_subnormal_inputs() {
+        let auditor = PerceptualAcousticSanityAuditor::default();
+        let probe = natural_cooling_guitar_like_probe(48_000, 110.0, 0.40);
+
+        // 1. NaN / non-positive nominal_f0_hz must never bypass RejectedLifelessSyntheticSineTimbre
+        assert_eq!(
+            auditor.audit_free_decay_note(&probe, 48_000, f64::NAN),
+            AcousticDecayVerdict::RejectedInvalidOrSilent
+        );
+        assert_eq!(
+            auditor.audit_free_decay_note(&probe, 48_000, -50.0),
+            AcousticDecayVerdict::RejectedInvalidOrSilent
+        );
+
+        // 2. PassiveSoundboardBodyCoupler must sanitize NaN/Inf even in dry-bypass and flush subnormals
+        let mut dry = PassiveSoundboardBodyCoupler::new(SoundboardCouplerConfig {
+            sample_rate: 48_000,
+            wet_body_blend: 0.0,
+            dry_headroom_trim: 0.0,
+        });
+        assert_eq!(dry.process_real_sample(f64::NAN), 0.0);
+        assert_eq!(dry.process_real_sample(f64::INFINITY), 0.0);
+
+        let mut active = PassiveSoundboardBodyCoupler::new(SoundboardCouplerConfig {
+            sample_rate: 384_000,
+            wet_body_blend: 0.14,
+            dry_headroom_trim: 0.04,
+        });
+        assert_eq!(active.process_real_sample(1.0e-315), 0.0);
+        assert!(active.has_clean_state());
+        assert_eq!(active.process_real_sample(f64::NEG_INFINITY), 0.0);
+        assert!(active.has_clean_state());
+
+        // 3. Micro-gap dropouts (1, 2, 3 samples) on both periodic and multi-partial bend signals
+        // must NEVER mutate untouched exterior samples (`0` exterior mutations, Principle B1)!
+        for &sr in &[8_000_u32, 48_000, 384_000] {
+            let fs = f64::from(sr);
+            let n = ((0.18 * fs) as usize).max(512);
+            let sig: Vec<f64> = (0..n)
+                .map(|i| {
+                    let t = (i as f64) / fs;
+                    let f0 = 220.0 + 90.0 * t;
+                    0.45 * (TAU * f0 * t).sin() + 0.18 * (TAU * 2.07 * f0 * t + 0.4).cos()
+                })
+                .collect();
+            let healer = RealRecordingWassersteinHealer::new(1024, sr);
+            let gs = n / 2;
+            for gap_len in [1_usize, 2, 3, 5] {
+                let ge = gs + gap_len;
+                let mut dmg = sig.clone();
+                for slot in &mut dmg[gs..ge] {
+                    *slot = 0.0;
+                }
+                let (rep, _) = healer.heal_mid_bend_dropout(&dmg, gs, ge);
+                assert_eq!(
+                    &rep[..gs],
+                    &dmg[..gs],
+                    "left exterior mutated at gap_len={gap_len}, sr={sr}"
+                );
+                assert_eq!(
+                    &rep[ge..],
+                    &dmg[ge..],
+                    "right exterior mutated at gap_len={gap_len}, sr={sr}"
+                );
+                assert!(rep[gs..ge].iter().all(|x| x.is_finite()));
+            }
+
+            // Isolated NaN in exterior collar must not poison healed interior with NaN
+            let mut poisoned = sig;
+            poisoned[gs - 1] = f64::NAN;
+            poisoned[gs] = 0.0;
+            poisoned[gs + 1] = 0.0;
+            let (rep_nan, _) = healer.heal_mid_bend_dropout(&poisoned, gs, gs + 2);
+            assert!(rep_nan[gs..gs + 2].iter().all(|x| x.is_finite()));
+            assert_eq!(
+                auditor.audit_repaired_recording_seam(&poisoned, &rep_nan, gs, gs + 2, sr),
+                RepairSeamVerdict::RejectedInvalidBuffer
+            );
+        }
     }
 }

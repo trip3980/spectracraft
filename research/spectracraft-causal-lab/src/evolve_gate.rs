@@ -899,9 +899,288 @@ pub fn challenger_sherman_morrison_preinverted_tpt_body8(
 }
 // EVOLVE-BLOCK-END
 
+// EVOLVE-BLOCK-START: chirp_rotor_chebyshev_fm_vibrato_bank_reference_vs_challenger
+/// Reference `.scvec v2` continuous FM-vibrato harmonic + cycle-locked aero-whisper kernel:
+/// ramps pitch linearly across 32-sample blocks (`df0 = (nxt_f0 - cur_f0) / blk_len`) and invokes
+/// transcendental `fund_phase.cos()`, `fund_phase.sin()`, and `sqrt()` normalization on every sample.
+pub fn reference_per_sample_trig_chebyshev_fm_vibrato_bank(
+    input: &[f64],
+    sample_rate_hz: f64,
+    base_f0_hz: f64,
+    vib_depth_ratio: f64,
+    vib_rate_hz: f64,
+    harmonics: usize,
+    aero_whisper_mix: f64,
+) -> Vec<f64> {
+    let flush = |v: f64| -> f64 {
+        if v.is_finite() && v.abs() >= 1.0e-15 {
+            v
+        } else {
+            0.0
+        }
+    };
+    let fs = if sample_rate_hz.is_finite() && sample_rate_hz > 0.0 {
+        sample_rate_hz
+    } else {
+        48_000.0
+    };
+    let dt = 1.0 / fs;
+    let f0 = if base_f0_hz.is_finite() && base_f0_hz > 0.0 {
+        base_f0_hz
+    } else {
+        440.0
+    };
+    let vib_d = if vib_depth_ratio.is_finite() {
+        vib_depth_ratio.clamp(0.0, 0.25)
+    } else {
+        0.0
+    };
+    let vib_r = if vib_rate_hz.is_finite() && vib_rate_hz >= 0.0 {
+        vib_rate_hz
+    } else {
+        5.5
+    };
+    let m_max = harmonics.clamp(1, 16);
+    let mix = if aero_whisper_mix.is_finite() {
+        aero_whisper_mix.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+
+    let mut harm_w = [0.0_f64; 17];
+    for (k, slot_w) in harm_w.iter_mut().enumerate().take(m_max + 1).skip(1) {
+        *slot_w = 1.0 / (k as f64);
+    }
+
+    let block = 32_usize;
+    let nyq_limit = 0.485 * fs;
+    let dc_floor = 0.69_f64;
+    let cos_depth = 0.31_f64;
+    let mut cur_f0 = f0;
+    let mut fund_phase = 0.0_f64;
+    let mut rng_air = 0x5EC7_2AC2_2026_0002_u64;
+    let mut out = Vec::with_capacity(input.len());
+    let mut pos = 0_usize;
+
+    while pos < input.len() {
+        let blk_end = (pos + block).min(input.len());
+        let blk_len = (blk_end - pos) as f64;
+        let t_end = (blk_end as f64) * dt;
+        let nxt_f0 = f0 * (1.0 + vib_d * (std::f64::consts::TAU * vib_r * t_end).sin());
+        let df0 = (nxt_f0 - cur_f0) / blk_len;
+
+        for &raw_x in input.iter().take(blk_end).skip(pos) {
+            let safe_env = flush(raw_x);
+            cur_f0 += df0;
+            fund_phase += std::f64::consts::TAU * cur_f0 * dt;
+            if fund_phase >= std::f64::consts::TAU {
+                fund_phase -= std::f64::consts::TAU;
+            } else if fund_phase < 0.0 {
+                fund_phase = fund_phase.rem_euclid(std::f64::consts::TAU);
+            }
+
+            let cos1 = fund_phase.cos();
+            let sin1 = fund_phase.sin();
+            let mut cheb_s = [0.0_f64; 17];
+            cheb_s[1] = sin1;
+            let mut s_prev2 = 0.0_f64;
+            let mut s_prev1 = sin1;
+            for slot_s in cheb_s.iter_mut().take(m_max + 1).skip(2) {
+                let sm = 2.0 * cos1 * s_prev1 - s_prev2;
+                *slot_s = sm;
+                s_prev2 = s_prev1;
+                s_prev1 = sm;
+            }
+
+            let mut tonal = 0.0_f64;
+            for (k, &wk) in harm_w.iter().enumerate().take(m_max + 1).skip(1) {
+                if (k as f64) * cur_f0 < nyq_limit {
+                    tonal += wk * cheb_s[k];
+                }
+            }
+
+            rng_air = rng_air.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut z = rng_air;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^= z >> 31;
+            let air_carrier = ((z >> 11) as f64) * (2.0 / ((1_u64 << 53) as f64)) - 1.0;
+            let norm = 1.0 / (dc_floor * dc_floor + 0.5 * cos_depth * cos_depth).sqrt();
+            let aero_gate = (dc_floor + cos_depth * cos1) * norm;
+
+            out.push(flush(safe_env * (tonal + mix * aero_gate * air_carrier)));
+        }
+        pos = blk_end;
+    }
+    out
+}
+
+/// Challenger `.scvec v2` continuous FM-vibrato harmonic + cycle-locked aero-whisper kernel:
+/// replaces per-sample `cos()` / `sin()` across linear pitch-ramp blocks with a **16-Sample
+/// Re-Anchored Second-Order Coupled Complex Chirp-Rotor** (`z_{m+1} = z_m * w_m`,
+/// `w_{m+1} = w_m * exp(i * TAU * df0 * dt)`), hoists `aero_norm`, and evaluates the three-term
+/// Chebyshev recurrence directly in scalar registers with zero cumulative phase drift.
+pub fn challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
+    input: &[f64],
+    sample_rate_hz: f64,
+    base_f0_hz: f64,
+    vib_depth_ratio: f64,
+    vib_rate_hz: f64,
+    harmonics: usize,
+    aero_whisper_mix: f64,
+) -> Vec<f64> {
+    let flush = |v: f64| -> f64 {
+        if v.is_finite() && v.abs() >= 1.0e-15 {
+            v
+        } else {
+            0.0
+        }
+    };
+    let fs = if sample_rate_hz.is_finite() && sample_rate_hz > 0.0 {
+        sample_rate_hz
+    } else {
+        48_000.0
+    };
+    let dt = 1.0 / fs;
+    let f0 = if base_f0_hz.is_finite() && base_f0_hz > 0.0 {
+        base_f0_hz
+    } else {
+        440.0
+    };
+    let vib_d = if vib_depth_ratio.is_finite() {
+        vib_depth_ratio.clamp(0.0, 0.25)
+    } else {
+        0.0
+    };
+    let vib_r = if vib_rate_hz.is_finite() && vib_rate_hz >= 0.0 {
+        vib_rate_hz
+    } else {
+        5.5
+    };
+    let m_max = harmonics.clamp(1, 16);
+    let mix = if aero_whisper_mix.is_finite() {
+        aero_whisper_mix.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+
+    let mut harm_w = [0.0_f64; 17];
+    for (k, slot_w) in harm_w.iter_mut().enumerate().take(m_max + 1).skip(1) {
+        *slot_w = 1.0 / (k as f64);
+    }
+
+    let block = 32_usize;
+    let nyq_limit = 0.485 * fs;
+    let dc_floor = 0.69_f64;
+    let cos_depth = 0.31_f64;
+    let aero_norm = 1.0 / (dc_floor * dc_floor + 0.5 * cos_depth * cos_depth).sqrt();
+    let tau_dt = std::f64::consts::TAU * dt;
+
+    let mut cur_f0 = f0;
+    let mut fund_phase = 0.0_f64;
+    let mut rng_air = 0x5EC7_2AC2_2026_0002_u64;
+    let mut out = vec![0.0_f64; input.len()];
+    let mut pos = 0_usize;
+
+    while pos < input.len() {
+        let blk_end = (pos + block).min(input.len());
+        let blk_len = (blk_end - pos) as f64;
+        let t_end = (blk_end as f64) * dt;
+        let nxt_f0 = f0 * (1.0 + vib_d * (std::f64::consts::TAU * vib_r * t_end).sin());
+        let df0 = (nxt_f0 - cur_f0) / blk_len;
+        let all_below_nyq = (m_max as f64) * cur_f0.max(nxt_f0) < nyq_limit;
+
+        // Second-order angular acceleration rotor `a = exp(i * TAU * df0 * dt)` once per 32-sample block
+        let (s_a, c_a) = (tau_dt * df0).sin_cos();
+        let mut c_z = 1.0_f64;
+        let mut s_z = 0.0_f64;
+        let mut c_w = 1.0_f64;
+        let mut s_w = 0.0_f64;
+        let mut sub_rem = 0_usize;
+
+        for (dst, &raw_x) in out.iter_mut().zip(input.iter()).take(blk_end).skip(pos) {
+            if sub_rem == 0 {
+                (s_z, c_z) = fund_phase.sin_cos();
+                (s_w, c_w) = (tau_dt * (cur_f0 + df0)).sin_cos();
+                sub_rem = 16;
+            }
+            sub_rem -= 1;
+
+            let safe_env = flush(raw_x);
+            cur_f0 += df0;
+            fund_phase += tau_dt * cur_f0;
+            if fund_phase >= std::f64::consts::TAU {
+                fund_phase -= std::f64::consts::TAU;
+            } else if fund_phase < 0.0 {
+                fund_phase = fund_phase.rem_euclid(std::f64::consts::TAU);
+            }
+
+            let next_cz = c_z * c_w - s_z * s_w;
+            let next_sz = c_z * s_w + s_z * c_w;
+            c_z = next_cz;
+            s_z = next_sz;
+
+            let next_cw = c_w * c_a - s_w * s_a;
+            let next_sw = c_w * s_a + s_w * c_a;
+            c_w = next_cw;
+            s_w = next_sw;
+
+            let cos1 = c_z;
+            let sin1 = s_z;
+            let two_cos1 = 2.0 * cos1;
+            let mut s_prev2 = 0.0_f64;
+            let mut s_prev1 = sin1;
+            let mut tonal = if all_below_nyq {
+                let mut acc = harm_w[1] * sin1;
+                for &wk in harm_w.iter().take(m_max + 1).skip(2) {
+                    let sm = two_cos1 * s_prev1 - s_prev2;
+                    acc += wk * sm;
+                    s_prev2 = s_prev1;
+                    s_prev1 = sm;
+                }
+                acc
+            } else {
+                let mut acc = if cur_f0 < nyq_limit {
+                    harm_w[1] * sin1
+                } else {
+                    0.0
+                };
+                for (k, &wk) in harm_w.iter().enumerate().take(m_max + 1).skip(2) {
+                    let sm = two_cos1 * s_prev1 - s_prev2;
+                    if (k as f64) * cur_f0 < nyq_limit {
+                        acc += wk * sm;
+                    }
+                    s_prev2 = s_prev1;
+                    s_prev1 = sm;
+                }
+                acc
+            };
+            tonal = flush(tonal);
+
+            rng_air = rng_air.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut z = rng_air;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^= z >> 31;
+            let air_carrier = ((z >> 11) as f64) * (2.0 / ((1_u64 << 53) as f64)) - 1.0;
+            let aero_gate = (dc_floor + cos_depth * cos1) * aero_norm;
+
+            *dst = flush(safe_env * (tonal + mix * aero_gate * air_carrier));
+        }
+        pos = blk_end;
+    }
+    out
+}
+// EVOLVE-BLOCK-END
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rosetta_v2_contract::{PhysicalDispersionKind, RosettaFamily, RosettaPriorView};
+    use crate::scvec_v2_engine::{
+        audit_outgest_with_rosetta_receipt, ingest_with_rosetta_prior, outgest_with_rosetta_prior,
+        RosettaMirrorVerdict,
+    };
 
     fn test_signal(len: usize) -> Vec<f64> {
         (0..len)
@@ -1286,5 +1565,211 @@ mod tests {
             &sig,
             1.0e-4,
         ));
+    }
+
+    #[test]
+    fn cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank() {
+        let sig = test_signal(8_192);
+        let fs = 48_000.0_f64;
+        let base_f0 = 587.33_f64;
+        let vib_depth = 0.0085_f64;
+        let vib_rate = 5.6_f64;
+        let harmonics = 12_usize;
+        let aero_mix = 0.015_f64;
+
+        let verdict = evaluate_dsp_challenger_cascade(
+            |x| {
+                reference_per_sample_trig_chebyshev_fm_vibrato_bank(
+                    x, fs, base_f0, vib_depth, vib_rate, harmonics, aero_mix,
+                )
+            },
+            |x| {
+                challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
+                    x, fs, base_f0, vib_depth, vib_rate, harmonics, aero_mix,
+                )
+            },
+            &sig,
+            true,
+            1.0e-12,
+            1.15,
+            20,
+        );
+        eprintln!("CHIRP_ROTOR_CHEBYSHEV_SCVEC_V2_VERDICT: {verdict:?}");
+        match verdict {
+            EvolveDisposition::AutoPromotableBitEquivalentSpeedup {
+                max_abs_err,
+                speedup_ratio,
+            } => {
+                assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
+                assert!(speedup_ratio >= 1.15, "speedup_ratio={speedup_ratio:.3}");
+            }
+            other => panic!("expected AutoPromotableBitEquivalentSpeedup, got: {other:?}"),
+        }
+
+        // Anti-ghosting mutation checks (2/2 killed):
+        // Mutant 1: zeroing FM vibrato chirp (`vib_depth = 0.0`) must be killed immediately.
+        assert!(verify_mutant_is_killed(
+            |x| {
+                challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
+                    x, fs, base_f0, vib_depth, vib_rate, harmonics, aero_mix,
+                )
+            },
+            |x| {
+                challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
+                    x, fs, base_f0, 0.0, vib_rate, harmonics, aero_mix,
+                )
+            },
+            &sig,
+            1.0e-4,
+        ));
+        // Mutant 2: truncating upper Chebyshev harmonics (`12 -> 6`) must be killed immediately.
+        assert!(verify_mutant_is_killed(
+            |x| {
+                challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
+                    x, fs, base_f0, vib_depth, vib_rate, harmonics, aero_mix,
+                )
+            },
+            |x| {
+                challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
+                    x, fs, base_f0, vib_depth, vib_rate, 6, aero_mix,
+                )
+            },
+            &sig,
+            1.0e-4,
+        ));
+
+        // Stage-4 Rosetta Multi-Family Perceptual Gate across three contrasting RosettaFamily priors:
+        // (1) WoodwindsAndFreeReeds (Boehm Concert Flute — Chebyshev + CycleLockedAeroVelocity)
+        let sr = 48_000_u32;
+        let fs_u = f64::from(sr);
+        let flute = RosettaPriorView {
+            id: "boehm_1847_unsw_pearl_concert_flute",
+            family: RosettaFamily::WoodwindsAndFreeReeds,
+            dispersion: PhysicalDispersionKind::ConicalOrOpenHarmonic,
+            f0_range_hz: (246.94, 2349.3),
+            overtone_ratios: &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0],
+            characteristic_cutoff_or_peak_hz: 2050.0,
+            loaded_q_or_brassiness: 0.35,
+            decay_fast_slow_db_per_s: (0.0, 18.0),
+        };
+        let flute_len = (1.6 * fs_u) as usize;
+        let mut flute_ph = 0.0_f64;
+        let flute_sig: Vec<f64> = (0..flute_len)
+            .map(|n| {
+                let t = (n as f64) / fs_u;
+                let env = if t < 0.07 {
+                    t / 0.07
+                } else if t > 1.32 {
+                    ((1.56 - t) / 0.24).clamp(0.0, 1.0)
+                } else {
+                    1.0
+                };
+                let f0_inst = 587.33 * (1.0 + 0.0055 * (std::f64::consts::TAU * 5.6 * t).sin());
+                flute_ph = (flute_ph + std::f64::consts::TAU * f0_inst / fs_u)
+                    .rem_euclid(std::f64::consts::TAU);
+                let h3_mod = 1.0 + 0.35 * (std::f64::consts::TAU * 5.6 * t).sin();
+                env * (0.50 * flute_ph.sin()
+                    + 0.16 * (2.0 * flute_ph).sin()
+                    + 0.08 * h3_mod * (3.0 * flute_ph).sin()
+                    + 0.03 * (4.0 * flute_ph).sin())
+            })
+            .collect();
+        let flute_doc = ingest_with_rosetta_prior(&flute_sig, sr, &flute);
+        let flute_out = outgest_with_rosetta_prior(&flute_doc, sr, &flute);
+        let flute_verdict =
+            audit_outgest_with_rosetta_receipt(&flute_out, sr, &flute_doc.receipt, &flute, 587.33);
+        assert!(
+            matches!(
+                flute_verdict,
+                RosettaMirrorVerdict::PassedCleanPerceptualParity { .. }
+            ),
+            "Stage-4 Rosetta flute verdict failed: {flute_verdict:?}"
+        );
+
+        // (2) BowedStrings (Stradivari Solo Violin — Chebyshev + HelmholtzCornerStickSlip)
+        let violin = RosettaPriorView {
+            id: "stradivari_1715_cremona_solo_violin",
+            family: RosettaFamily::BowedStrings,
+            dispersion: PhysicalDispersionKind::ConicalOrOpenHarmonic,
+            f0_range_hz: (196.0, 3520.0),
+            overtone_ratios: &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0],
+            characteristic_cutoff_or_peak_hz: 3400.0,
+            loaded_q_or_brassiness: 0.55,
+            decay_fast_slow_db_per_s: (0.0, 14.0),
+        };
+        let mut vln_ph = 0.0_f64;
+        let vln_sig: Vec<f64> = (0..flute_len)
+            .map(|n| {
+                let t = (n as f64) / fs_u;
+                let env = if t < 0.09 {
+                    t / 0.09
+                } else if t > 1.32 {
+                    ((1.56 - t) / 0.24).clamp(0.0, 1.0)
+                } else {
+                    1.0
+                };
+                let f0_inst = 440.0 * (1.0 + 0.0075 * (std::f64::consts::TAU * 6.0 * t).sin());
+                vln_ph = (vln_ph + std::f64::consts::TAU * f0_inst / fs_u)
+                    .rem_euclid(std::f64::consts::TAU);
+                let mut saw = 0.0_f64;
+                for k in 1..=7 {
+                    let am = if k == 3 {
+                        1.0 + 0.38 * (std::f64::consts::TAU * 6.0 * t).sin()
+                    } else {
+                        1.0
+                    };
+                    saw += (0.42 / (k as f64)) * am * ((k as f64) * vln_ph).sin();
+                }
+                env * saw
+            })
+            .collect();
+        let vln_doc = ingest_with_rosetta_prior(&vln_sig, sr, &violin);
+        let vln_out = outgest_with_rosetta_prior(&vln_doc, sr, &violin);
+        let vln_verdict =
+            audit_outgest_with_rosetta_receipt(&vln_out, sr, &vln_doc.receipt, &violin, 440.0);
+        assert!(
+            matches!(
+                vln_verdict,
+                RosettaMirrorVerdict::PassedCleanPerceptualParity { .. }
+            ),
+            "Stage-4 Rosetta bowed violin verdict failed: {vln_verdict:?}"
+        );
+
+        // (3) GrandAndUprightPianos (Steinway Model B — Fletcher B > 0 dispersive + ImpulsiveFreeDecay)
+        let piano = RosettaPriorView {
+            id: "steinway_model_b_211_uiowa",
+            family: RosettaFamily::GrandAndUprightPianos,
+            dispersion: PhysicalDispersionKind::StiffStringFletcher(0.000_43),
+            f0_range_hz: (27.5, 4186.0),
+            overtone_ratios: &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
+            characteristic_cutoff_or_peak_hz: 1100.0,
+            loaded_q_or_brassiness: 0.68,
+            decay_fast_slow_db_per_s: (28.1, 2.45),
+        };
+        let p_ratios = piano.partial_frequency_ratios(8);
+        let p_len = (0.85 * fs_u) as usize;
+        let p_sig: Vec<f64> = (0..p_len)
+            .map(|n| {
+                let t = (n as f64) / fs_u;
+                let mut acc = 0.0_f64;
+                for (k, &r) in p_ratios.iter().enumerate() {
+                    let decay = (-t * (2.6 + 1.45 * (k as f64))).exp();
+                    let amp = 0.42 / ((k + 1) as f64).powf(0.82);
+                    acc += amp * decay * (std::f64::consts::TAU * 220.0 * r * t).sin();
+                }
+                acc
+            })
+            .collect();
+        let p_doc = ingest_with_rosetta_prior(&p_sig, sr, &piano);
+        let p_out = outgest_with_rosetta_prior(&p_doc, sr, &piano);
+        let p_verdict =
+            audit_outgest_with_rosetta_receipt(&p_out, sr, &p_doc.receipt, &piano, 220.0);
+        assert!(
+            matches!(
+                p_verdict,
+                RosettaMirrorVerdict::PassedCleanPerceptualParity { .. }
+            ),
+            "Stage-4 Rosetta Steinway dispersive verdict failed: {p_verdict:?}"
+        );
     }
 }

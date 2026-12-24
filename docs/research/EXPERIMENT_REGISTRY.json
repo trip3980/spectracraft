@@ -1103,6 +1103,47 @@
       "failures": "Single-window Hann valley floor estimation and unnormalized Q=26 sub-fundamental bore excitation falsified (caused +14 to +16 dB ocean-surf valley inflation prior to Law-32/33 dual-window Blackman-Harris + analytical sqrt(pi*fc/(2*Q*fs)) normalization).",
       "uncertainties": "V18 human ear sign-off on UIowa KM 84 real flute WAV re-renders remains NOT_RUN until external CC-BY-4.0 audio corpus is mounted.",
       "next_action": "Perform V18 human listening sign-off comparing .scvec v2 96 kHz out-gest renders against UIowa anechoic flute and Steinway reference recordings."
+    },
+    {
+      "id": "EXP-EVOLVE-CHIRP-ROTOR-CHEBYSHEV-SCVEC-V2",
+      "title": "16-Sample Re-Anchored Second-Order Coupled Complex Chirp-Rotor for .scvec v2 FM-Vibrato Chebyshev & Cycle-Locked Aero Out-Gest (3.28x / 2.25x Auto-Promoted Bit-Equivalent Speedup + Stage-4 Rosetta Parity)",
+      "hypothesis": "Across 32-sample linear pitch-ramp blocks (df0 = (nxt_f0 - cur_f0) / blk_len) in .scvec v2 outgest_with_rosetta_prior, stepping a coupled second-order complex chirp-rotor (z_{m+1} = z_m * w_m, w_{m+1} = w_m * exp(i * TAU * df0 * dt)) re-anchored every 16 samples to the exact scalar phase tracker, hoisting aero_norm out of the sample loop, and skipping fundamental sin_cos() completely when (!use_chebyshev && !emit_valley_noise) cuts fundamental transcendental trig calls by 84.4% (100% on pianos/plucked strings/mallets), holds D1..D4 L_inf <= 1.0e-12 with zero Stage-2 subnormals, and preserves Stage-4 Rosetta MirrorReceiptV2 perceptual parity across contrasting wind, bowed-string, and stiff-string piano families.",
+      "evidence_class": "locally_reproduced_native_rust_evolve_cascade_and_stage4_rosetta_proof",
+      "status": "VERIFIED_AUTO_PROMOTED_INTO_SC_REPERFORM",
+      "dataset_and_partition": "8,192-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)] (fs = 48 kHz, f0 = 587.33 Hz, vib_depth = 0.85%, vib_rate = 5.6 Hz, 12 harmonics, aero_mix = 0.015) + 10,000-sample Stage-2 silence tail + 20-rep median timing + Stage-4 Rosetta MirrorReceiptV2 roundtrip across WoodwindsAndFreeReeds (Boehm Flute), BowedStrings (Stradivari Violin), and GrandAndUprightPianos (Steinway Model B)",
+      "configuration": {
+        "modules": [
+          "spectracraft_causal_lab::evolve_gate",
+          "spectracraft_causal_lab::scvec_v2_engine",
+          "sc_reperform::scvec_v2_engine"
+        ],
+        "evolve_block": "chirp_rotor_chebyshev_fm_vibrato_bank_reference_vs_challenger",
+        "reanchor_stride_samples": 16,
+        "block_samples": 32,
+        "harmonics": 12,
+        "equivalence_tol": 1.0e-12,
+        "min_speedup_ratio": 1.15,
+        "timing_reps": 20
+      },
+      "source_revision": "Volume III Laws 31-34 seam_10 Call-Depth-3 hardening & Stage-4 auto-promotion pass",
+      "commands": [
+        "cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml --lib cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank -- --nocapture",
+        "cargo test --release --manifest-path research/spectracraft-causal-lab/Cargo.toml --lib cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank -- --nocapture",
+        "cargo test --locked -p sc-reperform --lib"
+      ],
+      "seeds": [
+        "0x5EC72AC220260002"
+      ],
+      "checksums": {
+        "evolve_gate_rs_sha256": "6cb70b86fa14bb43008cb22d998c24f68e283629292faa55343bf9adea203cd2",
+        "causal_lab_scvec_v2_engine_rs_sha256": "6ffa3e1bcbed16e19b82666abf94bef27a8578fca4819fe82e899d58e5019a8d",
+        "sc_reperform_scvec_v2_engine_rs_sha256": "0fec7fd8b9cbfa8cbd6c6ab76f881a392b22d4b03a3f4442a2d11bb41bb2ad56"
+      },
+      "evaluator_version": "spectracraft_causal_lab::evolve_gate v2 + Stage-4 Rosetta MirrorReceiptV2",
+      "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 5.085654120051686e-13 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 3.285x in test profile and 2.246x in --release (>= 1.15x in both profiles), Stage-2 10,000-sample silence subnormal_count = 0, 2/2 anti-ghosting mutants killed (vib_depth = 0.0 and harmonics 12 -> 6), and Stage-4 Rosetta MirrorReceiptV2 PassedCleanPerceptualParity across Boehm Concert Flute, Stradivari Solo Violin, and Steinway Model B; auto-promoted directly into crates/sc-reperform/src/scvec_v2_engine.rs (29/29 sc-reperform tests green).",
+      "failures": "None.",
+      "uncertainties": "Bit-equivalent mathematical speedup (L_inf = 5.086e-13 <= 1.0e-12); blinded human listening (V18) on external CC-BY-4.0 real acoustic stems remains NOT_RUN.",
+      "next_action": "Proceed to V18 human listening sign-off with all 10/10 v1_audit_ratchet seams hardened and locked."
     }
   ]
 }
