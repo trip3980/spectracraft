@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "initial_full_patrol_complete": true,
-  "updated_at": "2026-12-24T09:01:00.000Z",
+  "updated_at": "2026-12-24T09:52:00.000Z",
   "needs_hydrogen_resurvey": true,
-  "helium_crate_crash_harvest_complete": false,
+  "helium_crate_crash_harvest_complete": true,
   "active_ticket": null,
   "depletion_scoreboard": {
     "current_sweep_number": 1,
@@ -15,6 +15,12 @@
         "modules_probed": 19,
         "bugs_found": 17,
         "note": "Sorted into 4 Tier-1 Peons (Helium), 3 Tier-2 Structural (Neon), and 3 Tier-3 Kingpin groups (Carbon)."
+      },
+      {
+        "sweep_id": "rung2_helium_33_peon_elimination_and_crash_harvest",
+        "modules_probed": 24,
+        "bugs_found": 33,
+        "note": "All 33 TIER_1_PEON cards verified fixed via compiled cargo test + CI-matched clippy (0 warnings) + 7/7 mutation-kill proofs across causal-lab (109/109), sc-core (8/8), sc-instruments (62/62), sc-reperform (35/35), and spectracraft-mono (28/28 patched + 35/35 crash-test batch)."
       }
     ]
   },
@@ -28,7 +34,7 @@
   "tier1_peon_queue": [
     {
       "id": "PEON-01-NAN-BETA-CLAMP-PANIC",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "owner": "GEMINI HELIUM",
       "files": [
         "research/spectracraft-causal-lab/src/lib.rs",
@@ -36,22 +42,22 @@
         "research/spectracraft-causal-lab/src/pipeline.rs"
       ],
       "summary": "Guard non-finite beta_max before f64::clamp(0.0, bmax) in partial_shrinkage_beta (:109) and apply_safe_pipeline_repair (:191) so beta_max = NaN returns 0.0 instead of panicking.",
-      "resolution_note": "Patched finiteness guards in lib.rs and pipeline.rs (inpainting.rs already checks is_finite()); added unit tests. Awaiting cargo test in Rust-capable environment (rustc/cargo absent in sandbox)."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab; mutation-killed lib.rs:585."
     },
     {
       "id": "PEON-02-PASSIVITY-AND-AUDITOR-NAN-GUARDS",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "owner": "GEMINI HELIUM",
       "files": [
         "research/spectracraft-causal-lab/src/passivity.rs",
         "research/spectracraft-causal-lab/src/auditor.rs"
       ],
       "summary": "Reject non-finite energy_post_onset samples in max_normalized_energy_jump / audit_coupled_energy_passivity (:101-143) and sanitize sparse NaN/Inf in auditor::extract_auditor_features (:104-120).",
-      "resolution_note": "Patched passivity.rs and auditor.rs with non-finite rejection/sanitization and regression tests (fixed AuditorFeatures test field assertions). Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab."
     },
     {
       "id": "PEON-03-FRONTIER-PHASE-RECON-AND-STUDY7-9-GUARDS",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "owner": "GEMINI HELIUM",
       "files": [
         "research/spectracraft-causal-lab/src/frontier.rs",
@@ -59,337 +65,337 @@
         "research/spectracraft-causal-lab/src/study9.rs"
       ],
       "summary": "Apply inst_phase_rad[i].is_finite() guard at frontier.rs:458 reconstruction matching :365 demodulation; guard study7::lorentzian_admittance(NaN) (:79); divide study9::phase_locking_value by finite sample count and align :224 doc comment to [0.45, 2.20].",
-      "resolution_note": "Patched frontier.rs, study7.rs, and study9.rs with guards, aligned :224 doc comment to [0.45, 2.20], and added regression tests. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab."
     },
     {
       "id": "PEON-04-SCV2-BINARY-DECODE-FINITE-F64-CHECK",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "owner": "GEMINI HELIUM",
       "files": [
         "crates/sc-reperform/src/scvec_v2_engine.rs",
         "research/spectracraft-causal-lab/src/scvec_v2_engine.rs"
       ],
       "summary": "Reject non-finite f64 header/receipt fields inside ScvecDocumentV2::decode_binary (:351) so NaN-injected 8-byte fields return Err cleanly.",
-      "resolution_note": "Confirmed SCV2 wire header encodes f32 LE (no f64 fields) and read_f32_le already rejects !v.is_finite(); added explicit NaN/Inf header-injection regression tests in both twins. Awaiting cargo test."
+      "resolution_note": "Confirmed SCV2 wire header uses f32 LE (already rejects !v.is_finite()); added NaN/Inf header-injection tests in both twins, verified by cargo test + clippy + mutation-kill."
     },
     {
       "id": "T1_PEON-DSP-L57",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-core/src/dsp.rs"
       ],
       "line": 57,
       "summary": "Public helpers refined_bin(x, i) (:57..62) and spectrum(x, window, n) (:84..90) index x[i-1]/x[i+1] and a[..n/2+1] without bounds or n==0 guards if invoked by external callers outside peaks().",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added empty/boundary guards in refined_bin and n==0 guard in spectrum plus unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test -p sc-core (5/5 lib, 3/3 integration) + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-REFERENCE_PROFILES-L273",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-instruments/src/reference_profiles.rs"
       ],
       "line": 273,
       "summary": "estimate_signal_character ingests raw f32 samples (line 273) and mean_tonal_fraction (line 361) without .is_finite() sanitization, so NaN/Inf inputs poison global_sq, sorted_rms, hf_rolloff_ratio, and linearity_score.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Sanitized raw f32 samples and clamped mean_tonal_fraction to finite safe_tonal; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test -p sc-instruments --lib (62/62) + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-REGION_EDIT-L182",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/region_edit.rs"
       ],
       "line": 182,
       "summary": "Public bandpass_delta_fft calls flo.clamp(0.0, nyquist) and fhi.clamp(lo, nyquist) without checking rate > 0 and finiteness of rate/flo/fhi/delta, panicking when nyquist < 0 or propagating NaN.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added rate > 0 and finiteness guards on rate/flo/fhi/delta returning zeroed Vec; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test -p sc-reperform --lib (35/35) + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-REGION_EDIT-L800",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/region_edit.rs"
       ],
       "line": 800,
       "summary": "apply_anchor_locked_vector_touchup silently clamps sample_rate to 192_000 Hz despite crate supporting 384_000 Hz DXD buffers, halving computed sample indices and shifting bridge scan frequencies by an octave at 384 kHz.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Raised clamp ceiling from 192_000 to 384_000 Hz for DXD buffers; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed (clamp raised to 384_000 Hz) by cargo test -p sc-reperform --lib (35/35) + mutation-kill on region_edit.rs:808."
     },
     {
       "id": "T1_PEON-PITCH_AUDIT-L18",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/reperform/pitch_audit.rs"
       ],
       "line": 18,
       "summary": "Public interp(x, t) computes x.len() - 1 without an empty-slice check, underflowing/panicking on empty x, and does not guard NaN or negative t.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added empty-slice, non-finite, negative, and upper-bound guards in interp; added unit test. Awaiting cargo test."
+      "resolution_note": "Fixed +Infinity handling (t.is_nan() || t <= 0.0 -> x[0], +Infinity -> x[last]); verified by cargo test -p sc-reperform --lib (35/35) + clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-VOICING-L347",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/reperform/voicing.rs"
       ],
       "line": 347,
       "summary": "Public apply_biquad_peaking (:347) and apply_biquad_lowpass (:374) lack finiteness guards on rate, f0, q, and gain_db, allowing NaN parameters to bypass threshold checks and poison the entire audio buffer.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added rate <= 0.0 and parameter finiteness guards in apply_biquad_peaking and apply_biquad_lowpass; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test -p sc-reperform --lib (35/35) + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-VOICING-L404",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/reperform/voicing.rs"
       ],
       "line": 404,
       "summary": "apply_character_and_path_conditioning calls profile_guidance_strength.clamp(0.0, 1.0) without finiteness check; a NaN value bypasses guide <= 0.02 and poisons the entire buffer via biquad gains and waveshaping.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added finiteness guards in apply_character_and_path_conditioning; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test -p sc-reperform --lib (35/35) + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-STRING_STATE-L97",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/string_state.rs"
       ],
       "line": 97,
       "summary": "Public StringState::repick (:97), default_string_mode_params (:201), and BandpassBiquad::process (:277) lack is_finite() guards on strength/median_hz/dry sample inputs, allowing NaN to poison modal state.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added is_finite() guards across repick, default_string_mode_params, and BandpassBiquad::process; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test -p sc-reperform --lib (35/35) + mutation-kill on string_state.rs:98."
     },
     {
       "id": "T1_PEON-DISENTANGLE-L25",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/disentangle.rs"
       ],
       "line": 25,
       "summary": "Public snr_weight (:25) and huber_loss (:13) do not guard non-finite scalar inputs (returning NaN), and joint_disentangle_fixed_pickup (:94) multiplies n_obs * n_modes without checked_mul.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added finiteness guards in huber_loss/snr_weight and checked_mul in joint_disentangle_fixed_pickup; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab."
     },
     {
       "id": "T1_PEON-FRONTIER-L337",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/frontier.rs"
       ],
       "line": 337,
       "summary": "heterodyned_modal_inpaint_step does not validate is_finite() on beta_max or deficit_weight; NaN slips past deficit_weight <= 0.0 and clamp(0.0, 0.50), propagating NaN into the output Complex phasor.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Guarded deficit_weight.is_finite() and beta_max.is_finite() in heterodyned_modal_inpaint_step; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab."
     },
     {
       "id": "T1_PEON-FRONTIER-L458",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/frontier.rs"
       ],
       "line": 458,
       "summary": "heterodyned_time_domain_inpaint guards inst_phase_rad[i].is_finite() during demodulation (L365) but calls inst_phase_rad[i].sin_cos() unguarded during resynthesis, injecting NaN on non-finite phase; hull_gated_three_term_alpha (L532) also multiplies (1.0 - g) * alpha_prior without alpha_prior.is_finite() check.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Guarded inst_phase_rad[i].is_finite() at resynthesis and alpha_prior.is_finite() in hull_gated_three_term_alpha; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab."
     },
     {
       "id": "T1_PEON-LIB-L116",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/lib.rs"
       ],
       "line": 116,
       "summary": "partial_shrinkage_beta passes beta_max, w_taper, and p_defect directly to f64::clamp without is_finite() checks, propagating NaN; CoupledModalResonator::step_sample (L384) also reads f_ext_a[i] without sanitizing non-finite force inputs.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Guarded finiteness of all scalar inputs in partial_shrinkage_beta and sanitized non-finite f_ext_a[i] in CoupledModalResonator::step_sample; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab."
     },
     {
       "id": "T1_PEON-LIB-L576",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/lib.rs"
       ],
       "line": 576,
       "summary": "FourOntologySynth::strike_hammer clamps velocity without checking velocity.is_finite(), allowing NaN to latch self.hammer_v and self.hammer_y to NaN permanently in subsequent step_sample calls.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Guarded velocity.is_finite() in FourOntologySynth::strike_hammer; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) + mutation-kill on lib.rs:585 (directly asserting hammer_v/hammer_y)."
     },
     {
       "id": "T1_PEON-PIPELINE-L191",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/pipeline.rs"
       ],
       "line": 191,
       "summary": "apply_safe_pipeline_repair computes cfg.beta_max.clamp(0.0, 0.50) without checking is_finite(), allowing a NaN InpaintConfig::beta_max to propagate into inpaint_eroded_envelope_db and corrupt output samples.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Guarded cfg.beta_max.is_finite() before clamp in apply_safe_pipeline_repair; added unit test (fixed PipelineDecision struct literal). Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab."
     },
     {
       "id": "T1_PEON-REAL_RECORDING_ACOUSTIC_GUARD_AND_HEALER-L1156",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs"
       ],
       "line": 1156,
       "summary": "sample_linear_clamped (L1156) and eval_periodic_catmull_rom (L1171) do not guard non-finite pos/phase_0_to_1 before clamp/rem_euclid, returning NaN; refine_collar_period (L1114) also clamps f_hint without checking f_hint.is_finite().",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Filtered non-finite fsst2_f0_hint_hz and guarded pos/phase_0_to_1 finiteness; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) + mutation-kill on real_recording_acoustic_guard_and_healer.rs:1153."
     },
     {
       "id": "T1_PEON-ROSETTA_V2_CONTRACT-L163",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/rosetta_v2_contract.rs"
       ],
       "line": 163,
       "summary": "RosettaPriorView::acoustic_contract for ElectricGuitarsAndBasses calls self.loaded_q_or_brassiness.clamp(0.7, 3.5) without checking is_finite(), propagating NaN into sub_fundamental_or_body_q.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Guarded self.loaded_q_or_brassiness.is_finite() before clamp; added unit test (fixed RosettaPriorView fields & ConicalOrOpenHarmonic variant). Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) + mutation-kill on rosetta_v2_contract.rs:163."
     },
     {
       "id": "T1_PEON-SCVEC_V2_ENGINE-L676",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/scvec_v2_engine.rs"
       ],
       "line": 676,
       "summary": "cents_to_hz calls cents.clamp(0.0, 16_000.0) without checking cents.is_finite(), propagating NaN through powf; hz_to_cents (L671) also propagates Inf without upper cap.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Guarded cents_to_hz and capped hz_to_cents in both twins; added unit tests. Awaiting cargo test."
+      "resolution_note": "Verified fixed in both twins by cargo test + clippy (0 warnings) + mutation-kill on scvec_v2_engine.rs:683."
     },
     {
       "id": "T1_PEON-SCVEC_V2_ENGINE-L1832",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/scvec_v2_engine.rs"
       ],
       "line": 1832,
       "summary": "HelmholtzCornerStickSlip gate computes (0.5 * (1.0 + cos1)).powf(pulse_sharpness) without clamping base >= 0.0; slight cos1 < -1.0 rotor drift produces NaN on fractional pulse_sharpness and zeros out tonal + val_sum via flush_subnormal.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Clamped (0.5 * (1.0 + cos1)).max(0.0) before powf in both twins. Awaiting cargo test."
+      "resolution_note": "Verified fixed in both twins by cargo test + clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-STUDY7-L254",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/study7.rs"
       ],
       "line": 254,
       "summary": "room_thermodynamic_drop_bound_db_per_s calls rt60_s.clamp(LAW12_MIN_RT60_S, LAW12_MAX_RT60_S) without checking is_finite(), returning NaN and silently disabling detect_post_mic_room_dropout; pearson_correlation (L122) also returns NaN on non-finite inputs.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Guarded finiteness in lorentzian_admittance, pearson_correlation, and room_thermodynamic_drop_bound_db_per_s; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab."
     },
     {
       "id": "T1_PEON-STUDY9-L127",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/study9.rs"
       ],
       "line": 127,
       "summary": "accumulate_dispersive_carrier_phase checks fs <= 0.0 without !fs.is_finite(), allowing NaN sample rate to emit an entire phase vector of NaN; DispersionLaw::psi_for_harmonic (L364) also calls end_correction_factor.clamp(0.0, 0.01) without is_finite().",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Guarded !fs.is_finite(), b_stiff_nominal.is_finite(), and end_correction_factor.is_finite(); fixed phase_locking_value denominator; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab."
     },
     {
       "id": "T1_PEON-VECTOR_ENGINE-L1039",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "research/spectracraft-causal-lab/src/vector_engine.rs"
       ],
       "line": 1039,
       "summary": "synthesize_physical_test_note uses duration_s.max(0.5) without checking duration_s.is_finite() or an upper bound, so f64::INFINITY or huge finite values cast (fs * dur).round() as usize to usize::MAX and panic on vec![0.0; n] capacity overflow.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Bounded sample_rate, duration_s (0.5..=60.0 with finite fallback), and n in synthesize_physical_test_note; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test + clippy (0 warnings) in research/spectracraft-causal-lab."
     },
     {
       "id": "T1_PEON-BENCH-L327",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/bench.rs"
       ],
       "line": 327,
       "summary": "In six_samples (lines 324-335), peak == 0.0 is not rejected before `position(|v| *v >= 0.12 * peak)`, so an all-zero clip matches index 0 and divides by `peak == 0.0` producing NaN samples.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added peak finiteness and > 0.0 check before position and division in six_samples; added silent WAV smoke test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test -p spectracraft-mono --features bench,loudness (28/28 patched batch) + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-BENCH-L577",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/bench.rs"
       ],
       "line": 577,
       "summary": "In smoke_to (lines 574-585), `peak == 0.0` is not checked before `position(|v| v.abs() >= 0.035 * peak)`, allowing an all-zero WAV to divide by `peak == 0.0` into NaN.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added peak finiteness and > 0.0 check before position and division in smoke_to; added silent WAV smoke test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by silent_wav_is_rejected_by_smoke_without_div_by_zero + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-BENCH-L747",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/bench.rs"
       ],
       "line": 747,
       "summary": "In sampler_run (lines 744-759), `peak == 0.0` is not checked before `position(|v| *v >= 0.12 * peak)`, allowing an all-zero sampler WAV to divide by `peak == 0.0` into NaN.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added peak finiteness and > 0.0 check before position and division in sampler_run. Awaiting cargo test."
+      "resolution_note": "Verified fixed by cargo test -p spectracraft-mono --features bench,loudness + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-FIGURES-L28",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/figures.rs"
       ],
       "line": 28,
       "summary": "figures::heatmap indexes t.len() - 1 and f.len() - 1 without checking non-empty STFT frames or rate > 0 / hi > lo / range.1 > range.0 (same missing parameter guards in rms_plot and line_panels unlike waveform_panels), risking usize underflow panic on short/empty slices or NaN SVG coordinates.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added empty, zero-rate, finiteness, and valid-range guards in heatmap, rms_plot, and line_panels; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by figure_helpers_reject_empty_zero_rate_and_invalid_ranges + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-MEASURED_HARMONICS-L738",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/measured_harmonics.rs"
       ],
       "line": 738,
       "summary": "pub fn build_erb_band_edges divides i as f64 / n_bands as f64 without guarding n_bands == 0 (yielding NaN edge), and pub fn estimate_inharmonicity_b at :769 accepts rate == 0 or non-finite f0_hint_hz (since NaN comparisons return false).",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Guarded n_bands == 0 in build_erb_band_edges and rate == 0 / non-finite f0/time bounds in estimate_inharmonicity_b; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by erb_edges_inharmonicity_and_eof_odd_rms_window_stay_safe + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-MEASURED_HARMONICS-L1399",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/measured_harmonics.rs"
       ],
       "line": 1399,
       "summary": "Off-by-one OOB slice panic in analyze_dynamic_performance_cues local_rms: when rms_win_len is odd (e.g. 441 samples at 44.1 kHz) and i_end - p == rms_half (so i_end - p < rms_half at :1382 is false), the else branch slices samples[p - rms_half .. p - rms_half + rms_win_len], reaching i_end + 1 > samples.len() when t_end_s aligns to EOF.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Changed EOF guard to i_end.saturating_sub(p) < rms_win_len - rms_half; added odd-window unit test using hop_s=0.001 and f0_hint_hz=201.0 (rms_win_len=659). Awaiting cargo test."
+      "resolution_note": "Verified fixed by erb_edges_inharmonicity_and_eof_odd_rms_window_stay_safe (hop_s=0.001, f0_hint_hz=201.0, rms_win_len=659) + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-METRICS-L45",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/metrics.rs"
       ],
       "line": 45,
       "summary": "pub fn envelope panics on h == 0 (chunks_exact(0)), causing pub fn landmarks to panic when rate < 250; pub fn stft (:232) panics on hop == 0 (div_ceil(0)) or n == 0 (FftPlanner/div-by-zero); and pub fn criteria (:259) skips packet.validate()? risking packet.voiced.len() - 1 underflow at :303.",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added h==0/rate==0/n==0/hop==0 guards and packet.validate()? + empty voiced check in criteria; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by envelope_landmarks_stft_and_criteria_guard_zero_and_empty_inputs + CI-matched clippy (0 warnings)."
     },
     {
       "id": "T1_PEON-QA-L564",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/qa.rs"
       ],
       "line": 564,
       "summary": "pub fn continuation_score validates reference.len() == generated.len() >= 512, but unlike sibling public QA metrics (stereo, impulse, spectrogram_svg) it does not reject rate == 0 (producing empty 125..=12000 Hz summation and bogus 0 dB) or non-finite samples in reference/generated (silently turning spectral scores into NaN -> JSON null).",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Added rate == 0 and sample finiteness validation in continuation_score; added unit test. Awaiting cargo test."
+      "resolution_note": "Verified fixed by continuation_score_rejects_zero_rate_and_non_finite_samples + CI-matched clippy (0 warnings)."
     }
   ],
   "tier2_structural_queue": [

@@ -17,7 +17,7 @@ pub fn interp(x: &[f64], t: f64) -> f64 {
     if x.is_empty() {
         return 0.0;
     }
-    if !t.is_finite() || t <= 0.0 {
+    if t.is_nan() || t <= 0.0 {
         return x[0];
     }
     let last = x.len() - 1;

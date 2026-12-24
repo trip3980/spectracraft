@@ -135,15 +135,18 @@
         "crates/sc-reperform/src/vector_bezier.rs"
       ],
       "verified_sha256_map": {
-        "crates/sc-reperform/src/region_edit.rs": "1a6a5234bde8466770d5417138a1e5459a5c4563b258dd3fb7f44f00edeadca8",
-        "crates/sc-reperform/src/string_state.rs": "b8c7df33d2358ed18836d5b88b522e19d4cdbb99a021f587d5c49dd4108ab165",
+        "crates/sc-reperform/src/region_edit.rs": "ee0ba2385d2d0cbafe0c98ffccbcae709aad826fbbec74f4522ff453b42fcf5b",
+        "crates/sc-reperform/src/string_state.rs": "32edb45f183ba324571f64a49416776e365355df4d6a6ec3d9151837f4834591",
         "crates/sc-reperform/src/vector_bezier.rs": "9a8b08813a772f5663cca7c834838fb853ecd3332d4eed3f7e9f8f371c1bfb9e"
       },
       "proof_test_symbols": [
         "region_edit::tests::anchor_locked_touchup_rejects_short_or_non_finite_and_clamps_high_marquee_at_8khz",
+        "region_edit::tests::anchor_locked_touchup_respects_384khz_dxd_sample_rate",
         "string_state::tests::non_positive_tiny_and_nan_sample_rates_never_panic_or_emit_nan",
+        "string_state::tests::repick_default_params_and_body_biquad_guard_non_finite_inputs",
         "vector_bezier::tests::eval_at_inverts_non_uniform_bezier_handle_x_coordinates_accurately"
       ],
+      "mutation_kill_verified": "region_edit.rs:808 384_000 -> 192_000 killed by anchor_locked_touchup_respects_384khz_dxd_sample_rate; string_state.rs:98 !strength.is_finite() bypass killed by repick_default_params_and_body_biquad_guard_non_finite_inputs",
       "passes": true
     },
     "seam_03_session_dst_undo_scproj": {
@@ -297,11 +300,11 @@
         "crates/sc-reperform/src/lib.rs": "85265e1270a27b4907a2a910eb1e9c4368b0106d412dd019d8c7d33006f33fd8",
         "crates/sc-reperform/src/rosetta_v2_contract.rs": "63ca035c677dfe641b191cb98b4be584a43edfac5245b4d472d6ca6a18467a24",
         "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "6d9179f7efc4b6ec09d9d6ba8110a8e769389c2425ade3e586c0185fc6e7026c",
-        "crates/sc-reperform/src/scvec_v2_engine.rs": "0fec7fd8b9cbfa8cbd6c6ab76f881a392b22d4b03a3f4442a2d11bb41bb2ad56",
-        "research/spectracraft-causal-lab/src/lib.rs": "983194d056ec1ef1e047de3e00e85dc0a704a3b12a896dbdecd916b86d3535b7",
-        "research/spectracraft-causal-lab/src/rosetta_v2_contract.rs": "63ca035c677dfe641b191cb98b4be584a43edfac5245b4d472d6ca6a18467a24",
-        "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "926156158e2328e99cd4307b0ffdc96e70c918512c34698594827fd0ac63e832",
-        "research/spectracraft-causal-lab/src/scvec_v2_engine.rs": "6ffa3e1bcbed16e19b82666abf94bef27a8578fca4819fe82e899d58e5019a8d",
+        "crates/sc-reperform/src/scvec_v2_engine.rs": "facbf93d4cedb58e73e1cc470e46dcb9cd2104cd84fc9415d98e707b547fd020",
+        "research/spectracraft-causal-lab/src/lib.rs": "8f5efcfda06a7cd9d25daff17b86c3e98527c4061fb44d6c73261edab1a6c0be",
+        "research/spectracraft-causal-lab/src/rosetta_v2_contract.rs": "228dc3623b9983ae73c7429261446e9c740e75d51b97a2c8eceaa6e3c96fb10f",
+        "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "7b79010369af66b44a1cf64bef7ac8478aef5d6e04a3a019a1c6efba43b60022",
+        "research/spectracraft-causal-lab/src/scvec_v2_engine.rs": "2f2a12faa32d82c5992971484498c12bb31de8d148af0a1cd76f9177c78902b0",
         "research/spectracraft-causal-lab/src/evolve_gate.rs": "6cb70b86fa14bb43008cb22d998c24f68e283629292faa55343bf9adea203cd2"
       },
       "proof_test_symbols": [
@@ -311,13 +314,17 @@
         "real_recording_acoustic_guard_and_healer::tests::fsst2_cancels_am_fm_decay_bias_and_wasserstein_healer_passes_strict_seam_audit",
         "real_recording_acoustic_guard_and_healer::tests::evolve_stage4_acoustic_gate_blocks_fast_but_surf_corrupted_challenger",
         "real_recording_acoustic_guard_and_healer::tests::seam10_guard_coupler_and_healer_handle_micro_gaps_nan_poison_and_subnormal_inputs",
+        "real_recording_acoustic_guard_and_healer::tests::interpolation_helpers_guard_non_finite_positions_and_phases",
         "scvec_v2_engine::tests::rosetta_branches_chebyshev_for_flute_and_fletcher_rotors_for_steinway",
         "scvec_v2_engine::tests::scvec_v2_roundtrips_binary_and_auditor_rejects_ocean_surf_and_tail_squeal",
         "scvec_v2_engine::tests::steinway_fletcher_dispersive_free_decay_passes_and_emits_zero_valley_surf",
         "scvec_v2_engine::tests::seam10_scvec_v2_rejects_oom_headers_nan_receipts_and_handles_micro_buffers_8k_to_384k",
+        "scvec_v2_engine::tests::decode_binary_rejects_nan_header_and_cents_helpers_stay_finite",
+        "rosetta_v2_contract::tests::electric_guitar_contract_guards_non_finite_loaded_q",
+        "tests::partial_shrinkage_hammer_and_resonator_guard_non_finite_inputs",
         "evolve_gate::tests::cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank"
       ],
-      "mutation_kill_verified": "ocean_surf_valley_gate killed by scvec_v2_roundtrips_binary_and_auditor_rejects_ocean_surf_and_tail_squeal; fletcher_dispersion_branch killed by rosetta_branches_chebyshev_for_flute_and_fletcher_rotors_for_steinway; micro_gap_exterior_preservation (gap_len == 1 & .min(gap_len / 2) bypass) killed by seam10_guard_coupler_and_healer_handle_micro_gaps_nan_poison_and_subnormal_inputs; scv2_oom_duration_cap (MAX_SCVEC_DURATION_TICKS bypass) killed by seam10_scvec_v2_rejects_oom_headers_nan_receipts_and_handles_micro_buffers_8k_to_384k; chirp_rotor_fm_vibrato_and_harmonic_order (vib_depth = 0.0 & harmonics 12 -> 6) killed by cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank",
+      "mutation_kill_verified": "ocean_surf_valley_gate killed by scvec_v2_roundtrips_binary_and_auditor_rejects_ocean_surf_and_tail_squeal; fletcher_dispersion_branch killed by rosetta_branches_chebyshev_for_flute_and_fletcher_rotors_for_steinway; micro_gap_exterior_preservation (gap_len == 1 & .min(gap_len / 2) bypass) killed by seam10_guard_coupler_and_healer_handle_micro_gaps_nan_poison_and_subnormal_inputs; scv2_oom_duration_cap (MAX_SCVEC_DURATION_TICKS bypass) killed by seam10_scvec_v2_rejects_oom_headers_nan_receipts_and_handles_micro_buffers_8k_to_384k; chirp_rotor_fm_vibrato_and_harmonic_order (vib_depth = 0.0 & harmonics 12 -> 6) killed by cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank; scvec_v2_engine.rs:683 !cents.is_finite() bypass (both twins) killed by decode_binary_rejects_nan_header_and_cents_helpers_stay_finite; lib.rs:585 velocity.is_finite() bypass killed by partial_shrinkage_hammer_and_resonator_guard_non_finite_inputs; rosetta_v2_contract.rs:163 loaded_q_or_brassiness.is_finite() bypass killed by electric_guitar_contract_guards_non_finite_loaded_q; real_recording_acoustic_guard_and_healer.rs:1153 !pos.is_finite() bypass killed by interpolation_helpers_guard_non_finite_positions_and_phases",
       "passes": true
     }
   },

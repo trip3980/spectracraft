@@ -755,8 +755,10 @@ mod tests {
             Err(e) => panic!("synth init failed: {e}"),
         };
         s.strike_hammer(f64::NAN);
+        assert!(s.hammer_v.is_finite() && s.hammer_v == 0.0);
         let (dry, shaped) = s.step_sample(0.8, 0.5, 0.45);
         assert!(dry.is_finite() && shaped.is_finite());
+        assert!(s.hammer_v.is_finite() && s.hammer_y.is_finite());
 
         s.strike_hammer(1.5);
         let (dry2, shaped2) = s.step_sample(0.8, 0.5, 0.45);
