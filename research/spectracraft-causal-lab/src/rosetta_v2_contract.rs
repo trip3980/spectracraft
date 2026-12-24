@@ -160,7 +160,11 @@ impl<'a> RosettaPriorView<'a> {
             },
             RosettaFamily::ElectricGuitarsAndBasses => RosettaAcousticContract {
                 excitation: ExcitationRegime::ImpulsiveFreeDecay,
-                sub_fundamental_or_body_q: self.loaded_q_or_brassiness.clamp(0.7, 3.5),
+                sub_fundamental_or_body_q: if self.loaded_q_or_brassiness.is_finite() {
+                    self.loaded_q_or_brassiness.clamp(0.7, 3.5)
+                } else {
+                    1.2
+                },
                 noise_law: NoiseCouplingLaw::SilentSustainOnsetContactOnly,
                 onset_transient_window_ms: 1.8,
                 max_allowed_valley_excess_db: 1.0,
@@ -316,5 +320,27 @@ impl<'a> RosettaPriorView<'a> {
         } else {
             0.11
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn electric_guitar_contract_guards_non_finite_loaded_q() {
+        let prior = RosettaPriorView {
+            id: "test-strat",
+            family: RosettaFamily::ElectricGuitarsAndBasses,
+            dispersion: PhysicalDispersionKind::ConicalOrOpenHarmonic,
+            f0_range_hz: (82.41, 1318.51),
+            overtone_ratios: &[1.0, 2.0, 3.0],
+            characteristic_cutoff_or_peak_hz: 3_200.0,
+            loaded_q_or_brassiness: f64::NAN,
+            decay_fast_slow_db_per_s: (4.0, 1.2),
+        };
+        let contract = prior.acoustic_contract();
+        assert!(contract.sub_fundamental_or_body_q.is_finite());
+        assert!((0.7..=3.5).contains(&contract.sub_fundamental_or_body_q));
     }
 }

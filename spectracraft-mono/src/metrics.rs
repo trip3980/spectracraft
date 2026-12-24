@@ -43,6 +43,9 @@ pub fn welch(x: &[f32], rate: u32, segment: usize) -> Result<(Vec<f64>, Vec<f64>
     ))
 }
 pub fn envelope(x: &[f32], h: usize) -> Vec<f64> {
+    if h == 0 {
+        return Vec::new();
+    }
     x.chunks_exact(h)
         .map(|w| (w.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / h as f64).sqrt())
         .collect()
@@ -179,10 +182,26 @@ mod tests {
             .failed
             .contains(&"peak_share_db".into()));
     }
+
+    #[test]
+    fn envelope_landmarks_stft_and_criteria_guard_zero_and_empty_inputs() {
+        assert!(envelope(&[0.5; 16], 0).is_empty());
+        assert!(landmarks(&[0.5; 16], 0).is_empty());
+        assert!(landmarks(&[0.5; 16], 100).is_empty());
+        let (f, t, z) = stft(&[0.5; 16], 44_100, 0, 128);
+        assert!(f.is_empty() && t.is_empty() && z.is_empty());
+        let (f2, t2, z2) = stft(&[0.5; 16], 44_100, 64, 0);
+        assert!(f2.is_empty() && t2.is_empty() && z2.is_empty());
+        let (f3, t3, z3) = stft(&[0.5; 16], 0, 64, 16);
+        assert!(f3.is_empty() && t3.is_empty() && z3.is_empty());
+    }
 }
 
 pub fn landmarks(x: &[f32], rate: u32) -> std::collections::BTreeMap<String, Option<f64>> {
     let h = (0.002 * rate as f64).round_ties_even() as usize;
+    if rate == 0 || h == 0 {
+        return std::collections::BTreeMap::new();
+    }
     let e = envelope(x, h);
     let mut out = std::collections::BTreeMap::new();
     for (note, (a, b)) in [(0.40, 2.62), (3.23, 5.65)].into_iter().enumerate() {
@@ -230,6 +249,9 @@ pub fn landmarks(x: &[f32], rate: u32) -> std::collections::BTreeMap<String, Opt
     out
 }
 pub fn stft(x: &[f32], rate: u32, n: usize, hop: usize) -> (Vec<f64>, Vec<f64>, Vec<Vec<f64>>) {
+    if n == 0 || hop == 0 || rate == 0 {
+        return (Vec::new(), Vec::new(), Vec::new());
+    }
     let window: Vec<_> = (0..n)
         .map(|i| 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n as f64).cos())
         .collect();
@@ -261,7 +283,8 @@ pub fn criteria(
     y: &[f32],
     packet: &crate::harmonic::Packet,
 ) -> Result<serde_json::Value> {
-    if x.len() != y.len() || x.len() != packet.samples {
+    packet.validate()?;
+    if x.len() != y.len() || x.len() != packet.samples || packet.voiced.is_empty() {
         return Err("Criteria length mismatch".into());
     }
     let rate = packet.rate;

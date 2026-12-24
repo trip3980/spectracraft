@@ -738,6 +738,9 @@ impl Calibrated4BandShaper {
 pub fn build_erb_band_edges(rate: u32, n_bands: usize) -> Vec<f64> {
     let fs = f64::from(rate.max(1));
     let f_lo = 120.0_f64.min(fs * 0.10);
+    if n_bands == 0 {
+        return vec![f_lo];
+    }
     let f_hi = (fs * 0.46).max(f_lo + 100.0);
     let hz_to_erb = |f: f64| 21.4 * (0.00437 * f + 1.0).log10();
     let erb_to_hz = |e: f64| (10.0_f64.powf(e / 21.4) - 1.0) / 0.00437;
@@ -773,6 +776,9 @@ pub fn estimate_inharmonicity_b(
     t_start_s: f64,
     t_end_s: f64,
 ) -> f64 {
+    if rate == 0 || !f0_hint_hz.is_finite() || !t_start_s.is_finite() || !t_end_s.is_finite() {
+        return 0.0;
+    }
     let fs = f64::from(rate);
     let i0 = (t_start_s.max(0.0) * fs).round() as usize;
     let i1 = ((t_end_s.max(0.0) * fs).round() as usize).min(samples.len());
@@ -1379,7 +1385,7 @@ pub fn analyze_dynamic_performance_cues(
                 })
                 .sum();
             (sq / n).sqrt()
-        } else if i_end - p < rms_half {
+        } else if i_end.saturating_sub(p) < rms_win_len - rms_half {
             let r1 = i_end;
             let r0 = p
                 .saturating_sub((i_end - p).max(8))
@@ -2418,5 +2424,36 @@ mod tests {
         let (w1, p1) = select_analysis_window(48_000, f64::INFINITY, 200, &cfg);
         assert!((64..=8192).contains(&w1));
         assert!(p1.is_finite() && p1 > 0.0);
+    }
+
+    #[test]
+    fn erb_edges_inharmonicity_and_eof_odd_rms_window_stay_safe() {
+        let edges0 = build_erb_band_edges(44_100, 0);
+        assert_eq!(edges0.len(), 1);
+        assert!(edges0[0].is_finite());
+
+        let tone = vec![0.1_f32; 8_192];
+        assert_eq!(estimate_inharmonicity_b(&tone, 0, 220.0, 0.0, 0.1), 0.0);
+        assert_eq!(estimate_inharmonicity_b(&tone, 44_100, f64::NAN, 0.0, 0.1), 0.0);
+        assert_eq!(estimate_inharmonicity_b(&tone, 44_100, 220.0, f64::NAN, 0.1), 0.0);
+
+        let rate = 44_100_u32;
+        let sig = make_synth_tone(
+            rate,
+            0.5,
+            0.0,
+            0.5,
+            201.0,
+            &[(1, 1.0, 0.1), (2, 0.5, 0.1)],
+            0.0,
+            0.0,
+        );
+        let cfg = DynamicAnalysisConfig {
+            hop_s: 0.001,
+            ..DynamicAnalysisConfig::default()
+        };
+        let profile = analyze_dynamic_performance_cues(&sig, rate, 201.0, 0.0, 0.5, &cfg)
+            .expect("odd rms_win_len at EOF must not panic");
+        assert!(!profile.frames.is_empty());
     }
 }

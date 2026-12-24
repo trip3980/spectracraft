@@ -124,7 +124,7 @@ pub fn accumulate_dispersive_carrier_phase(
     psi_m: f64,
     fs: f64,
 ) -> Vec<f64> {
-    if f0_track.is_empty() || fs <= 0.0 || harmonic == 0 {
+    if f0_track.is_empty() || !fs.is_finite() || fs <= 0.0 || harmonic == 0 {
         return Vec::new();
     }
     let disp = if psi_m.is_finite() && psi_m > 0.0 {
@@ -199,18 +199,23 @@ pub fn phase_locking_value(phasor_re: &[f64], phasor_im: &[f64]) -> f64 {
     if phasor_re.is_empty() || phasor_re.len() != phasor_im.len() {
         return 0.0;
     }
-    let n = phasor_re.len() as f64;
     let mut sum_re = 0.0;
     let mut sum_im = 0.0;
+    let mut valid_count = 0_usize;
 
     for (&re, &im) in phasor_re.iter().zip(phasor_im.iter()) {
         if re.is_finite() && im.is_finite() {
             sum_re += re;
             sum_im += im;
+            valid_count += 1;
         }
     }
-    let mean_re = sum_re / n;
-    let mean_im = sum_im / n;
+    if valid_count == 0 {
+        return 0.0;
+    }
+    let inv = 1.0 / (valid_count as f64);
+    let mean_re = sum_re * inv;
+    let mean_im = sum_im * inv;
     let mag = (mean_re * mean_re + mean_im * mean_im).sqrt();
     if mag.is_finite() {
         mag.clamp(0.0, 1.0)
@@ -221,7 +226,7 @@ pub fn phase_locking_value(phasor_re: &[f64], phasor_im: &[f64]) -> f64 {
 
 /// Law 21: Extract organic micro-breathing ratio from mid-harmonic anchor and exponential skeleton.
 ///
-/// Clamps ratio strictly to `[0.35, 1.85]` to prevent noise burst inflation.
+/// Clamps ratio strictly to `[0.45, 2.20]` to prevent noise burst inflation.
 pub fn extract_organic_breathing_ratio(anchor_envelope: &[f64], exp_skeleton: &[f64]) -> Vec<f64> {
     if anchor_envelope.is_empty() || anchor_envelope.len() != exp_skeleton.len() {
         return Vec::new();
@@ -355,13 +360,21 @@ impl DispersionLaw {
         let mf = m.max(1) as f64;
         match self {
             Self::StiffString { b_stiff_nominal } => {
-                let b = b_stiff_nominal.max(0.0);
+                let b = if b_stiff_nominal.is_finite() {
+                    b_stiff_nominal.max(0.0)
+                } else {
+                    0.0
+                };
                 ((1.0 + b * mf * mf) / (1.0 + b)).sqrt()
             }
             Self::AcousticBore {
                 end_correction_factor,
             } => {
-                let e = end_correction_factor.clamp(0.0, 0.01);
+                let e = if end_correction_factor.is_finite() {
+                    end_correction_factor.clamp(0.0, 0.01)
+                } else {
+                    0.0
+                };
                 1.0 - e * (mf - 1.0) / (1.0 + 0.25 * mf)
             }
             Self::VocalTractFormantLocked => 1.0,
@@ -626,5 +639,21 @@ mod tests {
         }
         assert!((chorus_suppression_gate(4, 0.5) - 1.0).abs() < 1.0e-12);
         assert!((chorus_suppression_gate(8, 0.5) - 0.125).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn study9_phase_plv_and_dispersion_guard_non_finite_inputs() {
+        assert!(accumulate_dispersive_carrier_phase(&[440.0; 8], 1, 1.0, f64::NAN).is_empty());
+        let plv = phase_locking_value(&[1.0, f64::NAN, 1.0], &[0.0, 0.0, 0.0]);
+        assert!((plv - 1.0).abs() < 1.0e-12);
+        assert_eq!(phase_locking_value(&[f64::NAN], &[f64::NAN]), 0.0);
+        let bore = DispersionLaw::AcousticBore {
+            end_correction_factor: f64::NAN,
+        };
+        assert_eq!(bore.psi_for_harmonic(4), 1.0);
+        let stiff = DispersionLaw::StiffString {
+            b_stiff_nominal: f64::NAN,
+        };
+        assert_eq!(stiff.psi_for_harmonic(4), 1.0);
     }
 }

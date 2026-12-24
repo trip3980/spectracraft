@@ -95,8 +95,14 @@ impl StringState {
 
     /// Additive re-pick: injects stroke excitation into `c` without resetting `c` or `phase`.
     pub fn repick(&mut self, strength: f64, excitation_weights: &[f64; MODE_COUNT]) {
+        if !strength.is_finite() {
+            return;
+        }
         let (sin_p, cos_p) = self.phase.sin_cos();
         for (idx, &weight_k) in excitation_weights.iter().enumerate() {
+            if !weight_k.is_finite() {
+                continue;
+            }
             let amp = strength * weight_k;
             let (re, im) = self.c[idx];
             let mag = re.hypot(im);
@@ -198,7 +204,12 @@ impl StringState {
 pub fn default_string_mode_params(
     median_hz: f64,
 ) -> ([f64; MODE_COUNT], [f64; MODE_COUNT], [f64; MODE_COUNT]) {
-    let fret = (median_hz / 330.0).clamp(1.0, 2.7);
+    let safe_median_hz = if median_hz.is_finite() {
+        median_hz
+    } else {
+        330.0
+    };
+    let fret = (safe_median_hz / 330.0).clamp(1.0, 2.7);
     let pick = (0.175 * fret).clamp(0.16, 0.36);
     let pickup = (0.145 * fret).clamp(0.11, 0.275);
     let mut weights = [0.0_f64; MODE_COUNT];
@@ -275,13 +286,22 @@ impl BandpassBiquad {
 
     #[inline]
     fn process(&mut self, x: f64) -> f64 {
-        let bx = self.b0 * x;
+        let safe_x = if x.is_finite() { x } else { 0.0 };
+        let bx = self.b0 * safe_x;
         let y = bx + self.z1;
         let z1 = -self.a1 * y + self.z2;
         let z2 = -bx - self.a2 * y;
-        self.z1 = if z1.abs() < 1e-30 { 0.0 } else { z1 };
-        self.z2 = if z2.abs() < 1e-30 { 0.0 } else { z2 };
-        if y.abs() < 1e-30 {
+        self.z1 = if !z1.is_finite() || z1.abs() < 1e-30 {
+            0.0
+        } else {
+            z1
+        };
+        self.z2 = if !z2.is_finite() || z2.abs() < 1e-30 {
+            0.0
+        } else {
+            z2
+        };
+        if !y.is_finite() || y.abs() < 1e-30 {
             0.0
         } else {
             y
@@ -562,5 +582,27 @@ mod tests {
             let m_out = mode.advance(220.0, bad_rate, 0.5);
             assert!(m_out.is_finite());
         }
+    }
+
+    #[test]
+    fn repick_default_params_and_body_biquad_guard_non_finite_inputs() {
+        let (weights, decays, pickups) = default_string_mode_params(f64::NAN);
+        assert!(weights.iter().all(|v| v.is_finite()));
+        assert!(decays.iter().all(|v| v.is_finite()));
+        assert!(pickups.iter().all(|v| v.is_finite()));
+
+        let mut state = StringState::new();
+        state.repick(f64::NAN, &weights);
+        assert_eq!(state.modal_energy(), 0.0);
+        let mut bad_weights = weights;
+        bad_weights[0] = f64::INFINITY;
+        state.repick(0.5, &bad_weights);
+        assert!(state.modal_energy().is_finite());
+
+        let mut body = BodyResonator::new(48_000.0, BodyResonanceConfig::default());
+        let out_nan = body.process_sample(f64::NAN);
+        assert!(out_nan.is_nan() || out_nan.is_finite());
+        let out_next = body.process_sample(0.25);
+        assert!(out_next.is_finite(), "biquad state must not latch NaN");
     }
 }

@@ -5,18 +5,21 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 
 ---
 
-## 0. Four-Model Relay Baton Quick-Reference (`node scripts/fleet-relay.mjs status`)
+## 0. Four-Rung Peon-to-Kingpin Graduation Quick-Reference (`node scripts/fleet-relay.mjs status`)
 
-- **Referee & Dispatch Board**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs) · [`docs/FLEET_BATON.json`](./FLEET_BATON.json) (`122/122` `.rs` files mapped).
-- **17 Queued Helium Deep-Bug Cards (Assigned to Gemini Carbon — `6` consolidated cards in `docs/FLEET_BATON.json -> open_carbon_bug_cards`)**:
-  1. `HANDOFF-11-15-NAN-BETA-PANIC` (`P0_PANIC`): `partial_shrinkage_beta` (`lib.rs`, `inpainting.rs`) & `pipeline::apply_safe_pipeline_repair` panic on `beta_max = f64::NAN` via `f64::clamp(0.0, NaN)` (`#11`, `#15`).
-  2. `HANDOFF-12-13-14-17-NAN-LEAKS` (`P0_SOUNDNESS`): poisoned-head false-pass in `audit_coupled_energy_passivity` (`passivity.rs`), sparse `NaN`/`Inf` leak in `extract_auditor_features` (`auditor.rs`), asymmetric `inst_phase_rad` `NaN` leak at `frontier.rs:458`, `lorentzian_admittance(NaN)` (`study7.rs`), and `phase_locking_value` finite denominator (`study9.rs`) (`#12`, `#13`, `#14`, `#17`).
-  3. `HANDOFF-16-LAW8-AR3-6FRAME-DROPOUT` (`P1_DETECTION`): `audit_complex_phasor` (`frontier.rs`) misses sharp 6-frame `-34 dB` digital dropout hole inside 128-frame decaying phasor (`#16`).
-  4. `HANDOFF-01-TO-08-SCVEC-V2-LOW-F0-VALLEY-AND-NAN-DECODE` (`P1_ACOUSTIC_PARITY`): `+2.5..+6.78 dB` low-f0/sub-octave/percussion outgest RMS drift, `96 kHz` valley-PSD scaling excess, percussion mirror false-rejects, and `ScvecDocumentV2::decode_binary` `f64::NAN` acceptance across Track-A & Track-B `scvec_v2_engine.rs` (`#1–#8`).
-  5. `HANDOFF-09-WASSERSTEIN-96KHZ-WINDOW-SCALING` (`P1_ACOUSTIC_PARITY`): scale Wasserstein healer analysis window / collar smoothing at `>= 88.2/96 kHz` and reconcile Track-A/Track-B `real_recording_acoustic_guard_and_healer.rs` parity (`#9`).
-  6. `HANDOFF-10-VECTOR-ENGINE-LOW-F0-GATE6-HUM` (`P2_MAINS_REJECTION`): deepen Gate-6 residual mains-hum rejection below `-90 dBFS` near low-f0 string fundamentals in `research/spectracraft-causal-lab/src/vector_engine.rs` (`#10`).
-- **Live Ratchet Sync (`seam_09`)**: `apps/spectracraft-gpui/src/transport.rs` live SHA-256 = `b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c` vs `STATE.json` `seam_09` `499a56936385700a3d825df35ff2f05cfd7eca7dd3133b36fe9480ecfe97833a` (requires Carbon mutation-kill verification & hash re-seal).
-- **Neon Multi-Wave Structural Plan (`Slice 4: crates/sc-qa`)**: `WAVE-4A-SC-QA-LEAF-CRATE` -> `WAVE-4B-SC-QA-QUALIFICATION-AND-AUDIT` -> `WAVE-4C-SPECTRACRAFT-MONO-FACADE-REEXPORT` in `docs/FLEET_BATON.json -> open_neon_structural_splits`.
+- **Referee & Ticket Board**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs) · [`docs/FLEET_BATON.json`](./FLEET_BATON.json) (`schema_version: 2`, `117` live `.rs` files / `~370` 400-line rooms).
+- **Mandatory Escalation Routing Order**: `Rung 1 Hydrogen (370-room 400-line patrol) -> Rung 2 Helium (kill all Tier-1 peons in code) -> Rung 3 Neon (clear all Tier-2 crate/monolith/GPUI splits) -> Rung 4 Carbon (Kingpin Tier-3 physics & breakthroughs last)`.
+- **Tier-1 Peon Queue (`docs/FLEET_BATON.json -> tier1_peon_queue` — Assigned to Gemini Helium)**:
+  1. `PEON-01-NAN-BETA-CLAMP-PANIC`: Guard non-finite `beta_max` before `f64::clamp(0.0, bmax)` in `lib.rs`, `inpainting.rs`, and `pipeline.rs`.
+  2. `PEON-02-PASSIVITY-AND-AUDITOR-NAN-GUARDS`: Reject non-finite `energy_post_onset` in `passivity.rs` and sanitize sparse `NaN`/`Inf` in `auditor.rs`.
+  3. `PEON-03-FRONTIER-PHASE-RECON-AND-STUDY7-9-GUARDS`: Add finite guard at `frontier.rs:458`, `study7::lorentzian_admittance(NaN)`, and `study9::phase_locking_value` finite denominator + doc bound `[0.45, 2.20]`.
+  4. `PEON-04-SCV2-BINARY-DECODE-FINITE-F64-CHECK`: Reject non-finite `f64` header/receipt fields inside `ScvecDocumentV2::decode_binary` across Track A & Track B.
+- **Tier-2 Structural Queue (`docs/FLEET_BATON.json -> tier2_structural_queue` — Assigned to Gemini Neon)**:
+  - `STRUCT-01-WAVE-4A-SC-QA-LEAVES`, `STRUCT-02-WAVE-4B-4C-SC-QA-COMPLETE-FACADE`, and `STRUCT-03-SEAM09-GPUI-TRANSPORT-AND-TWIN-SYNC` (`apps/spectracraft-gpui/src/transport.rs` live SHA-256 = `b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c` vs `STATE.json` `seam_09` `499a56936385700a3d825df35ff2f05cfd7eca7dd3133b36fe9480ecfe97833a`).
+- **Tier-3 Kingpin Queue (`docs/FLEET_BATON.json -> tier3_kingpin_queue` — Assigned LAST to Gemini Carbon)**:
+  1. `KINGPIN-01-SCVEC-V2-SUBBASS-ENERGY-AND-96K-VALLEY-PHYSICS`: Solve low-`f0` outgest loudness drift, `96 kHz` valley-PSD scaling, and percussion `MirrorReceiptV2` across Track A & Track B `scvec_v2_engine.rs`.
+  2. `KINGPIN-02-WASSERSTEIN-96KHZ-MULTIRES-CHIRP-TRANSPORT`: Scale `RealRecordingWassersteinHealer` STFT window/collar resolution for `>= 88.2/96 kHz` and sync Track A & Track B `real_recording_acoustic_guard_and_healer.rs`.
+  3. `KINGPIN-03-LAW8-6FRAME-DROPOUT-AND-LOW-F0-GATE6-MAINS-COMB`: Tighten Law 8 6-frame `-34 dB` dropout sensitivity (`frontier.rs`) and Gate-6 Faraday mains-comb hum rejection (`vector_engine.rs`).
 
 - **Live Baseline**: `Laws 1–34`, `CATALOG_204` Rosetta v2, `.scvec v2` 16-sample chirp-rotor, `MirrorReceiptV2`
 - **Root Cleanup Status**: Stray 0-byte `./{` deleted; `.gitattributes` (`* text=auto eol=lf`) added; `.github/workflows/desktop-ci.yml:120` aligned with line 46 (`-A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else`).
@@ -164,11 +167,11 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 - **Manifest Impact**: Moving any of these 6 files requires updating their entries in `spectracraft-mono/SOURCE-SHA256.json` (`62` total) and re-exporting via `pub use sc_qa::*` in `spectracraft-mono/src/lib.rs`.
 - **Verified `seam_09` SHA-256 (`Unit 17`)**: `apps/spectracraft-gpui/src/transport.rs` live SHA-256 = `b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c` (full digest recorded; do not modify `STATE.json` in Lane 2).
 
-### Queued Multi-Wave Structural Splits (`docs/FLEET_BATON.json -> open_neon_structural_splits`)
+### Queued Multi-Wave Structural Splits (`docs/FLEET_BATON.json -> tier2_structural_queue`)
 
-- **`WAVE-4A-SC-QA-LEAF-CRATE` (Neon Wave A)**: Create `crates/sc-qa/Cargo.toml` (`MITNC-1.0`, `#![forbid(unsafe_code)]`, depends only on `sc-core`, `sc-instruments`, `sc-reperform`, `serde`, `serde_json`) and port self-contained leaf modules (`research_diagnostics.rs`, `metrics.rs`, `baseline_repeatability.rs`) with unit tests passing `cargo test --locked -p sc-qa --lib`; leave `spectracraft-mono` untouched cleanly until Wave C.
-- **`WAVE-4B-SC-QA-QUALIFICATION-AND-AUDIT` (Neon Wave B)**: Port `qa.rs`, `vector_audit.rs`, and `source_qualification.rs` (via clean trait seams) into `crates/sc-qa/src/` with `0` Clippy `-D warnings` and passing `sc-qa` tests.
-- **`WAVE-4C-SPECTRACRAFT-MONO-FACADE-REEXPORT` (Neon Wave C)**: Switch `spectracraft-mono` QA modules to thin `sc_qa::*` re-exports, refresh `spectracraft-mono/SOURCE-SHA256.json`, verify `node scripts/verify-source-manifest.mjs`, and mark structural cards `"closed"` with `needs_hydrogen_resurvey: true`.
+- **`STRUCT-01-WAVE-4A-SC-QA-LEAVES` (Neon Wave A)**: Create `crates/sc-qa/Cargo.toml` (`MITNC-1.0`, `#![forbid(unsafe_code)]`, depends only on `sc-core`, `sc-instruments`, `sc-reperform`, `serde`, `serde_json`) and port self-contained leaf modules (`research_diagnostics.rs`, `metrics.rs`, `baseline_repeatability.rs`) with unit tests passing `cargo test --locked -p sc-qa --lib`; leave `spectracraft-mono` untouched cleanly until Wave B/C.
+- **`STRUCT-02-WAVE-4B-4C-SC-QA-COMPLETE-FACADE` (Neon Waves B & C)**: Port `qa.rs`, `vector_audit.rs`, and `source_qualification.rs` (via clean trait seams) into `crates/sc-qa/src/` with `0` Clippy `-D warnings`, switch `spectracraft-mono` QA modules to thin `sc_qa::*` re-exports, refresh `spectracraft-mono/SOURCE-SHA256.json`, verify `node scripts/verify-source-manifest.mjs`, and mark structural cards `"closed"` with `needs_hydrogen_resurvey: true`.
+- **`STRUCT-03-SEAM09-GPUI-TRANSPORT-AND-TWIN-SYNC`**: Verify `apps/spectracraft-gpui/src/transport.rs` (`#[cfg(test)]` toggle gate) with unit test check and synchronize `seam_09` SHA-256 entry cleanly.
 
 ---
 
@@ -198,16 +201,16 @@ All 17 entries below are unreferenced by `docs/research/ACOUSTIC_RESEARCH_CHARTE
 
 ---
 
-## 5. Copy-Paste Daily Shift Trigger & Wave Discipline (All Four Models)
+## 5. Copy-Paste Daily Shift Trigger & Wave Discipline (Four-Rung Graduation Ladder)
 
 ```text
-Run `node scripts/fleet-relay.mjs status` first and execute your active model shift strictly inside your assigned lane in `.agents/AGENTS.md` Rule 12 and `docs/FLEET_BATON.json`.
-Keep working wave by wave until `node scripts/fleet-relay.mjs status` advances `active_baton_model` away from your model (or prints `PROJECT ENDPOINT REACHED`), then stop immediately and print the exact `SHIFT COMPLETE — HAND OFF TO ...` banner.
+Run `node scripts/fleet-relay.mjs status` first and execute your active rung strictly inside `.agents/AGENTS.md` Rule 12 and `docs/FLEET_BATON.json`.
+Keep working continuously until your assigned rung clears (`100%`) and `node scripts/fleet-relay.mjs status` advances the baton upward (or prints `PROJECT ENDPOINT REACHED`), then output the exact `SHIFT COMPLETE — HAND OFF TO ...` banner.
 ```
 
 ### Multi-Wave Execution & Persistence Checklist (Warm Multi-Core `CARGO_BUILD_JOBS=$(nproc)`)
 
 1. **Pre-Flight (`< 60 ms`)**: Run `node scripts/fleet-relay.mjs status && node scripts/verify-source-manifest.mjs && node scripts/verify-research-docs.mjs && node scripts/verify-gpui-and-mirror-hygiene.mjs`.
-2. **Focused Anti-Compaction Reads**: Use Section 2 line spans above to inspect targeted `150–300`-line slices rather than dumping `> 3,000`-line monoliths into context, and skip `v1_audit_ratchet` seams whose SHA-256 hashes match and `passes == true`.
+2. **Focused Anti-Compaction Reads**: Use Section 2 line spans above to inspect targeted `<= 400`-line slices rather than dumping `> 3,000`-line monoliths into context, and skip `v1_audit_ratchet` seams whose SHA-256 hashes match and `passes == true`.
 3. **Wave Checkpointing ("Save-on-Green")**: Retain warm incremental `target/` caches across waves during active multi-hour runs, verify with `CARGO_BUILD_JOBS=$(nproc) cargo clippy --all-targets -- -D warnings` + `cargo test` + anti-ghosting mutation-kill checks (plus Stage-4 `RosettaMirrorVerdict` / `PerceptualAcousticSanityAuditor` for any Lane-2 DSP challenger), and persist `docs/FLEET_BATON.json`, `STATE.json`, and `spectracraft-mono/SOURCE-SHA256.json` via `/fs/write` at the end of every green wave.
-4. **Hard Stop & Hand-Off**: When `node scripts/fleet-relay.mjs status` advances `active_baton_model` away from your model (or outputs `PROJECT ENDPOINT REACHED`), remove temporary caches if requested and stop immediately with the exact `SHIFT COMPLETE — HAND OFF TO ...` closing banner.
+4. **Hard Stop & Hand-Off**: When `node scripts/fleet-relay.mjs status` advances `active_baton_model` away from your rung (or outputs `PROJECT ENDPOINT REACHED`), remove temporary caches if requested and stop immediately with the exact `SHIFT COMPLETE — HAND OFF TO ...` closing banner.

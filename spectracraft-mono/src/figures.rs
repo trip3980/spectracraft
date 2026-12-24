@@ -12,10 +12,24 @@ pub fn heatmap(
     range: (f64, f64),
     windows: &[(f64, f64)],
 ) -> Result<String> {
+    if panels.is_empty()
+        || rate == 0
+        || !range.0.is_finite()
+        || !range.1.is_finite()
+        || range.1 <= range.0
+    {
+        return Err("Invalid heatmap specification".into());
+    }
     let height = 100 + panels.len() * 195;
     let mut svg=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"{height}\" viewBox=\"0 0 1000 {height}\"><rect width=\"100%\" height=\"100%\" fill=\"#f5f7fb\"/><g font-family=\"sans-serif\" fill=\"#162437\"><text x=\"70\" y=\"30\" font-size=\"22\">SpectraCraft · shared-scale comparison</text><text x=\"70\" y=\"55\">Amplitude dBFS: {} to {} · 0–8 kHz · seconds</text>",range.0,range.1);
     for (p, (name, x, lo, hi)) in panels.iter().enumerate() {
+        if !lo.is_finite() || !hi.is_finite() || hi <= lo {
+            return Err("Invalid heatmap time range".into());
+        }
         let (f, t, z) = metrics::stft(x, rate, 1024, 128);
+        if f.is_empty() || t.is_empty() || z.is_empty() {
+            return Err("Empty STFT frames for heatmap".into());
+        }
         let top = 100 + p * 195;
         write!(
             svg,
@@ -70,9 +84,15 @@ pub fn rms_plot(
     views: &[(f64, f64)],
     marker: f64,
 ) -> Result<String> {
+    if rate == 0 || views.is_empty() {
+        return Err("Invalid rms_plot specification".into());
+    }
     let height = 90 + views.len() * 240;
     let mut svg=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"{height}\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/><g font-family=\"sans-serif\"><text x=\"70\" y=\"30\" font-size=\"22\">Matched capture · 10 ms RMS, dBFS</text>");
     for (p, (lo, hi)) in views.iter().enumerate() {
+        if !lo.is_finite() || !hi.is_finite() || hi <= lo {
+            return Err("Invalid rms_plot view range".into());
+        }
         let top = 70 + p * 240;
         for db in [-80, -60, -40, -20, 0] {
             let y = top as f64 - db as f64 / 80. * 180.;
@@ -83,7 +103,8 @@ pub fn rms_plot(
         }
         for (i, (name, x)) in signals.iter().enumerate() {
             let color = ["#114e7d", "#892c53", "#006d62"][i % 3];
-            let e = metrics::envelope(x, (rate as f64 * 0.01).round() as usize);
+            let hop = ((rate as f64 * 0.01).round() as usize).max(1);
+            let e = metrics::envelope(x, hop);
             let mut path = String::new();
             for (k, v) in e.iter().enumerate() {
                 let t = (k as f64 + 0.5) * 0.01;
@@ -178,8 +199,14 @@ pub type LineSeries = (String, Vec<[f64; 2]>);
 pub type LinePanelSpec<'a> = (&'a str, Vec<LineSeries>, [f64; 4]);
 
 pub fn line_panels(panels: &[LinePanelSpec<'_>]) -> Result<String> {
+    if panels.is_empty() {
+        return Err("Invalid line_panels specification".into());
+    }
     let mut svg=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"{}\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/><g font-family=\"sans-serif\">",panels.len()*300);
     for (i, (title, series, range)) in panels.iter().enumerate() {
+        if !range.iter().all(|v| v.is_finite()) || range[1] <= range[0] || range[3] <= range[2] {
+            return Err("Invalid line_panels axis range".into());
+        }
         let top = 45 + i * 300;
         write!(
             svg,
@@ -304,4 +331,27 @@ pub fn waveform_panels(
     }
     svg.push_str("</g></svg>");
     Ok(svg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn figure_helpers_reject_empty_zero_rate_and_invalid_ranges() {
+        let tone = vec![0.1_f32; 2048];
+        assert!(heatmap(&[], 44_100, (-90.0, 0.0), &[]).is_err());
+        assert!(heatmap(&[("x", &tone, 0.0, 0.05)], 0, (-90.0, 0.0), &[]).is_err());
+        assert!(heatmap(&[("x", &tone, 0.0, 0.05)], 44_100, (0.0, -90.0), &[]).is_err());
+        assert!(heatmap(&[("x", &tone, 0.05, 0.05)], 44_100, (-90.0, 0.0), &[]).is_err());
+
+        assert!(rms_plot(&[("x", &tone)], 0, &[(0.0, 0.1)], 0.05).is_err());
+        assert!(rms_plot(&[("x", &tone)], 44_100, &[], 0.05).is_err());
+        assert!(rms_plot(&[("x", &tone)], 44_100, &[(0.2, 0.1)], 0.05).is_err());
+        assert!(rms_plot(&[("x", &tone)], 1, &[(0.0, 0.1)], 0.05).is_ok());
+
+        assert!(line_panels(&[]).is_err());
+        assert!(line_panels(&[("bad", vec![], [100.0, 100.0, 0.0, 1.0])]).is_err());
+        assert!(line_panels(&[("nan", vec![], [0.0, 1.0, f64::NAN, 1.0])]).is_err());
+    }
 }

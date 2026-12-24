@@ -566,7 +566,11 @@ pub fn continuation_score(
     generated: &[f32],
     rate: u32,
 ) -> Result<serde_json::Value> {
-    if reference.len() != generated.len() || reference.len() < 512 {
+    if rate == 0
+        || reference.len() != generated.len()
+        || reference.len() < 512
+        || reference.iter().chain(generated).any(|v| !v.is_finite())
+    {
         return Err("Invalid continuation score".into());
     }
     let window: Vec<_> = (0..512)
@@ -1845,5 +1849,15 @@ mod tests {
         assert!(x[184800..].iter().all(|v| *v == 0));
         assert_eq!(m["notes"].as_array().unwrap().len(), 6);
         assert_eq!(six_note().0, x);
+    }
+    #[test]
+    fn continuation_score_rejects_zero_rate_and_non_finite_samples() {
+        let ok = vec![0.1_f32; 512];
+        assert!(continuation_score(&ok, &ok, 0).is_err());
+        let mut bad = ok.clone();
+        bad[10] = f32::NAN;
+        assert!(continuation_score(&bad, &ok, 44_100).is_err());
+        assert!(continuation_score(&ok, &bad, 44_100).is_err());
+        assert!(continuation_score(&ok, &ok, 44_100).is_ok());
     }
 }

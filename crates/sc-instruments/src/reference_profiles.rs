@@ -270,7 +270,7 @@ pub fn estimate_signal_character<P: PerformanceCuesView>(
     for chunk in samples.chunks(frame_len) {
         let mut sq = 0.0_f64;
         for &s in chunk {
-            let v = f64::from(s);
+            let v = if s.is_finite() { f64::from(s) } else { 0.0 };
             global_peak = global_peak.max(v.abs());
             sq += v * v;
         }
@@ -358,7 +358,12 @@ pub fn estimate_signal_character<P: PerformanceCuesView>(
     };
 
     // Linearity heuristic: clean tonal fraction + low noise floor + open dynamics
-    let linearity_score = (0.55 * mean_tonal_fraction.clamp(0.0, 1.0)
+    let safe_tonal = if mean_tonal_fraction.is_finite() {
+        mean_tonal_fraction.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let linearity_score = (0.55 * safe_tonal
         + 0.35 * ((-noise_floor_dbfs - 35.0) / 55.0).clamp(0.0, 1.0)
         + 0.10 * ((crest_factor_db - 3.0) / 14.0).clamp(0.0, 1.0))
     .clamp(0.0, 1.0);
@@ -406,7 +411,7 @@ pub fn estimate_signal_character<P: PerformanceCuesView>(
             },
             format!(
                 "Open dynamics (crest {crest_factor_db:.1} dB), tonal clarity {:.0}%, ambient floor ratio {:.2}.",
-                mean_tonal_fraction * 100.0,
+                safe_tonal * 100.0,
                 room_energy_estimate
             ),
         )
@@ -621,5 +626,25 @@ mod tests {
         );
         assert_eq!(est_clean.guess, "Digital");
         assert!(!est_clean.straighten_recommended);
+    }
+
+    #[test]
+    fn estimate_signal_character_sanitizes_non_finite_samples_and_tonal_fraction() {
+        let perf = SimplePerformanceCues {
+            rate: 48_000,
+            samples: 2_400,
+            hop_s: 0.005,
+            notes: vec![],
+            frame_evidence: vec![],
+        };
+        let mut samples = vec![0.2_f32; 2_400];
+        samples[0] = f32::NAN;
+        samples[10] = f32::INFINITY;
+        let est = estimate_signal_character(&samples, 48_000, &perf, &[-10.0; 6], f64::NAN);
+        assert!(est.crest_factor_db.is_finite());
+        assert!(est.noise_floor_dbfs.is_finite());
+        assert!(est.room_energy_estimate.is_finite());
+        assert!(est.hf_rolloff_ratio.is_finite());
+        assert!(est.linearity_score.is_finite());
     }
 }

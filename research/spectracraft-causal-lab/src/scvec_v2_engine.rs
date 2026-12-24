@@ -668,11 +668,21 @@ pub fn fit_adaptive_scvec_curve(
 
 #[inline]
 pub fn hz_to_cents(hz: f64) -> f64 {
-    6900.0 + 1200.0 * (hz.max(10.0) / 440.0).log2()
+    if !hz.is_finite() {
+        return if hz.is_infinite() && hz.is_sign_positive() {
+            16_000.0
+        } else {
+            0.0
+        };
+    }
+    (6900.0 + 1200.0 * (hz.max(10.0) / 440.0).log2()).min(16_000.0)
 }
 
 #[inline]
 pub fn cents_to_hz(cents: f64) -> f64 {
+    if !cents.is_finite() {
+        return 440.0;
+    }
     440.0 * 2.0_f64.powf((cents.clamp(0.0, 16_000.0) - 6900.0) / 1200.0)
 }
 
@@ -1829,7 +1839,7 @@ pub fn outgest_with_rosetta_prior(
                     NoiseCouplingLaw::HelmholtzCornerStickSlip {
                         pulse_sharpness, ..
                     } => {
-                        let raw = (0.5 * (1.0 + cos1)).powf(pulse_sharpness);
+                        let raw = (0.5 * (1.0 + cos1)).max(0.0).powf(pulse_sharpness);
                         raw * 2.15
                     }
                     _ => 0.0,
@@ -2281,5 +2291,23 @@ mod tests {
         assert!(silence_out
             .iter()
             .all(|&x| x.is_finite() && (x == 0.0 || x.is_normal())));
+    }
+
+    #[test]
+    fn decode_binary_rejects_nan_header_and_cents_helpers_stay_finite() {
+        let valid_doc = ingest_with_rosetta_prior(&[0.2; 128], 48_000, &steinway_b_prior());
+        let mut nan_bytes = valid_doc.encode_binary();
+        // Bytes 18..22 store receipt.integrated_rms_dbfs (f32 LE).
+        nan_bytes[18..22].copy_from_slice(&f32::NAN.to_le_bytes());
+        assert!(ScvecDocumentV2::decode_binary(&nan_bytes).is_err());
+
+        let mut inf_bytes = valid_doc.encode_binary();
+        inf_bytes[18..22].copy_from_slice(&f32::INFINITY.to_le_bytes());
+        assert!(ScvecDocumentV2::decode_binary(&inf_bytes).is_err());
+
+        assert!(hz_to_cents(f64::INFINITY).is_finite());
+        assert!(hz_to_cents(f64::NAN).is_finite());
+        assert!(cents_to_hz(f64::NAN).is_finite());
+        assert!(cents_to_hz(f64::INFINITY).is_finite());
     }
 }

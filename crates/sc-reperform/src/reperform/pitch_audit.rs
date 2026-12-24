@@ -14,10 +14,17 @@ pub fn cents_diff(a: f64, b: f64) -> f64 {
 }
 
 pub fn interp(x: &[f64], t: f64) -> f64 {
-    let i = t as usize;
-    if i >= x.len() - 1 {
-        return x[x.len() - 1];
+    if x.is_empty() {
+        return 0.0;
     }
+    if !t.is_finite() || t <= 0.0 {
+        return x[0];
+    }
+    let last = x.len() - 1;
+    if t >= last as f64 {
+        return x[last];
+    }
+    let i = t as usize;
     let a = t - i as f64;
     x[i] + a * (x[i + 1] - x[i])
 }
@@ -479,5 +486,16 @@ mod tests {
         let rep = independent_pitch_check(&sig, &sig, rate, 0.1, 0.8).unwrap();
         assert!(rep.both_resolved_frames > 10);
         assert_eq!(rep.agreed_within_100_cents, rep.both_resolved_frames);
+    }
+
+    #[test]
+    fn interp_handles_empty_negative_and_non_finite_positions() {
+        assert_eq!(interp(&[], 0.5), 0.0);
+        assert_eq!(interp(&[42.0], 0.5), 42.0);
+        assert_eq!(interp(&[10.0, 20.0], -5.0), 10.0);
+        assert_eq!(interp(&[10.0, 20.0], f64::NAN), 10.0);
+        assert_eq!(interp(&[10.0, 20.0], f64::NEG_INFINITY), 10.0);
+        assert_eq!(interp(&[10.0, 20.0], f64::INFINITY), 20.0);
+        assert!((interp(&[10.0, 20.0], 0.25) - 12.5).abs() < 1e-12);
     }
 }

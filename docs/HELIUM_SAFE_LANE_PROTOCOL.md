@@ -1,26 +1,26 @@
-# SpectraCraft — Four-Model Maximized Playground Fleet & Relay Baton Protocol
+# SpectraCraft — Four-Rung Peon-to-Kingpin Graduation Protocol
 
 **Target Repository**: `https://github.com/trip3980/spectracraft` (`SPDX-License-Identifier: LicenseRef-MITNC-1.0`)  
-**Dispatch Board**: [`docs/FLEET_BATON.json`](./FLEET_BATON.json) · **Deterministic Referee**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs)  
+**Dispatch Board**: [`docs/FLEET_BATON.json`](./FLEET_BATON.json) (`schema_version: 2`) · **Ticketed Referee**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs)  
 **Policy Spine**: [`.agents/AGENTS.md`](../.agents/AGENTS.md) (Rules 1–13) · [`GEMINI.md`](../GEMINI.md) · [`STATE.json`](../STATE.json)
 
 ---
 
-## Four-Model Automatic Relay & Stop-and-Handoff Contract
+## Four-Rung Graduation Ladder (`Hydrogen -> Helium -> Neon -> Carbon`)
 
-Google AI Studio Playground operates four permanent, maximized model profiles with warm multi-core `target/` caches (`CARGO_BUILD_JOBS=$(nproc)`, `incremental = true`, `codegen-units = 16`). Every model starts and ends each wave with `node scripts/fleet-relay.mjs status`:
+Every maximized Google AI Studio Playground profile operates with `1,000,000` output tokens and warm multi-core `target/` caches (`CARGO_BUILD_JOBS=$(nproc)`, `incremental = true`, `codegen-units = 16`). Every shift starts with `node scripts/fleet-relay.mjs status` and clears `100%` of its assigned tier before graduating the baton upward:
 
-| Model in Google AI Studio | Exact Job in the Relay | Hard Stop Condition & Automatic Handoff Banner |
-| :--- | :--- | :--- |
-| **1. Gemini Hydrogen** (`Surveyor & Seal Referee`, `Thinking: xhigh`, `1M` out) | Maps `100%` of live `.rs` files (`122/122`) into `docs/FLEET_BATON.json` via `node scripts/fleet-relay.mjs sync` (persisted via `/fs/write`), audits live SHA-256 ratchet hashes, twin files, links, and pre-flight scripts (`0` `.rs` edits allowed). | Stops the instant `unmapped_or_stale_files == 0` and pre-flight checks pass. Hands off to **`GEMINI CARBON`** if open bug cards or unsealed ratchet hashes exist, **`GEMINI NEON`** if structural splits are queued, or **`GEMINI HELIUM`** for adversarial hunting. |
-| **2. Gemini Carbon** (`Master Surgeon & Physics Verifier`, `Thinking: High`, `1M` out) | Repairs every `"open"` card in `docs/FLEET_BATON.json -> open_carbon_bug_cards` (starting with Helium's `17` live reproducers + `seam_09` `transport.rs` re-seal) across Track-A and Track-B twins with `cargo test` + mutation-kill proofs, plus `1` bounded `evolve_gate` breakthrough round when bug cards reach `0`. | Stops the instant `open_carbon_bug_cards == 0`, `mismatched_ratchet_seams == 0`, and `SOURCE-SHA256.json` / `STATE.json` seals are persisted (`needs_hydrogen_resurvey = true`). Outputs `SHIFT COMPLETE — HAND OFF TO GEMINI HYDROGEN`. |
-| **3. Gemini Neon** (`Crate Extractor, Monolith Splitter & GPUI Builder`, `Thinking: xhigh`, `1M` out) | Executes queued structural waves in `open_neon_structural_splits` (`Slice 4: crates/sc-qa` Waves `4A -> 4B -> 4C` and `> 3,000`-line monolith submodule splits) + Zed GPUI desktop engineering without altering `Laws 1–34` physics equations. | Stops the instant queued structural split cards compile with `0` Clippy `-D warnings` and are marked `"closed"` (or logs any physics blocker to `open_carbon_bug_cards`), refreshes `SOURCE-SHA256.json`, sets `needs_hydrogen_resurvey = true`, and outputs `SHIFT COMPLETE — HAND OFF TO GEMINI HYDROGEN` (or `GEMINI CARBON` on physics escalation). |
-| **4. Gemini Helium** (`100%-Territory Crash-Test Hunter`, `Thinking: xhigh`, `1M` out) | Adversarially probes every unprobed module (`probed_in_active_sweep == false`) across all `122` `.rs` files (`8–384 kHz`, polarity/scale metamorphic traps, DST interleavings, `SCV2` corruption, boundary mutations) without editing production `.rs` code. | Stops at the end of each `100%`-territory sweep: if `bugs_found >= 1`, appends bug cards, resets `consecutive_zero_bug_full_sweeps: 0`, and outputs `SHIFT COMPLETE — HAND OFF TO GEMINI CARBON`; if `0` defects found, increments `consecutive_zero_bug_full_sweeps` (`1/3 -> 2/3 -> 3/3`). |
-| **True Project Endpoint** (`3× Zero-Bug Sweeps + Plateau`) | Enforced deterministically by `node scripts/fleet-relay.mjs status` (`0` unmapped `.rs` files, `0` ratchet mismatches, `0` open bug cards, `0` open structural splits, `>= 3` consecutive zero-bug full-codebase sweeps, `>= 3` sub-threshold breakthrough rounds `< 1.15x` / `< 0.5 dB`). | Prints **`PROJECT ENDPOINT REACHED — HALT ALL MODELS FOR ROBERT'S EARS`** so all autonomous code edits stop immediately for human listening sign-off (`v18_human_listening`). |
+| Rung | Active Model Role | Core Assignment & Edit Authority | Mandatory Exit Gate & Handoff Banner |
+| :--- | :--- | :--- | :--- |
+| **1** | **Gemini Hydrogen** (`gemini-4-hydrogen`, `Thinking: xhigh`) | Night-Watch Security Guard: `0` `.rs` edits and `0` bulk auto-stamping scripts. Pulls 4-block (`<= 1,600`-line) nonce tickets via `issue-ticket`, reads every line via `read_file`, submits real on-disk Rust anchors + unique >= 40-char notes in `docs/PATROL_TICKET_SUBMISSION.json`, runs `checkin`, and routes findings to `TIER_1_PEON`, `TIER_2_STRUCTURAL`, or `TIER_3_KINGPIN`. | Runs continuously until `unpatrolled_blocks == 0` (`100.0%` across all `117` files), deletes scratch submission file, persists `docs/FLEET_BATON.json`, and prints `SHIFT COMPLETE — HAND OFF TO GEMINI HELIUM`. |
+| **2** | **Gemini Helium** (`gemini-helium`, `Thinking: xhigh`) | Fast Enforcer & Peon Eliminator: Fixes `100%` of `TIER_1_PEON` cards **directly in `.rs` production and lab code** (`NaN`/`Inf` `.clamp()` guards, domain checks, slice bounds, finite binary decode checks, subnormal flushes, doc-constant drift) with compiled regression tests, plus full-crate crash-test sweeps. Whenever a fix touches `spectracraft-mono/src/*`, runs `node scripts/verify-source-manifest.mjs --write` and persists `spectracraft-mono/SOURCE-SHA256.json` via `write_to_file`. Escalates only `TIER_2_STRUCTURAL` refactors or `Laws 1–34` `TIER_3_KINGPIN` differential equations. | Runs until `open_tier1_peon_cards == 0` and `helium_crate_crash_harvest_complete == true`, sets `needs_hydrogen_resurvey = true`, and prints `SHIFT COMPLETE — HAND OFF TO GEMINI NEON` (or `GEMINI HYDROGEN` if Hydrogen re-survey fires). |
+| **3** | **Gemini Neon** (`gemini-4-neon`, `Thinking: xhigh`) | Heavy Lieutenant & Structural Framer: Executes `100%` of `TIER_2_STRUCTURAL` cards (`Slice 4: crates/sc-qa` Waves `4A -> 4B -> 4C`, `> 5,000`-line monolith submodule splits, Track-A/Track-B alignment, and Zed GPUI `seam_09` wiring) with `0` Clippy `-D warnings` and `0` `Laws 1–34` math edits, syncing `spectracraft-mono/SOURCE-SHA256.json`. | Clears all `open_tier2_structural_cards`, persists `SOURCE-SHA256.json` & `docs/FLEET_BATON.json`, sets `needs_hydrogen_resurvey = true`, and prints `SHIFT COMPLETE — HAND OFF TO GEMINI CARBON` (or `GEMINI HYDROGEN`). |
+| **4** | **Gemini Carbon** (`gemini-4-carbon`, `Thinking: High`) | The Kingpin (Enters Dead Last): Solves `TIER_3_KINGPIN` deep `Laws 1–34` physics (`.scvec v2` sub-bass loudness & `96 kHz` valley scaling, `96 kHz` Wasserstein multi-res chirp transport, Law-8 6-frame dropout sensitivity, Gate-6 low-`f0` Faraday mains-comb), anti-ghosting mutation-kill ratchet seals, and `evolve_gate` breakthrough rounds. | Clears `tier3_kingpin_queue` and `v1_audit_ratchet` mismatches, syncs hashes, sets `needs_hydrogen_resurvey = true`, and advances toward Rung 5–7 endpoint checks. |
+| **5–7** | **Endpoint Verification** (`3×` Zero-Bug + `3×` Plateau) | Post-Kingpin adversarial sweeps (`Gemini Helium` -> `3/3` zero-bug full-codebase sweeps) followed by Lane-2 plateau verification (`Gemini Carbon` -> `3/3` rounds `< 1.15x` speed & `< 0.5 dB` audible gain). | Prints **`PROJECT ENDPOINT REACHED — HALT ALL MODELS FOR ROBERT'S EARS`** so all models stop for final `v18_human_listening` review. |
 
 ---
 
-## Core Guardrails (All Models)
+## Core Guardrails (All Rungs)
 
 1. **Pre-Flight Check Before Every Wave**:
    ```bash
@@ -30,11 +30,11 @@ Google AI Studio Playground operates four permanent, maximized model profiles wi
    node scripts/verify-research-docs.mjs
    node scripts/verify-gpui-and-mirror-hygiene.mjs
    ```
-2. **Multi-Core Warm-Cache Native Rust Discipline**: Retain warm `target/` caches across waves during active multi-hour runs and scale builds with `CARGO_BUILD_JOBS=$(nproc)` under mirrored `incremental = true`, `codegen-units = 16`, `debug = 0` profiles (plus `opt-level = 1` on `[profile.test.package.*]` DSP math crates). Never commit `target/`, `.wav` corpora, PDFs, `.tar.gz`/ZIP archives, or `$HOME/.bun/install/cache` into Git or persistent source trees.
-3. **Zero-Python & `#![forbid(unsafe_code)]`**: Zero `.py` or `.ipynb` files, zero non-test `.unwrap()` or `.expect()` calls in production/audio code, and `#![forbid(unsafe_code)]` across pure-Rust crates and Track-B stress suites.
-4. **Never Fake Ratchet Passes or Seals**: Never mark `"passes": true` in `STATE.json -> v1_audit_ratchet` without executed `cargo test` symbols and verified mutation-kill proofs. Always persist durable updates (`docs/FLEET_BATON.json`, `STATE.json`, `spectracraft-mono/SOURCE-SHA256.json`, `.rs` modules) via `/fs/write` tools (`write_to_file` / `replace_file_content`).
-5. **Reusable 2-Line Daily Shift Trigger**:
+2. **Proof-of-Reading Patrol (`issue-ticket` -> `read_file` -> `checkin`)**: Every Hydrogen `400`-line room checks real Rust identifier anchors inside the exact line window plus unique `>= 40`-character code-specific notes; bulk auto-stamping scripts are strictly forbidden.
+3. **Manifest & Persistence Hygiene**: Whenever Helium, Neon, or Carbon modifies `spectracraft-mono/src/*`, update `spectracraft-mono/SOURCE-SHA256.json` via `node scripts/verify-source-manifest.mjs --write` and persist both `SOURCE-SHA256.json` and `docs/FLEET_BATON.json` via `write_to_file`.
+4. **Zero-Python & `#![forbid(unsafe_code)]`**: Zero `.py` or `.ipynb` files, zero non-test `.unwrap()` or `.expect()` calls in production/audio code, and `#![forbid(unsafe_code)]` across pure-Rust crates and Track-B stress suites.
+5. **Reusable Shift Trigger**:
    ```text
-   Run `node scripts/fleet-relay.mjs status` first and execute your active model shift strictly inside your assigned lane in `.agents/AGENTS.md` Rule 12 and `docs/FLEET_BATON.json`.
-   Keep working wave by wave until `node scripts/fleet-relay.mjs status` advances `active_baton_model` away from your model (or prints `PROJECT ENDPOINT REACHED`), then stop immediately and print the exact `SHIFT COMPLETE — HAND OFF TO ...` banner.
+   Run `node scripts/fleet-relay.mjs status` first and execute your active rung strictly inside `.agents/AGENTS.md` Rule 12 and `docs/FLEET_BATON.json`.
+   Keep working continuously until your assigned rung clears (`100%`) and `node scripts/fleet-relay.mjs status` advances the baton upward (or prints `PROJECT ENDPOINT REACHED`), then output the exact `SHIFT COMPLETE — HAND OFF TO ...` banner.
    ```

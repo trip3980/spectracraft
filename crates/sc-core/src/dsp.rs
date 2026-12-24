@@ -55,6 +55,12 @@ pub fn peaks(x: &[f64]) -> Vec<usize> {
 }
 
 pub fn refined_bin(x: &[f64], i: usize) -> f64 {
+    if x.is_empty() {
+        return 0.;
+    }
+    if i == 0 || i + 1 >= x.len() {
+        return i.min(x.len() - 1) as f64;
+    }
     let (a, b, c) = (
         x[i - 1].max(1e-20).ln(),
         x[i].max(1e-20).ln(),
@@ -82,6 +88,9 @@ impl Random {
 }
 
 pub fn spectrum(x: &[f64], window: &[f64], n: usize) -> Vec<f64> {
+    if n == 0 {
+        return Vec::new();
+    }
     let mut a = vec![Complex::new(0., 0.); n];
     for ((a, x), w) in a.iter_mut().zip(x).zip(window) {
         a.re = x * w;
@@ -264,5 +273,15 @@ mod reference_rng_tests {
         ] {
             assert_eq!(r.raw(), value);
         }
+    }
+
+    #[test]
+    fn refined_bin_and_spectrum_guard_empty_and_boundary_inputs() {
+        assert_eq!(super::refined_bin(&[], 0), 0.);
+        assert_eq!(super::refined_bin(&[1.0], 0), 0.);
+        assert_eq!(super::refined_bin(&[1.0, 2.0], 0), 0.);
+        assert_eq!(super::refined_bin(&[1.0, 2.0], 1), 1.);
+        assert_eq!(super::refined_bin(&[1.0, 2.0], 99), 1.);
+        assert!(super::spectrum(&[1.0, 2.0], &[1.0, 1.0], 0).is_empty());
     }
 }

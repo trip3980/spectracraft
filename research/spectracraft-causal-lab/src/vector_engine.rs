@@ -1027,7 +1027,7 @@ impl OrganicTailExtrapolator {
 /// & downward wire-tension pitch relaxation, and smooth `C^3` phrase release resolving `< -95 dBFS`.
 pub fn synthesize_physical_test_note(sample_rate: f64, f0_hz: f64, duration_s: f64) -> Vec<f64> {
     let fs = if sample_rate.is_finite() && sample_rate > 0.0 {
-        sample_rate
+        sample_rate.clamp(1.0, 384_000.0)
     } else {
         44_100.0
     };
@@ -1036,8 +1036,12 @@ pub fn synthesize_physical_test_note(sample_rate: f64, f0_hz: f64, duration_s: f
     } else {
         110.0
     };
-    let dur = duration_s.max(0.5);
-    let n = (fs * dur).round() as usize;
+    let dur = if duration_s.is_finite() {
+        duration_s.clamp(0.5, 60.0)
+    } else {
+        0.5
+    };
+    let n = ((fs * dur).round() as usize).clamp(1, 384_000 * 60);
     let weights: [f64; 16] = [
         0.50, 0.35, 0.22, 0.14, 0.095, 0.065, 0.048, 0.036, 0.028, 0.022, 0.017, 0.014, 0.011,
         0.009, 0.007, 0.006,
@@ -1688,5 +1692,19 @@ mod tests {
             "extrapolated tail must sustain smoothly"
         );
         assert!(end_tail_rms <= -79.0, "end_tail_rms={end_tail_rms}");
+    }
+
+    #[test]
+    fn synthesize_physical_test_note_bounds_non_finite_and_huge_duration() {
+        let nan_note = synthesize_physical_test_note(44_100.0, 110.0, f64::NAN);
+        assert_eq!(nan_note.len(), 22_050);
+        assert!(nan_note.iter().all(|v| v.is_finite()));
+
+        let inf_note = synthesize_physical_test_note(44_100.0, 110.0, f64::INFINITY);
+        assert_eq!(inf_note.len(), 22_050);
+        assert!(inf_note.iter().all(|v| v.is_finite()));
+
+        let huge_note = synthesize_physical_test_note(8_000.0, 110.0, 1.0e9);
+        assert_eq!(huge_note.len(), 8_000 * 60);
     }
 }

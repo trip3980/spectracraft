@@ -77,6 +77,9 @@ pub struct BodyTomographyInput<'a> {
 /// Law 11: Lorentzian mechanical admittance `Gamma^2 / ((f - Omega)^2 + Gamma^2)`.
 #[inline]
 pub fn lorentzian_admittance(freq_hz: f64, mode_freq_hz: f64, bandwidth_hz: f64) -> f64 {
+    if !freq_hz.is_finite() || !mode_freq_hz.is_finite() || !bandwidth_hz.is_finite() {
+        return 0.0;
+    }
     let gb = bandwidth_hz.max(1.0e-9);
     let df = freq_hz - mode_freq_hz;
     let gb2 = gb * gb;
@@ -106,11 +109,14 @@ pub fn pearson_correlation(xs: &[f64], ys: &[f64]) -> f64 {
     }
     let xs = &xs[..n];
     let ys = &ys[..n];
+    if xs.iter().chain(ys.iter()).any(|v| !v.is_finite()) {
+        return 0.0;
+    }
     let mx = mean(xs);
     let my = mean(ys);
     let sx = pop_std(xs, mx);
     let sy = pop_std(ys, my);
-    if sx <= 1.0e-12 || sy <= 1.0e-12 {
+    if !sx.is_finite() || !sy.is_finite() || sx <= 1.0e-12 || sy <= 1.0e-12 {
         return 0.0;
     }
     let cov = xs
@@ -119,7 +125,8 @@ pub fn pearson_correlation(xs: &[f64], ys: &[f64]) -> f64 {
         .map(|(x, y)| (x - mx) * (y - my))
         .sum::<f64>()
         / (n as f64);
-    (cov / (sx * sy)).clamp(-1.0, 1.0)
+    let r = cov / (sx * sy);
+    if r.is_finite() { r.clamp(-1.0, 1.0) } else { 0.0 }
 }
 
 /// Law 11: Split sorted shimmer frequencies into 3 quantile bands and test stability.
@@ -251,7 +258,12 @@ pub fn estimate_rt60_seconds(late_slope_db_per_s: f64) -> f64 {
 /// `3.2 * (60 / RT60) + 85.0 dB/s`.
 #[inline]
 pub fn room_thermodynamic_drop_bound_db_per_s(rt60_s: f64) -> f64 {
-    let clamped = rt60_s.clamp(LAW12_MIN_RT60_S, LAW12_MAX_RT60_S);
+    let safe_rt60 = if rt60_s.is_finite() {
+        rt60_s
+    } else {
+        LAW12_MIN_RT60_S
+    };
+    let clamped = safe_rt60.clamp(LAW12_MIN_RT60_S, LAW12_MAX_RT60_S);
     LAW12_THERMO_SAFETY_FACTOR * (60.0 / clamped) + LAW12_THERMO_MARGIN_DB_PER_S
 }
 
@@ -562,5 +574,15 @@ mod tests {
             *v -= 18.0;
         }
         assert!(detect_post_mic_room_dropout(&room, 0.008, 0.5));
+    }
+
+    #[test]
+    fn study7_scalar_helpers_guard_non_finite_inputs() {
+        assert_eq!(lorentzian_admittance(f64::NAN, 440.0, 10.0), 0.0);
+        assert_eq!(lorentzian_admittance(440.0, f64::INFINITY, 10.0), 0.0);
+        assert_eq!(lorentzian_admittance(440.0, 440.0, f64::NAN), 0.0);
+        assert_eq!(pearson_correlation(&[1.0, f64::NAN, 3.0], &[1.0, 2.0, 3.0]), 0.0);
+        assert!(room_thermodynamic_drop_bound_db_per_s(f64::NAN).is_finite());
+        assert!(room_thermodynamic_drop_bound_db_per_s(f64::INFINITY).is_finite());
     }
 }

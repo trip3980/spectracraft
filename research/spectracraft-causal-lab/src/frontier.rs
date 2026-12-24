@@ -327,7 +327,12 @@ pub fn heterodyned_modal_inpaint_step(
 ) -> Complex {
     let obs_amp = obs.norm();
     let deficit = pred_amp - obs_amp;
-    if !deficit.is_finite() || deficit <= 0.0 || deficit_weight <= 0.0 {
+    if !deficit.is_finite()
+        || !deficit_weight.is_finite()
+        || !beta_max.is_finite()
+        || deficit <= 0.0
+        || deficit_weight <= 0.0
+    {
         return obs;
     }
     let unit_norm = smooth_unit_phasor.norm();
@@ -454,7 +459,7 @@ pub fn heterodyned_time_domain_inpaint(
             0.0
         };
         let deficit = (p_amp - z_het[i].norm()).max(0.0);
-        if deficit > 0.0 {
+        if deficit > 0.0 && inst_phase_rad[i].is_finite() {
             let (s, c) = inst_phase_rad[i].sin_cos();
             let carrier = u_lock.re * c - u_lock.im * s;
             out[i] += beta * deficit * carrier;
@@ -529,7 +534,12 @@ pub fn hull_gated_three_term_alpha(
 ) -> f64 {
     let g = convex_hull_gate(mode_index, m_max_anchor);
     let est = three_term_string_alpha(sigma_neg1_hat, f_m_hz, sigma0_hat, sigma1_hat, mode_index);
-    g * est + (1.0 - g) * alpha_prior
+    let safe_prior = if alpha_prior.is_finite() {
+        alpha_prior.max(0.0)
+    } else {
+        est
+    };
+    g * est + (1.0 - g) * safe_prior
 }
 
 /// Law 10: Blend estimated viscoelastic damping rate with nominal prior using `gamma_hull`.
@@ -709,5 +719,23 @@ mod tests {
         assert!(a1 > 2.0 && a4 > 2.0);
         let gated = hull_gated_three_term_alpha(16, 2, 1760.0, 500.0, 20.0, 2.0, 4.2);
         assert!((gated - 4.2).abs() < 0.6);
+    }
+
+    #[test]
+    fn frontier_inpaint_and_hull_gate_guard_non_finite_scalars_and_phase() {
+        let obs = Complex::new(0.2, 0.1);
+        let unit = Complex::new(1.0, 0.0);
+        assert_eq!(heterodyned_modal_inpaint_step(obs, 1.0, unit, f64::NAN, 0.4), obs);
+        assert_eq!(heterodyned_modal_inpaint_step(obs, 1.0, unit, 1.0, f64::NAN), obs);
+
+        let y = vec![0.2_f64; 64];
+        let mut ph: Vec<f64> = (0..64).map(|i| 0.1 * i as f64).collect();
+        ph[20] = f64::NAN;
+        let pred = vec![1.0_f64; 64];
+        let healed = heterodyned_time_domain_inpaint(&y, &ph, &pred, 8000.0, BETA_NR_DEFAULT);
+        assert!(healed.iter().all(|v| v.is_finite()));
+
+        let alpha = hull_gated_three_term_alpha(16, 2, 1760.0, 10.0, 1.5, 0.1, f64::NAN);
+        assert!(alpha.is_finite());
     }
 }

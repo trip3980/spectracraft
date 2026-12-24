@@ -322,6 +322,9 @@ pub fn six_samples(root: &Path) -> Result<serde_json::Value> {
             let h = (0.005 * asset.rate as f64).round_ties_even() as usize;
             let env = metrics::envelope(&asset.samples, h);
             let peak = env.iter().copied().fold(0., f64::max);
+            if !peak.is_finite() || peak <= 0. {
+                return Err("Silent regression asset".into());
+            }
             let first = env
                 .iter()
                 .position(|v| *v >= 0.12 * peak)
@@ -332,6 +335,9 @@ pub fn six_samples(root: &Path) -> Result<serde_json::Value> {
                 .min(asset.samples.len());
             let slice = &asset.samples[start..end];
             let peak = slice.iter().map(|v| v.abs()).fold(0., f32::max);
+            if !peak.is_finite() || peak <= 0. {
+                return Err("Silent regression asset".into());
+            }
             let native: Vec<_> = slice.iter().map(|v| v * 0.7 / peak).collect();
             let mut scores = serde_json::Map::new();
             for (rate, x) in [
@@ -572,6 +578,9 @@ fn smoke_to(root: &Path, out: Option<&Path>) -> Result<serde_json::Value> {
     for name in ["violin", "guitar", "woodblock"] {
         let (rate, samples) = wav(std::fs::read(root.join(format!("iowa-{name}-test.wav")))?)?;
         let peak = samples.iter().map(|v| v.abs()).fold(0., f32::max);
+        if !peak.is_finite() || peak <= 0. {
+            return Err("Silent smoke asset".into());
+        }
         let first = samples
             .iter()
             .position(|v| v.abs() >= 0.035 * peak)
@@ -582,6 +591,9 @@ fn smoke_to(root: &Path, out: Option<&Path>) -> Result<serde_json::Value> {
             .iter()
             .map(|v| v.abs())
             .fold(0., f32::max);
+        if !peak.is_finite() || peak <= 0. {
+            return Err("Silent smoke asset".into());
+        }
         let x: Vec<_> = samples[start..end].iter().map(|v| v * 0.7 / peak).collect();
         let p = crate::harmonic::analyze(&x, rate, Default::default())?;
         let s = crate::harmonic::render(&p, 734, false, false)?;
@@ -742,6 +754,9 @@ pub fn sampler_run(root: &Path, out: &Path, mode: &str) -> Result<serde_json::Va
             let width = (0.005 * asset.rate as f64).round_ties_even() as usize;
             let e = metrics::envelope(&asset.samples, width);
             let peak = e.iter().copied().fold(0., f64::max);
+            if !peak.is_finite() || peak <= 0. {
+                return Err("Silent sampler clip".into());
+            }
             let first = e
                 .iter()
                 .position(|v| *v >= 0.12 * peak)
@@ -753,6 +768,9 @@ pub fn sampler_run(root: &Path, out: &Path, mode: &str) -> Result<serde_json::Va
                 .iter()
                 .map(|v| v.abs())
                 .fold(0., f32::max);
+            if !peak.is_finite() || peak <= 0. {
+                return Err("Silent sampler clip".into());
+            }
             let native: Vec<_> = asset.samples[start..end]
                 .iter()
                 .map(|v| v * 0.7 / peak)
@@ -861,5 +879,25 @@ mod tests {
         assert!(prepare(&[0.25, f32::NAN, -0.25], 48_000).is_err());
         let prepared = prepare(&[0.25; 4_800], 48_000).expect("valid tone prepares cleanly");
         assert!(prepared.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn silent_wav_is_rejected_by_smoke_without_div_by_zero() {
+        let dir = std::env::temp_dir().join(format!(
+            "sc-bench-silent-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        for name in ["violin", "guitar", "woodblock"] {
+            let p = dir.join(format!("iowa-{name}-test.wav"));
+            crate::write_wav(44_100, &vec![0.0_f32; 2_048], &p).expect("write silent wav");
+        }
+        let res = smoke(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(res.is_err(), "all-zero smoke asset must return Err instead of NaN");
     }
 }

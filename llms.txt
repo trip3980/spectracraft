@@ -11,13 +11,12 @@ SpectraCraft is an independent native Rust audio workstation (`crates/sc-core`, 
 - [About SpectraCraft & Scientific Lineage](docs/ABOUT.md): Core engineering pillars, three-bucket scientific provenance (`Laws 1–34`), and Storytold ArtCraft / Craft-Libs suite discipline.
 - [Canonical Mathematical Specification](docs/MATH_SPEC.md): Pure-equation formulations for `Laws 1–34`, passive `O(M)` Sherman–Morrison solvers, Three-Bucket Provenance Matrix, and perceptual QA verification gates.
 - [Unified Technical White Paper](WHITEPAPER.md): Volumes I–III (`Laws 1–34`, Zenodo DOI `10.5281/zenodo.25549024`) covering constructive vector re-bodying, HDR solidification, `.scvec v2`, Rosetta Stone v2, and perceptual acoustic gates.
-- [System & Workspace Governance](.agents/AGENTS.md): Authoritative native-Rust architecture, Four-Model Relay Baton dispatch, warm multi-core build discipline, 5-Stage Cascade Evaluator, and `MITNC-1.0` licensing rules.
-- [Four-Model Dispatch Board](docs/FLEET_BATON.json) & [Fleet Relay Referee](scripts/fleet-relay.mjs): `122`-file territory tracker, `6` open Helium bug cards (`17` reproducers), `Slice 4: crates/sc-qa` waves, and `3×` zero-bug endpoint referee (`node scripts/fleet-relay.mjs status`).
+- [System & Workspace Governance](.agents/AGENTS.md): Authoritative native-Rust architecture, Four-Rung Graduation Ladder (`Hydrogen -> Helium -> Neon -> Carbon`), warm multi-core build discipline, 5-Stage Cascade Evaluator, and `MITNC-1.0` licensing rules.
+- [Four-Rung Patrol Ticket Board](docs/FLEET_BATON.json) & [Graduation Referee](scripts/fleet-relay.mjs): `~370`-room (`400`-line) proof-of-reading patrol across `117` Rust files, Tier-1/2/3 escalation queues, and `3×` zero-bug endpoint referee (`node scripts/fleet-relay.mjs status`).
 - [Live Verification Ledger](STATE.json): 4-axis orthogonal verification status (`deterministic_repeatability`, `acoustic_accuracy`, `perceptual_fidelity`, `generalization`) and `10`-seam SHA-256 `v1_audit_ratchet`.
 - [Acoustic Research Charter](docs/research/ACOUSTIC_RESEARCH_CHARTER.md): Research scope, falsification methodology, and 4-way attribution model.
 - [Carbon Workbench Map](docs/CARBON_WORKSPACE_MAP.md): Line-range index for `> 1,500`-line monoliths, `Slice 4: crates/sc-qa` multi-wave blueprint, and twin-file drift audit.
-- [Four-Model Relay Baton Protocol](docs/HELIUM_SAFE_LANE_PROTOCOL.md): Maximized Playground Fleet roles, warm multi-core caches, and stop-and-handoff contract.
-- [Helium Full-Territory Depletion Runbook](docs/HELIUM_55_MINUTE_MARATHON_PROMPT.md): Multi-hour `122`-file adversarial crash-test and defect-depletion runbook for Gemini Helium.
+- [Four-Rung Peon-to-Kingpin Protocol](docs/HELIUM_SAFE_LANE_PROTOCOL.md): Graduation Ladder roles (`Hydrogen -> Helium -> Neon -> Carbon`), warm multi-core caches, and stop-and-handoff contract.
 
 ## Laws 31–34: Rosetta v2, `.scvec v2` & Perceptual Sanity Modules
 

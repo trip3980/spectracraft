@@ -101,9 +101,14 @@ pub fn extract_auditor_features(
     for m in 0..n_modes {
         let row = &harmonics_db[m * n_frames..(m + 1) * n_frames];
         for t in 0..d2_len {
-            let d2 = (row[t + 2] - 2.0 * row[t + 1] + row[t]).abs();
+            let (v0, v1, v2) = (row[t], row[t + 1], row[t + 2]);
+            if !v0.is_finite() || !v1.is_finite() || !v2.is_finite() {
+                scratch[t] = 0.0;
+                continue;
+            }
+            let d2 = (v2 - 2.0 * v1 + v0).abs();
             scratch[t] = d2;
-            let slope = row[t + 1] - row[t];
+            let slope = v1 - v0;
             if slope > max_pos_slope {
                 max_pos_slope = slope;
             }
@@ -112,7 +117,11 @@ pub fn extract_auditor_features(
         let scale = (med * 1.4826).max(0.15);
         let mut mode_hits = 0usize;
         for t in 0..d2_len {
-            let signed_d2 = row[t + 2] - 2.0 * row[t + 1] + row[t];
+            let (v0, v1, v2) = (row[t], row[t + 1], row[t + 2]);
+            if !v0.is_finite() || !v1.is_finite() || !v2.is_finite() {
+                continue;
+            }
+            let signed_d2 = v2 - 2.0 * v1 + v0;
             let d2 = signed_d2.abs();
             let z = (d2 - med) / scale;
             if z > max_edge_z {
@@ -270,5 +279,19 @@ mod tests {
             classify_auditor_features(fs, 0.01, 5.0, 0.90),
             AuditorVerdict::SingleHarmonicLocalizedDefect
         );
+    }
+
+    #[test]
+    fn extract_auditor_features_sanitizes_sparse_non_finite_samples() {
+        let mut data = vec![-12.0_f64; 3 * 32];
+        data[5] = f64::NAN;
+        data[32 + 12] = f64::INFINITY;
+        let feats = extract_auditor_features(&data, 3, 32, -35.0, 5.0);
+        assert!(feats.max_edge_z.is_finite());
+        assert!(feats.sync_edge_rate.is_finite());
+        assert!(feats.rank2_smooth_r2.is_finite());
+        assert!(feats.passive_slope_violation_db_s.is_finite());
+        assert!(feats.max_single_neg_dip_z.is_finite());
+        assert!(feats.max_single_mode_edge_rate.is_finite());
     }
 }

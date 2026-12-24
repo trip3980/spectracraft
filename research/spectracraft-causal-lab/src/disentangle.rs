@@ -11,6 +11,9 @@ use crate::sinc;
 /// dominating least squares (`02` §2.4).
 #[inline]
 pub fn huber_loss(r: f64, delta: f64) -> f64 {
+    if !r.is_finite() || !delta.is_finite() {
+        return 0.0;
+    }
     let d = delta.max(1.0e-6);
     let a = r.abs();
     if a <= d {
@@ -23,6 +26,9 @@ pub fn huber_loss(r: f64, delta: f64) -> f64 {
 /// Smooth SNR confidence weight `sigmoid((snr_db - tau_snr_db) / s0)` (`02` §2.4).
 #[inline]
 pub fn snr_weight(snr_db: f64, tau_snr_db: f64, s0: f64) -> f64 {
+    if !snr_db.is_finite() || !tau_snr_db.is_finite() || !s0.is_finite() {
+        return 0.0;
+    }
     let z = ((snr_db - tau_snr_db) / s0.max(1.0e-6)).clamp(-40.0, 40.0);
     1.0 / (1.0 + (-z).exp())
 }
@@ -87,12 +93,13 @@ pub fn joint_disentangle_fixed_pickup(
     x_p_grid: &[f64],
     huber_delta: f64,
 ) -> Option<DisentangleEstimate> {
+    let total_cells = n_obs.checked_mul(n_modes)?;
     if n_obs == 0
         || n_modes == 0
         || x_u_grid.is_empty()
         || x_p_grid.is_empty()
-        || obs_db.len() < n_obs * n_modes
-        || weights.len() < n_obs * n_modes
+        || obs_db.len() < total_cells
+        || weights.len() < total_cells
     {
         return None;
     }
@@ -215,5 +222,26 @@ mod tests {
         let (ls_color, lm_color) = fused_precision_weights(10.0, 90.0, 1.0);
         assert!((ls_clean - 1.0).abs() < 1.0e-12 && lm_clean < 1.0e-12);
         assert!(lm_color > ls_color);
+    }
+
+    #[test]
+    fn huber_snr_and_checked_mul_guard_non_finite_and_overflow() {
+        assert_eq!(huber_loss(f64::NAN, 1.0), 0.0);
+        assert_eq!(huber_loss(1.0, f64::INFINITY), 0.0);
+        assert_eq!(snr_weight(f64::NAN, 0.0, 1.0), 0.0);
+        assert_eq!(snr_weight(10.0, f64::NAN, 1.0), 0.0);
+        assert_eq!(snr_weight(10.0, 0.0, f64::INFINITY), 0.0);
+        assert!(joint_disentangle_fixed_pickup(
+            &[0.0],
+            &[1.0],
+            usize::MAX,
+            2,
+            0.01,
+            0.01,
+            &[0.2],
+            &[0.2],
+            1.0
+        )
+        .is_none());
     }
 }

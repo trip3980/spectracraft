@@ -184,6 +184,14 @@ pub fn bandpass_delta_fft(delta: &[f64], rate: f64, flo: f64, fhi: f64) -> Vec<f
     if n == 0 {
         return Vec::new();
     }
+    if !rate.is_finite()
+        || rate <= 0.0
+        || !flo.is_finite()
+        || !fhi.is_finite()
+        || delta.iter().any(|v| !v.is_finite())
+    {
+        return vec![0.0; n];
+    }
 
     let nyquist = rate * 0.5;
     let lo = flo.clamp(0.0, nyquist);
@@ -797,7 +805,7 @@ pub fn apply_anchor_locked_vector_touchup(
     {
         return Err("region touch-up audio buffers must contain only finite samples".into());
     }
-    let fs = f64::from(sample_rate.clamp(8_000, 192_000));
+    let fs = f64::from(sample_rate.clamp(8_000, 384_000));
     let dt = 1.0 / fs;
     let t0 = edit.start_s.min(edit.end_s).max(0.0);
     let t1 = edit.end_s.max(edit.start_s).max(t0 + 0.002);
@@ -1155,5 +1163,53 @@ mod tests {
             .unwrap_or_else(|e| panic!("8 kHz touchup with high marquee failed: {e}"));
         assert!(out_8k.edited_dry.iter().all(|v| v.is_finite()));
         assert!(out_8k.outside_bit_identical);
+    }
+
+    #[test]
+    fn bandpass_delta_fft_guards_invalid_rate_and_non_finite_inputs() {
+        let delta = vec![0.25_f64; 128];
+        assert!(bandpass_delta_fft(&[], 48_000.0, 100.0, 1_000.0).is_empty());
+        assert!(bandpass_delta_fft(&delta, 0.0, 100.0, 1_000.0)
+            .iter()
+            .all(|&v| v == 0.0));
+        assert!(bandpass_delta_fft(&delta, -48_000.0, 100.0, 1_000.0)
+            .iter()
+            .all(|&v| v == 0.0));
+        assert!(bandpass_delta_fft(&delta, 48_000.0, f64::NAN, 1_000.0)
+            .iter()
+            .all(|&v| v == 0.0));
+        let mut bad = delta;
+        bad[5] = f64::INFINITY;
+        assert!(bandpass_delta_fft(&bad, 48_000.0, 100.0, 1_000.0)
+            .iter()
+            .all(|&v| v == 0.0));
+    }
+
+    #[test]
+    fn anchor_locked_touchup_respects_384khz_dxd_sample_rate() {
+        let fs = 384_000_u32;
+        let len = 38_400_usize; // 0.1 s at 384 kHz
+        let sig: Vec<f32> = (0..len)
+            .map(|i| (0.2 * (std::f64::consts::TAU * 440.0 * i as f64 / f64::from(fs)).sin()) as f32)
+            .collect();
+        let edit = DryRegionEdit {
+            id: "pin-384k".to_string(),
+            kind: "marquee".to_string(),
+            start_s: 0.02,
+            end_s: 0.06,
+            min_hz: Some(200.0),
+            max_hz: Some(1_000.0),
+            note: String::new(),
+            action: RegionFixAction::TightenTail,
+            strength: 0.5,
+            crossfade_ms: 4.0,
+            pass_step: 1,
+            target_partial_index: None,
+        };
+        let out = apply_anchor_locked_vector_touchup(&sig, &sig, fs, &edit)
+            .unwrap_or_else(|e| panic!("384 kHz touchup failed: {e}"));
+        assert_eq!(out.start_sample, 7_680);
+        assert_eq!(out.end_sample, 23_040);
+        assert!(out.outside_bit_identical);
     }
 }

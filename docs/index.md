@@ -17,12 +17,11 @@ SpectraCraft is an independent, 100% pure native Rust desktop audio workstation 
 ## Canonical Specifications
 
 - [Canonical Mathematical Specification (Laws 1–34 & Perceptual Gates)](MATH_SPEC.md): Complete pure-equation formulations, passive O(M) Sherman–Morrison solvers, `.scvec v2`, Rosetta v2, `MirrorReceiptV2`, and perceptual QA inequalities.
-- [System & Workspace Governance](../.agents/AGENTS.md): 100% Pure Native Rust policy, Four-Model Relay Baton (`Hydrogen -> Carbon -> Neon -> Helium`), warm multi-core build rules, and `MITNC-1.0` governance.
-- [Four-Model Dispatch Board](FLEET_BATON.json) & [Fleet Relay Referee](../scripts/fleet-relay.mjs): Deterministic `122`-file defect-depletion gauge and `3×` zero-bug endpoint tracker (`node scripts/fleet-relay.mjs status`).
+- [System & Workspace Governance](../.agents/AGENTS.md): 100% Pure Native Rust policy, Four-Rung Peon-to-Kingpin Graduation Ladder (`Hydrogen -> Helium -> Neon -> Carbon`), warm multi-core build rules, and `MITNC-1.0` governance.
+- [Four-Rung Patrol Ticket Board](FLEET_BATON.json) & [Graduation Referee](../scripts/fleet-relay.mjs): `~370`-room (`400`-line) proof-of-reading patrol tracker (`Hydrogen -> Helium -> Neon -> Carbon`) and `3×` zero-bug endpoint referee (`node scripts/fleet-relay.mjs status`).
 - [Live Verification Ledger](../STATE.json): 4-axis orthogonal verification status (`deterministic_repeatability`, `acoustic_accuracy`, `perceptual_fidelity`, `generalization`) and `fleet_relay_and_depletion_protocol`.
 - [Carbon Workbench Map](CARBON_WORKSPACE_MAP.md): Line-range index for `> 1,500`-line monoliths, `Slice 4: crates/sc-qa` multi-wave blueprint, and twin-file drift audit.
-- [Four-Model Relay Baton Protocol](HELIUM_SAFE_LANE_PROTOCOL.md): Maximized Playground Fleet roles, warm multi-core caches, and stop-and-handoff contract.
-- [Helium Full-Territory Depletion Runbook](HELIUM_55_MINUTE_MARATHON_PROMPT.md): Multi-hour `122`-file adversarial crash-test and defect-depletion runbook for Gemini Helium.
+- [Four-Rung Peon-to-Kingpin Protocol](HELIUM_SAFE_LANE_PROTOCOL.md): Graduation Ladder roles (`Hydrogen -> Helium -> Neon -> Carbon`), warm multi-core caches, and stop-and-handoff contract.
 - [Acoustic Research Charter](research/ACOUSTIC_RESEARCH_CHARTER.md): Research scope, 4-way attribution model, and falsification guidelines.
 
 ## Community Reproducibility (100% Pure Native Rust)

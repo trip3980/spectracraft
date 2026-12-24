@@ -344,7 +344,15 @@ pub fn stabilize_note_pitch_mild(
 }
 
 pub fn apply_biquad_peaking(buf: &mut [f64], rate: f64, f0: f64, q: f64, gain_db: f64) {
-    if f0 <= 10.0 || f0 >= rate * 0.46 || gain_db.abs() < 1e-4 {
+    if !rate.is_finite()
+        || rate <= 0.0
+        || !f0.is_finite()
+        || !q.is_finite()
+        || !gain_db.is_finite()
+        || f0 <= 10.0
+        || f0 >= rate * 0.46
+        || gain_db.abs() < 1e-4
+    {
         return;
     }
     let a = 10_f64.powf(gain_db / 40.0);
@@ -371,7 +379,13 @@ pub fn apply_biquad_peaking(buf: &mut [f64], rate: f64, f0: f64, q: f64, gain_db
 }
 
 pub fn apply_biquad_lowpass(buf: &mut [f64], rate: f64, f0: f64, q: f64) {
-    if f0 <= 20.0 || f0 >= rate * 0.46 {
+    if !rate.is_finite()
+        || rate <= 0.0
+        || !f0.is_finite()
+        || !q.is_finite()
+        || f0 <= 20.0
+        || f0 >= rate * 0.46
+    {
         return;
     }
     let w0 = TAU * f0 / rate;
@@ -401,6 +415,9 @@ pub fn apply_character_and_path_conditioning(
     rate: f64,
     voicing: &VoicingControls,
 ) {
+    if !voicing.profile_guidance_strength.is_finite() {
+        return;
+    }
     let guide = voicing.profile_guidance_strength.clamp(0.0, 1.0);
     if guide <= 0.02 {
         return;
@@ -561,5 +578,24 @@ mod tests {
         let bend: Vec<f64> = (0..40).map(|i| 220.0 + 40.0 * (i as f64 / 39.0)).collect();
         let out = stabilize_note_pitch_mild(&bend, StraightenMode::Moderate, true);
         assert_eq!(out, bend);
+    }
+
+    #[test]
+    fn biquad_and_character_conditioning_ignore_non_finite_parameters() {
+        let orig = [0.1_f64, -0.2, 0.3, -0.4];
+        let mut buf = orig;
+        apply_biquad_peaking(&mut buf, f64::NAN, 1000.0, 1.0, 3.0);
+        apply_biquad_peaking(&mut buf, 48_000.0, f64::NAN, 1.0, 3.0);
+        apply_biquad_peaking(&mut buf, 48_000.0, 1000.0, f64::NAN, 3.0);
+        apply_biquad_peaking(&mut buf, 48_000.0, 1000.0, 1.0, f64::NAN);
+        apply_biquad_lowpass(&mut buf, 48_000.0, f64::NAN, 0.707);
+        apply_biquad_lowpass(&mut buf, 48_000.0, 2000.0, f64::INFINITY);
+        let voicing = VoicingControls {
+            character_target: CharacterTarget::Analog,
+            profile_guidance_strength: f64::NAN,
+            ..VoicingControls::default()
+        };
+        apply_character_and_path_conditioning(&mut buf, 48_000.0, &voicing);
+        assert_eq!(buf, orig);
     }
 }

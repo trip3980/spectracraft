@@ -99,14 +99,11 @@ pub fn smooth_energy_window(input: &[f64], out: &mut [f64], radius: usize) {
 /// Peak positive step-to-step change normalized by the mean of the initial 5 frames.
 /// Returns `0.0` if fewer than 6 valid finite frames exist or initial energy is floor-bound.
 pub fn max_normalized_energy_jump(energy_post_onset: &[f64]) -> f64 {
-    if energy_post_onset.len() < 6 {
+    if energy_post_onset.len() < 6 || energy_post_onset.iter().any(|e| !e.is_finite()) {
         return 0.0;
     }
     let mut init_sum = 0.0;
     for &e in &energy_post_onset[..5] {
-        if !e.is_finite() {
-            return 0.0;
-        }
         init_sum += e.max(0.0);
     }
     let ref_e = init_sum * 0.2;
@@ -130,7 +127,10 @@ pub fn audit_coupled_energy_passivity(
     energy_post_onset: &[f64],
     jump_thresh: f64,
 ) -> (EnergyAuditVerdict, f64) {
-    if energy_post_onset.len() < 6 {
+    if energy_post_onset.len() < 6
+        || !jump_thresh.is_finite()
+        || energy_post_onset.iter().any(|e| !e.is_finite())
+    {
         return (EnergyAuditVerdict::InsufficientWindow, 0.0);
     }
     let jump = max_normalized_energy_jump(energy_post_onset);
@@ -271,5 +271,21 @@ mod tests {
         assert!((mid[0] - 500.0).abs() < 1.0e-12);
         assert!((mid[1] - 1690.0).abs() < 1.0e-12);
         assert!((mid[2] - 2725.0).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn passivity_audit_rejects_non_finite_energy_samples_and_thresh() {
+        let mut with_nan = vec![1.0_f64; 16];
+        with_nan[10] = f64::NAN;
+        assert_eq!(max_normalized_energy_jump(&with_nan), 0.0);
+        assert_eq!(
+            audit_coupled_energy_passivity(&with_nan, DEFAULT_ENERGY_JUMP_THRESH),
+            (EnergyAuditVerdict::InsufficientWindow, 0.0)
+        );
+        let clean = vec![1.0_f64; 16];
+        assert_eq!(
+            audit_coupled_energy_passivity(&clean, f64::NAN),
+            (EnergyAuditVerdict::InsufficientWindow, 0.0)
+        );
     }
 }

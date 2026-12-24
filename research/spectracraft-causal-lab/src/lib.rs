@@ -113,6 +113,14 @@ pub fn partial_shrinkage_beta(
     sigma_obs_sq: f64,
     sigma_phys_sq: f64,
 ) -> f64 {
+    if !beta_max.is_finite()
+        || !w_taper.is_finite()
+        || !p_defect.is_finite()
+        || !sigma_obs_sq.is_finite()
+        || !sigma_phys_sq.is_finite()
+    {
+        return 0.0;
+    }
     let bmax = beta_max.clamp(0.0, 0.65);
     let w = w_taper.clamp(0.0, 1.0);
     let p = p_defect.clamp(0.0, 1.0);
@@ -381,7 +389,8 @@ impl CoupledModalResonator {
         let mut g_li_r = 0.0;
         for i in 0..self.n_total {
             let f_next = if i < self.n_a {
-                f_ext_a.get(i).copied().unwrap_or(0.0)
+                let raw = f_ext_a.get(i).copied().unwrap_or(0.0);
+                if raw.is_finite() { raw } else { 0.0 }
             } else {
                 0.0
             };
@@ -573,7 +582,11 @@ impl FourOntologySynth {
 
     pub fn strike_hammer(&mut self, velocity: f64) {
         self.hammer_y = 0.0;
-        self.hammer_v = velocity.clamp(0.0, 8.0);
+        self.hammer_v = if velocity.is_finite() {
+            velocity.clamp(0.0, 8.0)
+        } else {
+            0.0
+        };
     }
 
     pub fn set_coupling(&mut self, k_c: f64, d_c: f64) -> Result<(), &'static str> {
@@ -729,5 +742,24 @@ mod tests {
         let a = run();
         let b = run();
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn partial_shrinkage_hammer_and_resonator_guard_non_finite_inputs() {
+        assert_eq!(partial_shrinkage_beta(f64::NAN, 1.0, 1.0, 1.0, 1.0), 0.0);
+        assert_eq!(partial_shrinkage_beta(0.5, f64::NAN, 1.0, 1.0, 1.0), 0.0);
+        assert_eq!(partial_shrinkage_beta(0.5, 1.0, f64::INFINITY, 1.0, 1.0), 0.0);
+
+        let mut s = match FourOntologySynth::new(48_000.0, 130.81, 4_000.0, 2.0) {
+            Ok(v) => v,
+            Err(e) => panic!("synth init failed: {e}"),
+        };
+        s.strike_hammer(f64::NAN);
+        let (dry, shaped) = s.step_sample(0.8, 0.5, 0.45);
+        assert!(dry.is_finite() && shaped.is_finite());
+
+        s.strike_hammer(1.5);
+        let (dry2, shaped2) = s.step_sample(0.8, 0.5, 0.45);
+        assert!(dry2.is_finite() && shaped2.is_finite());
     }
 }

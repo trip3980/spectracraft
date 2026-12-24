@@ -188,7 +188,11 @@ pub fn apply_safe_pipeline_repair(
         out_db[..n].copy_from_slice(&obs_db[..n]);
         return;
     }
-    let safe_beta = cfg.beta_max.clamp(0.0, 0.50);
+    let safe_beta = if cfg.beta_max.is_finite() {
+        cfg.beta_max.clamp(0.0, 0.50)
+    } else {
+        0.0
+    };
     inpaint_eroded_envelope_db(
         obs_db,
         phys_db,
@@ -773,5 +777,34 @@ mod tests {
             Some(TomographyVerdict::ArtificialShimmerDetected)
         );
         assert_eq!(out.action, FullPipelineAction::ModalInpaintDeficitOnly);
+    }
+
+    #[test]
+    fn apply_safe_pipeline_repair_guards_nan_beta_max() {
+        let obs = [-20.0_f64; 8];
+        let phys = [-10.0_f64; 8];
+        let mask = [1.0_f64; 8];
+        let mut out = [0.0_f64; 8];
+        let decision = PipelineDecision {
+            nr_regime: NrRegime::SpectralGateNrErosion,
+            rayleigh_spread_db: 18.0,
+            phasor_verdict: PhasorAuditVerdict::CleanOrPhysical,
+            energy_verdict: EnergyAuditVerdict::PassiveCoupledExchange,
+            energy_max_jump: 0.0,
+            energy_decision: ResidualDecision::CredibleArtificialInterference,
+            contamination: ContaminationKind::SubtractiveNrErosion,
+            action: RepairAction::ModalInpaintDeficitOnly,
+            subtractive_locked_out: true,
+            hull_gamma: 1.0,
+            gated_alpha: 1.0,
+        };
+        let cfg = InpaintConfig {
+            beta_max: f64::NAN,
+            sigma_obs_sq: 1.0,
+            sigma_phys_sq: 1.0,
+        };
+        apply_safe_pipeline_repair(&decision, &obs, &phys, &mask, &mut out, cfg);
+        assert!(out.iter().all(|v| v.is_finite()));
+        assert_eq!(out, obs);
     }
 }

@@ -1110,7 +1110,7 @@ impl RealRecordingWassersteinHealer {
         // First local peak above 0.86 * global_best avoids octave-doubling subharmonics; if FSST2
         // hint matches within +/- 14%, prefer the peak closest to the FSST2 physical fundamental!
         let mut chosen_lag: Option<usize> = None;
-        if let Some(f_hint) = fsst2_f0_hint_hz {
+        if let Some(f_hint) = fsst2_f0_hint_hz.filter(|f| f.is_finite()) {
             let lag_hint = sample_rate / f_hint.clamp(65.0, 1_400.0);
             let lo = ((0.84 * lag_hint).floor() as usize).clamp(min_lag + 1, max_lag - 1);
             let hi = ((1.16 * lag_hint).ceil() as usize).clamp(lo, max_lag - 1);
@@ -1150,7 +1150,7 @@ impl RealRecordingWassersteinHealer {
 
     #[inline]
     fn sample_linear_clamped(buf: &[f64], pos: f64) -> f64 {
-        if buf.is_empty() {
+        if buf.is_empty() || !pos.is_finite() {
             return 0.0;
         }
         let p = pos.clamp(0.0, (buf.len() - 1) as f64);
@@ -1165,7 +1165,7 @@ impl RealRecordingWassersteinHealer {
     #[inline]
     fn eval_periodic_catmull_rom(table: &[f64], phase_0_to_1: f64) -> f64 {
         let n = table.len();
-        if n < 4 {
+        if n < 4 || !phase_0_to_1.is_finite() {
             return 0.0;
         }
         let wrapped = phase_0_to_1.rem_euclid(1.0) * (n as f64);
@@ -2326,5 +2326,14 @@ mod tests {
                 RepairSeamVerdict::RejectedInvalidBuffer
             );
         }
+    }
+
+    #[test]
+    fn interpolation_helpers_guard_non_finite_positions_and_phases() {
+        let buf = [1.0_f64, 2.0, 3.0, 4.0];
+        assert_eq!(RealRecordingWassersteinHealer::sample_linear_clamped(&buf, f64::NAN), 0.0);
+        assert_eq!(RealRecordingWassersteinHealer::sample_linear_clamped(&buf, f64::INFINITY), 0.0);
+        assert_eq!(RealRecordingWassersteinHealer::eval_periodic_catmull_rom(&buf, f64::NAN), 0.0);
+        assert_eq!(RealRecordingWassersteinHealer::eval_periodic_catmull_rom(&buf, f64::NEG_INFINITY), 0.0);
     }
 }

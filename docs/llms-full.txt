@@ -155,10 +155,9 @@ Outputs:
 - Law 34 (Reference-Free `MirrorReceiptV2` & FSST2-$W_2$ Healer): WAV-free `72`-byte self-auditing perceptual receipt catching valley `"ocean surf"` excess and release-tail squeals without a reference WAV, paired with `PerceptualAcousticSanityAuditor` and event-preserving FSST2 + 1-D Wasserstein barycenter healing (`real_recording_acoustic_guard_and_healer.rs`).
 
 Helper Docs & Zero-Dependency Verifiers:
-- `docs/FLEET_BATON.json` & `scripts/fleet-relay.mjs` (`node scripts/fleet-relay.mjs status`)
+- `docs/FLEET_BATON.json` & `scripts/fleet-relay.mjs` (`node scripts/fleet-relay.mjs status`, Four-Rung Peon-to-Kingpin Graduation Referee: `Hydrogen -> Helium -> Neon -> Carbon`)
 - `docs/CARBON_WORKSPACE_MAP.md`
 - `docs/HELIUM_SAFE_LANE_PROTOCOL.md`
-- `docs/HELIUM_55_MINUTE_MARATHON_PROMPT.md`
 - `node scripts/verify-source-manifest.mjs`
 - `node scripts/verify-research-docs.mjs`
 - `node scripts/verify-gpui-and-mirror-hygiene.mjs`
