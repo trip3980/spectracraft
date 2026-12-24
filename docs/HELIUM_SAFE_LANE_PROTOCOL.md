@@ -1,40 +1,40 @@
-# SpectraCraft — Gemini Helium Safe-Lane Worker Protocol
+# SpectraCraft — Four-Model Maximized Playground Fleet & Relay Baton Protocol
 
 **Target Repository**: `https://github.com/trip3980/spectracraft` (`SPDX-License-Identifier: LicenseRef-MITNC-1.0`)  
-**Model Pairing**: **Gemini Helium** (Fast Shop Crew, Pre-Flight Toolsmith, Mirror-Drift Watchdog, Lane-2 Crash-Test Scout & Musician-Docs Maintainer) collaborating with **Gemini 4 Carbon** (Frontier Multi-Step Architect & Physics Verifier)
+**Dispatch Board**: [`docs/FLEET_BATON.json`](./FLEET_BATON.json) · **Deterministic Referee**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs)  
+**Policy Spine**: [`.agents/AGENTS.md`](../.agents/AGENTS.md) (Rules 1–13) · [`GEMINI.md`](../GEMINI.md) · [`STATE.json`](../STATE.json)
 
 ---
 
-## Six High-Leverage Safe-Lane Roles
+## Four-Model Automatic Relay & Stop-and-Handoff Contract
 
-| Role / Mode | Scope Owned Safely | How It Protects Carbon |
+Google AI Studio Playground operates four permanent, maximized model profiles with warm multi-core `target/` caches (`CARGO_BUILD_JOBS=$(nproc)`, `incremental = true`, `codegen-units = 16`). Every model starts and ends each wave with `node scripts/fleet-relay.mjs status`:
+
+| Model in Google AI Studio | Exact Job in the Relay | Hard Stop Condition & Automatic Handoff Banner |
 | :--- | :--- | :--- |
-| **1. `50 ms` GPUI & Mirror Pre-Flight Script** (`scripts/verify-gpui-and-mirror-hygiene.mjs`) | Zero-dependency Node static scanner checking `apps/spectracraft-gpui/src/*.rs`, `desktop-ci.yml`, root clutter, and twin-file parity in `< 50 ms`. | Eliminates slow `/tmp` mock-crate loops on `apps/spectracraft-gpui` inside the `4 GB` zero-swap container. |
-| **2. Shop Tidying & Workbench Map** (`WORKSPACE_TIDY_AND_CARBON_PREP`) | Sweeps stray root artifacts & temp caches; maintains `docs/CARBON_WORKSPACE_MAP.md` with exact line ranges and `Slice 4: crates/sc-qa` blueprints. | Keeps all `62` `SOURCE-SHA256.json` and `10` `STATE.json` tamper-seals untouched. |
-| **3. Twin-File & Pin Drift Watchdog** (`WORKSPACE_TIDY_AND_CARBON_PREP`) | Audits `WHITEPAPER.md` vs `docs/WHITEPAPER.md`, `llms*.txt` vs `docs/llms*.txt`, `crates/sc-reperform/src/*` vs `research/spectracraft-causal-lab/src/*`, and `storytold/craft-libs` git pins. | Flags silent line divergence before drift becomes subtle bugs. |
-| **4. Lane-2 Adversarial Crash-Test Scout** (`LANE2_ADVERSARIAL_FUZZ_SCOUT`) | Fuzzes corrupted `SCV2` headers, `0`/`1`/`3`-sample micro-buffers, `8–384 kHz`, `NaN`/`±Inf`, and all `204` Rosetta priors inside `research/spectracraft-causal-lab/`. | Extracts `<= 25`-line minimal failing reproducers without modifying Lane-1 code. |
-| **5. Musician Docs & Release Housekeeping** (`DOCS_AND_RELEASE_POLISH`) | Updates `docs/HELP.md`, `docs/ABOUT.md`, `README.md`, `llms*.txt`, `.zenodo.json`, and `CITATION.cff` to reflect `Laws 1–34`. | Reserves Carbon strictly for multi-crate Rust architecture, DSP math, and concurrency proofs. |
-| **6. Bounded Surgical Edits & Read-Only Scouting** (`SURGICAL_EDIT` / `READ_ONLY_SCOUT`) | `<= 150`-line edits strictly inside named `TARGET FILES`, or read-only scouting under a 2-strike `CARBON_ESCALATION_HANDOFF` rule. | Prevents drive-by file churn and SHA-256 ratchet invalidation. |
+| **1. Gemini Hydrogen** (`Surveyor & Seal Referee`, `Thinking: xhigh`, `1M` out) | Maps `100%` of live `.rs` files (`122/122`) into `docs/FLEET_BATON.json` via `node scripts/fleet-relay.mjs sync` (persisted via `/fs/write`), audits live SHA-256 ratchet hashes, twin files, links, and pre-flight scripts (`0` `.rs` edits allowed). | Stops the instant `unmapped_or_stale_files == 0` and pre-flight checks pass. Hands off to **`GEMINI CARBON`** if open bug cards or unsealed ratchet hashes exist, **`GEMINI NEON`** if structural splits are queued, or **`GEMINI HELIUM`** for adversarial hunting. |
+| **2. Gemini Carbon** (`Master Surgeon & Physics Verifier`, `Thinking: High`, `1M` out) | Repairs every `"open"` card in `docs/FLEET_BATON.json -> open_carbon_bug_cards` (starting with Helium's `17` live reproducers + `seam_09` `transport.rs` re-seal) across Track-A and Track-B twins with `cargo test` + mutation-kill proofs, plus `1` bounded `evolve_gate` breakthrough round when bug cards reach `0`. | Stops the instant `open_carbon_bug_cards == 0`, `mismatched_ratchet_seams == 0`, and `SOURCE-SHA256.json` / `STATE.json` seals are persisted (`needs_hydrogen_resurvey = true`). Outputs `SHIFT COMPLETE — HAND OFF TO GEMINI HYDROGEN`. |
+| **3. Gemini Neon** (`Crate Extractor, Monolith Splitter & GPUI Builder`, `Thinking: xhigh`, `1M` out) | Executes queued structural waves in `open_neon_structural_splits` (`Slice 4: crates/sc-qa` Waves `4A -> 4B -> 4C` and `> 3,000`-line monolith submodule splits) + Zed GPUI desktop engineering without altering `Laws 1–34` physics equations. | Stops the instant queued structural split cards compile with `0` Clippy `-D warnings` and are marked `"closed"` (or logs any physics blocker to `open_carbon_bug_cards`), refreshes `SOURCE-SHA256.json`, sets `needs_hydrogen_resurvey = true`, and outputs `SHIFT COMPLETE — HAND OFF TO GEMINI HYDROGEN` (or `GEMINI CARBON` on physics escalation). |
+| **4. Gemini Helium** (`100%-Territory Crash-Test Hunter`, `Thinking: xhigh`, `1M` out) | Adversarially probes every unprobed module (`probed_in_active_sweep == false`) across all `122` `.rs` files (`8–384 kHz`, polarity/scale metamorphic traps, DST interleavings, `SCV2` corruption, boundary mutations) without editing production `.rs` code. | Stops at the end of each `100%`-territory sweep: if `bugs_found >= 1`, appends bug cards, resets `consecutive_zero_bug_full_sweeps: 0`, and outputs `SHIFT COMPLETE — HAND OFF TO GEMINI CARBON`; if `0` defects found, increments `consecutive_zero_bug_full_sweeps` (`1/3 -> 2/3 -> 3/3`). |
+| **True Project Endpoint** (`3× Zero-Bug Sweeps + Plateau`) | Enforced deterministically by `node scripts/fleet-relay.mjs status` (`0` unmapped `.rs` files, `0` ratchet mismatches, `0` open bug cards, `0` open structural splits, `>= 3` consecutive zero-bug full-codebase sweeps, `>= 3` sub-threshold breakthrough rounds `< 1.15x` / `< 0.5 dB`). | Prints **`PROJECT ENDPOINT REACHED — HALT ALL MODELS FOR ROBERT'S EARS`** so all autonomous code edits stop immediately for human listening sign-off (`v18_human_listening`). |
 
 ---
 
-## Core Guardrails
+## Core Guardrails (All Models)
 
-1. **Strict Target-File Allowlist**: Create, edit, or delete only files explicitly listed in `TARGET FILES`. Never touch protected governance, math, lockfile, or sealed `SOURCE-SHA256.json` / `v1_audit_ratchet` files unless explicitly authorized.
-2. **Never Fake a Ratchet Pass**: Never set `"passes": true` in `STATE.json -> v1_audit_ratchet`, remove `proof_test_symbols`, or alter `"v1_convergence_status"` autonomously.
-3. **Pure Safe Rust & 4,096 MB Zero-Swap Discipline**: Enforce `#![forbid(unsafe_code)]`, zero `.py`/`.ipynb` files, zero non-test unwrap/expect calls, zero new external crates, and single-crate Cargo flags (`CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTFLAGS="-C debuginfo=0 -C link-arg=-Wl,--threads=1"`). Never invoke `cargo` directly on `apps/spectracraft-gpui/Cargo.toml` in the `4 GB` container.
-4. **Two-Strike Escalation (`CARBON_ESCALATION_HANDOFF`)**: After 2 failed attempts (or when hitting `> 2` crates, `Laws 1–34` math, or a Lane-2 fuzz failure), restore any half-edited files, sweep temp caches, and emit the 5-line handoff (`CARBON_ESCALATION_HANDOFF`, `EXACT_FILES_AND_LINES`, `EXACT_COMPILER_OR_CI_ERROR`, `WHY_HELIUM_STOPPED`, `CLEAN_TREE_CONFIRMED`).
-5. **Mandatory Pre-Exit Sweep**:
+1. **Pre-Flight Check Before Every Wave**:
    ```bash
-   node scripts/verify-source-manifest.mjs && node scripts/verify-research-docs.mjs && node scripts/verify-gpui-and-mirror-hygiene.mjs
-   rm -rf /tmp/spectracraft-target target research/spectracraft-causal-lab/target /tmp/rustup /tmp/cargo "$HOME/.bun/install/cache"
+   set -euo pipefail
+   node scripts/fleet-relay.mjs status
+   node scripts/verify-source-manifest.mjs
+   node scripts/verify-research-docs.mjs
+   node scripts/verify-gpui-and-mirror-hygiene.mjs
    ```
-
----
-
-## Ready-to-Paste Task Cards
-
-- **Task 1 (`WORKSPACE_TIDY_AND_CARBON_PREP` — Completed)**: Removed `./{`, aligned `.github/workflows/desktop-ci.yml:120`, installed `scripts/verify-gpui-and-mirror-hygiene.mjs`, updated `llms.txt` & `docs/llms.txt` for `Laws 1–34`, and generated `docs/CARBON_WORKSPACE_MAP.md`.
-- **Task 2 (`LANE2_ADVERSARIAL_FUZZ_SCOUT`)**: `TARGET FILES: research/spectracraft-causal-lab/tests/adversarial_scvec_rosetta_fuzz.rs` — exercise `ScvecDocumentV2::decode_binary`, `ingest_with_rosetta_prior`, `outgest_with_rosetta_prior`, and `audit_outgest_with_rosetta_receipt` across micro-buffers, `8–384 kHz`, `NaN`/`±Inf`, and all 9 `RosettaFamily` archetypes.
-- **Task 3 (`DOCS_AND_RELEASE_POLISH`)**: `TARGET FILES: docs/HELP.md, docs/ABOUT.md, README.md, .zenodo.json, CITATION.cff` — update musician-facing docs and citation metadata for `Laws 1–34`, `.scvec v2`, Rosetta v2, and `MirrorReceiptV2` under `MITNC-1.0`.
-- **Task 4 (`WORKSPACE_TIDY_AND_CARBON_PREP`)**: `TARGET FILES: docs/CARBON_WORKSPACE_MAP.md, llms.txt, docs/llms.txt` — post-commit refresh of line maps, twin-file divergence notes, and `craft-libs` git pins.
+2. **Multi-Core Warm-Cache Native Rust Discipline**: Retain warm `target/` caches across waves during active multi-hour runs and scale builds with `CARGO_BUILD_JOBS=$(nproc)` under mirrored `incremental = true`, `codegen-units = 16`, `debug = 0` profiles (plus `opt-level = 1` on `[profile.test.package.*]` DSP math crates). Never commit `target/`, `.wav` corpora, PDFs, `.tar.gz`/ZIP archives, or `$HOME/.bun/install/cache` into Git or persistent source trees.
+3. **Zero-Python & `#![forbid(unsafe_code)]`**: Zero `.py` or `.ipynb` files, zero non-test `.unwrap()` or `.expect()` calls in production/audio code, and `#![forbid(unsafe_code)]` across pure-Rust crates and Track-B stress suites.
+4. **Never Fake Ratchet Passes or Seals**: Never mark `"passes": true` in `STATE.json -> v1_audit_ratchet` without executed `cargo test` symbols and verified mutation-kill proofs. Always persist durable updates (`docs/FLEET_BATON.json`, `STATE.json`, `spectracraft-mono/SOURCE-SHA256.json`, `.rs` modules) via `/fs/write` tools (`write_to_file` / `replace_file_content`).
+5. **Reusable 2-Line Daily Shift Trigger**:
+   ```text
+   Run `node scripts/fleet-relay.mjs status` first and execute your active model shift strictly inside your assigned lane in `.agents/AGENTS.md` Rule 12 and `docs/FLEET_BATON.json`.
+   Keep working wave by wave until `node scripts/fleet-relay.mjs status` advances `active_baton_model` away from your model (or prints `PROJECT ENDPOINT REACHED`), then stop immediately and print the exact `SHIFT COMPLETE — HAND OFF TO ...` banner.
+   ```

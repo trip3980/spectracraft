@@ -1,0 +1,1055 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-24T07:05:32.929Z",
+  "needs_hydrogen_resurvey": false,
+  "depletion_scoreboard": {
+    "current_sweep_number": 1,
+    "consecutive_zero_bug_full_sweeps": 0,
+    "required_zero_bug_full_sweeps": 3,
+    "sweep_history": [
+      {
+        "sweep_id": "sweep_00_helium_c3244a6960_track_b_204_soak",
+        "modules_probed": 19,
+        "bugs_found": 17,
+        "ledger": "docs/research/HELIUM_LANE2_204_STRESS_LEDGER.md"
+      }
+    ]
+  },
+  "breakthrough_plateau_scoreboard": {
+    "consecutive_sub_threshold_rounds": 0,
+    "required_plateau_rounds": 3,
+    "min_speedup_ratio": 1.15,
+    "min_audible_margin_db": 0.5,
+    "round_history": []
+  },
+  "open_carbon_bug_cards": [
+    {
+      "id": "HANDOFF-11-15-NAN-BETA-PANIC",
+      "severity": "P0_PANIC",
+      "status": "open",
+      "source": "docs/research/HELIUM_LANE2_204_STRESS_LEDGER.md (#11 & #15)",
+      "files": [
+        "research/spectracraft-causal-lab/src/lib.rs",
+        "research/spectracraft-causal-lab/src/inpainting.rs",
+        "research/spectracraft-causal-lab/src/pipeline.rs"
+      ],
+      "summary": "partial_shrinkage_beta and pipeline::apply_safe_pipeline_repair panic on beta_max = f64::NAN via f64::clamp(0.0, NaN)."
+    },
+    {
+      "id": "HANDOFF-12-13-14-17-NAN-LEAKS",
+      "severity": "P0_SOUNDNESS",
+      "status": "open",
+      "source": "docs/research/HELIUM_LANE2_204_STRESS_LEDGER.md (#12, #13, #14, #17)",
+      "files": [
+        "research/spectracraft-causal-lab/src/passivity.rs",
+        "research/spectracraft-causal-lab/src/auditor.rs",
+        "research/spectracraft-causal-lab/src/frontier.rs",
+        "research/spectracraft-causal-lab/src/study7.rs",
+        "research/spectracraft-causal-lab/src/study9.rs"
+      ],
+      "summary": "Fix poisoned-head false-pass in audit_coupled_energy_passivity, sparse NaN/Inf leak in extract_auditor_features, asymmetric inst_phase_rad NaN leak at frontier.rs:458, lorentzian_admittance(NaN), and study9 phase_locking_value finite-count denominator."
+    },
+    {
+      "id": "HANDOFF-16-LAW8-AR3-6FRAME-DROPOUT",
+      "severity": "P1_DETECTION",
+      "status": "open",
+      "source": "docs/research/HELIUM_LANE2_204_STRESS_LEDGER.md (#16)",
+      "files": [
+        "research/spectracraft-causal-lab/src/frontier.rs"
+      ],
+      "summary": "audit_complex_phasor misses sharp 6-frame -34 dB digital dropout hole inside 128-frame decaying phasor (ar3_resid=0.13 < 0.14)."
+    },
+    {
+      "id": "HANDOFF-01-TO-08-SCVEC-V2-LOW-F0-VALLEY-AND-NAN-DECODE",
+      "severity": "P1_ACOUSTIC_PARITY",
+      "status": "open",
+      "source": "docs/research/HELIUM_LANE2_204_STRESS_LEDGER.md (#1–#8)",
+      "files": [
+        "crates/sc-reperform/src/scvec_v2_engine.rs",
+        "research/spectracraft-causal-lab/src/scvec_v2_engine.rs"
+      ],
+      "summary": "Eliminate +2.5..+6.78 dB low-f0/sub-octave/percussion outgest RMS drift, 96 kHz valley-PSD sample-rate scaling excess, percussion inharmonic/membrane mirror false-rejects, and ScvecDocumentV2::decode_binary f64::NAN acceptance across mirrored Track-A and Track-B scvec_v2_engine.rs."
+    },
+    {
+      "id": "HANDOFF-09-WASSERSTEIN-96KHZ-WINDOW-SCALING",
+      "severity": "P1_ACOUSTIC_PARITY",
+      "status": "open",
+      "source": "docs/research/HELIUM_LANE2_204_STRESS_LEDGER.md (#9)",
+      "files": [
+        "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+        "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs"
+      ],
+      "summary": "Scale Wasserstein healer analysis window / collar smoothing with sample rate at >= 88.2/96 kHz so noisy chirped mid-bend heals eliminate 2–4x interior spectral-centroid swings and reconcile Track-A/Track-B twin parity."
+    },
+    {
+      "id": "HANDOFF-10-VECTOR-ENGINE-LOW-F0-GATE6-HUM",
+      "severity": "P2_MAINS_REJECTION",
+      "status": "open",
+      "source": "docs/research/HELIUM_LANE2_204_STRESS_LEDGER.md (#10)",
+      "files": [
+        "research/spectracraft-causal-lab/src/vector_engine.rs"
+      ],
+      "summary": "Deepen Gate-6 residual mains-hum rejection below -90 dBFS when low-f0 string fundamentals (82.4 Hz, 146.8 Hz) sit adjacent to 50/60 Hz harmonics."
+    }
+  ],
+  "open_neon_structural_splits": [
+    {
+      "id": "WAVE-4A-SC-QA-LEAF-CRATE",
+      "status": "open",
+      "target_crate": "crates/sc-qa",
+      "summary": "Create crates/sc-qa (MITNC-1.0, #![forbid(unsafe_code)]) and extract leaf modules research_diagnostics.rs, metrics.rs, and baseline_repeatability.rs with passing unit tests."
+    },
+    {
+      "id": "WAVE-4B-SC-QA-QUALIFICATION-AND-AUDIT",
+      "status": "open",
+      "target_crate": "crates/sc-qa",
+      "summary": "Extract source_qualification.rs, vector_audit.rs, and qa.rs (via clean trait seams) into crates/sc-qa with 0 Clippy -D warnings."
+    },
+    {
+      "id": "WAVE-4C-SPECTRACRAFT-MONO-FACADE-REEXPORT",
+      "status": "open",
+      "target_crate": "spectracraft-mono",
+      "summary": "Switch spectracraft-mono QA modules to thin sc-qa re-exports and refresh spectracraft-mono/SOURCE-SHA256.json cleanly."
+    }
+  ],
+  "territory_map": {
+    "apps/spectracraft-gpui/build.rs": {
+      "role": "production_module",
+      "lines": 13,
+      "sha256": "687dbf1695ded7307cffb720702b4e8904af17fe4e34d4c1e7e39826cd272127",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "apps/spectracraft-gpui/src/app.rs": {
+      "role": "production_module",
+      "lines": 6712,
+      "sha256": "f2024c7afbd2bac80485968fcc35e88752be5c00c2fc6dbe5e26a468a0408497",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "apps/spectracraft-gpui/src/audio_canvas.rs": {
+      "role": "production_module",
+      "lines": 1740,
+      "sha256": "d061733d0ac02453653c55c16a8c6794793ebdf9e2db9d6559bdfcd06cc84830",
+      "ratchet_seam": "seam_09_gpui_canvas_transport_bridge_help",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "apps/spectracraft-gpui/src/bridge.rs": {
+      "role": "production_module",
+      "lines": 1034,
+      "sha256": "40c860e859f34b3662eead11f2022900104b4d97e8c4805b9798c29d2e7ac3e2",
+      "ratchet_seam": "seam_09_gpui_canvas_transport_bridge_help",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "apps/spectracraft-gpui/src/help_about.rs": {
+      "role": "production_module",
+      "lines": 312,
+      "sha256": "fce5572ffe4eb9e8535fa2235afd4f5099d5a614eeda1d04fdc1af219a3c1ed0",
+      "ratchet_seam": "seam_09_gpui_canvas_transport_bridge_help",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "apps/spectracraft-gpui/src/inspector.rs": {
+      "role": "production_module",
+      "lines": 3395,
+      "sha256": "af5c74cc3dfe7fc42c1dde69b07d4bc2af9325c04fd490d4d647be1aa6ec8619",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "apps/spectracraft-gpui/src/main.rs": {
+      "role": "production_module",
+      "lines": 141,
+      "sha256": "3f90f2617de028f6d0f6b21998c20a83505f12733c135b259cff88ecea45ceaf",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "apps/spectracraft-gpui/src/theme.rs": {
+      "role": "production_module",
+      "lines": 274,
+      "sha256": "5447a027ec2c37beb4f126345ee2aaa835c915853bf2524624a3727705d16a45",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "apps/spectracraft-gpui/src/transport.rs": {
+      "role": "production_module",
+      "lines": 591,
+      "sha256": "b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c",
+      "ratchet_seam": "seam_09_gpui_canvas_transport_bridge_help",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-core/src/dsp.rs": {
+      "role": "production_module",
+      "lines": 268,
+      "sha256": "0407f06c11d9ecb7bc6185399c1c95786f5951877176e346c78c2a512ec8e8dd",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-core/src/lib.rs": {
+      "role": "production_module",
+      "lines": 526,
+      "sha256": "09ed70c46c23aee5f2536d47489f6b335904b1907eac9376f450077ccafc99c3",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-core/tests/integration/main.rs": {
+      "role": "test_or_example",
+      "lines": 71,
+      "sha256": "bdf46237507ab5922bb28a9df41f0405afa1218a11dbce6c20c8860858e4f6d2",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/acoustic_math.rs": {
+      "role": "production_module",
+      "lines": 914,
+      "sha256": "64b928814ca63c7975ee0ca93447067910fc6d527b987673f691703629f28629",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/acoustics_physics.rs": {
+      "role": "production_module",
+      "lines": 2114,
+      "sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
+      "ratchet_seam": "seam_08_studio_pipeline_and_room_acoustics",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/book_priors/catalog_204.rs": {
+      "role": "production_module",
+      "lines": 632,
+      "sha256": "52372f344b819cad4b001b136134053622eb91193c956c7e0adbc6ed71eac837",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs": {
+      "role": "production_module",
+      "lines": 2426,
+      "sha256": "4431e7a2b1d2f4b638a660af60f230bcf2beaa0f945eb75a0aed559d3ebc8a0a",
+      "ratchet_seam": "seam_01_hdr_peeler_resonator_subnormals",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/book_priors/mod.rs": {
+      "role": "production_module",
+      "lines": 484,
+      "sha256": "dc0580be1875ef321269cca5b64050357ab486ec2027f3c060cc50edb82321d5",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/book_priors/rosetta_v2_contract.rs": {
+      "role": "production_module",
+      "lines": 491,
+      "sha256": "9cfacc9833225c94da2ca19b5199fd12e05c39fb8a6d8e414488eda857092646",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/book_priors/solvers.rs": {
+      "role": "production_module",
+      "lines": 1136,
+      "sha256": "7ea3315179c2a3c41ac9560f430ffe2a8e2c9dd72a8f4277f85b59455afae4cc",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/book_priors/studio_pipeline.rs": {
+      "role": "production_module",
+      "lines": 863,
+      "sha256": "431e8273fb23f6e5ff4174ada2c16fdb37d8268977cf70cba0f5303e570d0ed2",
+      "ratchet_seam": "seam_08_studio_pipeline_and_room_acoustics",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/lib.rs": {
+      "role": "production_module",
+      "lines": 103,
+      "sha256": "a8f0cca8e697934378d677b422cdee8037669f043d285c16807172dbf4d942be",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/reference_profiles.rs": {
+      "role": "production_module",
+      "lines": 625,
+      "sha256": "61ea1d46152385ac9df53314ebd796aefa1150cb6c4d1d2c4d97f226b25a671e",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/shape_profile.rs": {
+      "role": "production_module",
+      "lines": 881,
+      "sha256": "118c6281f88c0f0f412a1cf3e7bac65e4da9272588b95358de814b3dec1397a7",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-instruments/src/studio_catalog.rs": {
+      "role": "production_module",
+      "lines": 3249,
+      "sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
+      "ratchet_seam": "seam_08_studio_pipeline_and_room_acoustics",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/lib.rs": {
+      "role": "production_module",
+      "lines": 16,
+      "sha256": "85265e1270a27b4907a2a910eb1e9c4368b0106d412dd019d8c7d33006f33fd8",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs": {
+      "role": "production_module",
+      "lines": 2127,
+      "sha256": "6d9179f7efc4b6ec09d9d6ba8110a8e769389c2425ade3e586c0185fc6e7026c",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/region_edit.rs": {
+      "role": "production_module",
+      "lines": 1159,
+      "sha256": "1a6a5234bde8466770d5417138a1e5459a5c4563b258dd3fb7f44f00edeadca8",
+      "ratchet_seam": "seam_02_anchor_touchup_and_string_state",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/reperform/capabilities.rs": {
+      "role": "production_module",
+      "lines": 330,
+      "sha256": "647548eca4b58e53f7aed70fc335920896cacc1328cd066138525c487eab209f",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/reperform/cues.rs": {
+      "role": "production_module",
+      "lines": 697,
+      "sha256": "3d93c8b0c78232626b94482eade870cee88208625a7bab3ece5afa1d2a4e56fe",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/reperform/mod.rs": {
+      "role": "production_module",
+      "lines": 15,
+      "sha256": "af88d5f7d3e0ef01f7ad63f6e4247987c733380108a2c4bad433d429891d629d",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/reperform/pitch_audit.rs": {
+      "role": "production_module",
+      "lines": 483,
+      "sha256": "f453a8af9a06baec57fb0370f26d78f5abcc12d9deca5376897affddac4da692",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/reperform/voicing.rs": {
+      "role": "production_module",
+      "lines": 565,
+      "sha256": "2d8bee14276cdf05a4655e2524410f29d19cf459f7160fd94c3e64858dc94011",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/rosetta_v2_contract.rs": {
+      "role": "production_module",
+      "lines": 320,
+      "sha256": "63ca035c677dfe641b191cb98b4be584a43edfac5245b4d472d6ca6a18467a24",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/scvec_v2_engine.rs": {
+      "role": "production_module",
+      "lines": 2216,
+      "sha256": "0fec7fd8b9cbfa8cbd6c6ab76f881a392b22d4b03a3f4442a2d11bb41bb2ad56",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/string_state.rs": {
+      "role": "production_module",
+      "lines": 566,
+      "sha256": "b8c7df33d2358ed18836d5b88b522e19d4cdbb99a021f587d5c49dd4108ab165",
+      "ratchet_seam": "seam_02_anchor_touchup_and_string_state",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "crates/sc-reperform/src/vector_bezier.rs": {
+      "role": "production_module",
+      "lines": 1035,
+      "sha256": "9a8b08813a772f5663cca7c834838fb853ecd3332d4eed3f7e9f8f371c1bfb9e",
+      "ratchet_seam": "seam_02_anchor_touchup_and_string_state",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "research/spectracraft-causal-lab/examples/reproduce_six_discoveries.rs": {
+      "role": "test_or_example",
+      "lines": 270,
+      "sha256": "f8879ef1e0181b53356cc5d29fe14b2a14767959ab6247d4b02b7ff0e777624c",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/auditor.rs": {
+      "role": "production_module",
+      "lines": 274,
+      "sha256": "f92e5c4b33cbbfdbf2adb9a5ee7718c09a0f488c09f936045b6820751651959f",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs": {
+      "role": "production_module",
+      "lines": 624,
+      "sha256": "f7695002be0fb21149c6099830e083b42c0aa9d7de222383946da0edbd495582",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/community_benchmark.rs": {
+      "role": "production_module",
+      "lines": 543,
+      "sha256": "be839879aa0137ca27b089f946a175dd8c326ba994a1e0da06d81d3d75a8cb2d",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/disentangle.rs": {
+      "role": "production_module",
+      "lines": 219,
+      "sha256": "0bbf797fd9d5f6042191116a6e77803bd23d9bf05cc5ec49502e9f7da871cacc",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/evolve_gate.rs": {
+      "role": "production_module",
+      "lines": 1775,
+      "sha256": "6cb70b86fa14bb43008cb22d998c24f68e283629292faa55343bf9adea203cd2",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/frontier.rs": {
+      "role": "production_module",
+      "lines": 713,
+      "sha256": "f5c4437a987247a2cded5b5503321f5b9b02f89d58b6389c414ac4c891019224",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/inpainting.rs": {
+      "role": "production_module",
+      "lines": 247,
+      "sha256": "c09c8ea5faec7d36bfe3b8b70ecd6c6f0a90e0672dfd4f80105351727cd4c43f",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/lib.rs": {
+      "role": "production_module",
+      "lines": 733,
+      "sha256": "983194d056ec1ef1e047de3e00e85dc0a704a3b12a896dbdecd916b86d3535b7",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/passivity.rs": {
+      "role": "production_module",
+      "lines": 275,
+      "sha256": "7ca980b4bb459b96fe1f3380a4a3e339edb4e67367d53d4eb7bfb1881d0bdf1c",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/pipeline.rs": {
+      "role": "production_module",
+      "lines": 777,
+      "sha256": "c5bedc368b6419d305067b78b5dc6eacd9a340003f61d8ef24756324ce98e8ba",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": {
+      "role": "production_module",
+      "lines": 2330,
+      "sha256": "926156158e2328e99cd4307b0ffdc96e70c918512c34698594827fd0ac63e832",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/rosetta_v2_contract.rs": {
+      "role": "production_module",
+      "lines": 320,
+      "sha256": "63ca035c677dfe641b191cb98b4be584a43edfac5245b4d472d6ca6a18467a24",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/scvec_v2_engine.rs": {
+      "role": "production_module",
+      "lines": 2285,
+      "sha256": "6ffa3e1bcbed16e19b82666abf94bef27a8578fca4819fe82e899d58e5019a8d",
+      "ratchet_seam": "seam_10_rosetta_v2_scvec_v2_and_perceptual_gate",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/study7.rs": {
+      "role": "production_module",
+      "lines": 566,
+      "sha256": "9e01b7af2e1af3c38ef4ff2c4361dc91887f21cf2a5f2d4701901b40a4b6637c",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/study8.rs": {
+      "role": "production_module",
+      "lines": 771,
+      "sha256": "a7307ad8aef20ea6a511241757f47e0daed921bd6347e93c340cd50107c647be",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/study9.rs": {
+      "role": "production_module",
+      "lines": 630,
+      "sha256": "50e1f04d62b341ba844b1174fd5b7602d456613edfde87e366aa51a95cb9122a",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/src/vector_engine.rs": {
+      "role": "production_module",
+      "lines": 1692,
+      "sha256": "c0813ee2e2a8a7994ebd4d176d2d4a368182801e3646cdac76d6bd5746692fbd",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/tests/adversarial_evolve_and_dsp_fuzz.rs": {
+      "role": "test_or_example",
+      "lines": 255,
+      "sha256": "35d28e949f4e799d7baf270eed0a7120273ae611d9bb5465ef4324620aa7a618",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/tests/adversarial_scvec_rosetta_fuzz.rs": {
+      "role": "test_or_example",
+      "lines": 679,
+      "sha256": "23a3609664a98c0c5e8d30394a8274122cf3d718ee183551cf3d5d301b4013d6",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/tests/adversarial_studies_and_pipeline_fuzz.rs": {
+      "role": "test_or_example",
+      "lines": 320,
+      "sha256": "2d6c4a70095f566e2a3416920234e9e5f8d483c4686353c326285d6fa96c589e",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/tests/causal_lab_integration.rs": {
+      "role": "test_or_example",
+      "lines": 751,
+      "sha256": "75f5d71d3c8db47a65cbf887dbc6a9f58dad5cdfad918395bd0ac285d4ce0844",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs": {
+      "role": "test_or_example",
+      "lines": 1407,
+      "sha256": "e82c24e38c0b1803126d444f07dadea511cb65d9eb9f51cb4f2587a51a32f4ce",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs": {
+      "role": "test_or_example",
+      "lines": 1179,
+      "sha256": "8b90cc1f2804b69566400f183ba5e76055307edb79e8b1a0aa85322de556b0f3",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 1
+    },
+    "spectracraft-mono/src/app_jobs.rs": {
+      "role": "production_module",
+      "lines": 1588,
+      "sha256": "41f8382b4f4322883c3b1aff798d91ac7423e93cd37ea0735f1137678980b2da",
+      "ratchet_seam": "seam_06_worker_jobs_pipeline_cancellation",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/app_session.rs": {
+      "role": "production_module",
+      "lines": 7212,
+      "sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
+      "ratchet_seam": "seam_03_session_dst_undo_scproj",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/baseline_repeatability.rs": {
+      "role": "production_module",
+      "lines": 1378,
+      "sha256": "96eda9f7ce4f8f2e4fd398e9eac5663b6f01dd8953e2f5847c632bf433c9ac59",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/bench.rs": {
+      "role": "production_module",
+      "lines": 865,
+      "sha256": "500664d185a17e1abd22612dd19f9336cf7a710358dda82710ac030e670e652f",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/bin/spectracraft-qa.rs": {
+      "role": "production_module",
+      "lines": 2713,
+      "sha256": "dc508c66b7fbbdd19485e48ab362d8cfad8ff0e8e56a46ac7552f11f43271327",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/capture.rs": {
+      "role": "production_module",
+      "lines": 1855,
+      "sha256": "79906ff2bebfc6b34874fd289d26cf2d0364e6d2bdcd99ea050a841b48cdf904",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/cue_passes.rs": {
+      "role": "production_module",
+      "lines": 405,
+      "sha256": "7c24a87f815feec2d71979d711e4496dd56e101219a707a65339a7deccc26a95",
+      "ratchet_seam": "seam_07_stage1_reperform_cues_and_harmonic",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/daw_bridge.rs": {
+      "role": "production_module",
+      "lines": 1768,
+      "sha256": "11c3257cbc6e0e55c932219c9c0ca694479993fbeca54531ec8803486f53cd27",
+      "ratchet_seam": "seam_04_plugin_ffi_and_daw_bridge",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/edge.rs": {
+      "role": "production_module",
+      "lines": 536,
+      "sha256": "0d29233074f2795e37748875981ff15289893d3f217f3c6b8469fc23b33ad733",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/figures.rs": {
+      "role": "production_module",
+      "lines": 307,
+      "sha256": "b050e7469fafbce8a11f0478ce46f7afa18c5c3c4dd2eecff688847679adda44",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/gap.rs": {
+      "role": "production_module",
+      "lines": 366,
+      "sha256": "a58b2e325f6ce62232caa2c2ca78e20d54f83f442669fee4cb38c1d4fc6b758f",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/harmonic.rs": {
+      "role": "production_module",
+      "lines": 453,
+      "sha256": "372c91ee229d2f0bdb8bb642070c75a6a74326f339337892baf5df9d6af41231",
+      "ratchet_seam": "seam_07_stage1_reperform_cues_and_harmonic",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/layers.rs": {
+      "role": "production_module",
+      "lines": 93,
+      "sha256": "91f115a43db223dbaa606536a42c048db26a36d9cefca883b40d0d04482311b5",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/lib.rs": {
+      "role": "production_module",
+      "lines": 868,
+      "sha256": "d8cb4fda0ed29aea3e979cedda26131222606834393c60322bb1fd62c4291f03",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/main.rs": {
+      "role": "production_module",
+      "lines": 131,
+      "sha256": "9277762f7f44b9e7b1d4898a7a3710d999751c4f96ea4e55e9c19e1daf276f91",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/masked.rs": {
+      "role": "production_module",
+      "lines": 318,
+      "sha256": "9d6a759c2f4f28e6f34915b0fef8ae3d518babafad845cbcc00c41d981995cb4",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/measured_harmonics.rs": {
+      "role": "production_module",
+      "lines": 2422,
+      "sha256": "27687c975a7fb94e1a181278bcd52a2d37ad24f8ef049902465a88be26ecc342",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/metrics.rs": {
+      "role": "production_module",
+      "lines": 1428,
+      "sha256": "59f86756773ccd1dd64f280220aadb9559751fadb17bb01d92b1031b267679a0",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/migration.rs": {
+      "role": "production_module",
+      "lines": 121,
+      "sha256": "d2eba2a4281e5fe246e1b6b7b137a181c09c6b711b3b6e9be74fdf4ea9286103",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/pipeline.rs": {
+      "role": "production_module",
+      "lines": 2450,
+      "sha256": "3c16d1c3ce081d1758c3a0fc470e5a5fe797c5cef35e92e626edbb4a849efe87",
+      "ratchet_seam": "seam_06_worker_jobs_pipeline_cancellation",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/platform.rs": {
+      "role": "production_module",
+      "lines": 1129,
+      "sha256": "f4685fdf54aae3db9dd57415e812a5082e9147c07db602d5ae15e71387753588",
+      "ratchet_seam": "seam_06_worker_jobs_pipeline_cancellation",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/plugin_host.rs": {
+      "role": "production_module",
+      "lines": 2835,
+      "sha256": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
+      "ratchet_seam": "seam_04_plugin_ffi_and_daw_bridge",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/preflight.rs": {
+      "role": "production_module",
+      "lines": 175,
+      "sha256": "3067b662e96af0bdf33a7a913999a6df28b892ca8f08034d55a67fe5bbf7f6cc",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/qa.rs": {
+      "role": "production_module",
+      "lines": 1849,
+      "sha256": "34facabdcc08299cd80433a1eb5ac9c7501a2bc8fdaaee1654430ab79dd49cfd",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/reperform.rs": {
+      "role": "production_module",
+      "lines": 10040,
+      "sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "ratchet_seam": "seam_07_stage1_reperform_cues_and_harmonic",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/report_export.rs": {
+      "role": "production_module",
+      "lines": 1899,
+      "sha256": "13d5b3db036a6dc00a1e767e9d5f2fd6196909b1be248d2fb8a0581945a123f8",
+      "ratchet_seam": "seam_05_blind_report_pdf_and_translation",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/research_diagnostics.rs": {
+      "role": "production_module",
+      "lines": 927,
+      "sha256": "4cf6e40c620207f8a1a00bd11a81330ca4070097df38ce2ef557f6df67c3a370",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/room_bench.rs": {
+      "role": "production_module",
+      "lines": 635,
+      "sha256": "8a9da9ee571a2bbe70d7787c49bef6364c77fe1eb33842a5bd692090496dbc93",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/session_ledger.rs": {
+      "role": "production_module",
+      "lines": 1468,
+      "sha256": "bd65ca271b1d04f2054511b57043520fcf12e6bd3de0341991de3d2d609b7775",
+      "ratchet_seam": "seam_03_session_dst_undo_scproj",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/settings_store.rs": {
+      "role": "production_module",
+      "lines": 687,
+      "sha256": "d05d02158b7817943ba6ae53d693f2e6c07a8705c2d9662fc295e97050671811",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/source_qualification.rs": {
+      "role": "production_module",
+      "lines": 5227,
+      "sha256": "f80a30f03eb294605a06cf911c0f54fd7dcac206d8dad67b65aa68655801a6ed",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/technical_report.rs": {
+      "role": "production_module",
+      "lines": 3160,
+      "sha256": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
+      "ratchet_seam": "seam_05_blind_report_pdf_and_translation",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/translation_layer.rs": {
+      "role": "production_module",
+      "lines": 825,
+      "sha256": "35cd8e09486c9bb3d472c8ae6dccdd87af6ee7e10ae0ee39714882821a5da5a0",
+      "ratchet_seam": "seam_05_blind_report_pdf_and_translation",
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/update_manager.rs": {
+      "role": "production_module",
+      "lines": 1744,
+      "sha256": "bff30690a13f162daa3f0b3cd564790ef5954909c3c4649635b8b123b22d03b4",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/vector_audit.rs": {
+      "role": "production_module",
+      "lines": 1700,
+      "sha256": "3473ce2c686824eb924e2fec43a91e33b798243a137eb81a7ea56200b4620a5f",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/visualization.rs": {
+      "role": "production_module",
+      "lines": 1067,
+      "sha256": "95720ae207523d93d3cfb599775236c32717c491ea8b0e6232926cabe2bb7682",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/voice_model.rs": {
+      "role": "production_module",
+      "lines": 2390,
+      "sha256": "6b214169c0f203dc815b1d8708597d18db55f2aa7c75c895a70f84b60327a04e",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/src/workspace.rs": {
+      "role": "production_module",
+      "lines": 263,
+      "sha256": "ce8bfd32aed2063400080988227b4f637c618720b04f4803fb68dbfc3e5e2f82",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/acoustic_fundamental_regressions.rs": {
+      "role": "test_or_example",
+      "lines": 1647,
+      "sha256": "aa86eaf5311eb32a5ef39cc249c53efe862c2a6306dd188f20305096cecd9ea9",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/app_session_jobs.rs": {
+      "role": "test_or_example",
+      "lines": 783,
+      "sha256": "693552b19a12130edd33215bbef31b37c5a4bac9d68d0afdce699cf36654b74c",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/attack_rates.rs": {
+      "role": "test_or_example",
+      "lines": 110,
+      "sha256": "39e906b1c4a613b5e470e7e73c638461671abd8485c289bd1771fbc7f555964b",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/audio_engineering_suite.rs": {
+      "role": "test_or_example",
+      "lines": 1457,
+      "sha256": "e14060f93ea648c54a565fc4400c0b9871c07690dfbeba863561b8e65b6cfd0a",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/audit_recovery_regressions.rs": {
+      "role": "test_or_example",
+      "lines": 966,
+      "sha256": "8b3139532f38a25e7635189c8a23616707170598340f95a749639650e84b4c6c",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/boundaries.rs": {
+      "role": "test_or_example",
+      "lines": 62,
+      "sha256": "95cedf5a601b41dbe98656f08af7d43086ff3f9192e2ca33ae6e427a85d51ad8",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/capture_tail.rs": {
+      "role": "test_or_example",
+      "lines": 23,
+      "sha256": "f8ee91dea0e0a790eaa86f99bc55d3c7f0f3582026485f668955803228493eca",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/cli.rs": {
+      "role": "test_or_example",
+      "lines": 120,
+      "sha256": "44253b79ea284b8c32bed95955d022bcfa5ac4d79f142c5303ff58aba0b6b004",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/faint_ridges.rs": {
+      "role": "test_or_example",
+      "lines": 94,
+      "sha256": "819a7033ae06bfaac0e6a6c3a36fb6663ac8f3891880fae9ad877389a2eb94d8",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/gap_cli.rs": {
+      "role": "test_or_example",
+      "lines": 49,
+      "sha256": "17f444a6e05ad5fced2368d7e77d311e512ddaf9ebf9f5834d495aa0be1b14cb",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/guitar_controls.rs": {
+      "role": "test_or_example",
+      "lines": 703,
+      "sha256": "1826c63f8b32c87a090e327496d2889d3a83b0f79f416490acf6d50db566c776",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/native_audio_integration.rs": {
+      "role": "test_or_example",
+      "lines": 755,
+      "sha256": "b79bcbda822e599d33356cf0dbcda5b2f671428da5b0751d6303395ed4b9b1cc",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/reperform.rs": {
+      "role": "test_or_example",
+      "lines": 100,
+      "sha256": "39d8fc86a812f030d70bd878da5bed2caf3a7bf0ae8352493ee0ffdd2a4718ac",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/sample_rates.rs": {
+      "role": "test_or_example",
+      "lines": 82,
+      "sha256": "3f8ae9545c6d6cccbdd84ca72ed1d44f65766583a0ef7c2c15ca1e571a9cd7e7",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/solo_instrument_verification.rs": {
+      "role": "test_or_example",
+      "lines": 732,
+      "sha256": "86e7bfb836f3e8a06ae81d6989f0365037603ac4bfea41330f97466f49a6bbf8",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "spectracraft-mono/tests/technical_report_sweep.rs": {
+      "role": "test_or_example",
+      "lines": 325,
+      "sha256": "d256f74c5259f5cbc7f4ac226124fb1e81d01fd20d2328470a9862172911201b",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "src-tauri/build.rs": {
+      "role": "production_module",
+      "lines": 3,
+      "sha256": "487059eaf8a947b80f20a9aacac038a5047b2ad69d2401b827376c67d6fe847f",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "src-tauri/src/lib.rs": {
+      "role": "production_module",
+      "lines": 3650,
+      "sha256": "9840ea33e0c4f9f9d6789b29ea06648959575787593f1b92568cefca633e2a4b",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    },
+    "src-tauri/src/main.rs": {
+      "role": "production_module",
+      "lines": 6,
+      "sha256": "56d1002ee8e1900176e8eb21372f975e2bf47ba8521ea1f93a22cdd97243a85b",
+      "ratchet_seam": null,
+      "probed_in_active_sweep": false,
+      "total_adversarial_probes": 0
+    }
+  },
+  "active_baton_model": "GEMINI CARBON",
+  "active_baton_reason": "6 open deep-bug card(s) and 1 unsealed v1_audit_ratchet file hash mismatch(es)"
+}

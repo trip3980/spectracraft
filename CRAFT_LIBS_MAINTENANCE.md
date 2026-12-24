@@ -103,7 +103,7 @@ git ls-remote --tags --heads https://github.com/storytold/craft-libs.git
 
 1. Diff upstream changes for the exact consumed symbols listed in Section 2 (`crates/{atomic,audio-dsp,docpath,docx,ease,geom,midi,naming,pathops,pdf,settings,wordmodel,zip}`).
 2. Update the explicit `tag = "vX.Y.Z"` (or `rev = "<commit>"`) for all 13 headless `craft-*` crates across all **three** manifests: root `Cargo.toml`, `apps/spectracraft-gpui/Cargo.toml`, and `src-tauri/Cargo.toml`, and update `CRAFT_LIBS_PIN_KIND` / `CRAFT_LIBS_PIN` in `spectracraft-mono/src/report_export.rs`.
-3. Refresh the root and `src-tauri` lockfiles deliberately (never run `cargo` on `apps/spectracraft-gpui` inside the 4 GB container; CI checks the standalone desktop manifest separately):
+3. Refresh the root and `src-tauri` lockfiles deliberately (and verify `apps/spectracraft-gpui` via `--manifest-path apps/spectracraft-gpui/Cargo.toml` and CI):
    ```sh
    cargo update -p craft-atomic -p craft-audio-dsp -p craft-docpath -p craft-docx -p craft-ease -p craft-geom -p craft-midi -p craft-naming -p craft-pathops -p craft-pdf -p craft-settings -p craft-wordmodel -p craft-zip
    cargo update --manifest-path src-tauri/Cargo.toml -p craft-atomic -p craft-audio-dsp -p craft-docpath -p craft-docx -p craft-ease -p craft-geom -p craft-midi -p craft-naming -p craft-pathops -p craft-pdf -p craft-settings -p craft-wordmodel -p craft-zip

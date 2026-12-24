@@ -97,12 +97,13 @@ Emits:
 
 ## Authoritative Specification & Architecture Docs
 
-- **[`.agents/AGENTS.md`](./.agents/AGENTS.md)** & **[`GEMINI.md`](./GEMINI.md)** — Canonical native-Rust governance, Cloud Run 4 GB zero-swap build rules, single-crate pacing, and `MITNC-1.0` policy.
+- **[`.agents/AGENTS.md`](./.agents/AGENTS.md)** & **[`GEMINI.md`](./GEMINI.md)** — Canonical native-Rust governance, Four-Model Relay Baton (`Hydrogen -> Carbon -> Neon -> Helium`), warm multi-core build rules, and `MITNC-1.0` policy.
+- **[`docs/FLEET_BATON.json`](./docs/FLEET_BATON.json)** & **[`scripts/fleet-relay.mjs`](./scripts/fleet-relay.mjs)** — Machine-checked four-model dispatch board, `122`-file defect-depletion gauge, and `3×` zero-bug endpoint referee (`node scripts/fleet-relay.mjs status`).
 - **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Canonical acoustic mathematics (Laws 1–34, Sherman–Morrison solver, and perceptual QA inequalities).
-- **[`STATE.json`](./STATE.json)** — Live workspace topology, `carbon_bite_queue`, and 4-axis orthogonal verification ledger.
-- **[`docs/CARBON_WORKSPACE_MAP.md`](./docs/CARBON_WORKSPACE_MAP.md)** — Line-range index for `> 1,500`-line monoliths, `Slice 4: crates/sc-qa` extraction blueprints, and twin-file drift report.
-- **[`docs/HELIUM_SAFE_LANE_PROTOCOL.md`](./docs/HELIUM_SAFE_LANE_PROTOCOL.md)** — Non-disruptive worker allowlist, `50 ms` pre-flight verification workflow, Lane-2 adversarial fuzz scouting, and 2-strike escalation contract.
-- **[`docs/HELIUM_55_MINUTE_MARATHON_PROMPT.md`](./docs/HELIUM_55_MINUTE_MARATHON_PROMPT.md)** — 57-minute (`3,420 s`) continuous Safe-Lane marathon runbook covering 22 sequential Lane-2 Rosetta/healer/map/doc units and elastic multi-rate soak rounds.
+- **[`STATE.json`](./STATE.json)** — Live workspace topology, `fleet_relay_and_depletion_protocol`, and 4-axis orthogonal verification ledger.
+- **[`docs/CARBON_WORKSPACE_MAP.md`](./docs/CARBON_WORKSPACE_MAP.md)** — Line-range index for `> 1,500`-line monoliths, `Slice 4: crates/sc-qa` multi-wave blueprints, and twin-file drift report.
+- **[`docs/HELIUM_SAFE_LANE_PROTOCOL.md`](./docs/HELIUM_SAFE_LANE_PROTOCOL.md)** — Four-Model Maximized Playground Fleet & Relay Baton stop-and-handoff contract.
+- **[`docs/HELIUM_55_MINUTE_MARATHON_PROMPT.md`](./docs/HELIUM_55_MINUTE_MARATHON_PROMPT.md)** — Gemini Helium multi-hour `122`-file full-territory adversarial depletion runbook.
 - **[`spectracraft-mono/source-qualification/PROTOCOL.md`](./spectracraft-mono/source-qualification/PROTOCOL.md)** — Recorded-source qualification protocol, versioned fixture manifest, frozen criteria, and generated 138-source coverage matrix.
 - **[`PLATFORM.md`](./PLATFORM.md)** — Cross-platform shell architecture & GitHub CI matrix (sole native GPUI desktop for Windows/Linux/macOS, Tauri 2 mobile-only shell for Android/iOS, and GPUI-free `plugin-ffi` host).
 - **[`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md)** — UI-free `AudioPipelineEngine`, `DawPluginHost`, `PLUGIN_PARAMS`, zero-allocation `RealtimeStage5Processor`, C-ABI `--features plugin-ffi` (`include/spectracraft_plugin.h`), and thin DAW/editor interchange layer (`daw_bridge.rs`).

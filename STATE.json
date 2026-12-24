@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "active_block": "V1_CONVERGENCE_SCVEC_V2_ROSETTA_V2_PERCEPTUAL_GATE_AND_WHITEPAPER_LAWS_1_TO_34",
-  "v1_convergence_status": "CONVERGED_READY_FOR_HUMAN_LISTENING",
+  "v1_convergence_status": "ACTIVE_FOUR_MODEL_DEPLETION_RELAY_SEE_DOCS_FLEET_BATON_JSON",
   "zenodo_whitepaper_doi": "10.5281/zenodo.25549024",
   "zenodo_concept_doi": "10.5281/zenodo.25549023",
-  "updated_at": "2026-12-23T20:06:07-08:00",
+  "updated_at": "2026-12-23T23:05:00-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -18,11 +18,18 @@
     "repository_python_file_count": 0,
     "ci_workflow_python_step_count": 0,
     "truth_precedence": "live_rust_source_and_cargo_manifests_override_docs",
-    "max_files_per_turn": 10,
-    "single_crate_per_chat_rule": true,
+    "fleet_baton_path": "docs/FLEET_BATON.json",
+    "fleet_referee_script": "scripts/fleet-relay.mjs",
+    "execution_horizon": "unbounded_multi_hour_disk_checkpointed_waves",
+    "playground_four_model_fleet": {
+      "carbon": "gemini-4-carbon (Thinking: High, 1M out)",
+      "neon": "gemini-4-neon (Thinking: xhigh, 1M out)",
+      "helium": "gemini-helium (Thinking: xhigh, 1M out)",
+      "hydrogen": "gemini-4-hydrogen (Thinking: xhigh, 1M out)"
+    },
     "persistence_mode": "native_fs_write_only",
     "production_unwrap_expect_count_all_7_crates": 0,
-    "scanned_rust_source_files": 112,
+    "scanned_rust_source_files": 122,
     "scanned_rust_source_lines": 131282,
     "purged_context_rot_files": [
       "All 43 legacy Python scripts/wrappers and 16 stale Python-generated JSON verification artifacts across scripts/, examples/, research/spectracraft-causal-lab/, public/assets/aistudio/, and .agents/",
@@ -42,11 +49,16 @@
     ]
   },
   "memory_and_build_budget": {
-    "container_ram_mib": 4096,
-    "swap_mib": 0,
-    "post_cleanup_free_ram_mib": 4782,
-    "non_root_cleanup_command": "rm -rf /tmp/spectracraft-target target research/spectracraft-causal-lab/target /tmp/rustup /tmp/cargo \"$HOME/.bun/install/cache\"",
-    "cargo_env_prefix": "CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTFLAGS=\"-C debuginfo=0 -C link-arg=-Wl,--threads=1\"",
+    "execution_mode": "multi_core_warm_cache_unbounded_waves",
+    "incremental_compilation_enabled": true,
+    "codegen_units": 16,
+    "cargo_parallelism": "dynamic_nproc_with_warm_target_cache",
+    "fast_static_preflight_commands": [
+      "node scripts/fleet-relay.mjs status",
+      "node scripts/verify-source-manifest.mjs",
+      "node scripts/verify-research-docs.mjs",
+      "node scripts/verify-gpui-and-mirror-hygiene.mjs"
+    ],
     "root_cargo_profiles_enforced": true,
     "build_override_mirrored": true,
     "spectracraft_mono_serialized_codegen_units": 16,
@@ -84,10 +96,10 @@
     "src_tauri_cargo_lock_sha256": "6e2e3f42c3e640e9169b2ed8b2d770ed2c26fb8574d7768e2f97970a6f58ebd9"
   },
   "v1_scope_walls": {
-    "wall_1_single_source_acoustic_vector_core_8k_to_384k": "Single-track pitched mono recording -> Mode A Constructive Vector Re-Bodying (Laws 1-24) and Mode B Zero-Passthrough 3-Exposure HDR Peeling, Monotone Cubic Bezier Strokes, Rosetta-Stone 4th-Order Screened Biharmonic Healing, Idempotent B-Rep Solidification, DaVinci Intermediate Log Sustain Grading, Lock-Free 6-Stem Bus (750-2,400 Hz ear-midrange parity), and Anchor-Locked Zero-Blur Multi-Pass Healing (Laws 25-30) across CATALOG_204.",
+    "wall_1_single_source_acoustic_vector_core_8k_to_384k": "Single-track pitched mono recording -> Mode A Constructive Vector Re-Bodying (Laws 1-24), Mode B Zero-Passthrough 3-Exposure HDR Peeling, Monotone Cubic Bezier Strokes, Rosetta-Stone 4th-Order Screened Biharmonic Healing, Idempotent B-Rep Solidification, DaVinci Intermediate Log Sustain Grading, Lock-Free 6-Stem Bus (750-2,400 Hz ear-midrange parity), and Anchor-Locked Zero-Blur Multi-Pass Healing (Laws 25-30) plus Laws 31-34 (.scvec v2 16-sample chirp-rotor, CATALOG_204 RosettaAcousticContract, PerceptualAcousticSanityAuditor, FSST2 + Wasserstein healer, and MirrorReceiptV2) across CATALOG_204.",
     "wall_2_indestructible_project_and_session_spine": "Atomic craft-atomic .scproj save/reload (dry.wav, anchor_dry.wav, optional unmixed_basis_dry.wav with SHA-256 verification), 64-step COW Undo/Redo, unmixed_vector_basis_dry isolation from slider mixes, collision-free P1..P8 pins, and deterministic worker cancellation/teardown.",
     "wall_3_cross_platform_ci_green_and_subnormal_safe_live_bus": "< 1% single-core CPU zero-allocation real-time stem callback (< 5.4 ms slider latency), recursive feedback subnormal flush (|x| < 1.0e-15 -> 0.0), zero non-test .unwrap()/.expect(), and 10/10 GitHub Actions workflows green including Sole Native GPUI Desktop strict -D warnings Clippy across Linux, Windows, and macOS.",
-    "wall_4_human_listening_convergence": "Never mark v18_human_listening as PASS autonomously; converge cleanly to CONVERGED_READY_FOR_HUMAN_LISTENING once all 9 v1_audit_ratchet seams verify green.",
+    "wall_4_human_listening_convergence": "Never mark v18_human_listening as PASS autonomously; require node scripts/fleet-relay.mjs status to reach PROJECT_ENDPOINT_REACHED (0 unmapped files, 0 open bug cards, 0 open structural splits, 3x zero-bug full-territory sweeps + 3x breakthrough plateau) prior to human ear sign-off.",
     "v2_deferred": [
       "multitrack_daw_timeline_mixer",
       "blind_unpitched_drum_separation",
@@ -384,21 +396,7 @@
         "production_unwrap_expect_count": 0,
         "reexported_from_spectracraft_mono": true
       }
-    },
-    "queued_single_crate_slices": [
-      {
-        "slice": "Slice 4 (dedicated '+' chat — single crate only)",
-        "crate": "crates/sc-qa",
-        "modules_to_move": [
-          "qa.rs",
-          "metrics.rs",
-          "baseline_repeatability.rs",
-          "source_qualification.rs",
-          "research_diagnostics.rs",
-          "vector_audit.rs"
-        ]
-      }
-    ]
+    }
   },
   "pure_rust_consolidation_and_ci_verified": [
     "Completed post-Slice-3 15-point security, robustness, panic-hygiene, and CI parity audit across all 75 Rust source files (91,870 lines) in 7 crates.",
@@ -460,37 +458,19 @@
       "real_wav_corpus_runs": "NOT_RUN (CORPUS_FILES=0)"
     }
   },
-  "carbon_bite_protocol": {
-    "max_bites_per_55min_session": 1,
+  "fleet_relay_and_depletion_protocol": {
+    "dispatch_board_path": "docs/FLEET_BATON.json",
+    "referee_script": "scripts/fleet-relay.mjs",
+    "status_command": "node scripts/fleet-relay.mjs status",
     "workbench_map_path": "docs/CARBON_WORKSPACE_MAP.md",
     "tier1_preflight_script": "scripts/verify-gpui-and-mirror-hygiene.mjs",
-    "live_clock_clean_park_minute": 32,
-    "clean_park_is_full_credit": true,
-    "max_non_shrinking_error_cycles": 3,
-    "save_on_green_atomic_persistence": true
-  },
-  "carbon_bite_queue": [
-    {
-      "sub_bite_id": "slice_4a_sc_qa_leaf_scaffold",
-      "bite_size": "Medium",
-      "estimated_crate_compiles": 1,
-      "status": "pending",
-      "scope": "Create crates/sc-qa manifest (MITNC-1.0, forbid unsafe_code) and port self-contained metrics.rs + baseline_repeatability.rs with unit tests passing -p sc-qa --lib; leave spectracraft-mono untouched."
+    "save_on_green_atomic_persistence": true,
+    "model_ownership": {
+      "hydrogen": "Territory surveyor & seal referee (122 .rs files mapped in docs/FLEET_BATON.json, pre-flight verifiers, doc/link audits; 0 .rs edits).",
+      "carbon": "Master surgeon & breakthrough pioneer (17 Helium deep-bug cards + seam_09 transport.rs ratchet sync + bounded evolve_gate breakthrough plateau rounds).",
+      "neon": "Crate extractor, monolith splitter & GPUI builder (Slice 4: crates/sc-qa Waves 4A -> 4B -> 4C, >3,000-line monolith splits, Zed GPUI UI).",
+      "helium": "100%-territory adversarial crash-test hunter (122-file defect depletion sweeps; 3 consecutive zero-bug sweeps required for endpoint)."
     },
-    {
-      "sub_bite_id": "slice_4b_sc_qa_qualification_and_audit",
-      "bite_size": "Medium",
-      "estimated_crate_compiles": 1,
-      "status": "pending",
-      "scope": "Port qa.rs, vector_audit.rs, research_diagnostics.rs, and source_qualification.rs into crates/sc-qa with 0 Clippy -D warnings; leave spectracraft-mono untouched."
-    },
-    {
-      "sub_bite_id": "slice_4c_spectracraft_mono_facade_reexport",
-      "bite_size": "Medium",
-      "estimated_crate_compiles": 2,
-      "status": "pending",
-      "scope": "Switch spectracraft-mono QA modules to thin sc-qa re-exports, refresh spectracraft-mono/SOURCE-SHA256.json, verify source manifest, and record mutation-kill proof."
-    }
-  ],
-  "next_single_slice": "Open a fresh '+' chat session for Slice 4 ONLY: extract crates/sc-qa (qa.rs, metrics.rs, baseline_repeatability.rs, source_qualification.rs, research_diagnostics.rs, vector_audit.rs) as a single-crate extraction under MITNC-1.0 and 100% Pure Native Rust policy."
+    "endpoint_gate": "PROJECT_ENDPOINT_REACHED (0 unmapped .rs files, 0 v1_audit_ratchet mismatches, 0 open bug cards, 0 open structural splits, >= 3 consecutive 100%-territory zero-bug sweeps, >= 3 sub-threshold breakthrough rounds)."
+  }
 }

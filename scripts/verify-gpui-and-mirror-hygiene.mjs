@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * 50-ms Pre-Flight GPUI Desktop Lint, Root-Clutter Sweep, and Twin-File Mirror Drift Watchdog.
- * Designed for Google AI Studio's 4,096 MB zero-swap container where compiling `zed`/`gpui`
- * directly is prohibited. Zero external dependencies (`node:fs`, `node:path`, `node:crypto`).
+ * Zero external dependencies (`node:fs`, `node:path`, `node:crypto`).
  */
 
 import crypto from 'node:crypto';

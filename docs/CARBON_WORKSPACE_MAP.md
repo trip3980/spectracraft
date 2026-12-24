@@ -1,7 +1,22 @@
 # SpectraCraft — Carbon Workbench Map & Drift Watchdog
 
-Unsealed fast-lookup index maintained by Gemini Helium (`WORKSPACE_TIDY_AND_CARBON_PREP`).
-**Do not treat this file as ground truth over live `.rs` files or `STATE.json`.**
+Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
+**Do not treat this file as ground truth over live `.rs` files, `STATE.json`, or `docs/FLEET_BATON.json`.**
+
+---
+
+## 0. Four-Model Relay Baton Quick-Reference (`node scripts/fleet-relay.mjs status`)
+
+- **Referee & Dispatch Board**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs) · [`docs/FLEET_BATON.json`](./FLEET_BATON.json) (`122/122` `.rs` files mapped).
+- **17 Queued Helium Deep-Bug Cards (Assigned to Gemini Carbon — `6` consolidated cards in `docs/FLEET_BATON.json -> open_carbon_bug_cards`)**:
+  1. `HANDOFF-11-15-NAN-BETA-PANIC` (`P0_PANIC`): `partial_shrinkage_beta` (`lib.rs`, `inpainting.rs`) & `pipeline::apply_safe_pipeline_repair` panic on `beta_max = f64::NAN` via `f64::clamp(0.0, NaN)` (`#11`, `#15`).
+  2. `HANDOFF-12-13-14-17-NAN-LEAKS` (`P0_SOUNDNESS`): poisoned-head false-pass in `audit_coupled_energy_passivity` (`passivity.rs`), sparse `NaN`/`Inf` leak in `extract_auditor_features` (`auditor.rs`), asymmetric `inst_phase_rad` `NaN` leak at `frontier.rs:458`, `lorentzian_admittance(NaN)` (`study7.rs`), and `phase_locking_value` finite denominator (`study9.rs`) (`#12`, `#13`, `#14`, `#17`).
+  3. `HANDOFF-16-LAW8-AR3-6FRAME-DROPOUT` (`P1_DETECTION`): `audit_complex_phasor` (`frontier.rs`) misses sharp 6-frame `-34 dB` digital dropout hole inside 128-frame decaying phasor (`#16`).
+  4. `HANDOFF-01-TO-08-SCVEC-V2-LOW-F0-VALLEY-AND-NAN-DECODE` (`P1_ACOUSTIC_PARITY`): `+2.5..+6.78 dB` low-f0/sub-octave/percussion outgest RMS drift, `96 kHz` valley-PSD scaling excess, percussion mirror false-rejects, and `ScvecDocumentV2::decode_binary` `f64::NAN` acceptance across Track-A & Track-B `scvec_v2_engine.rs` (`#1–#8`).
+  5. `HANDOFF-09-WASSERSTEIN-96KHZ-WINDOW-SCALING` (`P1_ACOUSTIC_PARITY`): scale Wasserstein healer analysis window / collar smoothing at `>= 88.2/96 kHz` and reconcile Track-A/Track-B `real_recording_acoustic_guard_and_healer.rs` parity (`#9`).
+  6. `HANDOFF-10-VECTOR-ENGINE-LOW-F0-GATE6-HUM` (`P2_MAINS_REJECTION`): deepen Gate-6 residual mains-hum rejection below `-90 dBFS` near low-f0 string fundamentals in `research/spectracraft-causal-lab/src/vector_engine.rs` (`#10`).
+- **Live Ratchet Sync (`seam_09`)**: `apps/spectracraft-gpui/src/transport.rs` live SHA-256 = `b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c` vs `STATE.json` `seam_09` `499a56936385700a3d825df35ff2f05cfd7eca7dd3133b36fe9480ecfe97833a` (requires Carbon mutation-kill verification & hash re-seal).
+- **Neon Multi-Wave Structural Plan (`Slice 4: crates/sc-qa`)**: `WAVE-4A-SC-QA-LEAF-CRATE` -> `WAVE-4B-SC-QA-QUALIFICATION-AND-AUDIT` -> `WAVE-4C-SPECTRACRAFT-MONO-FACADE-REEXPORT` in `docs/FLEET_BATON.json -> open_neon_structural_splits`.
 
 - **Live Baseline**: `Laws 1–34`, `CATALOG_204` Rosetta v2, `.scvec v2` 16-sample chirp-rotor, `MirrorReceiptV2`
 - **Root Cleanup Status**: Stray 0-byte `./{` deleted; `.gitattributes` (`* text=auto eol=lf`) added; `.github/workflows/desktop-ci.yml:120` aligned with line 46 (`-A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else`).
@@ -10,7 +25,6 @@ Unsealed fast-lookup index maintained by Gemini Helium (`WORKSPACE_TIDY_AND_CARB
   1. `felt_hammer_force` (`:434-450`): no `is_finite()` guard on `comp`/`k_h`/`p_h` (`1.0_f64.powf(NaN) == 1.0`, while `comp=2.0, p_h=NaN`, `comp=NaN`, and `k_h=NaN` propagate `NaN`).
   2. `FourOntologySynth::strike_hammer` (`:576`): `velocity.clamp(0.0, 8.0)` leaves `NaN` unclamped.
   3. `CoupledModalResonator::step_sample` (`:383-412`): non-finite `f_ext_a` or `g_a`/`g_b` are not sanitized, so `strike_hammer(NaN)` + `step_sample(NaN, Inf, ...)` poisons `dry`/`shaped` outputs. (`FormantBiquad::new` safely sanitizes non-finite `center_hz`/`q` to defaults.)
-- **Pending Ratchet Hash Sync (Needs Carbon Mutation-Verified Pass)**: `apps/spectracraft-gpui/src/transport.rs` line 401 (`TransportController::toggle` gated behind `#[cfg(test)]` to eliminate the sole binary-target `-D warnings` `dead_code` error; live SHA-256 `b4fcde17462d...` vs `STATE.json` `seam_09` `499a56936385...`).
 
 ---
 
@@ -150,11 +164,11 @@ Unsealed fast-lookup index maintained by Gemini Helium (`WORKSPACE_TIDY_AND_CARB
 - **Manifest Impact**: Moving any of these 6 files requires updating their entries in `spectracraft-mono/SOURCE-SHA256.json` (`62` total) and re-exporting via `pub use sc_qa::*` in `spectracraft-mono/src/lib.rs`.
 - **Verified `seam_09` SHA-256 (`Unit 17`)**: `apps/spectracraft-gpui/src/transport.rs` live SHA-256 = `b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c` (full digest recorded; do not modify `STATE.json` in Lane 2).
 
-### Pre-Weighed Sub-Bites (`STATE.json -> carbon_bite_queue`)
+### Queued Multi-Wave Structural Splits (`docs/FLEET_BATON.json -> open_neon_structural_splits`)
 
-- **`slice_4a_sc_qa_leaf_scaffold` (Medium Bite — `1` crate compile: `sc-qa` only)**: Create `crates/sc-qa/Cargo.toml` (`MITNC-1.0`, `#![forbid(unsafe_code)]`, depends only on `sc-core`, `sc-instruments`, `sc-reperform`, `serde`, `serde_json`) and port self-contained leaf metric modules (`metrics.rs`, `baseline_repeatability.rs`) with unit tests passing `cargo test --locked --offline -p sc-qa --lib`; leave `spectracraft-mono` untouched so rollback risk is zero.
-- **`slice_4b_sc_qa_qualification_and_audit` (Medium Bite — `1` crate compile: `sc-qa` only)**: Port `qa.rs`, `vector_audit.rs`, `research_diagnostics.rs`, and `source_qualification.rs` into `crates/sc-qa/src/` with `0` Clippy `-D warnings` and passing `sc-qa` tests; leave `spectracraft-mono` untouched.
-- **`slice_4c_spectracraft_mono_facade_reexport` (Medium Bite — `2` crate compiles: `sc-qa` + `spectracraft-mono`)**: Switch `spectracraft-mono` QA modules to thin `sc_qa::*` re-exports, refresh `spectracraft-mono/SOURCE-SHA256.json`, verify `node scripts/verify-source-manifest.mjs`, and record one anti-ghosting mutation-kill proof.
+- **`WAVE-4A-SC-QA-LEAF-CRATE` (Neon Wave A)**: Create `crates/sc-qa/Cargo.toml` (`MITNC-1.0`, `#![forbid(unsafe_code)]`, depends only on `sc-core`, `sc-instruments`, `sc-reperform`, `serde`, `serde_json`) and port self-contained leaf modules (`research_diagnostics.rs`, `metrics.rs`, `baseline_repeatability.rs`) with unit tests passing `cargo test --locked -p sc-qa --lib`; leave `spectracraft-mono` untouched cleanly until Wave C.
+- **`WAVE-4B-SC-QA-QUALIFICATION-AND-AUDIT` (Neon Wave B)**: Port `qa.rs`, `vector_audit.rs`, and `source_qualification.rs` (via clean trait seams) into `crates/sc-qa/src/` with `0` Clippy `-D warnings` and passing `sc-qa` tests.
+- **`WAVE-4C-SPECTRACRAFT-MONO-FACADE-REEXPORT` (Neon Wave C)**: Switch `spectracraft-mono` QA modules to thin `sc_qa::*` re-exports, refresh `spectracraft-mono/SOURCE-SHA256.json`, verify `node scripts/verify-source-manifest.mjs`, and mark structural cards `"closed"` with `needs_hydrogen_resurvey: true`.
 
 ---
 
@@ -184,27 +198,16 @@ All 17 entries below are unreferenced by `docs/research/ACOUSTIC_RESEARCH_CHARTE
 
 ---
 
-## 5. Copy-Paste Ultra-Lean Standing 55-Minute Prompt for Gemini 4 Carbon
+## 5. Copy-Paste Daily Shift Trigger & Wave Discipline (All Four Models)
 
 ```text
-You are running a 55-minute Gemini 4 Carbon engineering pass on SpectraCraft (https://github.com/trip3980/spectracraft, LicenseRef-MITNC-1.0).
-
-1. ORIENT FAST (Minutes 0–3, Anti-Compaction):
-   - Record `START_EPOCH=$(date +%s)` and run Tier-1 pre-flight (`< 50 ms`):
-     `node scripts/verify-source-manifest.mjs && node scripts/verify-research-docs.mjs && node scripts/verify-gpui-and-mirror-hygiene.mjs`
-   - Read `.agents/AGENTS.md` (Rules 1–13), `STATE.json` (`v1_audit_ratchet` + `carbon_bite_queue`), and `docs/CARBON_WORKSPACE_MAP.md`.
-   - Use `docs/CARBON_WORKSPACE_MAP.md` line ranges to inspect targeted 150–300 line slices; NEVER dump entire >2,500-line monoliths into context, and skip every `v1_audit_ratchet` seam whose SHA-256 hashes match and `passes == true`.
-
-2. PICK STRICTLY ONE PRE-WEIGHED BITE (Rule 12):
-   - Select at most ONE unchecked item (`status: "pending"`) from `STATE.json -> carbon_bite_queue` (or one user-specified bug/experiment).
-   - Score blast radius by single-threaded `CARGO_BUILD_JOBS=1` crate compiles (`Small`: 1 file / 1 crate; `Medium`: 2–4 files / 1–2 crates -> cancel optional Phase-3 exploration up front; `Large`: >=5 files -> split into `A/B/C` sub-bites in `STATE.json` first and execute ONLY sub-bite `A`).
-
-3. MULTI-TIER FUNNEL, 3-CYCLE ERROR BREAKER & SAVE-ON-GREEN:
-   - Obey Cloud Run 4 GB zero-swap flags (`CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTFLAGS="-C debuginfo=0 -C link-arg=-Wl,--threads=1"`), `#![forbid(unsafe_code)]`, zero `.py`/`.ipynb`, zero non-test `unwrap`/`expect`, and `/fs/write` tools.
-   - Screen edits cheapest-first: Tier-1 Node scripts (`50 ms`) -> single-crate `cargo check --lib` -> single targeted canary `cargo test --lib <test>` -> crate `cargo clippy --all-targets -- -D warnings` + crate `cargo test --lib` + anti-ghosting mutation kill (and Stage-4 `RosettaMirrorVerdict` / `PerceptualAcousticSanityAuditor` for any Lane-2 DSP challenger).
-   - Print `ELAPSED_MIN=$(( ($(date +%s) - START_EPOCH) / 60 ))` after each Cargo command, delete `target/` immediately, and persist `/fs/write` edits + `SOURCE-SHA256.json` / `STATE.json` immediately on green ("save-on-green").
-   - HALT FLOUNDERING: If 3 consecutive compile/test cycles fail to reduce errors, revert to last green checkpoint, log the minimal blocker in `STATE.json -> carbon_bite_queue`, and split the bite smaller.
-
-4. MINUTE-32 ZERO-PENALTY CLEAN-PARK GATE:
-   - Once `ELAPSED_MIN >= 32`, open ZERO new files or unstarted sub-bites. Finish verifying and persisting only the active green checkpoint (or revert any uncompiling WIP), run all 3 Node verifiers + non-root cache cleanup (`rm -rf /tmp/spectracraft-target target research/spectracraft-causal-lab/target /tmp/rustup /tmp/cargo "$HOME/.bun/install/cache"`), and park remaining sub-bites in `STATE.json -> carbon_bite_queue`. Cleanly parking future sub-bites with a 100% green verified tree is a full-credit win.
+Run `node scripts/fleet-relay.mjs status` first and execute your active model shift strictly inside your assigned lane in `.agents/AGENTS.md` Rule 12 and `docs/FLEET_BATON.json`.
+Keep working wave by wave until `node scripts/fleet-relay.mjs status` advances `active_baton_model` away from your model (or prints `PROJECT ENDPOINT REACHED`), then stop immediately and print the exact `SHIFT COMPLETE — HAND OFF TO ...` banner.
 ```
+
+### Multi-Wave Execution & Persistence Checklist (Warm Multi-Core `CARGO_BUILD_JOBS=$(nproc)`)
+
+1. **Pre-Flight (`< 60 ms`)**: Run `node scripts/fleet-relay.mjs status && node scripts/verify-source-manifest.mjs && node scripts/verify-research-docs.mjs && node scripts/verify-gpui-and-mirror-hygiene.mjs`.
+2. **Focused Anti-Compaction Reads**: Use Section 2 line spans above to inspect targeted `150–300`-line slices rather than dumping `> 3,000`-line monoliths into context, and skip `v1_audit_ratchet` seams whose SHA-256 hashes match and `passes == true`.
+3. **Wave Checkpointing ("Save-on-Green")**: Retain warm incremental `target/` caches across waves during active multi-hour runs, verify with `CARGO_BUILD_JOBS=$(nproc) cargo clippy --all-targets -- -D warnings` + `cargo test` + anti-ghosting mutation-kill checks (plus Stage-4 `RosettaMirrorVerdict` / `PerceptualAcousticSanityAuditor` for any Lane-2 DSP challenger), and persist `docs/FLEET_BATON.json`, `STATE.json`, and `spectracraft-mono/SOURCE-SHA256.json` via `/fs/write` at the end of every green wave.
+4. **Hard Stop & Hand-Off**: When `node scripts/fleet-relay.mjs status` advances `active_baton_model` away from your model (or outputs `PROJECT ENDPOINT REACHED`), remove temporary caches if requested and stop immediately with the exact `SHIFT COMPLETE — HAND OFF TO ...` closing banner.

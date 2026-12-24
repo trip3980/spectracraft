@@ -52,28 +52,27 @@ rustfft = "=6.4.1"
 serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 
-# Cloud Run 4,096 MB zero-swap in-memory overlay profiles (.agents/AGENTS.md Rule 2).
+# Multi-core warm-cache workspace profiles (.agents/AGENTS.md Rule 3).
 # [profile.dev.build-override] mirrors [profile.dev] so shared proc-macro deps compile once.
 [profile.dev]
 opt-level = 0
 debug = 0
-incremental = false
-codegen-units = 1
+incremental = true
+codegen-units = 16
 lto = false
 
 [profile.dev.build-override]
 opt-level = 0
 debug = 0
-incremental = false
-codegen-units = 1
+incremental = true
+codegen-units = 16
 
 [profile.test]
 inherits = "dev"
 debug = 0
-incremental = false
-codegen-units = 1
+incremental = true
+codegen-units = 16
 
-# Partition remaining monolith into 16 small serial LLVM chunks under CARGO_BUILD_JOBS=1.
 [profile.dev.package.spectracraft-mono]
 codegen-units = 16
 
