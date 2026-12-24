@@ -60,13 +60,13 @@ SpectraCraft bridges Google Magenta's Differentiable Digital Signal Processing (
 4. **HAAS Delay Comb Filtering $\to$ 4-Stage Orthogonal Kendall/Gerzon Diffusive All-Pass Air**:
    Guarantees $\frac{1}{2}(L + R) \equiv x_{\text{healed}} + g_{\text{vec}} \cdot v_{\text{mid}}$ (`Laws 19, 23 & 24.4`; Section 14.3) with zero spectral comb notch attenuation ($< 10^{-12}$ mono downmix error).
 
-5. **Unified Dual-Mode Acoustic Vector Architecture (`Laws 1–30`)**:
-   Unifies **Mode A: Constructive Vector Re-Bodying (`Laws 1–24`)** around $100\%$ of an intact healed performance with **Mode B: Zero-Passthrough 3-Exposure HDR Gabor Peeling, Monotone Cubic Bezier Note Strokes, Rosetta-Stone Fourth-Order Screened Biharmonic Healing, Idempotent B-Rep Manifold Solidification, DaVinci Intermediate Log Grading, Lock-Free 6-Stem Live Mixing (`750–2,400 Hz` ear-midrange parity), and Anchor-Locked Zero-Blur Multi-Pass Healing (`Laws 25–30`)** across `CATALOG_204`.
+5. **Unified Dual-Mode Acoustic Vector Architecture (`Laws 1–34`)**:
+   Unifies **Mode A: Constructive Vector Re-Bodying (`Laws 1–24`)** around $100\%$ of an intact healed performance, **Mode B: Zero-Passthrough 3-Exposure HDR Gabor Peeling, Monotone Cubic Bezier Note Strokes, Rosetta-Stone Fourth-Order Screened Biharmonic Healing, Idempotent B-Rep Manifold Solidification, DaVinci Intermediate Log Grading, Lock-Free 6-Stem Live Mixing (`750–2,400 Hz` ear-midrange parity), and Anchor-Locked Zero-Blur Multi-Pass Healing (`Laws 25–30`)**, and **WAV-Free `.scvec v2` on the Exact `56,448,000 Hz` (`8–384 kHz`) Integer Tick Clock, Dual-Window `-92 dB` Valley Peeling, Four-Trait Rosetta v2 Routing across `CATALOG_204`, and Reference-Free `MirrorReceiptV2` Perceptual Auditing with FSST2-$W_2$ Healing (`Laws 31–34`)**.
 
 #### Core Literature & Research Treatises
-- **[`WHITEPAPER.md`](./WHITEPAPER.md)** — *From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids: Causal Instrument Physics, Cross-Domain Operators, and Real-Time Sound Grading* (Unified Technical White Paper covering Volumes I & II, Laws 1–30; Zenodo Monograph DOI `10.5281/zenodo.25549024`, Concept DOI `10.5281/zenodo.25549023`; embedded directly in GPUI Help Tab 6).
+- **[`WHITEPAPER.md`](./WHITEPAPER.md)** — *From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids: Causal Instrument Physics, Cross-Domain Operators, and Real-Time Sound Grading* (Unified Technical White Paper covering Volumes I–III, Laws 1–34; Zenodo Monograph DOI `10.5281/zenodo.25549024`, Concept DOI `10.5281/zenodo.25549023`; embedded directly in GPUI Help Tab 6).
 - **[`docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md`](./docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md)** — Technical bridge comparing DDSP neural bottlenecks against SpectraCraft's physical solutions.
-- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Rigorous mathematical formulations for Laws 1–30 and the 7-Gate perceptual QA suite.
+- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Rigorous mathematical formulations for Laws 1–34 and the perceptual QA suite.
 - **[`docs/DISCOVERY_PROVENANCE.md`](./docs/DISCOVERY_PROVENANCE.md)** — Human-AI Co-Discovery methodology, empirical falsification ledger, and simulation history.
 - **[`CITATION.cff`](./CITATION.cff)**, **[`LICENSE`](./LICENSE)** & **[`NOTICE`](./NOTICE)** — Canonical academic citation, `MITNC-1.0` license, and attribution records.
 
@@ -85,7 +85,7 @@ Emits:
 ```bibtex
 @software{spectracraft2026,
   author = {Sawin, Robert Malcolm, III},
-  title = {SpectraCraft: From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids (Laws 1--30)},
+  title = {SpectraCraft: From Constructive Vector Re-Bodying to WAV-Free .scvec v2 Acoustic Solids (Laws 1--34)},
   year = {2026},
   publisher = {Zenodo / GitHub},
   doi = {10.5281/zenodo.25549024},
@@ -98,8 +98,11 @@ Emits:
 ## Authoritative Specification & Architecture Docs
 
 - **[`.agents/AGENTS.md`](./.agents/AGENTS.md)** & **[`GEMINI.md`](./GEMINI.md)** — Canonical native-Rust governance, Cloud Run 4 GB zero-swap build rules, single-crate pacing, and `MITNC-1.0` policy.
-- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Canonical acoustic mathematics (Laws 1–30, Sherman–Morrison solver, and 7-Gate inequalities).
-- **[`STATE.json`](./STATE.json)** — Live workspace topology and 4-axis orthogonal verification ledger.
+- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Canonical acoustic mathematics (Laws 1–34, Sherman–Morrison solver, and perceptual QA inequalities).
+- **[`STATE.json`](./STATE.json)** — Live workspace topology, `carbon_bite_queue`, and 4-axis orthogonal verification ledger.
+- **[`docs/CARBON_WORKSPACE_MAP.md`](./docs/CARBON_WORKSPACE_MAP.md)** — Line-range index for `> 1,500`-line monoliths, `Slice 4: crates/sc-qa` extraction blueprints, and twin-file drift report.
+- **[`docs/HELIUM_SAFE_LANE_PROTOCOL.md`](./docs/HELIUM_SAFE_LANE_PROTOCOL.md)** — Non-disruptive worker allowlist, `50 ms` pre-flight verification workflow, Lane-2 adversarial fuzz scouting, and 2-strike escalation contract.
+- **[`docs/HELIUM_55_MINUTE_MARATHON_PROMPT.md`](./docs/HELIUM_55_MINUTE_MARATHON_PROMPT.md)** — 57-minute (`3,420 s`) continuous Safe-Lane marathon runbook covering 22 sequential Lane-2 Rosetta/healer/map/doc units and elastic multi-rate soak rounds.
 - **[`spectracraft-mono/source-qualification/PROTOCOL.md`](./spectracraft-mono/source-qualification/PROTOCOL.md)** — Recorded-source qualification protocol, versioned fixture manifest, frozen criteria, and generated 138-source coverage matrix.
 - **[`PLATFORM.md`](./PLATFORM.md)** — Cross-platform shell architecture & GitHub CI matrix (sole native GPUI desktop for Windows/Linux/macOS, Tauri 2 mobile-only shell for Android/iOS, and GPUI-free `plugin-ffi` host).
 - **[`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md)** — UI-free `AudioPipelineEngine`, `DawPluginHost`, `PLUGIN_PARAMS`, zero-allocation `RealtimeStage5Processor`, C-ABI `--features plugin-ffi` (`include/spectracraft_plugin.h`), and thin DAW/editor interchange layer (`daw_bridge.rs`).
@@ -143,7 +146,7 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 ├── include/
 │   └── spectracraft_plugin.h          # C99/C++11 ABI header for VST3, AUv3, AAX, CLAP, and JUCE DAW plugin bridges
 ├── apps/spectracraft-gpui/            # Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; standalone manifest in exclude, Rust 1.100.0)
-├── research/spectracraft-causal-lab/  # Isolated Track B Causal Acoustic Physics & Two-Lane Breakthrough Proving Ground (Laws 1–30 + evolve_gate.rs; standalone workspace)
+├── research/spectracraft-causal-lab/  # Isolated Track B Causal Acoustic Physics & Two-Lane Breakthrough Proving Ground (Laws 1–34 + evolve_gate.rs; standalone workspace)
 ├── package.json                       # Zero-dependency Cargo & SOURCE-SHA256.json task helper scripts (no web or TypeScript build)
 ├── src-tauri/                         # Tauri 2 mobile-only packaging shell (Android & iOS; excluded from root Cargo workspace)
 │   ├── Cargo.toml                     # Standalone crate linking spectracraft-mono (default-features = false)
@@ -294,8 +297,10 @@ cargo fmt --manifest-path apps/spectracraft-gpui/Cargo.toml -- --check
 cargo check --locked --manifest-path src-tauri/Cargo.toml
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 
-# Source integrity fingerprint verification (regenerate after Rust source edits)
+# Source integrity, Zero-Python governance & GPUI/mirror hygiene checks
 node scripts/verify-source-manifest.mjs
+node scripts/verify-research-docs.mjs
+node scripts/verify-gpui-and-mirror-hygiene.mjs
 target/release/spectracraft-qa verify-source spectracraft-mono spectracraft-mono/SOURCE-SHA256.json
 ```
 

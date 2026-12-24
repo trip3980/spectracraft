@@ -164,19 +164,56 @@ const twinPairs = [
   ],
 ];
 
+function normalizeDocsPrefix(rel, text) {
+  if (!rel.endsWith('.txt')) return text;
+  // Normalize intentional root vs docs/ relative link prefix differences in llms*.txt pairs.
+  return text
+    .replace(/\]\(\.\.\//g, '](')
+    .replace(/\]\(docs\//g, '](')
+    .replace(/`\.\.\/LICENSE`/g, '`LICENSE`');
+}
+
 for (const [aRel, bRel] of twinPairs) {
   const aFull = path.join(root, aRel);
   const bFull = path.join(root, bRel);
   if (fs.existsSync(aFull) && fs.existsSync(bFull)) {
-    const aTxt = fs.readFileSync(aFull, 'utf8');
-    const bTxt = fs.readFileSync(bFull, 'utf8');
-    if (sha256Text(aTxt) !== sha256Text(bTxt)) {
-      const aLines = aTxt.split('\n').length;
-      const bLines = bTxt.split('\n').length;
+    const aRaw = fs.readFileSync(aFull, 'utf8');
+    const bRaw = fs.readFileSync(bFull, 'utf8');
+    const aNorm = aRel.startsWith('llms') ? normalizeDocsPrefix(aRel, aRaw) : aRaw;
+    const bNorm = bRel.startsWith('docs/llms') ? normalizeDocsPrefix(bRel, bRaw) : bRaw;
+    if (sha256Text(aNorm) !== sha256Text(bNorm)) {
+      const aLines = aRaw.split('\n').length;
+      const bLines = bRaw.split('\n').length;
       driftNotes.push(`Twin divergence: ${aRel} (${aLines}L) != ${bRel} (${bLines}L)`);
     }
   }
 }
+
+// 6. Fast Track B (`research/spectracraft-causal-lab/src`) zero-unsafe/unwrap/expect guard
+function scanTrackBSrc(dir, relPrefix = 'research/spectracraft-causal-lab/src') {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    const rel = `${relPrefix}/${entry.name}`;
+    if (entry.isDirectory()) {
+      scanTrackBSrc(full, rel);
+    } else if (entry.name.endsWith('.rs')) {
+      const raw = fs.readFileSync(full, 'utf8');
+      const [prodPart] = raw.split('#[cfg(test)]');
+      prodPart.split('\n').forEach((line, idx) => {
+        const trimmed = line.trimStart();
+        if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) return;
+        if (/\bunsafe\b/.test(trimmed) && !trimmed.includes('forbid(unsafe_code)')) {
+          errors.push(`Forbidden unsafe token in ${rel}:${idx + 1}`);
+        }
+        if (trimmed.includes('.unwrap(') || trimmed.includes('.expect(')) {
+          errors.push(`Production unwrap/expect in ${rel}:${idx + 1}`);
+        }
+      });
+    }
+  }
+}
+scanTrackBSrc(path.join(root, 'research', 'spectracraft-causal-lab', 'src'));
 
 if (errors.length > 0) {
   console.error('GPUI & workspace hygiene pre-flight FAILED:');

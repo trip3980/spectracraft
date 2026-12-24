@@ -63,3 +63,11 @@ Click **`▸ INSPECT VECTOR LAYERS & PRO TELEMETRY`** in the right inspector or 
 Whenever comparing exported reference auditions in SpectraCraft, always use the **Two-Take Standard**:
 - **Take 1 (First)**: The untouched original starting source recording.
 - **Take 2 (Second)**: The finished SpectraCraft vector master, loudness-anchored at human-ear `750..2,400 Hz` midrange parity so fullness, depth, and noise-floor silence are judged honestly without volume-boost trickery or multi-take guessing.
+
+## 7. WAV-Free `.scvec v2`, Rosetta v2 & Self-Auditing Receipts (`Laws 31–34`)
+
+- **Exact `56,448,000 Hz` Vector Clock & Steffen Splines (`Law 31`)**: `.scvec v2` stores musical notes as compact monotone cubic curves on an exact integer tick grid that divides cleanly across every standard studio rate from `8 kHz` to `384 kHz`—so opening or re-rendering a master at a different sample rate never introduces timing drift or staircase distortion.
+- **Dual-Window `-92 dB` Valley Peeling (`Law 32`)**: Pairing a fast `23.2 ms` ridge window with a deep `46.4 ms` Blackman–Harris notch-excised valley window keeps sharp pluck/bow attacks crisp while measuring the quiet inter-partial floor without sidelobe "ocean surf" shimmer.
+- **Rosetta v2 Four-Trait Instrument Routing (`Law 33`)**: All `204` calibrated instruments carry an explicit four-trait acoustic contract (dispersion law, excitation noise coupling, transient policy, and envelope bounds), ensuring stiff piano wires, hollow woodwinds, pulsed bowed strings, and struck bars each synthesize with physically faithful overtones and release tails.
+- **Reference-Free `MirrorReceiptV2` & FSST2-$W_2$ Healer (`Law 34`)**: Every `.scvec v2` master carries a compact `72`-byte self-auditing receipt that checks for valley "ocean surf" excess, release-tail squeal, dead-sine collapse, and upward "boing" pitch artifacts—without needing a clean studio reference WAV on disk—paired with an event-preserving FSST2 + 1-D Wasserstein barycenter healer for real recordings.
+

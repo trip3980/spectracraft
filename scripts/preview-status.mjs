@@ -179,7 +179,7 @@ function renderHtml(status) {
           <tr>
             <td>Isolated Causal Physics Lab</td>
             <td><code>research/spectracraft-causal-lab</code></td>
-            <td>Track B Laws 1–24 Physics, Vector Engine &amp; 7-Gate Perceptual Guardrails</td>
+            <td>Track B Laws 1–34 Physics, <code>.scvec v2</code>, Rosetta v2, <code>MirrorReceiptV2</code> &amp; Perceptual Guardrails</td>
           </tr>
         </tbody>
       </table>

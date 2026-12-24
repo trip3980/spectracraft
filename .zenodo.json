@@ -1,7 +1,7 @@
 {
-  "title": "SpectraCraft: From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids (Laws 1–30)",
+  "title": "SpectraCraft: From Constructive Vector Re-Bodying to WAV-Free .scvec v2 Acoustic Solids (Laws 1–34)",
   "upload_type": "software",
-  "description": "Open-source 100% pure-Rust acoustic vector workstation and causal DSP engine unifying Mode A Constructive Vector Re-Bodying (Laws 1–24) and Mode B Zero-Passthrough 3-Exposure HDR Peeling, Monotone Cubic Bezier Strokes, Rosetta-Stone Fourth-Order Screened Biharmonic Healing, Idempotent B-Rep Manifold Solidification, DaVinci Intermediate Logarithmic Sustain Grading, Lock-Free 6-Stem Bus at 750–2,400 Hz Ear-Midrange Parity, and Anchor-Locked Zero-Blur Multi-Pass Healing (Laws 25–30) across 204 calibrated physical instrument and vocal priors.",
+  "description": "Open-source 100% pure-Rust acoustic vector workstation and causal DSP engine unifying Mode A Constructive Vector Re-Bodying (Laws 1–24), Mode B Zero-Passthrough 3-Exposure HDR Peeling, Monotone Cubic Bezier Strokes, Rosetta-Stone Fourth-Order Screened Biharmonic Healing, Idempotent B-Rep Manifold Solidification, DaVinci Intermediate Logarithmic Sustain Grading, Lock-Free 6-Stem Bus at 750–2,400 Hz Ear-Midrange Parity, and Anchor-Locked Zero-Blur Multi-Pass Healing (Laws 25–30), plus WAV-free .scvec v2 Steffen-spline vector encoding on the exact 56,448,000 Hz (8–384 kHz) integer tick clock, dual-window -92 dB valley peeling, four-trait 204-instrument Rosetta v2 dispersion/noise/transient contracts, and reference-free MirrorReceiptV2 perceptual auditing with FSST2-W2 healing (Laws 31–34).",
   "creators": [
     {
       "name": "Sawin, Robert Malcolm, III",

@@ -7,7 +7,7 @@
 - **Active checkpoint pointer:** [`../../STATE.json`](../../STATE.json)
 - **Experiment registry:** [`EXPERIMENT_REGISTRY.json`](EXPERIMENT_REGISTRY.json)
 - **Mathematical specification:** [`../MATH_SPEC.md`](../MATH_SPEC.md)
-- **Unified Technical White Paper (Laws 1–30, Zenodo DOI `10.5281/zenodo.25549024`):** [`../../WHITEPAPER.md`](../../WHITEPAPER.md)
+- **Unified Technical White Paper (Laws 1–34, Zenodo DOI `10.5281/zenodo.25549024`):** [`../../WHITEPAPER.md`](../../WHITEPAPER.md)
 - **Protected regressions:** [`../audio-integration/PROTECTED_REGRESSION_REGISTRY.md`](../audio-integration/PROTECTED_REGRESSION_REGISTRY.md)
 - **Verification matrix:** [`../audio-integration/VERIFICATION_MATRIX.md`](../audio-integration/VERIFICATION_MATRIX.md)
 - **Provisional publication title:** *Deterministic Acoustic Reconstruction Through Adaptive Harmonic Evolution, Excitation Classification, and Stochastic Texture Resynthesis*

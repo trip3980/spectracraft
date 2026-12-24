@@ -16,6 +16,7 @@ SpectraCraft is an independent native Rust audio workstation (`crates/sc-core`, 
 - [Acoustic Research Charter](research/ACOUSTIC_RESEARCH_CHARTER.md): Research scope, falsification methodology, and 4-way attribution model.
 - [Carbon Workbench Map](CARBON_WORKSPACE_MAP.md): Line-range index for `> 1,500`-line monoliths, `Slice 4: crates/sc-qa` extraction blueprint, and twin-file drift audit.
 - [Helium Safe-Lane Worker Protocol](HELIUM_SAFE_LANE_PROTOCOL.md): Non-disruptive worker allowlist, `50 ms` pre-flight verification workflow, Lane-2 adversarial fuzz scouting, and 2-strike escalation contract.
+- [Helium 55+ Minute Continuous Marathon Prompt](HELIUM_55_MINUTE_MARATHON_PROMPT.md): 57-minute (`3,420 s`) continuous Safe-Lane runbook covering 22 sequential Lane-2 Rosetta/healer/map/doc units and elastic multi-rate soak rounds.
 
 ## Laws 31–34: Rosetta v2, `.scvec v2` & Perceptual Sanity Modules
 

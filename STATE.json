@@ -4,7 +4,7 @@
   "v1_convergence_status": "CONVERGED_READY_FOR_HUMAN_LISTENING",
   "zenodo_whitepaper_doi": "10.5281/zenodo.25549024",
   "zenodo_concept_doi": "10.5281/zenodo.25549023",
-  "updated_at": "2026-12-23T17:00:00-08:00",
+  "updated_at": "2026-12-23T20:06:07-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -460,5 +460,37 @@
       "real_wav_corpus_runs": "NOT_RUN (CORPUS_FILES=0)"
     }
   },
+  "carbon_bite_protocol": {
+    "max_bites_per_55min_session": 1,
+    "workbench_map_path": "docs/CARBON_WORKSPACE_MAP.md",
+    "tier1_preflight_script": "scripts/verify-gpui-and-mirror-hygiene.mjs",
+    "live_clock_clean_park_minute": 32,
+    "clean_park_is_full_credit": true,
+    "max_non_shrinking_error_cycles": 3,
+    "save_on_green_atomic_persistence": true
+  },
+  "carbon_bite_queue": [
+    {
+      "sub_bite_id": "slice_4a_sc_qa_leaf_scaffold",
+      "bite_size": "Medium",
+      "estimated_crate_compiles": 1,
+      "status": "pending",
+      "scope": "Create crates/sc-qa manifest (MITNC-1.0, forbid unsafe_code) and port self-contained metrics.rs + baseline_repeatability.rs with unit tests passing -p sc-qa --lib; leave spectracraft-mono untouched."
+    },
+    {
+      "sub_bite_id": "slice_4b_sc_qa_qualification_and_audit",
+      "bite_size": "Medium",
+      "estimated_crate_compiles": 1,
+      "status": "pending",
+      "scope": "Port qa.rs, vector_audit.rs, research_diagnostics.rs, and source_qualification.rs into crates/sc-qa with 0 Clippy -D warnings; leave spectracraft-mono untouched."
+    },
+    {
+      "sub_bite_id": "slice_4c_spectracraft_mono_facade_reexport",
+      "bite_size": "Medium",
+      "estimated_crate_compiles": 2,
+      "status": "pending",
+      "scope": "Switch spectracraft-mono QA modules to thin sc-qa re-exports, refresh spectracraft-mono/SOURCE-SHA256.json, verify source manifest, and record mutation-kill proof."
+    }
+  ],
   "next_single_slice": "Open a fresh '+' chat session for Slice 4 ONLY: extract crates/sc-qa (qa.rs, metrics.rs, baseline_repeatability.rs, source_qualification.rs, research_diagnostics.rs, vector_audit.rs) as a single-crate extraction under MITNC-1.0 and 100% Pure Native Rust policy."
 }

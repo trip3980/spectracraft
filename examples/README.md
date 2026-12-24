@@ -4,7 +4,7 @@ SpectraCraft enforces a **100% Pure Native Rust Policy** under `MITNC-1.0` (`SPD
 
 ## Benchmark 1: Constructive Vector Re-Bodying Community Benchmark (`causal-lab-cli`)
 
-Implements the six foundational negative-control benchmarks across Laws 8–24, audits the Seven Truth Gates (`docs/MATH_SPEC.md` Section 16.1), and renders a 3-stage audition WAV (`constructive_rebodying_audition_3stage.wav`):
+Implements the six foundational negative-control benchmarks (Laws 8–24; see also Track B's `Laws 31–34` adversarial suites in `research/spectracraft-causal-lab/tests/`), audits the Seven Truth Gates (`docs/MATH_SPEC.md` Section 16.1), and renders a 3-stage audition WAV (`constructive_rebodying_audition_3stage.wav`):
 - **Stage 1**: Raw Input (thin dry synthetic/DI string)
 - **Stage 2**: Constructively Re-Bodied (full wood soundboard + Kendall/Gerzon diffusive stereo air)
 - **Stage 3**: Soloed Full-Range Vector Layer (isolated acoustic contribution)

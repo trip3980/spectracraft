@@ -6,10 +6,10 @@ Primary Guides: [User Guide & Studio Reference](docs/HELP.md) · [About SpectraC
 
 ## 1. System Architecture & Dual-Track Constitution
 
-SpectraCraft is an independent, native Rust desktop audio workstation and causal DSP engine.
+SpectraCraft is an independent, 100% pure native Rust desktop audio workstation and causal DSP engine.
 It operates under a dual-track isolation law:
 - Track A (Production Baseline, `crates/sc-core` + `crates/sc-reperform` + `crates/sc-instruments` [204-model `book_priors` + three-stage 972-microphone `studio_pipeline`] + `spectracraft-mono`): Governed by `spectracraft-mono/SOURCE-SHA256.json` (62 tracked baseline artifacts) and `STATE.json`.
-- Track B (Causal Physics & Research Lab, `research/spectracraft-causal-lab`): Zero-dependency, panic-free (`0 .unwrap()`, `0 .expect()`, `0 unsafe`) native Rust implementations of Laws 8–24 (`docs/MATH_SPEC.md`).
+- Track B (Causal Physics & Research Lab, `research/spectracraft-causal-lab`): Zero-dependency, panic-free (`0 .unwrap()`, `0 .expect()`, `0 unsafe`) native Rust implementations of Laws 8–34 (`docs/MATH_SPEC.md`).
 
 Four Orthogonal Measurement Dimensions:
 1. deterministic_repeatability: Cryptographic bit-exact identity across runs.
@@ -144,3 +144,20 @@ Outputs:
 - COMMUNITY_7GATE_CERTIFICATE.json
 - COMMUNITY_BENCHMARK_SUMMARY.md
 - constructive_rebodying_audition_3stage.wav
+
+---
+
+## 7. Laws 31–34: WAV-Free `.scvec v2`, Rosetta v2 & Reference-Free Perceptual Gate
+
+- Law 31 (`56,448,000 Hz` Integer Tick Grid & Steffen Splines): Exact studio-rate integer tick clock across `8–384 kHz` paired with Steffen monotone piecewise cubic interpolation and simultaneous-masking greedy spline thinning (`crates/sc-reperform/src/scvec_v2_engine.rs`, mirrored in `research/spectracraft-causal-lab/src/scvec_v2_engine.rs`).
+- Law 32 (Dual-Window `-92 dB` Valley Peeling & Onset Atoms): `23.2 ms` Hann ridge + `46.4 ms` Blackman–Harris `±250 Hz` harmonic-excised valley exposure preventing sidelobe `"ocean surf"` alongside `Corner` micro-transient atoms.
+- Law 33 (Rosetta v2 Multi-Family Dispersion & Cycle-Locked Noise): Four-trait `RosettaAcousticContract` derived across all `204` `CATALOG_204` specimens (dispersion, excitation noise coupling, transient policy, and envelope bounds) dispatching stiff-string Chebyshev vs. 32-frame re-anchored complex-rotor paths with analytical high-Q bore normalization (`rosetta_v2_contract.rs`).
+- Law 34 (Reference-Free `MirrorReceiptV2` & FSST2-$W_2$ Healer): WAV-free `72`-byte self-auditing perceptual receipt catching valley `"ocean surf"` excess and release-tail squeals without a reference WAV, paired with `PerceptualAcousticSanityAuditor` and event-preserving FSST2 + 1-D Wasserstein barycenter healing (`real_recording_acoustic_guard_and_healer.rs`).
+
+Helper Docs & Zero-Dependency Verifiers:
+- `docs/CARBON_WORKSPACE_MAP.md`
+- `docs/HELIUM_SAFE_LANE_PROTOCOL.md`
+- `docs/HELIUM_55_MINUTE_MARATHON_PROMPT.md`
+- `node scripts/verify-source-manifest.mjs`
+- `node scripts/verify-research-docs.mjs`
+- `node scripts/verify-gpui-and-mirror-hygiene.mjs`
