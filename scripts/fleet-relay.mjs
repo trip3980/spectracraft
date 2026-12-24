@@ -1,13 +1,20 @@
 #!/usr/bin/env node
 /**
- * SpectraCraft Four-Rung Graduation Referee & 400-Line Proof-of-Reading Patrol Engine (v2)
+ * SpectraCraft Four-Rung Graduation Referee & Dual 400-Line Proof-of-Reading Patrol Engine (v3)
  *
  * Graduation Order:
- *   Rung 1: GEMINI HYDROGEN — Patrols 100% of ~370 400-line rooms across all 117 .rs files (4 blocks/ticket).
- *   Rung 2: GEMINI HELIUM   — Kills 100% of TIER_1_PEON bugs directly in .rs code + full-crate crash tests.
- *   Rung 3: GEMINI NEON     — Clears 100% of TIER_2_STRUCTURAL crate extractions, monolith splits & GPUI wiring.
- *   Rung 4: GEMINI CARBON   — Enters LAST strictly for TIER_3_KINGPIN Laws 1-34 physics & evolve_gate breakthroughs.
- *   Endpoint: 3x consecutive zero-bug full-codebase sweeps + 3x breakthrough plateau -> HALT FOR ROBERT'S EARS.
+ *   Rung 1 : GEMINI HYDROGEN — Initial 100% 400-line patrol across all .rs files (DONE).
+ *   Rung 2 : GEMINI HELIUM   — Initial 100% compiled Tier-1 Peon sweep + mutation kills (DONE).
+ *   Rung 3A: GEMINI NEON     — Initial Tier-2 Structural waves (crates/sc-qa, seam_09, twin sync).
+ *   Rung 3B: GEMINI NEON     — Mandatory 100% 131,000-line Second-Check Read-Only Patrol (4 blocks/ticket,
+ *                              strict concrete breaking_input filter) BEFORE handing off to Carbon.
+ *   Rung 3C: GEMINI NEON     — Fix & compile-test 100% of any newly found Tier-1 / Tier-2 cards so Carbon
+ *                              receives ONLY Tier-3 Kingpin acoustic physics work.
+ *   Rung 4 : GEMINI CARBON   — Enters LAST strictly for TIER_3_KINGPIN Laws 1-34 physics & breakthroughs.
+ *   Rung 5A: GEMINI HYDROGEN — Post-Kingpin modified-block resurvey.
+ *   Rung 5B: GEMINI HELIUM   — 3x consecutive zero-bug full-codebase verification sweeps.
+ *   Rung 6 : GEMINI CARBON   — 3x consecutive breakthrough-plateau rounds (<1.15x speed & <0.5 dB audible).
+ *   Rung 7 : PROJECT ENDPOINT REACHED — HALT ALL MODELS FOR ROBERT'S EARS.
  */
 
 import crypto from 'node:crypto';
@@ -37,6 +44,10 @@ function readLines(absPath) {
   return raw.replace(/\n$/, '').split('\n');
 }
 
+function isActiveCard(card) {
+  return card && (card.status === 'open' || card.status === 'patched_awaiting_cargo_test');
+}
+
 function walkProjectRustFiles(absDir, out) {
   if (!fs.existsSync(absDir)) return;
   for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
@@ -59,7 +70,7 @@ function walkProjectRustFiles(absDir, out) {
   }
 }
 
-function buildBlocksForFile(lineCount, prevBlocks = []) {
+function buildBlocksForFile(lineCount, prevBlocks = [], resetNeon = false) {
   const total = Math.max(1, lineCount);
   const blocks = [];
   let idx = 0;
@@ -74,6 +85,9 @@ function buildBlocksForFile(lineCount, prevBlocks = []) {
       patrolled: sameRange ? Boolean(prev.patrolled) : false,
       anchors: sameRange && Array.isArray(prev.anchors) ? prev.anchors : [],
       note: sameRange && typeof prev.note === 'string' ? prev.note : '',
+      neon_patrolled: !resetNeon && sameRange ? Boolean(prev.neon_patrolled) : false,
+      neon_anchors: !resetNeon && sameRange && Array.isArray(prev.neon_anchors) ? prev.neon_anchors : [],
+      neon_note: !resetNeon && sameRange && typeof prev.neon_note === 'string' ? prev.neon_note : '',
     });
     idx++;
   }
@@ -98,113 +112,12 @@ function readRatchetMismatches() {
   return mismatches;
 }
 
-const INITIAL_TIER1_PEONS = [
-  {
-    id: 'PEON-01-NAN-BETA-CLAMP-PANIC',
-    status: 'open',
-    owner: 'GEMINI HELIUM',
-    files: [
-      'research/spectracraft-causal-lab/src/lib.rs',
-      'research/spectracraft-causal-lab/src/inpainting.rs',
-      'research/spectracraft-causal-lab/src/pipeline.rs',
-    ],
-    summary: 'Guard non-finite beta_max before f64::clamp(0.0, bmax) in partial_shrinkage_beta (:109) and apply_safe_pipeline_repair (:191) so beta_max = NaN returns 0.0 instead of panicking.',
-  },
-  {
-    id: 'PEON-02-PASSIVITY-AND-AUDITOR-NAN-GUARDS',
-    status: 'open',
-    owner: 'GEMINI HELIUM',
-    files: [
-      'research/spectracraft-causal-lab/src/passivity.rs',
-      'research/spectracraft-causal-lab/src/auditor.rs',
-    ],
-    summary: 'Reject non-finite energy_post_onset samples in max_normalized_energy_jump / audit_coupled_energy_passivity (:101-143) and sanitize sparse NaN/Inf in auditor::extract_auditor_features (:104-120).',
-  },
-  {
-    id: 'PEON-03-FRONTIER-PHASE-RECON-AND-STUDY7-9-GUARDS',
-    status: 'open',
-    owner: 'GEMINI HELIUM',
-    files: [
-      'research/spectracraft-causal-lab/src/frontier.rs',
-      'research/spectracraft-causal-lab/src/study7.rs',
-      'research/spectracraft-causal-lab/src/study9.rs',
-    ],
-    summary: 'Apply inst_phase_rad[i].is_finite() guard at frontier.rs:458 reconstruction matching :365 demodulation; guard study7::lorentzian_admittance(NaN) (:79); divide study9::phase_locking_value by finite sample count and align :224 doc comment to [0.45, 2.20].',
-  },
-  {
-    id: 'PEON-04-SCV2-BINARY-DECODE-FINITE-F64-CHECK',
-    status: 'open',
-    owner: 'GEMINI HELIUM',
-    files: [
-      'crates/sc-reperform/src/scvec_v2_engine.rs',
-      'research/spectracraft-causal-lab/src/scvec_v2_engine.rs',
-    ],
-    summary: 'Reject non-finite f64 header/receipt fields inside ScvecDocumentV2::decode_binary (:351) so NaN-injected 8-byte fields return Err cleanly.',
-  },
-];
-
-const INITIAL_TIER2_STRUCTURAL = [
-  {
-    id: 'STRUCT-01-WAVE-4A-SC-QA-LEAVES',
-    status: 'open',
-    owner: 'GEMINI NEON',
-    files: ['Cargo.toml', 'crates/sc-qa/Cargo.toml', 'crates/sc-qa/src/lib.rs'],
-    summary: 'Create crates/sc-qa (MITNC-1.0, #![forbid(unsafe_code)]) and extract leaf modules research_diagnostics.rs, metrics.rs, and baseline_repeatability.rs with passing unit tests.',
-  },
-  {
-    id: 'STRUCT-02-WAVE-4B-4C-SC-QA-COMPLETE-FACADE',
-    status: 'open',
-    owner: 'GEMINI NEON',
-    files: ['crates/sc-qa/src/lib.rs', 'spectracraft-mono/src/lib.rs', 'spectracraft-mono/SOURCE-SHA256.json'],
-    summary: 'Extract source_qualification.rs, vector_audit.rs, and qa.rs into crates/sc-qa via clean trait seams, switch spectracraft-mono to thin re-exports, and refresh SOURCE-SHA256.json.',
-  },
-  {
-    id: 'STRUCT-03-SEAM09-GPUI-TRANSPORT-AND-TWIN-SYNC',
-    status: 'open',
-    owner: 'GEMINI NEON',
-    files: ['apps/spectracraft-gpui/src/transport.rs', 'STATE.json'],
-    summary: 'Verify apps/spectracraft-gpui/src/transport.rs (#[cfg(test)] toggle gate) with unit test check and synchronize seam_09 SHA-256 entry cleanly.',
-  },
-];
-
-const INITIAL_TIER3_KINGPIN = [
-  {
-    id: 'KINGPIN-01-SCVEC-V2-SUBBASS-ENERGY-AND-96K-VALLEY-PHYSICS',
-    status: 'open',
-    owner: 'GEMINI CARBON',
-    files: [
-      'crates/sc-reperform/src/scvec_v2_engine.rs',
-      'research/spectracraft-causal-lab/src/scvec_v2_engine.rs',
-    ],
-    summary: 'Solve low-f0 (32-65 Hz basses, contrabassoon, tubas, octavist, kick/gran cassa) +2.5..+6.78 dB outgest integrated-loudness drift, 96 kHz valley-PSD bandwidth scaling, and inharmonic membrane/bell MirrorReceiptV2 perceptual calibration.',
-  },
-  {
-    id: 'KINGPIN-02-WASSERSTEIN-96KHZ-MULTIRES-CHIRP-TRANSPORT',
-    status: 'open',
-    owner: 'GEMINI CARBON',
-    files: [
-      'crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs',
-      'research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs',
-    ],
-    summary: 'Scale RealRecordingWassersteinHealer STFT window/collar resolution proportionally with sample_rate >= 88.2/96 kHz so noisy chirped mid-bend heals eliminate 2-4x interior centroid swings while keeping 0.0 exterior mutation and full Track-A/Track-B parity.',
-  },
-  {
-    id: 'KINGPIN-03-LAW8-6FRAME-DROPOUT-AND-LOW-F0-GATE6-MAINS-COMB',
-    status: 'open',
-    owner: 'GEMINI CARBON',
-    files: [
-      'research/spectracraft-causal-lab/src/frontier.rs',
-      'research/spectracraft-causal-lab/src/vector_engine.rs',
-    ],
-    summary: 'Tighten Law 8 audit_complex_phasor localized peak-residual detector to catch sharp 6-frame -34 dB digital dropouts without false-alarming physical beating, and deepen Gate-6 Faraday mains-comb hum rejection below -90 dBFS when low-f0 strings (82.4 Hz, 146.8 Hz) neighbor 50/60 Hz harmonics.',
-  },
-];
-
 function computePatrolStats(territoryMap) {
   let totalFiles = 0;
   let totalLines = 0;
   let totalBlocks = 0;
   let patrolledBlocks = 0;
+  let neonPatrolledBlocks = 0;
   let prodModules = 0;
   let prodProbedInSweep = 0;
 
@@ -218,6 +131,7 @@ function computePatrolStats(territoryMap) {
     for (const blk of fileEntry.blocks || []) {
       totalBlocks++;
       if (blk.patrolled) patrolledBlocks++;
+      if (blk.neon_patrolled) neonPatrolledBlocks++;
     }
   }
   return {
@@ -226,13 +140,11 @@ function computePatrolStats(territoryMap) {
     totalBlocks,
     patrolledBlocks,
     unpatrolledBlocks: totalBlocks - patrolledBlocks,
+    neonPatrolledBlocks,
+    unpatrolledNeonBlocks: totalBlocks - neonPatrolledBlocks,
     prodModules,
     prodProbedInSweep,
   };
-}
-
-function isActiveCard(card) {
-  return card && (card.status === 'open' || card.status === 'patched_awaiting_cargo_test');
 }
 
 function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
@@ -245,126 +157,117 @@ function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
   const plateau = baton.breakthrough_plateau_scoreboard?.consecutive_sub_threshold_rounds ?? 0;
   const reqPlateau = baton.breakthrough_plateau_scoreboard?.required_plateau_rounds ?? 3;
 
-  if (!baton.initial_full_patrol_complete) {
+  if (!baton.initial_full_patrol_complete && stats.unpatrolledBlocks > 0) {
     const pct = stats.totalBlocks > 0 ? ((100 * stats.patrolledBlocks) / stats.totalBlocks).toFixed(1) : '0.0';
     return {
-      rung: 1,
+      rung: '1',
       active_baton_model: 'GEMINI HYDROGEN',
-      reason: `Initial patrol at ${stats.patrolledBlocks}/${stats.totalBlocks} 400-line blocks (${pct}%) across ${stats.totalFiles} files (${stats.unpatrolledBlocks} unpatrolled blocks, ${staleHashFiles.length} changed files)`,
-      stop_when:
-        'KEEP PATROLLING via `issue-ticket` -> `read_file` -> `write_to_file(docs/PATROL_TICKET_SUBMISSION.json)` -> `checkin` -> `write_to_file(docs/FLEET_BATON.json)` until unpatrolledBlocks == 0 (100.0%). Do NOT stop early!',
+      reason: `Initial Hydrogen patrol at ${stats.patrolledBlocks}/${stats.totalBlocks} blocks (${pct}%)`,
+      stop_when: 'Patrol 100% of 400-line blocks via issue-ticket and checkin before handing off to Helium.',
     };
   }
 
-  if (openPeons.length > 0 || !baton.helium_crate_crash_harvest_complete) {
+  if (!baton.neon_second_patrol_started && (openPeons.length > 0 || !baton.helium_crate_crash_harvest_complete)) {
     return {
-      rung: 2,
+      rung: '2',
       active_baton_model: 'GEMINI HELIUM',
-      reason: `Initial full patrol complete; ${openPeons.length} active TIER_1_PEON cards (open or patched_awaiting_cargo_test) + full-crate compiled crash harvest (${baton.helium_crate_crash_harvest_complete ? 'done' : 'pending'})`,
-      stop_when:
-        'Fix and cargo-test all active TIER_1_PEON cards directly in Rust code, complete compiled crash-test probes across uncovered crates, and set helium_crate_crash_harvest_complete=true and needs_hydrogen_resurvey=true.',
+      reason: `${openPeons.length} active TIER_1_PEON cards + crate crash harvest (${baton.helium_crate_crash_harvest_complete ? 'done' : 'pending'})`,
+      stop_when: 'Fix and compile-test all open TIER_1_PEON cards before handing off to Neon.',
     };
   }
 
-  if (openStruct.length > 0) {
+  if (!baton.neon_second_patrol_started && openStruct.length > 0) {
     return {
-      rung: 3,
+      rung: '3A',
       active_baton_model: 'GEMINI NEON',
-      reason: `0 active Tier-1 peons remain; ${openStruct.length} active TIER_2_STRUCTURAL crate/monolith/GPUI waves ready for framing`,
+      reason: `${openStruct.length} initial TIER_2_STRUCTURAL wave(s) open before starting Neon's 131k-line second check`,
+      stop_when: 'Seal STRUCT-01..03 and run `node scripts/fleet-relay.mjs init-neon-patrol` to begin Rung 3B.',
+    };
+  }
+
+  if (!baton.neon_second_patrol_complete || (baton.neon_second_patrol_started && !baton.carbon_stage4_entered && stats.unpatrolledNeonBlocks > 0)) {
+    const pct = stats.totalBlocks > 0 ? ((100 * stats.neonPatrolledBlocks) / stats.totalBlocks).toFixed(1) : '0.0';
+    return {
+      rung: '3B',
+      active_baton_model: 'GEMINI NEON',
+      reason: `Neon 131k-line Second-Check Patrol at ${stats.neonPatrolledBlocks}/${stats.totalBlocks} 400-line blocks (${pct}%) across ${stats.totalFiles} files (${stats.unpatrolledNeonBlocks} blocks remaining)`,
       stop_when:
-        'Complete all active TIER_2_STRUCTURAL waves with 0 Clippy -D warnings, refresh SOURCE-SHA256.json, and set needs_hydrogen_resurvey=true.',
+        'KEEP PATROLLING (0 .rs edits while unpatrolledNeonBlocks > 0!) via `node scripts/fleet-relay.mjs issue-ticket --model neon` -> `read_file` -> `write_to_file(docs/PATROL_TICKET_SUBMISSION.json)` -> `node scripts/fleet-relay.mjs checkin --model neon` (persisting FLEET_BATON.json every 2 tickets) until unpatrolledNeonBlocks == 0 (100.0%).',
+    };
+  }
+
+  if (!baton.carbon_stage4_entered && (openPeons.length > 0 || openStruct.length > 0)) {
+    return {
+      rung: '3C',
+      active_baton_model: 'GEMINI NEON',
+      reason: `Neon 131k-line patrol 100% read; ${openPeons.length} newly spotted TIER_1_PEON and ${openStruct.length} TIER_2_STRUCTURAL card(s) must be fixed by Neon before Carbon enters`,
+      stop_when:
+        'Fix and compile-test all open TIER_1_PEON and TIER_2_STRUCTURAL cards via CARGO_TARGET_DIR=/tmp/sc-target (<45s per crate), refresh SOURCE-SHA256.json, re-patrol any modified Neon blocks so unpatrolledNeonBlocks == 0, and mark cards fixed.',
     };
   }
 
   if (openKingpin.length > 0 || ratchetMismatches.length > 0) {
     return {
-      rung: 4,
+      rung: '4',
       active_baton_model: 'GEMINI CARBON',
-      reason: `Initial patrol complete, 0 active Tier-1 peons, 0 active Tier-2 structural tangles; ${openKingpin.length} active TIER_3_KINGPIN deep physics boss fights and ${ratchetMismatches.length} ratchet seal(s) ready for Kingpin resolution`,
+      reason: `100% patrolled by BOTH Hydrogen and Neon with 0 Tier-1/Tier-2 bugs; ${openKingpin.length} TIER_3_KINGPIN deep physics card(s) and ${ratchetMismatches.length} ratchet seal(s) ready for Carbon`,
       stop_when:
-        'Solve all active TIER_3_KINGPIN physics cards with anti-ghosting mutation-kill proofs, seal all v1_audit_ratchet hashes, run 1 bounded evolve_gate breakthrough trial, and set needs_hydrogen_resurvey=true.',
+        'Set carbon_stage4_entered: true, solve all open TIER_3_KINGPIN physics cards with anti-ghosting mutation-kill proofs (<45s per-crate CARGO_TARGET_DIR=/tmp/sc-target), seal all v1_audit_ratchet hashes, and set needs_hydrogen_resurvey: true.',
     };
   }
 
   if (stats.unpatrolledBlocks > 0 || staleHashFiles.length > 0 || baton.needs_hydrogen_resurvey) {
-    const pct = stats.totalBlocks > 0 ? ((100 * stats.patrolledBlocks) / stats.totalBlocks).toFixed(1) : '0.0';
     return {
-      rung: '5a',
+      rung: '5A',
       active_baton_model: 'GEMINI HYDROGEN',
-      reason: `Modified-block resurvey pending after Rung 4 (${stats.patrolledBlocks}/${stats.totalBlocks} blocks, ${pct}%, ${stats.unpatrolledBlocks} unpatrolled blocks, ${staleHashFiles.length} changed files)`,
+      reason: `All Tier 1/2/3 queues at 0; ${stats.unpatrolledBlocks} modified 400-line block(s) awaiting post-Kingpin Hydrogen resurvey`,
       stop_when:
-        'Resurvey modified/unpatrolled 400-line blocks via `issue-ticket` -> `read_file` -> `write_to_file(docs/PATROL_TICKET_SUBMISSION.json)` -> `checkin` until unpatrolledBlocks == 0 and needs_hydrogen_resurvey == false.',
+        'Patrol all modified blocks via `issue-ticket --model hydrogen` and `checkin --model hydrogen` until unpatrolledBlocks == 0.',
     };
   }
 
   if (zeroSweeps < reqSweeps) {
     return {
-      rung: '5b',
+      rung: '5B',
       active_baton_model: 'GEMINI HELIUM',
-      reason: `All Tier 1/2/3 queues at 0 and resurvey clean! Running post-Kingpin full-codebase zero-bug verification sweep (${zeroSweeps}/${reqSweeps} consecutive zero-bug sweeps; ${stats.prodProbedInSweep}/${stats.prodModules} modules verified in active sweep)`,
+      reason: `Running post-Kingpin full-codebase zero-bug verification sweep (${zeroSweeps}/${reqSweeps} consecutive zero-bug sweeps)`,
       stop_when:
-        'Verify 100% of production modules under fresh adversarial seeds: if any new bug appears, route to Tier 1/2/3 and reset consecutive_zero_bug_full_sweeps=0; if 0 bugs across all modules, increment consecutive_zero_bug_full_sweeps (+1) and reset probed_in_post_kingpin_sweep=false if still < 3.',
+        'Verify 100% of production modules under fresh adversarial seeds until consecutive_zero_bug_full_sweeps reaches 3/3.',
     };
   }
 
   if (plateau < reqPlateau) {
     return {
-      rung: 6,
+      rung: '6',
       active_baton_model: 'GEMINI CARBON',
-      reason: `3/3 zero-bug sweeps complete; running breakthrough plateau check (${plateau}/${reqPlateau} consecutive sub-threshold rounds <1.15x speed & <0.5 dB audible delta)`,
+      reason: `3/3 zero-bug sweeps complete; running breakthrough plateau check (${plateau}/${reqPlateau} consecutive sub-threshold rounds)`,
       stop_when:
-        'Execute 1 bounded Lane-2 evolve_gate challenger round across hot paths and increment consecutive_sub_threshold_rounds when gains fall below threshold.',
+        'Execute bounded Lane-2 evolve_gate challenger rounds until consecutive_sub_threshold_rounds reaches 3/3.',
     };
   }
 
   return {
-    rung: 7,
+    rung: '7',
     active_baton_model: 'PROJECT_ENDPOINT_REACHED',
-    reason: `100% of ${stats.totalBlocks} blocks patrolled, 0 Tier-1/2/3 defects, ${zeroSweeps}/${reqSweeps} zero-bug sweeps, and ${plateau}/${reqPlateau} breakthrough plateau rounds verified`,
+    reason: `100% dual Hydrogen+Neon patrol, 0 Tier-1/2/3 defects, ${zeroSweeps}/${reqSweeps} zero-bug sweeps, and ${plateau}/${reqPlateau} breakthrough plateau rounds verified`,
     stop_when: "HALT ALL MODELS FOR ROBERT'S EARS.",
   };
 }
 
-function loadOrInitBaton(liveFiles, forceV2Init = false) {
-  let existing = null;
-  if (fs.existsSync(batonPath)) {
-    existing = JSON.parse(fs.readFileSync(batonPath, 'utf8'));
+function loadOrMigrateBaton(liveFiles, resetNeonPatrol = false) {
+  if (!fs.existsSync(batonPath)) {
+    throw new Error('Missing docs/FLEET_BATON.json — expected existing Stage 2/3 baton file on disk.');
   }
-  const isV2 = existing && existing.schema_version === 2;
-  const baton = isV2 && !forceV2Init
-    ? existing
-    : {
-        schema_version: 2,
-        initial_full_patrol_complete: false,
-        updated_at: new Date().toISOString(),
-        needs_hydrogen_resurvey: false,
-        helium_crate_crash_harvest_complete: false,
-        active_ticket: null,
-        depletion_scoreboard: {
-          current_sweep_number: 1,
-          consecutive_zero_bug_full_sweeps: 0,
-          required_zero_bug_full_sweeps: 3,
-          sweep_history: [
-            {
-              sweep_id: 'pre_v2_helium_track_b_seed',
-              modules_probed: 19,
-              bugs_found: 17,
-              note: 'Sorted into 4 Tier-1 Peons (Helium), 3 Tier-2 Structural (Neon), and 3 Tier-3 Kingpin groups (Carbon).',
-            },
-          ],
-        },
-        breakthrough_plateau_scoreboard: {
-          consecutive_sub_threshold_rounds: 0,
-          required_plateau_rounds: 3,
-          min_speedup_ratio: 1.15,
-          min_audible_margin_db: 0.5,
-          round_history: [],
-        },
-        tier1_peon_queue: INITIAL_TIER1_PEONS,
-        tier2_structural_queue: INITIAL_TIER2_STRUCTURAL,
-        tier3_kingpin_queue: INITIAL_TIER3_KINGPIN,
-        territory_map: {},
-      };
+  const existing = JSON.parse(fs.readFileSync(batonPath, 'utf8'));
+  const baton = {
+    ...existing,
+    schema_version: 3,
+    initial_full_patrol_complete: existing.initial_full_patrol_complete ?? true,
+    helium_crate_crash_harvest_complete: existing.helium_crate_crash_harvest_complete ?? true,
+    neon_second_patrol_started: resetNeonPatrol ? true : Boolean(existing.neon_second_patrol_started),
+    neon_second_patrol_complete: resetNeonPatrol ? false : Boolean(existing.neon_second_patrol_complete),
+    carbon_stage4_entered: Boolean(existing.carbon_stage4_entered),
+  };
 
   const prevMap = baton.territory_map || {};
   const nextMap = {};
@@ -379,34 +282,46 @@ function loadOrInitBaton(liveFiles, forceV2Init = false) {
       lines: f.lineCount,
       sha256: f.sha256,
       probed_in_post_kingpin_sweep: hashChanged ? false : Boolean(prev?.probed_in_post_kingpin_sweep),
-      blocks: buildBlocksForFile(f.lineCount, hashChanged ? [] : prev?.blocks || []),
+      blocks: buildBlocksForFile(f.lineCount, hashChanged ? [] : prev?.blocks || [], resetNeonPatrol),
     };
   }
   baton.territory_map = nextMap;
+  const postStats = computePatrolStats(baton.territory_map);
+  if (baton.neon_second_patrol_started && postStats.unpatrolledNeonBlocks === 0 && postStats.totalBlocks > 0) {
+    baton.neon_second_patrol_complete = true;
+  }
   return { baton, staleHashFiles };
 }
 
 const cmd = process.argv[2] || 'status';
 const expectIdx = process.argv.indexOf('--expect-model');
 const expectedModelArg = expectIdx !== -1 ? (process.argv[expectIdx + 1] || '').toUpperCase() : null;
+const modelFlagIdx = process.argv.indexOf('--model');
+const explicitPatrolModel = modelFlagIdx !== -1 ? (process.argv[modelFlagIdx + 1] || '').toLowerCase() : null;
 
 const liveFiles = [];
 for (const d of SCAN_ROOTS) walkProjectRustFiles(path.join(root, d), liveFiles);
 liveFiles.sort((a, b) => a.path.localeCompare(b.path));
 const ratchetMismatches = readRatchetMismatches();
-const { baton, staleHashFiles } = loadOrInitBaton(liveFiles, cmd === 'init-v2');
+const { baton, staleHashFiles } = loadOrMigrateBaton(liveFiles, cmd === 'init-neon-patrol');
 
-if (cmd === 'init-v2' || cmd === 'sync-hashes') {
-  baton.needs_hydrogen_resurvey = false;
+if (cmd === 'init-neon-patrol' || cmd === 'sync-hashes') {
+  if (cmd === 'init-neon-patrol') baton.active_ticket = null;
   baton.updated_at = new Date().toISOString();
   fs.writeFileSync(batonPath, `${JSON.stringify(baton, null, 2)}\n`, 'utf8');
 }
 
+const preDecision = decideActiveModel(baton, staleHashFiles, ratchetMismatches);
+const defaultTarget = preDecision.active_baton_model === 'GEMINI NEON' ? 'neon' : 'hydrogen';
+const patrolTarget = explicitPatrolModel === 'neon' || explicitPatrolModel === 'hydrogen' ? explicitPatrolModel : defaultTarget;
+
 if (cmd === 'issue-ticket') {
+  const field = patrolTarget === 'neon' ? 'neon_patrolled' : 'patrolled';
+  if (patrolTarget === 'neon') baton.neon_second_patrol_started = true;
   const pending = [];
   for (const [relPath, entry] of Object.entries(baton.territory_map)) {
     for (const blk of entry.blocks) {
-      if (!blk.patrolled) {
+      if (!blk[field]) {
         pending.push({
           file: relPath,
           block_index: blk.block_index,
@@ -420,20 +335,23 @@ if (cmd === 'issue-ticket') {
   }
   if (pending.length === 0) {
     baton.active_ticket = null;
-    baton.initial_full_patrol_complete = true;
-    baton.needs_hydrogen_resurvey = false;
+    if (patrolTarget === 'neon') baton.neon_second_patrol_complete = true;
+    else baton.needs_hydrogen_resurvey = false;
+    baton.updated_at = new Date().toISOString();
     fs.writeFileSync(batonPath, `${JSON.stringify(baton, null, 2)}\n`, 'utf8');
-    console.log('ALL_BLOCKS_PATROLLED: 0 unpatrolled blocks remain! Run `node scripts/fleet-relay.mjs status` for handoff banner.');
+    console.log(`ALL_BLOCKS_PATROLLED (${patrolTarget.toUpperCase()}): 0 unpatrolled blocks remain! Run \`node scripts/fleet-relay.mjs status\`.`);
     process.exit(0);
   }
   const nonce = crypto.randomBytes(8).toString('hex');
   baton.active_ticket = {
+    patrol_target: patrolTarget,
     nonce,
     issued_at: new Date().toISOString(),
     blocks: pending,
   };
+  baton.updated_at = new Date().toISOString();
   fs.writeFileSync(batonPath, `${JSON.stringify(baton, null, 2)}\n`, 'utf8');
-  console.log(`ISSUED_TICKET nonce=${nonce} (${pending.length} blocks — read EVERY line below via read_file):`);
+  console.log(`ISSUED_TICKET target=${patrolTarget.toUpperCase()} nonce=${nonce} (${pending.length} blocks — read EVERY line via read_file):`);
   for (const b of pending) {
     console.log(`  - ${b.file} lines ${b.start_line}..${b.end_line} (block_index=${b.block_index})`);
   }
@@ -445,6 +363,7 @@ if (cmd === 'checkin') {
     console.error('CHECKIN_REJECTED: No active_ticket in FLEET_BATON.json. Run `issue-ticket` first.');
     process.exit(1);
   }
+  const ticketTarget = baton.active_ticket.patrol_target || patrolTarget;
   if (!fs.existsSync(submissionPath)) {
     console.error('CHECKIN_REJECTED: Missing docs/PATROL_TICKET_SUBMISSION.json.');
     process.exit(1);
@@ -475,7 +394,7 @@ if (cmd === 'checkin') {
     const requiredAnchors = reqBlk.end_line - reqBlk.start_line >= 15 ? 2 : 1;
     if (anchors.length < requiredAnchors) {
       console.error(
-        `CHECKIN_REJECTED: ${reqBlk.file} block ${reqBlk.block_index} must list at least ${requiredAnchors} real Rust identifier anchors from lines ${reqBlk.start_line}..${reqBlk.end_line}.`
+        `CHECKIN_REJECTED: ${reqBlk.file} block ${reqBlk.block_index} must list >= ${requiredAnchors} real Rust identifier anchors from lines ${reqBlk.start_line}..${reqBlk.end_line}.`
       );
       process.exit(1);
     }
@@ -485,7 +404,7 @@ if (cmd === 'checkin') {
       const token = String(anc).trim();
       if (token.length < 3 || !windowText.includes(token)) {
         console.error(
-          `CHECKIN_REJECTED (PROOF-OF-READING FAILED): Anchor "${token}" does NOT appear in ${reqBlk.file} lines ${reqBlk.start_line}..${reqBlk.end_line}! Read the real lines via read_file.`
+          `CHECKIN_REJECTED (PROOF-OF-READING FAILED): Anchor "${token}" does NOT appear in ${reqBlk.file} lines ${reqBlk.start_line}..${reqBlk.end_line}!`
         );
         process.exit(1);
       }
@@ -502,17 +421,27 @@ if (cmd === 'checkin') {
     for (const finding of Array.isArray(rep.findings) ? rep.findings : []) {
       const tier = String(finding.tier || '').toUpperCase();
       const lineNum = Number(finding.line || reqBlk.start_line);
-      const cardId = `${tier.replace('TIER_', 'T')}-${path.basename(reqBlk.file, '.rs').toUpperCase()}-L${lineNum}`;
+      const breakingInput = String(finding.breaking_input || '').trim();
+      const summaryText = String(finding.summary || '').trim();
+      if (!summaryText) continue;
+      if (breakingInput.length < 12) {
+        console.error(
+          `CHECKIN_REJECTED (LEAVE-WORKING-CODE-ALONE GATE): Finding at ${reqBlk.file}:${lineNum} must include a concrete "breaking_input" (>= 12 chars naming exact input/state that fails). Do not log cosmetic style tweaks!`
+        );
+        process.exit(1);
+      }
+      const prefix = ticketTarget === 'neon' ? 'N' : 'H';
+      const cardId = `${prefix}-${tier.replace('TIER_', 'T')}-${path.basename(reqBlk.file, '.rs').toUpperCase()}-L${lineNum}`;
       const card = {
         id: cardId,
         status: 'open',
         files: [reqBlk.file],
         line: lineNum,
-        summary: String(finding.summary || '').trim(),
+        breaking_input: breakingInput,
+        summary: `${summaryText} [Breaking input: ${breakingInput}]`,
       };
-      if (!card.summary) continue;
       if (tier === 'TIER_1_PEON') {
-        card.owner = 'GEMINI HELIUM';
+        card.owner = ticketTarget === 'neon' ? 'GEMINI NEON' : 'GEMINI HELIUM';
         if (!baton.tier1_peon_queue.some((c) => c.id === card.id)) baton.tier1_peon_queue.push(card);
       } else if (tier === 'TIER_2_STRUCTURAL') {
         card.owner = 'GEMINI NEON';
@@ -524,39 +453,51 @@ if (cmd === 'checkin') {
     }
 
     const targetBlk = baton.territory_map[reqBlk.file].blocks[reqBlk.block_index];
-    targetBlk.patrolled = true;
-    targetBlk.anchors = anchors;
-    targetBlk.note = note;
+    if (ticketTarget === 'neon') {
+      targetBlk.neon_patrolled = true;
+      targetBlk.neon_anchors = anchors;
+      targetBlk.neon_note = note;
+    } else {
+      targetBlk.patrolled = true;
+      targetBlk.anchors = anchors;
+      targetBlk.note = note;
+    }
   }
 
   baton.active_ticket = null;
   const postStats = computePatrolStats(baton.territory_map);
-  if (postStats.unpatrolledBlocks === 0) {
-    baton.initial_full_patrol_complete = true;
+  if (ticketTarget === 'neon' && postStats.unpatrolledNeonBlocks === 0) {
+    baton.neon_second_patrol_complete = true;
+  }
+  if (ticketTarget === 'hydrogen' && postStats.unpatrolledBlocks === 0) {
     baton.needs_hydrogen_resurvey = false;
   }
   baton.updated_at = new Date().toISOString();
   fs.writeFileSync(batonPath, `${JSON.stringify(baton, null, 2)}\n`, 'utf8');
+  const doneCount = ticketTarget === 'neon' ? postStats.neonPatrolledBlocks : postStats.patrolledBlocks;
+  const remCount = ticketTarget === 'neon' ? postStats.unpatrolledNeonBlocks : postStats.unpatrolledBlocks;
   console.log(
-    `CHECKIN_ACCEPTED: ${postStats.patrolledBlocks}/${postStats.totalBlocks} 400-line blocks patrolled (${postStats.unpatrolledBlocks} remaining).`
+    `CHECKIN_ACCEPTED (${ticketTarget.toUpperCase()}): ${doneCount}/${postStats.totalBlocks} 400-line blocks patrolled (${remCount} remaining).`
   );
   process.exit(0);
 }
 
 const stats = computePatrolStats(baton.territory_map);
-const decision = decideActiveModel(baton, cmd === 'init-v2' ? [] : staleHashFiles, ratchetMismatches);
+const decision = decideActiveModel(baton, staleHashFiles, ratchetMismatches);
 const t1 = (baton.tier1_peon_queue || []).filter(isActiveCard).length;
-const t2 = (baton.tier2_structural_queue || []).filter(isActiveCard);
-const t2Len = t2.length;
+const t2 = (baton.tier2_structural_queue || []).filter(isActiveCard).length;
 const t3 = (baton.tier3_kingpin_queue || []).filter(isActiveCard).length;
 
 console.log('========================================================================');
 console.log(
-  `PATROL COVERAGE: ${stats.patrolledBlocks}/${stats.totalBlocks} 400-line blocks across ${stats.totalFiles} .rs files (${stats.totalLines} lines)`
+  `HYDROGEN PATROL : ${stats.patrolledBlocks}/${stats.totalBlocks} 400-line blocks across ${stats.totalFiles} .rs files (${stats.totalLines} lines)`
 );
-console.log(`GRADUATION QUEUES: Tier-1 Peons (Helium)=${t1} | Tier-2 Structural (Neon)=${t2Len} | Tier-3 Kingpin (Carbon)=${t3}`);
 console.log(
-  `FINAL ENDPOINT GAUGE: ${baton.depletion_scoreboard.consecutive_zero_bug_full_sweeps}/3 zero-bug sweeps | ${baton.breakthrough_plateau_scoreboard.consecutive_sub_threshold_rounds}/3 breakthrough plateau`
+  `NEON 2ND PATROL : ${stats.neonPatrolledBlocks}/${stats.totalBlocks} 400-line blocks (${stats.unpatrolledNeonBlocks} remaining before Carbon)`
+);
+console.log(`ACTIVE QUEUES   : Tier-1 Peons=${t1} | Tier-2 Structural=${t2} | Tier-3 Kingpin (Carbon)=${t3}`);
+console.log(
+  `ENDPOINT GAUGE  : ${baton.depletion_scoreboard.consecutive_zero_bug_full_sweeps}/3 zero-bug sweeps | ${baton.breakthrough_plateau_scoreboard.consecutive_sub_threshold_rounds}/3 breakthrough plateau`
 );
 if (decision.active_baton_model === 'PROJECT_ENDPOINT_REACHED') {
   console.log("PROJECT ENDPOINT REACHED — HALT ALL MODELS FOR ROBERT'S EARS");

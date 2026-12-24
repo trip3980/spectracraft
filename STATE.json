@@ -482,8 +482,8 @@
     }
   },
   "fleet_relay_and_depletion_protocol": {
-    "schema_version": 2,
-    "graduation_order": "Hydrogen -> Helium -> Neon -> Carbon",
+    "schema_version": 3,
+    "graduation_order": "Hydrogen -> Helium -> Neon (3A Structural -> 3B 131k-Line 2nd Patrol -> 3C Cleanup) -> Carbon",
     "dispatch_board_path": "docs/FLEET_BATON.json",
     "referee_script": "scripts/fleet-relay.mjs",
     "status_command": "node scripts/fleet-relay.mjs status",
@@ -491,11 +491,11 @@
     "tier1_preflight_script": "scripts/verify-gpui-and-mirror-hygiene.mjs",
     "save_on_green_atomic_persistence": true,
     "model_ownership": {
-      "hydrogen": "Rung 1 Night-Watch Security Guard (zero .rs edits, zero auto-stamping scripts; ticketed 400-line proof-of-reading patrol across 100% of ~370 rooms / 117 .rs files -> Tier 1/2/3 routing).",
+      "hydrogen": "Rung 1 Night-Watch Security Guard (zero .rs edits, zero auto-stamping scripts; ticketed 400-line proof-of-reading patrol across 100% of ~411 rooms -> Tier 1/2/3 routing).",
       "helium": "Rung 2 Fast Enforcer & Peon Eliminator (fixes 100% of TIER_1_PEON local bugs directly in .rs code + compiled regression tests + full-crate crash harvest; refreshes SOURCE-SHA256.json via write_to_file).",
-      "neon": "Rung 3 Heavy Lieutenant & Structural Framer (executes 100% of TIER_2_STRUCTURAL crates/sc-qa Waves 4A-4C, monolith splits & seam_09 GPUI wiring with 0 Clippy -D warnings).",
-      "carbon": "Rung 4 Kingpin (enters dead last strictly for TIER_3_KINGPIN Laws 1-34 acoustic physics, mutation-kill ratchet seals, and bounded evolve_gate breakthrough plateau rounds)."
+      "neon": "Rung 3 Heavy Lieutenant & 131k-Line Second-Check Auditor (3A: completes TIER_2_STRUCTURAL crates/sc-qa Waves 4A-4C & seam_09; 3B: patrols 100% of all 400-line blocks via issue-ticket/checkin --model neon with strict concrete breaking_input filter; 3C: fixes & compile-tests all newly uncovered Tier-1/Tier-2 cards before Carbon).",
+      "carbon": "Rung 4 Kingpin (enters dead last after dual Hydrogen+Neon 100% patrol strictly for TIER_3_KINGPIN Laws 1-34 acoustic physics, mutation-kill ratchet seals, and bounded evolve_gate breakthrough plateau rounds)."
     },
-    "endpoint_gate": "PROJECT_ENDPOINT_REACHED (100% of ~370 400-line rooms patrolled, 0 v1_audit_ratchet mismatches, 0 open Tier-1/2/3 cards, >= 3 consecutive zero-bug full-codebase sweeps, >= 3 sub-threshold breakthrough rounds)."
+    "endpoint_gate": "PROJECT_ENDPOINT_REACHED (100% dual Hydrogen+Neon 400-line patrol, 0 v1_audit_ratchet mismatches, 0 open Tier-1/2/3 cards, >= 3 consecutive zero-bug full-codebase sweeps, >= 3 sub-threshold breakthrough rounds)."
   }
 }
