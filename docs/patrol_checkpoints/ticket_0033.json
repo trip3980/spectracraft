@@ -1,0 +1,65 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "f31334a312d53258",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "a5ab9140889b8c9054a02432580c3a3081af6c443bee772225ebb3712d6d3537",
+      "block_index": 6,
+      "verified_anchors": [
+        "priority3_pitch_coverage_separates_conditional_accuracy_from_total_coverage_and_handles_silence",
+        "estimate_multi_pitch_frames_ignores_nan_frames_without_panic"
+      ],
+      "audit_note": "Lines 2401..2492: Audited spurious post-offset blip false-excitation assertion, priority3 pitch-coverage silence/zero-denominator tests, and NaN-frame resilience tests for estimate_multi_pitch_frames.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/types.rs",
+      "file_sha256": "3b4f7fef07171e85efe8b83d7931833e10d84745e7b45e81ef9d58de2d283a5f",
+      "block_index": 0,
+      "verified_anchors": [
+        "QualificationManifest",
+        "CaseQualificationResult"
+      ],
+      "audit_note": "Lines 1..400: Audited QualificationManifest, FixtureCase, ExpectedEvent, deny_unknown_fields QualificationCriteria structs, ScorerVersion enum methods, and diagnostic/case report schemas.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/types.rs",
+      "file_sha256": "3b4f7fef07171e85efe8b83d7931833e10d84745e7b45e81ef9d58de2d283a5f",
+      "block_index": 1,
+      "verified_anchors": [
+        "all_required_automated_passed",
+        "CaseQualificationResult"
+      ],
+      "audit_note": "Lines 401..407: Audited QualificationRunReport summary counters, all_required_automated_passed gate flag, human_review_status field, and cases vector.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "file_sha256": "0488fcd1a62d0554bd68d1fc39996ae0bc2ee1c451540c6f719e9c820b17f2a9",
+      "block_index": 0,
+      "verified_anchors": [
+        "VectorLayerMixControls",
+        "OrganicTailExtrapolator"
+      ],
+      "audit_note": "Lines 1..400: Audited VectorLayerMixControls, Biquad filters, BaseCleanHealMask, OrganicTailExtrapolator, and VectorSonorityLayer; logged two TIER_1_PEON findings at lines 47 and 361 for non-finite parameter/sample handling.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 47,
+          "summary": "VectorLayerMixControls::effective_gains, BaseCleanHealMask::from_auto_grid, and OrganicTailExtrapolator::new call f64::clamp without guarding NaN inputs",
+          "breaking_input": "VectorLayerMixControls { vector_blend_gain: f64::NAN, ..Default::default() }.effective_gains() returns (1.0, f64::NAN), and BaseCleanHealMask::from_auto_grid(&[0.1; 64], f64::NAN, 48_000.0) builds NaN biquad coefficients",
+          "suggested_fix": "Sanitize non-finite vector_blend_gain (defaulting to 0.38), f0_hz (defaulting to 220.0), and fs/sample_rate (defaulting to 48_000.0 when !fs.is_finite() || fs <= 0.0) before calling .clamp(...)."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 361,
+          "summary": "VectorSonorityLayer::process_v_mid_with_corridor computes rms_total over raw x_healed before sanitizing non-finite samples, collapsing ratio to 0.0 when any sample is Infinite",
+          "breaking_input": "Passing x_healed = &[f64::INFINITY, 0.25, -0.25, 0.25] yields rms_total = f64::INFINITY even though line 384 replaces non-finite samples with 0.0, forcing ratio = 0.0, d_vel = 0.75, and g_silk = 0.0 for the entire buffer",
+          "suggested_fix": "Filter or replace non-finite samples with 0.0 when accumulating rms_total at line 361, matching line 384."
+        }
+      ]
+    }
+  ]
+}

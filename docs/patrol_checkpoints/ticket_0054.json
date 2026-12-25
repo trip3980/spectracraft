@@ -1,0 +1,96 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "8919e59d969ec7a9",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/auditor.rs",
+      "file_sha256": "8d73b448c57c238d1ca1b30c14837ddfdb3844ccc8b426d7ffef9c03eb5e981c",
+      "block_index": 0,
+      "verified_anchors": [
+        "extract_auditor_features",
+        "classify_auditor_features"
+      ],
+      "audit_note": "Lines 1..297: Audited AuditorFeatures, median_inplace, extract_auditor_features, classify_auditor_features, and unit tests; logged two TIER_1_PEON findings at lines 69 and 125.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 69,
+          "summary": "extract_auditor_features multiplies n_modes * n_frames without checked_mul overflow protection",
+          "breaking_input": "Calling extract_auditor_features(&[], usize::MAX / 2, 8, -35.0, 5.0) panics with usize multiplication overflow on n_modes * n_frames before returning default features",
+          "suggested_fix": "Compute let Some(total) = n_modes.checked_mul(n_frames) else { return default_features; } before comparing harmonics_db.len() < total."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 125,
+          "summary": "extract_auditor_features overflows v2 - 2.0 * v1 + v0 to Infinity on large finite f64 inputs (emitting non-finite max_edge_z) and omits the final frame step from passive_slope_violation_db_s",
+          "breaking_input": "Calling extract_auditor_features(&[1.0e308, -1.0e308, 1.0e308, 0.0, 0.0], 1, 5, -35.0, 5.0) passes finite checks on v0/v1/v2 while signed_d2 overflows to +Infinity, returning max_edge_z = +Infinity",
+          "suggested_fix": "Guard signed_d2.is_finite() in both passes of extract_auditor_features and evaluate v_{t+1} - v_t across all 0..(n_frames - 1) steps."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs",
+      "file_sha256": "f7695002be0fb21149c6099830e083b42c0aa9d7de222383946da0edbd495582",
+      "block_index": 0,
+      "verified_anchors": [
+        "check_m2_auditor",
+        "render_four_ontology_wav"
+      ],
+      "audit_note": "Lines 1..400: Audited causal-lab-cli law check suites (M2, disentangle, Laws 6..24, vector engine) and render_four_ontology_wav; logged one TIER_1_PEON finding at line 370.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 370,
+          "summary": "render_four_ontology_wav discards Result errors from synth.set_coupling via let _ = ..., rendering with stale regime coupling if validation fails",
+          "breaking_input": "If FourOntologySynth::set_coupling rejects a regime parameter pair during render_four_ontology_wav, let _ = synth.set_coupling(...) ignores the Err and writes a WAV using the prior regime's coupling",
+          "suggested_fix": "Propagate synth.set_coupling(...).map_err(|e| format!(\"set_coupling failed: {e}\"))? across all four regime transitions in render_four_ontology_wav."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs",
+      "file_sha256": "f7695002be0fb21149c6099830e083b42c0aa9d7de222383946da0edbd495582",
+      "block_index": 1,
+      "verified_anchors": [
+        "parse_out_arg",
+        "write_text_output"
+      ],
+      "audit_note": "Lines 401..624: Audited WAV serialization, parse_out_arg / parse_out_dir_arg, write_text_output, and main subcommand dispatch; logged one TIER_1_PEON finding at line 433.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 433,
+          "summary": "parse_out_arg and parse_out_dir_arg silently ignore dangling --out / --out-dir flags or unknown CLI flags, and audit-vector-layer formats f64 fields into JSON without finite-number sanitization",
+          "breaking_input": "Invoking causal-lab-cli verify --out (with no path argument) falls back to printing stdout with ExitCode::SUCCESS instead of reporting a missing --out value with exit code 2",
+          "suggested_fix": "Reject trailing --out / --out-dir flags lacking a path argument and unknown flags with ExitCode::from(2), and format non-finite f64 report metrics as null or clamp before JSON emission."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/community_benchmark.rs",
+      "file_sha256": "be839879aa0137ca27b089f946a175dd8c326ba994a1e0da06d81d3d75a8cb2d",
+      "block_index": 0,
+      "verified_anchors": [
+        "benchmark_discovery_1_two_way_bridge",
+        "render_3stage_audition_wav"
+      ],
+      "audit_note": "Lines 1..400: Audited DiscoveryBenchmarkResult, benchmarks 1..6, and render_3stage_audition_wav; logged two TIER_1_PEON findings at lines 223 and 256.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 223,
+          "summary": "benchmark_discovery_5_convex_hull_rayleigh labels Laws 8, 9, 10 & 14 while omitting convex_hull_gate and Rayleigh 7.5158 dB checks and using an unsquared 1D decay formula for cayley_amp_sq",
+          "breaking_input": "Calling benchmark_discovery_5_convex_hull_rayleigh reports symplectic_cayley_energy_gain_sq independent of omega = 2*pi*1000 and never executes convex_hull_gate or classify_rayleigh_nr_regime",
+          "suggested_fix": "Evaluate actual 2D Cayley oscillator squared spectral radius alongside frontier::classify_rayleigh_nr_regime (Law 9) and frontier::convex_hull_gate (Law 10)."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 256,
+          "summary": "benchmark_discovery_2_occupied_bark and benchmark_discovery_6_faraday_and_tail test synthetic literal arrays rather than invoking study8::anti_mud_upward_masking_ceiling, BaseCleanHealMask, or OrganicTailExtrapolator",
+          "breaking_input": "Running run_community_benchmark passes DISCOVERY_2 and DISCOVERY_6 from hardcoded arrays (clean_tail = 0.0001*sin and pre_knee_overtone_ratio = -16.5) without running BaseCleanHealMask or OrganicTailExtrapolator",
+          "suggested_fix": "Process raw_tail through BaseCleanHealMask and OrganicTailExtrapolator in benchmark_discovery_6_faraday_and_tail and evaluate study8::anti_mud_upward_masking_ceiling in benchmark_discovery_2_occupied_bark."
+        }
+      ]
+    }
+  ]
+}

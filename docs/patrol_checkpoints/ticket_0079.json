@@ -1,0 +1,72 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "adb4d2e1e5ba69df",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
+      "block_index": 15,
+      "verified_anchors": [
+        "catalog_204_hdr_solid_grading_and_bezier_pitch_strokes_round_trip_cleanly",
+        "five_overlapping_touchup_passes_increment_against_locked_anchor_and_undo_step_by_step",
+        "drag_coalesced_sliders_pin_delete_bezier_knot_and_scproj_persistence_roundtrip",
+        "equal_temperament_snap_bezier_handle_shaping_and_daw_vector_stem_export_gate"
+      ],
+      "audit_note": "Audited lines 6001..6400 of spectracraft-mono/src/app_session.rs covering unit tests for CATALOG_204 HDR grading, Bezier pitch spine strokes, 5-pass anchor-locked touch-up undo/redo, and drag-coalesced slider/knot .scproj persistence.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 6233,
+          "summary": "drag_coalesced_sliders_pin_delete_bezier_knot_and_scproj_persistence_roundtrip creates /tmp/sc-live-slider-pin-proj-<pid> without a unique per-run suffix or RAII Drop cleanup guard on panic unwind.",
+          "breaking_input": "An assertion failure inside lines 6237..6388 unwinds before std::fs::remove_dir_all(&tmp_root) at line 6389, leaking WAV and .scproj temporary files in /tmp.",
+          "suggested_fix": "Wrap temporary test directories in an RAII TempDirGuard whose Drop implementation calls let _ = std::fs::remove_dir_all(&self.0) and include an atomic per-test counter in the directory name."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
+      "block_index": 16,
+      "verified_anchors": [
+        "touchup_and_pin_delete_after_100pct_fullness_slider_preserve_unmixed_spine_without_double_baking",
+        "scproj_roundtrip_preserves_unmixed_pinned_spine_and_undo_redo_across_slider_mix"
+      ],
+      "audit_note": "Audited lines 6401..6800 of spectracraft-mono/src/app_session.rs covering 12-TET pitch snapping, 2-D Bezier tangent handle shaping, DAW vector stem export unlocking, and triple-buffer unmixed spine isolation tests; all invariants verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
+      "block_index": 17,
+      "verified_anchors": [
+        "apply_loaded_project_rejects_non_finite_selection_marquee_and_draft_without_mutation",
+        "apply_zero_phase_rbj_bandpass_stays_finite_on_non_finite_and_tiny_rates",
+        "dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip"
+      ],
+      "audit_note": "Audited lines 6801..7200 of spectracraft-mono/src/app_session.rs covering non-finite project manifest rejection, zero-phase RBJ bandpass finiteness checks, and 16-seed deterministic simulation testing (DST).",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 7167,
+          "summary": "dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip assumes a single session.redo() restores session.dry when session.dry.is_none(), which fails if multiple undos occurred or op 0 cleared history.future while dry was None.",
+          "breaking_input": "Any DST seed sequence that undoes back to pre-Stage-1 state (session.dry == None) and executes op 0 (committing a slider change that clears history.future) leaves session.dry == None after line 7168 and panics at line 7190.",
+          "suggested_fix": "Loop while session.dry.is_none() && session.redo() {} and re-publish base_dry_pcm if session.dry remains None before asserting dry/anchor .scproj roundtrip."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
+      "block_index": 18,
+      "verified_anchors": [
+        "expected_unmixed_sha",
+        "reloaded",
+        "expected_dry_sha",
+        "remove_dir_all",
+        "tmp_proj"
+      ],
+      "audit_note": "Audited lines 7201..7212 of spectracraft-mono/src/app_session.rs covering final .scproj digest equality assertions and temporary bundle directory cleanup at the end of project_transaction_tests.",
+      "findings": []
+    }
+  ]
+}

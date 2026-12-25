@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "11a85370afa950cc",
+  "block_reports": [
+    {
+      "file": "crates/sc-core/src/dsp.rs",
+      "file_sha256": "40547e2e23c93fe54795299274c678115b2e88b45c512952bbb31b5cb5d3792a",
+      "block_index": 1,
+      "verified_anchors": [
+        "upstream_pcg64_vector",
+        "kingpin_01_02_03_invariance_dropout_and_guitar_e2_guards"
+      ],
+      "audit_note": "Lines 401..538: Audited classify_low_freq_line_from_pcm Nyquist-guarded 4th-partial dispersion sweep, upstream_pcg64_vector PCG64 reference vectors, refined_bin boundary tests, and kingpin_01_02_03_invariance_dropout_and_guitar_e2_guards.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-core/src/lib.rs",
+      "file_sha256": "09ed70c46c23aee5f2536d47489f6b335904b1907eac9376f450077ccafc99c3",
+      "block_index": 0,
+      "verified_anchors": [
+        "measure_quiet_attacks",
+        "quiet_entry_gain"
+      ],
+      "audit_note": "Lines 1..400: Audited valid_rate 8..384 kHz gate, CancellationToken, pure-Rust digest::sha256 padding and schedule, attack_guard::measure_quiet_attacks, validate_for_len, pre_attack_gain, quiet_entry_gain, and continuation::extract prefix window bounds.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-core/src/lib.rs",
+      "file_sha256": "09ed70c46c23aee5f2536d47489f6b335904b1907eac9376f450077ccafc99c3",
+      "block_index": 1,
+      "verified_anchors": [
+        "sha256_standard_vectors",
+        "attack_guard_supports_8k_to_384k_and_validates_event_bounds"
+      ],
+      "audit_note": "Lines 401..526: Audited continuation::extract Theil-Sen median decay slope and fit error thresholds, continuation::generate parameter validation, sha256_standard_vectors, and 8..384 kHz attack_guard bounds tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-core/tests/integration/main.rs",
+      "file_sha256": "bdf46237507ab5922bb28a9df41f0405afa1218a11dbce6c20c8860858e4f6d2",
+      "block_index": 0,
+      "verified_anchors": [
+        "sha256_million_byte_vector",
+        "quiet_entry_and_prefix_modal_continuation_contracts"
+      ],
+      "audit_note": "Lines 1..71: Audited sha256_million_byte_vectorFIPS test vector, bandpass_passes_in_band_and_attenuates_out_of_band selectivity test, and quiet_entry_and_prefix_modal_continuation_contracts deterministic seed test.",
+      "findings": []
+    }
+  ]
+}

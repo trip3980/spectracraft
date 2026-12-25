@@ -1,0 +1,90 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "1702cf837e321de8",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 8,
+      "verified_anchors": [
+        "pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance>",
+        "pub fn analyze_bowed_low(input: &[f32], rate: u32) -> Result<Performance>",
+        "fn analyze_yin_pitched_band(",
+        "let gate_rms = (max_rms * 0.015).max(p05_rms * 2.8).clamp(0.00045, 0.0095);"
+      ],
+      "audit_note": "Audited lines 3201..3600 of spectracraft-mono/src/reperform.rs covering the remaining capability arms of analyze_for_source_cancellable, analyze_low_register_bass, analyze_bowed_low, and the downsampler and YIN CMNDF lag search of analyze_yin_pitched_band.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 3384,
+          "summary": "analyze_yin_pitched_band does not validate internal parameters fs, hop_ds, win_ds, min_f0, and max_f0 before computing s.len().div_ceil(hop_ds), win_ds / 2, and min_lag..=max_lag.",
+          "breaking_input": "Calling analyze_yin_pitched_band with hop_ds = 0, win_ds < 16 (causing win_ds.clamp(128, win_ds) panic at line 3619), or min_f0 <= 0.0 / min_lag > max_lag.",
+          "suggested_fix": "Validate `fs > 0.0 && hop_ds > 0 && win_ds >= 128 && min_f0 > 0.0 && max_f0 >= min_f0` at the top of analyze_yin_pitched_band and return an Err if violated."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 9,
+      "verified_anchors": [
+        "let base_comb_win_ds = ((fs * 0.040).round() as usize).clamp(128, win_ds);",
+        "pub fn analyze_unpitched_percussion(input: &[f32], rate: u32) -> Result<Performance>",
+        "fn analyze_unpitched_percussion_cancellable(",
+        "pub fn analyze_guitar_cancellable("
+      ],
+      "audit_note": "Audited lines 3601..4000 of spectracraft-mono/src/reperform.rs covering causal harmonic-comb onset backtracking and note assembly in analyze_yin_pitched_band, analyze_unpitched_percussion_cancellable, and analyze_guitar entry wrappers.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 3848,
+          "summary": "analyze_yin_pitched_band assigns uncalibrated raw_frame_rms * 1.15 to note.level_steps when sustained_kind is None (LowRegisterBassPitched), causing PluckedBass synthesis to multiply an already-decaying RMS envelope by an exponential modal decay.",
+          "breaking_input": "Analyzing a decaying plucked electric or upright bass note via analyze_low_register_bass and synthesizing with Bass Guitar (4-String) (SourceRegenKind::PluckedBass).",
+          "suggested_fix": "Calibrate `sustained_kind == None` notes via `calibrate_source_struck_level_steps(&note, &raw_frame_rms[start_idx..j], rate, hop_s, SourceRegenKind::PluckedBass)` so bass sustain envelopes are deconvolved against PluckedBass modal decay."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 10,
+      "verified_anchors": [
+        "let is_plucked_acoustic = source_for_headroom.is_some_and(|src| {",
+        "const MIN_F0: f64 = 75.0;",
+        "let pad_bins = NFFT / WIN;",
+        "let silence_floor = (max_level * 0.015).max(0.0008);"
+      ],
+      "audit_note": "Audited lines 4001..4400 of spectracraft-mono/src/reperform.rs covering analyze_guitar_for_source_cancellable downsampling, STFT peak prominence extraction, NSDF autocorrelation, and harmonic-comb PitchHypothesis scoring.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 4025,
+          "summary": "analyze_guitar_for_source_cancellable computes Vec::with_capacity((input.len() * 12000 / rate as usize) + 1) using integer multiplication that overflows 32-bit usize for takes longer than 357,913 samples (~7.45 s at 48 kHz).",
+          "breaking_input": "Calling analyze_guitar on an 8-second 48_000 Hz mono buffer (384_000 samples) on a 32-bit / wasm32 target (`384_000 * 12_000 = 4_608_000_000 > u32::MAX`).",
+          "suggested_fix": "Compute `let ds_len = (input.len() as f64 / ratio).ceil() as usize;` and allocate `Vec::with_capacity(ds_len + 1)` just like analyze_yin_pitched_band and analyze_pitched_with_config."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 11,
+      "verified_anchors": [
+        "let min_cont_expl = if is_plucked_acoustic { 0.18 } else { 0.56 };",
+        "let acoustic_decay_micro_dropout = is_plucked_acoustic",
+        "let plateau_jump = step_cents > 82.0",
+        "let probe_harmonics: Vec<usize> = (1..=5)"
+      ],
+      "audit_note": "Audited lines 4401..4800 of spectracraft-mono/src/reperform.rs covering competing-hypothesis temporal disambiguation, short-island pruning, micro-dropout bridging, plateau/repick segmentation, and the start of overlapping-ring detection.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 4742,
+          "summary": "analyze_guitar_for_source_cancellable sets note.end = b as f64 * HOP_S (and extends notes[idx].end += ext_len as f64 * HOP_S during ring probing) without clamping to duration_s, which can exceed validate_dry_note's duration_s + hop_s bound near buffer end.",
+          "breaking_input": "A guitar take where note[idx] ends 10 frames before EOF, note[idx + 1] starts 4 frames before EOF, or downsampled s.len().div_ceil(H) rounds frame_count one hop past duration_s + hop_s.",
+          "suggested_fix": "Clamp `note.end` (and any overlapping-ring extension `notes[idx].end`) to `duration_s` (matching `analyze_yin_pitched_band` at line 3833) and truncate `hz` / `level_steps` if `ext_len` is clipped by `duration_s`."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "80c69519d5dcd062",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 0,
+      "verified_anchors": [
+        "eval_at_tick",
+        "decode_binary"
+      ],
+      "audit_note": "Lines 1..400: Audited ScvecCurve::eval_at_tick, offset_anchors_in_span, MirrorReceiptV2, ScvecDocumentV2::encode_binary, read_varint_u64, and decode_binary header/curve setup; logged two TIER_1_PEON findings at lines 217 and 395.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 217,
+          "summary": "read_varint_u64 silently drops upper bits on a 10th varint byte (shift == 63) instead of rejecting u64 overflow",
+          "breaking_input": "Decoding a 10-byte LEB128 varint [0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x02] at shift == 63 shifts 0x02 << 63 to 0 and returns Ok(0) instead of Err(\"SCV2 varint overflow\")",
+          "suggested_fix": "Reject 10th-byte varints when shift == 63 && (b & 0x7F) > 1 before shifting."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 395,
+          "summary": "ScvecDocumentV2::decode_binary silently clamps anchor and atom counts to 65_536 / 4096 while encode_binary writes uncapped counts, breaking round-trip and over-allocating on truncated streams",
+          "breaking_input": "Encoding an ScvecDocumentV2 with 65_537 anchors in f0_cents via encode_binary() and passing the bytes to decode_binary() clamps count to 65_536 and fails with trailing/corrupt stream errors",
+          "suggested_fix": "Reject count > 65_536 and n_atoms > 4096 with Err in decode_binary (or cap consistently in encode_binary), and bound Vec::with_capacity by remaining unread input bytes."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 1,
+      "verified_anchors": [
+        "fit_adaptive_scvec_curve",
+        "measure_valley_median_psds_db"
+      ],
+      "audit_note": "Lines 401..800: Audited decode_binary tail, bilateral_denoise_1d, build_steffen_scvec_curve, fit_adaptive_scvec_curve, pitch/dB helpers, parseval_invariant_bin_psd_v2_per_hz, and measure_valley_median_psds_db; logged two TIER_1_PEON findings at lines 663 and 766.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 663,
+          "summary": "fit_adaptive_scvec_curve drops the terminal (n - 1) endpoint anchor via pts.truncate(cap) and bypasses max_anchors_cap when initial corner count exceeds cap",
+          "breaking_input": "fit_adaptive_scvec_curve on 5 hops with an interior corner at index 2, max_anchors_cap = 4, and errors > tol on both spans produces sorted pts [0, 1, 2, 3, 4] and truncates to [0, 1, 2, 3], deleting endpoint 4",
+          "suggested_fix": "Always preserve endpoints 0 and n - 1 when enforcing max_anchors_cap, and rank candidate interior corners/splits by error ratio so returned curves never exceed cap or lose n - 1."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 766,
+          "summary": "measure_valley_median_psds_db halves FFT window m whenever sig.len() is an exact power of two via checked_next_power_of_two() >> 1",
+          "breaking_input": "measure_valley_median_psds_db on an exact 16_384-sample 48 kHz buffer computes 16_384.checked_next_power_of_two() >> 1 == 8_192 instead of 16_384 (and returns [-120.0; 5] on a 512-sample buffer at 8 kHz)",
+          "suggested_fix": "Compute largest power of two <= sig.len() via if sig.len() == 0 { 0 } else { 1_usize << sig.len().ilog2() } instead of checked_next_power_of_two() >> 1."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 2,
+      "verified_anchors": [
+        "measure_h3_vibrato_mod_db",
+        "ingest_with_rosetta_prior"
+      ],
+      "audit_note": "Lines 801..1200: Audited measure_release_tail_hf_ratio, measure_h3_vibrato_mod_db, SubnormalSafeBiquad, SteepValleyFilter, next_splitmix_gaussian, and ingest_with_rosetta_prior F0 search; logged TIER_1_PEON at line 1143.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1143,
+          "summary": "ingest_with_rosetta_prior leaves f0_min unclamped above Nyquist (and propagates +Infinity from prior.f0_range_hz) into f0_max and raw_f0_hz",
+          "breaking_input": "ingest_with_rosetta_prior at sample_rate = 8_000 with prior.f0_range_hz = (5000.0, 6000.0) or (f64::INFINITY, f64::INFINITY) sets f0_min >= 4000.0 Hz (above 0.45 * fs = 3600.0 Hz), making k_lo > k_hi and disabling pitch tracking",
+          "suggested_fix": "Sanitize non-finite prior.f0_range_hz bounds and clamp f0_min to [25.0, (0.45 * fs - 20.0).max(25.0)] before computing f0_max."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 3,
+      "verified_anchors": [
+        "DEFAULT_SUB_MODE_WINDOWS_HZ",
+        "DEFAULT_VALLEY_BAND_EDGES_HZ"
+      ],
+      "audit_note": "Lines 1201..1600: Audited ingest_with_rosetta_prior pitch hold, harmonic/sub-mode/valley extraction, onset transient atom detector, MirrorReceiptV2 assembly, and adaptive spline fitting; logged TIER_1_PEON at line 1488.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1488,
+          "summary": "ingest_with_rosetta_prior defaults mean pitch pm to 0.0 cents (8.18 Hz) whenever note_spans is empty and emits duration_ticks > MAX_SCVEC_DURATION_TICKS on >600s takes",
+          "breaking_input": "Ingesting a short (<6-hop) pluck or quiet (-40 dBFS) take leaves note_spans empty so pm = 0.0 cents and nom_f0 = cents_to_hz(0.0) = 8.1758 Hz, skewing measure_h3_vibrato_mod_db",
+          "suggested_fix": "Fall back to mean f0_cents across audible_tail (or 6900.0 cents = 440 Hz) when n1_p is empty, and clamp ingested sample count or duration_ticks to MAX_SCVEC_DURATION_TICKS."
+        }
+      ]
+    }
+  ]
+}

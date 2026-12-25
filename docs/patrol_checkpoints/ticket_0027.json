@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "1dc1d3294f998e10",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/metrics.rs",
+      "file_sha256": "4bdb436ad3d98d0d2559ccdc2dd67c1a1128a3d1b40e8b7c86df880934b4dcf6",
+      "block_index": 0,
+      "verified_anchors": [
+        "frozen_score",
+        "criteria_from_pitch_tracks"
+      ],
+      "audit_note": "Lines 1..400: Audited welch, envelope, frozen_score, peaks, landmarks, stft, criteria_from_pitch_tracks, and verify_corpus_reports header; logged TIER_1_PEON at line 268 for unguarded zero/negative/non-finite pitch ratios in criteria_from_pitch_tracks.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 268,
+          "summary": "criteria_from_pitch_tracks divides fitted_pitch[i] / ref_pitch[i] and takes log2() without validating positive finite Hz, rate > 0, or finite x/y samples",
+          "breaking_input": "criteria_from_pitch_tracks(&[0.1; 16], &[0.1; 16], 48_000, 16, &[0.0], &[true], &[440.0], &[true]) computes (440.0 / 0.0).log2() == Infinity, collapsing pitch_cents_median_abs and pitch_cents_p95_abs to JSON null",
+          "suggested_fix": "Reject rate == 0 or non-finite x/y samples at the top of criteria_from_pitch_tracks, and require ref_pitch[i].is_finite() && ref_pitch[i] > 0.0 && fitted_pitch[i].is_finite() && fitted_pitch[i] > 0.0 in the cents filter."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-qa/src/metrics.rs",
+      "file_sha256": "4bdb436ad3d98d0d2559ccdc2dd67c1a1128a3d1b40e8b7c86df880934b4dcf6",
+      "block_index": 1,
+      "verified_anchors": [
+        "verify_flute_report",
+        "compute_rendered_pitch_frames"
+      ],
+      "audit_note": "Lines 401..800: Audited verify_corpus_reports tail, verify_flute_report, MeasurementValidity, SpectralDistribution, LoudnessMeasurement, ArtifactMeasurement::resolve_rendered_note_pitch, and compute_rendered_pitch_frames YIN CMNDF loop.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/metrics.rs",
+      "file_sha256": "4bdb436ad3d98d0d2559ccdc2dd67c1a1128a3d1b40e8b7c86df880934b4dcf6",
+      "block_index": 2,
+      "verified_anchors": [
+        "compute_ebur128_loudness",
+        "compute_artifact_measurement"
+      ],
+      "audit_note": "Lines 801..1200: Audited polyphonic virtual-chord-subharmonic YIN ambiguity detection, feature-gated compute_ebur128_loudness, and compute_artifact_measurement stereo per-channel PSD plus mono-fold cancellation.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/metrics.rs",
+      "file_sha256": "4bdb436ad3d98d0d2559ccdc2dd67c1a1128a3d1b40e8b7c86df880934b4dcf6",
+      "block_index": 3,
+      "verified_anchors": [
+        "v11_artifact_measurement_known_sine_silence_short_and_malformed",
+        "a10_stereo_antiphase_correlated_unequal_and_single_sided_psd"
+      ],
+      "audit_note": "Lines 1201..1467: Audited frozen_score timing/tonal mismatch tests, zero/empty guard tests, v11 artifact measurement sine/silence/short/malformed tests, stereo antiphase PSD tests, and YIN polyphony/mute tests.",
+      "findings": []
+    }
+  ]
+}

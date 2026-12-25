@@ -1,0 +1,78 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "4913d8e6430d4569",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "4a61747752b36cd88b018bae8d704311e7051dd1831e8c4307712e69ee1e1234",
+      "block_index": 1,
+      "verified_anchors": [
+        "layer2_tonal_spine_fidelity",
+        "body_warmth_boost",
+        "broad_rms_raw"
+      ],
+      "audit_note": "Lines 401..800: Audited donor_strength guardrail evaluation, soundboard body warmth boost curve, upper-Bark shimmer variance estimation, non-overlapping fi+-4 Ephraim-Malah mainlobe trajectory filtering, and 7-hop verified-harmonic trough dropout gain estimation; logged one TIER_1_PEON finding at line 443.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 443,
+          "summary": "solve_four_layer_triangulation propagates NaN config.donor_strength through f64::clamp(0.0, 1.0) into eff_lambda and produces NaN body_warmth_boost when donor_tonal_bark_share contains Infinity",
+          "breaking_input": "Calling solve_four_layer_triangulation with FourLayerTriangulationConfig { donor_strength: f64::NAN, .. } evaluates NaN > 1.0 as false and NaN.clamp(0.0, 1.0) as NaN, poisoning body_gain_curve, Ephraim-Malah gp, raw_hole_gain, and every synthesized Layer-4 bin",
+          "suggested_fix": "Sanitize config.donor_strength (defaulting non-finite values to 0.0 before comparison and clamping) and sanitize non-finite or negative donor_tonal_bark_share entries to 0.0 before computing anchor_donor and low_donor_ratio."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "4a61747752b36cd88b018bae8d704311e7051dd1831e8c4307712e69ee1e1234",
+      "block_index": 2,
+      "verified_anchors": [
+        "solve_four_layer_triangulation_auto",
+        "degrade_into_ai_split_stem_fixture",
+        "verify_cappe_cohen_musical_noise_and_onset"
+      ],
+      "audit_note": "Lines 801..1200: Audited multi-frame complex phasor polish, working_take_opt proximal blending, Layer-4 VCS1 packet synthesis and peak limiting, pothole recovery metrics, degrade_into_ai_split_stem_fixture, and Theorems 1 through 4 start; logged one TIER_1_PEON finding at line 913.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 913,
+          "summary": "solve_four_layer_triangulation, degrade_into_ai_split_stem_fixture, and plomp_levelt_sethares_roughness leave non-finite PCM samples, non-finite working_take_blend/pothole_probe_window_s, and negative frequencies unsanitized",
+          "breaking_input": "Calling plomp_levelt_sethares_roughness(-950.0, 440.0) drives s <= 0 and (-3.5 * s * df).exp() to Infinity - Infinity = NaN, while calling degrade_into_ai_split_stem_fixture(&[f64::NAN; 2048], 44_100) or solve_four_layer_triangulation with a single NaN in original_pcm contaminates output PCM and pothole_recovery_db with NaN",
+          "suggested_fix": "Sanitize non-finite samples to 0.0 at entry in solve_four_layer_triangulation and degrade_into_ai_split_stem_fixture, guard non-finite working_take_blend and pothole_probe_window_s bounds before casting to usize, and clamp non-finite or negative frequencies in plomp_levelt_sethares_roughness and mlt_sine_window_normalized_mag."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "4a61747752b36cd88b018bae8d704311e7051dd1831e8c4307712e69ee1e1234",
+      "block_index": 3,
+      "verified_anchors": [
+        "verify_schroter_multiframe_complex_vs_1tap_real",
+        "build_classical_guitar_phrase",
+        "damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets"
+      ],
+      "audit_note": "Lines 1201..1490: Audited Laroche-Dolson rigid phase-locking and sub-Haas pre-echo proof completion, Schroeter multi-frame complex steering vs 1-tap real gain proof, and classical guitar four-layer triangulation unit tests; deterministic verification assertions are clean.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/frontier.rs",
+      "file_sha256": "42e661b79c31435156bee555d69368c44dddbe1ffb6f546b55a489e37d3f657b",
+      "block_index": 0,
+      "verified_anchors": [
+        "solve_3x3_complex",
+        "ar3_prediction_residual",
+        "heterodyned_time_domain_inpaint"
+      ],
+      "audit_note": "Lines 1..400: Audited Complex arithmetic, solve_3x3_complex, ar3_prediction_residual, max_non_nodal_phase_accel, audit_complex_phasor, Rayleigh P98-P50 quantile spread and NrRegime classification, and heterodyned modal inpainting start; logged one TIER_1_PEON finding at line 250.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 250,
+          "summary": "audit_complex_phasor and classify_rayleigh_nr_regime silently return CleanOrPhysical and NrRegime::Clean when given NaN or Infinity phasor trajectories or quantile inputs",
+          "breaking_input": "Calling audit_complex_phasor(&[Complex::new(f64::NAN, 0.0); 16], &[0.0; 16], 0.0, 0.0) causes solve_3x3_complex to return None so ar3_prediction_residual returns 0.0 and max_non_nodal_phase_accel skips NaN magnitudes to return 0.0, yielding PhasorAuditVerdict::CleanOrPhysical; calling classify_rayleigh_nr_regime(f64::NAN, f64::NAN) returns NrRegime::Clean",
+          "suggested_fix": "In audit_complex_phasor (and ar3_prediction_residual / max_non_nodal_phase_accel), check that all Complex samples in z are finite before returning CleanOrPhysical—returning ArtificialDropoutDetected if any non-finite sample is present—and guard non-finite p80_spread_db or ridge_score in classify_rayleigh_nr_regime."
+        }
+      ]
+    }
+  ]
+}

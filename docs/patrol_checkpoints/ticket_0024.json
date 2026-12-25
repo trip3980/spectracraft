@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "9f1e407d757acce2",
+  "block_reports": [
+    {
+      "file": "crates/sc-instruments/src/studio_catalog.rs",
+      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
+      "block_index": 2,
+      "verified_anchors": [
+        "get_validated_source",
+        "mic_catalog"
+      ],
+      "audit_note": "Lines 801..1200: Audited default_unspecified_source_index, get_validated_source, category/family query helpers, source_catalog OnceLock, MicRendererProfile, MicEntry, mic_catalog 972-entry offline loader, and BiotParameters.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/studio_catalog.rs",
+      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
+      "block_index": 3,
+      "verified_anchors": [
+        "oblique_pressure_reflectance",
+        "StudioRig"
+      ],
+      "audit_note": "Lines 1201..1600: Audited SurfaceEntry passive absorption clamp and JCA oblique_pressure_reflectance, surface_catalog 32-material loader, RoomPreset, GridDirection, MicAim NaN-safe unit direction/snap helpers, MicSlot, and StudioRig.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/studio_catalog.rs",
+      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
+      "block_index": 4,
+      "verified_anchors": [
+        "set_source_pos_m",
+        "acoustic_fingerprint"
+      ],
+      "audit_note": "Lines 1601..2000: Audited StudioRig::source_pos_m, set_source_pos_m world-stationary mic updates, set_dimension_m linked scaling, validate boundary checks, clamp_all NaN/Inf healing, and acoustic_fingerprint.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/studio_catalog.rs",
+      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
+      "block_index": 5,
+      "verified_anchors": [
+        "capture_paths_6band",
+        "render_capture_6band_with_tail"
+      ],
+      "audit_note": "Lines 2001..2400: Audited 6-band image-source engine capture_paths_6band with JCA oblique incidence, ISO 9613-1 air absorption, published off-axis polar attenuation, DRR calculation, and render_capture_6band_with_tail header.",
+      "findings": []
+    }
+  ]
+}

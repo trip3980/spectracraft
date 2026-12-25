@@ -1,0 +1,70 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "f7d955916a82ca0a",
+  "block_reports": [
+    {
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 7,
+      "verified_anchors": [
+        "read_scoped_media",
+        "get_help_doc",
+        "render_vector_slider_mix"
+      ],
+      "audit_note": "Audited src-tauri/src/lib.rs lines 2801..3200 covering read_scoped_media 256 MiB cap, get_help_doc allowlisted documentation lookup, activate_dry_revision, three-phase restore_session off-lock validation, cancel_job, get_take_measurement, get_book_priors_catalog, and render_vector_slider_mix setup. Identified stale Laws 1-30 title and removed docs/audio-integration path in get_help_doc.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 2838,
+          "breaking_input": "Calling get_help_doc(\"math-spec\") returns stale title \"SpectraCraft Math Spec (Laws 1-30)\" instead of \"SpectraCraft Math Spec (Laws 1-49)\", and calling get_help_doc(\"audio-integration\") at line 2849 points to removed file docs/audio-integration/INTEGRATION_SPEC.md and returns a fallback stub.",
+          "summary": "get_help_doc in src-tauri/src/lib.rs still titles docs/MATH_SPEC.md as Laws 1-30 at line 2838 and references deleted docs/audio-integration/INTEGRATION_SPEC.md at line 2851 without exposing WHITEPAPER.md."
+        }
+      ]
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 8,
+      "verified_anchors": [
+        "mix_realtime_from_stems",
+        "m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files",
+        "f04_tauri_session_manifest_rehydrates_after_restart_and_resolves_exact_revision"
+      ],
+      "audit_note": "Audited src-tauri/src/lib.rs lines 3201..3600 covering render_vector_slider_mix atomic WAV output, tauri::Builder invoke_handler registration, and unit tests for M15 scoped handle confinement, H13 StudioRig validation, H5/H06 lineage and LRU pinning, bounded report eviction, and F04/F05/F10 manifest rehydration and cancellation. Identified missing Laws 35-49 mobile IPC commands in invoke_handler.",
+      "findings": [
+        {
+          "tier": "TIER_2_STRUCTURAL",
+          "line": 3263,
+          "breaking_input": "On Tauri mobile (Android/iOS), invoking external .sclib library mount or Laws 45-49 SoftTrackReRecorder Take 1 Raw / Take 2 Re-Recorded / Flatten / Unflatten workflows has no IPC handler in tauri::generate_handler! at lines 3263..3294.",
+          "summary": "src-tauri/src/lib.rs invoke_handler does not yet wire Tauri IPC commands for external .sclib library mounting or Laws 45-49 SoftTrackReRecorder equal-depth re-recording and flatten/unflatten."
+        }
+      ]
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 9,
+      "verified_anchors": [
+        "write_wav_f32_atomic_with_hash",
+        "prepare_restore",
+        "validate_on_disk"
+      ],
+      "audit_note": "Audited src-tauri/src/lib.rs lines 3601..3650 completing a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state off-lock corrupt-WAV rejection and temp directory cleanup. Clean.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/main.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "windows_subsystem",
+        "spectracraft_tauri_lib"
+      ],
+      "audit_note": "Audited src-tauri/src/main.rs lines 1..6 covering the binary entrypoint delegating to spectracraft_tauri_lib::run(). Identified missing LicenseRef-MITNC-1.0 SPDX header on line 1.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "breaking_input": "Running SPDX license header audit across all Rust files in SCAN_ROOTS flags src-tauri/src/main.rs line 1 as missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0.",
+          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of src-tauri/src/main.rs."
+        }
+      ]
+    }
+  ]
+}

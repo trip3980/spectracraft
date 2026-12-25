@@ -1,0 +1,122 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "ac87caac5f63e565",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/baseline_repeatability.rs",
+      "file_sha256": "227f4c45cc907e6c29b73107effde7ae2f912e866868f5c30da97127a34e4499",
+      "block_index": 0,
+      "verified_anchors": [
+        "MonoRepeatabilityBackend",
+        "run_determinism_triple",
+        "run_repeat_baseline"
+      ],
+      "audit_note": "Audited lines 1..142 of spectracraft-mono/src/baseline_repeatability.rs covering MonoRepeatabilityBackend V04 source-free replay, mono WAV validation, atomic WAV SHA-256 writing, and two-tier baseline repeatability unit tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 105,
+          "summary": "empty_corpus_dir_reports_tier2_not_run_with_exact_missing_count creates a PID-only temporary directory without an RAII Drop cleanup guard.",
+          "breaking_input": "Calling empty_corpus_dir_reports_tier2_not_run_with_exact_missing_count when run_repeat_baseline returns Err panics at .expect(\"tier1+empty tier2\") on line 108 and skips std::fs::remove_dir_all(&tmp) on line 109, leaking /tmp/spectracraft-empty-corpus-<pid>.",
+          "suggested_fix": "Wrap the temporary directory PathBuf in a small TempDirGuard implementing Drop (and include an atomic counter alongside std::process::id()) so directory cleanup always runs on unwind."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/bench.rs",
+      "file_sha256": "2cafa5b2b842ced88acae0f871c6a4cad8ddf1d46a88f08bb1a4e0d0a9cf273e",
+      "block_index": 0,
+      "verified_anchors": [
+        "read_entry_bounded",
+        "round3",
+        "six_samples"
+      ],
+      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/bench.rs covering WAV decoding, bounded ZIP entry reading, DecentSampler XML preset parsing, sinc resampling, round3, and six_samples regression scoring.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "spectracraft-mono/src/bench.rs is missing the required LicenseRef-MITNC-1.0 SPDX header comment on line 1.",
+          "breaking_input": "Running an SPDX license compliance audit across spectracraft-mono/src/*.rs flags bench.rs line 1 because the file begins directly with //! Preset-mapped archive benchmarks.",
+          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 at line 1 of spectracraft-mono/src/bench.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 28,
+          "summary": "wav() does not validate WavSpec bits_per_sample before calling r.samples::<i32>() or computing 2_f32.powi(bits_per_sample - 1), and does not bound decoded sample count with .take().",
+          "breaking_input": "A benchmark WAV header with SampleFormat::Int and bits_per_sample = 64 causes hound::WavReader::samples::<i32>() to panic, while bits_per_sample = 0 scales integer samples by 2.0 instead of returning an unsupported-WAV error.",
+          "suggested_fix": "Validate bits_per_sample (8, 16, 24, or 32 for Int; 32 for Float) and apply .take((s.sample_rate as usize) * 120 * (s.channels as usize) + 1) when collecting decoded samples."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 367,
+          "summary": "six_samples divides Welch PSD peak-band power shares without guarding zero total or peak-band reference power.",
+          "breaking_input": "A rendered take y with all-zero samples (b.iter().sum() == 0.0) or a band-stop filtered asset where a[lo..hi].iter().sum() == 0.0 produces NaN or infinity in share before .log10().",
+          "suggested_fix": "Floor b.iter().sum::<f64>(), a.iter().sum::<f64>(), and (a[lo..hi].iter().sum::<f64>() / a_total) with .max(1e-20) before division and log10()."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/bench.rs",
+      "file_sha256": "2cafa5b2b842ced88acae0f871c6a4cad8ddf1d46a88f08bb1a4e0d0a9cf273e",
+      "block_index": 1,
+      "verified_anchors": [
+        "masked_holdout",
+        "smoke_to",
+        "attack_metrics",
+        "sampler_run"
+      ],
+      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/bench.rs covering independent FLAC archive decoding, masked_holdout transient injection, smoke_to, attack_metrics, round2, and sampler_run layer ablation.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 448,
+          "summary": "independent() accepts FLAC streams with unknown STREAMINFO sample counts (info.samples == None) or invalid bits_per_sample without bounding reader.samples().",
+          "breaking_input": "A FLAC entry inside mecate.dslibrary with STREAMINFO total_samples = 0 (decoded as info.samples == None) and >120 s of audio or bits_per_sample == 0 bypasses the header duration check and decodes unbounded samples.",
+          "suggested_fix": "Validate (8..=32).contains(&info.bits_per_sample) and cap reader.samples() with .take(info.sample_rate as usize * 120 * info.channels as usize + 1) while rejecting streams exceeding the 120-second sample cap."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 521,
+          "summary": "masked_holdout indexes &x[at..at + w.len()] without verifying x.len() >= at + w.len() and divides by energy(w) without a positive floor.",
+          "breaking_input": "A benchmark WAV whose prepared 44.1 kHz bed has 20,000 samples (< 0.571 * 44100 + 3749 = 28,930) panics with a slice index out-of-bounds error at &x[at..at + w.len()] during the t = 0.571 injection pass.",
+          "suggested_fix": "Check x.len() >= at + w.len() (returning a descriptive Err when the prepared bed is shorter than the injection window) and guard energy(w) with .max(1e-20)."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 651,
+          "summary": "attack_metrics slices &y[on * h..] using onset index on derived from x without verifying y.len() > on * h.",
+          "breaking_input": "Passing a rebuilt buffer y shorter than on * h (for example when a candidate render truncates trailing frames or on * h == x.len()) panics with slice index out-of-bounds or usize underflow at y.len() - on * h.",
+          "suggested_fix": "Verify x.len() > on * h and y.len() > on * h (returning an Err if either post-onset window is empty) before calling metrics::welch."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/bench.rs",
+      "file_sha256": "2cafa5b2b842ced88acae0f871c6a4cad8ddf1d46a88f08bb1a4e0d0a9cf273e",
+      "block_index": 2,
+      "verified_anchors": [
+        "build_zip_bytes",
+        "read_entry_bounded_enforces_shared_cumulative_budget_and_path_safety",
+        "silent_wav_is_rejected_by_smoke_without_div_by_zero"
+      ],
+      "audit_note": "Audited lines 801..906 of spectracraft-mono/src/bench.rs covering sampler_run WAV output and JSON reporting plus unit tests for bounded archive reads, zero-rate resampling, and silent smoke rejection.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 820,
+          "summary": "sampler_run divides layer energy by energy(&x) without a .max(1e-20) floor.",
+          "breaking_input": "An ultra-short high-sample-rate slice whose 44.1 kHz sinc-resampled vector x underflows to all zeros yields energy(&x) == 0.0, producing infinity -> JSON null in layer_rms_db_relative_to_reference.",
+          "suggested_fix": "Guard energy(&x) with .max(1e-20) (and return Err if resampled x is empty or silent) before computing 10.0 * (energy(v).max(1e-20) / energy(&x).max(1e-20)).log10()."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 894,
+          "summary": "silent_wav_is_rejected_by_smoke_without_div_by_zero lacks an RAII Drop guard to remove the temporary test directory on panic.",
+          "breaking_input": "If crate::write_wav or smoke(&dir) panics before line 900, std::fs::remove_dir_all(&dir) is skipped and sc-bench-silent-<pid>-<nanos> remains in std::env::temp_dir().",
+          "suggested_fix": "Wrap dir in a small Drop guard struct before writing test WAV fixtures so cleanup runs even if an assertion or helper panics."
+        }
+      ]
+    }
+  ]
+}

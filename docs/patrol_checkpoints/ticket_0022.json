@@ -1,0 +1,66 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "4d37cb47f4031e6a",
+  "block_reports": [
+    {
+      "file": "crates/sc-instruments/src/lib.rs",
+      "file_sha256": "a8f0cca8e697934378d677b422cdee8037669f043d285c16807172dbf4d942be",
+      "block_index": 0,
+      "verified_anchors": [
+        "PerformanceCuesView",
+        "SimplePerformanceCues"
+      ],
+      "audit_note": "Lines 1..103: Audited MITNC-1.0 header, #![forbid(unsafe_code)], module exports, PerformanceCuesView::summary rate.max(1) division guard, and SimplePerformanceCues trait implementation.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/reference_profiles.rs",
+      "file_sha256": "63be255a7f20f794c5d8603f7bcaf26fcd8fc103a4292391c1b0903115bbc501",
+      "block_index": 0,
+      "verified_anchors": [
+        "loose_profile_library",
+        "estimate_signal_character"
+      ],
+      "audit_note": "Lines 1..400: Audited loose_profile_library and estimate_signal_character RMS/crest/pitch-wander estimators; logged TIER_1_PEON at line 325 where non-finite band_relative_db entries bypass f64::clamp and yield NaN hf_rolloff_ratio.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 325,
+          "summary": "estimate_signal_character does not sanitize non-finite band_relative_db entries, causing f64::clamp to preserve NaN in hf_rolloff_ratio",
+          "breaking_input": "estimate_signal_character(&[0.2_f32; 2400], 48_000, &SimplePerformanceCues::default(), &[f64::NAN; 6], 0.5) returns SignalCharacterEstimate with hf_rolloff_ratio == NaN",
+          "suggested_fix": "Sanitize each band_relative_db[i] entry (replacing non-finite values with -60.0 and clamping to [-120.0, 24.0]) at the top of estimate_signal_character before computing mid_db, hf_rolloff_ratio, and lin[0..6]."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-instruments/src/reference_profiles.rs",
+      "file_sha256": "63be255a7f20f794c5d8603f7bcaf26fcd8fc103a4292391c1b0903115bbc501",
+      "block_index": 1,
+      "verified_anchors": [
+        "source_family_guess",
+        "estimate_signal_character_sanitizes_non_finite_samples_and_tonal_fraction"
+      ],
+      "audit_note": "Lines 401..650: Audited 6-band body/presence/high percentage projection, loose family/room/mic suggestion scoring, and unit tests for silent, clean Digital, and NaN sample inputs.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/shape_profile.rs",
+      "file_sha256": "118c6281f88c0f0f412a1cf3e7bac65e4da9272588b95358de814b3dec1397a7",
+      "block_index": 0,
+      "verified_anchors": [
+        "compute_spectral_envelope",
+        "extract_reference_shape"
+      ],
+      "audit_note": "Lines 1..400: Audited compute_spectral_envelope and extract_reference_shape pitch/dynamics stages; logged TIER_1_PEON at line 378 where non-finite samples poison peak_dbfs/rms_dbfs and FFT bins.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 378,
+          "summary": "extract_reference_shape and compute_spectral_envelope do not sanitize NaN/Inf audio samples, yielding Infinite peak_dbfs/rms_dbfs or NaN-collapsed RMS",
+          "breaking_input": "extract_reference_shape(&[f32::INFINITY, 0.25], 48_000, &SimplePerformanceCues::default(), None) produces dynamics.peak_dbfs == f64::INFINITY (breaking JSON round-trip) and &[f32::NAN, 0.5] collapses rms_dbfs to -120.0",
+          "suggested_fix": "Filter or map non-finite f32 samples to 0.0 inside compute_spectral_envelope and extract_reference_shape peak_lin/rms_lin loops, and guard to_dbfs against non-finite linear inputs."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "004b18d079ae4a16",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 4,
+      "verified_anchors": [
+        "outgest_with_rosetta_prior",
+        "audit_outgest_with_rosetta_receipt",
+        "MAX_SCVEC_DURATION_TICKS",
+        "NUM_VALLEY_BANDS",
+        "NUM_BORE_OR_BODY_MODES"
+      ],
+      "audit_note": "Audited lines 1601..2000 covering outgest_with_rosetta_prior Chebyshev vs dispersion-warped block-rotor synthesis, bore/body resonators, valley noise coupling gates, transient atom injection, and the first three gates of audit_outgest_with_rosetta_receipt.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1880,
+          "summary": "outgest_with_rosetta_prior emits NaN or +Infinity PCM samples when NoiseCouplingLaw parameters (dc_floor, cos_depth, pulse_sharpness), sub_fundamental_or_body_q, or partial ratios are non-finite or negative (0.0.powf(pulse_sharpness) == +Infinity), and truncates u64 atom ticks via as usize on 32-bit targets",
+          "breaking_input": "outgest_with_rosetta_prior on a RosettaPriorView whose contract uses HelmholtzCornerStickSlip { pulse_sharpness: -2.0, .. } (at cos1 == -1.0) or CycleLockedAeroVelocity { dc_floor: f64::NAN, .. } or sub_fundamental_or_body_q = f64::NAN",
+          "suggested_fix": "Sanitize sub_fundamental_or_body_q, dc_floor, cos_depth, pulse_sharpness (clamping pulse_sharpness >= 0.0), and partial ratios to finite physical bounds before synthesis, and convert u64 tick indices with usize::try_from(...).ok() instead of truncating as usize; mirror the identical change in crates/sc-reperform/src/scvec_v2_engine.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1998,
+          "summary": "audit_outgest_with_rosetta_receipt panics on s0_tick + e0_tick u64 addition overflow when note_spans_ticks[0] holds large unvalidated u64 values from decode_binary",
+          "breaking_input": "audit_outgest_with_rosetta_receipt(&[0.05; 4096], 48_000, &receipt_with_note_spans_u64_max, &prior, 440.0) where receipt.note_spans_ticks[0] = (u64::MAX - 1, u64::MAX)",
+          "suggested_fix": "Compute midpoint ticks via s0_tick + (e0_tick - s0_tick) / 2 (and validate note_spans_ticks <= duration_ticks in decode_binary), plus guard rend_rms accumulation against x * x f64 overflow; mirror the identical change in crates/sc-reperform/src/scvec_v2_engine.rs."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 5,
+      "verified_anchors": [
+        "RejectedOceanSurfValleyHissExcess",
+        "RejectedReleaseTailHfSqueal",
+        "RejectedCollapsedVibratoModulation",
+        "PassedCleanPerceptualParity",
+        "boehm_flute_prior"
+      ],
+      "audit_note": "Audited lines 2001..2363 covering valley-excess, release-tail HF squeal, and vibrato H3 modulation gates in audit_outgest_with_rosetta_receipt along with unit and seam-10 binary round-trip tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 2022,
+          "summary": "audit_outgest_with_rosetta_receipt evaluates release-tail HF ratio at sample 0 (opening attack) instead of rendered.len().saturating_sub(rel_win) whenever note_spans_ticks are [(0, 0); 2], and silently skips valley/HF gates if contract thresholds are NaN",
+          "breaking_input": "audit_outgest_with_rosetta_receipt on a short or low-level render whose ingest produced note_spans_ticks == [(0, 0); 2] with bright onset transient energy > 4 kHz and quiet tail",
+          "suggested_fix": "When last_end_tick == 0 (no detected strong-pitch note spans), default rel_sample to rendered.len().saturating_sub(rel_win) matching ingest_with_rosetta_prior, use saturating u64-to-usize conversion for tick spans, and reject non-finite contract thresholds; mirror the identical change in crates/sc-reperform/src/scvec_v2_engine.rs."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/soft_track_rerecorder.rs",
+      "file_sha256": "a947a1c6fee9bd016059027bed60bcac40d22919b0b029c6f7c9141f94eab8de",
+      "block_index": 0,
+      "verified_anchors": [
+        "SoftTrackReRecordDiagnostics",
+        "SoftTrackReRecordResult",
+        "to_24bit_wav_bytes",
+        "estimate_dominant_f0_post_onset",
+        "rerecord_single_soft_channel_unit_scale"
+      ],
+      "audit_note": "Audited lines 1..400 covering SoftTrackReRecordDiagnostics, SoftTrackReRecordResult, estimate_dominant_f0_post_onset, and rerecord_single_soft_channel_unit_scale Rayleigh noise calibration, 4-of-5 persistence gating, phasor demodulation, and 4x-COLA synthesis.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 160,
+          "summary": "rerecord_single_soft_channel_unit_scale forces noise_hops_end = onset_hop.saturating_sub(3).max(4), calibrating preamp hiss from the active musical note attack whenever onset_frame has < 2 hops of pre-roll silence, and propagates non-finite dc_bias or unbounded nominal_f0_opt",
+          "breaking_input": "rerecord_soft_track_to_24bit_headroom on a soft note starting at frame 0 (onset_frame == 0, onset_hop == 3, so spec_pow[3..4] measures the note onset as noise_pow), or dc_bias = f64::NAN",
+          "suggested_fix": "Sanitize dc_bias to finite 0.0 fallback and clamp nominal_f0_opt to <= 0.45 * sample_rate; when onset_hop <= 3 (no pre-onset silent hops), estimate the stationary noise floor from upper-frequency off-comb inter-harmonic quantiles or tail silence rather than reading spec_pow[3] across the note onset."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/soft_track_rerecorder.rs",
+      "file_sha256": "a947a1c6fee9bd016059027bed60bcac40d22919b0b029c6f7c9141f94eab8de",
+      "block_index": 1,
+      "verified_anchors": [
+        "measure_harmonic_spectral_tilt_deviation_db",
+        "rerecord_soft_track_to_24bit_headroom",
+        "UniversalWav",
+        "EQ_WIN_LEN",
+        "EQ_NUM_BINS"
+      ],
+      "audit_note": "Audited lines 401..724 covering 4x-COLA overlap-add completion, measure_harmonic_spectral_tilt_deviation_db, rerecord_soft_track_to_24bit_headroom stereo headroom scaling and Blackman-Harris high-band floor telemetry, and Law 48 unit tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 479,
+          "summary": "rerecord_soft_track_to_24bit_headroom panics indexing wav.ch_data[1] when wav.channels > 1 and wav.ch_data.len() < 2, and propagates NaN throughout outputs and diagnostics when target_peak_dbfs is NaN or raw_l/raw_r contains non-finite pre-roll samples",
+          "breaking_input": "rerecord_soft_track_to_24bit_headroom(&UniversalWav { channels: 2, sample_rate: 44_100, bits_per_sample: 16, format_tag: 1, sub_format: 1, ch_data: vec![vec![0.01; 2048]] }, -2.5, None) or target_peak_dbfs = f64::NAN",
+          "suggested_fix": "Resolve raw_r via wav.ch_data.get(1).map_or(raw_l, Vec::as_slice), sanitize non-finite samples before computing dc_l/dc_r/sigma_hiss/ac_peak, default non-finite target_peak_dbfs to -2.50 before clamping, and clamp sample_rate to <= 384_000."
+        }
+      ]
+    }
+  ]
+}

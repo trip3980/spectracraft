@@ -1,0 +1,90 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "079cdec921474414",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "6b214169c0f203dc815b1d8708597d18db55f2aa7c75c895a70f84b60327a04e",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub struct VoiceTrack {",
+        "pub fn validate_source_free(&self) -> Result<()> {",
+        "fn sample_envelope_linear(env_db: &[f32; VOICE_ENVELOPE_BANDS], hz: f64) -> f64 {",
+        "fn normalized_lag_autocorr(frame: &[f64], rate: u32, f0_hz: f64) -> f64 {"
+      ],
+      "audit_note": "Audited lines 1..400 of voice_model.rs covering SPDX header, VoiceTrack schema and validate_source_free contract, Bark envelope interpolation, Parseval aperiodicity weighting, and lag autocorrelation; logged permissive ultrasonic f0 upper bound in validate_source_free.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 217,
+          "summary": "VoiceTrack::validate_source_free bounds voiced and uncertain f0_hz only by nyquist * 0.9 instead of enforcing a vocal upper bound relative to SOLO_VOICE_MAX_F0_HZ, accepting ultrasonic f0_hz values up to 43.2 kHz at 96 kHz sample rate.",
+          "breaking_input": "Deserializing a 96 kHz VoiceTrack with Voiced frame f0_hz = Some(40_000.0) passes validate_source_free()",
+          "suggested_fix": "Cap valid VoiceFrame f0_hz in validate_source_free at (SOLO_VOICE_MAX_F0_HZ * 4.0).min(nyquist * 0.9) so ultrasonic non-vocal fundamentals are rejected."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "6b214169c0f203dc815b1d8708597d18db55f2aa7c75c895a70f84b60327a04e",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn measure_voice_harmonic_diagnostics(",
+        "fn yin_estimate(frame: &[f64], rate: u32) -> Option<(f64, f64)> {",
+        "fn analyze_solo_voice_inner(",
+        "if rms < VOICE_SYNTHESIS_FLOOR_RMS {"
+      ],
+      "audit_note": "Audited lines 401..800 of voice_model.rs covering harmonic peak diagnostics, YIN CMNDF fundamental estimation with overtone/vibrato refinement, and 24-band Bark spectral envelope extraction; logged above-Nyquist Bark band clamping at low sample rates.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 774,
+          "summary": "analyze_solo_voice_inner clamps k_lo and k_hi to mags.len() - 1 even when VOICE_BAND_EDGES_HZ[b] exceeds Nyquist at 8 kHz or 16 kHz sample rates, copying Nyquist bin power into above-Nyquist Bark bands up to 16 kHz.",
+          "breaking_input": "analyze_solo_voice(&vec![0.2_f32; 8000], 8_000) with energy near 4 kHz Nyquist populates Bark bands 18..24 (4.45..16 kHz)",
+          "suggested_fix": "Set band_power[b] = 0.0 whenever VOICE_BAND_EDGES_HZ[b] >= f64::from(rate) * 0.5 and clamp f_hi to Nyquist before computing k_hi."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "6b214169c0f203dc815b1d8708597d18db55f2aa7c75c895a70f84b60327a04e",
+      "block_index": 2,
+      "verified_anchors": [
+        "let yin = yin_estimate(&yin_scratch, rate);",
+        "let compute_ap = |f0: f64, cmndf_min: f64| -> [f32; VOICE_APERIODICITY_BANDS] {",
+        "pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {",
+        "pub fn analyze_solo_voice_performance_cancellable("
+      ],
+      "audit_note": "Audited lines 801..1200 of voice_model.rs covering inter-harmonic Bark bridging, 4-band aperiodicity decomposition, micro-island demotion, 3-frame median F0 stabilization, and FrameEvidence construction; logged stale per-frame harmonic diagnostics after post-pass F0 median stabilization.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1079,
+          "summary": "The 3-frame median pitch stabilizer updates frames[i].f0_hz without refreshing diagnostics[i], leaving FrameEvidence PitchHypothesis harmonic_count and autocorr attached to the discarded pre-median F0 outlier.",
+          "breaking_input": "analyze_solo_voice_performance on a sustained 220 Hz vowel with a single-frame 440 Hz octave glitch stabilized back to 220 Hz by the 3-frame median pass",
+          "suggested_fix": "Recompute or invalidate diagnostics[i] when the 3-frame median stabilizer changes frames[i].f0_hz by more than 25 cents, and clear diagnostics[k] when micro-island demotion clears frames[k].f0_hz."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "6b214169c0f203dc815b1d8708597d18db55f2aa7c75c895a70f84b60327a04e",
+      "block_index": 3,
+      "verified_anchors": [
+        "pub fn derive_voice_track_for_render(",
+        "pub fn derive_voice_track_for_render_with_context(",
+        "fn apply_voice_straighten_runs(",
+        "pub fn apply_voice_region_directive("
+      ],
+      "audit_note": "Audited lines 1201..1600 of voice_model.rs covering Note segmentation, derive_voice_track_for_render_with_context, StraightenMode runs, and apply_voice_region_directive; logged inclusive note.end frame overlap corrupting adjacent legato note onset frames.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1277,
+          "summary": "derive_voice_track_for_render_with_context matches frames using inclusive upper bound hi = note.end + 1e-6 even though note.end equals time_s[end_idx] (the exact start timestamp of an immediately following legato note), causing muting or pitch shifts on Note N to bleed onto Note N+1's first frame.",
+          "breaking_input": "derive_voice_track_for_render_with_context on a legato two-note vocal step where note[0].end == note[1].start and note_patches mutes or shifts note 0",
+          "suggested_fix": "Use a half-open frame interval [note.start - 1e-6, note.end - 0.5 * hop_s) (matching end_idx - 1 as the last owned frame) when applying contextual shifts and NoteEditPatch overrides."
+        }
+      ]
+    }
+  ]
+}

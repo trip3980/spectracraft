@@ -1,0 +1,65 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "061895aeec752f0a",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
+      "file_sha256": "4d4045f509fcf7eef4c5e97038e4a78d3554bc00b560b88aee979ff5837c41b2",
+      "block_index": 3,
+      "verified_anchors": [
+        "evaluate_verified_historical_artifact_dirs",
+        "build_coverage_matrix"
+      ],
+      "audit_note": "Lines 1201..1600: Audited evaluate_verified_historical_artifact_dirs, collect_files_recursive_sorted, package_qualification_evidence_with_backend_and_placement, and build_coverage_matrix; logged two TIER_1_PEON findings at lines 1328 and 1414.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1328,
+          "summary": "evaluate_verified_historical_artifact_dirs calls create_dir_all on empty parent Path for bare relative output filenames",
+          "breaking_input": "out_json_path = Path::new(\"historical.json\") yields out_json_path.parent() == Some(Path::new(\"\")), causing std::fs::create_dir_all(parent) to fail with ErrorKind::NotFound",
+          "suggested_fix": "Guard std::fs::create_dir_all(parent) with if !parent.as_os_str().is_empty() or delegate parent creation solely to qa::atomic_write_bytes."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1414,
+          "summary": "package_qualification_evidence_with_backend_and_placement flattens recursive references subdirectories onto refs_dst.join(fname), overwriting colliding basenames",
+          "breaking_input": "Two reference files references/guitar/README.md and references/voice/README.md both copy to annotations/references/README.md, silently losing guitar/README.md from the packaged evidence",
+          "suggested_fix": "Preserve relative paths under refs_src using let rel = rf.strip_prefix(&refs_src)?; create parent directories under refs_dst.join(rel) before std::fs::copy."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
+      "file_sha256": "4d4045f509fcf7eef4c5e97038e4a78d3554bc00b560b88aee979ff5837c41b2",
+      "block_index": 4,
+      "verified_anchors": [
+        "generate_coverage_matrix_file",
+        "f14_stereo_wav_with_expected_channels_2_is_unconditionally_blocked"
+      ],
+      "audit_note": "Lines 1601..1778: Audited generate_coverage_matrix_file and unit tests verifying 138-source catalog matrix coverage, manifest catalog ID resolution, and unconditional stereo WAV blocking.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/capability.rs",
+      "file_sha256": "7bc431cc34e54713ac57d79062bc548058df6903000b5899b9cb6212127895f0",
+      "block_index": 0,
+      "verified_anchors": [
+        "source_analysis_capability",
+        "describe_source_capability"
+      ],
+      "audit_note": "Lines 1..400: Audited source_analysis_capability family routing, saxophone reed override, ensemble boundary rejection, range_semantics classification, and capability limitation disclosures.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/capability.rs",
+      "file_sha256": "7bc431cc34e54713ac57d79062bc548058df6903000b5899b9cb6212127895f0",
+      "block_index": 1,
+      "verified_anchors": [
+        "DEFAULT_UNSPECIFIED_SOURCE_ID",
+        "supports_note_repick"
+      ],
+      "audit_note": "Lines 401..430: Audited analyzer ceiling/published range warning formatting, DEFAULT_UNSPECIFIED_SOURCE_ID scope override, and SourceCapabilityDescriptor struct assembly.",
+      "findings": []
+    }
+  ]
+}

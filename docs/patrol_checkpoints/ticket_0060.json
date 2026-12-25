@@ -1,0 +1,93 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "79f4c99556594226",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "a2f439c0d796b453a39a0b5492bb748fcd08e6c440bd13a683c598b8060644c6",
+      "block_index": 0,
+      "verified_anchors": [
+        "partial_shrinkage_beta",
+        "evaluate_physical_residuals",
+        "CoupledModalResonator"
+      ],
+      "audit_note": "Lines 1..400: Verified LicenseRef-MITNC-1.0 header and #![forbid(unsafe_code)]; audited dispersion helpers, pluck/pickup spatial gains, partial_shrinkage_beta, partial_interpolate_log_amp_phase, evaluate_physical_residuals, and CoupledModalResonator::new; logged two TIER_1_PEON findings at lines 142 and 290.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 142,
+          "summary": "partial_interpolate_log_amp_phase propagates NaN when beta is NaN or when beta == 0.0 and l_phys_db/phi_phys is non-finite, and pluck_modal_amplitude/sinc return NaN on infinite arguments",
+          "breaking_input": "Calling partial_interpolate_log_amp_phase(-12.0, 0.5, -10.0, 0.4, f64::NAN) evaluates f64::NAN.clamp(0.0, 0.65) to NaN and returns (NaN, 0.5); calling partial_interpolate_log_amp_phase(-12.0, 0.5, f64::INFINITY, 0.4, 0.0) returns (NaN, 0.5) via 0.0 * Infinity",
+          "suggested_fix": "Short-circuit partial_interpolate_log_amp_phase to (l_obs_db, phi_obs) when !beta.is_finite() || beta <= 0.0 || !l_phys_db.is_finite() || !phi_phys.is_finite(), and guard non-finite length/x_p/u in pluck_modal_amplitude, pickup_velocity_gain, and sinc."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 290,
+          "summary": "CoupledModalResonator::new and set_coupling do not verify that m * w * w, 2.0 * m * a, lam, and Sherman-Morrison denom remain finite without overflow",
+          "breaking_input": "Constructing CoupledModalResonator::new with mass = [1.0], omega = [1.0e200], alpha = [0.5] succeeds with k_diag[0] == +Infinity, and the first step_sample call evaluates diag_coeff * 0.0 == (-Infinity) * 0.0 == NaN",
+          "suggested_fix": "Reject parameter combinations in CoupledModalResonator::new and set_coupling whenever 2.0 * m * a, m * w * w, c_gamma, lam, or denom overflows to non-finite or <= 0.0."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "a2f439c0d796b453a39a0b5492bb748fcd08e6c440bd13a683c598b8060644c6",
+      "block_index": 1,
+      "verified_anchors": [
+        "felt_hammer_force",
+        "FormantBiquad",
+        "FourOntologySynth"
+      ],
+      "audit_note": "Lines 401..779: Audited CoupledModalResonator::step_sample completion, felt_hammer_force, FormantBiquad, FourOntologySynth, and unit tests; logged one TIER_1_PEON finding at line 510.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 510,
+          "summary": "FormantBiquad::set_params panics in f64::clamp when sample_rate < 88.89 Hz, felt_hammer_force returns NaN when p_h is NaN, and CoupledModalResonator::step_sample does not sanitize non-finite g_a/g_b",
+          "breaking_input": "Calling FormantBiquad::new(50.0, 520.0, 5.5) passes sample_rate > 0.0 and panics at line 510 on safe_hz.clamp(40.0, 22.5) with min > max; calling felt_hammer_force(0.01, 1.0, 0.0, 0.0, 100.0, f64::NAN, 1.0e-4) returns NaN",
+          "suggested_fix": "Enforce sample_rate >= 200.0 (or compute hi = (0.45 * self.sample_rate).max(1.0) and lo = 40.0_f64.min(hi)) in FormantBiquad, sanitize non-finite p_h/comp/rel_vel in felt_hammer_force, and replace non-finite g_a or g_b with 0.0 in step_sample."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/passivity.rs",
+      "file_sha256": "e66187c9ac685f685c36f215de24ef0e3b1201b2c5b70ec00db3b0fe0f36b6f6",
+      "block_index": 0,
+      "verified_anchors": [
+        "forward_euler_amplification_sq",
+        "smooth_energy_window",
+        "audit_coupled_energy_passivity"
+      ],
+      "audit_note": "Lines 1..291: Audited forward_euler_amplification_sq, interpolate_vowel_formants, smooth_energy_window, max_normalized_energy_jump, audit_coupled_energy_passivity, classify_energy_with_ontology, and unit tests; logged one TIER_1_PEON finding at line 80.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 80,
+          "summary": "smooth_energy_window panics on i + radius + 1 usize overflow for large radius and fails to sanitize non-finite input samples when radius == 0",
+          "breaking_input": "Calling smooth_energy_window(&[1.0; 8], &mut [0.0; 8], usize::MAX) panics with arithmetic overflow at line 86, and calling smooth_energy_window(&[f64::NAN], &mut out, 0) copies NaN into out[0] whereas radius == 1 writes 0.0",
+          "suggested_fix": "Compute hi = i.saturating_add(radius).saturating_add(1).min(n) in smooth_energy_window and replace non-finite entries with 0.0 in the radius == 0 fast path; also clamp energy samples to .max(0.0) inside max_normalized_energy_jump step differences."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/pipeline.rs",
+      "file_sha256": "9dd6926a30fe4caec3f7a97e5b49421fa82f3fa6f01727532b5208d25f960d30",
+      "block_index": 0,
+      "verified_anchors": [
+        "evaluate_causal_pipeline",
+        "apply_safe_pipeline_repair",
+        "evaluate_full_laws_6_to_14"
+      ],
+      "audit_note": "Lines 1..400: Audited PipelineInput, PipelineDecision, evaluate_causal_pipeline, apply_safe_pipeline_repair, AcousticContext, and evaluate_full_laws_6_to_14 start; logged one TIER_1_PEON finding at line 186.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 186,
+          "summary": "apply_safe_pipeline_repair leaves trailing out_db[m..n] stale when mask or phys_db is shorter than obs_db, and MultiNotePhrase ArtificialShimmerDetected skips obs_db SubtractiveNrErosion hole lockout",
+          "breaking_input": "Calling apply_safe_pipeline_repair with ModalInpaintDeficitOnly, obs_db = &[-12.0; 8], phys_db = &[-10.0; 8], mask = &[0.0; 4], and out_db = &mut [999.0; 8] leaves out_db[4..8] == 999.0 instead of preserving obs_db[4..8] == -12.0",
+          "suggested_fix": "Pre-copy out_db[..n].copy_from_slice(&obs_db[..n]) unconditionally at the top of apply_safe_pipeline_repair, and check extract_contamination_features(obs_db, phys_db) for SubtractiveNrErosion before prescribing AdditiveAttenuate in MultiNotePhrase."
+        }
+      ]
+    }
+  ]
+}

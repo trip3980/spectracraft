@@ -1,0 +1,86 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d1c8c45232115d3a",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "block_index": 3,
+      "verified_anchors": [
+        "compare_sonic_signature",
+        "detect_octave_shift_semitones",
+        "read_any_wav_bytes"
+      ],
+      "audit_note": "Lines 1201..1600: Audited extract_sonic_signature completion, compare_sonic_signature, detect_octave_shift_semitones, read_any_wav_bytes, and harvest_single_instrument_swatch_from_pcm; logged one TIER_1_PEON finding at line 1411.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1411,
+          "summary": "read_any_wav_bytes decodes 8-bit PCM and 64-bit IEEE float WAVs as all-zero silence and truncates non-finite max_seconds to 1 frame, while extract_sonic_signature and harvest_single_instrument_swatch_from_pcm leave non-finite PCM unsanitized",
+          "breaking_input": "Calling read_any_wav_bytes on a valid 8-bit PCM RIFF WAVE sets bps == 1 and hits else { 0.0 } at line 1469 for every sample; calling compare_sonic_signature with a.attack_rise_ms <= 0.0 produces NaN or Infinity via ln()",
+          "suggested_fix": "Support 8-bit unsigned PCM ((f64::from(body[o]) - 128.0) / 128.0) and 64-bit float in read_any_wav_bytes (returning Err on unsupported bit depths and sanitizing max_seconds), clamp a.attack_rise_ms.max(1.0) in compare_sonic_signature, and sanitize non-finite samples in extract_sonic_signature and harvest_single_instrument_swatch_from_pcm."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "block_index": 4,
+      "verified_anchors": [
+        "pack_rosetta_swatch_bank",
+        "unpack_rosetta_swatch_bank",
+        "audit_working_take_over_edit"
+      ],
+      "audit_note": "Lines 1601..2000: Audited pack_rosetta_swatch_bank, unpack_rosetta_swatch_bank, classify_against_swatch_bank, OverEditVerdict, audit_working_take_over_edit, write_clean_wav_tier, and export_by_tier; logged one TIER_1_PEON finding at line 1680.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1680,
+          "summary": "unpack_rosetta_swatch_bank loads 37 trailing f32 fields per swatch without checking is_finite(), and write_clean_wav_tier uses unchecked u32 multiplications and additions on data_bytes and riff_sz",
+          "breaking_input": "Unpacking an RSB1 bank containing 0x7FC0_0000 (f32::NAN) in donor_tonal_bark_share or phase_coherence overwrites the sanitized from_68_bytes fields with NaN, poisoning compare_sonic_signature and classify_against_swatch_bank rankings",
+          "suggested_fix": "Sanitize every f32 decoded in unpack_rosetta_swatch_bank (replacing non-finite floats with safe defaults or returning Err) and use checked_add for pos + vcs_len; use saturating/checked u64-to-u32 size arithmetic in write_clean_wav_tier."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "block_index": 5,
+      "verified_anchors": [
+        "synthesize_physical_swatch_specimen",
+        "harvest_directory_to_rsb1",
+        "sonic_signature_68_byte_wire_and_rsb1_roundtrip"
+      ],
+      "audit_note": "Lines 2001..2256: Audited synthesize_physical_swatch_specimen, harvest_directory_to_rsb1, and sonic_signature_68_byte_wire_and_rsb1_roundtrip unit test; logged one TIER_1_PEON finding at line 2022.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 2022,
+          "summary": "synthesize_physical_swatch_specimen calls f64::clamp on unsanitized f0_hz, stiffness_b, and attack_ms and uses unsanitized tilt_db_per_oct and even_gain, returning an all-NaN buffer when any scalar is NaN or Infinite",
+          "breaking_input": "Calling synthesize_physical_swatch_specimen(f64::NAN, 0.0, &[], -6.0, 1.0, 5.0, -8.0, 44_100) evaluates f64::NAN.clamp(32.7, 2093.0) to NaN and fills pcm[lead_in..] with NaN",
+          "suggested_fix": "Sanitize non-finite f0_hz, stiffness_b, attack_ms, decay_db_per_s, tilt_db_per_oct, even_gain, and formants_hz entries to finite physical defaults before synthesis."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_v2_contract.rs",
+      "file_sha256": "228dc3623b9983ae73c7429261446e9c740e75d51b97a2c8eceaa6e3c96fb10f",
+      "block_index": 0,
+      "verified_anchors": [
+        "supports_integer_chebyshev_recurrence",
+        "partial_frequency_ratios",
+        "expected_min_upper_harmonic_ratio"
+      ],
+      "audit_note": "Lines 1..346: Verified LicenseRef-MITNC-1.0 header; audited RosettaFamily, PhysicalDispersionKind, ExcitationRegime, NoiseCouplingLaw, RosettaPriorView::acoustic_contract, partial_frequency_ratios, expected_min_upper_harmonic_ratio, and unit test; logged one TIER_1_PEON finding at line 290.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 290,
+          "summary": "RosettaPriorView::partial_frequency_ratios propagates +Infinity/NaN when StiffStringFletcher(f64::INFINITY) or non-finite overtone_ratios are supplied, and expected_min_upper_harmonic_ratio returns 0.11 on NaN nominal_f0_hz",
+          "breaking_input": "Calling partial_frequency_ratios(8) on a RosettaPriorView with PhysicalDispersionKind::StiffStringFletcher(f64::INFINITY) and overtone_ratios: &[1.0, 2.0] returns [Infinity, Infinity]; calling expected_min_upper_harmonic_ratio(f64::NAN, 48_000) returns 0.11",
+          "suggested_fix": "Clamp finite StiffStringFletcher b_mid to [0.0, 0.1] (defaulting non-finite b_mid to 0.0) and sanitize non-finite overtone_ratios in partial_frequency_ratios (syncing identical fix in Track-A crates/sc-reperform/src/rosetta_v2_contract.rs), and return 0.0 in expected_min_upper_harmonic_ratio when !nominal_f0_hz.is_finite() || nominal_f0_hz <= 0.0."
+        }
+      ]
+    }
+  ]
+}

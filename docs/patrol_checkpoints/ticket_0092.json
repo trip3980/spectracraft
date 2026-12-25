@@ -1,0 +1,74 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d7fbebb2dd0b52fe",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "3c16d1c3ce081d1758c3a0fc470e5a5fe797c5cef35e92e626edbb4a849efe87",
+      "block_index": 3,
+      "verified_anchors": [
+        "EngineStateSnapshot",
+        "AudioPipelineEngine",
+        "regenerate_dry_from_reference",
+        "process_post_dry_stereo_buffer"
+      ],
+      "audit_note": "Audited lines 1201..1600 of spectracraft-mono/src/pipeline.rs covering mono PhaseLimiter true-peak lookahead, EngineStateSnapshot, and AudioPipelineEngine Stage 1..5 buffer-in/buffer-out methods.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1381,
+          "summary": "AudioPipelineEngine::set_voicing, post_dry_config_mut, and set_post_dry_config bypass the NaN/Inf and catalog-bounds validation enforced by apply_state.",
+          "breaking_input": "Calling engine.set_voicing(VoicingControls { profile_guidance_strength: f64::NAN, ..Default::default() }) stores unvalidated NaN state that causes engine.export_state_json() to serialize null and subsequent import_state_json() to fail.",
+          "suggested_fix": "Sanitize or validate finite VoicingControls, preamp_drive, plugin_slot, and StudioRig catalog indices inside set_voicing and set_post_dry_config matching apply_state."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "3c16d1c3ce081d1758c3a0fc470e5a5fe797c5cef35e92e626edbb4a849efe87",
+      "block_index": 4,
+      "verified_anchors": [
+        "apply_state",
+        "import_state_json",
+        "mic_bypass_with_room_enabled_has_zero_mic_eq_coloration",
+        "malformed_rig_is_rejected_and_all_disabled_mics_output_explicit_silence"
+      ],
+      "audit_note": "Audited lines 1601..2000 of spectracraft-mono/src/pipeline.rs covering AudioPipelineEngine::apply_state and JSON preset serialization plus stage-bypass, atomic WAV hash receipt, stereo 24-bit export, and malformed rig tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1716,
+          "summary": "WAV export unit tests in pipeline.rs (lines 1716, 1809, 1817, 1933) create PID-only temporary WAV files in std::env::temp_dir() without atomic counters or RAII Drop cleanup guards.",
+          "breaking_input": "An assertion panic after write_wav_f32_atomic or write_wav_stereo_i24_tpdf_atomic in lines 1720..1937 skips std::fs::remove_file and leaks temporary WAV files in std::env::temp_dir().",
+          "suggested_fix": "Use an RAII TempFileGuard with an AtomicU64 sequence number so temporary WAV files are unlinked automatically on scope exit or panic."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "3c16d1c3ce081d1758c3a0fc470e5a5fe797c5cef35e92e626edbb4a849efe87",
+      "block_index": 5,
+      "verified_anchors": [
+        "physical_distance_produces_inverse_square_attenuation_and_propagation_delay",
+        "f02_production_pipeline_engine_uses_source_aware_analyzer_for_low_bass",
+        "f15_room_tail_completeness_and_cap_propagate_through_mono_and_stereo_summaries",
+        "post_dry_pipeline_handles_nan_rig_micro_buffers_extreme_rates_and_subnormal_decay"
+      ],
+      "audit_note": "Audited lines 2001..2400 of spectracraft-mono/src/pipeline.rs covering inverse-square distance attenuation, concrete room decay tail preservation, NaN state rejection, low-bass Stage 1 analysis, F15 tail completeness flags, and hostile micro-buffer fuzzing.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "3c16d1c3ce081d1758c3a0fc470e5a5fe797c5cef35e92e626edbb4a849efe87",
+      "block_index": 6,
+      "verified_anchors": [
+        "apply_plugin_slot_with_tail",
+        "subnormal leak",
+        "post-note silence tail must decay to exact 0.0",
+        "apply_plugin_slot_stereo_with_tail"
+      ],
+      "audit_note": "Audited tail lines 2401..2450 of spectracraft-mono/src/pipeline.rs covering 48 kHz and 384 kHz subnormal input flushing and exact zero decay assertions across all four Stage 5 plugins.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "e48eab6ae7067439",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/tests/adversarial_scvec_rosetta_fuzz.rs",
+      "file_sha256": "23a3609664a98c0c5e8d30394a8274122cf3d718ee183551cf3d5d301b4013d6",
+      "block_index": 0,
+      "verified_anchors": [
+        "all_nine_rosetta_archetypes",
+        "fuzz_scvec_decode_binary_rejects_malformed_and_truncated_headers",
+        "fuzz_all_nine_rosetta_archetypes_micro_buffers_and_extreme_rates",
+        "fuzz_inverted_bounds_and_non_integer_dispersion_priors"
+      ],
+      "audit_note": "Audited lines 1..400 of research/spectracraft-causal-lab/tests/adversarial_scvec_rosetta_fuzz.rs covering the 9 Rosetta archetype fixtures, SCv2 binary header fuzzers, extreme sample-rate micro-buffer round-trips, subnormal floor assertions, and inverted-bound dispersion prior tests; verified LicenseRef-MITNC-1.0 SPDX header and zero unwrap/expect/unsafe constructs.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/tests/adversarial_scvec_rosetta_fuzz.rs",
+      "file_sha256": "23a3609664a98c0c5e8d30394a8274122cf3d718ee183551cf3d5d301b4013d6",
+      "block_index": 1,
+      "verified_anchors": [
+        "fuzz_guard_healer_and_coupler_extreme_inputs_and_10k_subnormal_tail",
+        "xorshift64",
+        "fuzz_scvec_xorshift_mutations_tick_overflow_and_corner_truncation",
+        "fuzz_scvec_curve_math_and_healer_exterior_bit_exactness"
+      ],
+      "audit_note": "Audited lines 401..679 of research/spectracraft-causal-lab/tests/adversarial_scvec_rosetta_fuzz.rs covering auditor/healer/coupler extreme-input and 10k-sample subnormal-tail tests, deterministic 2000-iteration xorshift64 binary mutation fuzzing, and healer exterior bit-exactness checks; verified clean deterministic assertions.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/tests/adversarial_studies_and_pipeline_fuzz.rs",
+      "file_sha256": "2d6c4a70095f566e2a3416920234e9e5f8d483c4686353c326285d6fa96c589e",
+      "block_index": 0,
+      "verified_anchors": [
+        "fuzz_auditor_disentangle_and_inpainting_extremes",
+        "fuzz_study7_study8_and_study9_boundaries_and_non_finite",
+        "fuzz_lib_core_and_pipeline_extremes",
+        "felt_hammer_force"
+      ],
+      "audit_note": "Audited lines 1..320 of research/spectracraft-causal-lab/tests/adversarial_studies_and_pipeline_fuzz.rs covering auditor, disentangle, inpainting, study7..study9, core lib DSP, and Laws 6..14 pipeline fuzz tests; logged one TIER_1_PEON finding where lines 205..207 and 236..240 assert pre-fix NaN propagation in felt_hammer_force and FourOntologySynth instead of hardened finite outputs.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 205,
+          "summary": "fuzz_lib_core_and_pipeline_extremes asserts pre-fix NaN propagation (is_nan / !is_finite) on felt_hammer_force (lines 205-207) and FourOntologySynth::strike_hammer + step_sample (lines 236-240), colliding with NaN-hardening of src/lib.rs",
+          "breaking_input": "Executing cargo test -p spectracraft-causal-lab --test adversarial_studies_and_pipeline_fuzz after NaN-hardening felt_hammer_force(2.0, 0.0, 0.0, 0.0, 1.0, f64::NAN, 0.0) and FourOntologySynth::{strike_hammer(f64::NAN), step_sample(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)} in src/lib.rs fails assertions at lines 205-207 and 239.",
+          "suggested_fix": "Update lines 205-207 to assert finite 0.0 return values from felt_hammer_force under non-finite comp, k_h, or p_h, and update lines 236-240 to assert dry.is_finite() && shaped.is_finite() && synth.total_mechanical_energy().is_finite() in lockstep with the src/lib.rs NaN-hardening fix."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/tests/causal_lab_integration.rs",
+      "file_sha256": "75f5d71d3c8db47a65cbf887dbc6a9f58dad5cdfad918395bd0ac285d4ce0844",
+      "block_index": 0,
+      "verified_anchors": [
+        "nan_hardening_holds_across_public_module_apis",
+        "disentangle_ignores_nan_outliers_and_recovers_pickup",
+        "multinote_artificial_shimmer_obeys_law9_lockout_and_nan_safety",
+        "four_ontology_synth_free_decay_remains_passive_and_deterministic",
+        "study8_laws_15_to_17_hold_in_external_integration"
+      ],
+      "audit_note": "Audited lines 1..400 of research/spectracraft-causal-lab/tests/causal_lab_integration.rs covering external-crate integration checks for frontier Rayleigh lockout, inpainting bit-identity, pickup disentanglement under NaN outliers, Law 9 multi-note tomography, FourOntologySynth free-decay passivity, and Laws 15..22 track/sag models; verified clean Result-returning assertions.",
+      "findings": []
+    }
+  ]
+}

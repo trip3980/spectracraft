@@ -1,0 +1,65 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "6c61dc8f0d2b95aa",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "file_sha256": "0488fcd1a62d0554bd68d1fc39996ae0bc2ee1c451540c6f719e9c820b17f2a9",
+      "block_index": 1,
+      "verified_anchors": [
+        "KendallGerzonEarlyAir",
+        "audit_seven_gates"
+      ],
+      "audit_note": "Lines 401..800: Audited KendallGerzonEarlyAir stereo air/M-S loudness encoder, run_schroeder_allpass, compute_bark_corridor, audit_seven_gates, and audit_mono_f32_buffer header; logged two TIER_1_PEON findings at lines 486 and 614.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 486,
+          "summary": "KendallGerzonEarlyAir::encode_stereo_loudness_matched panics on empty input slices because body_end.clamp(1, n.max(1)) forces b_end = 1 when n == 0, and new() does not sanitize NaN stereo_width",
+          "breaking_input": "KendallGerzonEarlyAir::new(48_000.0, 0.4).encode_stereo_loudness_matched(&[], &[], &[], &[], 0.38, 0) computes n = 0 and b_end = 1, panicking on x_raw[..1]",
+          "suggested_fix": "Return (Vec::new(), Vec::new(), Vec::new(), Vec::new(), 1.0) early when n == 0, and sanitize non-finite stereo_width and g_vec before clamping."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 614,
+          "summary": "audit_seven_gates does not reject non-finite input buffers, allowing Gates 1, 2, 4, 5, and 6 to report true on all-NaN stereo buffers via f64::max NaN suppression",
+          "breaking_input": "audit_seven_gates(&[f64::NAN; 512], &[f64::NAN; 512], &[f64::NAN; 512], &[f64::NAN; 512], &[f64::NAN; 512], 110.0, 48_000.0) returns gate4_click_continuity_pass == true, gate5_loudness_match_pass == true, and gate6_mains_hum_pass == true",
+          "suggested_fix": "Fail closed at line 614 whenever any sample in x_raw[..n], x_healed[..n], left[..n], right[..n], or v_mid[..n] is non-finite."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "file_sha256": "0488fcd1a62d0554bd68d1fc39996ae0bc2ee1c451540c6f719e9c820b17f2a9",
+      "block_index": 2,
+      "verified_anchors": [
+        "run_vector_layer_self_audit_suite",
+        "compute_transfer_prominence_db"
+      ],
+      "audit_note": "Lines 801..1200: Audited audit_mono_f32_buffer tail, run_vector_layer_self_audit_suite with 4 negative controls, synthesize_decayed_guitar_phrase, heterodyne_amp_phase, band_energy_db, single_freq_power, and compute_transfer_prominence_db.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "file_sha256": "0488fcd1a62d0554bd68d1fc39996ae0bc2ee1c451540c6f719e9c820b17f2a9",
+      "block_index": 3,
+      "verified_anchors": [
+        "audit_hdr_solid_buffer_with_outputs",
+        "run_study12_hdr_solid_suite"
+      ],
+      "audit_note": "Lines 1201..1600: Audited compute_correlation, max_second_diff, rms_db, HdrSolidBufferAuditReport, audit_hdr_solid_buffer_with_outputs 5-gate auditor, and Study 12 Proofs 1-3.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "file_sha256": "0488fcd1a62d0554bd68d1fc39996ae0bc2ee1c451540c6f719e9c820b17f2a9",
+      "block_index": 4,
+      "verified_anchors": [
+        "self_audit_suite_passes_healthy_phrase_and_catches_all_negative_controls",
+        "kingpin_01_and_03_preserve_82hz_guitar_e2_and_keep_48k_96k_psd_invariant"
+      ],
+      "audit_note": "Lines 1601..1748: Audited Study 12 Proof 4 vibrato-stretch and passivity checks, self-audit unit tests, HDR solid buffer tests, and 82.41 Hz guitar E2 Parseval/Faraday tests.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "8992af51129af76b",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
+      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "block_index": 3,
+      "verified_anchors": [
+        "compare_sonic_signature",
+        "read_any_wav_bytes"
+      ],
+      "audit_note": "Lines 1201..1600: Audited extract_sonic_signature finish, compare_sonic_signature, read_any_wav_bytes RIFF/fmt/data decoder, and harvest_single_instrument_swatch_from_pcm; logged TIER_1_PEON at line 1437.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1437,
+          "summary": "read_any_wav_bytes silently decodes unsupported WAV bit depths as all-zero samples instead of returning Err, and harvest_single_instrument_swatch_from_pcm accepts unsanitized non-finite PCM",
+          "breaking_input": "read_any_wav_bytes on an 8-bit PCM or 64-bit IEEE float WAV file (or a file where data precedes fmt ) returns Ok((sr, ch, vec![0.0; frames * ch])) instead of rejecting the unsupported format",
+          "suggested_fix": "Return Err on unsupported (audio_format, bits_per_sample) combinations or missing fmt chunk before decoding data, and sanitize non-finite full_mono samples to 0.0 in harvest_single_instrument_swatch_from_pcm."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
+      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "block_index": 4,
+      "verified_anchors": [
+        "pack_rosetta_swatch_bank",
+        "audit_working_take_over_edit"
+      ],
+      "audit_note": "Lines 1601..2000: Audited pack_rosetta_swatch_bank, unpack_rosetta_swatch_bank RSB1 v1/v2/v3 parser, audit_working_take_over_edit, and write_clean_wav_tier; logged TIER_1_PEON at line 1704.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1704,
+          "summary": "unpack_rosetta_swatch_bank loads trailing f32 signature fields without finiteness sanitization, and write_clean_wav_tier uses unchecked u32 byte-size arithmetic",
+          "breaking_input": "unpack_rosetta_swatch_bank on an RSB1 v3 payload whose trailing signature bytes contain 0x7FC0_0000 (f32::NAN) produces SonicSignatureV1 fields containing NaN, poisoning compare_sonic_signature",
+          "suggested_fix": "Sanitize trailing f32 signature fields in unpack_rosetta_swatch_bank (replacing non-finite values with 0.0, matching SonicSignatureV1::from_68_bytes) and use checked u32 conversions in write_clean_wav_tier."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
+      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "block_index": 5,
+      "verified_anchors": [
+        "synthesize_physical_swatch_specimen",
+        "harvest_directory_to_rsb1"
+      ],
+      "audit_note": "Lines 2001..2256: Audited synthesize_physical_swatch_specimen, harvest_directory_to_rsb1, and rosetta_swatches unit tests; logged TIER_1_PEON at line 2022.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 2022,
+          "summary": "synthesize_physical_swatch_specimen propagates non-finite f0_hz, stiffness_b, tilt_db_per_oct, even_gain, and attack_ms into an all-NaN specimen buffer",
+          "breaking_input": "synthesize_physical_swatch_specimen(48_000, f64::NAN, 0.0001, -6.0, 1.0, 10.0) passes NaN through f0_hz.clamp(25.0, 4000.0) and fills every output sample with NaN",
+          "suggested_fix": "Guard non-finite or zero sample_rate and non-finite synthesis parameters with safe finite defaults before clamping and harmonic synthesis."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/rosetta_v2_contract.rs",
+      "file_sha256": "228dc3623b9983ae73c7429261446e9c740e75d51b97a2c8eceaa6e3c96fb10f",
+      "block_index": 0,
+      "verified_anchors": [
+        "supports_integer_chebyshev_recurrence",
+        "expected_min_upper_harmonic_ratio"
+      ],
+      "audit_note": "Lines 1..346: Audited HarmonicDispersionLawV2, ExcitationCouplingLawV2, LosslessResidualPolicyV2, RosettaPriorView, partial_frequency_ratios, expected_min_upper_harmonic_ratio, and contract tests; logged TIER_1_PEON at line 294.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 294,
+          "summary": "RosettaPriorView::partial_frequency_ratios yields Infinity/NaN on non-finite StiffStringFletcher/LongitudinalCoupledStiffString coefficients, and expected_min_upper_harmonic_ratio returns 0.11 on NaN nominal_f0_hz",
+          "breaking_input": "RosettaPriorView with HarmonicDispersionLawV2::StiffStringFletcher(f64::INFINITY) produces Infinity partial ratios for n >= 1, and expected_min_upper_harmonic_ratio(f64::NAN) returns 0.11 instead of 0.0",
+          "suggested_fix": "Sanitize non-finite dispersion coefficients to 0.0 before clamping in partial_frequency_ratios and require nominal_f0_hz.is_finite() && nominal_f0_hz > 0.0 in expected_min_upper_harmonic_ratio."
+        }
+      ]
+    }
+  ]
+}

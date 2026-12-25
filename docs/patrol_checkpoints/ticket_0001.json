@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "c46003d8729c5e75",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/build.rs",
+      "file_sha256": "687dbf1695ded7307cffb720702b4e8904af17fe4e34d4c1e7e39826cd272127",
+      "block_index": 0,
+      "verified_anchors": [
+        "CARGO_CFG_TARGET_ENV",
+        "STACK:16777216"
+      ],
+      "audit_note": "Lines 1..13: Audited main() MSVC linker stack override (/STACK:16777216); verified rerun-if-changed directive and zero unwrap or panic paths.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 0,
+      "verified_anchors": [
+        "SpectraCraftGpuiApp",
+        "apply_preset_loaded_outcome"
+      ],
+      "audit_note": "Lines 1..400: Audited register_keybindings, SpectraCraftGpuiApp::new_with_settings_dir, schedule_shutdown, and apply_preset_loaded_outcome; verified LicenseRef-MITNC-1.0 header, WorkstationHubState initialization, weak-view async wakeup loop, F09 epoch-sequence guard, and zero unwrap calls.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 1,
+      "verified_anchors": [
+        "apply_project_loaded_outcome",
+        "poll_worker_outcomes"
+      ],
+      "audit_note": "Lines 401..800: Audited apply_project_loaded_outcome, start_playhead_observer, poll_worker_outcomes, and open_wav_path; verified bounded 12.min(sha256.len()) slicing, stale-outcome guards across JobOutcome and UtilityOutcome arms, and zero production unwrap calls.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 2,
+      "verified_anchors": [
+        "load_builtin_reference",
+        "close_current_session"
+      ],
+      "audit_note": "Lines 801..1200: Audited load_builtin_reference, trigger_region_edit, trigger_export_dialog, close_current_session, save_project_to_dir, open_project_from_dir, and test-gated export_technical_report_to_path; verified H08 DisplayTake::Dry gate, preflight_export_paths checks, and hub reset.",
+      "findings": []
+    }
+  ]
+}

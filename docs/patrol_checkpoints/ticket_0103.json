@@ -1,0 +1,81 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d92d6783dd445f7c",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 24,
+      "verified_anchors": [
+        "let d_first = perf.evaluate_pitch_interpretation(&v_chrom_442, Some(&instr));",
+        "fn retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz() {",
+        "fn vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato() {",
+        "fn stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_free_tails() {"
+      ],
+      "audit_note": "Audited reperform.rs lines 9601..10000 covering source_regen_tests unit tests for chromatic and manual-scale note consistency, PCM fundamental verification, 16 kHz to 96 kHz vector-clock retargeting, Bezier spine editing, and 8 kHz to 384 kHz micro-buffer and subnormal-free tail regression checks.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 25,
+      "verified_anchors": [
+        "analyze_for_source_cancellable(&sig_384k, rate_384k, bowed, Some(&pre_cancelled))",
+        "let single_long_note = Performance {",
+        "let mid_cancel = crate::app_jobs::CancellationToken::new();",
+        "let synth_res = single_long_note.synthesize_dry_with_instructions("
+      ],
+      "audit_note": "Audited reperform.rs lines 10001..10040 completing the cooperative cancellation unit test for 384 kHz bowed analysis and mid-note dry synthesis.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/report_export.rs",
+      "file_sha256": "13d5b3db036a6dc00a1e767e9d5f2fd6196909b1be248d2fb8a0581945a123f8",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const CRAFT_LIBS_PIN: &str = \"96cf105d3ab38cb435426856d7dc7daa442517b5\";",
+        "pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> Result<()> {",
+        "pub fn sanitize_export_filename(raw: &str) -> String {",
+        "pub fn query_craft_libs_remote_refs() -> std::result::Result<CraftLibsRemoteRefs, String> {"
+      ],
+      "audit_note": "Audited report_export.rs lines 1..400 covering craft-libs pin declarations, atomic write wrappers, filename and local-docpath validation, and git ls-remote querying.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "spectracraft-mono/src/report_export.rs omits the mandatory SPDX-License-Identifier: LicenseRef-MITNC-1.0 header comment.",
+          "breaking_input": "SPDX license header audit across spectracraft-mono/src/*.rs flags report_export.rs line 1 for missing LicenseRef-MITNC-1.0 attribution.",
+          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 at line 1 of spectracraft-mono/src/report_export.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 358,
+          "summary": "query_craft_libs_remote_refs invokes git ls-remote synchronously via Command::output() without GIT_TERMINAL_PROMPT=0 or a bounded wall-clock timeout, allowing interactive credential prompts or stalled sockets to hang update checks indefinitely.",
+          "breaking_input": "Running check_craft_libs_status(true) in an environment with unreachable GitHub routing or an interactive credential helper blocks the calling thread indefinitely.",
+          "suggested_fix": "Set .env(\"GIT_TERMINAL_PROMPT\", \"0\") and .stdin(Stdio::null()) on the git child process and poll try_wait() under a bounded timeout (e.g. 10 seconds), killing the child on timeout."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/report_export.rs",
+      "file_sha256": "13d5b3db036a6dc00a1e767e9d5f2fd6196909b1be248d2fb8a0581945a123f8",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn check_craft_libs_status(online: bool) -> serde_json::Value {",
+        "fn pdf_escape(s: &str) -> String {",
+        "fn spectrogram_to_rgb_bytes(grid: &[f32], cols: usize, rows: usize, db_range: [f32; 2]) -> Vec<u8> {",
+        "pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Result<ExportReceipt> {"
+      ],
+      "audit_note": "Audited report_export.rs lines 401..800 covering craft_libs_integration_summary, check_craft_libs_status, PDF string escaping, magma and diverging colormaps, spectrogram RGB rasterizers, and PDF Page 1 layout.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 582,
+          "summary": "spectrogram_to_rgb_bytes and diff_spectrogram_to_rgb_bytes allocate Vec::with_capacity(cols * rows * 3) without bounding cols and rows or checking cols * rows against grid.len(), and check_craft_libs_status slices &sha[..sha.len().min(8)] by byte index (line 453).",
+          "breaking_input": "Exporting a deserialized TechnicalReport with spectrogram_cols = 65_536, spectrogram_rows = 65_536, and an empty spectrogram_before_db triggers arithmetic overflow or multi-gigabyte OOM allocation panic in spectrogram_to_rgb_bytes.",
+          "suggested_fix": "Cap spectrogram_cols and spectrogram_rows to sane PDF bounds (e.g. <= 2048 each, checked_mul) before allocating RGB buffers, and format tag SHAs via sha.chars().take(8).collect::<String>()."
+        }
+      ]
+    }
+  ]
+}

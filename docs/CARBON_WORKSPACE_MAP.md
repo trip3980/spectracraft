@@ -5,29 +5,24 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 
 ---
 
-## 0. Four-Rung Peon-to-Kingpin Graduation Quick-Reference (`node scripts/fleet-relay.mjs status`)
+## 0. Post-Volume-IV Four-Rung Clean-Sweep & `4 GB` Anti-Drop Quick-Reference (`v4.1`)
 
-- **Referee & Ticket Board**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs) · [`docs/FLEET_BATON.json`](./FLEET_BATON.json) (`schema_version: 2`, `117` live `.rs` files / `~370` 400-line rooms).
-- **Mandatory Escalation Routing Order**: `Rung 1 Hydrogen (370-room 400-line patrol) -> Rung 2 Helium (kill all Tier-1 peons in code) -> Rung 3 Neon (clear all Tier-2 crate/monolith/GPUI splits) -> Rung 4 Carbon (Kingpin Tier-3 physics & breakthroughs last)`.
-- **Tier-1 Peon Queue (`docs/FLEET_BATON.json -> tier1_peon_queue` — Assigned to Gemini Helium)**:
-  1. `PEON-01-NAN-BETA-CLAMP-PANIC`: Guard non-finite `beta_max` before `f64::clamp(0.0, bmax)` in `lib.rs`, `inpainting.rs`, and `pipeline.rs`.
-  2. `PEON-02-PASSIVITY-AND-AUDITOR-NAN-GUARDS`: Reject non-finite `energy_post_onset` in `passivity.rs` and sanitize sparse `NaN`/`Inf` in `auditor.rs`.
-  3. `PEON-03-FRONTIER-PHASE-RECON-AND-STUDY7-9-GUARDS`: Add finite guard at `frontier.rs:458`, `study7::lorentzian_admittance(NaN)`, and `study9::phase_locking_value` finite denominator + doc bound `[0.45, 2.20]`.
-  4. `PEON-04-SCV2-BINARY-DECODE-FINITE-F64-CHECK`: Reject non-finite `f64` header/receipt fields inside `ScvecDocumentV2::decode_binary` across Track A & Track B.
-- **Tier-2 Structural Queue (`docs/FLEET_BATON.json -> tier2_structural_queue` — Assigned to Gemini Neon)**:
-  - `STRUCT-01-WAVE-4A-SC-QA-LEAVES`, `STRUCT-02-WAVE-4B-4C-SC-QA-COMPLETE-FACADE`, and `STRUCT-03-SEAM09-GPUI-TRANSPORT-AND-TWIN-SYNC` (`apps/spectracraft-gpui/src/transport.rs` live SHA-256 = `b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c` vs `STATE.json` `seam_09` `499a56936385700a3d825df35ff2f05cfd7eca7dd3133b36fe9480ecfe97833a`).
-- **Tier-3 Kingpin Queue (`docs/FLEET_BATON.json -> tier3_kingpin_queue` — Assigned LAST to Gemini Carbon)**:
-  1. `KINGPIN-01-SCVEC-V2-SUBBASS-ENERGY-AND-96K-VALLEY-PHYSICS`: Solve low-`f0` outgest loudness drift, `96 kHz` valley-PSD scaling, and percussion `MirrorReceiptV2` across Track A & Track B `scvec_v2_engine.rs`.
-  2. `KINGPIN-02-WASSERSTEIN-96KHZ-MULTIRES-CHIRP-TRANSPORT`: Scale `RealRecordingWassersteinHealer` STFT window/collar resolution for `>= 88.2/96 kHz` and sync Track A & Track B `real_recording_acoustic_guard_and_healer.rs`.
-  3. `KINGPIN-03-LAW8-6FRAME-DROPOUT-AND-LOW-F0-GATE6-MAINS-COMB`: Tighten Law 8 6-frame `-34 dB` dropout sensitivity (`frontier.rs`) and Gate-6 Faraday mains-comb hum rejection (`vector_engine.rs`).
-
-- **Live Baseline**: `Laws 1–34`, `CATALOG_204` Rosetta v2, `.scvec v2` 16-sample chirp-rotor, `MirrorReceiptV2`
-- **Root Cleanup Status**: Stray 0-byte `./{` deleted; `.gitattributes` (`* text=auto eol=lf`) added; `.github/workflows/desktop-ci.yml:120` aligned with line 46 (`-A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else`).
-- **Track B Verification Snapshot**: `61/61` lib tests + `11/11` integration tests + `6/6` `adversarial_scvec_rosetta_fuzz` + `2/2` `adversarial_evolve_and_dsp_fuzz` + `3/3` `adversarial_studies_and_pipeline_fuzz` (debug & `--release`) + `cargo clippy --all-targets -- -D warnings` (0 warnings) + `rustfmt --check` clean + `causal-lab-cli` (`verify`, `audit-vector-layer`, `render-four-ontology`, `community-benchmark`, plus negative-arg exit code `2` on no-args/bogus-cmd/missing `--out`) / `reproduce_six_discoveries` (6/6 discoveries & 7 gates PASS).
-- **Track B Non-Finite Fuzz Findings (`research/spectracraft-causal-lab/src/lib.rs`, unpatched — flagged for Carbon review)**:
-  1. `felt_hammer_force` (`:434-450`): no `is_finite()` guard on `comp`/`k_h`/`p_h` (`1.0_f64.powf(NaN) == 1.0`, while `comp=2.0, p_h=NaN`, `comp=NaN`, and `k_h=NaN` propagate `NaN`).
-  2. `FourOntologySynth::strike_hammer` (`:576`): `velocity.clamp(0.0, 8.0)` leaves `NaN` unclamped.
-  3. `CoupledModalResonator::step_sample` (`:383-412`): non-finite `f_ext_a` or `g_a`/`g_b` are not sanitized, so `strike_hammer(NaN)` + `step_sample(NaN, Inf, ...)` poisons `dry`/`shaped` outputs. (`FormantBiquad::new` safely sanitizes non-finite `center_hz`/`q` to defaults.)
+- **Referee, Baton & Host-VFS Checkpoints**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs) (`v4.1`) · [`docs/FLEET_BATON.json`](./FLEET_BATON.json) (`schema_version: 4`) · `docs/patrol_checkpoints/ticket_NNNN.json` & `docs/patrol_checkpoints/fix_<CARD_ID>.json`.
+- **Nine-Member Workspace (`Laws 1–49`)**:
+  1. `crates/vc-codec` (`SPDX-License-Identifier: MIT OR Apache-2.0`, `0` `MITNC-1.0` dependencies): `VCS1`/`.vcpack` codec, `containers.rs`, `sampler_bridge.rs`, `stream_decoder.rs`, `appearance_flatten.rs`, `tick_spline.rs`, `wave_image_mount.rs` (`RFC 1951` DEFLATE zero-copy archive mount), `wave_image_frame.rs`, and `dual_real_arena.rs` (`Laws 35–40`, `Laws 45–47`).
+  2. `crates/sc-core` (`LicenseRef-MITNC-1.0`): Core error contracts, `8 kHz..=384 kHz` rate checks, and attack guards.
+  3. `crates/sc-qa` (`LicenseRef-MITNC-1.0`): Extracted `research_diagnostics.rs`, `metrics.rs`, `baseline_repeatability.rs`, `vector_audit.rs`, `source_qualification.rs`, and `qa.rs`.
+  4. `crates/sc-instruments` (`LicenseRef-MITNC-1.0`): `CATALOG_204` `book_priors`, `rosetta_v2_contract.rs`, `hdr_solid_pipeline.rs` (`Laws 25–30`), and 972-microphone `studio_catalog.rs` / `studio_pipeline.rs`.
+  5. `crates/sc-reperform` (`LicenseRef-MITNC-1.0`): `scvec_v2_engine.rs`, `rosetta_v2_contract.rs`, `real_recording_acoustic_guard_and_healer.rs`, `rosetta_swatches.rs` (`RSB1`), `four_layer_triangulation.rs`, `ingest_router.rs`, `soft_track_rerecorder.rs` (`Law 48`), and `equal_depth_canvas.rs` (`Law 49`).
+  6. `spectracraft-mono` (`LicenseRef-MITNC-1.0`): Session spine, Undo/Redo, `.scproj` persistence, DAW C99 FFI plugin host, and `spectracraft-cli` / `spectracraft-qa` (`61`-entry `SOURCE-SHA256.json`).
+  7. `apps/spectracraft-gpui` (`LicenseRef-MITNC-1.0`, `[workspace] exclude`): Native Zed GPUI 3-pane desktop (`workstation_panels.rs`, `audio_canvas.rs`, `inspector.rs`, `transport.rs`, `help_about.rs`, `app.rs`).
+  8. `src-tauri` (`LicenseRef-MITNC-1.0`, `[workspace] exclude`): Tauri IPC bridge.
+  9. `research/spectracraft-causal-lab` (`LicenseRef-MITNC-1.0`, `[workspace] exclude`): Zero-dependency Track-B proving ground for `Laws 8–49` and the 5-Stage `EVOLVE-BLOCK` Cascade Evaluator.
+- **Escalation Routing Order**:
+  - **Rung 1 (`GEMINI HYDROGEN`)**: Read-only `100%` all-lines patrol (`< 80 MB` RAM, zero `/tmp/rustup` or Cargo runs, zero `.rs` edits), persisting every 4-block ticket directly via `write_to_file` to `docs/patrol_checkpoints/ticket_NNNN.json` and logging only defects with a concrete `>= 12`-char `breaking_input`.
+  - **Rung 2 (`GEMINI HELIUM`)**: Persists every `TIER_1_PEON` `.rs` fix via `replace_file_content` / `write_to_file` BEFORE compiling, runs single-crate `< 45s` checks (`CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/tmp/sc-target` + same-call `rm -rf /tmp/sc-target`), and writes `docs/patrol_checkpoints/fix_<CARD_ID>.json`.
+  - **Rung 3 (`GEMINI NEON`)**: Clears `TIER_2_STRUCTURAL` cards (GPUI seams, lockfiles, `deny.toml`, Track-A/Track-B twin sync, and `STATE.json` ratchet hashes), enforcing the `MemTotal >= 12000` MiB OOM guard around `apps/spectracraft-gpui`.
+  - **Rungs 4–6 (`GEMINI CARBON`)**: Solves `TIER_3_KINGPIN` `Laws 1–49` physics cards, verifies post-fix blocks and all `verify-*.mjs` gates, and seals `CLEAN ENGINE BASELINE RESTORED — READY FOR ROBERT`.
 
 ---
 
@@ -35,13 +30,17 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 
 | Pair / Manifest | Status | Line / Hash Summary |
 | :--- | :--- | :--- |
-| `WHITEPAPER.md` vs `docs/WHITEPAPER.md` | **MATCH** | `276L` vs `276L` (`0d228c22`) — byte-identical |
-| `crates/sc-reperform/src/rosetta_v2_contract.rs` vs `research/spectracraft-causal-lab/src/rosetta_v2_contract.rs` | **MATCH** | `321L` vs `321L` (`63ca035c`) — byte-identical |
-| `crates/sc-reperform/src/rosetta_v2_contract.rs` vs `crates/sc-instruments/src/book_priors/rosetta_v2_contract.rs` | **EXPECTED SPLIT** | `321L` (`63ca035c`) runtime contract vs `492L` (`9cfacc98`) catalog derivation |
-| `crates/sc-reperform/src/scvec_v2_engine.rs` vs `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` | **DRIFT (FORMATTING/DOCS)** | `2217L` (`0fec7fd8`) vs `2286L` (`6ffa3e1b`) — only 5 wrapped assertion lines differ in non-comment code; zero DSP drift |
-| `crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs` vs `research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs` | **EXPECTED LAB SUPERSET** | `2128L` (`6d9179f7`) vs `2331L` (`92615615`) — Track B adds `evolve_gate` Stage-4 wrapper (`AcousticGuardedEvolveVerdict`) |
-| `llms.txt` vs `docs/llms.txt` | **SYNCED (PATH-SCOPED)** | `47L` (`d3678941`) vs `47L` (`d48dfd21`) — identical `Laws 1–34` content; relative link prefixes scoped for `docs/` |
-| `llms-full.txt` vs `docs/llms-full.txt` | **SYNCED (PATH-SCOPED)** | `163L` (`cdf4b5a4` normalized) — identical `Laws 1–34` content; relative link prefixes scoped for `docs/` |
+| `WHITEPAPER.md` vs `docs/WHITEPAPER.md` | **MATCH** | Byte-identical Volumes I–IV (`Laws 1–49`, preserving Volume I `"Laws 1–30"` heading & DOI `10.5281/zenodo.25549024`) |
+| `crates/sc-reperform/src/rosetta_v2_contract.rs` vs `research/spectracraft-causal-lab/src/rosetta_v2_contract.rs` | **MATCH** | Byte-identical shared runtime contract |
+| `crates/sc-reperform/src/rosetta_swatches.rs` vs `research/spectracraft-causal-lab/src/rosetta_swatches.rs` | **MATCH** | Byte-identical `RSB1` 204-instrument swatch bank |
+| `crates/sc-reperform/src/four_layer_triangulation.rs` vs `research/spectracraft-causal-lab/src/four_layer_triangulation.rs` | **MATCH** | Byte-identical sub-Haas `23.2 ms` four-layer triangulation engine |
+| `crates/sc-reperform/src/equal_depth_canvas.rs` vs `research/spectracraft-causal-lab/src/equal_depth_canvas.rs` | **MATCH** | Byte-identical `Law 49` equal-depth canvas engine |
+| `crates/sc-reperform/src/soft_track_rerecorder.rs` vs `research/spectracraft-causal-lab/src/soft_track_rerecorder.rs` | **MATCH** | Byte-identical `Law 48` soft-track re-recorder (`Take 1 = Raw / Take 2 = Re-Recorded`) |
+| `crates/sc-reperform/src/ingest_router.rs` vs `research/spectracraft-causal-lab/src/ingest_router.rs` | **MATCH** | Byte-identical ingest router |
+| `crates/sc-reperform/src/scvec_v2_engine.rs` vs `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` | **MATCH** | Aligned `.scvec v2` engine |
+| `crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs` vs `research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs` | **EXPECTED LAB SUPERSET** | Track B adds `evolve_gate` Stage-4 wrapper (`AcousticGuardedEvolveVerdict`) |
+| `llms.txt` vs `docs/llms.txt` | **SYNCED (PATH-SCOPED)** | Identical `Laws 1–49` content; relative link prefixes scoped for `docs/` |
+| `llms-full.txt` vs `docs/llms-full.txt` | **SYNCED (PATH-SCOPED)** | Identical `Laws 1–49` content; relative link prefixes scoped for `docs/` |
 
 ### `storytold/craft-libs` & `zed` Git Rev Pins
 
@@ -201,16 +200,16 @@ All 17 entries below are unreferenced by `docs/research/ACOUSTIC_RESEARCH_CHARTE
 
 ---
 
-## 5. Copy-Paste Daily Shift Trigger & Wave Discipline (Four-Rung Graduation Ladder)
+## 5. Copy-Paste Daily Shift Trigger & `4 GB` Anti-Drop Discipline (`v4.1`)
 
 ```text
-Run `node scripts/fleet-relay.mjs status` first and execute your active rung strictly inside `.agents/AGENTS.md` Rule 12 and `docs/FLEET_BATON.json`.
-Keep working continuously until your assigned rung clears (`100%`) and `node scripts/fleet-relay.mjs status` advances the baton upward (or prints `PROJECT ENDPOINT REACHED`), then output the exact `SHIFT COMPLETE — HAND OFF TO ...` banner.
+Run `node scripts/fleet-relay.mjs recover-after-drop && node scripts/fleet-relay.mjs status` first and execute your active rung strictly inside `.agents/AGENTS.md` Rule 12 and `docs/FLEET_BATON.json`.
+Keep working continuously until your assigned rung clears (`100%`) and `node scripts/fleet-relay.mjs status` advances the baton upward (or prints `CLEAN ENGINE BASELINE RESTORED — READY FOR ROBERT`), then output the exact `SHIFT COMPLETE — HAND OFF TO ...` banner.
 ```
 
-### Multi-Wave Execution & Persistence Checklist (Warm Multi-Core `CARGO_BUILD_JOBS=$(nproc)`)
+### Low-RAM Execution & Host-VFS Persistence Checklist (`4,096 MB` Safe)
 
-1. **Pre-Flight (`< 60 ms`)**: Run `node scripts/fleet-relay.mjs status && node scripts/verify-source-manifest.mjs && node scripts/verify-research-docs.mjs && node scripts/verify-gpui-and-mirror-hygiene.mjs`.
-2. **Focused Anti-Compaction Reads**: Use Section 2 line spans above to inspect targeted `<= 400`-line slices rather than dumping `> 3,000`-line monoliths into context, and skip `v1_audit_ratchet` seams whose SHA-256 hashes match and `passes == true`.
-3. **Wave Checkpointing ("Save-on-Green")**: Retain warm incremental `target/` caches across waves during active multi-hour runs, verify with `CARGO_BUILD_JOBS=$(nproc) cargo clippy --all-targets -- -D warnings` + `cargo test` + anti-ghosting mutation-kill checks (plus Stage-4 `RosettaMirrorVerdict` / `PerceptualAcousticSanityAuditor` for any Lane-2 DSP challenger), and persist `docs/FLEET_BATON.json`, `STATE.json`, and `spectracraft-mono/SOURCE-SHA256.json` via `/fs/write` at the end of every green wave.
-4. **Hard Stop & Hand-Off**: When `node scripts/fleet-relay.mjs status` advances `active_baton_model` away from your rung (or outputs `PROJECT ENDPOINT REACHED`), remove temporary caches if requested and stop immediately with the exact `SHIFT COMPLETE — HAND OFF TO ...` closing banner.
+1. **Pre-Flight (`< 60 ms`, `< 50 MB` RAM)**: Run `node scripts/fleet-relay.mjs recover-after-drop && node scripts/fleet-relay.mjs status && node scripts/verify-ui-wiring.mjs && node scripts/verify-source-manifest.mjs && node scripts/verify-research-docs.mjs && node scripts/verify-gpui-and-mirror-hygiene.mjs`.
+2. **Host-VFS First Persistence**: Persist every `.rs`, `.toml`, `.md`, `.mjs`, and `.json` edit directly via `write_to_file`, `replace_file_content`, or `delete_file` BEFORE launching any `cargo` command. Persist Hydrogen tickets to `docs/patrol_checkpoints/ticket_NNNN.json` and Helium/Neon/Carbon card closures to `docs/patrol_checkpoints/fix_<CARD_ID>.json` via `write_to_file`.
+3. **Single-Crate Zero-Incremental Same-Call `/tmp/sc-target` Purge (Stages 2–4)**: Test one single crate per `< 45s` shell call with `CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_TARGET_DIR=/tmp/sc-target RUSTFLAGS="-C debuginfo=0 -C codegen-units=1 -C link-arg=-Wl,--threads=1"` followed in the same shell call by `; STATUS=$?; rm -rf /tmp/sc-target /tmp/rustup/cargo/registry/cache/*; free -m; exit $STATUS`. Never run `cargo` on `apps/spectracraft-gpui` when container `MemTotal < 12000` MiB.
+4. **Hard Stop & Hand-Off**: When `node scripts/fleet-relay.mjs status` advances `active_baton_model` away from your rung (or outputs `CLEAN ENGINE BASELINE RESTORED — READY FOR ROBERT`), persist `docs/FLEET_BATON.json` via `write_to_file` and stop with the exact `SHIFT COMPLETE — HAND OFF TO ...` banner.

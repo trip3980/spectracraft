@@ -1,0 +1,89 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "b31974ffee0556db",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "file_sha256": "8479078e781ed6d8da681d319a20ee0c278e6b46cb732f4e74218bbc5e75b300",
+      "block_index": 2,
+      "verified_anchors": [
+        "reference_per_sample_trig_chebyshev_fm_vibrato_bank",
+        "challenger_chirp_rotor_chebyshev_fm_vibrato_bank"
+      ],
+      "audit_note": "Lines 801..1200: Audited Sherman-Morrison TPT body8 finish, reference/challenger FM-vibrato Chebyshev chirp-rotor banks, and verify_parseval_sample_rate_invariance; logged one TIER_1_PEON finding at line 969.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 969,
+          "summary": "reference_per_sample_trig_chebyshev_fm_vibrato_bank and challenger_chirp_rotor_chebyshev_fm_vibrato_bank leave vib_rate_hz and base_f0_hz unclamped above Nyquist/overflow, latching cur_f0 and fund_phase to NaN",
+          "breaking_input": "Calling challenger_chirp_rotor_chebyshev_fm_vibrato_bank(&[0.5; 64], 48_000.0, 440.0, 0.01, 1.0e308, 8, 0.02) overflows TAU * vib_r * t_end to +Infinity so sin() = NaN and cur_f0 / fund_phase become NaN",
+          "suggested_fix": "Clamp fs to [8_000.0, 384_000.0], f0 to [1.0, 0.49 * fs], vib_r to [0.0, 100.0], and wrap fund_phase with rem_euclid(TAU) in both reference and challenger FM-vibrato functions."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "file_sha256": "8479078e781ed6d8da681d319a20ee0c278e6b46cb732f4e74218bbc5e75b300",
+      "block_index": 3,
+      "verified_anchors": [
+        "cascade_verifies_chebyshev_equivalence_across_all_four_distributions",
+        "cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps"
+      ],
+      "audit_note": "Lines 1201..1600: Audited cascade unit tests covering Chebyshev equivalence, D4 sign-shortcut trap, Stage-2 subnormal leak, ACH mutant killing, FDN8, and Sherman-Morrison TPT body8; logged one TIER_1_PEON finding at line 1539.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1539,
+          "summary": "cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps hard-panics on wall-clock timing jitter if EquivalentNoMaterialSpeedup is returned under CI CPU contention",
+          "breaking_input": "Running cargo test under heavy parallel CPU contention where Instant::now() jitter momentarily measures speedup_ratio = 1.14 (< 1.15) with max_abs_err <= 1e-12 panics at line 1539 despite exact mathematical equivalence",
+          "suggested_fix": "Accept EquivalentNoMaterialSpeedup { max_abs_err, .. } with assert!(max_abs_err <= 1.0e-12) alongside AutoPromotableBitEquivalentSpeedup, matching lines 1326, 1366, and 1433."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "file_sha256": "8479078e781ed6d8da681d319a20ee0c278e6b46cb732f4e74218bbc5e75b300",
+      "block_index": 4,
+      "verified_anchors": [
+        "boehm_1847_unsw_pearl_concert_flute",
+        "steinway_model_b_211_uiowa"
+      ],
+      "audit_note": "Lines 1601..1799: Audited chirp-rotor FM-vibrato cascade + ACH mutation checks and Stage-4 Rosetta multi-family perceptual parity tests (flute, Stradivari violin, Steinway piano); logged one TIER_1_PEON finding at line 1628.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1628,
+          "summary": "cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank hard-panics on wall-clock timing jitter if EquivalentNoMaterialSpeedup is returned under parallel test load",
+          "breaking_input": "Executing cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank during high-load parallel test runs where OS scheduling jitter drops speedup_ratio below 1.15 panics at line 1628 even when max_abs_err <= 1.0e-12",
+          "suggested_fix": "Allow EquivalentNoMaterialSpeedup { max_abs_err, .. } with assert!(max_abs_err <= 1.0e-12) in the test match arm so CI wall-clock noise cannot cause spurious failures."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "4a61747752b36cd88b018bae8d704311e7051dd1831e8c4307712e69ee1e1234",
+      "block_index": 0,
+      "verified_anchors": [
+        "pack_sub_haas_polyphonic_frame",
+        "encode_vcs1_sub_haas_master"
+      ],
+      "audit_note": "Lines 1..400: Verified LicenseRef-MITNC-1.0 header; audited FourLayerTriangulationConfig, pack_sub_haas_polyphonic_frame, encode_vcs1_sub_haas_master, find_bounded_sine_mainlobes, and measure_band_energy; logged two TIER_1_PEON findings at lines 203 and 364.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 203,
+          "summary": "encode_vcs1_sub_haas_master passes raw unsanitized mono to blind_discover_f0_hz before sanitizing non-finite samples into xp, and pack_sub_haas_polyphonic_frame accepts non-finite complex bins",
+          "breaking_input": "Calling encode_vcs1_sub_haas_master with mono containing a single f64::NAN sample feeds NaN into blind_discover_f0_hz (poisoning mean_f0_hz) even though xp[pad..] sanitizes NaN on line 208",
+          "suggested_fix": "Sanitize non-finite samples in mono prior to calling blind_discover_f0_hz (or run blind_discover_f0_hz on &xp[pad..pad + mono.len()]), and filter non-finite complex bins in pack_sub_haas_polyphonic_frame."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 364,
+          "summary": "measure_band_energy returns floor 1.0e-15 without zero-padding whenever 0 < pcm.len() < WORKBENCH_WIN_LEN (1,024 samples), and percentile_sorted uses non-transitive partial_cmp fallback",
+          "breaking_input": "Calling measure_band_energy on a 512-sample transient buffer skips the while off + WORKBENCH_WIN_LEN <= pcm.len() loop completely and returns 1.0e-15 regardless of signal amplitude",
+          "suggested_fix": "Zero-pad short buffers (< WORKBENCH_WIN_LEN) into win_buf for at least one windowed FFT frame in measure_band_energy and sort finite values via f64::total_cmp in percentile_sorted and find_bounded_sine_mainlobes."
+        }
+      ]
+    }
+  ]
+}

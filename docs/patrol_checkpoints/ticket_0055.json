@@ -1,0 +1,103 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "f03bbcdf2a169ca9",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/community_benchmark.rs",
+      "file_sha256": "be839879aa0137ca27b089f946a175dd8c326ba994a1e0da06d81d3d75a8cb2d",
+      "block_index": 1,
+      "verified_anchors": [
+        "benchmark_discovery_1_two_way_bridge",
+        "COMMUNITY_7GATE_CERTIFICATE"
+      ],
+      "audit_note": "Lines 401..543: Audited run_community_benchmark certificate JSON and Markdown summary generation; logged one TIER_1_PEON finding at line 465.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 465,
+          "summary": "run_community_benchmark hardcodes Status: Machine-Verified PASS and Negative Control: Flagged in COMMUNITY_BENCHMARK_SUMMARY.md even when discoveries or truth gates fail",
+          "breaking_input": "When any discovery or 7-Gate check fails (all_discoveries_passed == false or gates_report.all_gates_passed == false), COMMUNITY_7GATE_CERTIFICATE.json writes status = FAILED while COMMUNITY_BENCHMARK_SUMMARY.md still claims Status: Machine-Verified PASS and Negative Control: Flagged",
+          "suggested_fix": "Derive the Markdown header status from all_discoveries_passed && gates_report.all_gates_passed and format the Negative Control table cell from d.negative_control_flagged."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/disentangle.rs",
+      "file_sha256": "2361588a6af9e9b41f193eb487ff7aeec5a014f5d4b53bd72444d7e90f9c3b91",
+      "block_index": 0,
+      "verified_anchors": [
+        "joint_disentangle_fixed_pickup",
+        "fused_precision_weights"
+      ],
+      "audit_note": "Lines 1..247: Audited huber_loss, snr_weight, fused_precision_weights, log_pluck_comb_db, log_pickup_comb_db, joint_disentangle_fixed_pickup, and unit tests; logged two TIER_1_PEON findings at lines 40 and 113.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 40,
+          "summary": "fused_precision_weights silently coerces NaN snr_lin / sigma_color_sq / kappa_c to 0.0 via f64::max(0.0) instead of returning the (0.5, 0.5) neutral fallback",
+          "breaking_input": "Calling fused_precision_weights(f64::NAN, 90.0, 1.0) evaluates f64::NAN.max(0.0) == 0.0 and returns (0.0, 1.0) rather than the documented non-finite fallback (0.5, 0.5)",
+          "suggested_fix": "Guard if !snr_lin.is_finite() || !sigma_color_sq.is_finite() || !kappa_c.is_finite() { return (0.5, 0.5); } at the start of fused_precision_weights, and guard non-finite parameters in log_pluck_comb_db / log_pickup_comb_db."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 113,
+          "summary": "joint_disentangle_fixed_pickup multiplies x_p_grid.len() * n_modes without checked_mul and returns Some with total_loss = 0.0 when all observations or weights are non-finite/zero",
+          "breaking_input": "Calling joint_disentangle_fixed_pickup(&[f64::NAN; 4], &[1.0; 4], 1, 4, 0.01, 0.01, &[0.17], &[0.21], 2.5) skips every cell and returns Some(DisentangleEstimate { total_loss: 0.0, .. }) instead of None",
+          "suggested_fix": "Use x_p_grid.len().checked_mul(n_modes)? for g_table allocation and require at least one positive-weight finite observation per row (or overall) before returning Some."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "deeafd09c206ba7afef244dbecbe7b1c6a9aa40b724473a7fb07440f03d5f357",
+      "block_index": 0,
+      "verified_anchors": [
+        "wrap_phase_pi",
+        "detect_true_quantization_bits"
+      ],
+      "audit_note": "Lines 1..400: Verified LicenseRef-MITNC-1.0 header; audited fft_radix2_eq, wrap_phase_pi, decode_universal_wav_bytes, encode_stereo_24bit_tpdf_wav_bytes, detect_true_quantization_bits, and K-weighting biquads; logged two TIER_1_PEON findings at lines 89 and 335.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 89,
+          "summary": "wrap_phase_pi subtracts/adds TAU in a linear while loop, hanging forever when |rad| >= 2^53 * TAU (where TAU < 1 ULP of rad)",
+          "breaking_input": "Calling wrap_phase_pi(1.0e20) passes rad.is_finite() == true and enters an infinite loop because 1.0e20 - TAU == 1.0e20 in IEEE-754 f64",
+          "suggested_fix": "Compute wrapped phase in O(1) via let w = (rad + PI).rem_euclid(TAU) - PI; (returning 0.0 if !w.is_finite())."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 335,
+          "summary": "detect_true_quantization_bits overflows i64 subtraction on (pair[1] - pair[0]).abs() when large finite samples saturate (v * scale).round() as i64 to i64::MIN / i64::MAX",
+          "breaking_input": "Calling detect_true_quantization_bits(&[-1.0e20, 1.0e20], 24, 1.0) saturates levels to [i64::MIN, i64::MAX] and panics with i64 subtraction overflow at pair[1] - pair[0]",
+          "suggested_fix": "Clamp v to [-2.0, 2.0] before scaling to integer PCM levels and compute gaps via pair[1].abs_diff(pair[0]) (or saturating_sub) and unsigned_abs() in gcd_i64."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "deeafd09c206ba7afef244dbecbe7b1c6a9aa40b724473a7fb07440f03d5f357",
+      "block_index": 1,
+      "verified_anchors": [
+        "measure_active_k_loudness_lufs",
+        "rerecord_to_equal_depth_studio_canvas"
+      ],
+      "audit_note": "Lines 401..800: Audited measure_active_k_loudness_lufs and rerecord_to_equal_depth_studio_canvas stages 1..4 (DC removal, onset detection, K-loudness lift, and forward 4x-COLA STFT); logged two TIER_1_PEON findings at lines 536 and 708.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 536,
+          "summary": "rerecord_to_equal_depth_studio_canvas derives n_frames from wav.ch_data.first() alone, panicking out-of-bounds when subsequent channels in UniversalWav.ch_data are shorter or wav.channels disagrees with ch_data.len()",
+          "breaking_input": "Calling rerecord_to_equal_depth_studio_canvas on a UniversalWav with channels = 2 and ch_data = vec![vec![0.1; 1024], vec![0.1; 256]] panics slicing &ac[256..384] on channel 1 at line 677",
+          "suggested_fix": "Compute ch_count = wav.ch_data.len() and n_frames = wav.ch_data.iter().map(Vec::len).min().unwrap_or(0) at the top of rerecord_to_equal_depth_studio_canvas."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 708,
+          "summary": "rerecord_to_equal_depth_studio_canvas does not validate finite EqualDepthConfig thresholds and leaves raw[b_idx..b_idx + blk] unsanitized during quiet-block DC estimation",
+          "breaking_input": "Calling rerecord_to_equal_depth_studio_canvas with EqualDepthConfig { target_lufs: f64::NAN, ..Default::default() } sets applied_lift_db = NaN and poisons every output channel and receipt metric with NaN",
+          "suggested_fix": "Sanitize non-finite EqualDepthConfig fields to EqualDepthConfig::default() values and skip or sanitize non-finite samples inside the quiet-block DC loop at lines 601..609."
+        }
+      ]
+    }
+  ]
+}

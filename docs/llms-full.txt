@@ -1,15 +1,15 @@
 # SpectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying — Complete Plain-Text Reference
 
 Canonical Repository: https://github.com/trip3980/spectracraft
-License: MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0 — see LICENSE, Section 2 NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS)
+License: Studio/workstation/research crates under MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0 — see LICENSE); open-foundation crates/vc-codec under SPDX-License-Identifier: MIT OR Apache-2.0 (0 MITNC-1.0 dependencies)
 Primary Guides: [User Guide & Studio Reference](HELP.md) · [About SpectraCraft & Scientific Lineage](ABOUT.md)
 
 ## 1. System Architecture & Dual-Track Constitution
 
 SpectraCraft is an independent, 100% pure native Rust desktop audio workstation and causal DSP engine.
-It operates under a dual-track isolation law:
-- Track A (Production Baseline, `crates/sc-core` + `crates/sc-reperform` + `crates/sc-instruments` [204-model `book_priors` + three-stage 972-microphone `studio_pipeline`] + `spectracraft-mono`): Governed by `spectracraft-mono/SOURCE-SHA256.json` (62 tracked baseline artifacts) and `STATE.json`.
-- Track B (Causal Physics & Research Lab, `research/spectracraft-causal-lab`): Zero-dependency, panic-free (`0 .unwrap()`, `0 .expect()`, `0 unsafe`) native Rust implementations of Laws 8–34 (`docs/MATH_SPEC.md`).
+SpectraCraft operates under a dual-track isolation law:
+- Track A (Production Baseline, `crates/vc-codec` + `crates/sc-core` + `crates/sc-qa` + `crates/sc-reperform` + `crates/sc-instruments` [204-model `book_priors` + three-stage 972-microphone `studio_pipeline`] + `spectracraft-mono`): Governed by `spectracraft-mono/SOURCE-SHA256.json` (61 tracked baseline artifacts) and `STATE.json`.
+- Track B (Causal Physics & Research Lab, `research/spectracraft-causal-lab`): Zero-dependency, panic-free (`0 .unwrap()`, `0 .expect()`, `0 unsafe`) native Rust implementations of Laws 8–49 (`docs/MATH_SPEC.md`).
 
 Four Orthogonal Measurement Dimensions:
 1. deterministic_repeatability: Cryptographic bit-exact identity across runs.
@@ -147,17 +147,17 @@ Outputs:
 
 ---
 
-## 7. Laws 31–34: WAV-Free `.scvec v2`, Rosetta v2 & Reference-Free Perceptual Gate
+## 7. Laws 31–49: WAV-Free `.scvec v2`, Rosetta v2, Open-Foundation `vc-codec` & Wave-Image Canvas
 
-- Law 31 (`56,448,000 Hz` Integer Tick Grid & Steffen Splines): Exact studio-rate integer tick clock across `8–384 kHz` paired with Steffen monotone piecewise cubic interpolation and simultaneous-masking greedy spline thinning (`crates/sc-reperform/src/scvec_v2_engine.rs`, mirrored in `research/spectracraft-causal-lab/src/scvec_v2_engine.rs`).
-- Law 32 (Dual-Window `-92 dB` Valley Peeling & Onset Atoms): `23.2 ms` Hann ridge + `46.4 ms` Blackman–Harris `±250 Hz` harmonic-excised valley exposure preventing sidelobe `"ocean surf"` alongside `Corner` micro-transient atoms.
-- Law 33 (Rosetta v2 Multi-Family Dispersion & Cycle-Locked Noise): Four-trait `RosettaAcousticContract` derived across all `204` `CATALOG_204` specimens (dispersion, excitation noise coupling, transient policy, and envelope bounds) dispatching stiff-string Chebyshev vs. 32-frame re-anchored complex-rotor paths with analytical high-Q bore normalization (`rosetta_v2_contract.rs`).
-- Law 34 (Reference-Free `MirrorReceiptV2` & FSST2-$W_2$ Healer): WAV-free `72`-byte self-auditing perceptual receipt catching valley `"ocean surf"` excess and release-tail squeals without a reference WAV, paired with `PerceptualAcousticSanityAuditor` and event-preserving FSST2 + 1-D Wasserstein barycenter healing (`real_recording_acoustic_guard_and_healer.rs`).
+- Laws 31–34 (`56,448,000 Hz` Integer Tick Grid, Rosetta v2 & `MirrorReceiptV2`): Steffen monotone cubic splines, dual-window `-92 dB` valley peeling, `RosettaAcousticContract` across `CATALOG_204`, `PerceptualAcousticSanityAuditor`, and FSST2 + 1-D Wasserstein healing (`scvec_v2_engine.rs`, `rosetta_v2_contract.rs`, `real_recording_acoustic_guard_and_healer.rs`).
+- Laws 35–44 (Open-Foundation `crates/vc-codec`, `RSB1` Swatch Bank & Four-Layer Triangulation): Dual-licensed (`MIT OR Apache-2.0`) `VCS1`/`.vcpack` codec, 5-container carrier, 4-format sampler bridge, `RSB1` 204-instrument swatch bank, and sub-Haas `23.2 ms` four-layer triangulation (`crates/vc-codec`, `rosetta_swatches.rs`, `four_layer_triangulation.rs`).
+- Laws 45–49 (Zero-Copy Wave-Image Mount, Dual-Real Arena, Soft-Track Re-Recorder & Equal-Depth Canvas): `RFC 1951` DEFLATE zero-copy wave-image archive mount (`wave_image_mount.rs`), dual-real arena frame & bounded LRU cache (`wave_image_frame.rs`, `dual_real_arena.rs`), soft-track re-recorder (`Take 1 = Raw / Take 2 = Re-Recorded`, `soft_track_rerecorder.rs`), and quantization-aware equal-depth canvas (`equal_depth_canvas.rs`).
 
 Helper Docs & Zero-Dependency Verifiers:
-- `docs/FLEET_BATON.json` & `scripts/fleet-relay.mjs` (`node scripts/fleet-relay.mjs status`, Four-Rung Peon-to-Kingpin Graduation Referee: `Hydrogen -> Helium -> Neon -> Carbon`)
+- `docs/FLEET_BATON.json`, `docs/patrol_checkpoints/`, & `scripts/fleet-relay.mjs` (`v4.1` `4 GB`-drop-proof checkpoint referee: `Hydrogen -> Helium -> Neon -> Carbon`)
 - `docs/CARBON_WORKSPACE_MAP.md`
 - `docs/HELIUM_SAFE_LANE_PROTOCOL.md`
+- `node scripts/verify-ui-wiring.mjs`
 - `node scripts/verify-source-manifest.mjs`
 - `node scripts/verify-research-docs.mjs`
 - `node scripts/verify-gpui-and-mirror-hygiene.mjs`

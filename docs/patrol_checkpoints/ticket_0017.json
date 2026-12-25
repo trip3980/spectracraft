@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "f697040b16aa2d91",
+  "block_reports": [
+    {
+      "file": "crates/sc-instruments/src/acoustics_physics.rs",
+      "file_sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
+      "block_index": 5,
+      "verified_anchors": [
+        "ModalBodyResonator",
+        "seam08_physics_handles_8k_to_384k_micro_buffers_nan_healing_and_subnormal_free_decay"
+      ],
+      "audit_note": "Lines 2001..2114: Audited Biquad2 and ModalBodyResonator non-finite sample-rate rejections plus seam08 8..384 kHz micro-buffer, NaN/Inf self-healing, and 10,000-sample subnormal-free decay tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/book_priors/catalog_204.rs",
+      "file_sha256": "52372f344b819cad4b001b136134053622eb91193c956c7e0adbc6ed71eac837",
+      "block_index": 0,
+      "verified_anchors": [
+        "CATALOG_204",
+        "unified_catalog_has_204_unique_entries_across_nine_families"
+      ],
+      "audit_note": "Lines 1..400: Audited all 204 compile-time InstrumentBookPrior entries across 9 physical families in CATALOG_204, overtone ratio constants, unique ID checks, and legacy studio bridge solver tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/book_priors/catalog_204.rs",
+      "file_sha256": "52372f344b819cad4b001b136134053622eb91193c956c7e0adbc6ed71eac837",
+      "block_index": 1,
+      "verified_anchors": [
+        "all_204_priors_satisfy_monotonic_frequency_and_decay_invariants",
+        "public_solvers_resist_plus_minus_infinity_nan_zero_and_negative_inputs"
+      ],
+      "audit_note": "Lines 401..632: Audited monotonic frequency and decay invariant tests across all 204 priors, 138-source collision-free legacy studio catalog bridge test, and NaN/Inf/zero solver resilience tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "file_sha256": "4431e7a2b1d2f4b638a660af60f230bcf2beaa0f945eb75a0aed559d3ebc8a0a",
+      "block_index": 0,
+      "verified_anchors": [
+        "solve_screened_biharmonic_1d",
+        "PassiveMonoSympatheticBody"
+      ],
+      "audit_note": "Lines 1..400: Audited DaVinci Intermediate log transfer encode/decode, Hable filmic S-curve, 4th-order solve_screened_biharmonic_1d partial-pivoting solver, sanitize_open_string_tuning_hz, and PassiveMonoSympatheticBody::from_prior_and_tuning.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "43823f72daeaee8e",
+  "block_reports": [
+    {
+      "file": "crates/sc-instruments/src/studio_catalog.rs",
+      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
+      "block_index": 6,
+      "verified_anchors": [
+        "render_capture_6band_len",
+        "acceptance_3d_capture_lab_all_six_checks"
+      ],
+      "audit_note": "Lines 2401..2800: Audited render_capture_6band_len LR4 crossover drainage, sinc16/Lagrange-4 fractional delay taps, subnormal flushing, catalog honesty tests, and 3D capture lab single-variable invariance tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/studio_catalog.rs",
+      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
+      "block_index": 7,
+      "verified_anchors": [
+        "edge_cases_never_panic_or_propagate_nan",
+        "a16_studio_rig_validate_rejects_non_finite_and_out_of_range_aim_angles"
+      ],
+      "audit_note": "Lines 2801..3200: Audited NaN/Inf/zero-dimension edge-case tests, 972-mic reachability and placement-preserving swap tests, extensible source catalog JSON tests, and StudioRig::validate angle rejection tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/studio_catalog.rs",
+      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
+      "block_index": 8,
+      "verified_anchors": [
+        "inf_tail",
+        "clean_plan"
+      ],
+      "audit_note": "Lines 3201..3249: Audited poisoned MicAim healing under follow_source, 0..u32::MAX sample-rate and micro-buffer checks, Infinite/NaN extra_tail_s bounds, and 384 kHz subnormal-free silence decay tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/baseline_repeatability.rs",
+      "file_sha256": "fa9f33116eade5fd4433b1164b4663c4b50ea62faa7ba0308a5a5de4c2f4f8e1",
+      "block_index": 0,
+      "verified_anchors": [
+        "RepeatabilityBackend",
+        "validate_manifest"
+      ],
+      "audit_note": "Lines 1..400: Audited MITNC-1.0 header, BaselineRepeatabilityManifest schema types, RepeatabilityBackend acyclic trait seam, validate_manifest duplicate/status/count integrity checks, load_manifest, and pearson_r.",
+      "findings": []
+    }
+  ]
+}

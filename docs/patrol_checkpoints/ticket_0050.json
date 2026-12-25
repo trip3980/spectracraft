@@ -1,0 +1,110 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "4107d30104925339",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "b5fe48c59ec650ef8fb66da4b144d2d7dc8cd4acea0508e2717d0a13941a85b9",
+      "block_index": 0,
+      "verified_anchors": [
+        "write_pkzip_store",
+        "read_pkzip_store"
+      ],
+      "audit_note": "Lines 1..400: Verified SPDX MIT OR Apache-2.0 header and zero MITNC-1.0 imports; audited CRC-32, write_pkzip_store, read_pkzip_store, DsEngineVocabulary JSON parser, and UnifiedZoneSpec; logged two TIER_1_PEON findings at lines 24 and 168.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 24,
+          "summary": "write_pkzip_store truncates entry count, filename length, payload size, and archive offsets via unchecked u16/u32 casts without overflow validation",
+          "breaking_input": "Calling write_pkzip_store with 65,536 empty entries wraps entries.len() as u16 to 0 in EOCD (or a 65,536-byte entry name wraps name_b.len() as u16 to 0), corrupting the archive so read_pkzip_store fails",
+          "suggested_fix": "Validate entries.len() <= u16::MAX as usize, name_b.len() <= u16::MAX as usize, data.len() <= u32::MAX as usize, and central directory offsets <= u32::MAX as usize (returning Result or clamping/rejecting overflow)."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 168,
+          "summary": "extract_json_string_array and extract_json_string_map split on raw quote and bracket bytes without honoring JSON backslash escapes",
+          "breaking_input": "Calling DsEngineVocabulary::from_mit_json on JSON containing an escaped quote inside a string value (such as \"effect\\\"name\") truncates the parsed token at the backslash-escaped quote and misparses subsequent delimiters",
+          "suggested_fix": "Scan string literals character-by-character while skipping escaped characters after a backslash when locating closing quotes, brackets, and braces."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "b5fe48c59ec650ef8fb66da4b144d2d7dc8cd4acea0508e2717d0a13941a85b9",
+      "block_index": 1,
+      "verified_anchors": [
+        "preflight_and_heal_dspreset_paths",
+        "decode_any_pcm_wav_and_smpl"
+      ],
+      "audit_note": "Lines 401..800: Audited preflight_and_heal_dspreset_paths, emit_dssnapshot_xml, encode_24bit_pcm_wav_with_smpl, decode_any_pcm_wav_and_smpl, parse_note_token, and infer_zone_from_filename_and_wav; logged two TIER_1_PEON findings at lines 509 and 754.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 509,
+          "summary": "preflight_and_heal_dspreset_paths matches unanchored path=/file= attribute substrings and emit_dssnapshot_xml interpolates raw XML attribute strings without escaping",
+          "breaking_input": "Calling preflight_and_heal_dspreset_paths on XML containing profile=\"v1.0\" falsely matches the suffix file=\"v1.0\" and fails with Err(MissingReferencedAsset(\"v1.0\")), while emit_dssnapshot_xml with snapshot_name containing quotes produces malformed XML",
+          "suggested_fix": "Require a preceding ASCII whitespace byte before attr=\" in preflight_and_heal_dspreset_paths and XML-escape &, <, >, \", and ' in emit_dssnapshot_xml."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 754,
+          "summary": "parse_note_token overflows i32 on oct * 12 for large octave suffixes and decode_any_pcm_wav_and_smpl leaves non-finite 32-bit float WAV samples unsanitized",
+          "breaking_input": "Calling infer_zone_from_filename_and_wav on a filename token \"Piano_C200000000.wav\" parses oct = 200_000_000_i32 and panics with integer multiplication overflow on oct * 12 (and IEEE float WAV NaN samples pass into samples_mono)",
+          "suggested_fix": "Use checked arithmetic (oct.checked_add(off).and_then(|v| v.checked_mul(12))) in parse_note_token and sanitize non-finite f32 WAV samples to 0.0 in decode_any_pcm_wav_and_smpl."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "b5fe48c59ec650ef8fb66da4b144d2d7dc8cd4acea0508e2717d0a13941a85b9",
+      "block_index": 2,
+      "verified_anchors": [
+        "import_and_validate_dspreset",
+        "import_clean_room_sfz"
+      ],
+      "audit_note": "Lines 801..1200: Audited xml_attr, export_dspreset_and_dslibrary, import_and_validate_dspreset, export_clean_room_sfz, and import_clean_room_sfz; logged two TIER_1_PEON findings at lines 840 and 1097.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 840,
+          "summary": "xml_attr matches unanchored attribute suffixes without delimiter checks and import_and_validate_dspreset accepts non-finite f32 parameters",
+          "breaking_input": "Calling import_and_validate_dspreset on <sample expansion=\"0.8\" path=\"Samples/a.wav\" rootNote=\"60\"/> matches pan inside expansion=\"0.8\" via xml_attr(stag, \"pan\"), and tuning=\"NaN\" stores f32::NAN in zone.tune_cents",
+          "suggested_fix": "Require an ASCII whitespace boundary before key= in xml_attr and filter parsed f32 values with .is_finite() before assigning tuning, volume, pan, attack, and release."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1097,
+          "summary": "import_clean_room_sfz confuses an active default-valued <group> with an absent <group>, reverting <region> inheritance to <global>, and splits sample= paths on whitespace",
+          "breaking_input": "Importing an SFZ with <global> volume=-6, followed by <group> volume=0 (matching UnifiedZoneSpec::default()) and <region> sample=my piano.wav, drops the group override back to volume=-6 and truncates sample_rel_path to \"my\"",
+          "suggested_fix": "Track an explicit has_active_group boolean in import_clean_room_sfz and parse opcode=value spans up to the next opcode= token so sample= paths containing spaces stay intact."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "b5fe48c59ec650ef8fb66da4b144d2d7dc8cd4acea0508e2717d0a13941a85b9",
+      "block_index": 3,
+      "verified_anchors": [
+        "import_clean_room_sf2_sfbk",
+        "import_clean_room_exs24"
+      ],
+      "audit_note": "Lines 1201..1600: Audited import_clean_room_sf2_sfbk, import_clean_room_exs24, import_clean_room_kontakt_unlocked_meta, and dispatch_clean_room_sampler_import; logged two TIER_1_PEON findings at lines 1311 and 1409.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1311,
+          "summary": "import_clean_room_sf2_sfbk copies SoundFont 2.01 shdr byOriginalPitch (255 = unpitched or > 127) directly into root_midi without clamping to 0..=127",
+          "breaking_input": "Calling import_clean_room_sf2_sfbk on an SF2 percussion sample whose shdr.byOriginalPitch is 255 (the SF2.01 spec sentinel for unpitched percussion) without generator 58 emits UnifiedZoneSpec.root_midi = 255 outside valid MIDI 0..=127",
+          "suggested_fix": "Map sh.orig_pitch > 127 (including SF2 unpitched sentinel 255) to 60 in import_clean_room_sf2_sfbk, and clamp overridingRootKey generator 58 to 0..=127."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1409,
+          "summary": "import_clean_room_exs24 masks 32-bit chunk type IDs with & 0x0F (aliasing unrelated chunk IDs onto zones/samples) and dispatch_clean_room_sampler_import drops EXS sample_start/sample_end/one_shot",
+          "breaking_input": "Passing an EXS24 buffer containing an unknown chunk with id = 0x0000_0011 (17 & 0x0F == 1) causes import_clean_room_exs24 to misparse that chunk as an Exs24ZoneMeta record, while dispatch_clean_room_sampler_import discards ez.one_shot = true",
+          "suggested_fix": "Match full masked EXS24 chunk type bytes (such as id & 0x00FF_FFFF == 1 or 3) instead of & 0x0F and propagate ez.one_shot into LoopMode::OneShot in dispatch_clean_room_sampler_import."
+        }
+      ]
+    }
+  ]
+}

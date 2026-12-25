@@ -1,0 +1,88 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "658901204d6b5b9d",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/string_state.rs",
+      "file_sha256": "32edb45f183ba324571f64a49416776e365355df4d6a6ec3d9151837f4834591",
+      "block_index": 0,
+      "verified_anchors": [
+        "per_sample_losses",
+        "default_string_mode_params"
+      ],
+      "audit_note": "Lines 1..400: Audited stiff_string_ratio, StringModeParams, per_sample_losses, StringState::repick/tick_cached/tick/decay_only, default_string_mode_params, BandpassBiquad, BodyResonator, and Mode; logged two TIER_1_PEON findings at lines 129 and 333.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 129,
+          "summary": "StringState::tick_cached and decay_only latch self.phase to NaN permanently when f_hz is a huge finite float that overflows TAU * safe_f_hz to Infinity",
+          "breaking_input": "Calling state.tick_cached(1.0e308, 48_000.0, &losses, &pickups) computes (TAU * 1.0e308 / 48_000.0).rem_euclid(TAU) = NaN, permanently latching state.phase to NaN for all subsequent samples",
+          "suggested_fix": "Clamp safe_f_hz to [0.0, sr * 0.5] and reset non-finite self.phase to 0.0 before advancing phase in tick_cached and decay_only."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 333,
+          "summary": "BodyResonator::process_sample multiplies dry_mix by unsanitized dry (and unguarded config mixes), leaking NaN/Infinity despite BandpassBiquad input sanitization",
+          "breaking_input": "BodyResonator::new(48_000.0, BodyResonanceConfig::default()).process_sample(f64::NAN) returns NaN because self.config.dry_mix * dry bypasses BandpassBiquad::process sanitization",
+          "suggested_fix": "Sanitize dry (and dry_mix, air_mix, top_mix) to 0.0 when non-finite inside BodyResonator::process_sample."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/string_state.rs",
+      "file_sha256": "32edb45f183ba324571f64a49416776e365355df4d6a6ec3d9151837f4834591",
+      "block_index": 1,
+      "verified_anchors": [
+        "string_state_pure_bend_preserves_continuity_and_additive_repick_adds_energy_without_reset",
+        "tick_cached_matches_direct_harmonic_trig_within_machine_precision"
+      ],
+      "audit_note": "Lines 401..608: Audited string_state unit test suite covering pure bend continuity, additive re-pick energy, harmonic angle recurrence precision, body resonator bands, inharmonicity dispersion, and non-finite rate guards; no additional production defects beyond block 0.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/vector_bezier.rs",
+      "file_sha256": "9a8b08813a772f5663cca7c834838fb853ecd3332d4eed3f7e9f8f371c1bfb9e",
+      "block_index": 0,
+      "verified_anchors": [
+        "from_keyframes",
+        "to_custom_ease"
+      ],
+      "audit_note": "Lines 1..400: Audited BezierAnchor2D, MonotoneBezierCurve::from_keyframes, from_fit_cubics, validate, eval_at, to_craft_cubic_segments, gpui_cubic_segments, and to_custom_ease; logged TIER_1_PEON at line 110.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 110,
+          "summary": "MonotoneBezierCurve::from_keyframes overflows secant delta to Infinity on extreme finite keyframe values, emitting Some(curve) with NaN Bezier handles",
+          "breaking_input": "MonotoneBezierCurve::from_keyframes(&[(0.0, -1.0e308), (0.5, 0.0), (1.0, 1.0e308)]) overflows delta to Infinity and endpoint_slope to NaN, returning Some(curve) whose handles are NaN and whose eval_at(0.25) is NaN",
+          "suggested_fix": "Return None (or zero out non-finite slopes) when any secant delta or computed tangent handle coordinate is non-finite, and verify fitted.validate().is_ok() before returning Some."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/vector_bezier.rs",
+      "file_sha256": "9a8b08813a772f5663cca7c834838fb853ecd3332d4eed3f7e9f8f371c1bfb9e",
+      "block_index": 1,
+      "verified_anchors": [
+        "solve_monotonic_cubic_u_for_x",
+        "decompose_note_pitch_spine"
+      ],
+      "audit_note": "Lines 401..800: Audited eval_cubic_bernstein, solve_monotonic_cubic_u_for_x, endpoint_slope, PitchSpineDecomposition, decompose_note_pitch_spine, and NoteVectorBezierPatch; logged two TIER_1_PEON findings at lines 509 and 762.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 509,
+          "summary": "PitchSpineDecomposition::eval_pitch_hz and eval_time_elastic_pitch_hz overflow 2^(v_scale * res_cents / 1200) to Infinity on unclamped deserialized micro_residual_cents",
+          "breaking_input": "Deserializing PitchSpineDecomposition with micro_residual_cents = vec![1.5e6, 1.5e6] and calling eval_pitch_hz(0.1, 1.0) evaluates 2.0_f64.powf(1250.0) = f64::INFINITY",
+          "suggested_fix": "Clamp res_cents to a musically bounded range (such as [-4800.0, 4800.0] cents) before computing 2.0_f64.powf((v_scale * res_cents) / 1200.0)."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 762,
+          "summary": "NoteVectorBezierPatch::validate fails to bound vertical pitch-spine control handles (handle_in[1] / handle_out[1]) within [20 Hz, Nyquist], and is_empty treats negative tail_heal_extension_s as empty",
+          "breaking_input": "A NoteVectorBezierPatch whose pitch_spine_hz anchors have value = 440.0 and handle_out[1] = 1.0e9 passes validate(false, 24_000.0) while spine.eval_at(0.5) evaluates above 3.7e8 Hz (and tail_heal_extension_s = Some(-1.0) makes is_empty() return true)",
+          "suggested_fix": "Require handle_in[1] and handle_out[1] on pitch_spine_hz to lie within [20.0, max_nyquist_hz.min(20_000.0)], and require e.is_finite() && e >= 0.0 && e <= 1.0e-6 in is_empty()."
+        }
+      ]
+    }
+  ]
+}

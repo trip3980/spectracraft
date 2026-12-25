@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "78de812b04eed31e",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 11,
+      "verified_anchors": [
+        "step_wave_spec_blend",
+        "TileViewportRequest"
+      ],
+      "audit_note": "Lines 4401..4800: Audited render_import_and_cursor_strip blend/colormap/resolution/overlay buttons, Drop teardown on SpectraCraftGpuiApp, and Render::render tile/overview/split-comparison/Bezier-overlay preparation; verified UI-thread non-blocking LRU cache reads.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 12,
+      "verified_anchors": [
+        "toggle_loudness_matched_bypass",
+        "render_zero_copy_toolbar_pill"
+      ],
+      "audit_note": "Lines 4801..5200: Audited header toolbar controls, take selectors, transport/zoom buttons, loudness-matched bypass toggle, render_zero_copy_toolbar_pill, workstation modal triggers, and left_navigator primary_stage_cta state gating.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 13,
+      "verified_anchors": [
+        "render_center_two_take_ab_strip",
+        "gpui_view_handles_stage_toggles_undo_redo_and_display_isolation"
+      ],
+      "audit_note": "Lines 5201..5600: Audited pipeline lineage card, render_left_zero_handle_library_card, render_center_two_take_ab_strip, audio_canvas_element pointer wiring, root GPUI keyboard actions, modal overlays, and stage/undo GPUI unit test.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 14,
+      "verified_anchors": [
+        "f09_f18_f20_stale_preset_rejected_scene_controls_and_producing_source_signature",
+        "gpui_full_standalone_journey_import_generate_edit_undo_export_save_close_reopen_play"
+      ],
+      "audit_note": "Lines 5601..6000: Audited GPUI end-to-end tests covering blind PDF report export, DAW state round-trip, F09 stale preset epoch/seq rejection, F18 3D scene digest invariance, F20 producing source signature, and full save/reopen journey.",
+      "findings": []
+    }
+  ]
+}

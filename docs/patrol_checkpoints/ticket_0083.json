@@ -1,0 +1,123 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "388c25342d25ab31",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "file_sha256": "1e07ec357700641874e94dc9b347fcbe6f21e221da784500eb7211d11f7bb2e2",
+      "block_index": 0,
+      "verified_anchors": [
+        "Room",
+        "Material",
+        "Setup",
+        "render_length",
+        "load_wav_for_capture"
+      ],
+      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/capture.rs covering Room/Material/Mic enums, Setup geometry clamping, 6th-order image-source path tracing, FFT convolution in render_length, and load_wav_for_capture.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "spectracraft-mono/src/capture.rs is missing the required LicenseRef-MITNC-1.0 SPDX license identifier header on line 1.",
+          "breaking_input": "Running an SPDX header audit over spectracraft-mono/src/*.rs fails on capture.rs line 1 because the file starts directly with a module doc comment.",
+          "suggested_fix": "Add // SPDX-License-Identifier: LicenseRef-MITNC-1.0 as line 1 of spectracraft-mono/src/capture.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 311,
+          "summary": "render_length does not guard rate == 0, collapsing every reflected tap onto sample index 0 instead of returning early or rejecting zero sample rate.",
+          "breaking_input": "Calling capture::render(&[1.0, 0.0, 0.0, 0.0], 0, Setup::default()) evaluates f = delay * 0.0 = 0.0 for all room taps and sums every reflection gain onto b[0].re, corrupting sample 0 amplitude.",
+          "suggested_fix": "Guard if input.is_empty() || rate == 0 || s.room == Room::Direct at the start of render_length."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 379,
+          "summary": "load_wav_for_capture accepts truncated stereo WAV streams with an odd total sample count and computes invalid L/R statistics if channels > 2.",
+          "breaking_input": "A truncated 2-channel WAV containing 3 samples pushes 2 Left samples and 1 Right sample without error (l.len() == 2, pair_count == 1), silently accepting an incomplete final stereo frame.",
+          "suggested_fix": "Restrict channels to 1..=2 explicitly (or fold multichannel frames via chunks_exact) and reject streams whose total sample count is not an exact multiple of channels."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "file_sha256": "1e07ec357700641874e94dc9b347fcbe6f21e221da784500eb7211d11f7bb2e2",
+      "block_index": 1,
+      "verified_anchors": [
+        "DryReviewStatus",
+        "ExportVariant",
+        "Biquad",
+        "enforce_editing_headroom",
+        "load_wav_for_studio",
+        "plan_to_prediction"
+      ],
+      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/capture.rs covering DryReviewStatus, ExportVariant selection parsing, Biquad filter design/processing, enforce_editing_headroom, load_wav_for_studio, and StudioPrediction mapping.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 653,
+          "summary": "Biquad::process does not sanitize non-finite input samples, allowing a single NaN to latch into state registers z1 and z2 forever.",
+          "breaking_input": "Feeding [f32::NAN, 0.25, -0.25] into apply_biquad_chain sets self.z1 = NaN and self.z2 = NaN (because NaN.abs() < 1e-30 is false), poisoning every subsequent output sample.",
+          "suggested_fix": "Guard let x = if x.is_finite() { x } else { 0.0 }; in Biquad::process and reset z1/z2 to 0.0 if !z1.is_finite() || !z2.is_finite()."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 729,
+          "summary": "load_wav_for_studio silently discards the Right channel of stereo WAV files and accepts truncated odd-sample stereo streams.",
+          "breaking_input": "Loading a stereo WAV with a guitar track panned hard-right (L = 0.0, R = 0.6) via load_wav_for_studio returns an all-zero mono timeline vector l while reporting channels = 2.",
+          "suggested_fix": "Verify complete channel frames (total_samples % channels == 0) and either downmix stereo frames cleanly or document/expose channel selection explicitly for hard-panned stereo sources."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "file_sha256": "1e07ec357700641874e94dc9b347fcbe6f21e221da784500eb7211d11f7bb2e2",
+      "block_index": 2,
+      "verified_anchors": [
+        "predict_studio_rig",
+        "apply_mic_profile",
+        "build_closed_room_fdn",
+        "apply_stage3_mic_response",
+        "render_studio_rig_with_timing_and_status"
+      ],
+      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/capture.rs covering predict_studio_rig, apply_mic_profile, LateRoomFdn construction, Stage 3 proximity/FIR/preamp processing, and mono render_studio_rig_with_timing_and_status.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1101,
+          "summary": "render_studio_rig_with_timing_and_status checks trailing tail completion over a fixed 64-sample window (< 0.7 ms at 96 kHz), missing zero-crossing low-frequency room/proximity energy.",
+          "breaking_input": "At 96 kHz, a capped 25 Hz room-tail oscillation at -74 dBFS (2.0e-4 amplitude, 22 dB above TAIL_FLOOR_LIN) whose buffer ends near a zero-crossing has max |sample| = 1.05e-5 < TAIL_FLOOR_LIN across the final 64 samples, falsely setting tail_complete = true and tail_capped = false.",
+          "suggested_fix": "Scale the trailing peak inspection window with sample rate to cover at least one half-cycle of 20 Hz (for example ((0.025 * fs).ceil() as usize).max(64)) and account for Stage 3 preamp/proximity gain on fdn_residual_peak."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "file_sha256": "1e07ec357700641874e94dc9b347fcbe6f21e221da784500eb7211d11f7bb2e2",
+      "block_index": 3,
+      "verified_anchors": [
+        "render_studio_rig_stereo_with_timing",
+        "render_studio_rig_with_tail",
+        "render_natural_amp_mic",
+        "render_digital_direct",
+        "render_analog_circuit"
+      ],
+      "audit_note": "Audited lines 1201..1600 of spectracraft-mono/src/capture.rs covering stereo studio-rig rendering with Householder FDN tail status, Natural SM7 room setup, Digital direct voicing, and 2x-oversampled Analog triode circuit rendering.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1274,
+          "summary": "render_studio_rig_stereo_with_timing_and_status uses the same unscaled 64-sample trailing window for stereo tail-completeness detection.",
+          "breaking_input": "Rendering a 96 kHz or 192 kHz stereo hall take whose 10-second cap lands near a 25 Hz zero-crossing yields trailing_window_peak < TAIL_FLOOR_LIN across 64 samples and misreports tail_complete = true.",
+          "suggested_fix": "Use a sample-rate-scaled window covering >= 25 ms (((0.025 * fs).ceil() as usize).max(64)) on both left and right channels when evaluating trailing_peak."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1525,
+          "summary": "render_analog_circuit calibrates nonlinear triode drive from whole-buffer pre_rms including silent regions, making harmonic saturation depend on trailing silence length.",
+          "breaking_input": "Passing a 1-second 0.25-RMS guitar phrase vs the identical 1-second phrase followed by 9 seconds of 0.0 silence changes pre_rms by 3.16x and alters triode drive from ~1.2 to ~3.5, changing the rendered waveform of the first second.",
+          "suggested_fix": "Compute active-frame RMS over frames exceeding an energy gate (such as -50 dBFS) so leading or trailing silence padding never alters nonlinear circuit drive on active notes."
+        }
+      ]
+    }
+  ]
+}

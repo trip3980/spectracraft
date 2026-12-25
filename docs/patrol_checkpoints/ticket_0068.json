@@ -1,0 +1,93 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "75a15bd321e767b1",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/study9.rs",
+      "file_sha256": "9114c311b0c2e509f81fcdc7dc2434fb15d86b6c681ce8cb9aab302e78a00e24",
+      "block_index": 0,
+      "verified_anchors": [
+        "ExcitationFamily",
+        "TensionSagModel",
+        "accumulate_dispersive_carrier_phase",
+        "phase_locking_value",
+        "DispersionLaw"
+      ],
+      "audit_note": "Audited lines 1..400 covering Study 9 Laws 20-22 constants, ExcitationFamily, TensionSagModel, accumulate_dispersive_carrier_phase, chorus_suppression_gate, upper_harmonic_confidence_gate, phase_locking_value, extract_organic_breathing_ratio, chamber_bloom_envelope, classify_excitation_family, and DispersionLaw.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 208,
+          "summary": "phase_locking_value averages raw (re, im) without unit normalization (inflating non-unit cross-spectra to PLV = 1.0 or overflowing mean_re^2 to 0.0), TensionSagModel::instantaneous_f0 produces (+Infinity) * 0.0 = NaN on unclamped sag_cents, accumulate_dispersive_carrier_phase locks into NaN on step overflow, and DispersionLaw::psi_for_harmonic overflows on huge finite b_stiff_nominal",
+          "breaking_input": "phase_locking_value(&[10.0, -8.0], &[0.0, 6.0]) or TensionSagModel::new(2_000_000.0, 0.060, 110.0).instantaneous_f0(100.0) or DispersionLaw::StiffString { b_stiff_nominal: f64::MAX }.psi_for_harmonic(4)",
+          "suggested_fix": "Normalize each finite non-zero (re, im) pair by re.hypot(im) inside phase_locking_value, clamp sag_cents to [0.0, 1200.0] (and guard tau_sag_s > 0.0) in TensionSagModel::instantaneous_f0, clamp f0 and fs step products in accumulate_dispersive_carrier_phase, and clamp b_stiff_nominal <= 1.0 in DispersionLaw::psi_for_harmonic."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/study9.rs",
+      "file_sha256": "9114c311b0c2e509f81fcdc7dc2434fb15d86b6c681ce8cb9aab302e78a00e24",
+      "block_index": 1,
+      "verified_anchors": [
+        "MULTI_INSTRUMENT_PRIORS",
+        "prior_for_family",
+        "InstrumentFamilyId",
+        "InstrumentPhysicalPrior",
+        "test_tension_sag_model_dynamics"
+      ],
+      "audit_note": "Audited lines 401..659 covering InstrumentPhysicalPrior fields, MULTI_INSTRUMENT_PRIORS static calibration table across Strings/Winds/Brass/Keys/Vocals, prior_for_family const lookup, and Study 9 Laws 20-22 unit tests; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/vector_engine.rs",
+      "file_sha256": "936f6f4d099f49c95f2ddf32d7d5208ea6cb557b4828a6e8af0c3c4de521e404",
+      "block_index": 0,
+      "verified_anchors": [
+        "NotchFilter",
+        "ButterworthHp4",
+        "detect_mains_grid_hz",
+        "BaseCleanHealMask",
+        "from_auto_grid"
+      ],
+      "audit_note": "Audited lines 1..400 covering Law 24.1 mains comb constants, NotchFilter, ButterworthHp4 zero-phase high-pass, detect_mains_grid_hz, and BaseCleanHealMask::new/from_auto_grid.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 361,
+          "summary": "BaseCleanHealMask::new fails to sanitize non-finite or ultrasonic f0_min (disabling note-collision protection on f0_min = +Infinity or wiping audible audio via hp_cutoff), only checks note harmonics m = 1..=6 (notching bass fundamentals' m = 7..10 harmonics inside 50..420 Hz), and NotchFilter::new allows q = +Infinity unit-circle poles",
+          "breaking_input": "BaseCleanHealMask::new(60.0, f64::INFINITY, 48_000.0) or BaseCleanHealMask::new(60.0, 41.2034, 48_000.0) (m = 7 harmonic at 288.4 Hz notched by 300 Hz mains comb) or NotchFilter::new(60.0, f64::INFINITY, 48_000.0)",
+          "suggested_fix": "Clamp q in NotchFilter::new to a finite range [0.1, 200.0], clamp f0_min in BaseCleanHealMask::new to finite [20.0, 4_000.0] (and cap hp_cutoff <= 400.0 Hz), and check musical harmonics up to ((N_MAINS_HARMONICS as f64 * grid) / safe_f0).ceil() as usize."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/vector_engine.rs",
+      "file_sha256": "936f6f4d099f49c95f2ddf32d7d5208ea6cb557b4828a6e8af0c3c4de521e404",
+      "block_index": 1,
+      "verified_anchors": [
+        "zero_phase_lp1",
+        "VectorSonorityLayer",
+        "process_v_mid",
+        "KendallGerzonEarlyAir",
+        "encode_stereo_loudness_matched"
+      ],
+      "audit_note": "Audited lines 401..800 covering BaseCleanHealMask::process_clean, zero_phase_lp1/zero_phase_hp1, VectorSonorityLayer::with_bark_corridor/process_v_mid, and KendallGerzonEarlyAir::new/process_side/encode_stereo/encode_stereo_loudness_matched.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 458,
+          "summary": "zero_phase_lp1 and VectorSonorityLayer::lp1_coeff panic inside cutoff_hz.clamp(10.0, fs * 0.45) when 0.0 < fs < 22.23, while VectorSonorityLayer::process_v_mid locks rolling energy sums into NaN on large finite inputs or NaN corridor_gain",
+          "breaking_input": "VectorSonorityLayer::new(16.0).process_v_mid(&[0.25; 64]) (panics with min > max in f64::clamp) or VectorSonorityLayer::new(48_000.0).process_v_mid(&[1.0e160; 2048])",
+          "suggested_fix": "Clamp fs >= 100.0 (or compute upper = (fs * 0.45).max(10.0) and sanitize non-finite cutoff_hz) in zero_phase_lp1 and lp1_coeff, sanitize non-finite corridor_gain/weights, and clamp clean_in sample magnitudes or recompute periodic window sums so sum_12/sum_96 cannot become Inf - Inf = NaN."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 650,
+          "summary": "KendallGerzonEarlyAir::new lacks an upper sample_rate clamp (allocating multi-GB delay buffers on huge sample_rate), and process_side / encode_stereo / encode_stereo_loudness_matched propagate non-finite g_stereo, g_vec, and raw PCM samples",
+          "breaking_input": "KendallGerzonEarlyAir::new(1.0e12, 0.2) (attempts ~210 GB tap_buffer allocation) or air.encode_stereo_loudness_matched(&[f64::NAN; 128], &[0.1; 128], &[0.1; 128], &[0.05; 128], f64::NAN, 64)",
+          "suggested_fix": "Clamp safe_fs in KendallGerzonEarlyAir::new to [8_000.0, 384_000.0], sanitize g_stereo and g_vec to finite bounds, and sanitize non-finite samples in encode_stereo and encode_stereo_loudness_matched."
+        }
+      ]
+    }
+  ]
+}

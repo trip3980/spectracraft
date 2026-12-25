@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "06e778a84d7d30fc",
+  "block_reports": [
+    {
+      "file": "crates/sc-instruments/src/book_priors/rosetta_v2_contract.rs",
+      "file_sha256": "9cfacc9833225c94da2ca19b5199fd12e05c39fb8a6d8e414488eda857092646",
+      "block_index": 0,
+      "verified_anchors": [
+        "supports_integer_chebyshev_recurrence",
+        "RosettaAcousticContract"
+      ],
+      "audit_note": "Lines 1..400: Audited MITNC-1.0 header, PhysicalDispersionLaw::supports_integer_chebyshev_recurrence, ExcitationRegime, NoiseCouplingLaw, RosettaAcousticContract, RosettaPriorView::acoustic_contract across all 9 families, and partial_frequency_ratios.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/book_priors/rosetta_v2_contract.rs",
+      "file_sha256": "9cfacc9833225c94da2ca19b5199fd12e05c39fb8a6d8e414488eda857092646",
+      "block_index": 1,
+      "verified_anchors": [
+        "ZeroSustainTurbulence",
+        "rosetta_branches_chebyshev_for_flute_and_fletcher_rotors_for_steinway"
+      ],
+      "audit_note": "Lines 401..491: Audited dispersive/inharmonic specimen contract assertions, Hammond B3 ZeroSustainTurbulence check, bowed string HelmholtzCornerStickSlip check, and flute Chebyshev vs Steinway Fletcher rotor branching test.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/book_priors/solvers.rs",
+      "file_sha256": "7ea3315179c2a3c41ac9560f430ffe2a8e2c9dd72a8f4277f85b59455afae4cc",
+      "block_index": 0,
+      "verified_anchors": [
+        "PianoScaleParameters",
+        "predicted_inharmonicity_b"
+      ],
+      "audit_note": "Lines 1..400: Audited 19 PianoModelPreset scale parameter definitions, two-asymptote Rigaud-Fletcher predicted_inharmonicity_b, Bluethner Aliquot string counts, Railsback stretch baseline, and first 4 UIowa Steinway B anchors.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/book_priors/solvers.rs",
+      "file_sha256": "7ea3315179c2a3c41ac9560f430ffe2a8e2c9dd72a8f4277f85b59455afae4cc",
+      "block_index": 1,
+      "verified_anchors": [
+        "estimate_book_guided_piano_f0_and_b",
+        "render_piano_dry_strings"
+      ],
+      "audit_note": "Lines 401..800: Audited remaining UIowa Steinway B anchors, flattop_window_weight, estimate_book_guided_piano_f0_and_b weighted least-squares solver, lookup_piano_note_for_model, render_piano_dry_strings NaN-guarded synthesis, and VocalBookBounds.",
+      "findings": []
+    }
+  ]
+}

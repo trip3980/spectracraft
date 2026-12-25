@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d06376589afa4fb5",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 7,
+      "verified_anchors": [
+        "delete_selected_reconstruct_preset",
+        "inspect_cursor_at_time_and_y_frac"
+      ],
+      "audit_note": "Lines 2801..3200: Audited delete_selected_reconstruct_preset, trigger_candidate_preview, apply_candidate_preview_action, snap_selected_note_to_nearest_midi, step_selected_note_target_hz, build_selected_chord_patches, audition_selected_note_on, and inspect_cursor_at_time_and_y_frac; verified finite pitch guards and zero unwrap calls.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 8,
+      "verified_anchors": [
+        "handle_canvas_mouse_down",
+        "finish_active_pointer_gestures"
+      ],
+      "audit_note": "Lines 3201..3600: Audited handle_canvas_mouse_down, handle_canvas_mouse_move, finish_active_pointer_gestures, handle_canvas_mouse_up, and header_btn; verified overview seek bounds, vector pin hit-testing, Bezier handle/knot 12-TET semitone snap, and marquee_hz 40..16000 Hz clamping.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 9,
+      "verified_anchors": [
+        "primary_cta_btn",
+        "render_cascading_menu_bar"
+      ],
+      "audit_note": "Lines 3601..4000: Audited primary_cta_btn, menu_item_btn, and render_cascading_menu_bar across File, Edit, View, and Reconstruct menus; verified live handlers for zero-copy external folder and .dslibrary mounts, batch queue, preferences, and Law 36 flatten/unflatten vector layers.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 10,
+      "verified_anchors": [
+        "audition_selected_region",
+        "render_import_and_cursor_strip"
+      ],
+      "audit_note": "Lines 4001..4400: Audited NoteChord, Region, Capture, Export, and Help menu arms plus render_import_and_cursor_strip; verified 5-container dual-codec export, locked 2-take A/B WAV export, keyboard shortcut reference, and Nyquist/MIDI cursor formatting.",
+      "findings": []
+    }
+  ]
+}

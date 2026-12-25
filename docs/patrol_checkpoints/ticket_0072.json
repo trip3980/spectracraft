@@ -1,0 +1,59 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "c57014757c6aa3cf",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs",
+      "file_sha256": "815738d2489438b4c42bbae007a81b9d9180718a3d59fe5e0cc54aef811a7378",
+      "block_index": 3,
+      "verified_anchors": [
+        "tier5_frontier_pipeline_laws6_14_soak",
+        "tier5_study7_8_9_laws11_21_soak",
+        "ar3_prediction_residual",
+        "heterodyned_time_domain_inpaint"
+      ],
+      "audit_note": "Audited lines 1201..1566 of research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs covering auditor single-harmonic notch and NaN-poison checks, Tier-5 frontier/pipeline Laws 6..14 AR(3) phasor, Rayleigh NR spread, heterodyned time-domain inpainting, and study7..study9 Laws 11..21 boundary soak tests; verified clean deterministic assertions.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
+      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
+      "block_index": 0,
+      "verified_anchors": [
+        "STUDIO_RATES_FULL",
+        "XorShift64",
+        "pick_nominal_f0_hz",
+        "synthesize_physical_probe",
+        "run_family_multirate_stress"
+      ],
+      "audit_note": "Audited lines 1..400 of research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs covering LicenseRef-MITNC-1.0 SPDX header, deterministic XorShift64 and FNV-1a specimen seeding, physical waveform synthesis across excitation and noise-coupling laws, SCV2 binary roundtrip verification, and multirate outgest mirror auditing.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
+      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
+      "block_index": 1,
+      "verified_anchors": [
+        "unit01_tick_grid_and_scaffolding_smoke",
+        "FAMILY_1_PRIORS",
+        "unit02_family1_pianos_multirate_stress",
+        "FAMILY_2_PRIORS"
+      ],
+      "audit_note": "Audited lines 401..800 of research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs covering Unit 01 56,448,000-tick grid exact divisibility smoke test across all 12 studio sample rates, Unit 02 Family 1 GrandAndUprightPianos 18-specimen stress test including Boesendorfer 290 C0 (16.35 Hz), and the opening specimens of Family 2.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
+      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
+      "block_index": 2,
+      "verified_anchors": [
+        "unit03_family2_keys_multirate_stress",
+        "FAMILY_3_PRIORS",
+        "unit04_family3_bowed_multirate_stress",
+        "FAMILY_4_PRIORS"
+      ],
+      "audit_note": "Audited lines 801..1200 of research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs covering Unit 03 Family 2 ElectromechanicalAndPipeKeys (20 specimens), Unit 04 Family 3 BowedStrings (22 specimens with HelmholtzCornerStickSlip verification), and the opening classical/dreadnought specimens of Family 4.",
+      "findings": []
+    }
+  ]
+}

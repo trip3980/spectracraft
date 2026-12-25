@@ -1,0 +1,96 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "97abc34ece302668",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/update_manager.rs",
+      "file_sha256": "bff30690a13f162daa3f0b3cd564790ef5954909c3c4649635b8b123b22d03b4",
+      "block_index": 4,
+      "verified_anchors": [
+        "let dir = temp_dir(\"r14_staged_assets\");",
+        "fn stage1_workspace_dep_parser_resolves_workspace_inherited_versions_and_skips_git() {",
+        "fn stage1_staged_workspace_stages_gpui_member_and_patches_root_workspace_pins() {",
+        "let target = StagedTarget::from_raw(\"v0.2.0\").unwrap();"
+      ],
+      "audit_note": "Audited tail lines 1601..1744 of update_manager.rs covering staged asset copying, workspace dependency inheritance resolution, and GPUI workspace member staging unit tests; all assertions use isolated temp directories and clean up deterministically.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/visualization.rs",
+      "file_sha256": "95720ae207523d93d3cfb599775236c32717c491ea8b0e6232926cabe2bb7682",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn measure_peaks_bins(wave: &[f32], max_bins: usize) -> Peaks {",
+        "pub fn spectrum_color_rgb_mapped(",
+        "pub fn measure_cursor_at(",
+        "pub fn measure_range(wave: &[f32], rate: u32, display_max_hz: f32) -> Self {"
+      ],
+      "audit_note": "Audited lines 1..400 of visualization.rs covering waveform peak envelope downsampling, perceptual color ramps, Mel/Log scale mapping, cursor measurements, and Spectrum::measure_range; logged missing SPDX header, zero-anchored peak fold bias, and unsanitized non-finite inputs in Spectrum::measure_range.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "spectracraft-mono/src/visualization.rs is missing the required LicenseRef-MITNC-1.0 SPDX license identifier header on line 1.",
+          "breaking_input": "head -n 1 spectracraft-mono/src/visualization.rs",
+          "suggested_fix": "Prepend '// SPDX-License-Identifier: LicenseRef-MITNC-1.0' on line 1 of spectracraft-mono/src/visualization.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 36,
+          "summary": "measure_peaks_bins seeds fold with (0.0, 0.0) without filtering non-finite samples, artificially stretching strictly positive DC-offset waveform bins down to 0.0 and strictly negative bins up to 0.0.",
+          "breaking_input": "measure_peaks_bins(&[0.4_f32, 0.6_f32, 0.5_f32], 1)",
+          "suggested_fix": "Fold finite samples starting from (f32::INFINITY, f32::NEG_INFINITY) and fall back to (0.0, 0.0) only when a bin has zero finite samples."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 291,
+          "summary": "Spectrum::measure_range neither guards display_max_hz.is_finite() nor filters non-finite wave samples before FFT windowing, causing infinite display_max_hz or a single NaN audio sample to mark below-Nyquist spectrogram cells as NaN.",
+          "breaking_input": "Spectrum::measure_range(&[0.0_f32, f32::NAN, 0.5_f32, -0.5_f32], 48_000, f32::INFINITY)",
+          "suggested_fix": "Fallback non-finite display_max_hz to 12_000_f32.min(nyquist_hz).max(150.0) and sanitize non-finite wave samples to 0.0 before multiplying by window[k]."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/visualization.rs",
+      "file_sha256": "95720ae207523d93d3cfb599775236c32717c491ea8b0e6232926cabe2bb7682",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub enum FrequencyScale {",
+        "pub struct SpectrogramTileKey {",
+        "fn fill_fft_grid(",
+        "pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> SpectrogramTile {"
+      ],
+      "audit_note": "Audited lines 401..800 of visualization.rs covering FrequencyScale, SpectrogramColorMap, SpectrogramResolution, SpectrogramTileKey, fill_fft_grid, and compute_spectrogram_tile; logged NaN sample propagation in fill_fft_grid.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 669,
+          "summary": "fill_fft_grid multiplies window[k] * x without checking x.is_finite(), allowing one non-finite audio sample to poison every frequency bin across overlapping columns of SpectrogramTile into NaN above-Nyquist slate.",
+          "breaking_input": "compute_spectrogram_tile(&[0.25_f32, f32::NAN, -0.25_f32, 0.1_f32], key)",
+          "suggested_fix": "Replace non-finite sample values with 0.0 before constructing Complex32::new(window[k] * clean_x, 0.0) in fill_fft_grid."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/visualization.rs",
+      "file_sha256": "95720ae207523d93d3cfb599775236c32717c491ea8b0e6232926cabe2bb7682",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn new(max_tiles: usize, max_bytes: usize) -> Self {",
+        "fn evict_to_budget(&mut self) {",
+        "fn impulses_and_tones_hold_calibration_across_sample_rates() {",
+        "fn tile_cache_does_zero_ffts_on_playhead_redraw_and_enforces_lru_eviction() {"
+      ],
+      "audit_note": "Audited lines 801..1067 of visualization.rs covering SpectrogramTileCache LRU eviction and calibration/roundtrip unit tests; logged single-oversized-tile byte budget bypass in evict_to_budget.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 892,
+          "summary": "SpectrogramTileCache::evict_to_budget requires self.entries.len() > 1 to evict, retaining a single oversized tile in memory even when tile.approx_bytes() exceeds self.max_bytes.",
+          "breaking_input": "SpectrogramTileCache::new(4, 1024 * 1024) after inserting a 1024x512 SpectrogramTile (~4 MiB)",
+          "suggested_fix": "Skip inserting tiles whose approx_bytes() exceeds self.max_bytes (after removing any prior entry for key) so current_bytes never exceeds max_bytes."
+        }
+      ]
+    }
+  ]
+}

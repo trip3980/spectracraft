@@ -1,0 +1,97 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "45bbce8de9c1dd94",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/room_bench.rs",
+      "file_sha256": "8a9da9ee571a2bbe70d7787c49bef6364c77fe1eb33842a5bd692090496dbc93",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn capture_figures(root: &Path)",
+        "pub fn response_figure(out: &Path)",
+        "pub fn reference_figures(input: &Path, folder: &Path)",
+        "fn fir_and_loudness_controls()"
+      ],
+      "audit_note": "Audited lines 401..635 of spectracraft-mono/src/room_bench.rs covering reference_match one-factor ablations, capture_figures SVG/CSV generation, response_figure, reference_figures, and unit tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 438,
+          "summary": "reference_match divides delta by count == 0 when no STFT bin passes the holdout mask, and response_figure (line 560) computes 20.0 * z.norm().log10() without the 1e-20 floor used in capture_figures (line 513).",
+          "breaking_input": "Silent holdout window [3.48, 5.53) in reference_match (count == 0) or exact zero frequency-response null z.norm() == 0.0 in response_figure",
+          "suggested_fix": "Guard count == 0 before dividing delta / count as f64 in reference_match, and clamp z.norm().max(1e-20) before log10() in response_figure."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/session_ledger.rs",
+      "file_sha256": "bd65ca271b1d04f2054511b57043520fcf12e6bd3de0341991de3d2d609b7775",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const SESSION_MANIFEST_FILENAME: &str = \"session-manifest.json\";",
+        "pub struct RevisionLedgerError {",
+        "fn normalize_confined_path(path: &Path) -> Option<PathBuf>",
+        "pub fn validate_on_disk("
+      ],
+      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/session_ledger.rs covering RevisionLedgerError, persisted manifest types, directory-confinement path normalization, and PreparedSessionRestore::validate_on_disk.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "Missing SPDX-License-Identifier: LicenseRef-MITNC-1.0 license header at top of spectracraft-mono/src/session_ledger.rs.",
+          "breaking_input": "SPDX license header compliance scan across spectracraft-mono/src/session_ledger.rs",
+          "suggested_fix": "Prepend `// SPDX-License-Identifier: LicenseRef-MITNC-1.0` on line 1 of spectracraft-mono/src/session_ledger.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 262,
+          "summary": "PreparedSessionRestore::validate_on_disk reads verification.json, cues.json, base_dry, and base_cues via unbounded std::fs::read without byte-size caps (and reads base_dry twice into memory).",
+          "breaking_input": "Session directory containing an oversized multi-gigabyte verification.json or cues.json file passed to PreparedSessionRestore::validate_on_disk(true)",
+          "suggested_fix": "Enforce explicit metadata().len() byte caps on JSON and WAV restore artifacts before reading, and stream SHA-256 hashing on base_dry instead of allocating the entire WAV buffer twice."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/session_ledger.rs",
+      "file_sha256": "bd65ca271b1d04f2054511b57043520fcf12e6bd3de0341991de3d2d609b7775",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn rollback_point(&self) -> LedgerRollbackPoint",
+        "fn cleanup_unreferenced_paths(&self, candidates: &[PathBuf])",
+        "fn enforce_cues_and_pipeline_budgets(&mut self)",
+        "pub fn record_report_run(&mut self, report_id: String, report_json: PathBuf)"
+      ],
+      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/session_ledger.rs covering RevisionLedger constructors, rollback snapshots, pin synchronization, unreferenced file cleanup, disk/count budget eviction, and record_report_run.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 780,
+          "summary": "record_report_run calls std::fs::remove_dir_all(dir) on old_json.parent() whenever dir is inside self.work_dir without guarding self.verify_dir or checking whether other active artifacts share dir.",
+          "breaking_input": "record_report_run invoked more than max_runs times when a report JSON path resides directly inside self.verify_dir or a shared runs/ parent folder",
+          "suggested_fix": "Remove old_json (and associated exported report files) individually and guard norm_dir != norm_verify before attempting non-recursive std::fs::remove_dir on empty report subdirectories."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/session_ledger.rs",
+      "file_sha256": "bd65ca271b1d04f2054511b57043520fcf12e6bd3de0341991de3d2d609b7775",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn resolve_pipeline_run_for_dry(",
+        "pub fn activate_dry_revision(",
+        "pub fn persist_manifest(&self) -> Result<(), RevisionLedgerError>",
+        "pub fn load_from_manifest(work_dir: &Path) -> Option<Self>"
+      ],
+      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/session_ledger.rs covering lineage-checked pipeline resolution, dry revision activation, three-phase restore preparation/commit, and manifest persistence/loading.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1120,
+          "summary": "load_from_manifest reads session-manifest.json via unbounded std::fs::read without a size cap, and omits backfilling pipeline_runs keys missing from parsed.pipeline_order (unlike cues_order lines 1162..1166).",
+          "breaking_input": "session-manifest.json with pipeline_runs entries omitted from pipeline_order (or an oversized session-manifest.json file) passed to RevisionLedger::load_from_manifest",
+          "suggested_fix": "Reject session-manifest.json files larger than a bounded cap (e.g. 16 MiB) before std::fs::read, and backfill any pipeline_runs keys missing from pipeline_order so every pipeline revision remains LRU-evictable."
+        }
+      ]
+    }
+  ]
+}

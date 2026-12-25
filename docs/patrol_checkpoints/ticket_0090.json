@@ -1,0 +1,66 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "9c215e26a116e875",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "c560b3fd2d18e600a67ef00ed10802e1afa90e7e2b7c791383d8c90de0ca363b",
+      "block_index": 4,
+      "verified_anchors": [
+        "render_dynamic_performance",
+        "classify_excitation_regime",
+        "expected_fine_bands",
+        "make_synth_tone"
+      ],
+      "audit_note": "Audited lines 1601..2000 of spectracraft-mono/src/measured_harmonics.rs covering render_dynamic_performance continuous-phase additive and stochastic texture synthesis, classify_excitation_regime, DynamicHarmonicProfile::validate, and make_synth_tone test helper.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1769,
+          "summary": "render_dynamic_performance casts val as f32 without flushing IEEE-754 f32 subnormals (< f32::MIN_POSITIVE) on quiet RMS frames and 2 ms edge ramps.",
+          "breaking_input": "Rendering a valid DynamicHarmonicProfile containing a quiet decay frame with rms = 1.0e-38 produces non-zero subnormal f32 samples (~1.4e-40) along the 2 ms edge ramp and sustain tail instead of exact 0.0.",
+          "suggested_fix": "Flush f32 subnormals via let s = val as f32; *sample_out = if s.abs() < f32::MIN_POSITIVE { 0.0 } else { s }; at line 1769."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "c560b3fd2d18e600a67ef00ed10802e1afa90e7e2b7c791383d8c90de0ca363b",
+      "block_index": 5,
+      "verified_anchors": [
+        "dynamic_rust_pipeline_preserves_identity_energy_separation_and_determinism",
+        "calibrated_4band_shaper_matches_unit_rms_across_sample_rates",
+        "estimates_inharmonicity_and_preserves_pure_harmonic_zero",
+        "validates_and_replays_blind_bundles_across_edge_cases"
+      ],
+      "audit_note": "Audited lines 2001..2400 of spectracraft-mono/src/measured_harmonics.rs covering violin identity separation, JSON round-trip cues determinism, 4-band and 16-band ERB Parseval RMS conservation, stiff-string B estimation, autonomous event detection, and bundle validation tests.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "c560b3fd2d18e600a67ef00ed10802e1afa90e7e2b7c791383d8c90de0ca363b",
+      "block_index": 6,
+      "verified_anchors": [
+        "select_analysis_window_stays_finite_on_zero_rate_and_non_finite_hints",
+        "erb_edges_inharmonicity_and_eof_odd_rms_window_stay_safe",
+        "build_erb_band_edges",
+        "odd rms_win_len at EOF must not panic"
+      ],
+      "audit_note": "Audited tail lines 2401..2465 of spectracraft-mono/src/measured_harmonics.rs covering bundle frame-timestamp order rejection, select_analysis_window NaN/Inf resilience, zero-band ERB edge safety, and EOF odd RMS window bounds tests.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/metrics.rs",
+      "file_sha256": "4d483da97a7fd3febb7a117ae771227facdba12fa5efcf20c94c43f077771465",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub use sc_qa::metrics::*;",
+        "criteria",
+        "criteria_from_pitch_tracks",
+        "reexported_metrics_facade_scores_known_tone_and_loudness_if_enabled"
+      ],
+      "audit_note": "Audited lines 1..57 of spectracraft-mono/src/metrics.rs covering SPDX header compliance, sc_qa::metrics re-exports, criteria harmonic packet length/validation facade, and unit test coverage.",
+      "findings": []
+    }
+  ]
+}

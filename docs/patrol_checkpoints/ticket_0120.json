@@ -1,0 +1,84 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "a0c881e160bd5126",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/tests/sample_rates.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "original_sample_rate_pitch_noise_and_silence_gates",
+        "invalid_analysis_inputs_fail_and_silent_packet_is_strict_json",
+        "FluteReference"
+      ],
+      "audit_note": "Audited spectracraft-mono/tests/sample_rates.rs lines 1..82 covering 16 kHz to 96 kHz harmonic pitch, noise, and silence gating plus NaN/empty/zero-rate input rejection and strict JSON silence serialization. Identified missing LicenseRef-MITNC-1.0 SPDX header.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "breaking_input": "Running SPDX license header audit across spectracraft-mono integration tests flags tests/sample_rates.rs line 1 as missing LicenseRef-MITNC-1.0.",
+          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of spectracraft-mono/tests/sample_rates.rs."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/tests/solo_instrument_verification.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "synthesize_offline_vintage_solo_guitar_archive",
+        "verify_fixed_capture_conditions",
+        "run_controlled_solo_verification"
+      ],
+      "audit_note": "Audited spectracraft-mono/tests/solo_instrument_verification.rs lines 1..400 covering the 7-stage controlled solo-instrument verification harness, SM7B at 2 ft in a 10x10x10 ft wedge-foam room geometry verification, blind Before/After analysis independence, and Stage 1 source-free dry regeneration check. Identified missing LicenseRef-MITNC-1.0 SPDX header.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "breaking_input": "Running SPDX license header audit across spectracraft-mono integration tests flags tests/solo_instrument_verification.rs line 1 as missing LicenseRef-MITNC-1.0.",
+          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of spectracraft-mono/tests/solo_instrument_verification.rs."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/tests/solo_instrument_verification.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "qualification_output_dir",
+        "controlled_solo_instrument_synthetic_engineering_control",
+        "known_geometry_ir_and_independent_snr_estimator_fixtures"
+      ],
+      "audit_note": "Audited spectracraft-mono/tests/solo_instrument_verification.rs lines 401..732 covering craft-pdf/craft-docx/markdown export assertions, qualification_output_dir path selection, real-archive verification guard, negative foreign-signature checks, and padded-vs-concrete IR SNR calibration. Identified workspace target/ directory leak in qualification_output_dir.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 462,
+          "breaking_input": "Running CARGO_TARGET_DIR=/tmp/sc-target cargo test --test solo_instrument_verification without SPECTRACRAFT_QUAL_OUT_DIR creates <workspace>/target/qualification-evidence/solo-instrument on disk and leaves artifacts uncleaned, violating the zero-workspace-target/ container RAM/disk hygiene policy.",
+          "summary": "qualification_output_dir defaults to CARGO_MANIFEST_DIR/../target/qualification-evidence and retains exported WAV/PDF/DOCX files unless SPECTRACRAFT_CLEAN_TEST_ARTIFACTS is set."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/tests/technical_report_sweep.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "generate_log_sine_sweep",
+        "mandatory_10s_sine_sweep_before_after_report_and_export",
+        "export_report_pdf_craft"
+      ],
+      "audit_note": "Audited spectracraft-mono/tests/technical_report_sweep.rs lines 1..325 covering 10-second 20 Hz to 20 kHz log sine sweep through BodyResonator and Stages 3-5, blind Before/After report independence, 100/200 Hz body prominence detection, and craft-pdf/craft-docx/markdown export verification. Identified missing SPDX header and fixed global temp-dir path without Drop guard.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "breaking_input": "Running SPDX license header audit across spectracraft-mono integration tests flags tests/technical_report_sweep.rs line 1 as missing LicenseRef-MITNC-1.0.",
+          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of spectracraft-mono/tests/technical_report_sweep.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 245,
+          "breaking_input": "Concurrent cargo test invocations or a panic between lines 249 and 323 collide on or leak the hardcoded path /tmp/spectracraft-sweep-report-test because tmp_dir lacks a PID/timestamp suffix and lacks an RAII Drop cleanup guard.",
+          "summary": "mandatory_10s_sine_sweep_before_after_report_and_export uses a fixed global /tmp/spectracraft-sweep-report-test path without PID/timestamp isolation or a Drop cleanup guard."
+        }
+      ]
+    }
+  ]
+}

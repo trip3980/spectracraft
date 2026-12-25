@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "8d9a1dbf89ecb32d",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/inspector.rs",
+      "file_sha256": "f9fc14db504dbf116ce05f1dd0e5bf52a789dc1cb8a9d2dc3565ebd86043013f",
+      "block_index": 4,
+      "verified_anchors": [
+        "render_hdr_solid_and_book_prior_card",
+        "render_stage345_card"
+      ],
+      "audit_note": "Lines 1601..2000: Audited Stage 2 Redo control, render_hdr_solid_and_book_prior_card 204-prior navigation, HDR solidifier controls and passive energy telemetry, and render_stage345_card Stage 3/4 bypass toggles.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/inspector.rs",
+      "file_sha256": "f9fc14db504dbf116ce05f1dd0e5bf52a789dc1cb8a9d2dc3565ebd86043013f",
+      "block_index": 5,
+      "verified_anchors": [
+        "render_scene_subpanel",
+        "step_plugin_ceiling_dbfs"
+      ],
+      "audit_note": "Lines 2001..2400: Audited Stage 3-5 mic/preamp/room/plugin controls, EQ/amount/ceiling steppers, and render_scene_subpanel 6-face surface cyclers plus room dimension and 3-axis source offset controls.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/inspector.rs",
+      "file_sha256": "f9fc14db504dbf116ce05f1dd0e5bf52a789dc1cb8a9d2dc3565ebd86043013f",
+      "block_index": 6,
+      "verified_anchors": [
+        "render_export_card",
+        "render_measurement_card"
+      ],
+      "audit_note": "Lines 2401..2800: Audited multi-mic slot/aim/roll/pattern/972-Mic-Picker controls, render_export_card project/WAV/DAW/report/preset/SamplerImport/DualCodecExport triggers, and render_measurement_card level/LUFS formatting.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/inspector.rs",
+      "file_sha256": "f9fc14db504dbf116ce05f1dd0e5bf52a789dc1cb8a9d2dc3565ebd86043013f",
+      "block_index": 7,
+      "verified_anchors": [
+        "render_vector_sonority_audit_card",
+        "render_tone_and_body_studio_card"
+      ],
+      "audit_note": "Lines 2801..3200: Audited spectral measurement readout, render_vector_sonority_audit_card 24-Bark corridor and 7-gate badges, render_tone_and_body_studio_card real-time stem sliders, and render_vector_touchup_card header.",
+      "findings": []
+    }
+  ]
+}

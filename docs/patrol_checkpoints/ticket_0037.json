@@ -1,0 +1,73 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "72c4e127e51db66d",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/ingest_router.rs",
+      "file_sha256": "cd3368ec983ca1538c8d39d18cde08d05e686ac69da60bbefcf741197530074c",
+      "block_index": 0,
+      "verified_anchors": [
+        "detect_stationary_mains_hum_hz",
+        "route_incoming_audio_asset"
+      ],
+      "audit_note": "Lines 1..400: Audited IngestMode, IngestPolicy, count_hard_rail_clip_runs, detect_stationary_mains_hum_hz, route_incoming_audio_asset, and forensic test cases 1A and 1B; logged two TIER_1_PEON findings at lines 245 and 316.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 245,
+          "summary": "route_incoming_audio_asset checks detect_stationary_mains_hum_hz only on channel 0 (wav.ch_data.first()), ignoring mains hum on secondary channels",
+          "breaking_input": "Stereo UniversalWav at 48 kHz where ch_data[0] is a clean decaying guitar take and ch_data[1] carries a stationary 60 Hz Faraday mains hum returns stationary_mains_hum_hz == None and skips ForensicHeal",
+          "suggested_fix": "Scan every channel in &wav.ch_data with detect_stationary_mains_hum_hz(..., receipt.playable_onset_frame, wav.sample_rate) via .iter().find_map(...) so mains hum on any channel triggers ForensicHeal."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 316,
+          "summary": "route_incoming_audio_asset emits a false hiss-ceiling message when prefer_zero_copy_mount is false and allows NaN policy thresholds to bypass EqualDepthStudioReRecord",
+          "breaking_input": "route_incoming_audio_asset on a -110 dBFS studio WAV with IngestPolicy { prefer_zero_copy_mount: false, ..Default::default() } formats reason claiming -110.00 dBFS exceeds -90.0 dBFS; NaN thresholds evaluate false on all guards and select ZeroJudgmentWaveImageStream",
+          "suggested_fix": "Separate the !policy.prefer_zero_copy_mount branch with an accurate operator-preference reason string, and sanitize non-finite IngestPolicy thresholds (or route non-finite policy values to EqualDepthStudioReRecord)."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/ingest_router.rs",
+      "file_sha256": "cd3368ec983ca1538c8d39d18cde08d05e686ac69da60bbefcf741197530074c",
+      "block_index": 1,
+      "verified_anchors": [
+        "is_prenormalized_imposter",
+        "ZeroJudgmentWaveImageStream"
+      ],
+      "audit_note": "Lines 401..445: Audited 16-bit imposter and clean 24-bit zero-copy routing assertions in router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/lib.rs",
+      "file_sha256": "27f7caf21bb0d415affe4333ad4cc174af8b37dd2086400c35c4dd7181b01ea3",
+      "block_index": 0,
+      "verified_anchors": [
+        "equal_depth_canvas",
+        "four_layer_triangulation"
+      ],
+      "audit_note": "Lines 1..21: Audited crate header, forbid(unsafe_code) attribute, sc_core re-exports, and sc-reperform public submodule declarations.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "a58519d7d48c27bc7a50ae26d13ed55c67f5da406509dc1f9ce4f60017984ee4",
+      "block_index": 0,
+      "verified_anchors": [
+        "frame_centroid_and_upper_ratio",
+        "audit_free_decay_note"
+      ],
+      "audit_note": "Lines 1..400: Audited flush_subnormal, Complex64, fft_radix2_inplace, AcousticDecayVerdict, RepairSeamVerdict, frame_centroid_and_upper_ratio, and audit_free_decay_note; logged TIER_1_PEON at line 265.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 265,
+          "summary": "PerceptualAcousticSanityAuditor::frame_centroid_and_upper_ratio clamps FFT buffer size m to 16_384 while indexing buf[i] across all frame.len() samples",
+          "breaking_input": "PerceptualAcousticSanityAuditor::frame_centroid_and_upper_ratio(&vec![0.1; 16_385], 48_000.0, 400.0) (or audit_repaired_recording_seam with gap_end - gap_start == 16_385) panics with index out of bounds at buf[16_384]",
+          "suggested_fix": "Truncate or stride-window the analyzed slice to at most 16_384 samples (for example, let active = &frame[..frame.len().min(16_384)];) before computing m, denom_n, and populating buf."
+        }
+      ]
+    }
+  ]
+}

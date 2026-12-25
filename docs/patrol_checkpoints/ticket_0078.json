@@ -1,0 +1,105 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "2e0d35ac35e211b3",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
+      "block_index": 11,
+      "verified_anchors": [
+        "publish_dry_result_with_instructions",
+        "begin_candidate_preview_request",
+        "publish_candidate_preview_result",
+        "apply_candidate_preview",
+        "cancel_candidate_preview",
+        "begin_region_edit_request",
+        "publish_region_edit_result"
+      ],
+      "audit_note": "Audited lines 4401..4800 of spectracraft-mono/src/app_session.rs covering Stage 1 dry result publication, candidate preview request/publication/apply/cancel lifecycle, and Stage 2 begin_region_edit_request.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 4488,
+          "summary": "publish_dry_result_with_instructions (as well as restore_snapshot at line 3258) resets reconstruct_draft_voicing = self.voicing.clone() without syncing reconstruct_draft_seed = self.committed_seed().",
+          "breaking_input": "Calling set_reconstruct_draft_seed(42) while committed voicing uses default seed 1, then publishing Stage 1 dry via publish_dry_result_with_instructions leaves reconstruct_draft_seed == 42, keeping has_pending_reconstruct_changes() true and re-injecting seed 42 on subsequent draft edits.",
+          "suggested_fix": "Sync self.reconstruct_draft_seed = self.committed_seed() alongside self.reconstruct_draft_voicing = self.voicing.clone() in publish_dry_result_with_instructions and restore_snapshot."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
+      "block_index": 12,
+      "verified_anchors": [
+        "begin_post_dry_request",
+        "publish_post_dry_result",
+        "preflight_export_paths",
+        "preflight_daw_bundle_export",
+        "export_artifact_atomic",
+        "build_preset_file",
+        "save_preset_atomic",
+        "apply_preset_file"
+      ],
+      "audit_note": "Audited lines 4801..5200 of spectracraft-mono/src/app_session.rs covering publish_region_edit_result completion, Stages 3-5 post-dry request/publication, atomic export preflight, build_preset_file, and apply_preset_file.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 5189,
+          "summary": "apply_preset_file mutates book_prior_override_idx, hdr_solid_controls, voicing, and candidate_preview = None without invalidating stale cached_hdr_stems, syncing reconstruct_draft_seed, falling back from DisplayTake::CandidatePreview, or recomputing vector_diagnostics.",
+          "breaking_input": "Applying a settings preset with a new book_prior_id while viewing DisplayTake::CandidatePreview with warm cached_hdr_stems leaves display.take pointing to an empty CandidatePreview take and retains cached_hdr_stems built from the previous book prior.",
+          "suggested_fix": "Invalidate cached_hdr_stems when book prior or HDR controls change, sync reconstruct_draft_seed = self.committed_seed(), switch DisplayTake::CandidatePreview to Dry/Original, validate pitch_interpretation, and call recompute_vector_diagnostics()."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
+      "block_index": 13,
+      "verified_anchors": [
+        "build_project_save_spec",
+        "apply_loaded_project"
+      ],
+      "audit_note": "Audited lines 5201..5600 of spectracraft-mono/src/app_session.rs covering build_project_save_spec source-overwrite protection, anchor/basis deduplication, and apply_loaded_project artifact provenance rebinding.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 5545,
+          "summary": "build_project_save_spec omits unmixed_basis_dry.wav whenever b.sha256 == a.sha256 regardless of vector_region_pins, whereas apply_loaded_project only restores unmixed_basis_art from anchor_art when validated_pins.is_empty().",
+          "breaking_input": "Applying a silent-region or zero-delta touch-up pin (so unmixed_vector_basis_dry.sha256 == locked_vector_anchor_dry.sha256 while vector_region_pins is non-empty), scrubbing fullness slider to 1.0, saving .scproj, and reloading sets unmixed_vector_basis_dry to the already-mixed dry.wav instead of anchor_dry.wav.",
+          "suggested_fix": "When loaded.unmixed_basis_dry_artifact is None in apply_loaded_project and loaded.locked_anchor_dry_artifact is Some (meaning unmixed_basis_dry.wav was deduplicated into anchor_dry.wav or dry.wav), restore unmixed_basis_art from anchor_art whenever unmixed_basis matched anchor at save time (or always write unmixed_basis_dry.wav when !vector_region_pins.is_empty() and b.sha256 != d.sha256)."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
+      "block_index": 14,
+      "verified_anchors": [
+        "engine_state_snapshot",
+        "exported_engine_state_snapshot",
+        "apply_engine_state_snapshot",
+        "strip_windows_verbatim_prefix",
+        "normalize_for_overwrite_check",
+        "paths_refer_to_same_file",
+        "a01_write_atomic_failpoint_rollback_preserves_prior_generation_and_cleans_stale_files"
+      ],
+      "audit_note": "Audited lines 5601..6000 of spectracraft-mono/src/app_session.rs covering apply_loaded_project completion, DAW EngineStateSnapshot export/import, symlink-aware overwrite path normalization, and failpoint rollback unit tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 5620,
+          "summary": "apply_loaded_project trusts manifest.dry_excerpt_span without validating [s0, s1] ordering or bounds against src_art.frames, and omits reconstruct_draft_seed = self.committed_seed() sync.",
+          "breaking_input": "Loading a .scproj manifest containing dry_excerpt_span: [500000, 100] on a 1,600-frame source.wav stores inverted out-of-bounds indices in session.dry_excerpt_span.",
+          "suggested_fix": "Validate s0 < s1 && s1 <= src_art.frames on manifest.dry_excerpt_span in apply_loaded_project and sync self.reconstruct_draft_seed = self.committed_seed()."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 5808,
+          "summary": "apply_engine_state_snapshot clears candidate_preview = None without switching display.take off DisplayTake::CandidatePreview, clearing active gesture snapshots, syncing reconstruct_draft_seed, or invalidating auto-bridged cached_hdr_stems.",
+          "breaking_input": "Calling apply_engine_state_snapshot while viewing DisplayTake::CandidatePreview leaves display.take == DisplayTake::CandidatePreview with candidate_preview == None (yielding active_display_artifact() == None) and retains stale auto-bridged cached_hdr_stems across source_index changes.",
+          "suggested_fix": "Reset slider_gesture_origin and knot_gesture_origin, sync reconstruct_draft_seed, invalidate cached_hdr_stems if effective book prior changed, fall back from DisplayTake::CandidatePreview to Dry/Original, and call recompute_vector_diagnostics()."
+        }
+      ]
+    }
+  ]
+}

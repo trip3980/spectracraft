@@ -1,0 +1,57 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "7b23828fef53f44e",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "6a69bad499f70df3fbab1fa4db3f4673a2bc1c1ba369f92c1c262df0d583d0cc",
+      "block_index": 7,
+      "verified_anchors": [
+        "render_update_modal",
+        "render_batch_queue_modal"
+      ],
+      "audit_note": "Lines 2801..3200: Audited render_preferences_modal section 3 theme/scale toggles, render_update_modal dependency pin rows, render_batch_queue_modal row badges, and render_sampler_import_modal summary header; flagged UTF-8 byte-slice panic risk at line 2990.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 2990,
+          "breaking_input": "render_update_modal panics when pin.current_pin = \"123456789—\" because byte index 10 splits a 3-byte UTF-8 codepoint",
+          "summary": "Replace byte slice &pin.current_pin[..pin.current_pin.len().min(10)] at workstation_panels.rs:2990 with char-safe truncation (pin.current_pin.chars().take(10).collect::<String>())."
+        }
+      ]
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "6a69bad499f70df3fbab1fa4db3f4673a2bc1c1ba369f92c1c262df0d583d0cc",
+      "block_index": 8,
+      "verified_anchors": [
+        "render_dual_codec_export_modal",
+        "render_mic_picker_modal"
+      ],
+      "audit_note": "Lines 3201..3600: Audited render_sampler_import_modal action buttons, render_dual_codec_export_modal 6-container and 3-tier selectors, render_mic_picker_modal empty-safe pagination slice bounds, render_shortcut_overlay_modal table, and render_dirty_close_modal header.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "6a69bad499f70df3fbab1fa4db3f4673a2bc1c1ba369f92c1c262df0d583d0cc",
+      "block_index": 9,
+      "verified_anchors": [
+        "dual_codec_all_containers_and_drm_free_tiers_roundtrip",
+        "phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard"
+      ],
+      "audit_note": "Lines 3601..3774: Audited render_dirty_close_modal confirmation buttons, dual_codec_all_containers_and_drm_free_tiers_roundtrip CRC-32 test across all 6 containers and 3 tiers, and phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard GPUI test.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-core/src/dsp.rs",
+      "file_sha256": "40547e2e23c93fe54795299274c678115b2e88b45c512952bbb31b5cb5d3792a",
+      "block_index": 0,
+      "verified_anchors": [
+        "parseval_invariant_bin_psd_v2_per_hz",
+        "classify_low_freq_line_from_pcm"
+      ],
+      "audit_note": "Lines 1..400: Audited hann, median, interp, centered, rms, peaks, refined_bin, Random, spectrum, bilinear Butterworth bandpass NaN/Nyquist guards, PCG ReferenceRandom, scale_invariant_window_size, parseval_invariant_bin_psd_v2_per_hz, detect_sub6frame_micro_dropouts, and classify_low_freq_line_from_pcm.",
+      "findings": []
+    }
+  ]
+}

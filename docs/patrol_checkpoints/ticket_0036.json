@@ -1,0 +1,73 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "63cb38c9c3dc561b",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "4a61747752b36cd88b018bae8d704311e7051dd1831e8c4307712e69ee1e1234",
+      "block_index": 0,
+      "verified_anchors": [
+        "pack_sub_haas_polyphonic_frame",
+        "find_bounded_sine_mainlobes"
+      ],
+      "audit_note": "Lines 1..400: Audited FourLayerTriangulationConfig, FourLayerWorkbenchResult, pack_sub_haas_polyphonic_frame, encode_vcs1_sub_haas_master, find_bounded_sine_mainlobes, percentile_sorted, and measure_band_energy.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "4a61747752b36cd88b018bae8d704311e7051dd1831e8c4307712e69ee1e1234",
+      "block_index": 1,
+      "verified_anchors": [
+        "AutoBackedOffToProtectVibe",
+        "body_warmth_boost"
+      ],
+      "audit_note": "Lines 401..800: Audited solve_four_layer_triangulation stages 1 through 5 including donor guardrail, soundboard body curve, upper-Bark noise-floor thermometer, Ephraim-Malah mainlobe filter, and 7-hop trough tracker; logged TIER_1_PEON at line 443.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 443,
+          "summary": "solve_four_layer_triangulation allows NaN config.donor_strength through clamp(0.0, 1.0), poisoning eff_lambda and all Layer-4 spectral gains",
+          "breaking_input": "solve_four_layer_triangulation with FourLayerTriangulationConfig { donor_strength: f64::NAN, ..Default::default() } evaluates NAN > 1.0 as false and NAN.clamp(0.0, 1.0) as NAN, producing NaN metrics and silent Layer-4 output",
+          "suggested_fix": "Guard non-finite donor_strength up front (for example, fallback to 0.0 when !config.donor_strength.is_finite()) before comparing against 1.0 and clamping."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "4a61747752b36cd88b018bae8d704311e7051dd1831e8c4307712e69ee1e1234",
+      "block_index": 2,
+      "verified_anchors": [
+        "solve_four_layer_triangulation_auto",
+        "plomp_levelt_sethares_roughness"
+      ],
+      "audit_note": "Lines 801..1200: Audited complex phasor polish, Layer-4 working-take blend, delta/signature/pothole metrics, degrade_into_ai_split_stem_fixture, and Theorems 1 through 3; logged two TIER_1_PEON findings at lines 900 and 1081.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 900,
+          "summary": "solve_four_layer_triangulation sanitizes non-finite original_pcm samples during STFT analysis yet consumes raw unsanitized original_pcm in delta, correlation, and audit stages",
+          "breaking_input": "solve_four_layer_triangulation with original_pcm containing a single f64::NAN sample yields NaN in removed_only_delta_pcm, layer1_to_layer2_corr, and over_edit_audit despite STFT analysis zeroing non-finite samples",
+          "suggested_fix": "Sanitize original_pcm once at function entry into a finite Vec<f64> (replacing non-finite samples with 0.0) and use that sanitized buffer consistently across encoding, correlation, band-energy, delta, and over-edit audit calls."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1081,
+          "summary": "plomp_levelt_sethares_roughness does not guard negative or non-finite input frequencies, dividing by zero around -904.76 Hz and overflowing exp() to NaN",
+          "breaking_input": "plomp_levelt_sethares_roughness(-1000.0, 10_000.0) computes negative s = -0.12, overflows (-3.5 * s * df).exp() to Infinity, evaluates Infinity - Infinity = NaN, and returns norm_roughness = NaN",
+          "suggested_fix": "Return (0.0, 0.0, 0.0) when !f1_hz.is_finite() || !f2_hz.is_finite() and clamp both frequencies to >= 0.0 before computing critical-band slope s."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "4a61747752b36cd88b018bae8d704311e7051dd1831e8c4307712e69ee1e1234",
+      "block_index": 3,
+      "verified_anchors": [
+        "verify_schroter_multiframe_complex_vs_1tap_real",
+        "damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets"
+      ],
+      "audit_note": "Lines 1201..1490: Audited verify_laroche_dolson_and_sub_haas_pre_echo, verify_schroter_multiframe_complex_vs_1tap_real, and Laws 39/43/44 theorem and four-layer triangulation tests.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "14473e1a330f79bf",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "file_sha256": "1e07ec357700641874e94dc9b347fcbe6f21e221da784500eb7211d11f7bb2e2",
+      "block_index": 4,
+      "verified_anchors": [
+        "render_guitar_variant",
+        "analyze_three_stage_input_guard",
+        "render_three_stage_studio_capture",
+        "stereo_cues_do_not_replace_left_channel"
+      ],
+      "audit_note": "Audited lines 1601..1863 of spectracraft-mono/src/capture.rs covering human-review-gated render_guitar_variant, opt-in three-stage studio capture helpers, and unit tests for virtual room/mic physics and 96 kHz Bezier bypass identity.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1718,
+          "summary": "stereo_cues_do_not_replace_left_channel writes a PID-only temporary WAV file without an RAII Drop cleanup guard.",
+          "breaking_input": "If load_wav_for_capture(&file).unwrap() panics on line 1731, std::fs::remove_file(file) on line 1732 never executes and leaves /tmp/spectral-cues-<pid>.wav on disk.",
+          "suggested_fix": "Use a unique nonce alongside std::process::id() and wrap the temporary file path in an RAII Drop guard so removal runs even on panic unwind."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/cue_passes.rs",
+      "file_sha256": "7c24a87f815feec2d71979d711e4496dd56e101219a707a65339a7deccc26a95",
+      "block_index": 0,
+      "verified_anchors": [
+        "Packet",
+        "analyze",
+        "render",
+        "cue_passes_rejects_poison_micro_buffers_and_flushes_silence_tail"
+      ],
+      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/cue_passes.rs covering 48 kHz STFT forward/inverse overlap-add transforms, Viterbi pitch tracking, 4-pile spectral evidence classification, Griffin-Lim shared-phase synthesis, and unit tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "spectracraft-mono/src/cue_passes.rs is missing the required LicenseRef-MITNC-1.0 SPDX license header comment on line 1.",
+          "breaking_input": "Running an SPDX license header audit across spectracraft-mono/src/*.rs flags cue_passes.rs line 1 because the file begins directly with //! Exclusive spectral evidence piles.",
+          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/cue_passes.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 86,
+          "summary": "cue_passes::analyze accepts finite samples with |x| > 4.0 that produce bin magnitudes > 4.0, which cue_passes::render then rejects as an invalid packet.",
+          "breaking_input": "Calling cue_passes::analyze(&vec![4.5_f32; 4096], 48_000) returns Ok(packet) with DC bin magnitude 4.5, after which cue_passes::render(&packet) fails with Err(\"Invalid spectral cue packet\") at line 246.",
+          "suggested_fix": "Enforce x.iter().any(|v| !v.is_finite() || v.abs() > 4.0) in cue_passes::analyze (matching harmonic::analyze and render's 0.0..=4.0 magnitude invariant)."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/cue_passes.rs",
+      "file_sha256": "7c24a87f815feec2d71979d711e4496dd56e101219a707a65339a7deccc26a95",
+      "block_index": 1,
+      "verified_anchors": [
+        ");\n            }"
+      ],
+      "audit_note": "Audited lines 401..405 of spectracraft-mono/src/cue_passes.rs completing the f32 subnormal assertion closure at the end of cue_passes_rejects_poison_micro_buffers_and_flushes_silence_tail.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/daw_bridge.rs",
+      "file_sha256": "11c3257cbc6e0e55c932219c9c0ca694479993fbeca54531ec8803486f53cd27",
+      "block_index": 0,
+      "verified_anchors": [
+        "EditorTarget",
+        "ExportBitDepth",
+        "markers_from_performance",
+        "vector_stem_tracks_from_cached",
+        "markers_from_performance_and_pins"
+      ],
+      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/daw_bridge.rs covering EditorTarget, ExportBitDepth, SessionMarker types, EditorInterchangeAdapter trait, markers_from_performance, vector_stem_tracks_from_cached, and markers_from_performance_and_pins.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 266,
+          "summary": "markers_from_performance merges non-contiguous Uncertain frame_evidence entries whenever intermediate frames are omitted rather than checking timestamp adjacency against hop_s.",
+          "breaking_input": "A Performance packet with hop_s = 0.01 and two sparse EvidenceStatus::Uncertain entries at time_s = 0.10 and time_s = 2.50 (with no intermediate frame_evidence entries) emits a single 2.41-second Uncertain 01 range marker instead of two 0.01-second markers.",
+          "suggested_fix": "Flush the current uncertain span whenever frame.time_s.max(0.0) > uncertain_end + 0.5 * hop_s (or frame.time_s.max(0.0) < uncertain_start) before starting a new UncertainFrame marker."
+        }
+      ]
+    }
+  ]
+}

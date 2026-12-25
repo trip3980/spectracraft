@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "09d1d3302f5cf6fc",
+  "block_reports": [
+    {
+      "file": "crates/sc-instruments/src/acoustics_physics.rs",
+      "file_sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
+      "block_index": 1,
+      "verified_anchors": [
+        "offaxis_6band_pressure",
+        "eyring_rt60_seconds"
+      ],
+      "audit_note": "Lines 401..800: Audited apply_fir subnormal flushing, interp_table_db, offaxis_6band_pressure cosine interpolation, eyring_rt60_seconds, mixing_time_seconds, and 8-channel Householder LateRoomFdn::from_room_physics, residual_peak, and tick.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/acoustics_physics.rs",
+      "file_sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
+      "block_index": 2,
+      "verified_anchors": [
+        "stiff_string_ratio",
+        "Lr4SixBandSplit"
+      ],
+      "audit_note": "Lines 801..1200: Audited LateRoomFdn::tick_stereo orthogonal Walsh-Hadamard taps, flush_subnormal helpers, stiff_string_ratio, lagrange4_weights, sinc16_weights_phase, Biquad2::sanitize_fs_fc, and phase-compensated Lr4SixBandSplit.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/acoustics_physics.rs",
+      "file_sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
+      "block_index": 3,
+      "verified_anchors": [
+        "synthesize_onset_transient",
+        "measure_loudness_bs1770"
+      ],
+      "audit_note": "Lines 1201..1600: Audited ModalBodyResonator Nyquist mode filtering across 16 SourceRegenKind families, synthesize_onset_transient, 2x oversampled PreampStage silence/bypass invariants, sinc8_weights_phase, measure_true_peak_4x_linear, and measure_loudness_bs1770 header.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/acoustics_physics.rs",
+      "file_sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
+      "block_index": 4,
+      "verified_anchors": [
+        "quantize_i24_tpdf",
+        "acoustics_physics_primitives_stay_finite_on_nan_inputs"
+      ],
+      "audit_note": "Lines 1601..2000: Audited measure_loudness_bs1770 -70 LUFS absolute and -10 LU relative gating, quantize_i24_tpdf dithered 24-bit quantizer, and ISO 9613-1, JCA, ProximityFilter, minimum-phase FIR, FDN, sinc16, LR4, PreampStage, and NaN unit tests.",
+      "findings": []
+    }
+  ]
+}

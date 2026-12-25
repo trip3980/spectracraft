@@ -1,0 +1,82 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "190d02b0e1c5b40f",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 12,
+      "verified_anchors": [
+        "let max_ext = 100.min(frame_count.saturating_sub(prev_end_f));",
+        "let local_harm_amp_prom = |frame_i: usize, target_hz: f64| -> (f64, f64)",
+        "struct PitchedAnalyzerConfig {",
+        "fn analyze_pitched_with_config("
+      ],
+      "audit_note": "Audited lines 4801..5200 of spectracraft-mono/src/reperform.rs covering spectrogram-evidenced overlapping-ring tail extension, PluckedAcoustic secondary-string extraction, headroom normalization, and the setup of analyze_pitched_with_config.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 5053,
+          "summary": "analyze_guitar_for_source_cancellable emits each contiguous PluckedAcoustic secondary-string run fv[sa..sb] as a single Note without splitting on >85-cent pitch steps, merging legato secondary-string note changes into a false glissando.",
+          "breaking_input": "A PluckedAcoustic passage where string 0 sustains a pedal bass tone while string 1 plays two legato fretted melody notes a whole step apart without an intervening gap > 6 frames.",
+          "suggested_fix": "Apply the same `sec_cuts` >85-cent median plateau segmentation and `mean_rate <= 3500.0` filter used in `analyze_pitched_with_config` (lines 7000..7040) before emitting `sec_note`."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 13,
+      "verified_anchors": [
+        "let rms_half_s = if cfg.min_f0 < 75.0 { 0.012 } else { 0.005 };",
+        "let yin_d_at = |hz: f64| -> Option<f64>",
+        "let stiff_rel = (0.019 + 0.00038 * (h * h) as f64).min(0.034);",
+        "let coprime6_pw = harm_pw[1] + harm_pw[5] + harm_pw[7];"
+      ],
+      "audit_note": "Audited lines 5201..5600 of spectracraft-mono/src/reperform.rs covering STFT + NSDF + YIN CMNDF candidate generation, stiff-string inharmonic comb matching, and polyphonic virtual-subharmonic rejection in analyze_pitched_with_config.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 5232,
+          "summary": "analyze_pitched_with_config retains full per-hop FFT magnitude vectors in frame_specs across all frames (~290 MB for a 90 s take at nfft = 8192) and omits cooperative cancellation checks across post-STFT segmentation and polyphonic voice loops.",
+          "breaking_input": "Analyzing a 90-second 48 kHz keyboard or flute take on a memory-constrained desktop/container host or cancelling the job after frame 18,000 enters post-STFT polyphonic voice extraction.",
+          "suggested_fix": "Store compact `f32` spectral magnitudes (`Vec<f32>`) in `frame_specs` (cutting memory by 50%) and poll `cancel` periodically during post-STFT classification, ring probing, and secondary-voice calibration."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 14,
+      "verified_anchors": [
+        "let yin_proves_odd_period = f0_ref <= 115.0",
+        "let prime_spec_support = h1_present",
+        "let cur_is_clean_fundamental = match (yin_d, sub_yin_d)",
+        "let max_poly_voices: usize = match source_for_headroom.map(source_analysis_capability)"
+      ],
+      "audit_note": "Audited lines 5601..6000 of spectracraft-mono/src/reperform.rs covering YIN odd-period confirmation, 3:4 fourth-dyad sub-octave disambiguation, hypothesis deduplication, silence-floor percentile estimation, and primary-voice temporal continuity.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 15,
+      "verified_anchors": [
+        "// Anchor Voice 0 deterministically on the lowest strong chord tone.",
+        "let unstable_preattack_burst =",
+        "let comb_share_at = |spec: &[f64], ref_hz: f64| -> f64",
+        "let run_peak_rms = levels[run_start..run_end]"
+      ],
+      "audit_note": "Audited lines 6001..6400 of spectracraft-mono/src/reperform.rs covering dyad/triad Voice 0 anchoring, pre-pruning micro-dropout bridging, unstable pre-attack burst rejection, gap interpolation, and wide-window comb_share_at helper setup.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 6329,
+          "summary": "analyze_pitched_with_config mutates status[a + offset] = EvidenceStatus::Supported during up-to-11-frame gap bridging before building frame_evidence (unlike analyze_guitar line 4567), erasing raw EvidenceStatus::Uncertain abstentions from diagnostics and A1 confidence gates.",
+          "breaking_input": "A polyphonic or sustained take with 6..11 consecutive Uncertain frames inside a note, which get overwritten to EvidenceStatus::Supported in frame_evidence so uncertain_overlap_count reports 0 and A1 pitch placement shifts an uncertain note.",
+          "suggested_fix": "Snapshot `raw_status` and `raw_selected` into `frame_evidence` before gap interpolation (matching `analyze_guitar_for_source_cancellable` line 4567) so bridged `f[]` trajectories do not erase `EvidenceStatus::Uncertain` audit records."
+        }
+      ]
+    }
+  ]
+}

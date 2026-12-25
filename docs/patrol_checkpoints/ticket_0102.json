@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "5c76de4e93350b93",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 20,
+      "verified_anchors": [
+        "let render_prompt = |rig: &studio_catalog::StudioRig| -> Vec<f32> {",
+        "fn source_physics_constrains_voicing_without_overriding_bends_atypical_decay_or_uncertainty() {",
+        "fn ddsp_voicing_character_path_and_bend_preserving_straightening() {",
+        "fn controlled_single_string_pure_bend_vs_additive_repick_and_polyphony() {"
+      ],
+      "audit_note": "Audited reperform.rs lines 8001..8400 covering source_regen_tests unit tests for studio rig prompt sensitivity, source physics voicing constraints, DDSP character targets, bend-preserving straightening, and single-string re-pick energy.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 21,
+      "verified_anchors": [
+        "fn procedural_noise_is_centered_deterministic_and_finite() {",
+        "fn f12_bowed_low_viola_and_cello_preserve_raw_pitch_without_octave_folding() {",
+        "fn f13_percussion_hit_at_frame_zero_matches_shifted_hit() {",
+        "fn a03_a04_a06_dry_render_instructions_preserve_evidence_and_reject_solo_voice_repick() {"
+      ],
+      "audit_note": "Audited reperform.rs lines 8401..8800 covering source_regen_tests unit tests for multi-string polyphony, deterministic white noise, bowed-low raw pitch preservation, frame-zero percussion hits, cue patching, DryRenderInstructions evidence hashes, and semitone legato pull-off segmentation.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 22,
+      "verified_anchors": [
+        "fn all_138_sources_map_without_guitar_defaulting_and_separate_acoustic_passbands() {",
+        "fn non_guitar_extreme_registers_tuba_piccolo_and_vibraphone_track_without_clipping() {",
+        "fn section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases() {",
+        "let render_brass_tone ="
+      ],
+      "audit_note": "Audited reperform.rs lines 8801..9200 covering source_regen_tests unit tests for continuous slide preservation, 138-source capability distribution without guitar defaulting, extreme-register tracking, and wide-window boundary recovery edge cases.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 23,
+      "verified_anchors": [
+        "fn priority3_sustained_bowed_high_subharmonic_and_envelope_regression() {",
+        "let contour = crate::source_qualification::evaluate_reference_vs_dry_contour(",
+        "fn priority5_automatic_pitch_placement_invariants_uncertainty_bends_and_manual_authority() {",
+        "assert_eq!(perf.overlapping_chord_notes(0), vec![0, 5]);"
+      ],
+      "audit_note": "Audited reperform.rs lines 9201..9600 covering source_regen_tests unit tests for unpitched broadband rejection, bowed-high subharmonic and hairpin envelope correlation, and automatic pitch placement invariants.",
+      "findings": []
+    }
+  ]
+}

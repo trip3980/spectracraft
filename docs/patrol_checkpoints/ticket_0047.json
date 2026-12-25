@@ -1,0 +1,88 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "0e454858cd29240b",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/vector_bezier.rs",
+      "file_sha256": "9a8b08813a772f5663cca7c834838fb853ecd3332d4eed3f7e9f8f371c1bfb9e",
+      "block_index": 2,
+      "verified_anchors": [
+        "pitch_spine_plus_micro_residual_roundtrips_vibrato_at_96khz",
+        "time_elastic_pitch_preserves_5_8hz_vibrato_rate_under_2x_horizontal_stretch"
+      ],
+      "audit_note": "Lines 801..1035: Audited vector_bezier unit test suite covering monotone step-jump bounds, 96 kHz vibrato round-trip, craft-geom/pathops/ease parity, degenerate inputs, asymmetric GPUI cubic parity, and 2x time-elastic vibrato invariance; no additional production defects beyond blocks 0..1.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/appearance_flatten.rs",
+      "file_sha256": "f7578180e6c853a876cf130b5c989f6c34f57d55d4418454f0ad9fa6321f63c9",
+      "block_index": 0,
+      "verified_anchors": [
+        "expand_appearance_layer",
+        "cull_schroeder_occluded_tubes"
+      ],
+      "audit_note": "Lines 1..400: Verified SPDX MIT OR Apache-2.0 header and zero MITNC-1.0 imports; audited BiquadTransfer, expand_appearance_layer, merge_unison_strokes_to_single_stroke, render_universal_strokes, and cull_schroeder_occluded_tubes; logged two TIER_1_PEON findings at lines 27 and 227.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 27,
+          "summary": "BiquadTransfer constructors and mag_phase_delay_at propagate NaN/Infinity on non-finite or extreme gain_db / freq_hz parameters into expand_appearance_layer stroke knots",
+          "breaking_input": "BiquadTransfer::peaking_eq(48_000.0, 1000.0, 1.0, 20_000.0) overflows a = 10^(500) = Infinity so b0/b2/a2 become NaN, and mag_phase_delay_at(f64::NAN, 48_000.0) returns (NaN, NaN, NaN)",
+          "suggested_fix": "Sanitize non-finite inputs and clamp gain_db (for example to [-96.0, 48.0] dB), sample_rate (8_000.0..=384_000.0), and freq_hz before evaluating RBJ coefficients and mag_phase_delay_at."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 227,
+          "summary": "merge_unison_strokes_to_single_stroke, render_universal_strokes, and cull_schroeder_occluded_tubes allocate directly from unbounded duration_ticks (and overflow duration_ticks / dt_ticks + 1)",
+          "breaking_input": "Calling render_universal_strokes(&strokes, u64::MAX, 48_000) or merge_unison_strokes_to_single_stroke(&strokes, u64::MAX, MASTER_TICKS_PER_SEC) panics on u64 addition overflow or multi-terabyte Vec allocation",
+          "suggested_fix": "Clamp duration_ticks to a safe maximum (such as 600 * MASTER_TICKS_PER_SEC) and use saturating_add(1) before Vec allocation in merge_unison_strokes_to_single_stroke, render_universal_strokes, and cull_schroeder_occluded_tubes."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-codec/src/appearance_flatten.rs",
+      "file_sha256": "f7578180e6c853a876cf130b5c989f6c34f57d55d4418454f0ad9fa6321f63c9",
+      "block_index": 1,
+      "verified_anchors": [
+        "flatten_layers_to_compound_vector",
+        "CompoundFlattenReceipt"
+      ],
+      "audit_note": "Lines 401..523: Audited cull_schroeder_occluded_tubes return and flatten_layers_to_compound_vector co-spine grouping and complex phasor knot union; logged TIER_1_PEON at line 480.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 480,
+          "summary": "flatten_layers_to_compound_vector samples merged partials only at base.partials[p_idx] knot ticks (dropping interior envelope knots from sibling layers) without checking matching freq_ratio",
+          "breaking_input": "Flattening two co-spine layers (spine_id = 1, ticks 0..56_448_000) where layer 1 has knots [(0, 0.1), (56_448_000, 0.1)] and layer 2 has knots [(0, 0.0), (28_224_000, 0.8), (56_448_000, 0.0)] drops the 28_224_000 tick knot and erases layer 2's 0.8 swell",
+          "suggested_fix": "Verify matching partial freq_ratio values across grouped tubes and evaluate complex phasor union across the sorted, deduplicated union of knot ticks from all grouped partials."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-codec/src/auto_label_ucs.rs",
+      "file_sha256": "dc033cb6cf71b75ff2b2722c70fe2e4c51d9666108369b9488182e2224daa02d",
+      "block_index": 0,
+      "verified_anchors": [
+        "fft_radix2",
+        "auto_ingest_audio_clip"
+      ],
+      "audit_note": "Lines 1..400: Verified SPDX MIT OR Apache-2.0 header and zero MITNC-1.0 imports; audited PhysicalSoundRegime, AutoLabelFoundation, fft_radix2, auto_ingest_audio_clip, and stateless_gauss; logged two TIER_1_PEON findings at lines 123 and 172.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 123,
+          "summary": "auto_ingest_audio_clip feeds unsanitized samples into FFT and envelope kurtosis accumulators, letting a single NaN/Infinity sample collapse classification to BreathingCanopy (WINDAmb)",
+          "breaking_input": "Calling auto_ingest_audio_clip on a 32_768-sample 440 Hz sine wave with samples[0] = f64::NAN poisons avg_mag2, bark_energy, and env_vals with NaN and misclassifies the pitched tone as PhysicalSoundRegime::BreathingCanopy",
+          "suggested_fix": "Sanitize non-finite samples to 0.0 (and clamp extreme finite magnitudes) before STFT windowing and 5 ms high-pass envelope kurtosis accumulation."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 172,
+          "summary": "auto_ingest_audio_clip computes env_win from unclamped (sr as usize) * 5 instead of clamped sr.max(8_000), mismatching fs and risking 32-bit usize multiplication overflow",
+          "breaking_input": "Calling auto_ingest_audio_clip(&samples, u32::MAX, None) on a 32-bit target overflows (sr as usize) * 5 (and sr = 100 uses env_win = 1 while dur_sec divides by fs = 8_000.0)",
+          "suggested_fix": "Clamp sr once at function entry via let safe_sr = sr.clamp(8_000, 384_000) and compute env_win using u64 arithmetic: ((u64::from(safe_sr) * 5) / 1000).max(1) as usize."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "6c90e5469a7b5217",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "6a69bad499f70df3fbab1fa4db3f4673a2bc1c1ba369f92c1c262df0d583d0cc",
+      "block_index": 3,
+      "verified_anchors": [
+        "enqueue_current_take_and_run_batch",
+        "run_zero_handle_dslibrary_selftest"
+      ],
+      "audit_note": "Lines 1201..1600: Audited enqueue_current_take_and_run_batch, import_sampler_bytes DRM refusal, mount_folder_zero_copy, mount_dslibrary_archive_zero_copy, audition_mounted_zone_cold_microburst, and run_zero_handle_dslibrary_selftest; flagged 2-arg build_minimal_riff_wav_16bit call mismatch at line 1519.",
+      "findings": [
+        {
+          "tier": "TIER_2_STRUCTURAL",
+          "line": 1519,
+          "breaking_input": "cargo check --manifest-path apps/spectracraft-gpui/Cargo.toml fails at line 1519: build_minimal_riff_wav_16bit(sr, &pcm_i16) passes 2 args (u32, &[i16]) instead of (&[i16], u32, u16)",
+          "summary": "Fix vc_codec::build_minimal_riff_wav_16bit call at workstation_panels.rs:1519 to pass (&pcm_i16, sr, 1) matching the (&[i16], u32, u16) signature."
+        }
+      ]
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "6a69bad499f70df3fbab1fa4db3f4673a2bc1c1ba369f92c1c262df0d583d0cc",
+      "block_index": 4,
+      "verified_anchors": [
+        "run_equal_depth_studio_rerecord",
+        "add_timeline_marker_at_focus"
+      ],
+      "audit_note": "Lines 1601..2000: Audited commit_blended_equal_depth_preview, run_equal_depth_studio_rerecord, select_locked_equal_depth_ab_take, export_locked_two_take_ab_to_path, export_dual_codec_to_path, add_timeline_marker_at_focus, and render_zero_copy_toolbar_pill; flagged candidate_preview type mismatch and missing playhead_secs method.",
+      "findings": [
+        {
+          "tier": "TIER_2_STRUCTURAL",
+          "line": 1616,
+          "breaking_input": "cargo check --manifest-path apps/spectracraft-gpui/Cargo.toml fails at lines 1608..1616: mono_ch is Vec<f64> (expected Vec<f32>) and candidate_preview expects Option<CandidatePreviewState>, not Option<AudioArtifact>",
+          "summary": "Convert blended f64 mono samples to Vec<f32> for AudioArtifact::new_mono and wrap art inside CandidatePreviewState when assigning self.session.candidate_preview in commit_blended_equal_depth_preview."
+        },
+        {
+          "tier": "TIER_2_STRUCTURAL",
+          "line": 1853,
+          "breaking_input": "cargo check --manifest-path apps/spectracraft-gpui/Cargo.toml fails at line 1853: TransportController has no method playhead_secs()",
+          "summary": "Replace self.transport.playhead_secs() with self.transport.cursor_secs() in SpectraCraftGpuiApp::add_timeline_marker_at_focus."
+        }
+      ]
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "6a69bad499f70df3fbab1fa4db3f4673a2bc1c1ba369f92c1c262df0d583d0cc",
+      "block_index": 5,
+      "verified_anchors": [
+        "render_left_zero_handle_library_card",
+        "render_equal_depth_studio_inspector_card"
+      ],
+      "audit_note": "Lines 2001..2400: Audited render_left_zero_handle_library_card empty-zone modulo guard, render_center_two_take_ab_strip locked Take 1/Take 2 switches, and render_equal_depth_studio_inspector_card imposter bit-depth badge and Dynamic Velocity Blend slider.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "6a69bad499f70df3fbab1fa4db3f4673a2bc1c1ba369f92c1c262df0d583d0cc",
+      "block_index": 6,
+      "verified_anchors": [
+        "render_active_workstation_modal",
+        "render_preferences_modal"
+      ],
+      "audit_note": "Lines 2401..2800: Audited render_phase4_inspector_cards Four-Layer Triangulation tabs, OverEditVerdict badge, Reversible Vector Layer Flatten controls, Timeline MarkerKind controls, render_active_workstation_modal dispatcher, and render_preferences_modal sections 1 and 2.",
+      "findings": []
+    }
+  ]
+}

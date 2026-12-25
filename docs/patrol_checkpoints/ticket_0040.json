@@ -1,0 +1,73 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "e84558354cd68342",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/region_edit.rs",
+      "file_sha256": "5eb20b2a43af1ffbef9e9bae4d812809876ceecabd699fff00846d2939d9b2b9",
+      "block_index": 3,
+      "verified_anchors": [
+        "apply_anchor_locked_vector_touchup",
+        "outside_bit_identical"
+      ],
+      "audit_note": "Lines 1201..1217: Audited final assertions of anchor_locked_touchup_respects_384khz_dxd_sample_rate verifying 384 kHz DXD sample offsets and outside_bit_identical invariant.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/reperform/capabilities.rs",
+      "file_sha256": "647548eca4b58e53f7aed70fc335920896cacc1328cd066138525c487eab209f",
+      "block_index": 0,
+      "verified_anchors": [
+        "SourceAnalysisCapability",
+        "capability_supports_requirement"
+      ],
+      "audit_note": "Lines 1..330: Audited all 15 SourceAnalysisCapability variants, F0/HPF/repick predicates, SourceCapabilityDescriptor, is_tuned_chromatic_percussion_id, capability_supports_requirement, and capability registry unit test.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/reperform/cues.rs",
+      "file_sha256": "3d93c8b0c78232626b94482eade870cee88208625a7bab3ece5afa1d2a4e56fe",
+      "block_index": 0,
+      "verified_anchors": [
+        "hz_to_nearest_midi_cents",
+        "validate_against_notes"
+      ],
+      "audit_note": "Lines 1..400: Audited EvidenceStatus, Note, NoteEditPatch, midi_note_to_hz, hz_to_nearest_midi_cents, DryRenderInstructions::validate_against_notes, and upsert_patch_against_notes; logged two TIER_1_PEON findings at lines 178 and 316.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 178,
+          "summary": "NoteEditPatch::has_any_directive treats Some(empty NoteVectorBezierPatch) as having no directive, blocking standalone vector_curves reset patches",
+          "breaking_input": "instr.upsert_patch_against_notes(&notes, 48_000, false, NoteEditPatch { index: 0, vector_curves: Some(NoteVectorBezierPatch::default()), ..Default::default() }) returns Err in validate_note_patch_against_notes instead of clearing existing.vector_curves at line 416",
+          "suggested_fix": "Use self.vector_curves.is_some() in NoteEditPatch::has_any_directive so passing Some(empty_curves) clears existing.vector_curves cleanly just like pitch_offset_cents: Some(0.0) and muted: Some(false)."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 316,
+          "summary": "DryRenderInstructions::validate_against_notes does not enforce unique patch.index values across note_patches",
+          "breaking_input": "Deserialized DryRenderInstructions on a 2-note clip with two NoteEditPatch entries both targeting index: 0 passes validate_against_notes; neutralizing index 0 removes only pos 0 and resurrects the duplicate second entry",
+          "suggested_fix": "Track seen patch.index values (or verify strict ascending index order / deduplicate) inside validate_against_notes and return Err on duplicate note indices."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/reperform/cues.rs",
+      "file_sha256": "3d93c8b0c78232626b94482eade870cee88208625a7bab3ece5afa1d2a4e56fe",
+      "block_index": 1,
+      "verified_anchors": [
+        "validate_note_patch_against_notes",
+        "effective_requested_hz"
+      ],
+      "audit_note": "Lines 401..697: Audited upsert_patch_against_notes insertion/collapse tail, validate_note_patch_against_notes, NoteSummaryReport, Shape, and cue roundtrip test; logged TIER_1_PEON at line 534.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 534,
+          "summary": "validate_note_patch_against_notes accepts negative/out-of-duration repick offsets, unbounded repick strengths, and >64 re_picks entries on deserialized instructions",
+          "breaking_input": "DryRenderInstructions containing NoteEditPatch { index: 0, repick: Some(RepickPatch { offset_s: -5.0, strength: 1.0e6 }), ..Default::default() } passes validate_against_notes with Ok(())",
+          "suggested_fix": "Validate 0.0 <= rp.offset_s < (note.end - note.start).max(0.0), 0.0 <= rp.strength <= 1.5, and list.len() <= 64 inside validate_note_patch_against_notes (or when validating stored DryRenderInstructions)."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "0a204648f8a821d2",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/lib.rs",
+      "file_sha256": "4d9fef852b9f8d290fc5a680d6dea09a3f0b01b4d4629b1b9c298d31964ac2cb",
+      "block_index": 1,
+      "verified_anchors": [
+        "write_wav_atomic_no_overwrite",
+        "write_wav",
+        "write_wav_normalized",
+        "write_wav_preserves_float32_samples_atomically_without_auto_normalization"
+      ],
+      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/lib.rs covering add_texture overlap-add synthesis, write_wav_atomic_no_overwrite, write_wav, write_wav_normalized, and WAV plus region-edit unit tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 440,
+          "summary": "add_texture omits IEEE-754 f32 subnormal flushing after overlap-add normalization, and write_wav_atomic_no_overwrite forms temporary filenames from pid and wall-clock nanoseconds without an atomic per-process sequence counter.",
+          "breaking_input": "Two concurrent threads calling write_wav(48_000, &samples, Path::new(\"/tmp/dir/out.wav\")) within the same nanosecond collide on OpenOptions::create_new for .out.wav.tmp-{pid}-{nanos}, or add_texture on a -130 dBFS texture row leaves denormal f32 values in y.",
+          "suggested_fix": "Flush f32 subnormals (< f32::MIN_POSITIVE) to 0.0 after y[i] += noise[i] / coverage[i].sqrt(), and append an AtomicU64 monotonic sequence number to tmp_path in write_wav_atomic_no_overwrite."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 670,
+          "summary": "write_wav_preserves_float32_samples_atomically_without_auto_normalization creates a PID-only directory in std::env::temp_dir() without an atomic counter or RAII Drop cleanup guard.",
+          "breaking_input": "A panic mid-test inside write_wav_preserves_float32_samples_atomically_without_auto_normalization skips line 707 remove_dir_all and leaks temporary WAV artifacts under std::env::temp_dir().",
+          "suggested_fix": "Wrap the temporary test directory in an RAII TempDirGuard with Drop cleanup and an AtomicU64 counter."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/lib.rs",
+      "file_sha256": "4d9fef852b9f8d290fc5a680d6dea09a3f0b01b4d4629b1b9c298d31964ac2cb",
+      "block_index": 2,
+      "verified_anchors": [
+        "reexported_sc_instruments_custom_catalog_and_shape_integration",
+        "custom_hurdy_gurdy",
+        "estimate_signal_character",
+        "analyze_studio_rig"
+      ],
+      "audit_note": "Audited tail lines 801..872 of spectracraft-mono/src/lib.rs covering the region-edit outer-slice invariance assertion and the reexported sc_instruments custom Hurdy-Gurdy catalog, signal-character, reference-shape, and StudioRig acoustic analysis integration test.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/main.rs",
+      "file_sha256": "63b40e578221e1ca7f9206c8804341b79a5823fbf2e4f1c9b12e0170174980cd",
+      "block_index": 0,
+      "verified_anchors": [
+        "render-dry-source",
+        "export-guitar-variants",
+        "harvest-swatches",
+        "pack_rosetta_swatch_bank"
+      ],
+      "audit_note": "Audited lines 1..168 of spectracraft-mono/src/main.rs covering the primary CLI command dispatcher across harmonic, layer, gap-repair, guitar reperformance, capture, and Rosetta RSB1 swatch harvesting subcommands.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "spectracraft-mono/src/main.rs is missing the required LicenseRef-MITNC-1.0 SPDX license header comment on line 1.",
+          "breaking_input": "Running an SPDX header compliance scan across spectracraft-mono/src/*.rs flags main.rs line 1 because line 1 starts directly with use spectracraft_mono.",
+          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/main.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 85,
+          "summary": "render-dry-source silently clamps out-of-range source_idx via idx.min(sources.len().saturating_sub(1)), bypasses disk custom catalog loading, and omits validate_source_free_packet() before synthesis (also omitted in render-dry-guitar at line 77).",
+          "breaking_input": "Invoking `spectracraft render-dry-source cues.json 9999 out.wav` silently synthesizes the final catalog entry instead of returning an out-of-range index error, and accepts untrusted JSON packets without validate_source_free_packet().",
+          "suggested_fix": "Load load_source_catalog_from_disk_or_embedded(), validate source_idx via get_validated_source(&sources, idx)?, and call performance.validate_source_free_packet()? before dry synthesis in render-dry-guitar and render-dry-source."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 121,
+          "summary": "capture and capture-tail parse [x, y, z] offsets via f32::from_str without rejecting NaN or Infinity, and harvest-swatches --bootstrap-204 writes RSB1 output via non-atomic std::fs::write.",
+          "breaking_input": "Invoking `spectracraft capture in.wav out.wav studio cardioid NaN 0 0` passes NaN into Setup.offset, and an interrupted `harvest-swatches --bootstrap-204 --out bank.rsb1` overwrites or leaves a truncated RSB1 file at out_p.",
+          "suggested_fix": "Reject non-finite parsed x/y/z coordinates (!t.is_finite()) in capture/capture-tail, and publish --bootstrap-204 RSB1 bytes atomically via a sibling temp file + sync_all + rename/no-overwrite check."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/masked.rs",
+      "file_sha256": "9d6a759c2f4f28e6f34915b0fef8ae3d518babafad845cbcc00c41d981995cb4",
+      "block_index": 0,
+      "verified_anchors": [
+        "Event",
+        "detect",
+        "Reallocation",
+        "render",
+        "energy_debit_and_outside_preservation"
+      ],
+      "audit_note": "Audited lines 1..318 of spectracraft-mono/src/masked.rs covering multi-band AR whitening masked-onset detection and orthogonal energy-conserving texture attack reallocation.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "spectracraft-mono/src/masked.rs is missing the required LicenseRef-MITNC-1.0 SPDX license header comment on line 1.",
+          "breaking_input": "Running an SPDX header compliance scan across spectracraft-mono/src/*.rs flags masked.rs line 1 because line 1 starts directly with //! Experimental masked-onset measurements.",
+          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/masked.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 274,
+          "summary": "masked::render divides dot(&proposed, &new) by dot(&anchor, &new) without guarding near-zero denominators (<= 1e-24), producing NaN or Infinity when new vanishes or becomes orthogonal to anchor.",
+          "breaking_input": "Calling masked::render on a texture slice where source is non-zero only on a single sample where gain * window[i] == 1.0 makes new == 0.0 and dot(&anchor, &new) == 0.0, poisoning proposed and Reallocation.attack with NaN.",
+          "suggested_fix": "Compute let anchor_new = dot(&anchor, &new); and if anchor_new.abs() <= 1e-24 { continue; } before computing projection at line 274."
+        }
+      ]
+    }
+  ]
+}

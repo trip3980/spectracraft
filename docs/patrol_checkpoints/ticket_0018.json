@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "86bd227ed0a98b33",
+  "block_reports": [
+    {
+      "file": "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "file_sha256": "4431e7a2b1d2f4b638a660af60f230bcf2beaa0f945eb75a0aed559d3ebc8a0a",
+      "block_index": 1,
+      "verified_anchors": [
+        "tick_mono_with_palm_mute",
+        "synthesize_100pct_concert_frames"
+      ],
+      "audit_note": "Lines 401..800: Audited PassiveMonoSympatheticBody::tick_mono_with_palm_mute Sherman-Morrison leapfrog update with subnormal flushing, Hamiltonian energy summation, VisualBloomEnvelopePyramid, BiquadBandFilter, SchroederAllpassDiffuser, and synthesize_100pct_concert_frames.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "file_sha256": "4431e7a2b1d2f4b638a660af60f230bcf2beaa0f945eb75a0aed559d3ebc8a0a",
+      "block_index": 2,
+      "verified_anchors": [
+        "peel_gabor_exposure_mono",
+        "solidify_and_grade_mono"
+      ],
+      "audit_note": "Lines 801..1200: Audited peel_gabor_exposure_mono low-sample-rate bin guard, silence division-by-zero floor clamp, Breiman non-negative garrote shrinkage, and AcousticHdrSolidPipeline::solidify_and_grade_mono Stages 1A and 1B.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "file_sha256": "4431e7a2b1d2f4b638a660af60f230bcf2beaa0f945eb75a0aed559d3ebc8a0a",
+      "block_index": 3,
+      "verified_anchors": [
+        "healed_upper_partials",
+        "prepare_realtime_vector_stems_mono"
+      ],
+      "audit_note": "Lines 1201..1600: Audited cubic-Hermite phase-locked biharmonic dropout healing, Fletcher stiff-string upper-harmonic completion below 0.44*fs, DaVinci Intermediate plus Hable S-curve grading, passive Sherman-Morrison coupling, and prepare_realtime_vector_stems_mono.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "file_sha256": "4431e7a2b1d2f4b638a660af60f230bcf2beaa0f945eb75a0aed559d3ebc8a0a",
+      "block_index": 4,
+      "verified_anchors": [
+        "mix_realtime_slice_into",
+        "fourth_order_screened_biharmonic_healer_matches_c1_boundary_values_and_slopes"
+      ],
+      "audit_note": "Lines 1601..2000: Audited Farbman edge-preserving pluck-detail extraction, 7-mode chamber plus 3-allpass Schroeder stage-depth synthesis, 1200-column GPUI visual pyramid construction, mix_realtime_slice_into zero-allocation slice bounds, and initial unit tests.",
+      "findings": []
+    }
+  ]
+}

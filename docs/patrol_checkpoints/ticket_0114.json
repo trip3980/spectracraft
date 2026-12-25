@@ -1,0 +1,74 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "058a30945f6803a6",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "aa86eaf5311eb32a5ef39cc249c53efe862c2a6306dd188f20305096cecd9ea9",
+      "block_index": 1,
+      "verified_anchors": [
+        "stage9_4_completely_missing_h1_consecutive_harmonics_recovers_true_f0",
+        "stage9_4_dominant_third_harmonic_formant_keeps_true_fundamental",
+        "stage9_4_genuine_sequential_octave_leap_preserves_upper_octave_note",
+        "stage9_7_aperiodic_breath_turbulence_does_not_flip_flute_down_an_octave"
+      ],
+      "audit_note": "Audited spectracraft-mono/tests/acoustic_fundamental_regressions.rs lines 401..800 covering missing-H1 prime-harmonic recovery, dominant-H3 formant, odd-harmonic cylindrical reed, sequential octave leap, legato fifth segmentation, expressive vibrato, continuous bend, passive decay vs repluck, and flute breath turbulence. Logged one TIER_1_PEON missing .abs() defect on signed cents_error.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 786,
+          "summary": "stage9_7_aperiodic_breath_turbulence_does_not_flip_flute_down_an_octave asserts signed cents_error(hz, f0) < 35.0 without .abs(), allowing -1200 cent sub-octave drops to C5=523.25 Hz to pass.",
+          "breaking_input": "hz = 523.25 Hz against f0 = 1046.50 Hz yields cents_error(hz, f0) = -1200.0 < 35.0 (false test pass on sub-octave drop)",
+          "suggested_fix": "Assert cents_error(hz, f0).abs() < 35.0 in stage9_7_aperiodic_breath_turbulence_does_not_flip_flute_down_an_octave."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "aa86eaf5311eb32a5ef39cc249c53efe862c2a6306dd188f20305096cecd9ea9",
+      "block_index": 2,
+      "verified_anchors": [
+        "stage9_7_struck_piano_decay_does_not_swell_in_late_tail",
+        "stage9_7_triad_root_stream_resists_beat_null_voice_swapping_and_octave_drop",
+        "stage9_8_sustained_fourth_double_stop_with_beating_preserves_both_voices",
+        "stage9_9_bowed_fifth_double_stop_retains_lower_voice_under_lag_cancellation"
+      ],
+      "audit_note": "Audited spectracraft-mono/tests/acoustic_fundamental_regressions.rs lines 801..1200 covering formant-dominated low3 gate, struck-piano decay monotonicity, triad root beat-null stream continuity, 3:4 double-stop phase beating, 2:3 fifth lag cancellation, and low bowed double-bass attack/sustain. Logged one TIER_1_PEON defect for missing .abs() on signed cents_error at lines 836 and 931.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 931,
+          "summary": "Lines 836 and 931 compare signed cents_error(..., f0) < threshold without .abs(), permitting -1200 cent octave drops (e.g. Voice 0 dropping from E4=329.63 Hz to E3=164.81 Hz) to pass undetected.",
+          "breaking_input": "Voice 0 frame hz = 164.81 Hz against e4 = 329.63 Hz yields cents_error(hz, e4) = -1200.0 < 55.0 (false pass on octave drop)",
+          "suggested_fix": "Use cents_error(med, f0).abs() < 25.0 at line 836 and cents_error(hz, e4).abs() < 55.0 at line 931."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "aa86eaf5311eb32a5ef39cc249c53efe862c2a6306dd188f20305096cecd9ea9",
+      "block_index": 3,
+      "verified_anchors": [
+        "stage9_10_low_cello_upper_harmonic_attack_and_suboctave_blip_recover_true_onset",
+        "stage9_10_high_violin_e6_two_frame_suboctave_grain_does_not_dip_octave",
+        "stage9_11_plucked_acoustic_guitar_decay_envelope_and_two_string_fifth_dyad",
+        "stage9_11_quiet_pp_low_brass_46hz_sustain_no_subcycle_rms_fragmentation"
+      ],
+      "audit_note": "Audited spectracraft-mono/tests/acoustic_fundamental_regressions.rs lines 1201..1600 covering cello C2 upper-harmonic attack backtracking, high violin E6 two-frame suboctave grain rejection, plucked guitar Pearson r >= 0.90 decay and fifth dyad extraction, quiet pp F#1 tuba sustain, and 16 kHz E4 major triad ghost rejection. All assertions use .abs() properly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "aa86eaf5311eb32a5ef39cc249c53efe862c2a6306dd188f20305096cecd9ea9",
+      "block_index": 4,
+      "verified_anchors": [
+        "analyze_solo_voice",
+        "active_voiced",
+        "tail_voiced_count",
+        "soprano open-vowel frame jumped"
+      ],
+      "audit_note": "Audited spectracraft-mono/tests/acoustic_fundamental_regressions.rs tail lines 1601..1647 covering stage9_11_soprano_open_vowel_formant_h2_over_h1_disambiguation_and_breath_trim (535 Hz F0 with +16 dB H2 formant boost and 50 ms -62 dBFS room/breath micro-burst demotion). Clean and deterministic.",
+      "findings": []
+    }
+  ]
+}

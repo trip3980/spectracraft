@@ -1,0 +1,97 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "24b9542979d54487",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "c560b3fd2d18e600a67ef00ed10802e1afa90e7e2b7c791383d8c90de0ca363b",
+      "block_index": 0,
+      "verified_anchors": [
+        "MeasuredHarmonicProfile",
+        "DynamicAnalysisConfig",
+        "windowed_tone_magnitude",
+        "measure_note_harmonics"
+      ],
+      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/measured_harmonics.rs covering source-free harmonic data structures, splitmix64 PRNG, Blackman-Harris windowing, autocorrelation F0 refinement, attack rise-time estimation, and measure_note_harmonics.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "spectracraft-mono/src/measured_harmonics.rs is missing the required LicenseRef-MITNC-1.0 SPDX license header comment on line 1.",
+          "breaking_input": "Running an SPDX header compliance scan across spectracraft-mono/src/*.rs flags measured_harmonics.rs line 1 because line 1 starts directly with //! Experimental source-free measured harmonic profile.",
+          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/measured_harmonics.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 389,
+          "summary": "measure_note_harmonics does not reject non-finite start_s/end_s or non-finite PCM samples; f64::NAN.max(0.0) silently coerces NaN start_s to 0.0.",
+          "breaking_input": "Calling measure_note_harmonics(&tone, 44_100, f64::NAN, 1.0, 440.0, false) evaluates f64::NAN.max(0.0) to 0.0 instead of returning None, and non-finite input samples outside the interior window poison attack_10_90_ms.",
+          "suggested_fix": "Return None immediately when !start_s.is_finite() || !end_s.is_finite() || end_s <= start_s || input[i_start..i_end].iter().any(|v| !v.is_finite())."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "c560b3fd2d18e600a67ef00ed10802e1afa90e7e2b7c791383d8c90de0ca363b",
+      "block_index": 1,
+      "verified_anchors": [
+        "blend_with_fallback_modes",
+        "select_analysis_window",
+        "Calibrated4BandShaper",
+        "estimate_inharmonicity_b"
+      ],
+      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/measured_harmonics.rs covering interior partial magnitude/decay measurement, MeasuredHarmonicProfile::validate, blend_with_fallback_modes, select_analysis_window, Calibrated4BandShaper, ERB band edges, and estimate_inharmonicity_b setup.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 585,
+          "summary": "MeasuredHarmonicProfile::blend_with_fallback_modes does not guard against non-finite BlendConfig fields (min_confidence, max_blend, max_gain_ratio), propagating NaN into blended mode weights.",
+          "breaking_input": "Calling profile.blend_with_fallback_modes(&fallback, BlendConfig { max_blend: f64::NAN, ..BlendConfig::default() }) bypasses cfg.max_blend <= 0.0 and evaluates (m.confidence * f64::NAN).clamp(0.0, 1.0) to NaN, returning NaN mode weights.",
+          "suggested_fix": "Return fallback_modes.to_vec() without blending whenever !cfg.min_confidence.is_finite() || !cfg.max_blend.is_finite() || cfg.max_blend <= 0.0 || !cfg.max_gain_ratio.is_finite() || cfg.max_gain_ratio <= 0.0."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "c560b3fd2d18e600a67ef00ed10802e1afa90e7e2b7c791383d8c90de0ca363b",
+      "block_index": 2,
+      "verified_anchors": [
+        "SpectralNoiseShaper",
+        "detect_autonomous_events",
+        "estimate_wide_f0_autocorr",
+        "DynamicPerformanceBundle"
+      ],
+      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/measured_harmonics.rs covering stiff-string B grid refinement, overlap-add SpectralNoiseShaper, detect_autonomous_events, estimate_wide_f0_autocorr, and DynamicPerformanceBundle validation header.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1017,
+          "summary": "detect_autonomous_events does not reject or sanitize non-finite input samples before computing frame RMS peak thresholds.",
+          "breaking_input": "Passing a buffer containing a single f32::INFINITY or f32::NAN sample to detect_autonomous_events poisons peak (INFINITY or 0.0 via f64::max), causing all valid tonal events in the buffer to be missed.",
+          "suggested_fix": "Return Vec::new() (or filter non-finite samples) at the top of detect_autonomous_events if samples.iter().any(|v| !v.is_finite())."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "c560b3fd2d18e600a67ef00ed10802e1afa90e7e2b7c791383d8c90de0ca363b",
+      "block_index": 3,
+      "verified_anchors": [
+        "render_blind_bundle",
+        "analyze_dynamic_performance_cues",
+        "NOISE_FLOOR_THRESHOLD",
+        "classify_excitation_regime"
+      ],
+      "audit_note": "Audited lines 1201..1600 of spectracraft-mono/src/measured_harmonics.rs covering DynamicPerformanceBundle::validate, render_blind_bundle, and analyze_dynamic_performance_cues frame extraction and inter-harmonic ERB PSD estimation.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1271,
+          "summary": "analyze_dynamic_performance_cues does not validate t_start_s/t_end_s finiteness and ordering or sample finiteness, allowing NaN start_s to coerce to 0.0 and emit an invalid DynamicHarmonicProfile.",
+          "breaking_input": "Calling analyze_dynamic_performance_cues(&tone, 44_100, 440.0, f64::NAN, 0.5, &cfg) returns Ok(profile) with profile.start_s == NaN, which then fails profile.validate() with Err(\"Invalid start_s/end_s\").",
+          "suggested_fix": "Validate t_start_s.is_finite() && t_end_s.is_finite() && t_start_s >= 0.0 && t_end_s > t_start_s and samples[i_start..i_end].iter().all(|v| v.is_finite()) at entry to analyze_dynamic_performance_cues."
+        }
+      ]
+    }
+  ]
+}

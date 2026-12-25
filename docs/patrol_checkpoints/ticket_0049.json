@@ -1,0 +1,65 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "dd2eb749dd243bff",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/dual_real_arena.rs",
+      "file_sha256": "2d2abff6b0becd522288b17f0f77435fd3bedd1c0bbfc743ca2c147017b9f00f",
+      "block_index": 1,
+      "verified_anchors": [
+        "lift_stereo_zone_to_flat_arena",
+        "render_stereo_slice_from_arena"
+      ],
+      "audit_note": "Lines 401..795: Audited estimate_strike_node_immune_stiffness_b finish, FlatStereoZoneArena, lift_stereo_zone_to_flat_arena, and render_stereo_slice_from_arena; logged two TIER_1_PEON findings at lines 538 and 674.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 538,
+          "summary": "lift_stereo_zone_to_flat_arena feeds unsanitized non-finite left/right f32 samples into fft_f32_inplace, wiping affected 1,024-frame hops and emitting non-finite peak_dbfs forensics",
+          "breaking_input": "Calling lift_stereo_zone_to_flat_arena with left[100] = f32::INFINITY sets forensics.peak_dbfs_left = Infinity and turns every FFT bin of hops 0..1 into NaN, dropping the entire 1,024-sample window to silence",
+          "suggested_fix": "Sanitize non-finite f32 samples in left and right to 0.0 during peak measurement and MCLT windowing in lift_stereo_zone_to_flat_arena."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 674,
+          "summary": "render_stereo_slice_from_arena overflows usize on start_frame + frame_count and indexes public FlatStereoZoneArena slabs and (id & 0x7FFF) bins without bounds checks",
+          "breaking_input": "Calling render_stereo_slice_from_arena(&arena, 1024, usize::MAX, false, &kernel) panics with usize addition overflow on start_frame + frame_count (and sparse bin id = 600 panics indexing ul_re[600] > BINS_K)",
+          "suggested_fix": "Compute end_frame via start_frame.saturating_add(frame_count).min(arena.total_frames) and bounds-check col_descriptors, tile_exponents, dense_iq_slab, sparse_bin_slab, and b < BINS_K before indexing."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-codec/src/lib.rs",
+      "file_sha256": "9ba3ad070e1879d93636c0f397628a1b9fb9f4902fe6824b719aff120eaadde6",
+      "block_index": 0,
+      "verified_anchors": [
+        "appearance_flatten",
+        "law35_and_law36_phase_quadrature_wkb_bake_and_reversible_flatten"
+      ],
+      "audit_note": "Lines 1..400: Verified SPDX MIT OR Apache-2.0 header, #![forbid(unsafe_code)], and zero MITNC-1.0 crate dependencies across module declarations and pub use exports, plus integration tests for Laws 35..40; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/lib.rs",
+      "file_sha256": "9ba3ad070e1879d93636c0f397628a1b9fb9f4902fe6824b719aff120eaadde6",
+      "block_index": 1,
+      "verified_anchors": [
+        "law45_tight_4x_and_2x_cola_unity_and_three_wave_image_tiers",
+        "law46_causal_1024_microburst_exact_zero_error_fd_hygiene_and_bounded_lru"
+      ],
+      "audit_note": "Lines 401..800: Audited integration test suite for SF2/EXS24/FM-Bessel/UCS (Laws 39..40), 4x/2x COLA Wave-Image Tiers A/B/C (Law 45), zero-handle causal microburst LRU paging (Law 46), and PKZIP/DRM mount setup (Law 47); clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/lib.rs",
+      "file_sha256": "9ba3ad070e1879d93636c0f397628a1b9fb9f4902fe6824b719aff120eaadde6",
+      "block_index": 2,
+      "verified_anchors": [
+        "transient_read_planar_frames",
+        "render_stereo_slice_from_arena"
+      ],
+      "audit_note": "Lines 801..858: Audited final Law 47 integration assertions covering deflate/store planar parity, zero temp-file extraction, 4-buffer Dual-Real Stereo Arena forensics, and >= 75 dB SNR round-trip; clean.",
+      "findings": []
+    }
+  ]
+}

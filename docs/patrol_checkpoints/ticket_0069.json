@@ -1,0 +1,85 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "ddbc4c6e36af517f",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/vector_engine.rs",
+      "file_sha256": "936f6f4d099f49c95f2ddf32d7d5208ea6cb557b4828a6e8af0c3c4de521e404",
+      "block_index": 2,
+      "verified_anchors": [
+        "HarmonicPhasorAnchor",
+        "OrganicTailExtrapolator",
+        "synthesize_physical_test_note",
+        "SevenGatesAuditReport",
+        "audit_seven_gates"
+      ],
+      "audit_note": "Audited lines 801..1200 covering HarmonicPhasorAnchor, OrganicTailExtrapolator::new/detect_gate_chop/extract_anchors/synthesize_tail/heal_truncated_note, synthesize_physical_test_note, SevenGatesAuditReport, and Gates 1-2 of audit_seven_gates.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 836,
+          "summary": "OrganicTailExtrapolator preserves f0_anchor = +Infinity, can overflow anchor_idx + win_size, and emits NaN/+Infinity tails on negative damping_alpha or non-finite public fields, while synthesize_physical_test_note overflows dphi to +Infinity (rem_euclid -> NaN) on huge finite f0_hz",
+          "breaking_input": "OrganicTailExtrapolator::new(f64::INFINITY, 44_100.0).synthesize_tail(&[HarmonicPhasorAnchor { m: 1, amplitude: 0.1, phase: 0.0, damping_alpha_a: 2.0, damping_alpha_b: 2.0 }], 256) or synthesize_physical_test_note(44_100.0, f64::MAX, 0.5)",
+          "suggested_fix": "Clamp f0_anchor and f0_hz to finite [20.0, 0.45 * safe_fs], clamp safe_fs to [8_000.0, 384_000.0], use anchor_idx.saturating_add(win_size) in extract_anchors, and clamp damping_alpha_a/b >= 0.0, beta_rel >= 0.0, and finite phase/amplitude inside synthesize_tail and heal_truncated_note."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/vector_engine.rs",
+      "file_sha256": "936f6f4d099f49c95f2ddf32d7d5208ea6cb557b4828a6e8af0c3c4de521e404",
+      "block_index": 3,
+      "verified_anchors": [
+        "band_energy",
+        "compute_transfer_prominence_db",
+        "estimate_tail_pitch_std_cents",
+        "max_solo_tail_window_step_db",
+        "compute_correlation"
+      ],
+      "audit_note": "Audited lines 1201..1600 covering Gates 3-7 of audit_seven_gates, band_energy, single_freq_power, narrowband_power_db, compute_transfer_prominence_db, estimate_tail_pitch_std_cents, max_solo_tail_window_step_db, compute_correlation, and compute_max_second_difference.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1236,
+          "summary": "audit_seven_gates lacks non-finite buffer validation and falsely reports pass = true across Gates 1, 2, 4, 5, and 6 on NaN-poisoned audio buffers, while estimate_tail_pitch_std_cents panics on sub_w + delta_samps usize overflow for huge finite sample_rate",
+          "breaking_input": "audit_seven_gates(&[0.0; 128], &[f64::NAN; 128], &[f64::NAN; 128], &[f64::NAN; 128], &[f64::NAN; 128], 110.0, 44_100.0) or audit_seven_gates(&[0.1; 128], &[0.1; 128], &[0.1; 128], &[0.1; 128], &[0.1; 128], 110.0, 1.0e20)",
+          "suggested_fix": "Reject non-finite entries in x_raw, x_healed, left, right, and v_mid (and sample_rate outside [8_000.0, 384_000.0]) at the top of audit_seven_gates by returning the all-false failure report, and guard compute_max_second_difference, band_energy, and estimate_tail_pitch_std_cents against non-finite inputs and saturating window lengths."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/vector_engine.rs",
+      "file_sha256": "936f6f4d099f49c95f2ddf32d7d5208ea6cb557b4828a6e8af0c3c4de521e404",
+      "block_index": 4,
+      "verified_anchors": [
+        "rms_db",
+        "scale_invariant_window_size",
+        "LowFreqLineVerdict",
+        "classify_82hz_guitar_vs_faraday_hum",
+        "classify_low_freq_line_from_pcm"
+      ],
+      "audit_note": "Audited lines 1601..1856 covering rms_db, scale_invariant_window_size, LowFreqLineVerdict, classify_82hz_guitar_vs_faraday_hum, classify_low_freq_line_from_pcm, and Vector Engine 7-gate and KINGPIN-01/03 unit tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1641,
+          "summary": "classify_82hz_guitar_vs_faraday_hum misclassifies NaN late_rms (mapped to 1e-9 via f64::max) or unbounded estimated_b from odd mains harmonics (e.g. 300 Hz = 5 * 60 Hz) as MusicalStringFundamental, disabling Faraday hum notching",
+          "breaking_input": "classify_82hz_guitar_vs_faraday_hum(0.05, f64::NAN, 1.0, 240.0, 60.0) or classify_82hz_guitar_vs_faraday_hum(0.05, 0.05, 1.0, 300.0, 60.0)",
+          "suggested_fix": "Return LowFreqLineVerdict::StationaryFaradayHum immediately if any argument to classify_82hz_guitar_vs_faraday_hum is non-finite or <= 0.0, require estimated_b to lie within physical string inharmonicity bounds [2.5e-5, 0.015], and clamp sample_rate <= 384_000.0 in classify_low_freq_line_from_pcm."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/tests/adversarial_evolve_and_dsp_fuzz.rs",
+      "file_sha256": "35d28e949f4e799d7baf270eed0a7120273ae611d9bb5465ef4324620aa7a618",
+      "block_index": 0,
+      "verified_anchors": [
+        "SUBNORMAL_FLOOR",
+        "assert_finite_no_subnormals",
+        "fuzz_evolve_gate_challengers_chunk_boundaries_and_10k_tails",
+        "fuzz_passivity_frontier_and_vector_engine_extreme_inputs"
+      ],
+      "audit_note": "Audited lines 1..255 covering adversarial fuzz tests for evolve_gate challengers, 10k-sample subnormal-free decay tails, and passivity/frontier/vector_engine extreme scalar and slice edge cases; no defects found.",
+      "findings": []
+    }
+  ]
+}

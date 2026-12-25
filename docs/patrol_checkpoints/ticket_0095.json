@@ -1,0 +1,81 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "bac518e56d6d8257",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
+      "block_index": 5,
+      "verified_anchors": [
+        "spectracraft_plugin_process_realtime_stage5_stereo",
+        "spectracraft_plugin_export_state_json",
+        "spectracraft_plugin_mix_vector_stems_mono",
+        "daw_plugin_host_defaults_bypass_stages_3_to_5_bit_identically"
+      ],
+      "audit_note": "Audited lines 2001..2400 of spectracraft-mono/src/plugin_host.rs covering stereo Stage-5 FFI, state JSON export/import/free FFI, Law-29 vector stem FFI entry points, and unit tests up to param_catalog_bounds_match_embedded_catalog_lengths.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 2091,
+          "summary": "ffi::spectracraft_plugin_export_state_json leaves *out_ptr and *out_len uninitialized on error/panic and spectracraft_plugin_import_state_json accepts unbounded len up to isize::MAX.",
+          "breaking_input": "A C host passing uninitialized out_ptr/out_len stack variables to spectracraft_plugin_export_state_json and unconditionally calling spectracraft_plugin_free_bytes(out_ptr, out_len) on error frees an uninitialized pointer, and spectracraft_plugin_import_state_json accepts a multi-gigabyte state chunk before JSON parsing.",
+          "suggested_fix": "Zero *out_ptr = std::ptr::null_mut() and *out_len = 0 immediately after pointer validation in spectracraft_plugin_export_state_json, and cap len <= 4 * 1024 * 1024 in spectracraft_plugin_import_state_json."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
+      "block_index": 6,
+      "verified_anchors": [
+        "ffi_handles_in_place_buffers_rejects_partial_overlap_and_roundtrips_state",
+        "m07_descriptor_is_honest_and_streaming_stage5_is_block_partition_invariant",
+        "daw_plugin_vector_sliders_and_non_destructive_pins_roundtrip_bit_identically",
+        "unnamed_vector_touchup_pins_avoid_id_collisions_after_delete"
+      ],
+      "audit_note": "Audited lines 2401..2800 of spectracraft-mono/src/plugin_host.rs covering rate-change state reset, stereo-linked limiter, in-place FFI overlap guards, block-partition invariance, and Law-29/30 vector stem and pin round-trip tests. Clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
+      "block_index": 7,
+      "verified_anchors": [
+        "ffi_rejects_misaligned_pointers_with_invalid_arg",
+        "unaligned_f32_mut",
+        "unaligned_f64_mut",
+        "spectracraft_plugin_destroy"
+      ],
+      "audit_note": "Audited lines 2801..2835 of spectracraft-mono/src/plugin_host.rs covering misaligned FFI pointer rejection test. Clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/preflight.rs",
+      "file_sha256": "3067b662e96af0bdf33a7a913999a6df28b892ca8f08034d55a67fe5bbf7f6cc",
+      "block_index": 0,
+      "verified_anchors": [
+        "unconditionally_linked_shell_dependencies",
+        "mobile_builds_verified",
+        "advisories_requested",
+        "matrix_distinguishes_host_and_core_targets"
+      ],
+      "audit_note": "Audited lines 1..175 of spectracraft-mono/src/preflight.rs covering target triple matrix, bounded cargo subprocess runner, manifest dependency audit, and host desktop check runner.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "spectracraft-mono/src/preflight.rs is missing the canonical // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header comment.",
+          "breaking_input": "Automated SPDX license-header verification across spectracraft-mono/src/*.rs flags preflight.rs line 1 because line 1 starts directly with a module doc comment instead of // SPDX-License-Identifier: LicenseRef-MITNC-1.0.",
+          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/preflight.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 139,
+          "summary": "preflight::check runs desktop cargo test and cargo build without --locked (unlike cargo metadata and cargo check) and preflight::run drains rolling output at unaligned UTF-8 byte offsets.",
+          "breaking_input": "Running preflight::check(..., desktop = true, ...) against apps/spectracraft-gpui/Cargo.toml invokes cargo test --offline and cargo build --offline without --locked, allowing Cargo.lock drift that cargo check --locked would reject.",
+          "suggested_fix": "Pass --locked to both desktop cargo test and cargo build invocations in preflight::check, and advance rolling buffer truncation in preflight::run to the next valid UTF-8 leading byte."
+        }
+      ]
+    }
+  ]
+}

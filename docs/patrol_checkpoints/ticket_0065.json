@@ -1,0 +1,101 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "dac4158eba9d6526",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 0,
+      "verified_anchors": [
+        "ScvecCurve",
+        "eval_at_tick",
+        "ScvecDocumentV2",
+        "encode_binary",
+        "decode_binary"
+      ],
+      "audit_note": "Audited lines 1..400 covering MASTER_TICKS_PER_SEC constants, ScvecCurve::eval_at_tick and offset_anchors_in_span, MirrorReceiptV2, RosettaMirrorVerdict, LEB128 varint helpers, and ScvecDocumentV2::encode_binary/decode_binary header and curve codecs.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 301,
+          "summary": "ScvecDocumentV2::encode_binary serializes unbounded anchor/transient counts (>65,536 / >4,096), unsorted or duplicate anchor ticks, non-finite f32 values (including offset_anchors_in_span f32 overflow), and read_varint_u64 silently truncates 10th-byte bits 1..6 when shift == 63",
+          "breaking_input": "ScvecDocumentV2 with 5,000 transient_atoms (or a curve with 70,000 anchors, or offset_anchors_in_span(0, 100, 2.0e38) on anchor.val = 3.0e38) passed to doc.encode_binary() followed by ScvecDocumentV2::decode_binary(&bytes), or a 10-byte varint [0x80, .., 0x80, 0x02] passed to read_varint_u64",
+          "suggested_fix": "Reject shift == 63 && (b & 0x7E) != 0 in read_varint_u64, guard offset_anchors_in_span against non-finite f32 sums, clamp or reject counts > 65_536 anchors and > 4_096 transient_atoms symmetrically in encode_binary and decode_binary (instead of silently truncating count with .min(...) mid-stream), and sanitize non-finite f32 fields and non-increasing anchor ticks; mirror the identical change in crates/sc-reperform/src/scvec_v2_engine.rs."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 1,
+      "verified_anchors": [
+        "bilateral_denoise_1d",
+        "build_steffen_scvec_curve",
+        "fit_adaptive_scvec_curve",
+        "parseval_invariant_bin_psd_v2_per_hz",
+        "measure_valley_median_psds_db"
+      ],
+      "audit_note": "Audited lines 401..800 covering decode_binary tail validation, bilateral_denoise_1d, build_steffen_scvec_curve, fit_adaptive_scvec_curve, pitch/dB unit conversions, scale_invariant_window_size, parseval_invariant_bin_psd_v2_per_hz, and measure_valley_median_psds_db.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 505,
+          "summary": "bilateral_denoise_1d panics on i + radius usize overflow and spreads 0.0 * Infinity = NaN across neighboring samples, while build_steffen_scvec_curve can emit f32::INFINITY secant slopes or unsorted ticks",
+          "breaking_input": "bilateral_denoise_1d(&[0.0, 1.0, 2.0], 1.0, usize::MAX, 1) or bilateral_denoise_1d(&[0.0, f64::INFINITY, 0.0], 1.0, 1, 1); or build_steffen_scvec_curve(&[0, 1], &[-2.0e38, 2.0e38], &[(0, AnchorKind::Corner), (1, AnchorKind::Corner)])",
+          "suggested_fix": "Use i.saturating_add(radius).min(cur.len() - 1) and sanitize non-finite input samples before bilateral weighting in bilateral_denoise_1d, and sort/deduplicate anchor ticks while clamping f32 slopes to finite bounds in build_steffen_scvec_curve; mirror the identical change in crates/sc-reperform/src/scvec_v2_engine.rs."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 663,
+          "summary": "fit_adaptive_scvec_curve bypasses max_anchors_cap during the corner pre-pass and truncates ascending-sorted pts with pts.truncate(cap), deleting the terminal endpoint (n - 1, AnchorKind::Corner) and right-half anchors",
+          "breaking_input": "fit_adaptive_scvec_curve(&(0..32).map(|i| i * 1000).collect::<Vec<_>>(), &(0..32).map(|i| (i as f64) * 10.0).collect::<Vec<_>>(), &[Some(0.01); 32], 0.1, 0.0, 4) or any multi-violation signal hitting max_anchors_cap mid-refinement",
+          "suggested_fix": "Sanitize non-finite/non-positive corner_jump_thresh and per_hop_tol, enforce cap while always retaining endpoints 0 and n - 1, and rank candidate interior additions by descending worst_ratio before inserting up to cap - pts.len() anchors; mirror the identical change in crates/sc-reperform/src/scvec_v2_engine.rs."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 2,
+      "verified_anchors": [
+        "measure_release_tail_hf_ratio",
+        "measure_h3_vibrato_mod_db",
+        "SubnormalSafeBiquad",
+        "SteepValleyFilter",
+        "ingest_with_rosetta_prior"
+      ],
+      "audit_note": "Audited lines 801..1200 covering measure_valley_median_psds_db completion, measure_release_tail_hf_ratio, measure_h3_vibrato_mod_db, SubnormalSafeBiquad, SteepValleyFilter, next_splitmix_gaussian, and the initial F0 tracking pass of ingest_with_rosetta_prior.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1143,
+          "summary": "ingest_with_rosetta_prior propagates +Infinity or above-Nyquist prior.f0_range_hz bounds and overflows frame_sq on large finite PCM amplitudes, while SubnormalSafeBiquad constructors produce NaN or unstable poles when fs <= 67.4 or non-finite",
+          "breaking_input": "ingest_with_rosetta_prior(&[1.0e160; 4096], 48_000, &prior_with_inf_f0_range) or SubnormalSafeBiquad::lowpass_butter2(0.0, 440.0)",
+          "suggested_fix": "Guard SubnormalSafeBiquad::bandpass_q/lowpass_butter2/highpass_butter2 against non-finite or sub-80 Hz fs before computing w0 = TAU * fc / fs, clamp prior.f0_range_hz to finite [25.0, 0.45 * fs] bounds, and clamp extreme sample magnitudes so x * x cannot overflow frame_sq to +Infinity; mirror the identical change in crates/sc-reperform/src/scvec_v2_engine.rs."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 3,
+      "verified_anchors": [
+        "NoiseCouplingLaw",
+        "DEFAULT_SUB_MODE_WINDOWS_HZ",
+        "DEFAULT_VALLEY_BAND_EDGES_HZ",
+        "PerceptualAcousticSanityAuditor",
+        "MirrorReceiptV2"
+      ],
+      "audit_note": "Audited lines 1201..1600 covering nearest-strong-frame F0 hold, harmonic/sub-mode/valley-noise STFT extraction, onset ScvecTransientAtom extraction, MirrorReceiptV2 assembly, and adaptive curve fitting in ingest_with_rosetta_prior.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1374,
+          "summary": "ingest_with_rosetta_prior aborts harmonic valley masking early with break on non-monotonic ratios, treats NaN partial ratios as DC bin 0, leaves non-finite release_clamp_db/onset_transient_window_ms unsanitized, and emits receipts exceeding MAX_SCVEC_DURATION_TICKS or finite f32 harm_h2_h4_db",
+          "breaking_input": "ingest_with_rosetta_prior on a RosettaPriorView with custom non-monotonic overtone_ratios [1.0, 12.0, 2.0] (or NaN ratio / NaN release_clamp_below_h1_db) or a >600-second PCM slice later round-tripped through encode_binary/decode_binary",
+          "suggested_fix": "Skip non-finite or above-Nyquist partials with continue instead of break in both harmonic tracking and harm_mask construction, sanitize release_clamp_db and onset_transient_window_ms to finite positive ranges, compute harm_h2_h4_db via bounded amp_to_db, and cap or chunk duration_ticks to MAX_SCVEC_DURATION_TICKS; mirror the identical change in crates/sc-reperform/src/scvec_v2_engine.rs."
+        }
+      ]
+    }
+  ]
+}

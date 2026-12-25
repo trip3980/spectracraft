@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d6bf51f2273e0b59",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 15,
+      "verified_anchors": [
+        "a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave",
+        "gpui_cascading_navigation_compare_view_and_reversible_note_refinement"
+      ],
+      "audit_note": "Lines 6001..6400: Audited transport seek tail of standalone journey test, real async GpuiJobBridge worker/utility test with A02 same-folder resave protection, and cascading category/family/source navigation plus reversible note refinement test.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 16,
+      "verified_anchors": [
+        "gpui_priority6_transactional_preview_apply_cancel_and_preset_folder",
+        "gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus"
+      ],
+      "audit_note": "Lines 6401..6800: Audited spectral display-isolation and Nyquist cursor inspection test, transactional Candidate Preview apply/cancel/PresetFolder test, and polyphonic dyad chord patching plus non-destructive note/region audition test.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
+      "block_index": 17,
+      "verified_anchors": [
+        "gpui_checkpoint9_rendered_pitch_lineage_binds_to_measured_audio_sha",
+        "format_note_pitch_lineage"
+      ],
+      "audit_note": "Lines 6801..6983: Audited chromatic note consistency 35-to-50-percent initialization reconciliation test and SHA-bound rendered pitch lineage test including polyphonic chord ambiguity reporting; verified complete file termination.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/audio_canvas.rs",
+      "file_sha256": "d061733d0ac02453653c55c16a8c6794793ebdf9e2db9d6559bdfcd06cc84830",
+      "block_index": 0,
+      "verified_anchors": [
+        "sanitize_spectrogram_ceilings",
+        "build_render_image_from_tile"
+      ],
+      "audit_note": "Lines 1..400: Audited sanitize_spectrogram_ceilings (8..384 kHz Nyquist bounds), thread-box log mapping, compute_canvas_lane_rects, TileTextureCache LRU, build_render_image_from_tile checked_mul RGBA-to-BGRA conversion, and artifact_visible_subrect.",
+      "findings": []
+    }
+  ]
+}

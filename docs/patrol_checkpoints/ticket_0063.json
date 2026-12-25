@@ -1,0 +1,78 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "47523b64326a5d1c",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "97bad327a126c180714eee148fec1f6c3deaf4be96239815391ff259c8c9cbd5",
+      "block_index": 6,
+      "verified_anchors": [
+        "interpolation_helpers_guard_non_finite_positions_and_phases",
+        "sample_linear_clamped",
+        "auto_detect_and_heal_micro_dropouts"
+      ],
+      "audit_note": "Lines 2401..2449: Audited concluding interpolation_helpers_guard_non_finite_positions_and_phases unit test covering sample_linear_clamped, eval_periodic_catmull_rom, and auto_detect_and_heal_micro_dropouts beating immunity; clean.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "block_index": 0,
+      "verified_anchors": [
+        "fft_radix2",
+        "unpack_frame_packet",
+        "pack_swatch_spectrum_to_ridges"
+      ],
+      "audit_note": "Lines 1..400: Verified LicenseRef-MITNC-1.0 header; audited fft_radix2, rfft_n, irfft_n, pearson_correlation, VCS1 packet types, unpack_frame_packet, pack_swatch_spectrum_to_ridges, and blind_discover_f0_hz start; logged one TIER_1_PEON finding at line 289.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 289,
+          "summary": "pack_swatch_spectrum_to_ridges, pearson_correlation, and blind_discover_f0_hz do not guard non-finite or overflowed spectral/time samples, and rfft_n/irfft_n silently no-op on non-power-of-two win_len",
+          "breaking_input": "Calling pack_swatch_spectrum_to_ridges with a single (1.0e200, 0.0) or (f64::INFINITY, 0.0) bin overflows pkm to +Infinity and z.0 / loc_max to NaN, collapsing all ridge coefficients to 0; calling irfft_n(&spec, 1000) skips fft_radix2 without transforming",
+          "suggested_fix": "Sanitize non-finite samples in blind_discover_f0_hz, pearson_correlation, and pack_swatch_spectrum_to_ridges, and pad or round win_len to a valid power of two in rfft_n/irfft_n."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "block_index": 1,
+      "verified_anchors": [
+        "estimate_pre_onset_bark_floor",
+        "encode_vcs1_with_optional_room_floor",
+        "from_vcs1_bytes"
+      ],
+      "audit_note": "Lines 401..800: Audited blind_discover_f0_hz completion, estimate_pre_onset_bark_floor, encode_vcs1_with_optional_room_floor, Vcs1VectorClip::to_vcs1_bytes, and from_vcs1_bytes header parsing; logged one TIER_1_PEON finding at line 654.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 654,
+          "summary": "Vcs1VectorClip::to_vcs1_bytes truncates v5 header frame_count to u16::MAX while serializing all frames, and from_vcs1_bytes accepts non-finite mean_f0_hz, non-power-of-two win_len, and unbounded total_frames",
+          "breaking_input": "Serializing a v5 Vcs1VectorClip with 70_000 frames writes frame_count = 65_535 in the header while appending 70_000 frame packets, and decoding a v6 header with mean_f0_hz = f32::NAN or win_len = 0 stores invalid parameters directly into Vcs1VectorClip",
+          "suggested_fix": "Require self.frames.len() <= u16::MAX as usize to emit v5 (auto-upgrading larger clips to v6), sanitize non-finite mean_f0_hz in from_vcs1_bytes, validate power-of-two win_len in [256, 16384] and hop_len in [1, win_len], and run blind_discover_f0_hz on sanitized xp in encode_vcs1_with_optional_room_floor."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "block_index": 2,
+      "verified_anchors": [
+        "synthesize_wave",
+        "SonicSignatureV1",
+        "extract_sonic_signature"
+      ],
+      "audit_note": "Lines 801..1200: Audited Vcs1VectorClip::from_vcs1_bytes frame decoding completion, synthesize_wave, SonicSignatureV1 68-byte wire codec, and extract_sonic_signature start; logged one HIGH-severity TIER_1_PEON finding at line 909.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 909,
+          "summary": "Vcs1VectorClip::synthesize_wave allocates out_padded directly from untrusted u32 total_frames without bounding against frames.len() * hop_len, enabling a 34 GB OOM crash from a 34-byte VCS1 header",
+          "breaking_input": "Decoding a 34-byte VCS1 v6 header with total_frames = u32::MAX and frame_count = 0 via from_vcs1_bytes and calling clip.synthesize_wave(false) attempts to allocate vec![0.0_f64; 4_294_971_391] (~34.36 GB RAM)",
+          "suggested_fix": "Reject or clamp total_frames in from_vcs1_bytes and synthesize_wave to a safe upper bound proportional to frames.len().saturating_mul(hop).saturating_add(win_len) (and at most a bounded audio frame cap), and use checked arithmetic for pos + bin_cnt * 4 at line 865."
+        }
+      ]
+    }
+  ]
+}

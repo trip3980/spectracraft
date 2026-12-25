@@ -1,0 +1,90 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "fb185ec79b951ca4",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn valid_stage1_rate(rate: u32) -> bool",
+        "pub fn source_analysis_capability(",
+        "pub fn describe_source_capability(",
+        "CatalogRangeSemantics::MusicalFundamentalCompass"
+      ],
+      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/reperform.rs covering Performance struct and trait implementations, source_analysis_capability catalog routing, and the opening half of describe_source_capability.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1,
+          "summary": "spectracraft-mono/src/reperform.rs is missing the mandatory SPDX-License-Identifier: LicenseRef-MITNC-1.0 header comment on line 1.",
+          "breaking_input": "Automated SPDX license-header audit scanning spectracraft-mono/src/reperform.rs line 1.",
+          "suggested_fix": "Prepend `// SPDX-License-Identifier: LicenseRef-MITNC-1.0` at line 1 of spectracraft-mono/src/reperform.rs."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 1,
+      "verified_anchors": [
+        "SourceAnalysisCapability::PitchedPercussionModal =>",
+        "fn validate_dry_note(",
+        "fn collect_note_repicks(",
+        "pub fn apply_note_patches(&mut self, patches: &[NoteEditPatch]) -> Result<()>"
+      ],
+      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/reperform.rs covering the remainder of describe_source_capability, build_string_mode_params, validate_dry_note, collect_note_repicks, and the opening pitch/level transforms of apply_note_patches.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 611,
+          "summary": "validate_dry_note caps note.level_steps and note.shape.mode_weights at 0.0..=4.0 while validate_source_free_packet permits level_steps up to 10.0 and apply_note_patches inserts harmonic_tilt mode_weights up to 16.0, and collect_note_repicks subtracts count - 1 without guarding count == 0.",
+          "breaking_input": "Synthesizing a Performance packet with harmonic_tilt_db_per_oct = +15 dB/oct (which writes mode_weights[16] = 16.0 in apply_note_patches) or level_steps = 5.0 (which passes validate_source_free_packet) or calling collect_note_repicks with count == 0.",
+          "suggested_fix": "Align validate_dry_note bounds with validate_source_free_packet and apply_note_patches (allowing level_steps up to 10.0 and mode_weights up to 16.0 with finite checks) and return Ok((1.0, Vec::new())) early in collect_note_repicks when count == 0."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 2,
+      "verified_anchors": [
+        "sc_reperform::vector_bezier::decompose_note_pitch_spine(",
+        "vc.tail_heal_extension_s.filter(|&e| e > 1.0e-4)",
+        "pub fn overlapping_chord_notes(&self, note_index: usize) -> Vec<usize>",
+        "pub fn evaluate_pitch_interpretation("
+      ],
+      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/reperform.rs covering vector Bezier curve evaluation, tail-heal extension, solo-voice frame patching in apply_note_patches, overlapping_chord_notes, and NoteCtx extraction in evaluate_pitch_interpretation.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 862,
+          "summary": "apply_note_patches calls f64::clamp on BezierCurve::eval_at outputs without checking is_finite() (propagating NaN into note.hz, level_steps, and mode_weights), and tail-heal extension grows self.samples without capping against the 90-second packet ceiling enforced at line 1068.",
+          "breaking_input": "Applying a NoteEditPatch whose BezierCurve contains a NaN control value, or applying tail_heal_extension_s = 0.5 s to the final note of an 89.8 s Performance take.",
+          "suggested_fix": "Guard every BezierCurve::eval_at result with `.is_finite()` fallback defaults before clamping, and clamp `extra_hops` in tail-heal extension so `note.end` and `min_required_samples` stay within `self.rate as usize * 90`."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
+      "block_index": 3,
+      "verified_anchors": [
+        "const MAJOR_DEGREES: [usize; 7] = [0, 2, 4, 5, 7, 9, 11];",
+        "diag.inferred_tuning_cents = track_tuning_cents;",
+        "NoteConsistencyTargetMode::Auto =>",
+        "NoteConsistencyTargetMode::ManualScale =>"
+      ],
+      "audit_note": "Audited lines 1201..1600 of spectracraft-mono/src/reperform.rs covering whole-track scale root suggestion, concert tuning offset estimation, A1 contextual placement scoring, and Auto/Chromatic/ManualScale Note Consistency modes.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1568,
+          "summary": "evaluate_pitch_interpretation in NoteConsistencyTargetMode::ManualScale masks cfg.manual_scale_mask & 0x0fff without sanitizing an empty 0 bitmask, causing every note to fail candidate matching and be skipped as outside_manual_scale_limit.",
+          "breaking_input": "VoicingControls with note_consistency_enabled = true, note_consistency_mode = ManualScale, and manual_scale_mask = 0 (or bits set only above bit 11 such as 0x1000).",
+          "suggested_fix": "Normalize `let raw_mask = cfg.manual_scale_mask & 0x0fff; let mask = if raw_mask == 0 { 0x0fff } else { raw_mask };` (and apply the same non-zero mask normalization in PitchInterpretationConfig::validated)."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "f6010e22c0ac8863",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/pipeline.rs",
+      "file_sha256": "9dd6926a30fe4caec3f7a97e5b49421fa82f3fa6f01727532b5208d25f960d30",
+      "block_index": 1,
+      "verified_anchors": [
+        "allow_spectral_room_subtraction",
+        "beating_phasor",
+        "multinote_artificial_shimmer_still_respects_law9_nr_erosion_lockout"
+      ],
+      "audit_note": "Lines 401..800: Audited evaluate_full_laws_6_to_14 MultiNotePhrase and AnechoicSingleNote completion plus unit tests for Laws 6 through 14; logged one TIER_1_PEON finding at line 405.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 405,
+          "summary": "evaluate_full_laws_6_to_14 MultiNotePhrase enables allow_spectral_derooming from raw context num_notes even when tomography reports InsufficientContext or fewer pitch-diverse notes",
+          "breaking_input": "Calling evaluate_full_laws_6_to_14 with AcousticContext::MultiNotePhrase { num_notes: 8 } and tomography: Some(&BodyTomographyInput { num_notes: 2, .. }) yields tomography_verdict == Some(InsufficientContext) while setting allow_spectral_derooming == true",
+          "suggested_fix": "Gate allow_spectral_derooming in MultiNotePhrase on verified tomography note count (e.g. tomo.map_or(0, |t| t.num_notes).min(num_notes)) and require !matches!(tv, TomographyVerdict::InsufficientContext)."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/pipeline.rs",
+      "file_sha256": "9dd6926a30fe4caec3f7a97e5b49421fa82f3fa6f01727532b5208d25f960d30",
+      "block_index": 2,
+      "verified_anchors": [
+        "InpaintConfig",
+        "sigma_obs_sq",
+        "apply_safe_pipeline_repair"
+      ],
+      "audit_note": "Lines 801..810: Audited concluding assertions of apply_safe_pipeline_repair_guards_nan_beta_max unit test; clean.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "97bad327a126c180714eee148fec1f6c3deaf4be96239815391ff259c8c9cbd5",
+      "block_index": 0,
+      "verified_anchors": [
+        "fft_radix2_inplace",
+        "PerceptualAcousticSanityAuditor",
+        "frame_centroid_and_upper_ratio"
+      ],
+      "audit_note": "Lines 1..400: Verified LicenseRef-MITNC-1.0 header; audited flush_subnormal, Complex64, fft_radix2_inplace, PerceptualAcousticSanityAuditor::frame_centroid_and_upper_ratio, and audit_free_decay_note start; logged one TIER_1_PEON finding at line 272.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 272,
+          "summary": "PerceptualAcousticSanityAuditor::frame_centroid_and_upper_ratio clamps FFT buffer length m to 16_384 but indexes buf[i] across all frame.len() elements, panicking when frame.len() > 16_384",
+          "breaking_input": "Calling PerceptualAcousticSanityAuditor::frame_centroid_and_upper_ratio(&[0.25; 19_200], 48_000.0, 400.0) (or audit_repaired_recording_seam on a 400 ms dropout at 48 kHz) panics with index out of bounds at line 278 (index 16_384 for len 16_384)",
+          "suggested_fix": "Truncate or stride-window the analyzed slice to active_len = frame.len().min(m) (using active_len.saturating_sub(1).max(1) for the Hann window denominator) so buf[i] never exceeds m."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "97bad327a126c180714eee148fec1f6c3deaf4be96239815391ff259c8c9cbd5",
+      "block_index": 1,
+      "verified_anchors": [
+        "audit_repaired_recording_seam",
+        "evaluate_challenger_with_acoustic_gate",
+        "PassiveSoundboardBodyCoupler"
+      ],
+      "audit_note": "Lines 401..800: Audited audit_free_decay_note completion, audit_repaired_recording_seam, evaluate_challenger_with_acoustic_gate, and PassiveSoundboardBodyCoupler; logged one TIER_1_PEON finding at line 459.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 459,
+          "summary": "audit_repaired_recording_seam panics on gap_end + 16 usize overflow near usize::MAX and sorts collar_diffs with partial_cmp instead of f64::total_cmp",
+          "breaking_input": "Calling PerceptualAcousticSanityAuditor::default().audit_repaired_recording_seam(&[0.1; 128], &[0.1; 128], 20, usize::MAX, 48_000) panics with arithmetic overflow on gap_end + 16 at line 459 instead of returning RejectedInvalidBuffer",
+          "suggested_fix": "Replace gap_end + 16 > n with gap_end > n.saturating_sub(16) and sort collar_diffs via f64::total_cmp."
+        }
+      ]
+    }
+  ]
+}

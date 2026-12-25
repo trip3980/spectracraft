@@ -1,0 +1,96 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "c1a9290ea5a4ea34",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 4,
+      "verified_anchors": [
+        "outgest_with_rosetta_prior",
+        "audit_outgest_with_rosetta_receipt"
+      ],
+      "audit_note": "Lines 1601..2000: Audited outgest_with_rosetta_prior Chebyshev/dispersion synthesis, valley noise and transient atom superposition, and audit_outgest_with_rosetta_receipt start; logged two TIER_1_PEON findings at lines 1880 and 1998.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1880,
+          "summary": "outgest_with_rosetta_prior produces Infinity/NaN noise gates on non-positive or non-finite NoiseCouplingLaw parameters and computes transient analytic_rms from unclamped center_hz",
+          "breaking_input": "Calling outgest_with_rosetta_prior with NoiseCouplingLaw::HelmholtzCornerStickSlip { pulse_sharpness: -1.0, .. } evaluates 0.0_f64.powf(-1.0) = Infinity whenever cos1 == -1.0, poisoning rendered audio",
+          "suggested_fix": "Clamp pulse_sharpness to [0.1, 32.0] (and sanitize CycleLockedAeroVelocity parameters), and compute transient analytic_rms using the clamped [30.0, 0.46 * fs] center frequency and [0.4, 60.0] Q."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1998,
+          "summary": "audit_outgest_with_rosetta_receipt computes s0_tick + e0_tick with unchecked u64 addition on untrusted MirrorReceiptV2::note_spans_ticks",
+          "breaking_input": "Passing a decoded MirrorReceiptV2 with note_spans_ticks[0] = (u64::MAX - 10, u64::MAX) into audit_outgest_with_rosetta_receipt panics with u64 addition overflow on s0_tick + e0_tick",
+          "suggested_fix": "Compute midpoint tick overflow-safely as s0_tick + (e0_tick - s0_tick) / 2 (and reject note_spans_ticks exceeding duration_ticks in decode_binary)."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
+      "file_sha256": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
+      "block_index": 5,
+      "verified_anchors": [
+        "RejectedOceanSurfValleyHissExcess",
+        "RejectedReleaseTailHfSqueal"
+      ],
+      "audit_note": "Lines 2001..2363: Audited audit_outgest_with_rosetta_receipt valley hiss, release squeal, and vibrato modulation gates plus unit test suite; logged TIER_1_PEON at line 2007.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 2007,
+          "summary": "audit_outgest_with_rosetta_receipt skips the Law 34 Ocean-Surf valley hiss check whenever reference receipt.valley_median_psd_db[z] <= -118.0 dB, passing loud rendered hiss on clean dry sources",
+          "breaking_input": "Auditing a clean Steinway or dry studio receipt whose valley_median_psd_db is [-120.0; 5] against a rendered buffer corrupted with -50 dB white hiss skips all 5 zones because ref_v <= -118.0 and returns PassedCleanPerceptualParity",
+          "suggested_fix": "Evaluate valley excess whenever rend_valleys[z] > -118.0 by comparing against ref_v.max(-118.0) instead of requiring ref_v > -118.0."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/soft_track_rerecorder.rs",
+      "file_sha256": "a947a1c6fee9bd016059027bed60bcac40d22919b0b029c6f7c9141f94eab8de",
+      "block_index": 0,
+      "verified_anchors": [
+        "estimate_dominant_f0_post_onset",
+        "rerecord_single_soft_channel_unit_scale"
+      ],
+      "audit_note": "Lines 1..400: Audited SoftTrackReRecordResult, estimate_dominant_f0_post_onset, and rerecord_single_soft_channel_unit_scale STFT, Rayleigh gate, phasor demodulation, and COLA synthesis; logged TIER_1_PEON at line 123.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 123,
+          "summary": "rerecord_single_soft_channel_unit_scale subtracts unguarded dc_bias from finite samples and leaves nominal_f0_opt / sample_rate without upper Nyquist bounds",
+          "breaking_input": "When dc_bias is NaN (from any non-finite sample in the pre-roll window), x.is_finite() is true for every valid sample and x - dc_bias turns the entire ac buffer and COLA output into NaN",
+          "suggested_fix": "Sanitize dc_bias to 0.0 when !dc_bias.is_finite(), clamp sample_rate to 8_000..=384_000, and bound nominal_f0_opt to 25.0..=5_000.0."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-reperform/src/soft_track_rerecorder.rs",
+      "file_sha256": "a947a1c6fee9bd016059027bed60bcac40d22919b0b029c6f7c9141f94eab8de",
+      "block_index": 1,
+      "verified_anchors": [
+        "measure_harmonic_spectral_tilt_deviation_db",
+        "rerecord_soft_track_to_24bit_headroom"
+      ],
+      "audit_note": "Lines 401..724: Audited rerecord_single_soft_channel_unit_scale finish, measure_harmonic_spectral_tilt_deviation_db, rerecord_soft_track_to_24bit_headroom, and Law 48 unit test; logged two TIER_1_PEON findings at lines 442 and 479.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 442,
+          "summary": "measure_harmonic_spectral_tilt_deviation_db overflows usize on cb + 2 when nominal_f0_opt is a large finite float",
+          "breaking_input": "rerecord_soft_track_to_24bit_headroom(&wav, -2.5, Some(1.0e25)) saturates cb to usize::MAX in measure_harmonic_spectral_tilt_deviation_db and panics on cb + 2",
+          "suggested_fix": "Use cb.saturating_add(2).min(EQ_NUM_BINS - 2) and clamp nominal_f0_opt to <= 0.45 * f64::from(sr)."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 479,
+          "summary": "rerecord_soft_track_to_24bit_headroom panics on wav.ch_data[1] when wav.channels > 1 disagrees with wav.ch_data.len(), and propagates NaN from raw samples or target_peak_dbfs",
+          "breaking_input": "Calling rerecord_soft_track_to_24bit_headroom on UniversalWav { channels: 2, ch_data: vec![vec![0.0; 1024]], .. } panics with index out of bounds at wav.ch_data[1] (and target_peak_dbfs = f64::NAN yields all-NaN outputs)",
+          "suggested_fix": "Resolve raw_r via wav.ch_data.get(1).map_or(raw_l, Vec::as_slice), sanitize non-finite input samples before DC/hiss/peak estimation, and default non-finite target_peak_dbfs to -2.50 before clamping."
+        }
+      ]
+    }
+  ]
+}

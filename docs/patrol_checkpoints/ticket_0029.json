@@ -1,0 +1,73 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "998b09a0a9533b6a",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/research_diagnostics.rs",
+      "file_sha256": "6fb33c55957f5ddff1340db108e11fb295296a8e095de3c9178c69f24061a2f6",
+      "block_index": 2,
+      "verified_anchors": [
+        "odd_and_even_nyquist_edge_cases_are_handled_distinctly",
+        "deliberate_normalization_errors_must_fail"
+      ],
+      "audit_note": "Lines 801..928: Audited unitary complex spectrum test, odd/even Nyquist singleton weighting test, deliberate normalization failure tests, and invalid input/tolerance rejection tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
+      "file_sha256": "4d4045f509fcf7eef4c5e97038e4a78d3554bc00b560b88aee979ff5837c41b2",
+      "block_index": 0,
+      "verified_anchors": [
+        "QualificationBackend",
+        "run_qualification_campaign_with_backend_and_options"
+      ],
+      "audit_note": "Lines 1..400: Audited CaseRenderOutcome, RoutingComparisonOutcome, QualificationBackend trait seam, scorer identity builders, campaign runner orchestration, and evaluate_case provenance/SHA-256 checks.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
+      "file_sha256": "4d4045f509fcf7eef4c5e97038e4a78d3554bc00b560b88aee979ff5837c41b2",
+      "block_index": 1,
+      "verified_anchors": [
+        "require_deterministic_repeat_render",
+        "score_continuous_voiced_pitch"
+      ],
+      "audit_note": "Lines 401..800: Audited mono WAV channel/rate/frame gates, technical failure gates, retained artifact persistence, and V2 musical diagnostics; logged two TIER_1_PEON findings at lines 561 and 568.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 561,
+          "summary": "evaluate_case joins manifest case.case_id directly onto out_dir without rejecting path traversal or path separators",
+          "breaking_input": "A FixtureCase with case_id = \"../escaped_case\" causes out_dir.join(&case.case_id) to create directories, remove dry_candidate.wav, and write cues.json outside out_dir",
+          "suggested_fix": "Validate that case.case_id is non-empty and consists of a single Path::components() Normal segment (no '/', '\\\\', or '..') before joining onto out_dir."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 568,
+          "summary": "evaluate_case aborts with Err via write_float_wav_unscaled when render.dry_a is empty or contains NaN/Inf instead of returning the recorded technical-gate FAIL report",
+          "breaking_input": "CaseRenderOutcome with dry_a = vec![f32::NAN; 480] triggers tech_failures at line 517, then aborts evaluate_case at line 568 with Err(\"Invalid float WAV samples\") before qualification-report.json can record FAIL",
+          "suggested_fix": "Skip write_float_wav_unscaled (and record any WAV-write failure in tech_failures) whenever render.dry_a is empty, !crate::valid_rate(rate), or render.dry_a contains non-finite samples."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
+      "file_sha256": "4d4045f509fcf7eef4c5e97038e4a78d3554bc00b560b88aee979ff5837c41b2",
+      "block_index": 2,
+      "verified_anchors": [
+        "blocked_case_result",
+        "run_identical_scorer_baseline_attribution_with_backend"
+      ],
+      "audit_note": "Lines 801..1200: Audited musical/overall status assembly, blocked_case_result, score_rendered_audio_under_identical_scorers, and run_identical_scorer_baseline_attribution_with_backend; logged TIER_1_PEON at line 1194 for empty parent path create_dir_all failure.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1194,
+          "summary": "run_identical_scorer_baseline_attribution_with_backend calls create_dir_all on empty parent Path for bare relative output filenames",
+          "breaking_input": "out_json_path = Path::new(\"attribution.json\") yields out_json_path.parent() == Some(Path::new(\"\")), causing std::fs::create_dir_all(parent) to fail with ErrorKind::NotFound",
+          "suggested_fix": "Remove the redundant create_dir_all block before qa::atomic_write_bytes (which already guards !parent.as_os_str().is_empty()) or add if !parent.as_os_str().is_empty()."
+        }
+      ]
+    }
+  ]
+}

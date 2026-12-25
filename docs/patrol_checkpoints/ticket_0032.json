@@ -1,0 +1,66 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "4c53a73344b823f9",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "a5ab9140889b8c9054a02432580c3a3081af6c443bee772225ebb3712d6d3537",
+      "block_index": 2,
+      "verified_anchors": [
+        "detect_multi_pitch_events",
+        "evaluate_multi_pitch_and_mismatch_table"
+      ],
+      "audit_note": "Lines 801..1200: Audited harmonic partial subtraction in estimate_multi_pitch_frames, multi-voice note linking in detect_multi_pitch_events, match_notes_detailed, evaluate_multi_pitch_and_mismatch_table, and pearson_corr header.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "a5ab9140889b8c9054a02432580c3a3081af6c443bee772225ebb3712d6d3537",
+      "block_index": 3,
+      "verified_anchors": [
+        "evaluate_pitch_coverage_from_frames",
+        "evaluate_reference_vs_dry_contour"
+      ],
+      "audit_note": "Lines 1201..1600: Audited pearson_corr tail, evaluate_pitch_coverage_from_frames, evaluate_reference_vs_dry_contour, and evaluate_resonance_vs_false_excitation; logged TIER_1_PEON at line 1204 for NaN propagation through clamp in pearson_corr.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1204,
+          "summary": "pearson_corr propagates NaN through f64::clamp(-1.0, 1.0) when input slices contain non-finite values, yielding Some(NaN) in envelope_correlation",
+          "breaking_input": "evaluate_reference_vs_dry_contour(&[0.2_f32; 2048], &[f32::NAN; 2048], 48_000, SourceAnalysisCapability::GuitarPitched) sets dry_env to NaN, bypasses den <= 1e-15, and returns envelope_correlation == Some(f64::NAN)",
+          "suggested_fix": "Return None in pearson_corr whenever xs or ys contain non-finite entries or when !den.is_finite() || den <= 1e-15 || !num.is_finite()."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "a5ab9140889b8c9054a02432580c3a3081af6c443bee772225ebb3712d6d3537",
+      "block_index": 4,
+      "verified_anchors": [
+        "format_mismatch_table_tsv",
+        "score_unpitched_events"
+      ],
+      "audit_note": "Lines 1601..2000: Audited unannotated resonance fallback, formula-injection-guarded TSV formatter format_mismatch_table_tsv, detect_energy_onsets_s, score_unpitched_events, and r10/section6 scorer tests; logged TIER_1_PEON at line 1750.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1750,
+          "summary": "detect_energy_onsets_s does not guard against rate == 0, dividing onset sample index by 0.0 to emit f64::INFINITY timestamps",
+          "breaking_input": "score_unpitched_events(&[], &[0.0, 0.0, 0.5, 0.5], 0, &criteria) computes hop = 1 and divides (i * hop) as f64 / 0.0 = Infinity in detect_energy_onsets_s, returning precision 0.0 on invalid rate 0",
+          "suggested_fix": "Return Vec::new() at the start of detect_energy_onsets_s when rate == 0 or samples.iter().any(|s| !s.is_finite())."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "a5ab9140889b8c9054a02432580c3a3081af6c443bee772225ebb3712d6d3537",
+      "block_index": 5,
+      "verified_anchors": [
+        "SoloVoice",
+        "priority1_and_2_multipitch_contour_and_resonance_vs_false_excitation_audit"
+      ],
+      "audit_note": "Lines 2001..2400: Audited vibrato, continuous bend, exponential release decay, broadband noise false-voicing, 2f octave-error failure, mallet/piccolo, multi-pitch triad, and resonance-vs-false-excitation unit tests.",
+      "findings": []
+    }
+  ]
+}

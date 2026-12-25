@@ -1,0 +1,103 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "9f705d173674ea5c",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/auto_label_ucs.rs",
+      "file_sha256": "dc033cb6cf71b75ff2b2722c70fe2e4c51d9666108369b9488182e2224daa02d",
+      "block_index": 1,
+      "verified_anchors": [
+        "synthesize_infinite_nature_pack",
+        "apply_passive_rebody_brush"
+      ],
+      "audit_note": "Lines 401..527: Audited SubbandBiquad, synthesize_infinite_nature_pack, and apply_passive_rebody_brush; logged two TIER_1_PEON findings at lines 443 and 516.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 443,
+          "summary": "synthesize_infinite_nature_pack allocates unbounded Vec from duration_sec * fs and propagates non-finite AutoLabelFoundation parameters into NaN PCM",
+          "breaking_input": "synthesize_infinite_nature_pack(&pack, f64::INFINITY, 48_000) saturates n_samples to usize::MAX and aborts on allocation (and pack.gust_depth = f32::NAN emits all-NaN samples)",
+          "suggested_fix": "Reject or clamp non-finite/excessive duration_sec (for example to 0.0..=600.0 s), clamp sr to 8_000..=384_000, and sanitize non-finite bark_rms_db, gust_depth, gust_mod_hz, and event_rate_per_sec."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 516,
+          "summary": "apply_passive_rebody_brush and SubbandBiquad propagate NaN dry_input samples, cavity_modes_hz_q, and wet_blend into latched NaN filter outputs",
+          "breaking_input": "apply_passive_rebody_brush(&[0.25; 64], 48_000, &[(500.0, 4.0)], f64::NAN) passes NaN through wet_blend.clamp(0.0, 1.0) and fills both naive_out and safe_out with NaN",
+          "suggested_fix": "Sanitize non-finite dry_input samples, cavity mode (fc, q) pairs, and wet_blend before filtering, and flush subnormals/non-finite states in SubbandBiquad::step."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-codec/src/containers.rs",
+      "file_sha256": "c7fd7d28b65623824d9a600d7a3e55c7184e80bf531e37555427275976ea8b63",
+      "block_index": 0,
+      "verified_anchors": [
+        "embed_vcs1_in_riff_wav",
+        "decode_flac_chained_vcs1_blocks"
+      ],
+      "audit_note": "Lines 1..400: Verified SPDX MIT OR Apache-2.0 header and zero MITNC-1.0 imports; audited CRC-32, RIFF WAV, BW64, and RFC 9639 FLAC VCS1 pocket encoders/decoders; logged two TIER_1_PEON findings at lines 115 and 326.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 115,
+          "summary": "embed_vcs1_in_riff_wav truncates riff_body_len and vcs1 chunk size to u32 without checking 4 GiB overflow and leaves stale vcs1/vcrc chunks intact",
+          "breaking_input": "Calling embed_vcs1_in_riff_wav on a 3.99 GiB RIFF WAV plus a 32 MiB vcs1_payload wraps (out.len() - 8) as u32 modulo 2^32 instead of returning Err(CodecError::InvalidContainer)",
+          "suggested_fix": "Validate u32::try_from(vcs1_payload.len()) and u32::try_from(out.len() - 8) (returning Err(CodecError::InvalidContainer) when > u32::MAX, directing callers to BW64), and strip existing vcs1/vcrc chunks before re-embedding."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 326,
+          "summary": "embed_vcs1_in_flac_sharded leaves prior APPLICATION(vcs1/vcrc) blocks after newly inserted shards so re-embedding causes decode_flac_chained_vcs1_blocks to return stale data, and decode accepts inconsistent s_tot",
+          "breaking_input": "Calling embed_vcs1_in_flac twice on the same FLAC carrier (first with payload A, then with payload B) and decoding via decode_flac_chained_vcs1_blocks returns stale payload A because trailing old APPLICATION blocks overwrite shards[0..]",
+          "suggested_fix": "Strip existing APPLICATION(\"vcs1\"|\"VCS1\"|\"vcrc\"|\"VCRC\") blocks when re-embedding in embed_vcs1_in_flac_sharded, and reject inconsistent s_tot or duplicate s_idx values in decode_flac_chained_vcs1_blocks."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-codec/src/containers.rs",
+      "file_sha256": "c7fd7d28b65623824d9a600d7a3e55c7184e80bf531e37555427275976ea8b63",
+      "block_index": 1,
+      "verified_anchors": [
+        "decode_aiff_80bit_sample_rate",
+        "probe_any_dual_codec_container"
+      ],
+      "audit_note": "Lines 401..671: Audited decode_flac_chained_vcs1_blocks finish, AIFF 80-bit sample-rate codec and VCS1 chunks, ISO-BMFF M4A uuid injection/probing, and probe_any_dual_codec_container; logged two TIER_1_PEON findings at lines 447 and 608.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 447,
+          "summary": "decode_aiff_80bit_sample_rate returns NaN, Infinity, or negative sample rates on IEEE 754 extended-precision 0x7FFF or signed exponent bytes",
+          "breaking_input": "decode_aiff_80bit_sample_rate(&[0x7F, 0xFF, 0, 0, 0, 0, 0, 0, 0, 0]) evaluates 0.0 * 2.0_f64.powi(16321) = NaN (and [0xFF, 0xFF, 0x80, ..] returns -Infinity)",
+          "suggested_fix": "Return 0.0 when (raw_exp & 0x8000) != 0 || biased == 0x7FFF || mant == 0, and return 0.0 if the decoded f64 is non-finite or <= 0.0."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 608,
+          "summary": "inject_m4a_uuid_vcs1_pocket appends trailing uuid boxes without finalizing prior sz32 == 0 (extends-to-EOF) ISO-BMFF boxes, causing fast_probe_m4a_vcs1_pocket to skip the pocket",
+          "breaking_input": "Injecting a VCS1 pocket via inject_m4a_uuid_vcs1_pocket onto an M4A ending with an open-ended mdat box ([0, 0, 0, 0, b'm', b'd', b'a', b't', ...]) causes fast_probe_m4a_vcs1_pocket to consume m4a.len() - pos at mdat and return None",
+          "suggested_fix": "Patch any terminal sz32 == 0 top-level box in existing_m4a to explicit 32-bit/64-bit length before appending uuid boxes (and accept leading free/skip/styp boxes in probe_any_dual_codec_container)."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-codec/src/dual_real_arena.rs",
+      "file_sha256": "2d2abff6b0becd522288b17f0f77435fd3bedd1c0bbfc743ca2c147017b9f00f",
+      "block_index": 0,
+      "verified_anchors": [
+        "measure_ungated_dc_bias_per_channel",
+        "measure_interchannel_phase_correlation"
+      ],
+      "audit_note": "Lines 1..400: Verified SPDX MIT OR Apache-2.0 header and zero MITNC-1.0 imports; audited PrecomputedMcltKernel1024, measure_ungated_dc_bias_per_channel, detect_room_calibrated_onset_frame, measure_interchannel_phase_correlation, and estimate_strike_node_immune_stiffness_b start; logged TIER_1_PEON at line 343.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 343,
+          "summary": "measure_ungated_dc_bias_per_channel, detect_room_calibrated_onset_frame, and measure_interchannel_phase_correlation lack f32 finiteness guards, emitting NaN rho_lr / lr_balance_db with independent_planes_locked = false",
+          "breaking_input": "Calling measure_interchannel_phase_correlation on stereo buffers containing a single f32::NAN sample after onset_frame produces rho_lr = NaN, lr_balance_db = NaN, and independent_planes_locked = false",
+          "suggested_fix": "Sanitize non-finite f32 samples (and dc_left / dc_right) to 0.0 across measure_ungated_dc_bias_per_channel, detect_room_calibrated_onset_frame, and measure_interchannel_phase_correlation, and default independent_planes_locked to true if correlation is non-finite."
+        }
+      ]
+    }
+  ]
+}

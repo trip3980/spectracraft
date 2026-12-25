@@ -1,0 +1,82 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "b76e4babe2cb20ab",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "file_sha256": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
+      "block_index": 3,
+      "verified_anchors": [
+        "if inferred_family == \"plucked_string_guitar\" {",
+        "let cep_nfft = 2048_usize;",
+        "let signal_is_silent = signal_rms_dbfs <= -90.0 || signal_peak < 1e-5;",
+        "let low_mid_warmth_200hz_db = band_160_250 - band_500_1k;"
+      ],
+      "audit_note": "Audited lines 1201..1600 of spectracraft-mono/src/technical_report.rs covering foreign instrument signature audits, cepstral early-reflection detection, DRR estimation, active-signal silence gating, and room/mic band extraction.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1435,
+          "summary": "signal_rms in extract_blind_signatures sums f64::from(s) * f64::from(s) without filtering non-finite samples, so a single NaN sample makes signal_rms NaN, forces signal_rms_dbfs to -120.0, and falsely sets signal_is_silent = true on loud recordings.",
+          "breaking_input": "48 kHz 0.3-amplitude sine wave containing one f32::NAN sample (such as sig[100] = f32::NAN) passed to analyze_before_blind, causing spatial, room, and mic classifiers to abstain as silent",
+          "suggested_fix": "Filter non-finite samples to 0.0 when computing signal_peak and signal_rms on lines 1429..1439 (or reuse the sanitized rms_dbfs computed in measure_single_signal_blind)."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "file_sha256": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
+      "block_index": 4,
+      "verified_anchors": [
+        "let matches_sm7_class =",
+        "fn append_blind_signature_findings(findings: &mut Vec<ReportFinding>, sig: &BlindSignatureProfile)",
+        "pub fn analyze_before_blind(raw_samples: &[f32], rate: u32) -> Result<BeforeReport>",
+        "pub fn analyze_after_blind(final_samples: &[f32], rate: u32) -> Result<AfterReport>"
+      ],
+      "audit_note": "Audited lines 1601..2000 of spectracraft-mono/src/technical_report.rs covering Shure SM7-class contour scoring, blind signature finding formatting, analyze_before_blind, and the start of analyze_after_blind.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "file_sha256": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
+      "block_index": 5,
+      "verified_anchors": [
+        "None detected (0 clips, 0 dropouts, 0 clicks, no DC, no mains hum)",
+        "pub fn verify_solo_instrument_signatures(",
+        "id: \"applied_sm7_and_padded_room_match\".into(),",
+        "pub fn build_comparison_summary(before: &BeforeReport, after: &AfterReport) -> ComparisonSummary"
+      ],
+      "audit_note": "Audited lines 2001..2400 of spectracraft-mono/src/technical_report.rs covering analyze_after_blind defect/body/tail findings, verify_solo_instrument_signatures post-blind gates, and the start of build_comparison_summary.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 2282,
+          "summary": "verify_solo_instrument_signatures evaluates `if conditions.mic_distance_ft <= 3.0` without checking finiteness or positivity, so NaN mic_distance_ft silently bypasses spatial_ok and passes the distance check.",
+          "breaking_input": "CaptureConditionsSpec with mic_distance_ft = f64::NAN passed to verify_solo_instrument_signatures(&before, &after, &conditions)",
+          "suggested_fix": "Require conditions.mic_distance_ft.is_finite() && conditions.mic_distance_ft > 0.0 (and finite positive room_dimensions_ft) before marking spatial_ok = true."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "file_sha256": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
+      "block_index": 6,
+      "verified_anchors": [
+        "let body_resonance_peaks_noted = after.body_resonance_visible",
+        "fn downsample_waveform(samples: &[f32], bins: usize) -> Vec<[f32; 2]>",
+        "fn compute_log_spectrogram_grid(",
+        "fn build_viewer_plots("
+      ],
+      "audit_note": "Audited lines 2401..2800 of spectracraft-mono/src/technical_report.rs covering build_comparison_summary numeric deltas, downsample_waveform, compute_log_spectrogram_grid, and the start of build_viewer_plots.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 2676,
+          "summary": "At 8 kHz sample rate (accepted by measure_single_signal_blind), compute_log_spectrogram_grid clamps hi_lo and hi_hi to the single real-only Nyquist bin k = n_bins - 1 (4000 Hz), computing 4-16 kHz phase coherence from Nyquist sign flips.",
+          "breaking_input": "build_technical_report called with rate = 8_000 (Nyquist = 4000 Hz, where hi_lo == hi_hi == n_bins - 1)",
+          "suggested_fix": "Emit 0.0 upper-band coherence and modulation when fs * 0.5 <= 4_200.0 (or restrict hi_hi to strictly interior complex bins 1..n_bins - 1 with hi_hi > hi_lo)."
+        }
+      ]
+    }
+  ]
+}

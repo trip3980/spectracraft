@@ -1,0 +1,112 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "a9694354546378d1",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-cli.rs",
+      "file_sha256": "3f6390770516f75a54a8f3d932315f22e30e73f3d37ec8a039255b72387224ad",
+      "block_index": 0,
+      "verified_anchors": [
+        "harvest_directory_to_rsb1",
+        "pack_rosetta_swatch_bank",
+        "probe_any_dual_codec_container"
+      ],
+      "audit_note": "Audited lines 1..78 of spectracraft-mono/src/bin/spectracraft-cli.rs covering harvest-swatches directory/bootstrap-204 RSB1 generation and probe-dual-codec VCS1 pocket detection.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 47,
+          "summary": "harvest-swatches --bootstrap-204 writes RSB1 bytes directly with std::fs::write instead of atomic write-and-rename, and the Law 40 clean-room sampler preflight advertised in the module header has no CLI subcommand arm.",
+          "breaking_input": "Interrupting spectracraft-cli harvest-swatches --bootstrap-204 --out bank.rsb1 mid-write leaves a truncated partial RSB1 file at bank.rsb1, and invoking any sampler-preflight subcommand hits the fallback Usage error.",
+          "suggested_fix": "Write RSB1 output via atomic temp-file write + sync + rename (craft_atomic / report_export::atomic_write_bytes) and wire or accurately document the Law 40 sampler preflight subcommand."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 56,
+          "summary": "probe-dual-codec calls std::fs::read(container_path) without a file-size cap before probing for a VCS1 Dual-Codec pocket.",
+          "breaking_input": "Passing a 3 GiB WAV/Matroska file to spectracraft-cli probe-dual-codec attempts a single 3 GiB heap allocation and triggers OOM under constrained container memory.",
+          "suggested_fix": "Inspect std::fs::metadata(container_path)?.len() against an explicit container size cap (or probe chunk headers via bounded Read + Seek) before loading the entire file into RAM."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
+      "file_sha256": "dc508c66b7fbbdd19485e48ab362d8cfad8ff0e8e56a46ac7552f11f43271327",
+      "block_index": 0,
+      "verified_anchors": [
+        "parse_pattern",
+        "studio_catalogs",
+        "parse_studio_rig_config",
+        "studio_analysis"
+      ],
+      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/bin/spectracraft-qa.rs covering polar pattern and room preset helpers, studio-catalogs JSON export, parse_studio_rig_config, and studio_analysis.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 56,
+          "summary": "parse_room_preset and parse_studio_rig_config pattern_override silently coerce unrecognized room_preset or pattern_override strings to defaults instead of returning an error.",
+          "breaking_input": "A studio config JSON containing {\"room_preset\": \"anechoic\", \"mics\": [{\"pattern_override\": \"cardiod\"}]} silently renders RoomPreset::Small with no polar override rather than rejecting the misspelled values.",
+          "suggested_fix": "Return Result<RoomPreset> from parse_room_preset and error in parse_studio_rig_config when pattern_override is present as a non-null string that parse_pattern rejects."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 283,
+          "summary": "parse_studio_rig_config uses .and_then(|v| v.as_u64() / as_bool() / as_f64() / as_array()), silently ignoring type-mismatched fields in config JSON.",
+          "breaking_input": "Passing {\"source_index\": -1, \"selected_mic\": \"first\", \"temperature_c\": \"20C\"} to studio-analysis silently drops all three malformed fields and analyzes StudioRig::default() with exit status 0.",
+          "suggested_fix": "Match on cfg.get(field) first and return a descriptive type error whenever a present non-null field does not have the expected JSON type."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
+      "file_sha256": "dc508c66b7fbbdd19485e48ab362d8cfad8ff0e8e56a46ac7552f11f43271327",
+      "block_index": 1,
+      "verified_anchors": [
+        "studio_capture",
+        "render_dry_source",
+        "dry_region_edit",
+        "pipeline_render",
+        "studio_prompt_render"
+      ],
+      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/bin/spectracraft-qa.rs covering studio_capture multi-mic rendering, render_dry_source, dry_region_edit, pipeline_render, and studio_prompt_render.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 456,
+          "summary": "studio_capture computes primary_plan with cfg[\"max_order\"] but calls capture::render_studio_rig_with_tail without forwarding max_order.",
+          "breaking_input": "Running spectracraft-qa studio-capture in.wav cfg.json out.wav with {\"max_order\": 0} reports path_count = 1 and six_band_drr_db for order 0 in stdout JSON while writing a WAV rendered with full higher-order reflections.",
+          "suggested_fix": "Thread max_order into render_studio_rig_with_tail (or reject non-default max_order until supported by the audio renderer) so JSON path telemetry matches rendered PCM."
+        },
+        {
+          "tier": "TIER_1_PEON",
+          "line": 631,
+          "summary": "dry_region_edit, pipeline_render, and studio_prompt_render silently discard malformed voicing and plugin_slot objects via .ok().unwrap_or_default() and omit the 16 MiB cue file size cap.",
+          "breaking_input": "Passing {\"plugin_slot\": {\"enabled\": \"yes\", \"invalid\": 1}} to pipeline-render or studio-prompt-render silently bypasses the plugin slot with default config instead of reporting a schema error.",
+          "suggested_fix": "Deserialize optional voicing and plugin_slot fields with explicit ? error propagation when present (and enforce the 16 MiB cues_path size limit consistently across all cue-reading subcommands)."
+        }
+      ]
+    },
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
+      "file_sha256": "dc508c66b7fbbdd19485e48ab362d8cfad8ff0e8e56a46ac7552f11f43271327",
+      "block_index": 2,
+      "verified_anchors": [
+        "reference_shape",
+        "gap_grid",
+        "preflight",
+        "technical_report_cmd",
+        "export_daw_cmd"
+      ],
+      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/bin/spectracraft-qa.rs covering studio_prompt_render output, reference_shape, gap_grid, preflight, technical_report_cmd, export_report_cmd, export_daw_cmd, and initial run() arms.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1154,
+          "summary": "The 5-argument preflight subcommand treats any non-\"desktop\" or non-\"advisories\" token as false instead of rejecting invalid mode arguments.",
+          "breaking_input": "Running spectracraft-qa preflight . linux desktop_full advisories_strict silently sets desktop=false and advisories=false, skipping both gates and exiting 0 if only core checks pass.",
+          "suggested_fix": "Match desktop explicitly against \"core\" | \"desktop\" and advisories against \"skip\" | \"advisories\", returning an invalid-argument Err on any other value."
+        }
+      ]
+    }
+  ]
+}

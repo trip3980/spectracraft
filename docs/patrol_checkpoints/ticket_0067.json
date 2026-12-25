@@ -1,0 +1,94 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "8b90029bd5f53088",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/study7.rs",
+      "file_sha256": "9dbcb2a2dcbe18c3c294ba8a630936bf2da427162c46ca8b38d6fa817ea135e0",
+      "block_index": 0,
+      "verified_anchors": [
+        "TomographyVerdict",
+        "lorentzian_admittance",
+        "classify_body_tomography",
+        "detect_post_mic_room_dropout",
+        "propagate_ringing_phasor"
+      ],
+      "audit_note": "Audited lines 1..400 covering Study 7 Laws 11-14 constants, lorentzian_admittance, pearson_correlation, has_three_invariant_world_modes, estimate_bridge_coupling_kappa, classify_body_tomography, RT60 dropout detection, propagate_ringing_phasor, and centered_dtft_phasor.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 350,
+          "summary": "propagate_ringing_phasor blows up exponentially to +Infinity when dt_s < 0.0 and emits (NaN, NaN) on non-finite z_ref/freq_hz/dt_s or 0.0 * Infinity, while lorentzian_admittance returns NaN on large finite bandwidth_hz >= 1.0e155 (gb^2 / gb^2 = Inf / Inf)",
+          "breaking_input": "propagate_ringing_phasor((1.0, 0.0), 50.0, 440.0, -20.0) or propagate_ringing_phasor((1.0, 0.0), 0.0, 440.0, f64::INFINITY) or lorentzian_admittance(440.0, 440.0, 1.0e200)",
+          "suggested_fix": "Guard propagate_ringing_phasor against non-finite inputs and clamp dt_s >= 0.0 so passive ring-over propagation cannot amplify energy backward in time, and compute lorentzian_admittance via 1.0 / (1.0 + (df / gb).powi(2)) to eliminate gb * gb overflow."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/study7.rs",
+      "file_sha256": "9dbcb2a2dcbe18c3c294ba8a630936bf2da427162c46ca8b38d6fa817ea135e0",
+      "block_index": 1,
+      "verified_anchors": [
+        "relative_waveshaper_unit_phasor",
+        "second_circular_diff_roughness",
+        "audit_neural_phase_smear",
+        "LAW14_MAX_PHASE_ROUGHNESS",
+        "BodyTomographyInput"
+      ],
+      "audit_note": "Audited lines 401..595 covering relative_waveshaper_unit_phasor, second_circular_diff_roughness, audit_neural_phase_smear, and Study 7 Laws 11-14 unit tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 404,
+          "summary": "relative_waveshaper_unit_phasor runs an O(m) loop up to u32::MAX iterations, underflows pow toward zero due to +1e-12 denominator bias, and overflows cnorm on large phasors, while second_circular_diff_roughness propagates NaN phasors (silencing audit_neural_phase_smear) and yields negative roughness on unnormalized inputs",
+          "breaking_input": "relative_waveshaper_unit_phasor((1.0, 0.0), (1.0e-9, 0.0), u32::MAX) or second_circular_diff_roughness(&[(2.0, 0.0), (2.0, 0.0), (2.0, 0.0)]) or a slice containing (f64::NAN, 0.0)",
+          "suggested_fix": "Use z_1.0.hypot(z_1.1) and O(1) polar angle multiplication (-f64::from(m) * z_1.1.atan2(z_1.0)).sin_cos() (returning (1.0, 0.0) on non-finite/zero inputs) in relative_waveshaper_unit_phasor, and normalize finite entries in second_circular_diff_roughness while clamping roughness >= 0.0."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/study8.rs",
+      "file_sha256": "a7307ad8aef20ea6a511241757f47e0daed921bd6347e93c340cd50107c647be",
+      "block_index": 0,
+      "verified_anchors": [
+        "freq_to_bark_idx",
+        "terhardt_ath_spl",
+        "solve_linear_system",
+        "fit_physics_regularized_track_model",
+        "predict_track_harmonic_level"
+      ],
+      "audit_note": "Audited lines 1..400 covering 24-Bark filterbank edges, Terhardt ATH, Zwicker/Schroeder spreading, physical_comb_shape_db, solve_linear_system, TrackSonorityModel, fit_physics_regularized_track_model, predict_track_harmonic_level, and occupied_articulation_bands.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 183,
+          "summary": "solve_linear_system returns unscaled right-hand-side entries m[i][n] instead of zero on singular pivots, fit_physics_regularized_track_model fails to reject or skip non-finite obs_levels_db/f0_notes_hz, and predict_track_harmonic_level returns NaN on m <= 1 with infinite vel_hat or non-finite f0_hz",
+          "breaking_input": "solve_linear_system(&[vec![0.0, 0.0], vec![0.0, 0.0]], &[5.0, 7.0]) (returns [5.0, 7.0] instead of [0.0, 0.0]), or fit_physics_regularized_track_model with one masked-true f64::NAN in obs_levels_db",
+          "suggested_fix": "Return vec![0.0; n] immediately when any pivot in solve_linear_system is non-finite or < 1.0e-14, ignore or reject non-finite obs_levels_db and f0_notes_hz in fit_physics_regularized_track_model, and guard predict_track_harmonic_level against non-finite f0_hz/vel_hat/model weights."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/study8.rs",
+      "file_sha256": "a7307ad8aef20ea6a511241757f47e0daed921bd6347e93c340cd50107c647be",
+      "block_index": 1,
+      "verified_anchors": [
+        "anti_mud_upward_masking_ceiling",
+        "bark_masking_threshold_db",
+        "submasking_coherent_heterodyne_stat",
+        "heterodyne_coherent_phase",
+        "fallback_physical_stiff_string_power"
+      ],
+      "audit_note": "Audited lines 401..771 covering anti_mud_upward_masking_ceiling, corridor_target_level_db, delayed_timbral_bloom_envelope, bark_masking_threshold_db, submasking_coherent_heterodyne_stat, heterodyne_coherent_phase, classify_inaudibility_tier, fallback_physical_stiff_string_power, and Study 8 unit tests.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 566,
+          "summary": "heterodyne_coherent_phase accepts sample_rate = +Infinity/NaN and overflows re_sum^2 + im_sum^2 to yield a zero unit vector (phase, 0.0, 0.0), fallback_physical_stiff_string_power amplifies exponentially to +Infinity dB when f0_hz < 0.0, and anti_mud_upward_masking_ceiling lets non-positive bark_power_lin[z_art] overwrite tighter ceilings",
+          "breaking_input": "heterodyne_coherent_phase(&[1.0; 64], 440.0, f64::INFINITY, 0.0, 1.0) or heterodyne_coherent_phase(&[1.0e160; 8], 440.0, 48_000.0, 0.0, 1.0) or fallback_physical_stiff_string_power(4, -20_000.0, 1.0e-4, 0.22, -18.0)",
+          "suggested_fix": "Require sample_rate.is_finite() && sample_rate > 0.0 && t_start_s.is_finite() && t_end_s >= t_start_s and use re_sum.hypot(im_sum) in heterodyne_coherent_phase, clamp f0_hz >= 0.0 and guard non-finite inputs in fallback_physical_stiff_string_power and corridor_target_level_db, and filter p_art to finite positive powers in anti_mud_upward_masking_ceiling."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "27d24475869d9de8",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/baseline_repeatability.rs",
+      "file_sha256": "fa9f33116eade5fd4433b1164b4663c4b50ea62faa7ba0308a5a5de4c2f4f8e1",
+      "block_index": 1,
+      "verified_anchors": [
+        "build_probe",
+        "evaluate_probe_accuracy"
+      ],
+      "audit_note": "Lines 401..800: Audited has_dual_voice_overlap, synthesize_harmonic_segment, build_probe across all 8 deterministic clean-family physics probes, and evaluate_probe_accuracy string/wind/brass/triad verifiers.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/baseline_repeatability.rs",
+      "file_sha256": "fa9f33116eade5fd4433b1164b4663c4b50ea62faa7ba0308a5a5de4c2f4f8e1",
+      "block_index": 2,
+      "verified_anchors": [
+        "run_tier1_probe",
+        "run_repeat_baseline_with_backend"
+      ],
+      "audit_note": "Lines 801..1200: Audited solo_voice_formant_h2_over_h1 verifier, run_tier1_probe, index_corpus_wavs, run_tier2_for_slot, and run_repeat_baseline_with_backend; logged TIER_1_PEON at line 1018 for unsanitized fixture_id path separators in temp_dir.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1018,
+          "summary": "run_tier2_for_slot interpolates raw fx.fixture_id directly into std::env::temp_dir() WAV path without sanitizing path separators or '..'",
+          "breaking_input": "A BaselineFixtureEntry with fixture_id = \"guitar/take_01\" or \"../escape\" causes tmp_wav to reference a non-existent subdirectory or traverse outside std::env::temp_dir() during Tier-2 verification",
+          "suggested_fix": "Sanitize fx.fixture_id by mapping any character outside ASCII alphanumeric, '-', or '_' to '_' before constructing tmp_wav."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-qa/src/baseline_repeatability.rs",
+      "file_sha256": "fa9f33116eade5fd4433b1164b4663c4b50ea62faa7ba0308a5a5de4c2f4f8e1",
+      "block_index": 3,
+      "verified_anchors": [
+        "perceptual_note_needed",
+        "all_eight_deterministic_probes_synthesize_finite_non_silent_audio"
+      ],
+      "audit_note": "Lines 1201..1375: Audited pending-slot NOT_RUN reporting, overall_status aggregation, and unit tests verifying 8 protected slots, pending S6 PASS rejection, and finite non-silent deterministic probe synthesis.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/lib.rs",
+      "file_sha256": "f3f0d9a8e59c63dd2a9c3103befa6066a18a3a6196df6e7e933cc5fbae03d89e",
+      "block_index": 0,
+      "verified_anchors": [
+        "valid_rate",
+        "sha256_f32_slice"
+      ],
+      "audit_note": "Lines 1..28: Audited MITNC-1.0 header, #![forbid(unsafe_code)], QA submodule declarations, valid_rate, and sha256_f32_slice saturating_mul allocation.",
+      "findings": []
+    }
+  ]
+}
