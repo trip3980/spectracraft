@@ -1173,6 +1173,28 @@ pub fn challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
 }
 // EVOLVE-BLOCK-END
 
+/// `KINGPIN-01`: Verifies that `scale_invariant_window_size` + `parseval_invariant_bin_psd_v2_per_hz`
+/// keep sub-bass / valley spectral density drift below `max_drift_db` across `48 kHz` and `96 kHz`.
+pub fn verify_parseval_sample_rate_invariance(target_hz: f64, max_drift_db: f64) -> bool {
+    use crate::scvec_v2_engine::{
+        parseval_invariant_bin_psd_v2_per_hz, scale_invariant_window_size,
+    };
+    let n48 = scale_invariant_window_size(2048, 48_000) * 2;
+    let n96 = scale_invariant_window_size(2048, 96_000) * 2;
+    let s48: Vec<f64> = (0..n48)
+        .map(|i| 0.35 * (std::f64::consts::TAU * target_hz * (i as f64) / 48_000.0).sin())
+        .collect();
+    let s96: Vec<f64> = (0..n96)
+        .map(|i| 0.35 * (std::f64::consts::TAU * target_hz * (i as f64) / 96_000.0).sin())
+        .collect();
+    let p48 = parseval_invariant_bin_psd_v2_per_hz(&s48, 48_000, target_hz);
+    let p96 = parseval_invariant_bin_psd_v2_per_hz(&s96, 96_000, target_hz);
+    if p48 <= 0.0 || p96 <= 0.0 {
+        return false;
+    }
+    (10.0 * (p96 / p48).log10()).abs() <= max_drift_db
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1771,5 +1793,7 @@ mod tests {
             ),
             "Stage-4 Rosetta Steinway dispersive verdict failed: {p_verdict:?}"
         );
+
+        assert!(verify_parseval_sample_rate_invariance(41.203_4, 0.05));
     }
 }

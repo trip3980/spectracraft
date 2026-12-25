@@ -505,6 +505,15 @@ pub mod dialogs {
             .pick_file()
     }
 
+    pub fn pick_sampler_or_library_file() -> Option<PathBuf> {
+        rfd::FileDialog::new()
+            .add_filter(
+                "Open Sampler & Zero-Copy Library (.dslibrary / .dspreset / .sfz / .sf2 / .exs / .wav)",
+                &["dslibrary", "dspreset", "sfz", "sf2", "exs", "wav", "dsproduct"],
+            )
+            .pick_file()
+    }
+
     pub fn save_wav_file(default_name: &str) -> Option<PathBuf> {
         rfd::FileDialog::new()
             .set_file_name(default_name)

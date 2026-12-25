@@ -1,0 +1,671 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Five bit-exact Dual-Codec hybrid containers (`Law 38`):
+//! 1. Standard RIFF `.wav` ancillary `"vcs1"` + `"vcrc"` chunks.
+//! 2. `ITU-R BS.2088` `BW64` (`"BW64"` + 64-bit `ds64` size table for `> 4 GiB` stems).
+//! 3. `RFC 9639` `.flac` chained `APPLICATION("vcs1")` shards (`16,777,200` bytes/shard max).
+//! 4. Apple `.aiff` (`FORM....AIFF` with 80-bit IEEE 754 extended float `COMM` sample rate + `"VCS1"`).
+//! 5. ISO-BMFF `.m4a` trailing `uuid` atom (`56435331-5350-4543-5452-414352414654`).
+
+use std::collections::BTreeMap;
+
+use crate::stream_decoder::{CodecError, VCS1_MAGIC};
+
+/// Maximum `VCS1` shard payload inside a single 24-bit `RFC 9639` FLAC `APPLICATION` metadata block
+/// (`2^24 - 16 = 16,777,200` bytes, leaving 8 bytes for `"vcs1"` + `(shard_idx, total_shards)` plus head margin).
+pub const FLAC_APP_SHARD_MAX_PAYLOAD: usize = 16_777_200;
+
+/// Canonical 16-byte ISO-BMFF `uuid` atom identifier for SpectraCraft `VCS1` pockets:
+/// `56435331-5350-4543-5452-414352414654` (`*b"VCS1SPECTRACRAFT"`).
+pub const VCS1_M4A_UUID: [u8; 16] = *b"VCS1SPECTRACRAFT";
+
+/// Legacy 16-byte ISO-BMFF `uuid` accepted during clean-room probing (`*b"VCS1-VECTRA-AUD1"`).
+pub const VCS1_M4A_LEGACY_UUID: [u8; 16] = *b"VCS1-VECTRA-AUD1";
+
+/// Trailing 16-byte ISO-BMFF `uuid` carrying the 4-byte big-endian IEEE `CRC-32` of the `VCS1` pocket.
+pub const VCS1_M4A_CRC_UUID: [u8; 16] = *b"VCRCSPECTRACRAFT";
+
+/// Identifies which Dual-Codec hybrid carrier (or raw `VCS1` stream) held an extracted vector scene.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DualCodecContainerKind {
+    RawVcs1,
+    RiffWav,
+    BroadcastBw64,
+    Rfc9639Flac,
+    AppleAiff,
+    IsoBmffM4a,
+}
+
+/// Computes the standard IEEE 802.3 `CRC-32` checksum (`0xEDB8_8320` reflected polynomial).
+pub fn crc32_ieee(data: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFF_u32;
+    for &b in data {
+        crc ^= u32::from(b);
+        for _ in 0..8 {
+            let mask = if (crc & 1) != 0 { 0xEDB8_8320 } else { 0 };
+            crc = (crc >> 1) ^ mask;
+        }
+    }
+    !crc
+}
+
+/// Verifies an extracted `VCS1` pocket against an expected IEEE `CRC-32` digest.
+#[inline]
+pub fn verify_vcs1_crc32(payload: &[u8], expected_crc32: u32) -> bool {
+    crc32_ieee(payload) == expected_crc32
+}
+
+/// Builds a minimal valid 16-bit PCM RIFF `.wav` carrier (`WAVE_FORMAT_PCM = 1`).
+pub fn build_minimal_riff_wav_16bit(pcm16: &[i16], sample_rate: u32, channels: u16) -> Vec<u8> {
+    let ch = channels.max(1);
+    let sr = sample_rate.max(8_000);
+    let block_align = ch.saturating_mul(2);
+    let byte_rate = sr.saturating_mul(u32::from(block_align));
+    let data_bytes = (pcm16.len().saturating_mul(2)) as u32;
+    let riff_body = 4_u32
+        .saturating_add(24)
+        .saturating_add(8)
+        .saturating_add(data_bytes);
+
+    let mut out = Vec::with_capacity((riff_body as usize).saturating_add(8));
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&riff_body.to_le_bytes());
+    out.extend_from_slice(b"WAVEfmt ");
+    out.extend_from_slice(&16_u32.to_le_bytes());
+    out.extend_from_slice(&1_u16.to_le_bytes());
+    out.extend_from_slice(&ch.to_le_bytes());
+    out.extend_from_slice(&sr.to_le_bytes());
+    out.extend_from_slice(&byte_rate.to_le_bytes());
+    out.extend_from_slice(&block_align.to_le_bytes());
+    out.extend_from_slice(&16_u16.to_le_bytes());
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&data_bytes.to_le_bytes());
+    for &s in pcm16 {
+        out.extend_from_slice(&s.to_le_bytes());
+    }
+    out
+}
+
+/// `Law 38` (Container 1 — RIFF `.wav`): Appends a 2-byte WORD-aligned `"vcs1"` ancillary chunk
+/// plus a 4-byte `"vcrc"` IEEE `CRC-32` trailer chunk onto any standard RIFF WAVE file.
+pub fn embed_vcs1_in_riff_wav(
+    existing_wav: &[u8],
+    vcs1_payload: &[u8],
+) -> Result<Vec<u8>, CodecError> {
+    if existing_wav.len() < 12 || &existing_wav[0..4] != b"RIFF" || &existing_wav[8..12] != b"WAVE"
+    {
+        return Err(CodecError::InvalidContainer);
+    }
+    let pad = vcs1_payload.len() & 1;
+    let crc = crc32_ieee(vcs1_payload);
+    let mut out = Vec::with_capacity(existing_wav.len() + 20 + vcs1_payload.len() + pad);
+    out.extend_from_slice(existing_wav);
+    if (out.len() & 1) == 1 {
+        out.push(0x00);
+    }
+    out.extend_from_slice(b"vcs1");
+    out.extend_from_slice(&(vcs1_payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(vcs1_payload);
+    if pad == 1 {
+        out.push(0x00);
+    }
+    out.extend_from_slice(b"vcrc");
+    out.extend_from_slice(&4_u32.to_le_bytes());
+    out.extend_from_slice(&crc.to_le_bytes());
+
+    let riff_body_len = (out.len() - 8) as u32;
+    out[4..8].copy_from_slice(&riff_body_len.to_le_bytes());
+    Ok(out)
+}
+
+/// Fast $O(\text{chunks})$ probe for standard RIFF `.wav`, verifying `"vcrc"` IEEE `CRC-32` when present.
+pub fn fast_probe_riff_vcs1_pocket(wav: &[u8]) -> Option<&[u8]> {
+    if wav.len() < 12 || &wav[0..4] != b"RIFF" || &wav[8..12] != b"WAVE" {
+        return None;
+    }
+    fast_probe_bw64_or_riff_vcs1_pocket(wav)
+}
+
+/// `Law 38` (Container 2 — `ITU-R BS.2088` `BW64`): Writes a 64-bit Broadcast WAVE (`"BW64"`)
+/// Dual-Codec carrier with a 28-byte `ds64` 64-bit size table (`> 4 GiB` stem ready), `"vcs1"`, and `"vcrc"`.
+pub fn write_dual_codec_bw64(
+    pcm16: &[i16],
+    sample_rate: u32,
+    channels: u16,
+    vcs1_payload: &[u8],
+) -> Vec<u8> {
+    let ch = channels.max(1);
+    let sr = sample_rate.max(8_000);
+    let block_align = ch.saturating_mul(2);
+    let byte_rate = sr.saturating_mul(u32::from(block_align));
+    let data_bytes64 = (pcm16.len() as u64).saturating_mul(2);
+    let data_pad = (data_bytes64 & 1) as usize;
+    let pocket_pad = vcs1_payload.len() & 1;
+    let sample_frames64 = (pcm16.len() as u64) / u64::from(ch);
+    let crc = crc32_ieee(vcs1_payload);
+
+    // WAVE(4) + ds64(36) + fmt (24) + data(8 + data + pad) + vcs1(8 + len + pad) + vcrc(12)
+    let riff_size64 = 4_u64
+        + 36
+        + 24
+        + 8
+        + data_bytes64
+        + (data_pad as u64)
+        + 8
+        + (vcs1_payload.len() as u64)
+        + (pocket_pad as u64)
+        + 12;
+
+    let mut out = Vec::with_capacity((riff_size64 as usize).saturating_add(8));
+    out.extend_from_slice(b"BW64");
+    out.extend_from_slice(&0xFFFF_FFFF_u32.to_le_bytes());
+    out.extend_from_slice(b"WAVE");
+
+    // 28-byte ITU-R BS.2088 `ds64` table
+    out.extend_from_slice(b"ds64");
+    out.extend_from_slice(&28_u32.to_le_bytes());
+    out.extend_from_slice(&riff_size64.to_le_bytes());
+    out.extend_from_slice(&data_bytes64.to_le_bytes());
+    out.extend_from_slice(&sample_frames64.to_le_bytes());
+    out.extend_from_slice(&0_u32.to_le_bytes()); // tableLength = 0 extra oversized chunks
+
+    // `fmt ` chunk
+    out.extend_from_slice(b"fmt ");
+    out.extend_from_slice(&16_u32.to_le_bytes());
+    out.extend_from_slice(&1_u16.to_le_bytes());
+    out.extend_from_slice(&ch.to_le_bytes());
+    out.extend_from_slice(&sr.to_le_bytes());
+    out.extend_from_slice(&byte_rate.to_le_bytes());
+    out.extend_from_slice(&block_align.to_le_bytes());
+    out.extend_from_slice(&16_u16.to_le_bytes());
+
+    // `data` chunk using 0xFFFF_FFFF sentinel resolved via `ds64`
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&0xFFFF_FFFF_u32.to_le_bytes());
+    for &s in pcm16 {
+        out.extend_from_slice(&s.to_le_bytes());
+    }
+    if data_pad == 1 {
+        out.push(0x00);
+    }
+
+    // `"vcs1"` + `"vcrc"` chunks
+    out.extend_from_slice(b"vcs1");
+    out.extend_from_slice(&(vcs1_payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(vcs1_payload);
+    if pocket_pad == 1 {
+        out.push(0x00);
+    }
+    out.extend_from_slice(b"vcrc");
+    out.extend_from_slice(&4_u32.to_le_bytes());
+    out.extend_from_slice(&crc.to_le_bytes());
+    out
+}
+
+/// Fast $O(\text{chunks})$ probe supporting both standard `RIFF` `.wav` and `ITU-R BS.2088` `BW64`
+/// (`ds64` 64-bit size table) plus IEEE `CRC-32` (`"vcrc"`) integrity verification.
+pub fn fast_probe_bw64_or_riff_vcs1_pocket(buf: &[u8]) -> Option<&[u8]> {
+    if buf.len() < 12 || (&buf[0..4] != b"RIFF" && &buf[0..4] != b"BW64") || &buf[8..12] != b"WAVE"
+    {
+        return None;
+    }
+    let mut ds64_data_size: Option<usize> = None;
+    let mut pocket: Option<&[u8]> = None;
+    let mut expected_crc: Option<u32> = None;
+    let mut pos = 12_usize;
+
+    while pos + 8 <= buf.len() {
+        let cid = &buf[pos..pos + 4];
+        let sz32 = u32::from_le_bytes([buf[pos + 4], buf[pos + 5], buf[pos + 6], buf[pos + 7]]);
+        pos += 8;
+        let csz = if cid == b"data" && sz32 == 0xFFFF_FFFF {
+            ds64_data_size?
+        } else {
+            sz32 as usize
+        };
+        if pos.saturating_add(csz) > buf.len() {
+            break;
+        }
+        if cid == b"ds64" && csz >= 28 {
+            let d64 = u64::from_le_bytes([
+                buf[pos + 8],
+                buf[pos + 9],
+                buf[pos + 10],
+                buf[pos + 11],
+                buf[pos + 12],
+                buf[pos + 13],
+                buf[pos + 14],
+                buf[pos + 15],
+            ]);
+            ds64_data_size = usize::try_from(d64).ok();
+        } else if cid == b"vcs1" || cid == b"VCS1" {
+            pocket = Some(&buf[pos..pos + csz]);
+        } else if (cid == b"vcrc" || cid == b"VCRC") && csz == 4 {
+            expected_crc = Some(u32::from_le_bytes([
+                buf[pos],
+                buf[pos + 1],
+                buf[pos + 2],
+                buf[pos + 3],
+            ]));
+        }
+        pos = pos.saturating_add(csz).saturating_add(csz & 1);
+    }
+
+    let found = pocket?;
+    if let Some(crc) = expected_crc {
+        if !verify_vcs1_crc32(found, crc) {
+            return None;
+        }
+    }
+    Some(found)
+}
+
+/// Builds a minimal valid `RFC 9639` FLAC header (`"fLaC"` + 34-byte `STREAMINFO` marked `is_last = true`).
+pub fn build_minimal_flac_header(sample_rate: u32, channels: u8, total_samples: u64) -> Vec<u8> {
+    let mut flac = Vec::with_capacity(42);
+    flac.extend_from_slice(b"fLaC");
+    flac.push(0x80); // is_last = 1, block_type = 0 (STREAMINFO)
+    flac.extend_from_slice(&[0x00, 0x00, 34]);
+    let mut si = [0_u8; 34];
+    si[0..2].copy_from_slice(&4096_u16.to_be_bytes());
+    si[2..4].copy_from_slice(&4096_u16.to_be_bytes());
+    let sr = sample_rate.clamp(8_000, 655_350);
+    let ch_minus1 = (channels.clamp(1, 8) - 1) & 0x07;
+    let bps_minus1 = 15_u8; // 16-bit nominal
+    let packed = (u64::from(sr) << 44)
+        | (u64::from(ch_minus1) << 41)
+        | (u64::from(bps_minus1) << 36)
+        | (total_samples & 0x000F_FFFF_FFFF);
+    si[10..18].copy_from_slice(&packed.to_be_bytes());
+    flac.extend_from_slice(&si);
+    flac
+}
+
+/// `Law 38` (Container 3 — `RFC 9639` `.flac`): Embeds a `VCS1` payload into an existing FLAC stream
+/// using chained 24-bit big-endian `METADATA_BLOCK_APPLICATION` (`block_type = 2`, App ID `"vcs1"`)
+/// shards (`FLAC_APP_SHARD_MAX_PAYLOAD = 16,777,200` bytes max per shard) plus an IEEE `CRC-32` block.
+pub fn embed_vcs1_in_flac(
+    existing_flac: &[u8],
+    vcs1_payload: &[u8],
+) -> Result<Vec<u8>, CodecError> {
+    embed_vcs1_in_flac_sharded(existing_flac, vcs1_payload, FLAC_APP_SHARD_MAX_PAYLOAD)
+}
+
+/// Parameterized shard-size variant of [`embed_vcs1_in_flac`] for deterministic multi-shard testing.
+pub fn embed_vcs1_in_flac_sharded(
+    existing_flac: &[u8],
+    vcs1_payload: &[u8],
+    max_shard_payload: usize,
+) -> Result<Vec<u8>, CodecError> {
+    if existing_flac.len() < 42 || &existing_flac[0..4] != b"fLaC" {
+        return Err(CodecError::InvalidContainer);
+    }
+    let streaminfo_hdr = existing_flac[4];
+    if (streaminfo_hdr & 0x7F) != 0 {
+        return Err(CodecError::InvalidContainer);
+    }
+    let si_len = ((u32::from(existing_flac[5]) << 16)
+        | (u32::from(existing_flac[6]) << 8)
+        | u32::from(existing_flac[7])) as usize;
+    let insert_pos = 8_usize.saturating_add(si_len);
+    if insert_pos > existing_flac.len() {
+        return Err(CodecError::TruncatedInput);
+    }
+
+    let was_last = (streaminfo_hdr & 0x80) != 0;
+    let cap = max_shard_payload.clamp(16, FLAC_APP_SHARD_MAX_PAYLOAD);
+    let shards: Vec<&[u8]> = if vcs1_payload.is_empty() {
+        vec![&[]]
+    } else {
+        vcs1_payload.chunks(cap).collect()
+    };
+    let total_shards = u16::try_from(shards.len()).map_err(|_| CodecError::InvalidContainer)?;
+    let crc = crc32_ieee(vcs1_payload);
+
+    let mut out =
+        Vec::with_capacity(existing_flac.len() + vcs1_payload.len() + 16 * (shards.len() + 2));
+    out.extend_from_slice(&existing_flac[..insert_pos]);
+    out[4] &= 0x7F; // Clear `is_last` on STREAMINFO because APPLICATION blocks follow
+
+    for (idx, shard) in shards.iter().enumerate() {
+        let blk_len = (8 + shard.len()) as u32;
+        out.push(0x02_u8); // non-last APPLICATION block (vcrc block follows)
+        out.push(((blk_len >> 16) & 0xFF) as u8);
+        out.push(((blk_len >> 8) & 0xFF) as u8);
+        out.push((blk_len & 0xFF) as u8);
+        out.extend_from_slice(b"vcs1");
+        out.extend_from_slice(&(idx as u16).to_be_bytes());
+        out.extend_from_slice(&total_shards.to_be_bytes());
+        out.extend_from_slice(shard);
+    }
+
+    // Trailing 8-byte APPLICATION("vcrc") metadata block carrying IEEE CRC-32
+    let crc_hdr = if was_last { 0x82_u8 } else { 0x02_u8 };
+    out.push(crc_hdr);
+    out.extend_from_slice(&[0x00, 0x00, 8]);
+    out.extend_from_slice(b"vcrc");
+    out.extend_from_slice(&crc.to_be_bytes());
+
+    out.extend_from_slice(&existing_flac[insert_pos..]);
+    Ok(out)
+}
+
+/// Encodes a standalone `RFC 9639` FLAC metadata stream containing chained `APPLICATION("vcs1")` shards
+/// and an `APPLICATION("vcrc")` IEEE `CRC-32` seal.
+pub fn encode_flac_chained_vcs1_blocks(payload: &[u8], max_shard_payload: usize) -> Vec<u8> {
+    let base = build_minimal_flac_header(48_000, 2, 0);
+    embed_vcs1_in_flac_sharded(&base, payload, max_shard_payload).unwrap_or(base)
+}
+
+/// Reassembles chained `APPLICATION("vcs1")` shards from an `RFC 9639` FLAC stream and verifies IEEE `CRC-32`.
+pub fn decode_flac_chained_vcs1_blocks(flac: &[u8]) -> Result<Vec<u8>, CodecError> {
+    if flac.len() < 8 || &flac[0..4] != b"fLaC" {
+        return Err(CodecError::InvalidContainer);
+    }
+    let mut shards: BTreeMap<u16, Vec<u8>> = BTreeMap::new();
+    let mut expected_total: Option<u16> = None;
+    let mut expected_crc: Option<u32> = None;
+    let mut pos = 4_usize;
+
+    loop {
+        if pos + 4 > flac.len() {
+            return Err(CodecError::TruncatedInput);
+        }
+        let is_last = (flac[pos] & 0x80) != 0;
+        let btype = flac[pos] & 0x7F;
+        let blen = ((u32::from(flac[pos + 1]) << 16)
+            | (u32::from(flac[pos + 2]) << 8)
+            | u32::from(flac[pos + 3])) as usize;
+        pos += 4;
+        if pos.saturating_add(blen) > flac.len() {
+            return Err(CodecError::TruncatedInput);
+        }
+        if btype == 2 && blen >= 8 {
+            let app_id = &flac[pos..pos + 4];
+            if app_id == b"vcs1" || app_id == b"VCS1" {
+                let s_idx = u16::from_be_bytes([flac[pos + 4], flac[pos + 5]]);
+                let s_tot = u16::from_be_bytes([flac[pos + 6], flac[pos + 7]]);
+                expected_total = Some(s_tot);
+                shards.insert(s_idx, flac[pos + 8..pos + blen].to_vec());
+            } else if (app_id == b"vcrc" || app_id == b"VCRC") && blen == 8 {
+                expected_crc = Some(u32::from_be_bytes([
+                    flac[pos + 4],
+                    flac[pos + 5],
+                    flac[pos + 6],
+                    flac[pos + 7],
+                ]));
+            }
+        }
+        pos += blen;
+        if is_last {
+            break;
+        }
+    }
+
+    let tot = expected_total.ok_or(CodecError::InvalidMagic)?;
+    if shards.len() != (tot as usize) {
+        return Err(CodecError::TruncatedInput);
+    }
+    let mut assembled = Vec::new();
+    for i in 0..tot {
+        let part = shards.get(&i).ok_or(CodecError::InvalidContainer)?;
+        assembled.extend_from_slice(part);
+    }
+    if let Some(crc) = expected_crc {
+        if !verify_vcs1_crc32(&assembled, crc) {
+            return Err(CodecError::InvalidContainer);
+        }
+    }
+    Ok(assembled)
+}
+
+/// Encodes an unsigned integer sample rate into an 80-bit IEEE 754 extended float (`COMM` chunk format).
+pub fn encode_aiff_80bit_sample_rate(sample_rate: u32) -> [u8; 10] {
+    if sample_rate == 0 {
+        return [0_u8; 10];
+    }
+    let sr_f = f64::from(sample_rate);
+    let exp = sr_f.log2().floor() as i32;
+    let mant = ((sr_f / 2.0_f64.powi(exp)) * ((1_u64 << 63) as f64)).round() as u64;
+    let biased_exp = (exp + 16383) as u16;
+    let mut out = [0_u8; 10];
+    out[0..2].copy_from_slice(&biased_exp.to_be_bytes());
+    out[2..10].copy_from_slice(&mant.to_be_bytes());
+    out
+}
+
+/// Decodes an 80-bit IEEE 754 extended float sample rate from an Apple `.aiff` `COMM` chunk.
+pub fn decode_aiff_80bit_sample_rate(ext80: &[u8; 10]) -> f64 {
+    let raw_exp = u16::from_be_bytes([ext80[0], ext80[1]]);
+    let sign = if (raw_exp & 0x8000) != 0 { -1.0 } else { 1.0 };
+    let biased = i32::from(raw_exp & 0x7FFF);
+    let mant = u64::from_be_bytes([
+        ext80[2], ext80[3], ext80[4], ext80[5], ext80[6], ext80[7], ext80[8], ext80[9],
+    ]);
+    if biased == 0 && mant == 0 {
+        return 0.0;
+    }
+    sign * (mant as f64) * 2.0_f64.powi(biased - 16383 - 63)
+}
+
+/// `Law 38` (Container 4 — Apple `.aiff`): Writes a big-endian `FORM....AIFF` Dual-Codec file
+/// with 80-bit IEEE 754 extended float `COMM` sample rate, `SSND` PCM, `"VCS1"` pocket, and `"VCRC"` seal.
+pub fn write_dual_codec_aiff(mono_16: &[i16], sample_rate: u32, vcs1_pocket: &[u8]) -> Vec<u8> {
+    let num_frames = mono_16.len() as u32;
+    let ext80 = encode_aiff_80bit_sample_rate(sample_rate.max(8_000));
+    let crc = crc32_ieee(vcs1_pocket).to_be_bytes();
+
+    let mut comm = Vec::with_capacity(18);
+    comm.extend_from_slice(&1_u16.to_be_bytes());
+    comm.extend_from_slice(&num_frames.to_be_bytes());
+    comm.extend_from_slice(&16_u16.to_be_bytes());
+    comm.extend_from_slice(&ext80);
+
+    let mut ssnd = Vec::with_capacity(8 + mono_16.len() * 2);
+    ssnd.extend_from_slice(&0_u32.to_be_bytes());
+    ssnd.extend_from_slice(&0_u32.to_be_bytes());
+    for &s in mono_16 {
+        ssnd.extend_from_slice(&s.to_be_bytes());
+    }
+
+    let pad_len = |n: usize| -> usize { n + (n & 1) };
+    let form_body_len = 4
+        + (8 + pad_len(comm.len()))
+        + (8 + pad_len(ssnd.len()))
+        + (8 + pad_len(vcs1_pocket.len()))
+        + (8 + 4);
+
+    let mut out = Vec::with_capacity(8 + form_body_len);
+    out.extend_from_slice(b"FORM");
+    out.extend_from_slice(&(form_body_len as u32).to_be_bytes());
+    out.extend_from_slice(b"AIFF");
+
+    for (cid, body) in [
+        (&b"COMM"[..], &comm[..]),
+        (b"SSND", &ssnd),
+        (b"VCS1", vcs1_pocket),
+        (b"VCRC", &crc),
+    ] {
+        out.extend_from_slice(cid);
+        out.extend_from_slice(&(body.len() as u32).to_be_bytes());
+        out.extend_from_slice(body);
+        if (body.len() & 1) == 1 {
+            out.push(0);
+        }
+    }
+    out
+}
+
+/// Fast $O(\text{chunks})$ probe for Apple `.aiff` / `.aifc`, verifying `"VCRC"` IEEE `CRC-32` when present.
+pub fn fast_probe_aiff_vcs1_pocket(aiff: &[u8]) -> Option<&[u8]> {
+    if aiff.len() < 12
+        || &aiff[0..4] != b"FORM"
+        || (&aiff[8..12] != b"AIFF" && &aiff[8..12] != b"AIFC")
+    {
+        return None;
+    }
+    let mut pocket: Option<&[u8]> = None;
+    let mut expected_crc: Option<u32> = None;
+    let mut pos = 12_usize;
+
+    while pos + 8 <= aiff.len() {
+        let cid = &aiff[pos..pos + 4];
+        let csz = u32::from_be_bytes([aiff[pos + 4], aiff[pos + 5], aiff[pos + 6], aiff[pos + 7]])
+            as usize;
+        pos += 8;
+        if pos.saturating_add(csz) > aiff.len() {
+            break;
+        }
+        if cid == b"VCS1" || cid == b"vcs1" {
+            pocket = Some(&aiff[pos..pos + csz]);
+        } else if (cid == b"VCRC" || cid == b"vcrc") && csz == 4 {
+            expected_crc = Some(u32::from_be_bytes([
+                aiff[pos],
+                aiff[pos + 1],
+                aiff[pos + 2],
+                aiff[pos + 3],
+            ]));
+        }
+        pos = pos.saturating_add(csz).saturating_add(csz & 1);
+    }
+
+    let found = pocket?;
+    if let Some(crc) = expected_crc {
+        if !verify_vcs1_crc32(found, crc) {
+            return None;
+        }
+    }
+    Some(found)
+}
+
+/// Builds a minimal ISO-BMFF `.m4a` (`ftypM4A `) header ready for trailing `uuid` pocket injection.
+pub fn build_minimal_m4a_header() -> Vec<u8> {
+    let mut m4a = Vec::with_capacity(24);
+    m4a.extend_from_slice(&24_u32.to_be_bytes());
+    m4a.extend_from_slice(b"ftypM4A ");
+    m4a.extend_from_slice(&0_u32.to_be_bytes());
+    m4a.extend_from_slice(b"M4A mp42");
+    m4a
+}
+
+/// `Law 38` (Container 5 — ISO-BMFF `.m4a`): Appends a trailing `uuid` atom
+/// (`56435331-5350-4543-5452-414352414654`) plus a trailing `VCRCSPECTRACRAFT` `CRC-32` `uuid` atom
+/// without shifting earlier `moov`/`mdat` chunk offsets (`stco`/`co64`).
+pub fn inject_m4a_uuid_vcs1_pocket(existing_m4a: &[u8], vcs1_pocket: &[u8]) -> Vec<u8> {
+    let box_total = 8_u64 + 16_u64 + (vcs1_pocket.len() as u64);
+    let crc = crc32_ieee(vcs1_pocket).to_be_bytes();
+    let crc_box_total = 8_u32 + 16_u32 + 4_u32;
+
+    let mut out = Vec::with_capacity(
+        existing_m4a.len() + (box_total as usize) + (crc_box_total as usize) + 8,
+    );
+    out.extend_from_slice(existing_m4a);
+    if box_total <= u64::from(u32::MAX) {
+        out.extend_from_slice(&(box_total as u32).to_be_bytes());
+        out.extend_from_slice(b"uuid");
+    } else {
+        out.extend_from_slice(&1_u32.to_be_bytes());
+        out.extend_from_slice(b"uuid");
+        out.extend_from_slice(&(box_total + 8).to_be_bytes());
+    }
+    out.extend_from_slice(&VCS1_M4A_UUID);
+    out.extend_from_slice(vcs1_pocket);
+
+    out.extend_from_slice(&crc_box_total.to_be_bytes());
+    out.extend_from_slice(b"uuid");
+    out.extend_from_slice(&VCS1_M4A_CRC_UUID);
+    out.extend_from_slice(&crc);
+    out
+}
+
+/// Fast $O(\text{atoms})$ probe for ISO-BMFF `.m4a` streams, verifying `VCS1_M4A_CRC_UUID` when present.
+pub fn fast_probe_m4a_vcs1_pocket(m4a: &[u8]) -> Option<&[u8]> {
+    if m4a.len() < 8 {
+        return None;
+    }
+    let mut pocket: Option<&[u8]> = None;
+    let mut expected_crc: Option<u32> = None;
+    let mut pos = 0_usize;
+
+    while pos + 8 <= m4a.len() {
+        let sz32 = u32::from_be_bytes([m4a[pos], m4a[pos + 1], m4a[pos + 2], m4a[pos + 3]]);
+        let btype = &m4a[pos + 4..pos + 8];
+        let (hdr_len, box_sz) = if sz32 == 1 {
+            if pos + 16 > m4a.len() {
+                return None;
+            }
+            let sz64 = u64::from_be_bytes([
+                m4a[pos + 8],
+                m4a[pos + 9],
+                m4a[pos + 10],
+                m4a[pos + 11],
+                m4a[pos + 12],
+                m4a[pos + 13],
+                m4a[pos + 14],
+                m4a[pos + 15],
+            ]);
+            (16_usize, usize::try_from(sz64).ok()?)
+        } else if sz32 == 0 {
+            (8_usize, m4a.len() - pos)
+        } else {
+            (8_usize, sz32 as usize)
+        };
+        if box_sz < hdr_len || pos.saturating_add(box_sz) > m4a.len() {
+            return None;
+        }
+        if btype == b"uuid" && box_sz >= hdr_len + 16 {
+            let uid = &m4a[pos + hdr_len..pos + hdr_len + 16];
+            if uid == VCS1_M4A_UUID || uid == VCS1_M4A_LEGACY_UUID {
+                pocket = Some(&m4a[pos + hdr_len + 16..pos + box_sz]);
+            } else if uid == VCS1_M4A_CRC_UUID && box_sz == hdr_len + 20 {
+                let cpos = pos + hdr_len + 16;
+                expected_crc = Some(u32::from_be_bytes([
+                    m4a[cpos],
+                    m4a[cpos + 1],
+                    m4a[cpos + 2],
+                    m4a[cpos + 3],
+                ]));
+            }
+        }
+        pos += box_sz;
+    }
+
+    let found = pocket?;
+    if let Some(crc) = expected_crc {
+        if !verify_vcs1_crc32(found, crc) {
+            return None;
+        }
+    }
+    Some(found)
+}
+
+/// Unified single-call Dual-Codec auto-prober across raw `VCS1` and all 5 studio audio containers:
+/// RIFF `.wav`, `ITU-R BS.2088` `BW64`, `RFC 9639` `.flac`, Apple `.aiff`, and ISO-BMFF `.m4a`.
+pub fn probe_any_dual_codec_container(bytes: &[u8]) -> Option<(DualCodecContainerKind, Vec<u8>)> {
+    if bytes.len() >= 4 && bytes[0..4] == VCS1_MAGIC {
+        return Some((DualCodecContainerKind::RawVcs1, bytes.to_vec()));
+    }
+    if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE" {
+        let p = fast_probe_bw64_or_riff_vcs1_pocket(bytes)?;
+        return Some((DualCodecContainerKind::RiffWav, p.to_vec()));
+    }
+    if bytes.len() >= 12 && &bytes[0..4] == b"BW64" && &bytes[8..12] == b"WAVE" {
+        let p = fast_probe_bw64_or_riff_vcs1_pocket(bytes)?;
+        return Some((DualCodecContainerKind::BroadcastBw64, p.to_vec()));
+    }
+    if bytes.len() >= 8 && &bytes[0..4] == b"fLaC" {
+        let p = decode_flac_chained_vcs1_blocks(bytes).ok()?;
+        return Some((DualCodecContainerKind::Rfc9639Flac, p));
+    }
+    if bytes.len() >= 12
+        && &bytes[0..4] == b"FORM"
+        && (&bytes[8..12] == b"AIFF" || &bytes[8..12] == b"AIFC")
+    {
+        let p = fast_probe_aiff_vcs1_pocket(bytes)?;
+        return Some((DualCodecContainerKind::AppleAiff, p.to_vec()));
+    }
+    if bytes.len() >= 8 && (&bytes[4..8] == b"ftyp" || &bytes[4..8] == b"uuid") {
+        let p = fast_probe_m4a_vcs1_pocket(bytes)?;
+        return Some((DualCodecContainerKind::IsoBmffM4a, p.to_vec()));
+    }
+    None
+}

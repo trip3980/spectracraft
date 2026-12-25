@@ -482,3 +482,128 @@ pub fn bridge_legacy_studio_source(legacy_hint: &str) -> Option<&'static Instrum
     };
     lookup_book_prior(mapped_id)
 }
+
+/// Default workspace-relative path for the `~1.38 MB` 204-instrument Rosetta Master Swatch Bank (`RSB1`).
+pub const DEFAULT_RSB1_RELATIVE_PATH: &str = "assets/rosetta/rosetta_204.rsb1";
+
+/// Hydrated Rosetta instrument prior pairing analytical `InstrumentBookPrior` equations with an optional
+/// `~6.94 KB` `RSB1` `HarvestedRosettaSwatch` (`Laws 41–42`). Compiles and operates cleanly even when
+/// external `.rsb1` swatch bytes are unloaded (`attached_swatch == None`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RosettaInstrumentPrior {
+    pub book: &'static InstrumentBookPrior,
+    pub attached_swatch: Option<sc_reperform::rosetta_swatches::HarvestedRosettaSwatch>,
+}
+
+impl RosettaInstrumentPrior {
+    #[inline]
+    pub const fn without_swatch(book: &'static InstrumentBookPrior) -> Self {
+        Self {
+            book,
+            attached_swatch: None,
+        }
+    }
+
+    #[inline]
+    pub const fn standalone_physics_ready(&self) -> bool {
+        !self.book.id.is_empty()
+    }
+
+    pub fn attach_swatch(
+        &mut self,
+        swatch: sc_reperform::rosetta_swatches::HarvestedRosettaSwatch,
+    ) {
+        self.attached_swatch = Some(swatch);
+    }
+
+    pub fn effective_swatch(
+        &self,
+        sr: u32,
+    ) -> sc_reperform::rosetta_swatches::HarvestedRosettaSwatch {
+        if let Some(sw) = &self.attached_swatch {
+            sw.clone()
+        } else {
+            synthesize_swatch_for_book_prior(self.book, sr)
+        }
+    }
+}
+
+/// Synthesizes a deterministic `~6.9 KB` `HarvestedRosettaSwatch` from analytical `InstrumentBookPrior`
+/// constants whenever an external recorded `.wav` specimen is not present on disk.
+pub fn synthesize_swatch_for_book_prior(
+    book: &InstrumentBookPrior,
+    sr: u32,
+) -> sc_reperform::rosetta_swatches::HarvestedRosettaSwatch {
+    let f0 =
+        ((book.f0_range_hz.0.max(27.5) * book.f0_range_hz.1.max(55.0)).sqrt()).clamp(45.0, 1760.0);
+    let stiffness_b = match book.dispersion {
+        PhysicalDispersionLaw::StiffStringFletcher(b) => b,
+        PhysicalDispersionLaw::ScaleMappedPiano(_) => 0.000_25,
+        _ => 0.000_02,
+    };
+    let even_gain = match book.dispersion {
+        PhysicalDispersionLaw::CylindricalClosedOdd => 0.18,
+        _ => 1.12,
+    };
+    let attack_ms = match book.family {
+        InstrumentFamily::BowedStrings
+        | InstrumentFamily::WoodwindsAndFreeReeds
+        | InstrumentFamily::BrassInstruments
+        | InstrumentFamily::HumanVocalArchetypes => 38.0,
+        _ => 4.5,
+    };
+    let tilt = (-8.5 + 0.45 * book.dynamic_bloom_db_per_oct).clamp(-14.0, -3.5);
+    let decay = book.decay_fast_slow_db_per_s.1.clamp(-45.0, -2.0);
+    let pcm = sc_reperform::rosetta_swatches::synthesize_physical_swatch_specimen(
+        f0,
+        stiffness_b,
+        book.modal_or_formant_hz,
+        tilt,
+        even_gain,
+        attack_ms,
+        decay,
+        sr.max(8_000),
+    );
+    let midi = (69.0 + 12.0 * (f0 / 440.0).log2())
+        .round()
+        .clamp(0.0, 127.0) as u8;
+    let formant_hz = book
+        .modal_or_formant_hz
+        .first()
+        .copied()
+        .unwrap_or(book.characteristic_cutoff_or_peak_hz)
+        .clamp(80.0, 4500.0);
+    sc_reperform::rosetta_swatches::harvest_single_instrument_swatch_from_pcm(
+        book.id,
+        book.display_name,
+        midi,
+        formant_hz,
+        sr.max(8_000),
+        &pcm,
+    )
+}
+
+/// Loads all 204 `RosettaInstrumentPrior` entries and hydrates any matching `HarvestedRosettaSwatch`
+/// records from `rsb1_path` (defaulting to `assets/rosetta/rosetta_204.rsb1` if `None` is passed and
+/// that file exists on disk). Never fails when the `.rsb1` bank is absent.
+pub fn load_rosetta_204_catalog_with_optional_rsb1(
+    rsb1_path: Option<&std::path::Path>,
+) -> Vec<RosettaInstrumentPrior> {
+    let default_p = std::path::Path::new(DEFAULT_RSB1_RELATIVE_PATH);
+    let target_p = rsb1_path.unwrap_or(default_p);
+    let mut loaded_map = std::collections::BTreeMap::new();
+    if let Ok(raw) = std::fs::read(target_p) {
+        if let Ok(swatches) = sc_reperform::rosetta_swatches::unpack_rosetta_swatch_bank(&raw) {
+            for sw in swatches {
+                loaded_map.insert(sw.rosetta_id.clone(), sw);
+            }
+        }
+    }
+    CATALOG_204
+        .iter()
+        .map(|book| RosettaInstrumentPrior {
+            book,
+            attached_swatch: loaded_map.remove(book.id),
+        })
+        .collect()
+}

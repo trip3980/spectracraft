@@ -725,8 +725,14 @@ mod tests {
     fn frontier_inpaint_and_hull_gate_guard_non_finite_scalars_and_phase() {
         let obs = Complex::new(0.2, 0.1);
         let unit = Complex::new(1.0, 0.0);
-        assert_eq!(heterodyned_modal_inpaint_step(obs, 1.0, unit, f64::NAN, 0.4), obs);
-        assert_eq!(heterodyned_modal_inpaint_step(obs, 1.0, unit, 1.0, f64::NAN), obs);
+        assert_eq!(
+            heterodyned_modal_inpaint_step(obs, 1.0, unit, f64::NAN, 0.4),
+            obs
+        );
+        assert_eq!(
+            heterodyned_modal_inpaint_step(obs, 1.0, unit, 1.0, f64::NAN),
+            obs
+        );
 
         let y = vec![0.2_f64; 64];
         let mut ph: Vec<f64> = (0..64).map(|i| 0.1 * i as f64).collect();

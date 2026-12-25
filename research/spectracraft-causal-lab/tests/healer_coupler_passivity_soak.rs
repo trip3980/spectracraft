@@ -7,13 +7,13 @@
 
 use spectracraft_causal_lab::evolve_gate::FOUR_DISTRIBUTIONS;
 use spectracraft_causal_lab::passivity::{
-    DEFAULT_ENERGY_JUMP_THRESH, EnergyAuditVerdict, audit_coupled_energy_passivity,
-    classify_energy_with_ontology,
+    audit_coupled_energy_passivity, classify_energy_with_ontology, EnergyAuditVerdict,
+    DEFAULT_ENERGY_JUMP_THRESH,
 };
 use spectracraft_causal_lab::real_recording_acoustic_guard_and_healer::{
     AcousticDecayVerdict, AcousticGuardedEvolveVerdict, Fsst2ChirpletExtractor,
-    PassiveSoundboardBodyCoupler, PerceptualAcousticSanityAuditor,
-    RealRecordingWassersteinHealer, RepairSeamVerdict, SoundboardCouplerConfig,
+    PassiveSoundboardBodyCoupler, PerceptualAcousticSanityAuditor, RealRecordingWassersteinHealer,
+    RepairSeamVerdict, SoundboardCouplerConfig,
 };
 use spectracraft_causal_lab::{
     CoupledModalResonator, FormantBiquad, FourOntologySynth, ModalBodyConfig, ResidualDecision,
@@ -30,7 +30,11 @@ struct XorShift64(u64);
 
 impl XorShift64 {
     fn new(seed: u64) -> Self {
-        Self(if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed })
+        Self(if seed == 0 {
+            0x9E37_79B9_7F4A_7C15
+        } else {
+            seed
+        })
     }
     fn next_u64(&mut self) -> u64 {
         let mut x = self.0;
@@ -112,7 +116,10 @@ fn unit11_passive_soundboard_coupler_multirate_and_tail() -> Result<(), String> 
     for (&a, &b) in dry_probe.iter().zip(dry_out.iter()) {
         max_dry_diff = max_dry_diff.max((a - b).abs());
     }
-    assert_eq!(max_dry_diff, 0.0, "wet=0,trim=0 must be bit-exact passthrough");
+    assert_eq!(
+        max_dry_diff, 0.0,
+        "wet=0,trim=0 must be bit-exact passthrough"
+    );
 
     // 2. Across 8..=384 kHz and D1..D4 distributions: odd polarity symmetry, finite, zero subnormals
     let mut rng = XorShift64::new(0x11C0_091E);
@@ -141,7 +148,10 @@ fn unit11_passive_soundboard_coupler_multirate_and_tail() -> Result<(), String> 
             let y_pos = c_pos.process_real_buffer(&input);
             let y_neg = c_neg.process_real_buffer(&neg_input);
             assert!(c_pos.has_clean_state(), "dirty coupler state at fs={fs}");
-            assert!(c_neg.has_clean_state(), "dirty neg coupler state at fs={fs}");
+            assert!(
+                c_neg.has_clean_state(),
+                "dirty neg coupler state at fs={fs}"
+            );
             total_subnormals += count_subnormals(&y_pos) + count_subnormals(&y_neg);
             for (&p, &n) in y_pos.iter().zip(y_neg.iter()) {
                 assert!(p.is_finite() && n.is_finite());
@@ -182,7 +192,10 @@ fn unit11_passive_soundboard_coupler_multirate_and_tail() -> Result<(), String> 
         "TELEMETRY [Unit11_Coupler]: configs={} max_dry_diff={} max_sym_err={:.3e} max_energy_rise={:.3e} subnormals={}",
         configs_tested, max_dry_diff, max_sym_err, max_energy_rise, total_subnormals
     );
-    assert!(max_sym_err < 1.0e-12, "odd symmetry violated: {max_sym_err}");
+    assert!(
+        max_sym_err < 1.0e-12,
+        "odd symmetry violated: {max_sym_err}"
+    );
     assert!(
         max_energy_rise <= 1.0e-12,
         "passive coupler gained energy: {max_energy_rise}"
@@ -240,9 +253,7 @@ fn unit12_wasserstein_healer_and_fsst2_dropout_matrix() -> Result<(), String> {
                 RepairSeamVerdict::PassedSeamlessEventPreservingRepair { .. } => seam_passed += 1,
                 other => {
                     seam_rejected += 1;
-                    println!(
-                        "  [SEAM_REJECT] fs={fs} fft={fft_len}: {other:?}"
-                    );
+                    println!("  [SEAM_REJECT] fs={fs} fft={fft_len}: {other:?}");
                 }
             }
             cases += 1;
@@ -251,7 +262,13 @@ fn unit12_wasserstein_healer_and_fsst2_dropout_matrix() -> Result<(), String> {
         // Degenerate edge bounds on healer must return bit-exact input without panic
         let healer = RealRecordingWassersteinHealer::new(1024, fs);
         let n = damaged.len();
-        for (gs, ge) in [(0_usize, 0), (10, 10), (5, 20), (n - 10, n), (n + 5, n + 20)] {
+        for (gs, ge) in [
+            (0_usize, 0),
+            (10, 10),
+            (5, 20),
+            (n - 10, n),
+            (n + 5, n + 20),
+        ] {
             let (out, tel) = healer.heal_mid_bend_dropout(&damaged, gs, ge);
             assert_eq!(out, damaged);
             assert!(tel.fallback_to_vertical_hermite);
@@ -259,7 +276,9 @@ fn unit12_wasserstein_healer_and_fsst2_dropout_matrix() -> Result<(), String> {
 
         // vertical_c1_hermite_fallback direct sanity check
         let mut h_buf = damaged.clone();
-        RealRecordingWassersteinHealer::vertical_c1_hermite_fallback(&mut h_buf, gap_start, gap_end);
+        RealRecordingWassersteinHealer::vertical_c1_hermite_fallback(
+            &mut h_buf, gap_start, gap_end,
+        );
         assert!(h_buf.iter().all(|x| x.is_finite()));
 
         // Fsst2ChirpletExtractor edge and mid-signal checks
@@ -309,7 +328,10 @@ fn unit13_perceptual_auditor_trap_kill_matrix() -> Result<(), String> {
     }
     let v_boing = auditor.audit_free_decay_note(&boing, fs, 220.0);
     assert!(
-        matches!(v_boing, AcousticDecayVerdict::RejectedInvertedSpectralHeatingBoing { .. }),
+        matches!(
+            v_boing,
+            AcousticDecayVerdict::RejectedInvertedSpectralHeatingBoing { .. }
+        ),
         "boing trap escaped: {v_boing:?}"
     );
 
@@ -322,7 +344,10 @@ fn unit13_perceptual_auditor_trap_kill_matrix() -> Result<(), String> {
         .collect();
     let v_sine = auditor.audit_free_decay_note(&sine_decay, fs, 220.0);
     assert!(
-        matches!(v_sine, AcousticDecayVerdict::RejectedLifelessSyntheticSineTimbre { .. }),
+        matches!(
+            v_sine,
+            AcousticDecayVerdict::RejectedLifelessSyntheticSineTimbre { .. }
+        ),
         "lifeless sine trap escaped: {v_sine:?}"
     );
 
@@ -341,7 +366,10 @@ fn unit13_perceptual_auditor_trap_kill_matrix() -> Result<(), String> {
         .collect();
     let v_beat = auditor.audit_free_decay_note(&beating, fs, 220.0);
     assert!(
-        matches!(v_beat, AcousticDecayVerdict::RejectedCyclicEnvelopePumping { .. }),
+        matches!(
+            v_beat,
+            AcousticDecayVerdict::RejectedCyclicEnvelopePumping { .. }
+        ),
         "cyclic beating trap escaped: {v_beat:?}"
     );
 
@@ -351,7 +379,13 @@ fn unit13_perceptual_auditor_trap_kill_matrix() -> Result<(), String> {
     mutated[5] += 1.0e-7;
     let v_mut = auditor.audit_repaired_recording_seam(&clean, &mutated, 2000, 2600, fs);
     assert!(
-        matches!(v_mut, RepairSeamVerdict::RejectedExteriorMutation { mutated_samples: 1, .. }),
+        matches!(
+            v_mut,
+            RepairSeamVerdict::RejectedExteriorMutation {
+                mutated_samples: 1,
+                ..
+            }
+        ),
         "exterior mutation trap escaped: {v_mut:?}"
     );
 
@@ -360,7 +394,10 @@ fn unit13_perceptual_auditor_trap_kill_matrix() -> Result<(), String> {
     clicked[2000] += 0.9;
     let v_click = auditor.audit_repaired_recording_seam(&clean, &clicked, 2000, 2600, fs);
     assert!(
-        matches!(v_click, RepairSeamVerdict::RejectedSpliceBoundaryClick { .. }),
+        matches!(
+            v_click,
+            RepairSeamVerdict::RejectedSpliceBoundaryClick { .. }
+        ),
         "splice click trap escaped: {v_click:?}"
     );
 
@@ -379,7 +416,10 @@ fn unit13_perceptual_auditor_trap_kill_matrix() -> Result<(), String> {
         1,
     );
     assert!(
-        !matches!(v_gate, AcousticGuardedEvolveVerdict::PassedNumericAndAcousticGates { .. }),
+        !matches!(
+            v_gate,
+            AcousticGuardedEvolveVerdict::PassedNumericAndAcousticGates { .. }
+        ),
         "guarded evolve gate must reject lifeless sine: {v_gate:?}"
     );
 
@@ -493,9 +533,15 @@ fn unit14_coupled_modal_formant_ontology_passivity_soak() -> Result<(), String> 
         tail_jump,
         total_subnormals
     );
-    assert!(max_sym_err < 1.0e-12, "resonator odd symmetry violated: {max_sym_err}");
+    assert!(
+        max_sym_err < 1.0e-12,
+        "resonator odd symmetry violated: {max_sym_err}"
+    );
     assert_eq!(energy_violations, 0, "coupled resonator violated passivity");
-    assert_eq!(synth_nonfinite, 0, "FourOntologySynth emitted non-finite samples");
+    assert_eq!(
+        synth_nonfinite, 0,
+        "FourOntologySynth emitted non-finite samples"
+    );
     assert_eq!(total_subnormals, 0, "Unit 14 emitted subnormals");
     Ok(())
 }
@@ -512,9 +558,8 @@ fn tier5_modal_coupler_healer_seeded_soak() -> Result<(), String> {
         .unwrap_or(1);
     let seed = 0xCA05_A100_0000_u64.wrapping_add(round.wrapping_mul(7_919));
     let mut rng = XorShift64::new(seed);
-    let unit = |r: &mut XorShift64| -> f64 {
-        ((r.next_u64() >> 11) as f64) / ((1_u64 << 53) as f64)
-    };
+    let unit =
+        |r: &mut XorShift64| -> f64 { ((r.next_u64() >> 11) as f64) / ((1_u64 << 53) as f64) };
 
     let mut modal_runs = 0_usize;
     let mut max_modal_sym_err = 0.0_f64;
@@ -561,7 +606,9 @@ fn tier5_modal_coupler_healer_seeded_soak() -> Result<(), String> {
             .map_err(|e| format!("modal rp new failed round={round} case={case}: {e}"))?;
         let mut rn = CoupledModalResonator::new(fs, &ba, &bb, k_c, d_c)
             .map_err(|e| format!("modal rn new failed round={round} case={case}: {e}"))?;
-        let disp_p: Vec<f64> = (0..n_a).map(|_| 0.012 * (2.0 * unit(&mut rng) - 1.0)).collect();
+        let disp_p: Vec<f64> = (0..n_a)
+            .map(|_| 0.012 * (2.0 * unit(&mut rng) - 1.0))
+            .collect();
         let disp_n: Vec<f64> = disp_p.iter().map(|x| -x).collect();
         rp.excite_body_a_displacement(&disp_p);
         rn.excite_body_a_displacement(&disp_n);
@@ -632,8 +679,14 @@ fn tier5_modal_coupler_healer_seeded_soak() -> Result<(), String> {
     println!(
         "TELEMETRY [Tier5_ModalHeal_R{round:02}]: seed=0x{seed:016x} modal={modal_runs} sym_err={max_modal_sym_err:.3e} e_viol={modal_energy_violations} heal={heal_runs} ot={heal_ot_used} seam_pass={heal_seam_pass} ext_mut={heal_ext_mut} subnormals={total_subnormals}"
     );
-    assert!(max_modal_sym_err < 1.0e-12, "modal odd sym err: {max_modal_sym_err}");
-    assert_eq!(modal_energy_violations, 0, "modal energy passivity violations");
+    assert!(
+        max_modal_sym_err < 1.0e-12,
+        "modal odd sym err: {max_modal_sym_err}"
+    );
+    assert_eq!(
+        modal_energy_violations, 0,
+        "modal energy passivity violations"
+    );
     assert_eq!(heal_ext_mut, 0, "healer exterior mutation detected");
     assert_eq!(total_subnormals, 0, "subnormals detected");
     Ok(())
@@ -646,17 +699,13 @@ fn tier5_modal_coupler_healer_seeded_soak() -> Result<(), String> {
 #[ignore]
 fn tier5_evolve_gate_5pair_equivalence_soak() -> Result<(), String> {
     use spectracraft_causal_lab::evolve_gate::{
-        challenger_arena_span_householder_fdn8,
-        challenger_block_damped_inharmonic_phasor_bank,
-        challenger_block_rotor_chebyshev_harmonic_sum,
-        challenger_chebyshev_harmonic_sum,
+        challenger_arena_span_householder_fdn8, challenger_block_damped_inharmonic_phasor_bank,
+        challenger_block_rotor_chebyshev_harmonic_sum, challenger_chebyshev_harmonic_sum,
         challenger_chirp_rotor_chebyshev_fm_vibrato_bank,
         challenger_sherman_morrison_preinverted_tpt_body8,
         reference_dense_gaussian_shared_bridge_tpt_body8,
-        reference_direct_inharmonic_damped_modal_bank,
-        reference_direct_trig_harmonic_sum,
-        reference_modulo_vec_householder_fdn8,
-        reference_per_sample_trig_chebyshev_fm_vibrato_bank,
+        reference_direct_inharmonic_damped_modal_bank, reference_direct_trig_harmonic_sum,
+        reference_modulo_vec_householder_fdn8, reference_per_sample_trig_chebyshev_fm_vibrato_bank,
     };
 
     let round: u64 = std::env::var("HELIUM_EVOLVE_ROUND")
@@ -668,7 +717,9 @@ fn tier5_evolve_gate_5pair_equivalence_soak() -> Result<(), String> {
     let lens = [0_usize, 1, 3, 7, 15, 16, 17, 31, 32, 33, 63, 255, 513, 1025];
     let max_diff = |a: &[f64], b: &[f64]| -> f64 {
         assert_eq!(a.len(), b.len());
-        a.iter().zip(b.iter()).fold(0.0_f64, |m, (&x, &y)| m.max((x - y).abs()))
+        a.iter()
+            .zip(b.iter())
+            .fold(0.0_f64, |m, (&x, &y)| m.max((x - y).abs()))
     };
 
     let mut max_cheb = 0.0_f64;
@@ -681,9 +732,7 @@ fn tier5_evolve_gate_5pair_equivalence_soak() -> Result<(), String> {
 
     for &len in &lens {
         for &(_dname, scale) in &FOUR_DISTRIBUTIONS {
-            let input: Vec<f64> = (0..len)
-                .map(|_| scale * rng.next_f64_bipolar())
-                .collect();
+            let input: Vec<f64> = (0..len).map(|_| scale * rng.next_f64_bipolar()).collect();
             let omega = 2.0 * PI * (110.0 + 440.0 * (rng.next_f64_bipolar().abs())) / 47_999.0;
             let harmonics = 1 + (rng.next_u64() as usize) % 24;
 
@@ -696,8 +745,12 @@ fn tier5_evolve_gate_5pair_equivalence_soak() -> Result<(), String> {
 
             // Pair 2: Direct inharmonic damped modal vs Block damped phasor
             let b_stiff = 0.000_05 + 0.002 * rng.next_f64_bipolar().abs();
-            let r2 = reference_direct_inharmonic_damped_modal_bank(&input, omega, b_stiff, 0.999_2, harmonics);
-            let c2 = challenger_block_damped_inharmonic_phasor_bank(&input, omega, b_stiff, 0.999_2, harmonics);
+            let r2 = reference_direct_inharmonic_damped_modal_bank(
+                &input, omega, b_stiff, 0.999_2, harmonics,
+            );
+            let c2 = challenger_block_damped_inharmonic_phasor_bank(
+                &input, omega, b_stiff, 0.999_2, harmonics,
+            );
             max_inharm = max_inharm.max(max_diff(&r2, &c2));
 
             // Pair 3: Modulo Vec Householder FDN8 vs Arena Span Householder FDN8
@@ -712,14 +765,34 @@ fn tier5_evolve_gate_5pair_equivalence_soak() -> Result<(), String> {
             let freqs = [96.0, 185.0, 275.0, 390.0, 520.0, 740.0, 1100.0, 1680.0];
             let qs = [4.0, 5.5, 6.0, 7.2, 8.0, 9.0, 10.0, 12.0];
             let cpl = [0.4, -0.25, 0.3, -0.2, 0.18, -0.15, 0.12, -0.1];
-            let r4 = reference_dense_gaussian_shared_bridge_tpt_body8(&input, 47_999.0, freqs, qs, cpl, 0.18, 0.5);
-            let c4 = challenger_sherman_morrison_preinverted_tpt_body8(&input, 47_999.0, freqs, qs, cpl, 0.18, 0.5);
+            let r4 = reference_dense_gaussian_shared_bridge_tpt_body8(
+                &input, 47_999.0, freqs, qs, cpl, 0.18, 0.5,
+            );
+            let c4 = challenger_sherman_morrison_preinverted_tpt_body8(
+                &input, 47_999.0, freqs, qs, cpl, 0.18, 0.5,
+            );
             max_tpt = max_tpt.max(max_diff(&r4, &c4));
 
             // Pair 5: Per-sample trig Chebyshev FM vibrato vs 16-sample chirp-rotor FM vibrato
             let f0 = 146.83 + 220.0 * rng.next_f64_bipolar().abs();
-            let r5 = reference_per_sample_trig_chebyshev_fm_vibrato_bank(&input, 47_999.0, f0, 0.015, 5.6, harmonics.min(16), 0.08);
-            let c5 = challenger_chirp_rotor_chebyshev_fm_vibrato_bank(&input, 47_999.0, f0, 0.015, 5.6, harmonics.min(16), 0.08);
+            let r5 = reference_per_sample_trig_chebyshev_fm_vibrato_bank(
+                &input,
+                47_999.0,
+                f0,
+                0.015,
+                5.6,
+                harmonics.min(16),
+                0.08,
+            );
+            let c5 = challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
+                &input,
+                47_999.0,
+                f0,
+                0.015,
+                5.6,
+                harmonics.min(16),
+                0.08,
+            );
             max_fm = max_fm.max(max_diff(&r5, &c5));
 
             cases += 1;
@@ -745,8 +818,8 @@ fn tier5_evolve_gate_5pair_equivalence_soak() -> Result<(), String> {
 #[ignore]
 fn tier5_vector_engine_7gate_multirate_soak() -> Result<(), String> {
     use spectracraft_causal_lab::vector_engine::{
-        BaseCleanHealMask, KendallGerzonEarlyAir, OrganicTailExtrapolator, VectorSonorityLayer,
-        audit_seven_gates, detect_mains_grid_hz, synthesize_physical_test_note,
+        audit_seven_gates, detect_mains_grid_hz, synthesize_physical_test_note, BaseCleanHealMask,
+        KendallGerzonEarlyAir, OrganicTailExtrapolator, VectorSonorityLayer,
     };
 
     let rates = [22_050_u32, 44_100, 47_999, 48_000, 88_200, 96_000];
@@ -781,8 +854,9 @@ fn tier5_vector_engine_7gate_multirate_soak() -> Result<(), String> {
                 let v_side = air.process_side_coupled(&x_healed, &v_mid);
                 let g_vec = 0.65_f64;
                 let body_end = ((0.45 * fs) as usize).clamp(64, x_healed.len());
-                let (xh_m, vm_m, l, r, _scale) =
-                    air.encode_stereo_loudness_matched(&sig, &x_healed, &v_mid, &v_side, g_vec, body_end);
+                let (xh_m, vm_m, l, r, _scale) = air.encode_stereo_loudness_matched(
+                    &sig, &x_healed, &v_mid, &v_side, g_vec, body_end,
+                );
                 assert_eq!(l.len(), r.len());
                 assert!(l.iter().all(|x| x.is_finite()) && r.iter().all(|x| x.is_finite()));
                 subnormals += count_subnormals(&l) + count_subnormals(&r);
@@ -797,13 +871,27 @@ fn tier5_vector_engine_7gate_multirate_soak() -> Result<(), String> {
                 if report.all_gates_passed {
                     gates_passed += 1;
                 } else {
-                    if !report.gate1_tin_can_pass { g_fail[0] += 1; }
-                    if !report.gate2_smooth_shelf_pass { g_fail[1] += 1; }
-                    if !report.gate3_mono_compatibility_pass { g_fail[2] += 1; }
-                    if !report.gate4_click_continuity_pass { g_fail[3] += 1; }
-                    if !report.gate5_loudness_match_pass { g_fail[4] += 1; }
-                    if !report.gate6_mains_hum_pass { g_fail[5] += 1; }
-                    if !report.gate7_anti_sine_stream_fusion_pass { g_fail[6] += 1; }
+                    if !report.gate1_tin_can_pass {
+                        g_fail[0] += 1;
+                    }
+                    if !report.gate2_smooth_shelf_pass {
+                        g_fail[1] += 1;
+                    }
+                    if !report.gate3_mono_compatibility_pass {
+                        g_fail[2] += 1;
+                    }
+                    if !report.gate4_click_continuity_pass {
+                        g_fail[3] += 1;
+                    }
+                    if !report.gate5_loudness_match_pass {
+                        g_fail[4] += 1;
+                    }
+                    if !report.gate6_mains_hum_pass {
+                        g_fail[5] += 1;
+                    }
+                    if !report.gate7_anti_sine_stream_fusion_pass {
+                        g_fail[6] += 1;
+                    }
                     if logged < 6 {
                         logged += 1;
                         println!(
@@ -830,7 +918,10 @@ fn tier5_vector_engine_7gate_multirate_soak() -> Result<(), String> {
     println!(
         "TELEMETRY [Tier5_VectorEngine_7Gate]: runs={runs} passed={gates_passed} g_fail={g_fail:?} max_mono_err={max_mono_err:.3e} subnormals={subnormals}"
     );
-    assert!(max_mono_err < 1.0e-12, "mono downmix identity broken: {max_mono_err}");
+    assert!(
+        max_mono_err < 1.0e-12,
+        "mono downmix identity broken: {max_mono_err}"
+    );
     assert_eq!(subnormals, 0, "vector_engine emitted subnormals");
     Ok(())
 }
@@ -843,15 +934,15 @@ fn tier5_vector_engine_7gate_multirate_soak() -> Result<(), String> {
 #[ignore]
 fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {
     use spectracraft_causal_lab::auditor::{
-        AuditorVerdict, classify_auditor_features, extract_auditor_features, median_inplace,
+        classify_auditor_features, extract_auditor_features, median_inplace, AuditorVerdict,
     };
     use spectracraft_causal_lab::disentangle::{
         fused_precision_weights, huber_loss, joint_disentangle_fixed_pickup, log_pickup_comb_db,
         log_pluck_comb_db, snr_weight,
     };
     use spectracraft_causal_lab::inpainting::{
-        ContaminationKind, RepairAction, classify_contamination, decide_repair_action,
-        extract_contamination_features, inpaint_eroded_envelope_db,
+        classify_contamination, decide_repair_action, extract_contamination_features,
+        inpaint_eroded_envelope_db, ContaminationKind, RepairAction,
     };
     use spectracraft_causal_lab::passivity::{
         forward_euler_amplification_sq, interpolate_vowel_formants, max_normalized_energy_jump,
@@ -879,7 +970,8 @@ fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {
         }
     }
     let poisoned_head = [f64::NAN, 1.0, 1.0, 1.0, 1.0, 1.0e6, 1.0e9, 1.0e12];
-    let (v_head, j_head) = audit_coupled_energy_passivity(&poisoned_head, DEFAULT_ENERGY_JUMP_THRESH);
+    let (v_head, j_head) =
+        audit_coupled_energy_passivity(&poisoned_head, DEFAULT_ENERGY_JUMP_THRESH);
     if v_head == EnergyAuditVerdict::PassiveCoupledExchange {
         passivity_nan_false_pass += 1;
     }
@@ -888,7 +980,8 @@ fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {
     if v_nt == EnergyAuditVerdict::PassiveCoupledExchange {
         passivity_nan_thresh_false_pass += 1;
     }
-    let (v_short, j_short) = audit_coupled_energy_passivity(&[1.0, 2.0, 3.0], DEFAULT_ENERGY_JUMP_THRESH);
+    let (v_short, j_short) =
+        audit_coupled_energy_passivity(&[1.0, 2.0, 3.0], DEFAULT_ENERGY_JUMP_THRESH);
     assert_eq!(v_short, EnergyAuditVerdict::InsufficientWindow);
     assert_eq!(j_short, 0.0);
     assert!(j_head.is_finite());
@@ -897,18 +990,35 @@ fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {
     let mut smooth_in = vec![0.0_f64; 64];
     let mut smooth_out = vec![0.0_f64; 64];
     for (i, slot) in smooth_in.iter_mut().enumerate() {
-        *slot = if i % 11 == 3 { f64::NAN } else { (i as f64 * 0.1).sin().abs() };
+        *slot = if i % 11 == 3 {
+            f64::NAN
+        } else {
+            (i as f64 * 0.1).sin().abs()
+        };
     }
     smooth_energy_window(&smooth_in, &mut smooth_out, 3);
     assert!(smooth_out.iter().all(|v| v.is_finite()));
-    for &p in &[f64::NAN, f64::NEG_INFINITY, -5.0, 0.0, 0.5, 1.0, 1.5, 2.0, 9.0, f64::INFINITY] {
+    for &p in &[
+        f64::NAN,
+        f64::NEG_INFINITY,
+        -5.0,
+        0.0,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        9.0,
+        f64::INFINITY,
+    ] {
         let f = interpolate_vowel_formants(p);
         assert!(f.iter().all(|x| x.is_finite() && *x > 100.0 && *x < 4000.0));
     }
 
     // 2. Inpainting: exhaustive 24-cell policy truth table + 64-trial bit-identical zero-mask audit
     let modes = [
-        CausalMode::KnownInstrumentRestoration { instrument_id: "piano" },
+        CausalMode::KnownInstrumentRestoration {
+            instrument_id: "piano",
+        },
         CausalMode::ConservativeArtifactOnly,
         CausalMode::GenerativeInstrumentDesign,
     ];
@@ -958,7 +1068,11 @@ fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {
             } else {
                 phys[i] + 0.5 * rng.next_f64_bipolar()
             };
-            mask[i] = if i % 3 == 0 { 0.0 } else { (0.5 + 0.5 * rng.next_f64_bipolar()).clamp(0.0, 1.0) };
+            mask[i] = if i % 3 == 0 {
+                0.0
+            } else {
+                (0.5 + 0.5 * rng.next_f64_bipolar()).clamp(0.0, 1.0)
+            };
         }
         let beta_max = match trial % 8 {
             0 => f64::NAN,
@@ -1030,7 +1144,9 @@ fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {
     }
     assert!(joint_disentangle_fixed_pickup(&[], &[], 0, 0, 0.01, 0.01, &[], &[], 1.0).is_none());
     assert!(huber_loss(10.0, -1.0).is_finite());
-    assert!(snr_weight(f64::NAN, 10.0, 2.0).is_finite() || snr_weight(f64::NAN, 10.0, 2.0).is_nan());
+    assert!(
+        snr_weight(f64::NAN, 10.0, 2.0).is_finite() || snr_weight(f64::NAN, 10.0, 2.0).is_nan()
+    );
     let (ls_nan, lm_nan) = fused_precision_weights(f64::INFINITY, 1.0, 1.0);
     assert!(ls_nan.is_finite() && lm_nan.is_finite());
 
@@ -1066,12 +1182,18 @@ fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {
         for m in 0..n_modes {
             for f in 0..n_frames {
                 let s = (f as f64) * dt;
-                let glitch = if f % period == 10 || f % period == 11 { -15.0 } else { 0.0 };
+                let glitch = if f % period == 10 || f % period == 11 {
+                    -15.0
+                } else {
+                    0.0
+                };
                 rep[m * n_frames + f] = -1.5 * s + glitch + 0.05 * rng.next_f64_bipolar();
             }
         }
         let fr = extract_auditor_features(&rep, n_modes, n_frames, -35.0, 5.0);
-        if classify_auditor_features(fr, 0.01, 5.0, 0.90) == AuditorVerdict::RepeatedArtificialDefect {
+        if classify_auditor_features(fr, 0.01, 5.0, 0.90)
+            == AuditorVerdict::RepeatedArtificialDefect
+        {
             sync_ok += 1;
         }
 
@@ -1081,7 +1203,11 @@ fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {
         for m in 0..n_modes {
             for f in 0..n_frames {
                 let s = (f as f64) * dt;
-                let dip = if m == target_m && f == hit_f { -18.0 } else { 0.0 };
+                let dip = if m == target_m && f == hit_f {
+                    -18.0
+                } else {
+                    0.0
+                };
                 notch[m * n_frames + f] = -1.5 * s + dip + 0.05 * rng.next_f64_bipolar();
             }
         }
@@ -1107,8 +1233,14 @@ fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {
         "TELEMETRY [Tier5_Adv_R{round:02}]: seed={seed:#018x} euler_unstable={euler_unstable_count}/{} pass_nan_fp={passivity_nan_false_pass} pass_nt_fp={passivity_nan_thresh_false_pass} policy={policy_checked}/24 beta_nan_panics={beta_nan_panics} bit_fails={bit_exact_fails} peak_mod={peak_modified} dis_ok={dis_exact_ok}/{dis_trials} dis_max_err={dis_max_xu_err:.3} puls_ok={puls_ok}/24 sync_ok={sync_ok}/24 notch_ok={notch_ok}/24 aud_nan_nf={nan_edge_nonfinite}",
         ALL_RATES_HZ.len()
     );
-    assert_eq!(bit_exact_fails, 0, "zero-mask samples were not bit-identical");
-    assert_eq!(peak_modified, 0, "inpainting modified peaks above physical envelope");
+    assert_eq!(
+        bit_exact_fails, 0,
+        "zero-mask samples were not bit-identical"
+    );
+    assert_eq!(
+        peak_modified, 0,
+        "inpainting modified peaks above physical envelope"
+    );
     Ok(())
 }
 
@@ -1117,17 +1249,17 @@ fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {
 #[test]
 #[ignore]
 fn tier5_frontier_pipeline_laws6_14_soak() -> Result<(), String> {
-    use spectracraft_causal_lab::CausalMode;
     use spectracraft_causal_lab::frontier::{
-        BETA_NR_DEFAULT, Complex, NrRegime, PhasorAuditVerdict, RAYLEIGH_P98_P50_GAP_DB,
         ar3_prediction_residual, audit_complex_phasor, classify_rayleigh_nr_regime,
         convex_hull_gate, heterodyned_modal_inpaint_step, heterodyned_time_domain_inpaint,
-        rayleigh_p98_p50_spread_db, three_term_string_alpha,
+        rayleigh_p98_p50_spread_db, three_term_string_alpha, Complex, NrRegime, PhasorAuditVerdict,
+        BETA_NR_DEFAULT, RAYLEIGH_P98_P50_GAP_DB,
     };
     use spectracraft_causal_lab::inpainting::RepairAction;
     use spectracraft_causal_lab::pipeline::{
-        InpaintConfig, PipelineInput, apply_safe_pipeline_repair, evaluate_causal_pipeline,
+        apply_safe_pipeline_repair, evaluate_causal_pipeline, InpaintConfig, PipelineInput,
     };
+    use spectracraft_causal_lab::CausalMode;
 
     let round: u64 = std::env::var("HELIUM_FR_ROUND")
         .ok()
@@ -1150,10 +1282,7 @@ fn tier5_frontier_pipeline_laws6_14_soak() -> Result<(), String> {
         let (s1, c1) = (2.0 * PI * 3.0 * s).sin_cos();
         let (s2, c2) = (2.0 * PI * 4.5 * s).sin_cos();
         r1.push(Complex::new(env * c1, env * s1));
-        r2.push(Complex::new(
-            env * (c1 + 0.45 * c2),
-            env * (s1 + 0.45 * s2),
-        ));
+        r2.push(Complex::new(env * (c1 + 0.45 * c2), env * (s1 + 0.45 * s2)));
         let am = 1.0 + 0.35 * (2.0 * PI * 5.0 * s).sin();
         r3.push(Complex::new(env * am * c1, env * am * s1));
         let mut g = Complex::new(env * c1, env * s1);
@@ -1166,9 +1295,18 @@ fn tier5_frontier_pipeline_laws6_14_soak() -> Result<(), String> {
     let res2 = ar3_prediction_residual(&r2);
     let res3 = ar3_prediction_residual(&r3);
     let resg = ar3_prediction_residual(&glitch);
-    assert!(res1 < 1.0e-4 && res2 < 1.0e-4 && res3 < 1.0e-4, "AR3 residuals: {res1},{res2},{res3}");
-    assert_eq!(audit_complex_phasor(&r3, &drop_zero, 0.0, 0.0), PhasorAuditVerdict::CleanOrPhysical);
-    assert_eq!(audit_complex_phasor(&r3, &drop_zero, 22.0, 0.7), PhasorAuditVerdict::FmAmVibratoCoupled);
+    assert!(
+        res1 < 1.0e-4 && res2 < 1.0e-4 && res3 < 1.0e-4,
+        "AR3 residuals: {res1},{res2},{res3}"
+    );
+    assert_eq!(
+        audit_complex_phasor(&r3, &drop_zero, 0.0, 0.0),
+        PhasorAuditVerdict::CleanOrPhysical
+    );
+    assert_eq!(
+        audit_complex_phasor(&r3, &drop_zero, 22.0, 0.7),
+        PhasorAuditVerdict::FmAmVibratoCoupled
+    );
     let glitch_verdict = audit_complex_phasor(&glitch, &drop_zero, 0.0, 0.0);
     let glitch_caught = u8::from(glitch_verdict == PhasorAuditVerdict::ArtificialDropoutDetected);
 
@@ -1187,7 +1325,10 @@ fn tier5_frontier_pipeline_laws6_14_soak() -> Result<(), String> {
         *v = -78.0;
     }
     let spread_eroded = rayleigh_p98_p50_spread_db(&mut ray_eroded);
-    assert_eq!(classify_rayleigh_nr_regime(spread_eroded, 2.0), NrRegime::SpectralGateNrErosion);
+    assert_eq!(
+        classify_rayleigh_nr_regime(spread_eroded, 2.0),
+        NrRegime::SpectralGateNrErosion
+    );
 
     // 3. Law 9: heterodyned_time_domain_inpaint multi-rate + NaN phase probe
     let rates = [22_050_u32, 44_100, 47_999, 48_000, 96_000];
@@ -1221,7 +1362,11 @@ fn tier5_frontier_pipeline_laws6_14_soak() -> Result<(), String> {
         }
     }
     let _step_ok = heterodyned_modal_inpaint_step(
-        Complex::new(0.1, 0.0), 0.5, Complex::new(1.0, 0.0), 0.8, 0.8,
+        Complex::new(0.1, 0.0),
+        0.5,
+        Complex::new(1.0, 0.0),
+        0.8,
+        0.8,
     );
 
     // 4. Law 10: convex hull gate monotonic decay for m > m_max_anchor
@@ -1274,7 +1419,9 @@ fn tier5_frontier_pipeline_laws6_14_soak() -> Result<(), String> {
     assert!(dec_gen.subtractive_locked_out);
 
     let dec_nr = evaluate_causal_pipeline(PipelineInput {
-        mode: &CausalMode::KnownInstrumentRestoration { instrument_id: "piano" },
+        mode: &CausalMode::KnownInstrumentRestoration {
+            instrument_id: "piano",
+        },
         off_harmonic_db: &mut off_eroded,
         ridge_score: 2.0,
         phasor: &r1,
@@ -1296,8 +1443,16 @@ fn tier5_frontier_pipeline_laws6_14_soak() -> Result<(), String> {
     assert_eq!(dec_nr.action, RepairAction::ModalInpaintDeficitOnly);
     let pipe_nan_panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         apply_safe_pipeline_repair(
-            &dec_nr, &obs_db, &phys_db, &mask, &mut out_db,
-            InpaintConfig { beta_max: f64::NAN, sigma_obs_sq: 4.0, sigma_phys_sq: 1.0 },
+            &dec_nr,
+            &obs_db,
+            &phys_db,
+            &mask,
+            &mut out_db,
+            InpaintConfig {
+                beta_max: f64::NAN,
+                sigma_obs_sq: 4.0,
+                sigma_phys_sq: 1.0,
+            },
         );
     }))
     .is_err();
@@ -1325,9 +1480,9 @@ fn tier5_study7_8_9_laws11_21_soak() -> Result<(), String> {
         solve_linear_system, terhardt_ath_spl, terhardt_upward_slope_db_per_bark,
     };
     use spectracraft_causal_lab::study9::{
-        TensionSagModel, accumulate_dispersive_carrier_phase, chamber_bloom_envelope,
-        chorus_suppression_gate, extract_organic_breathing_ratio, phase_locking_value,
-        upper_harmonic_confidence_gate,
+        accumulate_dispersive_carrier_phase, chamber_bloom_envelope, chorus_suppression_gate,
+        extract_organic_breathing_ratio, phase_locking_value, upper_harmonic_confidence_gate,
+        TensionSagModel,
     };
 
     // Study 7 (Laws 11-14)
@@ -1368,7 +1523,9 @@ fn tier5_study7_8_9_laws11_21_soak() -> Result<(), String> {
     }
     assert_eq!(freq_to_bark_idx(f64::NAN), 0);
     assert_eq!(freq_to_bark_idx(f64::INFINITY), 23);
-    assert!(schroeder_spreading_factor_spl(8, 5, 85.0) > schroeder_spreading_factor_spl(8, 5, 55.0));
+    assert!(
+        schroeder_spreading_factor_spl(8, 5, 85.0) > schroeder_spreading_factor_spl(8, 5, 55.0)
+    );
     assert!(physical_comb_shape_db(3, f64::NAN).is_finite());
     let sing = solve_linear_system(&[vec![1.0, 2.0], vec![2.0, 4.0]], &[1.0, 2.0]);
     assert!(sing.iter().all(|v| v.is_finite()));
@@ -1380,7 +1537,9 @@ fn tier5_study7_8_9_laws11_21_soak() -> Result<(), String> {
     let f_t0 = sag.instantaneous_f0(0.0);
     let f_t1 = sag.instantaneous_f0(0.5);
     assert!(f_t0 > f_t1 && f_t1 >= 110.0 && sag.instantaneous_f0(f64::NAN).is_finite());
-    let f0_track: Vec<f64> = (0..1024).map(|i| sag.instantaneous_f0((i as f64) / 47_999.0)).collect();
+    let f0_track: Vec<f64> = (0..1024)
+        .map(|i| sag.instantaneous_f0((i as f64) / 47_999.0))
+        .collect();
     let ph = accumulate_dispersive_carrier_phase(&f0_track, 3, 1.0005, 47_999.0);
     assert_eq!(ph.len(), f0_track.len());
     assert!(ph.iter().all(|p| p.is_finite() && *p >= -PI && *p <= PI));

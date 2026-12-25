@@ -63,6 +63,9 @@ actions!(
         PlayPause,
         StopTransport,
         OpenHelpModal,
+        OpenShortcutOverlay,
+        ToggleLoudnessBypass,
+        OpenPreferencesModal,
         UndoEdit,
         RedoEdit,
         ZoomIn,
@@ -81,6 +84,16 @@ pub fn register_keybindings(cx: &mut App) {
         KeyBinding::new("space", PlayPause, Some("SpectraCraftWorkspace")),
         KeyBinding::new("escape", StopTransport, Some("SpectraCraftWorkspace")),
         KeyBinding::new("f1", OpenHelpModal, Some("SpectraCraftWorkspace")),
+        KeyBinding::new("?", OpenShortcutOverlay, Some("SpectraCraftWorkspace")),
+        KeyBinding::new("cmd-k", OpenShortcutOverlay, Some("SpectraCraftWorkspace")),
+        KeyBinding::new("ctrl-k", OpenShortcutOverlay, Some("SpectraCraftWorkspace")),
+        KeyBinding::new("b", ToggleLoudnessBypass, Some("SpectraCraftWorkspace")),
+        KeyBinding::new("cmd-,", OpenPreferencesModal, Some("SpectraCraftWorkspace")),
+        KeyBinding::new(
+            "ctrl-,",
+            OpenPreferencesModal,
+            Some("SpectraCraftWorkspace"),
+        ),
         KeyBinding::new("ctrl-z", UndoEdit, Some("SpectraCraftWorkspace")),
         KeyBinding::new("cmd-z", UndoEdit, Some("SpectraCraftWorkspace")),
         KeyBinding::new("ctrl-shift-z", RedoEdit, Some("SpectraCraftWorkspace")),
@@ -135,6 +148,7 @@ pub struct SpectraCraftGpuiApp {
     pub texture_cache: TileTextureCache,
     pub settings: SpectraCraftSettings,
     pub settings_dir: Option<PathBuf>,
+    pub hub: crate::workstation_panels::WorkstationHubState,
     pub open_menu: Option<WorkspaceMenu>,
     pub pro_vector_drawer_open: bool,
     pub help_modal_tab: Option<HelpAboutTab>,
@@ -273,13 +287,17 @@ impl SpectraCraftGpuiApp {
         })
         .detach();
 
-        Self {
+        let hub = crate::workstation_panels::WorkstationHubState::new(&settings_snap.settings);
+        #[cfg(not(test))]
+        let check_updates_on_launch = settings_snap.settings.updates.check_on_launch;
+        let app_instance = Self {
             session,
             bridge,
             transport: TransportController::default(),
             texture_cache: TileTextureCache::new(64),
             settings: settings_snap.settings,
             settings_dir,
+            hub,
             open_menu: None,
             pro_vector_drawer_open: false,
             help_modal_tab: None,
@@ -305,7 +323,14 @@ impl SpectraCraftGpuiApp {
             compare_peaks_cache: None,
             preset_request_seq: 0,
             shutdown_sink: None,
+        };
+        #[cfg(not(test))]
+        let mut app_instance = app_instance;
+        #[cfg(not(test))]
+        if check_updates_on_launch {
+            app_instance.trigger_update_check(false, cx);
         }
+        app_instance
     }
 
     pub fn attach_shutdown_sink(&mut self, sink: Arc<Mutex<Vec<BridgeShutdownHandle>>>) {
@@ -512,6 +537,7 @@ impl SpectraCraftGpuiApp {
                         let max_hz = self.session.display.display_max_hz;
                         let _ = self.bridge.submit_overview_visual(dry.clone(), max_hz);
                         self.request_vector_stems_prewarm();
+                        self.mark_workstation_dirty("Stage 1 Dry Regeneration");
                         self.error_banner = None;
                         let excerpt_note = if self.session.is_dry_excerpt_truncated() {
                             format!(
@@ -572,6 +598,7 @@ impl SpectraCraftGpuiApp {
                             let max_hz = self.session.display.display_max_hz;
                             let _ = self.bridge.submit_overview_visual(dry.clone(), max_hz);
                             self.request_vector_stems_prewarm();
+                            self.mark_workstation_dirty("Stage 2 Surgical Edit");
                             self.error_banner = None;
                             self.status_line = format!(
                                 "Stage 2 dry edit applied (outside bit-identical, SHA {}).",
@@ -591,6 +618,7 @@ impl SpectraCraftGpuiApp {
                             let _ = self.bridge.submit_overview_visual(cap.clone(), max_hz);
                             self.session.display.take = DisplayTake::Capture;
                             self.transport.reconcile_displayed_artifact(Some(cap.id));
+                            self.mark_workstation_dirty("Stages 3-5 Capture");
                             self.error_banner = None;
                             self.status_line = if identical {
                                 "Stages 3-5 rendered (all bypassed, bit-identical to dry)."
@@ -718,6 +746,7 @@ impl SpectraCraftGpuiApp {
                     Ok(manifest_path) => {
                         if session_epoch == self.session.epoch() {
                             self.session.note_project_saved(&dir);
+                            self.clear_workstation_dirty();
                         }
                         self.error_banner = None;
                         self.status_line = format!(
@@ -1026,6 +1055,12 @@ impl SpectraCraftGpuiApp {
         self.open_menu = None;
         self.last_dry_evidence_reused = None;
         self.error_banner = None;
+        self.clear_workstation_dirty();
+        self.hub.triangulation_summary = None;
+        self.hub.last_bedroom_profile = None;
+        self.hub.last_bedroom_note_count = None;
+        self.hub.custom_markers.clear();
+        self.hub.bypass.active = false;
         self.session.close_session();
         self.status_line =
             "Session closed — Open WAV, Open Project, or click Demo Ref to begin.".to_owned();
@@ -1301,10 +1336,11 @@ impl SpectraCraftGpuiApp {
                 include_removed_air,
             ));
         }
-        let markers = daw_bridge::markers_from_performance_and_pins(
+        let mut markers = daw_bridge::markers_from_performance_and_pins(
             self.session.performance.as_deref(),
             self.session.vector_region_pins(),
         );
+        markers.extend(self.hub.custom_markers.iter().cloned());
         let title = self
             .session
             .source_name
@@ -1397,6 +1433,7 @@ impl SpectraCraftGpuiApp {
             };
             let perf = self.session.performance.clone();
             let vector_pins = self.session.vector_region_pins().to_vec();
+            let custom_markers = self.hub.custom_markers.clone();
             let title = self
                 .session
                 .source_name
@@ -1445,8 +1482,9 @@ impl SpectraCraftGpuiApp {
                         include_removed_air,
                     ));
                 }
-                let markers =
+                let mut markers =
                     daw_bridge::markers_from_performance_and_pins(perf.as_deref(), &vector_pins);
+                markers.extend(custom_markers);
                 let req = InterchangeExportRequest {
                     session_title: &title,
                     sample_rate: dry.sample_rate,
@@ -2448,7 +2486,9 @@ impl SpectraCraftGpuiApp {
     }
 
     pub fn handle_escape_key(&mut self, cx: &mut Context<Self>) {
-        if self.help_modal_tab.is_some() {
+        if self.hub.active_modal.is_some() {
+            self.close_workstation_modal(cx);
+        } else if self.help_modal_tab.is_some() {
             self.help_modal_tab = None;
             cx.notify();
         } else if self.open_menu.is_some() {
@@ -3732,12 +3772,66 @@ impl SpectraCraftGpuiApp {
                         },
                     ))
                     .child(Self::menu_item_btn(
+                        "m-import-sampler",
+                        "Import Clean-Room Sampler (.sfz/.sf2/.exs/.dslibrary)...",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_workstation_modal(
+                                crate::workstation_panels::ActiveWorkstationModal::SamplerImport,
+                                cx,
+                            );
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-mount-zc-folder",
+                        "Mount External Library Folder (Zero-Copy)...",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.trigger_mount_loose_folder_zero_copy(cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-mount-zc-dslibrary",
+                        "Mount .dslibrary Archive (Zero-Copy)...",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.trigger_mount_dslibrary_zero_copy(cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-batch-queue",
+                        "Batch Queue (Laws 31-34)...",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_workstation_modal(
+                                crate::workstation_panels::ActiveWorkstationModal::BatchQueue,
+                                cx,
+                            );
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-prefs",
+                        "Preferences (Cmd/Ctrl+,)...",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_workstation_modal(
+                                crate::workstation_panels::ActiveWorkstationModal::Preferences,
+                                cx,
+                            );
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
                         "m-close",
                         "Close Session",
                         !has_src,
                         cx,
                         |t, cx| {
-                            t.close_current_session(cx);
+                            t.request_close_session_guarded(cx);
                         },
                     )),
                 WorkspaceMenu::Edit => drop_row
@@ -3754,6 +3848,20 @@ impl SpectraCraftGpuiApp {
                         !self.session.history.can_redo(),
                         cx,
                         |t, cx| t.perform_redo(cx),
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-flatten-vec",
+                        "Flatten Vector Layers (Law 36)",
+                        false,
+                        cx,
+                        |t, cx| t.flatten_active_vector_layers(cx),
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-unflatten-vec",
+                        "Unflatten Compound Receipt",
+                        self.hub.flatten_receipt.is_none(),
+                        cx,
+                        |t, cx| t.unflatten_active_vector_layers(cx),
                     ))
                     .child(Self::menu_item_btn(
                         "m-reset-notes",
@@ -4111,8 +4219,53 @@ impl SpectraCraftGpuiApp {
                         |t, cx| {
                             t.trigger_export_daw_dialog(cx);
                         },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-exp-dual-codec",
+                        "Export 5-Container Dual-Codec & 3-Tier DRM-Free...",
+                        !has_src && !has_dry,
+                        cx,
+                        |t, cx| {
+                            t.open_workstation_modal(
+                                crate::workstation_panels::ActiveWorkstationModal::DualCodecExport,
+                                cx,
+                            );
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-exp-locked-two-take",
+                        "Export Locked 2-Take A/B WAV (Raw vs Equal-Depth 24-Bit)...",
+                        !has_src,
+                        cx,
+                        |t, cx| {
+                            t.trigger_locked_two_take_ab_export_dialog(cx);
+                        },
                     )),
                 WorkspaceMenu::Help => drop_row
+                    .child(Self::menu_item_btn(
+                        "m-help-shortcuts",
+                        "Keyboard Shortcut Overlay (? / Cmd+K)",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_workstation_modal(
+                                crate::workstation_panels::ActiveWorkstationModal::ShortcutOverlay,
+                                cx,
+                            );
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-help-updates",
+                        "Release & Dependency Pin Audit...",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_workstation_modal(
+                                crate::workstation_panels::ActiveWorkstationModal::UpdateManager,
+                                cx,
+                            );
+                        },
+                    ))
                     .child(Self::menu_item_btn(
                         "m-help-vec",
                         "1. Vector Sound (Adobe Illustrator for Sound)",
@@ -4151,7 +4304,7 @@ impl SpectraCraftGpuiApp {
                     ))
                     .child(Self::menu_item_btn(
                         "m-help-about",
-                        "5. About SpectraCraft",
+                        "5. About & Open-Foundation Codec Manifesto",
                         false,
                         cx,
                         |t, cx| {
@@ -4160,7 +4313,7 @@ impl SpectraCraftGpuiApp {
                     ))
                     .child(Self::menu_item_btn(
                         "m-help-whitepaper",
-                        "6. Technical White Paper (Laws 1-30)",
+                        "6. Technical White Paper (Laws 1-44)",
                         false,
                         cx,
                         |t, cx| {
@@ -4848,6 +5001,90 @@ impl Render for SpectraCraftGpuiApp {
                         false,
                         cx,
                         |this, cx| this.toggle_overview_bar(cx),
+                    ))
+                    .child(Self::header_btn(
+                        "toggle-ab-bypass",
+                        if self.hub.bypass.active {
+                            "Bypass: ON (B)"
+                        } else {
+                            "Bypass (B)"
+                        },
+                        self.hub.bypass.active,
+                        self.session.source.is_none(),
+                        cx,
+                        |this, cx| this.toggle_loudness_matched_bypass(cx),
+                    ))
+                    .child(crate::workstation_panels::render_zero_copy_toolbar_pill(
+                        self, cx,
+                    ))
+                    .child(Self::header_btn(
+                        "open-batch-queue",
+                        format!("Batch ({})", self.hub.batch_queue.len()),
+                        self.hub.active_modal
+                            == Some(crate::workstation_panels::ActiveWorkstationModal::BatchQueue),
+                        false,
+                        cx,
+                        |this, cx| {
+                            this.open_workstation_modal(
+                                crate::workstation_panels::ActiveWorkstationModal::BatchQueue,
+                                cx,
+                            );
+                        },
+                    ))
+                    .child(Self::header_btn(
+                        "open-preferences",
+                        "Prefs",
+                        self.hub.active_modal
+                            == Some(crate::workstation_panels::ActiveWorkstationModal::Preferences),
+                        false,
+                        cx,
+                        |this, cx| {
+                            this.open_workstation_modal(
+                                crate::workstation_panels::ActiveWorkstationModal::Preferences,
+                                cx,
+                            );
+                        },
+                    ))
+                    .child(Self::header_btn(
+                        "open-updates-badge",
+                        if self
+                            .hub
+                            .update_report
+                            .as_ref()
+                            .is_some_and(|r| r.has_updates)
+                        {
+                            "Update!"
+                        } else {
+                            "Pins"
+                        },
+                        self.hub.active_modal
+                            == Some(
+                                crate::workstation_panels::ActiveWorkstationModal::UpdateManager,
+                            ),
+                        false,
+                        cx,
+                        |this, cx| {
+                            this.open_workstation_modal(
+                                crate::workstation_panels::ActiveWorkstationModal::UpdateManager,
+                                cx,
+                            );
+                        },
+                    ))
+                    .child(Self::header_btn(
+                        "open-shortcuts-btn",
+                        "?",
+                        self.hub.active_modal
+                            == Some(
+                                crate::workstation_panels::ActiveWorkstationModal::ShortcutOverlay,
+                            ),
+                        false,
+                        cx,
+                        |this, cx| {
+                            this.open_workstation_modal(
+                                crate::workstation_panels::ActiveWorkstationModal::ShortcutOverlay,
+                                cx,
+                            );
+                        },
                     )),
             );
 
@@ -5049,6 +5286,9 @@ impl Render for SpectraCraftGpuiApp {
                                         }
                                     )),
                             ),
+                    )
+                    .child(
+                        crate::workstation_panels::render_left_zero_handle_library_card(self, cx),
                     ),
             )
             .child(
@@ -5077,6 +5317,9 @@ impl Render for SpectraCraftGpuiApp {
             .gap(px(6.0))
             .bg(theme::sunken())
             .child(import_and_cursor_strip)
+            .child(crate::workstation_panels::render_center_two_take_ab_strip(
+                self, cx,
+            ))
             .child(
                 div()
                     .flex()
@@ -5168,6 +5411,27 @@ impl Render for SpectraCraftGpuiApp {
             .on_action(cx.listener(|this, _: &OpenHelpModal, _, cx| {
                 this.open_help_modal(HelpAboutTab::WelcomeVectorConcept, cx);
             }))
+            .on_action(cx.listener(|this, _: &OpenShortcutOverlay, _, cx| {
+                if this.hub.active_modal
+                    == Some(crate::workstation_panels::ActiveWorkstationModal::ShortcutOverlay)
+                {
+                    this.close_workstation_modal(cx);
+                } else {
+                    this.open_workstation_modal(
+                        crate::workstation_panels::ActiveWorkstationModal::ShortcutOverlay,
+                        cx,
+                    );
+                }
+            }))
+            .on_action(cx.listener(|this, _: &ToggleLoudnessBypass, _, cx| {
+                this.toggle_loudness_matched_bypass(cx);
+            }))
+            .on_action(cx.listener(|this, _: &OpenPreferencesModal, _, cx| {
+                this.open_workstation_modal(
+                    crate::workstation_panels::ActiveWorkstationModal::Preferences,
+                    cx,
+                );
+            }))
             .on_action(cx.listener(|this, _: &UndoEdit, _, cx| this.perform_undo(cx)))
             .on_action(cx.listener(|this, _: &RedoEdit, _, cx| this.perform_redo(cx)))
             .on_action(cx.listener(|this, _: &ZoomIn, _, cx| this.zoom_timeline(0.5, cx)))
@@ -5186,8 +5450,7 @@ impl Render for SpectraCraftGpuiApp {
                 this.select_take(DisplayTake::CandidatePreview, cx);
             }))
             .on_action(cx.listener(|this, _: &QuitApp, _, cx| {
-                this.schedule_shutdown();
-                cx.quit();
+                this.request_quit_app_guarded(cx);
             }))
             .flex()
             .flex_col()
@@ -5219,6 +5482,14 @@ impl Render for SpectraCraftGpuiApp {
 
         if let Some(help_tab) = self.help_modal_tab {
             root = root.child(render_help_about_modal(help_tab, cx));
+        }
+
+        if let Some(workstation_modal) = self.hub.active_modal {
+            root = root.child(crate::workstation_panels::render_active_workstation_modal(
+                self,
+                workstation_modal,
+                cx,
+            ));
         }
 
         root

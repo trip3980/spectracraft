@@ -398,7 +398,11 @@ pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
     let lr_similarity = if pair_count > 0 {
         let n = pair_count as f64;
         let den = ((ll - sl * sl / n).max(0.) * (rr - sr * sr / n).max(0.)).sqrt();
-        (den > 0.).then(|| (lr - sl * sr / n) / den)
+        if den > 0. {
+            Some((lr - sl * sr / n) / den)
+        } else {
+            None
+        }
     } else {
         None
     };
@@ -744,7 +748,11 @@ pub fn load_wav_for_studio(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
     let lr_similarity = if pair_count > 0 {
         let n = pair_count as f64;
         let den = ((ll - sl * sl / n).max(0.) * (rr - sr * sr / n).max(0.)).sqrt();
-        (den > 0.).then(|| (lr - sl * sr / n) / den)
+        if den > 0. {
+            Some((lr - sl * sr / n) / den)
+        } else {
+            None
+        }
     } else {
         None
     };

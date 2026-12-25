@@ -14,14 +14,19 @@ use std::f64::consts::PI;
 pub mod auditor;
 pub mod community_benchmark;
 pub mod disentangle;
+pub mod equal_depth_canvas;
 pub mod evolve_gate;
+pub mod four_layer_triangulation;
 pub mod frontier;
+pub mod ingest_router;
 pub mod inpainting;
 pub mod passivity;
 pub mod pipeline;
 pub mod real_recording_acoustic_guard_and_healer;
+pub mod rosetta_swatches;
 pub mod rosetta_v2_contract;
 pub mod scvec_v2_engine;
+pub mod soft_track_rerecorder;
 pub mod study7;
 pub mod study8;
 pub mod study9;
@@ -390,7 +395,11 @@ impl CoupledModalResonator {
         for i in 0..self.n_total {
             let f_next = if i < self.n_a {
                 let raw = f_ext_a.get(i).copied().unwrap_or(0.0);
-                if raw.is_finite() { raw } else { 0.0 }
+                if raw.is_finite() {
+                    raw
+                } else {
+                    0.0
+                }
             } else {
                 0.0
             };
@@ -748,7 +757,10 @@ mod tests {
     fn partial_shrinkage_hammer_and_resonator_guard_non_finite_inputs() {
         assert_eq!(partial_shrinkage_beta(f64::NAN, 1.0, 1.0, 1.0, 1.0), 0.0);
         assert_eq!(partial_shrinkage_beta(0.5, f64::NAN, 1.0, 1.0, 1.0), 0.0);
-        assert_eq!(partial_shrinkage_beta(0.5, 1.0, f64::INFINITY, 1.0, 1.0), 0.0);
+        assert_eq!(
+            partial_shrinkage_beta(0.5, 1.0, f64::INFINITY, 1.0, 1.0),
+            0.0
+        );
 
         let mut s = match FourOntologySynth::new(48_000.0, 130.81, 4_000.0, 2.0) {
             Ok(v) => v,

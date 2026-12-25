@@ -19,7 +19,12 @@ pub use sc_instruments::{
     studio_catalog, PerformanceCuesView,
 };
 pub use sc_qa::{research_diagnostics, vector_audit};
-pub use sc_reperform::{region_edit, string_state, vector_bezier};
+pub use sc_reperform::{
+    equal_depth_canvas, four_layer_triangulation, ingest_router,
+    real_recording_acoustic_guard_and_healer, region_edit, rosetta_swatches, rosetta_v2_contract,
+    scvec_v2_engine, soft_track_rerecorder, string_state, vector_bezier,
+};
+pub use vc_codec;
 pub mod masked;
 pub mod measured_harmonics;
 pub mod metrics;

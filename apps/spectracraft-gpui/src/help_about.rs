@@ -191,7 +191,7 @@ pub fn render_help_about_modal(
             ))
             .child(help_section(
                 "KEYBOARD & POINTER SHORTCUTS",
-                "Space: Play / Pause Transport  |  Drag Canvas: Select Time Span  |  Shift + Drag Canvas: 2-D Harmonic Thread Box  |  Click P1..P8 Badge: Focus or Remove Pin  |  Drag Bezier Knot / Handle: Reshape Pitch (Cmd/Ctrl = 12-TET Snap, Alt = Corner Handle)  |  Click Slider % Badge: Reset Default  |  Cmd/Ctrl + Z / Shift + Z: 64-Step Undo / Redo  |  F1: Help & About  |  Esc: Close Modal.",
+                "Space: Play / Pause Transport  |  B: Loudness-Matched A/B Instant Bypass  |  ? or Cmd/Ctrl + K: Keyboard Shortcut Overlay  |  Cmd/Ctrl + ,: Preferences  |  Drag Canvas: Select Time Span  |  Shift + Drag Canvas: 2-D Harmonic Thread Box  |  Click P1..P8 Badge: Focus or Remove Pin  |  Drag Bezier Knot / Handle: Reshape Pitch (Cmd/Ctrl = 12-TET Snap, Alt = Corner Handle)  |  Click Slider % Badge: Reset Default  |  Cmd/Ctrl + Z / Shift + Z: 64-Step Undo / Redo  |  F1: Help & About  |  Esc: Close Modal.",
             )),
         HelpAboutTab::AboutSpectraCraft => div()
             .flex()
@@ -202,8 +202,12 @@ pub fn render_help_about_modal(
                 "Version: Workspace Cargo Package Release  |  License: SPDX-License-Identifier: LicenseRef-MITNC-1.0  |  Architecture: 100% Pure Safe Native Rust (#![forbid(unsafe_code)], 0 Python runtime files, 0 generative neural weights, 100% Pure 1-Channel Mono Core Vector Reconstruction with 0.0% raw noisy passthrough).",
             ))
             .child(help_section(
+                "OPEN-FOUNDATION CODEC MANIFESTO (BLENDER MODEL — ZERO DRM)",
+                "Audio codecs and container pockets only thrive when every musician, DAW, game engine, and media player can read and write them without licensing gates or encryption lock-in. Following the Blender Foundation open-format philosophy, SpectraCraft separates the Universal Stroke-Primitive Audio Codec (crates/vc-codec: .vcpack, VCS1 Dual-Codec pockets across WAV/BW64/FLAC/AIFF/M4A, and clean-room .dslibrary/.sfz/.sf2/.exs sampler bridges) under permissive MIT OR Apache-2.0 dual licensing with zero DRM, zero telemetry, and explicit refusal of encrypted .dsproduct archives, while the SpectraCraft GPUI Studio Workstation remains under LicenseRef-MITNC-1.0.",
+            ))
+            .child(help_section(
                 "SCIENTIFIC & SUITE LINEAGE",
-                "Combines Multi-Exposure Residual Gabor Peeling & Breiman Non-Negative Garrote Shrinkage, Tandem Monotone Cubic Bezier Note Strokes (craft-geom, craft-pathops, craft-ease), Rosetta-Stone Fourth-Order Screened Biharmonic Healing across 204 calibrated acoustic instrument priors, Blackmagic DaVinci Intermediate Logarithmic Dynamic Zone Grading, and Unconditionally Passive O(N + B) Sherman-Morrison Shared-Bridge Body Coupling. UI tokens and headless document/DSP primitives align with Storytold ArtCraft (9dc39b59) and Storytold Craft-Libs (96cf105d).",
+                "Combines Multi-Exposure Residual Gabor Peeling & Breiman Non-Negative Garrote Shrinkage, Tandem Monotone Cubic Bezier Note Strokes (craft-geom, craft-pathops, craft-ease), Rosetta-Stone Fourth-Order Screened Biharmonic Healing across 204 calibrated acoustic instrument priors, Four-Layer Variational Triangulation & 1.38-MB RSB1 Master Swatches (Laws 35–44), Blackmagic DaVinci Intermediate Logarithmic Dynamic Zone Grading, and Unconditionally Passive O(N + B) Sherman-Morrison Shared-Bridge Body Coupling. UI tokens and headless document/DSP primitives align with Storytold ArtCraft (9dc39b59) and Storytold Craft-Libs (96cf105d).",
             )),
         HelpAboutTab::TechnicalWhitePaper => {
             let mut col = div().flex().flex_col().gap(px(10.0));

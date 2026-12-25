@@ -12,8 +12,8 @@
   "scripts": {
     "dev": "node scripts/preview-status.mjs",
     "start": "node scripts/preview-status.mjs",
-    "build": "node scripts/verify-source-manifest.mjs",
-    "lint": "node scripts/verify-source-manifest.mjs",
+    "build": "node scripts/verify-source-manifest.mjs && node scripts/verify-ui-wiring.mjs",
+    "lint": "node scripts/verify-source-manifest.mjs && node scripts/verify-ui-wiring.mjs",
     "verify:manifest": "node scripts/verify-source-manifest.mjs",
     "update:manifest": "node scripts/verify-source-manifest.mjs --write",
     "gpui:check": "cargo check --manifest-path apps/spectracraft-gpui/Cargo.toml",

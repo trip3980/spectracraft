@@ -327,7 +327,7 @@ pub fn criteria_from_pitch_tracks(
             let den = (ea.iter().map(|v| (v - ma).powi(2)).sum::<f64>()
                 * eb.iter().map(|v| (v - mb).powi(2)).sum::<f64>())
             .sqrt();
-            (den > 0.).then(|| num / den)
+            if den > 0. { Some(num / den) } else { None }
         } else {
             None
         };
@@ -346,8 +346,13 @@ pub fn criteria_from_pitch_tracks(
             )
         })
         .collect();
+    let voiced_cov = if voiced > 0 {
+        Some(100. * cents.len() as f64 / voiced as f64)
+    } else {
+        None
+    };
     Ok(
-        serde_json::json!({"timing_marker_error_ms":delta,"pitch_cents_median_abs":(!cents.is_empty()).then(||dsp::median(&cents)),"pitch_cents_p95_abs":p95,"voiced_coverage_pct":(voiced>0).then(||100.*cents.len() as f64/voiced as f64),"portions":portions,"peak":y.iter().map(|v|v.abs()).fold(0.,f32::max)}),
+        serde_json::json!({"timing_marker_error_ms":delta,"pitch_cents_median_abs":(!cents.is_empty()).then(||dsp::median(&cents)),"pitch_cents_p95_abs":p95,"voiced_coverage_pct":voiced_cov,"portions":portions,"peak":y.iter().map(|v|v.abs()).fold(0.,f32::max)}),
     )
 }
 

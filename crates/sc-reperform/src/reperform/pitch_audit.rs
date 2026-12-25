@@ -365,7 +365,11 @@ pub fn independent_pitch_check(
         let den = (env_ref.iter().map(|v| (v - ma).powi(2)).sum::<f64>()
             * env_dry.iter().map(|v| (v - mb).powi(2)).sum::<f64>())
         .sqrt();
-        (den > 1e-18).then(|| num / den)
+        if den > 1e-18 {
+            Some(num / den)
+        } else {
+            None
+        }
     } else {
         None
     };

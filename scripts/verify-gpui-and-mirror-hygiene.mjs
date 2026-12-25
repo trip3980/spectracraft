@@ -161,6 +161,26 @@ const twinPairs = [
     'crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs',
     'research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs',
   ],
+  [
+    'crates/sc-reperform/src/rosetta_swatches.rs',
+    'research/spectracraft-causal-lab/src/rosetta_swatches.rs',
+  ],
+  [
+    'crates/sc-reperform/src/four_layer_triangulation.rs',
+    'research/spectracraft-causal-lab/src/four_layer_triangulation.rs',
+  ],
+  [
+    'crates/sc-reperform/src/equal_depth_canvas.rs',
+    'research/spectracraft-causal-lab/src/equal_depth_canvas.rs',
+  ],
+  [
+    'crates/sc-reperform/src/soft_track_rerecorder.rs',
+    'research/spectracraft-causal-lab/src/soft_track_rerecorder.rs',
+  ],
+  [
+    'crates/sc-reperform/src/ingest_router.rs',
+    'research/spectracraft-causal-lab/src/ingest_router.rs',
+  ],
 ];
 
 function normalizeDocsPrefix(rel, text) {

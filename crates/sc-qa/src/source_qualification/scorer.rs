@@ -1258,14 +1258,26 @@ pub fn evaluate_pitch_coverage_from_frames(
         missed_reference_voicing,
         false_reconstructed_voicing,
         reference_unvoiced_frames,
-        conditional_pitch_accuracy: (jointly_voiced_frames > 0)
-            .then(|| correct_jointly_voiced_frames as f64 / jointly_voiced_frames as f64),
-        correct_reference_pitch_coverage: (reference_voiced_frames > 0)
-            .then(|| correct_jointly_voiced_frames as f64 / reference_voiced_frames as f64),
-        missed_reference_voicing_rate: (reference_voiced_frames > 0)
-            .then(|| missed_reference_voicing as f64 / reference_voiced_frames as f64),
-        false_reconstructed_voicing_rate: (reference_unvoiced_frames > 0)
-            .then(|| false_reconstructed_voicing as f64 / reference_unvoiced_frames as f64),
+        conditional_pitch_accuracy: if jointly_voiced_frames > 0 {
+            Some(correct_jointly_voiced_frames as f64 / jointly_voiced_frames as f64)
+        } else {
+            None
+        },
+        correct_reference_pitch_coverage: if reference_voiced_frames > 0 {
+            Some(correct_jointly_voiced_frames as f64 / reference_voiced_frames as f64)
+        } else {
+            None
+        },
+        missed_reference_voicing_rate: if reference_voiced_frames > 0 {
+            Some(missed_reference_voicing as f64 / reference_voiced_frames as f64)
+        } else {
+            None
+        },
+        false_reconstructed_voicing_rate: if reference_unvoiced_frames > 0 {
+            Some(false_reconstructed_voicing as f64 / reference_unvoiced_frames as f64)
+        } else {
+            None
+        },
     }
 }
 
@@ -1429,13 +1441,24 @@ pub fn evaluate_reference_vs_dry_contour(
         },
         conditional_pitch_accuracy: coverage.conditional_pitch_accuracy,
         correct_reference_pitch_coverage: coverage.correct_reference_pitch_coverage,
-        contour_within_50c_rate: (both_voiced > 0).then(|| within_50c as f64 / both_voiced as f64),
-        contour_within_25c_rate: (both_voiced > 0).then(|| within_25c as f64 / both_voiced as f64),
+        contour_within_50c_rate: if both_voiced > 0 {
+            Some(within_50c as f64 / both_voiced as f64)
+        } else {
+            None
+        },
+        contour_within_25c_rate: if both_voiced > 0 {
+            Some(within_25c as f64 / both_voiced as f64)
+        } else {
+            None
+        },
         contour_cents_mae: (!non_oct_cents.is_empty())
             .then(|| non_oct_cents.iter().sum::<f64>() / non_oct_cents.len() as f64),
         contour_median_abs_cents,
-        contour_raw_octave_error_rate: (both_voiced > 0)
-            .then(|| oct_errors as f64 / both_voiced as f64),
+        contour_raw_octave_error_rate: if both_voiced > 0 {
+            Some(oct_errors as f64 / both_voiced as f64)
+        } else {
+            None
+        },
         pitch_velocity_correlation,
         envelope_correlation: pearson_corr(&ref_env, &dry_env),
     }
@@ -1562,14 +1585,23 @@ pub fn evaluate_resonance_vs_false_excitation(
             evaluation_basis: "external_annotation_post_offset_vs_false_excitation".to_string(),
             outside_nominal_frames: outside_total,
             total_outside_voiced_frames: total_voiced,
-            total_outside_voiced_rate: (outside_total > 0)
-                .then(|| total_voiced as f64 / outside_total as f64),
+            total_outside_voiced_rate: if outside_total > 0 {
+                Some(total_voiced as f64 / outside_total as f64)
+            } else {
+                None
+            },
             physical_resonance_frames: resonance_frames,
-            physical_resonance_rate: (outside_total > 0)
-                .then(|| resonance_frames as f64 / outside_total as f64),
+            physical_resonance_rate: if outside_total > 0 {
+                Some(resonance_frames as f64 / outside_total as f64)
+            } else {
+                None
+            },
             false_excitation_frames: false_exc_frames,
-            false_excitation_rate: (outside_total > 0)
-                .then(|| false_exc_frames as f64 / outside_total as f64),
+            false_excitation_rate: if outside_total > 0 {
+                Some(false_exc_frames as f64 / outside_total as f64)
+            } else {
+                None
+            },
             unprompted_attack_frames: unprompted_attack,
             spurious_pitch_frames: spurious_pitch,
             silent_hallucination_frames: silent_hallucination,
@@ -1626,14 +1658,23 @@ pub fn evaluate_resonance_vs_false_excitation(
         evaluation_basis: "acoustic_reference_unvoiced_vs_dry_decay_and_excitation".to_string(),
         outside_nominal_frames: outside_total,
         total_outside_voiced_frames: total_voiced,
-        total_outside_voiced_rate: (outside_total > 0)
-            .then(|| total_voiced as f64 / outside_total as f64),
+        total_outside_voiced_rate: if outside_total > 0 {
+            Some(total_voiced as f64 / outside_total as f64)
+        } else {
+            None
+        },
         physical_resonance_frames: resonance_frames,
-        physical_resonance_rate: (outside_total > 0)
-            .then(|| resonance_frames as f64 / outside_total as f64),
+        physical_resonance_rate: if outside_total > 0 {
+            Some(resonance_frames as f64 / outside_total as f64)
+        } else {
+            None
+        },
         false_excitation_frames: false_exc_frames,
-        false_excitation_rate: (outside_total > 0)
-            .then(|| false_exc_frames as f64 / outside_total as f64),
+        false_excitation_rate: if outside_total > 0 {
+            Some(false_exc_frames as f64 / outside_total as f64)
+        } else {
+            None
+        },
         unprompted_attack_frames: unprompted_attack,
         spurious_pitch_frames: spurious_pitch,
         silent_hallucination_frames: silent_hallucination,

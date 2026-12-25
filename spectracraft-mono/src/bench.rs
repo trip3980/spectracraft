@@ -898,6 +898,9 @@ mod tests {
         }
         let res = smoke(&dir);
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(res.is_err(), "all-zero smoke asset must return Err instead of NaN");
+        assert!(
+            res.is_err(),
+            "all-zero smoke asset must return Err instead of NaN"
+        );
     }
 }

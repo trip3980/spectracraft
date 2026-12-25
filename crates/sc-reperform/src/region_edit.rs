@@ -1190,7 +1190,9 @@ mod tests {
         let fs = 384_000_u32;
         let len = 38_400_usize; // 0.1 s at 384 kHz
         let sig: Vec<f32> = (0..len)
-            .map(|i| (0.2 * (std::f64::consts::TAU * 440.0 * i as f64 / f64::from(fs)).sin()) as f32)
+            .map(|i| {
+                (0.2 * (std::f64::consts::TAU * 440.0 * i as f64 / f64::from(fs)).sin()) as f32
+            })
             .collect();
         let edit = DryRegionEdit {
             id: "pin-384k".to_string(),

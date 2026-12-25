@@ -1538,6 +1538,14 @@ fn render_stage2_card(
                     !has_dry,
                     cx,
                     |this, cx| this.set_region_action(RegionFixAction::ReduceNoise, cx),
+                ))
+                .child(action_btn(
+                    "act-note-only",
+                    "Note Only",
+                    draft_action == RegionFixAction::NoteOnly,
+                    !has_dry,
+                    cx,
+                    |this, cx| this.set_region_action(RegionFixAction::NoteOnly, cx),
                 )),
         )
         .child(
@@ -2255,9 +2263,16 @@ fn render_scene_subpanel(
     let slot_idx = rig.selected_mic.min(rig.mics.len().saturating_sub(1));
     let active_slot = rig.mics.get(slot_idx);
     let [mx, my, mz] = active_slot.map(|m| m.offset_m).unwrap_or([0.0, 0.35, 0.0]);
-    let (mic_yaw, mic_pitch, mic_follow) = active_slot
-        .map(|m| (m.aim.heading_z_deg, m.aim.tilt_x_deg, m.aim.follow_source))
-        .unwrap_or((0.0, 0.0, true));
+    let (mic_yaw, mic_pitch, mic_roll, mic_follow) = active_slot
+        .map(|m| {
+            (
+                m.aim.heading_z_deg,
+                m.aim.tilt_x_deg,
+                m.aim.roll_y_deg,
+                m.aim.follow_source,
+            )
+        })
+        .unwrap_or((0.0, 0.0, 0.0, true));
     let pat_label = active_slot
         .and_then(|m| m.pattern_override)
         .map(|p| p.label())
@@ -2390,7 +2405,7 @@ fn render_scene_subpanel(
                 .items_center()
                 .justify_between()
                 .child(div().text_xs().text_color(rgb(0x9ca3af)).child(format!(
-                    "Mic {}/{} ({:.2},{:.2},{:.2}m) · Aim {:+.0}°/{:+.0}°{} · {}",
+                    "Mic {}/{} ({:.2},{:.2},{:.2}m) · Aim {:+.0}°/{:+.0}°/R{:+.0}°{} · {}",
                     slot_idx + 1,
                     rig.mics.len(),
                     mx,
@@ -2398,6 +2413,7 @@ fn render_scene_subpanel(
                     mz,
                     mic_yaw,
                     mic_pitch,
+                    mic_roll,
                     if mic_follow { " auto" } else { "" },
                     pat_label
                 )))
@@ -2525,6 +2541,26 @@ fn render_scene_subpanel(
                     },
                 ))
                 .child(action_btn(
+                    "mic-roll-dn",
+                    "Roll-",
+                    false,
+                    false,
+                    cx,
+                    |t, cx| {
+                        t.step_active_mic_roll(-10.0, cx);
+                    },
+                ))
+                .child(action_btn(
+                    "mic-roll-up",
+                    "Roll+",
+                    false,
+                    false,
+                    cx,
+                    |t, cx| {
+                        t.step_active_mic_roll(10.0, cx);
+                    },
+                ))
+                .child(action_btn(
                     "mic-pat",
                     "Pattern",
                     false,
@@ -2532,6 +2568,19 @@ fn render_scene_subpanel(
                     cx,
                     |t, cx| {
                         t.cycle_active_mic_pattern(cx);
+                    },
+                ))
+                .child(action_btn(
+                    "mic-picker-972",
+                    "972-Mic Picker...",
+                    false,
+                    false,
+                    cx,
+                    |t, cx| {
+                        t.open_workstation_modal(
+                            crate::workstation_panels::ActiveWorkstationModal::MicPicker,
+                            cx,
+                        );
                     },
                 )),
         )
@@ -2666,6 +2715,38 @@ fn render_export_card(
                     false,
                     cx,
                     |this, cx| this.trigger_load_preset_dialog(cx),
+                )),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(4.0))
+                .child(action_btn(
+                    "open-sampler-bridge",
+                    "Import Sampler (.sfz/.sf2/.exs/.dslibrary)",
+                    false,
+                    false,
+                    cx,
+                    |this, cx| {
+                        this.open_workstation_modal(
+                            crate::workstation_panels::ActiveWorkstationModal::SamplerImport,
+                            cx,
+                        );
+                    },
+                ))
+                .child(action_btn(
+                    "open-dual-codec-export",
+                    "5-Container Dual-Codec / 3-Tier Export",
+                    false,
+                    !has_source && !has_dry,
+                    cx,
+                    |this, cx| {
+                        this.open_workstation_modal(
+                            crate::workstation_panels::ActiveWorkstationModal::DualCodecExport,
+                            cx,
+                        );
+                    },
                 )),
         )
         .child(
@@ -3135,6 +3216,14 @@ fn render_vector_touchup_card(
                     false,
                     cx,
                     |this, cx| this.set_region_action(RegionFixAction::BalanceBody, cx),
+                )))
+                .child(div().flex_1().child(action_btn(
+                    "tu-note-only",
+                    "Note Only",
+                    draft_action == RegionFixAction::NoteOnly,
+                    false,
+                    cx,
+                    |this, cx| this.set_region_action(RegionFixAction::NoteOnly, cx),
                 ))),
         );
 
@@ -3335,6 +3424,9 @@ pub fn render_inspector(
         .border_color(theme::line())
         .child(tone_studio_card)
         .child(touchup_card)
+        .child(crate::workstation_panels::render_phase4_inspector_cards(
+            app, cx,
+        ))
         .child(disclosure);
 
     if app.pro_vector_drawer_open {

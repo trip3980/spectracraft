@@ -126,7 +126,11 @@ pub fn pearson_correlation(xs: &[f64], ys: &[f64]) -> f64 {
         .sum::<f64>()
         / (n as f64);
     let r = cov / (sx * sy);
-    if r.is_finite() { r.clamp(-1.0, 1.0) } else { 0.0 }
+    if r.is_finite() {
+        r.clamp(-1.0, 1.0)
+    } else {
+        0.0
+    }
 }
 
 /// Law 11: Split sorted shimmer frequencies into 3 quantile bands and test stability.
@@ -581,7 +585,10 @@ mod tests {
         assert_eq!(lorentzian_admittance(f64::NAN, 440.0, 10.0), 0.0);
         assert_eq!(lorentzian_admittance(440.0, f64::INFINITY, 10.0), 0.0);
         assert_eq!(lorentzian_admittance(440.0, 440.0, f64::NAN), 0.0);
-        assert_eq!(pearson_correlation(&[1.0, f64::NAN, 3.0], &[1.0, 2.0, 3.0]), 0.0);
+        assert_eq!(
+            pearson_correlation(&[1.0, f64::NAN, 3.0], &[1.0, 2.0, 3.0]),
+            0.0
+        );
         assert!(room_thermodynamic_drop_bound_db_per_s(f64::NAN).is_finite());
         assert!(room_thermodynamic_drop_bound_db_per_s(f64::INFINITY).is_finite());
     }

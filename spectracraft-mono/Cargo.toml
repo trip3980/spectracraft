@@ -13,6 +13,7 @@ doctest = false
 
 [dependencies]
 # Shared workspace pins declared in root Cargo.toml [workspace.dependencies].
+vc-codec.workspace = true
 sc-core.workspace = true
 sc-reperform.workspace = true
 sc-instruments.workspace = true

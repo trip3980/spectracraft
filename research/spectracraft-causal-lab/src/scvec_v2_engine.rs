@@ -717,7 +717,44 @@ pub fn median_in_place(vals: &mut [f64]) -> f64 {
     }
 }
 
-/// Measures 5 inter-harmonic valley median PSD floors (in dB) on a 16,384-point Blackman window
+/// `KINGPIN-01`: Sample-rate-invariant power-of-two STFT window sizing (`[256, 32768]`).
+pub fn scale_invariant_window_size(base_48k_win: usize, sample_rate: u32) -> usize {
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
+    let scaled = ((base_48k_win.max(64)) as f64) * (f64::from(safe_sr) / 48_000.0);
+    let pow2 = scaled.max(256.0).log2().round() as u32;
+    1_usize << pow2.clamp(8, 15)
+}
+
+/// `KINGPIN-01`: Single-sided physical Parseval Power Spectral Density (`V^2 / Hz`),
+/// invariant across `44.1 / 48 / 96 / 192 kHz`.
+pub fn parseval_invariant_bin_psd_v2_per_hz(
+    signal: &[f64],
+    sample_rate: u32,
+    target_hz: f64,
+) -> f64 {
+    if signal.is_empty() || sample_rate == 0 || !target_hz.is_finite() || target_hz < 0.0 {
+        return 0.0;
+    }
+    let n_win = scale_invariant_window_size(2048, sample_rate).min(signal.len());
+    if n_win == 0 {
+        return 0.0;
+    }
+    let fs = f64::from(sample_rate);
+    let (mut re, mut im, mut w2_sum) = (0.0_f64, 0.0_f64, 0.0_f64);
+    for (i, &raw) in signal.iter().take(n_win).enumerate() {
+        let s = if raw.is_finite() { raw } else { 0.0 };
+        let w = 0.5 * (1.0 - (TAU * (i as f64) / (n_win as f64)).cos());
+        let x = s * w;
+        let (sn, cs) = (TAU * target_hz * (i as f64) / fs).sin_cos();
+        re += x * cs;
+        im += x * sn;
+        w2_sum += w * w;
+    }
+    2.0 * (re * re + im * im) / (fs * w2_sum.max(1.0e-15))
+}
+
+/// Measures 5 inter-harmonic valley median PSD floors (`dB(V^2/Hz)`, `KINGPIN-01`) on a
+/// sample-rate-invariant Blackman window (`16,384` @ `48 kHz`, `32,768` @ `96 kHz`)
 /// centered in the primary sustained interior (`Law 34` Ocean-Surf HNR Detector).
 pub fn measure_valley_median_psds_db(
     sig: &[f64],
@@ -725,7 +762,8 @@ pub fn measure_valley_median_psds_db(
     center_sample: Option<usize>,
 ) -> [f64; 5] {
     let fs = f64::from(sample_rate.clamp(8_000, 384_000));
-    let m = 16_384_usize.min(sig.len().checked_next_power_of_two().unwrap_or(0) >> 1);
+    let target_m = scale_invariant_window_size(16_384, sample_rate);
+    let m = target_m.min(sig.len().checked_next_power_of_two().unwrap_or(0) >> 1);
     if m < 512 || sig.len() < m {
         return [-120.0; 5];
     }
@@ -761,7 +799,7 @@ pub fn measure_valley_median_psds_db(
         }
         let mut bins_db = Vec::with_capacity(k1 - k0 + 1);
         for c in buf.iter().take(k1 + 1).skip(k0) {
-            let psd = (2.0 * c.norm_sq()) / ((m as f64) * p_sum);
+            let psd = (2.0 * c.norm_sq()) / (fs * p_sum.max(1.0e-15));
             bins_db.push(10.0 * psd.max(1.0e-24).log10());
         }
         out[z_idx] = median_in_place(&mut bins_db);
@@ -776,7 +814,7 @@ pub fn measure_release_tail_hf_ratio(
     release_start_sample: usize,
 ) -> f64 {
     let fs = f64::from(sample_rate.clamp(8_000, 384_000));
-    let m = 4096_usize;
+    let m = scale_invariant_window_size(4096, sample_rate);
     if sig.len() < m || 4200.0 >= 0.48 * fs {
         return 0.0;
     }
@@ -1966,7 +2004,7 @@ pub fn audit_outgest_with_rosetta_receipt(
     let mut max_excess = f64::NEG_INFINITY;
     for z in 0..5 {
         let ref_v = f64::from(receipt.valley_median_psd_db[z]);
-        if ref_v > -110.0 && rend_valleys[z] > -110.0 {
+        if ref_v > -118.0 && rend_valleys[z] > -118.0 {
             excesses[z] = rend_valleys[z] - ref_v;
             if excesses[z] > max_excess {
                 max_excess = excesses[z];
@@ -1986,8 +2024,9 @@ pub fn audit_outgest_with_rosetta_receipt(
     } else {
         receipt.note_spans_ticks[0].1
     };
+    let rel_win = scale_invariant_window_size(4096, sr);
     let rel_sample =
-        ((last_end_tick / ticks_per_sample) as usize).min(rendered.len().saturating_sub(4096));
+        ((last_end_tick / ticks_per_sample) as usize).min(rendered.len().saturating_sub(rel_win));
     let rend_hf = measure_release_tail_hf_ratio(rendered, sr, rel_sample);
     let ref_hf = f64::from(receipt.release_tail_hf_ratio);
     if rend_hf > ref_hf + contract.max_release_hf_excess_share {
@@ -2309,5 +2348,16 @@ mod tests {
         assert!(hz_to_cents(f64::NAN).is_finite());
         assert!(cents_to_hz(f64::NAN).is_finite());
         assert!(cents_to_hz(f64::INFINITY).is_finite());
+
+        // KINGPIN-01 48 kHz vs 96 kHz Parseval PSD density drift < 0.05 dB
+        let sig_48: Vec<f64> = (0..4096)
+            .map(|i| 0.35 * (TAU * 41.203_4 * (i as f64) / 48_000.0).sin())
+            .collect();
+        let sig_96: Vec<f64> = (0..8192)
+            .map(|i| 0.35 * (TAU * 41.203_4 * (i as f64) / 96_000.0).sin())
+            .collect();
+        let p48 = parseval_invariant_bin_psd_v2_per_hz(&sig_48, 48_000, 41.203_4);
+        let p96 = parseval_invariant_bin_psd_v2_per_hz(&sig_96, 96_000, 41.203_4);
+        assert!((10.0 * (p96 / p48).log10()).abs() < 0.05);
     }
 }

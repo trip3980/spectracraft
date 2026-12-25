@@ -167,26 +167,32 @@ function renderHtml(status) {
             <td>Android &amp; iOS (excluded from root workspace; GPUI-free <code>RevisionLedger</code>)</td>
           </tr>
           <tr>
+            <td>Open-Foundation Codec</td>
+            <td><code>crates/vc-codec</code></td>
+            <td>Permissive <code>MIT OR Apache-2.0</code> Universal Stroke &amp; Zero-Handle Wave-Image Codec (Laws 35–40, 45–47: <code>.vcpack</code>, 5 Dual-Codec containers, pure-Rust <code>RFC 1951 DEFLATE</code> <code>.dslibrary</code> range slicer, <code>1,024</code>-frame causal micro-burst, 4-Buffer Dual-Real Stereo Arena, zero DRM)</td>
+          </tr>
+          <tr>
             <td>Modular DSP &amp; Catalog Crates</td>
-            <td><code>crates/sc-{core,reperform,instruments}</code></td>
-            <td>Acyclic leaf crates (SHA-256/DSP, Stage 1–2 voicing/string physics, rig catalogs &amp; acoustic math)</td>
+            <td><code>crates/sc-{core,reperform,instruments,qa}</code></td>
+            <td>Acyclic leaf crates (SHA-256/DSP, Stage 1–2 voicing, Rosetta <code>RSB1</code> Master Swatches, Four-Layer Triangulation Laws 35–44, Equal-Depth <code>24-Bit</code> Studio Re-Recorder &amp; 3-Mode Ingest Router Laws 48–49, 972-mic &amp; 204-instrument catalogs)</td>
           </tr>
           <tr>
             <td>Core Engine, CLI &amp; Plugin Host</td>
             <td><code>spectracraft-mono</code></td>
-            <td>Strictly UI-free 5-stage DSP, <code>spectracraft-qa</code>, and C-ABI <code>plugin-ffi</code></td>
+            <td>Strictly UI-free 5-stage DSP, <code>spectracraft-cli</code>, <code>spectracraft-qa</code>, and C-ABI <code>plugin-ffi</code></td>
           </tr>
           <tr>
             <td>Isolated Causal Physics Lab</td>
             <td><code>research/spectracraft-causal-lab</code></td>
-            <td>Track B Laws 1–34 Physics, <code>.scvec v2</code>, Rosetta v2, <code>MirrorReceiptV2</code> &amp; Perceptual Guardrails</td>
+            <td>Track B Laws 1–49 Physics, <code>.scvec v2</code>, Rosetta <code>RSB1</code> Swatches, Four-Layer Triangulation, Equal-Depth <code>24-Bit</code> Studio Canvas, <code>MirrorReceiptV2</code> &amp; Perceptual Guardrails</td>
           </tr>
         </tbody>
       </table>
       <h2>Native Build &amp; Run Commands</h2>
       <pre>cargo run --manifest-path apps/spectracraft-gpui/Cargo.toml -- [optional-input.wav]
 cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml
-cargo check --locked -p sc-core -p sc-reperform -p sc-instruments -p spectracraft-mono --lib --no-default-features --features spectracraft-mono/plugin-ffi
+cargo test --locked -p vc-codec -p sc-core -p sc-reperform -p sc-instruments -p sc-qa
+cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
 cargo check --locked --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml</pre>
     </main>

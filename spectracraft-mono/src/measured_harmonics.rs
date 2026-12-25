@@ -2434,8 +2434,14 @@ mod tests {
 
         let tone = vec![0.1_f32; 8_192];
         assert_eq!(estimate_inharmonicity_b(&tone, 0, 220.0, 0.0, 0.1), 0.0);
-        assert_eq!(estimate_inharmonicity_b(&tone, 44_100, f64::NAN, 0.0, 0.1), 0.0);
-        assert_eq!(estimate_inharmonicity_b(&tone, 44_100, 220.0, f64::NAN, 0.1), 0.0);
+        assert_eq!(
+            estimate_inharmonicity_b(&tone, 44_100, f64::NAN, 0.0, 0.1),
+            0.0
+        );
+        assert_eq!(
+            estimate_inharmonicity_b(&tone, 44_100, 220.0, f64::NAN, 0.1),
+            0.0
+        );
 
         let rate = 44_100_u32;
         let sig = make_synth_tone(

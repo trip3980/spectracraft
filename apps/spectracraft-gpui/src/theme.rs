@@ -8,8 +8,6 @@
 //! All colors use GPUI's native `Rgba` / `u32` helpers so `apps/spectracraft-gpui` stays
 //! 100% on Zed's GPUI stack (`SC-PLATFORM-01`).
 
-#![allow(dead_code)]
-
 use gpui::{Rgba, rgb, rgba};
 
 // ── Surfaces (raw RGB hex) ────────────────────────────────────────────────────

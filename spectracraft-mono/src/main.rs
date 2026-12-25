@@ -125,7 +125,44 @@ fn run() -> Result<()> {
             let gain=spectracraft_mono::write_wav(rate,&y,Path::new(output))?;
             println!("{:?}; WAV export gain {gain}",predict(setup));
         }
-        _ => return Err("Usage: spectracraft-mono analyze-layers|analyze-layers-faint INPUT.wav PACKET.json | render-layers PACKET.json NEW_DIR | analyze-harmonic|analyze-flute INPUT.wav PACKET.json | render-harmonic PACKET.json OUTPUT.wav | analyze-guitar-legacy INPUT.wav CUES.json | analyze|analyze-texture INPUT.wav FEATURES.json | render FEATURES.json OUTPUT.wav | analyze-guitar INPUT.wav CUES.json | render-dry-guitar CUES.json OUTPUT.wav | rebuild-dry-guitar INPUT.wav OUTPUT.wav | export-guitar-variants INPUT.wav CUES.json NEW_DIR all|VARIANT[,VARIANT...] | measure-attacks INPUT.wav ATTACKS.json | repair-gap INPUT.wav OUTPUT.wav START_FRAME END_FRAME | capture|capture-tail INPUT.wav OUTPUT.wav ROOM MIC X Y Z".into()),
+        [action, flag_in, input_dir, flag_out, out_path]
+            if action == "harvest-swatches" && flag_in == "--input-dir" && flag_out == "--out" =>
+        {
+            let swatches = sc_reperform::rosetta_swatches::harvest_directory_to_rsb1(
+                Path::new(input_dir),
+                Path::new(out_path),
+            )?;
+            println!(
+                "Harvested {} Rosetta RSB1 swatches -> {}",
+                swatches.len(),
+                Path::new(out_path).display()
+            );
+        }
+        [action, flag_boot, flag_out, out_path]
+            if action == "harvest-swatches" && flag_boot == "--bootstrap-204" && flag_out == "--out" =>
+        {
+            let mut swatches = Vec::with_capacity(sc_instruments::book_priors::all_book_priors().len());
+            for prior in sc_instruments::book_priors::all_book_priors() {
+                swatches.push(sc_instruments::book_priors::synthesize_swatch_for_book_prior(
+                    prior, 44_100,
+                ));
+            }
+            let out_p = Path::new(out_path);
+            if let Some(parent) = out_p.parent() {
+                if !parent.as_os_str().is_empty() {
+                    std::fs::create_dir_all(parent)?;
+                }
+            }
+            let rsb1 = sc_reperform::rosetta_swatches::pack_rosetta_swatch_bank(&swatches);
+            std::fs::write(out_p, &rsb1)?;
+            println!(
+                "Bootstrapped {} Rosetta RSB1 swatches ({:.2} MB) -> {}",
+                swatches.len(),
+                (rsb1.len() as f64) / (1024.0 * 1024.0),
+                out_p.display()
+            );
+        }
+        _ => return Err("Usage: spectracraft-cli harvest-swatches --input-dir <DIR> --out <RSB1_PATH> | harvest-swatches --bootstrap-204 --out <RSB1_PATH> | analyze-layers|analyze-layers-faint INPUT.wav PACKET.json | render-layers PACKET.json NEW_DIR | analyze-harmonic|analyze-flute INPUT.wav PACKET.json | render-harmonic PACKET.json OUTPUT.wav | analyze-guitar-legacy INPUT.wav CUES.json | analyze|analyze-texture INPUT.wav FEATURES.json | render FEATURES.json OUTPUT.wav | analyze-guitar INPUT.wav CUES.json | render-dry-guitar CUES.json OUTPUT.wav | rebuild-dry-guitar INPUT.wav OUTPUT.wav | export-guitar-variants INPUT.wav CUES.json NEW_DIR all|VARIANT[,VARIANT...] | measure-attacks INPUT.wav ATTACKS.json | repair-gap INPUT.wav OUTPUT.wav START_FRAME END_FRAME | capture|capture-tail INPUT.wav OUTPUT.wav ROOM MIC X Y Z".into()),
     }
     Ok(())
 }

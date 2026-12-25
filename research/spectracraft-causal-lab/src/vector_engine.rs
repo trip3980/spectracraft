@@ -389,10 +389,20 @@ impl BaseCleanHealMask {
         }
     }
 
-    /// Auto-detect `50 Hz` vs `60 Hz` mains comb from `x_raw` and construct cleaner.
+    /// Auto-detect `50 Hz` vs `60 Hz` mains comb from `x_raw` and construct cleaner,
+    /// protecting any decaying/dispersive musical string line (`KINGPIN-03`, e.g. `82.41 Hz` low-`E2`).
     pub fn from_auto_grid(x_raw: &[f64], f0_min: f64, sample_rate: f64) -> Self {
         let grid = detect_mains_grid_hz(x_raw, sample_rate);
-        Self::new(grid, f0_min, sample_rate)
+        let mut mask = Self::new(grid, f0_min, sample_rate);
+        for (idx, notch) in mask.notches.iter_mut().enumerate() {
+            let fh = ((idx + 1) as f64) * mask.detected_grid_hz;
+            if classify_low_freq_line_from_pcm(x_raw, fh, sample_rate)
+                == LowFreqLineVerdict::MusicalStringFundamental
+            {
+                *notch = NotchFilter::bypass();
+            }
+        }
+        mask
     }
 
     /// Process raw track `x_raw[n]` into `x_open[n]` via zero-phase mains-comb notch,
@@ -1236,7 +1246,8 @@ pub fn audit_seven_gates(
     // Across k*f_grid < 0.78 * f0 (k = 1..7) in decay/tail segment:
     // <= -90.0 dBFS on 0.5*(L+R) and <= -95.0 dBFS on soloed v_mid
     let grid_hz = detect_mains_grid_hz(&x_raw[..n], sample_rate);
-    let hum_seg_start = if n >= 4096 { (n * 2) / 3 } else { 0 };
+    let min_hum_win = scale_invariant_window_size(4096, sample_rate.round() as u32);
+    let hum_seg_start = if n >= min_hum_win { (n * 2) / 3 } else { 0 };
     let dm_tail = &downmix[hum_seg_start..n];
     let vm_tail = &v_mid[hum_seg_start..n];
     let mut max_dm_hum_db = -160.0_f64;
@@ -1309,7 +1320,7 @@ pub fn band_energy(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
     if n_total == 0 || !fs.is_finite() || fs <= 0.0 || f_high < f_low {
         return -160.0;
     }
-    let n = n_total.min(4096);
+    let n = n_total.min(scale_invariant_window_size(4096, fs.round() as u32));
     let k_low = ((f_low * (n as f64) / fs).floor() as usize).max(1);
     let k_high = ((f_high * (n as f64) / fs).ceil() as usize).min(n / 2);
     if k_low > k_high {
@@ -1345,7 +1356,9 @@ pub fn band_energy(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
 }
 
 fn single_freq_power(sig: &[f64], freq_hz: f64, fs: f64) -> f64 {
-    let n = sig.len().min(16_384);
+    let n = sig
+        .len()
+        .min(scale_invariant_window_size(16_384, fs.round() as u32));
     if n == 0 || !fs.is_finite() || fs <= 0.0 {
         return 0.0;
     }
@@ -1602,6 +1615,122 @@ fn rms_db(sig: &[f64]) -> f64 {
     10.0 * e.max(1.0e-24).log10()
 }
 
+/// `KINGPIN-01`: Sample-rate-invariant power-of-two STFT window sizing (`[256, 32768]`).
+pub fn scale_invariant_window_size(base_48k_win: usize, sample_rate: u32) -> usize {
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
+    let scaled = ((base_48k_win.max(64)) as f64) * (f64::from(safe_sr) / 48_000.0);
+    let pow2 = scaled.max(256.0).log2().round() as u32;
+    1_usize << pow2.clamp(8, 15)
+}
+
+/// `KINGPIN-03`: Verdict separating a musical stiff-string fundamental from stationary Faraday hum.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LowFreqLineVerdict {
+    MusicalStringFundamental,
+    StationaryFaradayHum,
+}
+
+/// `KINGPIN-03`: Stiff-string dispersion + acoustic decay classifier.
+pub fn classify_82hz_guitar_vs_faraday_hum(
+    early_rms: f64,
+    late_rms: f64,
+    elapsed_sec: f64,
+    measured_partial_4_hz: f64,
+    measured_f0_hz: f64,
+) -> LowFreqLineVerdict {
+    let decay_rate_per_sec =
+        (late_rms.max(1.0e-9) / early_rms.max(1.0e-9)).ln() / elapsed_sec.max(0.05);
+    let ratio_4 = measured_partial_4_hz / measured_f0_hz.max(1.0);
+    let estimated_b = ((ratio_4 / 4.0).powi(2) - 1.0) / 16.0;
+    if estimated_b >= 2.5e-5 || decay_rate_per_sec <= -0.12 {
+        LowFreqLineVerdict::MusicalStringFundamental
+    } else {
+        LowFreqLineVerdict::StationaryFaradayHum
+    }
+}
+
+/// `KINGPIN-03`: Direct PCM probe classifying `candidate_hz` as musical string vs stationary hum.
+pub fn classify_low_freq_line_from_pcm(
+    signal: &[f64],
+    candidate_hz: f64,
+    sample_rate: f64,
+) -> LowFreqLineVerdict {
+    if signal.len() < 1024
+        || !candidate_hz.is_finite()
+        || !sample_rate.is_finite()
+        || candidate_hz < 25.0
+        || sample_rate < 8_000.0
+    {
+        return LowFreqLineVerdict::StationaryFaradayHum;
+    }
+    let global_rms = (signal
+        .iter()
+        .map(|&v| if v.is_finite() { v * v } else { 0.0 })
+        .sum::<f64>()
+        / (signal.len() as f64))
+        .sqrt();
+    let skip = ((0.045 * sample_rate).round() as usize).min(signal.len() / 6);
+    let usable = signal.len().saturating_sub(skip);
+    let third = (usable / 3).max(256).min(signal.len());
+    let early_slice = &signal[skip..(skip + third).min(signal.len())];
+    let late_slice = &signal[signal.len() - third..];
+    let measure_amp = |seg: &[f64], freq: f64| -> f64 {
+        let step = 2.0 * PI * freq / sample_rate;
+        let (ss, cs) = step.sin_cos();
+        let (mut c, mut s, mut re, mut im) = (1.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+        let denom = seg.len().saturating_sub(1).max(1) as f64;
+        for (i, &val) in seg.iter().enumerate() {
+            let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / denom).cos());
+            let x = if val.is_finite() { val * w } else { 0.0 };
+            re += x * c;
+            im -= x * s;
+            let nc = c * cs - s * ss;
+            let ns = s * cs + c * ss;
+            c = nc;
+            s = ns;
+        }
+        4.0 * (re * re + im * im).sqrt() / (seg.len().max(1) as f64)
+    };
+
+    let early_amp = measure_amp(early_slice, candidate_hz);
+    if global_rms > 1.0e-7 && early_amp < 0.04 * global_rms {
+        return LowFreqLineVerdict::StationaryFaradayHum;
+    }
+    let late_amp = measure_amp(late_slice, candidate_hz);
+    let elapsed_sec = ((signal.len().saturating_sub(skip + third)) as f64) / sample_rate;
+
+    let mut best_f4 = 4.0 * candidate_hz;
+    let mut best_a4 = 0.0_f64;
+    if 4.35 * candidate_hz < 0.46 * sample_rate {
+        for step_idx in 0..=24 {
+            let f_try = 4.0 * candidate_hz * (1.0 + 0.0002 * (step_idx as f64));
+            let a_try = measure_amp(early_slice, f_try);
+            if a_try > best_a4 {
+                best_a4 = a_try;
+                best_f4 = f_try;
+            }
+        }
+    }
+    let flank_valley = if 4.35 * candidate_hz < 0.46 * sample_rate {
+        0.5 * (measure_amp(early_slice, 3.65 * candidate_hz)
+            + measure_amp(early_slice, 4.35 * candidate_hz))
+    } else {
+        0.0
+    };
+    let effective_f4 = if best_a4 > 0.015 * early_amp.max(1.0e-9) && best_a4 > 3.5 * flank_valley {
+        best_f4
+    } else {
+        4.0 * candidate_hz
+    };
+    classify_82hz_guitar_vs_faraday_hum(
+        early_amp,
+        late_amp,
+        elapsed_sec,
+        effective_f4,
+        candidate_hz,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1706,5 +1835,22 @@ mod tests {
 
         let huge_note = synthesize_physical_test_note(8_000.0, 110.0, 1.0e9);
         assert_eq!(huge_note.len(), 8_000 * 60);
+    }
+
+    #[test]
+    fn kingpin_01_and_03_preserve_82hz_guitar_e2_and_scale_window_invariantly() {
+        assert_eq!(scale_invariant_window_size(2048, 48_000), 2048);
+        assert_eq!(scale_invariant_window_size(2048, 96_000), 4096);
+        let fs = 48_000.0;
+        let e2_note = synthesize_physical_test_note(fs, 82.406_9, 1.2);
+        assert_eq!(
+            classify_low_freq_line_from_pcm(&e2_note, 82.406_9, fs),
+            LowFreqLineVerdict::MusicalStringFundamental
+        );
+        let mut cleaner = BaseCleanHealMask::from_auto_grid(&e2_note, 82.406_9, fs);
+        let cleaned = cleaner.process_clean(&e2_note);
+        let e_before = band_energy(&e2_note, 75.0, 90.0, fs);
+        let e_after = band_energy(&cleaned, 75.0, 90.0, fs);
+        assert!((e_after - e_before).abs() < 1.5);
     }
 }

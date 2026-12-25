@@ -1,0 +1,14 @@
+[package]
+name = "vc-codec"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/trip3980/spectracraft"
+publish = false
+description = "Open-foundation universal stroke-primitive audio codec (VCS1 / .vcpack), 5-container Dual-Codec carrier, clean-room 4-format sampler bridge, Jacobi-Anger FM lowering, and UCS auto-labeling (Laws 35-40)"
+
+[lib]
+doctest = false
+
+[dependencies]

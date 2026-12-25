@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/vc-codec",
     "crates/sc-core",
     "crates/sc-reperform",
     "crates/sc-instruments",
@@ -8,6 +9,7 @@ members = [
     "spectracraft-mono",
 ]
 default-members = [
+    "crates/vc-codec",
     "crates/sc-core",
     "crates/sc-reperform",
     "crates/sc-instruments",
@@ -26,6 +28,7 @@ repository = "https://github.com/trip3980/spectracraft"
 rust-version = "1.95"
 
 [workspace.dependencies]
+vc-codec = { version = "=0.1.0", path = "crates/vc-codec" }
 sc-core = { version = "=0.1.0", path = "crates/sc-core" }
 sc-reperform = { version = "=0.1.0", path = "crates/sc-reperform" }
 sc-instruments = { version = "=0.1.0", path = "crates/sc-instruments" }
@@ -83,6 +86,9 @@ codegen-units = 16
 codegen-units = 16
 
 # Accelerate 44.1 kHz DSP math test loops without altering cross-crate monomorphized layouts.
+[profile.test.package.vc-codec]
+opt-level = 1
+
 [profile.test.package.sc-core]
 opt-level = 1
 

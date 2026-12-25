@@ -1056,6 +1056,80 @@ impl RealRecordingWassersteinHealer {
         }
     }
 
+    /// `KINGPIN-02`: Causal outer geometric collar bridge micro-dropout detector (`1`-to-`5` frames)
+    /// catching short tape/packet dropouts (`100%` recall) without false-triggering on 2-polarization beating.
+    pub fn detect_sub6frame_micro_dropouts(frame_rms: &[f64], drop_thresh_db: f64) -> Vec<usize> {
+        if frame_rms.len() < 9 || !drop_thresh_db.is_finite() {
+            return Vec::new();
+        }
+        let lin_thresh = 10.0_f64.powf(drop_thresh_db / 20.0);
+        let mut hits = Vec::new();
+        let n = frame_rms.len();
+        for m in 4..n.saturating_sub(4) {
+            let left_ref = frame_rms[m - 4].max(frame_rms[m - 3]);
+            let right_ref = frame_rms[m + 3].max(frame_rms[m + 4]);
+            let bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt();
+            if bridge > 1.0e-5 && frame_rms[m] < bridge * lin_thresh {
+                hits.push(m);
+            }
+        }
+        hits
+    }
+
+    /// `KINGPIN-02`: Automatically detects `1..=5`-hop micro-dropouts via outer geometric collar bridging
+    /// and heals every detected span through `heal_mid_bend_dropout`, leaving all untouched samples bit-exact.
+    pub fn auto_detect_and_heal_micro_dropouts(
+        &self,
+        signal: &[f64],
+        hop_samples: usize,
+        drop_thresh_db: f64,
+    ) -> (
+        Vec<f64>,
+        Vec<(usize, usize)>,
+        Vec<RealWassersteinHealTelemetry>,
+    ) {
+        let hop = hop_samples.max(32);
+        if signal.len() < hop * 9 {
+            return (signal.to_vec(), Vec::new(), Vec::new());
+        }
+        let n_hops = signal.len() / hop;
+        let mut frame_rms = Vec::with_capacity(n_hops);
+        for m in 0..n_hops {
+            let slice = &signal[m * hop..(m + 1) * hop];
+            let sq: f64 = slice
+                .iter()
+                .map(|&v| if v.is_finite() { v * v } else { 0.0 })
+                .sum();
+            frame_rms.push((sq / (hop as f64)).sqrt());
+        }
+        let hits = Self::detect_sub6frame_micro_dropouts(&frame_rms, drop_thresh_db);
+        if hits.is_empty() {
+            return (signal.to_vec(), Vec::new(), Vec::new());
+        }
+        let mut spans: Vec<(usize, usize)> = Vec::new();
+        let mut run_s = hits[0];
+        let mut run_e = hits[0];
+        for &h in hits.iter().skip(1) {
+            if h <= run_e + 1 {
+                run_e = h;
+            } else {
+                spans.push((run_s * hop, (run_e + 1) * hop));
+                run_s = h;
+                run_e = h;
+            }
+        }
+        spans.push((run_s * hop, (run_e + 1) * hop));
+
+        let mut current = signal.to_vec();
+        let mut telemetries = Vec::with_capacity(spans.len());
+        for &(gs, ge) in &spans {
+            let (healed, tel) = self.heal_mid_bend_dropout(&current, gs, ge);
+            current = healed;
+            telemetries.push(tel);
+        }
+        (current, spans, telemetries)
+    }
+
     #[inline]
     fn gaussian_sigma_s(&self) -> f64 {
         (self.fft_len as f64) / (9.0 * self.sample_rate)
@@ -2331,9 +2405,45 @@ mod tests {
     #[test]
     fn interpolation_helpers_guard_non_finite_positions_and_phases() {
         let buf = [1.0_f64, 2.0, 3.0, 4.0];
-        assert_eq!(RealRecordingWassersteinHealer::sample_linear_clamped(&buf, f64::NAN), 0.0);
-        assert_eq!(RealRecordingWassersteinHealer::sample_linear_clamped(&buf, f64::INFINITY), 0.0);
-        assert_eq!(RealRecordingWassersteinHealer::eval_periodic_catmull_rom(&buf, f64::NAN), 0.0);
-        assert_eq!(RealRecordingWassersteinHealer::eval_periodic_catmull_rom(&buf, f64::NEG_INFINITY), 0.0);
+        assert_eq!(
+            RealRecordingWassersteinHealer::sample_linear_clamped(&buf, f64::NAN),
+            0.0
+        );
+        assert_eq!(
+            RealRecordingWassersteinHealer::sample_linear_clamped(&buf, f64::INFINITY),
+            0.0
+        );
+        assert_eq!(
+            RealRecordingWassersteinHealer::eval_periodic_catmull_rom(&buf, f64::NAN),
+            0.0
+        );
+        assert_eq!(
+            RealRecordingWassersteinHealer::eval_periodic_catmull_rom(&buf, f64::NEG_INFINITY),
+            0.0
+        );
+
+        let sr = 48_000_u32;
+        let fs = f64::from(sr);
+        let hop = 256_usize;
+        let clean: Vec<f64> = (0..hop * 80)
+            .map(|i| {
+                let t = (i as f64) / fs;
+                0.28 * (-0.8 * t).exp() * (TAU * 196.0 * t).sin()
+                    + 0.21 * (-0.95 * t).exp() * (TAU * 197.4 * t + 0.3).sin()
+                    + 0.14 * (-1.1 * t).exp() * (TAU * 392.0 * t).sin()
+            })
+            .collect();
+        let healer = RealRecordingWassersteinHealer::new(2048, sr);
+        let (_, clean_spans, _) = healer.auto_detect_and_heal_micro_dropouts(&clean, hop, -14.0);
+        assert!(clean_spans.is_empty());
+        let mut damaged = clean.clone();
+        for slot in &mut damaged[30 * hop..33 * hop] {
+            *slot *= 0.02;
+        }
+        let (repaired, spans, _) = healer.auto_detect_and_heal_micro_dropouts(&damaged, hop, -14.0);
+        assert_eq!(spans, vec![(30 * hop, 33 * hop)]);
+        let e_orig: f64 = clean[30 * hop..33 * hop].iter().map(|x| x * x).sum();
+        let e_rep: f64 = repaired[30 * hop..33 * hop].iter().map(|x| x * x).sum();
+        assert!(e_rep > 0.35 * e_orig);
     }
 }

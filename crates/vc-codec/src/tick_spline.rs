@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Universal 56,448,000 Hz integer tick timeline, monotone cubic Steffen (1990) spline knots,
+//! exact Gauss–Legendre phase quadrature (`< 1e-11 rad` drift), and self-contained stroke
+//! primitives (`TonalTubePrimitive`, `ResonatorStroke`, `TransientStrokeAtom`).
+
+use std::f64::consts::TAU;
+
+/// Master integer tick clock `56,448,000 Hz = 2^10 * 3^2 * 5^3 * 7^2`:
+/// Divides 8, 11.025, 16, 22.05, 24, 32, 44.1, 48, 88.2, 96, 176.4, 192, 352.8, and 384 kHz
+/// audio sample clocks with zero fractional remainder.
+pub const MASTER_TICKS_PER_SEC: u64 = 56_448_000;
+
+/// Monotone piecewise cubic Hermite knot (M. Steffen, *Astronomy & Astrophysics* 239, 443–450, 1990).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SteffenKnot {
+    pub tick: u64,
+    pub val: f32,
+    pub slope_per_sec: f32,
+}
+
+/// Monotone cubic Hermite curve parameterized over `MASTER_TICKS_PER_SEC`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SteffenSpline {
+    pub knots: Vec<SteffenKnot>,
+}
+
+impl SteffenSpline {
+    /// Creates a two-knot constant curve spanning `[0, t_end]`.
+    pub fn constant(t_end: u64, val: f32) -> Self {
+        Self {
+            knots: vec![
+                SteffenKnot {
+                    tick: 0,
+                    val,
+                    slope_per_sec: 0.0,
+                },
+                SteffenKnot {
+                    tick: t_end.max(1),
+                    val,
+                    slope_per_sec: 0.0,
+                },
+            ],
+        }
+    }
+
+    /// Fits monotone piecewise cubic slopes via M. Steffen (1990) so interpolated pitch
+    /// and amplitude envelopes never overshoot local extrema.
+    pub fn from_points(pts: &[(u64, f32)]) -> Self {
+        if pts.is_empty() {
+            return Self { knots: Vec::new() };
+        }
+        if pts.len() == 1 {
+            return Self {
+                knots: vec![SteffenKnot {
+                    tick: pts[0].0,
+                    val: pts[0].1,
+                    slope_per_sec: 0.0,
+                }],
+            };
+        }
+        let n = pts.len();
+        let mut h = vec![0.0_f64; n - 1];
+        let mut s = vec![0.0_f64; n - 1];
+        for i in 0..(n - 1) {
+            let dt = (pts[i + 1].0.saturating_sub(pts[i].0)).max(1) as f64
+                / (MASTER_TICKS_PER_SEC as f64);
+            h[i] = dt;
+            s[i] = (f64::from(pts[i + 1].1) - f64::from(pts[i].1)) / dt;
+        }
+        let mut knots = Vec::with_capacity(n);
+        for i in 0..n {
+            let dy = if i == 0 {
+                s[0]
+            } else if i == n - 1 {
+                s[n - 2]
+            } else {
+                let p = (s[i - 1] * h[i] + s[i] * h[i - 1]) / (h[i - 1] + h[i]);
+                if s[i - 1] * s[i] <= 0.0 {
+                    0.0
+                } else {
+                    let lim = 2.0 * s[i - 1].abs().min(s[i].abs());
+                    p.signum() * p.abs().min(lim)
+                }
+            };
+            knots.push(SteffenKnot {
+                tick: pts[i].0,
+                val: pts[i].1,
+                slope_per_sec: dy as f32,
+            });
+        }
+        Self { knots }
+    }
+
+    /// Binary search (`O(log K)`) locating the segment index `lo` containing `tick`.
+    #[inline]
+    pub fn find_segment(&self, tick: u64) -> usize {
+        let last = self.knots.len().saturating_sub(1);
+        let mut lo = 0_usize;
+        let mut hi = last;
+        while lo + 1 < hi {
+            let mid = lo + (hi - lo) / 2;
+            if self.knots[mid].tick <= tick {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        lo
+    }
+
+    /// Evaluates the cubic segment `[lo, lo + 1]` at integer `tick`.
+    #[inline]
+    pub fn eval_in_segment(&self, lo: usize, tick: u64) -> f64 {
+        self.eval_in_segment_f64(lo, tick as f64)
+    }
+
+    /// Evaluates the cubic segment `[lo, lo + 1]` at continuous `tick_f64` (used by
+    /// Gauss–Legendre quadrature to eliminate sub-tick quantization error).
+    #[inline]
+    pub fn eval_in_segment_f64(&self, lo: usize, tick_f64: f64) -> f64 {
+        if self.knots.is_empty() {
+            return 0.0;
+        }
+        if self.knots.len() == 1 || lo + 1 >= self.knots.len() {
+            return f64::from(self.knots[lo.min(self.knots.len() - 1)].val);
+        }
+        let k0 = self.knots[lo];
+        let k1 = self.knots[lo + 1];
+        let dt_ticks = (k1.tick.saturating_sub(k0.tick)).max(1) as f64;
+        let dt_sec = dt_ticks / (MASTER_TICKS_PER_SEC as f64);
+        let u = ((tick_f64 - (k0.tick as f64)) / dt_ticks).clamp(0.0, 1.0);
+        let p0 = f64::from(k0.val);
+        let p1 = p0 + (dt_sec / 3.0) * f64::from(k0.slope_per_sec);
+        let p3 = f64::from(k1.val);
+        let p2 = p3 - (dt_sec / 3.0) * f64::from(k1.slope_per_sec);
+        let om = 1.0 - u;
+        om * om * om * p0 + 3.0 * om * om * u * p1 + 3.0 * om * u * u * p2 + u * u * u * p3
+    }
+
+    /// Evaluates the spline at integer `tick` with flat boundary clamping.
+    #[inline]
+    pub fn eval(&self, tick: u64) -> f64 {
+        if self.knots.is_empty() {
+            return 0.0;
+        }
+        if tick <= self.knots[0].tick {
+            return f64::from(self.knots[0].val);
+        }
+        let last = self.knots.len() - 1;
+        if tick >= self.knots[last].tick {
+            return f64::from(self.knots[last].val);
+        }
+        let lo = self.find_segment(tick);
+        self.eval_in_segment(lo, tick)
+    }
+
+    /// Alias for `eval` matching `SplineCurve::eval_at_tick`.
+    #[inline]
+    pub fn eval_at_tick(&self, tick: u64) -> f64 {
+        self.eval(tick)
+    }
+}
+
+/// Converts logarithmic MIDI cents (`6900.0 == A4 == 440.0 Hz`) to Hertz.
+#[inline]
+pub fn cents_to_hz(cents: f64) -> f64 {
+    440.0 * ((cents - 6900.0) / 1200.0).exp2()
+}
+
+/// Converts positive frequency in Hertz to MIDI cents (`440.0 Hz == 6900.0`).
+#[inline]
+pub fn hz_to_cents(hz: f64) -> f64 {
+    6900.0 + 1200.0 * (hz.max(1.0e-6) / 440.0).log2()
+}
+
+/// Zwicker critical-band rate in Bark (`0..24`).
+#[inline]
+pub fn hz_to_bark(f_hz: f64) -> f64 {
+    let f = f_hz.max(0.0);
+    13.0 * (0.00076 * f).atan() + 3.5 * ((f / 7500.0).powi(2)).atan()
+}
+
+/// Converts decibels to linear amplitude (`<= -140 dB` maps to `0.0`).
+#[inline]
+pub fn db_to_amp(db: f64) -> f64 {
+    if db <= -140.0 {
+        0.0
+    } else {
+        10.0_f64.powf(db * 0.05)
+    }
+}
+
+/// 3-point Gauss–Legendre quadrature of `2*pi * f0(t) dt` over `[t0, t1]` within spline segment `seg`.
+pub fn integrate_spine_phase_segment_gl3(
+    spine_cents: &SteffenSpline,
+    seg: usize,
+    t0: u64,
+    t1: u64,
+) -> f64 {
+    if t1 <= t0 || spine_cents.knots.is_empty() {
+        return 0.0;
+    }
+    const NODES_3: [f64; 3] = [-0.774_596_669_241_483_4, 0.0, 0.774_596_669_241_483_4];
+    const WEIGHTS_3: [f64; 3] = [
+        0.555_555_555_555_555_6,
+        0.888_888_888_888_888_8,
+        0.555_555_555_555_555_6,
+    ];
+    let mid = 0.5 * ((t0 as f64) + (t1 as f64));
+    let half = 0.5 * ((t1 - t0) as f64);
+    let half_sec = half / (MASTER_TICKS_PER_SEC as f64);
+    let mut sum_hz = 0.0_f64;
+    for q in 0..3 {
+        let tk = (mid + half * NODES_3[q]).clamp(t0 as f64, t1 as f64);
+        let c = spine_cents.eval_in_segment_f64(seg, tk);
+        sum_hz += WEIGHTS_3[q] * cents_to_hz(c);
+    }
+    TAU * half_sec * sum_hz
+}
+
+/// High-precision Gauss–Legendre phase quadrature of `2*pi * f0(t) dt` over `[t0, t1]`
+/// within a single cubic log-pitch spline segment `seg` (`< 1e-11 rad` drift vs exact integral).
+pub fn integrate_spine_phase_segment(
+    spine_cents: &SteffenSpline,
+    seg: usize,
+    t0: u64,
+    t1: u64,
+) -> f64 {
+    if t1 <= t0 || spine_cents.knots.is_empty() {
+        return 0.0;
+    }
+    const NODES_4: [f64; 4] = [
+        -0.861_136_311_594_052_6,
+        -0.339_981_043_584_856_26,
+        0.339_981_043_584_856_26,
+        0.861_136_311_594_052_6,
+    ];
+    const WEIGHTS_4: [f64; 4] = [
+        0.347_854_845_137_453_85,
+        0.652_145_154_862_546_1,
+        0.652_145_154_862_546_1,
+        0.347_854_845_137_453_85,
+    ];
+    let mid = 0.5 * ((t0 as f64) + (t1 as f64));
+    let half = 0.5 * ((t1 - t0) as f64);
+    let half_sec = half / (MASTER_TICKS_PER_SEC as f64);
+    let mut sum_hz = 0.0_f64;
+    for q in 0..4 {
+        let tk = (mid + half * NODES_4[q]).clamp(t0 as f64, t1 as f64);
+        let c = spine_cents.eval_in_segment_f64(seg, tk);
+        sum_hz += WEIGHTS_4[q] * cents_to_hz(c);
+    }
+    TAU * half_sec * sum_hz
+}
+
+/// Universal Primitive 1A: Single partial stroke relative to a `TonalTubePrimitive` spine.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PartialStroke {
+    /// Exact modal or stiff-string dispersion multiplier `r_k` baked directly onto the stroke.
+    pub freq_ratio: f32,
+    /// Analytic unwrapped phase offset in radians at `start_tick`.
+    pub initial_phase_rad: f32,
+    /// Monotone linear-amplitude spline envelope.
+    pub amp_lin: SteffenSpline,
+}
+
+/// Universal Primitive 1: Instrument-agnostic tonal partial tube.
+/// Requires zero `CATALOG_204` lookup tables at playback or streaming decode time.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TonalTubePrimitive {
+    pub spine_id: u32,
+    pub start_tick: u64,
+    pub end_tick: u64,
+    pub pan_azimuth: SteffenSpline,
+    pub spine_cents: SteffenSpline,
+    pub partials: Vec<PartialStroke>,
+}
+
+/// Universal Primitive 2: Passive resonant body / bore mode stroke (`center_hz`, `q_factor`, `amp_lin`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResonatorStroke {
+    pub start_tick: u64,
+    pub end_tick: u64,
+    pub center_hz: f32,
+    pub q_factor: f32,
+    pub noise_stream_tag: u64,
+    pub amp_lin: SteffenSpline,
+}
+
+/// Universal Primitive 3: Localized attack / pluck / percussion micro-transient atom.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TransientStrokeAtom {
+    pub start_tick: u64,
+    pub duration_ticks: u64,
+    pub center_hz: f32,
+    pub bandwidth_q: f32,
+    pub peak_amp: f32,
+    pub pan_azimuth: f32,
+}
+
+/// Explicit `(tick, freq_hz, amp_lin)` knot used by standalone unison phasor stroke merging (`Law 36`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StrokeKnot {
+    pub tick: u64,
+    pub freq_hz: f64,
+    pub amp_lin: f64,
+}
+
+/// Standalone instantaneous frequency/amplitude tonal stroke for direct unison algebraic fusion.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UniversalTonalStroke {
+    pub initial_phase_rad: f64,
+    pub knots: Vec<StrokeKnot>,
+}
+
+impl UniversalTonalStroke {
+    /// Linearly interpolates `(freq_hz, amp_lin)` at `tick`.
+    #[inline]
+    pub fn eval_freq_amp(&self, tick: u64) -> (f64, f64) {
+        let (f, a, _) = self.eval_freq_amp_and_slope(tick);
+        (f, a)
+    }
+
+    /// Linearly interpolates `(freq_hz, amp_lin, damp_per_sec)` at `tick`.
+    #[inline]
+    pub fn eval_freq_amp_and_slope(&self, tick: u64) -> (f64, f64, f64) {
+        if self.knots.is_empty() {
+            return (440.0, 0.0, 0.0);
+        }
+        if tick <= self.knots[0].tick {
+            let slope = if self.knots.len() >= 2 {
+                let dt_sec = (self.knots[1].tick.saturating_sub(self.knots[0].tick)).max(1) as f64
+                    / (MASTER_TICKS_PER_SEC as f64);
+                (self.knots[1].amp_lin - self.knots[0].amp_lin) / dt_sec
+            } else {
+                0.0
+            };
+            return (self.knots[0].freq_hz, self.knots[0].amp_lin, slope);
+        }
+        let last = self.knots.len() - 1;
+        if tick >= self.knots[last].tick {
+            let slope = if last >= 1 {
+                let dt_sec = (self.knots[last]
+                    .tick
+                    .saturating_sub(self.knots[last - 1].tick))
+                .max(1) as f64
+                    / (MASTER_TICKS_PER_SEC as f64);
+                (self.knots[last].amp_lin - self.knots[last - 1].amp_lin) / dt_sec
+            } else {
+                0.0
+            };
+            return (self.knots[last].freq_hz, self.knots[last].amp_lin, slope);
+        }
+        let mut lo = 0_usize;
+        let mut hi = last;
+        while lo + 1 < hi {
+            let mid = lo + (hi - lo) / 2;
+            if self.knots[mid].tick <= tick {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        let k0 = self.knots[lo];
+        let k1 = self.knots[hi];
+        let dt_ticks = (k1.tick.saturating_sub(k0.tick)).max(1) as f64;
+        let dt_sec = dt_ticks / (MASTER_TICKS_PER_SEC as f64);
+        let u = ((tick.saturating_sub(k0.tick)) as f64 / dt_ticks).clamp(0.0, 1.0);
+        let f = k0.freq_hz + u * (k1.freq_hz - k0.freq_hz);
+        let a = k0.amp_lin + u * (k1.amp_lin - k0.amp_lin);
+        let slope = (k1.amp_lin - k0.amp_lin) / dt_sec;
+        (f, a, slope)
+    }
+}

@@ -129,9 +129,13 @@ impl Biquad {
     }
 
     fn highpass2(freq_hz: f64, fs: f64) -> Self {
+        Self::highpass2_q(freq_hz, 0.5 * 2.0_f64.sqrt(), fs)
+    }
+
+    fn highpass2_q(freq_hz: f64, q: f64, fs: f64) -> Self {
         let w0 = (2.0 * PI * freq_hz / fs).clamp(1.0e-5, PI - 1.0e-5);
         let (sw, cw) = w0.sin_cos();
-        let alpha = sw / 2.0_f64.sqrt();
+        let alpha = sw / (2.0 * q.max(0.25));
         let a0 = 1.0 + alpha;
         let b0 = (1.0 + cw) * 0.5 / a0;
         Self {
@@ -188,6 +192,8 @@ impl BaseCleanHealMask {
             if fh < 0.45 * fs
                 && ((fh - safe_f0).abs() / safe_f0) > 0.06
                 && fh < SUB_F0_NOTCH_SAFETY_RATIO * safe_f0
+                && sc_core::dsp::classify_low_freq_line_from_pcm(x_raw, fh, fs)
+                    == sc_core::dsp::LowFreqLineVerdict::StationaryFaradayHum
             {
                 // Two cascaded Q=20 notches eliminate sub-f0 transformer hum below -96 dBFS.
                 notches.push(Biquad::notch(fh, 20.0, fs));
@@ -198,8 +204,8 @@ impl BaseCleanHealMask {
         Self {
             detected_grid_hz: grid_hz,
             notches,
-            hp_a: Biquad::highpass2(hp_cut, fs),
-            hp_b: Biquad::highpass2(hp_cut, fs),
+            hp_a: Biquad::highpass2_q(hp_cut, 0.541_196_1, fs),
+            hp_b: Biquad::highpass2_q(hp_cut, 1.306_563_0, fs),
             box_bp: Biquad::bandpass2(465.0, 2.2, fs),
         }
     }
@@ -526,7 +532,8 @@ fn run_schroeder_allpass(input: &[f64], delay: usize, g: f64) -> Vec<f64> {
 
 fn compute_bark_corridor(sig: &[f64], fs: f64) -> BarkSonorityCorridorReadout {
     let mut bark_p = [1.0e-16_f64; N_BARK];
-    let slice = &sig[..sig.len().min(4096)];
+    let win_n = sc_core::dsp::scale_invariant_window_size(4096, fs.round() as u32);
+    let slice = &sig[..sig.len().min(win_n)];
     for z in 0..N_BARK {
         let f_lo = BARK_EDGES_HZ[z];
         let f_hi = BARK_EDGES_HZ[z + 1].min(0.45 * fs);
@@ -632,7 +639,10 @@ pub fn audit_seven_gates(
         110.0
     };
     let body_end = (n / 2).max(64).min(n);
-    let analysis_end = body_end.min(8192);
+    let analysis_end = body_end.min(sc_core::dsp::scale_invariant_window_size(
+        8192,
+        sample_rate.round() as u32,
+    ));
     let downmix: Vec<f64> = (0..n).map(|i| 0.5 * (left[i] + right[i])).collect();
 
     // Gate 1: E_dB(v_mid, 200-600 Hz) - E_dB(v_mid, 1400-4500 Hz) >= -8.0 dB (when E_dB(x_healed, 200-600) > -45 dBFS)
@@ -686,7 +696,8 @@ pub fn audit_seven_gates(
 
     // Gate 6: Zero Odd/Even Mains-Transformer Hum Survival (k * f_grid ± 6 Hz)
     let grid_hz = detect_mains_grid_hz(&x_raw[..n], sample_rate);
-    let hum_start = if n >= 4096 { (n * 2) / 3 } else { 0 };
+    let min_hum_win = sc_core::dsp::scale_invariant_window_size(4096, sample_rate.round() as u32);
+    let hum_start = if n >= min_hum_win { (n * 2) / 3 } else { 0 };
     let mut max_dm_hum = -160.0_f64;
     let mut max_vm_hum = -160.0_f64;
     for k in 1..=N_MAINS_HARMONICS {
@@ -983,7 +994,10 @@ fn heterodyne_amp_phase(sig: &[f64], freq_hz: f64, fs: f64) -> (f64, f64) {
 }
 
 fn band_energy_db(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
-    let n = sig.len().min(4096);
+    let n = sig.len().min(sc_core::dsp::scale_invariant_window_size(
+        4096,
+        fs.round() as u32,
+    ));
     if n == 0 || f_high < f_low {
         return -160.0;
     }
@@ -1029,7 +1043,10 @@ fn band_energy_db(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
 }
 
 fn single_freq_power(sig: &[f64], freq_hz: f64, fs: f64) -> f64 {
-    let n = sig.len().min(16_384);
+    let n = sig.len().min(sc_core::dsp::scale_invariant_window_size(
+        16_384,
+        fs.round() as u32,
+    ));
     if n == 0 {
         return 0.0;
     }
@@ -1697,6 +1714,35 @@ mod tests {
         assert!(
             buf_rep.all_gates_passed,
             "HDR solid buffer audit failed: {buf_rep:?}"
+        );
+    }
+
+    #[test]
+    fn kingpin_01_and_03_preserve_82hz_guitar_e2_and_keep_48k_96k_psd_invariant() {
+        let sig_48: Vec<f64> = (0..4096)
+            .map(|i| 0.35 * (2.0 * PI * 82.406_9 * (i as f64) / 48_000.0).sin())
+            .collect();
+        let sig_96: Vec<f64> = (0..8192)
+            .map(|i| 0.35 * (2.0 * PI * 82.406_9 * (i as f64) / 96_000.0).sin())
+            .collect();
+        let p48 = sc_core::dsp::parseval_invariant_bin_psd_v2_per_hz(&sig_48, 48_000, 82.406_9);
+        let p96 = sc_core::dsp::parseval_invariant_bin_psd_v2_per_hz(&sig_96, 96_000, 82.406_9);
+        assert!((10.0 * (p96 / p48).log10()).abs() < 0.05);
+
+        // Plucked 82.41 Hz guitar E2 note must be classified MusicalStringFundamental and never notched
+        let fs = 48_000.0;
+        let guitar_e2 = synthesize_decayed_guitar_phrase(fs, 82.406_9, 1.1);
+        assert_eq!(
+            sc_core::dsp::classify_low_freq_line_from_pcm(&guitar_e2, 82.406_9, fs),
+            sc_core::dsp::LowFreqLineVerdict::MusicalStringFundamental
+        );
+        let mut cleaner = BaseCleanHealMask::from_auto_grid(&guitar_e2, 82.406_9, fs);
+        let cleaned = cleaner.process_clean(&guitar_e2);
+        let e_before = band_energy_db(&guitar_e2, 75.0, 90.0, fs);
+        let e_after = band_energy_db(&cleaned, 75.0, 90.0, fs);
+        assert!(
+            (e_after - e_before).abs() < 1.5,
+            "82.41 Hz guitar E2 fundamental was over-attenuated: before={e_before:.2} after={e_after:.2}"
         );
     }
 }
