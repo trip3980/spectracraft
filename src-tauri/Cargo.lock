@@ -3643,6 +3643,7 @@ dependencies = [
  "sc-reperform",
  "serde",
  "serde_json",
+ "vc-codec",
 ]
 
 [[package]]
@@ -4432,6 +4433,10 @@ dependencies = [
  "serde_core",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "vc-codec"
+version = "0.1.0"
 
 [[package]]
 name = "version-compare"

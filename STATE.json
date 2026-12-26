@@ -227,7 +227,7 @@
         "spectracraft-mono/src/harmonic.rs"
       ],
       "verified_sha256_map": {
-        "spectracraft-mono/src/reperform.rs": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+        "spectracraft-mono/src/reperform.rs": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
         "spectracraft-mono/src/cue_passes.rs": "617ea1136b84c7751f042a39275fb5dd63145b55007cf5539519d10178c028db",
         "spectracraft-mono/src/harmonic.rs": "584cdc944b3f7557af1d608ca8401d16b8374d119d151411cee1828e5be75a48"
       },

@@ -1,0 +1,59 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "23628e6c4edfd4a2",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 10,
+      "verified_anchors": [
+        "analyze_unpitched_percussion",
+        "analyze_unpitched_percussion_cancellable",
+        "analyze_guitar",
+        "analyze_guitar_for_source_cancellable"
+      ],
+      "audit_note": "Audited lines 4001 to 4400 covering unpitched percussion analyzers, cancellable dispatchers, and guitar source analysis entry points; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 11,
+      "verified_anchors": [
+        "nsdf_at",
+        "h5_or_h7_present",
+        "sub_odd_share",
+        "frame_evidence"
+      ],
+      "audit_note": "Audited lines 4401 to 4800 covering NSDF autocorrelation probing, upper odd harmonic checks, subharmonic odd energy shares, and frame evidence construction; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 12,
+      "verified_anchors": [
+        "acoustic_decay_micro_dropout",
+        "plateau_jump",
+        "probe_harmonics",
+        "local_harm_amp_prom"
+      ],
+      "audit_note": "Audited lines 4801 to 5200 covering acoustic decay micro-dropout bridging, pitch plateau jumps, harmonic probing, and local harmonic amplitude prominence; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 13,
+      "verified_anchors": [
+        "h1_unshared",
+        "added_secondary",
+        "PitchedAnalyzerConfig",
+        "analyze_pitched_with_config",
+        "edge_levels_10ms"
+      ],
+      "audit_note": "Audited lines 5201 to 5600 covering unshared fundamental checks, secondary voice additions, PitchedAnalyzerConfig setup, and 10ms edge level measurement; clean.",
+      "findings": []
+    }
+  ]
+}

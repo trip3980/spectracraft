@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "updated_at": "2026-12-26T02:46:51.653Z",
-  "last_ticket_seq": 223,
+  "updated_at": "2026-12-26T03:27:23.667Z",
+  "last_ticket_seq": 232,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -4849,8 +4849,8 @@
     },
     "apps/spectracraft-gpui/src/workstation_panels.rs": {
       "role": "production_module",
-      "lines": 3778,
-      "sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
+      "lines": 3786,
+      "sha256": "0ef96d90d1c290281c3069c7c7cc92da1921f33ee9ad2bebacb50fb67147dbeb",
       "blocks": [
         {
           "block_index": 0,
@@ -4858,10 +4858,12 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
+            "ActiveWorkstationModal",
+            "ExportContainerChoice",
             "WorkstationHubState",
             "map_prior_to_rosetta_view"
           ],
-          "note": "Audited lines 1..400 covering ActiveWorkstationModal, ExportContainerChoice, TriangulationLayerFocus, WorkstationHubState initialization, filtered_mics, and map_prior_to_rosetta_view; zero defects."
+          "note": "Audited lines 1 to 400 covering GPUI modal/container enums, WorkstationHubState initialization, mic catalog filter, and exhaustive map_prior_to_rosetta_view mapping; clean."
         },
         {
           "block_index": 1,
@@ -4869,10 +4871,13 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
+            "rms_dbfs_f32",
             "execute_batch_stem_pass",
-            "build_dual_codec_or_tier_bytes"
+            "build_live_canvas_layers",
+            "build_dual_codec_or_tier_bytes",
+            "mark_workstation_dirty"
           ],
-          "note": "Audited lines 401..800 covering rms_dbfs_f32, execute_batch_stem_pass, build_live_canvas_layers, build_dual_codec_or_tier_bytes with CRC-32 self-probe, dirty-close modal guards, and step_active_mic_roll; clean."
+          "note": "Audited lines 401 to 800 covering RosettaPriorView completion, Laws 31-34 batch stem pass, SteffenSpline f32 conversion, u32 preroll_ticks cast, dual-codec CRC-32 self-probe, and dirty-close modal guards; clean."
         },
         {
           "block_index": 2,
@@ -4881,9 +4886,12 @@
           "patrolled": true,
           "anchors": [
             "toggle_loudness_matched_bypass",
+            "apply_and_save_preferences",
+            "flatten_active_vector_layers",
+            "run_bedroom_conditioning_analysis",
             "run_four_layer_triangulation_audit"
           ],
-          "note": "Audited lines 801..1200 covering toggle_loudness_matched_bypass, apply_and_save_preferences, trigger_update_check, flatten_active_vector_layers, run_bedroom_conditioning_analysis, and run_four_layer_triangulation_audit; clean."
+          "note": "Audited lines 801 to 1200 covering loudness-matched A/B bypass, atomic settings save/reset, offline/online update checks, reversible flatten/unflatten, bedroom conditioning tuple return, and four-layer triangulation; clean."
         },
         {
           "block_index": 3,
@@ -4892,9 +4900,12 @@
           "patrolled": true,
           "anchors": [
             "enqueue_current_take_and_run_batch",
-            "audition_mounted_zone_cold_microburst"
+            "import_sampler_bytes",
+            "mount_folder_zero_copy",
+            "run_zero_handle_dslibrary_selftest",
+            "build_active_universal_wav"
           ],
-          "note": "Audited lines 1201..1600 covering enqueue_current_take_and_run_batch, import_sampler_bytes DRM refusal, zero-copy folder and dslibrary mounts, audition_mounted_zone_cold_microburst, and build_active_universal_wav; clean."
+          "note": "Audited lines 1201 to 1600 covering off-thread batch queue, clean-room sampler import with .dsproduct DRM refusal, zero-copy folder and .dslibrary mounting, Law 46 1024-frame microburst, and UniversalWav builder; clean."
         },
         {
           "block_index": 4,
@@ -4903,9 +4914,13 @@
           "patrolled": true,
           "anchors": [
             "run_equal_depth_studio_rerecord",
-            "export_dual_codec_to_path"
+            "select_locked_equal_depth_ab_take",
+            "set_equal_depth_velocity_blend",
+            "export_dual_codec_to_path",
+            "small_btn",
+            "modal_shell"
           ],
-          "note": "Audited lines 1601..2000 covering commit_blended_equal_depth_preview, run_equal_depth_studio_rerecord, select_locked_equal_depth_ab_take, export_dual_codec_to_path, add_timeline_marker_at_focus, small_btn, and modal_shell; clean."
+          "note": "Audited lines 1601 to 2000 covering equal-depth 24-bit studio re-record, locked two-take A/B export, dual-codec export using resolved_book_prior().id, timeline markers, and GPUI button/modal helpers; clean."
         },
         {
           "block_index": 5,
@@ -4913,10 +4928,13 @@
           "end_line": 2400,
           "patrolled": true,
           "anchors": [
+            "render_zero_copy_toolbar_pill",
             "render_left_zero_handle_library_card",
-            "render_equal_depth_studio_inspector_card"
+            "render_center_two_take_ab_strip",
+            "render_equal_depth_studio_inspector_card",
+            "render_phase4_inspector_cards"
           ],
-          "note": "Audited lines 2001..2400 covering render_zero_copy_toolbar_pill, render_left_zero_handle_library_card, render_center_two_take_ab_strip, render_equal_depth_studio_inspector_card, and render_phase4_inspector_cards header; clean."
+          "note": "Audited lines 2001 to 2400 covering zero-copy toolbar pill, left-pane library browser, center locked two-take A/B strip, and Laws 45-49 equal-depth studio inspector card; clean."
         },
         {
           "block_index": 6,
@@ -4924,10 +4942,12 @@
           "end_line": 2800,
           "patrolled": true,
           "anchors": [
+            "TriangulationLayerFocus",
+            "GuardrailStatus",
             "render_active_workstation_modal",
             "render_preferences_modal"
           ],
-          "note": "Audited lines 2401..2800 covering triangulation summary card, flatten and bedroom card, timeline markers card, render_active_workstation_modal dispatch, and render_preferences_modal audio/tier controls; clean."
+          "note": "Audited lines 2401 to 2800 covering four-layer triangulation inspector card, WKB flatten/bedroom controls, timeline marker card, active modal router, and preferences modal top sections; clean."
         },
         {
           "block_index": 7,
@@ -4935,10 +4955,12 @@
           "end_line": 3200,
           "patrolled": true,
           "anchors": [
+            "rosetta_rsb1_path",
             "render_update_modal",
-            "render_batch_queue_modal"
+            "render_batch_queue_modal",
+            "render_sampler_import_modal"
           ],
-          "note": "Audited lines 2801..3200 covering preferences theme/scale/update toggles, render_update_modal pin rows, render_batch_queue_modal Laws 31..34 rows, and render_sampler_import_modal summary box; clean."
+          "note": "Audited lines 2801 to 3200 covering preferences theme/scale controls, UTF-8 safe pin truncation in render_update_modal, Laws 31-34 batch queue modal, and clean-room sampler import modal header; clean."
         },
         {
           "block_index": 8,
@@ -4947,20 +4969,23 @@
           "patrolled": true,
           "anchors": [
             "render_dual_codec_export_modal",
-            "render_mic_picker_modal"
+            "render_mic_picker_modal",
+            "render_shortcut_overlay_modal",
+            "render_dirty_close_modal"
           ],
-          "note": "Audited lines 3201..3600 covering sampler modal actions, render_dual_codec_export_modal containers/tiers, render_mic_picker_modal safe pagination over 972 mics, render_shortcut_overlay_modal, and dirty-close modal header; clean."
+          "note": "Audited lines 3201 to 3600 covering sampler modal actions, 5-container dual-codec export modal, searchable 972-mic picker, RFC-0029 shortcut overlay, and dirty-close modal header; clean."
         },
         {
           "block_index": 9,
           "start_line": 3601,
-          "end_line": 3778,
+          "end_line": 3786,
           "patrolled": true,
           "anchors": [
+            "dirty-close-confirm-modal",
             "dual_codec_all_containers_and_drm_free_tiers_roundtrip",
             "phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard"
           ],
-          "note": "Audited lines 3601..3779 covering dirty-close modal buttons and unit/GPUI tests dual_codec_all_containers_and_drm_free_tiers_roundtrip plus phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard; clean."
+          "note": "Audited lines 3601 to 3787 covering dirty-close confirmation body and Phase-4 GPUI unit and test-app verification suites; clean."
         }
       ]
     },
@@ -9943,8 +9968,8 @@
     },
     "spectracraft-mono/src/reperform.rs": {
       "role": "production_module",
-      "lines": 10356,
-      "sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "lines": 10365,
+      "sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
       "blocks": [
         {
           "block_index": 0,
@@ -9953,11 +9978,11 @@
           "patrolled": true,
           "anchors": [
             "valid_stage1_rate",
-            "Performance",
+            "flush_subnormal_f32",
             "source_analysis_capability",
             "describe_source_capability"
           ],
-          "note": "Audited Performance trait bridges, subnormal flusher, authoritative Stage 1 capability routing, and capability descriptor construction in lines 1 to 400; zero defects found."
+          "note": "Audited lines 1 to 400 covering Performance trait bridges, solo-voice region edit delegation, source_analysis_capability routing, and describe_source_capability metadata; clean."
         },
         {
           "block_index": 1,
@@ -9970,7 +9995,7 @@
             "collect_note_repicks",
             "apply_note_patches"
           ],
-          "note": "Audited descriptor limitation assembly, string mode parameter overrides, dry note bounds validation, re-pick collection, and bounded note patch application in lines 401 to 800; clean."
+          "note": "Audited lines 401 to 800 covering capability descriptors, string mode setup, strict dry note validation, repick collection, and bounded note patch application; clean."
         },
         {
           "block_index": 2,
@@ -9978,10 +10003,12 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
+            "pitch_offset_cents",
+            "tail_heal_extension_s",
             "overlapping_chord_notes",
             "evaluate_pitch_interpretation"
           ],
-          "note": "Audited vector Bezier pitch/timbre/tail-heal patching with finite and duration caps, voice-track patch propagation, chord overlap queries, and pitch interpretation setup in lines 801 to 1200; clean."
+          "note": "Audited lines 801 to 1200 covering pitch offset calculation, tail heal extensions, overlapping chord note detection, and pitch interpretation evaluation; clean."
         },
         {
           "block_index": 3,
@@ -9991,9 +10018,10 @@
           "anchors": [
             "MAJOR_DEGREES",
             "track_tuning_cents",
-            "apply_bounded_consistency"
+            "apply_bounded_consistency",
+            "NoteConsistencyTargetMode"
           ],
-          "note": "Audited pitch-class histogram root estimation, A1 contextual pitch placement scoring, and Note Consistency Auto mode inside evaluate_pitch_interpretation in lines 1201 to 1600; clean."
+          "note": "Audited lines 1201 to 1600 covering scale degree tables, tuning cent tracking, bounded consistency application, and target mode selection; clean."
         },
         {
           "block_index": 4,
@@ -10001,11 +10029,12 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
+            "ManualScale",
             "compute_contextual_pitch_shifts_cents",
-            "apply_contextual_pitch_shifts_in_place",
-            "summarize_notes_with_context"
+            "summarize_notes_with_context",
+            "uncertain_overlap_count"
           ],
-          "note": "Audited Chromatic and ManualScale consistency modes, multiplicative contextual shift helpers, and non-destructive note summary overlay with Bezier and bloom curves in lines 1601 to 2000; clean."
+          "note": "Audited lines 1601 to 2000 covering manual scale overrides, contextual pitch shift computation, note summarization, and uncertain overlap counting; clean."
         },
         {
           "block_index": 5,
@@ -10014,11 +10043,12 @@
           "patrolled": true,
           "anchors": [
             "transition_evidence",
+            "evidence_sha256",
             "validate_source_free_packet",
             "synthesize_dry_f64_cancellable",
             "synthesize_dry_with_body_resonance"
           ],
-          "note": "Audited source-free packet validation, evidence SHA-256 digest, persistent per-string dry synthesizer with cancellation checks, and body resonance wrapper in lines 2001 to 2400; clean."
+          "note": "Audited lines 2001 to 2400 covering transition evidence hashing, source-free packet validation, cancellable dry synthesis, and body resonance synthesis; clean."
         },
         {
           "block_index": 6,
@@ -10031,7 +10061,7 @@
             "retarget_vector_clock",
             "synthesize_non_voice_dry_cancellable"
           ],
-          "note": "Audited capability reuse classification, instruction-layered synthesis, continuous vector clock retargeting, and DDSP-style harmonic-plus-noise dry synthesis in lines 2401 to 2800; clean."
+          "note": "Audited lines 2401 to 2800 covering reusable analysis capabilities, instruction-guided dry synthesis, vector clock retargeting, and non-voice cancellable synthesis; clean."
         },
         {
           "block_index": 7,
@@ -10041,10 +10071,12 @@
           "anchors": [
             "apply_expressive_gestures",
             "analyze_guitar_wav",
+            "is_continuously_driven_kind",
             "calibrate_sustained_level_steps",
-            "calibrate_level_steps"
+            "calibrate_level_steps",
+            "calibrate_source_struck_level_steps"
           ],
-          "note": "Audited dry synthesis contour/RMS matching, pre-capture expressive gesture transform, guitar WAV reader, and sustained/guitar level-step calibration in lines 2801 to 3200; clean."
+          "note": "Audited lines 2801 to 3200 covering expressive gesture shaping, guitar WAV analysis dispatch, continuous vs struck source classification, and level step calibration; clean."
         },
         {
           "block_index": 8,
@@ -10052,12 +10084,13 @@
           "end_line": 3600,
           "patrolled": true,
           "anchors": [
+            "eff_unit_at",
             "analyze_for_source_cancellable",
             "analyze_low_register_bass",
             "analyze_bowed_low",
             "analyze_yin_pitched_band"
           ],
-          "note": "Audited struck-source bisection calibration, source-aware capability analyzer dispatcher, low-register bass and bowed-low wrappers, and YIN downsampler in lines 3201 to 3600; clean."
+          "note": "Audited lines 3201 to 3600 covering effective unit lookup, cancellable source routing, low-register bass analysis, bowed-low tracking, and YIN pitched band analysis; clean."
         },
         {
           "block_index": 9,
@@ -10066,10 +10099,11 @@
           "patrolled": true,
           "anchors": [
             "frame_half_ok",
+            "cmndf_threshold",
             "local_comb_share_ds",
             "onset_ref_hz"
           ],
-          "note": "Audited YIN CMNDF lag search, half-period spectral disambiguation, single-frame glitch suppression, short dropout bridging, and harmonic-comb onset backtracking in lines 3601 to 4000; clean."
+          "note": "Audited lines 3601 to 4000 covering frame half-period validation, CMNDF thresholds, downsampled local comb share scoring, and onset reference frequency gating; clean."
         },
         {
           "block_index": 10,
@@ -10077,11 +10111,12 @@
           "end_line": 4400,
           "patrolled": true,
           "anchors": [
+            "analyze_unpitched_percussion",
             "analyze_unpitched_percussion_cancellable",
-            "analyze_guitar_for_source_cancellable",
-            "prom_peaks"
+            "analyze_guitar",
+            "analyze_guitar_for_source_cancellable"
           ],
-          "note": "Audited pitched-band note segmentation, unpitched percussion transient extractor, and guitar FFT downsampling and spectral peak extraction in lines 4001 to 4400; clean."
+          "note": "Audited lines 4001 to 4400 covering unpitched percussion analyzers, cancellable dispatchers, and guitar source analysis entry points; clean."
         },
         {
           "block_index": 11,
@@ -10090,11 +10125,11 @@
           "patrolled": true,
           "anchors": [
             "nsdf_at",
+            "h5_or_h7_present",
             "sub_odd_share",
-            "silence_floor",
-            "max_rate_cents_per_s"
+            "frame_evidence"
           ],
-          "note": "Audited guitar NSDF correlation, harmonic-comb hypothesis scoring with subharmonic and octave guards, frame evidence classification, and island pruning in lines 4401 to 4800; clean."
+          "note": "Audited lines 4401 to 4800 covering NSDF autocorrelation probing, upper odd harmonic checks, subharmonic odd energy shares, and frame evidence construction; clean."
         },
         {
           "block_index": 12,
@@ -10102,12 +10137,12 @@
           "end_line": 5200,
           "patrolled": true,
           "anchors": [
-            "smooth_db",
+            "acoustic_decay_micro_dropout",
             "plateau_jump",
             "probe_harmonics",
             "local_harm_amp_prom"
           ],
-          "note": "Audited guitar micro-gap bridging, plateau-based note segmentation, same-pitch re-pick detection, overlapping-ring extension, and acoustic secondary-string setup in lines 4801 to 5200; clean."
+          "note": "Audited lines 4801 to 5200 covering acoustic decay micro-dropout bridging, pitch plateau jumps, harmonic probing, and local harmonic amplitude prominence; clean."
         },
         {
           "block_index": 13,
@@ -10115,12 +10150,13 @@
           "end_line": 5600,
           "patrolled": true,
           "anchors": [
+            "h1_unshared",
             "added_secondary",
             "PitchedAnalyzerConfig",
             "analyze_pitched_with_config",
             "edge_levels_10ms"
           ],
-          "note": "Audited acoustic dyad secondary-string segmentation, headroom scaling, and parameterized non-guitar pitched analyzer downsampling and FFT peak extraction in lines 5201 to 5600; clean."
+          "note": "Audited lines 5201 to 5600 covering unshared fundamental checks, secondary voice additions, PitchedAnalyzerConfig setup, and 10ms edge level measurement; clean."
         },
         {
           "block_index": 14,
@@ -10128,12 +10164,14 @@
           "end_line": 6000,
           "patrolled": true,
           "anchors": [
+            "yin_cmndf",
             "yin_d_at",
             "formant_dominated_fundamental",
-            "coprime6_pw",
-            "yin_proves_odd_period"
+            "has_major_third_peak",
+            "yin_proves_odd_period",
+            "prime_spec_support"
           ],
-          "note": "Audited parameterized pitched NSDF and YIN CMNDF scoring, stiff-string inharmonicity bounds, and polyphonic virtual-subharmonic ghost rejection in lines 5601 to 6000; clean."
+          "note": "Audited lines 5601 to 6000 including updated has_major_third_peak direct spectral peak guard near 2.5*f0 alongside yin_cmndf, formant fundamental checks, and odd-period proofs; clean."
         },
         {
           "block_index": 15,
@@ -10142,11 +10180,12 @@
           "patrolled": true,
           "anchors": [
             "cur_is_clean_fundamental",
+            "sub_octave_plausible",
             "max_poly_voices",
             "lower_non_subharm_chord_tone",
             "dyad_split_hold_lim"
           ],
-          "note": "Audited sub-octave plausibility guards, adaptive silence floor, and polyphonic dyad and triad voice continuity state machine in lines 6001 to 6400; zero defects found."
+          "note": "Audited lines 6001 to 6400 covering clean fundamental verification, sub-octave plausibility, polyphonic voice limits, chord tone separation, and dyad split holds; clean."
         },
         {
           "block_index": 16,
@@ -10156,10 +10195,10 @@
           "anchors": [
             "unstable_preattack_burst",
             "comb_share_at",
-            "onset_ref_hz",
-            "offset_ref_hz"
+            "max_boundary_frames",
+            "f_snap"
           ],
-          "note": "Audited pre-pruning micro-dropout bridging, unstable burst rejection, wide-window harmonic-comb edge recovery, and multi-frame octave blip suppression in lines 6401 to 6800; clean."
+          "note": "Audited lines 6401 to 6800 covering pre-attack burst rejection, comb share scoring, boundary frame caps, and frequency snapping logic; clean."
         },
         {
           "block_index": 17,
@@ -10170,9 +10209,10 @@
             "source_sustained_kind",
             "source_struck_kind",
             "local_harm_amp_prom",
-            "claimed_voices"
+            "claimed_voices",
+            "harmonically_related"
           ],
-          "note": "Audited pitched note segmentation, sustained and struck level calibration dispatch, overlapping-ring extension, and secondary polyphonic voice candidate filtering in lines 6801 to 7200; clean."
+          "note": "Audited lines 6801 to 7200 covering sustained and struck source branches, local harmonic prominence, claimed voice tracking, and harmonic relation filtering; clean."
         },
         {
           "block_index": 18,
@@ -10180,12 +10220,13 @@
           "end_line": 7600,
           "patrolled": true,
           "anchors": [
+            "strong_independent_tone",
             "boundary_evidence",
             "patch_boundaries",
             "restore_subharmonic_ranges",
             "analyze_guitar_legacy"
           ],
-          "note": "Audited secondary voice assembly and headroom scaling, boundary evidence checks, explicit boundary patching, subharmonic restoration, and legacy guitar FIR setup in lines 7201 to 7600; clean."
+          "note": "Audited lines 7201 to 7600 covering independent tone preservation, boundary evidence patching, subharmonic range restoration, and legacy guitar analysis entry; clean."
         },
         {
           "block_index": 19,
@@ -10194,9 +10235,11 @@
           "patrolled": true,
           "anchors": [
             "write_dry_samples",
-            "build_source_note_modes"
+            "build_source_note_modes",
+            "WoodwindFlute",
+            "BrassBright"
           ],
-          "note": "Audited analyze_guitar_legacy Butterworth filtering, NSDF pitch tracking, write_dry_samples headroom guard, and build_source_note_modes start; zero defects found."
+          "note": "Audited lines 7601 to 8000 covering dry sample rendering and source note mode builders across woodwind, brass, bowed, and plucked families; clean."
         },
         {
           "block_index": 20,
@@ -10209,7 +10252,7 @@
             "source_selection_changes_timbre_while_preserving_notes_timing_and_out_of_range_cues",
             "shape_prompt_end_to_end_synthesizes_from_cues_plus_capture_without_original_samples"
           ],
-          "note": "Audited build_source_note_modes completion, apply_source_body_contour across sixteen SourceRegenKind variants, and source_regen_tests setup; zero defects found."
+          "note": "Audited lines 8001 to 8400 covering body contour shaping, autocorrelation f0 estimation helper, and unit tests for source timbre selection and cue-only synthesis; clean."
         },
         {
           "block_index": 21,
@@ -10217,10 +10260,13 @@
           "end_line": 8800,
           "patrolled": true,
           "anchors": [
+            "harmonic_ceiling_hz",
+            "breath_texture_amount",
+            "measure_spectral_summary",
             "ddsp_voicing_character_path_and_bend_preserving_straightening",
             "controlled_single_string_pure_bend_vs_additive_repick_and_polyphony"
           ],
-          "note": "Audited voicing physics constraint tests, DDSP voicing straightening verification, and single-string bend versus repick polyphony tests; zero defects found."
+          "note": "Audited lines 8401 to 8800 covering unit tests for voicing physics constraints, DDSP character straightening, and single-string bend versus repick and polyphony; clean."
         },
         {
           "block_index": 22,
@@ -10231,9 +10277,11 @@
             "procedural_noise_is_centered_deterministic_and_finite",
             "f12_bowed_low_viola_and_cello_preserve_raw_pitch_without_octave_folding",
             "f13_percussion_hit_at_frame_zero_matches_shifted_hit",
-            "semitone_legato_pulloff_splits_without_breaking_continuous_slide"
+            "unified_cue_patching_and_note_summarization_roundtrip",
+            "semitone_legato_pulloff_splits_without_breaking_continuous_slide",
+            "all_138_sources_map_without_guitar_defaulting_and_separate_acoustic_passbands"
           ],
-          "note": "Audited procedural noise centering, bowed viola and cello pitch tests, frame-zero percussion alignment, legato pulloff splitting, and capability map tests; zero defects found."
+          "note": "Audited lines 8801 to 9200 covering deterministic noise, bowed-low raw pitch preservation, frame-zero percussion, cue patching roundtrip, semitone legato pull-off, and all 138 source passband tests; clean."
         },
         {
           "block_index": 23,
@@ -10245,7 +10293,7 @@
             "section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases",
             "priority3_sustained_bowed_high_subharmonic_and_envelope_regression"
           ],
-          "note": "Audited non-guitar extreme-register tracking tests, nine section-3 wide-window boundary edge cases, and bowed-high regression setup; zero defects found."
+          "note": "Audited lines 9201 to 9600 covering extreme register tracking, wide-window boundary recovery, and sustained bowed-high subharmonic and envelope regressions; clean."
         },
         {
           "block_index": 24,
@@ -10254,22 +10302,23 @@
           "patrolled": true,
           "anchors": [
             "priority5_automatic_pitch_placement_invariants_uncertainty_bends_and_manual_authority",
-            "evaluate_reference_vs_dry_contour",
-            "compute_contextual_pitch_shifts_cents"
+            "v_chrom_442",
+            "outside_manual_scale_limit"
           ],
-          "note": "Audited bowed vibrato hairpin contour verification, quiet cello pre-onset guard test, and automatic pitch placement invariance tests; zero defects found."
+          "note": "Audited lines 9601 to 10000 covering automatic pitch placement invariants, uncertainty handling, bend preservation, and manual scale authority tests; clean."
         },
         {
           "block_index": 25,
           "start_line": 10001,
-          "end_line": 10356,
+          "end_line": 10365,
           "patrolled": true,
           "anchors": [
+            "dominant_fft_hz",
             "retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz",
             "vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato",
             "stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_free_tails"
           ],
-          "note": "Audited rendered PCM pitch override checks, vector clock 16 kHz to 96 kHz rasterization, Bezier macro-spine patching, and 8k-384k micro-buffer cancellation tests; zero defects found."
+          "note": "Audited lines 10001 to 10366 covering FFT peak verification, vector clock retargeting at 96kHz, Bezier spine patching with vibrato preservation, and Stage 1 8kHz-384kHz micro-buffer and subnormal-free tail tests; clean."
         }
       ]
     },

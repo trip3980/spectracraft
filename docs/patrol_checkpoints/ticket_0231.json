@@ -1,0 +1,60 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "afe4bd46cd155db7",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 18,
+      "verified_anchors": [
+        "strong_independent_tone",
+        "boundary_evidence",
+        "patch_boundaries",
+        "restore_subharmonic_ranges",
+        "analyze_guitar_legacy"
+      ],
+      "audit_note": "Audited lines 7201 to 7600 covering independent tone preservation, boundary evidence patching, subharmonic range restoration, and legacy guitar analysis entry; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 19,
+      "verified_anchors": [
+        "write_dry_samples",
+        "build_source_note_modes",
+        "WoodwindFlute",
+        "BrassBright"
+      ],
+      "audit_note": "Audited lines 7601 to 8000 covering dry sample rendering and source note mode builders across woodwind, brass, bowed, and plucked families; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 20,
+      "verified_anchors": [
+        "apply_source_body_contour",
+        "estimate_f0_autocorr",
+        "source_selection_changes_timbre_while_preserving_notes_timing_and_out_of_range_cues",
+        "shape_prompt_end_to_end_synthesizes_from_cues_plus_capture_without_original_samples"
+      ],
+      "audit_note": "Audited lines 8001 to 8400 covering body contour shaping, autocorrelation f0 estimation helper, and unit tests for source timbre selection and cue-only synthesis; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 21,
+      "verified_anchors": [
+        "harmonic_ceiling_hz",
+        "breath_texture_amount",
+        "measure_spectral_summary",
+        "ddsp_voicing_character_path_and_bend_preserving_straightening",
+        "controlled_single_string_pure_bend_vs_additive_repick_and_polyphony"
+      ],
+      "audit_note": "Audited lines 8401 to 8800 covering unit tests for voicing physics constraints, DDSP character straightening, and single-string bend versus repick and polyphony; clean.",
+      "findings": []
+    }
+  ]
+}

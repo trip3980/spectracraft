@@ -5838,8 +5838,17 @@ fn analyze_pitched_with_config(
                     let target_p = 2.5 * f0;
                     let tol_p = (df * 2.0).max(target_p * 0.025);
                     let has_major_third_peak = target_p < max_eval_hz
-                        && prom_peaks.iter().any(|&(p_hz, amp, _)| {
+                        && (prom_peaks.iter().any(|&(p_hz, amp, _)| {
                             (p_hz - target_p).abs() <= tol_p && amp >= max_spec * 0.015
+                        }) || {
+                            let lo_b = (((target_p - tol_p) / df).floor() as usize).max(2);
+                            let hi_b = (((target_p + tol_p) / df).ceil() as usize)
+                                .min(max_bin.saturating_sub(1));
+                            (lo_b..=hi_b).any(|k| {
+                                spec[k] > spec[k - 1]
+                                    && spec[k] >= spec[k + 1]
+                                    && spec[k] >= max_spec * 0.12
+                            })
                         });
                     let late_chord_fifth_only = f0 > 110.0
                         && coprime6_pw < matched_pw * 0.030

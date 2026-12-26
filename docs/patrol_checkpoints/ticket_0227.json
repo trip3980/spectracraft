@@ -1,0 +1,59 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "f77e1865835183d6",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 2,
+      "verified_anchors": [
+        "pitch_offset_cents",
+        "tail_heal_extension_s",
+        "overlapping_chord_notes",
+        "evaluate_pitch_interpretation"
+      ],
+      "audit_note": "Audited lines 801 to 1200 covering pitch offset calculation, tail heal extensions, overlapping chord note detection, and pitch interpretation evaluation; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 3,
+      "verified_anchors": [
+        "MAJOR_DEGREES",
+        "track_tuning_cents",
+        "apply_bounded_consistency",
+        "NoteConsistencyTargetMode"
+      ],
+      "audit_note": "Audited lines 1201 to 1600 covering scale degree tables, tuning cent tracking, bounded consistency application, and target mode selection; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 4,
+      "verified_anchors": [
+        "ManualScale",
+        "compute_contextual_pitch_shifts_cents",
+        "summarize_notes_with_context",
+        "uncertain_overlap_count"
+      ],
+      "audit_note": "Audited lines 1601 to 2000 covering manual scale overrides, contextual pitch shift computation, note summarization, and uncertain overlap counting; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 5,
+      "verified_anchors": [
+        "transition_evidence",
+        "evidence_sha256",
+        "validate_source_free_packet",
+        "synthesize_dry_f64_cancellable",
+        "synthesize_dry_with_body_resonance"
+      ],
+      "audit_note": "Audited lines 2001 to 2400 covering transition evidence hashing, source-free packet validation, cancellable dry synthesis, and body resonance synthesis; clean.",
+      "findings": []
+    }
+  ]
+}

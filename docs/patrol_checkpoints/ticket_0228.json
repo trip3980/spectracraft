@@ -1,0 +1,61 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "cacd825830171e00",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 6,
+      "verified_anchors": [
+        "reusable_analysis_capability",
+        "synthesize_dry_with_instructions",
+        "retarget_vector_clock",
+        "synthesize_non_voice_dry_cancellable"
+      ],
+      "audit_note": "Audited lines 2401 to 2800 covering reusable analysis capabilities, instruction-guided dry synthesis, vector clock retargeting, and non-voice cancellable synthesis; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 7,
+      "verified_anchors": [
+        "apply_expressive_gestures",
+        "analyze_guitar_wav",
+        "is_continuously_driven_kind",
+        "calibrate_sustained_level_steps",
+        "calibrate_level_steps",
+        "calibrate_source_struck_level_steps"
+      ],
+      "audit_note": "Audited lines 2801 to 3200 covering expressive gesture shaping, guitar WAV analysis dispatch, continuous vs struck source classification, and level step calibration; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 8,
+      "verified_anchors": [
+        "eff_unit_at",
+        "analyze_for_source_cancellable",
+        "analyze_low_register_bass",
+        "analyze_bowed_low",
+        "analyze_yin_pitched_band"
+      ],
+      "audit_note": "Audited lines 3201 to 3600 covering effective unit lookup, cancellable source routing, low-register bass analysis, bowed-low tracking, and YIN pitched band analysis; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 9,
+      "verified_anchors": [
+        "frame_half_ok",
+        "cmndf_threshold",
+        "local_comb_share_ds",
+        "onset_ref_hz"
+      ],
+      "audit_note": "Audited lines 3601 to 4000 covering frame half-period validation, CMNDF thresholds, downsampled local comb share scoring, and onset reference frequency gating; clean.",
+      "findings": []
+    }
+  ]
+}

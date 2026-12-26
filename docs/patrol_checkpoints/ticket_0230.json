@@ -1,0 +1,62 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "72a4918027ffac67",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 14,
+      "verified_anchors": [
+        "yin_cmndf",
+        "yin_d_at",
+        "formant_dominated_fundamental",
+        "has_major_third_peak",
+        "yin_proves_odd_period",
+        "prime_spec_support"
+      ],
+      "audit_note": "Audited lines 5601 to 6000 including updated has_major_third_peak direct spectral peak guard near 2.5*f0 alongside yin_cmndf, formant fundamental checks, and odd-period proofs; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 15,
+      "verified_anchors": [
+        "cur_is_clean_fundamental",
+        "sub_octave_plausible",
+        "max_poly_voices",
+        "lower_non_subharm_chord_tone",
+        "dyad_split_hold_lim"
+      ],
+      "audit_note": "Audited lines 6001 to 6400 covering clean fundamental verification, sub-octave plausibility, polyphonic voice limits, chord tone separation, and dyad split holds; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 16,
+      "verified_anchors": [
+        "unstable_preattack_burst",
+        "comb_share_at",
+        "max_boundary_frames",
+        "f_snap"
+      ],
+      "audit_note": "Audited lines 6401 to 6800 covering pre-attack burst rejection, comb share scoring, boundary frame caps, and frequency snapping logic; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 17,
+      "verified_anchors": [
+        "source_sustained_kind",
+        "source_struck_kind",
+        "local_harm_amp_prom",
+        "claimed_voices",
+        "harmonically_related"
+      ],
+      "audit_note": "Audited lines 6801 to 7200 covering sustained and struck source branches, local harmonic prominence, claimed voice tracking, and harmonic relation filtering; clean.",
+      "findings": []
+    }
+  ]
+}

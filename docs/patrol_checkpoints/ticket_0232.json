@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "83c94c9ec3bdd00a",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 22,
+      "verified_anchors": [
+        "procedural_noise_is_centered_deterministic_and_finite",
+        "f12_bowed_low_viola_and_cello_preserve_raw_pitch_without_octave_folding",
+        "f13_percussion_hit_at_frame_zero_matches_shifted_hit",
+        "unified_cue_patching_and_note_summarization_roundtrip",
+        "semitone_legato_pulloff_splits_without_breaking_continuous_slide",
+        "all_138_sources_map_without_guitar_defaulting_and_separate_acoustic_passbands"
+      ],
+      "audit_note": "Audited lines 8801 to 9200 covering deterministic noise, bowed-low raw pitch preservation, frame-zero percussion, cue patching roundtrip, semitone legato pull-off, and all 138 source passband tests; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 23,
+      "verified_anchors": [
+        "non_guitar_extreme_registers_tuba_piccolo_and_vibraphone_track_without_clipping",
+        "section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases",
+        "priority3_sustained_bowed_high_subharmonic_and_envelope_regression"
+      ],
+      "audit_note": "Audited lines 9201 to 9600 covering extreme register tracking, wide-window boundary recovery, and sustained bowed-high subharmonic and envelope regressions; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 24,
+      "verified_anchors": [
+        "priority5_automatic_pitch_placement_invariants_uncertainty_bends_and_manual_authority",
+        "v_chrom_442",
+        "outside_manual_scale_limit"
+      ],
+      "audit_note": "Audited lines 9601 to 10000 covering automatic pitch placement invariants, uncertainty handling, bend preservation, and manual scale authority tests; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "block_index": 25,
+      "verified_anchors": [
+        "dominant_fft_hz",
+        "retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz",
+        "vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato",
+        "stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_free_tails"
+      ],
+      "audit_note": "Audited lines 10001 to 10366 covering FFT peak verification, vector clock retargeting at 96kHz, Bezier spine patching with vibrato preservation, and Stage 1 8kHz-384kHz micro-buffer and subnormal-free tail tests; clean.",
+      "findings": []
+    }
+  ]
+}

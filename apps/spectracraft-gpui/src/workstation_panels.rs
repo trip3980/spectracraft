@@ -364,49 +364,55 @@ fn map_prior_to_rosetta_view(
 ) -> RosettaPriorView<'static> {
     let family = match book.family {
         InstrumentFamily::GrandAndUprightPianos => RosettaFamily::GrandAndUprightPianos,
+        InstrumentFamily::ElectromechanicalAndPipeKeys => {
+            RosettaFamily::ElectromechanicalAndPipeKeys
+        }
+        InstrumentFamily::BowedStrings => RosettaFamily::BowedStrings,
         InstrumentFamily::AcousticAndWorldPluckedStrings => {
             RosettaFamily::AcousticAndWorldPluckedStrings
         }
         InstrumentFamily::ElectricGuitarsAndBasses => RosettaFamily::ElectricGuitarsAndBasses,
-        InstrumentFamily::BowedStrings => RosettaFamily::BowedStrings,
         InstrumentFamily::WoodwindsAndFreeReeds => RosettaFamily::WoodwindsAndFreeReeds,
         InstrumentFamily::BrassInstruments => RosettaFamily::BrassInstruments,
         InstrumentFamily::TunedAndAcousticPercussion => RosettaFamily::TunedAndAcousticPercussion,
-        InstrumentFamily::OrgansaccordionsAndKeyboards => {
-            RosettaFamily::OrgansAccordionsAndKeyboards
-        }
         InstrumentFamily::HumanVocalArchetypes => RosettaFamily::HumanVocalArchetypes,
     };
     let dispersion = match book.dispersion {
-        PhysicalDispersionLaw::Harmonic => PhysicalDispersionKind::Harmonic,
+        PhysicalDispersionLaw::ScaleMappedPiano(preset) => {
+            let b = spectracraft_mono::book_priors::PianoScaleParameters::for_model(preset)
+                .predicted_inharmonicity_b(60);
+            PhysicalDispersionKind::StiffStringFletcher(b)
+        }
         PhysicalDispersionLaw::StiffStringFletcher(b) => {
             PhysicalDispersionKind::StiffStringFletcher(b)
         }
-        PhysicalDispersionLaw::ScaleMappedPiano(b) => {
-            PhysicalDispersionKind::StiffStringFletcher(b)
+        PhysicalDispersionLaw::CantileverTineOrReed => PhysicalDispersionKind::CantileverTineOrReed,
+        PhysicalDispersionLaw::UndercutArchBar => PhysicalDispersionKind::UndercutArchBar,
+        PhysicalDispersionLaw::FreeTubeVirtualPitch => PhysicalDispersionKind::FreeTubeVirtualPitch,
+        PhysicalDispersionLaw::AirLoadedKettleMembrane => {
+            PhysicalDispersionKind::AirLoadedKettleMembrane
         }
+        PhysicalDispersionLaw::SyahiHarmonicMembrane => {
+            PhysicalDispersionKind::SyahiHarmonicMembrane
+        }
+        PhysicalDispersionLaw::HammeredShellFacet => PhysicalDispersionKind::HammeredShellFacet,
+        PhysicalDispersionLaw::CarillonBellShell => PhysicalDispersionKind::CarillonBellShell,
         PhysicalDispersionLaw::CylindricalClosedOdd => PhysicalDispersionKind::CylindricalClosedOdd,
-        PhysicalDispersionLaw::ConicalOrOpenBore => PhysicalDispersionKind::Harmonic,
-        PhysicalDispersionLaw::EulerBernoulliFreeBar => {
-            PhysicalDispersionKind::InharmonicModalTable
+        PhysicalDispersionLaw::ConicalOrOpenHarmonic => {
+            PhysicalDispersionKind::ConicalOrOpenHarmonic
         }
-        PhysicalDispersionLaw::ClampedCantileverTineReeds => {
-            PhysicalDispersionKind::InharmonicModalTable
+        PhysicalDispersionLaw::GlottalSourceFilterLf(rd, _) => {
+            PhysicalDispersionKind::GlottalSourceFilterLf(rd)
         }
-        PhysicalDispersionLaw::CircularKettleMembrane => {
-            PhysicalDispersionKind::InharmonicModalTable
-        }
-        PhysicalDispersionLaw::ChurchCarillonBell => PhysicalDispersionKind::InharmonicModalTable,
     };
-    const DEFAULT_RATIOS: [f64; 8] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
     RosettaPriorView {
         id: book.id,
         family,
         dispersion,
         f0_range_hz: book.f0_range_hz,
-        overtone_ratios: &DEFAULT_RATIOS,
+        overtone_ratios: book.overtone_ratios,
         characteristic_cutoff_or_peak_hz: book.characteristic_cutoff_or_peak_hz,
-        loaded_q_or_brassiness: book.soundboard_coupling_kappa.max(0.8),
+        loaded_q_or_brassiness: book.loaded_q_or_brassiness.max(0.8),
         decay_fast_slow_db_per_s: book.decay_fast_slow_db_per_s,
     }
 }
@@ -486,14 +492,14 @@ pub fn execute_batch_stem_pass(
     let f0_nom = ((view.f0_range_hz.0 * view.f0_range_hz.1).sqrt()).clamp(55.0, 880.0);
     let verdict = audit_outgest_with_rosetta_receipt(&rendered, sr, &doc.receipt, &view, f0_nom);
     let (passed, badge) = match &verdict {
-        RosettaMirrorVerdict::PassedPerceptualMirror {
-            integrated_rms_dbfs,
+        RosettaMirrorVerdict::PassedCleanPerceptualParity {
+            rms_err_db,
             max_valley_excess_db,
             ..
         } => (
             true,
             format!(
-                "PASS · MirrorReceiptV2 ({integrated_rms_dbfs:+.1} dBFS, valley {max_valley_excess_db:+.1} dB)"
+                "PASS · MirrorReceiptV2 (RMS err {rms_err_db:+.1} dB, valley {max_valley_excess_db:+.1} dB)"
             ),
         ),
         other => (false, format!("GATE WARN · {other:?}")),
@@ -541,8 +547,11 @@ pub fn build_live_canvas_layers(app: &SpectraCraftGpuiApp) -> (Vec<VectorCanvasL
         base_hz = hz0;
     }
     let c0 = hz_to_cents(base_hz);
-    let spine =
-        SteffenSpline::from_points(&[(0, c0), (dur_ticks / 2, c0 + 4.0), (dur_ticks, c0 - 2.0)]);
+    let spine = SteffenSpline::from_points(&[
+        (0, c0 as f32),
+        (dur_ticks / 2, (c0 + 4.0) as f32),
+        (dur_ticks, (c0 - 2.0) as f32),
+    ]);
     let pan = SteffenSpline::constant(dur_ticks, 0.0);
     let make_layer = |layer_id: u32, amp_scale: f32, eq_db: f64| VectorCanvasLayer {
         layer_id,
@@ -633,7 +642,7 @@ pub fn build_dual_codec_or_tier_bytes(
 
     let scene = VectorCodecSceneV1 {
         duration_ticks: dur_ticks.max(1),
-        preroll_ticks: (MASTER_TICKS_PER_SEC / 20).max(1),
+        preroll_ticks: ((MASTER_TICKS_PER_SEC / 20).max(1)) as u32,
         master_glue_gain_lin: SteffenSpline::constant(dur_ticks.max(1), 1.0),
         layers: layers.to_vec(),
     };
@@ -1048,35 +1057,34 @@ impl SpectraCraftGpuiApp {
             "Conditioning noisy/reverberant bedroom cues off-thread (0.0% raw PCM passthrough)..."
                 .to_owned();
         cx.spawn(async move |weak_view, cx| {
-            let outcome = cx
+            let outcome: (BedroomProfile, usize) = cx
                 .background_executor()
                 .spawn(async move {
                     let (_clean_buf, quick_prof) =
                         condition_bedroom_for_analysis(&src.samples, src.sample_rate);
                     match analyze_from_bedroom_recording(&src.samples, src.sample_rate) {
-                        Ok(translated) => Ok((
+                        Ok(translated) => (
                             translated.bedroom_profile,
                             translated.performance.notes().len(),
-                        )),
-                        Err(_) => Ok((quick_prof, 0)),
+                        ),
+                        Err(_) => (quick_prof, 0),
                     }
                 })
                 .await;
             let _ = weak_view.update(cx, |this, cx| {
-                if let Ok((profile, note_count)) = outcome {
-                    this.status_line = format!(
-                        "Bedroom Conditioning complete: SNR {:+.1} dB (gain {:+.1} dB), hum {}, {} clean cues extracted.",
-                        profile.estimated_snr_db,
-                        profile.conditioned_snr_gain_db,
-                        profile
-                            .mains_hum_hz
-                            .map_or_else(|| "none".to_owned(), |h| format!("{h:.0} Hz")),
-                        note_count
-                    );
-                    this.hub.last_bedroom_profile = Some(profile);
-                    this.hub.last_bedroom_note_count = Some(note_count);
-                    this.error_banner = None;
-                }
+                let (profile, note_count) = outcome;
+                this.status_line = format!(
+                    "Bedroom Conditioning complete: SNR {:+.1} dB (gain {:+.1} dB), hum {}, {} clean cues extracted.",
+                    profile.estimated_snr_db,
+                    profile.conditioned_snr_gain_db,
+                    profile
+                        .mains_hum_hz
+                        .map_or_else(|| "none".to_owned(), |h| format!("{h:.0} Hz")),
+                    note_count
+                );
+                this.hub.last_bedroom_profile = Some(profile);
+                this.hub.last_bedroom_note_count = Some(note_count);
+                this.error_banner = None;
                 cx.notify();
             });
         })
@@ -1107,7 +1115,7 @@ impl SpectraCraftGpuiApp {
             .or_else(|| self.session.dry.clone());
         let donor_strength = self.hub.triangulation_donor_strength;
         let rsb1_path = self.hub.rosetta_rsb1_path.clone();
-        let selected_prior_idx = self.session.selected_book_prior_idx;
+        let selected_prior_idx = self.session.resolved_book_prior_index();
         self.status_line =
             "Running Four-Layer Triangulation & Top-3 Rosetta Swatch Match off-thread..."
                 .to_owned();
@@ -1148,7 +1156,7 @@ impl SpectraCraftGpuiApp {
                     let top3 = match_top3_rosetta_swatches(&orig_pcm, sr, &swatch_bank);
                     let active_swatch = swatch_bank.first().cloned().unwrap_or_else(|| {
                         synthesize_swatch_for_book_prior(
-                            spectracraft_mono::book_priors::default_guitar_book_prior(),
+                            &spectracraft_mono::book_priors::CATALOG_204[0],
                             sr,
                         )
                     });
@@ -1280,12 +1288,12 @@ impl SpectraCraftGpuiApp {
                     source_name: path_or_name.to_owned(),
                     format_label: format!("{:?}", catalog.source_format),
                     zone_count: catalog.zones.len(),
-                    healed_binding_count: catalog.healed_notes.len(),
+                    healed_binding_count: catalog.healed_path_fixes.len(),
                     drm_refused: false,
                     detail: format!(
                         "Imported {} clean-room zone(s) ({} healed binding/path notes).",
                         catalog.zones.len(),
-                        catalog.healed_notes.len()
+                        catalog.healed_path_fixes.len()
                     ),
                 };
                 self.status_line = format!("Sampler Import ({path_or_name}): {}", summary.detail);
@@ -1550,11 +1558,6 @@ impl SpectraCraftGpuiApp {
 
     fn build_active_universal_wav(&self) -> Option<UniversalWav> {
         let src = self.session.source.as_ref()?;
-        let label = self
-            .session
-            .source_name
-            .clone()
-            .unwrap_or_else(|| "ActiveSessionTake.wav".to_owned());
         let bits = self
             .session
             .import_inspection
@@ -1579,8 +1582,8 @@ impl SpectraCraftGpuiApp {
             sample_rate: src.sample_rate,
             bits_per_sample: bits,
             format_tag: 1,
+            sub_format: 1,
             ch_data: vec![ch.clone(), ch],
-            source_label: label,
         })
     }
 
@@ -1633,14 +1636,19 @@ impl SpectraCraftGpuiApp {
             cx.notify();
             return;
         };
+        let source_label = self
+            .session
+            .source_name
+            .clone()
+            .unwrap_or_else(|| "active_take.wav".to_owned());
         let policy = IngestPolicy {
-            label: raw_wav.source_label.clone(),
+            label: source_label.clone(),
             prefer_zero_copy_mount: false,
             ..IngestPolicy::default()
         };
         let route = route_incoming_audio_asset(&raw_wav, policy);
         let cfg = EqualDepthConfig {
-            label: raw_wav.source_label.clone(),
+            label: source_label.clone(),
             ..EqualDepthConfig::default()
         };
         let eq_res = rerecord_to_equal_depth_studio_canvas(&raw_wav, cfg);
@@ -1659,7 +1667,7 @@ impl SpectraCraftGpuiApp {
         if !left_f32.is_empty() {
             let kernel = PrecomputedMcltKernel1024::new();
             let arena = lift_stereo_zone_to_flat_arena(
-                raw_wav.source_label.clone(),
+                source_label,
                 60,
                 24,
                 &left_f32,
@@ -1802,7 +1810,7 @@ impl SpectraCraftGpuiApp {
         } else {
             (self.hub.flatten_layers.clone(), MASTER_TICKS_PER_SEC)
         };
-        let rosetta_id = self.session.current_book_prior().id;
+        let rosetta_id = self.session.resolved_book_prior().id;
         match build_dual_codec_or_tier_bytes(
             &art.samples,
             art.sample_rate,
