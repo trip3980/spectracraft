@@ -1446,8 +1446,8 @@ impl ArchivalFft1024 {
         im: &mut [f64; EQ_WIN_LEN],
         inverse: bool,
     ) {
-        for i in 0..EQ_WIN_LEN {
-            let j = usize::from(self.bit_rev[i]);
+        for (i, &rev) in self.bit_rev.iter().take(EQ_WIN_LEN).enumerate() {
+            let j = usize::from(rev);
             if i < j {
                 re.swap(i, j);
                 im.swap(i, j);

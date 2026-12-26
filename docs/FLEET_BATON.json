@@ -1,15 +1,15 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-26T09:54:47.922Z",
-  "last_ticket_seq": 137,
+  "updated_at": "2026-12-26T19:22:42.389Z",
+  "last_ticket_seq": 139,
   "post_v4_initial_patrol_complete": true,
-  "clean_baseline_green_gate_verified": false,
+  "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
   "tier1_peon_queue": [
     {
       "id": "V4-T1_PEON-METRICS-L9",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-qa/src/metrics.rs"
       ],
@@ -17,33 +17,35 @@
       "breaking_input": "welch(&[0.5_f32], 44_100, 1024)",
       "summary": "welch clamps n = segment.min(x.len()) after checking segment < 2, so a 1-sample slice yields n == 1, a zero Hann window sum, and NaN power bins; reject x.len() < 2 in the input guard. [Breaking input: welch(&[0.5_f32], 44_100, 1024)]",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Updated crates/sc-qa/src/metrics.rs line 9 in welch so inputs shorter than 2 samples return early alongside segment < 2, preventing a zero Hann window sum and NaN power bins. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     },
     {
       "id": "V4-T1_PEON-REAL_RECORDING_ACOUSTIC_GUARD_AND_HEALER-L774",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs"
       ],
       "line": 774,
       "breaking_input": "Fsst2ChirpletExtractor::new(usize::MAX, 44_100, 0.020)",
       "summary": "Clamp fft_len_pow2 to 64..=65_536 before calling next_power_of_two in Fsst2ChirpletExtractor::new so oversized lengths never panic on integer overflow. [Breaking input: Fsst2ChirpletExtractor::new(usize::MAX, 44_100, 0.020)]",
-      "owner": "GEMINI HELIUM"
+      "owner": "GEMINI HELIUM",
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     },
     {
       "id": "V4-T1_PEON-REAL_RECORDING_ACOUSTIC_GUARD_AND_HEALER-L992",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs"
       ],
       "line": 992,
       "breaking_input": "RealRecordingWassersteinHealer::new(usize::MAX, 44_100)",
       "summary": "Clamp fft_len_pow2 to 512..=32_768 before calling next_power_of_two in RealRecordingWassersteinHealer::new so oversized lengths never panic on integer overflow. [Breaking input: RealRecordingWassersteinHealer::new(usize::MAX, 44_100)]",
-      "owner": "GEMINI HELIUM"
+      "owner": "GEMINI HELIUM",
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     },
     {
       "id": "V4-T1_PEON-ROSETTA_SWATCHES-L465",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/rosetta_swatches.rs"
       ],
@@ -51,11 +53,11 @@
       "breaking_input": "blind_discover_f0_hz(&[0.1_f64; 256], 768_000)",
       "summary": "blind_discover_f0_hz computes min_lag from sr without clamping min_lag and max_lag below win, so 768 kHz on 256 samples sets lag = 295 > win = 256 and panics on win - lag; clamp min_lag and max_lag below win. [Breaking input: blind_discover_f0_hz(&[0.1_f64; 256], 768_000)]",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Updated blind_discover_f0_hz in crates/sc-reperform/src/rosetta_swatches.rs and Track-B mirror research/spectracraft-causal-lab/src/rosetta_swatches.rs around line 465 to clamp min_lag and max_lag below win so high sample rates on short windows never underflow win - lag. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     },
     {
       "id": "V4-T1_PEON-ROSETTA_SWATCHES-L983",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/rosetta_swatches.rs"
       ],
@@ -63,22 +65,23 @@
       "breaking_input": "Vcs1VectorClip { sample_rate: 44_100, win_len: 32_768, hop_len: 32_768, min_air_bark_idx: 0, total_frames: 1024, mean_f0_hz: 220.0, deterministic_seed: 1, frames: vec![None; 262_144] }.synthesize_wave(false)",
       "summary": "Vcs1VectorClip::synthesize_wave caps n_orig at 16_777_216 samples yet allocates vec![0.0_f64; needed_len] using uncapped frames.len() * hop, attempting a 68.7 GB OOM allocation on valid 262144-frame VCS1 inputs; cap total_padded to n_orig + 2 * pad and stop loop once s >= n_orig + 2 * pad. [Breaking input: Vcs1VectorClip { sample_rate: 44_100, win_len: 32_768, hop_len: 32_768, min_air_bark_idx: 0, total_frames: 1024, mean_f0_hz: 220.0, deterministic_seed: 1, frames: vec![None; 262_144] }.synthesize_wave(false)]",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Updated Vcs1VectorClip::synthesize_wave in crates/sc-reperform/src/rosetta_swatches.rs and Track-B mirror research/spectracraft-causal-lab/src/rosetta_swatches.rs around line 983 to size allocation strictly from needed_len = n_orig + 2 * pad and stop iteration once s >= needed_len. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     },
     {
       "id": "V4-T1_PEON-SCVEC_V2_ENGINE-L1518",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "crates/sc-reperform/src/scvec_v2_engine.rs"
       ],
       "line": 1518,
       "breaking_input": "ingest_with_rosetta_prior(&vec![0.25_f64; 4096], 48_000, &RosettaPriorView { id: \"boehm_flute\", family: RosettaFamily::WoodwindsAndFreeReeds, dispersion: PhysicalDispersionKind::ConicalOrOpenHarmonic, f0_range_hz: (246.94, 2349.3), overtone_ratios: &[], characteristic_cutoff_or_peak_hz: 2050.0, loaded_q_or_brassiness: 0.35, decay_fast_slow_db_per_s: (0.0, 18.0) })",
       "summary": "ingest_with_rosetta_prior indexes h_dbs[0] at lines 1470 and 1518-1521 without checking h_dbs.is_empty(), causing an index-out-of-bounds panic when prior.overtone_ratios is empty under non-silent noise coupling; use h_dbs.first().copied().unwrap_or(-120.0). [Breaking input: ingest_with_rosetta_prior(&vec![0.25_f64; 4096], 48_000, &RosettaPriorView { id: \"boehm_flute\", family: RosettaFamily::WoodwindsAndFreeReeds, dispersion: PhysicalDispersionKind::ConicalOrOpenHarmonic, f0_range_hz: (246.94, 2349.3), overtone_ratios: &[], characteristic_cutoff_or_peak_hz: 2050.0, loaded_q_or_brassiness: 0.35, decay_fast_slow_db_per_s: (0.0, 18.0) })]",
-      "owner": "GEMINI HELIUM"
+      "owner": "GEMINI HELIUM",
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     },
     {
       "id": "V4-T1_PEON-SAMPLER_BRIDGE-L758",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "crates/vc-codec/src/sampler_bridge.rs"
       ],
@@ -86,11 +89,11 @@
       "breaking_input": "let mut w = vec![0_u8; 44]; w[0..4].copy_from_slice(b\"RIFF\"); w[8..12].copy_from_slice(b\"WAVE\"); w[12..16].copy_from_slice(b\"cue \"); w[16..20].copy_from_slice(&4_u32.to_le_bytes()); w[20..24].copy_from_slice(&u32::MAX.to_le_bytes()); extract_riff_wav_cue_slices(&w);",
       "summary": "extract_riff_wav_cue_slices iterates for i in 0..n_pts without clamping n_pts to (csz - 4) / 24, allowing a 44-byte RIFF WAV with dwCuePoints = u32::MAX to stall CPU for 4.29 billion empty loop iterations. [Breaking input: let mut w = vec![0_u8; 44]; w[0..4].copy_from_slice(b\"RIFF\"); w[8..12].copy_from_slice(b\"WAVE\"); w[12..16].copy_from_slice(b\"cue \"); w[16..20].copy_from_slice(&4_u32.to_le_bytes()); w[20..24].copy_from_slice(&u32::MAX.to_le_bytes()); extract_riff_wav_cue_slices(&w);]",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Updated extract_riff_wav_cue_slices in crates/vc-codec/src/sampler_bridge.rs around line 758 to clamp n_pts with .min((csz - 4) / 24), preventing oversized dwCuePoints headers from stalling CPU iterations. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     },
     {
       "id": "V4-T1_PEON-CAPTURE-L312",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/capture.rs"
       ],
@@ -98,11 +101,11 @@
       "breaking_input": "capture::render(&[0.5_f32; 16], u32::MAX, capture::Setup::default())",
       "summary": "Reject unsupported sample rates above 384_000 Hz or cap ir_len in capture::render_length to prevent multi-gigabyte FFT allocation OOM [Breaking input: capture::render(&[0.5_f32; 16], u32::MAX, capture::Setup::default())]",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Updated render_length in spectracraft-mono/src/capture.rs around line 312 to reject rates above 384_000 Hz, cap ir_len at 30 seconds, use saturating arithmetic, and bounds-check b[i + 1], plus refreshed SOURCE-SHA256.json. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     },
     {
       "id": "V4-T1_PEON-VOICE_MODEL-L1321",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/voice_model.rs"
       ],
@@ -110,11 +113,11 @@
       "breaking_input": "derive_voice_track_for_render_with_context(&track, &two_notes, &[10.0, f64::NAN], &VoicingControls::default(), None)",
       "summary": "In derive_voice_track_for_render_with_context, guard shift_c with shift_c.is_finite() before the magnitude check so a non-finite entry alongside a finite entry in contextual_shifts_cents cannot bypass clamping and write f32::NAN into fr.f0_hz. [Breaking input: derive_voice_track_for_render_with_context(&track, &two_notes, &[10.0, f64::NAN], &VoicingControls::default(), None)]",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Updated derive_voice_track_for_render_with_context in spectracraft-mono/src/voice_model.rs lines 1315..1323 to require shift_c.is_finite() before clamping contextual cents shifts, plus refreshed SOURCE-SHA256.json. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     },
     {
       "id": "V4-T1_PEON-VOICE_MODEL-L1537",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "spectracraft-mono/src/voice_model.rs"
       ],
@@ -122,11 +125,11 @@
       "breaking_input": "apply_voice_region_directive(&track, &VoicingControls::default(), &VoiceRegionDirective { start_s: 0.0, end_s: 0.2, band_bounds: None, action: RegionFixAction::Smooth, strength: f64::NAN })",
       "summary": "In apply_voice_region_directive, verify directive.strength.is_finite() before clamping so f64::NAN strength cannot bypass the zero-strength early return and overwrite VoiceTrack frame fields with NaN. [Breaking input: apply_voice_region_directive(&track, &VoicingControls::default(), &VoiceRegionDirective { start_s: 0.0, end_s: 0.2, band_bounds: None, action: RegionFixAction::Smooth, strength: f64::NAN })]",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Updated apply_voice_region_directive in spectracraft-mono/src/voice_model.rs around line 1535 to verify finite strength, start_s, and end_s before clamping so NaN inputs return cleanly, plus refreshed SOURCE-SHA256.json. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     },
     {
       "id": "V4-T1_PEON-LIB-L2300",
-      "status": "patched_awaiting_cargo_test",
+      "status": "fixed",
       "files": [
         "src-tauri/src/lib.rs"
       ],
@@ -134,7 +137,7 @@
       "breaking_input": "repair_gap(session_id, 1e20, 1.0, None, state) saturates start_frame to usize::MAX and overflows start_frame + gap_frames",
       "summary": "Use start_frame.saturating_add(gap_frames).min(samples.len()) and cap start_frame at samples.len() in repair_gap so large finite start_s inputs never overflow. [Breaking input: repair_gap(session_id, 1e20, 1.0, None, state) saturates start_frame to usize::MAX and overflows start_frame + gap_frames]",
       "owner": "GEMINI HELIUM",
-      "resolution_note": "Updated repair_gap in src-tauri/src/lib.rs lines 2298..2300 to cap start_frame at samples.len() and compute end_frame with saturating_add(gap_frames).min(samples.len()). Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+      "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
     }
   ],
   "tier2_structural_queue": [],
@@ -494,13 +497,13 @@
     },
     "apps/spectracraft-gpui/src/help_about.rs": {
       "role": "production_module",
-      "lines": 316,
-      "sha256": "6ab0a07285fdfbafe2eeeeee90433e546276fbf403efea4ad41c681e4719440c",
+      "lines": 320,
+      "sha256": "6e75a737de24a0e071164e4f61c356275fa5047d2f380b51966e3af780dc3eaa",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 316,
+          "end_line": 320,
           "patrolled": true,
           "anchors": [
             "EMBEDDED_WHITEPAPER_MD",
@@ -1415,7 +1418,7 @@
     "crates/sc-instruments/src/non_destructive_batch_mirror.rs": {
       "role": "production_module",
       "lines": 1358,
-      "sha256": "5e568c95636eec0239e63a99cd42ecd8f7e373654609bea06cb007f7fc113e6a",
+      "sha256": "1d5a316c9df86677f2c011a5ceaec8803131372ebe6315dcd6fcd7a5749b7574",
       "blocks": [
         {
           "block_index": 0,
@@ -1427,7 +1430,7 @@
             "fn compute_1mib_head_tail_fingerprint(path: &Path, size_bytes: u64) -> Result<u64, String>",
             "fn collect_read_only_audio_candidates("
           ],
-          "note": "Verified #![forbid(unsafe_code)], bounded 1-MiB head/tail fingerprinting with saturating_sub, symlink-skipping read-only traversal, and explicit cap enforcement on max_depth/max_files."
+          "note": "Verified #![forbid(unsafe_code)], bounded 1-MiB head/tail fingerprinting with saturating_sub, symlink-skipping read-only traversal, and explicit cap enforcement on max_depth and max_files."
         },
         {
           "block_index": 1,
@@ -1436,10 +1439,10 @@
           "patrolled": true,
           "anchors": [
             "fn plan_deterministic_mirror_paths(",
-            "fn attach_pocket_by_extension(",
+            "for (i, &left_s) in decoded_left.iter().enumerate()",
             "pub fn run_non_destructive_batch_mirror("
           ],
-          "note": "Verified deterministic platform-independent path disambiguation, safe directory traversal checks, and zero production unwrap/expect across 6-container dispatch and batch setup."
+          "note": "Verified deterministic platform-independent path disambiguation, idiomatic enumerate loop over decoded_left under Clippy -D warnings, and zero production unwrap or expect across 6-container dispatch."
         },
         {
           "block_index": 2,
@@ -1451,7 +1454,7 @@
             "pub fn lookup_mirrored_vector_for_source_file(",
             "pub fn strip_hybrid_pockets_from_tree("
           ],
-          "note": "Verified idempotent 24-bit CRC-32 re-import tracking, atomic_write mirror/vault/hybrid commits, moved-root derive_remap lookup, and non-destructive hybrid pocket stripping."
+          "note": "Verified idempotent 24-bit CRC-32 re-import tracking, atomic_write mirror, vault, and hybrid commits, moved-root derive_remap lookup, and non-destructive hybrid pocket stripping."
         },
         {
           "block_index": 3,
@@ -2250,7 +2253,7 @@
     "crates/sc-reperform/src/equal_depth_canvas.rs": {
       "role": "production_module",
       "lines": 2167,
-      "sha256": "23ead58c23e8a63ba698d3bca39e82d5f03b9ce76b4ba9c5a5fe9fbcf4e866a4",
+      "sha256": "4b60b0cdc9fb0f8d88d9909ee734ace82c73d0be43605b83ef355de1ce0d9470",
       "blocks": [
         {
           "block_index": 0,
@@ -2493,7 +2496,7 @@
     "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs": {
       "role": "production_module",
       "lines": 2250,
-      "sha256": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
+      "sha256": "6529df204694e2dd3c932688ee33682d4cf431159992da97b3c8fa9545c9b029",
       "blocks": [
         {
           "block_index": 0,
@@ -2876,8 +2879,8 @@
     },
     "crates/sc-reperform/src/scvec_v2_engine.rs": {
       "role": "production_module",
-      "lines": 2532,
-      "sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "lines": 2534,
+      "sha256": "18544d9d625908aabfab762c88b174357d925059ea291b73d5f0e05e1351798a",
       "blocks": [
         {
           "block_index": 0,
@@ -2924,12 +2927,11 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "let mut hann_fast = vec![0.0_f64; win_fast];",
-            "let emit_valley_noise = !matches!(",
-            "let mut transient_atoms = Vec::new();",
-            "raw_jet_db.min(h_dbs[0] - release_clamp_db)"
+            "let h0_pipe = h_dbs.first().copied().unwrap_or(-120.0);",
+            "let h0_jet = h_dbs.first().copied().unwrap_or(-120.0);",
+            "let release_clamp_db = if raw_release_clamp_db.is_finite()"
           ],
-          "note": "Audited scvec_v2_engine.rs lines 1201-1600: ingest_with_rosetta_prior tracks F0, partials, and transient atoms safely across sample rates, except h_dbs[0] indexing panics if prior.overtone_ratios is empty under active valley-noise regimes."
+          "note": "Verified empty-overtone slice guards on h0_pipe and h0_jet using h_dbs.first().copied().unwrap_or(-120.0), finite release_clamp_db bounds, and zero panics across lines 1201..1600."
         },
         {
           "block_index": 4,
@@ -2960,7 +2962,7 @@
         {
           "block_index": 6,
           "start_line": 2401,
-          "end_line": 2532,
+          "end_line": 2534,
           "patrolled": true,
           "anchors": [
             "fn steinway_fletcher_dispersive_free_decay_passes_and_emits_zero_valley_surf(",
@@ -3416,7 +3418,7 @@
     "crates/vc-codec/src/sampler_4band_layers.rs": {
       "role": "production_module",
       "lines": 679,
-      "sha256": "6af70e7237c8de6991fd5188b003918e86d981f1b9773b28dc8c37d902dd184b",
+      "sha256": "011ef648769f65e5fe5caf2002fcfc17fa1269ed484c7e6be28b92f4d06124f7",
       "blocks": [
         {
           "block_index": 0,
@@ -3811,7 +3813,7 @@
     "research/spectracraft-causal-lab/src/equal_depth_canvas.rs": {
       "role": "production_module",
       "lines": 2167,
-      "sha256": "23ead58c23e8a63ba698d3bca39e82d5f03b9ce76b4ba9c5a5fe9fbcf4e866a4",
+      "sha256": "4b60b0cdc9fb0f8d88d9909ee734ace82c73d0be43605b83ef355de1ce0d9470",
       "blocks": [
         {
           "block_index": 0,
@@ -4385,8 +4387,8 @@
     },
     "research/spectracraft-causal-lab/src/scvec_v2_engine.rs": {
       "role": "production_module",
-      "lines": 2532,
-      "sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "lines": 2534,
+      "sha256": "18544d9d625908aabfab762c88b174357d925059ea291b73d5f0e05e1351798a",
       "blocks": [
         {
           "block_index": 0,
@@ -4457,7 +4459,7 @@
         {
           "block_index": 6,
           "start_line": 2401,
-          "end_line": 2532,
+          "end_line": 2534,
           "patrolled": true,
           "anchors": [
             "    fn steinway_fletcher_dispersive_free_decay_passes_and_emits_zero_valley_surf() {",

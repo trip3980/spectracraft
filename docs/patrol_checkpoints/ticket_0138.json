@@ -1,49 +1,52 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "bab5d0c77a1af87d",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "95c0d145f1c0b154",
   "block_reports": [
     {
-      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
-      "file_sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
-      "block_index": 4,
-      "verified_anchors": [
-        "sanitize_tsv_cell",
-        "score_unpitched_events"
-      ],
-      "audit_note": "Audited unannotated fallback branch of evaluate_resonance_vs_false_excitation, TSV formula-injection sanitizer sanitize_tsv_cell, format_mismatch_table_tsv, detect_energy_onsets_s, score_unpitched_events, and frozen criteria SHA-256 test setup; no defects found.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
-      "file_sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
-      "block_index": 5,
-      "verified_anchors": [
-        "priority1_and_2_multipitch_contour_and_resonance_vs_false_excitation_audit",
-        "triad_oct_bad"
-      ],
-      "audit_note": "Audited section6 scorer audit test cases (low brass, vibrato, pitch bend, natural decay, broadband noise, octave injection, mallet, unpitched clicks) and priority1_and_2 multi-pitch triad and contour velocity correlation tests; no defects found.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
-      "file_sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
-      "block_index": 6,
-      "verified_anchors": [
-        "priority3_pitch_coverage_separates_conditional_accuracy_from_total_coverage_and_handles_silence",
-        "estimate_multi_pitch_frames_ignores_nan_frames_without_panic"
-      ],
-      "audit_note": "Audited post-offset physical resonance vs blip test assertions, priority3 pitch-coverage zero-denominator silence test, and NaN resilience test estimate_multi_pitch_frames_ignores_nan_frames_without_panic; no defects found.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/vector_audit.rs",
-      "file_sha256": "da828135dbc28535810116d1da41c0a43ed6d47a33393b6450d9751f2bbede66",
+      "file": "crates/sc-instruments/src/non_destructive_batch_mirror.rs",
       "block_index": 0,
+      "file_sha256": "1d5a316c9df86677f2c011a5ceaec8803131372ebe6315dcd6fcd7a5749b7574",
       "verified_anchors": [
-        "BaseCleanHealMask",
-        "OrganicTailExtrapolator"
+        "pub enum BatchOutputMode",
+        "fn compute_1mib_head_tail_fingerprint(path: &Path, size_bytes: u64) -> Result<u64, String>",
+        "fn collect_read_only_audio_candidates("
       ],
-      "audit_note": "Audited VectorLayerMixControls finite clamping, Biquad filters, BaseCleanHealMask Faraday mains-comb notches, OrganicTailExtrapolator gate-chop bounds, and VectorSonorityLayer non-finite sanitization; no panics or breaking defects found.",
+      "audit_note": "Verified #![forbid(unsafe_code)], bounded 1-MiB head/tail fingerprinting with saturating_sub, symlink-skipping read-only traversal, and explicit cap enforcement on max_depth and max_files.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/non_destructive_batch_mirror.rs",
+      "block_index": 1,
+      "file_sha256": "1d5a316c9df86677f2c011a5ceaec8803131372ebe6315dcd6fcd7a5749b7574",
+      "verified_anchors": [
+        "fn plan_deterministic_mirror_paths(",
+        "for (i, &left_s) in decoded_left.iter().enumerate()",
+        "pub fn run_non_destructive_batch_mirror("
+      ],
+      "audit_note": "Verified deterministic platform-independent path disambiguation, idiomatic enumerate loop over decoded_left under Clippy -D warnings, and zero production unwrap or expect across 6-container dispatch.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/non_destructive_batch_mirror.rs",
+      "block_index": 2,
+      "file_sha256": "1d5a316c9df86677f2c011a5ceaec8803131372ebe6315dcd6fcd7a5749b7574",
+      "verified_anchors": [
+        "execute_idempotent_engineer_audio_import(",
+        "pub fn lookup_mirrored_vector_for_source_file(",
+        "pub fn strip_hybrid_pockets_from_tree("
+      ],
+      "audit_note": "Verified idempotent 24-bit CRC-32 re-import tracking, atomic_write mirror, vault, and hybrid commits, moved-root derive_remap lookup, and non-destructive hybrid pocket stripping.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/non_destructive_batch_mirror.rs",
+      "block_index": 3,
+      "file_sha256": "1d5a316c9df86677f2c011a5ceaec8803131372ebe6315dcd6fcd7a5749b7574",
+      "verified_anchors": [
+        "fn non_destructive_mirrored_shadow_folder_vault_and_mp3_hybrid_batch_roundtrip()",
+        "strip_hybrid_pockets_from_tree(&hybrid_copy_root)"
+      ],
+      "audit_note": "Verified roundtrip unit test covering MirroredVectorFolder, collision disambiguation, moved-source relinking, ConsolidatedVcpackVault, MP3 ID3v2.4 hybrid attach, and byte-exact strip.",
       "findings": []
     }
   ]

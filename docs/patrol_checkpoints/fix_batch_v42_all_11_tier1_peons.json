@@ -1,0 +1,20 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "batch": "v42_all_11_tier1_peons_post_carbon_03e556c_ci_green",
+  "fixed_by": "GEMINI HYDROGEN",
+  "status": "fixed",
+  "card_ids": [
+    "V4-T1_PEON-METRICS-L9",
+    "V4-T1_PEON-REAL_RECORDING_ACOUSTIC_GUARD_AND_HEALER-L774",
+    "V4-T1_PEON-REAL_RECORDING_ACOUSTIC_GUARD_AND_HEALER-L992",
+    "V4-T1_PEON-ROSETTA_SWATCHES-L465",
+    "V4-T1_PEON-ROSETTA_SWATCHES-L983",
+    "V4-T1_PEON-SCVEC_V2_ENGINE-L1518",
+    "V4-T1_PEON-SAMPLER_BRIDGE-L758",
+    "V4-T1_PEON-CAPTURE-L312",
+    "V4-T1_PEON-VOICE_MODEL-L1321",
+    "V4-T1_PEON-VOICE_MODEL-L1537",
+    "V4-T1_PEON-LIB-L2300"
+  ],
+  "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
+}
