@@ -385,6 +385,15 @@ pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> I
     }
 }
 
+#[path = "ingest_intent_body_lift.rs"]
+pub mod intent_body_lift;
+pub use intent_body_lift::{
+    apply_optional_4band_upward_body_lift, execute_engineer_audio_import,
+    execute_idempotent_engineer_audio_import, heal_4band_with_rosetta_prior,
+    measure_stereo_k_weighted_lufs, splice_stereo_4_speaker_bands, EngineerImportOptions,
+    EngineerImportResult, Heal4BandSummary, PriorCodecSignalState, UserImportIntent,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

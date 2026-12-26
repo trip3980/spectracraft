@@ -11,6 +11,8 @@ pub mod auto_label_ucs;
 pub mod containers;
 pub mod dual_real_arena;
 pub mod full_song_band_splicer;
+pub mod multi_signal_codec;
+pub mod sampler_4band_layers;
 pub mod sampler_bridge;
 pub mod stream_decoder;
 pub mod tick_spline;
@@ -51,6 +53,24 @@ pub use full_song_band_splicer::{
     CROSSOVER_VOCAL_TREBLE_HALF_WIDTH_HZ, CROSSOVER_VOCAL_TREBLE_HZ, FULL_SONG_STREAM_CHUNK_FRAMES,
     SPLICER_BINS, SPLICER_HOP_N, SPLICER_WIN_N, SUBSONIC_EXCURSION_CEILING_HZ,
     TRANSDUCER_BAND_COUNT, TRANSDUCER_RECEIPT_MAGIC, TRANSDUCER_RECEIPT_VERSION,
+};
+pub use multi_signal_codec::{
+    build_multi_signal_codec_bundle, decode_any_vcs1_pocket_bytes,
+    dial_carrier_between_source_and_lifted_body, extract_5_playable_signals_from_carrier,
+    fingerprint_stereo_pcm24_crc32, plan_idempotent_reimport,
+    probe_and_decode_any_dual_codec_container, reconstruct_pre_heal_source_from_patches,
+    CodecImportIntentTag, DecodedVcs1Pocket, MultiSignalCodecBundle, ReimportSignalGuardPlan,
+    SourceBodyImpactEnvelope, SourceSignalImpactLedgerV1, SparseFaultDeltaPatch,
+    SIG_ARCHIVAL_SOURCE_BASELINE, SIG_BROADBAND_ATTACK_TRANSIENT, SIG_CLIPPED_CRESTS_RESTORED,
+    SIG_DROPOUT_HOLES_BRIDGED, SIG_FOUR_SPEAKER_DRIVER_BANDS, SIG_PASSIVE_ROOM_HISS_PEELED,
+    SIG_ROSETTA_204_SIGNATURE_BOUND, SIG_SUB_PLOSIVE_CONTAINED, SIG_UPWARD_BODY_LIFT_APPLIED,
+    VCS1_MULTI_SIGNAL_MAGIC, VCS1_MULTI_SIGNAL_VERSION,
+};
+pub use sampler_4band_layers::{
+    emit_decent_sampler_5layer_groups_xml, emit_sfz_5layer_regions,
+    split_stereo_zone_into_4band_and_transient_layers, split_vector_sample_zone_into_5_layers,
+    SamplerSplitLayer, SamplerSplitLayerReceipt, SamplerSplitLayerSet, SAMPLER_SPLIT_LAYER_COUNT,
+    VCS1_4BAND_LAYER_MAGIC, VCS1_4BAND_LAYER_WIRE_LEN,
 };
 pub use sampler_bridge::{
     apply_loop_crossfade, bessel_j, decode_any_pcm_wav_and_smpl, detect_clean_room_sampler_format,

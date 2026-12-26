@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Offline instrument, microphone, and acoustic surface catalogs, peer-reviewed room
-//! and body acoustic physics, studio calculators, loose reference profiles, and
-//! single-source reference shape extraction for SpectraCraft.
+//! and body acoustic physics, studio calculators, loose reference profiles,
+//! single-source reference shape extraction, Rosetta 204 signature bank, and
+//! first-launch universal codec + sample-library auto-discovery for SpectraCraft.
 #![forbid(unsafe_code)]
 
 pub use sc_core::{digest, dsp, valid_rate, Result};
@@ -11,7 +12,9 @@ use serde::{Deserialize, Serialize};
 pub mod acoustic_math;
 pub mod acoustics_physics;
 pub mod book_priors;
+pub mod codec_and_library_autodiscovery;
 pub mod reference_profiles;
+pub mod rosetta_204_signature_bank;
 pub mod shape_profile;
 pub mod studio_catalog;
 
