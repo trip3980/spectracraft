@@ -2020,13 +2020,13 @@ pub fn synthesize_solo_voice_with_seed_cancellable(
         }
 
         let mut env_interp = [0.0_f32; VOICE_ENVELOPE_BANDS];
-        for b in 0..VOICE_ENVELOPE_BANDS {
-            env_interp[b] = (f64::from(fa.spectral_envelope_db[b]) * (1.0 - alpha)
+        for (b, slot) in env_interp.iter_mut().enumerate() {
+            *slot = (f64::from(fa.spectral_envelope_db[b]) * (1.0 - alpha)
                 + f64::from(fb.spectral_envelope_db[b]) * alpha) as f32;
         }
         let mut ap_interp = [0.0_f32; VOICE_APERIODICITY_BANDS];
-        for b in 0..VOICE_APERIODICITY_BANDS {
-            ap_interp[b] = (f64::from(fa.aperiodicity[b]) * (1.0 - alpha)
+        for (b, slot) in ap_interp.iter_mut().enumerate() {
+            *slot = (f64::from(fa.aperiodicity[b]) * (1.0 - alpha)
                 + f64::from(fb.aperiodicity[b]) * alpha) as f32;
         }
 

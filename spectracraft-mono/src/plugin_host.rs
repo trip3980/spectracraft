@@ -822,10 +822,12 @@ impl RealtimeStage5Processor {
                 lim_l.sinc_hist[7] = driven_l;
                 let mut pk_l = lim_l.sinc_hist[3].abs().max(driven_l.abs());
                 for w in &sinc_phases {
-                    let mut y = 0.0_f64;
-                    for t in 0..8 {
-                        y += lim_l.sinc_hist[t] * w[t];
-                    }
+                    let y: f64 = lim_l
+                        .sinc_hist
+                        .iter()
+                        .zip(w.iter())
+                        .map(|(&h, &wt)| h * wt)
+                        .sum();
                     pk_l = pk_l.max(y.abs());
                 }
 
@@ -833,10 +835,12 @@ impl RealtimeStage5Processor {
                 lim_r.sinc_hist[7] = driven_r;
                 let mut pk_r = lim_r.sinc_hist[3].abs().max(driven_r.abs());
                 for w in &sinc_phases {
-                    let mut y = 0.0_f64;
-                    for t in 0..8 {
-                        y += lim_r.sinc_hist[t] * w[t];
-                    }
+                    let y: f64 = lim_r
+                        .sinc_hist
+                        .iter()
+                        .zip(w.iter())
+                        .map(|(&h, &wt)| h * wt)
+                        .sum();
                     pk_r = pk_r.max(y.abs());
                 }
 
@@ -1001,10 +1005,12 @@ impl RealtimeStage5Processor {
                     lim.sinc_hist[7] = driven;
                     let mut pk = lim.sinc_hist[3].abs().max(driven.abs());
                     for w in &sinc_phases {
-                        let mut y = 0.0_f64;
-                        for t in 0..8 {
-                            y += lim.sinc_hist[t] * w[t];
-                        }
+                        let y: f64 = lim
+                            .sinc_hist
+                            .iter()
+                            .zip(w.iter())
+                            .map(|(&h, &wt)| h * wt)
+                            .sum();
                         pk = pk.max(y.abs());
                     }
                     let delayed_sample = lim.delay_ring[lim.pos];

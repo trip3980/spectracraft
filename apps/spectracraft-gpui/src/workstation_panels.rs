@@ -66,17 +66,18 @@ use spectracraft_mono::update_manager::{
 };
 use spectracraft_mono::vc_codec::{
     BiquadTransfer, BoundedWaveImageLruCache, ColdMicroBurstReceipt, CompoundFlattenReceipt,
-    DsEngineVocabulary, DsPreflightError, DualCodecContainerKind, FlatStereoZoneArena,
-    MASTER_TICKS_PER_SEC, PartialStroke, PrecomputedMcltKernel1024, ResonatorStroke, SteffenSpline,
-    TonalTubePrimitive, TransientStrokeAtom, VectorCanvasLayer, VectorCodecSceneV1,
-    VirtualZoneDescriptor, WaveImageTier, ZeroHandleVirtualMount, build_minimal_m4a_header,
-    build_minimal_riff_wav_16bit, build_mixed_pkzip_dslibrary, count_open_file_descriptors,
-    dispatch_clean_room_sampler_import, embed_vcs1_in_riff_wav, encode_flac_chained_vcs1_blocks,
-    flatten_layers_to_compound_vector, hz_to_cents, inject_m4a_uuid_vcs1_pocket,
-    lift_stereo_zone_to_flat_arena, mount_loose_wav_folder_zero_handle,
-    mount_pkzip_dslibrary_zero_handle, probe_any_dual_codec_container,
-    stream_cold_note_on_first_block, unflatten_compound_layer, warm_zone_from_onset_into_lru,
-    write_dual_codec_aiff, write_dual_codec_bw64,
+    DsEngineVocabulary, DsPreflightError, DualCodecContainerKind, FULL_SONG_STREAM_CHUNK_FRAMES,
+    FlatStereoZoneArena, MASTER_TICKS_PER_SEC, PartialStroke, PrecomputedMcltKernel1024,
+    ResonatorStroke, SteffenSpline, TonalTubePrimitive, TransientStrokeAtom, VectorCanvasLayer,
+    VectorCodecSceneV1, VirtualZoneDescriptor, WaveImageTier, ZeroHandleVirtualMount,
+    build_minimal_m4a_header, build_minimal_riff_wav_16bit, build_mixed_pkzip_dslibrary,
+    count_open_file_descriptors, dispatch_clean_room_sampler_import, embed_vcs1_in_riff_wav,
+    encode_flac_chained_vcs1_blocks, flatten_layers_to_compound_vector, hz_to_cents,
+    inject_m4a_uuid_vcs1_pocket, lift_stereo_zone_to_flat_arena,
+    mount_loose_wav_folder_zero_handle, mount_pkzip_dslibrary_zero_handle,
+    probe_any_dual_codec_container, stream_cold_note_on_first_block,
+    stream_splice_full_song_transducer_bands, unflatten_compound_layer,
+    warm_zone_from_onset_into_lru, write_dual_codec_aiff, write_dual_codec_bw64,
 };
 use spectracraft_mono::visualization::{FrequencyScale, SpectrogramColorMap};
 use std::path::{Path, PathBuf};
@@ -533,7 +534,7 @@ pub fn build_live_canvas_layers(app: &SpectraCraftGpuiApp) -> (Vec<VectorCanvasL
         .as_ref()
         .map(|d| d.duration_s())
         .unwrap_or(1.0)
-        .clamp(0.25, 30.0);
+        .clamp(0.25, 600.0);
     let dur_ticks =
         ((dur_s * (MASTER_TICKS_PER_SEC as f64)).round() as u64).max(MASTER_TICKS_PER_SEC / 4);
 
@@ -617,28 +618,61 @@ pub fn build_dual_codec_or_tier_bytes(
     tier: ExportTier,
     rosetta_id: &str,
 ) -> Result<(Vec<u8>, String), String> {
-    let sr = sample_rate.clamp(8_000, 192_000);
-    let max_n = samples_f32.len().min((sr as usize).saturating_mul(6));
-    let pcm_f64: Vec<f64> = samples_f32[..max_n]
-        .iter()
-        .map(|&s| if s.is_finite() { f64::from(s) } else { 0.0 })
-        .collect();
-    let pcm16: Vec<i16> = pcm_f64
-        .iter()
-        .map(|&x| (x.clamp(-0.999, 0.999) * 32767.0).round() as i16)
-        .collect();
+    let sr = sample_rate.clamp(8_000, 384_000);
+    // Stream full archival takes (up to 10 minutes / 600 s) without legacy 6 s truncation.
+    let max_n = samples_f32.len().min((sr as usize).saturating_mul(600));
+    let active_slice = &samples_f32[..max_n];
+    let band_receipt = stream_splice_full_song_transducer_bands(
+        sr,
+        max_n as u64,
+        FULL_SONG_STREAM_CHUNK_FRAMES,
+        |offset, out_l, out_r| {
+            let start = offset as usize;
+            let n = out_l.len().min(active_slice.len().saturating_sub(start));
+            for ((&s, l_slot), r_slot) in active_slice[start..start + n]
+                .iter()
+                .zip(out_l[..n].iter_mut())
+                .zip(out_r[..n].iter_mut())
+            {
+                let clean = if s.is_finite() { s } else { 0.0 };
+                *l_slot = clean;
+                *r_slot = clean;
+            }
+            n
+        },
+        |_chunk| {},
+    );
+    let band_summary = band_receipt.one_line_summary();
 
     if matches!(container, ExportContainerChoice::RiffWav)
         && !matches!(tier, ExportTier::DawDualCodec)
     {
+        let swatch_n = max_n.min((sr as usize).saturating_mul(30));
+        let pcm_f64: Vec<f64> = active_slice[..swatch_n]
+            .iter()
+            .map(|&s| if s.is_finite() { f64::from(s) } else { 0.0 })
+            .collect();
         let clip = encode_vcs1_with_optional_room_floor(&pcm_f64, sr, 28, None, 0x2026_0042);
         let sig = extract_sonic_signature(&clip, &pcm_f64);
         let tier_bytes = export_by_tier(tier, rosetta_id, &clip, &sig);
         return Ok((
             tier_bytes,
-            format!("{} ({} frames, DRM-Free)", tier.label(), pcm_f64.len()),
+            format!(
+                "{} ({} frames, DRM-Free) · {}",
+                tier.label(),
+                max_n,
+                band_summary
+            ),
         ));
     }
+
+    let pcm16: Vec<i16> = active_slice
+        .iter()
+        .map(|&s| {
+            let clean = if s.is_finite() { f64::from(s) } else { 0.0 };
+            (clean.clamp(-0.999, 0.999) * 32_767.0).round() as i16
+        })
+        .collect();
 
     let scene = VectorCodecSceneV1 {
         duration_ticks: dur_ticks.max(1),
@@ -689,10 +723,11 @@ pub fn build_dual_codec_or_tier_bytes(
     Ok((
         bytes,
         format!(
-            "{} · {} ({} B pocket, CRC-32 verified)",
+            "{} · {} ({} B pocket, CRC-32 verified) · {}",
             container.label(),
             tier.label(),
-            vcs1_payload.len()
+            vcs1_payload.len(),
+            band_summary
         ),
     ))
 }
@@ -3703,6 +3738,7 @@ mod tests {
             .unwrap();
             assert!(!bytes.is_empty());
             assert!(summary.contains("CRC-32 verified"));
+            assert!(summary.contains("4-Band Splice"));
             assert!(probe_any_dual_codec_container(&bytes).is_some());
         }
 

@@ -136,7 +136,7 @@
       ],
       "verified_sha256_map": {
         "crates/sc-reperform/src/region_edit.rs": "8e0db940e883ecff2e78962f372bb589338afd390e9c8de86983839b811ece69",
-        "crates/sc-reperform/src/string_state.rs": "31da13014d2ebb03f10c7c19235ce33fdd5de6f6e1c462ea099c18c984cc90ba",
+        "crates/sc-reperform/src/string_state.rs": "f1f0b1046cc071349f731c9253599608e6c9980768107d2b68ca53e030997bea",
         "crates/sc-reperform/src/vector_bezier.rs": "34de5be5d0416b513b989042b060dc690ad2d9fa70d9123c61bb0361974aaec3"
       },
       "proof_test_symbols": [
@@ -173,7 +173,7 @@
         "spectracraft-mono/src/daw_bridge.rs"
       ],
       "verified_sha256_map": {
-        "spectracraft-mono/src/plugin_host.rs": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+        "spectracraft-mono/src/plugin_host.rs": "f3d9524fc2ba9cff11bc8b8ba8f586b7e8d05bcb81b076b20c043c7ac79c166c",
         "spectracraft-mono/src/daw_bridge.rs": "2fc0b257676e30a347911410449ab00e2aca6501d18f185923636d58a0957269"
       },
       "proof_test_symbols": [
@@ -227,9 +227,9 @@
         "spectracraft-mono/src/harmonic.rs"
       ],
       "verified_sha256_map": {
-        "spectracraft-mono/src/reperform.rs": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+        "spectracraft-mono/src/reperform.rs": "074c9082778b3f002ffd92ee510aa893f2be00b166684f1a15e7c006ba5b8d34",
         "spectracraft-mono/src/cue_passes.rs": "617ea1136b84c7751f042a39275fb5dd63145b55007cf5539519d10178c028db",
-        "spectracraft-mono/src/harmonic.rs": "584cdc944b3f7557af1d608ca8401d16b8374d119d151411cee1828e5be75a48"
+        "spectracraft-mono/src/harmonic.rs": "22e6eb2749f3f4457fb3047974347cb19aee6fe194ed60d9f5942a6d4c3424f6"
       },
       "proof_test_symbols": [
         "reperform::source_regen_tests::stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_free_tails",
@@ -248,8 +248,8 @@
       ],
       "verified_sha256_map": {
         "crates/sc-instruments/src/book_priors/studio_pipeline.rs": "431e8273fb23f6e5ff4174ada2c16fdb37d8268977cf70cba0f5303e570d0ed2",
-        "crates/sc-instruments/src/acoustics_physics.rs": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
-        "crates/sc-instruments/src/studio_catalog.rs": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d"
+        "crates/sc-instruments/src/acoustics_physics.rs": "7ac0d846693df3c23836dfad70e1dee0b9a916fe8c84ccd89916cd0c971da378",
+        "crates/sc-instruments/src/studio_catalog.rs": "342b939f694364dcd20e653360359c79e18fe140da08ccdfc15f52e457ea78cc"
       },
       "proof_test_symbols": [
         "book_priors::studio_pipeline::tests::seam08_three_stage_studio_handles_8k_to_384k_micro_buffers_roundtrip_and_subnormal_decay",

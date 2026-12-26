@@ -12,6 +12,166 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const MAX_CONTAINER_PROBE_BYTES: usize = 256 * 1024 * 1024;
 const MAX_SAMPLER_PREFLIGHT_BYTES: usize = 128 * 1024 * 1024;
 
+fn print_transducer_band_receipt(
+    source_label: &str,
+    receipt: &vc_codec::full_song_band_splicer::TransducerBandArchivalReceipt,
+) {
+    println!("Splice Master Audit: {source_label}");
+    println!("  Summary: {}", receipt.one_line_summary());
+    println!(
+        "  Frames: {} @ {} Hz ({:.2} s) | Chunks: {} x {} frames | Peak Working RAM: {:.2} MB",
+        receipt.total_frames,
+        receipt.sample_rate,
+        if receipt.sample_rate > 0 {
+            (receipt.total_frames as f64) / f64::from(receipt.sample_rate)
+        } else {
+            0.0
+        },
+        receipt.chunks_processed,
+        receipt.chunk_frames,
+        (receipt.peak_working_ram_bytes as f64) / (1024.0 * 1024.0)
+    );
+    println!(
+        "  Null Residual: {:.2} dBFS | Max Abs Err: {:.3e} | DC Offset (L/R): {:+.3e} / {:+.3e} | Subsonic (<18 Hz): {:.3}%",
+        receipt.null_residual_dbfs,
+        receipt.max_abs_reconstruction_err,
+        receipt.dc_offset_left,
+        receipt.dc_offset_right,
+        receipt.subsonic_excursion_ratio * 100.0
+    );
+    for b in &receipt.bands {
+        println!(
+            "  - {:<34} Peak {:>7.2} dBFS | RMS {:>7.2} dBFS | Crest {:>5.2} dB | Share {:>5.1}% | Subsonic {:>5.2}% | Trans/Body {:>5.2}",
+            b.band.label(),
+            b.peak_dbfs,
+            b.rms_dbfs,
+            b.crest_db,
+            b.energy_share_pct,
+            b.subsonic_excursion_ratio * 100.0,
+            b.transient_to_body_ratio
+        );
+    }
+}
+
+fn audit_wav_streaming(
+    wav_path: &Path,
+) -> Result<
+    vc_codec::full_song_band_splicer::TransducerBandArchivalReceipt,
+    Box<dyn std::error::Error>,
+> {
+    let meta = std::fs::metadata(wav_path)?;
+    if !meta.is_file() {
+        return Err(format!("Path '{}' is not a regular file", wav_path.display()).into());
+    }
+    let chunk_frames = vc_codec::full_song_band_splicer::FULL_SONG_STREAM_CHUNK_FRAMES;
+    if let Ok(mut reader) = hound::WavReader::open(wav_path) {
+        let spec = reader.spec();
+        if spec.channels == 0 || !(8_000..=384_000).contains(&spec.sample_rate) {
+            return Err(format!(
+                "Unsupported WAV header in '{}': {} ch @ {} Hz",
+                wav_path.display(),
+                spec.channels,
+                spec.sample_rate
+            )
+            .into());
+        }
+        let ch = usize::from(spec.channels);
+        let mut splicer = vc_codec::full_song_band_splicer::FullSongStreamingSplicer::new(
+            spec.sample_rate,
+            chunk_frames,
+        );
+        let mut in_l = Vec::with_capacity(chunk_frames);
+        let mut in_r = Vec::with_capacity(chunk_frames);
+        let mut noop = |_chunk: vc_codec::full_song_band_splicer::SplicedStereoChunk<'_>| {};
+
+        match spec.sample_format {
+            hound::SampleFormat::Float => {
+                let mut iter = reader.samples::<f32>();
+                loop {
+                    in_l.clear();
+                    in_r.clear();
+                    while in_l.len() < chunk_frames {
+                        let Some(first) = iter.next() else {
+                            break;
+                        };
+                        let l = first?;
+                        let mut r = l;
+                        for c_idx in 1..ch {
+                            let v = iter.next().transpose()?.unwrap_or(0.0);
+                            if c_idx == 1 {
+                                r = v;
+                            }
+                        }
+                        in_l.push(l);
+                        in_r.push(r);
+                    }
+                    if in_l.is_empty() {
+                        break;
+                    }
+                    splicer.push_stereo_chunk(&in_l, &in_r, &mut noop);
+                }
+            }
+            hound::SampleFormat::Int => {
+                let bits = spec.bits_per_sample.clamp(8, 32);
+                let scale = 1.0_f64 / 2.0_f64.powi(i32::from(bits) - 1);
+                let mut iter = reader.samples::<i32>();
+                loop {
+                    in_l.clear();
+                    in_r.clear();
+                    while in_l.len() < chunk_frames {
+                        let Some(first) = iter.next() else {
+                            break;
+                        };
+                        let l = (f64::from(first?) * scale) as f32;
+                        let mut r = l;
+                        for c_idx in 1..ch {
+                            let v = iter.next().transpose()?.unwrap_or(0);
+                            if c_idx == 1 {
+                                r = (f64::from(v) * scale) as f32;
+                            }
+                        }
+                        in_l.push(l);
+                        in_r.push(r);
+                    }
+                    if in_l.is_empty() {
+                        break;
+                    }
+                    splicer.push_stereo_chunk(&in_l, &in_r, &mut noop);
+                }
+            }
+        }
+        return Ok(splicer.finish(&mut noop));
+    }
+
+    // Fallback for extended WAV containers (e.g. 64-bit float or RF64/BW64) via universal decoder
+    let raw = read_bounded_regular_file(wav_path, MAX_CONTAINER_PROBE_BYTES)?;
+    let wav = sc_reperform::equal_depth_canvas::decode_universal_wav_bytes(&raw, None)?;
+    let total_frames = wav.ch_data.iter().map(Vec::len).min().unwrap_or(0) as u64;
+    let left_src: &[f64] = wav.ch_data.first().map_or(&[], Vec::as_slice);
+    let right_src: &[f64] = if wav.ch_data.len() > 1 {
+        wav.ch_data[1].as_slice()
+    } else {
+        left_src
+    };
+    Ok(
+        vc_codec::full_song_band_splicer::stream_splice_full_song_transducer_bands(
+            wav.sample_rate,
+            total_frames,
+            chunk_frames,
+            |offset, out_l, out_r| {
+                let start = offset as usize;
+                let n = out_l.len().min(left_src.len().saturating_sub(start));
+                for i in 0..n {
+                    out_l[i] = left_src[start + i] as f32;
+                    out_r[i] = right_src[start + i] as f32;
+                }
+                n
+            },
+            |_chunk| {},
+        ),
+    )
+}
+
 fn read_bounded_regular_file(
     path: &Path,
     max_bytes: usize,
@@ -157,9 +317,40 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 catalog.zones.len()
             );
         }
+        ["splice-master-audit", "--synthetic-4min"] => {
+            let sr = 44_100_u32;
+            let total_frames = u64::from(sr) * 240;
+            let inv_sr = 1.0 / f64::from(sr);
+            let receipt =
+                vc_codec::full_song_band_splicer::stream_splice_full_song_transducer_bands(
+                    sr,
+                    total_frames,
+                    vc_codec::full_song_band_splicer::FULL_SONG_STREAM_CHUNK_FRAMES,
+                    |offset, out_l, out_r| {
+                        let n = out_l.len().min(out_r.len());
+                        for i in 0..n {
+                            let t = ((offset + i as u64) as f64) * inv_sr;
+                            let sub = 0.20 * (std::f64::consts::TAU * 55.0 * t).sin();
+                            let body = 0.16 * (std::f64::consts::TAU * 185.0 * t).sin();
+                            let vocal_l = 0.14 * (std::f64::consts::TAU * 880.0 * t).sin();
+                            let vocal_r = 0.14 * (std::f64::consts::TAU * 880.0 * t + 0.3).sin();
+                            let air = 0.05 * (std::f64::consts::TAU * 6_400.0 * t).sin();
+                            out_l[i] = (sub + body + vocal_l + air) as f32;
+                            out_r[i] = (sub + body * 0.95 + vocal_r + air) as f32;
+                        }
+                        n
+                    },
+                    |_chunk| {},
+                );
+            print_transducer_band_receipt("synthetic-4min-44.1kHz-stereo", &receipt);
+        }
+        ["splice-master-audit", wav_path] => {
+            let receipt = audit_wav_streaming(Path::new(wav_path))?;
+            print_transducer_band_receipt(wav_path, &receipt);
+        }
         _ => {
             return Err(
-                "Usage: spectracraft-cli harvest-swatches --input-dir <DIR> --out <RSB1_PATH> | harvest-swatches --bootstrap-204 --out <RSB1_PATH> | probe-dual-codec <CONTAINER_PATH> | sampler-preflight <SAMPLER_PATH>"
+                "Usage: spectracraft-cli harvest-swatches --input-dir <DIR> --out <RSB1_PATH> | harvest-swatches --bootstrap-204 --out <RSB1_PATH> | probe-dual-codec <CONTAINER_PATH> | sampler-preflight <SAMPLER_PATH> | splice-master-audit <WAV_PATH|--synthetic-4min>"
                     .into(),
             );
         }

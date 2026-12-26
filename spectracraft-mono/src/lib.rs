@@ -25,6 +25,7 @@ pub use sc_reperform::{
     scvec_v2_engine, soft_track_rerecorder, string_state, vector_bezier,
 };
 pub use vc_codec;
+pub use vc_codec::full_song_band_splicer;
 pub mod masked;
 pub mod measured_harmonics;
 pub mod metrics;

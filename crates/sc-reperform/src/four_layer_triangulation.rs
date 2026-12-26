@@ -861,17 +861,17 @@ pub fn solve_four_layer_triangulation(
         let w_blend = config.working_take_blend.clamp(0.0, 1.0);
         if w_blend > 0.0 && !work_pcm.is_empty() {
             let work_clip = encode_vcs1_sub_haas_master(work_pcm, sr, 48, 0x4444_0077);
-            for fi in 0..nf.min(work_clip.frames.len()) {
-                if let Some(wpkt) = &work_clip.frames[fi] {
+            for (solved_frame, wpkt_opt) in solved_specs.iter_mut().zip(work_clip.frames.iter()) {
+                if let Some(wpkt) = wpkt_opt {
                     let mut wspec = vec![(0.0_f64, 0.0_f64); num_bins];
                     let mut wused = vec![false; num_bins];
                     unpack_frame_packet(wpkt, WORKBENCH_WIN_LEN, &mut wspec, &mut wused);
                     for b in 1..(num_bins - 1) {
                         if wused[b] {
-                            solved_specs[fi][b].0 =
-                                (1.0 - w_blend) * solved_specs[fi][b].0 + w_blend * wspec[b].0;
-                            solved_specs[fi][b].1 =
-                                (1.0 - w_blend) * solved_specs[fi][b].1 + w_blend * wspec[b].1;
+                            solved_frame[b].0 =
+                                (1.0 - w_blend) * solved_frame[b].0 + w_blend * wspec[b].0;
+                            solved_frame[b].1 =
+                                (1.0 - w_blend) * solved_frame[b].1 + w_blend * wspec[b].1;
                         }
                     }
                 }

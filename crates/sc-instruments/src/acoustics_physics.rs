@@ -741,14 +741,14 @@ impl LateRoomFdn {
 
         let mut d_out = [0.0_f64; 8];
         let mut sum = 0.0_f64;
-        for i in 0..8 {
+        for (i, slot) in d_out.iter_mut().enumerate() {
             let raw = self.delays[i][self.pos[i]];
             // Per-channel 1-pole frequency-dependent Eyring damping
             let p = self.g_lp_coeff[i];
             let filt = flush_subnormal((1.0 - p) * raw + p * self.lp_state[i]);
             self.lp_state[i] = filt;
             let damped = filt * self.g_dc[i];
-            d_out[i] = damped;
+            *slot = damped;
             sum += damped;
         }
 
@@ -782,13 +782,13 @@ impl LateRoomFdn {
 
         let mut d_out = [0.0_f64; 8];
         let mut sum = 0.0_f64;
-        for i in 0..8 {
+        for (i, slot) in d_out.iter_mut().enumerate() {
             let raw = self.delays[i][self.pos[i]];
             let p = self.g_lp_coeff[i];
             let filt = flush_subnormal((1.0 - p) * raw + p * self.lp_state[i]);
             self.lp_state[i] = filt;
             let damped = filt * self.g_dc[i];
-            d_out[i] = damped;
+            *slot = damped;
             sum += damped;
         }
 

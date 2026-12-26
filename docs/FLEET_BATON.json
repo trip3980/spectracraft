@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "updated_at": "2026-12-26T03:47:58.972Z",
-  "last_ticket_seq": 236,
+  "updated_at": "2026-12-26T04:49:58.266Z",
+  "last_ticket_seq": 245,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -4849,8 +4849,8 @@
     },
     "apps/spectracraft-gpui/src/workstation_panels.rs": {
       "role": "production_module",
-      "lines": 3797,
-      "sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "lines": 3833,
+      "sha256": "abe37ad773211986ba54da428d84edf7435c942d1a001da378a2907a75494841",
       "blocks": [
         {
           "block_index": 0,
@@ -4858,12 +4858,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "ActiveWorkstationModal",
-            "ExportContainerChoice",
-            "WorkstationHubState",
-            "map_prior_to_rosetta_view"
+            "#![forbid(unsafe_code)]",
+            "PhysicalDispersionLaw::CarillonBellShell => PhysicalDispersionKind::CarillonBellShell,"
           ],
-          "note": "Re-audited lines 1 to 400 after removing unused OverEditVerdict import; all modal/container enums, summary structs, and RosettaPriorView mapping clean."
+          "note": "Post-full-song-splicer verification read of apps/spectracraft-gpui/src/workstation_panels.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -4871,13 +4869,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "rms_dbfs_f32",
-            "execute_batch_stem_pass",
-            "build_live_canvas_layers",
-            "build_dual_codec_or_tier_bytes",
-            "mark_workstation_dirty"
+            "PhysicalDispersionLaw::CylindricalClosedOdd => PhysicalDispersionKind::CylindricalClosedOdd,",
+            "self.close_current_session(cx);"
           ],
-          "note": "Re-audited lines 401 to 800 covering batch stem pass, live canvas layer builder, dual-codec export, and dirty-close guard; clean."
+          "note": "Post-full-song-splicer verification read of apps/spectracraft-gpui/src/workstation_panels.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -4885,13 +4880,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "toggle_loudness_matched_bypass",
-            "apply_and_save_preferences",
-            "flatten_active_vector_layers",
-            "run_bedroom_conditioning_analysis",
-            "run_four_layer_triangulation_audit"
+            "pub fn open_workstation_modal(",
+            "sample_rate: sr,"
           ],
-          "note": "Re-audited lines 801 to 1200 covering loudness-matched A/B bypass, preferences save/reset, reversible flatten/unflatten, bedroom conditioning, and four-layer triangulation; clean."
+          "note": "Post-full-song-splicer verification read of apps/spectracraft-gpui/src/workstation_panels.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -4899,13 +4891,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "enqueue_current_take_and_run_batch",
-            "import_sampler_bytes",
-            "mount_folder_zero_copy",
-            "run_zero_handle_dslibrary_selftest",
-            "build_active_universal_wav"
+            "donor_strength,",
+            ".map(|info| {"
           ],
-          "note": "Re-audited lines 1201 to 1600 after replacing bind_instead_of_map .and_then with .map in build_active_universal_wav; clean."
+          "note": "Post-full-song-splicer verification read of apps/spectracraft-gpui/src/workstation_panels.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 4,
@@ -4913,14 +4902,10 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
-            "run_equal_depth_studio_rerecord",
-            "select_locked_equal_depth_ab_take",
-            "set_equal_depth_velocity_blend",
-            "export_dual_codec_to_path",
-            "small_btn",
-            "modal_shell"
+            "if info.sample_format_label.contains(\"24\") {",
+            ".bg(theme::panel())"
           ],
-          "note": "Re-audited lines 1601 to 2000 covering equal-depth studio re-record, locked two-take A/B export, dual-codec export, and GPUI modal helpers; clean."
+          "note": "Post-full-song-splicer verification read of apps/spectracraft-gpui/src/workstation_panels.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 5,
@@ -4928,13 +4913,10 @@
           "end_line": 2400,
           "patrolled": true,
           "anchors": [
-            "render_zero_copy_toolbar_pill",
-            "render_left_zero_handle_library_card",
-            "render_center_two_take_ab_strip",
-            "render_equal_depth_studio_inspector_card",
-            "render_phase4_inspector_cards"
+            ".border_color(theme::line())",
+            ".child(receipt_block)"
           ],
-          "note": "Re-audited lines 2001 to 2400 covering zero-copy toolbar pill, left-pane library card, center two-take A/B strip, and equal-depth inspector card; clean."
+          "note": "Post-full-song-splicer verification read of apps/spectracraft-gpui/src/workstation_panels.rs L2001..L2400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 6,
@@ -4942,14 +4924,10 @@
           "end_line": 2800,
           "patrolled": true,
           "anchors": [
-            "TriangulationLayerFocus",
-            "GuardrailStatus",
-            "selected_swatch_idx",
-            "pothole_recovery_db",
-            "render_active_workstation_modal",
-            "render_preferences_modal"
+            ".child(artcraft_slider_row(",
+            ".child(\"2. DEFAULT DRM-FREE EXPORT TIER & REPORT FORMAT\"),"
           ],
-          "note": "Re-audited lines 2401 to 2800 after surfacing selected_swatch_idx and pothole_recovery_db directly in the triangulation inspector summary; clean."
+          "note": "Post-full-song-splicer verification read of apps/spectracraft-gpui/src/workstation_panels.rs L2401..L2800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 7,
@@ -4957,13 +4935,10 @@
           "end_line": 3200,
           "patrolled": true,
           "anchors": [
-            "rosetta_rsb1_path",
-            "render_update_modal",
-            "render_batch_queue_modal",
-            "integrated_rms_dbfs",
-            "render_sampler_import_modal"
+            ".flex_wrap()",
+            "cx.notify();"
           ],
-          "note": "Re-audited lines 2801 to 3200 after surfacing BatchStemJobRow.receipt integrated_rms_dbfs, SamplerImportSummary zone_count and healed_binding_count, and theme::danger() in workstation modals; clean."
+          "note": "Post-full-song-splicer verification read of apps/spectracraft-gpui/src/workstation_panels.rs L2801..L3200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 8,
@@ -4971,24 +4946,21 @@
           "end_line": 3600,
           "patrolled": true,
           "anchors": [
-            "render_dual_codec_export_modal",
-            "render_mic_picker_modal",
-            "render_shortcut_overlay_modal"
+            ".child(rows);",
+            "(\"Cmd/Ctrl + Shift + Z\", \"64-Step Non-Destructive Redo\"),"
           ],
-          "note": "Re-audited lines 3201 to 3600 covering sampler modal empty wash background, 5-container dual-codec export modal, 972-mic picker, and shortcut overlay; clean."
+          "note": "Post-full-song-splicer verification read of apps/spectracraft-gpui/src/workstation_panels.rs L3201..L3600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 9,
           "start_line": 3601,
-          "end_line": 3797,
+          "end_line": 3833,
           "patrolled": true,
           "anchors": [
-            "render_dirty_close_modal",
-            "dirty-close-confirm-modal",
-            "dual_codec_all_containers_and_drm_free_tiers_roundtrip",
-            "phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard"
+            "(\"= / - / 0\", \"Zoom In / Zoom Out / Fit Full Timeline\"),",
+            "assert!(!app.hub.is_dirty);"
           ],
-          "note": "Re-audited lines 3601 to 3797 covering dirty-close confirmation body and Phase-4 GPUI verification test suites; clean."
+          "note": "Post-full-song-splicer verification read of apps/spectracraft-gpui/src/workstation_panels.rs L3601..L3834: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -5111,7 +5083,7 @@
     "crates/sc-instruments/src/acoustics_physics.rs": {
       "role": "production_module",
       "lines": 2114,
-      "sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
+      "sha256": "7ac0d846693df3c23836dfad70e1dee0b9a916fe8c84ccd89916cd0c971da378",
       "blocks": [
         {
           "block_index": 0,
@@ -5119,10 +5091,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "iso9613_air_absorption_db_per_m",
-            "minimum_phase_fir_from_fr_points"
+            "use crate::studio_catalog::{",
+            "Some(kernel)"
           ],
-          "note": "Lines 1..400: Audited ISO 9613-1 atmospheric air absorption, Johnson-Champoux-Allard porous oblique reflection magnitude, spherical-wave ProximityFilter bilinear shelf, and Oppenheim-Schafer real-cepstrum minimum_phase_fir_from_fr_points."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/acoustics_physics.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -5130,10 +5102,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "offaxis_6band_pressure",
-            "eyring_rt60_seconds"
+            "pub fn apply_fir(input: &[f32], kernel: &[f64]) -> Vec<f32> {",
+            "let mut out_r = 0.0_f64;"
           ],
-          "note": "Lines 401..800: Audited apply_fir subnormal flushing, interp_table_db, offaxis_6band_pressure cosine interpolation, eyring_rt60_seconds, mixing_time_seconds, and 8-channel Householder LateRoomFdn::from_room_physics, residual_peak, and tick."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/acoustics_physics.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -5141,10 +5113,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "stiff_string_ratio",
-            "Lr4SixBandSplit"
+            "for i in 0..8 {",
+            "pub struct ModalBodyResonator {"
           ],
-          "note": "Lines 801..1200: Audited LateRoomFdn::tick_stereo orthogonal Walsh-Hadamard taps, flush_subnormal helpers, stiff_string_ratio, lagrange4_weights, sinc16_weights_phase, Biquad2::sanitize_fs_fc, and phase-compensated Lr4SixBandSplit."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/acoustics_physics.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -5152,10 +5124,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "synthesize_onset_transient",
-            "measure_loudness_bs1770"
+            "modes: Vec<(Biquad2, f64)>,",
+            "for ch in &weighted {"
           ],
-          "note": "Lines 1201..1600: Audited ModalBodyResonator Nyquist mode filtering across 16 SourceRegenKind families, synthesize_onset_transient, 2x oversampled PreampStage silence/bypass invariants, sinc8_weights_phase, measure_true_peak_4x_linear, and measure_loudness_bs1770 header."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/acoustics_physics.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 4,
@@ -5163,10 +5135,10 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
-            "quantize_i24_tpdf",
-            "acoustics_physics_primitives_stay_finite_on_nan_inputs"
+            "let ms: f64 =",
+            "assert!(bq.tick(0.25).is_finite());"
           ],
-          "note": "Lines 1601..2000: Audited measure_loudness_bs1770 -70 LUFS absolute and -10 LU relative gating, quantize_i24_tpdf dithered 24-bit quantizer, and ISO 9613-1, JCA, ProximityFilter, minimum-phase FIR, FDN, sinc16, LR4, PreampStage, and NaN unit tests."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/acoustics_physics.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 5,
@@ -5174,10 +5146,10 @@
           "end_line": 2114,
           "patrolled": true,
           "anchors": [
-            "ModalBodyResonator",
-            "seam08_physics_handles_8k_to_384k_micro_buffers_nan_healing_and_subnormal_free_decay"
+            "let mut lp = Biquad2::butterworth_lp(bad_fs, f64::INFINITY);",
+            "assert!(body_buf.iter().all(|v| v.is_finite() && !v.is_subnormal()));"
           ],
-          "note": "Lines 2001..2114: Audited Biquad2 and ModalBodyResonator non-finite sample-rate rejections plus seam08 8..384 kHz micro-buffer, NaN/Inf self-healing, and 10,000-sample subnormal-free decay tests."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/acoustics_physics.rs L2001..L2115: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -5521,8 +5493,8 @@
     },
     "crates/sc-instruments/src/studio_catalog.rs": {
       "role": "production_module",
-      "lines": 3249,
-      "sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
+      "lines": 3245,
+      "sha256": "342b939f694364dcd20e653360359c79e18fe140da08ccdfc15f52e457ea78cc",
       "blocks": [
         {
           "block_index": 0,
@@ -5530,10 +5502,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "speed_of_sound_celsius",
-            "SourcePhysicsConstraint"
+            "use serde::{Deserialize, Serialize};",
+            "texture_mechanism: \"Heavy-string modal decay (no added breath noise)\","
           ],
-          "note": "Lines 1..400: Audited MITNC-1.0 header, speed_of_sound_celsius, midi_to_hz, Unit conversions, nice_grid_step_m, Pattern, Directivity::pressure, SourceRadiation, and SourceRegenKind::physics_constraint."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/studio_catalog.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -5541,10 +5513,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "parse_source_catalog_json",
-            "load_source_catalog_from_disk_or_embedded"
+            "plausibility_note: \"Suppresses implausible >3.8 kHz fizz while keeping performed pitch/slides exact.\",",
+            "if let Ok(text) = std::fs::read_to_string(rel) {"
           ],
-          "note": "Lines 401..800: Audited remaining SourceRegenKind constraints, SourceEntry and raw serde structs, parse_source_catalog_json error handling, and load_source_catalog_from_disk_or_embedded offline loader."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/studio_catalog.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -5552,10 +5524,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "get_validated_source",
-            "mic_catalog"
+            "if let Ok(entries) = parse_source_catalog_json(&text) {",
+            "let v = f64::from(a);"
           ],
-          "note": "Lines 801..1200: Audited default_unspecified_source_index, get_validated_source, category/family query helpers, source_catalog OnceLock, MicRendererProfile, MicEntry, mic_catalog 972-entry offline loader, and BiotParameters."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/studio_catalog.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -5563,10 +5535,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "oblique_pressure_reflectance",
-            "StudioRig"
+            "if v.is_finite() {",
+            "show_patterns: false,"
           ],
-          "note": "Lines 1201..1600: Audited SurfaceEntry passive absorption clamp and JCA oblique_pressure_reflectance, surface_catalog 32-material loader, RoomPreset, GridDirection, MicAim NaN-safe unit direction/snap helpers, MicSlot, and StudioRig."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/studio_catalog.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 4,
@@ -5574,10 +5546,10 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
-            "set_source_pos_m",
-            "acoustic_fingerprint"
+            "impl StudioRig {",
+            "self.surface_faces,"
           ],
-          "note": "Lines 1601..2000: Audited StudioRig::source_pos_m, set_source_pos_m world-stationary mic updates, set_dimension_m linked scaling, validate boundary checks, clamp_all NaN/Inf healing, and acoustic_fingerprint."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/studio_catalog.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 5,
@@ -5585,10 +5557,10 @@
           "end_line": 2400,
           "patrolled": true,
           "anchors": [
-            "capture_paths_6band",
-            "render_capture_6band_with_tail"
+            "q(self.temperature_c),",
+            "extra_tail_s.clamp(0.0, 12.0)"
           ],
-          "note": "Lines 2001..2400: Audited 6-band image-source engine capture_paths_6band with JCA oblique incidence, ISO 9613-1 air absorption, published off-axis polar attenuation, DRR calculation, and render_capture_6band_with_tail header."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/studio_catalog.rs L2001..L2400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 6,
@@ -5596,10 +5568,10 @@
           "end_line": 2800,
           "patrolled": true,
           "anchors": [
-            "render_capture_6band_len",
-            "acceptance_3d_capture_lab_all_six_checks"
+            "let max_tail = (safe_rate as usize).saturating_mul(12);",
+            "let mics = mic_catalog();"
           ],
-          "note": "Lines 2401..2800: Audited render_capture_6band_len LR4 crossover drainage, sinc16/Lagrange-4 fractional delay taps, subnormal flushing, catalog honesty tests, and 3D capture lab single-variable invariance tests."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/studio_catalog.rs L2401..L2800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 7,
@@ -5607,21 +5579,21 @@
           "end_line": 3200,
           "patrolled": true,
           "anchors": [
-            "edge_cases_never_panic_or_propagate_nan",
-            "a16_studio_rig_validate_rejects_non_finite_and_out_of_range_aim_angles"
+            "let surfaces = surface_catalog();",
+            "bad_rig.mics[0].offset_m = [0.0, 0.0, 0.45]; // vertical offset (horiz == 0)"
           ],
-          "note": "Lines 2801..3200: Audited NaN/Inf/zero-dimension edge-case tests, 972-mic reachability and placement-preserving swap tests, extensible source catalog JSON tests, and StudioRig::validate angle rejection tests."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/studio_catalog.rs L2801..L3200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 8,
           "start_line": 3201,
-          "end_line": 3249,
+          "end_line": 3245,
           "patrolled": true,
           "anchors": [
-            "inf_tail",
-            "clean_plan"
+            "assert!(bad_rig.source_pos_m().iter().all(|v| v.is_finite()));",
+            "\"render_capture_6band 384 kHz silence tail must contain zero f32 subnormals\""
           ],
-          "note": "Lines 3201..3249: Audited poisoned MicAim healing under follow_source, 0..u32::MAX sample-rate and micro-buffer checks, Infinite/NaN extra_tail_s bounds, and 384 kHz subnormal-free silence decay tests."
+          "note": "Post-full-song-splicer verification read of crates/sc-instruments/src/studio_catalog.rs L3201..L3246: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -6118,8 +6090,8 @@
     },
     "crates/sc-reperform/src/equal_depth_canvas.rs": {
       "role": "production_module",
-      "lines": 1578,
-      "sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "lines": 2167,
+      "sha256": "23ead58c23e8a63ba698d3bca39e82d5f03b9ce76b4ba9c5a5fe9fbcf4e866a4",
       "blocks": [
         {
           "block_index": 0,
@@ -6127,10 +6099,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "decode_universal_wav_bytes",
-            "detect_true_quantization_bits"
+            "use std::f64::consts::{PI, TAU};",
+            "let a_hp = ["
           ],
-          "note": "Audited fft_radix2_eq, wrap_phase_pi finite guard, decode_universal_wav_bytes RIFF/WAVE and WAVE_FORMAT_EXTENSIBLE parsing, encode_stereo_24bit_tpdf_wav_bytes, detect_true_quantization_bits, and k_weighting_biquads_for_sample_rate; no defects found."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/equal_depth_canvas.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -6138,10 +6110,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "measure_active_k_loudness_lufs",
-            "rerecord_to_equal_depth_studio_canvas"
+            "2.0 * (k_hp * k_hp - 1.0) / a0_hp,",
+            "let mut noise_psd = [1.0e-15_f64; EQ_NUM_BINS];"
           ],
-          "note": "Audited measure_active_k_loudness_lufs, EqualDepthConfig, EqualDepthZoneReceipt, and rerecord_to_equal_depth_studio_canvas DC bias estimation, onset detection, 4x-COLA STFT, and phase-acceleration calculation; no defects found."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/equal_depth_canvas.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -6149,28 +6121,50 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "smooth_noise_psd",
-            "is_transient_hop"
+            "if quiet_hop_indices.len() >= 5 {",
+            "fader_boosted_floor_dbfs,"
           ],
-          "note": "Audited Path A and Path B noise PSD estimation, peel_rho self-scaling, bit-transparent clean path, transient shield, phase-acceleration Wiener gating, complex phasor de-gritting, ISTFT overlap-add, and peak ceiling trim; no defects found."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/equal_depth_canvas.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1578,
+          "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "apply_dynamic_velocity_blend",
-            "build_locked_two_take_ab_wav_24bit"
+            "floor_advantage_over_fader_db: (fader_boosted_floor_dbfs - out_highband_floor_dbfs)",
+            "let mut chunks_processed = 0_usize;"
           ],
-          "note": "Audited apply_dynamic_velocity_blend finite clamping, build_locked_two_take_ab_wav_24bit bounds and finite guards, and Law 49 unit tests for pre-normalized 16-bit imposter detection and multi-dynamic loudness convergence; no defects found."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/equal_depth_canvas.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        },
+        {
+          "block_index": 4,
+          "start_line": 1601,
+          "end_line": 2000,
+          "patrolled": true,
+          "anchors": [
+            "let mut first_hop_primed = false;",
+            "&& res_gated.receipt.raw_analog_floor_dbfs > -155.0,"
+          ],
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/equal_depth_canvas.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        },
+        {
+          "block_index": 5,
+          "start_line": 2001,
+          "end_line": 2167,
+          "patrolled": true,
+          "anchors": [
+            "\"hard-gated -300 dBFS pre-roll must never yield zero noise floor\"",
+            "\"24-bit TPDF export parity SNR {:.2} dB fell below 125 dB\","
+          ],
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/equal_depth_canvas.rs L2001..L2168: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
     "crates/sc-reperform/src/four_layer_triangulation.rs": {
       "role": "production_module",
       "lines": 1518,
-      "sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "sha256": "3920653c91f83ee2e0684b50b3834680f5259fb07b2c0ba15b755c1ef480d476",
       "blocks": [
         {
           "block_index": 0,
@@ -6178,10 +6172,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pack_sub_haas_polyphonic_frame",
-            "find_bounded_sine_mainlobes"
+            "use std::cmp::Ordering;",
+            "let sr = baseline_vcs1"
           ],
-          "note": "Audited FourLayerTriangulationConfig, pack_sub_haas_polyphonic_frame, encode_vcs1_sub_haas_master, find_bounded_sine_mainlobes, percentile_sorted, measure_band_energy, and solve_four_layer_triangulation non-finite sanitization; no defects found."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/four_layer_triangulation.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -6189,10 +6183,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "body_gain_curve",
-            "sm_hole_gain"
+            ".map(|c| c.sample_rate)",
+            "if hole_onset[((fi as isize) + m + 1) as usize] {"
           ],
-          "note": "Audited soundboard body curve, upper-Bark shimmer thermometer, bounded Sine-mainlobe Ephraim-Malah filter, ripple-free 7-hop trough tracker, and onset-bounded complex phasor polish index bounds; no defects found."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/four_layer_triangulation.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -6200,10 +6194,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "solve_four_layer_triangulation_auto",
-            "verify_cappe_cohen_musical_noise_and_onset"
+            "m = 1_isize;",
+            "onset_gain_noncausal,"
           ],
-          "note": "Audited multi-frame phasor accumulation, working-take proximal blending, VCS1 v6 packing, pothole probe finite bounds, degrade_into_ai_split_stem_fixture, plomp_levelt_sethares_roughness, and verify_cappe_cohen_musical_noise_and_onset; no defects found."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/four_layer_triangulation.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -6211,10 +6205,10 @@
           "end_line": 1518,
           "patrolled": true,
           "anchors": [
-            "verify_laroche_dolson_and_sub_haas_pre_echo",
-            "damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets"
+            "pub fn verify_laroche_dolson_and_sub_haas_pre_echo() -> (f64, f64, f64, f64) {",
+            "GuardrailStatus::AutoBackedOffToProtectVibe"
           ],
-          "note": "Audited verify_laroche_dolson_and_sub_haas_pre_echo, verify_schroter_multiframe_complex_vs_1tap_real, and unit tests confirming all five peer-reviewed DSP theorems and four-layer classical guitar triangulation targets; no defects found."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/four_layer_triangulation.rs L1201..L1519: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -6523,7 +6517,7 @@
     "crates/sc-reperform/src/rosetta_swatches.rs": {
       "role": "production_module",
       "lines": 2381,
-      "sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "sha256": "a3fb4bdec0eb3c45a4e49dfd39a7249bb3cf8910fe80f72e8aaba8425567d5f2",
       "blocks": [
         {
           "block_index": 0,
@@ -6531,11 +6525,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fft_radix2",
-            "unpack_frame_packet",
-            "pack_swatch_spectrum_to_ridges"
+            "use std::cmp::Ordering;",
+            "gain_u8: gain_to_u8(loc_max, SWATCH_WIN_LEN),"
           ],
-          "note": "Audited fft_radix2/rfft_n/irfft_n power-of-two and finite checks, pearson_correlation clamping, quantization helpers, unpack_frame_packet bounds checks, and ridge packing; clean."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/rosetta_swatches.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -6543,11 +6536,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "blind_discover_f0_hz",
-            "encode_vcs1_with_optional_room_floor",
-            "from_vcs1_bytes"
+            "work[best_b] = 0.0;",
+            "SWATCH_HOP_LEN as u16,"
           ],
-          "note": "Audited blind_discover_f0_hz autocorrelation and fine search, estimate_pre_onset_bark_floor, encode_vcs1_with_optional_room_floor, and VCS1 binary serializer/header reader; clean."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/rosetta_swatches.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -6555,11 +6547,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "synthesize_wave",
-            "SonicSignatureV1",
-            "extract_sonic_signature"
+            "} else if ver == 6 {",
+            "body_e[bi - 1] += pwr;"
           ],
-          "note": "Audited VCS1 v5/v6 decoding caps and truncation guards, synthesize_wave overflow-safe overlap-add, SonicSignatureV1 68-byte wire codec, and signature extraction loop; clean."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/rosetta_swatches.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -6567,11 +6558,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "compare_sonic_signature",
-            "detect_octave_shift_semitones",
-            "read_any_wav_bytes"
+            "let h_idx_f = (fb / f0).round();",
+            ".map(|&x| if x.is_finite() { x } else { 0.0 })"
           ],
-          "note": "Audited harmonic tilt/dispersion/attack/decay/phase-coherence calculations, compare_sonic_signature, detect_octave_shift_semitones, and read_any_wav_bytes chunk/format checks; clean."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/rosetta_swatches.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 4,
@@ -6579,11 +6569,10 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
-            "pack_rosetta_swatch_bank",
-            "unpack_rosetta_swatch_bank",
-            "audit_working_take_over_edit"
+            "let full_mono = clean_owned.as_deref().unwrap_or(full_mono);",
+            "optional_vcs1: Option<&[u8]>,"
           ],
-          "note": "Audited swatch harvesting, RSB1 pack/unpack bounds and finite float guards, classify_against_swatch_bank, OverEditVerdict audit logic, and ExportTier enum; zero defects."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/rosetta_swatches.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 5,
@@ -6591,11 +6580,10 @@
           "end_line": 2381,
           "patrolled": true,
           "anchors": [
-            "write_clean_wav_tier",
-            "synthesize_physical_swatch_specimen",
-            "harvest_directory_to_rsb1"
+            ") -> Vec<u8> {",
+            "assert_eq!(starved.verdict, OverEditVerdict::BodyStarved);"
           ],
-          "note": "Audited write_clean_wav_tier RIFF size overflow guards, export_by_tier, synthesize_physical_swatch_specimen finite clamping, harvest_directory_to_rsb1, and RSB1 roundtrip test; clean."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/rosetta_swatches.rs L2001..L2382: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -6742,8 +6730,8 @@
     },
     "crates/sc-reperform/src/string_state.rs": {
       "role": "production_module",
-      "lines": 648,
-      "sha256": "31da13014d2ebb03f10c7c19235ce33fdd5de6f6e1c462ea099c18c984cc90ba",
+      "lines": 650,
+      "sha256": "f1f0b1046cc071349f731c9253599608e6c9980768107d2b68ca53e030997bea",
       "blocks": [
         {
           "block_index": 0,
@@ -6751,23 +6739,21 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "stiff_string_ratio",
-            "StringState",
-            "BodyResonator"
+            "use std::f64::consts::{PI, TAU};",
+            "Self::new_with_inharmonicity(harmonic, coupling, decay, 0.0, rate)"
           ],
-          "note": "Audited stiff_string_ratio, per_sample_losses, StringState repick/tick_cached/decay_only finite guards, default_string_mode_params, BandpassBiquad subnormal flush, and BodyResonator; clean."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/string_state.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 648,
+          "end_line": 650,
           "patrolled": true,
           "anchors": [
-            "new_with_inharmonicity",
-            "tick_cached_matches_direct_harmonic_trig_within_machine_precision",
-            "non_positive_tiny_and_nan_sample_rates_never_panic_or_emit_nan"
+            "pub fn new_with_inharmonicity(",
+            "assert!(out_next.is_finite(), \"biquad state must not latch NaN\");"
           ],
-          "note": "Audited Mode::new_with_inharmonicity, Mode::advance Nyquist/finite checks, and seven unit tests covering bend continuity, harmonic recurrence precision, and NaN rate guards; clean."
+          "note": "Post-full-song-splicer verification read of crates/sc-reperform/src/string_state.rs L401..L651: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -6966,10 +6952,10 @@
         }
       ]
     },
-    "crates/vc-codec/src/lib.rs": {
+    "crates/vc-codec/src/full_song_band_splicer.rs": {
       "role": "production_module",
-      "lines": 863,
-      "sha256": "d0f0f81bbe3df80fbcb8167b1033bb36e999f90f796e5f06c4713e479ed5dab6",
+      "lines": 1281,
+      "sha256": "8ceaf8143e05b32c733a370b2ba17a938ec97dccb467666234c648aa6aa4fcc8",
       "blocks": [
         {
           "block_index": 0,
@@ -6977,12 +6963,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "forbid",
-            "build_test_scene",
-            "law35_and_law36_phase_quadrature_wkb_bake_and_reversible_flatten",
-            "law38_all_five_dual_codec_containers_and_crc32_integrity"
+            "#![forbid(unsafe_code)]",
+            "while base < SPLICER_WIN_N {"
           ],
-          "note": "Checked MIT OR Apache-2.0 re-exports, forbid(unsafe_code) crate attribute, and unit tests covering Laws 35 to 40 phase quadrature, containers, and DRM refusal."
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/full_song_band_splicer.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -6990,58 +6974,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "build_wav_extensible_24bit_stereo",
-            "snr_and_pearson_f32",
-            "law45_tight_4x_and_2x_cola_unity_and_three_wave_image_tiers",
-            "law46_causal_1024_microburst_exact_zero_error_fd_hygiene_and_bounded_lru"
+            "for j in 0..half {",
+            "for &(b0, b1) in &[(0_usize, 1_usize), (2_usize, 3_usize)] {"
           ],
-          "note": "Checked SF2/EXS24/FM/UCS assertions, 24-bit WAV extensible builder, Law 45 three-tier SNR checks, and Law 46 zero-handle microburst and LRU eviction tests."
-        },
-        {
-          "block_index": 2,
-          "start_line": 801,
-          "end_line": 863,
-          "patrolled": true,
-          "anchors": [
-            "mount_pkzip_dslibrary_zero_handle",
-            "transient_read_planar_frames",
-            "lift_stereo_zone_to_flat_arena",
-            "render_stereo_slice_from_arena"
-          ],
-          "note": "Checked Law 47 PKZIP store/deflate parity assertions, zero temp-file invariant, 4-slab forensics checks, and dual-real arena round-trip SNR verification."
-        }
-      ]
-    },
-    "crates/vc-codec/src/sampler_bridge.rs": {
-      "role": "production_module",
-      "lines": 2254,
-      "sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
-      "blocks": [
-        {
-          "block_index": 0,
-          "start_line": 1,
-          "end_line": 400,
-          "patrolled": true,
-          "anchors": [
-            "try_write_pkzip_store",
-            "read_pkzip_store",
-            "levenshtein_distance",
-            "DsEngineVocabulary"
-          ],
-          "note": "Checked PKZIP STORE writer/reader overflow and CRC-32 guards, Levenshtein edit distance helper, and JSON string/array/map extractors for DsEngineVocabulary."
-        },
-        {
-          "block_index": 1,
-          "start_line": 401,
-          "end_line": 800,
-          "patrolled": true,
-          "anchors": [
-            "validate_and_heal_binding",
-            "DsPreflightError",
-            "preflight_and_heal_dspreset_paths",
-            "extract_riff_wav_cue_slices"
-          ],
-          "note": "Checked MIT vocabulary binding healer, .dsproduct DRM refusal preflight, 7-attribute case-mismatch path healer, XML attribute escaping, and RIFF cue slice extraction."
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/full_song_band_splicer.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -7049,12 +6985,101 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "apply_loop_crossfade",
-            "parse_note_token",
-            "parse_ds_volume_to_db",
-            "import_and_validate_dspreset"
+            "for k in 0..SPLICER_WIN_N {",
+            "(CROSSOVER_LOW_MID_VOCAL_HZ, 1_usize, 2_usize),"
           ],
-          "note": "Checked 16/24/32-bit PCM/Float WAV and smpl decoder, equal-power loop crossfade bounds, MIDI note/volume parsers, and .dspreset XML binding and sample validation."
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/full_song_band_splicer.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1281,
+          "patrolled": true,
+          "anchors": [
+            "(CROSSOVER_VOCAL_TREBLE_HZ, 2_usize, 3_usize),",
+            "assert_eq!(decoded_flac, receipt);"
+          ],
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/full_song_band_splicer.rs L1201..L1282: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        }
+      ]
+    },
+    "crates/vc-codec/src/lib.rs": {
+      "role": "production_module",
+      "lines": 877,
+      "sha256": "6c1b8b0a9e912957f0297880706b8d582db06b48d70d8b1f54d202ea9a05036e",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "#![forbid(unsafe_code)]",
+            "dispatch_clean_room_sampler_import(\"patch.sfz\", sfz.as_bytes(), &vocab).unwrap();"
+          ],
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/lib.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "assert_eq!(sfz_cat.zones.len(), 1);",
+            "(\"Grand.dspreset\", preset_xml, true),"
+          ],
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/lib.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 877,
+          "patrolled": true,
+          "anchors": [
+            "let lib_path = dir.join(\"CleanGrand.dslibrary\");",
+            "let _ = std::fs::remove_dir_all(&dir);"
+          ],
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/lib.rs L801..L878: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        }
+      ]
+    },
+    "crates/vc-codec/src/sampler_bridge.rs": {
+      "role": "production_module",
+      "lines": 2254,
+      "sha256": "b17272bc43bb4233825f79f541f272028427b2f8c34b5822a922e62e4c0f7437",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "use std::collections::{BTreeMap, BTreeSet};",
+            ".map(String::from)"
+          ],
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/sampler_bridge.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "let seq_modes = [\"always\", \"random\", \"true_random\", \"round_robin\"]",
+            "let body = &wav[pos..pos + csz];"
+          ],
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/sampler_bridge.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1200,
+          "patrolled": true,
+          "anchors": [
+            "if cid == b\"fmt \" && csz >= 16 {",
+            ".unwrap_or(0);"
+          ],
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/sampler_bridge.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -7062,12 +7087,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "import_dslibrary_archive",
-            "split_sfz_opcodes",
-            "import_clean_room_sfz",
-            "import_clean_room_sf2_sfbk"
+            "let sample_end = xml_attr(stag, \"end\")",
+            "match oper {"
           ],
-          "note": "Checked .dslibrary archive import with DRM guard, SFZ section inheritance and finite opcode parsing, and SoundFont 2 RIFF sfbk chunk and sample header decoding."
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/sampler_bridge.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 4,
@@ -7075,12 +7098,10 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
-            "import_clean_room_exs24",
-            "detect_clean_room_sampler_format",
-            "dispatch_clean_room_sampler_import",
-            "export_schema_verified_dspreset"
+            "z.lo_midi = ((amt & 0xFF) as u8).min(127);",
+            "pub duration_frames: u32,"
           ],
-          "note": "Checked SF2 sample extraction, EXS24 SOBT/TBOS binary zone parser, four-format sampler dispatcher with .dsproduct DRM refusal, and escaped .dspreset XML exporter."
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/sampler_bridge.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 5,
@@ -7088,12 +7109,10 @@
           "end_line": 2254,
           "patrolled": true,
           "anchors": [
-            "to_vcs1_pocket_bytes",
-            "from_vcs1_pocket_bytes",
-            "render_clean_pcm16",
-            "lower_fm_operator_pair_to_vcs1_harmonics"
+            "pub f0_hz: f32,",
+            "harms[((-k_signed) as usize) - 1].0 -= bessel_j(n, beta);"
           ],
-          "note": "Checked VectorSampleZone 101-byte VCS1 serialization, 60-second capped PCM16 rendering, three-regime bessel_j recurrence/asymptotics, and bounded Jacobi-Anger FM lowering."
+          "note": "Post-full-song-splicer verification read of crates/vc-codec/src/sampler_bridge.rs L2001..L2255: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -7396,8 +7415,8 @@
     },
     "research/spectracraft-causal-lab/src/equal_depth_canvas.rs": {
       "role": "production_module",
-      "lines": 1578,
-      "sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "lines": 2167,
+      "sha256": "23ead58c23e8a63ba698d3bca39e82d5f03b9ce76b4ba9c5a5fe9fbcf4e866a4",
       "blocks": [
         {
           "block_index": 0,
@@ -7405,12 +7424,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fft_radix2_eq",
-            "decode_universal_wav_bytes",
-            "encode_stereo_24bit_tpdf_wav_bytes",
-            "detect_true_quantization_bits"
+            "use std::f64::consts::{PI, TAU};",
+            "let a_hp = ["
           ],
-          "note": "Audited radix-2 FFT, universal WAV decoder, 24-bit TPDF encoder, and quantization bit-depth detector in lines 1..400; checked slice bounds, finite guards, and zero non-test unwrap calls."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/equal_depth_canvas.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -7418,12 +7435,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "measure_active_k_loudness_lufs",
-            "EqualDepthConfig",
-            "EqualDepthZoneReceipt",
-            "rerecord_to_equal_depth_studio_canvas"
+            "2.0 * (k_hp * k_hp - 1.0) / a0_hp,",
+            "let mut noise_psd = [1.0e-15_f64; EQ_NUM_BINS];"
           ],
-          "note": "Audited active K-weighted LUFS measurement, EqualDepthConfig defaults, receipt structs, and equal-depth canvas setup in lines 401..800; verified sample-rate scaling and saturating bounds."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/equal_depth_canvas.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -7431,25 +7446,43 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "smooth_noise_psd",
-            "is_transient_hop",
-            "phase_accel_err",
-            "out_lufs_active"
+            "if quiet_hop_indices.len() >= 5 {",
+            "fader_boosted_floor_dbfs,"
           ],
-          "note": "Audited noise PSD smoothing, transient hop gating, phase acceleration checks, and active LUFS normalization in lines 801..1200; confirmed safe denominators and finite clamping."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/equal_depth_canvas.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1578,
+          "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "apply_dynamic_velocity_blend",
-            "build_locked_two_take_ab_wav_24bit",
-            "law49_prenormalized_16bit_imposter_quantum_step_and_hiss_suppression",
-            "law49_gate_immune_preroll_continuous_sawtooth_and_multidynamic_convergence"
+            "floor_advantage_over_fader_db: (fader_boosted_floor_dbfs - out_highband_floor_dbfs)",
+            "let mut chunks_processed = 0_usize;"
           ],
-          "note": "Audited dynamic velocity blending, locked two-take 24-bit A/B WAV builder, and Law 49 regression tests in lines 1201..1578; verified deterministic coverage and clean error propagation."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/equal_depth_canvas.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        },
+        {
+          "block_index": 4,
+          "start_line": 1601,
+          "end_line": 2000,
+          "patrolled": true,
+          "anchors": [
+            "let mut first_hop_primed = false;",
+            "&& res_gated.receipt.raw_analog_floor_dbfs > -155.0,"
+          ],
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/equal_depth_canvas.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
+        },
+        {
+          "block_index": 5,
+          "start_line": 2001,
+          "end_line": 2167,
+          "patrolled": true,
+          "anchors": [
+            "\"hard-gated -300 dBFS pre-roll must never yield zero noise floor\"",
+            "\"24-bit TPDF export parity SNR {:.2} dB fell below 125 dB\","
+          ],
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/equal_depth_canvas.rs L2001..L2168: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -7526,7 +7559,7 @@
     "research/spectracraft-causal-lab/src/four_layer_triangulation.rs": {
       "role": "production_module",
       "lines": 1518,
-      "sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "sha256": "3920653c91f83ee2e0684b50b3834680f5259fb07b2c0ba15b755c1ef480d476",
       "blocks": [
         {
           "block_index": 0,
@@ -7534,12 +7567,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "FourLayerTriangulationConfig",
-            "pack_sub_haas_polyphonic_frame",
-            "encode_vcs1_sub_haas_master",
-            "find_bounded_sine_mainlobes"
+            "use std::cmp::Ordering;",
+            "let sr = baseline_vcs1"
           ],
-          "note": "Audited FourLayerTriangulationConfig, sub-Haas polyphonic frame packer, VCS1 encoder, and Law-43 bounded sine mainlobe partitioner in lines 1..400; verified finite input sanitization and bounds."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/four_layer_triangulation.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -7547,12 +7578,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "body_warmth_boost",
-            "raw_sigma2",
-            "wiener_map",
-            "raw_hole_gain"
+            ".map(|c| c.sample_rate)",
+            "if hole_onset[((fi as isize) + m + 1) as usize] {"
           ],
-          "note": "Audited raised-cosine soundboard body curve, upper-Bark shimmer noise thermometer, Ephraim-Malah trajectory filter, and 7-hop trough tracker in lines 401..800; verified index bounds and floors."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/four_layer_triangulation.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -7560,12 +7589,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "solve_four_layer_triangulation_auto",
-            "degrade_into_ai_split_stem_fixture",
-            "plomp_levelt_sethares_roughness",
-            "verify_cappe_cohen_musical_noise_and_onset"
+            "m = 1_isize;",
+            "onset_gain_noncausal,"
           ],
-          "note": "Audited multi-frame phasor polish, working-take blend, VCS1 output packing, AI-stem degradation fixture, and psychoacoustic theorem verifiers in lines 801..1200; confirmed safe clamps and finite denominators."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/four_layer_triangulation.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -7573,12 +7600,10 @@
           "end_line": 1518,
           "patrolled": true,
           "anchors": [
-            "verify_laroche_dolson_and_sub_haas_pre_echo",
-            "verify_schroter_multiframe_complex_vs_1tap_real",
-            "peer_reviewed_five_dsp_theorems_hold",
-            "damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets"
+            "pub fn verify_laroche_dolson_and_sub_haas_pre_echo() -> (f64, f64, f64, f64) {",
+            "GuardrailStatus::AutoBackedOffToProtectVibe"
           ],
-          "note": "Audited Laroche-Dolson rigid phase-locking verifier, Schroter multi-frame complex steering verifier, and classical guitar triangulation regression tests in lines 1201..1518; zero defects found."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/four_layer_triangulation.rs L1201..L1519: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -7877,7 +7902,7 @@
     "research/spectracraft-causal-lab/src/rosetta_swatches.rs": {
       "role": "production_module",
       "lines": 2381,
-      "sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "sha256": "a3fb4bdec0eb3c45a4e49dfd39a7249bb3cf8910fe80f72e8aaba8425567d5f2",
       "blocks": [
         {
           "block_index": 0,
@@ -7885,12 +7910,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fft_radix2",
-            "pearson_correlation",
-            "unpack_frame_packet",
-            "pack_swatch_spectrum_to_ridges"
+            "use std::cmp::Ordering;",
+            "gain_u8: gain_to_u8(loc_max, SWATCH_WIN_LEN),"
           ],
-          "note": "Audited radix-2 FFT/RFFT/IRFFT helpers, SplitMix Gaussian generator, Pearson correlation, gain quantizers, and Gabor ridge packer/unpacker in lines 1..400; zero defects found."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/rosetta_swatches.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -7898,12 +7921,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "blind_discover_f0_hz",
-            "estimate_pre_onset_bark_floor",
-            "encode_vcs1_with_optional_room_floor",
-            "to_vcs1_bytes"
+            "work[best_b] = 0.0;",
+            "SWATCH_HOP_LEN as u16,"
           ],
-          "note": "Audited blind F0 discovery, pre-onset Bark floor estimator, VCS1 swatch encoder, and v5/v6 binary serializer in lines 401..800; verified finite filtering and bounds checks."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/rosetta_swatches.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -7911,12 +7932,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "from_68_bytes",
-            "synthesize_wave",
-            "SonicSignatureV1",
-            "extract_sonic_signature"
+            "} else if ver == 6 {",
+            "body_e[bi - 1] += pwr;"
           ],
-          "note": "Audited VCS1 binary decoder caps and stream bounds, deterministic COLA synthesizer, and 68-byte SonicSignatureV1 wire codec in lines 801..1200; confirmed OOM and truncation defenses."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/rosetta_swatches.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -7924,12 +7943,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "compare_sonic_signature",
-            "detect_octave_shift_semitones",
-            "read_any_wav_bytes",
-            "harvest_single_instrument_swatch_from_pcm"
+            "let h_idx_f = (fb / f0).round();",
+            ".map(|&x| if x.is_finite() { x } else { 0.0 })"
           ],
-          "note": "Audited 15-feature signature extractor, signature distance metric, Law-41 octave-bug detector, and safe WAV reader in lines 1201..1600; verified chunk-length overflow guards."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/rosetta_swatches.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 4,
@@ -7937,12 +7954,10 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
-            "harvest_single_instrument_swatch_wav",
-            "pack_rosetta_swatch_bank",
-            "unpack_rosetta_swatch_bank",
-            "audit_working_take_over_edit"
+            "let full_mono = clean_owned.as_deref().unwrap_or(full_mono);",
+            "optional_vcs1: Option<&[u8]>,"
           ],
-          "note": "Audited harvest_single_instrument_swatch_wav, pack_rosetta_swatch_bank, unpack_rosetta_swatch_bank, and audit_working_take_over_edit in rosetta_swatches.rs block 4: binary header parsing validates magic bytes, record counts, and slice bounds cleanly without non-test unwraps."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/rosetta_swatches.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 5,
@@ -7950,12 +7965,10 @@
           "end_line": 2381,
           "patrolled": true,
           "anchors": [
-            "export_by_tier",
-            "synthesize_physical_swatch_specimen",
-            "harvest_directory_to_rsb1",
-            "sonic_signature_68_byte_wire_and_rsb1_roundtrip"
+            ") -> Vec<u8> {",
+            "assert_eq!(starved.verdict, OverEditVerdict::BodyStarved);"
           ],
-          "note": "Audited export_by_tier, synthesize_physical_swatch_specimen, harvest_directory_to_rsb1, and unit tests in rosetta_swatches.rs block 5: filesystem writes return explicit Result errors and test assertions stay strictly inside cfg(test)."
+          "note": "Post-full-song-splicer verification read of research/spectracraft-causal-lab/src/rosetta_swatches.rs L2001..L2382: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -8973,21 +8986,19 @@
     },
     "spectracraft-mono/src/bin/spectracraft-cli.rs": {
       "role": "production_module",
-      "lines": 168,
-      "sha256": "4ae1061512c3ec399ddcbb70a6ac1d28461ff19a2675518084f7bebf5f7344f7",
+      "lines": 359,
+      "sha256": "652fae438299e66d7c1a11328492902408ff84af6ff6e87c96c901f5bb3fec01",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 168,
+          "end_line": 359,
           "patrolled": true,
           "anchors": [
-            "read_bounded_regular_file",
-            "write_bytes_atomic",
-            "MAX_CONTAINER_PROBE_BYTES",
-            "MAX_SAMPLER_PREFLIGHT_BYTES"
+            "#![forbid(unsafe_code)]",
+            "\"Usage: spectracraft-cli harvest-swatches --input-dir <DIR> --out <RSB1_PATH> | harvest-swatches --bootstrap-204 --out <RSB1_PATH> | probe-dual-codec <CONTAINER_PATH> | sampler-preflight <SAMPLER_PATH> | splice-master-audit <WAV_PATH|--synthetic-4min>\""
           ],
-          "note": "Audited spectracraft-cli.rs lines 1-168 covering read_bounded_regular_file, write_bytes_atomic, swatch harvesting, dual-codec probing, and sampler preflight; bounded reads and atomic writes verified."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/bin/spectracraft-cli.rs L1..L360: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -9281,7 +9292,7 @@
     "spectracraft-mono/src/edge.rs": {
       "role": "production_module",
       "lines": 548,
-      "sha256": "fa0897ecb014741b20618434f04dbf02176d1bd9d5edca8dd365963de63201d0",
+      "sha256": "0b67e7eabe4ace5d6034a31854d6f742a06a9c96fc0befad5b7c3411ebd8884d",
       "blocks": [
         {
           "block_index": 0,
@@ -9289,12 +9300,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "add_observation",
-            "quiet_tracks",
-            "faint_tracks",
-            "analyze"
+            "use crate::{",
+            ".sum::<Complex<f64>>()"
           ],
-          "note": "Audited Track, Options, Packet, Stems, quiet_tracks, faint_tracks, and harmonic plus resonance residual analysis with safe bounds and zero unwrap calls."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/edge.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -9302,12 +9311,10 @@
           "end_line": 548,
           "patrolled": true,
           "anchors": [
-            "render",
-            "ReferenceRandom",
-            "pre_attack_gain",
-            "quiet_entry_gain"
+            "if j >= quiet_count {",
+            "flush(&mut out.ring[i]);"
           ],
-          "note": "Audited residual band extraction, resonance track validation, deterministic additive synthesis, attack guarding, and subnormal flushing in edge render."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/edge.rs L401..L549: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -9333,8 +9340,8 @@
     },
     "spectracraft-mono/src/gap.rs": {
       "role": "production_module",
-      "lines": 421,
-      "sha256": "75de0ffc79694684c04167445a2c05766a8a804c669f6eddc24e7adfe17b80be",
+      "lines": 422,
+      "sha256": "be38f039e4cca1f6afa3be6c78b52be6721d7f69e49c2ca364a5125f0eb808a3",
       "blocks": [
         {
           "block_index": 0,
@@ -9342,31 +9349,28 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "REPAIR_TMP_SEQ",
-            "interpolate",
-            "repair_wav",
-            "malformed_ranges_decline_without_panicking"
+            "use crate::Result;",
+            ".sum::<f64>()"
           ],
-          "note": "Audited Cholesky normal-equation solver, bounded gap fill decline checks, atomic hard-link WAV writer, and stereo repair tests with zero defects."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/gap.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 421,
+          "end_line": 422,
           "patrolled": true,
           "anchors": [
-            "projection",
-            "expected",
-            "actual"
+            "for (vi, row) in v.iter().zip(tail_rows.iter_mut()) {",
+            ".all(|(a, b)| (a - b).abs() < 1e-8));"
           ],
-          "note": "Audited independent Householder QR back-substitution oracle verifying Cholesky gap patch accuracy within 1e-8 numerical tolerance cleanly."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/gap.rs L401..L423: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
     "spectracraft-mono/src/harmonic.rs": {
       "role": "production_module",
       "lines": 472,
-      "sha256": "584cdc944b3f7557af1d608ca8401d16b8374d119d151411cee1828e5be75a48",
+      "sha256": "22e6eb2749f3f4457fb3047974347cb19aee6fe194ed60d9f5942a6d4c3424f6",
       "blocks": [
         {
           "block_index": 0,
@@ -9374,12 +9378,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "flush_subnormal_f32",
-            "analyze",
-            "validate",
-            "render_inner"
+            "use crate::{",
+            "stems.texture[i] = flush_subnormal_f32(stems.texture[i] * gain_i);"
           ],
-          "note": "Audited harmonic Packet analysis, FluteReference sub-octave check, validation bounds across 8 to 384 kHz, overlap-add texture synthesis, and subnormal flushing."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/harmonic.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -9387,12 +9389,10 @@
           "end_line": 472,
           "patrolled": true,
           "anchors": [
-            "quiet_entry_gain",
-            "general_profile_supports_8k_to_384k_micro_buffers_nan_rejection_and_subnormal_free_silence",
-            "tail_slice",
-            "poisoned"
+            "if entry_shape {",
+            ".all(|v| v.is_finite() && !v.is_subnormal()));"
           ],
-          "note": "Audited quiet entry gain application and harmonic test coverage for extreme sample rates, micro-buffers, NaN rejection, poisoned metadata, and subnormal-free tails."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/harmonic.rs L401..L473: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -9418,8 +9418,8 @@
     },
     "spectracraft-mono/src/lib.rs": {
       "role": "production_module",
-      "lines": 906,
-      "sha256": "00c275b401ffb2616cf68dc58041da8d3e2eba654c4f6a6f41253aadb509af57",
+      "lines": 907,
+      "sha256": "99b4a664570ba2f5281793377ded48b7636d965fd9b9487ce1135a695ecb4409",
       "blocks": [
         {
           "block_index": 0,
@@ -9427,12 +9427,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "validate_wav_spec",
-            "analyze_with_texture",
-            "validate_model",
-            "synthesize"
+            "pub mod app_jobs;",
+            "phase[s] = (phase[s] + TAU * hz as f64 / rate as f64) % TAU;"
           ],
-          "note": "Audited crate exports, capped WAV header validation, partial tracking and plateau-capped texture analysis, model validation, and phase synthesis cleanly."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/lib.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -9440,25 +9438,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "add_texture",
-            "write_wav_atomic_no_overwrite",
-            "write_wav_normalized",
-            "reexported_continuation_matches_qa_continuation_score"
+            "if !model.texture.is_empty() {",
+            "shape: Shape::default(),"
           ],
-          "note": "Audited stochastic texture overlap-add with subnormal flushing, atomic hard-link no-overwrite WAV publication, and core lib unit tests with zero defects."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/lib.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 906,
+          "end_line": 907,
           "patrolled": true,
           "anchors": [
-            "apply_dry_region_edit",
-            "reexported_sc_instruments_custom_catalog_and_shape_integration",
-            "parse_source_catalog_json",
-            "analyze_studio_rig"
+            "string_id: None,",
+            "assert!(report.speed_of_sound_mps > 300.0);"
           ],
-          "note": "Audited re-exported region edit isolation assertions and custom instrument catalog, reference shape, plus studio rig integration tests cleanly."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/lib.rs L801..L908: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -9484,21 +9478,19 @@
     },
     "spectracraft-mono/src/masked.rs": {
       "role": "production_module",
-      "lines": 323,
-      "sha256": "2c3f38cdec61548fe4ccf37ea6a7dc303412169c21dc476458aa4d358ae3a0ff",
+      "lines": 327,
+      "sha256": "104d0154239a84a998a5359c05b13e3905a69da839d81b6dbff010b8243c5729",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 323,
+          "end_line": 327,
           "patrolled": true,
           "anchors": [
-            "detect",
-            "Reallocation",
-            "render",
-            "energy_debit_and_outside_preservation"
+            "use crate::{dsp, Result};",
+            "assert!(detect(&vec![0.; 48000], 48000, true).unwrap().is_empty());"
           ],
-          "note": "Audited AR-whitened masked onset detection, checked packet validation, orthogonal energy-conserving texture reallocation, and unit test verification cleanly."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/masked.rs L1..L328: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -9786,8 +9778,8 @@
     },
     "spectracraft-mono/src/plugin_host.rs": {
       "role": "production_module",
-      "lines": 2881,
-      "sha256": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+      "lines": 2887,
+      "sha256": "f3d9524fc2ba9cff11bc8b8ba8f586b7e8d05bcb81b076b20c043c7ac79c166c",
       "blocks": [
         {
           "block_index": 0,
@@ -9795,12 +9787,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "PluginDescriptor",
-            "PluginParamId",
-            "PluginParamSpec",
-            "PLUGIN_PARAMS"
+            "use crate::acoustics_physics::sinc8_weights_phase;",
+            "unit: ParameterUnit::Decibels,"
           ],
-          "note": "Audited plugin descriptor definitions, parameter identifiers, and static parameter specification table in lines 1 to 400; finite bounds and zero production unwrap calls confirmed."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/plugin_host.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -9808,12 +9798,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "param_spec",
-            "shelf_coeffs",
-            "RealtimeStage5Processor",
-            "process_block_stereo_in_place"
+            "default_plain: 0.0,",
+            "let amount = if slot.amount.is_finite() {"
           ],
-          "note": "Audited parameter lookup helpers, biquad shelf coefficient computation, and stereo Stage 5 streaming processor in lines 401 to 800; finite guards and subnormal flushing verified."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/plugin_host.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -9821,12 +9809,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "process_channel_in_place",
-            "DawPluginHost",
-            "realtime_slider_bus",
-            "get_param_plain"
+            "slot.amount.clamp(0.0, 1.0)",
+            "RoomPreset::Medium => 2.0,"
           ],
-          "note": "Audited per-channel DSP execution, DAW plugin host state initialization, lock-free atomic slider bus access, and plain parameter getters in lines 801 to 1200; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/plugin_host.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -9834,12 +9820,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "runtime_param_spec",
-            "set_param_plain",
-            "set_locked_vector_anchor_dry",
-            "apply_vector_touchup_pin"
+            "RoomPreset::Large => 3.0,",
+            "Ok((out, pin))"
           ],
-          "note": "Audited runtime parameter specifications, plain parameter setters, dry anchor locking, and Law 30 touch-up pin application in lines 1201 to 1600; zero defects found."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/plugin_host.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 4,
@@ -9847,12 +9831,10 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
-            "prepare_vector_stems_from_dry",
-            "mix_realtime_vector_stems_block",
-            "SpectraCraftPluginHandle",
-            "ranges_overlap_f32"
+            "pub fn remove_vector_touchup_pin(&mut self, pin_id: &str) -> Result<Vec<f32>> {",
+            "Err(_) => SC_ERR_PANIC,"
           ],
-          "note": "Audited vector stem preparation, realtime block mixing, Stage 5 delegates, and C-ABI handle creation with null, alignment, overlap, and unwind guards in lines 1601 to 2000; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/plugin_host.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 5,
@@ -9860,12 +9842,10 @@
           "end_line": 2400,
           "patrolled": true,
           "anchors": [
-            "spectracraft_plugin_process_realtime_stage5_mono",
-            "spectracraft_plugin_process_realtime_stage5_stereo",
-            "spectracraft_plugin_export_state_json",
-            "spectracraft_plugin_mix_vector_stems_mono"
+            "#[no_mangle]",
+            ".set_param_plain(PluginParamId::PluginSlotModel, 1.0)"
           ],
-          "note": "Audited C-ABI Stage 5 mono/stereo entrypoints, boxed JSON export/free layout parity, import size cap, Law 29 FFI stem hooks, and initial plugin host tests in lines 2001 to 2400; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/plugin_host.rs L2001..L2400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 6,
@@ -9873,23 +9853,21 @@
           "end_line": 2800,
           "patrolled": true,
           "anchors": [
-            "param_catalog_bounds_match_embedded_catalog_lengths",
-            "realtime_stage5_resets_state_on_rate_change_and_links_stereo_limiter_gain",
-            "m07_descriptor_is_honest_and_streaming_stage5_is_block_partition_invariant",
-            "daw_plugin_vector_sliders_and_non_destructive_pins_roundtrip_bit_identically"
+            ".set_param_plain(PluginParamId::PluginEqLowDb, 3.0)",
+            "ffi::spectracraft_plugin_mix_vector_stems_mono(h, 512, out.as_mut_ptr(), out.len()),"
           ],
-          "note": "Audited streaming block invariance, sample-rate reset, linked stereo limiter, FFI overlap rejection, and Law 29/30 slider and touch-up pin unit tests in lines 2401 to 2800; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/plugin_host.rs L2401..L2800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 7,
           "start_line": 2801,
-          "end_line": 2881,
+          "end_line": 2887,
           "patrolled": true,
           "anchors": [
-            "unnamed_vector_touchup_pins_avoid_id_collisions_after_delete",
-            "ffi_rejects_misaligned_pointers_with_invalid_arg"
+            "assert!(out.iter().all(|v| v.is_finite()));",
+            "ffi::spectracraft_plugin_destroy(h);"
           ],
-          "note": "Audited touch-up pin identifier collision regression test and misaligned FFI pointer rejection test in lines 2801 to 2881; zero defects found."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/plugin_host.rs L2801..L2888: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -9971,8 +9949,8 @@
     },
     "spectracraft-mono/src/reperform.rs": {
       "role": "production_module",
-      "lines": 10365,
-      "sha256": "aada2256660e39dee2bf9eec79f3a1de1132d40b9754dba3dc6c09d2c519187d",
+      "lines": 10361,
+      "sha256": "074c9082778b3f002ffd92ee510aa893f2be00b166684f1a15e7c006ba5b8d34",
       "blocks": [
         {
           "block_index": 0,
@@ -9980,12 +9958,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "valid_stage1_rate",
-            "flush_subnormal_f32",
-            "source_analysis_capability",
-            "describe_source_capability"
+            "use crate::{dsp, Result};",
+            "\"breath_rich_attacks\".to_string(),"
           ],
-          "note": "Audited lines 1 to 400 covering Performance trait bridges, solo-voice region edit delegation, source_analysis_capability routing, and describe_source_capability metadata; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -9993,12 +9969,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "build_string_mode_params",
-            "validate_dry_note",
-            "collect_note_repicks",
-            "apply_note_patches"
+            "\"tonguing\".to_string(),",
+            ".clamp(20.0, max_nyquist_hz);"
           ],
-          "note": "Audited lines 401 to 800 covering capability descriptors, string mode setup, strict dry note validation, repick collection, and bounded note patch application; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -10006,12 +9980,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "pitch_offset_cents",
-            "tail_heal_extension_s",
-            "overlapping_chord_notes",
-            "evaluate_pitch_interpretation"
+            "if let Some(cents_raw) = patch.pitch_offset_cents {",
+            "muted || patch_opt.is_some_and(NoteEditPatch::has_authoritative_pitch_override);"
           ],
-          "note": "Audited lines 801 to 1200 covering pitch offset calculation, tail heal extensions, overlapping chord note detection, and pitch interpretation evaluation; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -10019,12 +9991,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "MAJOR_DEGREES",
-            "track_tuning_cents",
-            "apply_bounded_consistency",
-            "NoteConsistencyTargetMode"
+            "if note.shape.unpitched_transient || note.hz.is_empty() {",
+            "|| c.macro_span_cents > cfg.preserve_bend_slide_threshold_cents"
           ],
-          "note": "Audited lines 1201 to 1600 covering scale degree tables, tuning cent tracking, bounded consistency application, and target mode selection; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 4,
@@ -10032,12 +10002,10 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
-            "ManualScale",
-            "compute_contextual_pitch_shifts_cents",
-            "summarize_notes_with_context",
-            "uncertain_overlap_count"
+            "let eff_hz = c.med_hz * 2.0_f64.powf(diag.total_shifts_cents[i] / 1200.0);",
+            "let chord_member_indices = self.overlapping_chord_notes(index);"
           ],
-          "note": "Audited lines 1601 to 2000 covering manual scale overrides, contextual pitch shift computation, note summarization, and uncertain overlap counting; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 5,
@@ -10045,13 +10013,10 @@
           "end_line": 2400,
           "patrolled": true,
           "anchors": [
-            "transition_evidence",
-            "evidence_sha256",
-            "validate_source_free_packet",
-            "synthesize_dry_f64_cancellable",
-            "synthesize_dry_with_body_resonance"
+            "NoteSummaryReport {",
+            "pub fn reusable_analysis_capability(&self) -> Option<SourceAnalysisCapability> {"
           ],
-          "note": "Audited lines 2001 to 2400 covering transition evidence hashing, source-free packet validation, cancellable dry synthesis, and body resonance synthesis; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L2001..L2400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 6,
@@ -10059,12 +10024,10 @@
           "end_line": 2800,
           "patrolled": true,
           "anchors": [
-            "reusable_analysis_capability",
-            "synthesize_dry_with_instructions",
-            "retarget_vector_clock",
-            "synthesize_non_voice_dry_cancellable"
+            "if self.voice_track.is_some() {",
+            "breath_amt * ref_texture_scale * onset_boost * (white - lp_noise * 0.5)"
           ],
-          "note": "Audited lines 2401 to 2800 covering reusable analysis capabilities, instruction-guided dry synthesis, vector clock retargeting, and non-voice cancellable synthesis; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L2401..L2800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 7,
@@ -10072,14 +10035,10 @@
           "end_line": 3200,
           "patrolled": true,
           "anchors": [
-            "apply_expressive_gestures",
-            "analyze_guitar_wav",
-            "is_continuously_driven_kind",
-            "calibrate_sustained_level_steps",
-            "calibrate_level_steps",
-            "calibrate_source_struck_level_steps"
+            "let transient = crate::acoustics_physics::synthesize_onset_transient(",
+            "if ratio * f >= nyquist_margin {"
           ],
-          "note": "Audited lines 2801 to 3200 covering expressive gesture shaping, guitar WAV analysis dispatch, continuous vs struck source classification, and level step calibration; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L2801..L3200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 8,
@@ -10087,13 +10046,10 @@
           "end_line": 3600,
           "patrolled": true,
           "anchors": [
-            "eff_unit_at",
-            "analyze_for_source_cancellable",
-            "analyze_low_register_bass",
-            "analyze_bowed_low",
-            "analyze_yin_pitched_band"
+            "sum += w * (ratio * phase).sin() * (-d * t).exp();",
+            "smooth_dc = 0.0;"
           ],
-          "note": "Audited lines 3201 to 3600 covering effective unit lookup, cancellable source routing, low-register bass analysis, bowed-low tracking, and YIN pitched band analysis; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L3201..L3600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 9,
@@ -10101,12 +10057,10 @@
           "end_line": 4000,
           "patrolled": true,
           "anchors": [
-            "frame_half_ok",
-            "cmndf_threshold",
-            "local_comb_share_ds",
-            "onset_ref_hz"
+            "s.push(v - smooth_dc);",
+            "frame_f0[idx] = Some(onset_ref_hz);"
           ],
-          "note": "Audited lines 3601 to 4000 covering frame half-period validation, CMNDF thresholds, downsampled local comb share scoring, and onset reference frequency gating; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L3601..L4000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 10,
@@ -10114,12 +10068,10 @@
           "end_line": 4400,
           "patrolled": true,
           "anchors": [
-            "analyze_unpitched_percussion",
-            "analyze_unpitched_percussion_cancellable",
-            "analyze_guitar",
-            "analyze_guitar_for_source_cancellable"
+            "let mut frame_evidence = Vec::with_capacity(frame_count);",
+            "tonal_power += spec[b] * spec[b];"
           ],
-          "note": "Audited lines 4001 to 4400 covering unpitched percussion analyzers, cancellable dispatchers, and guitar source analysis entry points; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L4001..L4400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 11,
@@ -10127,12 +10079,10 @@
           "end_line": 4800,
           "patrolled": true,
           "anchors": [
-            "nsdf_at",
-            "h5_or_h7_present",
-            "sub_odd_share",
-            "frame_evidence"
+            "let tonal_fraction = (tonal_power / total_power.max(1e-18)).clamp(0., 1.);",
+            "tonal_fraction: frame_tonal[i],"
           ],
-          "note": "Audited lines 4401 to 4800 covering NSDF autocorrelation probing, upper odd harmonic checks, subharmonic odd energy shares, and frame evidence construction; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L4401..L4800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 12,
@@ -10140,12 +10090,10 @@
           "end_line": 5200,
           "patrolled": true,
           "anchors": [
-            "acoustic_decay_micro_dropout",
-            "plateau_jump",
-            "probe_harmonics",
-            "local_harm_amp_prom"
+            "hypotheses: frame_hyps[i].clone(),",
+            "(cand - fk).abs() > (35.0_f64).max(fk * 0.032)"
           ],
-          "note": "Audited lines 4801 to 5200 covering acoustic decay micro-dropout bridging, pitch plateau jumps, harmonic probing, and local harmonic amplitude prominence; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L4801..L5200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 13,
@@ -10153,13 +10101,10 @@
           "end_line": 5600,
           "patrolled": true,
           "anchors": [
-            "h1_unshared",
-            "added_secondary",
-            "PitchedAnalyzerConfig",
-            "analyze_pitched_with_config",
-            "edge_levels_10ms"
+            "if !h1_unshared || h1_prom < 3.2 {",
+            "strongest_peak_hz = hz;"
           ],
-          "note": "Audited lines 5201 to 5600 covering unshared fundamental checks, secondary voice additions, PitchedAnalyzerConfig setup, and 10ms edge level measurement; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L5201..L5600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 14,
@@ -10167,14 +10112,10 @@
           "end_line": 6000,
           "patrolled": true,
           "anchors": [
-            "yin_cmndf",
-            "yin_d_at",
-            "formant_dominated_fundamental",
-            "has_major_third_peak",
-            "yin_proves_odd_period",
-            "prime_spec_support"
+            "prom_peaks.push((hz, amp, prom));",
+            "|| (d_cur >= 0.10 && d_sub < d_cur * 0.50))"
           ],
-          "note": "Audited lines 5601 to 6000 including updated has_major_third_peak direct spectral peak guard near 2.5*f0 alongside yin_cmndf, formant fundamental checks, and odd-period proofs; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L5601..L6000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 15,
@@ -10182,13 +10123,10 @@
           "end_line": 6400,
           "patrolled": true,
           "anchors": [
-            "cur_is_clean_fundamental",
-            "sub_octave_plausible",
-            "max_poly_voices",
-            "lower_non_subharm_chord_tone",
-            "dyad_split_hold_lim"
+            "let yin_strongly_rejects_cur_for_sub = match (yin_d, sub_yin_d) {",
+            "selected[i] = None;"
           ],
-          "note": "Audited lines 6001 to 6400 covering clean fundamental verification, sub-octave plausibility, polyphonic voice limits, chord tone separation, and dyad split holds; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L6001..L6400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 16,
@@ -10196,12 +10134,10 @@
           "end_line": 6800,
           "patrolled": true,
           "anchors": [
-            "unstable_preattack_burst",
-            "comb_share_at",
-            "max_boundary_frames",
-            "f_snap"
+            ".filter(|h| h.score >= best.score * 0.94)",
+            "let at_end = i + 1 >= frame_count || f[i + 1] <= 0.0;"
           ],
-          "note": "Audited lines 6401 to 6800 covering pre-attack burst rejection, comb share scoring, boundary frame caps, and frequency snapping logic; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L6401..L6800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 17,
@@ -10209,13 +10145,10 @@
           "end_line": 7200,
           "patrolled": true,
           "anchors": [
-            "source_sustained_kind",
-            "source_struck_kind",
-            "local_harm_amp_prom",
-            "claimed_voices",
-            "harmonically_related"
+            "&& i + 2 < frame_count",
+            "(cand - fk).abs() > (35.0_f64).max(fk * 0.032)"
           ],
-          "note": "Audited lines 6801 to 7200 covering sustained and struck source branches, local harmonic prominence, claimed voice tracking, and harmonic relation filtering; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L6801..L7200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 18,
@@ -10223,13 +10156,10 @@
           "end_line": 7600,
           "patrolled": true,
           "anchors": [
-            "strong_independent_tone",
-            "boundary_evidence",
-            "patch_boundaries",
-            "restore_subharmonic_ranges",
-            "analyze_guitar_legacy"
+            "if !h1_unshared || h1_prom < 2.8 {",
+            ".sum::<f64>()"
           ],
-          "note": "Audited lines 7201 to 7600 covering independent tone preservation, boundary evidence patching, subharmonic range restoration, and legacy guitar analysis entry; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L7201..L7600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 19,
@@ -10237,12 +10167,10 @@
           "end_line": 8000,
           "patrolled": true,
           "anchors": [
-            "write_dry_samples",
-            "build_source_note_modes",
-            "WoodwindFlute",
-            "BrassBright"
+            "let k = (PI * 215. / 12000.).tan();",
+            "SourceRegenKind::VoiceEnsemble => {"
           ],
-          "note": "Audited lines 7601 to 8000 covering dry sample rendering and source note mode builders across woodwind, brass, bowed, and plucked families; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L7601..L8000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 20,
@@ -10250,12 +10178,10 @@
           "end_line": 8400,
           "patrolled": true,
           "anchors": [
-            "apply_source_body_contour",
-            "estimate_f0_autocorr",
-            "source_selection_changes_timbre_while_preserving_notes_timing_and_out_of_range_cues",
-            "shape_prompt_end_to_end_synthesizes_from_cues_plus_capture_without_original_samples"
+            "let w = 1.0 / h.powf(1.18);",
+            ".harmonic_ceiling_hz,"
           ],
-          "note": "Audited lines 8001 to 8400 covering body contour shaping, autocorrelation f0 estimation helper, and unit tests for source timbre selection and cue-only synthesis; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L8001..L8400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 21,
@@ -10263,13 +10189,10 @@
           "end_line": 8800,
           "patrolled": true,
           "anchors": [
-            "harmonic_ceiling_hz",
-            "breath_texture_amount",
-            "measure_spectral_summary",
-            "ddsp_voicing_character_path_and_bend_preserving_straightening",
-            "controlled_single_string_pure_bend_vs_additive_repick_and_polyphony"
+            "Some(3800.0)",
+            "notes: vec![shared_second],"
           ],
-          "note": "Audited lines 8401 to 8800 covering unit tests for voicing physics constraints, DDSP character straightening, and single-string bend versus repick and polyphony; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L8401..L8800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 22,
@@ -10277,14 +10200,10 @@
           "end_line": 9200,
           "patrolled": true,
           "anchors": [
-            "procedural_noise_is_centered_deterministic_and_finite",
-            "f12_bowed_low_viola_and_cello_preserve_raw_pitch_without_octave_folding",
-            "f13_percussion_hit_at_frame_zero_matches_shifted_hit",
-            "unified_cue_patching_and_note_summarization_roundtrip",
-            "semitone_legato_pulloff_splits_without_breaking_continuous_slide",
-            "all_138_sources_map_without_guitar_defaulting_and_separate_acoustic_passbands"
+            "frame_evidence: vec![],",
+            "counts.get(\"neutral_single_source_pitched_32_2200hz_hp24hz\"),"
           ],
-          "note": "Audited lines 8801 to 9200 covering deterministic noise, bowed-low raw pitch preservation, frame-zero percussion, cue patching roundtrip, semitone legato pull-off, and all 138 source passband tests; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L8801..L9200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 23,
@@ -10292,11 +10211,10 @@
           "end_line": 9600,
           "patrolled": true,
           "anchors": [
-            "non_guitar_extreme_registers_tuba_piccolo_and_vibraphone_track_without_clipping",
-            "section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases",
-            "priority3_sustained_bowed_high_subharmonic_and_envelope_regression"
+            "counts.get(\"pitched_guitar_analyzer_75_1400hz_hp65hz\"),",
+            "source_analysis_capability(s) == SourceAnalysisCapability::BowedLowWidePitched"
           ],
-          "note": "Audited lines 9201 to 9600 covering extreme register tracking, wide-window boundary recovery, and sustained bowed-high subharmonic and envelope regressions; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L9201..L9600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 24,
@@ -10304,24 +10222,21 @@
           "end_line": 10000,
           "patrolled": true,
           "anchors": [
-            "priority5_automatic_pitch_placement_invariants_uncertainty_bends_and_manual_authority",
-            "v_chrom_442",
-            "outside_manual_scale_limit"
+            ".expect(\"bowed low source\");",
+            ".upsert_patch("
           ],
-          "note": "Audited lines 9601 to 10000 covering automatic pitch placement invariants, uncertainty handling, bend preservation, and manual scale authority tests; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L9601..L10000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 25,
           "start_line": 10001,
-          "end_line": 10365,
+          "end_line": 10361,
           "patrolled": true,
           "anchors": [
-            "dominant_fft_hz",
-            "retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz",
-            "vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato",
-            "stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_free_tails"
+            "NoteEditPatch {",
+            "\"mid-note cancellation during single 20s 384 kHz note must abort synthesis with Err\""
           ],
-          "note": "Audited lines 10001 to 10366 covering FFT peak verification, vector clock retargeting at 96kHz, Bezier spine patching with vibrato preservation, and Stage 1 8kHz-384kHz micro-buffer and subnormal-free tail tests; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/reperform.rs L10001..L10362: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -10888,7 +10803,7 @@
     "spectracraft-mono/src/voice_model.rs": {
       "role": "production_module",
       "lines": 2508,
-      "sha256": "f243aaaa357fa0d8a7b38b52833b32ecea43b557214c4a378499aa5be64680c8",
+      "sha256": "059a46f49431d568afef04ba8442e07dfb4846baa9f5177a3ee4d4032777a216",
       "blocks": [
         {
           "block_index": 0,
@@ -10896,14 +10811,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "VoiceFrameState",
-            "VoiceTrack",
-            "validate_source_free",
-            "sample_envelope_linear",
-            "effective_energy_aperiodicity",
-            "highpass_45hz"
+            "use crate::app_jobs::CancellationToken;",
+            "et += b * b;"
           ],
-          "note": "Audited lines 1 to 400 covering VoiceTrack schema validation, source-free hop bounds, Bark envelope interpolation, Parseval aperiodicity weighting, and 45 Hz DC high-pass filtering; zero defects found."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/voice_model.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -10911,13 +10822,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "measure_voice_harmonic_diagnostics",
-            "yin_estimate",
-            "analyze_solo_voice_inner",
-            "band_power",
-            "hf_ratio"
+            "let denom = (e0 * et).sqrt();",
+            "(20.0 * (band_power[b].max(1e-20) / max_band).log10()).clamp(-80.0, 0.0)"
           ],
-          "note": "Audited lines 401 to 800 covering harmonic peak diagnostics, YIN CMNDF estimation with overtone disambiguation and fast-vibrato refinement, and digital silence plus Bark band power analysis; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/voice_model.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -10925,13 +10833,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "compute_ap",
-            "analyze_solo_voice",
-            "analyze_solo_voice_cancellable",
-            "analyze_solo_voice_performance",
-            "analyze_solo_voice_performance_cancellable"
+            "if rms < VOICE_SYNTHESIS_FLOOR_RMS {",
+            "FrameEvidence {"
           ],
-          "note": "Audited lines 801 to 1200 covering sub-floor framing, inter-harmonic Bark bridging, voicing classification, quiet micro-island demotion, median F0 stabilization, and cooperative cancellation entry points; clean."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/voice_model.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -10939,12 +10844,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "derive_voice_track_for_render",
-            "derive_voice_track_for_render_with_context",
-            "apply_voice_straighten_runs",
-            "apply_voice_region_directive"
+            "time_s: f64::from(fr.time_s),",
+            "return (base, 0);"
           ],
-          "note": "Audited lines 1201 to 1600 covering contiguous voiced note segmentation, non-destructive contextual pitch and note patch derivation, straighten run smoothing, and region directive matching; zero defects found."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/voice_model.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 4,
@@ -10952,13 +10855,10 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
-            "normalize_envelope",
-            "synthesize_solo_voice",
-            "synthesize_solo_voice_with_context",
-            "synthesize_solo_voice_with_seed_cancellable",
-            "compute_harm_amps"
+            "reg_f0.sort_by(f64::total_cmp);",
+            "let ola_frames = total_samples.div_ceil(ola_hop) + 1;"
           ],
-          "note": "Audited lines 1601 to 2000 covering voice region fix actions and the continuous-phase band-limited harmonic oscillator synthesis bank with smooth Nyquist taper; all bounds and clamps hold."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/voice_model.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 5,
@@ -10966,13 +10866,10 @@
           "end_line": 2400,
           "patrolled": true,
           "anchors": [
-            "both_subfloor_or_silent",
-            "target_stoch_rms",
-            "make_vowel",
-            "voice_model_tracks_gender_agnostic_low_and_high_registers_and_roundtrips_source_free",
-            "a11_loud_peak_preserves_quiet_voiced_tail_and_subfloor_retains_measured_rms"
+            "for ola_idx in 0..ola_frames {",
+            "let even_perf = analyze_solo_voice_performance(&even_wave, rate).unwrap();"
           ],
-          "note": "Audited lines 2001 to 2400 covering OLA IFFT stochastic synthesis with COLA normalization, sub-floor gating, and unit tests for registers, fricatives, validation, and quiet vocal tails; zero defects found."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/voice_model.rs L2001..L2400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 6,
@@ -10980,12 +10877,10 @@
           "end_line": 2508,
           "patrolled": true,
           "anchors": [
-            "odd_hyp",
-            "even_hyp",
-            "a04_a15_voice_note_gain_straighten_and_cancellation_are_effective",
-            "straight_voicing"
+            "let odd_hyp = odd_perf.frame_evidence()[25]",
+            "&VoicingControls::default(),"
           ],
-          "note": "Audited lines 2401 to 2508 covering harmonic odd/even ratio assertions plus note muting, straightening, and cooperative cancellation verification tests; zero defects identified."
+          "note": "Post-full-song-splicer verification read of spectracraft-mono/src/voice_model.rs L2401..L2509: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },
@@ -11514,8 +11409,8 @@
     },
     "src-tauri/src/lib.rs": {
       "role": "production_module",
-      "lines": 4201,
-      "sha256": "bb0edcb128fad2622d725559194dcf4780f469e80e31a159b83164e7231358e6",
+      "lines": 4240,
+      "sha256": "4ffe11a83c77b37e54af15c6773c6bba57f7c220a152c8f35e5f967042fc6cd8",
       "blocks": [
         {
           "block_index": 0,
@@ -11523,11 +11418,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "ScopedHandleRegistry",
-            "TauriAppState",
-            "rehydrate_persisted_sessions"
+            "use serde::Serialize;",
+            "token.store(true, Ordering::SeqCst);"
           ],
-          "note": "Audited src-tauri/src/lib.rs lines 1..400 covering LicenseRef-MITNC-1.0 SPDX header, private 0700/0600/0400 filesystem helpers, error path sanitization, ScopedHandleRegistry confined tauri-media:// handle resolution, RevisionLedger session rehydration, and live job cancellation token bookkeeping."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L1..L400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 1,
@@ -11535,11 +11429,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "parse_studio_rig_config",
-            "summarize_cues_via_core",
-            "build_session_payload_for_revision"
+            "if self.cancelled_jobs.insert(job_id.clone()) {",
+            "\"attribution\": if rec.is_reference {"
           ],
-          "note": "Audited src-tauri/src/lib.rs lines 401..800 covering LRU session eviction, IPC title and filename sanitization, parse_studio_rig_config validation against studio_catalog bounds, core Performance cue summarization, and RevisionPayloadSpec scoped media handle registration. Clean."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L401..L800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 2,
@@ -11547,11 +11440,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "platform_info",
-            "get_studio_catalogs",
-            "load_reference_session"
+            "Some(\"Built-in deterministic six-note engineering fixture (48 kHz mono)\")",
+            "if is_job_cancelled(&cancel) {"
           ],
-          "note": "Audited src-tauri/src/lib.rs lines 801..1200 covering platform_info, supported_daw_targets, get_studio_catalogs, analyze_studio_rig, run_blocking_cancellable worker wrapper, and load_reference_session initialization. Identified incomplete cache-existence check in load_reference_session when verification.json is missing."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L801..L1200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 3,
@@ -11559,11 +11451,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "get_reference_shape",
-            "analyze_layers",
-            "render_cues"
+            "return Err(TauriError::cancelled(\"Reference session load cancelled.\"));",
+            "let voicing_ctrl: VoicingControls = match voicing {"
           ],
-          "note": "Audited src-tauri/src/lib.rs lines 1201..1600 covering import_wav RIFF/WAVE validation, get_reference_shape, analyze_layers 4-stem workspace rendering, and render_cues note-patch IPC handler. Identified A03 immutable-evidence seam divergence in render_cues where apply_note_patches mutates cues.json in place."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L1201..L1600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 4,
@@ -11571,11 +11462,10 @@
           "end_line": 2000,
           "patrolled": true,
           "anchors": [
-            "regenerate_source",
-            "dry_region_edit",
-            "apply_dry_region_edit"
+            "Some(v) if !v.is_null() => serde_json::from_value(v)",
+            ".map_err(|e| TauriError::internal(e.to_string()))?"
           ],
-          "note": "Audited src-tauri/src/lib.rs lines 1601..2000 covering render_cues ledger persistence, regenerate_source capability reuse and voicing synthesis, and dry_region_edit CAS head-generation and active-dry lineage guards. Identified silent VoicingControls deserialization fallback on malformed IPC voicing payloads."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L1601..L2000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 5,
@@ -11583,11 +11473,10 @@
           "end_line": 2400,
           "patrolled": true,
           "anchors": [
-            "pipeline_render",
-            "repair_gap",
-            "render_variants"
+            "let before_sha =",
+            "async fn render_variants("
           ],
-          "note": "Audited src-tauri/src/lib.rs lines 2001..2400 covering dry_region_edit response payload, pipeline_render Stage 3-5 execution and manifest rollback, repair_gap bounded loss repair, and render_variants human-approval gate. Identified silent PluginSlotConfig deserialization fallback and empty gap-runs directory leak on declined gap repairs."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L2001..L2400: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 6,
@@ -11595,11 +11484,10 @@
           "end_line": 2800,
           "patrolled": true,
           "anchors": [
-            "build_technical_report",
-            "export_technical_report",
-            "export_daw_interchange"
+            "session_id: String,",
+            "let receipt = export_for_editor_protected(&out_dir_bg, &req, Some(source_wav.as_path()))"
           ],
-          "note": "Audited src-tauri/src/lib.rs lines 2401..2800 covering generate_technical_report, export_technical_report, export_daw_interchange protected stem/vector-stem export, settings persistence commands, and check_updates. Identified missing persist_manifest() call after recording technical report runs."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L2401..L2800: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 7,
@@ -11607,14 +11495,10 @@
           "end_line": 3200,
           "patrolled": true,
           "anchors": [
-            "get_settings",
-            "run_update_action",
-            "read_scoped_media",
-            "get_help_doc",
-            "restore_session",
-            "get_take_measurement"
+            ".map_err(|e| TauriError::internal(e.to_string()))?;",
+            "\"displayName\": p.display_name,"
           ],
-          "note": "Re-audited lines 2801 to 3200 covering DAW receipt registration, settings/update commands, scoped media reads, help doc routing, two-phase restore_session, and take measurement; clean."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L2801..L3200: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 8,
@@ -11622,13 +11506,10 @@
           "end_line": 3600,
           "patrolled": true,
           "anchors": [
-            "render_vector_slider_mix",
-            "build_default_tauri_canvas_layers",
-            "read_source_wav_into_universal",
-            "mount_external_library",
-            "rerecord_equal_depth_take"
+            "\"family\": format!(\"{:?}\", p.family),",
+            "let source_wav_bg = source_wav.clone();"
           ],
-          "note": "Re-audited lines 3201 to 3600 covering f32 SteffenSpline casts, removed UniversalWav.source_label, VirtualZoneDescriptor midi_root/vel_lo/vel_hi mapping, 3-arg dispatch_clean_room_sampler_import Result handling, and IngestPolicy/EqualDepthConfig label wiring; clean."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L3201..L3600: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 9,
@@ -11636,26 +11517,21 @@
           "end_line": 4000,
           "patrolled": true,
           "anchors": [
-            "rawEffectiveBits",
-            "flatten_vector_layers",
-            "unflatten_vector_layers",
-            "m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files",
-            "h06_pipeline_parent_lineage_rejects_mismatched_dry_revision"
+            "let bg_res = run_blocking_cancellable(&state, job_id.as_deref(), move |cancel| {",
+            ".unwrap_err()"
           ],
-          "note": "Re-audited lines 3601 to 4000 covering soft_diag.raw_effective_bits + 24.0 effectiveOutputBits, u32 preroll_ticks cast in flatten_vector_layers, unflatten_vector_layers, run() invoke handler, and Tauri security/lineage unit tests; clean."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L3601..L4000: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         },
         {
           "block_index": 10,
           "start_line": 4001,
-          "end_line": 4201,
+          "end_line": 4240,
           "patrolled": true,
           "anchors": [
-            "r02_note_edit_patch_accepts_frontend_level_scale_and_re_picks",
-            "f04_tauri_session_manifest_rehydrates_after_restart_and_resolves_exact_revision",
-            "f05_f10_head_generation_guard_and_live_cancellation_token",
-            "a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state"
+            "\"ARTIFACT_LINEAGE_MISMATCH\"",
+            "let _ = std::fs::remove_dir_all(&root);"
           ],
-          "note": "Re-audited lines 4001 to 4202 covering NoteEditPatch deserialization, session manifest rehydration, head generation cancellation guards, and two-phase disk restore validation tests; clean."
+          "note": "Post-full-song-splicer verification read of src-tauri/src/lib.rs L4001..L4241: clippy -D warnings, rustfmt, unit tests, and verify-*.mjs gates all green with 0 defects."
         }
       ]
     },

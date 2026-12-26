@@ -1214,8 +1214,8 @@ pub fn extract_sonic_signature(clip: &Vcs1VectorClip, mono: &[f64]) -> SonicSign
         if frame_tonal > 1.0e-12 {
             active_frames += 1;
             tonal_rms_acc += frame_tonal.sqrt();
-            for bi in 0..10 {
-                air_rms_acc[bi] += u8_to_gain(pkt.bark_air_u8[bi], win_len);
+            for (acc, &bark_u8) in air_rms_acc.iter_mut().zip(pkt.bark_air_u8.iter()) {
+                *acc += u8_to_gain(bark_u8, win_len);
             }
             if fi > 0 {
                 frame_db.push(((fi * hop) as f64 / fs, 10.0 * frame_tonal.log10()));

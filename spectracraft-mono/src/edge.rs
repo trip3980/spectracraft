@@ -520,18 +520,18 @@ pub fn render(p: &Packet, seed: u64, guard: bool, entry_shape: bool) -> Result<S
     }
     if guard {
         let gain = attack_guard::pre_attack_gain(&out.mix(), &p.base.attacks)?;
-        for i in 0..n {
-            out.tone[i] *= gain[i];
-            out.texture[i] *= gain[i];
-            out.ring[i] *= gain[i];
+        for (i, &g) in gain.iter().enumerate().take(n) {
+            out.tone[i] *= g;
+            out.texture[i] *= g;
+            out.ring[i] *= g;
         }
     }
     if entry_shape {
         let gain = attack_guard::quiet_entry_gain(&out.mix(), &p.base.attacks)?;
-        for i in 0..n {
-            out.tone[i] *= gain[i];
-            out.texture[i] *= gain[i];
-            out.ring[i] *= gain[i];
+        for (i, &g) in gain.iter().enumerate().take(n) {
+            out.tone[i] *= g;
+            out.texture[i] *= g;
+            out.ring[i] *= g;
         }
     }
     let flush = |v: &mut f32| {

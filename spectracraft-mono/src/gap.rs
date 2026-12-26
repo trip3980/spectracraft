@@ -390,15 +390,16 @@ mod independent_oracle {
                 let mut v: Vec<_> = a[k..].iter().map(|r| r[k]).collect();
                 v[0] += norm.copysign(v[0]);
                 let scale = v.iter().map(|v| v * v).sum::<f64>();
+                let tail_rows = &mut a[k..];
                 for j in k..n {
                     let projection = 2.
                         * v.iter()
-                            .enumerate()
-                            .map(|(i, v)| v * a[k + i][j])
+                            .zip(tail_rows.iter())
+                            .map(|(vi, row)| vi * row[j])
                             .sum::<f64>()
                         / scale;
-                    for (i, v) in v.iter().enumerate() {
-                        a[k + i][j] -= projection * v;
+                    for (vi, row) in v.iter().zip(tail_rows.iter_mut()) {
+                        row[j] -= projection * vi;
                     }
                 }
                 let projection =

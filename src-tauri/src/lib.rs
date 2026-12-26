@@ -27,7 +27,8 @@ use spectracraft_mono::{
     digest, edge,
     equal_depth_canvas::{
         apply_dynamic_velocity_blend, build_locked_two_take_ab_wav_24bit, read_universal_wav,
-        rerecord_to_equal_depth_studio_canvas, EqualDepthConfig, UniversalWav,
+        rerecord_to_equal_depth_studio_canvas, stream_full_mix_archival_spliced_master,
+        EqualDepthConfig, UniversalWav,
     },
     gap,
     ingest_router::{route_incoming_audio_asset, IngestPolicy},
@@ -54,7 +55,7 @@ use std::sync::{Arc, Mutex};
 use tauri::{Manager, State};
 
 const MAX_IPC_TITLE_LEN: usize = 160;
-const MAX_UPLOAD_WAV_BYTES: usize = 64 * 1024 * 1024;
+const MAX_UPLOAD_WAV_BYTES: usize = 256 * 1024 * 1024;
 const MAX_SCOPED_READ_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_SESSIONS: usize = 8;
 const MAX_RUNS_PER_SESSION: usize = 36;
@@ -3349,8 +3350,8 @@ fn build_default_tauri_canvas_layers(cues_path: &Path) -> (Vec<vc_codec::VectorC
     let mut base_hz = 220.0_f64;
     if let Ok(file) = std::fs::File::open(cues_path) {
         if let Ok(perf) = serde_json::from_reader::<_, Performance>(file) {
-            sr = perf.rate().clamp(8_000, 192_000);
-            dur_s = (perf.samples() as f64 / f64::from(sr)).clamp(0.25, 30.0);
+            sr = perf.rate().clamp(8_000, 384_000);
+            dur_s = (perf.samples() as f64 / f64::from(sr)).clamp(0.25, 600.0);
             if let Some(first_note) = perf.notes().first() {
                 if let Some(&hz0) = first_note.hz.first() {
                     if hz0.is_finite() && hz0 > 20.0 {
@@ -3615,6 +3616,7 @@ async fn rerecord_equal_depth_take(
         };
         let eq_res = rerecord_to_equal_depth_studio_canvas(&raw_wav, cfg);
         let soft_res = rerecord_soft_track_to_24bit_headroom(&raw_wav, peak_dbfs, None);
+        let archival_splice = stream_full_mix_archival_spliced_master(&raw_wav, false);
         let blended = apply_dynamic_velocity_blend(
             &eq_res.out_channels,
             eq_res.receipt.original_capture_gain_offset_db,
@@ -3648,18 +3650,27 @@ async fn rerecord_equal_depth_take(
             route.mode.badge_label().to_owned(),
             eq_res.receipt,
             soft_res.diagnostics,
+            archival_splice,
         ))
     })
     .await;
 
-    let (take2_path, two_take_path, take2_sha, two_take_sha, route_badge, eq_receipt, soft_diag) =
-        match bg_res {
-            Ok(v) => v,
-            Err(e) => {
-                let _ = std::fs::remove_dir_all(&run_dir);
-                return Err(e);
-            }
-        };
+    let (
+        take2_path,
+        two_take_path,
+        take2_sha,
+        two_take_sha,
+        route_badge,
+        eq_receipt,
+        soft_diag,
+        archival_splice,
+    ) = match bg_res {
+        Ok(v) => v,
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&run_dir);
+            return Err(e);
+        }
+    };
 
     let mut guard = state
         .0
@@ -3668,6 +3679,21 @@ async fn rerecord_equal_depth_take(
     let take1_handle = guard.registry.register(&source_wav)?;
     let take2_handle = guard.registry.register(&take2_path)?;
     let two_take_handle = guard.registry.register(&two_take_path)?;
+    let archival_summary = archival_splice.one_line_summary();
+    let archival_bands_json: Vec<serde_json::Value> = archival_splice
+        .bands
+        .iter()
+        .map(|b| {
+            serde_json::json!({
+                "label": b.label,
+                "peakDbfs": b.peak_dbfs,
+                "rmsDbfs": b.rms_dbfs,
+                "crestDb": b.crest_db,
+                "energySharePct": b.energy_share_pct,
+                "subsonicExcursionRatio": b.subsonic_excursion_ratio,
+            })
+        })
+        .collect();
 
     Ok(serde_json::json!({
         "runId": run_id,
@@ -3694,6 +3720,19 @@ async fn rerecord_equal_depth_take(
             "hissAdvantageOverFaderDb": soft_diag.hiss_advantage_over_fader_db,
             "rawEffectiveBits": soft_diag.raw_effective_bits,
             "effectiveOutputBits": 24.0_f64,
+        },
+        "transducerBandReceipt": {
+            "summary": archival_summary,
+            "sampleRate": archival_splice.sample_rate,
+            "totalFrames": archival_splice.total_frames,
+            "chunkFrames": archival_splice.chunk_frames,
+            "chunksProcessed": archival_splice.chunks_processed,
+            "nullResidualDbfs": archival_splice.null_residual_dbfs,
+            "maxAbsReconstructionErr": archival_splice.max_abs_reconstruction_err,
+            "dcOffsetLeft": archival_splice.dc_offset_left,
+            "dcOffsetRight": archival_splice.dc_offset_right,
+            "subsonicExcursionRatio": archival_splice.subsonic_excursion_ratio,
+            "bands": archival_bands_json,
         },
     }))
 }

@@ -10,6 +10,7 @@ pub mod appearance_flatten;
 pub mod auto_label_ucs;
 pub mod containers;
 pub mod dual_real_arena;
+pub mod full_song_band_splicer;
 pub mod sampler_bridge;
 pub mod stream_decoder;
 pub mod tick_spline;
@@ -41,6 +42,15 @@ pub use dual_real_arena::{
     measure_ungated_dc_bias_per_channel, render_stereo_slice_from_arena, FlatStereoZoneArena,
     PrecomputedMcltKernel1024, StudioTapeForensicsHeader, DENSE_SPARSE_CROSSOVER_BINS, HOP_2X,
     WIN_N,
+};
+pub use full_song_band_splicer::{
+    stream_splice_full_song_transducer_bands, FullSongStreamingSplicer, SplicedStereoChunk,
+    TransducerBand, TransducerBandArchivalReceipt, TransducerBandMetrics, TransducerCrossoverBank,
+    CROSSOVER_LOW_MID_VOCAL_HALF_WIDTH_HZ, CROSSOVER_LOW_MID_VOCAL_HZ,
+    CROSSOVER_SUB_LOW_MID_HALF_WIDTH_HZ, CROSSOVER_SUB_LOW_MID_HZ,
+    CROSSOVER_VOCAL_TREBLE_HALF_WIDTH_HZ, CROSSOVER_VOCAL_TREBLE_HZ, FULL_SONG_STREAM_CHUNK_FRAMES,
+    SPLICER_BINS, SPLICER_HOP_N, SPLICER_WIN_N, SUBSONIC_EXCURSION_CEILING_HZ,
+    TRANSDUCER_BAND_COUNT, TRANSDUCER_RECEIPT_MAGIC, TRANSDUCER_RECEIPT_VERSION,
 };
 pub use sampler_bridge::{
     apply_loop_crossfade, bessel_j, decode_any_pcm_wav_and_smpl, detect_clean_room_sampler_format,
@@ -690,10 +700,14 @@ mod tests {
         let ref_first_256 = render_slice_from_wave_image(&full_img, 0, WAVE_IMG_HOP);
 
         let mut max_diff = 0.0_f32;
-        for ch in 0..2 {
-            for i in 0..WAVE_IMG_HOP {
-                max_diff =
-                    max_diff.max((cold.first_block_planar[ch][i] - ref_first_256[ch][i]).abs());
+        for (cold_ch, ref_ch) in cold
+            .first_block_planar
+            .iter()
+            .zip(ref_first_256.iter())
+            .take(2)
+        {
+            for (&c_v, &r_v) in cold_ch.iter().zip(ref_ch.iter()).take(WAVE_IMG_HOP) {
+                max_diff = max_diff.max((c_v - r_v).abs());
             }
         }
         assert_eq!(

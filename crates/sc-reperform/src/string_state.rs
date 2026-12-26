@@ -158,10 +158,12 @@ impl StringState {
             cos_k = next_cos;
             sin_k = next_sin;
         }
-        for idx in max_harmonic..MODE_COUNT {
-            let loss = sample_losses[idx];
-            self.c[idx].0 *= loss;
-            self.c[idx].1 *= loss;
+        for (c_slot, &loss) in self.c[max_harmonic..]
+            .iter_mut()
+            .zip(sample_losses[max_harmonic..].iter())
+        {
+            c_slot.0 *= loss;
+            c_slot.1 *= loss;
         }
         sample
     }
@@ -205,15 +207,15 @@ impl StringState {
         } else {
             0.0
         };
-        for idx in 0..MODE_COUNT {
-            let decay = if decays[idx].is_finite() {
-                decays[idx].max(0.0)
+        for (c_slot, &raw_decay) in self.c.iter_mut().zip(decays.iter()) {
+            let decay = if raw_decay.is_finite() {
+                raw_decay.max(0.0)
             } else {
                 0.0
             };
             let loss = (-decay * dt).exp();
-            self.c[idx].0 *= loss;
-            self.c[idx].1 *= loss;
+            c_slot.0 *= loss;
+            c_slot.1 *= loss;
         }
     }
 

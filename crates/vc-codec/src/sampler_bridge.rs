@@ -1493,7 +1493,7 @@ pub type Sf2ExtractedZonePcm = (String, u32, Vec<f64>);
 pub type Sf2ImportResult = Result<(UnifiedSamplerCatalog, Vec<Sf2ExtractedZonePcm>), &'static str>;
 
 /// 3. Clean-Room Binary `SoundFont 2` (`.sf2` `RIFF sfbk` public spec) Importer.
-#[allow(clippy::chunks_exact_to_as_chunks)]
+#[allow(unknown_lints, clippy::chunks_exact_to_as_chunks)]
 pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult {
     if sf2.len() < 12 || &sf2[0..4] != b"RIFF" || &sf2[8..12] != b"sfbk" {
         return Err("not a RIFF sfbk SoundFont 2 file");

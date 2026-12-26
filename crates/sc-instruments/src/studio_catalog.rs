@@ -1673,13 +1673,9 @@ impl StudioRig {
         ];
         // Keep every microphone stationary in room world coordinates
         for mic in &mut self.mics {
-            for axis in 0..3 {
-                let prev = if mic.offset_m[axis].is_finite() {
-                    mic.offset_m[axis]
-                } else {
-                    0.0
-                };
-                mic.offset_m[axis] = prev - delta[axis];
+            for (slot, &d_axis) in mic.offset_m.iter_mut().zip(delta.iter()) {
+                let prev = if slot.is_finite() { *slot } else { 0.0 };
+                *slot = prev - d_axis;
             }
         }
         self.clamp_all();

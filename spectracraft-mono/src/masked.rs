@@ -56,10 +56,14 @@ fn solve(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
         if a[i][i].abs() < 1e-25 {
             return None;
         }
-        for j in i + 1..n {
-            let factor = a[j][i] / a[i][i];
-            for k in i..n {
-                a[j][k] -= factor * a[i][k];
+        let (head, tail) = a.split_at_mut(i + 1);
+        let pivot_row = &head[i];
+        let pivot_diag = pivot_row[i];
+        for (row_offset, row_j) in tail.iter_mut().enumerate() {
+            let j = i + 1 + row_offset;
+            let factor = row_j[i] / pivot_diag;
+            for (dst, &src) in row_j[i..n].iter_mut().zip(pivot_row[i..n].iter()) {
+                *dst -= factor * src;
             }
             b[j] -= factor * b[i];
         }

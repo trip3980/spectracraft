@@ -394,16 +394,16 @@ pub(crate) fn render_inner(
     };
     if guard {
         let g = attack_guard::pre_attack_gain(&stems.mix(), &packet.attacks)?;
-        for i in 0..n {
-            stems.tone[i] = flush_subnormal_f32(stems.tone[i] * g[i]);
-            stems.texture[i] = flush_subnormal_f32(stems.texture[i] * g[i]);
+        for (i, &gain_i) in g.iter().enumerate().take(n) {
+            stems.tone[i] = flush_subnormal_f32(stems.tone[i] * gain_i);
+            stems.texture[i] = flush_subnormal_f32(stems.texture[i] * gain_i);
         }
     }
     if entry_shape {
         let g = attack_guard::quiet_entry_gain(&stems.mix(), &packet.attacks)?;
-        for i in 0..n {
-            stems.tone[i] = flush_subnormal_f32(stems.tone[i] * g[i]);
-            stems.texture[i] = flush_subnormal_f32(stems.texture[i] * g[i]);
+        for (i, &gain_i) in g.iter().enumerate().take(n) {
+            stems.tone[i] = flush_subnormal_f32(stems.tone[i] * gain_i);
+            stems.texture[i] = flush_subnormal_f32(stems.texture[i] * gain_i);
         }
     }
     Ok(stems)

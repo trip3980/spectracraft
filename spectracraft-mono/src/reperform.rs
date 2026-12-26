@@ -1324,8 +1324,7 @@ impl Performance {
             return diag;
         }
 
-        for i in 0..n {
-            let c = &ctx[i];
+        for (i, c) in ctx.iter().enumerate().take(n) {
             if !c.pitched {
                 diag.skip_reasons[i] = Some("unpitched_transient".to_owned());
             } else if c.muted {
@@ -1538,8 +1537,7 @@ impl Performance {
             match cfg.note_consistency_mode {
                 NoteConsistencyTargetMode::Auto => {
                     let mut by_midi: BTreeMap<i32, Vec<(usize, f64, f64)>> = BTreeMap::new();
-                    for i in 0..n {
-                        let c = &ctx[i];
+                    for (i, c) in ctx.iter().enumerate().take(n) {
                         if !c.pitched
                             || c.manual_override
                             || c.uncertain_frac > 0.45
@@ -1592,8 +1590,7 @@ impl Performance {
                     }
                 }
                 NoteConsistencyTargetMode::Chromatic => {
-                    for i in 0..n {
-                        let c = &ctx[i];
+                    for (i, c) in ctx.iter().enumerate().take(n) {
                         if !c.pitched
                             || c.manual_override
                             || c.uncertain_frac > 0.45
@@ -1617,8 +1614,7 @@ impl Performance {
                     let root = (cfg.manual_scale_root_pc % 12) as i32;
                     let raw_mask = cfg.manual_scale_mask & 0x0fff;
                     let mask = if raw_mask == 0 { 0x0fff } else { raw_mask };
-                    for i in 0..n {
-                        let c = &ctx[i];
+                    for (i, c) in ctx.iter().enumerate().take(n) {
                         if !c.pitched
                             || c.manual_override
                             || c.uncertain_frac > 0.45
