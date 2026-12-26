@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "6b17479891afbfc6",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/baseline_repeatability.rs",
+      "file_sha256": "64697c484a8e58ac42becb606c5f4a63e4ee00baff881b8adadd2b5a7eaf2126",
+      "block_index": 0,
+      "verified_anchors": [
+        "MonoRepeatabilityBackend",
+        "run_determinism_triple",
+        "read_mono_wav",
+        "run_repeat_baseline"
+      ],
+      "audit_note": "Audited baseline_repeatability.rs lines 1-153 covering MonoRepeatabilityBackend, run_determinism_triple, read_mono_wav, and run_repeat_baseline; V04 source-free replay and zero production unwraps verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/bench.rs",
+      "file_sha256": "978f70c102b2e7d165f472dd6b8ff5dcfab7742433ed8042618a54b4098c3fb5",
+      "block_index": 0,
+      "verified_anchors": [
+        "read_entry_bounded",
+        "assets",
+        "prepare",
+        "resample"
+      ],
+      "audit_note": "Audited bench.rs lines 1-400 covering read_entry_bounded, assets, prepare, and resample; bounded zip decompression budgets, path traversal guards, and finite checks verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/bench.rs",
+      "file_sha256": "978f70c102b2e7d165f472dd6b8ff5dcfab7742433ed8042618a54b4098c3fb5",
+      "block_index": 1,
+      "verified_anchors": [
+        "masked_holdout",
+        "smoke_to",
+        "attack_metrics",
+        "sampler_run"
+      ],
+      "audit_note": "Audited bench.rs lines 401-800 covering masked_holdout, smoke_to, attack_metrics, and sampler_run; bounded FLAC reading, onset offset guards, and zero production unwraps verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/bench.rs",
+      "file_sha256": "978f70c102b2e7d165f472dd6b8ff5dcfab7742433ed8042618a54b4098c3fb5",
+      "block_index": 2,
+      "verified_anchors": [
+        "build_zip_bytes",
+        "read_entry_bounded_enforces_shared_cumulative_budget_and_path_safety",
+        "prepare_and_resample_handle_zero_rates_and_non_finite_inputs",
+        "silent_wav_is_rejected_by_smoke_without_div_by_zero"
+      ],
+      "audit_note": "Audited bench.rs lines 801-945 covering layer ablation verification, WAV export, and zip budget/finiteness unit tests; zero production unwraps and zero defects found.",
+      "findings": []
+    }
+  ]
+}

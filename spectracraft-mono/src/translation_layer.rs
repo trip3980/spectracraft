@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Bedroom-to-Studio Acoustic Translation Layer (Pre-Analysis Conditioning).
 //!
 //! Strictly conditions a noisy, reverberant home/bedroom recording ONLY for
@@ -288,7 +289,8 @@ fn estimate_stationary_noise_and_active_power(input: &[f32], rate: u32) -> (f64,
 /// The returned buffer is ONLY for cue analysis and must NEVER be written as Stage 1 output.
 pub fn condition_bedroom_for_analysis(input: &[f32], rate: u32) -> (Vec<f32>, BedroomProfile) {
     let n = input.len();
-    let fs = f64::from(rate.max(8_000));
+    let safe_rate = rate.clamp(8_000, 384_000);
+    let fs = f64::from(safe_rate);
     if n < 512 {
         let raw_db = rms_dbfs(input);
         return (
@@ -308,7 +310,7 @@ pub fn condition_bedroom_for_analysis(input: &[f32], rate: u32) -> (Vec<f32>, Be
     let raw_rms_dbfs = rms_dbfs(input);
 
     // 75%-overlap Hann STFT (win = 1024 @ <=48 kHz, 2048 @ >48 kHz)
-    let win_len = if rate > 48_000 {
+    let win_len = if safe_rate > 48_000 {
         2048_usize
     } else {
         1024_usize
@@ -380,7 +382,7 @@ pub fn condition_bedroom_for_analysis(input: &[f32], rate: u32) -> (Vec<f32>, Be
     // Estimate signal-vs-noise ratio from high-resolution Blackman-Harris stationary noise floor.
     // This eliminates Hann sidelobe leakage across closely spaced legato notes while staying
     // Parseval-calibrated on real broadband Gaussian noise and stationary mains hum.
-    let (quiet_e, active_e) = estimate_stationary_noise_and_active_power(input, rate);
+    let (quiet_e, active_e) = estimate_stationary_noise_and_active_power(input, safe_rate);
     let noise_floor_dbfs = (10.0 * quiet_e.log10()).clamp(-120.0, 0.0);
     let estimated_snr_db = (10.0 * (active_e / quiet_e).log10()).clamp(0.0, 90.0);
 
@@ -498,7 +500,8 @@ pub fn condition_bedroom_for_analysis(input: &[f32], rate: u32) -> (Vec<f32>, Be
     }
 
     // Measure post-conditioning noise-floor improvement with the same calibrated estimator
-    let (cond_quiet, cond_active) = estimate_stationary_noise_and_active_power(&conditioned, rate);
+    let (cond_quiet, cond_active) =
+        estimate_stationary_noise_and_active_power(&conditioned, safe_rate);
     let cond_snr_db = (10.0 * (cond_active / cond_quiet).log10()).clamp(0.0, 90.0);
 
     // 3-octave span from ~300 Hz to ~2400 Hz
@@ -530,8 +533,15 @@ pub fn extract_spectral_envelope_trajectory(
     hop_s: f64,
 ) -> Vec<SpectralEnvelopeFrame> {
     let n = analysis_audio.len();
-    let fs = f64::from(rate.max(8_000));
-    let win_len = 1024_usize;
+    let safe_rate = rate.clamp(8_000, 384_000);
+    let fs = f64::from(safe_rate);
+    let win_len = if safe_rate > 96_000 {
+        4096_usize
+    } else if safe_rate > 48_000 {
+        2048_usize
+    } else {
+        1024_usize
+    };
     let safe_hop_s = if hop_s.is_finite() {
         hop_s.clamp(0.002, 0.05)
     } else {
@@ -554,7 +564,8 @@ pub fn extract_spectral_envelope_trajectory(
     let inv_n = 1.0 / (win_len as f64);
 
     // Low-quefrency lifter cutoff (~1.5 ms -> separates vocal/body resonances from F0 harmonics)
-    let lifter_quef = ((0.0015 * fs).round() as usize).clamp(16, 80);
+    let lifter_max = (win_len / 4).max(80);
+    let lifter_quef = ((0.0015 * fs).round() as usize).clamp(16, lifter_max);
 
     let mut frames = Vec::new();
     let mut prev_mag = vec![0.0_f64; n_bins];

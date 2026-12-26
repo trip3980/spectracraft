@@ -44,7 +44,11 @@ impl Default for VectorLayerMixControls {
 
 impl VectorLayerMixControls {
     pub fn effective_gains(self) -> (f64, f64) {
-        let g_vec = self.vector_blend_gain.clamp(0.0, 1.0);
+        let g_vec = if self.vector_blend_gain.is_finite() {
+            self.vector_blend_gain.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         if self.base_clean_solo && !self.vector_layer_solo {
             return (1.0, 0.0);
         }
@@ -184,29 +188,38 @@ pub struct BaseCleanHealMask {
 
 impl BaseCleanHealMask {
     pub fn from_auto_grid(x_raw: &[f64], f0_hz: f64, fs: f64) -> Self {
-        let grid_hz = detect_mains_grid_hz(x_raw, fs);
-        let safe_f0 = f0_hz.clamp(40.0, 2000.0);
+        let safe_fs = if fs.is_finite() && fs > 0.0 {
+            fs.max(8000.0)
+        } else {
+            48_000.0
+        };
+        let grid_hz = detect_mains_grid_hz(x_raw, safe_fs);
+        let safe_f0 = if f0_hz.is_finite() {
+            f0_hz.clamp(40.0, 2000.0)
+        } else {
+            110.0
+        };
         let mut notches = Vec::new();
         for k in 1..=N_MAINS_HARMONICS {
             let fh = (k as f64) * grid_hz;
-            if fh < 0.45 * fs
+            if fh < 0.45 * safe_fs
                 && ((fh - safe_f0).abs() / safe_f0) > 0.06
                 && fh < SUB_F0_NOTCH_SAFETY_RATIO * safe_f0
-                && sc_core::dsp::classify_low_freq_line_from_pcm(x_raw, fh, fs)
+                && sc_core::dsp::classify_low_freq_line_from_pcm(x_raw, fh, safe_fs)
                     == sc_core::dsp::LowFreqLineVerdict::StationaryFaradayHum
             {
                 // Two cascaded Q=20 notches eliminate sub-f0 transformer hum below -96 dBFS.
-                notches.push(Biquad::notch(fh, 20.0, fs));
-                notches.push(Biquad::notch(fh, 20.0, fs));
+                notches.push(Biquad::notch(fh, 20.0, safe_fs));
+                notches.push(Biquad::notch(fh, 20.0, safe_fs));
             }
         }
         let hp_cut = (0.74 * safe_f0).clamp(24.0, 220.0);
         Self {
             detected_grid_hz: grid_hz,
             notches,
-            hp_a: Biquad::highpass2_q(hp_cut, 0.541_196_1, fs),
-            hp_b: Biquad::highpass2_q(hp_cut, 1.306_563_0, fs),
-            box_bp: Biquad::bandpass2(465.0, 2.2, fs),
+            hp_a: Biquad::highpass2_q(hp_cut, 0.541_196_1, safe_fs),
+            hp_b: Biquad::highpass2_q(hp_cut, 1.306_563_0, safe_fs),
+            box_bp: Biquad::bandpass2(465.0, 2.2, safe_fs),
         }
     }
 
@@ -235,8 +248,16 @@ pub struct OrganicTailExtrapolator {
 impl OrganicTailExtrapolator {
     pub fn new(f0_hz: f64, sample_rate: f64) -> Self {
         Self {
-            f0_hz: f0_hz.clamp(40.0, 2000.0),
-            sample_rate: sample_rate.max(8000.0),
+            f0_hz: if f0_hz.is_finite() {
+                f0_hz.clamp(40.0, 2000.0)
+            } else {
+                110.0
+            },
+            sample_rate: if sample_rate.is_finite() && sample_rate > 0.0 {
+                sample_rate.max(8000.0)
+            } else {
+                48_000.0
+            },
         }
     }
 
@@ -345,7 +366,11 @@ pub struct VectorSonorityLayer {
 impl VectorSonorityLayer {
     pub fn new(sample_rate: f64) -> Self {
         Self {
-            sample_rate: sample_rate.max(8000.0),
+            sample_rate: if sample_rate.is_finite() && sample_rate > 0.0 {
+                sample_rate.max(8000.0)
+            } else {
+                48_000.0
+            },
         }
     }
 
@@ -353,12 +378,16 @@ impl VectorSonorityLayer {
         &self,
         x_healed: &[f64],
     ) -> (Vec<f64>, BarkSonorityCorridorReadout) {
-        let corridor = compute_bark_corridor(x_healed, self.sample_rate);
-        let n = x_healed.len();
+        let sanitized: Vec<f64> = x_healed
+            .iter()
+            .map(|&v| if v.is_finite() { v } else { 0.0 })
+            .collect();
+        let corridor = compute_bark_corridor(&sanitized, self.sample_rate);
+        let n = sanitized.len();
         if n == 0 {
             return (Vec::new(), corridor);
         }
-        let rms_total = (x_healed.iter().map(|v| v * v).sum::<f64>() / (n as f64))
+        let rms_total = (sanitized.iter().map(|v| v * v).sum::<f64>() / (n as f64))
             .sqrt()
             .max(1.0e-9);
         let a_12ms = (-1.0 / (0.012 * self.sample_rate)).exp();
@@ -419,10 +448,19 @@ pub struct KendallGerzonEarlyAir {
 
 impl KendallGerzonEarlyAir {
     pub fn new(sample_rate: f64, stereo_width: f64) -> Self {
-        let fs = sample_rate.max(8000.0);
+        let fs = if sample_rate.is_finite() && sample_rate > 0.0 {
+            sample_rate.max(8000.0)
+        } else {
+            48_000.0
+        };
+        let width = if stereo_width.is_finite() {
+            stereo_width.clamp(0.0, 0.85)
+        } else {
+            0.0
+        };
         Self {
             sample_rate: fs,
-            stereo_width: stereo_width.clamp(0.0, 0.85),
+            stereo_width: width,
             hp_side: Biquad::highpass2(340.0, fs),
         }
     }
@@ -434,7 +472,13 @@ impl KendallGerzonEarlyAir {
         }
         let mut hp_src = Vec::with_capacity(n);
         for i in 0..n {
-            hp_src.push(self.hp_side.step(x_healed[i] + 0.5 * v_mid[i]));
+            let xh = if x_healed[i].is_finite() {
+                x_healed[i]
+            } else {
+                0.0
+            };
+            let vm = if v_mid[i].is_finite() { v_mid[i] } else { 0.0 };
+            hp_src.push(self.hp_side.step(xh + 0.5 * vm));
         }
         let d1 = ((0.0113 * self.sample_rate).round() as usize).max(1);
         let d2 = ((0.0179 * self.sample_rate).round() as usize).max(1);
@@ -482,16 +526,30 @@ impl KendallGerzonEarlyAir {
             .min(x_healed.len())
             .min(v_mid.len())
             .min(v_side.len());
-        let b_end = body_end.clamp(1, n.max(1));
-        let raw_e: f64 = x_raw[..b_end].iter().map(|v| v * v).sum::<f64>() / (b_end as f64);
+        if n == 0 {
+            return (Vec::new(), Vec::new(), Vec::new(), Vec::new(), 1.0);
+        }
+        let safe_g = if g_vec.is_finite() { g_vec } else { 0.0 };
+        let b_end = body_end.clamp(1, n);
+        let raw_e: f64 = x_raw[..b_end]
+            .iter()
+            .map(|&v| if v.is_finite() { v * v } else { 0.0 })
+            .sum::<f64>()
+            / (b_end as f64);
         let mid_e: f64 = (0..b_end)
             .map(|i| {
-                let m = x_healed[i] + g_vec * v_mid[i];
+                let xh = if x_healed[i].is_finite() {
+                    x_healed[i]
+                } else {
+                    0.0
+                };
+                let vm = if v_mid[i].is_finite() { v_mid[i] } else { 0.0 };
+                let m = xh + safe_g * vm;
                 m * m
             })
             .sum::<f64>()
             / (b_end as f64);
-        let scale = if mid_e > 1.0e-18 && raw_e > 1.0e-18 {
+        let scale = if mid_e > 1.0e-18 && raw_e > 1.0e-18 && (raw_e / mid_e).is_finite() {
             (raw_e / mid_e).sqrt().clamp(0.25, 4.0)
         } else {
             1.0
@@ -501,10 +559,21 @@ impl KendallGerzonEarlyAir {
         let mut left = Vec::with_capacity(n);
         let mut right = Vec::with_capacity(n);
         for i in 0..n {
-            let xh = scale * x_healed[i];
-            let vm = scale * v_mid[i];
-            let vs = scale * g_vec * v_side[i];
-            let mid = xh + g_vec * vm;
+            let raw_xh = if x_healed[i].is_finite() {
+                x_healed[i]
+            } else {
+                0.0
+            };
+            let raw_vm = if v_mid[i].is_finite() { v_mid[i] } else { 0.0 };
+            let raw_vs = if v_side[i].is_finite() {
+                v_side[i]
+            } else {
+                0.0
+            };
+            let xh = scale * raw_xh;
+            let vm = scale * raw_vm;
+            let vs = scale * safe_g * raw_vs;
+            let mid = xh + safe_g * vm;
             xh_m.push(xh);
             vm_m.push(vm);
             left.push(mid + vs);
@@ -611,7 +680,15 @@ pub fn audit_seven_gates(
         .min(left.len())
         .min(right.len())
         .min(v_mid.len());
-    if n < 128 || !sample_rate.is_finite() || sample_rate <= 0.0 {
+    if n < 128
+        || !sample_rate.is_finite()
+        || sample_rate <= 0.0
+        || x_raw[..n].iter().any(|v| !v.is_finite())
+        || x_healed[..n].iter().any(|v| !v.is_finite())
+        || left[..n].iter().any(|v| !v.is_finite())
+        || right[..n].iter().any(|v| !v.is_finite())
+        || v_mid[..n].iter().any(|v| !v.is_finite())
+    {
         return SevenGatesAuditReport {
             gate1_tin_can_pass: false,
             gate1_margin_db: -99.0,

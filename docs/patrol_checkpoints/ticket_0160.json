@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "7f776634ea9df912",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs",
+      "file_sha256": "c9932b7131995884c710aaeaabc02bb09cf9a76461780e1a6abe7a22ed378e19",
+      "block_index": 1,
+      "verified_anchors": [
+        "finite_json_f64",
+        "parse_cli_flags",
+        "write_text_output",
+        "run_community_benchmark"
+      ],
+      "audit_note": "Checked normalized WAV output writing, strict CLI flag validation rejecting missing values, finite JSON serialization, and exit codes across all four subcommands.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/community_benchmark.rs",
+      "file_sha256": "9c5b9882e2e12a076943a0010ac3754fe933ae77aca208973b713482085bce02",
+      "block_index": 0,
+      "verified_anchors": [
+        "benchmark_discovery_1_two_way_bridge",
+        "benchmark_discovery_3_intra_track_tikhonov",
+        "benchmark_discovery_5_convex_hull_rayleigh",
+        "render_3stage_audition_wav"
+      ],
+      "audit_note": "Checked all six negative-control discovery benchmarks and 3-stage constructive re-bodying audition WAV assembly with safe denominators and zero production unwraps.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/community_benchmark.rs",
+      "file_sha256": "9c5b9882e2e12a076943a0010ac3754fe933ae77aca208973b713482085bce02",
+      "block_index": 1,
+      "verified_anchors": [
+        "audit_seven_gates",
+        "run_community_benchmark",
+        "CommunityBenchmarkReport",
+        "COMMUNITY_7GATE_CERTIFICATE"
+      ],
+      "audit_note": "Checked clamped 16-bit PCM WAV export, 7-gate audit invocation, and deterministic JSON certificate and Markdown summary writers with proper parent-dir creation.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/disentangle.rs",
+      "file_sha256": "6c1a9576a4fa75262773c14abb848d1802e20c657018f55a3c17dd75585d84b8",
+      "block_index": 0,
+      "verified_anchors": [
+        "huber_loss",
+        "fused_precision_weights",
+        "joint_disentangle_fixed_pickup",
+        "log_pickup_comb_db"
+      ],
+      "audit_note": "Checked finite-input guards in Huber loss and SNR weighting, checked_mul grid bounds in fixed-pickup disentanglement, and overflow/NaN regression tests.",
+      "findings": []
+    }
+  ]
+}

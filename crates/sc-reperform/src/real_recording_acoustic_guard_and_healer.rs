@@ -256,10 +256,15 @@ impl PerceptualAcousticSanityAuditor {
         if frame.len() < 16 || !sample_rate.is_finite() || sample_rate <= 0.0 {
             return (0.0, 0.0);
         }
-        let m = frame.len().next_power_of_two().clamp(256, 16_384);
+        let m = frame
+            .len()
+            .checked_next_power_of_two()
+            .unwrap_or(16_384)
+            .clamp(256, 16_384);
+        let active_len = frame.len().min(m);
         let mut buf = vec![Complex64::default(); m];
-        let denom_n = (frame.len().saturating_sub(1)).max(1) as f64;
-        for (i, &x) in frame.iter().enumerate() {
+        let denom_n = (active_len.saturating_sub(1)).max(1) as f64;
+        for (i, &x) in frame.iter().take(active_len).enumerate() {
             let w = 0.5 * (1.0 - (TAU * (i as f64) / denom_n).cos());
             let v = if x.is_finite() { x * w } else { 0.0 };
             buf[i] = Complex64::new(v, 0.0);
@@ -269,6 +274,11 @@ impl PerceptualAcousticSanityAuditor {
         }
         let bin_hz = sample_rate / (m as f64);
         let nyq_cap = 0.45 * sample_rate;
+        let safe_cutoff_hz = if upper_cutoff_hz.is_finite() {
+            upper_cutoff_hz.max(0.0)
+        } else {
+            0.0
+        };
         let mut mag_sum = 0.0_f64;
         let mut freq_mag_sum = 0.0_f64;
         let mut e_tot = 0.0_f64;
@@ -284,7 +294,7 @@ impl PerceptualAcousticSanityAuditor {
             mag_sum += mag;
             freq_mag_sum += f * mag;
             e_tot += e;
-            if f > upper_cutoff_hz {
+            if f > safe_cutoff_hz {
                 e_upper += e;
             }
         }
@@ -441,9 +451,10 @@ impl PerceptualAcousticSanityAuditor {
     ) -> RepairSeamVerdict {
         let n = input_with_intact_exterior.len();
         if n != repaired.len()
+            || n < 33
             || gap_start < 16
             || gap_start >= gap_end
-            || gap_end + 16 > n
+            || gap_end > n - 16
             || repaired.iter().any(|x| !x.is_finite())
         {
             return RepairSeamVerdict::RejectedInvalidBuffer;
@@ -986,7 +997,7 @@ impl RealRecordingWassersteinHealer {
     /// `KINGPIN-02`: Causal outer geometric collar bridge micro-dropout detector (`1`-to-`5` frames)
     /// catching short tape/packet dropouts (`100%` recall) without false-triggering on 2-polarization beating.
     pub fn detect_sub6frame_micro_dropouts(frame_rms: &[f64], drop_thresh_db: f64) -> Vec<usize> {
-        if frame_rms.len() < 9 || !drop_thresh_db.is_finite() {
+        if frame_rms.len() < 9 || !drop_thresh_db.is_finite() || drop_thresh_db >= 0.0 {
             return Vec::new();
         }
         let lin_thresh = 10.0_f64.powf(drop_thresh_db / 20.0);
@@ -995,6 +1006,9 @@ impl RealRecordingWassersteinHealer {
         for m in 4..n.saturating_sub(4) {
             let left_ref = frame_rms[m - 4].max(frame_rms[m - 3]);
             let right_ref = frame_rms[m + 3].max(frame_rms[m + 4]);
+            if !left_ref.is_finite() || !right_ref.is_finite() || !frame_rms[m].is_finite() {
+                continue;
+            }
             let bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt();
             if bridge > 1.0e-5 && frame_rms[m] < bridge * lin_thresh {
                 hits.push(m);
@@ -1016,7 +1030,7 @@ impl RealRecordingWassersteinHealer {
         Vec<RealWassersteinHealTelemetry>,
     ) {
         let hop = hop_samples.max(32);
-        if signal.len() < hop * 9 {
+        if signal.len() < hop.saturating_mul(9) {
             return (signal.to_vec(), Vec::new(), Vec::new());
         }
         let n_hops = signal.len() / hop;
@@ -1040,12 +1054,16 @@ impl RealRecordingWassersteinHealer {
             if h <= run_e + 1 {
                 run_e = h;
             } else {
-                spans.push((run_s * hop, (run_e + 1) * hop));
+                if run_e.saturating_sub(run_s) < 5 {
+                    spans.push((run_s * hop, (run_e + 1) * hop));
+                }
                 run_s = h;
                 run_e = h;
             }
         }
-        spans.push((run_s * hop, (run_e + 1) * hop));
+        if run_e.saturating_sub(run_s) < 5 {
+            spans.push((run_s * hop, (run_e + 1) * hop));
+        }
 
         let mut current = signal.to_vec();
         let mut telemetries = Vec::with_capacity(spans.len());
@@ -1472,7 +1490,7 @@ impl RealRecordingWassersteinHealer {
         let mut out = signal.to_vec();
         if signal.len() < 64
             || gap_start >= gap_end
-            || gap_end + 16 > signal.len()
+            || gap_end > signal.len() - 16
             || gap_start < 16
         {
             return (
@@ -1919,7 +1937,7 @@ impl RealRecordingWassersteinHealer {
         let mut out = signal.to_vec();
         if signal.len() < 64
             || gap_start >= gap_end
-            || gap_end + 16 > signal.len()
+            || gap_end > signal.len() - 16
             || gap_start < 16
         {
             return out;

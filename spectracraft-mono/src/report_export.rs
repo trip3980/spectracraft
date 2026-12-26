@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Thin compatibility isolation layer for all `storytold/craft-libs` usage in SpectraCraft.
 //!
 //! # Architectural Rule
@@ -355,22 +356,75 @@ pub struct CraftLibsRemoteRefs {
 /// Query `storytold/craft-libs` remote tags and `main` HEAD once for both
 /// `check_craft_libs_status` and `update_manager::run_update_check`.
 pub fn query_craft_libs_remote_refs() -> std::result::Result<CraftLibsRemoteRefs, String> {
-    let out = std::process::Command::new("git")
+    use std::io::Read as _;
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
+
+    let mut child = std::process::Command::new("git")
+        .env("GIT_TERMINAL_PROMPT", "0")
         .args([
             "ls-remote",
             "--tags",
             "--heads",
             &format!("{CRAFT_LIBS_REPO}.git"),
         ])
-        .output()
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
         .map_err(|err| format!("Unable to invoke git ls-remote: {err}"))?;
-    if !out.status.success() {
+
+    let stdout_pipe = child.stdout.take();
+    let stderr_pipe = child.stderr.take();
+    let stdout_handle = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut pipe) = stdout_pipe {
+            let _ = pipe.read_to_end(&mut buf);
+        }
+        buf
+    });
+    let stderr_handle = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut pipe) = stderr_pipe {
+            let _ = pipe.read_to_end(&mut buf);
+        }
+        buf
+    });
+
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(st)) => break st,
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = stdout_handle.join();
+                    let _ = stderr_handle.join();
+                    return Err(
+                        "git ls-remote timed out after 15 s; skipping online comparison.".into(),
+                    );
+                }
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            Err(err) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stdout_handle.join();
+                let _ = stderr_handle.join();
+                return Err(format!("Unable to wait on git ls-remote: {err}"));
+            }
+        }
+    };
+
+    let stdout_bytes = stdout_handle.join().unwrap_or_default();
+    let _stderr_bytes = stderr_handle.join().unwrap_or_default();
+    if !status.success() {
         return Err(format!(
-            "git ls-remote returned non-zero status ({}); skipping online comparison.",
-            out.status
+            "git ls-remote returned non-zero status ({status}); skipping online comparison."
         ));
     }
-    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stdout = String::from_utf8_lossy(&stdout_bytes);
     let mut tags = Vec::new();
     let mut main_rev = None;
     for line in stdout.lines() {
@@ -450,7 +504,10 @@ pub fn check_craft_libs_status(online: bool) -> serde_json::Value {
                 upstream_tags = refs
                     .tags
                     .into_iter()
-                    .map(|(tag, sha)| format!("{tag} ({})", &sha[..sha.len().min(8)]))
+                    .map(|(tag, sha)| {
+                        let short_sha: String = sha.chars().take(8).collect();
+                        format!("{tag} ({short_sha})")
+                    })
                     .collect();
                 let newer_main = upstream_main_rev
                     .as_deref()
@@ -578,22 +635,52 @@ fn diverging_diff_rgb(diff_db: f32, max_abs: f32) -> [u8; 3] {
     }
 }
 
+const MAX_SPECTROGRAM_DIM: usize = 2048;
+
+fn safe_f32(v: f32, fallback: f32) -> f32 {
+    if v.is_finite() {
+        v
+    } else {
+        fallback
+    }
+}
+
+#[cfg(feature = "docx")]
+fn safe_f64(v: f64, fallback: f64) -> f64 {
+    if v.is_finite() {
+        v
+    } else {
+        fallback
+    }
+}
+
+fn ordered_db_range(range: [f32; 2]) -> (f32, f32) {
+    let lo = safe_f32(range[0], -96.0);
+    let hi = safe_f32(range[1], 0.0);
+    if lo <= hi {
+        (lo, hi)
+    } else {
+        (hi, lo)
+    }
+}
+
 fn spectrogram_to_rgb_bytes(grid: &[f32], cols: usize, rows: usize, db_range: [f32; 2]) -> Vec<u8> {
-    let mut rgb = Vec::with_capacity(cols * rows * 3);
-    let lo = if db_range[0].is_finite() {
-        db_range[0]
-    } else {
-        -96.0
+    let cols = cols.min(MAX_SPECTROGRAM_DIM);
+    let rows = rows.min(MAX_SPECTROGRAM_DIM);
+    let Some(byte_cap) = cols.checked_mul(rows).and_then(|n| n.checked_mul(3)) else {
+        return Vec::new();
     };
-    let hi = if db_range[1].is_finite() {
-        db_range[1]
-    } else {
-        0.0
-    };
+    let mut rgb = Vec::with_capacity(byte_cap);
+    let (lo, hi) = ordered_db_range(db_range);
     let span = (hi - lo).max(1.0);
     for row in (0..rows).rev() {
         for col in 0..cols {
-            let db = grid.get(row * cols + col).copied().unwrap_or(lo);
+            let db = row
+                .checked_mul(cols)
+                .and_then(|offset| offset.checked_add(col))
+                .and_then(|idx| grid.get(idx))
+                .copied()
+                .unwrap_or(lo);
             let u = if db.is_finite() {
                 (db - lo) / span
             } else {
@@ -606,10 +693,20 @@ fn spectrogram_to_rgb_bytes(grid: &[f32], cols: usize, rows: usize, db_range: [f
 }
 
 fn diff_spectrogram_to_rgb_bytes(grid: &[f32], cols: usize, rows: usize, max_abs: f32) -> Vec<u8> {
-    let mut rgb = Vec::with_capacity(cols * rows * 3);
+    let cols = cols.min(MAX_SPECTROGRAM_DIM);
+    let rows = rows.min(MAX_SPECTROGRAM_DIM);
+    let Some(byte_cap) = cols.checked_mul(rows).and_then(|n| n.checked_mul(3)) else {
+        return Vec::new();
+    };
+    let mut rgb = Vec::with_capacity(byte_cap);
     for row in (0..rows).rev() {
         for col in 0..cols {
-            let d = grid.get(row * cols + col).copied().unwrap_or(0.0);
+            let d = row
+                .checked_mul(cols)
+                .and_then(|offset| offset.checked_add(col))
+                .and_then(|idx| grid.get(idx))
+                .copied()
+                .unwrap_or(0.0);
             rgb.extend_from_slice(&diverging_diff_rgb(d, max_abs));
         }
     }
@@ -860,16 +957,7 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
     } else {
         20_000.0
     };
-    let safe_db_lo = if report.plots.spectrogram_db_range[0].is_finite() {
-        report.plots.spectrogram_db_range[0]
-    } else {
-        -96.0
-    };
-    let safe_db_hi = if report.plots.spectrogram_db_range[1].is_finite() {
-        report.plots.spectrogram_db_range[1]
-    } else {
-        0.0
-    };
+    let (safe_db_lo, safe_db_hi) = ordered_db_range(report.plots.spectrogram_db_range);
     let safe_diff_hi = if report.plots.diff_db_range[1].is_finite() {
         report.plots.diff_db_range[1].abs().max(1.0)
     } else {
@@ -1115,8 +1203,8 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
         ),
     );
 
-    let cols = report.plots.spectrogram_cols.max(1);
-    let rows = report.plots.spectrogram_rows.max(1);
+    let cols = report.plots.spectrogram_cols.clamp(1, MAX_SPECTROGRAM_DIM);
+    let rows = report.plots.spectrogram_rows.clamp(1, MAX_SPECTROGRAM_DIM);
     let im1_rgb = spectrogram_to_rgb_bytes(
         &report.plots.spectrogram_before_db,
         cols,
@@ -1132,7 +1220,12 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
     let im3_rgb =
         diff_spectrogram_to_rgb_bytes(&report.plots.spectrogram_diff_db, cols, rows, safe_diff_hi);
 
-    let mut doc = craft_pdf::classic::Writer::with_capacity(im1_rgb.len() * 3 + 64_000)?;
+    let pdf_cap = im1_rgb
+        .len()
+        .checked_mul(3)
+        .and_then(|n| n.checked_add(64_000))
+        .ok_or("PDF writer buffer capacity overflow")?;
+    let mut doc = craft_pdf::classic::Writer::with_capacity(pdf_cap)?;
     doc.object(1, "<< /Type /Catalog /Pages 2 0 R >>")?;
     doc.object(2, "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>")?;
     doc.object(
@@ -1294,7 +1387,7 @@ pub fn export_report_docx_craft(
             report.title,
             report.pipeline_label,
             f64::from(report.before.sample_rate) / 1000.0,
-            report.before.duration_s
+            safe_f64(report.before.duration_s, 0.0).max(0.0)
         ),
         None,
         10.0,
@@ -1437,17 +1530,21 @@ pub fn export_report_docx_craft(
         Some(12.0),
         Some(4.0),
     ));
+    let safe_wf_scale = safe_f32(report.plots.waveform_scale_linear, 1.0).max(1e-4);
+    let safe_max_hz = safe_f32(report.plots.max_hz, 20_000.0).max(20.0);
+    let (safe_db_lo, safe_db_hi) = ordered_db_range(report.plots.spectrogram_db_range);
+    let safe_diff_hi = safe_f32(report.plots.diff_db_range[1], 24.0).abs().max(1.0);
     body.push(docx_styled_para(
         &format!(
             "Waveform Overview: {} bins per channel, shared linear scale +/-{:.4} | Spectrogram Grid: {} x {} (20 Hz - {:.0} Hz, {:.0} to {:.0} dBFS, diff +/-{:.0} dB).",
             report.plots.waveform_bins,
-            report.plots.waveform_scale_linear,
-            report.plots.spectrogram_cols,
-            report.plots.spectrogram_rows,
-            report.plots.max_hz,
-            report.plots.spectrogram_db_range[0],
-            report.plots.spectrogram_db_range[1],
-            report.plots.diff_db_range[1]
+            safe_wf_scale,
+            report.plots.spectrogram_cols.min(MAX_SPECTROGRAM_DIM),
+            report.plots.spectrogram_rows.min(MAX_SPECTROGRAM_DIM),
+            safe_max_hz,
+            safe_db_lo,
+            safe_db_hi,
+            safe_diff_hi
         ),
         None,
         9.5,
@@ -1470,28 +1567,37 @@ pub fn export_report_docx_craft(
     });
     for i in 0..band_count {
         let row_bg = if i % 2 == 1 { alt_bg } else { None };
-        let hz = report.plots.third_octave.centers_hz[i];
-        let b_db = report
-            .plots
-            .third_octave
-            .before_db
-            .get(i)
-            .copied()
-            .unwrap_or(-96.0);
-        let a_db = report
-            .plots
-            .third_octave
-            .after_db
-            .get(i)
-            .copied()
-            .unwrap_or(-96.0);
-        let d_db = report
-            .plots
-            .third_octave
-            .delta_db
-            .get(i)
-            .copied()
-            .unwrap_or(0.0);
+        let hz = safe_f32(report.plots.third_octave.centers_hz[i], 0.0).max(0.0);
+        let b_db = safe_f32(
+            report
+                .plots
+                .third_octave
+                .before_db
+                .get(i)
+                .copied()
+                .unwrap_or(-96.0),
+            -96.0,
+        );
+        let a_db = safe_f32(
+            report
+                .plots
+                .third_octave
+                .after_db
+                .get(i)
+                .copied()
+                .unwrap_or(-96.0),
+            -96.0,
+        );
+        let d_db = safe_f32(
+            report
+                .plots
+                .third_octave
+                .delta_db
+                .get(i)
+                .copied()
+                .unwrap_or(0.0),
+            0.0,
+        );
         spec_rows.push(Row {
             cells: vec![
                 docx_table_cell(&format!("{hz:.1}"), 117.0, true, 8.5, None, row_bg),
@@ -1658,27 +1764,29 @@ pub fn export_report_markdown(
     }
     doc.push_str(&report.whitepaper_markdown);
     doc.push_str("\n## 5. Embedded Plot Data Summary (Derived From Audio Buffers)\n\n");
+    let safe_wf_scale = safe_f32(report.plots.waveform_scale_linear, 1.0).max(1e-4);
+    let safe_max_hz = safe_f32(report.plots.max_hz, 20_000.0).max(20.0);
+    let (safe_db_lo, safe_db_hi) = ordered_db_range(report.plots.spectrogram_db_range);
+    let safe_diff_hi = safe_f32(report.plots.diff_db_range[1], 24.0).abs().max(1.0);
     let _ = writeln!(
         doc,
         "- **Waveform Overview**: {} bins per channel, shared linear scale `±{:.4}`.",
-        report.plots.waveform_bins, report.plots.waveform_scale_linear
+        report.plots.waveform_bins, safe_wf_scale
     );
     let _ = writeln!(
         doc,
         "- **Spectrograms (Original, Final, Difference)**: `{} × {}` log-frequency grid (`20 Hz` – `{:.0} Hz`, shared scale `{:.0}` to `{:.0} dBFS`, diff `±{:.0} dB`).",
-        report.plots.spectrogram_cols,
-        report.plots.spectrogram_rows,
-        report.plots.max_hz,
-        report.plots.spectrogram_db_range[0],
-        report.plots.spectrogram_db_range[1],
-        report.plots.diff_db_range[1]
+        report.plots.spectrogram_cols.min(MAX_SPECTROGRAM_DIM),
+        report.plots.spectrogram_rows.min(MAX_SPECTROGRAM_DIM),
+        safe_max_hz,
+        safe_db_lo,
+        safe_db_hi,
+        safe_diff_hi
     );
     doc.push_str("\n### 1/3-Octave Spectrum Table (dBFS)\n\n| Band (Hz) | Before (dBFS) | After (dBFS) | Delta (dB) |\n| --- | --- | --- | --- |\n");
     for i in 0..report.plots.third_octave.centers_hz.len() {
-        let _ = writeln!(
-            doc,
-            "| {:.1} | {:.2} | {:.2} | {:+.2} |",
-            report.plots.third_octave.centers_hz[i],
+        let hz = safe_f32(report.plots.third_octave.centers_hz[i], 0.0).max(0.0);
+        let b_db = safe_f32(
             report
                 .plots
                 .third_octave
@@ -1686,6 +1794,9 @@ pub fn export_report_markdown(
                 .get(i)
                 .copied()
                 .unwrap_or(-96.0),
+            -96.0,
+        );
+        let a_db = safe_f32(
             report
                 .plots
                 .third_octave
@@ -1693,14 +1804,19 @@ pub fn export_report_markdown(
                 .get(i)
                 .copied()
                 .unwrap_or(-96.0),
+            -96.0,
+        );
+        let d_db = safe_f32(
             report
                 .plots
                 .third_octave
                 .delta_db
                 .get(i)
                 .copied()
-                .unwrap_or(0.0)
+                .unwrap_or(0.0),
+            0.0,
         );
+        let _ = writeln!(doc, "| {hz:.1} | {b_db:.2} | {a_db:.2} | {d_db:+.2} |");
     }
 
     let bytes = doc.as_bytes();

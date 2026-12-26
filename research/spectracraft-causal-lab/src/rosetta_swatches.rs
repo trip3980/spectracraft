@@ -71,6 +71,12 @@ pub fn fft_radix2(buf: &mut [(f64, f64)], inverse: bool) {
 }
 
 pub fn rfft_n(real_in: &[f64], win_len: usize) -> Vec<(f64, f64)> {
+    if win_len == 0 {
+        return Vec::new();
+    }
+    if !win_len.is_power_of_two() {
+        return vec![(0.0_f64, 0.0_f64); win_len / 2 + 1];
+    }
     let mut c = vec![(0.0_f64, 0.0_f64); win_len];
     for (i, &x) in real_in.iter().take(win_len).enumerate() {
         c[i].0 = if x.is_finite() { x } else { 0.0 };
@@ -81,15 +87,35 @@ pub fn rfft_n(real_in: &[f64], win_len: usize) -> Vec<(f64, f64)> {
 }
 
 pub fn irfft_n(half_spec: &[(f64, f64)], win_len: usize) -> Vec<f64> {
-    if win_len < 2 || half_spec.len() < win_len / 2 + 1 {
+    if win_len < 2 || !win_len.is_power_of_two() || half_spec.len() < win_len / 2 + 1 {
         return vec![0.0; win_len];
     }
     let mut c = vec![(0.0_f64, 0.0_f64); win_len];
-    c[0] = (half_spec[0].0, 0.0);
-    c[win_len / 2] = (half_spec[win_len / 2].0, 0.0);
+    let dc = if half_spec[0].0.is_finite() {
+        half_spec[0].0
+    } else {
+        0.0
+    };
+    let nyq = if half_spec[win_len / 2].0.is_finite() {
+        half_spec[win_len / 2].0
+    } else {
+        0.0
+    };
+    c[0] = (dc, 0.0);
+    c[win_len / 2] = (nyq, 0.0);
     for k in 1..(win_len / 2) {
-        c[k] = half_spec[k];
-        c[win_len - k] = (half_spec[k].0, -half_spec[k].1);
+        let re = if half_spec[k].0.is_finite() {
+            half_spec[k].0
+        } else {
+            0.0
+        };
+        let im = if half_spec[k].1.is_finite() {
+            half_spec[k].1
+        } else {
+            0.0
+        };
+        c[k] = (re, im);
+        c[win_len - k] = (re, -im);
     }
     fft_radix2(&mut c, true);
     c.into_iter().map(|z| z.0).collect()
@@ -388,14 +414,21 @@ pub fn blind_discover_f0_hz(sig: &[f64], sr: u32) -> f64 {
     let mut best_e = -1.0_f64;
     let mut off = skip;
     while off + win <= sig.len() {
-        let e: f64 = sig[off..off + win].iter().map(|&x| x * x).sum();
-        if e > best_e {
+        let e: f64 = sig[off..off + win]
+            .iter()
+            .map(|&x| if x.is_finite() { x * x } else { 0.0 })
+            .sum();
+        if e.is_finite() && e > best_e {
             best_e = e;
             best_off = off;
         }
         off += 512;
     }
-    let slice = &sig[best_off..best_off + win];
+    let clean_slice: Vec<f64> = sig[best_off..best_off + win]
+        .iter()
+        .map(|&x| if x.is_finite() { x } else { 0.0 })
+        .collect();
+    let slice = clean_slice.as_slice();
 
     let mut low_band_e = 0.0_f64;
     let mut total_spec_e = 0.0_f64;
@@ -785,8 +818,30 @@ impl Vcs1VectorClip {
             return Err("unsupported VCS1 swatch version");
         };
 
+        let wl = usize::from(win_len);
+        let hl = usize::from(hop_len);
+        if !(64..=32_768).contains(&wl) || !wl.is_power_of_two() {
+            return Err("invalid VCS1 win_len");
+        }
+        if hl == 0 || hl > wl {
+            return Err("invalid VCS1 hop_len");
+        }
+        if !(8_000..=384_000).contains(&sample_rate) {
+            return Err("invalid VCS1 sample_rate");
+        }
+        if !mean_f0_hz.is_finite() || mean_f0_hz < 0.0 {
+            return Err("invalid VCS1 mean_f0_hz");
+        }
         if frame_count > 262_144 {
             return Err("VCS1 frame count exceeds safety cap");
+        }
+        let max_total_frames = frame_count.saturating_mul(hl).saturating_add(wl);
+        if (total_frames as usize) > 16_777_216 || (total_frames as usize) > max_total_frames {
+            return Err("VCS1 total_frames exceeds safety cap");
+        }
+        let remaining = bytes.len().saturating_sub(pos);
+        if frame_count > remaining {
+            return Err("truncated VCS1 frame stream");
         }
         let mut frames = Vec::with_capacity(frame_count);
         for _ in 0..frame_count {
@@ -899,16 +954,33 @@ impl Vcs1VectorClip {
     }
 
     pub fn synthesize_wave(&self, include_air: bool) -> Vec<f64> {
-        let fs = f64::from(self.sample_rate.max(8_000));
-        let win_len = usize::from(self.win_len).max(256);
+        let fs = f64::from(self.sample_rate.clamp(8_000, 384_000));
+        let raw_wl = usize::from(self.win_len);
+        if !(64..=32_768).contains(&raw_wl) || !raw_wl.is_power_of_two() {
+            return Vec::new();
+        }
+        let win_len = raw_wl;
         let num_bins = win_len / 2 + 1;
-        let hop = usize::from(self.hop_len).max(1);
+        let hop = usize::from(self.hop_len).clamp(1, win_len);
         let ola_scale = (2.0 * (hop as f64)) / (win_len as f64);
         let w = sine_cola_window(win_len);
         let pad = win_len;
-        let n_orig = self.total_frames as usize;
-        let total_padded = (self.frames.len().saturating_sub(1)) * hop + win_len;
-        let mut out_padded = vec![0.0_f64; total_padded.max(n_orig + 2 * pad)];
+        let max_from_frames = self
+            .frames
+            .len()
+            .saturating_mul(hop)
+            .saturating_add(win_len);
+        let n_orig = (self.total_frames as usize)
+            .min(max_from_frames)
+            .min(16_777_216);
+        let total_padded = self
+            .frames
+            .len()
+            .saturating_sub(1)
+            .saturating_mul(hop)
+            .saturating_add(win_len);
+        let needed_len = total_padded.max(n_orig.saturating_add(pad.saturating_mul(2)));
+        let mut out_padded = vec![0.0_f64; needed_len];
         let mut rng_state = self.deterministic_seed;
         let min_bi = usize::from(self.min_air_bark_idx).min(10);
 
@@ -938,10 +1010,10 @@ impl Vcs1VectorClip {
                 }
             }
             let frame_time = irfft_n(&spec, win_len);
-            let s = fi * hop;
+            let s = fi.saturating_mul(hop);
             for i in 0..win_len {
-                if s + i < out_padded.len() {
-                    out_padded[s + i] += frame_time[i] * w[i] * ola_scale;
+                if let Some(slot) = out_padded.get_mut(s.saturating_add(i)) {
+                    *slot += frame_time[i] * w[i] * ola_scale;
                 }
             }
         }
@@ -1412,74 +1484,96 @@ pub fn read_any_wav_bytes(wav: &[u8], max_seconds: f64) -> Result<(u32, Vec<f64>
     if wav.len() < 44 || &wav[0..4] != b"RIFF" || &wav[8..12] != b"WAVE" {
         return Err("invalid RIFF WAVE header");
     }
+    if !max_seconds.is_finite() || max_seconds <= 0.0 {
+        return Err("invalid max_seconds bound");
+    }
     let (mut sr, mut ch, mut bits, mut is_float) = (44_100_u32, 1_u16, 16_u16, false);
-    let mut mono = Vec::new();
+    let mut fmt_tag = 0_u16;
+    let mut sub_fmt = 0_u16;
+    let mut has_fmt = false;
+    let mut data_body: Option<&[u8]> = None;
     let mut pos = 12_usize;
     while pos + 8 <= wav.len() {
         let cid = &wav[pos..pos + 4];
         let csz =
             u32::from_le_bytes([wav[pos + 4], wav[pos + 5], wav[pos + 6], wav[pos + 7]]) as usize;
         pos += 8;
-        if pos + csz > wav.len() {
+        if pos.checked_add(csz).is_none_or(|end| end > wav.len()) {
             break;
         }
         let body = &wav[pos..pos + csz];
         if cid == b"fmt " && csz >= 16 {
-            let fmt_tag = u16::from_le_bytes([body[0], body[1]]);
-            ch = u16::from_le_bytes([body[2], body[3]]).max(1);
-            sr = u32::from_le_bytes([body[4], body[5], body[6], body[7]]).max(8_000);
+            fmt_tag = u16::from_le_bytes([body[0], body[1]]);
+            ch = u16::from_le_bytes([body[2], body[3]]);
+            sr = u32::from_le_bytes([body[4], body[5], body[6], body[7]]);
             bits = u16::from_le_bytes([body[14], body[15]]);
-            is_float = fmt_tag == 3
-                || (fmt_tag == 0xFFFE
-                    && csz >= 26
-                    && u16::from_le_bytes([body[24], body[25]]) == 3);
-        } else if cid == b"data" {
-            let bps = ((bits as usize) / 8).max(1);
-            let fb = bps * (ch as usize);
-            let max_f = ((max_seconds * f64::from(sr)).round() as usize).max(1);
-            let nf = (csz / fb.max(1)).min(max_f);
-            mono.reserve(nf);
-            for f in 0..nf {
-                let mut acc = 0.0_f64;
-                for c in 0..(ch as usize) {
-                    let o = f * fb + c * bps;
-                    if o + bps > body.len() {
-                        break;
-                    }
-                    let v = if bps == 2 {
-                        f64::from(i16::from_le_bytes([body[o], body[o + 1]])) / 32768.0
-                    } else if bps == 3 {
-                        let raw = ((body[o + 2] as i8 as i32) << 16)
-                            | ((body[o + 1] as i32) << 8)
-                            | (body[o] as i32);
-                        (raw as f64) / 8_388_608.0
-                    } else if bps == 4 && is_float {
-                        let fv =
-                            f32::from_le_bytes([body[o], body[o + 1], body[o + 2], body[o + 3]]);
-                        if fv.is_finite() {
-                            f64::from(fv)
-                        } else {
-                            0.0
-                        }
-                    } else if bps == 4 {
-                        let raw =
-                            i32::from_le_bytes([body[o], body[o + 1], body[o + 2], body[o + 3]]);
-                        (raw as f64) / 2_147_483_648.0
-                    } else {
-                        0.0
-                    };
-                    acc += v;
-                }
-                mono.push(acc / f64::from(ch));
-            }
-            break;
+            sub_fmt = if fmt_tag == 0xFFFE && csz >= 26 {
+                u16::from_le_bytes([body[24], body[25]])
+            } else {
+                fmt_tag
+            };
+            is_float = fmt_tag == 3 || (fmt_tag == 0xFFFE && sub_fmt == 3);
+            has_fmt = true;
+        } else if cid == b"data" && data_body.is_none() {
+            data_body = Some(body);
         }
-        pos += csz + (csz & 1);
+        pos = pos.saturating_add(csz).saturating_add(csz & 1);
+    }
+    if !has_fmt {
+        return Err("missing WAVE fmt chunk");
+    }
+    if ch == 0 || sr == 0 {
+        return Err("invalid WAVE channel count or sample rate");
+    }
+    let supported_pcm =
+        (fmt_tag == 1 || (fmt_tag == 0xFFFE && sub_fmt == 1)) && matches!(bits, 16 | 24 | 32);
+    let supported_float = is_float && bits == 32;
+    if !supported_pcm && !supported_float {
+        return Err("unsupported WAVE format or bit depth");
+    }
+    let body = data_body.ok_or("WAVE data chunk empty or missing")?;
+    let safe_sr = sr.clamp(8_000, 384_000);
+    let bps = (bits as usize) / 8;
+    let fb = bps.saturating_mul(ch as usize);
+    if fb == 0 {
+        return Err("invalid WAVE frame byte width");
+    }
+    let max_f = ((max_seconds.min(600.0) * f64::from(safe_sr)).round() as usize).max(1);
+    let nf = (body.len() / fb).min(max_f);
+    let mut mono = Vec::with_capacity(nf);
+    for f in 0..nf {
+        let mut acc = 0.0_f64;
+        for c in 0..(ch as usize) {
+            let o = f * fb + c * bps;
+            if o + bps > body.len() {
+                break;
+            }
+            let v = if bps == 2 {
+                f64::from(i16::from_le_bytes([body[o], body[o + 1]])) / 32768.0
+            } else if bps == 3 {
+                let raw = ((body[o + 2] as i8 as i32) << 16)
+                    | ((body[o + 1] as i32) << 8)
+                    | (body[o] as i32);
+                (raw as f64) / 8_388_608.0
+            } else if bps == 4 && is_float {
+                let fv = f32::from_le_bytes([body[o], body[o + 1], body[o + 2], body[o + 3]]);
+                if fv.is_finite() {
+                    f64::from(fv)
+                } else {
+                    0.0
+                }
+            } else {
+                let raw = i32::from_le_bytes([body[o], body[o + 1], body[o + 2], body[o + 3]]);
+                (raw as f64) / 2_147_483_648.0
+            };
+            acc += v;
+        }
+        mono.push(acc / f64::from(ch));
     }
     if mono.is_empty() {
         return Err("WAVE data chunk empty or missing");
     }
-    Ok((sr, mono))
+    Ok((safe_sr, mono))
 }
 
 pub fn read_any_wav_file(path: &Path, max_seconds: f64) -> Result<(u32, Vec<f64>), &'static str> {
@@ -1495,7 +1589,18 @@ pub fn harvest_single_instrument_swatch_from_pcm(
     sr: u32,
     full_mono: &[f64],
 ) -> HarvestedRosettaSwatch {
-    let safe_sr = sr.max(8_000);
+    let safe_sr = sr.clamp(8_000, 384_000);
+    let clean_owned: Option<Vec<f64>> = if full_mono.iter().all(|v| v.is_finite()) {
+        None
+    } else {
+        Some(
+            full_mono
+                .iter()
+                .map(|&x| if x.is_finite() { x } else { 0.0 })
+                .collect(),
+        )
+    };
+    let full_mono = clean_owned.as_deref().unwrap_or(full_mono);
     let peak_all = full_mono.iter().map(|x| x.abs()).fold(1.0e-9_f64, f64::max);
     let thresh = (0.14 * peak_all).max(1.0e-3);
     let mut onset_idx = 0_usize;
@@ -1677,68 +1782,41 @@ pub fn unpack_rosetta_swatch_bank(
         let detected_midi = bytes[pos + 1];
         let octave_bug_semitones = bytes[pos + 2] as i8;
         pos += 3;
-        let textbook_formant_hz = f64::from(f32::from_le_bytes([
-            bytes[pos],
-            bytes[pos + 1],
-            bytes[pos + 2],
-            bytes[pos + 3],
-        ]));
-        let pre_onset_room_snr_db = f64::from(f32::from_le_bytes([
-            bytes[pos + 4],
-            bytes[pos + 5],
-            bytes[pos + 6],
-            bytes[pos + 7],
-        ]));
-        let tonal_spine_fidelity = f64::from(f32::from_le_bytes([
-            bytes[pos + 8],
-            bytes[pos + 9],
-            bytes[pos + 10],
-            bytes[pos + 11],
-        ]));
+        let read_finite_f64 = |off: usize, fallback: f64| -> f64 {
+            let v = f64::from(f32::from_le_bytes([
+                bytes[off],
+                bytes[off + 1],
+                bytes[off + 2],
+                bytes[off + 3],
+            ]));
+            if v.is_finite() {
+                v
+            } else {
+                fallback
+            }
+        };
+        let textbook_formant_hz = read_finite_f64(pos, 0.0);
+        let pre_onset_room_snr_db = read_finite_f64(pos + 4, 0.0);
+        let tonal_spine_fidelity = read_finite_f64(pos + 8, 0.0);
         pos += 12;
 
         let mut sig_raw = [0_u8; 68];
         sig_raw.copy_from_slice(&bytes[pos..pos + 68]);
         pos += 68;
         let mut signature = SonicSignatureV1::from_68_bytes(&sig_raw);
-        signature.dominant_formant_hz = f64::from(f32::from_le_bytes([
-            bytes[pos],
-            bytes[pos + 1],
-            bytes[pos + 2],
-            bytes[pos + 3],
-        ]));
-        signature.phase_coherence = f64::from(f32::from_le_bytes([
-            bytes[pos + 4],
-            bytes[pos + 5],
-            bytes[pos + 6],
-            bytes[pos + 7],
-        ]));
+        signature.dominant_formant_hz = read_finite_f64(pos, 0.0).max(0.0);
+        signature.phase_coherence = read_finite_f64(pos + 4, 0.0).clamp(0.0, 1.0);
         pos += 8;
         for slot in &mut signature.donor_tonal_bark_share {
-            *slot = f64::from(f32::from_le_bytes([
-                bytes[pos],
-                bytes[pos + 1],
-                bytes[pos + 2],
-                bytes[pos + 3],
-            ]));
+            *slot = read_finite_f64(pos, 0.0).clamp(0.0, 1.0);
             pos += 4;
         }
         for slot in &mut signature.harmonic_amp_ratios {
-            *slot = f64::from(f32::from_le_bytes([
-                bytes[pos],
-                bytes[pos + 1],
-                bytes[pos + 2],
-                bytes[pos + 3],
-            ]));
+            *slot = read_finite_f64(pos, 0.0).max(0.0);
             pos += 4;
         }
         for slot in &mut signature.natural_bark_air_ratios {
-            *slot = f64::from(f32::from_le_bytes([
-                bytes[pos],
-                bytes[pos + 1],
-                bytes[pos + 2],
-                bytes[pos + 3],
-            ]));
+            *slot = read_finite_f64(pos, 0.0).max(0.0);
             pos += 4;
         }
         let vcs_len =
@@ -1921,27 +1999,37 @@ pub fn write_clean_wav_tier(
     bits: u16,
     optional_vcs1: Option<&[u8]>,
 ) -> Vec<u8> {
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
     let bps = ((bits / 8).clamp(2, 3)) as u32;
-    let data_bytes = (pcm.len() as u32) * bps;
+    let pocket_len_u32 = optional_vcs1.and_then(|p| u32::try_from(p.len()).ok());
+    let pocket_total = pocket_len_u32
+        .and_then(|plen| plen.checked_add(plen & 1)?.checked_add(8))
+        .unwrap_or(0);
+    let include_pocket = optional_vcs1.is_some() && pocket_total > 0;
+    let max_data_bytes = u32::MAX.saturating_sub(44).saturating_sub(pocket_total);
+    let max_samples = (max_data_bytes / bps) as usize;
+    let used_pcm = &pcm[..pcm.len().min(max_samples)];
+    let data_bytes = (used_pcm.len() as u32).saturating_mul(bps);
     let data_pad = data_bytes & 1;
-    let pocket_total =
-        optional_vcs1.map_or(0_u32, |p| 8 + (p.len() as u32) + ((p.len() as u32) & 1));
-    let riff_sz = 4 + 24 + (8 + data_bytes + data_pad) + pocket_total;
+    let riff_sz = 36_u32
+        .saturating_add(data_bytes)
+        .saturating_add(data_pad)
+        .saturating_add(if include_pocket { pocket_total } else { 0 });
 
-    let mut w = Vec::with_capacity((riff_sz + 8) as usize);
+    let mut w = Vec::with_capacity((riff_sz as usize).saturating_add(8));
     w.extend_from_slice(b"RIFF");
     w.extend_from_slice(&riff_sz.to_le_bytes());
     w.extend_from_slice(b"WAVEfmt ");
     w.extend_from_slice(&16_u32.to_le_bytes());
     w.extend_from_slice(&1_u16.to_le_bytes());
     w.extend_from_slice(&1_u16.to_le_bytes());
-    w.extend_from_slice(&sample_rate.to_le_bytes());
-    w.extend_from_slice(&(sample_rate * bps).to_le_bytes());
+    w.extend_from_slice(&safe_sr.to_le_bytes());
+    w.extend_from_slice(&safe_sr.saturating_mul(bps).to_le_bytes());
     w.extend_from_slice(&(bps as u16).to_le_bytes());
     w.extend_from_slice(&((bps * 8) as u16).to_le_bytes());
     w.extend_from_slice(b"data");
     w.extend_from_slice(&data_bytes.to_le_bytes());
-    for &x in pcm {
+    for &x in used_pcm {
         let cl = if x.is_finite() {
             x.clamp(-0.999_9, 0.999_9)
         } else {
@@ -1959,12 +2047,14 @@ pub fn write_clean_wav_tier(
     if data_pad == 1 {
         w.push(0);
     }
-    if let Some(p) = optional_vcs1 {
-        w.extend_from_slice(b"vcs1");
-        w.extend_from_slice(&(p.len() as u32).to_le_bytes());
-        w.extend_from_slice(p);
-        if (p.len() & 1) == 1 {
-            w.push(0);
+    if include_pocket {
+        if let Some(p) = optional_vcs1 {
+            w.extend_from_slice(b"vcs1");
+            w.extend_from_slice(&(p.len() as u32).to_le_bytes());
+            w.extend_from_slice(p);
+            if (p.len() & 1) == 1 {
+                w.push(0);
+            }
         }
     }
     w
@@ -2014,15 +2104,43 @@ pub fn synthesize_physical_swatch_specimen(
     decay_db_per_s: f64,
     sr: u32,
 ) -> Vec<f64> {
-    let safe_sr = sr.max(8_000);
+    let safe_sr = sr.clamp(8_000, 384_000);
     let fs = f64::from(safe_sr);
     let lead_in = 1024_usize;
     let active_len = (0.35 * fs).round() as usize;
     let mut pcm = vec![0.0_f64; lead_in + active_len];
-    let f0 = f0_hz.clamp(32.7, 2093.0);
-    let b_coeff = stiffness_b.clamp(0.0, 0.015);
-    let att_tau = (attack_ms.clamp(1.5, 250.0) * 0.001) / 2.2;
-    let dec_rate = (-decay_db_per_s.min(-1.5) / 8.685_889_6).clamp(0.15, 18.0);
+    let f0 = if f0_hz.is_finite() {
+        f0_hz.clamp(32.7, 2093.0)
+    } else {
+        220.0
+    };
+    let b_coeff = if stiffness_b.is_finite() {
+        stiffness_b.clamp(0.0, 0.015)
+    } else {
+        0.0
+    };
+    let safe_tilt = if tilt_db_per_oct.is_finite() {
+        tilt_db_per_oct.clamp(-36.0, 12.0)
+    } else {
+        -6.0
+    };
+    let safe_even_gain = if even_gain.is_finite() {
+        even_gain.clamp(0.0, 4.0)
+    } else {
+        1.0
+    };
+    let safe_attack_ms = if attack_ms.is_finite() {
+        attack_ms.clamp(1.5, 250.0)
+    } else {
+        10.0
+    };
+    let safe_decay_db = if decay_db_per_s.is_finite() {
+        decay_db_per_s.min(-1.5)
+    } else {
+        -6.0
+    };
+    let att_tau = (safe_attack_ms * 0.001) / 2.2;
+    let dec_rate = (-safe_decay_db / 8.685_889_6).clamp(0.15, 18.0);
 
     for i in 0..active_len {
         let t = (i as f64) / fs;
@@ -2036,12 +2154,12 @@ pub fn synthesize_physical_swatch_specimen(
                 break;
             }
             let oct = pf.log2();
-            let mut amp = 10.0_f64.powf((tilt_db_per_oct * oct) / 20.0);
+            let mut amp = 10.0_f64.powf((safe_tilt * oct) / 20.0);
             if p % 2 == 0 {
-                amp *= even_gain;
+                amp *= safe_even_gain;
             }
             for &fm in formants_hz.iter().take(4) {
-                if fm > 30.0 {
+                if fm.is_finite() && fm > 30.0 {
                     let bw = (0.22 * fm).max(35.0);
                     let u = (fk - fm) / bw;
                     amp *= 1.0 + 1.35 / (1.0 + u * u);
@@ -2052,9 +2170,16 @@ pub fn synthesize_physical_swatch_specimen(
         }
         pcm[lead_in + i] = env * s;
     }
-    let pk = pcm.iter().map(|x| x.abs()).fold(1.0e-9_f64, f64::max);
+    let pk = pcm
+        .iter()
+        .map(|x| if x.is_finite() { x.abs() } else { 0.0 })
+        .fold(1.0e-9_f64, f64::max);
     for slot in &mut pcm {
-        *slot *= 0.5 / pk;
+        *slot = if slot.is_finite() {
+            *slot * (0.5 / pk)
+        } else {
+            0.0
+        };
     }
     pcm
 }

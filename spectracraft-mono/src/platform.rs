@@ -273,34 +273,51 @@ pub fn temp_dir() -> PathBuf {
     std::env::temp_dir()
 }
 
+fn clean_env_path(key: &str) -> Option<PathBuf> {
+    let raw = std::env::var_os(key)?;
+    if let Some(text) = raw.to_str() {
+        let trimmed = text.trim();
+        if trimmed.is_empty() || trimmed.chars().any(char::is_control) {
+            return None;
+        }
+        Some(PathBuf::from(trimmed))
+    } else if raw.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(raw))
+    }
+}
+
 /// Best-effort user home directory across Linux, macOS, Windows, iOS, and Android without external crates.
 pub fn user_home_dir() -> Option<PathBuf> {
     if cfg!(target_os = "windows") {
-        if let Some(p) = std::env::var_os("USERPROFILE").filter(|v| !v.is_empty()) {
-            return Some(PathBuf::from(p));
+        if let Some(p) = clean_env_path("USERPROFILE") {
+            return Some(p);
         }
         if let (Some(drive), Some(path)) =
             (std::env::var_os("HOMEDRIVE"), std::env::var_os("HOMEPATH"))
         {
             let mut combined = drive;
             combined.push(path);
-            if !combined.is_empty() {
+            if let Some(text) = combined.to_str() {
+                let trimmed = text.trim();
+                if !trimmed.is_empty() && !trimmed.chars().any(char::is_control) {
+                    return Some(PathBuf::from(trimmed));
+                }
+            } else if !combined.is_empty() {
                 return Some(PathBuf::from(combined));
             }
         }
         None
     } else {
-        std::env::var_os("HOME")
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
+        clean_env_path("HOME")
     }
 }
 
 /// Standard per-OS user application data directory for SpectraCraft sessions and preferences.
 pub fn app_data_dir() -> PathBuf {
-    if let Some(override_dir) = std::env::var_os("SPECTRACRAFT_DATA_DIR").filter(|v| !v.is_empty())
-    {
-        return PathBuf::from(override_dir);
+    if let Some(override_dir) = clean_env_path("SPECTRACRAFT_DATA_DIR") {
+        return override_dir;
     }
     if cfg!(any(target_os = "macos", target_os = "ios")) {
         if let Some(home) = user_home_dir() {
@@ -310,15 +327,15 @@ pub fn app_data_dir() -> PathBuf {
                 .join("SpectraCraft");
         }
     } else if cfg!(target_os = "windows") {
-        if let Some(appdata) = std::env::var_os("APPDATA").filter(|v| !v.is_empty()) {
-            return PathBuf::from(appdata).join("SpectraCraft");
+        if let Some(appdata) = clean_env_path("APPDATA") {
+            return appdata.join("SpectraCraft");
         }
         if let Some(home) = user_home_dir() {
             return home.join("AppData").join("Roaming").join("SpectraCraft");
         }
     } else {
-        if let Some(xdg) = std::env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()) {
-            return PathBuf::from(xdg).join("spectracraft");
+        if let Some(xdg) = clean_env_path("XDG_DATA_HOME") {
+            return xdg.join("spectracraft");
         }
         if let Some(home) = user_home_dir() {
             return home.join(".local").join("share").join("spectracraft");
@@ -569,10 +586,15 @@ impl AudioPlayback {
     /// Opens the default OS audio output device on a dedicated stream-owner thread and starts mono playback at `sample_rate`.
     pub fn play_mono(
         sample_rate: u32,
-        samples: Vec<f32>,
+        mut samples: Vec<f32>,
         started_at: f64,
     ) -> std::result::Result<Self, String> {
         let safe_rate = sample_rate.clamp(8_000, 384_000);
+        for s in &mut samples {
+            if !s.is_finite() || s.abs() < f32::MIN_POSITIVE {
+                *s = 0.0;
+            }
+        }
         let safe_started_at = if started_at.is_finite() {
             started_at.max(0.0)
         } else {

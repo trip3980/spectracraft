@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Blind Before-and-After Technical Report Engine + Dark-Mode PDF/Markdown Export.
 //!
 //! Architectural guarantees:
@@ -581,9 +582,21 @@ fn measure_single_signal_blind(samples: &[f32], rate: u32) -> Result<BlindMetric
     if n >= 66 {
         let d2: Vec<f64> = (1..n - 1)
             .map(|i| {
-                let a = f64::from(samples[i - 1]);
-                let b = f64::from(samples[i]);
-                let c = f64::from(samples[i + 1]);
+                let a = if samples[i - 1].is_finite() {
+                    f64::from(samples[i - 1])
+                } else {
+                    0.0
+                };
+                let b = if samples[i].is_finite() {
+                    f64::from(samples[i])
+                } else {
+                    0.0
+                };
+                let c = if samples[i + 1].is_finite() {
+                    f64::from(samples[i + 1])
+                } else {
+                    0.0
+                };
                 (c - 2.0 * b + a).abs()
             })
             .collect();
@@ -634,8 +647,10 @@ fn measure_single_signal_blind(samples: &[f32], rate: u32) -> Result<BlindMetric
     let mut coherence_sum = 0.0_f64;
     let mut coherence_frames = 0usize;
 
-    let hi_lo = ((4_000.0 / bin_hz).ceil() as usize).clamp(1, n_bins - 1);
-    let hi_hi = ((16_000.0 / bin_hz).floor() as usize).clamp(hi_lo, n_bins - 1);
+    let has_upper_band = fs * 0.5 > 4_000.0 + bin_hz && n_bins >= 3;
+    let hi_lo = ((4_000.0 / bin_hz).ceil() as usize).clamp(1, n_bins.saturating_sub(2).max(1));
+    let hi_hi =
+        ((16_000.0 / bin_hz).floor() as usize).clamp(hi_lo, n_bins.saturating_sub(2).max(hi_lo));
 
     for f_idx in 0..n_frames {
         let start = f_idx * hop;
@@ -656,7 +671,7 @@ fn measure_single_signal_blind(samples: &[f32], rate: u32) -> Result<BlindMetric
             let p = scale * mag2 / (nfft as f64 * win_pow_sum);
             avg_psd[k] += p;
 
-            if k >= hi_lo && k <= hi_hi {
+            if has_upper_band && k >= hi_lo && k <= hi_hi {
                 hi_e += p;
                 let ph = fft_buf[k].arg();
                 if f_idx >= 1 {
@@ -680,7 +695,7 @@ fn measure_single_signal_blind(samples: &[f32], rate: u32) -> Result<BlindMetric
             }
         }
         frame_hi_env.push(hi_e.sqrt());
-        if f_idx >= 2 && coh_w > 1e-10 {
+        if has_upper_band && f_idx >= 2 && coh_w > 1e-10 {
             coherence_sum += (coh_re * coh_re + coh_im * coh_im).sqrt() / coh_w;
             coherence_frames += 1;
         }
@@ -972,7 +987,11 @@ fn extract_blind_signatures(
             let check_len = f0_win - max_lag;
             let mut e0 = 0.0_f64;
             for &sample in &seg[..check_len] {
-                let a = f64::from(sample) - mean;
+                let a = if sample.is_finite() {
+                    f64::from(sample) - mean
+                } else {
+                    0.0
+                };
                 e0 += a * a;
             }
             if e0 > 1e-18 {
@@ -980,8 +999,18 @@ fn extract_blind_signatures(
                     let mut num = 0.0_f64;
                     let mut e1 = 0.0_f64;
                     for j in 0..check_len {
-                        let a = f64::from(seg[j]) - mean;
-                        let b = f64::from(seg[j + lag]) - mean;
+                        let sj = seg[j];
+                        let sl = seg[j + lag];
+                        let a = if sj.is_finite() {
+                            f64::from(sj) - mean
+                        } else {
+                            0.0
+                        };
+                        let b = if sl.is_finite() {
+                            f64::from(sl) - mean
+                        } else {
+                            0.0
+                        };
                         num += a * b;
                         e1 += b * b;
                     }
@@ -1426,13 +1455,20 @@ fn extract_blind_signatures(
     // Audit R18: Active-signal validity gate — pure silence or signals below the -90 dBFS
     // analysis floor have zero acoustic evidence, so spatial/room/mic classifiers must abstain
     // instead of fabricating an 8.5 ft distance or vintage chain/room labels.
-    let signal_peak = samples.iter().map(|s| s.abs()).fold(0.0_f32, f32::max);
+    let signal_peak = samples
+        .iter()
+        .filter(|s| s.is_finite())
+        .map(|s| s.abs())
+        .fold(0.0_f32, f32::max);
     let signal_rms = if samples.is_empty() {
         0.0
     } else {
         (samples
             .iter()
-            .map(|&s| f64::from(s) * f64::from(s))
+            .map(|&s| {
+                let v = if s.is_finite() { f64::from(s) } else { 0.0 };
+                v * v
+            })
             .sum::<f64>()
             / samples.len() as f64)
             .sqrt()
@@ -2279,7 +2315,10 @@ pub fn verify_solo_instrument_signatures(
     } else {
         true
     };
-    let spatial_ok = if conditions.mic_distance_ft <= 3.0 {
+    let spatial_ok = if !conditions.mic_distance_ft.is_finite() || conditions.mic_distance_ft <= 0.0
+    {
+        false
+    } else if conditions.mic_distance_ft <= 3.0 {
         after.signatures.spatial.direct_to_reverberant_ratio_db >= 8.0
             && after
                 .signatures
@@ -2673,8 +2712,10 @@ fn compute_log_spectrogram_grid(
         .collect();
 
     let mut grid = vec![db_floor; rows * cols];
-    let hi_lo = ((4_000.0 / bin_hz).ceil() as usize).clamp(1, n_bins - 1);
-    let hi_hi = ((16_000.0 / bin_hz).floor() as usize).clamp(hi_lo, n_bins - 1);
+    let has_upper_band = fs * 0.5 > 4_000.0 + bin_hz && n_bins >= 3;
+    let hi_lo = ((4_000.0 / bin_hz).ceil() as usize).clamp(1, n_bins.saturating_sub(2).max(1));
+    let hi_hi =
+        ((16_000.0 / bin_hz).floor() as usize).clamp(hi_lo, n_bins.saturating_sub(2).max(hi_lo));
     let mut times_s = Vec::with_capacity(cols);
     let mut upper_coh = Vec::with_capacity(cols);
     let mut upper_mod = Vec::with_capacity(cols);
@@ -2714,35 +2755,39 @@ fn compute_log_spectrogram_grid(
             grid[row * cols + col] = db.clamp(db_floor, 0.0);
         }
 
-        // Upper-band (4-16 kHz) phase coherence and amplitude envelope at this column
+        // Upper-band (4-16 kHz) phase coherence and amplitude envelope at this column.
+        // Skip when Nyquist <= 4 kHz (e.g. 8 kHz audio) so real-only Nyquist bin sign flips
+        // are never misinterpreted as 4-16 kHz phase coherence.
         let mut coh_re = 0.0_f64;
         let mut coh_im = 0.0_f64;
         let mut coh_w = 0.0_f64;
         let mut hi_pow = 0.0_f64;
-        for k in hi_lo..=hi_hi {
-            let mag = 2.0 * buf[k].norm() / win_sum;
-            hi_pow += mag * mag;
-            let ph = buf[k].arg();
-            if col >= 1 {
-                let mut dp = ph - prev_phase[k];
-                while dp > std::f64::consts::PI {
-                    dp -= TAU;
+        if has_upper_band {
+            for k in hi_lo..=hi_hi {
+                let mag = 2.0 * buf[k].norm() / win_sum;
+                hi_pow += mag * mag;
+                let ph = buf[k].arg();
+                if col >= 1 {
+                    let mut dp = ph - prev_phase[k];
+                    while dp > std::f64::consts::PI {
+                        dp -= TAU;
+                    }
+                    while dp < -std::f64::consts::PI {
+                        dp += TAU;
+                    }
+                    if col >= 2 {
+                        let ddp = dp - prev_dphase[k];
+                        coh_re += mag * ddp.cos();
+                        coh_im += mag * ddp.sin();
+                        coh_w += mag;
+                    }
+                    prev_dphase[k] = dp;
                 }
-                while dp < -std::f64::consts::PI {
-                    dp += TAU;
-                }
-                if col >= 2 {
-                    let ddp = dp - prev_dphase[k];
-                    coh_re += mag * ddp.cos();
-                    coh_im += mag * ddp.sin();
-                    coh_w += mag;
-                }
-                prev_dphase[k] = dp;
+                prev_phase[k] = ph;
             }
-            prev_phase[k] = ph;
         }
         hi_env_series.push(hi_pow.sqrt());
-        let coh = if col >= 2 && coh_w > 1e-8 {
+        let coh = if has_upper_band && col >= 2 && coh_w > 1e-8 {
             ((coh_re * coh_re + coh_im * coh_im).sqrt() / coh_w).clamp(0.0, 1.0)
         } else {
             0.0
@@ -2800,8 +2845,14 @@ fn build_viewer_plots(
         std::borrow::Cow::Borrowed(after_samples)
     };
 
-    let peak_b = before_samples.iter().fold(0.0_f32, |m, &v| m.max(v.abs()));
-    let peak_a = after_samples.iter().fold(0.0_f32, |m, &v| m.max(v.abs()));
+    let peak_b = before_samples
+        .iter()
+        .filter(|v| v.is_finite())
+        .fold(0.0_f32, |m, &v| m.max(v.abs()));
+    let peak_a = after_samples
+        .iter()
+        .filter(|v| v.is_finite())
+        .fold(0.0_f32, |m, &v| m.max(v.abs()));
     let waveform_scale_linear = peak_b.max(peak_a).max(1e-4);
 
     let waveform_bins = 240_usize;
@@ -2809,7 +2860,19 @@ fn build_viewer_plots(
     let waveform_after = downsample_waveform(&after_aligned, waveform_bins);
 
     let residual: Vec<f32> = (0..max_len)
-        .map(|i| after_aligned[i] - before_aligned[i])
+        .map(|i| {
+            let a = if after_aligned[i].is_finite() {
+                after_aligned[i]
+            } else {
+                0.0
+            };
+            let b = if before_aligned[i].is_finite() {
+                before_aligned[i]
+            } else {
+                0.0
+            };
+            a - b
+        })
         .collect();
     let residual_waveform = downsample_waveform(&residual, waveform_bins);
 
@@ -2870,6 +2933,27 @@ fn build_viewer_plots(
     }
 }
 
+fn escape_md_inline(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut prev_space = false;
+    for ch in raw.chars() {
+        if ch == '\r' || ch == '\n' {
+            if !prev_space {
+                out.push(' ');
+                prev_space = true;
+            }
+        } else {
+            out.push(ch);
+            prev_space = ch == ' ';
+        }
+    }
+    out.trim().to_string()
+}
+
+fn escape_md_cell(raw: &str) -> String {
+    escape_md_inline(raw).replace('|', "\\|")
+}
+
 fn format_whitepaper_markdown(
     title: &str,
     pipeline_label: &str,
@@ -2879,9 +2963,11 @@ fn format_whitepaper_markdown(
     craft_libs: &CraftLibsIntegration,
 ) -> String {
     let mut md = String::with_capacity(4096);
-    let _ = writeln!(md, "# SpectraCraft Technical White Paper — {title}");
+    let safe_title = escape_md_inline(title);
+    let safe_pipeline = escape_md_inline(pipeline_label);
+    let _ = writeln!(md, "# SpectraCraft Technical White Paper — {safe_title}");
     let _ = writeln!(md);
-    let _ = writeln!(md, "- **Pipeline**: {pipeline_label}");
+    let _ = writeln!(md, "- **Pipeline**: {safe_pipeline}");
     let _ = writeln!(
         md,
         "- **Format**: {:.1} kHz mono · {:.3} s ({} samples before / {} samples after)",
@@ -2899,7 +2985,7 @@ fn format_whitepaper_markdown(
     let _ = writeln!(md, "## 1. Comparison Summary (Significant Numeric Deltas)");
     let _ = writeln!(md);
     if let Some(ref note) = comparison.span_mismatch_note {
-        let _ = writeln!(md, "> **Span alignment note**: {note}");
+        let _ = writeln!(md, "> **Span alignment note**: {}", escape_md_inline(note));
         let _ = writeln!(md);
     }
     let _ = writeln!(md, "| Metric | Before | After | Delta |");
@@ -2908,7 +2994,10 @@ fn format_whitepaper_markdown(
         let _ = writeln!(
             md,
             "| {} | {} | {} | {} |",
-            d.metric, d.before_value, d.after_value, d.summary
+            escape_md_cell(&d.metric),
+            escape_md_cell(&d.before_value),
+            escape_md_cell(&d.after_value),
+            escape_md_cell(&d.summary)
         );
     }
     let _ = writeln!(md);
@@ -2921,11 +3010,11 @@ fn format_whitepaper_markdown(
         let _ = writeln!(
             md,
             "| {} | {} | {} | `{}` | {} |",
-            f.category,
-            f.label,
-            f.value,
-            f.tag.label(),
-            f.detail
+            escape_md_cell(&f.category),
+            escape_md_cell(&f.label),
+            escape_md_cell(&f.value),
+            escape_md_cell(f.tag.label()),
+            escape_md_cell(&f.detail)
         );
     }
     let _ = writeln!(md);
@@ -2938,11 +3027,11 @@ fn format_whitepaper_markdown(
         let _ = writeln!(
             md,
             "| {} | {} | {} | `{}` | {} |",
-            f.category,
-            f.label,
-            f.value,
-            f.tag.label(),
-            f.detail
+            escape_md_cell(&f.category),
+            escape_md_cell(&f.label),
+            escape_md_cell(&f.value),
+            escape_md_cell(f.tag.label()),
+            escape_md_cell(&f.detail)
         );
     }
     let _ = writeln!(md);
@@ -2952,12 +3041,12 @@ fn format_whitepaper_markdown(
     let _ = writeln!(
         md,
         "- **craft-libs crates used**: {}",
-        craft_libs.crates_used.join(", ")
+        escape_md_inline(&craft_libs.crates_used.join(", "))
     );
     let _ = writeln!(
         md,
         "- **Unavailable / fallback notes**: {}",
-        craft_libs.unavailable_fallbacks.join(" ")
+        escape_md_inline(&craft_libs.unavailable_fallbacks.join(" "))
     );
     md
 }

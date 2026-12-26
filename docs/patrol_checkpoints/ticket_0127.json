@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "ef4a2471bc1dd595",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 12,
+      "verified_anchors": [
+        "render_zero_copy_toolbar_pill",
+        "artcraft-left-navigator"
+      ],
+      "audit_note": "Audited lines 4801..5200 covering render_zero_copy_toolbar_pill, render_cascading_menu_bar, error_strip, primary_stage_cta, and artcraft-left-navigator take buttons; zero production panics or logic defects found.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 13,
+      "verified_anchors": [
+        "render_left_zero_handle_library_card",
+        "gpui_view_handles_stage_toggles_undo_redo_and_display_isolation"
+      ],
+      "audit_note": "Audited lines 5201..5600 covering render_left_zero_handle_library_card, workspace canvas handlers, key-context bindings, modal overlays, and test gpui_view_handles_stage_toggles_undo_redo_and_display_isolation; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 14,
+      "verified_anchors": [
+        "f09_f18_f20_stale_preset_rejected_scene_controls_and_producing_source_signature",
+        "gpui_full_standalone_journey_import_generate_edit_undo_export_save_close_reopen_play"
+      ],
+      "audit_note": "Audited lines 5601..6000 covering DawPluginHost bundle roundtrip, f09_f18_f20_stale_preset_rejected_scene_controls_and_producing_source_signature, and gpui_full_standalone_journey_import_generate_edit_undo_export_save_close_reopen_play; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 15,
+      "verified_anchors": [
+        "a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave",
+        "gpui_cascading_navigation_compare_view_and_reversible_note_refinement"
+      ],
+      "audit_note": "Audited lines 6001..6400 covering a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave, gpui_cascading_navigation_compare_view_and_reversible_note_refinement, and spectral cursor readout test setup; clean.",
+      "findings": []
+    }
+  ]
+}

@@ -291,6 +291,11 @@ impl NeumaierAcc {
     #[inline]
     fn add(&mut self, value: f64) {
         let t = self.sum + value;
+        if !t.is_finite() || !self.sum.is_finite() || !value.is_finite() {
+            self.sum = t;
+            self.comp = 0.0;
+            return;
+        }
         if self.sum.abs() >= value.abs() {
             self.comp += (self.sum - t) + value;
         } else {

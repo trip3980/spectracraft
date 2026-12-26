@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "35894d60b5347f52",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/stream_decoder.rs",
+      "file_sha256": "1ec620dd8c5a32305f404ba3654b9021632a96fbb709b3c66545209ceb265796",
+      "block_index": 2,
+      "verified_anchors": [
+        "QuantizedGaborRidge",
+        "gabor_fft_radix2",
+        "peel_coherent_gabor_velvet",
+        "regenerate_pcm"
+      ],
+      "audit_note": "Checked bounded VCS1 tube/resonator/transient decoding, Law 39 Gabor-Velvet ridge peeling, 10-band Bark air quantization, and 2x-COLA overlap-add PCM regeneration.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/tick_spline.rs",
+      "file_sha256": "ad9342e0f16b2ed928a66c323d7f7dd95e2d0ed7e8622bfe9dc5a4f7f8dab3af",
+      "block_index": 0,
+      "verified_anchors": [
+        "MASTER_TICKS_PER_SEC",
+        "SteffenSpline",
+        "integrate_spine_phase_segment",
+        "TonalTubePrimitive"
+      ],
+      "audit_note": "Checked 56.448 MHz tick clock, Steffen monotone cubic Hermite spline construction with finite guards, 3/4-point Gauss-Legendre phase quadrature, and stroke primitive structs.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/tick_spline.rs",
+      "file_sha256": "ad9342e0f16b2ed928a66c323d7f7dd95e2d0ed7e8622bfe9dc5a4f7f8dab3af",
+      "block_index": 1,
+      "verified_anchors": [
+        "MASTER_TICKS_PER_SEC",
+        "saturating_sub",
+        "freq_hz",
+        "amp_lin"
+      ],
+      "audit_note": "Checked UniversalTonalStroke right-edge boundary slope calculation, binary-search segment lookup, and clamped linear frequency/amplitude interpolation.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/wave_image_frame.rs",
+      "file_sha256": "4eb7bb0e048fefb798d0fb0164bcbcf2fc69fb084b3aad68a1c3dff1c5fdf71d",
+      "block_index": 0,
+      "verified_anchors": [
+        "fft_radix2_f64_inplace",
+        "verify_tight_gabor_partition_of_unity",
+        "WaveImageColumn",
+        "unpack_hermitian_spectrum"
+      ],
+      "audit_note": "Checked radix-2 f64 FFT, 4x-COLA Malvar sine partition-of-unity check, Tier A/B/C quantization with finite guards, and Hermitian symmetry unpacking.",
+      "findings": []
+    }
+  ]
+}

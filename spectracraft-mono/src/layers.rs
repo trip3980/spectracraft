@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Editable native analysis packets and isolated generated stems.
 //! Only measurements cross into rendering; a packet contains no source PCM/path.
 use crate::{analyze_with_texture, attack_guard, synthesize, Model, Result};
@@ -60,14 +61,23 @@ pub fn analyze(input: &[f32], rate: u32) -> Result<Packet> {
     })
 }
 
+#[inline]
+fn flush_subnormal_f32(x: f32) -> f32 {
+    if x.is_finite() && x.abs() >= f32::MIN_POSITIVE {
+        x
+    } else {
+        0.0
+    }
+}
+
 /// Gains are computed once from the complete mix, then shared by all stems.
 /// Solo/mute/gain never reruns normalization or changes another generated stem.
 pub fn render(packet: &Packet, seed: u64, entry_shape: bool) -> Result<Stems> {
     if packet.version != 1 {
         return Err("Unsupported layer packet version".into());
     }
-    // Validate the complete model before extracting independently generated layers.
-    let _ = synthesize(&packet.model, seed)?;
+    // Validate the complete model (including texture) without running a throwaway synthesis pass.
+    crate::validate_model(&packet.model)?;
     let mut tone_model = packet.model.clone();
     tone_model.texture.clear();
     let mut tonal = synthesize(&tone_model, seed)?;
@@ -78,15 +88,15 @@ pub fn render(packet: &Packet, seed: u64, entry_shape: bool) -> Result<Stems> {
     let mut mix: Vec<_> = tonal.iter().zip(&texture).map(|(a, b)| a + b).collect();
     let guard = attack_guard::pre_attack_gain(&mix, &packet.attacks)?;
     for i in 0..mix.len() {
-        tonal[i] *= guard[i];
-        texture[i] *= guard[i];
+        tonal[i] = flush_subnormal_f32(tonal[i] * guard[i]);
+        texture[i] = flush_subnormal_f32(texture[i] * guard[i]);
         mix[i] = tonal[i] + texture[i];
     }
     if entry_shape {
         let shape = attack_guard::quiet_entry_gain(&mix, &packet.attacks)?;
         for i in 0..mix.len() {
-            tonal[i] *= shape[i];
-            texture[i] *= shape[i];
+            tonal[i] = flush_subnormal_f32(tonal[i] * shape[i]);
+            texture[i] = flush_subnormal_f32(texture[i] * shape[i]);
         }
     }
     Ok(Stems { tonal, texture })

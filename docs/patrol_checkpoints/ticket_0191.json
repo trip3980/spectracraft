@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "fcfa5b22ce5be142",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/layers.rs",
+      "file_sha256": "a09b1b8f202541cc9a8ea92eb20be38a30f05b690385571ba19674648c7591c6",
+      "block_index": 0,
+      "verified_anchors": [
+        "Controls",
+        "flush_subnormal_f32",
+        "analyze",
+        "render"
+      ],
+      "audit_note": "Audited layered Packet, Stems mix gain/mute/solo bounds, pre-attack and quiet-entry shared gain computation, and subnormal flushing cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/lib.rs",
+      "file_sha256": "00c275b401ffb2616cf68dc58041da8d3e2eba654c4f6a6f41253aadb509af57",
+      "block_index": 0,
+      "verified_anchors": [
+        "validate_wav_spec",
+        "analyze_with_texture",
+        "validate_model",
+        "synthesize"
+      ],
+      "audit_note": "Audited crate exports, capped WAV header validation, partial tracking and plateau-capped texture analysis, model validation, and phase synthesis cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/lib.rs",
+      "file_sha256": "00c275b401ffb2616cf68dc58041da8d3e2eba654c4f6a6f41253aadb509af57",
+      "block_index": 1,
+      "verified_anchors": [
+        "add_texture",
+        "write_wav_atomic_no_overwrite",
+        "write_wav_normalized",
+        "reexported_continuation_matches_qa_continuation_score"
+      ],
+      "audit_note": "Audited stochastic texture overlap-add with subnormal flushing, atomic hard-link no-overwrite WAV publication, and core lib unit tests with zero defects.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/lib.rs",
+      "file_sha256": "00c275b401ffb2616cf68dc58041da8d3e2eba654c4f6a6f41253aadb509af57",
+      "block_index": 2,
+      "verified_anchors": [
+        "apply_dry_region_edit",
+        "reexported_sc_instruments_custom_catalog_and_shape_integration",
+        "parse_source_catalog_json",
+        "analyze_studio_rig"
+      ],
+      "audit_note": "Audited re-exported region edit isolation assertions and custom instrument catalog, reference shape, plus studio rig integration tests cleanly.",
+      "findings": []
+    }
+  ]
+}

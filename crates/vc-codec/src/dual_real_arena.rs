@@ -174,6 +174,15 @@ fn converter_gate_power_floor(bits_per_sample: u16) -> f64 {
     }
 }
 
+#[inline]
+fn finite_f32(x: f32) -> f32 {
+    if x.is_finite() {
+        x
+    } else {
+        0.0
+    }
+}
+
 /// Forensics Detector 2: Measures exact un-gated pre-onset converter DC offset `(dc_left, dc_right)`
 /// while ignoring `-300 dBFS` digitally muted pre-roll blocks (`> 100x` polyphonic chord DC reduction).
 pub fn measure_ungated_dc_bias_per_channel(
@@ -191,7 +200,7 @@ pub fn measure_ungated_dc_bias_per_channel(
     let measure_one = |samples: &[f32]| -> f32 {
         let rough_peak = samples
             .iter()
-            .fold(0.0_f64, |acc, &v| acc.max(f64::from(v.abs())));
+            .fold(0.0_f64, |acc, &v| acc.max(f64::from(finite_f32(v).abs())));
         let mut quiet_sum = 0.0_f64;
         let mut quiet_cnt = 0_usize;
         let mut all_ungated_sum = 0.0_f64;
@@ -200,12 +209,12 @@ pub fn measure_ungated_dc_bias_per_channel(
         let mut pos = 0_usize;
         while pos + blk <= n {
             let slice = &samples[pos..pos + blk];
-            let block_sum: f64 = slice.iter().map(|&v| f64::from(v)).sum();
+            let block_sum: f64 = slice.iter().map(|&v| f64::from(finite_f32(v))).sum();
             let mean = block_sum / (blk as f64);
             let ac_pow: f64 = slice
                 .iter()
                 .map(|&v| {
-                    let d = f64::from(v) - mean;
+                    let d = f64::from(finite_f32(v)) - mean;
                     d * d
                 })
                 .sum::<f64>()
@@ -213,7 +222,7 @@ pub fn measure_ungated_dc_bias_per_channel(
             let total_pow: f64 = slice
                 .iter()
                 .map(|&v| {
-                    let x = f64::from(v);
+                    let x = f64::from(finite_f32(v));
                     x * x
                 })
                 .sum::<f64>()
@@ -232,7 +241,7 @@ pub fn measure_ungated_dc_bias_per_channel(
             (quiet_sum / (quiet_cnt as f64)) as f32
         } else if all_ungated_cnt > 0 {
             let full_mean = all_ungated_sum / (all_ungated_cnt as f64);
-            if full_mean.abs() < 0.02 {
+            if full_mean.is_finite() && full_mean.abs() < 0.02 {
                 full_mean as f32
             } else {
                 0.0
@@ -262,8 +271,8 @@ pub fn detect_room_calibrated_onset_frame(
 
     let mut ac_peak = 1.0e-7_f64;
     for i in 0..n {
-        let al = f64::from((left[i] - dc_l).abs());
-        let ar = f64::from((right[i] - dc_r).abs());
+        let al = f64::from((finite_f32(left[i]) - dc_l).abs());
+        let ar = f64::from((finite_f32(right[i]) - dc_r).abs());
         ac_peak = ac_peak.max(al).max(ar);
     }
 
@@ -275,8 +284,8 @@ pub fn detect_room_calibrated_onset_frame(
     for b_idx in 0..num_blks {
         let mut energy = 0.0_f64;
         for i in (b_idx * blk)..((b_idx + 1) * blk) {
-            let al = f64::from(left[i] - dc_l);
-            let ar = f64::from(right[i] - dc_r);
+            let al = f64::from(finite_f32(left[i]) - dc_l);
+            let ar = f64::from(finite_f32(right[i]) - dc_r);
             energy += 0.5 * (al * al + ar * ar);
         }
         energy /= blk as f64;
@@ -301,8 +310,8 @@ pub fn detect_room_calibrated_onset_frame(
             let fine_end = ((b_idx + 1) * blk).min(n);
             cross_frame = fine_start;
             for i in fine_start..fine_end {
-                let al = f64::from((left[i] - dc_l).abs());
-                let ar = f64::from((right[i] - dc_r).abs());
+                let al = f64::from((finite_f32(left[i]) - dc_l).abs());
+                let ar = f64::from((finite_f32(right[i]) - dc_r).abs());
                 if al >= thresh || ar >= thresh {
                     cross_frame = i;
                     break;
@@ -331,17 +340,25 @@ pub fn measure_interchannel_phase_correlation(
     if n == 0 || onset_frame >= n {
         return (1.0, 0.0, true);
     }
+    let clean_dc_l = finite_f32(dc_left);
+    let clean_dc_r = finite_f32(dc_right);
     let span = (sample_rate.max(8_000) as usize).min(n - onset_frame);
     let (mut xy, mut x2, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64);
     for i in onset_frame..(onset_frame + span) {
-        let x = f64::from(left[i] - dc_left);
-        let y = f64::from(right[i] - dc_right);
+        let x = f64::from(finite_f32(left[i]) - clean_dc_l);
+        let y = f64::from(finite_f32(right[i]) - clean_dc_r);
         xy += x * y;
         x2 += x * x;
         y2 += y * y;
     }
-    let rho_lr = (xy / (x2.sqrt() * y2.sqrt()).max(1.0e-30)).clamp(-1.0, 1.0);
-    let lr_balance_db = 10.0 * ((x2 + 1.0e-30) / (y2 + 1.0e-30)).log10();
+    let rho_raw = xy / (x2.sqrt() * y2.sqrt()).max(1.0e-30);
+    let rho_lr = if rho_raw.is_finite() {
+        rho_raw.clamp(-1.0, 1.0)
+    } else {
+        1.0
+    };
+    let bal_raw = 10.0 * ((x2 + 1.0e-30) / (y2 + 1.0e-30)).log10();
+    let lr_balance_db = if bal_raw.is_finite() { bal_raw } else { 0.0 };
     let independent_planes_locked = rho_lr < 0.5 || lr_balance_db.abs() > 1.5;
     (rho_lr, lr_balance_db, independent_planes_locked)
 }
@@ -394,7 +411,10 @@ pub fn estimate_strike_node_immune_stiffness_b(
         } else {
             0.0
         };
-        Some((((best_b as f64) + delta.clamp(-0.5, 0.5)) * hz_per_bin, best_m))
+        Some((
+            ((best_b as f64) + delta.clamp(-0.5, 0.5)) * hz_per_bin,
+            best_m,
+        ))
     };
 
     let Some((f1, amp1)) = find_peak(nominal_f0, 2) else {
@@ -492,8 +512,8 @@ pub fn lift_stereo_zone_to_flat_arena(
 
     let (mut pk_l, mut pk_r) = (1.0e-12_f32, 1.0e-12_f32);
     for i in 0..total_frames {
-        pk_l = pk_l.max(left[i].abs());
-        pk_r = pk_r.max(right[i].abs());
+        pk_l = pk_l.max(finite_f32(left[i]).abs());
+        pk_r = pk_r.max(finite_f32(right[i]).abs());
     }
     let zone_peak = f64::from(pk_l.max(pk_r).max(1.0e-5));
     let ac_active_duration_sec =
@@ -535,8 +555,8 @@ pub fn lift_stereo_zone_to_flat_arena(
             let r_sl = &right[o..o + WIN_N];
             for k in 0..WIN_N {
                 let w = kernel.win[k];
-                z_re[k] = l_sl[k] * w;
-                z_im[k] = r_sl[k] * w;
+                z_re[k] = finite_f32(l_sl[k]) * w;
+                z_im[k] = finite_f32(r_sl[k]) * w;
             }
         } else {
             for k in 0..WIN_N {
@@ -544,8 +564,8 @@ pub fn lift_stereo_zone_to_flat_arena(
                 if idx >= 0 && (idx as usize) < total_frames {
                     let u = idx as usize;
                     let w = kernel.win[k];
-                    z_re[k] = left[u] * w;
-                    z_im[k] = right[u] * w;
+                    z_re[k] = finite_f32(left[u]) * w;
+                    z_im[k] = finite_f32(right[u]) * w;
                 } else {
                     z_re[k] = 0.0;
                     z_im[k] = 0.0;
@@ -671,16 +691,22 @@ pub fn render_stereo_slice_from_arena(
     remove_dc_for_live_play: bool,
     kernel: &PrecomputedMcltKernel1024,
 ) -> (Vec<f32>, Vec<f32>) {
-    let end_frame = (start_frame + frame_count).min(arena.total_frames);
+    let end_frame = start_frame
+        .saturating_add(frame_count)
+        .min(arena.total_frames);
     let len = end_frame.saturating_sub(start_frame);
     let mut out_l = vec![0.0_f32; len];
     let mut out_r = vec![0.0_f32; len];
-    if len == 0 || arena.num_hops == 0 {
+    let effective_hops = arena.num_hops.min(arena.col_descriptors.len());
+    if len == 0 || effective_hops == 0 {
         return (out_l, out_r);
     }
 
     let first_hop = start_frame / HOP_2X;
-    let last_hop = ((end_frame - 1) / HOP_2X + 1).min(arena.num_hops - 1);
+    if first_hop >= effective_hops {
+        return (out_l, out_r);
+    }
+    let last_hop = ((end_frame - 1) / HOP_2X + 1).min(effective_hops - 1);
 
     let mut ul_re = [0.0_f32; BINS_K];
     let mut ul_im = [0.0_f32; BINS_K];
@@ -692,7 +718,9 @@ pub fn render_stereo_slice_from_arena(
     let mut scale_r = [0.0_f32; NUM_TILES];
 
     for h in first_hop..=last_hop {
-        let (mode_and_dense, sp_off, sp_cnt) = arena.col_descriptors[h];
+        let Some(&(mode_and_dense, sp_off, sp_cnt)) = arena.col_descriptors.get(h) else {
+            break;
+        };
         let is_dense = (mode_and_dense & 0x8000_0000) != 0;
         if !is_dense && sp_cnt == 0 {
             continue;
@@ -702,8 +730,11 @@ pub fn render_stereo_slice_from_arena(
         vr_re.fill(0.0);
         vr_im.fill(0.0);
 
-        let exp_base_l = h * 2 * NUM_TILES;
-        let exp_base_r = exp_base_l + NUM_TILES;
+        let exp_base_l = h.saturating_mul(2 * NUM_TILES);
+        let exp_base_r = exp_base_l.saturating_add(NUM_TILES);
+        if exp_base_r.saturating_add(NUM_TILES) > arena.tile_exponents.len() {
+            continue;
+        }
         for t in 0..NUM_TILES {
             let el = arena.tile_exponents[exp_base_l + t];
             scale_l[t] = if el > -119 {
@@ -721,8 +752,14 @@ pub fn render_stereo_slice_from_arena(
 
         if is_dense {
             let iq_base = (mode_and_dense & 0x7FFF_FFFF) as usize;
-            let dense_l = &arena.dense_iq_slab[iq_base..iq_base + 2 * BINS_K];
-            let dense_r = &arena.dense_iq_slab[iq_base + 2 * BINS_K..iq_base + 4 * BINS_K];
+            let Some(dense_slice) = arena
+                .dense_iq_slab
+                .get(iq_base..iq_base.saturating_add(4 * BINS_K))
+            else {
+                continue;
+            };
+            let dense_l = &dense_slice[..2 * BINS_K];
+            let dense_r = &dense_slice[2 * BINS_K..4 * BINS_K];
             for b in 0..BINS_K {
                 let tile = b / TILE_W;
                 let sl = scale_l[tile];
@@ -735,8 +772,14 @@ pub fn render_stereo_slice_from_arena(
         } else {
             let s0 = sp_off as usize;
             let cnt = usize::from(sp_cnt);
-            for &(id, qr, qi) in &arena.sparse_bin_slab[s0..s0 + cnt] {
+            let Some(sparse_slice) = arena.sparse_bin_slab.get(s0..s0.saturating_add(cnt)) else {
+                continue;
+            };
+            for &(id, qr, qi) in sparse_slice {
                 let b = usize::from(id & 0x7FFF);
+                if b >= BINS_K {
+                    continue;
+                }
                 let tile = b / TILE_W;
                 if (id & 0x8000) == 0 {
                     let sl = scale_l[tile];

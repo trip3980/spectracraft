@@ -104,6 +104,12 @@ impl ZeroHandleVirtualMount {
     }
 }
 
+const KSDATAFORMAT_SUBTYPE_TAIL: [u8; 14] = [
+    0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71,
+];
+
+const MAX_INFLATE_OUTPUT_BYTES: usize = 256 * 1024 * 1024;
+
 fn validate_pcm_or_float_subformat(sub_format: u16, bits_per_sample: u16) -> bool {
     matches!(
         (sub_format, bits_per_sample),
@@ -150,20 +156,33 @@ pub fn parse_wav_header_bytes(prefix: &[u8]) -> Result<WavHeaderGeometry, DsPref
                 u16::from_le_bytes([prefix[body_start + 14], prefix[body_start + 15]]);
             let mut sub_format = format_tag;
             if format_tag == 0xFFFE {
-                if chunk_sz < 40 || body_start + 26 > prefix.len() {
+                if chunk_sz < 40 || body_start + 40 > prefix.len() {
                     return Err(DsPreflightError::MalformedArchive(String::from(
-                        "Truncated WAVE_FORMAT_EXTENSIBLE sub-format field",
+                        "Truncated WAVE_FORMAT_EXTENSIBLE 40-byte fmt chunk",
                     )));
                 }
-                sub_format =
-                    u16::from_le_bytes([prefix[body_start + 24], prefix[body_start + 25]]);
+                if prefix[body_start + 26..body_start + 40] != KSDATAFORMAT_SUBTYPE_TAIL {
+                    return Err(DsPreflightError::MalformedArchive(String::from(
+                        "Non-KSDATAFORMAT vendor SubFormat GUID in WAVE_FORMAT_EXTENSIBLE header",
+                    )));
+                }
+                sub_format = u16::from_le_bytes([prefix[body_start + 24], prefix[body_start + 25]]);
             }
-            if channels == 0 || sample_rate == 0 || !validate_pcm_or_float_subformat(sub_format, bits_per_sample) {
+            if channels == 0
+                || sample_rate == 0
+                || !validate_pcm_or_float_subformat(sub_format, bits_per_sample)
+            {
                 return Err(DsPreflightError::MalformedArchive(format!(
                     "Unsupported WAVE encoding format_tag=0x{format_tag:04X} sub_format=0x{sub_format:04X} bits={bits_per_sample}"
                 )));
             }
-            fmt_fields = Some((format_tag, sub_format, channels, sample_rate, bits_per_sample));
+            fmt_fields = Some((
+                format_tag,
+                sub_format,
+                channels,
+                sample_rate,
+                bits_per_sample,
+            ));
         } else if chunk_id == b"data" {
             let (format_tag, sub_format, channels, sample_rate, bits_per_sample) = fmt_fields
                 .ok_or_else(|| {
@@ -187,7 +206,7 @@ pub fn parse_wav_header_bytes(prefix: &[u8]) -> Result<WavHeaderGeometry, DsPref
                 total_frames: chunk_sz / bytes_per_frame,
             });
         }
-        let step = chunk_sz + (chunk_sz & 1);
+        let step = chunk_sz.saturating_add(chunk_sz & 1);
         pos = body_start.saturating_add(step);
     }
 
@@ -280,21 +299,36 @@ pub fn scan_wav_header_prefix(path: &Path) -> Result<(WavHeaderGeometry, u64), D
             let bits_per_sample = u16::from_le_bytes([fmt_buf[14], fmt_buf[15]]);
             let mut sub_format = format_tag;
             if format_tag == 0xFFFE {
-                if read_len < 26 {
+                if csz < 40 || read_len < 40 {
                     return Err(DsPreflightError::MalformedArchive(format!(
-                        "{}: truncated WAVE_FORMAT_EXTENSIBLE header",
+                        "{}: truncated WAVE_FORMAT_EXTENSIBLE 40-byte header",
+                        path.display()
+                    )));
+                }
+                if fmt_buf[26..40] != KSDATAFORMAT_SUBTYPE_TAIL {
+                    return Err(DsPreflightError::MalformedArchive(format!(
+                        "{}: non-KSDATAFORMAT vendor SubFormat GUID",
                         path.display()
                     )));
                 }
                 sub_format = u16::from_le_bytes([fmt_buf[24], fmt_buf[25]]);
             }
-            if channels == 0 || sample_rate == 0 || !validate_pcm_or_float_subformat(sub_format, bits_per_sample) {
+            if channels == 0
+                || sample_rate == 0
+                || !validate_pcm_or_float_subformat(sub_format, bits_per_sample)
+            {
                 return Err(DsPreflightError::MalformedArchive(format!(
                     "{}: unsupported WAVE sub_format=0x{sub_format:04X} bits={bits_per_sample}",
                     path.display()
                 )));
             }
-            fmt_fields = Some((format_tag, sub_format, channels, sample_rate, bits_per_sample));
+            fmt_fields = Some((
+                format_tag,
+                sub_format,
+                channels,
+                sample_rate,
+                bits_per_sample,
+            ));
         } else if &cid == b"data" {
             let (format_tag, sub_format, channels, sample_rate, bits_per_sample) = fmt_fields
                 .ok_or_else(|| {
@@ -400,7 +434,16 @@ impl CanonicalHuffman {
                 )));
             }
             if len > 0 {
-                counts[usize::from(len)] += 1;
+                counts[usize::from(len)] = counts[usize::from(len)].saturating_add(1);
+            }
+        }
+        let mut kraft_left = 1_i32;
+        for &cnt in &counts[1..16] {
+            kraft_left = (kraft_left << 1) - i32::from(cnt);
+            if kraft_left < 0 {
+                return Err(DsPreflightError::MalformedArchive(String::from(
+                    "Oversubscribed canonical Huffman tree violates Kraft inequality",
+                )));
             }
         }
         let mut offsets = [0_u16; 16];
@@ -408,6 +451,11 @@ impl CanonicalHuffman {
         for bits in 1..16 {
             offsets[bits] = total;
             total = total.saturating_add(counts[bits]);
+        }
+        if (total > 1 && kraft_left != 0) || (total == 1 && counts[1] != 1) {
+            return Err(DsPreflightError::MalformedArchive(String::from(
+                "Incomplete canonical Huffman tree violates RFC 1951 prefix completeness",
+            )));
         }
         let mut symbols = vec![0_u16; usize::from(total)];
         for (sym, &len) in lengths.iter().enumerate() {
@@ -472,8 +520,20 @@ pub fn inflate_rfc1951_raw_stream(
         16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
     ];
 
+    if expected_capacity > MAX_INFLATE_OUTPUT_BYTES {
+        return Err(DsPreflightError::MalformedArchive(String::from(
+            "DEFLATE expected output size exceeds 256-MiB safety ceiling",
+        )));
+    }
+    let max_output_bytes = if expected_capacity == 0 {
+        64 * 1024 * 1024
+    } else {
+        expected_capacity
+            .saturating_add(65_536)
+            .min(MAX_INFLATE_OUTPUT_BYTES)
+    };
     let mut reader = BitReader::new(compressed);
-    let mut output = Vec::with_capacity(expected_capacity.min(64 * 1024 * 1024));
+    let mut output = Vec::with_capacity(expected_capacity.min(16 * 1024 * 1024));
 
     loop {
         let bfinal = reader.read_bit()?;
@@ -490,6 +550,11 @@ pub fn inflate_rfc1951_raw_stream(
                 if reader.byte_pos + len > compressed.len() {
                     return Err(DsPreflightError::MalformedArchive(String::from(
                         "RFC 1951 stored block payload truncated",
+                    )));
+                }
+                if output.len().saturating_add(len) > max_output_bytes {
+                    return Err(DsPreflightError::MalformedArchive(String::from(
+                        "RFC 1951 stored block exceeds maximum output byte bound",
                     )));
                 }
                 output.extend_from_slice(&compressed[reader.byte_pos..reader.byte_pos + len]);
@@ -511,13 +576,19 @@ pub fn inflate_rfc1951_raw_stream(
                     let hlit = (reader.read_bits(5)? as usize) + 257;
                     let hdist = (reader.read_bits(5)? as usize) + 1;
                     let hclen = (reader.read_bits(4)? as usize) + 4;
+                    if hlit > 286 || hdist > 30 {
+                        return Err(DsPreflightError::MalformedArchive(String::from(
+                            "DEFLATE dynamic Huffman HLIT/HDIST exceeds RFC 1951 range",
+                        )));
+                    }
+                    let total_codes = hlit + hdist;
                     let mut cl_lens = [0_u8; 19];
                     for idx in 0..hclen {
                         cl_lens[CL_ORDER[idx]] = reader.read_bits(3)? as u8;
                     }
                     let cl_tree = CanonicalHuffman::from_code_lengths(&cl_lens)?;
-                    let mut combined = Vec::with_capacity(hlit + hdist);
-                    while combined.len() < hlit + hdist {
+                    let mut combined = Vec::with_capacity(total_codes);
+                    while combined.len() < total_codes {
                         let sym = cl_tree.decode_symbol(&mut reader)?;
                         match sym {
                             0..=15 => combined.push(sym as u8),
@@ -528,14 +599,29 @@ pub fn inflate_rfc1951_raw_stream(
                                     ))
                                 })?;
                                 let repeat = (reader.read_bits(2)? as usize) + 3;
+                                if combined.len() + repeat > total_codes {
+                                    return Err(DsPreflightError::MalformedArchive(String::from(
+                                        "DEFLATE RLE symbol 16 overflows declared code-length table",
+                                    )));
+                                }
                                 combined.extend(std::iter::repeat_n(prev, repeat));
                             }
                             17 => {
                                 let repeat = (reader.read_bits(3)? as usize) + 3;
+                                if combined.len() + repeat > total_codes {
+                                    return Err(DsPreflightError::MalformedArchive(String::from(
+                                        "DEFLATE RLE symbol 17 overflows declared code-length table",
+                                    )));
+                                }
                                 combined.extend(std::iter::repeat_n(0_u8, repeat));
                             }
                             18 => {
                                 let repeat = (reader.read_bits(7)? as usize) + 11;
+                                if combined.len() + repeat > total_codes {
+                                    return Err(DsPreflightError::MalformedArchive(String::from(
+                                        "DEFLATE RLE symbol 18 overflows declared code-length table",
+                                    )));
+                                }
                                 combined.extend(std::iter::repeat_n(0_u8, repeat));
                             }
                             _ => {
@@ -545,20 +631,20 @@ pub fn inflate_rfc1951_raw_stream(
                             }
                         }
                     }
-                    if combined.len() < hlit + hdist {
-                        return Err(DsPreflightError::MalformedArchive(String::from(
-                            "DEFLATE dynamic Huffman table shorter than declared length",
-                        )));
-                    }
                     (
                         CanonicalHuffman::from_code_lengths(&combined[..hlit])?,
-                        CanonicalHuffman::from_code_lengths(&combined[hlit..hlit + hdist])?,
+                        CanonicalHuffman::from_code_lengths(&combined[hlit..total_codes])?,
                     )
                 };
 
                 loop {
                     let sym = usize::from(lit_tree.decode_symbol(&mut reader)?);
                     if sym < 256 {
+                        if output.len() >= max_output_bytes {
+                            return Err(DsPreflightError::MalformedArchive(String::from(
+                                "DEFLATE literal stream exceeds maximum output byte bound",
+                            )));
+                        }
                         output.push(sym as u8);
                     } else if sym == 256 {
                         break;
@@ -582,6 +668,11 @@ pub fn inflate_rfc1951_raw_stream(
                         if distance == 0 || distance > 32_768 || distance > output.len() {
                             return Err(DsPreflightError::MalformedArchive(String::from(
                                 "DEFLATE LZ77 back-reference outside 32-KiB sliding window",
+                            )));
+                        }
+                        if output.len().saturating_add(match_len) > max_output_bytes {
+                            return Err(DsPreflightError::MalformedArchive(String::from(
+                                "DEFLATE LZ77 match expansion exceeds maximum output byte bound",
                             )));
                         }
                         for _ in 0..match_len {
@@ -686,20 +777,46 @@ pub fn deflate_rfc1951_fixed_huffman(raw: &[u8]) -> Vec<u8> {
     writer.finish()
 }
 
-/// Builds a mixed `STORE` (`method = 0`) and `DEFLATE` (`method = 8`) PKZIP `.dslibrary` byte buffer.
-pub fn build_mixed_pkzip_dslibrary(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {
+/// Validated builder for mixed `STORE` (`method = 0`) and `DEFLATE` (`method = 8`) PKZIP `.dslibrary` archives.
+pub fn try_build_mixed_pkzip_dslibrary(
+    entries: &[(&str, &[u8], bool)],
+) -> Result<Vec<u8>, DsPreflightError> {
+    let entry_count = u16::try_from(entries.len()).map_err(|_| {
+        DsPreflightError::MalformedArchive(String::from(
+            "PKZIP 32-bit EOCD supports at most 65,535 entries",
+        ))
+    })?;
     let mut archive = Vec::new();
     let mut central_dir = Vec::new();
 
     for &(name, raw, use_deflate) in entries {
-        let local_off = archive.len() as u32;
+        let local_off = u32::try_from(archive.len()).map_err(|_| {
+            DsPreflightError::MalformedArchive(String::from(
+                "PKZIP local header offset exceeds 4 GiB",
+            ))
+        })?;
+        let raw_len = u32::try_from(raw.len()).map_err(|_| {
+            DsPreflightError::MalformedArchive(String::from(
+                "PKZIP entry uncompressed payload exceeds 4 GiB",
+            ))
+        })?;
+        let name_bytes = name.as_bytes();
+        let name_len = u16::try_from(name_bytes.len()).map_err(|_| {
+            DsPreflightError::MalformedArchive(String::from(
+                "PKZIP entry filename exceeds 65,535 bytes",
+            ))
+        })?;
         let crc = crc32_ieee(raw);
         let (method, payload): (u16, Vec<u8>) = if use_deflate {
             (8, deflate_rfc1951_fixed_huffman(raw))
         } else {
             (0, raw.to_vec())
         };
-        let name_bytes = name.as_bytes();
+        let payload_len = u32::try_from(payload.len()).map_err(|_| {
+            DsPreflightError::MalformedArchive(String::from(
+                "PKZIP entry compressed payload exceeds 4 GiB",
+            ))
+        })?;
 
         archive.extend_from_slice(&0x0403_4B50_u32.to_le_bytes());
         archive.extend_from_slice(&20_u16.to_le_bytes());
@@ -708,9 +825,9 @@ pub fn build_mixed_pkzip_dslibrary(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {
         archive.extend_from_slice(&0_u16.to_le_bytes());
         archive.extend_from_slice(&0_u16.to_le_bytes());
         archive.extend_from_slice(&crc.to_le_bytes());
-        archive.extend_from_slice(&(payload.len() as u32).to_le_bytes());
-        archive.extend_from_slice(&(raw.len() as u32).to_le_bytes());
-        archive.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+        archive.extend_from_slice(&payload_len.to_le_bytes());
+        archive.extend_from_slice(&raw_len.to_le_bytes());
+        archive.extend_from_slice(&name_len.to_le_bytes());
         archive.extend_from_slice(&0_u16.to_le_bytes());
         archive.extend_from_slice(name_bytes);
         archive.extend_from_slice(&payload);
@@ -723,9 +840,9 @@ pub fn build_mixed_pkzip_dslibrary(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {
         central_dir.extend_from_slice(&0_u16.to_le_bytes());
         central_dir.extend_from_slice(&0_u16.to_le_bytes());
         central_dir.extend_from_slice(&crc.to_le_bytes());
-        central_dir.extend_from_slice(&(payload.len() as u32).to_le_bytes());
-        central_dir.extend_from_slice(&(raw.len() as u32).to_le_bytes());
-        central_dir.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+        central_dir.extend_from_slice(&payload_len.to_le_bytes());
+        central_dir.extend_from_slice(&raw_len.to_le_bytes());
+        central_dir.extend_from_slice(&name_len.to_le_bytes());
         central_dir.extend_from_slice(&0_u16.to_le_bytes());
         central_dir.extend_from_slice(&0_u16.to_le_bytes());
         central_dir.extend_from_slice(&0_u16.to_le_bytes());
@@ -735,18 +852,43 @@ pub fn build_mixed_pkzip_dslibrary(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {
         central_dir.extend_from_slice(name_bytes);
     }
 
-    let cd_off = archive.len() as u32;
-    let cd_len = central_dir.len() as u32;
+    let cd_off = u32::try_from(archive.len()).map_err(|_| {
+        DsPreflightError::MalformedArchive(String::from(
+            "PKZIP central directory offset exceeds 4 GiB",
+        ))
+    })?;
+    let cd_len = u32::try_from(central_dir.len()).map_err(|_| {
+        DsPreflightError::MalformedArchive(String::from(
+            "PKZIP central directory size exceeds 4 GiB",
+        ))
+    })?;
     archive.extend_from_slice(&central_dir);
     archive.extend_from_slice(&0x0605_4B50_u32.to_le_bytes());
     archive.extend_from_slice(&0_u16.to_le_bytes());
     archive.extend_from_slice(&0_u16.to_le_bytes());
-    archive.extend_from_slice(&(entries.len() as u16).to_le_bytes());
-    archive.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+    archive.extend_from_slice(&entry_count.to_le_bytes());
+    archive.extend_from_slice(&entry_count.to_le_bytes());
     archive.extend_from_slice(&cd_len.to_le_bytes());
     archive.extend_from_slice(&cd_off.to_le_bytes());
     archive.extend_from_slice(&0_u16.to_le_bytes());
-    archive
+    Ok(archive)
+}
+
+/// Builds a mixed `STORE` (`method = 0`) and `DEFLATE` (`method = 8`) PKZIP `.dslibrary` byte buffer,
+/// skipping or capping entries that exceed 32-bit PKZIP `u16`/`u32` limits so offsets never wrap.
+pub fn build_mixed_pkzip_dslibrary(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {
+    if let Ok(archive) = try_build_mixed_pkzip_dslibrary(entries) {
+        return archive;
+    }
+    let filtered: Vec<(&str, &[u8], bool)> = entries
+        .iter()
+        .copied()
+        .filter(|&(name, raw, _)| {
+            u16::try_from(name.len()).is_ok() && u32::try_from(raw.len()).is_ok()
+        })
+        .take(usize::from(u16::MAX))
+        .collect();
+    try_build_mixed_pkzip_dslibrary(&filtered).unwrap_or_default()
 }
 
 fn infer_midi_key_and_velocity(stem: &str) -> (u8, u8, u8) {
@@ -872,8 +1014,11 @@ pub fn mount_pkzip_dslibrary_zero_handle(
         let mut eocd_opt = None;
         for idx in (0..=tail.len().saturating_sub(22)).rev() {
             if &tail[idx..idx + 4] == b"PK\x05\x06" {
-                eocd_opt = Some(idx);
-                break;
+                let comment_len = u16::from_le_bytes([tail[idx + 20], tail[idx + 21]]) as usize;
+                if idx + 22 + comment_len == tail.len() {
+                    eocd_opt = Some(idx);
+                    break;
+                }
             }
         }
         let eocd = eocd_opt.ok_or_else(|| {
@@ -989,23 +1134,156 @@ pub fn mount_pkzip_dslibrary_zero_handle(
     for (entry_name, method, crc, comp_sz, uncomp_sz, payload_off) in cd_records {
         let (midi_root, vel_lo, vel_hi) = infer_midi_key_and_velocity(&entry_name);
         if method == 0 {
-            let prefix_len = 4096_usize.min(uncomp_sz as usize);
-            let mut prefix = vec![0_u8; prefix_len];
-            {
+            let geom = {
                 let mut file = File::open(archive_path).map_err(|err| {
                     DsPreflightError::MissingReferencedAsset(format!(
                         "{}: {err}",
                         archive_path.display()
                     ))
                 })?;
+                let file_len = file
+                    .metadata()
+                    .map_err(|err| {
+                        DsPreflightError::MalformedArchive(format!(
+                            "{}: {err}",
+                            archive_path.display()
+                        ))
+                    })?
+                    .len();
+                let entry_len = u64::from(uncomp_sz);
+                let entry_end = payload_off.checked_add(entry_len).ok_or_else(|| {
+                    DsPreflightError::MalformedArchive(format!(
+                        "STORE entry {entry_name} byte span overflow"
+                    ))
+                })?;
+                if entry_end > file_len {
+                    return Err(DsPreflightError::MalformedArchive(format!(
+                        "STORE entry {entry_name} extends past archive file end"
+                    )));
+                }
+                let prefix_len = 4096_usize.min(uncomp_sz as usize);
+                let mut prefix = vec![0_u8; prefix_len];
                 file.seek(SeekFrom::Start(payload_off)).map_err(|err| {
                     DsPreflightError::MalformedArchive(format!("{}: {err}", archive_path.display()))
                 })?;
                 file.read_exact(&mut prefix).map_err(|err| {
                     DsPreflightError::MalformedArchive(format!("{}: {err}", archive_path.display()))
                 })?;
-            }
-            let geom = parse_wav_header_bytes(&prefix)?;
+                if let Ok(mut g) = parse_wav_header_bytes(&prefix) {
+                    let bpf = u64::from(g.channels) * (u64::from(g.bits_per_sample) / 8);
+                    if let Some(raw_avail) =
+                        entry_len.saturating_sub(g.data_offset).checked_div(bpf)
+                    {
+                        let max_avail = usize::try_from(raw_avail).unwrap_or(usize::MAX);
+                        g.total_frames = g.total_frames.min(max_avail);
+                    }
+                    g
+                } else {
+                    if prefix.len() < 12 || &prefix[0..4] != b"RIFF" || &prefix[8..12] != b"WAVE" {
+                        return Err(DsPreflightError::MalformedArchive(format!(
+                            "{entry_name}: invalid RIFF WAVE header in STORE entry"
+                        )));
+                    }
+                    let mut cursor = 12_u64;
+                    let mut fmt_fields: Option<(u16, u16, u16, u32, u16)> = None;
+                    let mut chunk_hdr = [0_u8; 8];
+                    let mut found_geom = None;
+                    while cursor.saturating_add(8) <= entry_len {
+                        file.seek(SeekFrom::Start(payload_off + cursor))
+                            .map_err(|err| {
+                                DsPreflightError::MalformedArchive(format!("{entry_name}: {err}"))
+                            })?;
+                        file.read_exact(&mut chunk_hdr).map_err(|err| {
+                            DsPreflightError::MalformedArchive(format!("{entry_name}: {err}"))
+                        })?;
+                        let cid = [chunk_hdr[0], chunk_hdr[1], chunk_hdr[2], chunk_hdr[3]];
+                        let csz = u64::from(u32::from_le_bytes([
+                            chunk_hdr[4],
+                            chunk_hdr[5],
+                            chunk_hdr[6],
+                            chunk_hdr[7],
+                        ]));
+                        let body_off = cursor + 8;
+                        if &cid == b"fmt " {
+                            let read_len = (csz.min(48)) as usize;
+                            if read_len < 16 || body_off.saturating_add(read_len as u64) > entry_len
+                            {
+                                return Err(DsPreflightError::MalformedArchive(format!(
+                                    "{entry_name}: truncated fmt chunk"
+                                )));
+                            }
+                            let mut fmt_buf = [0_u8; 48];
+                            file.read_exact(&mut fmt_buf[..read_len]).map_err(|err| {
+                                DsPreflightError::MalformedArchive(format!("{entry_name}: {err}"))
+                            })?;
+                            let format_tag = u16::from_le_bytes([fmt_buf[0], fmt_buf[1]]);
+                            let channels = u16::from_le_bytes([fmt_buf[2], fmt_buf[3]]);
+                            let sample_rate = u32::from_le_bytes([
+                                fmt_buf[4], fmt_buf[5], fmt_buf[6], fmt_buf[7],
+                            ]);
+                            let bits_per_sample = u16::from_le_bytes([fmt_buf[14], fmt_buf[15]]);
+                            let mut sub_format = format_tag;
+                            if format_tag == 0xFFFE {
+                                if csz < 40
+                                    || read_len < 40
+                                    || fmt_buf[26..40] != KSDATAFORMAT_SUBTYPE_TAIL
+                                {
+                                    return Err(DsPreflightError::MalformedArchive(format!(
+                                        "{entry_name}: invalid WAVE_FORMAT_EXTENSIBLE header"
+                                    )));
+                                }
+                                sub_format = u16::from_le_bytes([fmt_buf[24], fmt_buf[25]]);
+                            }
+                            if channels == 0
+                                || sample_rate == 0
+                                || !validate_pcm_or_float_subformat(sub_format, bits_per_sample)
+                            {
+                                return Err(DsPreflightError::MalformedArchive(format!(
+                                    "{entry_name}: unsupported WAVE format"
+                                )));
+                            }
+                            fmt_fields = Some((
+                                format_tag,
+                                sub_format,
+                                channels,
+                                sample_rate,
+                                bits_per_sample,
+                            ));
+                        } else if &cid == b"data" {
+                            let (format_tag, sub_format, channels, sample_rate, bits_per_sample) =
+                                fmt_fields.ok_or_else(|| {
+                                    DsPreflightError::MalformedArchive(format!(
+                                        "{entry_name}: data chunk before fmt chunk"
+                                    ))
+                                })?;
+                            let bpf = u64::from(channels) * (u64::from(bits_per_sample) / 8);
+                            let avail_bytes = entry_len.saturating_sub(body_off).min(csz);
+                            found_geom = Some(WavHeaderGeometry {
+                                format_tag,
+                                sub_format,
+                                channels,
+                                sample_rate,
+                                bits_per_sample,
+                                data_offset: body_off,
+                                total_frames: usize::try_from(avail_bytes / bpf.max(1))
+                                    .unwrap_or(usize::MAX),
+                            });
+                            break;
+                        }
+                        cursor = body_off.saturating_add(csz.saturating_add(csz & 1));
+                    }
+                    found_geom.ok_or_else(|| {
+                        DsPreflightError::MalformedArchive(format!(
+                            "{entry_name}: WAVE data chunk missing in STORE entry"
+                        ))
+                    })?
+                }
+            };
+            let pcm_off = payload_off.checked_add(geom.data_offset).ok_or_else(|| {
+                DsPreflightError::MalformedArchive(format!(
+                    "STORE entry {entry_name} PCM offset overflow"
+                ))
+            })?;
             let zone_id = zones.len();
             zones.push(VirtualZoneDescriptor {
                 zone_id,
@@ -1021,7 +1299,7 @@ pub fn mount_pkzip_dslibrary_zero_handle(
                 total_frames: geom.total_frames,
                 locator: ZoneStorageLocator::ZipArchiveStorePcm {
                     archive_path: archive_path.to_path_buf(),
-                    pcm_data_offset_in_archive: payload_off + geom.data_offset,
+                    pcm_data_offset_in_archive: pcm_off,
                 },
             });
         } else if method == 8 {
@@ -1046,7 +1324,15 @@ pub fn mount_pkzip_dslibrary_zero_handle(
                     "IEEE CRC-32 verification failed for DEFLATE entry {entry_name}"
                 )));
             }
-            let geom = parse_wav_header_bytes(&wav_bytes)?;
+            let mut geom = parse_wav_header_bytes(&wav_bytes)?;
+            let bpf = usize::from(geom.channels) * (usize::from(geom.bits_per_sample) / 8);
+            if let Some(avail_frames) = wav_bytes
+                .len()
+                .saturating_sub(geom.data_offset as usize)
+                .checked_div(bpf)
+            {
+                geom.total_frames = geom.total_frames.min(avail_frames);
+            }
             let zone_id = zones.len();
             zones.push(VirtualZoneDescriptor {
                 zone_id,
@@ -1136,14 +1422,38 @@ pub fn transient_read_planar_frames(
 ) -> Result<Vec<Vec<f32>>, DsPreflightError> {
     let avail = zone.total_frames.saturating_sub(frame_start);
     let frames = frame_count.min(avail);
-    let stride = usize::from(zone.channels) * (usize::from(zone.bits_per_sample) / 8);
+    let stride = usize::from(zone.channels)
+        .checked_mul(usize::from(zone.bits_per_sample) / 8)
+        .ok_or_else(|| {
+            DsPreflightError::MalformedArchive(String::from("WAVE frame byte stride overflow"))
+        })?;
+    let start_byte_rel = (frame_start as u64)
+        .checked_mul(stride as u64)
+        .ok_or_else(|| {
+            DsPreflightError::MalformedArchive(String::from(
+                "WAVE frame_start byte offset overflow",
+            ))
+        })?;
+    let read_bytes_usize = frames.checked_mul(stride).ok_or_else(|| {
+        DsPreflightError::MalformedArchive(String::from("WAVE frame slice byte count overflow"))
+    })?;
+    if read_bytes_usize > MAX_INFLATE_OUTPUT_BYTES {
+        return Err(DsPreflightError::MalformedArchive(String::from(
+            "WAVE transient frame slice exceeds 256-MiB single-read bound",
+        )));
+    }
 
     match &zone.locator {
         ZoneStorageLocator::LooseDiskFile {
             wav_path,
             pcm_data_offset,
         } => {
-            let mut raw = vec![0_u8; frames * stride];
+            let seek_off = pcm_data_offset.checked_add(start_byte_rel).ok_or_else(|| {
+                DsPreflightError::MalformedArchive(String::from(
+                    "WAVE loose file seek offset overflow",
+                ))
+            })?;
+            let mut raw = vec![0_u8; read_bytes_usize];
             if !raw.is_empty() {
                 let mut file = File::open(wav_path).map_err(|err| {
                     DsPreflightError::MissingReferencedAsset(format!(
@@ -1151,10 +1461,7 @@ pub fn transient_read_planar_frames(
                         wav_path.display()
                     ))
                 })?;
-                file.seek(SeekFrom::Start(
-                    pcm_data_offset + (frame_start * stride) as u64,
-                ))
-                .map_err(|err| {
+                file.seek(SeekFrom::Start(seek_off)).map_err(|err| {
                     DsPreflightError::MalformedArchive(format!("{}: {err}", wav_path.display()))
                 })?;
                 file.read_exact(&mut raw).map_err(|err| {
@@ -1173,7 +1480,14 @@ pub fn transient_read_planar_frames(
             archive_path,
             pcm_data_offset_in_archive,
         } => {
-            let mut raw = vec![0_u8; frames * stride];
+            let seek_off = pcm_data_offset_in_archive
+                .checked_add(start_byte_rel)
+                .ok_or_else(|| {
+                    DsPreflightError::MalformedArchive(String::from(
+                        "PKZIP STORE archive seek offset overflow",
+                    ))
+                })?;
+            let mut raw = vec![0_u8; read_bytes_usize];
             if !raw.is_empty() {
                 let mut file = File::open(archive_path).map_err(|err| {
                     DsPreflightError::MissingReferencedAsset(format!(
@@ -1181,20 +1495,11 @@ pub fn transient_read_planar_frames(
                         archive_path.display()
                     ))
                 })?;
-                file.seek(SeekFrom::Start(
-                    pcm_data_offset_in_archive + (frame_start * stride) as u64,
-                ))
-                .map_err(|err| {
-                    DsPreflightError::MalformedArchive(format!(
-                        "{}: {err}",
-                        archive_path.display()
-                    ))
+                file.seek(SeekFrom::Start(seek_off)).map_err(|err| {
+                    DsPreflightError::MalformedArchive(format!("{}: {err}", archive_path.display()))
                 })?;
                 file.read_exact(&mut raw).map_err(|err| {
-                    DsPreflightError::MalformedArchive(format!(
-                        "{}: {err}",
-                        archive_path.display()
-                    ))
+                    DsPreflightError::MalformedArchive(format!("{}: {err}", archive_path.display()))
                 })?;
             }
             Ok(decode_interleaved_bytes_to_planar_f32(
@@ -1228,10 +1533,7 @@ pub fn transient_read_planar_frames(
                     })?;
                 let mut comp = vec![0_u8; *compressed_size as usize];
                 file.read_exact(&mut comp).map_err(|err| {
-                    DsPreflightError::MalformedArchive(format!(
-                        "{}: {err}",
-                        archive_path.display()
-                    ))
+                    DsPreflightError::MalformedArchive(format!("{}: {err}", archive_path.display()))
                 })?;
                 inflate_rfc1951_raw_stream(&comp, *uncompressed_size as usize)?
             };
@@ -1242,8 +1544,20 @@ pub fn transient_read_planar_frames(
                 )));
             }
             let geom = parse_wav_header_bytes(&wav_bytes)?;
-            let byte_off = (geom.data_offset as usize).saturating_add(frame_start * stride);
-            let byte_end = byte_off.saturating_add(frames * stride).min(wav_bytes.len());
+            let start_rel_usize = usize::try_from(start_byte_rel).map_err(|_| {
+                DsPreflightError::MalformedArchive(String::from(
+                    "DEFLATE frame_start byte offset exceeds address space",
+                ))
+            })?;
+            let data_off_usize = usize::try_from(geom.data_offset).map_err(|_| {
+                DsPreflightError::MalformedArchive(String::from(
+                    "DEFLATE data chunk offset exceeds address space",
+                ))
+            })?;
+            let byte_off = data_off_usize.saturating_add(start_rel_usize);
+            let byte_end = byte_off
+                .saturating_add(read_bytes_usize)
+                .min(wav_bytes.len());
             let slice = if byte_off <= byte_end {
                 &wav_bytes[byte_off..byte_end]
             } else {

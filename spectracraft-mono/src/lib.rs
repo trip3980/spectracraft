@@ -226,7 +226,13 @@ pub fn analyze_with_texture(x: &[f32], rate: u32, include_texture: bool) -> Resu
             if !(35. ..=12_000.).contains(&hz) {
                 continue;
             }
-            let amp = 2. * (b - 0.25 * (a - c) * offset).exp() / window_sum;
+            let parabolic_mag = (b - 0.25 * (a - c) * offset).exp();
+            let clamped_mag = if parabolic_mag.is_finite() {
+                parabolic_mag.min(2.0 * m)
+            } else {
+                m
+            };
+            let amp = (2. * clamped_mag / window_sum).clamp(0.0, 20.0);
             let partial = Partial { hz, amplitude: amp };
             if m >= floor {
                 peaks.push(partial);
@@ -331,7 +337,7 @@ fn initial_phase(seed: u64, frame: usize, slot: usize) -> f64 {
     ((z ^ (z >> 31)) >> 11) as f64 / ((1u64 << 53) as f64) * TAU
 }
 
-pub fn synthesize(model: &Model, seed: u64) -> Result<Vec<f32>> {
+pub(crate) fn validate_model(model: &Model) -> Result<()> {
     let rate = model.sample_rate;
     if model.version != VERSION
         || !valid_rate(rate)
@@ -360,6 +366,12 @@ pub fn synthesize(model: &Model, seed: u64) -> Result<Vec<f32>> {
     {
         return Err("Invalid texture model".into());
     }
+    Ok(())
+}
+
+pub fn synthesize(model: &Model, seed: u64) -> Result<Vec<f32>> {
+    validate_model(model)?;
+    let rate = model.sample_rate;
     let mut phase = [0.0; MAX_TRACKS];
     let mut y = vec![0.; model.frames];
     for (i, (block, pair)) in y
@@ -437,7 +449,14 @@ fn add_texture(y: &mut [f32], m: &Model, seed: u64) {
     }
     for i in 0..y.len() {
         if coverage[i] > 0.0 {
-            y[i] += noise[i] / coverage[i].sqrt();
+            let next = y[i] + noise[i] / coverage[i].sqrt();
+            y[i] = if next.is_finite() && next.abs() >= f32::MIN_POSITIVE {
+                next
+            } else {
+                0.0
+            };
+        } else if !y[i].is_finite() || y[i].abs() < f32::MIN_POSITIVE {
+            y[i] = 0.0;
         }
     }
 }
@@ -446,6 +465,8 @@ pub fn render_wav(model: &Model, seed: u64, path: &Path) -> Result<f32> {
     let y = synthesize(model, seed)?;
     write_wav(model.sample_rate, &y, path)
 }
+
+static WAV_TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
 fn write_wav_atomic_no_overwrite(rate: u32, y: &[f32], gain: f32, path: &Path) -> Result<f32> {
     if !valid_rate(rate) || y.is_empty() || !gain.is_finite() || y.iter().any(|v| !v.is_finite()) {
@@ -471,7 +492,8 @@ fn write_wav_atomic_no_overwrite(rate: u32, y: &[f32], gain: f32, path: &Path) -
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let tmp_path = parent.join(format!(".{stem}.tmp-{pid}-{nanos}"));
+    let seq = WAV_TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp_path = parent.join(format!(".{stem}.tmp-{pid}-{nanos}-{seq}"));
 
     let write_res: Result<()> = (|| {
         let file = std::fs::OpenOptions::new()
@@ -666,9 +688,23 @@ mod tests {
 
     #[test]
     fn write_wav_preserves_float32_samples_atomically_without_auto_normalization() {
-        let dir =
-            std::env::temp_dir().join(format!("spectracraft-lib-wav-test-{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
+        struct TempDirGuard(std::path::PathBuf);
+        impl Drop for TempDirGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let seq = WAV_TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir_guard = TempDirGuard(std::env::temp_dir().join(format!(
+            "spectracraft-lib-wav-test-{}-{nanos}-{seq}",
+            std::process::id()
+        )));
+        let dir = &dir_guard.0;
+        let _ = std::fs::create_dir_all(dir);
         let raw_path = dir.join("exact-float32.wav");
         let norm_path = dir.join("normalized-float32.wav");
         let _ = std::fs::remove_file(&raw_path);
@@ -703,8 +739,6 @@ mod tests {
             (norm_peak - 0.89).abs() < 1e-4,
             "expected 0.89 peak, got {norm_peak}"
         );
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

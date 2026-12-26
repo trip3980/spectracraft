@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "98230177c4a22184",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
+      "file_sha256": "be1a771821300436ecd17145a59056e502ec6a71348b88bfbd0c926230fe16c6",
+      "block_index": 2,
+      "verified_anchors": [
+        "blocked_case_result",
+        "score_rendered_audio_under_identical_scorers"
+      ],
+      "audit_note": "Audited unpitched and false-voicing gates, overall automated status derivation, blocked_case_result, score_rendered_audio_under_identical_scorers, and run_identical_scorer_baseline_attribution_with_backend; no panics or breaking defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
+      "file_sha256": "be1a771821300436ecd17145a59056e502ec6a71348b88bfbd0c926230fe16c6",
+      "block_index": 3,
+      "verified_anchors": [
+        "evaluate_verified_historical_artifact_dirs",
+        "package_qualification_evidence_with_backend_and_placement"
+      ],
+      "audit_note": "Audited evaluate_verified_historical_artifact_dirs with Component::Normal case_id guard and SHA-256 verification, collect_files_recursive_sorted, package_qualification_evidence_with_backend_and_placement, source_symbol_key_str, and build_coverage_matrix header; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
+      "file_sha256": "be1a771821300436ecd17145a59056e502ec6a71348b88bfbd0c926230fe16c6",
+      "block_index": 4,
+      "verified_anchors": [
+        "generate_coverage_matrix_file",
+        "f14_stereo_wav_with_expected_channels_2_is_unconditionally_blocked"
+      ],
+      "audit_note": "Audited 138-source coverage matrix row construction, generate_coverage_matrix_file, and unit tests confirming manifest catalog IDs and unconditional stereo WAV blocking; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/controls.rs",
+      "file_sha256": "750b405e7392fb3f7ad8e6a1ddb3539dfc4b5cf7a40651f90b8f61279d7c6c22",
+      "block_index": 0,
+      "verified_anchors": [
+        "find_catalog_source",
+        "synthesize_builtin_control"
+      ],
+      "audit_note": "Audited find_catalog_source and synthesize_builtin_control across all 11 deterministic synthetic engineering controls, verifying sample_rate zero guard and saturating frame bounds; no defects found.",
+      "findings": []
+    }
+  ]
+}

@@ -180,7 +180,8 @@ fn compute_spectral_envelope(samples: &[f32], rate: u32) -> SpectralEnvelopeShap
     while pos < samples.len() {
         let mut frame_energy = 0.0_f64;
         for i in 0..n {
-            let s = samples.get(pos + i).copied().unwrap_or(0.0) as f64;
+            let raw = samples.get(pos + i).copied().unwrap_or(0.0);
+            let s = if raw.is_finite() { f64::from(raw) } else { 0.0 };
             frame_energy += s * s;
             buf[i] = Complex::new(s * win[i], 0.0);
         }
@@ -368,22 +369,21 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
     };
 
     // 2. Amplitude envelope & dynamics
-    let peak_lin = samples
-        .iter()
-        .map(|v| f64::from(v.abs()))
-        .fold(0.0_f64, f64::max);
-    let rms_lin = if samples.is_empty() {
+    let mut peak_lin = 0.0_f64;
+    let mut sum_sq = 0.0_f64;
+    for &v in samples {
+        if v.is_finite() {
+            let x = f64::from(v).abs();
+            if x > peak_lin {
+                peak_lin = x;
+            }
+            sum_sq += x * x;
+        }
+    }
+    let rms_lin = if samples.is_empty() || !sum_sq.is_finite() {
         0.0
     } else {
-        (samples
-            .iter()
-            .map(|v| {
-                let x = f64::from(*v);
-                x * x
-            })
-            .sum::<f64>()
-            / samples.len() as f64)
-            .sqrt()
+        (sum_sq / samples.len() as f64).sqrt()
     };
     let peak_dbfs = to_dbfs(peak_lin);
     let rms_dbfs = to_dbfs(rms_lin);

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
 //! Mandatory 10-second 20 Hz -> 20 kHz sine sweep verification test for the
 //! blind Before-and-After technical report, real-buffer viewer plots, and
 //! dark-mode `craft-pdf` / fallback export pipeline.
@@ -242,9 +244,23 @@ fn mandatory_10s_sine_sweep_before_after_report_and_export() {
     );
 
     // 4d. Export via craft-pdf (dark-mode PDF with embedded plots) & documented DOCX/Markdown fallback
-    let tmp_dir = std::env::temp_dir().join("spectracraft-sweep-report-test");
+    struct TempDirCleanup(std::path::PathBuf);
+    impl Drop for TempDirCleanup {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_dir = std::env::temp_dir().join(format!(
+        "spectracraft-sweep-report-test-{}-{nanos}",
+        std::process::id()
+    ));
     let _ = std::fs::remove_dir_all(&tmp_dir);
     std::fs::create_dir_all(&tmp_dir).expect("create temp test dir");
+    let _tmp_guard = TempDirCleanup(tmp_dir.clone());
 
     let pdf_path = tmp_dir.join("sweep-technical-report.pdf");
     let pdf_receipt =

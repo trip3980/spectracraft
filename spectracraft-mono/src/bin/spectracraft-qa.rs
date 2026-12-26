@@ -1,6 +1,74 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.0
 use spectracraft_mono::{qa, studio_catalog, Result};
-use std::{io::Write, path::Path};
+use std::collections::HashSet;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const MAX_QA_JSON_BYTES: usize = 16 * 1024 * 1024;
+
+fn read_bounded_json_bytes(path: &Path) -> Result<Vec<u8>> {
+    let meta = std::fs::metadata(path)?;
+    if !meta.is_file() {
+        return Err(format!("Path '{}' is not a regular file", path.display()).into());
+    }
+    if meta.len() > MAX_QA_JSON_BYTES as u64 {
+        return Err(format!(
+            "JSON file '{}' ({} bytes) exceeds 16 MiB limit",
+            path.display(),
+            meta.len()
+        )
+        .into());
+    }
+    let file = std::fs::File::open(path)?;
+    let mut buf = Vec::with_capacity((meta.len() as usize).min(MAX_QA_JSON_BYTES));
+    file.take((MAX_QA_JSON_BYTES as u64).saturating_add(1))
+        .read_to_end(&mut buf)?;
+    if buf.len() > MAX_QA_JSON_BYTES {
+        return Err(format!(
+            "JSON file '{}' exceeded 16 MiB limit while reading",
+            path.display()
+        )
+        .into());
+    }
+    Ok(buf)
+}
+
+fn write_bytes_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    let stem = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("output");
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_path: PathBuf = parent.join(format!(".{stem}.{}.{nanos}.tmp", std::process::id()));
+    let write_res = (|| -> std::io::Result<()> {
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp_path)?;
+        f.write_all(bytes)?;
+        f.sync_all()?;
+        Ok(())
+    })();
+    if let Err(err) = write_res {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(err.into());
+    }
+    if let Err(err) = std::fs::rename(&tmp_path, path) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(err.into());
+    }
+    Ok(())
+}
 
 fn main() {
     if let Err(e) = run() {
@@ -47,13 +115,17 @@ fn room_preset_key(p: studio_catalog::RoomPreset) -> &'static str {
     }
 }
 
-fn parse_room_preset(s: &str) -> studio_catalog::RoomPreset {
+fn parse_room_preset(s: &str) -> Result<studio_catalog::RoomPreset> {
     match s.to_ascii_lowercase().as_str() {
-        "medium" => studio_catalog::RoomPreset::Medium,
-        "large" => studio_catalog::RoomPreset::Large,
-        "open" | "open_field" => studio_catalog::RoomPreset::Open,
-        "direct" => studio_catalog::RoomPreset::Direct,
-        _ => studio_catalog::RoomPreset::Small,
+        "small" => Ok(studio_catalog::RoomPreset::Small),
+        "medium" => Ok(studio_catalog::RoomPreset::Medium),
+        "large" => Ok(studio_catalog::RoomPreset::Large),
+        "open" | "open_field" => Ok(studio_catalog::RoomPreset::Open),
+        "direct" => Ok(studio_catalog::RoomPreset::Direct),
+        other => Err(format!(
+            "Unrecognized room_preset '{other}'; expected one of small, medium, large, open, open_field, direct"
+        )
+        .into()),
     }
 }
 
@@ -260,52 +332,76 @@ fn studio_catalogs() -> Result<()> {
     }))
 }
 
+fn parse_finite_f32(val: &serde_json::Value, field: &str) -> Result<f32> {
+    let v = val
+        .as_f64()
+        .ok_or_else(|| format!("{field} must be a finite number"))?;
+    if !v.is_finite() {
+        return Err(format!("{field} must be a finite number").into());
+    }
+    Ok(v as f32)
+}
+
 fn parse_studio_rig_config(
     cfg: &serde_json::Value,
     sources: &[studio_catalog::SourceEntry],
     mics: &[studio_catalog::MicEntry],
     surfaces: &[studio_catalog::SurfaceEntry],
 ) -> Result<studio_catalog::StudioRig> {
-    let mut rig = studio_catalog::StudioRig::default();
-    if let Some(p) = cfg.get("room_preset").and_then(|v| v.as_str()) {
-        rig.apply_preset(parse_room_preset(p));
+    if !cfg.is_object() {
+        return Err("StudioRig configuration must be a JSON object".into());
     }
-    if let Some(dims) = cfg.get("dimensions_m").and_then(|v| v.as_array()) {
+    let mut rig = studio_catalog::StudioRig::default();
+    if let Some(v) = cfg.get("room_preset") {
+        let p = v.as_str().ok_or("room_preset must be a string")?;
+        rig.apply_preset(parse_room_preset(p)?);
+    }
+    if let Some(v) = cfg.get("dimensions_m") {
+        let dims = v
+            .as_array()
+            .ok_or("dimensions_m must be an array of 3 finite numbers")?;
         if dims.len() != 3 {
             return Err("dimensions_m must contain exactly 3 finite numbers".into());
         }
         rig.dimensions_m = [
-            dims[0].as_f64().ok_or("dimensions_m[0] must be a number")? as f32,
-            dims[1].as_f64().ok_or("dimensions_m[1] must be a number")? as f32,
-            dims[2].as_f64().ok_or("dimensions_m[2] must be a number")? as f32,
+            parse_finite_f32(&dims[0], "dimensions_m[0]")?,
+            parse_finite_f32(&dims[1], "dimensions_m[1]")?,
+            parse_finite_f32(&dims[2], "dimensions_m[2]")?,
         ];
     }
-    if let Some(idx) = cfg.get("source_index").and_then(|v| v.as_u64()) {
+    if let Some(v) = cfg.get("source_index") {
+        let idx = v
+            .as_u64()
+            .ok_or("source_index must be a non-negative integer")?;
         rig.source_index = idx as usize;
     }
-    if let Some(off) = cfg.get("source_offset_m").and_then(|v| v.as_array()) {
+    if let Some(v) = cfg.get("source_offset_m") {
+        let off = v
+            .as_array()
+            .ok_or("source_offset_m must be an array of 3 finite numbers")?;
         if off.len() != 3 {
             return Err("source_offset_m must contain exactly 3 finite numbers".into());
         }
         rig.source_offset_m = [
-            off[0]
-                .as_f64()
-                .ok_or("source_offset_m[0] must be a number")? as f32,
-            off[1]
-                .as_f64()
-                .ok_or("source_offset_m[1] must be a number")? as f32,
-            off[2]
-                .as_f64()
-                .ok_or("source_offset_m[2] must be a number")? as f32,
+            parse_finite_f32(&off[0], "source_offset_m[0]")?,
+            parse_finite_f32(&off[1], "source_offset_m[1]")?,
+            parse_finite_f32(&off[2], "source_offset_m[2]")?,
         ];
     }
-    if let Some(v) = cfg.get("source_lock_center_xy").and_then(|v| v.as_bool()) {
-        rig.source_lock_center_xy = v;
+    if let Some(v) = cfg.get("source_lock_center_xy") {
+        rig.source_lock_center_xy = v
+            .as_bool()
+            .ok_or("source_lock_center_xy must be a boolean")?;
     }
-    if let Some(v) = cfg.get("source_lock_height_5ft").and_then(|v| v.as_bool()) {
-        rig.source_lock_height_5ft = v;
+    if let Some(v) = cfg.get("source_lock_height_5ft") {
+        rig.source_lock_height_5ft = v
+            .as_bool()
+            .ok_or("source_lock_height_5ft must be a boolean")?;
     }
-    if let Some(faces) = cfg.get("surface_faces").and_then(|v| v.as_array()) {
+    if let Some(v) = cfg.get("surface_faces") {
+        let faces = v
+            .as_array()
+            .ok_or("surface_faces must be an array of 6 non-negative integers")?;
         if faces.len() != 6 {
             return Err("surface_faces must contain exactly 6 surface indices".into());
         }
@@ -316,10 +412,13 @@ fn parse_studio_rig_config(
             rig.surface_faces[i] = sidx as usize;
         }
     }
-    if let Some(t) = cfg.get("temperature_c").and_then(|v| v.as_f64()) {
-        rig.temperature_c = t as f32;
+    if let Some(v) = cfg.get("temperature_c") {
+        rig.temperature_c = parse_finite_f32(v, "temperature_c")?;
     }
-    if let Some(mic_arr) = cfg.get("mics").and_then(|v| v.as_array()) {
+    if let Some(v) = cfg.get("mics") {
+        let mic_arr = v
+            .as_array()
+            .ok_or("mics must be an array of mic slot objects")?;
         if mic_arr.is_empty() {
             return Err("StudioRig.mics cannot be empty (at least 1 mic slot is required)".into());
         }
@@ -333,54 +432,88 @@ fn parse_studio_rig_config(
         }
         let mut parsed = Vec::with_capacity(mic_arr.len());
         for (mi, mv) in mic_arr.iter().enumerate() {
+            if !mv.is_object() {
+                return Err(format!("mics[{mi}] must be a JSON object").into());
+            }
             let mut slot = studio_catalog::MicSlot::sm7_baseline();
-            slot.label = mv
-                .get("label")
-                .and_then(|v| v.as_str())
-                .map(str::to_owned)
-                .unwrap_or_else(|| format!("Mic {}", mi + 1));
-            if let Some(ci) = mv.get("catalog_index").and_then(|v| v.as_u64()) {
+            if let Some(lv) = mv.get("label") {
+                if !lv.is_null() {
+                    slot.label = lv
+                        .as_str()
+                        .ok_or_else(|| format!("mics[{mi}].label must be a string"))?
+                        .to_owned();
+                } else {
+                    slot.label = format!("Mic {}", mi + 1);
+                }
+            } else {
+                slot.label = format!("Mic {}", mi + 1);
+            }
+            if let Some(ci_val) = mv.get("catalog_index") {
+                let ci = ci_val.as_u64().ok_or_else(|| {
+                    format!("mics[{mi}].catalog_index must be a non-negative integer")
+                })?;
                 slot.catalog_index = ci as usize;
             }
-            if let Some(ps) = mv.get("pattern_override").and_then(|v| v.as_str()) {
-                slot.pattern_override = parse_pattern(ps);
+            if let Some(pv) = mv.get("pattern_override") {
+                if pv.is_null() {
+                    slot.pattern_override = None;
+                } else {
+                    let ps = pv.as_str().ok_or_else(|| {
+                        format!("mics[{mi}].pattern_override must be a string or null")
+                    })?;
+                    let pat = parse_pattern(ps).ok_or_else(|| {
+                        format!(
+                            "Unrecognized mics[{mi}].pattern_override '{ps}'; expected omni, wide_cardioid, cardioid, supercardioid, hypercardioid, or figure8"
+                        )
+                    })?;
+                    slot.pattern_override = Some(pat);
+                }
             }
-            if let Some(off) = mv.get("offset_m").and_then(|v| v.as_array()) {
+            if let Some(ov) = mv.get("offset_m") {
+                let off = ov.as_array().ok_or_else(|| {
+                    format!("mics[{mi}].offset_m must be an array of 3 finite numbers")
+                })?;
                 if off.len() != 3 {
                     return Err("mic offset_m must contain exactly 3 finite numbers".into());
                 }
                 slot.offset_m = [
-                    off[0].as_f64().ok_or("mic offset_m[0] must be a number")? as f32,
-                    off[1].as_f64().ok_or("mic offset_m[1] must be a number")? as f32,
-                    off[2].as_f64().ok_or("mic offset_m[2] must be a number")? as f32,
+                    parse_finite_f32(&off[0], "mic offset_m[0]")?,
+                    parse_finite_f32(&off[1], "mic offset_m[1]")?,
+                    parse_finite_f32(&off[2], "mic offset_m[2]")?,
                 ];
             }
             if let Some(aim) = mv.get("aim") {
-                slot.aim.tilt_x_deg = aim
-                    .get("tilt_x_deg")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(0.0) as f32;
-                slot.aim.roll_y_deg = aim
-                    .get("roll_y_deg")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(0.0) as f32;
-                slot.aim.heading_z_deg = aim
-                    .get("heading_z_deg")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(0.0) as f32;
-                slot.aim.follow_source = aim
-                    .get("follow_source")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
+                if !aim.is_object() {
+                    return Err(format!("mics[{mi}].aim must be a JSON object").into());
+                }
+                if let Some(v) = aim.get("tilt_x_deg") {
+                    slot.aim.tilt_x_deg = parse_finite_f32(v, "aim.tilt_x_deg")?;
+                }
+                if let Some(v) = aim.get("roll_y_deg") {
+                    slot.aim.roll_y_deg = parse_finite_f32(v, "aim.roll_y_deg")?;
+                }
+                if let Some(v) = aim.get("heading_z_deg") {
+                    slot.aim.heading_z_deg = parse_finite_f32(v, "aim.heading_z_deg")?;
+                }
+                if let Some(v) = aim.get("follow_source") {
+                    slot.aim.follow_source = v
+                        .as_bool()
+                        .ok_or_else(|| format!("mics[{mi}].aim.follow_source must be a boolean"))?;
+                }
             }
-            if let Some(en) = mv.get("enabled").and_then(|v| v.as_bool()) {
-                slot.enabled = en;
+            if let Some(en_val) = mv.get("enabled") {
+                slot.enabled = en_val
+                    .as_bool()
+                    .ok_or_else(|| format!("mics[{mi}].enabled must be a boolean"))?;
             }
             parsed.push(slot);
         }
         rig.mics = parsed;
     }
-    if let Some(sel) = cfg.get("selected_mic").and_then(|v| v.as_u64()) {
+    if let Some(v) = cfg.get("selected_mic") {
+        let sel = v
+            .as_u64()
+            .ok_or("selected_mic must be a non-negative integer")?;
         rig.selected_mic = sel as usize;
     }
     rig.validate(sources.len(), mics.len(), surfaces.len())?;
@@ -410,11 +543,16 @@ fn studio_capture(input: &Path, config_path: &Path, out: &Path) -> Result<()> {
     let surfaces = studio_catalog::surface_catalog();
     let rig = parse_studio_rig_config(&cfg, &sources, &mics, &surfaces)?;
 
-    let max_order = cfg
-        .get("max_order")
-        .and_then(|v| v.as_i64())
-        .unwrap_or(4)
-        .clamp(0, 4) as i32;
+    let max_order = match cfg.get("max_order") {
+        Some(v) => {
+            let raw = v.as_i64().ok_or("max_order must be an integer in 0..=4")?;
+            if !(0..=4).contains(&raw) {
+                return Err(format!("max_order must be in 0..=4, got {raw}").into());
+            }
+            raw as i32
+        }
+        None => 4,
+    };
 
     // Render all enabled mic slots with physical arrival delay + inverse-distance attenuation +
     // un-truncated room decay tail. If every mic slot is disabled, emit explicit silence.
@@ -453,7 +591,7 @@ fn studio_capture(input: &Path, config_path: &Path, out: &Path) -> Result<()> {
             if k == 0 || mi == rig.selected_mic {
                 primary_plan = plan;
             }
-            let rendered = spectracraft_mono::capture::render_studio_rig_with_tail(
+            let rendered = spectracraft_mono::capture::render_studio_rig_with_tail_order(
                 &samples,
                 spec.sample_rate,
                 &slot_rig,
@@ -461,6 +599,7 @@ fn studio_capture(input: &Path, config_path: &Path, out: &Path) -> Result<()> {
                 &mics,
                 &surfaces,
                 true,
+                max_order,
             );
             max_len = max_len.max(rendered.len());
             rendered_slots.push(rendered);
@@ -612,10 +751,12 @@ fn dry_region_edit(
     if spec.channels != 1 {
         return Err("Expected mono cached dry WAV for dry-region-edit".into());
     }
+    let cues_bytes = read_bounded_json_bytes(cues_path)?;
     let performance: spectracraft_mono::reperform::Performance =
-        serde_json::from_reader(std::fs::File::open(cues_path)?)?;
+        serde_json::from_slice(&cues_bytes)?;
     performance.validate_source_free_packet()?;
-    let cfg: serde_json::Value = serde_json::from_reader(std::fs::File::open(cfg_path)?)?;
+    let cfg_bytes = read_bounded_json_bytes(cfg_path)?;
+    let cfg: serde_json::Value = serde_json::from_slice(&cfg_bytes)?;
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
     let default_idx = studio_catalog::default_unspecified_source_index(&sources);
     let source_idx = match cfg.get("source_index") {
@@ -626,10 +767,11 @@ fn dry_region_edit(
         None => default_idx,
     };
     let source = studio_catalog::get_validated_source(&sources, source_idx)?;
-    let voicing: spectracraft_mono::reperform::VoicingControls = cfg
-        .get("voicing")
-        .and_then(|v| serde_json::from_value(v.clone()).ok())
-        .unwrap_or_default();
+    let voicing: spectracraft_mono::reperform::VoicingControls = match cfg.get("voicing") {
+        Some(v) if !v.is_null() => serde_json::from_value(v.clone())
+            .map_err(|e| format!("Invalid voicing object in dry-region-edit config: {e}"))?,
+        _ => spectracraft_mono::reperform::VoicingControls::default(),
+    };
     let edit_val = cfg.get("edit").cloned().unwrap_or(cfg.clone());
     let edit: spectracraft_mono::region_edit::DryRegionEdit = serde_json::from_value(edit_val)?;
 
@@ -686,29 +828,37 @@ fn pipeline_render(cached_dry_path: &Path, cfg_path: &Path, out: &Path) -> Resul
     if spec.channels != 1 {
         return Err("Expected mono cached dry WAV for pipeline-render".into());
     }
-    let cfg: serde_json::Value = serde_json::from_reader(std::fs::File::open(cfg_path)?)?;
+    let cfg_bytes = read_bounded_json_bytes(cfg_path)?;
+    let cfg: serde_json::Value = serde_json::from_slice(&cfg_bytes)?;
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
     let mics = studio_catalog::mic_catalog();
     let surfaces = studio_catalog::surface_catalog();
     let rig_val = cfg.get("rig").unwrap_or(&cfg);
     let rig = parse_studio_rig_config(rig_val, &sources, &mics, &surfaces)?;
-    let mic_enabled = cfg
-        .get("mic_enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-    let room_enabled = cfg
-        .get("room_enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-    let plugin_slot: spectracraft_mono::pipeline::PluginSlotConfig = cfg
-        .get("plugin_slot")
-        .and_then(|v| serde_json::from_value(v.clone()).ok())
-        .unwrap_or_default();
+    let mic_enabled = match cfg.get("mic_enabled") {
+        Some(v) => v.as_bool().ok_or("mic_enabled must be a boolean")?,
+        None => false,
+    };
+    let room_enabled = match cfg.get("room_enabled") {
+        Some(v) => v.as_bool().ok_or("room_enabled must be a boolean")?,
+        None => false,
+    };
+    let plugin_slot: spectracraft_mono::pipeline::PluginSlotConfig = match cfg.get("plugin_slot") {
+        Some(v) if !v.is_null() => serde_json::from_value(v.clone())
+            .map_err(|e| format!("Invalid plugin_slot object in pipeline-render config: {e}"))?,
+        _ => spectracraft_mono::pipeline::PluginSlotConfig::default(),
+    };
 
-    let preamp_drive = cfg
-        .get("preamp_drive")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(0.0);
+    let preamp_drive = match cfg.get("preamp_drive") {
+        Some(v) => {
+            let d = v.as_f64().ok_or("preamp_drive must be a finite number")?;
+            if !d.is_finite() {
+                return Err("preamp_drive must be a finite number".into());
+            }
+            d
+        }
+        None => 0.0,
+    };
     let pipe_cfg = spectracraft_mono::pipeline::PostDryPipelineConfig {
         mic_enabled,
         room_enabled,
@@ -749,40 +899,50 @@ fn pipeline_render(cached_dry_path: &Path, cfg_path: &Path, out: &Path) -> Resul
 /// Complete shape-guided synthesis from extracted cues + Capture Lab prompt ONLY.
 /// Original WAV is never opened or blended: cues -> source-voiced dry -> optional stages 3/4/5.
 fn studio_prompt_render(cues_path: &Path, config_path: &Path, out: &Path) -> Result<()> {
-    let cues_bytes = std::fs::read(cues_path)?;
+    let cues_bytes = read_bounded_json_bytes(cues_path)?;
     let shape_sha256 = spectracraft_mono::digest::sha256(&cues_bytes);
     let performance: spectracraft_mono::reperform::Performance =
         serde_json::from_slice(&cues_bytes)?;
     performance.validate_source_free_packet()?;
-    let cfg: serde_json::Value = serde_json::from_reader(std::fs::File::open(config_path)?)?;
+    let cfg_bytes = read_bounded_json_bytes(config_path)?;
+    let cfg: serde_json::Value = serde_json::from_slice(&cfg_bytes)?;
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
     let mics = studio_catalog::mic_catalog();
     let surfaces = studio_catalog::surface_catalog();
     let rig = parse_studio_rig_config(&cfg, &sources, &mics, &surfaces)?;
-    let voicing: spectracraft_mono::reperform::VoicingControls = cfg
-        .get("voicing")
-        .and_then(|v| serde_json::from_value(v.clone()).ok())
-        .unwrap_or_default();
-    let mic_enabled = cfg
-        .get("mic_enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(true);
-    let room_enabled = cfg
-        .get("room_enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(true);
-    let plugin_slot: spectracraft_mono::pipeline::PluginSlotConfig = cfg
-        .get("plugin_slot")
-        .and_then(|v| serde_json::from_value(v.clone()).ok())
-        .unwrap_or_default();
+    let voicing: spectracraft_mono::reperform::VoicingControls = match cfg.get("voicing") {
+        Some(v) if !v.is_null() => serde_json::from_value(v.clone())
+            .map_err(|e| format!("Invalid voicing object in studio-prompt-render config: {e}"))?,
+        _ => spectracraft_mono::reperform::VoicingControls::default(),
+    };
+    let mic_enabled = match cfg.get("mic_enabled") {
+        Some(v) => v.as_bool().ok_or("mic_enabled must be a boolean")?,
+        None => true,
+    };
+    let room_enabled = match cfg.get("room_enabled") {
+        Some(v) => v.as_bool().ok_or("room_enabled must be a boolean")?,
+        None => true,
+    };
+    let plugin_slot: spectracraft_mono::pipeline::PluginSlotConfig = match cfg.get("plugin_slot") {
+        Some(v) if !v.is_null() => serde_json::from_value(v.clone()).map_err(|e| {
+            format!("Invalid plugin_slot object in studio-prompt-render config: {e}")
+        })?,
+        _ => spectracraft_mono::pipeline::PluginSlotConfig::default(),
+    };
 
     let source = studio_catalog::get_validated_source(&sources, rig.source_index)?;
     let dry_samples = performance.synthesize_dry_for_source_with_voicing(source, &voicing)?;
 
-    let preamp_drive = cfg
-        .get("preamp_drive")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(0.0);
+    let preamp_drive = match cfg.get("preamp_drive") {
+        Some(v) => {
+            let d = v.as_f64().ok_or("preamp_drive must be a finite number")?;
+            if !d.is_finite() {
+                return Err("preamp_drive must be a finite number".into());
+            }
+            d
+        }
+        None => 0.0,
+    };
     let pipe_cfg = spectracraft_mono::pipeline::PostDryPipelineConfig {
         mic_enabled,
         room_enabled,
@@ -1151,7 +1311,39 @@ fn run() -> Result<()> {
         ["gap-grid", input] => gap_grid(Path::new(input)),
         ["engineering", input] => print_json(&qa::engineering_checks(Path::new(input))?),
         ["preflight", root] => preflight(Path::new(root)),
-        ["preflight", root, platform, desktop, advisories] => {let r=spectracraft_mono::preflight::check(Path::new(root),platform,*desktop=="desktop",*advisories=="advisories")?;print_json(&r)?;if r["passed"]!=true{return Err("Requested preflight gates did not pass".into());}Ok(())},
+        ["preflight", root, platform, desktop, advisories] => {
+            let desktop_flag = match *desktop {
+                "desktop" => true,
+                "no-desktop" | "core" | "none" | "false" | "-" => false,
+                other => {
+                    return Err(format!(
+                        "Invalid preflight desktop mode '{other}'; expected 'desktop' or 'no-desktop'"
+                    )
+                    .into());
+                }
+            };
+            let advisories_flag = match *advisories {
+                "advisories" => true,
+                "no-advisories" | "none" | "false" | "-" => false,
+                other => {
+                    return Err(format!(
+                        "Invalid preflight advisories mode '{other}'; expected 'advisories' or 'no-advisories'"
+                    )
+                    .into());
+                }
+            };
+            let r = spectracraft_mono::preflight::check(
+                Path::new(root),
+                platform,
+                desktop_flag,
+                advisories_flag,
+            )?;
+            print_json(&r)?;
+            if r["passed"] != true {
+                return Err("Requested preflight gates did not pass".into());
+            }
+            Ok(())
+        },
         ["six-note", out] => fixture(Path::new(out)),
         ["audit-migration", retired, active] => {
             print_json(&spectracraft_mono::migration::audit(Path::new(retired), Path::new(active))?)
@@ -1442,6 +1634,7 @@ fn run() -> Result<()> {
         ["compare-historical-dirs", manifest, criteria, rest @ ..] if rest.len() >= 2 => {
             let out_json = rest[rest.len() - 1];
             let mut labeled_dirs = Vec::with_capacity(rest.len() - 1);
+            let mut seen_labels = HashSet::new();
             for spec in &rest[..rest.len() - 1] {
                 let Some((label, dir_str)) = spec.split_once('=') else {
                     return Err(format!(
@@ -1449,6 +1642,18 @@ fn run() -> Result<()> {
                     )
                     .into());
                 };
+                if label.trim().is_empty() || dir_str.trim().is_empty() {
+                    return Err(format!(
+                        "Invalid historical revision spec '{spec}'; LABEL and CASES_DIR must be non-empty"
+                    )
+                    .into());
+                }
+                if !seen_labels.insert(label.to_string()) {
+                    return Err(format!(
+                        "Duplicate historical revision label '{label}'"
+                    )
+                    .into());
+                }
                 labeled_dirs.push((label.to_string(), std::path::PathBuf::from(dir_str)));
             }
             print_json(
@@ -1653,6 +1858,40 @@ fn run() -> Result<()> {
                     }
                 }
             }
+            if !gain_scale.is_finite() || gain_scale < 0.0 {
+                return Err(format!(
+                    "Invalid --gain-scale value '{gain_scale}'; must be finite and >= 0"
+                )
+                .into());
+            }
+            if !cfg.hop_s.is_finite() || cfg.hop_s <= 0.0 {
+                return Err(format!(
+                    "Invalid --hop-s value '{}'; must be finite and > 0",
+                    cfg.hop_s
+                )
+                .into());
+            }
+            if !cfg.inharmonicity_b.is_finite() || cfg.inharmonicity_b < 0.0 {
+                return Err(format!(
+                    "Invalid --inharmonicity value '{}'; must be finite and >= 0",
+                    cfg.inharmonicity_b
+                )
+                .into());
+            }
+            if cfg.noise_bands != 4 && !(8..=32).contains(&cfg.noise_bands) {
+                return Err(format!(
+                    "noise_bands must be 4 or in 8..=32, got {}",
+                    cfg.noise_bands
+                )
+                .into());
+            }
+            if cfg.max_harmonics == 0 || cfg.max_harmonics > 64 {
+                return Err(format!(
+                    "max_harmonics must be in 1..=64, got {}",
+                    cfg.max_harmonics
+                )
+                .into());
+            }
             let (spec, samples) = qa::read_audio(Path::new(input))?;
             if spec.channels != 1 {
                 return Err("Expected mono WAV for measured-harmonics".into());
@@ -1760,6 +1999,13 @@ fn run() -> Result<()> {
                     }
                 }
             }
+            if !cfg.hop_s.is_finite() || cfg.hop_s <= 0.0 {
+                return Err(format!(
+                    "Invalid --hop-s value '{}'; must be finite and > 0",
+                    cfg.hop_s
+                )
+                .into());
+            }
             if cfg.noise_bands != 4 && !(8..=32).contains(&cfg.noise_bands) {
                 return Err(format!(
                     "noise_bands must be 4 or in 8..=32, got {}",
@@ -1786,17 +2032,15 @@ fn run() -> Result<()> {
             );
             let mut events = Vec::new();
             for (s0, s1, f0_est) in &discovered {
-                let res = spectracraft_mono::measured_harmonics::analyze_dynamic_performance_cues(
+                let prof = spectracraft_mono::measured_harmonics::analyze_dynamic_performance_cues(
                     &samples,
                     spec.sample_rate,
                     *f0_est,
                     *s0,
                     *s1,
                     &cfg,
-                );
-                if let Ok(prof) = res {
-                    events.push(prof);
-                }
+                )?;
+                events.push(prof);
             }
             let analysis_ms = t0.elapsed().as_secs_f64() * 1000.0;
             let bundle = spectracraft_mono::measured_harmonics::DynamicPerformanceBundle {
@@ -1868,7 +2112,7 @@ fn run() -> Result<()> {
                     }
                 }
             }
-            let bytes = std::fs::read(cues_path)?;
+            let bytes = read_bounded_json_bytes(Path::new(cues_path))?;
             let profile: spectracraft_mono::measured_harmonics::DynamicHarmonicProfile =
                 serde_json::from_slice(&bytes)?;
             profile.validate()?;
@@ -1896,7 +2140,11 @@ fn run() -> Result<()> {
                 false,
                 1.0,
             )?;
-            spectracraft_mono::write_wav(profile.sample_rate, &rendered, Path::new(out_wav))?;
+            spectracraft_mono::pipeline::write_wav_f32_atomic(
+                Path::new(out_wav),
+                profile.sample_rate,
+                &rendered,
+            )?;
             print_json(&serde_json::json!({
                 "status": "OK",
                 "samples": rendered.len(),
@@ -1913,7 +2161,7 @@ fn run() -> Result<()> {
                     }
                 }
             }
-            let bytes = std::fs::read(bundle_path)?;
+            let bytes = read_bounded_json_bytes(Path::new(bundle_path))?;
             let bundle: spectracraft_mono::measured_harmonics::DynamicPerformanceBundle =
                 serde_json::from_slice(&bytes)?;
             bundle.validate()?;
@@ -1921,7 +2169,11 @@ fn run() -> Result<()> {
                 &bundle,
                 enable_texture,
             )?;
-            spectracraft_mono::write_wav(bundle.sample_rate, &rendered, Path::new(out_wav))?;
+            spectracraft_mono::pipeline::write_wav_f32_atomic(
+                Path::new(out_wav),
+                bundle.sample_rate,
+                &rendered,
+            )?;
             print_json(&serde_json::json!({
                 "status": "OK",
                 "schema_version": bundle.schema_version,
@@ -2013,10 +2265,17 @@ fn run() -> Result<()> {
                         i += 2;
                     }
                     "--cutoff-hz" => {
-                        cutoff_hz = rest
+                        let parsed: f64 = rest
                             .get(i + 1)
                             .ok_or("Missing --cutoff-hz value")?
                             .parse()?;
+                        if !parsed.is_finite() || parsed < 0.0 {
+                            return Err(format!(
+                                "Invalid --cutoff-hz value '{parsed}'; must be finite and >= 0"
+                            )
+                            .into());
+                        }
+                        cutoff_hz = parsed;
                         i += 2;
                     }
                     "--dropout" => {
@@ -2701,12 +2960,7 @@ fn verify_blind_bundle_replay_inner(
 
     let serialized = format!("{}\n", serde_json::to_string_pretty(&report)?);
     if let Some(out_p) = json_out {
-        if let Some(parent) = out_p.parent() {
-            if !parent.as_os_str().is_empty() {
-                std::fs::create_dir_all(parent)?;
-            }
-        }
-        std::fs::write(out_p, serialized.as_bytes())?;
+        write_bytes_atomic(out_p, serialized.as_bytes())?;
     }
     print!("{serialized}");
     Ok(())

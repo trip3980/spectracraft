@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d3f20ceff26115db",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "block_index": 0,
+      "verified_anchors": [
+        "fft_radix2_eq",
+        "decode_universal_wav_bytes",
+        "encode_stereo_24bit_tpdf_wav_bytes",
+        "detect_true_quantization_bits"
+      ],
+      "audit_note": "Audited radix-2 FFT, universal WAV decoder, 24-bit TPDF encoder, and quantization bit-depth detector in lines 1..400; checked slice bounds, finite guards, and zero non-test unwrap calls.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "block_index": 1,
+      "verified_anchors": [
+        "measure_active_k_loudness_lufs",
+        "EqualDepthConfig",
+        "EqualDepthZoneReceipt",
+        "rerecord_to_equal_depth_studio_canvas"
+      ],
+      "audit_note": "Audited active K-weighted LUFS measurement, EqualDepthConfig defaults, receipt structs, and equal-depth canvas setup in lines 401..800; verified sample-rate scaling and saturating bounds.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "block_index": 2,
+      "verified_anchors": [
+        "smooth_noise_psd",
+        "is_transient_hop",
+        "phase_accel_err",
+        "out_lufs_active"
+      ],
+      "audit_note": "Audited noise PSD smoothing, transient hop gating, phase acceleration checks, and active LUFS normalization in lines 801..1200; confirmed safe denominators and finite clamping.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "block_index": 3,
+      "verified_anchors": [
+        "apply_dynamic_velocity_blend",
+        "build_locked_two_take_ab_wav_24bit",
+        "law49_prenormalized_16bit_imposter_quantum_step_and_hiss_suppression",
+        "law49_gate_immune_preroll_continuous_sawtooth_and_multidynamic_convergence"
+      ],
+      "audit_note": "Audited dynamic velocity blending, locked two-take 24-bit A/B WAV builder, and Law 49 regression tests in lines 1201..1578; verified deterministic coverage and clean error propagation.",
+      "findings": []
+    }
+  ]
+}

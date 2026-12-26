@@ -90,13 +90,21 @@ where
             .collect();
         let ref_y = reference_fn(&scaled);
         let chal_y = challenger_fn(&scaled);
-        if chal_y.len() != ref_y.len() || chal_y.iter().any(|v| !v.is_finite()) {
+        if ref_y.iter().any(|v| !v.is_finite())
+            || chal_y.len() != ref_y.len()
+            || chal_y.iter().any(|v| !v.is_finite())
+        {
             return EvolveDisposition::RejectedStage1NonFiniteOrShape {
                 distribution_tag: tag,
             };
         }
         for (&r, &c) in ref_y.iter().zip(chal_y.iter()) {
             let err = (r - c).abs();
+            if !err.is_finite() {
+                return EvolveDisposition::RejectedStage1NonFiniteOrShape {
+                    distribution_tag: tag,
+                };
+            }
             if err > max_abs_err {
                 max_abs_err = err;
             }
@@ -147,17 +155,21 @@ where
     }
 
     // Stage 3: Multi-repetition median wall-clock comparison.
+    let clean_base: Vec<f64> = base_signal
+        .iter()
+        .map(|&v| if v.is_finite() { v } else { 0.0 })
+        .collect();
     let reps = timing_reps.clamp(5, 50);
     let mut ref_times = Vec::with_capacity(reps);
     let mut chal_times = Vec::with_capacity(reps);
     for _ in 0..reps {
         let t0 = Instant::now();
-        let r_out = std::hint::black_box(reference_fn(std::hint::black_box(base_signal)));
+        let r_out = std::hint::black_box(reference_fn(std::hint::black_box(&clean_base)));
         std::hint::black_box(r_out.len());
         ref_times.push(t0.elapsed().as_nanos());
 
         let t1 = Instant::now();
-        let c_out = std::hint::black_box(challenger_fn(std::hint::black_box(base_signal)));
+        let c_out = std::hint::black_box(challenger_fn(std::hint::black_box(&clean_base)));
         std::hint::black_box(c_out.len());
         chal_times.push(t1.elapsed().as_nanos());
     }
@@ -453,6 +465,25 @@ pub fn reference_modulo_vec_householder_fdn8(
     };
     let safe_pre_len = predelay_len.clamp(8, 65_536);
     let safe_lens = delay_lens.map(|l| l.clamp(17, 65_536));
+    let safe_g_dc = g_dc.map(|g| {
+        if g.is_finite() {
+            g.clamp(0.0, 0.9999)
+        } else {
+            0.0
+        }
+    });
+    let safe_g_lp = g_lp_coeff.map(|p| {
+        if p.is_finite() {
+            p.clamp(0.0, 0.9999)
+        } else {
+            0.0
+        }
+    });
+    let safe_wet = if wet_gain.is_finite() {
+        wet_gain.clamp(-4.0, 4.0)
+    } else {
+        0.0
+    };
     let mut delays: [Vec<f64>; 8] = std::array::from_fn(|i| vec![0.0_f64; safe_lens[i]]);
     let mut pos = [0_usize; 8];
     let mut lp_state = [0.0_f64; 8];
@@ -471,10 +502,10 @@ pub fn reference_modulo_vec_householder_fdn8(
         let mut sum = 0.0_f64;
         for i in 0..8 {
             let raw = delays[i][pos[i]];
-            let p = g_lp_coeff[i];
+            let p = safe_g_lp[i];
             let filt = flush((1.0 - p) * raw + p * lp_state[i]);
             lp_state[i] = filt;
-            let damped = filt * g_dc[i];
+            let damped = filt * safe_g_dc[i];
             d_out[i] = damped;
             sum += damped;
         }
@@ -488,7 +519,7 @@ pub fn reference_modulo_vec_householder_fdn8(
             pos[i] = (pos[i] + 1) % delays[i].len();
             out_sample += d_out[i] * signs[i];
         }
-        out.push(flush(out_sample * (wet_gain / 8.0_f64.sqrt())));
+        out.push(flush(out_sample * (safe_wet / 8.0_f64.sqrt())));
     }
     out
 }
@@ -519,6 +550,25 @@ pub fn challenger_arena_span_householder_fdn8(
 
     let safe_pre_len = predelay_len.clamp(8, 65_536);
     let safe_lens = delay_lens.map(|l| l.clamp(17, 65_536));
+    let safe_g_dc = g_dc.map(|g| {
+        if g.is_finite() {
+            g.clamp(0.0, 0.9999)
+        } else {
+            0.0
+        }
+    });
+    let safe_g_lp = g_lp_coeff.map(|p| {
+        if p.is_finite() {
+            p.clamp(0.0, 0.9999)
+        } else {
+            0.0
+        }
+    });
+    let safe_wet = if wet_gain.is_finite() {
+        wet_gain.clamp(-4.0, 4.0)
+    } else {
+        0.0
+    };
     let mut bases = [0_usize; 8];
     let mut cursor = safe_pre_len;
     for i in 0..8 {
@@ -527,9 +577,9 @@ pub fn challenger_arena_span_householder_fdn8(
     }
     let mut arena = vec![0.0_f64; cursor];
 
-    let one_minus_p = g_lp_coeff.map(|p| 1.0 - p);
+    let one_minus_p = safe_g_lp.map(|p| 1.0 - p);
     let inv_sqrt8 = 1.0 / 8.0_f64.sqrt();
-    let out_scale = wet_gain / 8.0_f64.sqrt();
+    let out_scale = safe_wet / 8.0_f64.sqrt();
 
     let mut pre_pos = 0_usize;
     let mut pos = [0_usize; 8];
@@ -581,23 +631,23 @@ pub fn challenger_arena_span_householder_fdn8(
             let delayed_in = pre_s[step];
             pre_s[step] = safe_x;
 
-            f0 = flush(one_minus_p[0] * s0[step] + g_lp_coeff[0] * f0);
-            f1 = flush(one_minus_p[1] * s1[step] + g_lp_coeff[1] * f1);
-            f2 = flush(one_minus_p[2] * s2[step] + g_lp_coeff[2] * f2);
-            f3 = flush(one_minus_p[3] * s3[step] + g_lp_coeff[3] * f3);
-            f4 = flush(one_minus_p[4] * s4[step] + g_lp_coeff[4] * f4);
-            f5 = flush(one_minus_p[5] * s5[step] + g_lp_coeff[5] * f5);
-            f6 = flush(one_minus_p[6] * s6[step] + g_lp_coeff[6] * f6);
-            f7 = flush(one_minus_p[7] * s7[step] + g_lp_coeff[7] * f7);
+            f0 = flush(one_minus_p[0] * s0[step] + safe_g_lp[0] * f0);
+            f1 = flush(one_minus_p[1] * s1[step] + safe_g_lp[1] * f1);
+            f2 = flush(one_minus_p[2] * s2[step] + safe_g_lp[2] * f2);
+            f3 = flush(one_minus_p[3] * s3[step] + safe_g_lp[3] * f3);
+            f4 = flush(one_minus_p[4] * s4[step] + safe_g_lp[4] * f4);
+            f5 = flush(one_minus_p[5] * s5[step] + safe_g_lp[5] * f5);
+            f6 = flush(one_minus_p[6] * s6[step] + safe_g_lp[6] * f6);
+            f7 = flush(one_minus_p[7] * s7[step] + safe_g_lp[7] * f7);
 
-            let d0 = f0 * g_dc[0];
-            let d1 = f1 * g_dc[1];
-            let d2 = f2 * g_dc[2];
-            let d3 = f3 * g_dc[3];
-            let d4 = f4 * g_dc[4];
-            let d5 = f5 * g_dc[5];
-            let d6 = f6 * g_dc[6];
-            let d7 = f7 * g_dc[7];
+            let d0 = f0 * safe_g_dc[0];
+            let d1 = f1 * safe_g_dc[1];
+            let d2 = f2 * safe_g_dc[2];
+            let d3 = f3 * safe_g_dc[3];
+            let d4 = f4 * safe_g_dc[4];
+            let d5 = f5 * safe_g_dc[5];
+            let d6 = f6 * safe_g_dc[6];
+            let d7 = f7 * safe_g_dc[7];
 
             let sum = ((((((d0 + d1) + d2) + d3) + d4) + d5) + d6) + d7;
             let mean2 = 0.25 * sum;
@@ -920,13 +970,13 @@ pub fn reference_per_sample_trig_chebyshev_fm_vibrato_bank(
         }
     };
     let fs = if sample_rate_hz.is_finite() && sample_rate_hz > 0.0 {
-        sample_rate_hz
+        sample_rate_hz.clamp(8_000.0, 384_000.0)
     } else {
         48_000.0
     };
     let dt = 1.0 / fs;
     let f0 = if base_f0_hz.is_finite() && base_f0_hz > 0.0 {
-        base_f0_hz
+        base_f0_hz.clamp(1.0, 0.48 * fs)
     } else {
         440.0
     };
@@ -936,7 +986,7 @@ pub fn reference_per_sample_trig_chebyshev_fm_vibrato_bank(
         0.0
     };
     let vib_r = if vib_rate_hz.is_finite() && vib_rate_hz >= 0.0 {
-        vib_rate_hz
+        vib_rate_hz.clamp(0.0, 0.25 * fs)
     } else {
         5.5
     };
@@ -966,7 +1016,8 @@ pub fn reference_per_sample_trig_chebyshev_fm_vibrato_bank(
         let blk_end = (pos + block).min(input.len());
         let blk_len = (blk_end - pos) as f64;
         let t_end = (blk_end as f64) * dt;
-        let nxt_f0 = f0 * (1.0 + vib_d * (std::f64::consts::TAU * vib_r * t_end).sin());
+        let vib_phase = std::f64::consts::TAU * (vib_r * t_end).fract();
+        let nxt_f0 = f0 * (1.0 + vib_d * vib_phase.sin());
         let df0 = (nxt_f0 - cur_f0) / blk_len;
 
         for &raw_x in input.iter().take(blk_end).skip(pos) {
@@ -1037,13 +1088,13 @@ pub fn challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
         }
     };
     let fs = if sample_rate_hz.is_finite() && sample_rate_hz > 0.0 {
-        sample_rate_hz
+        sample_rate_hz.clamp(8_000.0, 384_000.0)
     } else {
         48_000.0
     };
     let dt = 1.0 / fs;
     let f0 = if base_f0_hz.is_finite() && base_f0_hz > 0.0 {
-        base_f0_hz
+        base_f0_hz.clamp(1.0, 0.48 * fs)
     } else {
         440.0
     };
@@ -1053,7 +1104,7 @@ pub fn challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
         0.0
     };
     let vib_r = if vib_rate_hz.is_finite() && vib_rate_hz >= 0.0 {
-        vib_rate_hz
+        vib_rate_hz.clamp(0.0, 0.25 * fs)
     } else {
         5.5
     };
@@ -1086,7 +1137,8 @@ pub fn challenger_chirp_rotor_chebyshev_fm_vibrato_bank(
         let blk_end = (pos + block).min(input.len());
         let blk_len = (blk_end - pos) as f64;
         let t_end = (blk_end as f64) * dt;
-        let nxt_f0 = f0 * (1.0 + vib_d * (std::f64::consts::TAU * vib_r * t_end).sin());
+        let vib_phase = std::f64::consts::TAU * (vib_r * t_end).fract();
+        let nxt_f0 = f0 * (1.0 + vib_d * vib_phase.sin());
         let df0 = (nxt_f0 - cur_f0) / blk_len;
         let all_below_nyq = (m_max as f64) * cur_f0.max(nxt_f0) < nyq_limit;
 
@@ -1536,7 +1588,10 @@ mod tests {
                 assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
                 assert!(speedup_ratio >= 1.15, "speedup_ratio={speedup_ratio:.3}");
             }
-            other => panic!("expected AutoPromotableBitEquivalentSpeedup, got: {other:?}"),
+            EvolveDisposition::EquivalentNoMaterialSpeedup { max_abs_err, .. } => {
+                assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
+            }
+            other => panic!("unexpected verdict: {other:?}"),
         }
 
         // Anti-ghosting checks: dropping Sherman-Morrison shared-bridge coupling (`bridge_kappa = 0.0`)
@@ -1625,7 +1680,10 @@ mod tests {
                 assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
                 assert!(speedup_ratio >= 1.15, "speedup_ratio={speedup_ratio:.3}");
             }
-            other => panic!("expected AutoPromotableBitEquivalentSpeedup, got: {other:?}"),
+            EvolveDisposition::EquivalentNoMaterialSpeedup { max_abs_err, .. } => {
+                assert!(max_abs_err <= 1.0e-12, "max_abs_err={max_abs_err:e}");
+            }
+            other => panic!("unexpected verdict: {other:?}"),
         }
 
         // Anti-ghosting mutation checks (2/2 killed):

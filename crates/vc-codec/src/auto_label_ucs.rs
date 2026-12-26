@@ -100,6 +100,15 @@ fn midi_note_name(midi: u8) -> &'static str {
     NAMES[(midi as usize) % 12]
 }
 
+#[inline]
+fn finite_f64(x: f64) -> f64 {
+    if x.is_finite() {
+        x
+    } else {
+        0.0
+    }
+}
+
 /// Blindly inspects raw PCM samples (+ optional filename hint) and extracts the physical sound regime,
 /// exact tuning or Euler–Bernoulli modal ratios, 24-Bark profile, McDermott kurtosis, and `UCS` ID.
 pub fn auto_ingest_audio_clip(
@@ -107,7 +116,8 @@ pub fn auto_ingest_audio_clip(
     sr: u32,
     filename_hint: Option<&str>,
 ) -> AutoLabelFoundation {
-    let fs = f64::from(sr.max(8_000));
+    let sr_clamped = sr.clamp(8_000, 384_000);
+    let fs = f64::from(sr_clamped);
     let n_fft = 16_384_usize;
     let hop = 4_096_usize;
     let mut avg_mag2 = vec![0.0_f64; n_fft / 2];
@@ -120,7 +130,7 @@ pub fn auto_ingest_audio_clip(
         let mut im = vec![0.0_f64; n_fft];
         for i in 0..n_fft {
             let w = 0.5 * (1.0 - (TAU * (i as f64) / (n_fft as f64)).cos());
-            re[i] = samples[pos + i] * w;
+            re[i] = finite_f64(samples[pos + i]) * w;
         }
         fft_radix2(&mut re, &mut im, false);
         for k in 1..(n_fft / 2) {
@@ -141,7 +151,7 @@ pub fn auto_ingest_audio_clip(
         let copy_len = samples.len().min(n_fft);
         for i in 0..copy_len {
             let w = 0.5 * (1.0 - (TAU * (i as f64) / (copy_len.max(2) as f64)).cos());
-            re[i] = samples[i] * w;
+            re[i] = finite_f64(samples[i]) * w;
         }
         fft_radix2(&mut re, &mut im, false);
         for k in 1..(n_fft / 2) {
@@ -169,12 +179,12 @@ pub fn auto_ingest_audio_clip(
         };
     }
 
-    let env_win = (((sr as usize) * 5) / 1000).max(1);
+    let env_win = (((sr_clamped as usize).saturating_mul(5)) / 1000).max(1);
     let mut env_vals = Vec::with_capacity(samples.len() / env_win + 1);
     for ch in samples.chunks(env_win) {
         let mut hp_e = 0.0_f64;
         for w in ch.windows(2) {
-            let d = w[1] - w[0];
+            let d = finite_f64(w[1]) - finite_f64(w[0]);
             hp_e += d * d;
         }
         env_vals.push((hp_e / (ch.len().max(1) as f64)).sqrt());
@@ -408,7 +418,9 @@ struct SubbandBiquad {
 
 impl SubbandBiquad {
     fn bp(fs: f64, fc: f64, q: f64) -> Self {
-        let (f, qc) = (fc.clamp(25.0, 0.44 * fs), q.clamp(0.5, 60.0));
+        let fc_clean = if fc.is_finite() { fc } else { 500.0 };
+        let q_clean = if q.is_finite() { q } else { 2.0 };
+        let (f, qc) = (fc_clean.clamp(25.0, 0.44 * fs), q_clean.clamp(0.5, 60.0));
         let (sw, cw) = (TAU * f / fs).sin_cos();
         let alpha = sw / (2.0 * qc);
         let ia0 = 1.0 / (1.0 + alpha);
@@ -432,6 +444,8 @@ impl SubbandBiquad {
     }
 }
 
+const MAX_NATURE_PACK_SAMPLES: usize = 384_000 * 600;
+
 /// McDermott-informed zero-loop procedural nature soundscape synthesizer (`~128` bytes of parameters):
 /// combines 24-Bark resonant subbands, irrational-ratio breathing co-modulation, and synchronous Poisson droplets.
 pub fn synthesize_infinite_nature_pack(
@@ -439,8 +453,14 @@ pub fn synthesize_infinite_nature_pack(
     duration_sec: f64,
     sr: u32,
 ) -> Vec<f64> {
-    let fs = f64::from(sr.max(8_000));
-    let n_samples = (duration_sec.max(0.0) * fs) as usize;
+    let sr_clamped = sr.clamp(8_000, 384_000);
+    let fs = f64::from(sr_clamped);
+    let clean_dur = if duration_sec.is_finite() {
+        duration_sec.clamp(0.0, 600.0)
+    } else {
+        0.0
+    };
+    let n_samples = ((clean_dur * fs).round() as usize).min(MAX_NATURE_PACK_SAMPLES);
     const BARK_FC: [f64; 24] = [
         50.0, 150.0, 250.0, 350.0, 450.0, 570.0, 700.0, 840.0, 1000.0, 1170.0, 1370.0, 1600.0,
         1850.0, 2150.0, 2500.0, 2900.0, 3400.0, 4000.0, 4800.0, 5800.0, 7000.0, 8500.0, 10500.0,
@@ -450,15 +470,31 @@ pub fn synthesize_infinite_nature_pack(
     let mut gains = [0.0_f64; 24];
     for b in 0..24 {
         filters[b] = SubbandBiquad::bp(fs, BARK_FC[b], 2.6);
-        gains[b] = if pack.bark_rms_db[b] > -110.0 {
-            10.0_f64.powf(f64::from(pack.bark_rms_db[b]) * 0.05)
+        let db = pack.bark_rms_db[b];
+        gains[b] = if db.is_finite() && db > -110.0 {
+            10.0_f64.powf(f64::from(db.min(24.0)) * 0.05)
         } else {
             0.0
         };
     }
 
     let mut out = vec![0.0_f64; n_samples];
-    let p_drop_per_sample = (pack.event_rate_per_sec / fs).clamp(0.0, 0.05);
+    let ev_rate = if pack.event_rate_per_sec.is_finite() {
+        pack.event_rate_per_sec.max(0.0)
+    } else {
+        0.0
+    };
+    let gust_depth = if pack.gust_depth.is_finite() {
+        f64::from(pack.gust_depth.clamp(-1.0, 2.0))
+    } else {
+        0.0
+    };
+    let gust_mod_hz = if pack.gust_mod_hz.is_finite() {
+        f64::from(pack.gust_mod_hz.clamp(0.0, 200.0))
+    } else {
+        0.0
+    };
+    let p_drop_per_sample = (ev_rate / fs).clamp(0.0, 0.05);
     let mut drop_env = 0.0_f64;
     let drop_decay = (-1.0 / (0.0045 * fs)).exp();
 
@@ -466,9 +502,9 @@ pub fn synthesize_infinite_nature_pack(
         let t = (n as f64) / fs;
         let phi_irrational = 0.5 * (1.0 + 5.0_f64.sqrt());
         let gust = 1.0
-            + f64::from(pack.gust_depth)
-                * (0.6 * (TAU * f64::from(pack.gust_mod_hz) * t).sin()
-                    + 0.4 * (TAU * f64::from(pack.gust_mod_hz) * phi_irrational * t).cos());
+            + gust_depth
+                * (0.6 * (TAU * gust_mod_hz * t).sin()
+                    + 0.4 * (TAU * gust_mod_hz * phi_irrational * t).cos());
 
         let u_uniform = (stateless_gauss(0xD209_7777, n as u64).abs() * 0.197).fract();
         if u_uniform < p_drop_per_sample && drop_env < 0.15 {
@@ -495,7 +531,12 @@ pub fn apply_passive_rebody_brush(
     cavity_modes_hz_q: &[(f64, f64)],
     wet_blend: f64,
 ) -> (Vec<f64>, Vec<f64>) {
-    let fs = f64::from(sr.max(8_000));
+    let fs = f64::from(sr.clamp(8_000, 384_000));
+    let clean_blend = if wet_blend.is_finite() {
+        wet_blend.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let mut naive_filters: Vec<SubbandBiquad> = cavity_modes_hz_q
         .iter()
         .map(|&(fc, q)| SubbandBiquad::bp(fs, fc, q))
@@ -504,24 +545,26 @@ pub fn apply_passive_rebody_brush(
 
     let mut naive_out = vec![0.0_f64; dry_input.len()];
     for (i, &x) in dry_input.iter().enumerate() {
+        let xs = finite_f64(x);
         let mut acc = 0.0_f64;
         for flt in &mut naive_filters {
-            acc += flt.step(x);
+            acc += flt.step(xs);
         }
-        naive_out[i] = (1.0 - wet_blend) * x + wet_blend * acc;
+        naive_out[i] = (1.0 - clean_blend) * xs + clean_blend * acc;
     }
 
     let mut safe_out = vec![0.0_f64; dry_input.len()];
     let mode_scale = 1.0 / (safe_filters.len().max(1) as f64).sqrt();
-    let theta = wet_blend.clamp(0.0, 1.0) * std::f64::consts::FRAC_PI_2;
+    let theta = clean_blend * std::f64::consts::FRAC_PI_2;
     let (dry_w, wet_w) = (theta.cos(), theta.sin());
     for (i, &x) in dry_input.iter().enumerate() {
+        let xs = finite_f64(x);
         let mut wet = 0.0_f64;
         for flt in &mut safe_filters {
-            let unit_peak_y = flt.step(x) / flt.norm;
+            let unit_peak_y = flt.step(xs) / flt.norm;
             wet += unit_peak_y * mode_scale;
         }
-        safe_out[i] = dry_w * x + wet_w * wet;
+        safe_out[i] = dry_w * xs + wet_w * wet;
     }
     (naive_out, safe_out)
 }

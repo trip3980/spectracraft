@@ -18,6 +18,9 @@ pub(crate) fn synthesize_builtin_control(
     sample_rate: u32,
     frame_count: usize,
 ) -> Option<Vec<f32>> {
+    if sample_rate == 0 {
+        return None;
+    }
     let fs = f64::from(sample_rate);
     match asset_id {
         "builtin:ctrl_guitar_plucked_arpeggio" => {
@@ -29,8 +32,8 @@ pub(crate) fn synthesize_builtin_control(
             ];
             let mut out = vec![0.0_f32; frame_count];
             for (onset, offset, hz) in notes {
-                let start = (onset * fs).round() as usize;
-                let end = ((offset * fs).round() as usize).min(frame_count);
+                let start = ((onset * fs).round() as usize).min(frame_count);
+                let end = ((offset * fs).round() as usize).clamp(start, frame_count);
                 for (offset, sample) in out[start..end].iter_mut().enumerate() {
                     let i = start + offset;
                     let lt = offset as f64 / fs;
@@ -57,8 +60,8 @@ pub(crate) fn synthesize_builtin_control(
             let notes: [(f64, f64, f64); 2] = [(0.15, 0.90, 41.20), (1.00, 1.75, 55.0)];
             let mut out = vec![0.0_f32; frame_count];
             for (onset, offset, hz) in notes {
-                let start = (onset * fs).round() as usize;
-                let end = ((offset * fs).round() as usize).min(frame_count);
+                let start = ((onset * fs).round() as usize).min(frame_count);
+                let end = ((offset * fs).round() as usize).clamp(start, frame_count);
                 for (offset, sample) in out[start..end].iter_mut().enumerate() {
                     let lt = offset as f64 / fs;
                     let env = (lt / 0.012).min(1.0) * (-lt / 0.55).exp();
@@ -73,8 +76,8 @@ pub(crate) fn synthesize_builtin_control(
             let notes: [(f64, f64, f64); 2] = [(0.15, 0.95, 440.0), (1.05, 1.85, 523.25)];
             let mut out = vec![0.0_f32; frame_count];
             for (onset, offset, hz) in notes {
-                let start = (onset * fs).round() as usize;
-                let end = ((offset * fs).round() as usize).min(frame_count);
+                let start = ((onset * fs).round() as usize).min(frame_count);
+                let end = ((offset * fs).round() as usize).clamp(start, frame_count);
                 for (offset, sample) in out[start..end].iter_mut().enumerate() {
                     let i = start + offset;
                     let lt = offset as f64 / fs;
@@ -100,9 +103,9 @@ pub(crate) fn synthesize_builtin_control(
             let mut out = vec![0.0_f32; frame_count];
             let mut rng = 0x517c_c1b7_2722_0a95_u64;
             for onset in onsets {
-                let start = (onset * fs).round() as usize;
+                let start = ((onset * fs).round() as usize).min(frame_count);
                 let len = (0.08 * fs).round() as usize;
-                let end = (start + len).min(frame_count);
+                let end = start.saturating_add(len).min(frame_count);
                 for (offset, sample) in out[start..end].iter_mut().enumerate() {
                     let lt = offset as f64 / fs;
                     rng = rng
@@ -166,8 +169,8 @@ pub(crate) fn synthesize_builtin_control(
             ];
             let mut out = vec![0.0_f32; frame_count];
             for (onset, offset, hz) in notes {
-                let start = (onset * fs).round() as usize;
-                let end = ((offset * fs).round() as usize).min(frame_count);
+                let start = ((onset * fs).round() as usize).min(frame_count);
+                let end = ((offset * fs).round() as usize).clamp(start, frame_count);
                 for (offset_idx, sample) in out[start..end].iter_mut().enumerate() {
                     let i = start + offset_idx;
                     let lt = offset_idx as f64 / fs;
@@ -198,8 +201,8 @@ pub(crate) fn synthesize_builtin_control(
             ];
             let mut out = vec![0.0_f32; frame_count];
             for (onset, offset, hz) in notes {
-                let start = (onset * fs).round() as usize;
-                let end = ((offset * fs).round() as usize).min(frame_count);
+                let start = ((onset * fs).round() as usize).min(frame_count);
+                let end = ((offset * fs).round() as usize).clamp(start, frame_count);
                 for (offset_idx, sample) in out[start..end].iter_mut().enumerate() {
                     let i = start + offset_idx;
                     let lt = offset_idx as f64 / fs;
@@ -229,8 +232,8 @@ pub(crate) fn synthesize_builtin_control(
             ];
             let mut out = vec![0.0_f32; frame_count];
             for (onset, offset, hz) in notes {
-                let start = (onset * fs).round() as usize;
-                let end = ((offset * fs).round() as usize).min(frame_count);
+                let start = ((onset * fs).round() as usize).min(frame_count);
+                let end = ((offset * fs).round() as usize).clamp(start, frame_count);
                 for (offset_idx, sample) in out[start..end].iter_mut().enumerate() {
                     let i = start + offset_idx;
                     let lt = offset_idx as f64 / fs;
@@ -261,8 +264,8 @@ pub(crate) fn synthesize_builtin_control(
             ];
             let mut out = vec![0.0_f32; frame_count];
             for (onset, offset, hz) in notes {
-                let start = (onset * fs).round() as usize;
-                let end = ((offset * fs).round() as usize).min(frame_count);
+                let start = ((onset * fs).round() as usize).min(frame_count);
+                let end = ((offset * fs).round() as usize).clamp(start, frame_count);
                 for (offset_idx, sample) in out[start..end].iter_mut().enumerate() {
                     let i = start + offset_idx;
                     let lt = offset_idx as f64 / fs;
@@ -292,8 +295,8 @@ pub(crate) fn synthesize_builtin_control(
             ];
             let mut out = vec![0.0_f32; frame_count];
             for (onset, offset, hz) in notes {
-                let start = (onset * fs).round() as usize;
-                let end = ((offset * fs).round() as usize).min(frame_count);
+                let start = ((onset * fs).round() as usize).min(frame_count);
+                let end = ((offset * fs).round() as usize).clamp(start, frame_count);
                 for (offset_idx, sample) in out[start..end].iter_mut().enumerate() {
                     let i = start + offset_idx;
                     let lt = offset_idx as f64 / fs;

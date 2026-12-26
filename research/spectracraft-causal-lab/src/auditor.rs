@@ -66,7 +66,18 @@ pub fn extract_auditor_features(
     floor_db: f64,
     edge_z_thresh: f64,
 ) -> AuditorFeatures {
-    if n_modes == 0 || n_frames < 5 || harmonics_db.len() < n_modes * n_frames {
+    let Some(total) = n_modes.checked_mul(n_frames) else {
+        return AuditorFeatures {
+            floor_gate_open: false,
+            max_edge_z: 0.0,
+            sync_edge_rate: 0.0,
+            rank2_smooth_r2: 1.0,
+            passive_slope_violation_db_s: 0.0,
+            max_single_neg_dip_z: 0.0,
+            max_single_mode_edge_rate: 0.0,
+        };
+    };
+    if n_modes == 0 || n_frames < 5 || harmonics_db.len() < total {
         return AuditorFeatures {
             floor_gate_open: false,
             max_edge_z: 0.0,
@@ -81,7 +92,6 @@ pub fn extract_auditor_features(
     // Floor gate: require mean finite energy across harmonics to stay above `floor_db`.
     let mut active_sum = 0.0;
     let mut active_count = 0usize;
-    let total = n_modes * n_frames;
     for &v in &harmonics_db[..total] {
         if v.is_finite() {
             active_sum += v;
@@ -100,6 +110,14 @@ pub fn extract_auditor_features(
 
     for m in 0..n_modes {
         let row = &harmonics_db[m * n_frames..(m + 1) * n_frames];
+        for pair in row.windows(2) {
+            if pair[0].is_finite() && pair[1].is_finite() {
+                let slope = pair[1] - pair[0];
+                if slope.is_finite() && slope > max_pos_slope {
+                    max_pos_slope = slope;
+                }
+            }
+        }
         for t in 0..d2_len {
             let (v0, v1, v2) = (row[t], row[t + 1], row[t + 2]);
             if !v0.is_finite() || !v1.is_finite() || !v2.is_finite() {
@@ -107,11 +125,7 @@ pub fn extract_auditor_features(
                 continue;
             }
             let d2 = (v2 - 2.0 * v1 + v0).abs();
-            scratch[t] = d2;
-            let slope = v1 - v0;
-            if slope > max_pos_slope {
-                max_pos_slope = slope;
-            }
+            scratch[t] = if d2.is_finite() { d2 } else { 0.0 };
         }
         let med = median_inplace(&mut scratch);
         let scale = (med * 1.4826).max(0.15);
@@ -122,8 +136,14 @@ pub fn extract_auditor_features(
                 continue;
             }
             let signed_d2 = v2 - 2.0 * v1 + v0;
+            if !signed_d2.is_finite() {
+                continue;
+            }
             let d2 = signed_d2.abs();
             let z = (d2 - med) / scale;
+            if !z.is_finite() {
+                continue;
+            }
             if z > max_edge_z {
                 max_edge_z = z;
             }

@@ -1012,10 +1012,26 @@ fn run_tier2_for_slot(
                 && triple.cues_sha256_run1 == triple.cues_sha256_v04;
             let pcm_det = triple.dry_pcm_sha256_run1 == triple.dry_pcm_sha256_run2
                 && triple.dry_pcm_sha256_run1 == triple.dry_pcm_sha256_v04;
+            let sanitized_id: String = fx
+                .fixture_id
+                .chars()
+                .map(|c| {
+                    if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                        c
+                    } else {
+                        '_'
+                    }
+                })
+                .collect();
+            let safe_fixture_id = if sanitized_id.is_empty() {
+                "fixture"
+            } else {
+                sanitized_id.as_str()
+            };
             let tmp_wav = std::env::temp_dir().join(format!(
                 "spectracraft-repeat-{}-{}.wav",
                 std::process::id(),
-                fx.fixture_id
+                safe_fixture_id
             ));
             let wav_hash = backend.write_dry_wav_sha256(&tmp_wav, sample_rate, &triple.dry1)?;
             let _ = std::fs::remove_file(&tmp_wav);

@@ -200,11 +200,19 @@ fn fuzz_lib_core_and_pipeline_extremes() {
         evaluate_physical_residuals(f64::NAN, f64::NAN, f64::NAN, 0.1, 0.5, true, true),
         ResidualDecision::CausallyAmbiguous
     );
-    // Track B finding: felt_hammer_force does not guard NaN in comp/k_h/p_h (1.0.powf(NaN) == 1.0,
-    // while comp=2.0 with p_h=NaN and comp=NaN / k_h=NaN all propagate NaN).
-    assert!(felt_hammer_force(2.0, 0.0, 0.0, 0.0, 1.0, f64::NAN, 0.0).is_nan());
-    assert!(felt_hammer_force(f64::NAN, 0.0, 0.0, 0.0, 1.0, 2.5, 0.0).is_nan());
-    assert!(felt_hammer_force(2.0, 0.0, 0.0, 0.0, f64::NAN, 2.5, 0.0).is_nan());
+    // felt_hammer_force rejects non-finite compression, stiffness, and exponent cleanly.
+    assert_eq!(
+        felt_hammer_force(2.0, 0.0, 0.0, 0.0, 1.0, f64::NAN, 0.0),
+        0.0
+    );
+    assert_eq!(
+        felt_hammer_force(f64::NAN, 0.0, 0.0, 0.0, 1.0, 2.5, 0.0),
+        0.0
+    );
+    assert_eq!(
+        felt_hammer_force(2.0, 0.0, 0.0, 0.0, f64::NAN, 2.5, 0.0),
+        0.0
+    );
     let _ = glass_modal_ratio(0);
     let _ = glass_modal_ratio(usize::MAX);
 
@@ -232,11 +240,11 @@ fn fuzz_lib_core_and_pipeline_extremes() {
         assert!(dry_ok.is_finite() && shaped_ok.is_finite());
         assert!(synth.total_mechanical_energy().is_finite());
     }
-    // Track B finding: strike_hammer(NaN) + step_sample(NaN, Inf, ...) poisons dry/shaped state
+    // FourOntologySynth sanitizes non-finite hammer velocity and readout gains.
     if let Ok(mut synth) = FourOntologySynth::new(48_000.0, 110.0, 500.0, 1.0) {
         synth.strike_hammer(f64::NAN);
         let (dry, shaped) = synth.step_sample(f64::NAN, f64::INFINITY, f64::NEG_INFINITY);
-        assert!(!dry.is_finite() && !shaped.is_finite());
+        assert!(dry.is_finite() && shaped.is_finite());
     }
 
     // Residual injection keeps mask==0 untouched even under NaN delta

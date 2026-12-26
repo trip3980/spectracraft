@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "6b4cead67499a50b",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
+      "file_sha256": "cc92a9427469af026e050bb40fab4f94ffca7462bed0292b49ff31ced9c603eb",
+      "block_index": 7,
+      "verified_anchors": [
+        "mutated_specs",
+        "bad_flag_wav",
+        "distinct_hashes",
+        "write_bytes_atomic"
+      ],
+      "audit_note": "Audited spectracraft-qa.rs lines 2801-2967 covering negative bundle rejections, unknown-flag checks, 4-way synthetic controls, and atomic report output; zero production unwraps found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "file_sha256": "ad17cb17bde8082f7a2e32a8026db858c513053253d0587dd0d15e5ac2c5a0d0",
+      "block_index": 0,
+      "verified_anchors": [
+        "Room",
+        "Setup",
+        "render_length",
+        "load_wav_for_capture"
+      ],
+      "audit_note": "Audited capture.rs lines 1-400 covering Room, Setup, render_length, and load_wav_for_capture; bounded room offsets, singularity avoidance, and WAV validation checks verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "file_sha256": "ad17cb17bde8082f7a2e32a8026db858c513053253d0587dd0d15e5ac2c5a0d0",
+      "block_index": 1,
+      "verified_anchors": [
+        "ExportVariant",
+        "Biquad",
+        "enforce_editing_headroom",
+        "load_wav_for_studio"
+      ],
+      "audit_note": "Audited capture.rs lines 401-800 covering ExportVariant, Biquad, enforce_editing_headroom, and load_wav_for_studio; finite coefficient guards, denormal flushing, and duration limits verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "file_sha256": "ad17cb17bde8082f7a2e32a8026db858c513053253d0587dd0d15e5ac2c5a0d0",
+      "block_index": 2,
+      "verified_anchors": [
+        "StudioPrediction",
+        "apply_stage3_mic_response",
+        "CaptureTailStatus",
+        "render_studio_rig_with_timing_order_and_status"
+      ],
+      "audit_note": "Audited capture.rs lines 801-1200 covering StudioPrediction, apply_stage3_mic_response, CaptureTailStatus, and render_studio_rig_with_timing_order_and_status; tail floor and order clamping verified.",
+      "findings": []
+    }
+  ]
+}

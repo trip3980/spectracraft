@@ -1,8 +1,30 @@
-use std::{fs, process::Command};
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+use std::{
+    fs,
+    path::PathBuf,
+    process::Command,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+struct TempDirGuard(PathBuf);
+impl Drop for TempDirGuard {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
 #[test]
 fn cli_is_nondestructive_and_declines_intact_audio() {
-    let root = std::env::temp_dir().join(format!("spectral-gap-cli-{}", std::process::id()));
-    fs::create_dir(&root).unwrap();
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let root =
+        std::env::temp_dir().join(format!("spectral-gap-cli-{}-{nanos}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    let _guard = TempDirGuard(root.clone());
     let source = root.join("source.wav");
     let out = root.join("out.wav");
     let intact = root.join("intact.wav");
@@ -45,5 +67,4 @@ fn cli_is_nondestructive_and_declines_intact_audio() {
     assert!(!no.exists());
     assert!(!call(&source, &source).status.success());
     assert_eq!(before, fs::read(&source).unwrap());
-    fs::remove_dir_all(root).unwrap();
 }

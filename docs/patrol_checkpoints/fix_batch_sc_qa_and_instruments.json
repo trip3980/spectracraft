@@ -1,0 +1,28 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "crate": "sc-qa + sc-instruments",
+  "fixed_by": "models/gemini-4-carbon",
+  "fixed_at": "2026-12-25T12:32:15Z",
+  "verification": "cargo test --locked -p sc-instruments --lib && cargo clippy --locked -p sc-instruments --lib -- -D warnings && cargo test --locked -p sc-qa --lib && cargo clippy --locked -p sc-qa --lib -- -D warnings",
+  "card_ids": [
+    "V4-T1_PEON-REFERENCE_PROFILES-L325",
+    "V4-T1_PEON-SHAPE_PROFILE-L378",
+    "V4-T1_PEON-BASELINE_REPEATABILITY-L1018",
+    "V4-T1_PEON-METRICS-L268",
+    "V4-T1_PEON-QA-L214",
+    "V4-T1_PEON-RESEARCH_DIAGNOSTICS-L292",
+    "V4-T1_PEON-CAMPAIGN-L561",
+    "V4-T1_PEON-CAMPAIGN-L568",
+    "V4-T1_PEON-CAMPAIGN-L1194",
+    "V4-T1_PEON-CAMPAIGN-L1328",
+    "V4-T1_PEON-CAMPAIGN-L1414",
+    "V4-T1_PEON-CONTROLS-L34",
+    "V4-T1_PEON-SCORER-L157",
+    "V4-T1_PEON-SCORER-L1204",
+    "V4-T1_PEON-SCORER-L1750",
+    "V4-T1_PEON-VECTOR_AUDIT-L47",
+    "V4-T1_PEON-VECTOR_AUDIT-L361",
+    "V4-T1_PEON-VECTOR_AUDIT-L486",
+    "V4-T1_PEON-VECTOR_AUDIT-L614"
+  ]
+}

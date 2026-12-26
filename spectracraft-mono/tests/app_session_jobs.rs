@@ -698,13 +698,13 @@ fn a15_cancelled_dry_regen_aborts_promptly_and_reports_cancelled() {
     let spec = session.begin_dry_request().unwrap();
     let cancel = CancellationToken::new();
     let cancel_trigger = cancel.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(2));
+    let canceller = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(1));
         cancel_trigger.cancel();
     });
-    cancel.cancel();
 
     let outcome = execute_job(JobRequest::DryRegen { spec, cancel }).unwrap();
+    canceller.join().expect("join cancellation trigger thread");
     match outcome {
         JobOutcome::Failed { error, .. } => {
             assert!(error.cancelled, "expected cancelled=true, got {error:?}");

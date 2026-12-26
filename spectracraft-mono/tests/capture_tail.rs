@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
 use spectracraft_mono::capture::{predict, render, render_with_tail, Room, Setup};
 #[test]
 fn capture_tail_extends_export_and_preserves_the_existing_prefix() {

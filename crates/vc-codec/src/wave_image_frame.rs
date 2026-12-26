@@ -163,8 +163,16 @@ impl WaveImageColumn {
 
     pub fn from_spectrum_tier_a(re: &[f64], im: &[f64]) -> Self {
         Self::TierAFloat32 {
-            re: re.iter().take(WAVE_IMG_BINS).map(|&v| v as f32).collect(),
-            im: im.iter().take(WAVE_IMG_BINS).map(|&v| v as f32).collect(),
+            re: re
+                .iter()
+                .take(WAVE_IMG_BINS)
+                .map(|&v| if v.is_finite() { v as f32 } else { 0.0 })
+                .collect(),
+            im: im
+                .iter()
+                .take(WAVE_IMG_BINS)
+                .map(|&v| if v.is_finite() { v as f32 } else { 0.0 })
+                .collect(),
         }
     }
 
@@ -178,7 +186,9 @@ impl WaveImageColumn {
             let b1 = (b0 + BFP_TILE_BINS).min(WAVE_IMG_BINS);
             let mut max_abs = 0.0_f64;
             for b in b0..b1 {
-                max_abs = max_abs.max(re[b].abs()).max(im[b].abs());
+                let rv = re.get(b).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+                let iv = im.get(b).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+                max_abs = max_abs.max(rv.abs()).max(iv.abs());
             }
             if max_abs < 1.0e-15 {
                 tile_log2_exp.push(-120);
@@ -188,8 +198,10 @@ impl WaveImageColumn {
             tile_log2_exp.push(clamped_exp);
             let scale = 32_767.0 / 2.0_f64.powi(i32::from(clamped_exp));
             for b in b0..b1 {
-                q15_re[b] = (re[b] * scale).round().clamp(-32_767.0, 32_767.0) as i16;
-                q15_im[b] = (im[b] * scale).round().clamp(-32_767.0, 32_767.0) as i16;
+                let rv = re.get(b).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+                let iv = im.get(b).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+                q15_re[b] = (rv * scale).round().clamp(-32_767.0, 32_767.0) as i16;
+                q15_im[b] = (iv * scale).round().clamp(-32_767.0, 32_767.0) as i16;
             }
         }
 
@@ -201,6 +213,11 @@ impl WaveImageColumn {
     }
 
     pub fn from_spectrum_tier_c(re: &[f64], im: &[f64], parseval_bin_floor: f64) -> Self {
+        let floor = if parseval_bin_floor.is_finite() && parseval_bin_floor >= 0.0 {
+            parseval_bin_floor
+        } else {
+            0.0
+        };
         let mut tile_log2_exp = Vec::with_capacity(BFP_NUM_TILES);
         let mut active_bins = Vec::new();
 
@@ -209,9 +226,11 @@ impl WaveImageColumn {
             let b1 = (b0 + BFP_TILE_BINS).min(WAVE_IMG_BINS);
             let mut max_abs = 0.0_f64;
             for b in b0..b1 {
-                max_abs = max_abs.max(re[b].abs()).max(im[b].abs());
+                let rv = re.get(b).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+                let iv = im.get(b).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+                max_abs = max_abs.max(rv.abs()).max(iv.abs());
             }
-            if max_abs < parseval_bin_floor * 0.5 {
+            if max_abs < (floor * 0.5).max(1.0e-15) {
                 tile_log2_exp.push(-120);
                 continue;
             }
@@ -219,10 +238,12 @@ impl WaveImageColumn {
             tile_log2_exp.push(clamped_exp);
             let scale = 32_767.0 / 2.0_f64.powi(i32::from(clamped_exp));
             for b in b0..b1 {
-                let mag = re[b].hypot(im[b]);
-                if mag >= parseval_bin_floor {
-                    let qr = (re[b] * scale).round().clamp(-32_767.0, 32_767.0) as i16;
-                    let qi = (im[b] * scale).round().clamp(-32_767.0, 32_767.0) as i16;
+                let rv = re.get(b).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+                let iv = im.get(b).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+                let mag = rv.hypot(iv);
+                if mag >= floor {
+                    let qr = (rv * scale).round().clamp(-32_767.0, 32_767.0) as i16;
+                    let qi = (iv * scale).round().clamp(-32_767.0, 32_767.0) as i16;
                     if qr != 0 || qi != 0 {
                         active_bins.push((b as u16, qr, qi));
                     }
@@ -244,7 +265,12 @@ impl WaveImageColumn {
                 bits_per_sample,
                 zone_peak_lin,
             } => {
-                let thresh = WaveImageTier::parseval_bin_threshold(bits_per_sample, zone_peak_lin);
+                let safe_peak = if zone_peak_lin.is_finite() && zone_peak_lin > 0.0 {
+                    zone_peak_lin
+                } else {
+                    1.0
+                };
+                let thresh = WaveImageTier::parseval_bin_threshold(bits_per_sample, safe_peak);
                 Self::from_spectrum_tier_c(re, im, thresh)
             }
         }
@@ -253,11 +279,15 @@ impl WaveImageColumn {
     pub fn unpack_hermitian_spectrum(&self, out_re: &mut [f64], out_im: &mut [f64]) {
         out_re.fill(0.0);
         out_im.fill(0.0);
+        let out_cap = out_re.len().min(out_im.len());
+        let bins_cap = WAVE_IMG_BINS.min(out_cap);
         match self {
             Self::TierAFloat32 { re, im } => {
-                for b in 0..WAVE_IMG_BINS.min(re.len()).min(im.len()) {
-                    out_re[b] = f64::from(re[b]);
-                    out_im[b] = f64::from(im[b]);
+                for b in 0..bins_cap.min(re.len()).min(im.len()) {
+                    let rv = re[b];
+                    let iv = im[b];
+                    out_re[b] = if rv.is_finite() { f64::from(rv) } else { 0.0 };
+                    out_im[b] = if iv.is_finite() { f64::from(iv) } else { 0.0 };
                 }
             }
             Self::TierBQ15BlockFloat {
@@ -265,13 +295,17 @@ impl WaveImageColumn {
                 q15_re,
                 q15_im,
             } => {
+                let q_cap = bins_cap.min(q15_re.len()).min(q15_im.len());
                 for (tile_idx, &exp) in tile_log2_exp.iter().enumerate() {
                     if exp <= -119 {
                         continue;
                     }
-                    let inv_scale = 2.0_f64.powi(i32::from(exp)) / 32_767.0;
+                    let inv_scale = 2.0_f64.powi(i32::from(exp.min(62))) / 32_767.0;
                     let b0 = tile_idx * BFP_TILE_BINS;
-                    let b1 = (b0 + BFP_TILE_BINS).min(WAVE_IMG_BINS);
+                    let b1 = (b0 + BFP_TILE_BINS).min(q_cap);
+                    if b0 >= b1 {
+                        continue;
+                    }
                     for b in b0..b1 {
                         out_re[b] = f64::from(q15_re[b]) * inv_scale;
                         out_im[b] = f64::from(q15_im[b]) * inv_scale;
@@ -284,10 +318,10 @@ impl WaveImageColumn {
             } => {
                 for &(bin, qr, qi) in active_bins {
                     let b = usize::from(bin);
-                    if b < WAVE_IMG_BINS && (b / BFP_TILE_BINS) < tile_log2_exp.len() {
+                    if b < bins_cap && (b / BFP_TILE_BINS) < tile_log2_exp.len() {
                         let exp = tile_log2_exp[b / BFP_TILE_BINS];
                         if exp > -119 {
-                            let inv_scale = 2.0_f64.powi(i32::from(exp)) / 32_767.0;
+                            let inv_scale = 2.0_f64.powi(i32::from(exp.min(62))) / 32_767.0;
                             out_re[b] = f64::from(qr) * inv_scale;
                             out_im[b] = f64::from(qi) * inv_scale;
                         }
@@ -295,11 +329,17 @@ impl WaveImageColumn {
                 }
             }
         }
-        out_im[0] = 0.0;
-        out_im[WAVE_IMG_WIN / 2] = 0.0;
-        for b in 1..(WAVE_IMG_WIN / 2) {
-            out_re[WAVE_IMG_WIN - b] = out_re[b];
-            out_im[WAVE_IMG_WIN - b] = -out_im[b];
+        if out_cap > 0 {
+            out_im[0] = 0.0;
+        }
+        if out_cap > WAVE_IMG_WIN / 2 {
+            out_im[WAVE_IMG_WIN / 2] = 0.0;
+        }
+        if out_cap >= WAVE_IMG_WIN {
+            for b in 1..(WAVE_IMG_WIN / 2) {
+                out_re[WAVE_IMG_WIN - b] = out_re[b];
+                out_im[WAVE_IMG_WIN - b] = -out_im[b];
+            }
         }
     }
 }
@@ -316,11 +356,15 @@ pub struct EphemeralWaveImage {
 
 impl EphemeralWaveImage {
     pub fn total_ram_bytes(&self) -> usize {
+        let base = std::mem::size_of::<Self>().saturating_add(
+            self.channel_columns
+                .len()
+                .saturating_mul(std::mem::size_of::<Vec<WaveImageColumn>>()),
+        );
         self.channel_columns
             .iter()
             .flat_map(|cols| cols.iter())
-            .map(WaveImageColumn::ram_bytes)
-            .sum()
+            .fold(base, |acc, col| acc.saturating_add(col.ram_bytes()))
     }
 }
 
@@ -331,7 +375,7 @@ pub fn lift_planar_to_wave_image(
     tier: WaveImageTier,
 ) -> EphemeralWaveImage {
     let channels = planar.len();
-    let total_frames = planar.first().map_or(0, Vec::len);
+    let total_frames = planar.iter().map(Vec::len).max().unwrap_or(0);
     let win = build_malvar_sine_window_1024();
     let num_hops = if total_frames == 0 {
         0
@@ -343,11 +387,17 @@ pub fn lift_planar_to_wave_image(
         WaveImageTier::TierCParsevalSparse {
             bits_per_sample,
             zone_peak_lin,
-        } if zone_peak_lin <= 0.0 => {
+        } if !zone_peak_lin.is_finite() || zone_peak_lin <= 0.0 => {
             let measured_peak = planar
                 .iter()
                 .flat_map(|ch| ch.iter())
-                .fold(0.0_f64, |acc, &v| acc.max(f64::from(v.abs())));
+                .fold(0.0_f64, |acc, &v| {
+                    if v.is_finite() {
+                        acc.max(f64::from(v.abs()))
+                    } else {
+                        acc
+                    }
+                });
             WaveImageTier::TierCParsevalSparse {
                 bits_per_sample,
                 zone_peak_lin: measured_peak.max(1.0e-5),
@@ -361,13 +411,19 @@ pub fn lift_planar_to_wave_image(
     let mut im = vec![0.0_f64; WAVE_IMG_WIN];
 
     for ch_data in planar {
+        let ch_len = ch_data.len();
         let mut cols = Vec::with_capacity(num_hops);
         for hop_idx in 0..num_hops {
             let start_isize = (hop_idx as isize - 3) * (WAVE_IMG_HOP as isize);
             for k in 0..WAVE_IMG_WIN {
                 let s_idx = start_isize + (k as isize);
-                let sample = if s_idx >= 0 && (s_idx as usize) < total_frames {
-                    f64::from(ch_data[s_idx as usize])
+                let sample = if s_idx >= 0 && (s_idx as usize) < ch_len {
+                    let raw = ch_data[s_idx as usize];
+                    if raw.is_finite() {
+                        f64::from(raw)
+                    } else {
+                        0.0
+                    }
                 } else {
                     0.0
                 };
@@ -385,7 +441,7 @@ pub fn lift_planar_to_wave_image(
     }
 
     EphemeralWaveImage {
-        channels: channels as u16,
+        channels: channels.min(usize::from(u16::MAX)) as u16,
         sample_rate,
         total_frames,
         playable_onset_frame: 0,
@@ -400,7 +456,9 @@ pub fn render_slice_from_wave_image(
     start_frame: usize,
     block_frames: usize,
 ) -> Vec<Vec<f32>> {
-    let end_frame = (start_frame + block_frames).min(img.total_frames);
+    let end_frame = start_frame
+        .saturating_add(block_frames)
+        .min(img.total_frames);
     let actual_len = end_frame.saturating_sub(start_frame);
     let ch_count = usize::from(img.channels);
     let mut out = vec![vec![0.0_f32; actual_len]; ch_count];
@@ -416,26 +474,31 @@ pub fn render_slice_from_wave_image(
     let mut im = vec![0.0_f64; WAVE_IMG_WIN];
     let mut acc = vec![0.0_f64; actual_len];
 
-    for ch in 0..ch_count {
+    for (ch, out_ch) in out.iter_mut().enumerate().take(ch_count) {
         acc.fill(0.0);
-        let cols = &img.channel_columns[ch];
+        let Some(cols) = img.channel_columns.get(ch) else {
+            continue;
+        };
         if cols.is_empty() {
             continue;
         }
         let end_hop = last_hop.min(cols.len() - 1);
+        if first_hop > end_hop {
+            continue;
+        }
         for (hop_idx, col) in cols.iter().enumerate().take(end_hop + 1).skip(first_hop) {
             col.unpack_hermitian_spectrum(&mut re, &mut im);
             fft_radix2_f64_inplace(&mut re, &mut im, true);
             let frame_origin = (hop_idx as isize - 3) * (WAVE_IMG_HOP as isize);
             let k_min = (start_frame as isize - frame_origin).max(0) as usize;
-            let k_max = ((end_frame as isize - frame_origin) as usize).min(WAVE_IMG_WIN);
+            let k_max = ((end_frame as isize - frame_origin).max(0) as usize).min(WAVE_IMG_WIN);
             for k in k_min..k_max {
                 let dst = (frame_origin + (k as isize) - (start_frame as isize)) as usize;
                 acc[dst] += 0.5 * re[k] * win[k];
             }
         }
-        for (dst_slot, &val) in out[ch].iter_mut().zip(acc.iter()) {
-            *dst_slot = val as f32;
+        for (dst_slot, &val) in out_ch.iter_mut().zip(acc.iter()) {
+            *dst_slot = if val.is_finite() { val as f32 } else { 0.0 };
         }
     }
 
@@ -511,16 +574,18 @@ impl BoundedWaveImageLruCache {
             return 0;
         }
 
-        while !self.entries.is_empty() && self.current_ram_bytes + img_bytes > self.max_ram_bytes {
+        while !self.entries.is_empty()
+            && self.current_ram_bytes.saturating_add(img_bytes) > self.max_ram_bytes
+        {
             if let Some((_, evicted)) = self.entries.pop_front() {
                 self.current_ram_bytes = self
                     .current_ram_bytes
                     .saturating_sub(evicted.total_ram_bytes());
-                self.eviction_count += 1;
+                self.eviction_count = self.eviction_count.saturating_add(1);
             }
         }
 
-        self.current_ram_bytes += img_bytes;
+        self.current_ram_bytes = self.current_ram_bytes.saturating_add(img_bytes);
         self.entries.push_back((key, img));
         img_bytes
     }
@@ -561,7 +626,7 @@ pub fn stream_cold_note_on_first_block(
     }
 
     let micro_planar = transient_read_planar_frames(zone, playable_onset_frame, WAVE_IMG_WIN)?;
-    let frames_read = micro_planar.first().map_or(0, Vec::len);
+    let frames_read = micro_planar.iter().map(Vec::len).max().unwrap_or(0);
     let out_len = frames_read.min(WAVE_IMG_HOP);
     let ch_count = micro_planar.len();
     if out_len == 0 || ch_count == 0 {
@@ -574,6 +639,30 @@ pub fn stream_cold_note_on_first_block(
         });
     }
 
+    let resolved_tier = match tier {
+        WaveImageTier::TierCParsevalSparse {
+            bits_per_sample,
+            zone_peak_lin,
+        } if !zone_peak_lin.is_finite() || zone_peak_lin <= 0.0 => {
+            let measured_peak =
+                micro_planar
+                    .iter()
+                    .flat_map(|ch| ch.iter())
+                    .fold(0.0_f64, |acc, &v| {
+                        if v.is_finite() {
+                            acc.max(f64::from(v.abs()))
+                        } else {
+                            acc
+                        }
+                    });
+            WaveImageTier::TierCParsevalSparse {
+                bits_per_sample,
+                zone_peak_lin: measured_peak.max(1.0e-5),
+            }
+        }
+        other => other,
+    };
+
     // Transform strictly the 4 causal boundary columns m in {-3, -2, -1, 0} (hop_idx in 0..4)!
     let win = build_malvar_sine_window_1024();
     let mut re = vec![0.0_f64; WAVE_IMG_WIN];
@@ -581,13 +670,19 @@ pub fn stream_cold_note_on_first_block(
     let mut channel_columns = Vec::with_capacity(ch_count);
 
     for ch_data in &micro_planar {
+        let ch_len = ch_data.len();
         let mut cols = Vec::with_capacity(4);
         for hop_idx in 0..4_usize {
             let start_isize = (hop_idx as isize - 3) * (WAVE_IMG_HOP as isize);
             for k in 0..WAVE_IMG_WIN {
                 let s_idx = start_isize + (k as isize);
-                let sample = if s_idx >= 0 && (s_idx as usize) < frames_read {
-                    f64::from(ch_data[s_idx as usize])
+                let sample = if s_idx >= 0 && (s_idx as usize) < ch_len {
+                    let raw = ch_data[s_idx as usize];
+                    if raw.is_finite() {
+                        f64::from(raw)
+                    } else {
+                        0.0
+                    }
                 } else {
                     0.0
                 };
@@ -598,7 +693,7 @@ pub fn stream_cold_note_on_first_block(
             cols.push(WaveImageColumn::from_spectrum_with_tier(
                 &re[..WAVE_IMG_BINS],
                 &im[..WAVE_IMG_BINS],
-                tier,
+                resolved_tier,
             ));
         }
         channel_columns.push(cols);

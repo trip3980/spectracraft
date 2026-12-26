@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "1d96dab8fbdac6a8",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "ae548d9b4a07eb36a32f8c87b14daf936d6235b53054a03f56867bd40976864d",
+      "block_index": 2,
+      "verified_anchors": [
+        "apply_biquad_shelf_with_tail",
+        "apply_plugin_slot_with_tail",
+        "apply_plugin_slot_stereo",
+        "apply_plugin_slot"
+      ],
+      "audit_note": "Audited biquad shelf tail draining, linked stereo 4x oversampled true-peak PhaseLimiter, SoftDynamics compressor, and NoiseControl expander cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "ae548d9b4a07eb36a32f8c87b14daf936d6235b53054a03f56867bd40976864d",
+      "block_index": 3,
+      "verified_anchors": [
+        "EngineStateSnapshot",
+        "AudioPipelineEngine",
+        "regenerate_dry_from_reference",
+        "process_post_dry_buffer"
+      ],
+      "audit_note": "Audited mono PhaseLimiter lookahead smoothing, EngineStateSnapshot schema, AudioPipelineEngine catalog validation, parameter sanitization, and buffer processing.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "ae548d9b4a07eb36a32f8c87b14daf936d6235b53054a03f56867bd40976864d",
+      "block_index": 4,
+      "verified_anchors": [
+        "process_post_dry_stereo_buffer",
+        "apply_state",
+        "import_state_json",
+        "mic_bypass_with_room_enabled_has_zero_mic_eq_coloration"
+      ],
+      "audit_note": "Audited stereo fixed-block bus processing, bounded JSON preset import, strict finite state restoration, and bypass bit-identity pipeline tests cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "ae548d9b4a07eb36a32f8c87b14daf936d6235b53054a03f56867bd40976864d",
+      "block_index": 5,
+      "verified_anchors": [
+        "malformed_rig_is_rejected_and_all_disabled_mics_output_explicit_silence",
+        "physical_distance_produces_inverse_square_attenuation_and_propagation_delay",
+        "f02_production_pipeline_engine_uses_source_aware_analyzer_for_low_bass",
+        "f15_room_tail_completeness_and_cap_propagate_through_mono_and_stereo_summaries"
+      ],
+      "audit_note": "Audited pipeline test suite verifying stereo FDN tail export, malformed rig rejection, inverse-square acoustics, stereo limiter linking, and tail cap reporting.",
+      "findings": []
+    }
+  ]
+}

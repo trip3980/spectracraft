@@ -37,6 +37,9 @@ pub fn snr_weight(snr_db: f64, tau_snr_db: f64, s0: f64) -> f64 {
 /// (`02` §3.4).
 #[inline]
 pub fn fused_precision_weights(snr_lin: f64, sigma_color_sq: f64, kappa_c: f64) -> (f64, f64) {
+    if !snr_lin.is_finite() || !sigma_color_sq.is_finite() || !kappa_c.is_finite() {
+        return (0.5, 0.5);
+    }
     let num = snr_lin.max(0.0);
     let den = num + kappa_c.max(0.0) * sigma_color_sq.max(0.0);
     if !den.is_finite() || den <= 1.0e-18 {
@@ -103,6 +106,14 @@ pub fn joint_disentangle_fixed_pickup(
     {
         return None;
     }
+    let has_valid_obs = obs_db[..total_cells]
+        .iter()
+        .zip(&weights[..total_cells])
+        .any(|(&o, &w)| o.is_finite() && w.is_finite() && w > 0.0);
+    if !has_valid_obs {
+        return None;
+    }
+    let g_cells = x_p_grid.len().checked_mul(n_modes)?;
     let floor_lin = 1.0e-4;
     let mut best_loss = f64::INFINITY;
     let mut best_xu = x_u_grid[0];
@@ -110,7 +121,7 @@ pub fn joint_disentangle_fixed_pickup(
     let mut cur_xps = vec![x_p_grid[0]; n_obs];
 
     // Precompute pluck comb tables for candidate x_p grid points.
-    let mut g_table = vec![0.0; x_p_grid.len() * n_modes];
+    let mut g_table = vec![0.0; g_cells];
     for (pi, &xp) in x_p_grid.iter().enumerate() {
         for m in 0..n_modes {
             g_table[pi * n_modes + m] = log_pluck_comb_db(m + 1, xp, w_p_frac, floor_lin);
@@ -119,6 +130,9 @@ pub fn joint_disentangle_fixed_pickup(
     let mut e_vec = vec![0.0; n_modes];
 
     for &xu in x_u_grid {
+        if !xu.is_finite() {
+            continue;
+        }
         for (m, e_slot) in e_vec.iter_mut().enumerate() {
             *e_slot = log_pickup_comb_db(m + 1, xu, w_u_frac, floor_lin);
         }
@@ -129,6 +143,9 @@ pub fn joint_disentangle_fixed_pickup(
             let mut k_best_loss = f64::INFINITY;
             let mut k_best_xp = x_p_grid[0];
             for (pi, &xp) in x_p_grid.iter().enumerate() {
+                if !xp.is_finite() {
+                    continue;
+                }
                 let row_g = &g_table[pi * n_modes..(pi + 1) * n_modes];
                 // Weighted mean offset cancels arbitrary per-note pluck strength a_{0,k}.
                 let mut wsum = 0.0;
@@ -152,7 +169,7 @@ pub fn joint_disentangle_fixed_pickup(
                     }
                     loss += w * huber_loss(o - a0 - row_g[m] - e_vec[m], huber_delta);
                 }
-                if loss < k_best_loss {
+                if loss.is_finite() && loss < k_best_loss {
                     k_best_loss = loss;
                     k_best_xp = xp;
                 }
@@ -160,13 +177,16 @@ pub fn joint_disentangle_fixed_pickup(
             cur_xps[k] = k_best_xp;
             total += k_best_loss;
         }
-        if total < best_loss {
+        if total.is_finite() && total < best_loss {
             best_loss = total;
             best_xu = xu;
             best_xps.copy_from_slice(&cur_xps);
         }
     }
 
+    if !best_loss.is_finite() {
+        return None;
+    }
     Some(DisentangleEstimate {
         x_u_hat: best_xu,
         x_p_hats: best_xps,

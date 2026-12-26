@@ -2190,6 +2190,9 @@ impl SpectraCraftGpuiApp {
     }
 
     pub fn zoom_timeline(&mut self, factor: f64, cx: &mut Context<Self>) {
+        if !factor.is_finite() || factor <= 0.0 {
+            return;
+        }
         let dur = self
             .session
             .active_display_artifact()

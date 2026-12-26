@@ -212,12 +212,24 @@ pub fn write_float_wav_unscaled(rate: u32, samples: &[f32], path: &Path) -> Resu
 }
 
 pub fn signal_stats(samples: &[f32]) -> (f64, Option<f64>, Option<f64>) {
-    let peak = samples.iter().map(|v| v.abs() as f64).fold(0_f64, f64::max);
-    let rms = (samples.iter().map(|v| (*v as f64).powi(2)).sum::<f64>()
-        / samples.len().max(1) as f64)
-        .sqrt();
-    let peak_dbfs = (peak > 0.).then(|| 20. * peak.log10());
-    let rms_dbfs = (rms > 0.).then(|| 20. * rms.log10());
+    let mut peak = 0.0_f64;
+    let mut sum_sq = 0.0_f64;
+    for &v in samples {
+        if v.is_finite() {
+            let x = f64::from(v).abs();
+            if x > peak {
+                peak = x;
+            }
+            sum_sq += x * x;
+        }
+    }
+    let rms = if samples.is_empty() || !sum_sq.is_finite() {
+        0.0
+    } else {
+        (sum_sq / samples.len() as f64).sqrt()
+    };
+    let peak_dbfs = (peak > 0.0 && peak.is_finite()).then(|| 20.0 * peak.log10());
+    let rms_dbfs = (rms > 0.0 && rms.is_finite()).then(|| 20.0 * rms.log10());
     (peak, peak_dbfs, rms_dbfs)
 }
 

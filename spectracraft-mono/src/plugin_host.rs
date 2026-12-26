@@ -503,12 +503,22 @@ impl BiquadState {
     #[inline]
     fn tick(&mut self, x0: f64, b0: f64, b1: f64, b2: f64, a1: f64, a2: f64) -> f64 {
         let raw_y0 = b0 * x0 + b1 * self.x1 + b2 * self.x2 - a1 * self.y1 - a2 * self.y2;
-        let y0 = if raw_y0.abs() < 1e-30 { 0.0 } else { raw_y0 };
+        let y0 = if raw_y0.abs() < 1e-15 { 0.0 } else { raw_y0 };
         self.x2 = self.x1;
         self.x1 = x0;
         self.y2 = self.y1;
         self.y1 = y0;
         y0
+    }
+}
+
+#[inline]
+fn flush_subnormal_f32(x: f64) -> f32 {
+    let y = x as f32;
+    if y.is_finite() && y.abs() < f32::MIN_POSITIVE {
+        0.0
+    } else {
+        y
     }
 }
 
@@ -615,13 +625,13 @@ pub struct RealtimeStage5Processor {
 
 impl RealtimeStage5Processor {
     pub fn new(sample_rate: u32, max_block_size: usize) -> Result<Self> {
-        if !crate::valid_rate(sample_rate) {
+        if !(8_000..=384_000).contains(&sample_rate) {
             return Err(format!(
-                "Unsupported sample rate {sample_rate} Hz (expected 8000..=96000)"
+                "Unsupported sample rate {sample_rate} Hz (expected 8000..=384000)"
             )
             .into());
         }
-        let lookahead = ((0.003 * f64::from(sample_rate)).round() as usize).clamp(16, 256);
+        let lookahead = ((0.003 * f64::from(sample_rate)).round() as usize).clamp(16, 1152);
         Ok(Self {
             sample_rate,
             max_block_size: max_block_size.max(16),
@@ -644,15 +654,15 @@ impl RealtimeStage5Processor {
     }
 
     pub fn prepare(&mut self, sample_rate: u32, max_block_size: usize) -> Result<()> {
-        if !crate::valid_rate(sample_rate) {
+        if !(8_000..=384_000).contains(&sample_rate) {
             return Err(format!(
-                "Unsupported sample rate {sample_rate} Hz (expected 8000..=96000)"
+                "Unsupported sample rate {sample_rate} Hz (expected 8000..=384000)"
             )
             .into());
         }
         self.sample_rate = sample_rate;
         self.max_block_size = max_block_size.max(16);
-        let lookahead = ((0.003 * f64::from(sample_rate)).round() as usize).clamp(16, 256);
+        let lookahead = ((0.003 * f64::from(sample_rate)).round() as usize).clamp(16, 1152);
         if self.lookahead != lookahead {
             self.lookahead = lookahead;
             self.limiter = [
@@ -860,10 +870,13 @@ impl RealtimeStage5Processor {
                     lim_l.gain = target_gain;
                 } else {
                     lim_l.gain = rel * lim_l.gain + (1.0 - rel) * target_gain;
+                    if (1.0 - lim_l.gain).abs() < 1e-15 && (1.0 - target_gain).abs() < 1e-15 {
+                        lim_l.gain = 1.0;
+                    }
                 }
                 lim_r.gain = lim_l.gain;
-                *dst_l = ((delayed_l * lim_l.gain).clamp(-ceiling, ceiling)) as f32;
-                *dst_r = ((delayed_r * lim_l.gain).clamp(-ceiling, ceiling)) as f32;
+                *dst_l = flush_subnormal_f32((delayed_l * lim_l.gain).clamp(-ceiling, ceiling));
+                *dst_r = flush_subnormal_f32((delayed_r * lim_l.gain).clamp(-ceiling, ceiling));
             }
             return;
         }
@@ -914,7 +927,7 @@ impl RealtimeStage5Processor {
                     if let Some((b0, b1, b2, a1, a2)) = high_c {
                         x = self.eq_high[ch].tick(x, b0, b1, b2, a1, a2);
                     }
-                    *dst = x as f32;
+                    *dst = flush_subnormal_f32(x);
                 }
             }
             PluginId::SoftDynamics => {
@@ -932,7 +945,7 @@ impl RealtimeStage5Processor {
                     } else {
                         rel * *env + (1.0 - rel) * x
                     };
-                    if *env < 1e-30 {
+                    if *env < 1e-15 {
                         *env = 0.0;
                     }
                     let g = if *env > thresh {
@@ -940,7 +953,7 @@ impl RealtimeStage5Processor {
                     } else {
                         1.0
                     };
-                    *dst = ((s * g * makeup).clamp(-0.98, 0.98)) as f32;
+                    *dst = flush_subnormal_f32((s * g * makeup).clamp(-0.98, 0.98));
                 }
             }
             PluginId::NoiseControl => {
@@ -957,7 +970,7 @@ impl RealtimeStage5Processor {
                     } else {
                         rel * *env + (1.0 - rel) * x
                     };
-                    if *env < 1e-30 {
+                    if *env < 1e-15 {
                         *env = 0.0;
                     }
                     let g = if *env >= thresh {
@@ -966,7 +979,7 @@ impl RealtimeStage5Processor {
                         let t = (*env / thresh.max(1e-9)).clamp(0.0, 1.0);
                         floor_gain + (1.0 - floor_gain) * t * t
                     };
-                    *dst = (s * g) as f32;
+                    *dst = flush_subnormal_f32(s * g);
                 }
             }
             PluginId::PhaseLimiter => {
@@ -1014,8 +1027,12 @@ impl RealtimeStage5Processor {
                         lim.gain = target_gain;
                     } else {
                         lim.gain = rel * lim.gain + (1.0 - rel) * target_gain;
+                        if (1.0 - lim.gain).abs() < 1e-15 && (1.0 - target_gain).abs() < 1e-15 {
+                            lim.gain = 1.0;
+                        }
                     }
-                    *dst = ((delayed_sample * lim.gain).clamp(-ceiling, ceiling)) as f32;
+                    *dst =
+                        flush_subnormal_f32((delayed_sample * lim.gain).clamp(-ceiling, ceiling));
                 }
             }
         }
@@ -1219,6 +1236,26 @@ impl DawPluginHost {
                 }
             }
         }
+    }
+
+    /// Runtime parameter descriptor whose discrete catalog bounds (`SourceIndex`,
+    /// `MicCatalogIndex`) reflect the active engine catalog size rather than static defaults.
+    pub fn runtime_param_spec(&self, id: PluginParamId) -> PluginParamSpec {
+        let mut spec = *param_spec(id);
+        match id {
+            PluginParamId::SourceIndex => {
+                let max_idx = self.engine.source_count().saturating_sub(1);
+                spec.max = max_idx as f64;
+                spec.step_count = max_idx.min(u32::MAX as usize) as u32;
+            }
+            PluginParamId::MicCatalogIndex => {
+                let max_idx = self.engine.mic_count().saturating_sub(1);
+                spec.max = max_idx as f64;
+                spec.step_count = max_idx.min(u32::MAX as usize) as u32;
+            }
+            _ => {}
+        }
+        spec
     }
 
     pub fn get_param_normalized(&self, id: PluginParamId) -> f64 {
@@ -1432,7 +1469,12 @@ impl DawPluginHost {
     }
 
     pub fn apply_dry_region_edit(&mut self, edit: &DryRegionEdit) -> Result<RegionEditOutput> {
-        self.engine.apply_dry_region_edit(edit)
+        let out = self.engine.apply_dry_region_edit(edit)?;
+        self.locked_anchor_dry = Some(out.edited_dry.clone());
+        self.active_vector_dry = Some(out.edited_dry.clone());
+        self.vector_pins.clear();
+        self.cached_vector_stems = None;
+        Ok(out)
     }
 
     /// Seed or replace the locked Stage-1 dry anchor buffer used by Law-30 `P1..P8` touch-up pins.
@@ -1704,6 +1746,7 @@ impl DawPluginHost {
 
     pub fn set_post_dry_config(&mut self, cfg: PostDryPipelineConfig) {
         self.engine.set_post_dry_config(cfg);
+        self.rt_stage5.reset();
     }
 }
 
@@ -2099,6 +2142,8 @@ pub mod ffi {
         if !handle.is_aligned() || !out_ptr.is_aligned() || !out_len.is_aligned() {
             return SC_ERR_INVALID_ARG;
         }
+        *out_ptr = std::ptr::null_mut();
+        *out_len = 0;
         match catch_unwind(AssertUnwindSafe(|| {
             match (&*handle).inner.export_state_json() {
                 Ok(bytes) => {
@@ -2146,7 +2191,8 @@ pub mod ffi {
         if handle.is_null() || (len > 0 && data.is_null()) {
             return SC_ERR_NULL;
         }
-        if !handle.is_aligned() || len > (isize::MAX as usize) {
+        const MAX_STATE_JSON_BYTES: usize = 2 * 1024 * 1024;
+        if !handle.is_aligned() || len > MAX_STATE_JSON_BYTES {
             return SC_ERR_INVALID_ARG;
         }
         match catch_unwind(AssertUnwindSafe(|| {

@@ -156,7 +156,7 @@ pub fn solve_linear_system(a: &[Vec<f64>], b: &[f64]) -> Vec<f64> {
     }
     let mut m: Vec<Vec<f64>> = Vec::with_capacity(n);
     for i in 0..n {
-        if a[i].len() != n {
+        if a[i].len() != n || !b[i].is_finite() || a[i].iter().any(|v| !v.is_finite()) {
             return vec![0.0; n];
         }
         let mut row = Vec::with_capacity(n + 1);
@@ -180,7 +180,7 @@ pub fn solve_linear_system(a: &[Vec<f64>], b: &[f64]) -> Vec<f64> {
         }
         let pivot = m[i][i];
         if !pivot.is_finite() || pivot.abs() < 1.0e-14 {
-            continue;
+            return vec![0.0; n];
         }
         for cell in m[i].iter_mut().take(n + 1).skip(i) {
             *cell /= pivot;
@@ -243,6 +243,9 @@ pub fn fit_physics_regularized_track_model(
     if obs_mask.len() != n_notes || f0_notes_hz.len() != n_notes || max_harmonics == 0 {
         return Err("mismatched input dimensions in track model fitting");
     }
+    if f0_notes_hz.iter().any(|&f0| !f0.is_finite() || f0 <= 0.0) {
+        return Err("non-finite or non-positive f0 in track model fitting");
+    }
 
     // Estimate relative note velocities from healthy low harmonics
     let mut v_hat = Vec::with_capacity(n_notes);
@@ -250,7 +253,7 @@ pub fn fit_physics_regularized_track_model(
         let mut healthy = Vec::new();
         let m_max = obs_levels_db[k].len().min(max_harmonics).min(6);
         for (m_idx, &lvl) in obs_levels_db[k].iter().enumerate().take(m_max) {
-            if obs_mask[k].get(m_idx).copied().unwrap_or(false) {
+            if lvl.is_finite() && obs_mask[k].get(m_idx).copied().unwrap_or(false) {
                 let m = (m_idx + 1) as f64;
                 healthy.push(lvl + 20.0 * m.log10());
             }
@@ -278,7 +281,7 @@ pub fn fit_physics_regularized_track_model(
             let m_max = obs_levels_db[k].len().min(max_harmonics);
             let mut residuals = Vec::new();
             for (m_idx, &lvl) in obs_levels_db[k].iter().enumerate().take(m_max) {
-                if obs_mask[k].get(m_idx).copied().unwrap_or(false) {
+                if lvl.is_finite() && obs_mask[k].get(m_idx).copied().unwrap_or(false) {
                     let comb = physical_comb_shape_db(m_idx + 1, xp_cand);
                     residuals.push(lvl - (comb + v_hat[k]));
                 }
@@ -291,7 +294,7 @@ pub fn fit_physics_regularized_track_model(
                 }
             }
         }
-        if loss < best_loss {
+        if loss.is_finite() && loss < best_loss {
             best_loss = loss;
             best_xp = xp_cand;
         }
@@ -308,7 +311,7 @@ pub fn fit_physics_regularized_track_model(
         let f0 = f0_notes_hz[k];
         let m_max = obs_levels_db[k].len().min(max_harmonics);
         for (m_idx, &lvl) in obs_levels_db[k].iter().enumerate().take(m_max) {
-            if !obs_mask[k].get(m_idx).copied().unwrap_or(false) {
+            if !lvl.is_finite() || !obs_mask[k].get(m_idx).copied().unwrap_or(false) {
                 continue;
             }
             let m = m_idx + 1;
@@ -371,19 +374,53 @@ pub fn predict_track_harmonic_level(
     vel_hat: f64,
     max_m: usize,
 ) -> f64 {
-    let m_f = m.max(1) as f64;
+    if !f0_hz.is_finite() || f0_hz <= 0.0 {
+        return 0.0;
+    }
+    let m_clamped = m.max(1);
+    let m_f = m_clamped as f64;
     let max_m_f = max_m.max(1) as f64;
     let f_hz = m_f * f0_hz;
     let comb = physical_comb_shape_db(m, model.xp_plucking);
-    let note_bias = model.note_bias_db.get(note_idx).copied().unwrap_or(0.0);
-    let bloom = model.beta_vel_bloom * vel_hat * (((m_f - 1.0) / max_m_f).max(0.0).powf(1.3));
+    let note_bias = model
+        .note_bias_db
+        .get(note_idx)
+        .copied()
+        .filter(|v| v.is_finite())
+        .unwrap_or(0.0);
+    let safe_beta = if model.beta_vel_bloom.is_finite() {
+        model.beta_vel_bloom
+    } else {
+        0.0
+    };
+    let safe_vel = if vel_hat.is_finite() { vel_hat } else { 0.0 };
+    let bloom = if m_clamped <= 1 {
+        0.0
+    } else {
+        safe_beta * safe_vel * (((m_f - 1.0) / max_m_f).max(0.0).powf(1.3))
+    };
     let mut body_sum = 0.0_f64;
     for (q, &bg) in model.body_grid_hz.iter().enumerate() {
-        let weight = model.body_weights.get(q).copied().unwrap_or(0.0);
+        if !bg.is_finite() {
+            continue;
+        }
+        let weight = model
+            .body_weights
+            .get(q)
+            .copied()
+            .filter(|v| v.is_finite())
+            .unwrap_or(0.0);
         let basis = 1.0 / (1.0 + ((f_hz - bg) / 50.0).powi(2));
-        body_sum += weight * basis;
+        if basis.is_finite() {
+            body_sum += weight * basis;
+        }
     }
-    comb + note_bias + bloom + body_sum
+    let out = comb + note_bias + bloom + body_sum;
+    if out.is_finite() {
+        out
+    } else {
+        0.0
+    }
 }
 
 /// Law 16: Identify occupied upper-mid articulation Bark bands `9..17`.
@@ -423,10 +460,16 @@ pub fn anti_mud_upward_masking_ceiling(
     let masker_spl_db = 10.0 * p_m.max(1.0e-18).log10() + 90.0;
     let mut min_ceil = f64::INFINITY;
     for &z_art in occupied_bands {
+        let Some(p_art) = bark_power_lin
+            .get(z_art)
+            .copied()
+            .filter(|v| v.is_finite() && *v > 0.0)
+        else {
+            continue;
+        };
         let spread = schroeder_spreading_factor_spl(z_art, z_m, masker_spl_db);
-        let p_art = bark_power_lin.get(z_art).copied().unwrap_or(1.0e-12);
         let cand = (LAW16_MAX_UPWARD_MASK_RATIO * p_art) / spread.max(1.0e-12);
-        if cand < min_ceil {
+        if cand.is_finite() && cand > 0.0 && cand < min_ceil {
             min_ceil = cand;
         }
     }
@@ -563,7 +606,13 @@ pub fn heterodyne_coherent_phase(
     t_start_s: f64,
     t_end_s: f64,
 ) -> (f64, f64, f64) {
-    if signal.is_empty() || sample_rate <= 0.0 || !f_carrier_hz.is_finite() {
+    if signal.is_empty()
+        || !sample_rate.is_finite()
+        || sample_rate <= 0.0
+        || !f_carrier_hz.is_finite()
+        || !t_start_s.is_finite()
+        || !t_end_s.is_finite()
+    {
         return (0.0, 1.0, 0.0);
     }
     let dt = 1.0 / sample_rate;
@@ -585,8 +634,8 @@ pub fn heterodyne_coherent_phase(
     if count == 0 {
         return (0.0, 1.0, 0.0);
     }
-    let mag = (re_sum * re_sum + im_sum * im_sum).sqrt();
-    if mag > 1.0e-12 {
+    let mag = re_sum.hypot(im_sum);
+    if mag.is_finite() && mag > 1.0e-12 {
         let phase = im_sum.atan2(re_sum);
         let u_re = re_sum / mag;
         let u_im = im_sum / mag;
@@ -622,12 +671,31 @@ pub fn fallback_physical_stiff_string_power(
     anchor_db: f64,
 ) -> f64 {
     let m_f = m.max(1) as f64;
-    let f_hz = m_f * f0_hz;
-    let b_safe = b_stiff.max(0.0);
-    let stiff_disp = (1.0 + b_safe * m_f * m_f).sqrt();
+    let f0_safe = if f0_hz.is_finite() {
+        f0_hz.max(0.0)
+    } else {
+        0.0
+    };
+    let f_hz = m_f * f0_safe;
+    let b_safe = if b_stiff.is_finite() {
+        b_stiff.max(0.0)
+    } else {
+        0.0
+    };
+    let anchor_safe = if anchor_db.is_finite() {
+        anchor_db
+    } else {
+        -60.0
+    };
+    let stiff_disp = 1.0_f64.hypot(b_safe.sqrt() * m_f);
     let damp = (-0.00015 * f_hz * stiff_disp).exp();
     let comb = physical_comb_shape_db(m, xp);
-    anchor_db + comb + 20.0 * damp.max(1.0e-12).log10()
+    let out = anchor_safe + comb + 20.0 * damp.max(1.0e-12).log10();
+    if out.is_finite() {
+        out
+    } else {
+        anchor_safe
+    }
 }
 
 #[cfg(test)]

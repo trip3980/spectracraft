@@ -1,5 +1,47 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 use spectracraft_mono::{analyze_with_texture, load_wav, render_wav, Model, Result};
+use std::io::Write;
 use std::path::Path;
+
+fn write_bytes_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let stem = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("output");
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_path = parent.join(format!(".{stem}.{}.{nanos}.tmp", std::process::id()));
+    let write_res = (|| -> std::io::Result<()> {
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp_path)?;
+        f.write_all(bytes)?;
+        f.sync_all()?;
+        Ok(())
+    })();
+    if let Err(err) = write_res {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(err.into());
+    }
+    if let Err(err) = std::fs::rename(&tmp_path, path) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(err.into());
+    }
+    Ok(())
+}
+
 fn main() {
     if let Err(e) = run() {
         eprintln!("{e}");
@@ -74,6 +116,7 @@ fn run() -> Result<()> {
             let file=std::fs::File::open(input)?;
             if file.metadata()?.len()>16*1024*1024 { return Err("Cue file is too large".into()); }
             let performance: Performance=serde_json::from_reader(std::io::BufReader::new(file))?;
+            performance.validate_source_free_packet()?;
             performance.write_dry_wav(Path::new(output))?;
         }
         [action,input,source_idx,output] if action=="render-dry-source" => {
@@ -81,9 +124,10 @@ fn run() -> Result<()> {
             let file=std::fs::File::open(input)?;
             if file.metadata()?.len()>16*1024*1024 { return Err("Cue file is too large".into()); }
             let performance: Performance=serde_json::from_reader(std::io::BufReader::new(file))?;
-            let sources=studio_catalog::source_catalog();
+            performance.validate_source_free_packet()?;
+            let sources=studio_catalog::load_source_catalog_from_disk_or_embedded();
             let idx: usize = source_idx.to_string_lossy().parse()?;
-            let src=&sources[idx.min(sources.len().saturating_sub(1))];
+            let src=studio_catalog::get_validated_source(&sources, idx)?;
             performance.write_dry_wav_for_source(src, Path::new(output))?;
         }
         [action,input,output] if action=="render" => {
@@ -118,7 +162,13 @@ fn run() -> Result<()> {
             let room=match room.to_str() {Some("direct")=>Room::Direct,Some("studio")=>Room::Studio,Some("hall")=>Room::Hall,Some("booth")=>Room::Booth,Some("chamber")=>Room::Chamber,Some("open")=>Room::Open,_=>return Err("Expected direct, booth, studio, chamber, hall or open".into())};
             let mic=mic.to_str().and_then(Mic::parse).ok_or("Expected omni, wide, cardioid, super or figure8")?;
             let mut offset=[0.;3];
-            for (t,v) in offset.iter_mut().zip([x,y,z]) { *t=v.to_string_lossy().parse()?; }
+            for (t,v) in offset.iter_mut().zip([x,y,z]) {
+                let parsed: f32 = v.to_string_lossy().parse()?;
+                if !parsed.is_finite() {
+                    return Err("Capture offset coordinates must be finite numbers".into());
+                }
+                *t = parsed;
+            }
             let setup=Setup{room,mic,offset,..Setup::default()};
             let (rate,source)=load_wav(Path::new(input))?;
             let y=if action=="capture-tail" { spectracraft_mono::capture::render_with_tail(&source,rate,setup) } else { render(&source,rate,setup) };
@@ -148,13 +198,8 @@ fn run() -> Result<()> {
                 ));
             }
             let out_p = Path::new(out_path);
-            if let Some(parent) = out_p.parent() {
-                if !parent.as_os_str().is_empty() {
-                    std::fs::create_dir_all(parent)?;
-                }
-            }
             let rsb1 = sc_reperform::rosetta_swatches::pack_rosetta_swatch_bank(&swatches);
-            std::fs::write(out_p, &rsb1)?;
+            write_bytes_atomic(out_p, &rsb1)?;
             println!(
                 "Bootstrapped {} Rosetta RSB1 swatches ({:.2} MB) -> {}",
                 swatches.len(),

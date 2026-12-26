@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "82b54e3cde3e02dc",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 11,
+      "verified_anchors": [
+        "begin_reset_note_patch_dry_request",
+        "publish_dry_result_with_instructions",
+        "begin_candidate_preview_request",
+        "publish_candidate_preview_result"
+      ],
+      "audit_note": "Audited app_session.rs lines 4401-4800 covering begin_reset_note_patch_dry_request, publish_dry_result_with_instructions, begin_candidate_preview_request, and publish_candidate_preview_result; guard checks and evidence verification intact.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 12,
+      "verified_anchors": [
+        "stage_equal_depth_candidate_preview",
+        "apply_candidate_preview",
+        "publish_region_edit_result",
+        "publish_post_dry_result"
+      ],
+      "audit_note": "Audited app_session.rs lines 4801-5200 covering stage_equal_depth_candidate_preview, apply_candidate_preview, publish_region_edit_result, and publish_post_dry_result; source-free and outside-bit-identical guards verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 13,
+      "verified_anchors": [
+        "preflight_export_paths",
+        "export_artifact_atomic",
+        "apply_preset_file",
+        "build_project_save_spec"
+      ],
+      "audit_note": "Audited app_session.rs lines 5201-5600 covering preflight_export_paths, export_artifact_atomic, apply_preset_file, and build_project_save_spec; non-destructive overwrite preflight and schema validation verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 14,
+      "verified_anchors": [
+        "apply_loaded_project",
+        "engine_state_snapshot",
+        "exported_engine_state_snapshot",
+        "recompute_capture_staleness"
+      ],
+      "audit_note": "Audited app_session.rs lines 5601-6000 covering apply_loaded_project, engine_state_snapshot, exported_engine_state_snapshot, and recompute_capture_staleness; atomic restore and producing-config binding verified.",
+      "findings": []
+    }
+  ]
+}

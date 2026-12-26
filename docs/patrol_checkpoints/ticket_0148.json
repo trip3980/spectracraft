@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "75da1589922d7d13",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/rosetta_v2_contract.rs",
+      "file_sha256": "d388bf5a110f65bc3ca07b80a9361431e99224e3bb3947131577291682db31ac",
+      "block_index": 0,
+      "verified_anchors": [
+        "PhysicalDispersionKind",
+        "RosettaPriorView",
+        "expected_min_upper_harmonic_ratio"
+      ],
+      "audit_note": "Audited RosettaFamily, PhysicalDispersionKind Chebyshev check, acoustic_contract family dispatch, partial_frequency_ratios dispersion clamp, and upper-harmonic guard; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
+      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "block_index": 0,
+      "verified_anchors": [
+        "eval_at_tick",
+        "read_varint_u64",
+        "encode_binary"
+      ],
+      "audit_note": "Audited ScvecCurve binary-search Hermite evaluation, varint/f32/u64 checked readers, ScvecDocumentV2 binary encoder, and decode_binary magic/duration_ticks guards; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
+      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "block_index": 1,
+      "verified_anchors": [
+        "bilateral_denoise_1d",
+        "build_steffen_scvec_curve",
+        "fit_adaptive_scvec_curve"
+      ],
+      "audit_note": "Audited decode_binary anchor/atom caps and trailing-byte checks, bilateral_denoise_1d finite guards, Steffen monotone spline slopes, adaptive curve fitting, and unit conversions; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
+      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "block_index": 2,
+      "verified_anchors": [
+        "measure_valley_median_psds_db",
+        "measure_h3_vibrato_mod_db",
+        "SteepValleyFilter"
+      ],
+      "audit_note": "Audited Parseval PSD helpers, valley median PSD and release-tail HF ratio metrics, H3 vibrato modulation FFT, SubnormalSafeBiquad, and SteepValleyFilter calibration; zero defects.",
+      "findings": []
+    }
+  ]
+}

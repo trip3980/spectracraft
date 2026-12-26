@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
 use spectracraft_mono::{dsp, edge};
 fn contrast(x: &[f32], a: f64, b: f64, f0: f64) -> f64 {
     let lo = (a * 44100.).round() as usize;

@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "ed020df9cc8d75d1",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 0,
+      "verified_anchors": [
+        "register_keybindings",
+        "apply_preset_loaded_outcome"
+      ],
+      "audit_note": "Verified SpectraCraftGpuiApp initialization, clamped workspace settings, weak-handle async wakeup listener, schedule_shutdown transfer, and F09 epoch/seq stale guard in apply_preset_loaded_outcome.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 1,
+      "verified_anchors": [
+        "start_playhead_observer",
+        "poll_worker_outcomes"
+      ],
+      "audit_note": "Verified apply_project_loaded_outcome cache resets, 33ms playhead observer timer loop, and poll_worker_outcomes handling for all JobOutcome and UtilityOutcome variants without panics.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 2,
+      "verified_anchors": [
+        "load_builtin_reference",
+        "close_current_session"
+      ],
+      "audit_note": "Verified built-in six-note reference loader, Stage 1/2/3-5 job submission guards, off-thread WAV/preset/project save & load helpers, and complete workstation hub reset in close_current_session.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 3,
+      "verified_anchors": [
+        "trigger_export_daw_dialog",
+        "step_profile_guidance"
+      ],
+      "audit_note": "Verified off-thread blind report and DAW bundle export preflights, protected source path forwarding, and non-finite delta guard in step_profile_guidance alongside note selection seek.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "c8917d48eb99a415",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/gap.rs",
+      "file_sha256": "75de0ffc79694684c04167445a2c05766a8a804c669f6eddc24e7adfe17b80be",
+      "block_index": 0,
+      "verified_anchors": [
+        "REPAIR_TMP_SEQ",
+        "interpolate",
+        "repair_wav",
+        "malformed_ranges_decline_without_panicking"
+      ],
+      "audit_note": "Audited Cholesky normal-equation solver, bounded gap fill decline checks, atomic hard-link WAV writer, and stereo repair tests with zero defects.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/gap.rs",
+      "file_sha256": "75de0ffc79694684c04167445a2c05766a8a804c669f6eddc24e7adfe17b80be",
+      "block_index": 1,
+      "verified_anchors": [
+        "projection",
+        "expected",
+        "actual"
+      ],
+      "audit_note": "Audited independent Householder QR back-substitution oracle verifying Cholesky gap patch accuracy within 1e-8 numerical tolerance cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/harmonic.rs",
+      "file_sha256": "584cdc944b3f7557af1d608ca8401d16b8374d119d151411cee1828e5be75a48",
+      "block_index": 0,
+      "verified_anchors": [
+        "flush_subnormal_f32",
+        "analyze",
+        "validate",
+        "render_inner"
+      ],
+      "audit_note": "Audited harmonic Packet analysis, FluteReference sub-octave check, validation bounds across 8 to 384 kHz, overlap-add texture synthesis, and subnormal flushing.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/harmonic.rs",
+      "file_sha256": "584cdc944b3f7557af1d608ca8401d16b8374d119d151411cee1828e5be75a48",
+      "block_index": 1,
+      "verified_anchors": [
+        "quiet_entry_gain",
+        "general_profile_supports_8k_to_384k_micro_buffers_nan_rejection_and_subnormal_free_silence",
+        "tail_slice",
+        "poisoned"
+      ],
+      "audit_note": "Audited quiet entry gain application and harmonic test coverage for extreme sample rates, micro-buffers, NaN rejection, poisoned metadata, and subnormal-free tails.",
+      "findings": []
+    }
+  ]
+}

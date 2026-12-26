@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "bab5d0c77a1af87d",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
+      "block_index": 4,
+      "verified_anchors": [
+        "sanitize_tsv_cell",
+        "score_unpitched_events"
+      ],
+      "audit_note": "Audited unannotated fallback branch of evaluate_resonance_vs_false_excitation, TSV formula-injection sanitizer sanitize_tsv_cell, format_mismatch_table_tsv, detect_energy_onsets_s, score_unpitched_events, and frozen criteria SHA-256 test setup; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
+      "block_index": 5,
+      "verified_anchors": [
+        "priority1_and_2_multipitch_contour_and_resonance_vs_false_excitation_audit",
+        "triad_oct_bad"
+      ],
+      "audit_note": "Audited section6 scorer audit test cases (low brass, vibrato, pitch bend, natural decay, broadband noise, octave injection, mallet, unpitched clicks) and priority1_and_2 multi-pitch triad and contour velocity correlation tests; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
+      "block_index": 6,
+      "verified_anchors": [
+        "priority3_pitch_coverage_separates_conditional_accuracy_from_total_coverage_and_handles_silence",
+        "estimate_multi_pitch_frames_ignores_nan_frames_without_panic"
+      ],
+      "audit_note": "Audited post-offset physical resonance vs blip test assertions, priority3 pitch-coverage zero-denominator silence test, and NaN resilience test estimate_multi_pitch_frames_ignores_nan_frames_without_panic; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "file_sha256": "da828135dbc28535810116d1da41c0a43ed6d47a33393b6450d9751f2bbede66",
+      "block_index": 0,
+      "verified_anchors": [
+        "BaseCleanHealMask",
+        "OrganicTailExtrapolator"
+      ],
+      "audit_note": "Audited VectorLayerMixControls finite clamping, Biquad filters, BaseCleanHealMask Faraday mains-comb notches, OrganicTailExtrapolator gate-chop bounds, and VectorSonorityLayer non-finite sanitization; no panics or breaking defects found.",
+      "findings": []
+    }
+  ]
+}

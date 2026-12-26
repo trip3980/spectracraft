@@ -157,6 +157,15 @@ fn flush_subnormal_f64(x: f64) -> f64 {
     }
 }
 
+#[inline]
+fn flush_subnormal_f32(x: f32) -> f32 {
+    if x.is_finite() && x.abs() >= f32::MIN_POSITIVE {
+        x
+    } else {
+        0.0
+    }
+}
+
 fn sanitize_active_dry_input(dry_samples: &[f32]) -> std::borrow::Cow<'_, [f32]> {
     if dry_samples.iter().all(|s| s.is_finite()) {
         std::borrow::Cow::Borrowed(dry_samples)
@@ -221,9 +230,9 @@ fn check_finite_stereo(audio: &capture::StereoAudio) -> Result<()> {
 }
 
 fn check_valid_wav_rate(rate: u32) -> Result<()> {
-    if !crate::valid_rate(rate) {
+    if !(8_000..=384_000).contains(&rate) {
         return Err(
-            format!("Unsupported WAV sample rate {rate} Hz (expected 8000..=96000)").into(),
+            format!("Unsupported WAV sample rate {rate} Hz (expected 8000..=384000)").into(),
         );
     }
     Ok(())
@@ -489,7 +498,7 @@ pub fn run_post_dry_pipeline_with_options(
             for rendered in per_mic_outputs {
                 for (dst, &v) in mixed.iter_mut().zip(rendered.iter()) {
                     if v.is_finite() {
-                        *dst += v * inv_count;
+                        *dst = flush_subnormal_f32(*dst + v * inv_count);
                     }
                 }
             }
@@ -719,8 +728,8 @@ pub fn run_post_dry_pipeline_stereo(
                             } else {
                                 0.0
                             };
-                            mix_l[dst] += l_val * gl;
-                            mix_r[dst] += r_val * gr;
+                            mix_l[dst] = flush_subnormal_f32(mix_l[dst] + l_val * gl);
+                            mix_r[dst] = flush_subnormal_f32(mix_r[dst] + r_val * gr);
                         }
                     }
                 }
@@ -1378,7 +1387,80 @@ impl AudioPipelineEngine {
         &self.voicing
     }
 
-    pub fn set_voicing(&mut self, voicing: VoicingControls) {
+    fn sanitize_voicing(voicing: &mut VoicingControls) {
+        if voicing.profile_guidance_strength.is_finite() {
+            voicing.profile_guidance_strength = voicing.profile_guidance_strength.clamp(0.0, 1.0);
+        } else {
+            voicing.profile_guidance_strength =
+                VoicingControls::default().profile_guidance_strength;
+        }
+        if voicing
+            .noise_reduction_override
+            .is_some_and(|v| !v.is_finite())
+        {
+            voicing.noise_reduction_override = None;
+        }
+        if voicing.smooth_hf_override.is_some_and(|v| !v.is_finite()) {
+            voicing.smooth_hf_override = None;
+        }
+    }
+
+    fn sanitize_post_dry(&self, cfg: &mut PostDryPipelineConfig) {
+        cfg.preamp_drive = if cfg.preamp_drive.is_finite() {
+            cfg.preamp_drive.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let def_slot = PluginSlotConfig::default();
+        if !cfg.plugin_slot.eq_low_db.is_finite() {
+            cfg.plugin_slot.eq_low_db = def_slot.eq_low_db;
+        }
+        if !cfg.plugin_slot.eq_high_db.is_finite() {
+            cfg.plugin_slot.eq_high_db = def_slot.eq_high_db;
+        }
+        if !cfg.plugin_slot.amount.is_finite() {
+            cfg.plugin_slot.amount = def_slot.amount;
+        }
+        if !cfg.plugin_slot.ceiling_dbfs.is_finite() {
+            cfg.plugin_slot.ceiling_dbfs = def_slot.ceiling_dbfs;
+        }
+        if cfg.rig.mics.is_empty() {
+            cfg.rig.mics = StudioRig::sm7b_foam_reference().mics;
+        } else if cfg.rig.mics.len() > StudioRig::MAX_MIC_SLOTS {
+            cfg.rig.mics.truncate(StudioRig::MAX_MIC_SLOTS);
+        }
+        cfg.rig.source_index = cfg
+            .rig
+            .source_index
+            .min(self.sources.len().saturating_sub(1));
+        cfg.rig.selected_mic = cfg
+            .rig
+            .selected_mic
+            .min(cfg.rig.mics.len().saturating_sub(1));
+        let max_mic = self.mics.len().saturating_sub(1);
+        for slot in &mut cfg.rig.mics {
+            slot.catalog_index = slot.catalog_index.min(max_mic);
+        }
+        let max_surf = self.surfaces.len().saturating_sub(1);
+        for face in &mut cfg.rig.surface_faces {
+            *face = (*face).min(max_surf);
+        }
+        cfg.rig.clamp_all();
+    }
+
+    fn validate_current_post_dry(&self) -> Result<()> {
+        if !self.post_dry.preamp_drive.is_finite() {
+            return Err("Post-dry preamp_drive must be finite".into());
+        }
+        self.post_dry.plugin_slot.validate()?;
+        self.post_dry
+            .rig
+            .validate(self.sources.len(), self.mics.len(), self.surfaces.len())?;
+        Ok(())
+    }
+
+    pub fn set_voicing(&mut self, mut voicing: VoicingControls) {
+        Self::sanitize_voicing(&mut voicing);
         self.voicing = voicing;
     }
 
@@ -1391,7 +1473,7 @@ impl AudioPipelineEngine {
     }
 
     pub fn set_post_dry_config(&mut self, mut cfg: PostDryPipelineConfig) {
-        cfg.rig.clamp_all();
+        self.sanitize_post_dry(&mut cfg);
         self.post_dry = cfg;
     }
 
@@ -1497,6 +1579,7 @@ impl AudioPipelineEngine {
             )
             .into());
         }
+        self.validate_current_post_dry()?;
         let mut cfg = self.post_dry.clone();
         cfg.rig.clamp_all();
         let rendered = run_post_dry_pipeline_fixed_block(
@@ -1539,6 +1622,7 @@ impl AudioPipelineEngine {
             )
             .into());
         }
+        self.validate_current_post_dry()?;
         let mut cfg = self.post_dry.clone();
         cfg.rig.clamp_all();
         let rendered = run_post_dry_pipeline_stereo(
@@ -1654,6 +1738,31 @@ impl AudioPipelineEngine {
 mod tests {
     use super::*;
     use crate::studio_catalog::{mic_catalog, source_catalog, surface_catalog};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static TEST_WAV_SEQ: AtomicU64 = AtomicU64::new(0);
+
+    struct TempWavGuard(std::path::PathBuf);
+
+    impl TempWavGuard {
+        fn new(tag: &str) -> Self {
+            let seq = TEST_WAV_SEQ.fetch_add(1, Ordering::Relaxed);
+            Self(std::env::temp_dir().join(format!(
+                "spectracraft-{tag}-{}-{seq}.wav",
+                std::process::id()
+            )))
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempWavGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
 
     #[test]
     fn post_dry_pipeline_stages_are_off_by_default_and_independently_bypassable() {
@@ -1713,14 +1822,10 @@ mod tests {
         );
 
         // 5. Verify craft-atomic crash-safe WAV write produces readable WAV with no temp residue
-        let tmp = std::env::temp_dir().join(format!(
-            "spectracraft-atomic-test-{}.wav",
-            std::process::id()
-        ));
-        write_wav_f32_atomic(&tmp, rate, &out_plug.samples).expect("atomic wav write");
-        let reader = hound::WavReader::open(&tmp).expect("read back atomic wav");
+        let tmp = TempWavGuard::new("atomic-test");
+        write_wav_f32_atomic(tmp.path(), rate, &out_plug.samples).expect("atomic wav write");
+        let reader = hound::WavReader::open(tmp.path()).expect("read back atomic wav");
         assert_eq!(reader.len() as usize, dry.len());
-        let _ = std::fs::remove_file(&tmp);
     }
 
     #[test]
@@ -1791,13 +1896,11 @@ mod tests {
 
     #[test]
     fn write_wav_f32_atomic_rejects_non_finite_samples() {
-        let tmp =
-            std::env::temp_dir().join(format!("spectracraft-nan-test-{}.wav", std::process::id()));
-        let _ = std::fs::remove_file(&tmp);
-        assert!(write_wav_f32_atomic(&tmp, 48_000, &[0.0, f32::NAN, 0.1]).is_err());
-        assert!(write_wav_f32_atomic(&tmp, 48_000, &[0.0, f32::INFINITY, 0.1]).is_err());
+        let tmp = TempWavGuard::new("nan-test");
+        assert!(write_wav_f32_atomic(tmp.path(), 48_000, &[0.0, f32::NAN, 0.1]).is_err());
+        assert!(write_wav_f32_atomic(tmp.path(), 48_000, &[0.0, f32::INFINITY, 0.1]).is_err());
         assert!(
-            !tmp.exists(),
+            !tmp.path().exists(),
             "failed non-finite WAV write must not leave a file behind"
         );
     }
@@ -1805,21 +1908,18 @@ mod tests {
     #[test]
     fn write_wav_atomic_with_hash_matches_written_file_without_reread() {
         let samples = [0.0_f32, 0.25, -0.25, 0.5];
-        let tmp_f32 =
-            std::env::temp_dir().join(format!("spectracraft-hash-f32-{}.wav", std::process::id()));
-        let receipt_f32 = write_wav_f32_atomic_with_hash(&tmp_f32, 48_000, &samples).unwrap();
-        let disk_f32 = std::fs::read(&tmp_f32).unwrap();
+        let tmp_f32 = TempWavGuard::new("hash-f32");
+        let receipt_f32 = write_wav_f32_atomic_with_hash(tmp_f32.path(), 48_000, &samples).unwrap();
+        let disk_f32 = std::fs::read(tmp_f32.path()).unwrap();
         assert_eq!(receipt_f32.bytes, disk_f32.len() as u64);
         assert_eq!(receipt_f32.sha256, digest::sha256(&disk_f32));
-        let _ = std::fs::remove_file(&tmp_f32);
 
-        let tmp_i24 =
-            std::env::temp_dir().join(format!("spectracraft-hash-i24-{}.wav", std::process::id()));
-        let receipt_i24 = write_wav_i24_tpdf_atomic_with_hash(&tmp_i24, 48_000, &samples).unwrap();
-        let disk_i24 = std::fs::read(&tmp_i24).unwrap();
+        let tmp_i24 = TempWavGuard::new("hash-i24");
+        let receipt_i24 =
+            write_wav_i24_tpdf_atomic_with_hash(tmp_i24.path(), 48_000, &samples).unwrap();
+        let disk_i24 = std::fs::read(tmp_i24.path()).unwrap();
         assert_eq!(receipt_i24.bytes, disk_i24.len() as u64);
         assert_eq!(receipt_i24.sha256, digest::sha256(&disk_i24));
-        let _ = std::fs::remove_file(&tmp_i24);
     }
 
     #[test]
@@ -1929,13 +2029,12 @@ mod tests {
         );
 
         // Crash-safe 24-bit TPDF stereo WAV export round-trip
-        let tmp =
-            std::env::temp_dir().join(format!("spectracraft-stereo24-{}.wav", std::process::id()));
-        write_wav_stereo_i24_tpdf_atomic(&tmp, rate, &out_st.audio).expect("24-bit stereo WAV");
-        let reader = hound::WavReader::open(&tmp).expect("read 24-bit stereo WAV");
+        let tmp = TempWavGuard::new("stereo24");
+        write_wav_stereo_i24_tpdf_atomic(tmp.path(), rate, &out_st.audio)
+            .expect("24-bit stereo WAV");
+        let reader = hound::WavReader::open(tmp.path()).expect("read 24-bit stereo WAV");
         assert_eq!(reader.spec().channels, 2);
         assert_eq!(reader.spec().bits_per_sample, 24);
-        let _ = std::fs::remove_file(&tmp);
     }
 
     #[test]
@@ -2128,11 +2227,10 @@ mod tests {
         nan_voicing.voicing.profile_guidance_strength = f64::NAN;
         assert!(engine.apply_state(nan_voicing).is_err());
 
-        let tmp =
-            std::env::temp_dir().join(format!("spectracraft-badrate-{}.wav", std::process::id()));
-        assert!(write_wav_f32_atomic(&tmp, 0, &[0.0_f32; 8]).is_err());
-        assert!(write_wav_i24_tpdf_atomic(&tmp, 200, &[0.0_f32; 8]).is_err());
-        assert!(!tmp.exists());
+        let tmp = TempWavGuard::new("badrate");
+        assert!(write_wav_f32_atomic(tmp.path(), 0, &[0.0_f32; 8]).is_err());
+        assert!(write_wav_i24_tpdf_atomic(tmp.path(), 200, &[0.0_f32; 8]).is_err());
+        assert!(!tmp.path().exists());
 
         // Offline stereo PhaseLimiter links L/R gain reduction to preserve stereo balance.
         let mut left: Vec<f32> = (0..1024)

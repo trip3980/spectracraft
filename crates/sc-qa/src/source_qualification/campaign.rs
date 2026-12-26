@@ -557,7 +557,27 @@ pub fn evaluate_case(
     }
     tech_failures.extend(render.bypass_failures);
 
-    // Save retained case artifacts (cue packet + dry WAV)
+    // Save retained case artifacts (cue packet + dry WAV when finite and non-empty)
+    if case.case_id.is_empty()
+        || case.case_id == "."
+        || case.case_id == ".."
+        || case.case_id.contains('/')
+        || case.case_id.contains('\\')
+        || case.case_id.contains('\0')
+        || !matches!(
+            Path::new(&case.case_id)
+                .components()
+                .collect::<Vec<_>>()
+                .as_slice(),
+            [std::path::Component::Normal(_)]
+        )
+    {
+        return Err(format!(
+            "Unsafe case_id '{}' rejected (must be a single normal filename component)",
+            case.case_id
+        )
+        .into());
+    }
     let case_dir = out_dir.join(&case.case_id);
     std::fs::create_dir_all(&case_dir)?;
     std::fs::write(case_dir.join("cues.json"), &render.cues_json)?;
@@ -565,7 +585,17 @@ pub fn evaluate_case(
     if dry_wav_path.exists() {
         let _ = std::fs::remove_file(&dry_wav_path);
     }
-    qa::write_float_wav_unscaled(rate, &render.dry_a, &dry_wav_path)?;
+    if crate::valid_rate(rate)
+        && !render.dry_a.is_empty()
+        && render.dry_a.iter().all(|s| s.is_finite())
+    {
+        qa::write_float_wav_unscaled(rate, &render.dry_a, &dry_wav_path)?;
+    } else if tech_failures.is_empty() {
+        tech_failures.push(
+            "Dry candidate audio skipped WAV serialization due to empty buffer, invalid rate, or non-finite samples"
+                .to_string(),
+        );
+    }
     let dry_sha = sha256_f32_slice(&render.dry_a);
 
     // Musical scoring (independent measurement on rendered `dry_a` audio)
@@ -1190,7 +1220,7 @@ pub fn run_identical_scorer_baseline_attribution_with_backend(
         "purpose": "Separate routing diagnostic: compares prototype guitar-routing vs capability-aware routing through the CURRENT renderer. Not a historical binary audio reproduction; see evaluate_verified_historical_artifact_dirs for independently compiled historical revisions.",
         "real_recording_cases": rows,
     });
-    if let Some(parent) = out_json_path.parent() {
+    if let Some(parent) = out_json_path.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent)?;
     }
     let mut text = serde_json::to_string_pretty(&doc)?;
@@ -1254,6 +1284,22 @@ pub fn evaluate_verified_historical_artifact_dirs(
         let rate = ref_spec.sample_rate;
         let source_cap = super::capability::source_analysis_capability(source_entry);
 
+        if case.case_id.is_empty()
+            || case.case_id == "."
+            || case.case_id == ".."
+            || case.case_id.contains('/')
+            || case.case_id.contains('\\')
+            || case.case_id.contains('\0')
+            || !matches!(
+                Path::new(&case.case_id)
+                    .components()
+                    .collect::<Vec<_>>()
+                    .as_slice(),
+                [std::path::Component::Normal(_)]
+            )
+        {
+            return Err(format!("Unsafe historical case_id '{}' rejected", case.case_id).into());
+        }
         let mut rev_entries = serde_json::Map::new();
         for (label, cases_root) in labeled_dirs {
             let case_dir = cases_root.join(&case.case_id);
@@ -1324,7 +1370,7 @@ pub fn evaluate_verified_historical_artifact_dirs(
         "purpose": "Priority 2 & Priority 3 verified historical baseline attribution: evaluates independently compiled or retained historical dry_candidate.wav artifacts across revisions under identical independent scorers (v1.0.0, v1.1.0, v2.0.0, v2.1.0) without routing historical cues through the current renderer.",
         "real_recording_cases": rows,
     });
-    if let Some(parent) = out_json_path.parent() {
+    if let Some(parent) = out_json_path.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent)?;
     }
     let mut text = serde_json::to_string_pretty(&doc)?;
@@ -1410,9 +1456,14 @@ pub fn package_qualification_evidence_with_backend_and_placement(
             let mut ref_files = Vec::new();
             collect_files_recursive_sorted(&refs_src, &mut ref_files)?;
             for rf in ref_files {
-                if let Some(fname) = rf.file_name() {
-                    std::fs::copy(&rf, refs_dst.join(fname))?;
+                let rel = rf
+                    .strip_prefix(&refs_src)
+                    .map_err(|_| "Reference annotation path fell outside references directory")?;
+                let dst = refs_dst.join(rel);
+                if let Some(parent) = dst.parent().filter(|p| !p.as_os_str().is_empty()) {
+                    std::fs::create_dir_all(parent)?;
                 }
+                std::fs::copy(&rf, dst)?;
             }
         }
     }

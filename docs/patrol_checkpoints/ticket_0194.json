@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "9650fbdaf1bf9bbe",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "241935c4a0dfa7423e9c03142c4c8394d281c6ab2acfaa2cc013d1ac84d1be7d",
+      "block_index": 6,
+      "verified_anchors": [
+        "select_analysis_window_stays_finite_on_zero_rate_and_non_finite_hints",
+        "erb_edges_inharmonicity_and_eof_odd_rms_window_stay_safe",
+        "bad_ts_order",
+        "bad_source_free"
+      ],
+      "audit_note": "Audited negative-case bundle validation tests, non-finite analysis window hints, zero-band ERB edge guards, and odd EOF RMS window safety cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/migration.rs",
+      "file_sha256": "448d4e573a9555a366c0b425ad0d012be295ab54521879b0687a72593b5dcc3e",
+      "block_index": 0,
+      "verified_anchors": [
+        "audit",
+        "read_checked_regular_file",
+        "source_inventory",
+        "non_rust"
+      ],
+      "audit_note": "Audited symlink-safe recursive traversal, retired script plus deletion receipt SHA-256 verification, Rust-only active source check, and manifest hashing cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "ae548d9b4a07eb36a32f8c87b14daf936d6235b53054a03f56867bd40976864d",
+      "block_index": 0,
+      "verified_anchors": [
+        "PluginSlotConfig",
+        "PostDryPipelineConfig",
+        "write_wav_f32_atomic_with_hash",
+        "write_wav_i24_tpdf_atomic_with_hash"
+      ],
+      "audit_note": "Audited Stages 3 to 5 configuration validation, subnormal flushing helpers, finite sample checks, and crash-safe atomic float32 plus i24 TPDF WAV writers cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "ae548d9b4a07eb36a32f8c87b14daf936d6235b53054a03f56867bd40976864d",
+      "block_index": 1,
+      "verified_anchors": [
+        "run_post_dry_pipeline_with_options",
+        "run_post_dry_pipeline_stereo",
+        "apply_biquad_shelf",
+        "capture_tail_complete"
+      ],
+      "audit_note": "Audited mono and stereo post-dry pipeline orchestration, ITD non-doubling guard, constant-power multi-mic panning, BS.1770 loudness metering, and subnormal flushing.",
+      "findings": []
+    }
+  ]
+}

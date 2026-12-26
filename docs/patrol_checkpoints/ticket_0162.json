@@ -1,0 +1,56 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "919a4bce29109506",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "file_sha256": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d",
+      "block_index": 0,
+      "verified_anchors": [
+        "EvolveDisposition",
+        "evaluate_dsp_challenger_cascade",
+        "verify_mutant_is_killed",
+        "challenger_block_rotor_chebyshev_harmonic_sum"
+      ],
+      "audit_note": "Audited four-stage challenger cascade, odd-symmetry trap, subnormal tail check, Chebyshev bank, and block-anchored rotor in lines 1..400; verified finite clamping and zero non-test unwrap calls.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "file_sha256": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d",
+      "block_index": 1,
+      "verified_anchors": [
+        "reference_modulo_vec_householder_fdn8",
+        "challenger_arena_span_householder_fdn8",
+        "reference_dense_gaussian_shared_bridge_tpt_body8"
+      ],
+      "audit_note": "Audited damped inharmonic phasor loop, arena-span Householder FDN8, and dense Gaussian shared-bridge TPT body solver in lines 401..800; verified SPD diagonal bounds and span-wrap indices.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "file_sha256": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d",
+      "block_index": 2,
+      "verified_anchors": [
+        "challenger_sherman_morrison_preinverted_tpt_body8",
+        "reference_per_sample_trig_chebyshev_fm_vibrato_bank",
+        "challenger_chirp_rotor_chebyshev_fm_vibrato_bank"
+      ],
+      "audit_note": "Audited Law-27 Sherman-Morrison pre-inverted TPT body8 and 16-sample re-anchored chirp-rotor FM vibrato kernels in lines 801..1200; confirmed positive denominators and denormal flushes.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "file_sha256": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d",
+      "block_index": 3,
+      "verified_anchors": [
+        "verify_parseval_sample_rate_invariance",
+        "cascade_verifies_chebyshev_equivalence_across_all_four_distributions",
+        "cascade_evaluates_arena_span_householder_fdn_at_1e12_and_20_reps",
+        "cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps"
+      ],
+      "audit_note": "Audited Parseval sample-rate invariance verifier and unit tests for Chebyshev, damped phasor, Householder FDN, and Sherman-Morrison challengers in lines 1201..1600; verified anti-ghosting assertions.",
+      "findings": []
+    }
+  ]
+}

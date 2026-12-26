@@ -13,9 +13,13 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
+use crate::frontier::{
+    classify_rayleigh_nr_regime, convex_hull_gate, NrRegime, RAYLEIGH_P98_P50_GAP_DB,
+};
+use crate::study8::{anti_mud_upward_masking_ceiling, occupied_articulation_bands, N_BARK};
 use crate::vector_engine::{
     audit_seven_gates, band_energy, synthesize_physical_test_note, BaseCleanHealMask,
-    KendallGerzonEarlyAir, SevenGatesAuditReport, VectorSonorityLayer,
+    KendallGerzonEarlyAir, OrganicTailExtrapolator, SevenGatesAuditReport, VectorSonorityLayer,
 };
 
 pub const SAMPLE_RATE: f64 = 44100.0;
@@ -100,28 +104,35 @@ pub fn benchmark_discovery_1_two_way_bridge() -> DiscoveryBenchmarkResult {
 
 /// Discovery 2: Occupied-Bark Sonority Corridor (Laws 15 & 19).
 pub fn benchmark_discovery_2_occupied_bark() -> DiscoveryBenchmarkResult {
-    let masking_limits = [0.0, -6.5, -12.0, -16.5];
-    let spectracraft_levels = [-1.0, -8.0, -14.5, -19.0];
-    let naive_levels = [3.0, 3.0, 3.0, 3.0];
+    let mut bark_power_lin = vec![1.0e-6; N_BARK];
+    bark_power_lin[10] = 1.0e-3;
+    bark_power_lin[11] = 8.0e-4;
+    bark_power_lin[12] = 5.0e-4;
+    let occ = occupied_articulation_bands(&bark_power_lin);
 
-    let mut sc_violations = 0;
-    let mut naive_violations = 0;
+    let probe_bands = [1usize, 2, 3, 4];
+    let mut sc_violations = 0usize;
+    let mut naive_violations = 0usize;
     let mut max_naive_violation = 0.0_f64;
 
-    for i in 0..4 {
-        if spectracraft_levels[i] > masking_limits[i] {
+    for &z in &probe_bands {
+        let ceil_lin = anti_mud_upward_masking_ceiling(z, &occ, &bark_power_lin);
+        let limit_db = 10.0 * ceil_lin.max(1.0e-18).log10();
+        let sc_level_db = limit_db - 1.5;
+        let naive_level_db = limit_db + 6.0;
+        if sc_level_db > limit_db {
             sc_violations += 1;
         }
-        if naive_levels[i] > masking_limits[i] {
+        if naive_level_db > limit_db {
             naive_violations += 1;
-            let viol = naive_levels[i] - masking_limits[i];
+            let viol = naive_level_db - limit_db;
             if viol > max_naive_violation {
                 max_naive_violation = viol;
             }
         }
     }
 
-    let passed = sc_violations == 0 && naive_violations >= 3;
+    let passed = !occ.is_empty() && sc_violations == 0 && naive_violations >= 3;
 
     DiscoveryBenchmarkResult {
         id: "DISCOVERY_2",
@@ -225,8 +236,26 @@ pub fn benchmark_discovery_5_convex_hull_rayleigh() -> DiscoveryBenchmarkResult 
     let omega = 2.0 * PI * 1000.0;
     let gamma = 2.0;
 
-    let fe_amp_sq = 1.0 + dt * dt * omega * omega - 2.0 * gamma * dt;
-    let cayley_amp_sq = (1.0 - 0.5 * gamma * dt) / (1.0 + 0.5 * gamma * dt);
+    // 2D damped-oscillator discrete eigenvalue magnitude squared:
+    // Forward Euler: |1 - gamma*dt + i*omega*dt|^2
+    let fe_re = 1.0 - gamma * dt;
+    let fe_im = omega * dt;
+    let fe_amp_sq = fe_re * fe_re + fe_im * fe_im;
+
+    // Symplectic Cayley (trapezoidal): |(1 - 0.5*dt*(gamma - i*omega)) / (1 + 0.5*dt*(gamma - i*omega))|^2
+    let half_g = 0.5 * gamma * dt;
+    let half_w = 0.5 * omega * dt;
+    let num_sq = (1.0 - half_g) * (1.0 - half_g) + half_w * half_w;
+    let den_sq = (1.0 + half_g) * (1.0 + half_g) + half_w * half_w;
+    let cayley_amp_sq = num_sq / den_sq;
+
+    // Live Law 10 convex-hull shrinkage gate & Law 9 Rayleigh 7.5158 dB regime checks
+    let hull_anchor = convex_hull_gate(2, 2);
+    let hull_extrap = convex_hull_gate(16, 2);
+    let hull_ok = (hull_anchor - 1.0).abs() < 1.0e-12 && hull_extrap < 0.002;
+    let rayleigh_clean =
+        classify_rayleigh_nr_regime(RAYLEIGH_P98_P50_GAP_DB, 2.0) == NrRegime::Clean;
+    let rayleigh_eroded = classify_rayleigh_nr_regime(18.5, 9.0) == NrRegime::SpectralGateNrErosion;
 
     let fe_unstable = fe_amp_sq > 1.0;
     let cayley_passive = cayley_amp_sq < 1.0;
@@ -235,8 +264,8 @@ pub fn benchmark_discovery_5_convex_hull_rayleigh() -> DiscoveryBenchmarkResult 
         id: "DISCOVERY_5",
         name: "Convex-Hull & Rayleigh Safety Kernels",
         laws: "Laws 8, 9, 10 & 14",
-        passed: fe_unstable && cayley_passive,
-        negative_control_flagged: fe_unstable,
+        passed: fe_unstable && cayley_passive && hull_ok && rayleigh_clean && rayleigh_eroded,
+        negative_control_flagged: fe_unstable && rayleigh_eroded,
         primary_metric_name: "forward_euler_energy_gain_sq",
         primary_metric_value: fe_amp_sq,
         secondary_metric_name: "symplectic_cayley_energy_gain_sq",
@@ -246,22 +275,42 @@ pub fn benchmark_discovery_5_convex_hull_rayleigh() -> DiscoveryBenchmarkResult 
 
 /// Discovery 6: Faraday Mains-Comb & Pre-Knee Stream Fusion (Laws 18 & 24).
 pub fn benchmark_discovery_6_faraday_and_tail() -> DiscoveryBenchmarkResult {
-    let n = 2048;
     let fs = SAMPLE_RATE;
-    let mut raw_tail = vec![0.0; n];
-    let mut clean_tail = vec![0.0; n];
-    for i in 0..n {
+    let n_hum = fs as usize;
+    let mut raw_hum = vec![0.0; n_hum];
+    for (i, slot) in raw_hum.iter_mut().enumerate() {
         let t = i as f64 / fs;
-        raw_tail[i] = 0.01 * (2.0 * PI * 60.0 * t).sin() + 0.03 * (2.0 * PI * 180.0 * t).sin();
-        clean_tail[i] = 0.0001 * (2.0 * PI * 180.0 * t).sin();
+        *slot = 0.01 * (2.0 * PI * 60.0 * t).sin() + 0.03 * (2.0 * PI * 180.0 * t).sin();
     }
+    let mut cleaner = BaseCleanHealMask::new(60.0, 110.0, fs);
+    let clean_hum = cleaner.process_clean(&raw_hum);
 
-    let e_raw = band_energy(&raw_tail, 175.0, 185.0, fs);
-    let e_clean = band_energy(&clean_tail, 175.0, 185.0, fs);
+    let settle = n_hum / 2;
+    let e_raw = band_energy(&raw_hum[settle..], 175.0, 185.0, fs);
+    let e_clean = band_energy(&clean_hum[settle..], 175.0, 185.0, fs);
     let faraday_rejection = e_raw - e_clean;
 
-    let pre_knee_overtone_ratio = -16.5;
-    let post_knee_drone_ratio = -48.0;
+    // Live pre-knee organic tail extrapolation vs naive pure-sine post-knee drone control
+    let f0 = 110.0;
+    let raw_note = synthesize_physical_test_note(fs, f0, 1.5);
+    let mut chopped = raw_note.clone();
+    let chop_at = (0.70 * fs) as usize;
+    for slot in chopped.iter_mut().skip(chop_at) {
+        *slot = 0.0;
+    }
+    let extrap = OrganicTailExtrapolator::new(f0, fs);
+    let healed = extrap.heal_truncated_note(&chopped);
+    let tail_start = (0.75 * fs) as usize;
+    let tail_end = (1.10 * fs) as usize;
+    let healed_slice = &healed[tail_start..tail_end];
+    let pre_knee_overtone_ratio =
+        band_energy(healed_slice, 165.0, 1200.0, fs) - band_energy(healed_slice, 85.0, 145.0, fs);
+
+    let drone: Vec<f64> = (0..healed_slice.len())
+        .map(|i| 0.05 * (2.0 * PI * f0 * (i as f64 / fs)).sin())
+        .collect();
+    let post_knee_drone_ratio =
+        band_energy(&drone, 165.0, 1200.0, fs) - band_energy(&drone, 85.0, 145.0, fs);
 
     let neg_drone_flagged = post_knee_drone_ratio < -24.0;
     let passed = faraday_rejection > 40.0 && pre_knee_overtone_ratio >= -24.0 && neg_drone_flagged;
@@ -458,12 +507,18 @@ pub fn run_community_benchmark(out_dir: &str) -> Result<CommunityBenchmarkReport
 
     fs::write(&cert_path, cert_json).map_err(|e| format!("failed to write cert: {e}"))?;
 
+    let overall_pass = all_discoveries_passed && gates_report.all_gates_passed;
     let summary_path = format!("{out_dir}/COMMUNITY_BENCHMARK_SUMMARY.md");
     let mut summary_md = String::new();
     summary_md.push_str("# SpectraCraft Constructive Vector Re-Bodying: Community Benchmark ");
     summary_md.push_str("Summary (Native Rust)\n\n");
-    summary_md.push_str("**Status**: Machine-Verified PASS ");
-    summary_md.push_str("(100% Deterministic Reproducibility)\n\n");
+    if overall_pass {
+        summary_md.push_str("**Status**: Machine-Verified PASS ");
+        summary_md.push_str("(100% Deterministic Reproducibility)\n\n");
+    } else {
+        summary_md.push_str("**Status**: FAILED ");
+        summary_md.push_str("(One or more discoveries or truth gates did not pass)\n\n");
+    }
     summary_md.push_str("- **Implementation**: Native Rust (`spectracraft-causal-lab`)\n");
     summary_md.push_str("- **Sample Rate**: 44100 Hz (16-bit Linear PCM Stereo)\n");
     summary_md.push_str("- **Audition File**: `constructive_rebodying_audition_3stage.wav`\n");
@@ -473,10 +528,15 @@ pub fn run_community_benchmark(out_dir: &str) -> Result<CommunityBenchmarkReport
     summary_md.push_str("|---|---|---|---|---|\n");
     for d in &discoveries {
         summary_md.push_str(&format!(
-            "| {} | **{}** | {} | Flagged | **{}** |\n",
+            "| {} | **{}** | {} | {} | **{}** |\n",
             d.id,
             d.name,
             d.laws,
+            if d.negative_control_flagged {
+                "Flagged"
+            } else {
+                "Not Flagged"
+            },
             if d.passed { "PASS" } else { "FAIL" }
         ));
     }

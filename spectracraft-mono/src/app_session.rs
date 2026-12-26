@@ -315,24 +315,30 @@ pub fn load_validated_wav_artifact_with_inspection(
                     mono.push(s.map_err(|e| format!("WAV decode error: {e}"))?);
                 }
             } else {
-                while let Some(l) = iter.next() {
+                while let Some(first) = iter.next() {
                     if mono.len() >= max_frames {
                         return Err(format!(
                             "WAV exceeds maximum duration of {MAX_IMPORT_SECONDS} seconds"
                         ));
                     }
-                    let l = l.map_err(|e| format!("WAV decode error: {e}"))?;
-                    let r = iter
-                        .next()
-                        .transpose()
-                        .map_err(|e| format!("WAV decode error: {e}"))?
-                        .unwrap_or(l);
-                    mono.push(0.5 * (l + r));
+                    let mut sum = f64::from(first.map_err(|e| format!("WAV decode error: {e}"))?);
+                    let mut count = 1_usize;
+                    for _ in 1..channels {
+                        if let Some(ch) = iter
+                            .next()
+                            .transpose()
+                            .map_err(|e| format!("WAV decode error: {e}"))?
+                        {
+                            sum += f64::from(ch);
+                            count += 1;
+                        }
+                    }
+                    mono.push((sum / (count as f64)) as f32);
                 }
             }
         }
         hound::SampleFormat::Int => {
-            let scale = 2_f32.powi(i32::from(spec.bits_per_sample) - 1);
+            let scale = 2_f64.powi(i32::from(spec.bits_per_sample) - 1);
             let mut iter = reader.samples::<i32>();
             if channels == 1 {
                 for s in iter {
@@ -342,23 +348,29 @@ pub fn load_validated_wav_artifact_with_inspection(
                         ));
                     }
                     let v = s.map_err(|e| format!("WAV decode error: {e}"))?;
-                    mono.push(v as f32 / scale);
+                    mono.push((f64::from(v) / scale) as f32);
                 }
             } else {
-                while let Some(l) = iter.next() {
+                while let Some(first) = iter.next() {
                     if mono.len() >= max_frames {
                         return Err(format!(
                             "WAV exceeds maximum duration of {MAX_IMPORT_SECONDS} seconds"
                         ));
                     }
-                    let lv = l.map_err(|e| format!("WAV decode error: {e}"))? as f32 / scale;
-                    let rv = iter
-                        .next()
-                        .transpose()
-                        .map_err(|e| format!("WAV decode error: {e}"))?
-                        .map(|v| v as f32 / scale)
-                        .unwrap_or(lv);
-                    mono.push(0.5 * (lv + rv));
+                    let mut sum =
+                        f64::from(first.map_err(|e| format!("WAV decode error: {e}"))?) / scale;
+                    let mut count = 1_usize;
+                    for _ in 1..channels {
+                        if let Some(ch) = iter
+                            .next()
+                            .transpose()
+                            .map_err(|e| format!("WAV decode error: {e}"))?
+                        {
+                            sum += f64::from(ch) / scale;
+                            count += 1;
+                        }
+                    }
+                    mono.push((sum / (count as f64)) as f32);
                 }
             }
         }
@@ -610,10 +622,17 @@ fn validate_preset_sliders_and_pins(
     if pins.len() > 256 {
         return Err("Preset vector_region_pins exceeds 256 pins".to_owned());
     }
+    let mut seen_pin_ids = std::collections::HashSet::with_capacity(pins.len());
     let mut clean_pins = Vec::with_capacity(pins.len());
     for pin in pins {
         if pin.pin_id.trim().is_empty() {
             return Err("Vector region pin must have a non-empty pin_id".to_owned());
+        }
+        if !seen_pin_ids.insert(pin.pin_id.as_str()) {
+            return Err(format!(
+                "Duplicate vector region pin_id '{}' in preset",
+                pin.pin_id
+            ));
         }
         if !pin.start_s.is_finite()
             || !pin.end_s.is_finite()
@@ -648,28 +667,38 @@ fn validate_preset_selection_and_region_draft(
     context: &str,
 ) -> Result<(), String> {
     if let Some([a, b]) = doc.selection {
-        if !a.is_finite() || !b.is_finite() {
+        if !a.is_finite() || !b.is_finite() || a < 0.0 || b < a {
             return Err(format!(
-                "Invalid selection bounds in {context}: must be finite"
+                "Invalid selection bounds in {context}: must be finite, non-negative, and ordered"
             ));
         }
     }
     if let Some([a, b]) = doc.marquee_hz {
-        if !a.is_finite() || !b.is_finite() {
+        if !a.is_finite() || !b.is_finite() || a < 0.0 || b <= a {
             return Err(format!(
-                "Invalid marquee frequency bounds in {context}: must be finite"
+                "Invalid marquee frequency bounds in {context}: must be finite, non-negative, and strictly ordered"
             ));
         }
     }
-    if !doc.region_edit_draft.start_s.is_finite()
-        || !doc.region_edit_draft.end_s.is_finite()
-        || !doc.region_edit_draft.strength.is_finite()
-        || !doc.region_edit_draft.crossfade_ms.is_finite()
-        || doc.region_edit_draft.min_hz.is_some_and(|v| !v.is_finite())
-        || doc.region_edit_draft.max_hz.is_some_and(|v| !v.is_finite())
+    let draft = &doc.region_edit_draft;
+    let hz_ok = match (draft.min_hz, draft.max_hz) {
+        (None, None) => true,
+        (Some(lo), Some(hi)) => lo.is_finite() && hi.is_finite() && lo >= 0.0 && hi > lo,
+        (Some(lo), None) => lo.is_finite() && lo >= 0.0,
+        (None, Some(hi)) => hi.is_finite() && hi > 0.0,
+    };
+    if !draft.start_s.is_finite()
+        || !draft.end_s.is_finite()
+        || draft.start_s < 0.0
+        || draft.end_s < draft.start_s
+        || !draft.strength.is_finite()
+        || draft.strength < 0.0
+        || !draft.crossfade_ms.is_finite()
+        || draft.crossfade_ms < 0.0
+        || !hz_ok
     {
         return Err(format!(
-            "Invalid region edit draft parameters in {context}: must be finite"
+            "Invalid region edit draft parameters in {context}: must be finite, non-negative, and ordered"
         ));
     }
     Ok(())
@@ -734,6 +763,34 @@ fn validate_preset_prior_and_hdr(
     Ok((prior_idx, hdr_enabled, hdr_controls))
 }
 
+const MAX_PRESET_JSON_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_CUES_JSON_BYTES: u64 = 64 * 1024 * 1024;
+
+fn read_bounded_regular_text(path: &Path, max_bytes: u64, label: &str) -> Result<String, String> {
+    use std::io::Read;
+    let meta = std::fs::metadata(path).map_err(|e| format!("{label} metadata error: {e}"))?;
+    if !meta.is_file() {
+        return Err(format!("{label} path is not a regular file"));
+    }
+    if meta.len() > max_bytes {
+        return Err(format!(
+            "{label} exceeds maximum size limit ({} > {max_bytes} bytes)",
+            meta.len()
+        ));
+    }
+    let file = std::fs::File::open(path).map_err(|e| format!("{label} read error: {e}"))?;
+    let mut buf = Vec::with_capacity((meta.len() as usize).min(1024 * 1024));
+    file.take(max_bytes.saturating_add(1))
+        .read_to_end(&mut buf)
+        .map_err(|e| format!("{label} read error: {e}"))?;
+    if (buf.len() as u64) > max_bytes {
+        return Err(format!(
+            "{label} exceeds maximum size limit ({max_bytes} bytes)"
+        ));
+    }
+    String::from_utf8(buf).map_err(|e| format!("{label} UTF-8 error: {e}"))
+}
+
 impl SessionPresetFile {
     /// Atomically serialize and write a settings preset JSON file via `craft-atomic`.
     pub fn write_atomic(&self, out_path: &Path) -> Result<(), String> {
@@ -745,7 +802,7 @@ impl SessionPresetFile {
 
     /// Read and parse a settings preset JSON file from disk.
     pub fn read_from_path(path: &Path) -> Result<Self, String> {
-        let raw = std::fs::read_to_string(path).map_err(|e| format!("Preset read error: {e}"))?;
+        let raw = read_bounded_regular_text(path, MAX_PRESET_JSON_BYTES, "Preset")?;
         serde_json::from_str(&raw).map_err(|e| format!("Preset parse error: {e}"))
     }
 }
@@ -806,27 +863,41 @@ const PROJECT_BUNDLE_FILENAMES: [&str; 8] = [
 static PROJECT_SAVE_NONCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
 fn create_private_work_subdir(parent: &Path, prefix: &str) -> Result<PathBuf, String> {
-    let seq = PROJECT_SAVE_NONCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    std::fs::create_dir_all(parent)
+        .map_err(|e| format!("Failed to prepare parent bundle directory: {e}"))?;
     let pid = std::process::id();
-    let candidate = parent.join(format!(".{prefix}-{pid}-{seq}"));
-    if candidate.exists() {
-        let _ = std::fs::remove_dir_all(&candidate);
+    for _ in 0..16 {
+        let seq = PROJECT_SAVE_NONCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let candidate = parent.join(format!(".{prefix}-{pid}-{seq}"));
+        if let Ok(meta) = std::fs::symlink_metadata(&candidate) {
+            if meta.file_type().is_symlink() || !meta.is_dir() {
+                let _ = std::fs::remove_file(&candidate);
+            } else {
+                let _ = std::fs::remove_dir_all(&candidate);
+            }
+        }
+        #[cfg(unix)]
+        let create_res = {
+            use std::os::unix::fs::DirBuilderExt;
+            std::fs::DirBuilder::new()
+                .recursive(false)
+                .mode(0o700)
+                .create(&candidate)
+        };
+        #[cfg(not(unix))]
+        let create_res = std::fs::DirBuilder::new()
+            .recursive(false)
+            .create(&candidate);
+
+        match create_res {
+            Ok(()) => return Ok(candidate),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => {
+                return Err(format!("Failed to create temporary bundle workspace: {e}"));
+            }
+        }
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        std::fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(&candidate)
-            .map_err(|e| format!("Failed to create temporary bundle workspace: {e}"))?;
-    }
-    #[cfg(not(unix))]
-    {
-        std::fs::create_dir_all(&candidate)
-            .map_err(|e| format!("Failed to create temporary bundle workspace: {e}"))?;
-    }
-    Ok(candidate)
+    Err("Failed to allocate unique temporary bundle workspace after retries".to_owned())
 }
 
 /// Immutable off-thread payload for writing a full native project bundle transactionally (`A01`).
@@ -1082,8 +1153,7 @@ impl LoadedNativeProject {
             .ok_or_else(|| "Invalid project path".to_owned())?
             .to_path_buf();
 
-        let raw = std::fs::read_to_string(&manifest_path)
-            .map_err(|e| format!("Failed to read {}: {e}", manifest_path.display()))?;
+        let raw = read_bounded_regular_text(&manifest_path, MAX_PRESET_JSON_BYTES, "project.json")?;
         let manifest: NativeProjectManifest = serde_json::from_str(&raw)
             .map_err(|e| format!("Invalid project.json manifest: {e}"))?;
         if manifest.version != 1 && manifest.version != 2 {
@@ -1110,13 +1180,29 @@ impl LoadedNativeProject {
         let (dry_artifact, performance, render_instructions, evidence_sha256, note_summaries) =
             if let Some(expected_dry_sha) = &manifest.dry_pcm_sha256 {
                 let (dry_art, _) = load_validated_wav_artifact(&bundle_dir.join("dry.wav"), 2)?;
+                if dry_art.sample_rate != src_art.sample_rate {
+                    return Err(format!(
+                        "Project dry.wav sample rate mismatch (got {}, expected {})",
+                        dry_art.sample_rate, src_art.sample_rate
+                    ));
+                }
                 if &dry_art.sha256 != expected_dry_sha {
                     return Err("Project dry.wav PCM SHA-256 mismatch".to_owned());
                 }
-                let cues_raw = std::fs::read_to_string(bundle_dir.join("cues.json"))
-                    .map_err(|e| format!("Missing or unreadable project cues.json: {e}"))?;
+                let cues_raw = read_bounded_regular_text(
+                    &bundle_dir.join("cues.json"),
+                    MAX_CUES_JSON_BYTES,
+                    "Project cues.json",
+                )?;
                 let perf: Performance = serde_json::from_str(&cues_raw)
                     .map_err(|e| format!("Invalid project cues.json: {e}"))?;
+                if perf.rate() != src_art.sample_rate {
+                    return Err(format!(
+                        "Project cues.json sample rate mismatch (got {}, expected {})",
+                        perf.rate(),
+                        src_art.sample_rate
+                    ));
+                }
                 perf.validate_source_free_packet()
                     .map_err(|e| format!("Project cues failed source-free validation: {e}"))?;
                 let ev_sha = perf
@@ -1130,9 +1216,11 @@ impl LoadedNativeProject {
 
                 let instr_path = bundle_dir.join("instructions.json");
                 let instr = if let Some(expected_instr_sha) = &manifest.render_instructions_sha256 {
-                    let instr_raw = std::fs::read_to_string(&instr_path).map_err(|e| {
-                        format!("Missing or unreadable project instructions.json: {e}")
-                    })?;
+                    let instr_raw = read_bounded_regular_text(
+                        &instr_path,
+                        MAX_PRESET_JSON_BYTES,
+                        "Project instructions.json",
+                    )?;
                     let parsed: reperform::DryRenderInstructions = serde_json::from_str(&instr_raw)
                         .map_err(|e| format!("Invalid project instructions.json: {e}"))?;
                     parsed
@@ -1357,27 +1445,29 @@ fn build_quick_visual_pyramid(
         return VisualBloomEnvelopePyramid::default();
     }
     let mut columns = vec![VisualBloomColumn::default(); VISUAL_BLOOM_COLUMNS];
+    let n_u128 = n_len as u128;
+    let cols_u128 = VISUAL_BLOOM_COLUMNS as u128;
     for (col_idx, slot) in columns.iter_mut().enumerate() {
-        let i0 = (col_idx * n_len) / VISUAL_BLOOM_COLUMNS;
-        let i1 = (((col_idx + 1) * n_len) / VISUAL_BLOOM_COLUMNS)
-            .max(i0 + 1)
+        let i0 = ((col_idx as u128 * n_u128) / cols_u128) as usize;
+        let i1 = ((((col_idx + 1) as u128 * n_u128) / cols_u128) as usize)
+            .max(i0.saturating_add(1))
             .min(n_len);
         let mut pk = 0.0_f32;
         let mut diff_pk = 0.0_f32;
         for idx in i0..i1 {
-            let s = if samples[idx].is_finite() {
-                samples[idx].abs()
+            let cur = if samples[idx].is_finite() {
+                samples[idx]
             } else {
                 0.0
             };
-            pk = pk.max(s);
+            pk = pk.max(cur.abs());
             if idx > 0 {
                 let prev = if samples[idx - 1].is_finite() {
                     samples[idx - 1]
                 } else {
                     0.0
                 };
-                diff_pk = diff_pk.max((samples[idx] - prev).abs());
+                diff_pk = diff_pk.max((cur - prev).abs());
             }
         }
         *slot = VisualBloomColumn {
@@ -1764,6 +1854,22 @@ impl SessionHistory {
                 let len = basis.samples.len();
                 if !seen_all.iter().any(|&(p, l)| p == ptr && l == len) {
                     seen_all.push((ptr, len));
+                }
+            }
+            if let Some(stems) = &snap.cached_hdr_stems {
+                for buf in [
+                    &stems.dry_core_strings_mono,
+                    &stems.soft_persistence_halo_mono,
+                    &stems.pluck_transient_detail_mono,
+                    &stems.fullness_wood_bloom_mono,
+                    &stems.wooden_stage_depth_mono,
+                    &stems.discarded_trash_bin_mono,
+                ] {
+                    let ptr = buf.as_ptr() as usize;
+                    let len = buf.len();
+                    if !seen_all.iter().any(|&(p, l)| p == ptr && l == len) {
+                        seen_all.push((ptr, len));
+                    }
                 }
             }
         }
@@ -2211,12 +2317,20 @@ impl AppSession {
         self.book_prior_override_idx.is_none()
     }
 
+    fn invalidate_cached_hdr_stems(&mut self) {
+        self.cached_hdr_stems = None;
+        self.cached_hdr_stems_basis_id = None;
+        self.cached_hdr_stems_basis_sha256 = None;
+        self.last_hdr_solid_telemetry = None;
+    }
+
     pub fn reset_book_prior_to_auto_bridge(&mut self) {
         if self.book_prior_override_idx.is_none() {
             return;
         }
         self.history.push(self.snapshot());
         self.book_prior_override_idx = None;
+        self.invalidate_cached_hdr_stems();
         self.recompute_capture_staleness();
     }
 
@@ -2232,6 +2346,7 @@ impl AppSession {
         }
         self.history.push(self.snapshot());
         self.book_prior_override_idx = Some(next);
+        self.invalidate_cached_hdr_stems();
         self.recompute_capture_staleness();
     }
 
@@ -2255,6 +2370,7 @@ impl AppSession {
             if self.book_prior_override_idx != Some(idx) {
                 self.history.push(self.snapshot());
                 self.book_prior_override_idx = Some(idx);
+                self.invalidate_cached_hdr_stems();
                 self.recompute_capture_staleness();
             }
         }
@@ -2269,6 +2385,7 @@ impl AppSession {
         if !enabled {
             self.hdr_solid_controls.solo_discarded_trash_bin = false;
         }
+        self.invalidate_cached_hdr_stems();
         self.recompute_capture_staleness();
     }
 
@@ -2279,6 +2396,7 @@ impl AppSession {
         if next_solo && !self.hdr_solid_enabled {
             self.hdr_solid_enabled = true;
         }
+        self.invalidate_cached_hdr_stems();
         self.recompute_capture_staleness();
     }
 
@@ -2292,6 +2410,7 @@ impl AppSession {
         }
         self.history.push(self.snapshot());
         self.hdr_solid_controls.pluck_snap = next;
+        self.invalidate_cached_hdr_stems();
         self.recompute_capture_staleness();
     }
 
@@ -2305,6 +2424,7 @@ impl AppSession {
         }
         self.history.push(self.snapshot());
         self.hdr_solid_controls.overtone_shimmer = next;
+        self.invalidate_cached_hdr_stems();
         self.recompute_capture_staleness();
     }
 
@@ -2318,6 +2438,7 @@ impl AppSession {
         }
         self.history.push(self.snapshot());
         self.hdr_solid_controls.wooden_body_depth = next;
+        self.invalidate_cached_hdr_stems();
         self.recompute_capture_staleness();
     }
 
@@ -2331,6 +2452,7 @@ impl AppSession {
         }
         self.history.push(self.snapshot());
         self.hdr_solid_controls.floor_depth = next;
+        self.invalidate_cached_hdr_stems();
         self.recompute_capture_staleness();
     }
 
@@ -2697,15 +2819,15 @@ impl AppSession {
             .as_deref()
             .cloned()
             .unwrap_or_else(|| reperform::DryRenderInstructions::new(ev_sha));
-        let mut vc = existing_patch
-            .and_then(|p| p.vector_curves)
-            .unwrap_or_default();
+        let mut patch =
+            existing_patch.unwrap_or_else(|| sc_reperform::reperform::cues::NoteEditPatch {
+                index: note_idx,
+                ..Default::default()
+            });
+        patch.index = note_idx;
+        let mut vc = patch.vector_curves.take().unwrap_or_default();
         vc.pitch_spine_hz = Some(new_curve);
-        let patch = sc_reperform::reperform::cues::NoteEditPatch {
-            index: note_idx,
-            vector_curves: Some(vc),
-            ..Default::default()
-        };
+        patch.vector_curves = Some(vc);
         instr
             .upsert_patch(&perf, patch)
             .map_err(|e| format!("Bezier pitch patch validation failed: {e}"))?;
@@ -2849,15 +2971,15 @@ impl AppSession {
             .as_deref()
             .cloned()
             .unwrap_or_else(|| reperform::DryRenderInstructions::new(ev_sha));
-        let mut vc = existing_patch
-            .and_then(|p| p.vector_curves)
-            .unwrap_or_default();
+        let mut patch =
+            existing_patch.unwrap_or_else(|| sc_reperform::reperform::cues::NoteEditPatch {
+                index: note_idx,
+                ..Default::default()
+            });
+        patch.index = note_idx;
+        let mut vc = patch.vector_curves.take().unwrap_or_default();
         vc.pitch_spine_hz = Some(new_curve);
-        let patch = sc_reperform::reperform::cues::NoteEditPatch {
-            index: note_idx,
-            vector_curves: Some(vc),
-            ..Default::default()
-        };
+        patch.vector_curves = Some(vc);
         instr
             .upsert_patch(&perf, patch)
             .map_err(|e| format!("Bezier pitch handle patch validation failed: {e}"))?;
@@ -2964,7 +3086,19 @@ impl AppSession {
                 return (edit, Some(idx));
             }
             edit.pass_step = 1;
-            edit.id = format!("pin-{}", self.vector_region_pins.len() + 1);
+            let mut next_num = self
+                .vector_region_pins
+                .iter()
+                .filter_map(|p| p.pin_id.strip_prefix("pin-")?.parse::<u64>().ok())
+                .max()
+                .unwrap_or(0)
+                .saturating_add(1);
+            let mut next_id = format!("pin-{next_num}");
+            while self.vector_region_pins.iter().any(|p| p.pin_id == next_id) {
+                next_num = next_num.saturating_add(1);
+                next_id = format!("pin-{next_num}");
+            }
+            edit.id = next_id;
             return (edit, None);
         }
         (edit, None)
@@ -3061,6 +3195,13 @@ impl AppSession {
             return Err(StaleCompletionError::SupersededRequest {
                 latest: self.latest_load_seq,
                 got: guard.request_seq,
+            });
+        }
+        let expected_digest = digest::sha256(path.to_string_lossy().as_bytes());
+        if guard.config_digest != expected_digest {
+            return Err(StaleCompletionError::ConfigChanged {
+                expected: expected_digest,
+                got: guard.config_digest.clone(),
             });
         }
         self.load_source_artifact_with_inspection(path, name, artifact, inspection);
@@ -3255,6 +3396,7 @@ impl AppSession {
             .book_prior_override_idx
             .map(|i| i.min(crate::book_priors::CATALOG_204.len().saturating_sub(1)));
         self.voicing = snap.voicing.clone();
+        self.reconstruct_draft_seed = self.committed_seed();
         self.reconstruct_draft_voicing = snap.voicing;
         self.mic_enabled = snap.mic_enabled;
         self.preamp_drive = snap.preamp_drive;
@@ -3351,6 +3493,9 @@ impl AppSession {
         self.history.push(self.snapshot());
         self.selected_source_idx = clamped;
         self.rig.source_index = clamped;
+        if self.book_prior_override_idx.is_none() {
+            self.invalidate_cached_hdr_stems();
+        }
         self.recompute_capture_staleness();
     }
 
@@ -3570,7 +3715,11 @@ impl AppSession {
                 return;
             }
         }
-        self.marquee_hz = marquee_hz.map(|[a, b]| [a.min(b).max(0.0), a.max(b).max(1.0)]);
+        self.marquee_hz = marquee_hz.map(|[a, b]| {
+            let lo = a.min(b).max(0.0);
+            let hi = a.max(b).max(lo + 1.0);
+            [lo, hi]
+        });
         match self.marquee_hz {
             Some([lo, hi]) => {
                 self.region_edit_draft.kind = "marquee".into();
@@ -3961,9 +4110,12 @@ impl AppSession {
                 .unmixed_vector_basis_dry
                 .clone()
                 .or_else(|| self.dry.clone())
-                .or_else(|| self.locked_vector_anchor_dry.clone())
-                .or_else(|| self.source.clone());
+                .or_else(|| self.locked_vector_anchor_dry.clone());
             if let Some(basis) = basis_opt {
+                if self.realtime_sliders != clean {
+                    self.history.push(self.snapshot());
+                    self.realtime_sliders = clean;
+                }
                 if self.locked_vector_anchor_dry.is_none() {
                     self.locked_vector_anchor_dry = Some(basis.clone());
                 }
@@ -3981,11 +4133,19 @@ impl AppSession {
                         &[],
                         &base_controls,
                     );
-                self.last_hdr_solid_telemetry = Some(stems.telemetry);
+                let stems_arc = Arc::new(stems);
+                self.last_hdr_solid_telemetry = Some(stems_arc.telemetry);
                 self.cached_hdr_stems_basis_id = Some(basis.id);
                 self.cached_hdr_stems_basis_sha256 = Some(basis.sha256.clone());
-                self.cached_hdr_stems = Some(Arc::new(stems));
+                self.cached_hdr_stems = Some(stems_arc.clone());
+                self.realtime_slider_bus.store(clean);
+                let res = self.mix_dry_from_warm_stems(&stems_arc, clean);
+                self.recompute_vector_diagnostics();
+                return res;
             }
+            self.realtime_sliders = clean;
+            self.realtime_slider_bus.store(clean);
+            return None;
         }
 
         let Some(stems) = self.cached_hdr_stems.clone() else {
@@ -4078,6 +4238,19 @@ impl AppSession {
     /// `target_midi` / `target_hz` / `pitch_center_blend`) in a new `DryRenderInstructions` overlay
     /// without mutating `Performance` evidence (`A03`), and return a `DryJobSpec` that re-synthesizes
     /// Stage 1 dry audio off-thread with zero original PCM opened.
+    fn ensure_supported_single_source_profile(&self) -> Result<SourceEntry, String> {
+        let source_entry = self.current_source_entry().clone();
+        if reperform::source_analysis_capability(&source_entry)
+            == reperform::SourceAnalysisCapability::Unsupported
+        {
+            return Err(format!(
+                "Multi-source ensemble '{}' ({}) is outside SpectraCraft's single-source Stage 1 scope; select a solo source profile.",
+                source_entry.name, source_entry.id
+            ));
+        }
+        Ok(source_entry)
+    }
+
     pub fn begin_note_patch_dry_request(
         &mut self,
         patch: reperform::NoteEditPatch,
@@ -4090,6 +4263,7 @@ impl AppSession {
             .performance
             .clone()
             .ok_or_else(|| "Regenerate Stage 1 dry audio before editing note cues".to_owned())?;
+        let source_entry = self.ensure_supported_single_source_profile()?;
         if perf.notes().is_empty() {
             return Err("No discrete pitched note cues detected in active dry take".to_owned());
         }
@@ -4131,7 +4305,7 @@ impl AppSession {
             source_samples: source.samples.clone(),
             sample_rate: source.sample_rate,
             excerpt_span,
-            source_entry: self.current_source_entry().clone(),
+            source_entry,
             voicing: self.voicing.clone(),
             existing_evidence: Some(perf),
             render_instructions: instr_opt,
@@ -4152,6 +4326,7 @@ impl AppSession {
             .performance
             .clone()
             .ok_or_else(|| "Regenerate Stage 1 dry audio before editing chord cues".to_owned())?;
+        let _ = self.ensure_supported_single_source_profile()?;
         if perf.notes().is_empty() {
             return Err("No discrete pitched note cues detected in active dry take".to_owned());
         }
@@ -4260,6 +4435,7 @@ impl AppSession {
         let perf = self.performance.clone().ok_or_else(|| {
             "Regenerate Stage 1 dry audio before resetting note refinements".to_owned()
         })?;
+        let _ = self.ensure_supported_single_source_profile()?;
         if note_index >= perf.notes().len() {
             return Err(format!(
                 "Note index {note_index} out of bounds for {} detected notes",
@@ -4313,6 +4489,7 @@ impl AppSession {
         let perf = self.performance.clone().ok_or_else(|| {
             "Regenerate Stage 1 dry audio before resetting refinements".to_owned()
         })?;
+        let _ = self.ensure_supported_single_source_profile()?;
         if self
             .render_instructions
             .as_ref()
@@ -4485,6 +4662,7 @@ impl AppSession {
             voicing: self.voicing.clone(),
             config_digest: guard.config_digest.clone(),
         });
+        self.reconstruct_draft_seed = self.committed_seed();
         self.reconstruct_draft_voicing = self.voicing.clone();
         self.candidate_preview = None;
         self.dry = Some(arc.clone());
@@ -4654,6 +4832,55 @@ impl AppSession {
         });
         self.display.take = DisplayTake::CandidatePreview;
         Ok(arc)
+    }
+
+    /// Stage an Equal-Depth 24-bit studio re-record preview (`Law 49`) onto `self.candidate_preview`
+    /// so `DisplayTake::CandidatePreview` auditions Take 2 sample-accurately without mutating `self.dry`.
+    pub fn stage_equal_depth_candidate_preview(
+        &mut self,
+        artifact: AudioArtifact,
+    ) -> Arc<AudioArtifact> {
+        let frames = artifact.frames;
+        let sample_rate = artifact.sample_rate;
+        let config_digest = artifact.config_digest.clone();
+        let arc = Arc::new(artifact);
+        let perf = match &self.performance {
+            Some(existing) => existing.clone(),
+            None => Arc::new(Performance {
+                rate: sample_rate,
+                samples: frames.min((sample_rate as usize).saturating_mul(90)).max(1),
+                hop_s: 0.004,
+                notes: Vec::new(),
+                frame_evidence: Vec::new(),
+                voice_track: None,
+            }),
+        };
+        let ev_sha = self
+            .evidence_sha256
+            .clone()
+            .or_else(|| perf.evidence_sha256().ok())
+            .unwrap_or_default();
+        let clean_instr = self.render_instructions.clone().filter(|i| !i.is_empty());
+        let summaries: Arc<[reperform::NoteSummaryReport]> =
+            Arc::from(perf.summarize_notes_with_context(
+                &self.reconstruct_draft_voicing,
+                clean_instr.as_deref(),
+            ));
+        let cap = reperform::source_analysis_capability(self.current_source_entry());
+        self.candidate_preview = Some(CandidateDryPreview {
+            artifact: arc.clone(),
+            performance: perf,
+            evidence_sha256: ev_sha,
+            evidence_capability: cap,
+            excerpt_span: [0, frames],
+            source_idx: self.selected_source_idx,
+            source_id: self.current_source_entry().id.clone(),
+            voicing: self.reconstruct_draft_voicing.clone(),
+            render_instructions: clean_instr,
+            note_summaries: summaries,
+            config_digest,
+        });
+        arc
     }
 
     /// Commit `self.candidate_preview` atomically into `self.dry`, pushing `SessionHistory`
@@ -5186,8 +5413,17 @@ impl AppSession {
         self.selected_source_idx = source_idx;
         self.book_prior_override_idx = prior_idx;
         self.voicing = voicing.clone();
+        self.reconstruct_draft_seed = self.committed_seed();
         self.reconstruct_draft_voicing = voicing;
         self.candidate_preview = None;
+        if self.display.take == DisplayTake::CandidatePreview {
+            self.display.take = if self.dry.is_some() {
+                DisplayTake::Dry
+            } else {
+                DisplayTake::Original
+            };
+        }
+        self.invalidate_cached_hdr_stems();
         self.mic_enabled = doc.mic_enabled;
         self.preamp_drive = doc.preamp_drive.clamp(0.0, 1.0);
         self.room_enabled = doc.room_enabled;
@@ -5227,6 +5463,7 @@ impl AppSession {
             self.dry_review.clear();
         }
         self.recompute_capture_staleness();
+        self.recompute_vector_diagnostics();
         Ok(doc.kind)
     }
 
@@ -5328,9 +5565,10 @@ impl AppSession {
         let unmixed_basis_for_save = match (&dry_for_save, &self.unmixed_vector_basis_dry) {
             (Some(d), Some(b))
                 if b.sha256 != d.sha256
-                    && locked_anchor_for_save
-                        .as_ref()
-                        .is_none_or(|a| a.sha256 != b.sha256)
+                    && (!self.vector_region_pins.is_empty()
+                        || locked_anchor_for_save
+                            .as_ref()
+                            .is_none_or(|a| a.sha256 != b.sha256))
                     && b.sample_rate == d.sample_rate
                     && b.frames == d.frames =>
             {
@@ -5428,6 +5666,14 @@ impl AppSession {
             .validate()
             .map_err(|e| format!("Invalid plugin slot in project bundle: {e}"))?;
         validate_preset_selection_and_region_draft(&doc, "project bundle")?;
+        if let Some([s0, s1]) = loaded.manifest.dry_excerpt_span {
+            if s0 > s1 || s1 > loaded.source_artifact.frames {
+                return Err(format!(
+                    "Invalid dry_excerpt_span [{s0}, {s1}] for {}-frame project source",
+                    loaded.source_artifact.frames
+                ));
+            }
+        }
         let mut validated_rig = doc.rig;
         validated_rig.source_index = source_idx;
         validated_rig
@@ -5542,9 +5788,7 @@ impl AppSession {
                     basis_cfg,
                 )))
             }
-            _ if validated_pins.is_empty()
-                && validated_sliders != crate::book_priors::RealtimeSliderParams::default() =>
-            {
+            _ if validated_sliders != crate::book_priors::RealtimeSliderParams::default() => {
                 anchor_art.clone().or_else(|| dry_art.clone())
             }
             _ => dry_art.clone(),
@@ -5631,6 +5875,7 @@ impl AppSession {
         self.book_prior_override_idx = prior_idx;
         self.selected_note_idx = 0;
         self.voicing = voicing.clone();
+        self.reconstruct_draft_seed = self.committed_seed();
         self.reconstruct_draft_voicing = voicing;
         self.mic_enabled = doc.mic_enabled;
         self.preamp_drive = doc.preamp_drive.clamp(0.0, 1.0);
@@ -5798,14 +6043,27 @@ impl AppSession {
         self.history.push(self.snapshot());
         self.epoch = self.epoch.wrapping_add(1).max(1);
         self.latest_load_seq = self.allocate_request_seq();
+        self.slider_gesture_origin = None;
+        self.knot_gesture_origin = None;
         self.selected_source_idx = state
             .post_dry
             .rig
             .source_index
             .min(self.sources.len().saturating_sub(1));
+        if self.book_prior_override_idx.is_none() {
+            self.invalidate_cached_hdr_stems();
+        }
         self.voicing = state.voicing.clone();
+        self.reconstruct_draft_seed = self.committed_seed();
         self.reconstruct_draft_voicing = state.voicing;
         self.candidate_preview = None;
+        if self.display.take == DisplayTake::CandidatePreview {
+            self.display.take = if self.dry.is_some() {
+                DisplayTake::Dry
+            } else {
+                DisplayTake::Original
+            };
+        }
         self.mic_enabled = state.post_dry.mic_enabled;
         self.preamp_drive = state.post_dry.preamp_drive.clamp(0.0, 1.0);
         self.room_enabled = state.post_dry.room_enabled;
@@ -5819,6 +6077,7 @@ impl AppSession {
                 ));
         }
         self.recompute_capture_staleness();
+        self.recompute_vector_diagnostics();
         Ok(())
     }
 }
@@ -6229,8 +6488,21 @@ mod project_transaction_tests {
                 (0.42 * env * ((TAU * 220.0 * t).sin() + 0.30 * (TAU * 440.0 * t).sin())) as f32
             })
             .collect();
-        let tmp_root =
-            std::env::temp_dir().join(format!("sc-live-slider-pin-proj-{}", std::process::id()));
+        struct TempDirGuard(PathBuf);
+        impl Drop for TempDirGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let tmp_guard = TempDirGuard(std::env::temp_dir().join(format!(
+            "sc-live-slider-pin-proj-{}-{nanos}",
+            std::process::id()
+        )));
+        let tmp_root = tmp_guard.0.clone();
         let _ = std::fs::remove_dir_all(&tmp_root);
         std::fs::create_dir_all(&tmp_root).unwrap();
         let ext_src_path = tmp_root.join("orig-guitar.wav");
@@ -7164,14 +7436,30 @@ mod project_transaction_tests {
 
             // On seed 1, verify atomic .scproj roundtrip preserves locked anchor & unmixed spine.
             if seed == 1 {
+                while session.dry.is_none() && session.redo() {}
                 if session.dry.is_none() {
-                    let _ = session.redo();
+                    let req = session.begin_dry_request().expect("re-begin dry request");
+                    let rebuilt = session
+                        .publish_dry_result(&req.guard, base_perf.clone(), base_dry_pcm.clone())
+                        .expect("re-publish dry regeneration");
+                    assert_eq!(rebuilt.sha256, initial_anchor_sha);
                 }
-                let tmp_proj = std::env::temp_dir().join(format!(
-                    "sc-dst-roundtrip-{}-{}.scproj",
+                struct TempDirGuard(PathBuf);
+                impl Drop for TempDirGuard {
+                    fn drop(&mut self) {
+                        let _ = std::fs::remove_dir_all(&self.0);
+                    }
+                }
+                let nanos = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_nanos())
+                    .unwrap_or(0);
+                let tmp_guard = TempDirGuard(std::env::temp_dir().join(format!(
+                    "sc-dst-roundtrip-{}-{}-{nanos}.scproj",
                     std::process::id(),
                     seed
-                ));
+                )));
+                let tmp_proj = tmp_guard.0.clone();
                 let expected_unmixed_sha = session
                     .unmixed_vector_basis_dry
                     .as_ref()

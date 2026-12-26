@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d5dcc1e22018f2c6",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "block_index": 0,
+      "verified_anchors": [
+        "pack_sub_haas_polyphonic_frame",
+        "find_bounded_sine_mainlobes"
+      ],
+      "audit_note": "Audited FourLayerTriangulationConfig, pack_sub_haas_polyphonic_frame, encode_vcs1_sub_haas_master, find_bounded_sine_mainlobes, percentile_sorted, measure_band_energy, and solve_four_layer_triangulation non-finite sanitization; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "block_index": 1,
+      "verified_anchors": [
+        "body_gain_curve",
+        "sm_hole_gain"
+      ],
+      "audit_note": "Audited soundboard body curve, upper-Bark shimmer thermometer, bounded Sine-mainlobe Ephraim-Malah filter, ripple-free 7-hop trough tracker, and onset-bounded complex phasor polish index bounds; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "block_index": 2,
+      "verified_anchors": [
+        "solve_four_layer_triangulation_auto",
+        "verify_cappe_cohen_musical_noise_and_onset"
+      ],
+      "audit_note": "Audited multi-frame phasor accumulation, working-take proximal blending, VCS1 v6 packing, pothole probe finite bounds, degrade_into_ai_split_stem_fixture, plomp_levelt_sethares_roughness, and verify_cappe_cohen_musical_noise_and_onset; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "block_index": 3,
+      "verified_anchors": [
+        "verify_laroche_dolson_and_sub_haas_pre_echo",
+        "damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets"
+      ],
+      "audit_note": "Audited verify_laroche_dolson_and_sub_haas_pre_echo, verify_schroter_multiframe_complex_vs_1tap_real, and unit tests confirming all five peer-reviewed DSP theorems and four-layer classical guitar triangulation targets; no defects found.",
+      "findings": []
+    }
+  ]
+}

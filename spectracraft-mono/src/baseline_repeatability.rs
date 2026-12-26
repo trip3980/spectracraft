@@ -101,12 +101,23 @@ mod tests {
 
     #[test]
     fn empty_corpus_dir_reports_tier2_not_run_with_exact_missing_count() {
-        let tmp =
-            std::env::temp_dir().join(format!("spectracraft-empty-corpus-{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&tmp);
-        let rep = run_repeat_baseline(&workspace_manifest_path(), "CSB-STR-01", Some(&tmp))
+        struct TempDirGuard(PathBuf);
+        impl Drop for TempDirGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let tmp_guard = TempDirGuard(std::env::temp_dir().join(format!(
+            "spectracraft-empty-corpus-{}-{nanos}",
+            std::process::id()
+        )));
+        let _ = std::fs::create_dir_all(&tmp_guard.0);
+        let rep = run_repeat_baseline(&workspace_manifest_path(), "CSB-STR-01", Some(&tmp_guard.0))
             .expect("tier1+empty tier2");
-        let _ = std::fs::remove_dir_all(&tmp);
         assert_eq!(rep.overall_status, "PASS");
         let s = &rep.slot_results[0];
         assert_eq!(s.tier2_real_corpus_status, "NOT_RUN");

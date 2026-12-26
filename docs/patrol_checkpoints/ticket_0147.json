@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "fe9390f27f4eac59",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
+      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "block_index": 2,
+      "verified_anchors": [
+        "synthesize_wave",
+        "SonicSignatureV1",
+        "extract_sonic_signature"
+      ],
+      "audit_note": "Audited VCS1 v5/v6 decoding caps and truncation guards, synthesize_wave overflow-safe overlap-add, SonicSignatureV1 68-byte wire codec, and signature extraction loop; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
+      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "block_index": 3,
+      "verified_anchors": [
+        "compare_sonic_signature",
+        "detect_octave_shift_semitones",
+        "read_any_wav_bytes"
+      ],
+      "audit_note": "Audited harmonic tilt/dispersion/attack/decay/phase-coherence calculations, compare_sonic_signature, detect_octave_shift_semitones, and read_any_wav_bytes chunk/format checks; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
+      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "block_index": 4,
+      "verified_anchors": [
+        "pack_rosetta_swatch_bank",
+        "unpack_rosetta_swatch_bank",
+        "audit_working_take_over_edit"
+      ],
+      "audit_note": "Audited swatch harvesting, RSB1 pack/unpack bounds and finite float guards, classify_against_swatch_bank, OverEditVerdict audit logic, and ExportTier enum; zero defects.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
+      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "block_index": 5,
+      "verified_anchors": [
+        "write_clean_wav_tier",
+        "synthesize_physical_swatch_specimen",
+        "harvest_directory_to_rsb1"
+      ],
+      "audit_note": "Audited write_clean_wav_tier RIFF size overflow guards, export_by_tier, synthesize_physical_swatch_specimen finite clamping, harvest_directory_to_rsb1, and RSB1 roundtrip test; clean.",
+      "findings": []
+    }
+  ]
+}

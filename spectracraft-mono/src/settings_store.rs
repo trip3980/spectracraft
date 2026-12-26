@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Thin compatibility wrapper around `craft-settings` (`storytold/craft-libs`).
 //!
 //! # Architectural Rule
@@ -25,6 +26,12 @@ use std::sync::{Mutex, OnceLock};
 fn settings_io_lock() -> &'static Mutex<()> {
     static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
     LOCK.get_or_init(|| Mutex::new(()))
+}
+
+#[cfg(test)]
+pub(crate) fn test_env_lock() -> &'static Mutex<()> {
+    static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    ENV_LOCK.get_or_init(|| Mutex::new(()))
 }
 
 /// Shared ArtCraft-scoped preferences. Kept in its own `[artcraft]` TOML table so
@@ -223,6 +230,16 @@ impl ReconstructPreset {
             self.voicing.profile_guidance_strength =
                 self.voicing.profile_guidance_strength.clamp(0.0, 1.0);
         }
+        self.voicing.noise_reduction_override = self
+            .voicing
+            .noise_reduction_override
+            .filter(|v| v.is_finite())
+            .map(|v| v.clamp(0.0, 1.0));
+        self.voicing.smooth_hf_override = self
+            .voicing
+            .smooth_hf_override
+            .filter(|v| v.is_finite())
+            .map(|v| v.clamp(0.0, 1.0));
         self.voicing.pitch_interpretation = self.voicing.pitch_interpretation.validated();
         if self.seed == 0 {
             self.seed = 1;

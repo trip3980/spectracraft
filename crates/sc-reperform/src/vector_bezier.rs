@@ -106,8 +106,12 @@ impl MonotoneBezierCurve {
         let mut delta = Vec::with_capacity(n - 1);
         for pair in pts.windows(2) {
             let dt = (pair[1].0 - pair[0].0).max(1.0e-7);
+            let d = (pair[1].1 - pair[0].1) / dt;
+            if !d.is_finite() {
+                return None;
+            }
             h.push(dt);
-            delta.push((pair[1].1 - pair[0].1) / dt);
+            delta.push(d);
         }
 
         let mut slopes = vec![0.0_f64; n];
@@ -137,9 +141,12 @@ impl MonotoneBezierCurve {
                 } else {
                     let alpha = slopes[k] / dk;
                     let beta = slopes[k + 1] / dk;
-                    let hyp_sq = alpha * alpha + beta * beta;
-                    if hyp_sq > 9.0 {
-                        let tau = 3.0 / hyp_sq.sqrt();
+                    let hyp = alpha.hypot(beta);
+                    if !hyp.is_finite() {
+                        return None;
+                    }
+                    if hyp > 3.0 {
+                        let tau = 3.0 / hyp;
                         slopes[k] = tau * alpha * dk;
                         slopes[k + 1] = tau * beta * dk;
                     }
@@ -150,6 +157,9 @@ impl MonotoneBezierCurve {
         let mut anchors = Vec::with_capacity(n);
         for (idx, &(t, y)) in pts.iter().enumerate() {
             let m = slopes[idx];
+            if !m.is_finite() {
+                return None;
+            }
             let h_in = if idx == 0 {
                 Point::new(t, y)
             } else {
@@ -162,6 +172,13 @@ impl MonotoneBezierCurve {
                 let dt_next = h[idx] / 3.0;
                 Point::new(t + dt_next, y + m * dt_next)
             };
+            if !h_in.x.is_finite()
+                || !h_in.y.is_finite()
+                || !h_out.x.is_finite()
+                || !h_out.y.is_finite()
+            {
+                return None;
+            }
             let craft_anchor = Anchor {
                 p: Point::new(t, y),
                 h_in,
@@ -506,7 +523,13 @@ impl PitchSpineDecomposition {
             return base_hz;
         }
         let v_scale = vibrato_scale.clamp(-1.0, 2.0);
-        base_hz * 2.0_f64.powf((v_scale * res_cents) / 1200.0)
+        let scaled_cents = (v_scale * res_cents).clamp(-2400.0, 2400.0);
+        let out = base_hz * 2.0_f64.powf(scaled_cents / 1200.0);
+        if out.is_finite() {
+            out
+        } else {
+            base_hz
+        }
     }
 
     /// Evaluates Law-26 scale-separated time-elastic pitch `f0(t')` under horizontal note stretch
@@ -564,7 +587,13 @@ impl PitchSpineDecomposition {
             return base_hz;
         }
         let v_scale = vibrato_scale.clamp(-1.0, 2.0);
-        base_hz * 2.0_f64.powf((v_scale * res_cents) / 1200.0)
+        let scaled_cents = (v_scale * res_cents).clamp(-2400.0, 2400.0);
+        let out = base_hz * 2.0_f64.powf(scaled_cents / 1200.0);
+        if out.is_finite() {
+            out
+        } else {
+            base_hz
+        }
     }
 
     fn estimate_vibrato_period_hops(&self, edge_trim: usize) -> f64 {
@@ -744,7 +773,9 @@ impl NoteVectorBezierPatch {
                 .is_none_or(|s| (s - 1.0).abs() < 1.0e-6)
             && self.harmonic_tilt_db_per_oct.is_none()
             && self.timbre_bloom_gain_db.is_none()
-            && self.tail_heal_extension_s.is_none_or(|e| e <= 1.0e-6)
+            && self
+                .tail_heal_extension_s
+                .is_none_or(|e| e.is_finite() && (0.0..=1.0e-6).contains(&e))
             && self.tail_heal_decay_db.is_none()
     }
 
@@ -758,9 +789,16 @@ impl NoteVectorBezierPatch {
                 return Err("Bezier pitch spine cannot be applied to unpitched transients".into());
             }
             spine.validate()?;
+            let hz_bounds = 20.0..=max_nyquist_hz.min(20_000.0);
             for a in &spine.anchors {
-                if !(20.0..=max_nyquist_hz.min(20_000.0)).contains(&a.value) {
-                    return Err("Bezier pitch spine anchor falls outside [20 Hz, Nyquist]".into());
+                if !hz_bounds.contains(&a.value)
+                    || !hz_bounds.contains(&a.handle_in[1])
+                    || !hz_bounds.contains(&a.handle_out[1])
+                {
+                    return Err(
+                        "Bezier pitch spine anchor or control handle falls outside [20 Hz, Nyquist]"
+                            .into(),
+                    );
                 }
             }
         }

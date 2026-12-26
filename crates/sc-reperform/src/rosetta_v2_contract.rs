@@ -291,14 +291,31 @@ impl<'a> RosettaPriorView<'a> {
         let cap = max_partials.clamp(1, 32);
         match self.dispersion {
             PhysicalDispersionKind::StiffStringFletcher(b_mid) => {
-                let b = b_mid.max(0.0);
+                let b = if b_mid.is_finite() {
+                    b_mid.clamp(0.0, 0.25)
+                } else {
+                    0.0
+                };
                 self.overtone_ratios
                     .iter()
                     .take(cap)
-                    .map(|&k| k * (1.0 + b * k * k).sqrt())
+                    .map(|&k| {
+                        let safe_k = if k.is_finite() && k > 0.0 { k } else { 1.0 };
+                        let ratio = safe_k * (1.0 + b * safe_k * safe_k).sqrt();
+                        if ratio.is_finite() {
+                            ratio
+                        } else {
+                            safe_k
+                        }
+                    })
                     .collect()
             }
-            _ => self.overtone_ratios.iter().take(cap).copied().collect(),
+            _ => self
+                .overtone_ratios
+                .iter()
+                .take(cap)
+                .map(|&k| if k.is_finite() && k > 0.0 { k } else { 1.0 })
+                .collect(),
         }
     }
 
@@ -308,11 +325,18 @@ impl<'a> RosettaPriorView<'a> {
     /// Boehm concert flute), upper harmonics naturally roll off below `0.1%` without triggering
     /// a false "lifeless synthetic sine" rejection.
     pub fn expected_min_upper_harmonic_ratio(&self, nominal_f0_hz: f64, sample_rate: u32) -> f64 {
+        if !nominal_f0_hz.is_finite() || nominal_f0_hz <= 0.0 {
+            return 0.0;
+        }
         let nyquist = 0.45 * f64::from(sample_rate.clamp(8_000, 384_000));
         if 2.2 * nominal_f0_hz >= nyquist {
             return 0.0;
         }
-        let cutoff = self.characteristic_cutoff_or_peak_hz.max(350.0);
+        let cutoff = if self.characteristic_cutoff_or_peak_hz.is_finite() {
+            self.characteristic_cutoff_or_peak_hz.max(350.0)
+        } else {
+            350.0
+        };
         if nominal_f0_hz >= 0.88 * cutoff {
             0.0001
         } else if nominal_f0_hz >= 0.55 * cutoff {

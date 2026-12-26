@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d12370a0712acea0",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
+      "block_index": 0,
+      "verified_anchors": [
+        "try_write_pkzip_store",
+        "read_pkzip_store",
+        "levenshtein_distance",
+        "DsEngineVocabulary"
+      ],
+      "audit_note": "Checked PKZIP STORE writer/reader overflow and CRC-32 guards, Levenshtein edit distance helper, and JSON string/array/map extractors for DsEngineVocabulary.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
+      "block_index": 1,
+      "verified_anchors": [
+        "validate_and_heal_binding",
+        "DsPreflightError",
+        "preflight_and_heal_dspreset_paths",
+        "extract_riff_wav_cue_slices"
+      ],
+      "audit_note": "Checked MIT vocabulary binding healer, .dsproduct DRM refusal preflight, 7-attribute case-mismatch path healer, XML attribute escaping, and RIFF cue slice extraction.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
+      "block_index": 2,
+      "verified_anchors": [
+        "apply_loop_crossfade",
+        "parse_note_token",
+        "parse_ds_volume_to_db",
+        "import_and_validate_dspreset"
+      ],
+      "audit_note": "Checked 16/24/32-bit PCM/Float WAV and smpl decoder, equal-power loop crossfade bounds, MIDI note/volume parsers, and .dspreset XML binding and sample validation.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
+      "block_index": 3,
+      "verified_anchors": [
+        "import_dslibrary_archive",
+        "split_sfz_opcodes",
+        "import_clean_room_sfz",
+        "import_clean_room_sf2_sfbk"
+      ],
+      "audit_note": "Checked .dslibrary archive import with DRM guard, SFZ section inheritance and finite opcode parsing, and SoundFont 2 RIFF sfbk chunk and sample header decoding.",
+      "findings": []
+    }
+  ]
+}

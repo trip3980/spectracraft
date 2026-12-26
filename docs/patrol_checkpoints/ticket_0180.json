@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "58b6615ed67ddd1b",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 7,
+      "verified_anchors": [
+        "update_note_bezier_pitch_handle",
+        "dry_config_digest",
+        "resolved_region_edit_for_request",
+        "publish_loaded_wav_with_inspection"
+      ],
+      "audit_note": "Audited app_session.rs lines 2801-3200 covering update_note_bezier_pitch_handle, dry_config_digest, resolved_region_edit_for_request, and publish_loaded_wav_with_inspection; strict monotonicity and guard checks intact.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 8,
+      "verified_anchors": [
+        "load_source_artifact_with_inspection",
+        "close_session",
+        "restore_snapshot",
+        "step_source_family_in_category"
+      ],
+      "audit_note": "Audited app_session.rs lines 3201-3600 covering load_source_artifact_with_inspection, close_session, restore_snapshot, and step_source_family_in_category; session epoch invalidation and undo restoration verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 9,
+      "verified_anchors": [
+        "has_pending_reconstruct_changes",
+        "set_rig",
+        "active_cached_hdr_stems_for_daw_export",
+        "delete_vector_region_pin"
+      ],
+      "audit_note": "Audited app_session.rs lines 3601-4000 covering has_pending_reconstruct_changes, set_rig, active_cached_hdr_stems_for_daw_export, and delete_vector_region_pin; finite bounds and safe pin restoration verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 10,
+      "verified_anchors": [
+        "commit_stage1_locked_anchor_and_stems",
+        "mix_dry_from_warm_stems",
+        "scrub_realtime_sliders_live",
+        "begin_chord_patch_dry_request"
+      ],
+      "audit_note": "Audited app_session.rs lines 4001-4400 covering commit_stage1_locked_anchor_and_stems, mix_dry_from_warm_stems, scrub_realtime_sliders_live, and begin_chord_patch_dry_request; coalesced undo and chord validation verified.",
+      "findings": []
+    }
+  ]
+}

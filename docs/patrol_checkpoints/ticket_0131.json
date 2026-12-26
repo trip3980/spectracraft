@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "34d5ec91293ee597",
+  "block_reports": [
+    {
+      "file": "crates/sc-instruments/src/reference_profiles.rs",
+      "file_sha256": "256b208c4f282ba1016078ed224287dc084c3cb958c77ad19432e531b199bf31",
+      "block_index": 0,
+      "verified_anchors": [
+        "loose_profile_library",
+        "estimate_signal_character"
+      ],
+      "audit_note": "Audited lines 1..400 covering LooseProfileLibrary definitions, loose_profile_library, and estimate_signal_character frame RMS, f64::total_cmp quantiles, finite band guards, and pitch wander heuristics; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/reference_profiles.rs",
+      "file_sha256": "256b208c4f282ba1016078ed224287dc084c3cb958c77ad19432e531b199bf31",
+      "block_index": 1,
+      "verified_anchors": [
+        "loose_library_is_editable_and_estimator_handles_clean_vs_silent_honestly",
+        "estimate_signal_character_sanitizes_non_finite_samples_and_tonal_fraction"
+      ],
+      "audit_note": "Audited lines 401..652 covering 3-band family/room/mic profile suggestions and tests loose_library_is_editable_and_estimator_handles_clean_vs_silent_honestly plus non-finite sanitization; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/shape_profile.rs",
+      "file_sha256": "0dd258cc39a1d337aace5d644c1330450e23cb81dd65cd962b1a6023de2457e4",
+      "block_index": 0,
+      "verified_anchors": [
+        "compute_spectral_envelope",
+        "extract_reference_shape"
+      ],
+      "audit_note": "Audited lines 1..400 covering ReferenceShape structs, median_f64 with f64::total_cmp, compute_spectral_envelope FFT band prominence, and extract_reference_shape pitch trajectory and dynamics; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/shape_profile.rs",
+      "file_sha256": "0dd258cc39a1d337aace5d644c1330450e23cb81dd65cd962b1a6023de2457e4",
+      "block_index": 1,
+      "verified_anchors": [
+        "HarmonicNoiseShape",
+        "reference_shape_extracts_all_descriptors_and_holds_shape_hash_fixed_across_sources"
+      ],
+      "audit_note": "Audited lines 401..800 covering HarmonicNoiseShape bleed assessment, AttackDecayShape, TransitionsShape, UncertaintySummary, and test reference_shape_extracts_all_descriptors_and_holds_shape_hash_fixed_across_sources; clean.",
+      "findings": []
+    }
+  ]
+}

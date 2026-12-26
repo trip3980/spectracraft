@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "3d8a15240537cf30",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "a20e1e0daa60768f774adee0d4952c77bd15ae7f303a1fb8d8480c3a6fd14f1a",
+      "block_index": 0,
+      "verified_anchors": [
+        "JobError",
+        "sanitize_overview_max_hz",
+        "cancelled_outcome_for_queued",
+        "JobRunner"
+      ],
+      "audit_note": "Audited JobError, overview max_hz sanitizers, JobRequest/JobOutcome enums, and JobRunner initialization in app_jobs.rs block 0: worker counts and queue caps clamp safely with zero non-test unwraps.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "a20e1e0daa60768f774adee0d4952c77bd15ae7f303a1fb8d8480c3a6fd14f1a",
+      "block_index": 1,
+      "verified_anchors": [
+        "cancel_all_pending",
+        "begin_shutdown",
+        "ActiveCancelSlotGuard",
+        "worker_loop"
+      ],
+      "audit_note": "Audited JobRunner::submit coalescing, cancel_all_pending, begin_shutdown, RAII cancellation guards, and worker_loop in app_jobs.rs block 1: lock errors, panic unwinding, and evicted preview cancellation outcomes are handled cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "a20e1e0daa60768f774adee0d4952c77bd15ae7f303a1fb8d8480c3a6fd14f1a",
+      "block_index": 2,
+      "verified_anchors": [
+        "execute_dry_job",
+        "PrewarmVectorStems",
+        "OverviewVisual",
+        "ComputeMeasurement"
+      ],
+      "audit_note": "Audited execute_job dispatch arms and execute_dry_job in app_jobs.rs block 2: every DSP stage checks cancellation tokens before and after execution and propagates Result errors without panicking.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "a20e1e0daa60768f774adee0d4952c77bd15ae7f303a1fb8d8480c3a6fd14f1a",
+      "block_index": 3,
+      "verified_anchors": [
+        "overview_visual_per_artifact_coalescing_and_terminal_cancellation_outcomes",
+        "f02_dry_regen_job_uses_source_aware_analyzer_for_low_bass",
+        "post_dry_job_preserves_dry_bypass_and_executes_hdr_solidifier_when_enabled",
+        "prewarm_vector_stems_job_produces_ready_stems_and_honors_cancellation"
+      ],
+      "audit_note": "Audited background job runner unit tests in app_jobs.rs block 3 covering cancellation outcomes, per-artifact overview coalescing, low-bass analysis, HDR solidifier telemetry, and non-finite max_hz sanitization.",
+      "findings": []
+    }
+  ]
+}

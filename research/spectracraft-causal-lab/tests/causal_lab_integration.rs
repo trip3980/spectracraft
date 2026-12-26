@@ -472,8 +472,23 @@ fn vector_engine_laws_18_to_24_integration() -> Result<(), Box<dyn std::error::E
 
 #[test]
 fn community_benchmark_runs_in_native_rust() -> Result<(), Box<dyn std::error::Error>> {
-    let test_dir = "/tmp/test-community-benchmark-rust";
-    let report = spectracraft_causal_lab::community_benchmark::run_community_benchmark(test_dir)?;
+    struct TempDirGuard(std::path::PathBuf);
+    impl Drop for TempDirGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let guard = TempDirGuard(std::env::temp_dir().join(format!(
+        "test-community-benchmark-rust-{}-{nanos}",
+        std::process::id()
+    )));
+    let test_dir = guard.0.to_string_lossy().into_owned();
+    let report = spectracraft_causal_lab::community_benchmark::run_community_benchmark(&test_dir)?;
 
     assert_eq!(report.discoveries.len(), 6);
     assert!(report.all_discoveries_passed);
@@ -495,9 +510,6 @@ fn community_benchmark_runs_in_native_rust() -> Result<(), Box<dyn std::error::E
     assert!(std::path::Path::new(&report.audition_wav_path).exists());
     assert!(std::path::Path::new(&report.certificate_json_path).exists());
     assert!(std::path::Path::new(&report.summary_md_path).exists());
-
-    // Clean up temporary test files
-    let _ = std::fs::remove_dir_all(test_dir);
 
     Ok(())
 }

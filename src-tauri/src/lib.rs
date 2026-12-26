@@ -24,7 +24,13 @@ use spectracraft_mono::{
         export_for_editor_protected, markers_from_performance, vector_stem_tracks_from_cached,
         EditorTarget, ExportBitDepth, InterchangeExportRequest, StemTrack,
     },
-    digest, edge, gap,
+    digest, edge,
+    equal_depth_canvas::{
+        apply_dynamic_velocity_blend, build_locked_two_take_ab_wav_24bit, read_universal_wav,
+        rerecord_to_equal_depth_studio_canvas, EqualDepthConfig, UniversalWav,
+    },
+    gap,
+    ingest_router::{route_incoming_audio_asset, IngestPolicy},
     pipeline::{
         run_post_dry_pipeline, write_wav_f32_atomic_with_hash, PluginSlotConfig,
         PostDryPipelineConfig,
@@ -37,7 +43,9 @@ use spectracraft_mono::{
         DryRevisionMeta, RevisionLedger, RevisionLedgerError, SESSION_MANIFEST_FILENAME,
     },
     settings_store::{SettingsSnapshot, SpectraCraftSettings},
-    shape_profile, studio_catalog, technical_report, update_manager, workspace,
+    shape_profile,
+    soft_track_rerecorder::rerecord_soft_track_to_24bit_headroom,
+    studio_catalog, technical_report, update_manager, vc_codec, workspace,
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Component, Path, PathBuf};
@@ -269,11 +277,17 @@ fn load_tauri_session_manifest(work_dir: &Path) -> Option<TauriSessionRecord> {
     Some(ledger)
 }
 
+type SessionFlattenState = (
+    Vec<vc_codec::VectorCanvasLayer>,
+    Option<vc_codec::CompoundFlattenReceipt>,
+);
+
 pub struct TauriAppState {
     registry: ScopedHandleRegistry,
     app_data_dir: Option<PathBuf>,
     sessions: HashMap<String, TauriSessionRecord>,
     session_order: VecDeque<String>,
+    flatten_states: HashMap<String, SessionFlattenState>,
     active_job_tokens: HashMap<String, Arc<AtomicBool>>,
     cancelled_jobs: HashSet<String>,
     cancelled_order: VecDeque<String>,
@@ -289,6 +303,7 @@ impl TauriAppState {
             app_data_dir,
             sessions: HashMap::new(),
             session_order: VecDeque::new(),
+            flatten_states: HashMap::new(),
             active_job_tokens: HashMap::new(),
             cancelled_jobs: HashSet::new(),
             cancelled_order: VecDeque::new(),
@@ -343,7 +358,11 @@ impl TauriAppState {
 
     #[cfg(test)]
     fn new() -> Self {
-        let root = platform::temp_dir().join(format!("spectracraft-tauri-{}", std::process::id()));
+        let root = platform::temp_dir().join(format!(
+            "spectracraft-tauri-{}-{}",
+            std::process::id(),
+            next_uid("test")
+        ));
         Self::with_dirs(root, None)
     }
 
@@ -402,6 +421,7 @@ impl TauriAppState {
         self.session_order.push_back(id);
         while self.session_order.len() > MAX_SESSIONS {
             if let Some(oldest) = self.session_order.pop_front() {
+                self.flatten_states.remove(&oldest);
                 if let Some(removed) = self.sessions.remove(&oldest) {
                     if !removed.is_reference {
                         let _ = std::fs::remove_dir_all(&removed.work_dir);
@@ -663,15 +683,33 @@ pub fn parse_studio_rig_config(
     Ok(rig)
 }
 
+fn load_sibling_render_instructions(cues_path: &Path) -> Option<reperform::DryRenderInstructions> {
+    let instr_path = cues_path.parent()?.join("render_instructions.json");
+    if !instr_path.is_file() {
+        return None;
+    }
+    let file = std::fs::File::open(instr_path).ok()?;
+    serde_json::from_reader(file).ok()
+}
+
 /// Delegate note summarization and transition evidence extraction strictly to
 /// `spectracraft_mono::reperform::Performance` (zero duplicate math in `src-tauri`).
-fn summarize_cues_via_core(cues: serde_json::Value) -> (serde_json::Value, serde_json::Value) {
+fn summarize_cues_via_core(
+    cues: serde_json::Value,
+    cues_json_path: Option<&Path>,
+) -> (serde_json::Value, serde_json::Value) {
     match serde_json::from_value::<Performance>(cues) {
-        Ok(perf) => (
-            serde_json::to_value(perf.summarize_notes()).unwrap_or_else(|_| serde_json::json!([])),
-            serde_json::to_value(perf.transition_evidence())
-                .unwrap_or_else(|_| serde_json::json!([])),
-        ),
+        Ok(perf) => {
+            let instr = cues_json_path
+                .and_then(load_sibling_render_instructions)
+                .filter(|i| !i.is_empty());
+            (
+                serde_json::to_value(perf.summarize_notes_with_instructions(instr.as_ref()))
+                    .unwrap_or_else(|_| serde_json::json!([])),
+                serde_json::to_value(perf.transition_evidence())
+                    .unwrap_or_else(|_| serde_json::json!([])),
+            )
+        }
         Err(_) => (serde_json::json!([]), serde_json::json!([])),
     }
 }
@@ -752,7 +790,7 @@ fn build_session_payload_for_revision(
     };
     let report_md_path = rec.verify_dir.join("report.md");
     let report_markdown = std::fs::read_to_string(&report_md_path).unwrap_or_default();
-    let (notes, transition_evidence) = summarize_cues_via_core(cues);
+    let (notes, transition_evidence) = summarize_cues_via_core(cues, Some(cues_json_path));
 
     Ok(serde_json::json!({
         "id": rec.id,
@@ -1154,7 +1192,7 @@ async fn load_reference_session(
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled("Reference session load cancelled."));
         }
-        if !d_bg.exists() || !c_bg.exists() {
+        if !d_bg.exists() || !c_bg.exists() || !v_bg.join("verification.json").exists() {
             let _ = std::fs::remove_dir_all(&v_bg);
             qa::guitar_verify(&s_bg, &v_bg).map_err(|e| TauriError::internal(e.to_string()))?;
         }
@@ -1532,33 +1570,60 @@ async fn render_cues(
     let parent_run_id =
         RevisionLedger::normalize_run_id(cues_run_id.as_deref()).map(str::to_string);
     let bg_res = run_blocking_cancellable(&state, job_id.as_deref(), move |cancel| {
-        let mut perf: Performance = serde_json::from_reader(
+        let perf: Performance = serde_json::from_reader(
             std::fs::File::open(&base_cues_path)
                 .map_err(|e| TauriError::internal(e.to_string()))?,
         )
         .map_err(|e| TauriError::invalid(e.to_string()))?;
         perf.validate_source_free_packet()
             .map_err(|e| TauriError::invalid(format!("Base cue packet failed source-free validation: {e}")))?;
+        let ev_sha = perf
+            .evidence_sha256()
+            .map_err(|e| TauriError::invalid(format!("Failed to compute Stage-1 evidence digest: {e}")))?;
 
-        perf.apply_note_patches(&patches)
-            .map_err(|e| TauriError::invalid(e.to_string()))?;
+        let mut instr = match load_sibling_render_instructions(&base_cues_path) {
+            Some(existing) if existing.evidence_sha256 == ev_sha => existing,
+            _ => reperform::DryRenderInstructions::new(ev_sha.clone()),
+        };
+        for patch in patches {
+            instr
+                .upsert_patch(&perf, patch)
+                .map_err(|e| TauriError::invalid(e.to_string()))?;
+        }
+        if !instr.is_empty() {
+            instr
+                .validate_for(&perf, Some(&ev_sha))
+                .map_err(|e| TauriError::invalid(e.to_string()))?;
+        }
+
+        let voicing_ctrl: VoicingControls = match voicing {
+            Some(v) if !v.is_null() => serde_json::from_value(v)
+                .map_err(|e| TauriError::invalid(format!("Invalid voicing payload: {e}")))?,
+            _ => VoicingControls::default(),
+        };
 
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled("Cue render cancelled."));
         }
         ensure_private_dir(&run_dir_bg).map_err(|e| TauriError::internal(e.to_string()))?;
-        let edited_cues_path = run_dir_bg.join("cues.json");
+        let immutable_cues_path = run_dir_bg.join("cues.json");
+        let instr_out_path = run_dir_bg.join("render_instructions.json");
         let dry_out_path = run_dir_bg.join("dry.wav");
         let cues_bytes =
             serde_json::to_vec_pretty(&perf).map_err(|e| TauriError::internal(e.to_string()))?;
-        report_export::atomic_write_bytes(&edited_cues_path, &cues_bytes)
+        report_export::atomic_write_bytes(&immutable_cues_path, &cues_bytes)
             .map_err(|e| TauriError::internal(e.to_string()))?;
+        let instr_sha = if !instr.is_empty() {
+            let instr_bytes = serde_json::to_vec_pretty(&instr)
+                .map_err(|e| TauriError::internal(e.to_string()))?;
+            report_export::atomic_write_bytes(&instr_out_path, &instr_bytes)
+                .map_err(|e| TauriError::internal(e.to_string()))?;
+            Some(digest::sha256(&instr_bytes))
+        } else {
+            None
+        };
 
-        let reloaded: Performance =
-            serde_json::from_slice(&cues_bytes).map_err(|e| TauriError::invalid(e.to_string()))?;
-        reloaded
-            .validate_source_free_packet()
-            .map_err(|e| TauriError::invalid(format!("Patched cue packet failed source-free validation: {e}")))?;
+        let instr_ref = (!instr.is_empty()).then_some(&instr);
         let dry_sha = if let Some(src_idx) = source_index {
             let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
             let source = studio_catalog::get_validated_source(&sources, src_idx)
@@ -1571,17 +1636,20 @@ async fn render_cues(
                     source.name, source.id
                 )));
             }
-            let voicing_ctrl: VoicingControls = voicing
-                .and_then(|v| serde_json::from_value(v).ok())
-                .unwrap_or_default();
-            let samples = reloaded
-                .synthesize_dry_for_source_with_voicing(source, &voicing_ctrl)
+            let samples = perf
+                .synthesize_dry_with_instructions(source, &voicing_ctrl, instr_ref, None)
                 .map_err(|e| TauriError::internal(e.to_string()))?;
-            write_wav_f32_atomic_with_hash(&dry_out_path, reloaded.rate(), &samples)
+            write_wav_f32_atomic_with_hash(&dry_out_path, perf.rate(), &samples)
                 .map_err(|e| TauriError::internal(e.to_string()))?
                 .sha256
         } else {
-            reloaded
+            let mut ephemeral = perf.clone();
+            if !instr.is_empty() {
+                ephemeral
+                    .apply_note_patches(&instr.note_patches)
+                    .map_err(|e| TauriError::invalid(e.to_string()))?;
+            }
+            ephemeral
                 .write_dry_wav(&dry_out_path)
                 .map_err(|e| TauriError::internal(e.to_string()))?;
             sha256_file(&dry_out_path)?
@@ -1590,18 +1658,27 @@ async fn render_cues(
             return Err(TauriError::cancelled("Cue render cancelled."));
         }
         let cues_sha = digest::sha256(&cues_bytes);
-        let notes = reloaded.summarize_notes();
-        Ok((dry_out_path, edited_cues_path, dry_sha, cues_sha, notes))
+        let notes = perf.summarize_notes_with_context(&voicing_ctrl, instr_ref);
+        Ok((
+            dry_out_path,
+            immutable_cues_path,
+            instr_sha.is_some().then_some(instr_out_path),
+            dry_sha,
+            cues_sha,
+            instr_sha,
+            notes,
+        ))
     })
     .await;
 
-    let (dry_out_path, edited_cues_path, dry_sha, cues_sha, notes) = match bg_res {
-        Ok(v) => v,
-        Err(e) => {
-            let _ = std::fs::remove_dir_all(&run_dir);
-            return Err(e);
-        }
-    };
+    let (dry_out_path, immutable_cues_path, instr_path_opt, dry_sha, cues_sha, instr_sha, notes) =
+        match bg_res {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&run_dir);
+                return Err(e);
+            }
+        };
 
     let mut guard = state
         .0
@@ -1621,7 +1698,7 @@ async fn render_cues(
         rec.record_cues_run_with_meta(
             run_id.clone(),
             dry_out_path.clone(),
-            edited_cues_path.clone(),
+            immutable_cues_path.clone(),
             DryRevisionMeta {
                 parent_run_id,
                 stage1_base_run_id: Some(run_id.clone()),
@@ -1638,14 +1715,20 @@ async fn render_cues(
         rec.head_generation()
     };
     let dry_handle = guard.registry.register(&dry_out_path)?;
-    let cues_handle = guard.registry.register(&edited_cues_path)?;
+    let cues_handle = guard.registry.register(&immutable_cues_path)?;
+    let instr_handle = match instr_path_opt {
+        Some(ref p) => Some(guard.registry.register(p)?),
+        None => None,
+    };
 
     Ok(serde_json::json!({
         "runId": run_id,
         "dryWavUrl": dry_handle,
         "cuesJsonUrl": cues_handle,
+        "renderInstructionsJsonUrl": instr_handle,
         "drySha256": dry_sha,
         "cuesSha256": cues_sha,
+        "renderInstructionsSha256": instr_sha,
         "headGeneration": head_gen,
         "notes": notes,
     }))
@@ -1706,9 +1789,11 @@ async fn regenerate_source(
         let source = sources
             .get(prep.source_index)
             .ok_or_else(|| TauriError::internal("Source catalog is empty."))?;
-        let voicing_ctrl: VoicingControls = voicing
-            .and_then(|v| serde_json::from_value(v).ok())
-            .unwrap_or_default();
+        let voicing_ctrl: VoicingControls = match voicing {
+            Some(v) if !v.is_null() => serde_json::from_value(v)
+                .map_err(|e| TauriError::invalid(format!("Invalid voicing payload: {e}")))?,
+            _ => VoicingControls::default(),
+        };
 
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled("Source regeneration cancelled."));
@@ -1886,9 +1971,11 @@ async fn dry_region_edit(
         let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
         let source = studio_catalog::get_validated_source(&sources, source_index)
             .map_err(TauriError::invalid)?;
-        let voicing_ctrl: VoicingControls = voicing
-            .and_then(|v| serde_json::from_value(v).ok())
-            .unwrap_or_default();
+        let voicing_ctrl: VoicingControls = match voicing {
+            Some(v) if !v.is_null() => serde_json::from_value(v)
+                .map_err(|e| TauriError::invalid(format!("Invalid voicing payload: {e}")))?,
+            _ => VoicingControls::default(),
+        };
         let parsed_edit: DryRegionEdit =
             serde_json::from_value(edit).map_err(|e| TauriError::invalid(e.to_string()))?;
 
@@ -2074,9 +2161,11 @@ async fn pipeline_render(
         let mics = studio_catalog::mic_catalog();
         let surfaces = studio_catalog::surface_catalog();
         let rig = parse_studio_rig_config(&rig_config, &sources, &mics, &surfaces)?;
-        let parsed_slot: PluginSlotConfig = plugin_slot
-            .and_then(|v| serde_json::from_value(v).ok())
-            .unwrap_or_default();
+        let parsed_slot: PluginSlotConfig = match plugin_slot {
+            Some(v) if !v.is_null() => serde_json::from_value(v)
+                .map_err(|e| TauriError::invalid(format!("Invalid pluginSlot payload: {e}")))?,
+            _ => PluginSlotConfig::default(),
+        };
 
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled("Pipeline render cancelled."));
@@ -2285,21 +2374,24 @@ async fn repair_gap(
             rate,
             source_sha,
             message,
-        } => Ok(serde_json::json!({
-            "runId": run_id,
-            "status": "declined",
-            "startS": start_s.max(0.0),
-            "gapMs": gap_ms.clamp(0.25, 4.0),
-            "startFrame": start_frame,
-            "endFrame": end_frame,
-            "repairedFrames": 0,
-            "sampleRate": rate,
-            "sourceSha256": source_sha,
-            "repairedSha256": serde_json::Value::Null,
-            "repairedWavUrl": serde_json::Value::Null,
-            "unaffectedPreserved": true,
-            "message": message,
-        })),
+        } => {
+            let _ = std::fs::remove_dir_all(&run_dir);
+            Ok(serde_json::json!({
+                "runId": run_id,
+                "status": "declined",
+                "startS": start_s.max(0.0),
+                "gapMs": gap_ms.clamp(0.25, 4.0),
+                "startFrame": start_frame,
+                "endFrame": end_frame,
+                "repairedFrames": 0,
+                "sampleRate": rate,
+                "sourceSha256": source_sha,
+                "repairedSha256": serde_json::Value::Null,
+                "repairedWavUrl": serde_json::Value::Null,
+                "unaffectedPreserved": true,
+                "message": message,
+            }))
+        }
     }
 }
 
@@ -2463,7 +2555,13 @@ async fn generate_technical_report(
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
+        let rollback = rec.rollback_point();
         rec.record_report_run(report_id.clone(), report_json);
+        if let Err(err) = rec.persist_manifest() {
+            rec.restore_rollback_point(rollback);
+            let _ = std::fs::remove_dir_all(&report_dir);
+            return Err(err.into());
+        }
     }
 
     Ok(serde_json::json!({
@@ -2835,7 +2933,8 @@ fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {
     let (title, rel_path) = match doc_id.trim() {
         "help" | "user-guide" => ("SpectraCraft User Guide & Studio Reference", "docs/HELP.md"),
         "about" => ("About SpectraCraft", "docs/ABOUT.md"),
-        "spec" | "math-spec" => ("SpectraCraft Math Spec (Laws 1–30)", "docs/MATH_SPEC.md"),
+        "spec" | "math-spec" => ("SpectraCraft Math Spec (Laws 1–49)", "docs/MATH_SPEC.md"),
+        "whitepaper" => ("SpectraCraft White Paper (Laws 1–49)", "WHITEPAPER.md"),
         "bible" | "agents" => ("SpectraCraft Governance & Rules", ".agents/AGENTS.md"),
         "state" => ("SpectraCraft Verification State", "STATE.json"),
         "readme" => ("SpectraCraft README", "README.md"),
@@ -2847,8 +2946,8 @@ fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {
         "platform" => ("Cross-Platform & Mobile Guide", "PLATFORM.md"),
         "plugin" => ("Post-Capture Plugin Guide", "PLUGIN_ARCHITECTURE.md"),
         "audio-integration" => (
-            "Native Rust Audio Integration Spec",
-            "docs/audio-integration/INTEGRATION_SPEC.md",
+            "SpectraCraft Native Audio & Workspace Map",
+            "docs/CARBON_WORKSPACE_MAP.md",
         ),
         _ => return Err(TauriError::not_found("Unknown help document ID.")),
     };
@@ -3244,6 +3343,439 @@ async fn render_vector_slider_mix(
     }))
 }
 
+fn build_default_tauri_canvas_layers(cues_path: &Path) -> (Vec<vc_codec::VectorCanvasLayer>, u64) {
+    let mut sr = 48_000_u32;
+    let mut dur_s = 1.0_f64;
+    let mut base_hz = 220.0_f64;
+    if let Ok(file) = std::fs::File::open(cues_path) {
+        if let Ok(perf) = serde_json::from_reader::<_, Performance>(file) {
+            sr = perf.rate().clamp(8_000, 192_000);
+            dur_s = (perf.samples() as f64 / f64::from(sr)).clamp(0.25, 30.0);
+            if let Some(first_note) = perf.notes().first() {
+                if let Some(&hz0) = first_note.hz.first() {
+                    if hz0.is_finite() && hz0 > 20.0 {
+                        base_hz = hz0;
+                    }
+                }
+            }
+        }
+    }
+    let dur_ticks = ((dur_s * (vc_codec::MASTER_TICKS_PER_SEC as f64)).round() as u64)
+        .max(vc_codec::MASTER_TICKS_PER_SEC / 4);
+    let c0 = vc_codec::hz_to_cents(base_hz);
+    let spine = vc_codec::SteffenSpline::from_points(&[
+        (0, c0),
+        (dur_ticks / 2, c0 + 4.0),
+        (dur_ticks, c0 - 2.0),
+    ]);
+    let pan = vc_codec::SteffenSpline::constant(dur_ticks, 0.0);
+    let make_layer = |layer_id: u32, amp_scale: f32, eq_db: f64| vc_codec::VectorCanvasLayer {
+        layer_id,
+        role_folder: 1,
+        optional_brush_hint: Some(1),
+        live_filters: vec![vc_codec::BiquadTransfer::peaking_eq(
+            f64::from(sr),
+            base_hz * 2.0,
+            1.2,
+            eq_db,
+        )],
+        live_filter_ref_sr: sr,
+        tonal_tubes: vec![vc_codec::TonalTubePrimitive {
+            spine_id: 101,
+            start_tick: 0,
+            end_tick: dur_ticks,
+            pan_azimuth: pan.clone(),
+            spine_cents: spine.clone(),
+            partials: (1..=6_usize)
+                .map(|h| vc_codec::PartialStroke {
+                    freq_ratio: h as f32,
+                    initial_phase_rad: 0.15 * (h as f32),
+                    amp_lin: vc_codec::SteffenSpline::from_points(&[
+                        (0, amp_scale / (h as f32)),
+                        (dur_ticks, (amp_scale * 0.35) / (h as f32)),
+                    ]),
+                })
+                .collect(),
+        }],
+        resonators: vec![vc_codec::ResonatorStroke {
+            start_tick: 0,
+            end_tick: dur_ticks,
+            center_hz: (base_hz * 0.9).clamp(80.0, 2400.0) as f32,
+            q_factor: 5.5,
+            noise_stream_tag: 0x5C20_0000_u64 + u64::from(layer_id),
+            amp_lin: vc_codec::SteffenSpline::constant(dur_ticks, 0.0015 * amp_scale),
+        }],
+        transients: vec![vc_codec::TransientStrokeAtom {
+            start_tick: dur_ticks / 16,
+            duration_ticks: (vc_codec::MASTER_TICKS_PER_SEC / 250).max(1),
+            center_hz: (base_hz * 4.0).clamp(400.0, 8000.0) as f32,
+            bandwidth_q: 2.2,
+            peak_amp: 0.03 * amp_scale,
+            pan_azimuth: 0.0,
+        }],
+    };
+    (
+        vec![make_layer(1, 0.18, 2.5), make_layer(2, 0.09, -1.5)],
+        dur_ticks,
+    )
+}
+
+fn read_source_wav_into_universal(
+    source_wav: &Path,
+    source_label: String,
+) -> Result<UniversalWav, TauriError> {
+    let mut wav = read_universal_wav(source_wav, None).map_err(TauriError::invalid)?;
+    if wav.ch_data.first().is_none_or(Vec::is_empty) {
+        return Err(TauriError::invalid(
+            "Source WAV contains zero audio frames.",
+        ));
+    }
+    if wav.ch_data.len() == 1 {
+        let mono = wav.ch_data[0].clone();
+        wav.ch_data.push(mono);
+        wav.channels = 2;
+    }
+    wav.source_label = source_label;
+    Ok(wav)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn mount_external_library(
+    file_name: String,
+    library_bytes: Vec<u8>,
+    state: State<'_, ManagedAppState>,
+) -> Result<serde_json::Value, TauriError> {
+    if library_bytes.is_empty() || library_bytes.len() > MAX_UPLOAD_WAV_BYTES {
+        return Err(TauriError::invalid(
+            "External library payload must be between 1 byte and 64 MiB.",
+        ));
+    }
+    let safe_name = sanitize_display_filename(&file_name);
+    let lower = safe_name.to_ascii_lowercase();
+    if lower.ends_with(".dsproduct") {
+        return Err(TauriError::invalid(
+            "DRM-encrypted .dsproduct archives are refused by clean-room policy; mount open .sclib, .dslibrary, .dspreset, .sfz, or .nki libraries.",
+        ));
+    }
+    let workspace_root = {
+        let guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        guard.registry.workspace_root().to_path_buf()
+    };
+    let mount_id = next_uid("lib");
+    let mount_dir = workspace_root.join("mounted-libs").join(&mount_id);
+    ensure_private_dir(&mount_dir).map_err(|e| TauriError::internal(e.to_string()))?;
+    let staged_path = mount_dir.join(&safe_name);
+    write_private_file(&staged_path, &library_bytes, true)
+        .map_err(|e| TauriError::internal(e.to_string()))?;
+
+    let is_zip = lower.ends_with(".dslibrary")
+        || lower.ends_with(".sclib")
+        || (library_bytes.len() >= 4 && &library_bytes[0..4] == b"PK\x03\x04");
+    if is_zip {
+        let fd_before = vc_codec::count_open_file_descriptors();
+        let zones = match vc_codec::mount_pkzip_dslibrary_zero_handle(&staged_path) {
+            Ok(z) => z,
+            Err(vc_codec::DsPreflightError::EncryptedDsProductUnsupported(msg)) => {
+                let _ = std::fs::remove_dir_all(&mount_dir);
+                return Err(TauriError::invalid(format!(
+                    "Refused DRM-encrypted archive: {msg}"
+                )));
+            }
+            Err(other) => {
+                let _ = std::fs::remove_dir_all(&mount_dir);
+                return Err(TauriError::invalid(format!(
+                    "Zero-handle archive mount failed: {other:?}"
+                )));
+            }
+        };
+        let fd_after = vc_codec::count_open_file_descriptors();
+        let retained_fds = fd_after.saturating_sub(fd_before);
+        let zone_summaries: Vec<serde_json::Value> = zones
+            .iter()
+            .map(|z| {
+                serde_json::json!({
+                    "zoneId": z.zone_id,
+                    "label": z.label,
+                    "midiRoot": z.midi_root,
+                    "loNote": z.lo_note,
+                    "hiNote": z.hi_note,
+                    "loVel": z.lo_vel,
+                    "hiVel": z.hi_vel,
+                    "sampleRate": z.sample_rate,
+                    "channels": z.channels,
+                    "bitsPerSample": z.bits_per_sample,
+                    "totalFrames": z.total_frames,
+                })
+            })
+            .collect();
+        let mut guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let handle = guard.registry.register(&staged_path)?;
+        Ok(serde_json::json!({
+            "mountId": mount_id,
+            "fileName": safe_name,
+            "mountKind": "zero_handle_pkzip",
+            "zoneCount": zone_summaries.len(),
+            "retainedOpenFds": retained_fds,
+            "libraryUrl": handle,
+            "zones": zone_summaries,
+        }))
+    } else {
+        let outcome = vc_codec::dispatch_clean_room_sampler_import(&safe_name, &library_bytes);
+        if outcome.drm_refused {
+            let _ = std::fs::remove_dir_all(&mount_dir);
+            return Err(TauriError::invalid(outcome.summary));
+        }
+        let mut guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let handle = guard.registry.register(&staged_path)?;
+        Ok(serde_json::json!({
+            "mountId": mount_id,
+            "fileName": safe_name,
+            "mountKind": format!("{:?}", outcome.detected_format),
+            "zoneCount": outcome.zone_count,
+            "retainedOpenFds": 0,
+            "libraryUrl": handle,
+            "summary": outcome.summary,
+        }))
+    }
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn rerecord_equal_depth_take(
+    session_id: String,
+    velocity_offset_blend: Option<f64>,
+    target_peak_dbfs: Option<f64>,
+    job_id: Option<String>,
+    state: State<'_, ManagedAppState>,
+) -> Result<serde_json::Value, TauriError> {
+    let blend = velocity_offset_blend.unwrap_or(0.0);
+    if !blend.is_finite() || !(0.0..=1.0).contains(&blend) {
+        return Err(TauriError::invalid(
+            "velocityOffsetBlend must be finite within [0.0, 1.0].",
+        ));
+    }
+    let peak_dbfs = target_peak_dbfs.unwrap_or(-2.20);
+    if !peak_dbfs.is_finite() || !(-24.0..=-0.1).contains(&peak_dbfs) {
+        return Err(TauriError::invalid(
+            "targetPeakDbfs must be finite within [-24.0, -0.1].",
+        ));
+    }
+
+    let (source_wav, label, work_dir) = {
+        let mut guard = state
+            .0
+            .lock()
+            .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
+        let rec = guard
+            .sessions
+            .get(&session_id)
+            .ok_or_else(|| TauriError::not_found("Session not found"))?;
+        (
+            rec.source_wav.clone(),
+            rec.label.clone(),
+            rec.work_dir.clone(),
+        )
+    };
+
+    let run_id = next_uid("eqdepth");
+    let run_dir = work_dir.join("equal-depth-runs").join(&run_id);
+    let run_dir_bg = run_dir.clone();
+    let source_wav_bg = source_wav.clone();
+
+    let bg_res = run_blocking_cancellable(&state, job_id.as_deref(), move |cancel| {
+        if is_job_cancelled(&cancel) {
+            return Err(TauriError::cancelled("Equal-Depth re-record cancelled."));
+        }
+        let raw_wav = read_source_wav_into_universal(&source_wav_bg, label)?;
+        let policy = IngestPolicy {
+            label: raw_wav.source_label.clone(),
+            prefer_zero_copy_mount: false,
+            ..IngestPolicy::default()
+        };
+        let route = route_incoming_audio_asset(&raw_wav, policy);
+        let cfg = EqualDepthConfig {
+            label: raw_wav.source_label.clone(),
+            ..EqualDepthConfig::default()
+        };
+        let eq_res = rerecord_to_equal_depth_studio_canvas(&raw_wav, cfg);
+        let soft_res = rerecord_soft_track_to_24bit_headroom(&raw_wav, peak_dbfs, None);
+        let blended = apply_dynamic_velocity_blend(
+            &eq_res.out_channels,
+            eq_res.receipt.original_capture_gain_offset_db,
+            blend,
+        );
+        let mono_take2 = blended
+            .first()
+            .cloned()
+            .ok_or_else(|| TauriError::internal("Equal-Depth output contained zero channels."))?;
+        if is_job_cancelled(&cancel) {
+            return Err(TauriError::cancelled("Equal-Depth re-record cancelled."));
+        }
+        ensure_private_dir(&run_dir_bg).map_err(|e| TauriError::internal(e.to_string()))?;
+        let take2_path = run_dir_bg.join("take2-equal-depth.wav");
+        let take2_sha =
+            write_wav_f32_atomic_with_hash(&take2_path, eq_res.sample_rate, &mono_take2)
+                .map_err(|e| TauriError::internal(e.to_string()))?
+                .sha256;
+        let gap_frames = (eq_res.sample_rate as usize) / 4;
+        let two_take_bytes =
+            build_locked_two_take_ab_wav_24bit(&raw_wav, &eq_res, None, gap_frames);
+        let two_take_path = run_dir_bg.join("locked-two-take-ab-24bit.wav");
+        report_export::atomic_write_bytes(&two_take_path, &two_take_bytes)
+            .map_err(|e| TauriError::internal(e.to_string()))?;
+        let two_take_sha = digest::sha256(&two_take_bytes);
+        Ok((
+            take2_path,
+            two_take_path,
+            take2_sha,
+            two_take_sha,
+            route.mode.badge_label().to_owned(),
+            eq_res.receipt,
+            soft_res.diagnostics,
+        ))
+    })
+    .await;
+
+    let (take2_path, two_take_path, take2_sha, two_take_sha, route_badge, eq_receipt, soft_diag) =
+        match bg_res {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&run_dir);
+                return Err(e);
+            }
+        };
+
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let take1_handle = guard.registry.register(&source_wav)?;
+    let take2_handle = guard.registry.register(&take2_path)?;
+    let two_take_handle = guard.registry.register(&two_take_path)?;
+
+    Ok(serde_json::json!({
+        "runId": run_id,
+        "ingestModeBadge": route_badge,
+        "take1RawWavUrl": take1_handle,
+        "take2EqualDepthWavUrl": take2_handle,
+        "lockedTwoTakeAbWavUrl": two_take_handle,
+        "take2Sha256": take2_sha,
+        "lockedTwoTakeAbSha256": two_take_sha,
+        "velocityOffsetBlend": blend,
+        "equalDepthReceipt": {
+            "containerBits": eq_receipt.container_bits,
+            "detectedTrueBits": eq_receipt.detected_true_bits,
+            "detectedQuantumLsb": eq_receipt.detected_quantum_lsb,
+            "playableOnsetFrame": eq_receipt.playable_onset_frame,
+            "onsetTrimMs": eq_receipt.onset_trim_ms,
+            "rawLufsActive": eq_receipt.raw_lufs_active,
+            "outLufsActive": eq_receipt.out_lufs_active,
+            "peelStrengthPct": eq_receipt.peel_strength_pct,
+            "floorAdvantageOverFaderDb": eq_receipt.floor_advantage_over_fader_db,
+            "originalCaptureGainOffsetDb": eq_receipt.original_capture_gain_offset_db,
+        },
+        "softTrackDiagnostics": {
+            "hissAdvantageOverFaderDb": soft_diag.hiss_advantage_over_fader_db,
+            "effectiveOutputBits": soft_diag.effective_output_bits,
+        },
+    }))
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn flatten_vector_layers(
+    session_id: String,
+    state: State<'_, ManagedAppState>,
+) -> Result<serde_json::Value, TauriError> {
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
+    let (cues_path, work_dir) = {
+        let rec = guard
+            .sessions
+            .get(&session_id)
+            .ok_or_else(|| TauriError::not_found("Session not found"))?;
+        let (_dry, cues) = rec.resolve_cues_run(None)?;
+        (cues, rec.work_dir.clone())
+    };
+    let (source_layers, dur_ticks) = match guard.flatten_states.get(&session_id) {
+        Some((layers, _)) if layers.len() >= 2 => (layers.clone(), vc_codec::MASTER_TICKS_PER_SEC),
+        _ => build_default_tauri_canvas_layers(&cues_path),
+    };
+    let before_count = source_layers.len();
+    let (compound, receipt) =
+        vc_codec::flatten_layers_to_compound_vector(source_layers, 900, 1, dur_ticks, 18.0);
+    let tube_count = compound.tonal_tubes.len();
+    let compound_id = compound.layer_id;
+    let scene = vc_codec::VectorCodecSceneV1 {
+        duration_ticks: dur_ticks.max(1),
+        preroll_ticks: (vc_codec::MASTER_TICKS_PER_SEC / 20).max(1),
+        master_glue_gain_lin: vc_codec::SteffenSpline::constant(dur_ticks.max(1), 1.0),
+        layers: vec![compound.clone()],
+    };
+    let vcs1_bytes = scene.to_vcs1_bytes();
+    let scene_dir = work_dir.join("vector-scenes");
+    ensure_private_dir(&scene_dir).map_err(|e| TauriError::internal(e.to_string()))?;
+    let vcpack_path = scene_dir.join("flattened-compound.vcpack");
+    report_export::atomic_write_bytes(&vcpack_path, &vcs1_bytes)
+        .map_err(|e| TauriError::internal(e.to_string()))?;
+    let vcpack_handle = guard.registry.register(&vcpack_path)?;
+    guard
+        .flatten_states
+        .insert(session_id, (vec![compound], Some(receipt)));
+    Ok(serde_json::json!({
+        "beforeLayerCount": before_count,
+        "afterLayerCount": 1,
+        "compoundLayerId": compound_id,
+        "tonalTubeCount": tube_count,
+        "unflattenReady": true,
+        "vcpackUrl": vcpack_handle,
+        "vcpackByteLen": vcs1_bytes.len(),
+    }))
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn unflatten_vector_layers(
+    session_id: String,
+    state: State<'_, ManagedAppState>,
+) -> Result<serde_json::Value, TauriError> {
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
+    if !guard.sessions.contains_key(&session_id) {
+        return Err(TauriError::not_found("Session not found"));
+    }
+    let Some((layers_slot, receipt_slot)) = guard.flatten_states.get_mut(&session_id) else {
+        return Err(TauriError::invalid(
+            "No active compound vector flatten receipt exists for the requested session.",
+        ));
+    };
+    let Some(receipt) = receipt_slot.take() else {
+        return Err(TauriError::invalid(
+            "Compound vector layers are already unflattened for the requested session.",
+        ));
+    };
+    let restored = vc_codec::unflatten_compound_layer(receipt);
+    let restored_count = restored.len();
+    *layers_slot = restored;
+    Ok(serde_json::json!({
+        "restoredLayerCount": restored_count,
+        "unflattenReady": false,
+    }))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     if let Err(err) = tauri::Builder::default()
@@ -3268,6 +3800,10 @@ pub fn run() {
             analyze_studio_rig,
             load_reference_session,
             import_wav,
+            mount_external_library,
+            rerecord_equal_depth_take,
+            flatten_vector_layers,
+            unflatten_vector_layers,
             get_reference_shape,
             analyze_layers,
             render_cues,
@@ -3571,6 +4107,13 @@ mod tests {
         );
 
         let mut app = TauriAppState::new();
+        struct TempRootGuard(PathBuf);
+        impl Drop for TempRootGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _temp_guard = TempRootGuard(app.registry.workspace_root().to_path_buf());
         let (_, tok) = app
             .register_job_token(Some("job-cancel-test"))
             .unwrap()

@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "6164e0fc884c94f0",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "block_index": 1,
+      "verified_anchors": [
+        "bilateral_denoise_1d",
+        "build_steffen_scvec_curve",
+        "fit_adaptive_scvec_curve",
+        "median_in_place"
+      ],
+      "audit_note": "Audited binary curve decoding, bilateral_denoise_1d, build_steffen_scvec_curve, fit_adaptive_scvec_curve, and scalar helpers in scvec_v2_engine.rs block 1: safety caps, finite guards, and total_cmp sorting prevent panics or overflow.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "block_index": 2,
+      "verified_anchors": [
+        "scale_invariant_window_size",
+        "measure_valley_median_psds_db",
+        "SubnormalSafeBiquad",
+        "SteepValleyFilter"
+      ],
+      "audit_note": "Audited Parseval PSD estimators, measure_valley_median_psds_db, measure_h3_vibrato_mod_db, SubnormalSafeBiquad, and SteepValleyFilter in scvec_v2_engine.rs block 2: sample rates clamp cleanly and filter states flush subnormals safely.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "block_index": 3,
+      "verified_anchors": [
+        "audible_tail",
+        "strong_pitch",
+        "emit_valley_noise",
+        "transient_atoms"
+      ],
+      "audit_note": "Audited STFT pitch tracking, harmonic lobe integration, sub-mode tracking, valley noise estimation, and onset transient extraction in scvec_v2_engine.rs block 3: non-finite inputs clamp to zero and all bin bounds stay within FFT ranges.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "block_index": 4,
+      "verified_anchors": [
+        "outgest_with_rosetta_prior",
+        "use_chebyshev",
+        "aero_norm",
+        "need_fund_trig"
+      ],
+      "audit_note": "Audited adaptive curve fitting and outgest_with_rosetta_prior synthesis loops in scvec_v2_engine.rs block 4: Chebyshev order caps at 32, dispersion-warped rotors stay Nyquist-guarded, and duration ticks cap safely.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "46332e4d32f05c68",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "070e713b536dd002de872dd6632e32cb850dc1f633e2e365c1dc82c9b5a437b0",
+      "block_index": 2,
+      "verified_anchors": [
+        "evaluate_physical_residuals_never_defaults_uncertain_cases_to_explainable",
+        "four_ontology_synth_is_deterministic_and_bounded_under_extreme_sweeps",
+        "partial_shrinkage_hammer_and_resonator_guard_non_finite_inputs"
+      ],
+      "audit_note": "Audited residual decision partition tests, FourOntologySynth determinism sweep test, and non-finite input safety tests in lines 801..880; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/passivity.rs",
+      "file_sha256": "f73773f4bf79ffaf58188fee7f94a464c5986b99a85796db7378814ddfb50ba6",
+      "block_index": 0,
+      "verified_anchors": [
+        "forward_euler_amplification_sq",
+        "interpolate_vowel_formants",
+        "max_normalized_energy_jump",
+        "audit_coupled_energy_passivity"
+      ],
+      "audit_note": "Audited Forward-Euler instability formula, vowel formant interpolation, zero-allocation energy smoother, passivity jump auditor, ontology classifier, and unit tests in lines 1..293; verified finite guards.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/pipeline.rs",
+      "file_sha256": "12122a076d7fc908245b905b59a6c65f0b2dee27652a118ba98842a2c9fdd7bd",
+      "block_index": 0,
+      "verified_anchors": [
+        "evaluate_causal_pipeline",
+        "apply_safe_pipeline_repair",
+        "AcousticContext",
+        "evaluate_full_laws_6_to_14"
+      ],
+      "audit_note": "Audited unified Track B causal pipeline orchestrator across Laws 6 through 14, safe deficit-only repair clamping, and room/polyphony/overdrive routing in lines 1..400; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/pipeline.rs",
+      "file_sha256": "12122a076d7fc908245b905b59a6c65f0b2dee27652a118ba98842a2c9fdd7bd",
+      "block_index": 1,
+      "verified_anchors": [
+        "law9_erosion_locks_out_subtractive_and_preserves_untouched_bits",
+        "generative_mode_and_law8_beating_preserve_untouched",
+        "full_laws_6_to_14_routes_room_polyphony_overdrive_and_tomography",
+        "multinote_artificial_shimmer_still_respects_law9_nr_erosion_lockout"
+      ],
+      "audit_note": "Audited multi-note body tomography routing, Law-9 NR lockout preservation, and end-to-end Laws 6..14 pipeline unit tests in lines 401..800; verified deterministic test assertions.",
+      "findings": []
+    }
+  ]
+}

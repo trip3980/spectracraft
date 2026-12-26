@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Dry rendering from performance cues, delegating extracted domain models to `sc-reperform`.
 use crate::{dsp, Result};
 use rustfft::{num_complex::Complex, FftPlanner};
@@ -608,12 +609,12 @@ fn validate_dry_note(
         || note.hz.len() > 90_000
         || note.level_steps.len() != note.hz.len()
         || note.hz.iter().any(|v| !(20. ..=rate * 0.49).contains(v))
-        || note.level_steps.iter().any(|v| !(0. ..=4.).contains(v))
+        || note.level_steps.iter().any(|v| !(0. ..=10.).contains(v))
         || note
             .shape
             .mode_weights
             .iter()
-            .any(|(k, v)| !(1..20).contains(k) || !(0. ..=4.).contains(v))
+            .any(|(k, v)| !(1..20).contains(k) || !(0. ..=16.).contains(v))
         || note
             .shape
             .decay_per_second
@@ -636,6 +637,9 @@ fn collect_note_repicks(
 ) -> Result<(f64, Vec<(usize, f64)>)> {
     let mut initial_strength = 1.0_f64;
     let mut mid_repicks: Vec<(usize, f64)> = Vec::new();
+    if count == 0 || !rate.is_finite() || rate <= 0.0 {
+        return Ok((initial_strength, mid_repicks));
+    }
     if let Some(strikes) = &note.re_picks {
         if strict_validate && strikes.len() > 1024 {
             return Err("Too many re-picks in one event".into());
@@ -850,7 +854,12 @@ impl Performance {
                             &note.hz, note_start, self.hop_s, 5,
                         )
                     {
-                        let v_scale = vc.vibrato_micro_scale.unwrap_or(1.0).clamp(-1.0, 2.0);
+                        let v_scale_raw = vc.vibrato_micro_scale.unwrap_or(1.0);
+                        let v_scale = if v_scale_raw.is_finite() {
+                            v_scale_raw.clamp(-1.0, 2.0)
+                        } else {
+                            1.0
+                        };
                         let active_spine =
                             vc.pitch_spine_hz.as_ref().unwrap_or(&orig_decomp.spine_hz);
                         let res_len = orig_decomp.micro_residual_cents.len();
@@ -859,7 +868,12 @@ impl Performance {
                                 continue;
                             }
                             let tk = note_start + (k as f64) * self.hop_s;
-                            let spine_val = active_spine.eval_at(tk).max(20.0);
+                            let raw_spine = active_spine.eval_at(tk);
+                            let spine_val = if raw_spine.is_finite() {
+                                raw_spine.max(20.0)
+                            } else {
+                                *hz_slot
+                            };
                             let res_cents = if res_len == 0 || v_scale.abs() <= 1.0e-9 {
                                 0.0
                             } else {
@@ -872,8 +886,11 @@ impl Performance {
                                 (1.0 - frac) * orig_decomp.micro_residual_cents[i0]
                                     + frac * orig_decomp.micro_residual_cents[i1]
                             };
-                            *hz_slot = (spine_val * 2.0_f64.powf((v_scale * res_cents) / 1200.0))
-                                .clamp(20.0, max_nyquist_hz);
+                            let candidate_hz =
+                                spine_val * 2.0_f64.powf((v_scale * res_cents) / 1200.0);
+                            if candidate_hz.is_finite() {
+                                *hz_slot = candidate_hz.clamp(20.0, max_nyquist_hz);
+                            }
                         }
                     }
                 }
@@ -882,7 +899,12 @@ impl Performance {
                         for (k, lv) in note.level_steps.iter_mut().enumerate() {
                             if lv.is_finite() {
                                 let tk = note_start + (k as f64) * self.hop_s;
-                                let gain_db = bloom_curve.eval_at(tk).clamp(-24.0, 18.0);
+                                let raw_gain = bloom_curve.eval_at(tk);
+                                let gain_db = if raw_gain.is_finite() {
+                                    raw_gain.clamp(-24.0, 18.0)
+                                } else {
+                                    0.0
+                                };
                                 let gain_lin = 10.0_f64.powf(gain_db / 20.0);
                                 *lv = (*lv * gain_lin).clamp(0.0, 3.85);
                             }
@@ -891,7 +913,12 @@ impl Performance {
                 }
                 if let Some(ref tilt_curve) = vc.harmonic_tilt_db_per_oct {
                     let mid_t = 0.5 * (note_start + note_end);
-                    let tilt_db = tilt_curve.eval_at(mid_t).clamp(-18.0, 18.0);
+                    let raw_tilt = tilt_curve.eval_at(mid_t);
+                    let tilt_db = if raw_tilt.is_finite() {
+                        raw_tilt.clamp(-18.0, 18.0)
+                    } else {
+                        0.0
+                    };
                     if tilt_db.abs() > 1.0e-6 {
                         for m in 2..20usize {
                             let base_w = note
@@ -909,48 +936,71 @@ impl Performance {
                         }
                     }
                 }
-                if let Some(ext_s) = vc.tail_heal_extension_s.filter(|&e| e > 1.0e-4) {
-                    if self.hop_s.is_finite() && self.hop_s > 0.0 && !is_muted {
-                        let extra_hops = ((ext_s / self.hop_s).round() as usize).clamp(1, 1000);
-                        let last_hz = note
-                            .hz
-                            .iter()
-                            .rev()
-                            .copied()
-                            .find(|v| v.is_finite() && *v >= 20.0)
-                            .unwrap_or(220.0);
-                        let last_lv = note
-                            .level_steps
-                            .iter()
-                            .rev()
-                            .copied()
-                            .find(|v| v.is_finite() && *v > 0.0)
-                            .unwrap_or(0.0);
-                        let has_hz = !note.hz.is_empty();
-                        let has_lv = !note.level_steps.is_empty();
-                        let base_end = note.end;
-                        for step in 1..=extra_hops {
-                            let frac = (step as f64) / (extra_hops as f64);
-                            let t_ext = base_end + (step as f64) * self.hop_s;
-                            if has_hz {
-                                let relax_cents = -4.0 * frac;
-                                let ext_hz = (last_hz * 2.0_f64.powf(relax_cents / 1200.0))
-                                    .clamp(20.0, max_nyquist_hz);
-                                note.hz.push(ext_hz);
+                if let Some(ext_s) = vc
+                    .tail_heal_extension_s
+                    .filter(|&e| e.is_finite() && e > 1.0e-4)
+                {
+                    let max_packet_samples = (self.rate as usize).saturating_mul(90);
+                    let max_duration_s = max_packet_samples as f64 / f64::from(self.rate.max(1));
+                    let remaining_s = (max_duration_s - note.end).max(0.0);
+                    let capped_ext_s = ext_s.min(remaining_s);
+                    if self.hop_s.is_finite()
+                        && self.hop_s > 0.0
+                        && !is_muted
+                        && capped_ext_s >= self.hop_s
+                    {
+                        let max_extra_hops = (remaining_s / self.hop_s).floor() as usize;
+                        let extra_hops = ((capped_ext_s / self.hop_s).round() as usize)
+                            .min(max_extra_hops)
+                            .min(1000);
+                        if extra_hops > 0 {
+                            let last_hz = note
+                                .hz
+                                .iter()
+                                .rev()
+                                .copied()
+                                .find(|v| v.is_finite() && *v >= 20.0)
+                                .unwrap_or(220.0);
+                            let last_lv = note
+                                .level_steps
+                                .iter()
+                                .rev()
+                                .copied()
+                                .find(|v| v.is_finite() && *v > 0.0)
+                                .unwrap_or(0.0);
+                            let has_hz = !note.hz.is_empty();
+                            let has_lv = !note.level_steps.is_empty();
+                            let base_end = note.end;
+                            for step in 1..=extra_hops {
+                                let frac = (step as f64) / (extra_hops as f64);
+                                let t_ext = base_end + (step as f64) * self.hop_s;
+                                if has_hz {
+                                    let relax_cents = -4.0 * frac;
+                                    let ext_hz = (last_hz * 2.0_f64.powf(relax_cents / 1200.0))
+                                        .clamp(20.0, max_nyquist_hz);
+                                    note.hz.push(ext_hz);
+                                }
+                                if has_lv {
+                                    let fade = if let Some(ref tail_c) = vc.tail_heal_decay_db {
+                                        let raw_td = tail_c.eval_at(t_ext);
+                                        if raw_td.is_finite() {
+                                            10.0_f64.powf(raw_td.clamp(-96.0, 6.0) / 20.0)
+                                        } else {
+                                            (1.0 - frac).powi(2)
+                                        }
+                                    } else {
+                                        (1.0 - frac).powi(2)
+                                    };
+                                    note.level_steps.push((last_lv * fade).clamp(0.0, 3.85));
+                                }
                             }
-                            if has_lv {
-                                let fade = if let Some(ref tail_c) = vc.tail_heal_decay_db {
-                                    10.0_f64.powf(tail_c.eval_at(t_ext).clamp(-96.0, 6.0) / 20.0)
-                                } else {
-                                    (1.0 - frac).powi(2)
-                                };
-                                note.level_steps.push((last_lv * fade).clamp(0.0, 3.85));
+                            note.end =
+                                (note.end + (extra_hops as f64) * self.hop_s).min(max_duration_s);
+                            let needed = ((note.end * f64::from(self.rate)).ceil() as usize)
+                                .min(max_packet_samples);
+                            if needed > min_required_samples {
+                                min_required_samples = needed;
                             }
-                        }
-                        note.end += (extra_hops as f64) * self.hop_s;
-                        let needed = (note.end * f64::from(self.rate)).ceil() as usize;
-                        if needed > min_required_samples {
-                            min_required_samples = needed;
                         }
                     }
                 }
@@ -1565,7 +1615,8 @@ impl Performance {
                 }
                 NoteConsistencyTargetMode::ManualScale => {
                     let root = (cfg.manual_scale_root_pc % 12) as i32;
-                    let mask = cfg.manual_scale_mask & 0x0fff;
+                    let raw_mask = cfg.manual_scale_mask & 0x0fff;
+                    let mask = if raw_mask == 0 { 0x0fff } else { raw_mask };
                     for i in 0..n {
                         let c = &ctx[i];
                         if !c.pitched
@@ -1718,11 +1769,12 @@ impl Performance {
                     .copied()
                     .filter(|x| x.is_finite() && *x > 0.0)
                     .collect();
-                hzs.sort_by(f64::total_cmp);
-                let base_med = if hzs.is_empty() {
+                let mut sorted_base = hzs.clone();
+                sorted_base.sort_by(f64::total_cmp);
+                let base_med = if sorted_base.is_empty() {
                     0.0
                 } else {
-                    hzs[hzs.len() / 2]
+                    sorted_base[sorted_base.len() / 2]
                 };
                 if !note.shape.unpitched_transient && base_med > 0.0 {
                     let ctx_c = ctx_shifts.get(index).copied().unwrap_or(0.0);
@@ -1733,7 +1785,9 @@ impl Performance {
                         }
                     }
                     if let Some(thz) = explicit_target_hz {
-                        let cur_med = hzs[hzs.len() / 2];
+                        let mut sorted_cur = hzs.clone();
+                        sorted_cur.sort_by(f64::total_cmp);
+                        let cur_med = sorted_cur[sorted_cur.len() / 2];
                         if cur_med > 0.0 {
                             let tr = thz.clamp(20.0, max_nyquist_hz) / cur_med;
                             for h in &mut hzs {
@@ -1742,11 +1796,30 @@ impl Performance {
                         }
                     }
                     if pitch_center_blend > 1e-6 {
-                        let cur_med = hzs[hzs.len() / 2];
-                        for h in &mut hzs {
-                            *h = (cur_med
-                                * (*h / cur_med.max(1e-6)).powf(1.0 - pitch_center_blend))
-                            .clamp(20.0, max_nyquist_hz);
+                        let mut sorted_cur = hzs.clone();
+                        sorted_cur.sort_by(f64::total_cmp);
+                        let cur_med = sorted_cur[sorted_cur.len() / 2];
+                        let p15 = sorted_cur[sorted_cur.len() / 7];
+                        let p85 = sorted_cur[(sorted_cur.len() * 6) / 7];
+                        let macro_span_cents = (1200.0 * (p85 / p15.max(1e-6)).log2()).abs();
+                        if macro_span_cents > 115.0 && hzs.len() >= 5 {
+                            let orig = hzs.clone();
+                            for (k, h) in hzs.iter_mut().enumerate() {
+                                let lo = k.saturating_sub(2);
+                                let hi = (k + 2).min(orig.len() - 1);
+                                let local_c =
+                                    orig[lo..=hi].iter().sum::<f64>() / (hi - lo + 1) as f64;
+                                *h = (local_c
+                                    * (*h / local_c.max(1e-6))
+                                        .powf(1.0 - pitch_center_blend * 0.65))
+                                .clamp(20.0, max_nyquist_hz);
+                            }
+                        } else {
+                            for h in &mut hzs {
+                                *h = (cur_med
+                                    * (*h / cur_med.max(1e-6)).powf(1.0 - pitch_center_blend))
+                                .clamp(20.0, max_nyquist_hz);
+                            }
                         }
                     }
                     if pitch_offset_cents.abs() > 1e-6 {
@@ -1755,7 +1828,81 @@ impl Performance {
                             *h = (*h * ratio).clamp(20.0, max_nyquist_hz);
                         }
                     }
+                    if let Some(vc) = patch_opt.and_then(|p| p.vector_curves.as_ref()) {
+                        if vc.pitch_spine_hz.is_some() || vc.vibrato_micro_scale.is_some() {
+                            if let Some(orig_decomp) =
+                                sc_reperform::vector_bezier::decompose_note_pitch_spine(
+                                    &hzs, note.start, self.hop_s, 5,
+                                )
+                            {
+                                let v_scale_raw = vc.vibrato_micro_scale.unwrap_or(1.0);
+                                let v_scale = if v_scale_raw.is_finite() {
+                                    v_scale_raw.clamp(-1.0, 2.0)
+                                } else {
+                                    1.0
+                                };
+                                let active_spine =
+                                    vc.pitch_spine_hz.as_ref().unwrap_or(&orig_decomp.spine_hz);
+                                let res_len = orig_decomp.micro_residual_cents.len();
+                                for (k, hz_slot) in hzs.iter_mut().enumerate() {
+                                    let tk = note.start + (k as f64) * self.hop_s;
+                                    let raw_spine = active_spine.eval_at(tk);
+                                    let spine_val = if raw_spine.is_finite() {
+                                        raw_spine.max(20.0)
+                                    } else {
+                                        *hz_slot
+                                    };
+                                    let res_cents = if res_len == 0 || v_scale.abs() <= 1.0e-9 {
+                                        0.0
+                                    } else {
+                                        let pos = ((tk - orig_decomp.note_start_s)
+                                            / orig_decomp.hop_s.max(1.0e-6))
+                                        .max(0.0);
+                                        let i0 = (pos.floor() as usize).min(res_len - 1);
+                                        let i1 = (i0 + 1).min(res_len - 1);
+                                        let frac = (pos - (i0 as f64)).clamp(0.0, 1.0);
+                                        (1.0 - frac) * orig_decomp.micro_residual_cents[i0]
+                                            + frac * orig_decomp.micro_residual_cents[i1]
+                                    };
+                                    let candidate_hz =
+                                        spine_val * 2.0_f64.powf((v_scale * res_cents) / 1200.0);
+                                    if candidate_hz.is_finite() {
+                                        *hz_slot = candidate_hz.clamp(20.0, max_nyquist_hz);
+                                    }
+                                }
+                            }
+                        }
+                    }
                     hzs.sort_by(f64::total_cmp);
+                }
+                let mut eff_end = note.end;
+                let mut eff_frames = hzs.len();
+                if let Some(vc) = patch_opt.and_then(|p| p.vector_curves.as_ref()) {
+                    if let Some(ext_s) = vc
+                        .tail_heal_extension_s
+                        .filter(|&e| e.is_finite() && e > 1.0e-4)
+                    {
+                        let max_duration_s = (self.rate as usize).saturating_mul(90) as f64
+                            / f64::from(self.rate.max(1));
+                        let remaining_s = (max_duration_s - eff_end).max(0.0);
+                        let capped_ext_s = ext_s.min(remaining_s);
+                        if self.hop_s.is_finite()
+                            && self.hop_s > 0.0
+                            && !muted
+                            && capped_ext_s >= self.hop_s
+                        {
+                            let extra_hops = ((capped_ext_s / self.hop_s).round() as usize)
+                                .min((remaining_s / self.hop_s).floor() as usize)
+                                .min(1000);
+                            if extra_hops > 0 {
+                                eff_end = (eff_end + (extra_hops as f64) * self.hop_s)
+                                    .min(max_duration_s);
+                                if !hzs.is_empty() {
+                                    eff_frames += extra_hops;
+                                }
+                            }
+                        }
+                    }
                 }
                 let median_hz = if hzs.is_empty() {
                     0.0
@@ -1764,15 +1911,35 @@ impl Performance {
                 };
                 let min_hz = hzs.first().copied().unwrap_or(0.0);
                 let max_hz = hzs.last().copied().unwrap_or(0.0);
+                let bloom_curve = patch_opt
+                    .and_then(|p| p.vector_curves.as_ref())
+                    .and_then(|vc| vc.timbre_bloom_gain_db.as_ref());
                 let raw_peak = note
                     .level_steps
                     .iter()
-                    .copied()
-                    .filter(|x| x.is_finite())
+                    .enumerate()
+                    .filter_map(|(k, &x)| {
+                        if !x.is_finite() {
+                            return None;
+                        }
+                        let bloom_gain = if let Some(bc) = bloom_curve {
+                            let tk = note.start + (k as f64) * self.hop_s;
+                            let raw_db = bc.eval_at(tk);
+                            let db = if raw_db.is_finite() {
+                                raw_db.clamp(-24.0, 18.0)
+                            } else {
+                                0.0
+                            };
+                            10.0_f64.powf(db / 20.0)
+                        } else {
+                            1.0
+                        };
+                        Some(x * bloom_gain)
+                    })
                     .fold(0.0_f64, f64::max);
                 let peak_level = (raw_peak * level_scale).clamp(0.0, 3.85);
 
-                let dur = (note.end - note.start).max(0.0);
+                let dur = (eff_end - note.start).max(0.0);
                 let re_picks = if let Some(patch) = patch_opt {
                     if let Some(ref list) = patch.re_picks {
                         let mut strikes: Vec<Strike> = list
@@ -1840,14 +2007,14 @@ impl Performance {
                     index,
                     string_id: note.string_id,
                     start: note.start,
-                    end: note.end,
+                    end: eff_end,
                     duration_s: dur,
                     median_hz,
                     min_hz,
                     max_hz,
                     peak_level,
                     re_picks,
-                    frames: hzs.len(),
+                    frames: eff_frames,
                     uncertain_overlap_count,
                     level_scale,
                     pitch_offset_cents,
@@ -2243,7 +2410,20 @@ impl Performance {
         {
             return Some(SourceAnalysisCapability::UnpitchedPercussionTransient);
         }
-        if (self.hop_s - 0.004).abs() < 1e-9 {
+        if (self.hop_s - 0.005).abs() < 1e-9 || (self.hop_s - 0.004).abs() < 1e-9 {
+            if self.notes.is_empty()
+                && !self.frame_evidence.is_empty()
+                && self.frame_evidence.iter().all(|fe| {
+                    matches!(
+                        fe.status,
+                        EvidenceStatus::Silence | EvidenceStatus::OutOfTarget
+                    ) && fe.selected_hz.is_none()
+                        && fe.hypotheses.is_empty()
+                        && fe.tonal_fraction == 0.0
+                })
+            {
+                return Some(SourceAnalysisCapability::UnpitchedPercussionTransient);
+            }
             return Some(SourceAnalysisCapability::GuitarPitched);
         }
         None
@@ -2339,6 +2519,7 @@ impl Performance {
             let min_hop =
                 crate::voice_model::VoiceTrack::min_hop_samples_for_rate(target_output_rate);
             vt.hop_samples = ((vt.hop_samples as f64 * ratio).round() as usize).max(min_hop);
+            out.hop_s = vt.hop_samples as f64 / f64::from(target_output_rate);
         }
         Ok(out)
     }
@@ -2410,6 +2591,7 @@ impl Performance {
         };
         let nr_scale = voicing
             .noise_reduction_override
+            .filter(|r| r.is_finite())
             .map(|r| (1.0 - r.clamp(0.0, 0.9)).clamp(0.1, 1.0))
             .unwrap_or(1.0);
         let breath_amt = phys.breath_texture_amount * char_noise_scale * nr_scale;
@@ -2423,9 +2605,14 @@ impl Performance {
         };
         let smooth_hf_scale = voicing
             .smooth_hf_override
+            .filter(|s| s.is_finite())
             .map(|s| (1.0 - 0.45 * s.clamp(0.0, 1.0)).clamp(0.4, 1.0))
             .unwrap_or(1.0);
-        let guide_amt = voicing.profile_guidance_strength.clamp(0.0, 1.0);
+        let guide_amt = if voicing.profile_guidance_strength.is_finite() {
+            voicing.profile_guidance_strength.clamp(0.0, 1.0)
+        } else {
+            0.75
+        };
 
         let mut y = vec![0.0_f64; self.samples];
         let mut total = 0;
@@ -2776,6 +2963,13 @@ pub fn analyze_guitar_wav(path: &Path) -> Result<Performance> {
             .samples::<f32>()
             .collect::<std::result::Result<_, _>>()?,
         hound::SampleFormat::Int => {
+            if !(8..=32).contains(&spec.bits_per_sample) {
+                return Err(format!(
+                    "Unsupported integer WAV bit depth {} (expected 8..=32)",
+                    spec.bits_per_sample
+                )
+                .into());
+            }
             let scale = 2_f32.powi(i32::from(spec.bits_per_sample) - 1);
             wav.samples::<i32>()
                 .map(|v| v.map(|n| n as f32 / scale))
@@ -2849,12 +3043,21 @@ fn calibrate_sustained_level_steps(
 
 fn calibrate_level_steps(note: &Note, target_rms: &[f64], rate: u32, hop_s: f64) -> Vec<f64> {
     let n_frames = note.hz.len();
-    if n_frames == 0 {
-        return Vec::new();
+    if n_frames == 0
+        || rate == 0
+        || !hop_s.is_finite()
+        || hop_s <= 0.0
+        || !note.start.is_finite()
+        || !note.end.is_finite()
+        || note.end <= note.start
+    {
+        return vec![0.0; n_frames];
     }
     let fs = f64::from(rate);
     let inv_fs_hop = 1.0 / (fs * hop_s);
-    let count = ((note.end - note.start) * fs).round_ties_even().max(1.) as usize;
+    let max_count = (rate as usize).saturating_mul(90).max(1);
+    let dur_s = (note.end - note.start).min(90.0);
+    let count = ((dur_s * fs).round_ties_even().max(1.) as usize).min(max_count);
     let median = median_of_slice(&note.hz);
     let params = build_string_mode_params(note, median, fs);
     let (initial_strength, mid_repicks) =
@@ -2934,14 +3137,23 @@ fn calibrate_source_struck_level_steps(
     kind: crate::studio_catalog::SourceRegenKind,
 ) -> Vec<f64> {
     let n_frames = note.hz.len();
-    if n_frames == 0 {
-        return Vec::new();
+    if n_frames == 0
+        || rate == 0
+        || !hop_s.is_finite()
+        || hop_s <= 0.0
+        || !note.start.is_finite()
+        || !note.end.is_finite()
+        || note.end <= note.start
+    {
+        return vec![0.0; n_frames];
     }
     let fs = f64::from(rate);
     let inv_fs = 1.0 / fs;
     let inv_fs_hop = 1.0 / (fs * hop_s);
     let nyquist_margin = fs * 0.48;
-    let count = ((note.end - note.start) * fs).round_ties_even().max(1.) as usize;
+    let max_count = (rate as usize).saturating_mul(90).max(1);
+    let dur_s = (note.end - note.start).min(90.0);
+    let count = ((dur_s * fs).round_ties_even().max(1.) as usize).min(max_count);
     let median = median_of_slice(&note.hz);
     let modes = build_source_note_modes(note, median, kind);
     let inharm_b = crate::acoustics_physics::inharmonicity_b_for_source(kind);
@@ -3334,6 +3546,18 @@ fn analyze_yin_pitched_band(
         || input.is_empty()
         || input.len() > rate as usize * 90
         || input.iter().any(|v| !v.is_finite() || v.abs() > 4.)
+        || !fs.is_finite()
+        || fs <= 0.0
+        || hop_ds == 0
+        || win_ds < 128
+        || !min_f0.is_finite()
+        || !max_f0.is_finite()
+        || min_f0 <= 0.0
+        || max_f0 <= min_f0
+        || !hp_hz.is_finite()
+        || hp_hz <= 0.0
+        || !cmndf_threshold.is_finite()
+        || cmndf_threshold <= 0.0
     {
         return Err("Invalid pitched-band input".into());
     }
@@ -3385,6 +3609,9 @@ fn analyze_yin_pitched_band(
     let half = win_ds / 2;
     let min_lag = ((fs / max_f0).floor() as usize).max(4);
     let max_lag = ((fs / min_f0).ceil() as usize).min(half.saturating_sub(1));
+    if min_lag > max_lag {
+        return Err("Invalid pitched-band lag bounds".into());
+    }
     let mut diff = vec![0.0_f64; max_lag + 1];
     let mut cmndf = vec![1.0_f64; max_lag + 1];
     let rms_half_win = ((fs * 0.006).round() as usize).max(16);
@@ -3845,10 +4072,13 @@ fn analyze_yin_pitched_band(
                 note.level_steps = if let Some(kind) = sustained_kind {
                     calibrate_sustained_level_steps(&note, &raw_frame_rms[start_idx..j], rate, kind)
                 } else {
-                    raw_frame_rms[start_idx..j]
-                        .iter()
-                        .map(|&r| (r * 1.15).clamp(0.01, 3.5))
-                        .collect()
+                    calibrate_source_struck_level_steps(
+                        &note,
+                        &raw_frame_rms[start_idx..j],
+                        rate,
+                        hop_s,
+                        crate::studio_catalog::SourceRegenKind::PluckedBass,
+                    )
                 };
                 notes.push(note);
             }
@@ -4022,8 +4252,9 @@ fn analyze_guitar_for_source_cancellable(
     const MIN_F0: f64 = 75.0;
     const MAX_F0: f64 = 1400.0;
 
-    let mut s = Vec::with_capacity((input.len() * 12000 / rate as usize) + 1);
     let ratio = f64::from(rate) / FS;
+    let ds_len = (input.len() as f64 / ratio).ceil() as usize;
+    let mut s = Vec::with_capacity(ds_len + 1);
     let cutoff = 0.42 / ratio.max(1.);
     let half_taps: isize = if rate <= 96_000 {
         24
@@ -4732,14 +4963,20 @@ fn analyze_guitar_for_source_cancellable(
                 }
             }
 
+            let duration_s = input.len() as f64 / f64::from(rate);
+            let start_s = (a as f64 * HOP_S).min(duration_s);
+            let end_s = (b as f64 * HOP_S).min(duration_s);
+            if end_s <= start_s {
+                continue;
+            }
             let mut l_sorted = raw_levels[a..b].to_vec();
             l_sorted.sort_by(f64::total_cmp);
             let accent = l_sorted[((l_sorted.len() - 1) * 73) / 100];
             let mut note = Note {
                 string_id: None,
                 re_picks: (!repicks.is_empty()).then_some(repicks),
-                start: a as f64 * HOP_S,
-                end: b as f64 * HOP_S,
+                start: start_s,
+                end: end_s,
                 hz: f[a..b].to_vec(),
                 level_steps: vec![accent; b - a],
                 _accent: Some(accent),
@@ -4862,8 +5099,9 @@ fn analyze_guitar_for_source_cancellable(
         if ext_ratios.len() >= 6 {
             let tail_lo = notes[idx].level_steps.len().saturating_sub(4);
             let last_lvl = dsp::median(&notes[idx].level_steps[tail_lo..]);
+            let duration_s = input.len() as f64 / f64::from(rate);
             let ext_len = ext_ratios.len();
-            notes[idx].end += ext_len as f64 * HOP_S;
+            notes[idx].end = (notes[idx].end + ext_len as f64 * HOP_S).min(duration_s);
             for (step, ratio) in ext_ratios.into_iter().enumerate() {
                 let taper = ((ext_len - step) as f64 / 4.0).clamp(0.0, 1.0);
                 notes[idx].hz.push(prev_hz);
@@ -5039,6 +5277,7 @@ fn analyze_guitar_for_source_cancellable(
                 }
             }
         }
+        let duration_s = input.len() as f64 / f64::from(rate);
         let mut added_secondary = false;
         let mut s_idx = 0usize;
         while s_idx < frame_count {
@@ -5046,39 +5285,70 @@ fn analyze_guitar_for_source_cancellable(
                 s_idx += 1;
                 continue;
             }
-            let sa = s_idx;
+            let run_a = s_idx;
             while s_idx < frame_count && fv[s_idx] > 0.0 {
                 s_idx += 1;
             }
-            let sb = s_idx;
-            if sb - sa < 16 {
+            let run_b = s_idx;
+            if run_b - run_a < 16 {
                 continue;
             }
-            let sec_raw: Vec<f64> = (sa..sb)
-                .map(|k| raw_levels[k] * fv_ratio[k] / (1.0 + fv_ratio[k] * fv_ratio[k]).sqrt())
-                .collect();
-            let mut l_sorted = sec_raw.clone();
-            l_sorted.sort_by(f64::total_cmp);
-            let accent = l_sorted[((l_sorted.len() - 1) * 73) / 100];
-            let mut sec_note = Note {
-                string_id: Some(1),
-                re_picks: None,
-                start: sa as f64 * HOP_S,
-                end: sb as f64 * HOP_S,
-                hz: fv[sa..sb].to_vec(),
-                level_steps: vec![accent; sb - sa],
-                _accent: Some(accent),
-                shape: Shape::default(),
-            };
-            sec_note.level_steps = calibrate_source_struck_level_steps(
-                &sec_note,
-                &sec_raw,
-                rate,
-                HOP_S,
-                crate::studio_catalog::SourceRegenKind::PluckedAcoustic,
-            );
-            notes.push(sec_note);
-            added_secondary = true;
+            let mut sec_cuts = vec![run_a];
+            for k in run_a + 2..run_b.saturating_sub(2) {
+                let prev_cut = sec_cuts.last().copied().unwrap_or(run_a);
+                let is_edge_trim =
+                    (prev_cut == run_a && k < run_a + 6) || k > run_b.saturating_sub(6);
+                if !is_edge_trim && k - prev_cut < 10 {
+                    continue;
+                }
+                let lo_w = k.saturating_sub(5).max(prev_cut);
+                let hi_w = (k + 5).min(run_b);
+                if lo_w >= k || k >= hi_w {
+                    continue;
+                }
+                let p_before = dsp::median(&fv[lo_w..k]);
+                let p_after = dsp::median(&fv[k..hi_w]);
+                if cents_diff(p_after, p_before).abs() > 85.0 {
+                    sec_cuts.push(k);
+                }
+            }
+            sec_cuts.push(run_b);
+            for sec_bounds in sec_cuts.windows(2) {
+                let (sa, sb) = (sec_bounds[0], sec_bounds[1]);
+                if sb - sa < 12 {
+                    continue;
+                }
+                let start_s = (sa as f64 * HOP_S).min(duration_s);
+                let end_s = (sb as f64 * HOP_S).min(duration_s);
+                if end_s <= start_s {
+                    continue;
+                }
+                let sec_raw: Vec<f64> = (sa..sb)
+                    .map(|k| raw_levels[k] * fv_ratio[k] / (1.0 + fv_ratio[k] * fv_ratio[k]).sqrt())
+                    .collect();
+                let mut l_sorted = sec_raw.clone();
+                l_sorted.sort_by(f64::total_cmp);
+                let accent = l_sorted[((l_sorted.len() - 1) * 73) / 100];
+                let mut sec_note = Note {
+                    string_id: Some(1),
+                    re_picks: None,
+                    start: start_s,
+                    end: end_s,
+                    hz: fv[sa..sb].to_vec(),
+                    level_steps: vec![accent; sb - sa],
+                    _accent: Some(accent),
+                    shape: Shape::default(),
+                };
+                sec_note.level_steps = calibrate_source_struck_level_steps(
+                    &sec_note,
+                    &sec_raw,
+                    rate,
+                    HOP_S,
+                    crate::studio_catalog::SourceRegenKind::PluckedAcoustic,
+                );
+                notes.push(sec_note);
+                added_secondary = true;
+            }
         }
         if added_secondary {
             for n in &mut notes {
@@ -5229,7 +5499,7 @@ fn analyze_pitched_with_config(
     let mut levels = Vec::with_capacity(frame_count);
     let mut edge_levels_10ms = Vec::with_capacity(frame_count);
     let mut raw_levels = Vec::with_capacity(frame_count);
-    let mut frame_specs: Vec<Vec<f64>> = Vec::with_capacity(frame_count);
+    let mut frame_specs: Vec<Vec<f32>> = Vec::with_capacity(frame_count);
     let mut frame_hyps: Vec<Vec<PitchHypothesis>> = Vec::with_capacity(frame_count);
     let mut frame_tonal: Vec<f64> = Vec::with_capacity(frame_count);
     let mut frame_peak_hz: Vec<f64> = Vec::with_capacity(frame_count);
@@ -5802,7 +6072,7 @@ fn analyze_pitched_with_config(
             }
         }
         frame_hyps.push(hyps);
-        frame_specs.push(spec);
+        frame_specs.push(spec.into_iter().map(|v| v as f32).collect());
     }
 
     let max_level = levels.iter().copied().fold(0.0, f64::max);
@@ -6326,8 +6596,6 @@ fn analyze_pitched_with_config(
             for (offset, slot) in f[a..j].iter_mut().enumerate() {
                 let interp_hz = l + (r - l) * (offset + 1) as f64 / (gap_len + 1) as f64;
                 *slot = interp_hz;
-                status[a + offset] = EvidenceStatus::Supported;
-                selected[a + offset] = Some(interp_hz);
             }
         }
     }
@@ -6342,11 +6610,14 @@ fn analyze_pitched_with_config(
     if win > 600 {
         let max_boundary_frames = (win / (2 * hop_ds)).clamp(1, 8);
         let comb_half_bins = ((nfft / win) / 2 + 3).min(10);
-        let comb_share_at = |spec: &[f64], ref_hz: f64| -> f64 {
+        let comb_share_at = |spec: &[f32], ref_hz: f64| -> f64 {
             if ref_hz <= 0.0 || spec.len() <= max_bin {
                 return 0.0;
             }
-            let total_pw: f64 = spec[1..=max_bin].iter().map(|v| v * v).sum();
+            let total_pw: f64 = spec[1..=max_bin]
+                .iter()
+                .map(|&v| f64::from(v) * f64::from(v))
+                .sum();
             if total_pw <= 1e-16 {
                 return 0.0;
             }
@@ -6366,7 +6637,8 @@ fn analyze_pitched_with_config(
                 for b in lo..=hi {
                     if !used[b] {
                         used[b] = true;
-                        let pw = spec[b] * spec[b];
+                        let sv = f64::from(spec[b]);
+                        let pw = sv * sv;
                         harm_pw += pw;
                         if h <= max_low_h {
                             low_harm_pw += pw;
@@ -6424,8 +6696,6 @@ fn analyze_pitched_with_config(
                 });
                 if let Some((hz, tonal)) = recovered {
                     f[idx] = hz;
-                    status[idx] = EvidenceStatus::Supported;
-                    selected[idx] = Some(hz);
                     frame_tonal[idx] = frame_tonal[idx].max(tonal);
                 } else {
                     break;
@@ -6456,8 +6726,6 @@ fn analyze_pitched_with_config(
                 });
                 if let Some((hz, tonal)) = recovered {
                     f[idx] = hz;
-                    status[idx] = EvidenceStatus::Supported;
-                    selected[idx] = Some(hz);
                     frame_tonal[idx] = frame_tonal[idx].max(tonal);
                 } else {
                     break;
@@ -6579,9 +6847,15 @@ fn analyze_pitched_with_config(
                 )
         });
 
+    let duration_s = input.len() as f64 / f64::from(rate);
     let mut notes: Vec<Note> = Vec::new();
     let mut i = 0;
     while i < frame_count {
+        if i.is_multiple_of(64)
+            && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+        {
+            return Err("Pitched cue analysis cancelled".into());
+        }
         if f[i] == 0.0 {
             i += 1;
             continue;
@@ -6681,14 +6955,19 @@ fn analyze_pitched_with_config(
                 }
             }
 
+            let start_s = (a as f64 * HOP_S).min(duration_s);
+            let end_s = (b as f64 * HOP_S).min(duration_s);
+            if end_s <= start_s {
+                continue;
+            }
             let mut l_sorted = raw_levels[a..b].to_vec();
             l_sorted.sort_by(f64::total_cmp);
             let accent = l_sorted[((l_sorted.len() - 1) * 73) / 100];
             let mut note = Note {
                 string_id: None,
                 re_picks: (!repicks.is_empty()).then_some(repicks),
-                start: a as f64 * HOP_S,
-                end: b as f64 * HOP_S,
+                start: start_s,
+                end: end_s,
                 hz: f[a..b].to_vec(),
                 level_steps: vec![accent; b - a],
                 _accent: Some(accent),
@@ -6710,14 +6989,17 @@ fn analyze_pitched_with_config(
     let local_harm_amp_prom = |frame_i: usize, target_hz: f64| -> (f64, f64) {
         let sp = &frame_specs[frame_i];
         let bin = ((target_hz / df).round() as usize).clamp(2, max_bin - 1);
-        let peak = sp[bin - 1..=bin + 1].iter().copied().fold(0.0, f64::max);
+        let peak = sp[bin - 1..=bin + 1]
+            .iter()
+            .map(|&v| f64::from(v))
+            .fold(0.0, f64::max);
         let guard = (2 * pad_bins).max(4);
         let span = (4 * pad_bins).max(16);
         let side_med = |lo: usize, hi: usize| -> Option<f64> {
             if lo >= hi {
                 return None;
             }
-            let mut v = sp[lo..hi].to_vec();
+            let mut v: Vec<f64> = sp[lo..hi].iter().map(|&x| f64::from(x)).collect();
             v.sort_by(f64::total_cmp);
             Some(v[v.len() / 2])
         };
@@ -6736,6 +7018,11 @@ fn analyze_pitched_with_config(
     };
 
     for idx in 0..note_len.saturating_sub(1) {
+        if idx.is_multiple_of(8)
+            && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+        {
+            return Err("Pitched cue analysis cancelled".into());
+        }
         let prev_end_f = (notes[idx].end / HOP_S).round() as usize;
         let next_start_f = (notes[idx + 1].start / HOP_S).round() as usize;
         if next_start_f > prev_end_f + 12 {
@@ -6809,7 +7096,7 @@ fn analyze_pitched_with_config(
             let tail_lo = notes[idx].level_steps.len().saturating_sub(4);
             let last_lvl = dsp::median(&notes[idx].level_steps[tail_lo..]);
             let ext_len = ext_ratios.len();
-            notes[idx].end += ext_len as f64 * HOP_S;
+            notes[idx].end = (notes[idx].end + ext_len as f64 * HOP_S).min(duration_s);
             for (step, ratio) in ext_ratios.into_iter().enumerate() {
                 let taper = ((ext_len - step) as f64 / 4.0).clamp(0.0, 1.0);
                 notes[idx].hz.push(prev_hz);
@@ -6831,6 +7118,11 @@ fn analyze_pitched_with_config(
             let mut fv_ratio = vec![0.0_f64; frame_count];
             let mut prev_fv: Option<f64> = None;
             for fi in 0..frame_count {
+                if fi.is_multiple_of(64)
+                    && cancel.is_some_and(crate::app_jobs::CancellationToken::is_cancelled)
+                {
+                    return Err("Pitched cue analysis cancelled".into());
+                }
                 let f_prim = claimed_voices[0][fi];
                 if f_prim <= 0.0 || levels[fi] < silence_floor * 2.0 {
                     prev_fv = None;
@@ -7046,11 +7338,16 @@ fn analyze_pitched_with_config(
                     let mut l_sorted = sec_raw.clone();
                     l_sorted.sort_by(f64::total_cmp);
                     let accent = l_sorted[((l_sorted.len() - 1) * 73) / 100];
+                    let start_s = (sa as f64 * HOP_S).min(duration_s);
+                    let end_s = (sb as f64 * HOP_S).min(duration_s);
+                    if end_s <= start_s {
+                        continue;
+                    }
                     let mut sec_note = Note {
                         string_id: Some(voice_idx),
                         re_picks: None,
-                        start: sa as f64 * HOP_S,
-                        end: sb as f64 * HOP_S,
+                        start: start_s,
+                        end: end_s,
                         hz: fv[sa..sb].to_vec(),
                         level_steps: vec![accent; sb - sa],
                         _accent: Some(accent),
@@ -7086,6 +7383,7 @@ fn analyze_pitched_with_config(
             });
         }
     }
+    drop(frame_specs);
 
     let mut perf = Performance {
         rate,
@@ -7249,9 +7547,9 @@ pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {
     if rate != 48000
         || input.is_empty()
         || input.len() > 48000 * 90
-        || input.iter().any(|v| !v.is_finite())
+        || input.iter().any(|v| !v.is_finite() || v.abs() > 4.0)
     {
-        return Err("Legacy guitar profile expects finite 48 kHz mono".into());
+        return Err("Legacy guitar profile expects finite 48 kHz mono within [-4, 4]".into());
     }
     fn i0(x: f64) -> f64 {
         let mut sum = 1.;
@@ -7531,8 +7829,14 @@ pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {
                 .into_iter()
                 .map(|v| (2_f64.powf(v / 1200.) * 1000.).round_ties_even() / 1000.)
                 .collect();
+            let duration_s = input.len() as f64 / f64::from(rate);
+            let start_s = (a as f64 / 200.).min(duration_s);
+            let end_s = (b as f64 / 200.).min(duration_s);
+            if end_s <= start_s {
+                continue;
+            }
             if let Some(prev) = notes.last_mut() {
-                if prev.end == a as f64 / 200. {
+                if prev.end == start_s {
                     if let Some(&prev_last_hz) = prev.hz.last() {
                         let d = (1200. * (hz[0] / prev_last_hz).log2()).abs();
                         let slope = (1200. * (hz[0] / hz[12.min(hz.len() - 1)]).log2())
@@ -7545,7 +7849,7 @@ pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {
                                 .abs(),
                             );
                         if d < 48. && (delta[a] < 8. || (slope > 45. && delta[a] < 11.)) {
-                            prev.end = b as f64 / 200.;
+                            prev.end = end_s;
                             prev.hz.extend(hz);
                             prev.level_steps.extend(vec![accent; b - a]);
                             continue;
@@ -7556,8 +7860,8 @@ pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {
             notes.push(Note {
                 string_id: None,
                 re_picks: None,
-                start: a as f64 / 200.,
-                end: b as f64 / 200.,
+                start: start_s,
+                end: end_s,
                 hz,
                 level_steps: vec![accent; b - a],
                 _accent: Some(accent),
@@ -8679,13 +8983,25 @@ mod source_regen_tests {
             }],
             voice_track: None,
         };
+        let bad_patch: NoteEditPatch = serde_json::from_value(serde_json::json!({
+            "index": 0,
+            "gainScale": 1.5,
+            "rePicks": [
+                { "offset_s": 0.30, "strength": 0.7 },
+                { "offset_s": 9.99, "strength": 0.5 }
+            ]
+        }))
+        .unwrap();
+        assert!(
+            perf.apply_note_patches(&[bad_patch]).is_err(),
+            "out-of-duration rePicks offset must be rejected"
+        );
         let patch: NoteEditPatch = serde_json::from_value(serde_json::json!({
             "index": 0,
             "gainScale": 1.5,
             "rePicks": [
                 { "offset_s": 0.30, "strength": 0.7 },
-                { "offset_s": 0.12, "strength": 0.5 },
-                { "offset_s": 9.99, "strength": 0.5 }
+                { "offset_s": 0.12, "strength": 0.5 }
             ]
         }))
         .unwrap();

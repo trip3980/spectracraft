@@ -533,7 +533,7 @@ pub fn build_live_canvas_layers(app: &SpectraCraftGpuiApp) -> (Vec<VectorCanvasL
 
     let mut base_hz = 220.0_f64;
     if let Some(perf) = app.session.performance.as_deref()
-        && let Some(first_note) = perf.notes.first()
+        && let Some(first_note) = perf.notes().first()
         && let Some(&hz0) = first_note.hz.first()
         && hz0.is_finite()
         && hz0 > 20.0
@@ -1056,7 +1056,7 @@ impl SpectraCraftGpuiApp {
                     match analyze_from_bedroom_recording(&src.samples, src.sample_rate) {
                         Ok(translated) => Ok((
                             translated.bedroom_profile,
-                            translated.performance.notes.len(),
+                            translated.performance.notes().len(),
                         )),
                         Err(_) => Ok((quick_prof, 0)),
                     }
@@ -1516,7 +1516,7 @@ impl SpectraCraftGpuiApp {
                 .clamp(-32767.0, 32767.0) as i16;
             pcm_i16.push(s);
         }
-        let wav_bytes = build_minimal_riff_wav_16bit(sr, &pcm_i16);
+        let wav_bytes = build_minimal_riff_wav_16bit(&pcm_i16, sr, 1);
         let dspreset_xml = br#"<?xml version="1.0" encoding="UTF-8"?>
 <DecentSampler minVersion="1.0.0">
   <groups>
@@ -1599,6 +1599,10 @@ impl SpectraCraftGpuiApp {
         if mono_ch.is_empty() {
             return;
         }
+        let mono_f32: Vec<f32> = mono_ch
+            .iter()
+            .map(|&v| if v.is_finite() { v } else { 0.0 })
+            .collect();
         let parent_id = self.session.source.as_ref().map(|a| a.id);
         let next_id = self.session.allocate_artifact_id();
         let digest = format!(
@@ -1609,11 +1613,11 @@ impl SpectraCraftGpuiApp {
             next_id,
             AudioOrigin::PostDryCapture,
             res.sample_rate,
-            mono_ch.clone(),
+            mono_f32,
             parent_id,
             digest,
         ) {
-            self.session.candidate_preview = Some(art);
+            let _ = self.session.stage_equal_depth_candidate_preview(art);
         }
     }
 
@@ -1850,7 +1854,7 @@ impl SpectraCraftGpuiApp {
     pub fn add_timeline_marker_at_focus(&mut self, cx: &mut Context<Self>) {
         let (start_s, duration_s) = match self.session.selection {
             Some([a, b]) if b >= a => (a, (b - a).max(0.0)),
-            _ => (self.transport.playhead_secs(), 0.0),
+            _ => (self.transport.cursor_secs(), 0.0),
         };
         let idx = self.hub.custom_markers.len() + 1;
         let kind = self.hub.draft_marker_kind;
@@ -2987,7 +2991,7 @@ fn render_update_modal(
                         "{} · {}={} ({})",
                         pin.crate_name,
                         pin.current_pin_kind,
-                        &pin.current_pin[..pin.current_pin.len().min(10)],
+                        pin.current_pin.chars().take(10).collect::<String>(),
                         if pin.update_available {
                             "update available"
                         } else {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Platform checks are evidence, not promises of device/runtime support.
 //! Desktop host checks target the sole native GPUI desktop (`-p spectracraft-gpui`);
 //! mobile targets (`ios`, `android`) check the GPUI-free `spectracraft-mono` core library
@@ -45,7 +46,11 @@ fn run(root: &Path, args: &[&str]) -> serde_json::Value {
             }
             output.extend_from_slice(&block[..n]);
             if output.len() > 65536 {
-                output.drain(..output.len() - 65536);
+                let mut cut = output.len() - 65536;
+                while cut < output.len() && (output[cut] & 0b1100_0000) == 0b1000_0000 {
+                    cut += 1;
+                }
+                output.drain(..cut);
             }
         }
         String::from_utf8_lossy(&output).into_owned()
@@ -140,6 +145,7 @@ pub fn check(
             &root,
             &[
                 "test",
+                "--locked",
                 "--offline",
                 "--manifest-path",
                 "apps/spectracraft-gpui/Cargo.toml",
@@ -149,6 +155,7 @@ pub fn check(
             &root,
             &[
                 "build",
+                "--locked",
                 "--offline",
                 "--manifest-path",
                 "apps/spectracraft-gpui/Cargo.toml",

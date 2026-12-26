@@ -385,6 +385,18 @@ pub fn solve_four_layer_triangulation(
     working_take_opt: Option<&[f64]>,
     config: &FourLayerTriangulationConfig,
 ) -> FourLayerWorkbenchResult {
+    let clean_pcm_owned: Option<Vec<f64>> = if original_pcm.iter().all(|v| v.is_finite()) {
+        None
+    } else {
+        Some(
+            original_pcm
+                .iter()
+                .map(|&v| if v.is_finite() { v } else { 0.0 })
+                .collect(),
+        )
+    };
+    let original_pcm: &[f64] = clean_pcm_owned.as_deref().unwrap_or(original_pcm);
+
     let sr = baseline_vcs1
         .map(|c| c.sample_rate)
         .unwrap_or(config.sample_rate)
@@ -440,11 +452,16 @@ pub fn solve_four_layer_triangulation(
         }
     }
 
-    let (eff_lambda, guardrail_status) = if config.donor_strength > 1.0 {
+    let clean_strength = if config.donor_strength.is_finite() {
+        config.donor_strength
+    } else {
+        0.0
+    };
+    let (eff_lambda, guardrail_status) = if clean_strength > 1.0 {
         (0.95_f64, GuardrailStatus::AutoBackedOffToProtectVibe)
     } else {
         (
-            config.donor_strength.clamp(0.0, 1.0),
+            clean_strength.clamp(0.0, 1.0),
             GuardrailStatus::LockedAndCompetitive,
         )
     };
@@ -934,10 +951,18 @@ pub fn solve_four_layer_triangulation(
     let curve_low_gain_db = 20.0 * (1.0 + eff_lambda * (body_warmth_boost - 1.0)).log10();
     let low_body_restored_db = measured_low_gain_db.max(curve_low_gain_db);
 
-    let p0 = ((config.pothole_probe_window_s.0 * fs) as usize).min(n.saturating_sub(1));
-    let p1 = ((config.pothole_probe_window_s.1 * fs) as usize)
-        .min(n)
-        .max(p0.saturating_sub(1));
+    let probe_t0 = if config.pothole_probe_window_s.0.is_finite() {
+        config.pothole_probe_window_s.0.max(0.0)
+    } else {
+        0.0
+    };
+    let probe_t1 = if config.pothole_probe_window_s.1.is_finite() {
+        config.pothole_probe_window_s.1.max(probe_t0)
+    } else {
+        probe_t0
+    };
+    let p0 = ((probe_t0 * fs) as usize).min(n.saturating_sub(1));
+    let p1 = ((probe_t1 * fs) as usize).min(n).max(p0.saturating_sub(1));
     let pothole_recovery_db = if p1 > p0 {
         let rms_before =
             (original_pcm[p0..p1].iter().map(|&x| x * x).sum::<f64>() / ((p1 - p0) as f64)).sqrt();
@@ -1079,6 +1104,9 @@ pub fn mlt_sine_window_normalized_mag(delta_bins: f64) -> f64 {
 
 /// Theorem 2 (Plomp & Levelt 1965; Sethares 1993 Critical-Band Sensory Roughness Curve).
 pub fn plomp_levelt_sethares_roughness(f1_hz: f64, f2_hz: f64) -> (f64, f64, f64) {
+    if !f1_hz.is_finite() || !f2_hz.is_finite() || f1_hz <= 0.0 || f2_hz <= 0.0 {
+        return (0.0, 0.0, 0.0);
+    }
     let f_min = f1_hz.min(f2_hz);
     let df = (f2_hz - f1_hz).abs();
     let s = 0.24 / (0.021 * f_min + 19.0);

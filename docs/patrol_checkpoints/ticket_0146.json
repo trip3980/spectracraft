@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "accbc7d7f67918c9",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/reperform/voicing.rs",
+      "file_sha256": "ff56da9d67b10a4e210c433320db620b5f3216b6711df2e1afa46ac8d74eced6",
+      "block_index": 0,
+      "verified_anchors": [
+        "PitchInterpretationConfig",
+        "stabilize_note_pitch_mild",
+        "apply_biquad_peaking"
+      ],
+      "audit_note": "Audited PitchInterpretationConfig validation clamps, VoicingControls defaults, stabilize_note_pitch_mild bend preservation, and apply_biquad_peaking finite/Nyquist guards; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/reperform/voicing.rs",
+      "file_sha256": "ff56da9d67b10a4e210c433320db620b5f3216b6711df2e1afa46ac8d74eced6",
+      "block_index": 1,
+      "verified_anchors": [
+        "apply_biquad_lowpass",
+        "apply_character_and_path_conditioning",
+        "measure_spectral_summary"
+      ],
+      "audit_note": "Audited apply_biquad_lowpass, apply_character_and_path_conditioning guidance guard, measure_spectral_summary finite sanitization and zero-denom guards, and unit tests; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
+      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "block_index": 0,
+      "verified_anchors": [
+        "fft_radix2",
+        "unpack_frame_packet",
+        "pack_swatch_spectrum_to_ridges"
+      ],
+      "audit_note": "Audited fft_radix2/rfft_n/irfft_n power-of-two and finite checks, pearson_correlation clamping, quantization helpers, unpack_frame_packet bounds checks, and ridge packing; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
+      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "block_index": 1,
+      "verified_anchors": [
+        "blind_discover_f0_hz",
+        "encode_vcs1_with_optional_room_floor",
+        "from_vcs1_bytes"
+      ],
+      "audit_note": "Audited blind_discover_f0_hz autocorrelation and fine search, estimate_pre_onset_bark_floor, encode_vcs1_with_optional_room_floor, and VCS1 binary serializer/header reader; clean.",
+      "findings": []
+    }
+  ]
+}

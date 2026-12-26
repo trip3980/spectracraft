@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "7c859e134c5603c9",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
+      "block_index": 0,
+      "verified_anchors": [
+        "compute_audio_pitch_frames_with_bounds",
+        "detect_audio_pitched_events"
+      ],
+      "audit_note": "Audited cents_diff, capability_scorer_window_and_bounds, FFT-accelerated YIN compute_audio_pitch_frames_with_bounds with non-finite PCM and checked_next_power_of_two guards, and detect_audio_pitched_events; no panics or breaking defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
+      "block_index": 1,
+      "verified_anchors": [
+        "score_pitched_events_from_audio",
+        "estimate_multi_pitch_frames"
+      ],
+      "audit_note": "Audited score_pitched_events_from_audio, score_continuous_voiced_pitch, score_unvoiced_false_voicing_rate, and iterative harmonic-salience estimate_multi_pitch_frames spectral noise and octave-up guards; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
+      "block_index": 2,
+      "verified_anchors": [
+        "detect_multi_pitch_events",
+        "evaluate_multi_pitch_and_mismatch_table"
+      ],
+      "audit_note": "Audited harmonic roll-off subtraction in estimate_multi_pitch_frames, greedy multi-pitch track linker detect_multi_pitch_events, match_notes_detailed, and evaluate_multi_pitch_and_mismatch_table classification logic; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "file_sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
+      "block_index": 3,
+      "verified_anchors": [
+        "evaluate_pitch_coverage_from_frames",
+        "evaluate_reference_vs_dry_contour"
+      ],
+      "audit_note": "Audited pearson_corr finite guards, evaluate_pitch_coverage_from_frames explicit zero-denominator null policy, evaluate_reference_vs_dry_contour, and evaluate_resonance_vs_false_excitation causal decay checks; no defects found.",
+      "findings": []
+    }
+  ]
+}

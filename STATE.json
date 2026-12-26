@@ -4,7 +4,7 @@
   "v1_convergence_status": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_ACTIVE_SEE_DOCS_FLEET_BATON_JSON",
   "zenodo_whitepaper_doi": "10.5281/zenodo.25549024",
   "zenodo_concept_doi": "10.5281/zenodo.25549023",
-  "updated_at": "2026-12-25T02:16:00-08:00",
+  "updated_at": "2026-12-25T14:40:00-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -29,8 +29,8 @@
     },
     "persistence_mode": "native_fs_write_only",
     "production_unwrap_expect_count_all_7_crates": 0,
-    "scanned_rust_source_files": 122,
-    "scanned_rust_source_lines": 131282,
+    "scanned_rust_source_files": 149,
+    "scanned_rust_source_lines": 172550,
     "purged_context_rot_files": [
       "All 43 legacy Python scripts/wrappers and 16 stale Python-generated JSON verification artifacts across scripts/, examples/, research/spectracraft-causal-lab/, public/assets/aistudio/, and .agents/",
       "SPECTRACRAFT_BIBLE.md",
@@ -90,7 +90,7 @@
     ],
     "source_manifest_path": "spectracraft-mono/SOURCE-SHA256.json",
     "source_manifest_entries": 61,
-    "source_manifest_sha256": "a9a76f0e149f15cc5d2c6655ac228b8d2c8100943dced07d0889c197568910a3",
+    "source_manifest_sha256": "ee623b44308405392e52a37fd5d85fb26c611ca4148d18b069acd6ff9b33eba0",
     "whitepaper_sha256": "68a802f1b7e3cc44c60041f3fc57e950f777db0d45e5fec45df8489e7a2f2722",
     "cargo_lock_sha256": "bcde3bf1142d867546fb15341623865cdf3114337b7345cbeaf9e8c037e897a2",
     "src_tauri_cargo_lock_sha256": "b89178eb220ccfe7217cb858388268a408a408210339c70ae79f63edbc6f08fa"
@@ -135,9 +135,9 @@
         "crates/sc-reperform/src/vector_bezier.rs"
       ],
       "verified_sha256_map": {
-        "crates/sc-reperform/src/region_edit.rs": "5eb20b2a43af1ffbef9e9bae4d812809876ceecabd699fff00846d2939d9b2b9",
-        "crates/sc-reperform/src/string_state.rs": "32edb45f183ba324571f64a49416776e365355df4d6a6ec3d9151837f4834591",
-        "crates/sc-reperform/src/vector_bezier.rs": "9a8b08813a772f5663cca7c834838fb853ecd3332d4eed3f7e9f8f371c1bfb9e"
+        "crates/sc-reperform/src/region_edit.rs": "8e0db940e883ecff2e78962f372bb589338afd390e9c8de86983839b811ece69",
+        "crates/sc-reperform/src/string_state.rs": "31da13014d2ebb03f10c7c19235ce33fdd5de6f6e1c462ea099c18c984cc90ba",
+        "crates/sc-reperform/src/vector_bezier.rs": "34de5be5d0416b513b989042b060dc690ad2d9fa70d9123c61bb0361974aaec3"
       },
       "proof_test_symbols": [
         "region_edit::tests::anchor_locked_touchup_rejects_short_or_non_finite_and_clamps_high_marquee_at_8khz",
@@ -155,8 +155,8 @@
         "spectracraft-mono/src/session_ledger.rs"
       ],
       "verified_sha256_map": {
-        "spectracraft-mono/src/app_session.rs": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
-        "spectracraft-mono/src/session_ledger.rs": "bd65ca271b1d04f2054511b57043520fcf12e6bd3de0341991de3d2d609b7775"
+        "spectracraft-mono/src/app_session.rs": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+        "spectracraft-mono/src/session_ledger.rs": "5773eca794cab611a6b98c15e2333964f18cebdc02ef14ba50262051ee753c9e"
       },
       "proof_test_symbols": [
         "app_session::project_transaction_tests::dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip",
@@ -173,8 +173,8 @@
         "spectracraft-mono/src/daw_bridge.rs"
       ],
       "verified_sha256_map": {
-        "spectracraft-mono/src/plugin_host.rs": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
-        "spectracraft-mono/src/daw_bridge.rs": "11c3257cbc6e0e55c932219c9c0ca694479993fbeca54531ec8803486f53cd27"
+        "spectracraft-mono/src/plugin_host.rs": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+        "spectracraft-mono/src/daw_bridge.rs": "2fc0b257676e30a347911410449ab00e2aca6501d18f185923636d58a0957269"
       },
       "proof_test_symbols": [
         "plugin_host::tests::ffi_rejects_misaligned_pointers_with_invalid_arg",
@@ -190,9 +190,9 @@
         "spectracraft-mono/src/translation_layer.rs"
       ],
       "verified_sha256_map": {
-        "spectracraft-mono/src/report_export.rs": "13d5b3db036a6dc00a1e767e9d5f2fd6196909b1be248d2fb8a0581945a123f8",
-        "spectracraft-mono/src/technical_report.rs": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
-        "spectracraft-mono/src/translation_layer.rs": "35cd8e09486c9bb3d472c8ae6dccdd87af6ee7e10ae0ee39714882821a5da5a0"
+        "spectracraft-mono/src/report_export.rs": "07eacde32eb313ec7025b4a54d5b31e99aa3582f855cba90e76dfc4b8dba6c4e",
+        "spectracraft-mono/src/technical_report.rs": "65630cbf6210e935a7758812224bdf50c56b1a7ca0b6b8726651232807853e7e",
+        "spectracraft-mono/src/translation_layer.rs": "9a4cc40826b55ca2ea8ddec83719f783c190bfcc4dd5dd50689a945b4ea203c4"
       },
       "proof_test_symbols": [
         "report_export::tests::export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens",
@@ -208,9 +208,9 @@
         "spectracraft-mono/src/platform.rs"
       ],
       "verified_sha256_map": {
-        "spectracraft-mono/src/app_jobs.rs": "41f8382b4f4322883c3b1aff798d91ac7423e93cd37ea0735f1137678980b2da",
-        "spectracraft-mono/src/pipeline.rs": "3c16d1c3ce081d1758c3a0fc470e5a5fe797c5cef35e92e626edbb4a849efe87",
-        "spectracraft-mono/src/platform.rs": "d9ade44b1637af321f50bce7953855aaca67197aecd078742a1205ee2c09e959"
+        "spectracraft-mono/src/app_jobs.rs": "a20e1e0daa60768f774adee0d4952c77bd15ae7f303a1fb8d8480c3a6fd14f1a",
+        "spectracraft-mono/src/pipeline.rs": "ae548d9b4a07eb36a32f8c87b14daf936d6235b53054a03f56867bd40976864d",
+        "spectracraft-mono/src/platform.rs": "f37f547605fa3206a403fa80911656112f4c0934f29b6a206bfba5167d92d86f"
       },
       "proof_test_symbols": [
         "app_jobs::tests::cancel_all_pending_cancels_in_flight_worker_and_evicts_measurements_and_sanitizes_inf_hz",
@@ -227,9 +227,9 @@
         "spectracraft-mono/src/harmonic.rs"
       ],
       "verified_sha256_map": {
-        "spectracraft-mono/src/reperform.rs": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-        "spectracraft-mono/src/cue_passes.rs": "7c24a87f815feec2d71979d711e4496dd56e101219a707a65339a7deccc26a95",
-        "spectracraft-mono/src/harmonic.rs": "372c91ee229d2f0bdb8bb642070c75a6a74326f339337892baf5df9d6af41231"
+        "spectracraft-mono/src/reperform.rs": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+        "spectracraft-mono/src/cue_passes.rs": "617ea1136b84c7751f042a39275fb5dd63145b55007cf5539519d10178c028db",
+        "spectracraft-mono/src/harmonic.rs": "584cdc944b3f7557af1d608ca8401d16b8374d119d151411cee1828e5be75a48"
       },
       "proof_test_symbols": [
         "reperform::source_regen_tests::stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_free_tails",
@@ -298,14 +298,14 @@
         "crates/sc-instruments/src/book_priors/mod.rs": "137b40f52e48b0a0d14144d2752c809caf6b6e42620fd098e57ec5eab3c5bef1",
         "crates/sc-instruments/src/book_priors/rosetta_v2_contract.rs": "9cfacc9833225c94da2ca19b5199fd12e05c39fb8a6d8e414488eda857092646",
         "crates/sc-reperform/src/lib.rs": "27f7caf21bb0d415affe4333ad4cc174af8b37dd2086400c35c4dd7181b01ea3",
-        "crates/sc-reperform/src/rosetta_v2_contract.rs": "228dc3623b9983ae73c7429261446e9c740e75d51b97a2c8eceaa6e3c96fb10f",
-        "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "a58519d7d48c27bc7a50ae26d13ed55c67f5da406509dc1f9ce4f60017984ee4",
-        "crates/sc-reperform/src/scvec_v2_engine.rs": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
-        "research/spectracraft-causal-lab/src/lib.rs": "a2f439c0d796b453a39a0b5492bb748fcd08e6c440bd13a683c598b8060644c6",
-        "research/spectracraft-causal-lab/src/rosetta_v2_contract.rs": "228dc3623b9983ae73c7429261446e9c740e75d51b97a2c8eceaa6e3c96fb10f",
-        "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "97bad327a126c180714eee148fec1f6c3deaf4be96239815391ff259c8c9cbd5",
-        "research/spectracraft-causal-lab/src/scvec_v2_engine.rs": "1829a33975d23e4968e374189bb0ae880db0e1b55bd1ba66c2d84ebf3a4c1687",
-        "research/spectracraft-causal-lab/src/evolve_gate.rs": "8479078e781ed6d8da681d319a20ee0c278e6b46cb732f4e74218bbc5e75b300"
+        "crates/sc-reperform/src/rosetta_v2_contract.rs": "d388bf5a110f65bc3ca07b80a9361431e99224e3bb3947131577291682db31ac",
+        "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
+        "crates/sc-reperform/src/scvec_v2_engine.rs": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+        "research/spectracraft-causal-lab/src/lib.rs": "070e713b536dd002de872dd6632e32cb850dc1f633e2e365c1dc82c9b5a437b0",
+        "research/spectracraft-causal-lab/src/rosetta_v2_contract.rs": "d388bf5a110f65bc3ca07b80a9361431e99224e3bb3947131577291682db31ac",
+        "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "7b970b46ba900c14d7de792cffe8fc3fbddd9cd8e9137b8694005cee461dbd67",
+        "research/spectracraft-causal-lab/src/scvec_v2_engine.rs": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+        "research/spectracraft-causal-lab/src/evolve_gate.rs": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d"
       },
       "proof_test_symbols": [
         "book_priors::rosetta_v2_contract::tests::all_204_rosetta_specimens_derive_valid_contracts_and_family_laws",

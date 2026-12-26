@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
 use serde_json::json;
 use spectracraft_mono::reperform::{BoundaryPatch, Performance};
 #[test]

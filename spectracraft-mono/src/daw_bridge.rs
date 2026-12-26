@@ -258,16 +258,41 @@ pub fn markers_from_performance(perf: &Performance) -> Vec<SessionMarker> {
     }
 
     // Group contiguous uncertain frames into range markers so engineers can inspect them.
-    let hop_s = perf.hop_s.max(0.005);
+    let hop_s = if perf.hop_s.is_finite() {
+        perf.hop_s.max(0.005)
+    } else {
+        0.005
+    };
     let mut uncertain_start: Option<f64> = None;
     let mut uncertain_end: f64 = 0.0;
     let mut uncertain_idx = 0usize;
     for frame in &perf.frame_evidence {
         if frame.status == EvidenceStatus::Uncertain {
-            if uncertain_start.is_none() {
-                uncertain_start = Some(frame.time_s.max(0.0));
+            let t = if frame.time_s.is_finite() {
+                frame.time_s.max(0.0)
+            } else {
+                0.0
+            };
+            if let Some(start) = uncertain_start {
+                if t > uncertain_end + 0.5 * hop_s || t + 1e-9 < start {
+                    uncertain_idx += 1;
+                    markers.push(SessionMarker {
+                        name: format!("Uncertain {:02}", uncertain_idx),
+                        start_s: start,
+                        duration_s: (uncertain_end - start).max(0.0),
+                        kind: MarkerKind::UncertainFrame,
+                        comment: "Uncertain cue evidence preserved from Stage 1 analysis"
+                            .to_string(),
+                    });
+                    uncertain_start = Some(t);
+                    uncertain_end = t + hop_s;
+                } else {
+                    uncertain_end = (t + hop_s).max(uncertain_end);
+                }
+            } else {
+                uncertain_start = Some(t);
+                uncertain_end = t + hop_s;
             }
-            uncertain_end = frame.time_s.max(0.0) + hop_s;
         } else if let Some(start) = uncertain_start.take() {
             uncertain_idx += 1;
             markers.push(SessionMarker {
@@ -626,13 +651,16 @@ pub fn export_with_adapter_protected(
         let receipt_bytes = serde_json::to_vec_pretty(&receipt)?;
         atomic_write_bytes(&stage_dir.join("interchange-receipt.json"), &receipt_bytes)?;
 
-        // Final exhaustive preflight over EVERY staged relative path against protected_source.
+        // Final exhaustive preflight over EVERY staged relative path against traversal and protected_source.
         let mut commit_rel_paths: Vec<String> = receipt
             .assets
             .iter()
             .map(|a| a.relative_path.clone())
             .collect();
         commit_rel_paths.push("interchange-receipt.json".to_string());
+        for rel in &commit_rel_paths {
+            validate_safe_relative_bundle_path(rel)?;
+        }
         if let Some(src) = protected_source {
             for rel in &commit_rel_paths {
                 let final_dst = out_dir.join(rel);
@@ -655,6 +683,32 @@ pub fn export_with_adapter_protected(
     staged_result
 }
 
+fn validate_safe_relative_bundle_path(rel: &str) -> Result<()> {
+    if rel.is_empty() || rel.contains('\0') || rel.contains('\\') {
+        return Err(format!("Unsafe DAW bundle relative path '{rel}'").into());
+    }
+    let path = Path::new(rel);
+    if path.is_absolute() {
+        return Err(format!("DAW bundle path '{rel}' must be relative").into());
+    }
+    let mut has_normal = false;
+    for comp in path.components() {
+        match comp {
+            std::path::Component::Normal(_) => has_normal = true,
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir
+            | std::path::Component::RootDir
+            | std::path::Component::Prefix(_) => {
+                return Err(format!("DAW bundle path '{rel}' escapes export directory").into());
+            }
+        }
+    }
+    if !has_normal {
+        return Err(format!("DAW bundle path '{rel}' has no target filename").into());
+    }
+    Ok(())
+}
+
 /// Commit a fully staged bundle into `out_dir` transactionally (Audit F08).
 ///
 /// - For a non-existent destination, publishes via a single directory rename.
@@ -668,6 +722,9 @@ fn commit_staged_bundle(
     commit_rel_paths: &[String],
     backup_dir: &Path,
 ) -> Result<()> {
+    for rel in commit_rel_paths {
+        validate_safe_relative_bundle_path(rel)?;
+    }
     if !out_dir.exists() && std::fs::rename(stage_dir, out_dir).is_ok() {
         return Ok(());
     }
@@ -723,13 +780,19 @@ fn commit_staged_bundle(
                 .into());
             }
 
-            if dst_meta.is_some() {
-                let backup_file = backup_dir.join(rel);
-                if let Some(parent) = backup_file.parent() {
-                    std::fs::create_dir_all(parent)?;
+            if let Some(meta) = dst_meta {
+                if meta.file_type().is_symlink() && !final_dst.exists() {
+                    // Dangling symlink cannot be copied with std::fs::copy; unlink cleanly before replacing.
+                    std::fs::remove_file(&final_dst)?;
+                    committed.push((final_dst.clone(), None));
+                } else {
+                    let backup_file = backup_dir.join(rel);
+                    if let Some(parent) = backup_file.parent() {
+                        std::fs::create_dir_all(parent)?;
+                    }
+                    std::fs::copy(&final_dst, &backup_file)?;
+                    committed.push((final_dst.clone(), Some(backup_file)));
                 }
-                std::fs::copy(&final_dst, &backup_file)?;
-                committed.push((final_dst.clone(), Some(backup_file)));
             } else {
                 if let Some(parent) = final_dst.parent() {
                     if !parent.exists() {
@@ -1165,6 +1228,17 @@ impl EditorInterchangeAdapter for GenericDawAdapter {
             csv.as_bytes(),
         )?);
 
+        let sanitized_markers: Vec<SessionMarker> = ctx
+            .markers
+            .iter()
+            .map(|m| SessionMarker {
+                name: m.name.clone(),
+                start_s: clamp_marker_seconds(m.start_s),
+                duration_s: clamp_marker_seconds(m.duration_s),
+                kind: m.kind,
+                comment: m.comment.clone(),
+            })
+            .collect();
         let manifest = serde_json::json!({
             "schema_version": 1,
             "format": "spectracraft-daw-interchange",
@@ -1181,7 +1255,7 @@ impl EditorInterchangeAdapter for GenericDawAdapter {
                 "sample_count": s.sample_count,
                 "sha256": s.sha256,
             })).collect::<Vec<_>>(),
-            "markers": ctx.markers,
+            "markers": sanitized_markers,
             "engine_state": ctx.engine_state,
         });
         let bytes = serde_json::to_vec_pretty(&manifest)?;
@@ -1306,6 +1380,30 @@ mod tests {
     use crate::pipeline::AudioPipelineEngine;
     use std::f64::consts::TAU;
 
+    struct TempDirGuard(PathBuf);
+
+    impl TempDirGuard {
+        fn new(prefix: &str) -> Self {
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            let dir = std::env::temp_dir().join(format!("{prefix}-{}-{nanos}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            Self(dir)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDirGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
     fn test_tone(rate: u32, hz: f64, frames: usize) -> Vec<f32> {
         (0..frames)
             .map(|i| (0.3 * (TAU * hz * i as f64 / f64::from(rate)).sin()) as f32)
@@ -1351,9 +1449,8 @@ mod tests {
             },
         ];
 
-        let base =
-            std::env::temp_dir().join(format!("spectracraft-daw-test-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&base);
+        let base_guard = TempDirGuard::new("spectracraft-daw-test");
+        let base = base_guard.path();
 
         for target in EditorTarget::ALL {
             let out_dir = base.join(target.id());
@@ -1447,7 +1544,7 @@ mod tests {
             }
         }
 
-        let _ = std::fs::remove_dir_all(&base);
+        drop(base_guard);
     }
 
     #[test]
@@ -1485,11 +1582,8 @@ mod tests {
             comment: "A3".into(),
         }];
 
-        let base = std::env::temp_dir().join(format!(
-            "spectracraft-f08-dir-collision-{}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&base);
+        let base_guard = TempDirGuard::new("spectracraft-f08-dir-collision");
+        let base = base_guard.path();
         let out_dir = base.join("bundle");
 
         // Export bundle A cleanly.
@@ -1558,16 +1652,13 @@ mod tests {
         }
         assert!(out_dir.join("markers.csv").is_dir());
 
-        let _ = std::fs::remove_dir_all(&base);
+        drop(base_guard);
     }
 
     #[test]
     fn f08_transactional_commit_rolls_back_already_overwritten_files() {
-        let base = std::env::temp_dir().join(format!(
-            "spectracraft-f08-mid-commit-{}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&base);
+        let base_guard = TempDirGuard::new("spectracraft-f08-mid-commit");
+        let base = base_guard.path();
         let out_dir = base.join("out");
         let stage_dir = base.join("stage");
         let backup_dir = base.join("backup");
@@ -1618,7 +1709,7 @@ mod tests {
             "backup directory must be cleaned up after clean rollback"
         );
 
-        let _ = std::fs::remove_dir_all(&base);
+        drop(base_guard);
     }
 
     #[test]
@@ -1668,11 +1759,8 @@ mod tests {
         assert!(markers[0].name.contains("P3/8 Heal Glitch"));
         assert!(markers[0].comment.contains("320-1450 Hz"));
 
-        let base = std::env::temp_dir().join(format!(
-            "spectracraft-daw-vector-pins-{}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&base);
+        let base_guard = TempDirGuard::new("spectracraft-daw-vector-pins");
+        let base = base_guard.path();
 
         for target in EditorTarget::ALL {
             let out_dir = base.join(target.id());
@@ -1693,16 +1781,13 @@ mod tests {
             assert!(out_dir.join(&stem_rel).is_file());
         }
 
-        let _ = std::fs::remove_dir_all(&base);
+        drop(base_guard);
     }
 
     #[test]
     fn non_finite_markers_serialize_safely_in_daw_adapters() {
-        let base = std::env::temp_dir().join(format!(
-            "spectracraft-daw-nonfinite-markers-{}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&base);
+        let base_guard = TempDirGuard::new("spectracraft-daw-nonfinite-markers");
+        let base = base_guard.path();
         let stem = vec![0.1_f32; 256];
         let stems = [StemTrack {
             name: "Dry",
@@ -1729,6 +1814,7 @@ mod tests {
             EditorTarget::GenericDaw,
             EditorTarget::LogicPro,
             EditorTarget::AdobeAudition,
+            EditorTarget::SoundCraft,
         ] {
             let out_dir = base.join(target.id());
             let req = InterchangeExportRequest {
@@ -1752,6 +1838,30 @@ mod tests {
             assert_eq!(cols[2], "0.000000");
             assert_eq!(cols[3], "0");
         }
+        let daw_json_str =
+            std::fs::read_to_string(base.join("daw/daw-interchange.json")).expect("read daw json");
+        let daw_json: serde_json::Value =
+            serde_json::from_str(&daw_json_str).expect("parse daw json");
+        let daw_markers: Vec<SessionMarker> =
+            serde_json::from_value(daw_json["markers"].clone()).expect("deserialize daw markers");
+        assert_eq!(daw_markers.len(), 2);
+        for m in daw_markers {
+            assert_eq!(m.start_s, 0.0);
+            assert_eq!(m.duration_s, 0.0);
+        }
+        let sc_json_str =
+            std::fs::read_to_string(base.join("soundcraft/nonfinite-check.scraft.json"))
+                .expect("read soundcraft json");
+        let sc_json: serde_json::Value =
+            serde_json::from_str(&sc_json_str).expect("parse soundcraft json");
+        let sc_locs = sc_json["memory_locations"]
+            .as_array()
+            .expect("soundcraft memory_locations array");
+        assert_eq!(sc_locs.len(), 2);
+        for loc in sc_locs {
+            assert_eq!(loc["start"].as_u64(), Some(0));
+            assert_eq!(loc["end"].as_u64(), Some(0));
+        }
         let json_str = std::fs::read_to_string(base.join("logic/logic-interchange.json"))
             .expect("read logic json");
         let json: serde_json::Value = serde_json::from_str(&json_str).expect("parse logic json");
@@ -1763,6 +1873,6 @@ mod tests {
             assert_eq!(m["start_sample"].as_u64(), Some(0));
             assert_eq!(m["length_samples"].as_u64(), Some(0));
         }
-        let _ = std::fs::remove_dir_all(&base);
+        drop(base_guard);
     }
 }

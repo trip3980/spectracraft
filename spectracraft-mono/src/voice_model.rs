@@ -212,9 +212,10 @@ impl VoiceTrack {
                     let Some(f0) = fr.f0_hz else {
                         return Err(format!("VoiceTrack voiced frame {idx} missing f0_hz").into());
                     };
+                    let max_vocal_f0 = (SOLO_VOICE_MAX_F0_HZ * 1.5).min(nyquist * 0.9);
                     if !f0.is_finite()
                         || f64::from(f0) < SOLO_VOICE_MIN_F0_HZ * 0.8
-                        || f64::from(f0) >= nyquist * 0.9
+                        || f64::from(f0) > max_vocal_f0
                     {
                         return Err(
                             format!("VoiceTrack voiced frame {idx} has out-of-range f0").into()
@@ -223,9 +224,10 @@ impl VoiceTrack {
                 }
                 VoiceFrameState::Uncertain => {
                     if let Some(f0) = fr.f0_hz {
+                        let max_vocal_f0 = (SOLO_VOICE_MAX_F0_HZ * 1.5).min(nyquist * 0.9);
                         if !f0.is_finite()
                             || f64::from(f0) < SOLO_VOICE_MIN_F0_HZ * 0.8
-                            || f64::from(f0) >= nyquist * 0.9
+                            || f64::from(f0) > max_vocal_f0
                         {
                             return Err(format!(
                                 "VoiceTrack uncertain frame {idx} has out-of-range f0"
@@ -768,11 +770,17 @@ fn analyze_solo_voice_inner(
             0.0
         };
 
+        let nyquist_hz = f64::from(rate) * 0.5;
         for b in 0..VOICE_ENVELOPE_BANDS {
             let f_lo = VOICE_BAND_EDGES_HZ[b];
             let f_hi = VOICE_BAND_EDGES_HZ[b + 1];
+            if f_lo >= nyquist_hz {
+                band_power[b] = 0.0;
+                continue;
+            }
+            let clamped_hi = f_hi.min(nyquist_hz);
             let k_lo = ((f_lo / bin_hz).floor() as usize).clamp(1, mags.len() - 1);
-            let k_hi = ((f_hi / bin_hz).ceil() as usize).clamp(k_lo, mags.len() - 1);
+            let k_hi = ((clamped_hi / bin_hz).ceil() as usize).clamp(k_lo, mags.len() - 1);
             let mut sum_e = 0.0_f64;
             let mut count = 0_usize;
             for &mag in &mags[k_lo..=k_hi] {
@@ -1068,6 +1076,8 @@ fn analyze_solo_voice_inner(
     // 3-frame median pitch stabilizer strictly across contiguous Voiced frames (never invents voicing).
     if frames.len() >= 3 {
         let orig_f0: Vec<Option<f32>> = frames.iter().map(|f| f.f0_hz).collect();
+        let half_fft = fft_len / 2;
+        let half_yin = yin_len / 2;
         for i in 1..(frames.len() - 1) {
             if frames[i].state == VoiceFrameState::Voiced
                 && frames[i - 1].state == VoiceFrameState::Voiced
@@ -1076,7 +1086,37 @@ fn analyze_solo_voice_inner(
                 if let (Some(a), Some(b), Some(c)) = (orig_f0[i - 1], orig_f0[i], orig_f0[i + 1]) {
                     let mut trio = [a, b, c];
                     trio.sort_by(f32::total_cmp);
-                    frames[i].f0_hz = Some(trio[1]);
+                    let stabilized = trio[1];
+                    frames[i].f0_hz = Some(stabilized);
+                    if compute_diagnostics && (stabilized - b).abs() > 1e-4 {
+                        let center = (i * hop_samples).min(input.len());
+                        for (k, slot) in fft_buf.iter_mut().enumerate() {
+                            let s_idx = (center + k).checked_sub(half_fft);
+                            let sample = s_idx.and_then(|j| hp.get(j)).copied().unwrap_or(0.0);
+                            *slot = Complex::new(sample * hann[k], 0.0);
+                        }
+                        fft.process(&mut fft_buf);
+                        let mut total_e = 0.0_f64;
+                        for (k, (m, c_val)) in mags.iter_mut().zip(&fft_buf).enumerate() {
+                            let mag = c_val.norm();
+                            *m = mag;
+                            if k >= 1 {
+                                total_e += mag * mag;
+                            }
+                        }
+                        for (k, slot) in yin_scratch.iter_mut().enumerate() {
+                            let s_idx = (center + k).checked_sub(half_yin);
+                            *slot = s_idx.and_then(|j| hp.get(j)).copied().unwrap_or(0.0);
+                        }
+                        diagnostics[i] = Some(measure_voice_harmonic_diagnostics(
+                            &mags,
+                            bin_hz,
+                            rate,
+                            total_e,
+                            &yin_scratch,
+                            f64::from(stabilized),
+                        ));
+                    }
                 }
             }
         }
@@ -1262,6 +1302,15 @@ pub fn derive_voice_track_for_render_with_context(
         derived.seed = seed_override;
     }
 
+    let note_frame_matches = |t: f64, note: &Note, next_note_start: Option<f64>| -> bool {
+        let touches_next = next_note_start.is_some_and(|ns| (ns - note.end).abs() <= 1e-3);
+        if touches_next {
+            t >= note.start - 1e-6 && t < note.end - 1e-6
+        } else {
+            t >= note.start - 1e-6 && t <= note.end + 1e-6
+        }
+    };
+
     let nyquist_guard = (f64::from(derived.sample_rate) * 0.44).max(SOLO_VOICE_MIN_F0_HZ);
     if contextual_shifts_cents.iter().any(|c| c.abs() >= 1e-6) {
         for (note_idx, note) in notes.iter().enumerate() {
@@ -1273,11 +1322,10 @@ pub fn derive_voice_track_for_render_with_context(
                 continue;
             }
             let ratio = 2.0_f64.powf(shift_c / 1200.0);
-            let lo = note.start - 1e-6;
-            let hi = note.end + 1e-6;
+            let next_start = notes.get(note_idx + 1).map(|n| n.start);
             for fr in &mut derived.frames {
                 let t = f64::from(fr.time_s);
-                if t >= lo && t <= hi && fr.state == VoiceFrameState::Voiced {
+                if note_frame_matches(t, note, next_start) && fr.state == VoiceFrameState::Voiced {
                     if let Some(f0) = fr.f0_hz {
                         let shifted = (f64::from(f0) * ratio)
                             .clamp(SOLO_VOICE_MIN_F0_HZ * 0.82, nyquist_guard);
@@ -1293,14 +1341,13 @@ pub fn derive_voice_track_for_render_with_context(
             let Some(note) = notes.get(patch.index) else {
                 continue;
             };
-            let lo = note.start - 1e-6;
-            let hi = note.end + 1e-6;
+            let next_start = notes.get(patch.index + 1).map(|n| n.start);
             let span = (note.end - note.start).max(1e-3);
 
             if patch.muted == Some(true) {
                 for fr in &mut derived.frames {
                     let t = f64::from(fr.time_s);
-                    if t >= lo && t <= hi {
+                    if note_frame_matches(t, note, next_start) {
                         fr.rms = 0.0;
                         fr.state = VoiceFrameState::Silence;
                         fr.f0_hz = None;
@@ -1343,7 +1390,8 @@ pub fn derive_voice_track_for_render_with_context(
                     .iter()
                     .filter(|fr| {
                         let t = f64::from(fr.time_s);
-                        t >= lo && t <= hi && fr.state == VoiceFrameState::Voiced
+                        note_frame_matches(t, note, next_start)
+                            && fr.state == VoiceFrameState::Voiced
                     })
                     .filter_map(|fr| fr.f0_hz.map(f64::from))
                     .filter(|&hz| hz.is_finite() && hz > 0.0)
@@ -1364,7 +1412,7 @@ pub fn derive_voice_track_for_render_with_context(
 
             for fr in &mut derived.frames {
                 let t = f64::from(fr.time_s);
-                if t < lo || t > hi {
+                if !note_frame_matches(t, note, next_start) {
                     continue;
                 }
                 let frac = ((t - note.start) / span).clamp(0.0, 1.0);
@@ -1564,8 +1612,21 @@ pub fn apply_voice_region_directive(
         reg_voiced_rms.iter().sum::<f64>() / reg_voiced_rms.len() as f64
     };
 
+    if matches!(directive.action, RegionFixAction::NoteOnly) {
+        return (base, 0);
+    }
+
     let orig_frames = base.frames.clone();
     let total_len = orig_frames.len();
+    let region_span = (directive.end_s - directive.start_s).max(1e-3);
+    let normalize_envelope = |env_db: &mut [f32; VOICE_ENVELOPE_BANDS]| {
+        let peak = env_db.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        if peak.is_finite() {
+            for v in env_db.iter_mut() {
+                *v = (*v - peak).clamp(-80.0, 0.0);
+            }
+        }
+    };
     for &idx in &matched_indices {
         let prev = &orig_frames[idx.saturating_sub(1)];
         let cur = &orig_frames[idx];
@@ -1601,12 +1662,14 @@ pub fn apply_voice_region_directive(
                 let avg_r = (f64::from(prev.rms) + f64::from(cur.rms) + f64::from(next.rms)) / 3.0;
                 let cur_r = f64::from(cur.rms);
                 dst.rms = (cur_r + (avg_r - cur_r) * (0.68 * strength)).clamp(0.0, 3.85) as f32;
-                // Soften upper Bark bands (>= 2.25 kHz, bands 14..24) to tame vocal sibilance/harshness.
+                // Soften upper Bark bands (>= 2.25 kHz, bands 14..24) to tame vocal sibilance/harshness,
+                // then re-normalize the 24-band peak to 0.0 dB so sibilant frames are not double-attenuated.
                 for (b, slot) in dst.spectral_envelope_db.iter_mut().enumerate().skip(14) {
                     let ramp = ((b - 13) as f64 / 10.0).clamp(0.0, 1.0);
                     let cut_db = -8.5 * strength * ramp;
                     *slot = (f64::from(*slot) + cut_db).clamp(-80.0, 0.0) as f32;
                 }
+                normalize_envelope(&mut dst.spectral_envelope_db);
             }
             RegionFixAction::ReduceNoise => {
                 let ap_scale = (1.0 - 0.72 * strength).clamp(0.10, 1.0);
@@ -1620,11 +1683,66 @@ pub fn apply_voice_region_directive(
                     dst.rms = (f64::from(dst.rms) * unv_scale).clamp(0.0, 3.85) as f32;
                 }
             }
-            RegionFixAction::NoteOnly
-            | RegionFixAction::HealGlitch
-            | RegionFixAction::TightenTail
-            | RegionFixAction::QuietHiss
-            | RegionFixAction::BalanceBody => {}
+            RegionFixAction::HealGlitch => {
+                let neighbor_r = 0.5 * (f64::from(prev.rms) + f64::from(next.rms));
+                let cur_r = f64::from(cur.rms);
+                dst.rms =
+                    (cur_r + (neighbor_r - cur_r) * (0.78 * strength)).clamp(0.0, 3.85) as f32;
+                if let (Some(p_f0), Some(n_f0)) = (prev.f0_hz, next.f0_hz) {
+                    let interp_f0 = 0.5 * (f64::from(p_f0) + f64::from(n_f0));
+                    let cur_f = cur.f0_hz.map(f64::from).unwrap_or(interp_f0);
+                    dst.f0_hz = Some((cur_f + (interp_f0 - cur_f) * (0.80 * strength)) as f32);
+                }
+                for b in 0..VOICE_APERIODICITY_BANDS {
+                    let neighbor_ap =
+                        0.5 * (f64::from(prev.aperiodicity[b]) + f64::from(next.aperiodicity[b]));
+                    let cur_ap = f64::from(cur.aperiodicity[b]);
+                    dst.aperiodicity[b] = (cur_ap + (neighbor_ap - cur_ap) * (0.70 * strength))
+                        .clamp(0.01, 1.0) as f32;
+                }
+            }
+            RegionFixAction::TightenTail => {
+                let frac =
+                    ((f64::from(cur.time_s) - directive.start_s) / region_span).clamp(0.0, 1.0);
+                let tail_scale = (1.0 - 0.72 * strength * frac).clamp(0.08, 1.0);
+                dst.rms = (f64::from(cur.rms) * tail_scale).clamp(0.0, 3.85) as f32;
+                for slot in dst.aperiodicity.iter_mut().skip(2) {
+                    *slot =
+                        (f64::from(*slot) * (1.0 - 0.40 * strength * frac)).clamp(0.01, 1.0) as f32;
+                }
+            }
+            RegionFixAction::QuietHiss => {
+                let ap_hi_scale = (1.0 - 0.75 * strength).clamp(0.08, 1.0);
+                for slot in dst.aperiodicity.iter_mut().skip(2) {
+                    *slot = (f64::from(*slot) * ap_hi_scale).clamp(0.01, 1.0) as f32;
+                }
+                for (b, slot) in dst.spectral_envelope_db.iter_mut().enumerate().skip(16) {
+                    let ramp = ((b - 15) as f64 / 8.0).clamp(0.0, 1.0);
+                    let cut_db = -10.0 * strength * ramp;
+                    *slot = (f64::from(*slot) + cut_db).clamp(-80.0, 0.0) as f32;
+                }
+                normalize_envelope(&mut dst.spectral_envelope_db);
+                if dst.state == VoiceFrameState::Unvoiced
+                    || (dst.state == VoiceFrameState::Uncertain && dst.f0_hz.is_none())
+                {
+                    let unv_scale = (1.0 - 0.60 * strength).clamp(0.08, 1.0);
+                    dst.rms = (f64::from(cur.rms) * unv_scale).clamp(0.0, 3.85) as f32;
+                }
+            }
+            RegionFixAction::BalanceBody => {
+                for (b, slot) in dst.spectral_envelope_db.iter_mut().enumerate() {
+                    let delta_db = if (2..=8).contains(&b) {
+                        3.5 * strength
+                    } else if b >= 16 {
+                        -2.0 * strength
+                    } else {
+                        0.0
+                    };
+                    *slot = (f64::from(*slot) + delta_db).clamp(-80.0, 0.0) as f32;
+                }
+                normalize_envelope(&mut dst.spectral_envelope_db);
+            }
+            RegionFixAction::NoteOnly => {}
         }
     }
 

@@ -14,15 +14,21 @@ use std::fmt;
 
 use crate::containers::crc32_ieee;
 
-/// Writes a pure-safe-Rust PKZIP (`STORE` method 0 with IEEE `CRC-32`) archive for `.dslibrary` / `.vcpack`.
-pub fn write_pkzip_store(entries: &[(&str, &[u8])]) -> Vec<u8> {
+/// Fallible pure-safe-Rust PKZIP (`STORE` method 0 with IEEE `CRC-32`) writer validating all `u16`/`u32` bounds.
+pub fn try_write_pkzip_store(entries: &[(&str, &[u8])]) -> Result<Vec<u8>, &'static str> {
+    let entry_count =
+        u16::try_from(entries.len()).map_err(|_| "PKZIP entry count exceeds u16::MAX")?;
     let mut out = Vec::new();
     let mut central = Vec::new();
     for &(name, data) in entries {
         let name_b = name.as_bytes();
+        let name_len =
+            u16::try_from(name_b.len()).map_err(|_| "PKZIP entry path exceeds u16::MAX bytes")?;
+        let size =
+            u32::try_from(data.len()).map_err(|_| "PKZIP entry payload exceeds u32::MAX bytes")?;
+        let local_offset = u32::try_from(out.len())
+            .map_err(|_| "PKZIP local header offset exceeds u32::MAX bytes")?;
         let crc = crc32_ieee(data);
-        let size = data.len() as u32;
-        let local_offset = out.len() as u32;
 
         // Local file header (0x04034b50)
         out.extend_from_slice(&0x0403_4B50_u32.to_le_bytes());
@@ -34,7 +40,7 @@ pub fn write_pkzip_store(entries: &[(&str, &[u8])]) -> Vec<u8> {
         out.extend_from_slice(&crc.to_le_bytes());
         out.extend_from_slice(&size.to_le_bytes());
         out.extend_from_slice(&size.to_le_bytes());
-        out.extend_from_slice(&(name_b.len() as u16).to_le_bytes());
+        out.extend_from_slice(&name_len.to_le_bytes());
         out.extend_from_slice(&0_u16.to_le_bytes());
         out.extend_from_slice(name_b);
         out.extend_from_slice(data);
@@ -50,7 +56,7 @@ pub fn write_pkzip_store(entries: &[(&str, &[u8])]) -> Vec<u8> {
         central.extend_from_slice(&crc.to_le_bytes());
         central.extend_from_slice(&size.to_le_bytes());
         central.extend_from_slice(&size.to_le_bytes());
-        central.extend_from_slice(&(name_b.len() as u16).to_le_bytes());
+        central.extend_from_slice(&name_len.to_le_bytes());
         central.extend_from_slice(&0_u16.to_le_bytes());
         central.extend_from_slice(&0_u16.to_le_bytes());
         central.extend_from_slice(&0_u16.to_le_bytes());
@@ -59,18 +65,59 @@ pub fn write_pkzip_store(entries: &[(&str, &[u8])]) -> Vec<u8> {
         central.extend_from_slice(&local_offset.to_le_bytes());
         central.extend_from_slice(name_b);
     }
-    let cd_offset = out.len() as u32;
-    let cd_size = central.len() as u32;
+    let cd_offset = u32::try_from(out.len())
+        .map_err(|_| "PKZIP central directory offset exceeds u32::MAX bytes")?;
+    let cd_size = u32::try_from(central.len())
+        .map_err(|_| "PKZIP central directory size exceeds u32::MAX bytes")?;
     out.extend_from_slice(&central);
     out.extend_from_slice(&0x0605_4B50_u32.to_le_bytes());
     out.extend_from_slice(&0_u16.to_le_bytes());
     out.extend_from_slice(&0_u16.to_le_bytes());
-    out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
-    out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+    out.extend_from_slice(&entry_count.to_le_bytes());
+    out.extend_from_slice(&entry_count.to_le_bytes());
     out.extend_from_slice(&cd_size.to_le_bytes());
     out.extend_from_slice(&cd_offset.to_le_bytes());
     out.extend_from_slice(&0_u16.to_le_bytes());
-    out
+    Ok(out)
+}
+
+/// Writes a pure-safe-Rust PKZIP (`STORE` method 0 with IEEE `CRC-32`) archive for `.dslibrary` / `.vcpack`.
+/// Entries or archive totals exceeding standard 32-bit PKZIP limits are omitted rather than wrapping `u16`/`u32` headers.
+pub fn write_pkzip_store(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    if let Ok(archive) = try_write_pkzip_store(entries) {
+        return archive;
+    }
+    let mut bounded: Vec<(&str, &[u8])> = Vec::new();
+    let mut approx_offset = 0_usize;
+    let mut approx_cd = 0_usize;
+    for &(name, data) in entries {
+        if bounded.len() >= usize::from(u16::MAX) {
+            break;
+        }
+        if u16::try_from(name.len()).is_err() || u32::try_from(data.len()).is_err() {
+            continue;
+        }
+        let next_offset = approx_offset
+            .saturating_add(30)
+            .saturating_add(name.len())
+            .saturating_add(data.len());
+        let next_cd = approx_cd.saturating_add(46).saturating_add(name.len());
+        if u32::try_from(approx_offset).is_err()
+            || u32::try_from(next_offset).is_err()
+            || u32::try_from(next_cd).is_err()
+        {
+            break;
+        }
+        bounded.push((name, data));
+        approx_offset = next_offset;
+        approx_cd = next_cd;
+    }
+    try_write_pkzip_store(&bounded).unwrap_or_else(|_| {
+        let mut empty = Vec::with_capacity(22);
+        empty.extend_from_slice(&0x0605_4B50_u32.to_le_bytes());
+        empty.extend_from_slice(&[0_u8; 18]);
+        empty
+    })
 }
 
 /// Reads a PKZIP `STORE` archive and verifies every entry's IEEE `CRC-32` digest.
@@ -154,25 +201,115 @@ pub struct DsEngineVocabulary {
     pub suggest_params: BTreeMap<String, String>,
 }
 
-fn extract_json_string_array(src: &str, key: &str) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    let needle = format!("\"{key}\"");
-    if let Some(kpos) = src.find(&needle) {
-        let rest = &src[kpos + needle.len()..];
-        if let Some(b_open) = rest.find('[') {
-            let after_open = &rest[b_open + 1..];
-            if let Some(b_close) = after_open.find(']') {
-                let mut cur = &after_open[..b_close];
-                while let Some(q1) = cur.find('"') {
-                    let after_q1 = &cur[q1 + 1..];
-                    if let Some(q2) = after_q1.find('"') {
-                        out.insert(after_q1[..q2].to_owned());
-                        cur = &after_q1[q2 + 1..];
-                    } else {
-                        break;
+fn parse_json_escaped_string(src: &str) -> Option<(String, usize)> {
+    let bytes = src.as_bytes();
+    if bytes.first().copied() != Some(b'"') {
+        return None;
+    }
+    let mut out = String::new();
+    let mut chars = src[1..].char_indices();
+    while let Some((off, ch)) = chars.next() {
+        match ch {
+            '"' => return Some((out, 1 + off + 1)),
+            '\\' => {
+                let (_, esc) = chars.next()?;
+                match esc {
+                    '"' => out.push('"'),
+                    '\\' => out.push('\\'),
+                    '/' => out.push('/'),
+                    'b' => out.push('\u{0008}'),
+                    'f' => out.push('\u{000C}'),
+                    'n' => out.push('\n'),
+                    'r' => out.push('\r'),
+                    't' => out.push('\t'),
+                    'u' => {
+                        let mut hex = String::with_capacity(4);
+                        for _ in 0..4 {
+                            let (_, hc) = chars.next()?;
+                            hex.push(hc);
+                        }
+                        if let Ok(cp) = u32::from_str_radix(&hex, 16) {
+                            if let Some(decoded) = char::from_u32(cp) {
+                                out.push(decoded);
+                            }
+                        }
                     }
+                    other => out.push(other),
                 }
             }
+            other => out.push(other),
+        }
+    }
+    None
+}
+
+fn find_json_key_value_offset(src: &str, target_key: &str) -> Option<usize> {
+    let mut idx = 0_usize;
+    let bytes = src.as_bytes();
+    while idx < bytes.len() {
+        if bytes[idx] == b'"' {
+            let (parsed, consumed) = parse_json_escaped_string(&src[idx..])?;
+            let after_str = idx + consumed;
+            let trimmed = src[after_str..].trim_start();
+            let ws_len = src[after_str..].len() - trimmed.len();
+            if parsed == target_key && trimmed.starts_with(':') {
+                return Some(after_str + ws_len + 1);
+            }
+            idx = after_str;
+        } else {
+            idx += 1;
+        }
+    }
+    None
+}
+
+fn find_matching_json_block(src: &str, open_ch: u8, close_ch: u8) -> Option<&str> {
+    let trimmed = src.trim_start();
+    let bytes = trimmed.as_bytes();
+    if bytes.first().copied() != Some(open_ch) {
+        return None;
+    }
+    let mut depth = 0_usize;
+    let mut idx = 0_usize;
+    while idx < bytes.len() {
+        let b = bytes[idx];
+        if b == b'"' {
+            let (_, consumed) = parse_json_escaped_string(&trimmed[idx..])?;
+            idx += consumed;
+            continue;
+        }
+        if b == open_ch {
+            depth += 1;
+        } else if b == close_ch {
+            depth = depth.saturating_sub(1);
+            if depth == 0 {
+                return Some(&trimmed[1..idx]);
+            }
+        }
+        idx += 1;
+    }
+    None
+}
+
+fn extract_json_string_array(src: &str, key: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Some(val_off) = find_json_key_value_offset(src, key) else {
+        return out;
+    };
+    let Some(inner) = find_matching_json_block(&src[val_off..], b'[', b']') else {
+        return out;
+    };
+    let mut idx = 0_usize;
+    let bytes = inner.as_bytes();
+    while idx < bytes.len() {
+        if bytes[idx] == b'"' {
+            let Some((val, consumed)) = parse_json_escaped_string(&inner[idx..]) else {
+                break;
+            };
+            out.insert(val);
+            idx += consumed;
+        } else {
+            idx += 1;
         }
     }
     out
@@ -180,30 +317,39 @@ fn extract_json_string_array(src: &str, key: &str) -> BTreeSet<String> {
 
 fn extract_json_string_map(src: &str, parent_key: &str, map_key: &str) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
-    let p_needle = format!("\"{parent_key}\"");
-    if let Some(ppos) = src.find(&p_needle) {
-        let prest = &src[ppos + p_needle.len()..];
-        let m_needle = format!("\"{map_key}\"");
-        if let Some(mpos) = prest.find(&m_needle) {
-            let mrest = &prest[mpos + m_needle.len()..];
-            if let Some(o_open) = mrest.find('{') {
-                let after = &mrest[o_open + 1..];
-                if let Some(o_close) = after.find('}') {
-                    let mut cur = &after[..o_close];
-                    while let Some(k1) = cur.find('"') {
-                        let ak1 = &cur[k1 + 1..];
-                        let Some(k2) = ak1.find('"') else { break };
-                        let k_str = ak1[..k2].to_owned();
-                        let after_k = &ak1[k2 + 1..];
-                        let Some(v1) = after_k.find('"') else { break };
-                        let av1 = &after_k[v1 + 1..];
-                        let Some(v2) = av1.find('"') else { break };
-                        let v_str = av1[..v2].to_owned();
-                        out.insert(k_str, v_str);
-                        cur = &av1[v2 + 1..];
-                    }
-                }
+    let Some(parent_off) = find_json_key_value_offset(src, parent_key) else {
+        return out;
+    };
+    let Some(parent_body) = find_matching_json_block(&src[parent_off..], b'{', b'}') else {
+        return out;
+    };
+    let Some(map_off) = find_json_key_value_offset(parent_body, map_key) else {
+        return out;
+    };
+    let Some(inner) = find_matching_json_block(&parent_body[map_off..], b'{', b'}') else {
+        return out;
+    };
+    let mut idx = 0_usize;
+    let bytes = inner.as_bytes();
+    while idx < bytes.len() {
+        if bytes[idx] == b'"' {
+            let Some((k_str, k_len)) = parse_json_escaped_string(&inner[idx..]) else {
+                break;
+            };
+            idx += k_len;
+            while idx < bytes.len() && (bytes[idx].is_ascii_whitespace() || bytes[idx] == b':') {
+                idx += 1;
             }
+            if idx >= bytes.len() || bytes[idx] != b'"' {
+                break;
+            }
+            let Some((v_str, v_len)) = parse_json_escaped_string(&inner[idx..]) else {
+                break;
+            };
+            out.insert(k_str, v_str);
+            idx += v_len;
+        } else {
+            idx += 1;
         }
     }
     out
@@ -337,13 +483,10 @@ impl DsEngineVocabulary {
     /// Parses an external `DecentSamples/DecentSampler-schema/engine-vocabulary.json` (`MIT`) document.
     pub fn from_mit_json(json_text: &str) -> Self {
         let mut base = Self::default_embedded();
-        if let Some(vp) = json_text.find("\"version\"") {
-            let rest = &json_text[vp + 9..];
-            if let Some(q1) = rest.find('"') {
-                let aq1 = &rest[q1 + 1..];
-                if let Some(q2) = aq1.find('"') {
-                    base.engine_version = aq1[..q2].to_owned();
-                }
+        if let Some(v_off) = find_json_key_value_offset(json_text, "version") {
+            let trimmed = json_text[v_off..].trim_start();
+            if let Some((ver, _)) = parse_json_escaped_string(trimmed) {
+                base.engine_version = ver;
             }
         }
         let parsed_levels = extract_json_string_array(json_text, "levels");
@@ -507,7 +650,12 @@ pub fn preflight_and_heal_dspreset_paths(
         let pat = format!("{attr}=\"");
         let mut search_from = 0_usize;
         while let Some(rel_idx) = healed_xml[search_from..].find(&pat) {
-            let val_start = search_from + rel_idx + pat.len();
+            let attr_pos = search_from + rel_idx;
+            if attr_pos > 0 && !healed_xml.as_bytes()[attr_pos - 1].is_ascii_whitespace() {
+                search_from = attr_pos + pat.len();
+                continue;
+            }
+            let val_start = attr_pos + pat.len();
             let Some(rel_end) = healed_xml[val_start..].find('"') else {
                 break;
             };
@@ -541,6 +689,21 @@ pub fn preflight_and_heal_dspreset_paths(
     Ok((healed_xml, fixes))
 }
 
+fn escape_xml_attr(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 /// Emits a DecentSampler `.dssnapshot` XML state document preserving control indices and tuning offsets.
 pub fn emit_dssnapshot_xml(
     snapshot_name: &str,
@@ -549,16 +712,26 @@ pub fn emit_dssnapshot_xml(
     global_tuning_semi: f32,
     global_transpose_semi: i32,
 ) -> String {
+    let safe_name = escape_xml_attr(snapshot_name);
+    let safe_path = escape_xml_attr(preset_rel_path);
+    let safe_tuning = if global_tuning_semi.is_finite() {
+        global_tuning_semi
+    } else {
+        0.0
+    };
     let mut s = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DecentSamplerSnapshot formatVersion=\"1\" name=\"{snapshot_name}\">\n  <preset path=\"{preset_rel_path}\"/>\n  <controls>\n"
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DecentSamplerSnapshot formatVersion=\"1\" name=\"{safe_name}\">\n  <preset path=\"{safe_path}\"/>\n  <controls>\n"
     );
     for &(idx, ctype, label, val) in controls {
+        let safe_type = escape_xml_attr(ctype);
+        let safe_label = escape_xml_attr(label);
+        let safe_val = if val.is_finite() { val } else { 0.0 };
         s.push_str(&format!(
-            "    <control index=\"{idx}\" type=\"{ctype}\" label=\"{label}\" value=\"{val:.4}\"/>\n"
+            "    <control index=\"{idx}\" type=\"{safe_type}\" label=\"{safe_label}\" value=\"{safe_val:.4}\"/>\n"
         ));
     }
     s.push_str(&format!(
-        "  </controls>\n  <settings globalTuning=\"{global_tuning_semi:.2}\" globalTranspose=\"{}\"/>\n</DecentSamplerSnapshot>\n",
+        "  </controls>\n  <settings globalTuning=\"{safe_tuning:.2}\" globalTranspose=\"{}\"/>\n</DecentSamplerSnapshot>\n",
         global_transpose_semi.clamp(-48, 48)
     ));
     s
@@ -636,6 +809,9 @@ pub fn decode_any_pcm_wav_and_smpl(wav: &[u8]) -> WavSmplDecodeResult {
             }
             ch = u16::from_le_bytes([body[2], body[3]]).max(1);
             sr = u32::from_le_bytes([body[4], body[5], body[6], body[7]]);
+            if sr == 0 {
+                return Err("WAV sample rate must be non-zero");
+            }
             bits = u16::from_le_bytes([body[14], body[15]]);
         } else if cid == b"smpl" && csz >= 36 {
             let unity = u32::from_le_bytes([body[12], body[13], body[14], body[15]]).min(127) as u8;
@@ -662,12 +838,19 @@ pub fn decode_any_pcm_wav_and_smpl(wav: &[u8]) -> WavSmplDecodeResult {
                 for c in 0..(ch as usize) {
                     let o = f * frame_bytes + c * bytes_per_smp;
                     let v = match (fmt_tag, bytes_per_smp) {
-                        (3, 4) => f64::from(f32::from_le_bytes([
-                            body[o],
-                            body[o + 1],
-                            body[o + 2],
-                            body[o + 3],
-                        ])),
+                        (3, 4) => {
+                            let sample = f32::from_le_bytes([
+                                body[o],
+                                body[o + 1],
+                                body[o + 2],
+                                body[o + 3],
+                            ]);
+                            if sample.is_finite() {
+                                f64::from(sample)
+                            } else {
+                                0.0
+                            }
+                        }
                         (_, 2) => f64::from(i16::from_le_bytes([body[o], body[o + 1]])) / 32768.0,
                         (_, 3) => {
                             let raw = ((body[o + 2] as i8 as i32) << 16)
@@ -750,6 +933,9 @@ pub fn parse_note_token(s: &str, yamaha_c3_is_60: bool) -> Result<u8, &'static s
         (0_i32, 1_usize)
     };
     let oct: i32 = t[idx..].parse().map_err(|_| "invalid octave")?;
+    if !(-4..=12).contains(&oct) {
+        return Err("octave out of MIDI range");
+    }
     let base = if yamaha_c3_is_60 { 24_i32 } else { 12_i32 };
     Ok((base + oct * 12 + pc + acc).clamp(0, 127) as u8)
 }
@@ -758,9 +944,15 @@ pub fn parse_note_token(s: &str, yamaha_c3_is_60: bool) -> Result<u8, &'static s
 pub fn parse_ds_volume_to_db(raw: &str) -> f32 {
     let t = raw.trim();
     if let Some(num) = t.strip_suffix("dB").or_else(|| t.strip_suffix("db")) {
-        num.trim().parse::<f32>().unwrap_or(0.0)
+        num.trim()
+            .parse::<f32>()
+            .ok()
+            .filter(|v| v.is_finite())
+            .unwrap_or(0.0)
     } else if let Ok(lin) = t.parse::<f32>() {
-        if lin <= 1.0e-6 {
+        if !lin.is_finite() {
+            0.0
+        } else if lin <= 1.0e-6 {
             -96.0
         } else {
             20.0 * lin.log10()
@@ -782,6 +974,9 @@ pub struct UnifiedZoneSpec {
     pub tuning_semitones: f32,
     pub volume_db: f32,
     pub pan: f32,
+    pub one_shot: bool,
+    pub sample_start: u32,
+    pub sample_end: u32,
     pub loop_enabled: bool,
     pub loop_start: u32,
     pub loop_end: u32,
@@ -804,6 +999,9 @@ impl Default for UnifiedZoneSpec {
             tuning_semitones: 0.0,
             volume_db: 0.0,
             pan: 0.0,
+            one_shot: false,
+            sample_start: 0,
+            sample_end: 0,
             loop_enabled: false,
             loop_start: 0,
             loop_end: 0,
@@ -838,9 +1036,60 @@ pub struct UnifiedSamplerCatalog {
 
 fn xml_attr<'a>(tag: &'a str, key: &str) -> Option<&'a str> {
     let pat = format!("{key}=\"");
-    let s = tag.find(&pat)? + pat.len();
-    let e = tag[s..].find('"')? + s;
-    Some(&tag[s..e])
+    let mut search_from = 0_usize;
+    while let Some(rel) = tag[search_from..].find(&pat) {
+        let match_pos = search_from + rel;
+        if match_pos == 0 || tag.as_bytes()[match_pos - 1].is_ascii_whitespace() {
+            let s = match_pos + pat.len();
+            let e = tag[s..].find('"')? + s;
+            return Some(&tag[s..e]);
+        }
+        search_from = match_pos + pat.len();
+    }
+    None
+}
+
+fn parse_finite_f32_attr(tag: &str, key: &str, default_val: f32) -> Result<f32, String> {
+    let Some(raw) = xml_attr(tag, key) else {
+        return Ok(default_val);
+    };
+    let parsed: f32 = raw
+        .trim()
+        .parse()
+        .map_err(|_| format!("invalid numeric {key}=\"{raw}\""))?;
+    if !parsed.is_finite() {
+        return Err(format!("non-finite numeric {key}=\"{raw}\""));
+    }
+    Ok(parsed)
+}
+
+fn parse_checked_ds_volume_db(tag: &str) -> Result<f32, String> {
+    let Some(raw) = xml_attr(tag, "volume") else {
+        return Ok(0.0);
+    };
+    let t = raw.trim();
+    if let Some(num) = t.strip_suffix("dB").or_else(|| t.strip_suffix("db")) {
+        let db: f32 = num
+            .trim()
+            .parse()
+            .map_err(|_| format!("invalid dB volume=\"{raw}\""))?;
+        if !db.is_finite() {
+            return Err(format!("non-finite dB volume=\"{raw}\""));
+        }
+        Ok(db)
+    } else {
+        let lin: f32 = t
+            .parse()
+            .map_err(|_| format!("invalid linear volume=\"{raw}\""))?;
+        if !lin.is_finite() || lin < 0.0 {
+            return Err(format!("non-finite or negative linear volume=\"{raw}\""));
+        }
+        Ok(if lin <= 1.0e-6 {
+            -96.0
+        } else {
+            20.0 * lin.log10()
+        })
+    }
 }
 
 /// 1A. Clean-Room `.dspreset` XML importer + `MIT` `DsEngineVocabulary` validator.
@@ -907,12 +1156,8 @@ pub fn import_and_validate_dspreset(
         let gafter = &xml[gi..];
         if let Some(ge) = gafter.find('>') {
             let gtag = &gafter[..=ge];
-            if let Some(a) = xml_attr(gtag, "attack").and_then(|v| v.parse().ok()) {
-                def_atk = a;
-            }
-            if let Some(r) = xml_attr(gtag, "release").and_then(|v| v.parse().ok()) {
-                def_rel = r;
-            }
+            def_atk = parse_finite_f32_attr(gtag, "attack", def_atk)?;
+            def_rel = parse_finite_f32_attr(gtag, "release", def_rel)?;
         }
     }
 
@@ -942,18 +1187,20 @@ pub fn import_and_validate_dspreset(
             .transpose()?
             .unwrap_or(127);
         let lo_vel = xml_attr(stag, "loVel")
+            .and_then(|v| v.parse::<u8>().ok())
+            .map_or(0, |v| v.min(127));
+        let hi_vel = xml_attr(stag, "hiVel")
+            .and_then(|v| v.parse::<u8>().ok())
+            .map_or(127, |v| v.min(127));
+        let tuning_semitones = parse_finite_f32_attr(stag, "tuning", 0.0)?;
+        let volume_db = parse_checked_ds_volume_db(stag)?;
+        let pan = parse_finite_f32_attr(stag, "pan", 0.0)?;
+        let sample_start = xml_attr(stag, "start")
             .and_then(|v| v.parse().ok())
             .unwrap_or(0);
-        let hi_vel = xml_attr(stag, "hiVel")
+        let sample_end = xml_attr(stag, "end")
             .and_then(|v| v.parse().ok())
-            .unwrap_or(127);
-        let tuning_semitones = xml_attr(stag, "tuning")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0.0);
-        let volume_db = xml_attr(stag, "volume").map_or(0.0, parse_ds_volume_to_db);
-        let pan = xml_attr(stag, "pan")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0.0);
+            .unwrap_or(0);
         let loop_enabled = matches!(xml_attr(stag, "loopEnabled"), Some("1" | "true" | "TRUE"));
         let loop_start = xml_attr(stag, "loopStart")
             .and_then(|v| v.parse().ok())
@@ -971,6 +1218,8 @@ pub fn import_and_validate_dspreset(
         let seq_position = xml_attr(stag, "seqPosition")
             .and_then(|v| v.parse().ok())
             .unwrap_or(1);
+        let attack_sec = parse_finite_f32_attr(stag, "attack", def_atk)?;
+        let release_sec = parse_finite_f32_attr(stag, "release", def_rel)?;
 
         zones.push(UnifiedZoneSpec {
             sample_path: path,
@@ -982,18 +1231,17 @@ pub fn import_and_validate_dspreset(
             tuning_semitones,
             volume_db,
             pan,
+            one_shot: false,
+            sample_start,
+            sample_end,
             loop_enabled,
             loop_start,
             loop_end,
             loop_crossfade_frames,
             seq_mode,
             seq_position,
-            attack_sec: xml_attr(stag, "attack")
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(def_atk),
-            release_sec: xml_attr(stag, "release")
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(def_rel),
+            attack_sec,
+            release_sec,
         });
     }
 
@@ -1052,6 +1300,34 @@ pub fn import_dslibrary_archive(
     Ok(cat)
 }
 
+fn split_sfz_opcodes(chunk: &str) -> Vec<(&str, &str)> {
+    let bytes = chunk.as_bytes();
+    let mut bounds: Vec<(usize, usize)> = Vec::new();
+    let mut i = 0_usize;
+    while i < bytes.len() {
+        if bytes[i] == b'=' {
+            let mut ks = i;
+            while ks > 0 && (bytes[ks - 1].is_ascii_alphanumeric() || bytes[ks - 1] == b'_') {
+                ks -= 1;
+            }
+            if ks < i && (ks == 0 || bytes[ks - 1].is_ascii_whitespace()) {
+                bounds.push((ks, i));
+            }
+        }
+        i += 1;
+    }
+    let mut out = Vec::with_capacity(bounds.len());
+    for (idx, &(ks, eq)) in bounds.iter().enumerate() {
+        let val_end = bounds
+            .get(idx + 1)
+            .map_or(chunk.len(), |&(next_ks, _)| next_ks);
+        let key = &chunk[ks..eq];
+        let val = chunk[eq + 1..val_end].trim();
+        out.push((key, val));
+    }
+    out
+}
+
 /// 2. Clean-Room `.sfz` Importer (`<control>`, `<global>`, `<group>`, `<region>`, `C4=60` -> MIDI).
 pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, String> {
     let mut default_path = String::new();
@@ -1059,6 +1335,7 @@ pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, St
     let mut group_zone = UnifiedZoneSpec::default();
     let mut current_zone = UnifiedZoneSpec::default();
     let mut section = "";
+    let mut has_active_group = false;
     let mut in_region = false;
     let mut zones = Vec::new();
 
@@ -1076,7 +1353,7 @@ pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, St
                 let Some(close) = rem.find('>') else {
                     return Err(String::from("unclosed SFZ header"));
                 };
-                let hdr = &rem[1..close];
+                let hdr = rem[1..close].trim();
                 rem = rem[close + 1..].trim_start();
                 match hdr {
                     "control" => {
@@ -1085,16 +1362,18 @@ pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, St
                     }
                     "global" => {
                         section = "global";
+                        has_active_group = false;
                         in_region = false;
                     }
                     "group" => {
                         section = "group";
                         group_zone = global_zone.clone();
+                        has_active_group = true;
                         in_region = false;
                     }
                     "region" => {
                         section = "region";
-                        current_zone = if group_zone != UnifiedZoneSpec::default() {
+                        current_zone = if has_active_group {
                             group_zone.clone()
                         } else {
                             global_zone.clone()
@@ -1110,10 +1389,7 @@ pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, St
                 let tok_end = rem.find('<').unwrap_or(rem.len());
                 let chunk = rem[..tok_end].trim();
                 rem = &rem[tok_end..];
-                for pair in chunk.split_whitespace() {
-                    let Some((k, v)) = pair.split_once('=') else {
-                        continue;
-                    };
+                for (k, v) in split_sfz_opcodes(chunk) {
                     if section == "control" && k == "default_path" {
                         default_path = v.replace('\\', "/");
                         continue;
@@ -1138,19 +1414,57 @@ pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, St
                             target.lo_midi = n;
                             target.hi_midi = n;
                         }
-                        "lovel" => target.lo_vel = v.parse().unwrap_or(0),
-                        "hivel" => target.hi_vel = v.parse().unwrap_or(127),
-                        "tune" => target.tuning_semitones = v.parse::<f32>().unwrap_or(0.0) / 100.0,
-                        "volume" => target.volume_db = v.parse().unwrap_or(0.0),
-                        "pan" => target.pan = v.parse().unwrap_or(0.0),
+                        "lovel" => {
+                            target.lo_vel = v.parse::<u8>().map_or(0, |val| val.min(127));
+                        }
+                        "hivel" => {
+                            target.hi_vel = v.parse::<u8>().map_or(127, |val| val.min(127));
+                        }
+                        "tune" => {
+                            target.tuning_semitones = v
+                                .parse::<f32>()
+                                .ok()
+                                .filter(|val| val.is_finite())
+                                .unwrap_or(0.0)
+                                / 100.0;
+                        }
+                        "volume" => {
+                            target.volume_db = v
+                                .parse::<f32>()
+                                .ok()
+                                .filter(|val| val.is_finite())
+                                .unwrap_or(0.0);
+                        }
+                        "pan" => {
+                            target.pan = v
+                                .parse::<f32>()
+                                .ok()
+                                .filter(|val| val.is_finite())
+                                .unwrap_or(0.0);
+                        }
+                        "offset" => target.sample_start = v.parse().unwrap_or(0),
+                        "end" => target.sample_end = v.parse().unwrap_or(0),
                         "loop_mode" => {
+                            target.one_shot = v.contains("one_shot");
                             target.loop_enabled =
-                                v.contains("loop_continuous") || v.contains("loop_sustain")
+                                v.contains("loop_continuous") || v.contains("loop_sustain");
                         }
                         "loop_start" => target.loop_start = v.parse().unwrap_or(0),
                         "loop_end" => target.loop_end = v.parse().unwrap_or(0),
-                        "ampeg_attack" => target.attack_sec = v.parse().unwrap_or(0.001),
-                        "ampeg_release" => target.release_sec = v.parse().unwrap_or(0.250),
+                        "ampeg_attack" => {
+                            target.attack_sec = v
+                                .parse::<f32>()
+                                .ok()
+                                .filter(|val| val.is_finite() && *val >= 0.0)
+                                .unwrap_or(0.001);
+                        }
+                        "ampeg_release" => {
+                            target.release_sec = v
+                                .parse::<f32>()
+                                .ok()
+                                .filter(|val| val.is_finite() && *val >= 0.0)
+                                .unwrap_or(0.250);
+                        }
                         "seq_position" => {
                             target.seq_mode = String::from("round_robin");
                             target.seq_position = v.parse().unwrap_or(1);
@@ -1284,12 +1598,12 @@ pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult {
         for &(oper, amt) in &igen[g0..g1] {
             match oper {
                 43 => {
-                    z.lo_midi = (amt & 0xFF) as u8;
-                    z.hi_midi = (amt >> 8) as u8;
+                    z.lo_midi = ((amt & 0xFF) as u8).min(127);
+                    z.hi_midi = ((amt >> 8) as u8).min(127);
                 }
                 44 => {
-                    z.lo_vel = (amt & 0xFF) as u8;
-                    z.hi_vel = (amt >> 8) as u8;
+                    z.lo_vel = ((amt & 0xFF) as u8).min(127);
+                    z.hi_vel = ((amt >> 8) as u8).min(127);
                 }
                 51 => coarse_semi = amt as i16,
                 52 => fine_cents = amt as i16,
@@ -1307,8 +1621,13 @@ pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult {
                 continue;
             }
             let rel_path = format!("Samples/{}.wav", sh.name.replace(' ', "_"));
+            let default_pitch = if sh.orig_pitch <= 127 {
+                sh.orig_pitch
+            } else {
+                60
+            };
             z.sample_path = rel_path.clone();
-            z.root_midi = override_root.unwrap_or(sh.orig_pitch);
+            z.root_midi = override_root.map_or(default_pitch, |r| r.min(127));
             z.tuning_semitones = f32::from(coarse_semi)
                 + ((f32::from(fine_cents) + f32::from(sh.pitch_corr_cents)) / 100.0);
             z.loop_start = sh.loop_start.saturating_sub(sh.start) as u32;
@@ -1406,7 +1725,7 @@ pub fn import_clean_room_exs24(exs: &[u8]) -> Result<Vec<Exs24CleanRoomZone>, &'
 
     let mut pos = 0_usize;
     while pos + 84 <= exs.len() {
-        let chunk_type = rd_u32(exs, pos) & 0x0F;
+        let chunk_type = rd_u32(exs, pos) & 0x00FF_FFFF;
         let body_sz = rd_u32(exs, pos + 4) as usize;
         if &exs[pos + 16..pos + 20] != b"SOBT" && &exs[pos + 16..pos + 20] != b"TBOS" {
             return Err("corrupt EXS24 chunk magic");
@@ -1590,6 +1909,9 @@ pub fn dispatch_clean_room_sampler_import(
                     tuning_semitones: ez.tuning_semitones,
                     volume_db: ez.volume_db,
                     pan: ez.pan,
+                    one_shot: ez.one_shot,
+                    sample_start: ez.sample_start,
+                    sample_end: ez.sample_end,
                     loop_enabled: ez.loop_enabled,
                     loop_start: ez.loop_start,
                     loop_end: ez.loop_end,
@@ -1616,9 +1938,9 @@ pub fn export_schema_verified_dspreset(
     for b in &cat.bindings {
         vocab.validate_and_heal_binding(&b.level, &b.btype, &b.parameter)?;
     }
+    let safe_min_ver = escape_xml_attr(&cat.min_version);
     let mut out = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DecentSampler minVersion=\"{}\">\n",
-        cat.min_version
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DecentSampler minVersion=\"{safe_min_ver}\">\n"
     );
     for blk in &cat.passthrough_blocks {
         out.push_str("  ");
@@ -1628,21 +1950,33 @@ pub fn export_schema_verified_dspreset(
     out.push_str("  <groups>\n    <group enabled=\"true\">\n");
     for z in &cat.zones {
         let loop_flag = u8::from(z.loop_enabled);
+        let safe_path = escape_xml_attr(&z.sample_path);
+        let safe_seq = escape_xml_attr(&z.seq_mode);
+        let safe_tuning = if z.tuning_semitones.is_finite() {
+            z.tuning_semitones
+        } else {
+            0.0
+        };
+        let safe_vol = if z.volume_db.is_finite() {
+            z.volume_db
+        } else {
+            0.0
+        };
+        let range_attrs = if z.sample_start > 0 || z.sample_end > 0 {
+            format!(" start=\"{}\" end=\"{}\"", z.sample_start, z.sample_end)
+        } else {
+            String::new()
+        };
         out.push_str(&format!(
-            "      <sample path=\"{}\" rootNote=\"{}\" loNote=\"{}\" hiNote=\"{}\" loVel=\"{}\" hiVel=\"{}\" tuning=\"{:.2}\" volume=\"{:.4}dB\" loopEnabled=\"{}\" loopStart=\"{}\" loopEnd=\"{}\" loopCrossfade=\"{}\" seqMode=\"{}\" seqPosition=\"{}\"/>\n",
-            z.sample_path,
-            z.root_midi,
-            z.lo_midi,
-            z.hi_midi,
-            z.lo_vel,
-            z.hi_vel,
-            z.tuning_semitones,
-            z.volume_db,
-            loop_flag,
+            "      <sample path=\"{safe_path}\" rootNote=\"{}\" loNote=\"{}\" hiNote=\"{}\" loVel=\"{}\" hiVel=\"{}\" tuning=\"{safe_tuning:.2}\" volume=\"{safe_vol:.4}dB\"{range_attrs} loopEnabled=\"{loop_flag}\" loopStart=\"{}\" loopEnd=\"{}\" loopCrossfade=\"{}\" seqMode=\"{safe_seq}\" seqPosition=\"{}\"/>\n",
+            z.root_midi.min(127),
+            z.lo_midi.min(127),
+            z.hi_midi.min(127),
+            z.lo_vel.min(127),
+            z.hi_vel.min(127),
             z.loop_start,
             z.loop_end,
             z.loop_crossfade_frames,
-            z.seq_mode,
             z.seq_position
         ));
     }
@@ -1697,30 +2031,41 @@ impl VectorSampleZone {
         seq_mode: String,
         seq_pos: u32,
     ) -> Option<Self> {
-        if b.len() != 101 || &b[0..4] != b"VCS1" {
+        if b.len() != 101 || &b[0..4] != b"VCS1" || !tuning.is_finite() {
             return None;
         }
         let sr = u32::from_le_bytes([b[9], b[10], b[11], b[12]]);
         let dur = u32::from_le_bytes([b[13], b[14], b[15], b[16]]);
         let f0 = f32::from_le_bytes([b[17], b[18], b[19], b[20]]);
+        if sr == 0 || !f0.is_finite() || f0 < 0.0 {
+            return None;
+        }
         let mut amps = [0.0_f32; 10];
         let mut decs = [0.0_f32; 10];
         let mut p = 21_usize;
         for slot in &mut amps {
-            *slot = f32::from_le_bytes([b[p], b[p + 1], b[p + 2], b[p + 3]]);
+            let val = f32::from_le_bytes([b[p], b[p + 1], b[p + 2], b[p + 3]]);
+            if !val.is_finite() {
+                return None;
+            }
+            *slot = val;
             p += 4;
         }
         for slot in &mut decs {
-            *slot = f32::from_le_bytes([b[p], b[p + 1], b[p + 2], b[p + 3]]);
+            let val = f32::from_le_bytes([b[p], b[p + 1], b[p + 2], b[p + 3]]);
+            if !val.is_finite() {
+                return None;
+            }
+            *slot = val.max(0.0);
             p += 4;
         }
         Some(Self {
             rel_sample_path: path,
-            root_midi: b[4],
-            lo_midi: b[5],
-            hi_midi: b[6],
-            lo_vel: b[7],
-            hi_vel: b[8],
+            root_midi: b[4].min(127),
+            lo_midi: b[5].min(127),
+            hi_midi: b[6].min(127),
+            lo_vel: b[7].min(127),
+            hi_vel: b[8].min(127),
             tuning_semitones: tuning,
             seq_mode,
             seq_position: seq_pos,
@@ -1734,9 +2079,15 @@ impl VectorSampleZone {
 
     pub fn render_clean_pcm16(&self) -> Vec<i16> {
         let fs = f64::from(self.sample_rate.max(8_000));
-        let f0 = f64::from(self.f0_hz);
-        let mut out = Vec::with_capacity(self.duration_frames as usize);
-        for n in 0..self.duration_frames {
+        let f0 = if self.f0_hz.is_finite() && self.f0_hz > 0.0 {
+            f64::from(self.f0_hz)
+        } else {
+            0.0
+        };
+        // Cap offline render buffer to 60 seconds at 48 kHz (2_880_000 frames = 5.76 MB) against untrusted headers.
+        let capped_frames = (self.duration_frames as usize).min(48_000 * 60);
+        let mut out = Vec::with_capacity(capped_frames);
+        for n in 0..capped_frames {
             let t = (n as f64) / fs;
             let env_atk = if t < 0.002 {
                 0.5 * (1.0 - (PI * t / 0.002).cos())
@@ -1744,44 +2095,136 @@ impl VectorSampleZone {
                 1.0
             };
             let mut s = 0.0_f64;
-            for h in 0..10_usize {
-                let fk = f0 * ((h + 1) as f64);
-                if fk < 0.48 * fs {
-                    let a = f64::from(self.harm_init_amp[h])
-                        * (-f64::from(self.harm_decay_per_s[h]) * t).exp();
-                    s += a * (TAU * fk * t).sin();
+            if f0 > 0.0 {
+                for h in 0..10_usize {
+                    let init_amp = self.harm_init_amp[h];
+                    if !init_amp.is_finite() || init_amp == 0.0 {
+                        continue;
+                    }
+                    let fk = f0 * ((h + 1) as f64);
+                    if fk < 0.48 * fs {
+                        let decay = if self.harm_decay_per_s[h].is_finite() {
+                            f64::from(self.harm_decay_per_s[h]).max(0.0)
+                        } else {
+                            0.0
+                        };
+                        let a = f64::from(init_amp) * (-decay * t).exp();
+                        s += a * (TAU * fk * t).sin();
+                    }
                 }
             }
-            out.push(((s * env_atk).clamp(-0.98, 0.98) * 32767.0).round() as i16);
+            let scaled = s * env_atk;
+            let sample_i16 = if scaled.is_finite() {
+                (scaled.clamp(-0.98, 0.98) * 32767.0).round() as i16
+            } else {
+                0
+            };
+            out.push(sample_i16);
         }
         out
     }
 }
 
-/// Computes Bessel function of the first kind $J_n(\beta)$ via convergent power series
-/// for closed-form Jacobi–Anger FM-to-`VCS1` harmonic lowering (`Law 40`).
+/// Computes Bessel function of the first kind $J_n(\beta)$ across all real $\beta$ and integer $n$
+/// without alternating-series cancellation (`<= 10.0`: convergent power series; `10.0..=100_000.0`:
+/// Miller's backward three-term recurrence with Neumann normalization; `> 100_000.0`: Hankel/Debye asymptotics).
 pub fn bessel_j(n_signed: i32, beta: f64) -> f64 {
+    if !beta.is_finite() {
+        return 0.0;
+    }
     let n = n_signed.unsigned_abs() as usize;
-    let sign = if n_signed < 0 && (n & 1) == 1 {
-        -1.0
-    } else {
-        1.0
-    };
-    let half = 0.5 * beta;
-    let mut term = 1.0_f64;
-    for k in 1..=n {
-        term *= half / (k as f64);
+    let odd_neg = ((n_signed < 0) ^ (beta < 0.0)) && (n & 1) == 1;
+    let parity = if odd_neg { -1.0 } else { 1.0 };
+    let x = beta.abs();
+    if x == 0.0 {
+        return if n == 0 { 1.0 } else { 0.0 };
     }
-    let mut sum = term;
-    let neg_h2 = -half * half;
-    for m in 1..=64_usize {
-        term *= neg_h2 / ((m as f64) * ((m + n) as f64));
-        sum += term;
-        if term.abs() < 1.0e-17 * sum.abs().max(1.0e-30) {
-            break;
+
+    if x <= 10.0 {
+        if n > 256 {
+            return 0.0;
         }
+        let half = 0.5 * x;
+        let mut term = 1.0_f64;
+        for k in 1..=n {
+            term *= half / (k as f64);
+        }
+        let mut sum = term;
+        let neg_h2 = -half * half;
+        for m in 1..=128_usize {
+            term *= neg_h2 / ((m as f64) * ((m + n) as f64));
+            sum += term;
+            if term.abs() < 1.0e-17 * sum.abs().max(1.0e-300) {
+                break;
+            }
+        }
+        return parity * sum;
     }
-    sign * sum
+
+    if x <= 100_000.0 {
+        let x_ceil = x.ceil() as usize;
+        if n > x_ceil.saturating_add(2_048) {
+            return 0.0;
+        }
+        let m_start = (n.max(x_ceil) + 65) & !1_usize;
+        let mut j_next = 0.0_f64;
+        let mut j_curr = 1.0e-100_f64;
+        let mut even_sum = 0.0_f64;
+        let mut target_val = 0.0_f64;
+        for k in (1..=m_start).rev() {
+            if k == n {
+                target_val = j_curr;
+            }
+            if (k & 1) == 0 {
+                even_sum += j_curr;
+            }
+            let j_prev = (2.0 * (k as f64) / x) * j_curr - j_next;
+            j_next = j_curr;
+            j_curr = j_prev;
+            if j_curr.abs() > 1.0e100 {
+                let scale = 1.0e-100;
+                j_curr *= scale;
+                j_next *= scale;
+                even_sum *= scale;
+                target_val *= scale;
+            }
+        }
+        if n == 0 {
+            target_val = j_curr;
+        }
+        let norm = j_curr + 2.0 * even_sum;
+        if !norm.is_finite() || norm == 0.0 {
+            return 0.0;
+        }
+        return parity * (target_val / norm);
+    }
+
+    let nf = n as f64;
+    if nf > x + 6.0 * x.cbrt() + 512.0 {
+        return 0.0;
+    }
+    if nf * nf <= 0.1 * x {
+        let mu = 4.0 * nf * nf;
+        let eight_x = 8.0 * x;
+        let p = 1.0 - (mu - 1.0) * (mu - 9.0) / (2.0 * eight_x * eight_x);
+        let q = (mu - 1.0) / eight_x;
+        let chi = x - (0.5 * nf + 0.25) * PI;
+        let amp = (2.0 / (PI * x)).sqrt();
+        return parity * amp * (p * chi.cos() - q * chi.sin());
+    }
+    let cbrt_x = x.cbrt();
+    if (nf - x).abs() <= cbrt_x {
+        // Airy turning-point envelope Ai(0) * (2/x)^(1/3)
+        return parity * 0.447_307_318_021_646_5 / cbrt_x;
+    }
+    if nf < x {
+        let cos_a = (nf / x).clamp(0.0, 1.0);
+        let alpha = cos_a.acos();
+        let sin_a = alpha.sin().max(1.0e-9);
+        let phase = x * (sin_a - alpha * cos_a) - 0.25 * PI;
+        return parity * (2.0 / (PI * x * sin_a)).sqrt() * phase.cos();
+    }
+    0.0
 }
 
 /// Analytically lowers an integer-ratio FM operator pair $\sin(\omega_c t + \beta \sin(r \omega_c t))$
@@ -1791,19 +2234,20 @@ pub fn lower_fm_operator_pair_to_vcs1_harmonics(
     beta: f64,
     max_harmonics: usize,
 ) -> Vec<(f64, f64)> {
-    let mut harms = vec![(0.0_f64, 0.0_f64); max_harmonics];
-    if max_harmonics == 0 {
+    let capped_harmonics = max_harmonics.min(65_536);
+    let mut harms = vec![(0.0_f64, 0.0_f64); capped_harmonics];
+    if capped_harmonics == 0 || !beta.is_finite() {
         return harms;
     }
-    let r = (mod_to_carrier_ratio.max(1)) as i32;
-    let n_bound = ((max_harmonics as i32) / r + 12).max(36);
+    let r = mod_to_carrier_ratio.clamp(1, capped_harmonics.saturating_add(1)) as i64;
+    let beta_pad = (beta.abs().ceil() as i64).clamp(12, 4_096);
+    let n_bound = (((capped_harmonics as i64) / r) + beta_pad).clamp(36, 70_000) as i32;
     for n in -n_bound..=n_bound {
-        let jn = bessel_j(n, beta);
-        let k_signed = 1 + n * r;
-        if k_signed > 0 && (k_signed as usize) <= max_harmonics {
-            harms[(k_signed as usize) - 1].0 += jn;
-        } else if k_signed < 0 && ((-k_signed) as usize) <= max_harmonics {
-            harms[((-k_signed) as usize) - 1].0 -= jn;
+        let k_signed = 1_i64 + i64::from(n) * r;
+        if k_signed > 0 && (k_signed as usize) <= capped_harmonics {
+            harms[(k_signed as usize) - 1].0 += bessel_j(n, beta);
+        } else if k_signed < 0 && ((-k_signed) as usize) <= capped_harmonics {
+            harms[((-k_signed) as usize) - 1].0 -= bessel_j(n, beta);
         }
     }
     harms

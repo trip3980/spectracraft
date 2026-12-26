@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Experimental source-free measured harmonic profile & dynamic reconstruction engine (Phase 2 / Rev 22).
 //!
 //! Architectural invariants:
@@ -382,7 +383,14 @@ pub fn measure_note_harmonics(
     median_f0_hz: f64,
     overlapping_note_present: bool,
 ) -> Option<MeasuredHarmonicProfile> {
-    if rate == 0 || input.is_empty() || !median_f0_hz.is_finite() || median_f0_hz < 20.0 {
+    if rate == 0
+        || input.is_empty()
+        || !median_f0_hz.is_finite()
+        || median_f0_hz < 20.0
+        || !start_s.is_finite()
+        || !end_s.is_finite()
+        || end_s <= start_s
+    {
         return None;
     }
     let fs = f64::from(rate);
@@ -392,6 +400,9 @@ pub fn measure_note_harmonics(
         return None;
     }
     let note_slice = &input[i_start..i_end];
+    if note_slice.iter().any(|v| !v.is_finite()) {
+        return None;
+    }
 
     // Interior slice excludes attack and release ramps when duration supports it.
     let margin = if end_s - start_s >= 0.28 {
@@ -566,6 +577,16 @@ impl MeasuredHarmonicProfile {
         fallback_modes: &[(f64, f64, f64)],
         cfg: BlendConfig,
     ) -> Vec<(f64, f64, f64)> {
+        if !cfg.min_confidence.is_finite()
+            || !cfg.max_blend.is_finite()
+            || !cfg.max_gain_ratio.is_finite()
+            || cfg.max_gain_ratio <= 0.0
+        {
+            return fallback_modes.to_vec();
+        }
+        let min_confidence = cfg.min_confidence.clamp(0.0, 1.0);
+        let max_blend = cfg.max_blend.clamp(0.0, 1.0);
+        let max_gain_ratio = cfg.max_gain_ratio;
         let fb_l2 = fallback_modes
             .iter()
             .map(|&(_, w, _)| w * w)
@@ -579,19 +600,24 @@ impl MeasuredHarmonicProfile {
                 let Some(m) = self.harmonics.get(i) else {
                     return (h, w_fb, d_fb);
                 };
-                if m.confidence < cfg.min_confidence || cfg.max_blend <= 0.0 {
+                if !m.confidence.is_finite()
+                    || !m.relative_amplitude.is_finite()
+                    || m.confidence < min_confidence
+                    || max_blend <= 0.0
+                {
                     return (h, w_fb, d_fb);
                 }
-                let alpha = (m.confidence * cfg.max_blend).clamp(0.0, 1.0);
+                let alpha = (m.confidence * max_blend).clamp(0.0, 1.0);
                 let target_mag = (m.relative_amplitude * fb_l2)
-                    .min(w_fb.abs().max(fb_l2 * 0.05) * cfg.max_gain_ratio);
+                    .min(w_fb.abs().max(fb_l2 * 0.05) * max_gain_ratio);
                 let sign = if w_fb < 0.0 { -1.0 } else { 1.0 };
                 let blended_w = (1.0 - alpha) * w_fb + alpha * (sign * target_mag);
-                let blended_d = if cfg.blend_decay && m.decay_per_s > 0.0 {
-                    (1.0 - alpha) * d_fb + alpha * m.decay_per_s
-                } else {
-                    d_fb
-                };
+                let blended_d =
+                    if cfg.blend_decay && m.decay_per_s.is_finite() && m.decay_per_s > 0.0 {
+                        (1.0 - alpha) * d_fb + alpha * m.decay_per_s
+                    } else {
+                        d_fb
+                    };
                 (h, blended_w, blended_d)
             })
             .collect()
@@ -1014,7 +1040,7 @@ impl SpectralNoiseShaper {
 /// Blindly detect monophonic pitch-bearing events (start_s, end_s, median_f0_hz) from raw audio
 /// using RMS onset/offset hysteresis and coarse autocorrelation (zero external metadata).
 pub fn detect_autonomous_events(samples: &[f32], rate: u32) -> Vec<(f64, f64, f64)> {
-    if rate == 0 || samples.len() < 1024 {
+    if rate == 0 || samples.len() < 1024 || samples.iter().any(|v| !v.is_finite()) {
         return Vec::new();
     }
     let fs = f64::from(rate);
@@ -1267,11 +1293,19 @@ pub fn analyze_dynamic_performance_cues(
         return Err("Invalid inharmonicity_b".into());
     }
 
+    if !t_start_s.is_finite() || !t_end_s.is_finite() || t_start_s < 0.0 || t_end_s <= t_start_s {
+        return Err(format!(
+            "Invalid event time bounds: [{t_start_s}, {t_end_s}]"
+        ));
+    }
     let fs = f64::from(rate);
     let i_start = (t_start_s.max(0.0) * fs).round() as usize;
     let i_end = ((t_end_s.max(0.0) * fs).round() as usize).min(samples.len());
     if i_end <= i_start + 16 {
         return Err("Event span too short for dynamic harmonic analysis".into());
+    }
+    if samples[i_start..i_end].iter().any(|v| !v.is_finite()) {
+        return Err("Non-finite audio sample in dynamic harmonic analysis span".into());
     }
 
     let inharm_b = if cfg.auto_inharmonicity {
@@ -1766,7 +1800,12 @@ pub fn render_dynamic_performance(
         } else {
             edge * target_rms * sqrt2 * tone
         };
-        *sample_out = val as f32;
+        let sample_f32 = if val.is_finite() { val as f32 } else { 0.0 };
+        *sample_out = if sample_f32.abs() < f32::MIN_POSITIVE {
+            0.0
+        } else {
+            sample_f32
+        };
     }
 
     Ok(out)

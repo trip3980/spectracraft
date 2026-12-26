@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "42eebee59812c076",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
+      "block_index": 4,
+      "verified_anchors": [
+        "import_clean_room_exs24",
+        "detect_clean_room_sampler_format",
+        "dispatch_clean_room_sampler_import",
+        "export_schema_verified_dspreset"
+      ],
+      "audit_note": "Checked SF2 sample extraction, EXS24 SOBT/TBOS binary zone parser, four-format sampler dispatcher with .dsproduct DRM refusal, and escaped .dspreset XML exporter.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
+      "block_index": 5,
+      "verified_anchors": [
+        "to_vcs1_pocket_bytes",
+        "from_vcs1_pocket_bytes",
+        "render_clean_pcm16",
+        "lower_fm_operator_pair_to_vcs1_harmonics"
+      ],
+      "audit_note": "Checked VectorSampleZone 101-byte VCS1 serialization, 60-second capped PCM16 rendering, three-regime bessel_j recurrence/asymptotics, and bounded Jacobi-Anger FM lowering.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/stream_decoder.rs",
+      "file_sha256": "1ec620dd8c5a32305f404ba3654b9021632a96fbb709b3c66545209ceb265796",
+      "block_index": 0,
+      "verified_anchors": [
+        "cull_schroeder_occluded_overtones",
+        "stateless_noise",
+        "VcStreamDecoder",
+        "decode_stereo_interleaved_f32"
+      ],
+      "audit_note": "Checked 24-Bark masking cull, PreparedTube unwrapped phase integration, SplitMix64 stateless noise, and zero-allocation streaming decode with 80 ms pre-roll seek.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/stream_decoder.rs",
+      "file_sha256": "1ec620dd8c5a32305f404ba3654b9021632a96fbb709b3c66545209ceb265796",
+      "block_index": 1,
+      "verified_anchors": [
+        "VcDecoderRegistry",
+        "read_varint",
+        "read_bounded_count",
+        "from_vcs1_bytes"
+      ],
+      "audit_note": "Checked 5-operation safe VcDecoderRegistry handle table, varint overflow checks, read_bounded_count allocation caps, finite float guards, and VCS1 binary serialization.",
+      "findings": []
+    }
+  ]
+}

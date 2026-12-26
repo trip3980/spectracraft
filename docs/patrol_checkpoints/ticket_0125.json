@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "50faf5896617576f",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 4,
+      "verified_anchors": [
+        "scale_selected_note_level",
+        "step_active_mic_aim"
+      ],
+      "audit_note": "Verified note patch mutators, StudioRig dimension/offset/aim validation with finite guards and safe wrap-around yaw clamping, and mic slot bounds in app.rs lines 1601..2000.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 5,
+      "verified_anchors": [
+        "zoom_timeline",
+        "perform_undo"
+      ],
+      "audit_note": "Verified plugin slot mutators, undo/redo drag state resets, live stem transport reconciliation, and non-finite/non-positive zoom_timeline and wave_spec_blend guards.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 6,
+      "verified_anchors": [
+        "commit_realtime_slider_scrub",
+        "step_reconstruct_seed"
+      ],
+      "audit_note": "Verified realtime slider scrub clamping, touch-up pin removal, escape modal hierarchy, workspace preference persistence, finite draft voicing guards, and i128 seed clamping.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 7,
+      "verified_anchors": [
+        "apply_candidate_preview_action",
+        "inspect_cursor_at_time_and_y_frac"
+      ],
+      "audit_note": "Verified candidate preview commit/cancel, explicit MIDI/Hz pitch targets with finite checks, simultaneous chord patches, span audition, and cursor frequency readout clamping.",
+      "findings": []
+    }
+  ]
+}

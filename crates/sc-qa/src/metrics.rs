@@ -254,18 +254,30 @@ pub fn criteria_from_pitch_tracks(
     fitted_pitch: &[f64],
     fitted_voiced: &[bool],
 ) -> Result<serde_json::Value> {
-    if x.len() != y.len()
+    if rate == 0
+        || x.len() != y.len()
         || x.len() != samples
         || ref_voiced.is_empty()
         || ref_pitch.len() != ref_voiced.len()
         || fitted_pitch.len() < ref_pitch.len()
         || fitted_voiced.len() < ref_voiced.len()
     {
-        return Err("Criteria length mismatch".into());
+        return Err("Criteria length or sample-rate mismatch".into());
+    }
+    if x.iter().any(|v| !v.is_finite()) || y.iter().any(|v| !v.is_finite()) {
+        return Err("Criteria audio buffers contain non-finite samples".into());
     }
     let cents: Vec<_> = (0..ref_pitch.len())
-        .filter(|&i| ref_voiced[i] && fitted_voiced[i])
+        .filter(|&i| {
+            ref_voiced[i]
+                && fitted_voiced[i]
+                && ref_pitch[i].is_finite()
+                && ref_pitch[i] > 0.0
+                && fitted_pitch[i].is_finite()
+                && fitted_pitch[i] > 0.0
+        })
         .map(|i| (1200. * (fitted_pitch[i] / ref_pitch[i]).log2()).abs())
+        .filter(|c| c.is_finite())
         .collect();
     let mut sorted = cents.clone();
     sorted.sort_by(f64::total_cmp);
@@ -327,7 +339,11 @@ pub fn criteria_from_pitch_tracks(
             let den = (ea.iter().map(|v| (v - ma).powi(2)).sum::<f64>()
                 * eb.iter().map(|v| (v - mb).powi(2)).sum::<f64>())
             .sqrt();
-            if den > 0. { Some(num / den) } else { None }
+            if den > 0. {
+                Some(num / den)
+            } else {
+                None
+            }
         } else {
             None
         };

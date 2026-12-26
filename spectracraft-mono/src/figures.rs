@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Standalone SVG reports written entirely in Rust with shared numeric scales.
 use crate::{metrics, qa, Result};
 use std::{fmt::Write, path::Path};
@@ -268,6 +269,9 @@ pub fn waveform_panels(
     );
     let palette = ["#114e7d", "#006d62", "#892c53", "#8a4b08", "#4c3575"];
     for (p, (name, x, lo, hi)) in panels.iter().enumerate() {
+        if !lo.is_finite() || !hi.is_finite() || hi <= lo {
+            return Err("Invalid waveform panel time range".into());
+        }
         let top = 85 + p * 170;
         let mid = top as f64 + 62.;
         let half_h = 54.;

@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d5f45c51d3a6c4bc",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/study7.rs",
+      "file_sha256": "aed7676945b15dd1d75e41b5d84c9d5cc6459dd051453b3ec2ea2209e40e7788",
+      "block_index": 0,
+      "verified_anchors": [
+        "lorentzian_admittance",
+        "classify_body_tomography",
+        "detect_post_mic_room_dropout",
+        "propagate_ringing_phasor"
+      ],
+      "audit_note": "Audited lorentzian_admittance, classify_body_tomography, detect_post_mic_room_dropout, and propagate_ringing_phasor in study7.rs block 0: non-finite values filter cleanly and all denominator guards prevent panics.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/study7.rs",
+      "file_sha256": "aed7676945b15dd1d75e41b5d84c9d5cc6459dd051453b3ec2ea2209e40e7788",
+      "block_index": 1,
+      "verified_anchors": [
+        "centered_dtft_phasor",
+        "relative_waveshaper_unit_phasor",
+        "second_circular_diff_roughness",
+        "audit_neural_phase_smear"
+      ],
+      "audit_note": "Audited centered_dtft_phasor, relative_waveshaper_unit_phasor, second_circular_diff_roughness, audit_neural_phase_smear, and unit tests in study7.rs block 1: zero-norm phasors and non-finite inputs return bounded fallbacks.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/study8.rs",
+      "file_sha256": "4788811fa00b71434adcb2e4347757375295171fb515c4f458d5142f814a038b",
+      "block_index": 0,
+      "verified_anchors": [
+        "freq_to_bark_idx",
+        "solve_linear_system",
+        "fit_physics_regularized_track_model",
+        "predict_track_harmonic_level"
+      ],
+      "audit_note": "Audited Bark mapping, Terhardt ATH, Schroeder spreading, solve_linear_system, and fit_physics_regularized_track_model in study8.rs block 0: singular pivots, invalid dimensions, and non-finite inputs fail safely.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/study8.rs",
+      "file_sha256": "4788811fa00b71434adcb2e4347757375295171fb515c4f458d5142f814a038b",
+      "block_index": 1,
+      "verified_anchors": [
+        "occupied_articulation_bands",
+        "anti_mud_upward_masking_ceiling",
+        "bark_masking_threshold_db",
+        "submasking_coherent_heterodyne_stat"
+      ],
+      "audit_note": "Audited occupied_articulation_bands, anti_mud_upward_masking_ceiling, bark_masking_threshold_db, submasking_coherent_heterodyne_stat, and unit tests in study8.rs block 1: power floors and finite clamps stay safe.",
+      "findings": []
+    }
+  ]
+}

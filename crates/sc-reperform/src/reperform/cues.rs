@@ -175,7 +175,7 @@ impl NoteEditPatch {
             || self.pitch_center_blend.is_some()
             || self.damping_scale.is_some()
             || self.muted.is_some()
-            || self.vector_curves.as_ref().is_some_and(|vc| !vc.is_empty())
+            || self.vector_curves.is_some()
     }
 
     pub fn is_effectively_neutral(&self, base_repicks_empty: bool) -> bool {
@@ -316,7 +316,15 @@ impl DryRenderInstructions {
         if self.note_patches.len() > notes.len().max(1) {
             return Err("DryRenderInstructions note_patches exceed note count".into());
         }
+        let mut seen_indices = std::collections::HashSet::with_capacity(self.note_patches.len());
         for patch in &self.note_patches {
+            if !seen_indices.insert(patch.index) {
+                return Err(format!(
+                    "DryRenderInstructions contains duplicate note_patches entry for note index {}",
+                    patch.index
+                )
+                .into());
+            }
             validate_note_patch_against_notes(notes, rate, has_voice_track, patch)?;
         }
         Ok(())
@@ -531,17 +539,35 @@ pub fn validate_note_patch_against_notes(
                 .into(),
         );
     }
+    let dur = (notes[patch.index].end - notes[patch.index].start).max(0.0);
     if let Some(rp) = patch.repick {
-        if !rp.offset_s.is_finite() || !rp.strength.is_finite() {
-            return Err("Note patch repick parameters must be finite".into());
+        if !rp.offset_s.is_finite()
+            || !rp.strength.is_finite()
+            || rp.offset_s < 0.0
+            || rp.offset_s >= dur
+            || !(0.0..=1.5).contains(&rp.strength)
+        {
+            return Err(
+                "Note patch repick parameters must be finite with offset_s in [0, note_duration) and strength in [0.0, 1.5]"
+                    .into(),
+            );
         }
     }
     if let Some(ref list) = patch.re_picks {
-        if list
-            .iter()
-            .any(|rp| !rp.offset_s.is_finite() || !rp.strength.is_finite())
-        {
-            return Err("Note patch re_picks parameters must be finite".into());
+        if list.len() > 64 {
+            return Err("Note patch re_picks cannot exceed 64 entries".into());
+        }
+        if list.iter().any(|rp| {
+            !rp.offset_s.is_finite()
+                || !rp.strength.is_finite()
+                || rp.offset_s < 0.0
+                || rp.offset_s >= dur
+                || !(0.0..=1.5).contains(&rp.strength)
+        }) {
+            return Err(
+                "Note patch re_picks parameters must be finite with offset_s in [0, note_duration) and strength in [0.0, 1.5]"
+                    .into(),
+            );
         }
     }
     if let Some(ref vc) = patch.vector_curves {

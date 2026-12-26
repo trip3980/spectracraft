@@ -1,8 +1,58 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Rust-only engineering measurements and pipeline QA orchestrators.
 //! Pure metrics, WAV I/O, spectrogram, and continuation kernels are re-exported from `sc-qa`.
 use crate::Result;
 pub use sc_qa::qa::*;
 use std::path::Path;
+
+const MAX_QA_JSON_BYTES: usize = 16 * 1024 * 1024;
+
+fn read_bounded_json_bytes(path: &Path, max_bytes: usize, label: &str) -> Result<Vec<u8>> {
+    use std::io::Read as _;
+    let meta = std::fs::symlink_metadata(path)?;
+    if meta.file_type().is_symlink() || !meta.file_type().is_file() {
+        return Err(format!("{label} must be a regular file").into());
+    }
+    if meta.len() > max_bytes as u64 {
+        return Err(format!(
+            "{label} exceeds {} MiB safety limit",
+            max_bytes / (1024 * 1024)
+        )
+        .into());
+    }
+    let file = std::fs::File::open(path)?;
+    let mut bytes = Vec::with_capacity((meta.len() as usize).min(max_bytes));
+    file.take(max_bytes as u64 + 1).read_to_end(&mut bytes)?;
+    if bytes.len() > max_bytes {
+        return Err(format!(
+            "{label} exceeds {} MiB safety limit",
+            max_bytes / (1024 * 1024)
+        )
+        .into());
+    }
+    Ok(bytes)
+}
+
+fn validate_voicing_controls_finite(v: &crate::reperform::VoicingControls) -> Result<()> {
+    if !v.profile_guidance_strength.is_finite()
+        || !(0.0..=1.0).contains(&v.profile_guidance_strength)
+    {
+        return Err("VoicingControls.profile_guidance_strength must be finite in 0.0..=1.0".into());
+    }
+    if let Some(nr) = v.noise_reduction_override {
+        if !nr.is_finite() || !(0.0..=1.0).contains(&nr) {
+            return Err(
+                "VoicingControls.noise_reduction_override must be finite in 0.0..=1.0".into(),
+            );
+        }
+    }
+    if let Some(shf) = v.smooth_hf_override {
+        if !shf.is_finite() || !(0.0..=1.0).contains(&shf) {
+            return Err("VoicingControls.smooth_hf_override must be finite in 0.0..=1.0".into());
+        }
+    }
+    Ok(())
+}
 
 /// Replays the retired local-gap corpus and fixed stress grids without decoding
 /// through external tools. Targets are erased before fitting; originals score only.
@@ -313,7 +363,15 @@ fn flute_fixture(input: &Path) -> Result<Vec<f32>> {
 }
 /// One periodic-Hann Welch segment zero-padded to 65536, matching ridge QA.
 fn ridge_contrast(x: &[f32], a: f64, b: f64, hz: f64) -> f64 {
-    let x = &x[(a * 44100.).round() as usize..(b * 44100.).round() as usize];
+    if x.is_empty() || !a.is_finite() || !b.is_finite() || !hz.is_finite() || a >= b {
+        return 0.0;
+    }
+    let lo = ((a * 44100.).round().max(0.0) as usize).min(x.len());
+    let hi = ((b * 44100.).round().max(0.0) as usize).min(x.len());
+    if hi <= lo {
+        return 0.0;
+    }
+    let x = &x[lo..hi];
     let n = x.len();
     let mean = x.iter().map(|v| *v as f64).sum::<f64>() / n as f64;
     let w: Vec<_> = (0..n)
@@ -611,8 +669,11 @@ pub fn gesture(input: &Path, out: &Path) -> Result<serde_json::Value> {
         .fold(0., f64::max);
     let mut rows = Vec::new();
     for onset in &onsets {
-        let lo = ((onset - 0.075) * 44100.) as usize;
-        let hi = ((onset + 0.075) * 44100.) as usize;
+        let lo = (((onset - 0.075).max(0.0) * 44100.) as usize).min(x.len());
+        let hi = (((onset + 0.075).max(0.0) * 44100.) as usize).min(x.len());
+        if hi <= lo {
+            continue;
+        }
         let delta: Vec<_> = rendered.stems[3][lo..hi]
             .iter()
             .map(|v| *v as f64)
@@ -627,7 +688,7 @@ pub fn gesture(input: &Path, out: &Path) -> Result<serde_json::Value> {
         rows.push(serde_json::json!({"entrance_seconds":onset,"added_breath_relative_to_local_baseline_db":db(crate::dsp::rms(&delta),crate::dsp::rms(&baseline)),"generated_breath_carrier_rms_change_db":db(crate::dsp::rms(&added),crate::dsp::rms(&breath[lo..hi])),"peak_local_gain_command_db":7.*(lo..hi).map(|i|crate::dsp::interp(&control,i as f64/128.)).fold(0.,f64::max)}));
     }
     let energy = |v: &[f32]| v.iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
-    let rms = 10. * (energy(&accent) / energy(&normal)).log10();
+    let rms = 10. * (energy(&accent).max(1e-20) / energy(&normal).max(1e-20)).log10();
     let unchanged = (0..x.len())
         .filter(|&i| crate::dsp::interp(&control, i as f64 / 128.) == 0.)
         .all(|i| normal[i] == accent[i]);
@@ -640,13 +701,16 @@ pub fn gesture(input: &Path, out: &Path) -> Result<serde_json::Value> {
     if !passed {
         return Err("Frozen gesture gates failed".into());
     }
-    let common = (0.88
-        / normal
-            .iter()
-            .chain(&accent)
-            .map(|v| v.abs())
-            .fold(0., f32::max))
-    .min(1.);
+    let peak = normal
+        .iter()
+        .chain(&accent)
+        .map(|v| v.abs())
+        .fold(0_f32, f32::max);
+    let common = if peak > 1e-12 {
+        (0.88 / peak).min(1.)
+    } else {
+        1.
+    };
     let pcm_i16: Vec<i16> = normal
         .iter()
         .copied()
@@ -723,10 +787,20 @@ pub fn faint_export(input: &Path, out: &Path) -> Result<serde_json::Value> {
         if !combo.is_empty() {
             combo.extend(std::iter::repeat_n(0., 35280));
         }
-        let gain = (target / energy(wave)).sqrt();
+        let wave_energy = energy(wave);
+        let gain = if wave_energy > 1e-20 {
+            (target / wave_energy).sqrt()
+        } else {
+            1.0
+        };
         combo.extend(wave.iter().map(|v| (*v as f64 * gain) as f32));
     }
-    let gain = (0.97 / combo.iter().map(|v| v.abs()).fold(0., f32::max)).min(1.);
+    let combo_peak = combo.iter().map(|v| v.abs()).fold(0_f32, f32::max);
+    let gain = if combo_peak > 1e-12 {
+        (0.97 / combo_peak).min(1.)
+    } else {
+        1.
+    };
     for v in &mut combo {
         *v *= gain;
     }
@@ -799,7 +873,9 @@ pub fn prepare_or_reuse_source_performance(
 
     if !force_reanalyze {
         if let Some(existing) = reuse_cues.filter(|p| p.exists()) {
-            if let Ok(bytes) = std::fs::read(existing) {
+            if let Ok(bytes) =
+                read_bounded_json_bytes(existing, MAX_QA_JSON_BYTES, "Reuse cue file")
+            {
                 if let Ok(perf) = serde_json::from_slice::<crate::reperform::Performance>(&bytes) {
                     if perf.reusable_analysis_capability() == Some(cap)
                         && perf.validate_source_free_packet().is_ok()
@@ -879,10 +955,7 @@ pub fn analyze_for_source_wav(
 /// Inspect a serialized `Performance` cue file using the canonical Rust note summarizer and
 /// transition evidence extractor (`Step 0 Unification`).
 pub fn inspect_cues_file(cues_path: &Path) -> Result<serde_json::Value> {
-    let bytes = std::fs::read(cues_path)?;
-    if bytes.len() > 16 * 1024 * 1024 {
-        return Err("Cue file exceeds 16 MiB safety limit".into());
-    }
+    let bytes = read_bounded_json_bytes(cues_path, MAX_QA_JSON_BYTES, "Cue file")?;
     let cues_sha256 = crate::digest::sha256(&bytes);
     let perf: crate::reperform::Performance = serde_json::from_slice(&bytes)?;
     perf.validate_source_free_packet()?;
@@ -909,14 +982,12 @@ pub fn render_patched_cues_wav(
     source_index: Option<usize>,
     voicing_json: Option<&Path>,
 ) -> Result<serde_json::Value> {
-    let in_bytes = std::fs::read(in_cues)?;
-    if in_bytes.len() > 16 * 1024 * 1024 {
-        return Err("Cue file exceeds 16 MiB safety limit".into());
-    }
+    let in_bytes = read_bounded_json_bytes(in_cues, MAX_QA_JSON_BYTES, "Cue file")?;
     let mut perf: crate::reperform::Performance = serde_json::from_slice(&in_bytes)?;
     perf.validate_source_free_packet()?;
-    let patches: Vec<crate::reperform::NoteEditPatch> =
-        serde_json::from_reader(std::fs::File::open(patches_json)?)?;
+    let patch_bytes =
+        read_bounded_json_bytes(patches_json, MAX_QA_JSON_BYTES, "Note patches file")?;
+    let patches: Vec<crate::reperform::NoteEditPatch> = serde_json::from_slice(&patch_bytes)?;
     if patches.len() > 2_000 {
         return Err("Expected at most 2000 note patches".into());
     }
@@ -932,7 +1003,12 @@ pub fn render_patched_cues_wav(
         let sources = crate::studio_catalog::load_source_catalog_from_disk_or_embedded();
         let source = crate::studio_catalog::get_validated_source(&sources, src_idx)?;
         let voicing: crate::reperform::VoicingControls = match voicing_json {
-            Some(p) => serde_json::from_reader(std::fs::File::open(p)?)?,
+            Some(p) => {
+                let v_bytes = read_bounded_json_bytes(p, MAX_QA_JSON_BYTES, "Voicing file")?;
+                let parsed: crate::reperform::VoicingControls = serde_json::from_slice(&v_bytes)?;
+                validate_voicing_controls_finite(&parsed)?;
+                parsed
+            }
             None => crate::reperform::VoicingControls::default(),
         };
         let samples = reloaded.synthesize_dry_for_source_with_voicing(source, &voicing)?;
@@ -1344,7 +1420,8 @@ pub fn export_guitar_variants(
     if spec.channels != 1 {
         return Err("Expected mono WAV for guitar variant export".into());
     }
-    let cues: Performance = serde_json::from_reader(std::fs::File::open(cues_path)?)?;
+    let cue_bytes = read_bounded_json_bytes(cues_path, MAX_QA_JSON_BYTES, "Cue file")?;
+    let cues: Performance = serde_json::from_slice(&cue_bytes)?;
     cues.validate_source_free_packet()?;
     if cues.rate() != spec.sample_rate || cues.samples() != source.len() {
         return Err("Cue packet rate and sample count must match the original WAV".into());

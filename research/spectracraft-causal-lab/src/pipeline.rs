@@ -380,13 +380,24 @@ pub fn evaluate_full_laws_6_to_14(input: FullPipelineInput<'_>) -> FullPipelineV
         AcousticContext::MultiNotePhrase { num_notes } => {
             if let Some(tomo) = input.tomography {
                 let tv = classify_body_tomography(tomo);
+                let effective_notes = num_notes.min(tomo.num_notes);
                 let action = match tv {
                     TomographyVerdict::ArtificialShimmerDetected => {
                         let nr_spread =
                             rayleigh_p98_p50_spread_db(input.single_note.off_harmonic_db);
                         let nr_regime =
                             classify_rayleigh_nr_regime(nr_spread, input.single_note.ridge_score);
-                        if nr_regime == NrRegime::SpectralGateNrErosion {
+                        let cont_feat = extract_contamination_features(
+                            input.single_note.obs_db,
+                            input.single_note.phys_db,
+                            4.5,
+                            6.0,
+                            -45.0,
+                        );
+                        let contamination = classify_contamination(cont_feat);
+                        if nr_regime == NrRegime::SpectralGateNrErosion
+                            || contamination == ContaminationKind::SubtractiveNrErosion
+                        {
                             FullPipelineAction::ModalInpaintDeficitOnly
                         } else {
                             match input.single_note.mode {
@@ -402,7 +413,7 @@ pub fn evaluate_full_laws_6_to_14(input: FullPipelineInput<'_>) -> FullPipelineV
                         return FullPipelineVerdict {
                             action: map_repair_action(base.action),
                             anechoic_bypassed: false,
-                            allow_spectral_derooming: allow_spectral_room_subtraction(num_notes),
+                            allow_spectral_derooming: false,
                             pick_scrape_protected: false,
                             polyphony_action: None,
                             room_dropout_detected: None,
@@ -420,7 +431,7 @@ pub fn evaluate_full_laws_6_to_14(input: FullPipelineInput<'_>) -> FullPipelineV
                 FullPipelineVerdict {
                     action,
                     anechoic_bypassed: true,
-                    allow_spectral_derooming: allow_spectral_room_subtraction(num_notes),
+                    allow_spectral_derooming: allow_spectral_room_subtraction(effective_notes),
                     pick_scrape_protected: false,
                     polyphony_action: None,
                     room_dropout_detected: None,

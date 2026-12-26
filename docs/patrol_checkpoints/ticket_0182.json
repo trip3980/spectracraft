@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "8d71f08bc9cd4749",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 15,
+      "verified_anchors": [
+        "apply_engine_state_snapshot",
+        "strip_windows_verbatim_prefix",
+        "normalize_for_overwrite_check",
+        "paths_refer_to_same_file"
+      ],
+      "audit_note": "Audited app_session.rs lines 6001-6400 covering apply_engine_state_snapshot, strip_windows_verbatim_prefix, normalize_for_overwrite_check, and paths_refer_to_same_file; production validation and test coverage verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 16,
+      "verified_anchors": [
+        "drag_coalesced_sliders_pin_delete_bezier_knot_and_scproj_persistence_roundtrip",
+        "equal_temperament_snap_bezier_handle_shaping_and_daw_vector_stem_export_gate",
+        "snap_hz_to_nearest_equal_temperament",
+        "touchup_and_pin_delete_after_100pct_fullness_slider_preserve_unmixed_spine_without_double_baking"
+      ],
+      "audit_note": "Audited app_session.rs lines 6401-6800 covering unit tests for anchor-locked touchup passes, coalesced slider gestures, Bezier handles, and DAW vector stem export gating; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 17,
+      "verified_anchors": [
+        "scproj_roundtrip_preserves_unmixed_pinned_spine_and_undo_redo_across_slider_mix",
+        "apply_loaded_project_rejects_non_finite_selection_marquee_and_draft_without_mutation",
+        "apply_zero_phase_rbj_bandpass_stays_finite_on_non_finite_and_tiny_rates",
+        "prewarm_vector_stems_spec"
+      ],
+      "audit_note": "Audited app_session.rs lines 6801-7200 covering unit tests for scproj unmixed spine roundtrip, non-finite project load rejection, and zero-phase RBJ bandpass finiteness; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 18,
+      "verified_anchors": [
+        "dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip",
+        "next_u64",
+        "TempDirGuard",
+        "publish_region_edit_result"
+      ],
+      "audit_note": "Audited app_session.rs lines 7201-7500 covering deterministic seeded simulation test dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip; all invariant assertions verified.",
+      "findings": []
+    }
+  ]
+}

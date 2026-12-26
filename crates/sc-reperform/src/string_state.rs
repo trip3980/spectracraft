@@ -126,7 +126,18 @@ impl StringState {
     ) -> f64 {
         let sr = sanitize_sample_rate(sample_rate);
         let safe_f_hz = if f_hz.is_finite() { f_hz.max(0.0) } else { 0.0 };
-        self.phase = (self.phase + TAU * safe_f_hz / sr).rem_euclid(TAU);
+        let phase_step = (safe_f_hz / sr).rem_euclid(1.0) * TAU;
+        let base_phase = if self.phase.is_finite() {
+            self.phase
+        } else {
+            0.0
+        };
+        let next_phase = (base_phase + phase_step).rem_euclid(TAU);
+        self.phase = if next_phase.is_finite() {
+            next_phase
+        } else {
+            0.0
+        };
         let (sin_1, cos_1) = self.phase.sin_cos();
         let nyquist = sr * 0.5;
         let max_harmonic = ((nyquist / safe_f_hz.max(1e-9)).ceil() as usize)
@@ -181,7 +192,19 @@ impl StringState {
         let sr = sanitize_sample_rate(sample_rate);
         let safe_f_hz = if f_hz.is_finite() { f_hz.max(0.0) } else { 0.0 };
         let dt = samples as f64 / sr;
-        self.phase = (self.phase + TAU * safe_f_hz * dt).rem_euclid(TAU);
+        let cycles_per_sample = (safe_f_hz / sr).rem_euclid(1.0);
+        let phase_step = (cycles_per_sample * (samples as f64)).rem_euclid(1.0) * TAU;
+        let base_phase = if self.phase.is_finite() {
+            self.phase
+        } else {
+            0.0
+        };
+        let next_phase = (base_phase + phase_step).rem_euclid(TAU);
+        self.phase = if next_phase.is_finite() {
+            next_phase
+        } else {
+            0.0
+        };
         for idx in 0..MODE_COUNT {
             let decay = if decays[idx].is_finite() {
                 decays[idx].max(0.0)
@@ -318,7 +341,16 @@ pub struct BodyResonator {
 }
 
 impl BodyResonator {
-    pub fn new(sample_rate: f64, config: BodyResonanceConfig) -> Self {
+    pub fn new(sample_rate: f64, mut config: BodyResonanceConfig) -> Self {
+        if !config.dry_mix.is_finite() {
+            config.dry_mix = 1.0;
+        }
+        if !config.air_mix.is_finite() {
+            config.air_mix = 0.0;
+        }
+        if !config.top_mix.is_finite() {
+            config.top_mix = 0.0;
+        }
         Self {
             air: BandpassBiquad::new(config.air_hz, config.air_q, sample_rate),
             top: BandpassBiquad::new(config.top_hz, config.top_q, sample_rate),
@@ -328,9 +360,17 @@ impl BodyResonator {
 
     #[inline]
     pub fn process_sample(&mut self, dry: f64) -> f64 {
-        let air_out = self.air.process(dry);
-        let top_out = self.top.process(dry);
-        self.config.dry_mix * dry + self.config.air_mix * air_out + self.config.top_mix * top_out
+        let safe_dry = if dry.is_finite() { dry } else { 0.0 };
+        let air_out = self.air.process(safe_dry);
+        let top_out = self.top.process(safe_dry);
+        let out = self.config.dry_mix * safe_dry
+            + self.config.air_mix * air_out
+            + self.config.top_mix * top_out;
+        if out.is_finite() {
+            out
+        } else {
+            0.0
+        }
     }
 
     pub fn process_buffer(&mut self, samples: &mut [f64]) {

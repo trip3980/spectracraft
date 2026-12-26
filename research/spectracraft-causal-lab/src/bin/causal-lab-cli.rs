@@ -367,19 +367,27 @@ fn render_four_ontology_wav(out_path: &str) -> Result<usize, String> {
     let mut samples = Vec::with_capacity(total_len);
     for i in 0..total_len {
         if i == 0 {
-            let _ = synth.set_coupling(0.0, 0.5);
+            synth
+                .set_coupling(0.0, 0.5)
+                .map_err(|e| format!("set_coupling regime 0 failed: {e}"))?;
             synth.set_formants(520.0, 1450.0);
             synth.strike_hammer(1.8);
         } else if i == regime_len {
-            let _ = synth.set_coupling(4_500.0, 1.5);
+            synth
+                .set_coupling(4_500.0, 1.5)
+                .map_err(|e| format!("set_coupling regime 1 failed: {e}"))?;
             synth.set_formants(730.0, 1090.0);
             synth.strike_hammer(1.5);
         } else if i == regime_len * 2 {
-            let _ = synth.set_coupling(18_000.0, 1.0);
+            synth
+                .set_coupling(18_000.0, 1.0)
+                .map_err(|e| format!("set_coupling regime 2 failed: {e}"))?;
             synth.set_formants(270.0, 2290.0);
             synth.strike_hammer(1.6);
         } else if i == regime_len * 3 {
-            let _ = synth.set_coupling(12_000.0, 0.8);
+            synth
+                .set_coupling(12_000.0, 0.8)
+                .map_err(|e| format!("set_coupling regime 3 failed: {e}"))?;
             synth.set_formants(300.0, 870.0);
         }
         let (dry, shaped) = synth.step_sample(
@@ -428,26 +436,52 @@ fn render_four_ontology_wav(out_path: &str) -> Result<usize, String> {
     Ok(wav.len())
 }
 
-fn parse_out_arg(args: &[String]) -> Option<String> {
-    let mut i = 0usize;
-    while i + 1 < args.len() {
-        if args[i] == "--out" {
-            return Some(args[i + 1].clone());
-        }
-        i += 1;
+fn finite_json_f64(v: f64) -> f64 {
+    if v.is_finite() {
+        v
+    } else {
+        0.0
     }
-    None
 }
 
-fn parse_out_dir_arg(args: &[String]) -> Option<String> {
+fn parse_cli_flags(
+    args: &[String],
+    allow_out: bool,
+    allow_out_dir: bool,
+) -> Result<(Option<String>, Option<String>), String> {
+    let mut out_arg: Option<String> = None;
+    let mut out_dir_arg: Option<String> = None;
     let mut i = 0usize;
-    while i + 1 < args.len() {
-        if args[i] == "--out-dir" {
-            return Some(args[i + 1].clone());
+    while i < args.len() {
+        match args[i].as_str() {
+            "--out" if allow_out => {
+                let Some(val) = args.get(i + 1) else {
+                    return Err("missing path value after --out".to_string());
+                };
+                if val.starts_with("--") {
+                    return Err(format!("missing path value after --out (got flag '{val}')"));
+                }
+                out_arg = Some(val.clone());
+                i += 2;
+            }
+            "--out-dir" if allow_out_dir => {
+                let Some(val) = args.get(i + 1) else {
+                    return Err("missing directory value after --out-dir".to_string());
+                };
+                if val.starts_with("--") {
+                    return Err(format!(
+                        "missing directory value after --out-dir (got flag '{val}')"
+                    ));
+                }
+                out_dir_arg = Some(val.clone());
+                i += 2;
+            }
+            other => {
+                return Err(format!("unknown or unsupported CLI flag: '{other}'"));
+            }
         }
-        i += 1;
     }
-    None
+    Ok((out_arg, out_dir_arg))
 }
 
 fn write_text_output(path: Option<&str>, content: &str) -> Result<(), String> {
@@ -473,10 +507,16 @@ fn main() -> ExitCode {
         );
         return ExitCode::from(2);
     };
-    let out_arg = parse_out_arg(&args[1..]);
 
     match cmd {
         "verify" => {
+            let (out_arg, _) = match parse_cli_flags(&args[1..], true, false) {
+                Ok(parsed) => parsed,
+                Err(err) => {
+                    eprintln!("{err}");
+                    return ExitCode::from(2);
+                }
+            };
             let m2 = check_m2_auditor();
             let dis = check_disentangle_and_fusion();
             let l8_10 = check_laws_8_9_10_and_passivity();
@@ -506,6 +546,13 @@ fn main() -> ExitCode {
             }
         }
         "audit-vector-layer" => {
+            let (out_arg, _) = match parse_cli_flags(&args[1..], true, false) {
+                Ok(parsed) => parsed,
+                Err(err) => {
+                    eprintln!("{err}");
+                    return ExitCode::from(2);
+                }
+            };
             let fs = 44_100.0;
             let f0 = 110.0;
             let mut raw = synthesize_physical_test_note(fs, f0, 1.5);
@@ -539,21 +586,21 @@ fn main() -> ExitCode {
                  \"gate7_overtone_ratio_db\": {:.4},\n  \
                  \"gate7_pitch_relaxation_cents\": {:.4},\n  \"all_gates_passed\": {}\n}}\n",
                 report.gate1_tin_can_pass,
-                report.gate1_margin_db,
+                finite_json_f64(report.gate1_margin_db),
                 report.gate2_smooth_shelf_pass,
-                report.gate2_max_prominence_db,
+                finite_json_f64(report.gate2_max_prominence_db),
                 report.gate3_mono_compatibility_pass,
-                report.gate3_max_downmix_error,
-                report.gate3_correlation,
+                finite_json_f64(report.gate3_max_downmix_error),
+                finite_json_f64(report.gate3_correlation),
                 report.gate4_click_continuity_pass,
-                report.gate4_final_tail_rms_dbfs,
+                finite_json_f64(report.gate4_final_tail_rms_dbfs),
                 report.gate5_loudness_match_pass,
-                report.gate5_body_delta_db,
+                finite_json_f64(report.gate5_body_delta_db),
                 report.gate6_mains_hum_pass,
-                report.gate6_max_hum_dbfs,
+                finite_json_f64(report.gate6_max_hum_dbfs),
                 report.gate7_anti_sine_stream_fusion_pass,
-                report.gate7_overtone_ratio_db,
-                report.gate7_pitch_relaxation_cents,
+                finite_json_f64(report.gate7_overtone_ratio_db),
+                finite_json_f64(report.gate7_pitch_relaxation_cents),
                 report.all_gates_passed,
             );
             if let Err(err) = write_text_output(out_arg.as_deref(), &json) {
@@ -567,6 +614,13 @@ fn main() -> ExitCode {
             }
         }
         "render-four-ontology" => {
+            let (out_arg, _) = match parse_cli_flags(&args[1..], true, false) {
+                Ok(parsed) => parsed,
+                Err(err) => {
+                    eprintln!("{err}");
+                    return ExitCode::from(2);
+                }
+            };
             let Some(wav_path) = out_arg.as_deref() else {
                 eprintln!("render-four-ontology requires --out PATH.wav");
                 return ExitCode::from(2);
@@ -583,7 +637,14 @@ fn main() -> ExitCode {
             }
         }
         "community-benchmark" => {
-            let out_dir = match parse_out_dir_arg(&args[1..]) {
+            let (_, out_dir_arg) = match parse_cli_flags(&args[1..], false, true) {
+                Ok(parsed) => parsed,
+                Err(err) => {
+                    eprintln!("{err}");
+                    return ExitCode::from(2);
+                }
+            };
+            let out_dir = match out_dir_arg {
                 Some(dir) => dir,
                 None => "./community-showcase-out".to_string(),
             };

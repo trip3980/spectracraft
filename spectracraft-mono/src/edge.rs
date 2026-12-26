@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Independent quiet/faint resonance tracks and adaptive harmonic analysis.
 use crate::{
     attack_guard, dsp,
@@ -48,7 +49,8 @@ pub struct Stems {
 }
 impl Stems {
     pub fn mix(&self) -> Vec<f32> {
-        (0..self.tone.len())
+        let len = self.tone.len().min(self.texture.len()).min(self.ring.len());
+        (0..len)
             .map(|i| self.tone[i] + self.texture[i] + self.ring[i])
             .collect()
     }
@@ -531,6 +533,16 @@ pub fn render(p: &Packet, seed: u64, guard: bool, entry_shape: bool) -> Result<S
             out.texture[i] *= gain[i];
             out.ring[i] *= gain[i];
         }
+    }
+    let flush = |v: &mut f32| {
+        if !v.is_finite() || v.abs() < f32::MIN_POSITIVE {
+            *v = 0.0;
+        }
+    };
+    for i in 0..n {
+        flush(&mut out.tone[i]);
+        flush(&mut out.texture[i]);
+        flush(&mut out.ring[i]);
     }
     Ok(out)
 }

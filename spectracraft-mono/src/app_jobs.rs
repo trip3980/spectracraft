@@ -142,6 +142,68 @@ impl JobRequest {
             | Self::ComputeMeasurement { cancel, .. } => cancel,
         }
     }
+
+    fn completion_guard(&self) -> Option<CompletionGuard> {
+        match self {
+            Self::LoadWav { guard, .. } => guard.clone(),
+            Self::DryRegen { spec, .. } | Self::CandidateDryPreview { spec, .. } => {
+                Some(spec.guard.clone())
+            }
+            Self::RegionEdit { spec, .. } => Some(spec.guard.clone()),
+            Self::PostDry { spec, .. } => Some(spec.guard.clone()),
+            Self::PrewarmVectorStems { .. }
+            | Self::OverviewVisual { .. }
+            | Self::SpectrogramTile { .. }
+            | Self::ComputeMeasurement { .. } => None,
+        }
+    }
+}
+
+fn cancelled_outcome_for_queued(job: JobRequest) -> Option<JobOutcome> {
+    match job {
+        JobRequest::SpectrogramTile { key, .. } => {
+            Some(JobOutcome::SpectrogramTileCancelled { key })
+        }
+        JobRequest::OverviewVisual { artifact, .. } => Some(JobOutcome::OverviewVisualCancelled {
+            artifact_id: artifact.id,
+        }),
+        JobRequest::PrewarmVectorStems { basis_artifact, .. } => {
+            Some(JobOutcome::VectorStemsCancelled {
+                basis_artifact_id: basis_artifact.id,
+            })
+        }
+        JobRequest::ComputeMeasurement { artifact, .. } => Some(JobOutcome::MeasurementCancelled {
+            artifact_id: artifact.id,
+            artifact_sha256: artifact.sha256.clone(),
+        }),
+        JobRequest::LoadWav { guard, .. } => Some(JobOutcome::Failed {
+            guard,
+            error: JobError {
+                stage: "load_wav",
+                message: "Cancelled while queued".to_owned(),
+                cancelled: true,
+            },
+        }),
+        JobRequest::DryRegen { spec, .. } | JobRequest::CandidateDryPreview { spec, .. } => {
+            Some(JobOutcome::Failed {
+                guard: Some(spec.guard),
+                error: JobError {
+                    stage: "dry_regen",
+                    message: "Cancelled while queued".to_owned(),
+                    cancelled: true,
+                },
+            })
+        }
+        JobRequest::RegionEdit { spec, .. } => Some(JobOutcome::Failed {
+            guard: Some(spec.guard),
+            error: JobError {
+                stage: "region_edit",
+                message: "Cancelled while queued".to_owned(),
+                cancelled: true,
+            },
+        }),
+        JobRequest::PostDry { .. } => None,
+    }
 }
 
 /// Completed background job payload delivered back to the session owner.
@@ -218,7 +280,8 @@ struct QueueState {
     latest_candidate_preview_cancel: Option<CancellationToken>,
     latest_post_dry_cancel: Option<CancellationToken>,
     latest_vector_stems_cancel: Option<CancellationToken>,
-    latest_visual_cancels: HashMap<(ArtifactId, u32), CancellationToken>,
+    latest_visual_cancels: HashMap<(ArtifactId, u32), (u64, CancellationToken)>,
+    next_visual_gen: u64,
 }
 
 /// Bounded multi-worker job runner with explicit shutdown ownership and preview coalescing.
@@ -257,6 +320,7 @@ impl JobRunner {
                 latest_post_dry_cancel: None,
                 latest_vector_stems_cancel: None,
                 latest_visual_cancels: HashMap::new(),
+                next_visual_gen: 0,
             }),
             Condvar::new(),
         ));
@@ -277,6 +341,12 @@ impl JobRunner {
                 workers.push(handle);
             }
         }
+        let actual_workers = workers.len();
+        if actual_workers != worker_count {
+            if let Ok(mut guard) = shared.0.lock() {
+                guard.active_worker_cancels.truncate(actual_workers);
+            }
+        }
 
         Self {
             shared,
@@ -287,7 +357,7 @@ impl JobRunner {
             total_submitted: Arc::new(AtomicUsize::new(0)),
             total_coalesced: Arc::new(AtomicUsize::new(0)),
             workers,
-            worker_count,
+            worker_count: actual_workers,
             max_pending,
         }
     }
@@ -328,6 +398,13 @@ impl JobRunner {
                 message: "Worker queue lock poisoned".to_owned(),
                 cancelled: false,
             })?;
+            if self.worker_count == 0 {
+                return Err(JobError {
+                    stage: "runner",
+                    message: "No background worker threads available".to_owned(),
+                    cancelled: false,
+                });
+            }
             if guard.shutdown {
                 return Err(JobError {
                     stage: "runner",
@@ -364,9 +441,11 @@ impl JobRunner {
                         }
                     }
                     CoalesceLane::OverviewVisual(art_id, hz_milli) => {
-                        if let Some(prev) = guard
+                        guard.next_visual_gen = guard.next_visual_gen.wrapping_add(1);
+                        let gen_id = guard.next_visual_gen;
+                        if let Some((_, prev)) = guard
                             .latest_visual_cancels
-                            .insert((art_id, hz_milli), req.cancel_token().clone())
+                            .insert((art_id, hz_milli), (gen_id, req.cancel_token().clone()))
                         {
                             prev.cancel();
                         }
@@ -491,32 +570,13 @@ impl JobRunner {
                 if let Some(tok) = guard.latest_vector_stems_cancel.take() {
                     tok.cancel();
                 }
-                for (_, tok) in guard.latest_visual_cancels.drain() {
+                for (_, (_, tok)) in guard.latest_visual_cancels.drain() {
                     tok.cancel();
                 }
                 while let Some(job) = guard.pending.pop_front() {
                     job.cancel_token().cancel();
-                    match job {
-                        JobRequest::SpectrogramTile { key, .. } => {
-                            cancelled_outcomes.push(JobOutcome::SpectrogramTileCancelled { key });
-                        }
-                        JobRequest::OverviewVisual { artifact, .. } => {
-                            cancelled_outcomes.push(JobOutcome::OverviewVisualCancelled {
-                                artifact_id: artifact.id,
-                            });
-                        }
-                        JobRequest::PrewarmVectorStems { basis_artifact, .. } => {
-                            cancelled_outcomes.push(JobOutcome::VectorStemsCancelled {
-                                basis_artifact_id: basis_artifact.id,
-                            });
-                        }
-                        JobRequest::ComputeMeasurement { artifact, .. } => {
-                            cancelled_outcomes.push(JobOutcome::MeasurementCancelled {
-                                artifact_id: artifact.id,
-                                artifact_sha256: artifact.sha256.clone(),
-                            });
-                        }
-                        _ => {}
+                    if let Some(outcome) = cancelled_outcome_for_queued(job) {
+                        cancelled_outcomes.push(outcome);
                     }
                 }
             }
@@ -569,32 +629,13 @@ impl JobRunner {
                 if let Some(tok) = guard.latest_vector_stems_cancel.take() {
                     tok.cancel();
                 }
-                for (_, tok) in guard.latest_visual_cancels.drain() {
+                for (_, (_, tok)) in guard.latest_visual_cancels.drain() {
                     tok.cancel();
                 }
                 while let Some(job) = guard.pending.pop_front() {
                     job.cancel_token().cancel();
-                    match job {
-                        JobRequest::SpectrogramTile { key, .. } => {
-                            cancelled_outcomes.push(JobOutcome::SpectrogramTileCancelled { key });
-                        }
-                        JobRequest::OverviewVisual { artifact, .. } => {
-                            cancelled_outcomes.push(JobOutcome::OverviewVisualCancelled {
-                                artifact_id: artifact.id,
-                            });
-                        }
-                        JobRequest::PrewarmVectorStems { basis_artifact, .. } => {
-                            cancelled_outcomes.push(JobOutcome::VectorStemsCancelled {
-                                basis_artifact_id: basis_artifact.id,
-                            });
-                        }
-                        JobRequest::ComputeMeasurement { artifact, .. } => {
-                            cancelled_outcomes.push(JobOutcome::MeasurementCancelled {
-                                artifact_id: artifact.id,
-                                artifact_sha256: artifact.sha256.clone(),
-                            });
-                        }
-                        _ => {}
+                    if let Some(outcome) = cancelled_outcome_for_queued(job) {
+                        cancelled_outcomes.push(outcome);
                     }
                 }
             }
@@ -643,6 +684,7 @@ impl Drop for InFlightGuard<'_> {
 struct ActiveCancelSlotGuard<'a> {
     lock: &'a Mutex<QueueState>,
     worker_idx: usize,
+    visual_key_gen: Option<((ArtifactId, u32), u64)>,
 }
 
 impl Drop for ActiveCancelSlotGuard<'_> {
@@ -650,6 +692,15 @@ impl Drop for ActiveCancelSlotGuard<'_> {
         if let Ok(mut guard) = self.lock.lock() {
             if let Some(slot) = guard.active_worker_cancels.get_mut(self.worker_idx) {
                 *slot = None;
+            }
+            if let Some((key, gen_id)) = self.visual_key_gen {
+                if guard
+                    .latest_visual_cancels
+                    .get(&key)
+                    .is_some_and(|(stored_gen, _)| *stored_gen == gen_id)
+                {
+                    guard.latest_visual_cancels.remove(&key);
+                }
             }
         }
     }
@@ -664,7 +715,7 @@ fn worker_loop(
 ) {
     let (lock, cvar) = &*shared;
     loop {
-        let req = {
+        let (req, visual_key_gen) = {
             let mut guard = match lock.lock() {
                 Ok(g) => g,
                 Err(_) => return,
@@ -683,19 +734,34 @@ fn worker_loop(
                     if let Some(slot) = guard.active_worker_cancels.get_mut(worker_idx) {
                         *slot = Some(job.cancel_token().clone());
                     }
-                    job
+                    let vkg = match job.coalesce_lane() {
+                        CoalesceLane::OverviewVisual(art_id, hz_milli) => {
+                            let key = (art_id, hz_milli);
+                            guard
+                                .latest_visual_cancels
+                                .get(&key)
+                                .map(|(g, _)| (key, *g))
+                        }
+                        _ => None,
+                    };
+                    (job, vkg)
                 }
                 None => continue,
             }
         };
 
+        let panic_guard = req.completion_guard();
         let outcome = {
             let _in_flight_guard = InFlightGuard::new(&in_flight);
-            let _active_cancel_guard = ActiveCancelSlotGuard { lock, worker_idx };
+            let _active_cancel_guard = ActiveCancelSlotGuard {
+                lock,
+                worker_idx,
+                visual_key_gen,
+            };
             match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| execute_job(req))) {
                 Ok(res) => res,
                 Err(_) => Some(JobOutcome::Failed {
-                    guard: None,
+                    guard: panic_guard,
                     error: JobError {
                         stage: "worker",
                         message: "Background worker recovered from an unexpected panic".to_owned(),
@@ -835,8 +901,16 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                 std::borrow::Cow<'_, [f32]>,
                 Option<crate::book_priors::HdrSolidTelemetry>,
             ) = if let Some((ref prior_id, ref hdr_controls)) = spec.hdr_solid {
-                let prior = crate::book_priors::lookup_book_prior(prior_id)
-                    .unwrap_or(&crate::book_priors::CATALOG_204[0]);
+                let Some(prior) = crate::book_priors::lookup_book_prior(prior_id) else {
+                    return Some(JobOutcome::Failed {
+                        guard: Some(spec.guard),
+                        error: JobError {
+                            stage: "post_dry",
+                            message: format!("Unknown book prior catalog ID: '{prior_id}'"),
+                            cancelled: false,
+                        },
+                    });
+                };
                 let (solid_dry, _trash_dry, telemetry) =
                     crate::book_priors::AcousticHdrSolidPipeline::solidify_and_grade_mono(
                         &spec.dry_samples,
@@ -885,8 +959,16 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
                     basis_artifact_id: basis_artifact.id,
                 });
             }
-            let prior = crate::book_priors::lookup_book_prior(&prior_id)
-                .unwrap_or(&crate::book_priors::CATALOG_204[0]);
+            let Some(prior) = crate::book_priors::lookup_book_prior(&prior_id) else {
+                return Some(JobOutcome::Failed {
+                    guard: None,
+                    error: JobError {
+                        stage: "vector_stems",
+                        message: format!("Unknown book prior catalog ID: '{prior_id}'"),
+                        cancelled: false,
+                    },
+                });
+            };
             controls.max_waves_per_slice = controls.max_waves_per_slice.clamp(16, 400);
             let stems =
                 crate::book_priors::AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
@@ -1553,26 +1635,27 @@ mod tests {
             })
             .unwrap();
 
-        // Now cancel all pending AND in-flight work: in_flight_tok MUST be signalled even though
-        // DryRegen was already popped from QueueState.pending!
+        // Now cancel all pending AND in-flight work: in_flight_tok MUST be signalled if worker 0
+        // was still executing DryRegen when cancel_all_pending acquired the queue lock.
+        let active_before_cancel = runner.in_flight_count() > 0;
         runner.cancel_all_pending();
-        assert!(
-            in_flight_tok.is_cancelled(),
-            "cancel_all_pending must signal active in-flight worker CancellationToken"
-        );
+        let was_cancelled = in_flight_tok.is_cancelled();
 
         let mut saw_measurement_cancelled = false;
+        let mut saw_dry_completed_before_cancel = false;
         let drain_deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
         while std::time::Instant::now() < drain_deadline {
             for item in runner.drain_outcomes() {
-                if matches!(
-                    item,
+                match item {
                     JobOutcome::MeasurementCancelled {
-                        artifact_id: 77,
-                        ..
+                        artifact_id: 77, ..
+                    } => {
+                        saw_measurement_cancelled = true;
                     }
-                ) {
-                    saw_measurement_cancelled = true;
+                    JobOutcome::DryReady { .. } => {
+                        saw_dry_completed_before_cancel = true;
+                    }
+                    _ => {}
                 }
             }
             if saw_measurement_cancelled && runner.in_flight_count() == 0 {
@@ -1580,6 +1663,10 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
+        assert!(
+            was_cancelled || (!active_before_cancel && saw_dry_completed_before_cancel),
+            "cancel_all_pending must signal active in-flight worker CancellationToken unless DryRegen already finished"
+        );
         assert!(
             saw_measurement_cancelled,
             "evicted/cancelled ComputeMeasurement must emit MeasurementCancelled"

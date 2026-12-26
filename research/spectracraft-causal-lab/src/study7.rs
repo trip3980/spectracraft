@@ -81,9 +81,13 @@ pub fn lorentzian_admittance(freq_hz: f64, mode_freq_hz: f64, bandwidth_hz: f64)
         return 0.0;
     }
     let gb = bandwidth_hz.max(1.0e-9);
-    let df = freq_hz - mode_freq_hz;
-    let gb2 = gb * gb;
-    gb2 / (df * df + gb2)
+    let ratio = (freq_hz - mode_freq_hz) / gb;
+    let denom = 1.0 + ratio * ratio;
+    if denom.is_finite() {
+        1.0 / denom
+    } else {
+        0.0
+    }
 }
 
 fn mean(xs: &[f64]) -> f64 {
@@ -347,12 +351,28 @@ pub fn propagate_ringing_phasor(
     freq_hz: f64,
     dt_s: f64,
 ) -> Complex64 {
+    if !z_ref.0.is_finite()
+        || !z_ref.1.is_finite()
+        || !alpha_per_s.is_finite()
+        || !freq_hz.is_finite()
+        || !dt_s.is_finite()
+        || dt_s < 0.0
+    {
+        return (0.0, 0.0);
+    }
     let atten = (-alpha_per_s.max(0.0) * dt_s).exp();
     let theta = 2.0 * PI * freq_hz * dt_s;
+    if !atten.is_finite() || !theta.is_finite() {
+        return (0.0, 0.0);
+    }
     let (s, c) = theta.sin_cos();
-    let re = z_ref.0 * c - z_ref.1 * s;
-    let im = z_ref.0 * s + z_ref.1 * c;
-    (atten * re, atten * im)
+    let re = atten * (z_ref.0 * c - z_ref.1 * s);
+    let im = atten * (z_ref.0 * s + z_ref.1 * c);
+    if re.is_finite() && im.is_finite() {
+        (re, im)
+    } else {
+        (0.0, 0.0)
+    }
 }
 
 /// Law 14: Protect verified pick-scrape attack transients inside `[0, 45 ms]` of note onset.
@@ -374,7 +394,7 @@ fn conj(a: Complex64) -> Complex64 {
 
 #[inline]
 fn cnorm(a: Complex64) -> f64 {
-    (a.0 * a.0 + a.1 * a.1).sqrt()
+    a.0.hypot(a.1)
 }
 
 /// Law 14: Window-centered continuous-frequency DTFT phasor (zero bin-rounding phase jumps).
@@ -402,14 +422,22 @@ pub fn centered_dtft_phasor(frame: &[f64], window: &[f64], fs: f64, freq_hz: f64
 
 /// Law 14: Waveshaper-invariant relative unit phasor `normalize(Z_m * conj(u_1)^m)`.
 pub fn relative_waveshaper_unit_phasor(z_m: Complex64, z_1: Complex64, m: u32) -> Complex64 {
-    let n1 = cnorm(z_1) + 1.0e-12;
-    let u1_conj = (z_1.0 / n1, -z_1.1 / n1);
-    let mut pow = (1.0_f64, 0.0_f64);
-    for _ in 0..m {
-        pow = cmul(pow, u1_conj);
+    if !z_m.0.is_finite() || !z_m.1.is_finite() || !z_1.0.is_finite() || !z_1.1.is_finite() {
+        return (0.0, 0.0);
     }
+    let n1 = cnorm(z_1);
+    if !n1.is_finite() || n1 <= 1.0e-15 {
+        return (0.0, 0.0);
+    }
+    let theta1 = z_1.1.atan2(z_1.0);
+    let ang = -(m as f64) * theta1;
+    let (s, c) = ang.sin_cos();
+    let pow = (c, s);
     let rel = cmul(z_m, pow);
-    let nr = cnorm(rel) + 1.0e-12;
+    let nr = cnorm(rel);
+    if !nr.is_finite() || nr <= 1.0e-15 {
+        return (0.0, 0.0);
+    }
     (rel.0 / nr, rel.1 / nr)
 }
 
@@ -418,9 +446,21 @@ pub fn second_circular_diff_roughness(u_rel: &[Complex64]) -> f64 {
     if u_rel.len() < 3 {
         return 0.0;
     }
-    let mut d1 = Vec::with_capacity(u_rel.len() - 1);
-    for i in 1..u_rel.len() {
-        d1.push(cmul(u_rel[i], conj(u_rel[i - 1])));
+    let mut unit = Vec::with_capacity(u_rel.len());
+    for &z in u_rel {
+        if !z.0.is_finite() || !z.1.is_finite() {
+            return 1.0;
+        }
+        let n = cnorm(z);
+        if !n.is_finite() || n <= 1.0e-15 {
+            unit.push((0.0, 0.0));
+        } else {
+            unit.push((z.0 / n, z.1 / n));
+        }
+    }
+    let mut d1 = Vec::with_capacity(unit.len() - 1);
+    for i in 1..unit.len() {
+        d1.push(cmul(unit[i], conj(unit[i - 1])));
     }
     let mut re_sum = 0.0_f64;
     let n2 = d1.len() - 1;
@@ -428,7 +468,12 @@ pub fn second_circular_diff_roughness(u_rel: &[Complex64]) -> f64 {
         let d2 = cmul(d1[i], conj(d1[i - 1]));
         re_sum += d2.0;
     }
-    1.0 - (re_sum / (n2 as f64))
+    let rough = 1.0 - (re_sum / (n2 as f64));
+    if rough.is_finite() {
+        rough.clamp(0.0, 2.0)
+    } else {
+        1.0
+    }
 }
 
 /// Law 14: Flag neural vocoder/diffusion phase-smear when mean cross-harmonic roughness > `0.06`.

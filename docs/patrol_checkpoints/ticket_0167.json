@@ -1,0 +1,57 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "f411b61ec6552467",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/pipeline.rs",
+      "file_sha256": "12122a076d7fc908245b905b59a6c65f0b2dee27652a118ba98842a2c9fdd7bd",
+      "block_index": 2,
+      "verified_anchors": [
+        "rayleigh_spread_db",
+        "InpaintConfig",
+        "apply_safe_pipeline_repair"
+      ],
+      "audit_note": "Audited tail of apply_safe_pipeline_repair_guards_nan_beta_max test in lines 801..821; confirmed NaN beta_max safely yields exact input passthrough.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "7b970b46ba900c14d7de792cffe8fc3fbddd9cd8e9137b8694005cee461dbd67",
+      "block_index": 0,
+      "verified_anchors": [
+        "flush_subnormal",
+        "fft_radix2_inplace",
+        "PerceptualAcousticSanityAuditor",
+        "audit_free_decay_note"
+      ],
+      "audit_note": "Audited subnormal flusher, radix-2 Complex64 FFT, acoustic decay verdicts, and frame centroid/upper-harmonic ratio analyzer in lines 1..400; verified finite guards and safe bounds.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "7b970b46ba900c14d7de792cffe8fc3fbddd9cd8e9137b8694005cee461dbd67",
+      "block_index": 1,
+      "verified_anchors": [
+        "audit_repaired_recording_seam",
+        "evaluate_challenger_with_acoustic_gate",
+        "PassiveSoundboardBodyCoupler",
+        "process_real_sample"
+      ],
+      "audit_note": "Audited seam repair click/energy/timbre auditor, Stage-4 acoustic evolve gate, and passive 10-mode wooden soundboard body coupler in lines 401..800; verified trapezoidal passivity and subnormal flushes.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "7b970b46ba900c14d7de792cffe8fc3fbddd9cd8e9137b8694005cee461dbd67",
+      "block_index": 2,
+      "verified_anchors": [
+        "Fsst2ChirpletExtractor",
+        "extract_band_knot",
+        "RealRecordingWassersteinHealer",
+        "detect_sub6frame_micro_dropouts"
+      ],
+      "audit_note": "Audited five-window FSST2 chirplet synchrosqueezing extractor, KINGPIN-02 micro-dropout detector, auto-heal span batcher, and collar autocorrelation setup in lines 801..1200; zero defects found.",
+      "findings": []
+    }
+  ]
+}

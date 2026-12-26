@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "1b0777de400a8fee",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/baseline_repeatability.rs",
+      "file_sha256": "256bd2a6ffdcc7e5561083336ddf0b98463fc2824c3f3c56e81859b5b780c22c",
+      "block_index": 3,
+      "verified_anchors": [
+        "manifest_loads_eight_verified_slots_and_separates_pending_s6",
+        "all_eight_deterministic_probes_synthesize_finite_non_silent_audio"
+      ],
+      "audit_note": "Audited lines 1201..1392 covering pending slot reporting, overall_status aggregation, and unit tests including manifest_loads_eight_verified_slots_and_separates_pending_s6 and all_eight_deterministic_probes_synthesize_finite_non_silent_audio; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/metrics.rs",
+      "file_sha256": "d99d3743ef64ef6bf78f2b53cfcfa2a63a725445c447bdd849626564756213cd",
+      "block_index": 0,
+      "verified_anchors": [
+        "frozen_score",
+        "criteria_from_pitch_tracks"
+      ],
+      "audit_note": "Audited lines 1..400 covering welch PSD, envelope, frozen_score, peaks, landmarks, stft zero guards, criteria_from_pitch_tracks validation, and verify_corpus_reports header; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/metrics.rs",
+      "file_sha256": "d99d3743ef64ef6bf78f2b53cfcfa2a63a725445c447bdd849626564756213cd",
+      "block_index": 1,
+      "verified_anchors": [
+        "verify_flute_report",
+        "resolve_rendered_note_pitch"
+      ],
+      "audit_note": "Audited lines 401..800 covering verify_corpus_reports, verify_flute_report, ArtifactMeasurement types, resolve_rendered_note_pitch, and compute_rendered_pitch_frames YIN CMNDF search; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/metrics.rs",
+      "file_sha256": "d99d3743ef64ef6bf78f2b53cfcfa2a63a725445c447bdd849626564756213cd",
+      "block_index": 2,
+      "verified_anchors": [
+        "compute_ebur128_loudness",
+        "compute_artifact_measurement"
+      ],
+      "audit_note": "Audited lines 801..1200 covering YIN parabolic interpolation, polyphonic ambiguity check, compute_ebur128_loudness feature variants, and compute_artifact_measurement mono/stereo PSD and loudness calculation; clean.",
+      "findings": []
+    }
+  ]
+}

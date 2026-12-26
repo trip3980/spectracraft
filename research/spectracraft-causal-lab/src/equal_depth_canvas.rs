@@ -82,17 +82,19 @@ fn build_sine_window_1024() -> [f64; EQ_WIN_LEN] {
 }
 
 #[inline]
-pub fn wrap_phase_pi(mut rad: f64) -> f64 {
+pub fn wrap_phase_pi(rad: f64) -> f64 {
     if !rad.is_finite() {
         return 0.0;
     }
-    while rad > PI {
-        rad -= TAU;
+    if (-PI..=PI).contains(&rad) {
+        return rad;
     }
-    while rad < -PI {
-        rad += TAU;
+    let wrapped = (rad + PI).rem_euclid(TAU) - PI;
+    if wrapped.is_finite() {
+        wrapped
+    } else {
+        0.0
     }
-    rad
 }
 
 /// Decoded multi-channel RIFF / `WAVE_FORMAT_EXTENSIBLE` audio container (`16/24/32-bit` PCM or `32-bit` float).
@@ -196,7 +198,11 @@ pub fn decode_universal_wav_bytes(
                         raw_data[off + 2],
                         raw_data[off + 3],
                     ]);
-                    if s.is_finite() { f64::from(s) } else { 0.0 }
+                    if s.is_finite() {
+                        f64::from(s)
+                    } else {
+                        0.0
+                    }
                 }
                 _ => {
                     return Err(format!(
@@ -321,7 +327,7 @@ pub fn detect_true_quantization_bits(
         .iter()
         .step_by(step_stride)
         .filter(|v| v.is_finite())
-        .map(|&v| (v * scale).round() as i64)
+        .map(|&v| (v * scale).round().clamp(-4.0e15, 4.0e15) as i64)
         .filter(|&q| q != 0)
         .collect();
     let n_nonzero = levels.len();
@@ -332,7 +338,7 @@ pub fn detect_true_quantization_bits(
     levels.dedup();
     let mut level_gaps: Vec<i64> = levels
         .windows(2)
-        .map(|pair| (pair[1] - pair[0]).abs())
+        .map(|pair| pair[1].saturating_sub(pair[0]).saturating_abs())
         .filter(|&gap| gap > 0)
         .collect();
     if level_gaps.len() < 8 {
@@ -401,11 +407,7 @@ fn k_weighting_biquads_for_sample_rate(sr: u32) -> ([f64; 3], [f64; 2], [f64; 3]
 /// Sample-rate-adapting ITU-R BS.1770-4 foreground gated K-weighted loudness (`LUFS_active`):
 /// applies dual-speaker mono parity (`2.0x`), `100 ms` blocks (`75%` overlap), and a `-10 LU`
 /// relative gate anchored at the 85th-percentile active foreground block.
-pub fn measure_active_k_loudness_lufs(
-    channels: &[Vec<f64>],
-    onset_frame: usize,
-    sr: u32,
-) -> f64 {
+pub fn measure_active_k_loudness_lufs(channels: &[Vec<f64>], onset_frame: usize, sr: u32) -> f64 {
     if channels.is_empty() || channels[0].is_empty() {
         return -70.0;
     }
@@ -533,9 +535,13 @@ pub fn rerecord_to_equal_depth_studio_canvas(
     config: EqualDepthConfig,
 ) -> EqualDepthWaveImageResult {
     let t0 = Instant::now();
-    let n_frames = wav.ch_data.first().map_or(0, Vec::len);
+    let n_frames = if wav.ch_data.is_empty() {
+        0
+    } else {
+        wav.ch_data.iter().map(Vec::len).min().unwrap_or(0)
+    };
     let sr = wav.sample_rate.max(8_000);
-    if wav.channels == 0 || n_frames == 0 {
+    if wav.channels == 0 || wav.ch_data.is_empty() || n_frames == 0 {
         return EqualDepthWaveImageResult {
             receipt: EqualDepthZoneReceipt {
                 label: config.label,
@@ -577,11 +583,12 @@ pub fn rerecord_to_equal_depth_studio_canvas(
     };
 
     // 1. Measure DC bias strictly across un-gated frames so -300 dBFS zeroed pre-rolls never skew DC
-    let mut ac_channels: Vec<Vec<f64>> = Vec::with_capacity(wav.channels);
+    let mut ac_channels: Vec<Vec<f64>> = Vec::with_capacity(wav.ch_data.len());
     let mut raw_peak = 1.0e-15_f64;
     let mut max_dc_lsbs = 0.0_f64;
 
-    for raw in &wav.ch_data {
+    for raw_vec in &wav.ch_data {
+        let raw = &raw_vec[..n_frames];
         let mut s_nonzero = 0.0_f64;
         let mut cnt_nonzero = 0_usize;
         for &v in raw {
@@ -593,15 +600,15 @@ pub fn rerecord_to_equal_depth_studio_canvas(
         let blk = ((sr as usize) / 100).max(128).min(raw.len());
         let mut quiet_ungated_sum = 0.0_f64;
         let mut quiet_ungated_cnt = 0_usize;
-        let rough_pk = raw
-            .iter()
-            .fold(0.0_f64, |m, &v| if v.is_finite() { m.max(v.abs()) } else { m });
+        let rough_pk = raw.iter().fold(
+            0.0_f64,
+            |m, &v| if v.is_finite() { m.max(v.abs()) } else { m },
+        );
         let mut b_idx = 0_usize;
         while b_idx + blk <= raw.len() {
             let slice = &raw[b_idx..b_idx + blk];
             let mean = slice.iter().sum::<f64>() / (blk as f64);
-            let ac_e =
-                slice.iter().map(|&v| (v - mean) * (v - mean)).sum::<f64>() / (blk as f64);
+            let ac_e = slice.iter().map(|&v| (v - mean) * (v - mean)).sum::<f64>() / (blk as f64);
             let tot_e = slice.iter().map(|&v| v * v).sum::<f64>() / (blk as f64);
             if tot_e > gate_power_floor && ac_e.sqrt() < rough_pk * 0.04 + 1.0e-6 {
                 quiet_ungated_sum += slice.iter().sum::<f64>();
@@ -629,10 +636,7 @@ pub fn rerecord_to_equal_depth_studio_canvas(
             let cand_mean = match (first_zc, last_zc) {
                 (Some(z0), Some(z1)) if z1 > z0 + blk => {
                     let span_slice = &raw[z0..z1];
-                    span_slice
-                        .iter()
-                        .filter(|v| v.is_finite())
-                        .sum::<f64>()
+                    span_slice.iter().filter(|v| v.is_finite()).sum::<f64>()
                         / (span_slice.len() as f64)
                 }
                 _ => s_nonzero / (cnt_nonzero as f64),
@@ -678,7 +682,7 @@ pub fn rerecord_to_equal_depth_studio_canvas(
                 e += v * v;
             }
         }
-        e /= (env_blk * wav.channels) as f64;
+        e /= (env_blk * ac_channels.len().max(1)) as f64;
         let r = e.sqrt();
         env_rms.push(r);
         if e > gate_power_floor && r < raw_peak * 0.05 {
@@ -718,8 +722,8 @@ pub fn rerecord_to_equal_depth_studio_canvas(
     let parseval_time_norm = 4.0 / ((EQ_WIN_LEN as f64) * (EQ_WIN_LEN as f64));
 
     // KINGPIN-01 sample-rate-scaled upper-band start bin for Path B (>= 12 kHz, clamped safely below Nyquist)
-    let upper_band_min_bin = ((12_000.0 / hz_per_bin).round() as usize)
-        .clamp(64, EQ_NUM_BINS.saturating_sub(16));
+    let upper_band_min_bin =
+        ((12_000.0 / hz_per_bin).round() as usize).clamp(64, EQ_NUM_BINS.saturating_sub(16));
 
     let mut out_channels: Vec<Vec<f64>> = Vec::with_capacity(wav.channels);
     let mut raw_analog_floor_pow_max = 1.0e-16_f64;
@@ -797,7 +801,8 @@ pub fn rerecord_to_equal_depth_studio_canvas(
         if quiet_hop_indices.len() >= 5 {
             // Priority Path A: Un-gated pre-onset (or silent decay tail) Rayleigh Q_{1/3} / -ln(1 - 1/3)
             for b in 0..EQ_NUM_BINS {
-                let mut vals: Vec<f64> = quiet_hop_indices.iter().map(|&h| spec_pow[h][b]).collect();
+                let mut vals: Vec<f64> =
+                    quiet_hop_indices.iter().map(|&h| spec_pow[h][b]).collect();
                 vals.sort_by(|a, b_v| a.partial_cmp(b_v).unwrap_or(std::cmp::Ordering::Equal));
                 let q33 = vals[vals.len() / 3].max(1.0e-16);
                 noise_psd[b] = q33 / 0.405_465;
@@ -811,8 +816,8 @@ pub fn rerecord_to_equal_depth_studio_canvas(
                     continue;
                 }
                 for b in upper_band_min_bin..(EQ_NUM_BINS - 6) {
-                    let is_local_min =
-                        spec_pow[h][b] <= spec_pow[h][b - 1] && spec_pow[h][b] <= spec_pow[h][b + 1];
+                    let is_local_min = spec_pow[h][b] <= spec_pow[h][b - 1]
+                        && spec_pow[h][b] <= spec_pow[h][b + 1];
                     let phase_jitter = (inst_bin[h][b] - inst_bin[h - 1][b]).abs();
                     if is_local_min && phase_jitter > 0.75 {
                         incoherent_cells.push(spec_pow[h][b]);
@@ -998,9 +1003,8 @@ pub fn rerecord_to_equal_depth_studio_canvas(
                     if coherent_cnt < req {
                         continue;
                     }
-                    valid_p.sort_by(|a, b_v| {
-                        a.partial_cmp(b_v).unwrap_or(std::cmp::Ordering::Equal)
-                    });
+                    valid_p
+                        .sort_by(|a, b_v| a.partial_cmp(b_v).unwrap_or(std::cmp::Ordering::Equal));
                     valid_p[valid_p.len() / 2]
                 };
 
@@ -1049,7 +1053,11 @@ pub fn rerecord_to_equal_depth_studio_canvas(
                     continue;
                 }
                 let omega_step = TAU * inst_bin[h][b] * (EQ_HOP_LEN as f64) / (EQ_WIN_LEN as f64);
-                let radius: isize = if (b as f64) * hz_per_bin < 520.0 { 1 } else { 2 };
+                let radius: isize = if (b as f64) * hz_per_bin < 520.0 {
+                    1
+                } else {
+                    2
+                };
                 let mut acc_r = 0.0_f64;
                 let mut acc_i = 0.0_f64;
                 let mut w_tot = 0.0_f64;
@@ -1215,11 +1223,23 @@ pub fn apply_dynamic_velocity_blend(
     } else {
         0.0
     };
-    let gain_db = blend * original_capture_gain_offset_db;
+    let safe_offset_db = if original_capture_gain_offset_db.is_finite() {
+        original_capture_gain_offset_db.clamp(-144.0, 144.0)
+    } else {
+        0.0
+    };
+    let gain_db = blend * safe_offset_db;
     let gain_lin = 10.0_f64.powf(gain_db / 20.0);
     out_channels
         .iter()
-        .map(|ch| ch.iter().map(|&v| (v * gain_lin) as f32).collect())
+        .map(|ch| {
+            ch.iter()
+                .map(|&v| {
+                    let sv = if v.is_finite() { v } else { 0.0 };
+                    (sv * gain_lin) as f32
+                })
+                .collect()
+        })
         .collect()
 }
 
@@ -1233,11 +1253,24 @@ pub fn build_locked_two_take_ab_wav_24bit(
     gap_frames: usize,
 ) -> Vec<u8> {
     let n0 = rerecorded.receipt.playable_onset_frame;
-    let raw_total = raw_wav.ch_data.first().map_or(0, Vec::len);
-    let rec_total = rerecorded.out_channels.first().map_or(0, Vec::len);
+    let raw_total = if raw_wav.ch_data.is_empty() {
+        0
+    } else {
+        raw_wav.ch_data.iter().map(Vec::len).min().unwrap_or(0)
+    };
+    let rec_total = if rerecorded.out_channels.is_empty() {
+        0
+    } else {
+        rerecorded
+            .out_channels
+            .iter()
+            .map(Vec::len)
+            .min()
+            .unwrap_or(0)
+    };
     let avail = raw_total.min(rec_total).saturating_sub(n0);
     let take_frames = note_duration_frames.map_or(avail, |req| avail.min(req));
-    let total_len = take_frames * 2 + gap_frames;
+    let total_len = take_frames.saturating_mul(2).saturating_add(gap_frames);
     let mut ab_l = vec![0.0_f64; total_len];
     let mut ab_r = vec![0.0_f64; total_len];
     let fade_len = ((0.030 * f64::from(rerecorded.sample_rate)) as usize)
@@ -1252,20 +1285,40 @@ pub fn build_locked_two_take_ab_wav_24bit(
         } else {
             1.0
         };
-        let raw_l = raw_wav.ch_data[0][src];
-        let raw_r = if raw_wav.channels > 1 {
+        let raw_l_val = raw_wav.ch_data[0][src];
+        let raw_l = if raw_l_val.is_finite() {
+            raw_l_val
+        } else {
+            0.0
+        };
+        let raw_r_val = if raw_wav.channels > 1 && raw_wav.ch_data.len() > 1 {
             raw_wav.ch_data[1][src]
         } else {
             raw_l
         };
+        let raw_r = if raw_r_val.is_finite() {
+            raw_r_val
+        } else {
+            0.0
+        };
         ab_l[idx] = raw_l * env;
         ab_r[idx] = raw_r * env;
 
-        let rec_l = rerecorded.out_channels[0][src];
-        let rec_r = if rerecorded.out_channels.len() > 1 {
+        let rec_l_val = rerecorded.out_channels[0][src];
+        let rec_l = if rec_l_val.is_finite() {
+            rec_l_val
+        } else {
+            0.0
+        };
+        let rec_r_val = if rerecorded.out_channels.len() > 1 {
             rerecorded.out_channels[1][src]
         } else {
             rec_l
+        };
+        let rec_r = if rec_r_val.is_finite() {
+            rec_r_val
+        } else {
+            0.0
         };
         let t2 = take_frames + gap_frames + idx;
         ab_l[t2] = rec_l * env;
@@ -1291,13 +1344,9 @@ mod tests {
         let mut right = vec![0.0_f64; frames];
         let mut rng: u64 = 0x517C_C1B7_2722_0A95;
         let mut next_hiss = || -> f64 {
-            rng = rng
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(1);
+            rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
             let u1 = ((rng >> 32) as f64) / (u32::MAX as f64);
-            rng = rng
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(1);
+            rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
             let u2 = ((rng >> 32) as f64) / (u32::MAX as f64);
             (u1 + u2 - 1.0) * hiss_amp
         };
@@ -1316,9 +1365,14 @@ mod tests {
                     sig += (peak_amp * 0.68 / (pf * pf)) * env * (TAU * fp * t).sin();
                 }
             }
-            left[i] = ((dc + sig + hl) * 32_768.0).round().clamp(-32_768.0, 32_767.0) / 32_768.0;
-            right[i] =
-                ((dc + 0.86 * sig + hr) * 32_768.0).round().clamp(-32_768.0, 32_767.0) / 32_768.0;
+            left[i] = ((dc + sig + hl) * 32_768.0)
+                .round()
+                .clamp(-32_768.0, 32_767.0)
+                / 32_768.0;
+            right[i] = ((dc + 0.86 * sig + hr) * 32_768.0)
+                .round()
+                .clamp(-32_768.0, 32_767.0)
+                / 32_768.0;
         }
         UniversalWav {
             channels: 2,
@@ -1510,10 +1564,11 @@ mod tests {
             r_pp.receipt.original_capture_gain_offset_db,
             1.0,
         );
-        let pk_orig_blend = blended_orig[0]
-            .iter()
-            .fold(0.0_f32, |m, &v| m.max(v.abs()));
-        assert!(pk_orig_blend < 0.02, "100% velocity blend restores original pp amplitude");
+        let pk_orig_blend = blended_orig[0].iter().fold(0.0_f32, |m, &v| m.max(v.abs()));
+        assert!(
+            pk_orig_blend < 0.02,
+            "100% velocity blend restores original pp amplitude"
+        );
 
         let ab_wav = build_locked_two_take_ab_wav_24bit(&wav_pp, &r_pp, Some(8_820), 2_205);
         let decoded_ab = decode_universal_wav_bytes(&ab_wav, None).unwrap();

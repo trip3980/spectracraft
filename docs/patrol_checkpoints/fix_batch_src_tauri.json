@@ -1,0 +1,17 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "batch": "src-tauri",
+  "model": "carbon",
+  "closed_at": "2026-12-25T22:08:00.000Z",
+  "verification": "rustfmt --edition 2021 --check src-tauri/build.rs src-tauri/src/*.rs PASS (GTK/WebKit system headers absent in container)",
+  "card_ids": [
+    "V4-T1_PEON-BUILD-L1",
+    "V4-T1_PEON-LIB-L346",
+    "V4-T1_PEON-LIB-L1157",
+    "V4-T1_PEON-LIB-L1709",
+    "V4-T1_PEON-LIB-L2077",
+    "V4-T1_PEON-LIB-L2233",
+    "V4-T1_PEON-LIB-L2466",
+    "V4-T1_PEON-LIB-L2838"
+  ]
+}

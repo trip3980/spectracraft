@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "14ccbb8290dcbcc3",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 8,
+      "verified_anchors": [
+        "handle_canvas_mouse_down",
+        "finish_active_pointer_gestures"
+      ],
+      "audit_note": "Verified canvas mouse down/move/up handlers, overview bar seek, vector pin hit-testing, Bezier handle/knot drag gestures, Shift-drag thread box clamping, and gesture commit cleanup.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 9,
+      "verified_anchors": [
+        "primary_cta_btn",
+        "render_cascading_menu_bar"
+      ],
+      "audit_note": "Verified header_btn, primary_cta_btn, menu_item_btn, and File/Edit/View/Reconstruct cascading menu bar wiring including zero-copy mount, Law 36 flatten/unflatten, and close-session guard.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 10,
+      "verified_anchors": [
+        "render_import_and_cursor_strip",
+        "WorkspaceMenu::Export"
+      ],
+      "audit_note": "Verified NoteChord/Region/Capture/Export/Help cascading menus including locked two-take A/B export and Dual-Codec modal, plus render_import_and_cursor_strip readout formatting.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "block_index": 11,
+      "verified_anchors": [
+        "impl Drop for SpectraCraftGpuiApp",
+        "AudioCanvasData"
+      ],
+      "audit_note": "Verified Drop cleanup and Render::render cached peak/tile lookup, frame bounds clamping, split Original+Dry compare lane alignment, Bezier overlay strokes, and AudioCanvasData assembly.",
+      "findings": []
+    }
+  ]
+}

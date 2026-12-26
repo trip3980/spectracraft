@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Native editable layer workspace: immutable source-free packet, four generated
 //! stems, fixed audition headroom, and independent view/mute/solo/gain controls.
 use crate::{
@@ -63,10 +64,27 @@ impl Rendered {
             .collect())
     }
     pub fn headroom(&self, reference: &[f32]) -> f32 {
-        let ref_peak = reference.iter().map(|v| v.abs()).fold(0., f32::max);
-        let stem_peak = (0..self.stems[0].len())
-            .map(|i| self.stems.iter().map(|s| s[i].abs()).sum::<f32>() * 10_f32.powf(6. / 20.))
-            .fold(0., f32::max);
+        let ref_peak = reference
+            .iter()
+            .filter(|v| v.is_finite())
+            .map(|v| v.abs())
+            .fold(0.0_f32, f32::max);
+        let max_len = self.stems.iter().map(Vec::len).max().unwrap_or(0);
+        let gain_6db = 10_f32.powf(6. / 20.);
+        let stem_peak = (0..max_len)
+            .map(|i| {
+                self.stems
+                    .iter()
+                    .map(|s| {
+                        s.get(i)
+                            .copied()
+                            .filter(|v| v.is_finite())
+                            .map_or(0.0_f32, f32::abs)
+                    })
+                    .sum::<f32>()
+                    * gain_6db
+            })
+            .fold(0.0_f32, f32::max);
         0.95 / ref_peak.max(stem_peak).max(0.95)
     }
     /// Sample-local edit with zero effect outside the requested exclusive range.
@@ -99,6 +117,9 @@ impl Rendered {
     }
 }
 fn reflected(i: isize, n: usize) -> usize {
+    if n == 0 {
+        return 0;
+    }
     let n = n as isize;
     let k = i.rem_euclid(n * 2);
     if k < n {
@@ -108,7 +129,10 @@ fn reflected(i: isize, n: usize) -> usize {
     }
 }
 pub fn breath_control(p: &harmonic::Packet) -> (Vec<f64>, Vec<f64>) {
-    let n = p.pitch.len();
+    let n = p.pitch.len().min(p.voiced.len()).min(p.texture.len());
+    if n == 0 || p.rate == 0 {
+        return (Vec::new(), Vec::new());
+    }
     let stable: Vec<_> = (0..n)
         .map(|i| {
             (-13..=13)
@@ -127,6 +151,7 @@ pub fn breath_control(p: &harmonic::Packet) -> (Vec<f64>, Vec<f64>) {
     let energy: Vec<_> = p
         .texture
         .iter()
+        .take(n)
         .map(|tex| tex.iter().zip(weights).map(|(p, w)| p * w).sum::<f64>())
         .collect();
     let mut control = vec![0_f64; n];

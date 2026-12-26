@@ -78,12 +78,14 @@ pub fn smooth_energy_window(input: &[f64], out: &mut [f64], radius: usize) {
         return;
     }
     if radius == 0 {
-        out[..n].copy_from_slice(&input[..n]);
+        for (dst, &v) in out[..n].iter_mut().zip(&input[..n]) {
+            *dst = if v.is_finite() { v } else { 0.0 };
+        }
         return;
     }
     for (i, dst) in out[..n].iter_mut().enumerate() {
         let lo = i.saturating_sub(radius);
-        let hi = (i + radius + 1).min(n);
+        let hi = i.saturating_add(radius).saturating_add(1).min(n);
         let mut sum = 0.0;
         let mut count = 0usize;
         for &v in &input[lo..hi] {

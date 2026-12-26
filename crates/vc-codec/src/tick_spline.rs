@@ -27,16 +27,17 @@ pub struct SteffenSpline {
 impl SteffenSpline {
     /// Creates a two-knot constant curve spanning `[0, t_end]`.
     pub fn constant(t_end: u64, val: f32) -> Self {
+        let clean_val = if val.is_finite() { val } else { 0.0 };
         Self {
             knots: vec![
                 SteffenKnot {
                     tick: 0,
-                    val,
+                    val: clean_val,
                     slope_per_sec: 0.0,
                 },
                 SteffenKnot {
                     tick: t_end.max(1),
-                    val,
+                    val: clean_val,
                     slope_per_sec: 0.0,
                 },
             ],
@@ -49,23 +50,44 @@ impl SteffenSpline {
         if pts.is_empty() {
             return Self { knots: Vec::new() };
         }
-        if pts.len() == 1 {
+        let mut sorted: Vec<(u64, f32)> = pts
+            .iter()
+            .map(|&(t, v)| (t, if v.is_finite() { v } else { 0.0 }))
+            .collect();
+        sorted.sort_by_key(|p| p.0);
+        let mut clean_pts: Vec<(u64, f32)> = Vec::with_capacity(sorted.len());
+        for (t, v) in sorted {
+            if let Some(last) = clean_pts.last_mut() {
+                if last.0 == t {
+                    last.1 = v;
+                    continue;
+                }
+            }
+            clean_pts.push((t, v));
+        }
+        if clean_pts.len() == 1 {
             return Self {
                 knots: vec![SteffenKnot {
-                    tick: pts[0].0,
-                    val: pts[0].1,
+                    tick: clean_pts[0].0,
+                    val: clean_pts[0].1,
                     slope_per_sec: 0.0,
                 }],
             };
         }
-        let n = pts.len();
+        let n = clean_pts.len();
+        let max_slope = f64::from(f32::MAX);
         let mut h = vec![0.0_f64; n - 1];
         let mut s = vec![0.0_f64; n - 1];
         for i in 0..(n - 1) {
-            let dt = (pts[i + 1].0.saturating_sub(pts[i].0)).max(1) as f64
+            let dt = (clean_pts[i + 1].0.saturating_sub(clean_pts[i].0)).max(1) as f64
                 / (MASTER_TICKS_PER_SEC as f64);
             h[i] = dt;
-            s[i] = (f64::from(pts[i + 1].1) - f64::from(pts[i].1)) / dt;
+            let raw_s = (f64::from(clean_pts[i + 1].1) - f64::from(clean_pts[i].1)) / dt;
+            s[i] = if raw_s.is_finite() {
+                raw_s.clamp(-max_slope, max_slope)
+            } else {
+                0.0
+            };
         }
         let mut knots = Vec::with_capacity(n);
         for i in 0..n {
@@ -75,17 +97,22 @@ impl SteffenSpline {
                 s[n - 2]
             } else {
                 let p = (s[i - 1] * h[i] + s[i] * h[i - 1]) / (h[i - 1] + h[i]);
-                if s[i - 1] * s[i] <= 0.0 {
+                if s[i - 1] * s[i] <= 0.0 || !p.is_finite() {
                     0.0
                 } else {
-                    let lim = 2.0 * s[i - 1].abs().min(s[i].abs());
+                    let lim = (2.0 * s[i - 1].abs().min(s[i].abs())).min(max_slope);
                     p.signum() * p.abs().min(lim)
                 }
             };
+            let clamped_dy = if dy.is_finite() {
+                dy.clamp(-max_slope, max_slope) as f32
+            } else {
+                0.0
+            };
             knots.push(SteffenKnot {
-                tick: pts[i].0,
-                val: pts[i].1,
-                slope_per_sec: dy as f32,
+                tick: clean_pts[i].0,
+                val: clean_pts[i].1,
+                slope_per_sec: clamped_dy,
             });
         }
         Self { knots }
@@ -122,19 +149,48 @@ impl SteffenSpline {
             return 0.0;
         }
         if self.knots.len() == 1 || lo + 1 >= self.knots.len() {
-            return f64::from(self.knots[lo.min(self.knots.len() - 1)].val);
+            let v = self.knots[lo.min(self.knots.len() - 1)].val;
+            return if v.is_finite() { f64::from(v) } else { 0.0 };
         }
         let k0 = self.knots[lo];
         let k1 = self.knots[lo + 1];
         let dt_ticks = (k1.tick.saturating_sub(k0.tick)).max(1) as f64;
         let dt_sec = dt_ticks / (MASTER_TICKS_PER_SEC as f64);
-        let u = ((tick_f64 - (k0.tick as f64)) / dt_ticks).clamp(0.0, 1.0);
-        let p0 = f64::from(k0.val);
-        let p1 = p0 + (dt_sec / 3.0) * f64::from(k0.slope_per_sec);
-        let p3 = f64::from(k1.val);
-        let p2 = p3 - (dt_sec / 3.0) * f64::from(k1.slope_per_sec);
+        let u = if tick_f64.is_finite() {
+            ((tick_f64 - (k0.tick as f64)) / dt_ticks).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let p0 = if k0.val.is_finite() {
+            f64::from(k0.val)
+        } else {
+            0.0
+        };
+        let p3 = if k1.val.is_finite() {
+            f64::from(k1.val)
+        } else {
+            0.0
+        };
+        let s0 = if k0.slope_per_sec.is_finite() {
+            f64::from(k0.slope_per_sec)
+        } else {
+            0.0
+        };
+        let s1 = if k1.slope_per_sec.is_finite() {
+            f64::from(k1.slope_per_sec)
+        } else {
+            0.0
+        };
+        let p1 = p0 + (dt_sec / 3.0) * s0;
+        let p2 = p3 - (dt_sec / 3.0) * s1;
         let om = 1.0 - u;
-        om * om * om * p0 + 3.0 * om * om * u * p1 + 3.0 * om * u * u * p2 + u * u * u * p3
+        let out =
+            om * om * om * p0 + 3.0 * om * om * u * p1 + 3.0 * om * u * u * p2 + u * u * u * p3;
+        if out.is_finite() {
+            out
+        } else {
+            p0
+        }
     }
 
     /// Evaluates the spline at integer `tick` with flat boundary clamping.
@@ -164,7 +220,11 @@ impl SteffenSpline {
 /// Converts logarithmic MIDI cents (`6900.0 == A4 == 440.0 Hz`) to Hertz.
 #[inline]
 pub fn cents_to_hz(cents: f64) -> f64 {
-    440.0 * ((cents - 6900.0) / 1200.0).exp2()
+    if !cents.is_finite() {
+        return 440.0;
+    }
+    let clamped = cents.clamp(-24_000.0, 24_000.0);
+    440.0 * ((clamped - 6900.0) / 1200.0).exp2()
 }
 
 /// Converts positive frequency in Hertz to MIDI cents (`440.0 Hz == 6900.0`).

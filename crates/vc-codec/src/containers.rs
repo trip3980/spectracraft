@@ -95,15 +95,53 @@ pub fn embed_vcs1_in_riff_wav(
     {
         return Err(CodecError::InvalidContainer);
     }
+    let payload_len_u32 =
+        u32::try_from(vcs1_payload.len()).map_err(|_| CodecError::InvalidContainer)?;
     let pad = vcs1_payload.len() & 1;
     let crc = crc32_ieee(vcs1_payload);
-    let mut out = Vec::with_capacity(existing_wav.len() + 20 + vcs1_payload.len() + pad);
-    out.extend_from_slice(existing_wav);
+
+    let extra_bytes = 20_usize
+        .checked_add(vcs1_payload.len())
+        .and_then(|v| v.checked_add(pad))
+        .and_then(|v| v.checked_add(1))
+        .ok_or(CodecError::InvalidContainer)?;
+    let mut out = Vec::with_capacity(
+        existing_wav
+            .len()
+            .checked_add(extra_bytes)
+            .ok_or(CodecError::InvalidContainer)?,
+    );
+    out.extend_from_slice(&existing_wav[..12]);
+    let mut pos = 12_usize;
+    while pos.saturating_add(8) <= existing_wav.len() {
+        let cid = &existing_wav[pos..pos + 4];
+        let csz = u32::from_le_bytes([
+            existing_wav[pos + 4],
+            existing_wav[pos + 5],
+            existing_wav[pos + 6],
+            existing_wav[pos + 7],
+        ]) as usize;
+        let data_start = pos + 8;
+        let data_end = data_start
+            .checked_add(csz)
+            .ok_or(CodecError::InvalidContainer)?;
+        if data_end > existing_wav.len() {
+            break;
+        }
+        let next_pos = data_end.saturating_add(csz & 1).min(existing_wav.len());
+        if cid != b"vcs1" && cid != b"VCS1" && cid != b"vcrc" && cid != b"VCRC" {
+            out.extend_from_slice(&existing_wav[pos..next_pos]);
+            if (csz & 1) == 1 && next_pos == data_end {
+                out.push(0x00);
+            }
+        }
+        pos = next_pos;
+    }
     if (out.len() & 1) == 1 {
         out.push(0x00);
     }
     out.extend_from_slice(b"vcs1");
-    out.extend_from_slice(&(vcs1_payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(&payload_len_u32.to_le_bytes());
     out.extend_from_slice(vcs1_payload);
     if pad == 1 {
         out.push(0x00);
@@ -112,7 +150,12 @@ pub fn embed_vcs1_in_riff_wav(
     out.extend_from_slice(&4_u32.to_le_bytes());
     out.extend_from_slice(&crc.to_le_bytes());
 
-    let riff_body_len = (out.len() - 8) as u32;
+    let riff_body_len = u32::try_from(
+        out.len()
+            .checked_sub(8)
+            .ok_or(CodecError::InvalidContainer)?,
+    )
+    .map_err(|_| CodecError::InvalidContainer)?;
     out[4..8].copy_from_slice(&riff_body_len.to_le_bytes());
     Ok(out)
 }
@@ -303,15 +346,39 @@ pub fn embed_vcs1_in_flac_sharded(
     if (streaminfo_hdr & 0x7F) != 0 {
         return Err(CodecError::InvalidContainer);
     }
-    let si_len = ((u32::from(existing_flac[5]) << 16)
-        | (u32::from(existing_flac[6]) << 8)
-        | u32::from(existing_flac[7])) as usize;
-    let insert_pos = 8_usize.saturating_add(si_len);
-    if insert_pos > existing_flac.len() {
-        return Err(CodecError::TruncatedInput);
-    }
 
-    let was_last = (streaminfo_hdr & 0x80) != 0;
+    let mut kept_blocks: Vec<(u8, &[u8])> = Vec::new();
+    let mut pos = 4_usize;
+    loop {
+        if pos + 4 > existing_flac.len() {
+            return Err(CodecError::TruncatedInput);
+        }
+        let is_last = (existing_flac[pos] & 0x80) != 0;
+        let btype = existing_flac[pos] & 0x7F;
+        let blen = ((u32::from(existing_flac[pos + 1]) << 16)
+            | (u32::from(existing_flac[pos + 2]) << 8)
+            | u32::from(existing_flac[pos + 3])) as usize;
+        pos += 4;
+        if pos.saturating_add(blen) > existing_flac.len() {
+            return Err(CodecError::TruncatedInput);
+        }
+        let body = &existing_flac[pos..pos + blen];
+        let is_stale_vcs1 = btype == 2
+            && blen >= 4
+            && (&body[..4] == b"vcs1"
+                || &body[..4] == b"VCS1"
+                || &body[..4] == b"vcrc"
+                || &body[..4] == b"VCRC");
+        if !is_stale_vcs1 {
+            kept_blocks.push((btype, body));
+        }
+        pos += blen;
+        if is_last {
+            break;
+        }
+    }
+    let audio_frames_pos = pos;
+
     let cap = max_shard_payload.clamp(16, FLAC_APP_SHARD_MAX_PAYLOAD);
     let shards: Vec<&[u8]> = if vcs1_payload.is_empty() {
         vec![&[]]
@@ -323,12 +390,19 @@ pub fn embed_vcs1_in_flac_sharded(
 
     let mut out =
         Vec::with_capacity(existing_flac.len() + vcs1_payload.len() + 16 * (shards.len() + 2));
-    out.extend_from_slice(&existing_flac[..insert_pos]);
-    out[4] &= 0x7F; // Clear `is_last` on STREAMINFO because APPLICATION blocks follow
+    out.extend_from_slice(b"fLaC");
+    for (btype, body) in kept_blocks {
+        let blen = body.len() as u32;
+        out.push(btype & 0x7F);
+        out.push(((blen >> 16) & 0xFF) as u8);
+        out.push(((blen >> 8) & 0xFF) as u8);
+        out.push((blen & 0xFF) as u8);
+        out.extend_from_slice(body);
+    }
 
     for (idx, shard) in shards.iter().enumerate() {
         let blk_len = (8 + shard.len()) as u32;
-        out.push(0x02_u8); // non-last APPLICATION block (vcrc block follows)
+        out.push(0x02_u8);
         out.push(((blk_len >> 16) & 0xFF) as u8);
         out.push(((blk_len >> 8) & 0xFF) as u8);
         out.push((blk_len & 0xFF) as u8);
@@ -338,14 +412,12 @@ pub fn embed_vcs1_in_flac_sharded(
         out.extend_from_slice(shard);
     }
 
-    // Trailing 8-byte APPLICATION("vcrc") metadata block carrying IEEE CRC-32
-    let crc_hdr = if was_last { 0x82_u8 } else { 0x02_u8 };
-    out.push(crc_hdr);
+    out.push(0x82_u8);
     out.extend_from_slice(&[0x00, 0x00, 8]);
     out.extend_from_slice(b"vcrc");
     out.extend_from_slice(&crc.to_be_bytes());
 
-    out.extend_from_slice(&existing_flac[insert_pos..]);
+    out.extend_from_slice(&existing_flac[audio_frames_pos..]);
     Ok(out)
 }
 
@@ -384,8 +456,21 @@ pub fn decode_flac_chained_vcs1_blocks(flac: &[u8]) -> Result<Vec<u8>, CodecErro
             if app_id == b"vcs1" || app_id == b"VCS1" {
                 let s_idx = u16::from_be_bytes([flac[pos + 4], flac[pos + 5]]);
                 let s_tot = u16::from_be_bytes([flac[pos + 6], flac[pos + 7]]);
+                if s_tot == 0 || s_idx >= s_tot {
+                    return Err(CodecError::InvalidContainer);
+                }
+                if let Some(prev_tot) = expected_total {
+                    if prev_tot != s_tot {
+                        return Err(CodecError::InvalidContainer);
+                    }
+                }
                 expected_total = Some(s_tot);
-                shards.insert(s_idx, flac[pos + 8..pos + blen].to_vec());
+                if shards
+                    .insert(s_idx, flac[pos + 8..pos + blen].to_vec())
+                    .is_some()
+                {
+                    return Err(CodecError::InvalidContainer);
+                }
             } else if (app_id == b"vcrc" || app_id == b"VCRC") && blen == 8 {
                 expected_crc = Some(u32::from_be_bytes([
                     flac[pos + 4],
@@ -436,15 +521,26 @@ pub fn encode_aiff_80bit_sample_rate(sample_rate: u32) -> [u8; 10] {
 /// Decodes an 80-bit IEEE 754 extended float sample rate from an Apple `.aiff` `COMM` chunk.
 pub fn decode_aiff_80bit_sample_rate(ext80: &[u8; 10]) -> f64 {
     let raw_exp = u16::from_be_bytes([ext80[0], ext80[1]]);
-    let sign = if (raw_exp & 0x8000) != 0 { -1.0 } else { 1.0 };
+    if (raw_exp & 0x8000) != 0 {
+        return 0.0;
+    }
     let biased = i32::from(raw_exp & 0x7FFF);
     let mant = u64::from_be_bytes([
         ext80[2], ext80[3], ext80[4], ext80[5], ext80[6], ext80[7], ext80[8], ext80[9],
     ]);
-    if biased == 0 && mant == 0 {
+    if biased == 0x7FFF || (biased == 0 && mant == 0) {
         return 0.0;
     }
-    sign * (mant as f64) * 2.0_f64.powi(biased - 16383 - 63)
+    let shift = biased - 16383 - 63;
+    if !(-1074..=960).contains(&shift) {
+        return 0.0;
+    }
+    let val = (mant as f64) * 2.0_f64.powi(shift);
+    if val.is_finite() && val > 0.0 {
+        val
+    } else {
+        0.0
+    }
 }
 
 /// `Law 38` (Container 4 — Apple `.aiff`): Writes a big-endian `FORM....AIFF` Dual-Codec file
@@ -556,9 +652,68 @@ pub fn inject_m4a_uuid_vcs1_pocket(existing_m4a: &[u8], vcs1_pocket: &[u8]) -> V
     let crc_box_total = 8_u32 + 16_u32 + 4_u32;
 
     let mut out = Vec::with_capacity(
-        existing_m4a.len() + (box_total as usize) + (crc_box_total as usize) + 8,
+        existing_m4a.len() + (box_total as usize) + (crc_box_total as usize) + 16,
     );
-    out.extend_from_slice(existing_m4a);
+    let mut pos = 0_usize;
+    while pos + 8 <= existing_m4a.len() {
+        let sz32 = u32::from_be_bytes([
+            existing_m4a[pos],
+            existing_m4a[pos + 1],
+            existing_m4a[pos + 2],
+            existing_m4a[pos + 3],
+        ]);
+        let btype = &existing_m4a[pos + 4..pos + 8];
+        if sz32 == 0 {
+            let rem = existing_m4a.len() - pos;
+            if let Ok(rem32) = u32::try_from(rem) {
+                out.extend_from_slice(&rem32.to_be_bytes());
+                out.extend_from_slice(&existing_m4a[pos + 4..]);
+            } else {
+                out.extend_from_slice(&1_u32.to_be_bytes());
+                out.extend_from_slice(btype);
+                out.extend_from_slice(&((rem as u64) + 8).to_be_bytes());
+                out.extend_from_slice(&existing_m4a[pos + 8..]);
+            }
+            pos = existing_m4a.len();
+            break;
+        }
+        let (hdr_len, box_sz) = if sz32 == 1 {
+            if pos + 16 > existing_m4a.len() {
+                break;
+            }
+            let sz64 = u64::from_be_bytes([
+                existing_m4a[pos + 8],
+                existing_m4a[pos + 9],
+                existing_m4a[pos + 10],
+                existing_m4a[pos + 11],
+                existing_m4a[pos + 12],
+                existing_m4a[pos + 13],
+                existing_m4a[pos + 14],
+                existing_m4a[pos + 15],
+            ]);
+            match usize::try_from(sz64) {
+                Ok(v) => (16_usize, v),
+                Err(_) => break,
+            }
+        } else {
+            (8_usize, sz32 as usize)
+        };
+        if box_sz < hdr_len || pos.saturating_add(box_sz) > existing_m4a.len() {
+            break;
+        }
+        let is_stale_uuid = btype == b"uuid" && box_sz >= hdr_len + 16 && {
+            let uid = &existing_m4a[pos + hdr_len..pos + hdr_len + 16];
+            uid == VCS1_M4A_UUID || uid == VCS1_M4A_LEGACY_UUID || uid == VCS1_M4A_CRC_UUID
+        };
+        if !is_stale_uuid {
+            out.extend_from_slice(&existing_m4a[pos..pos + box_sz]);
+        }
+        pos += box_sz;
+    }
+    if pos < existing_m4a.len() {
+        out.extend_from_slice(&existing_m4a[pos..]);
+    }
+
     if box_total <= u64::from(u32::MAX) {
         out.extend_from_slice(&(box_total as u32).to_be_bytes());
         out.extend_from_slice(b"uuid");

@@ -118,9 +118,10 @@ fn rerecord_single_soft_channel_unit_scale(
         return (Vec::new(), 261.625_565, 0);
     }
     let win = build_sine_window_1024();
+    let safe_dc = if dc_bias.is_finite() { dc_bias } else { 0.0 };
     let ac: Vec<f64> = raw_ch
         .iter()
-        .map(|&x| if x.is_finite() { x - dc_bias } else { 0.0 })
+        .map(|&x| if x.is_finite() { x - safe_dc } else { 0.0 })
         .collect();
 
     let num_hops = total.div_ceil(EQ_HOP_LEN) + 3;
@@ -150,10 +151,12 @@ fn rerecord_single_soft_channel_unit_scale(
         }
     }
 
-    let hz_per_bin = f64::from(sample_rate.max(8_000)) / (EQ_WIN_LEN as f64);
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
+    let hz_per_bin = f64::from(safe_sr) / (EQ_WIN_LEN as f64);
+    let max_f0 = 0.45 * f64::from(safe_sr);
     let onset_hop = (onset_frame / EQ_HOP_LEN + 3).min(num_hops.saturating_sub(1));
     let resolved_f0 = nominal_f0_opt
-        .filter(|f| f.is_finite() && *f >= 25.0)
+        .filter(|f| f.is_finite() && *f >= 25.0 && *f <= max_f0)
         .unwrap_or_else(|| estimate_dominant_f0_post_onset(&spec_pow, onset_hop, hz_per_bin));
 
     // 1. Per-channel 513-bin Rayleigh noise spectrum calibration (alpha = 4.2 < 1.2 kHz, 6.5 >= 1.2 kHz)
@@ -356,8 +359,7 @@ fn rerecord_single_soft_channel_unit_scale(
             let ph_next = clean_im[h + 1][b].atan2(clean_re[h + 1][b]);
             let d1 = nominal_dphi + wrap_phase_pi((ph_curr - ph_prev) - nominal_dphi);
             let d2 = nominal_dphi + wrap_phase_pi((ph_next - ph_curr) - nominal_dphi);
-            let dphi =
-                (0.5 * (d1 + d2)).clamp(nominal_dphi - PI * 0.75, nominal_dphi + PI * 0.75);
+            let dphi = (0.5 * (d1 + d2)).clamp(nominal_dphi - PI * 0.75, nominal_dphi + PI * 0.75);
 
             let (mut acc_re, mut acc_im, mut w_sum) = (0.0_f64, 0.0_f64, 0.0_f64);
             for k_off in -half_span..=half_span {
@@ -420,8 +422,12 @@ fn measure_harmonic_spectral_tilt_deviation_db(
     f0_hz: f64,
     sample_rate: u32,
 ) -> f64 {
-    let start = onset_frame + ((0.060 * f64::from(sample_rate)) as usize);
-    if start + EQ_WIN_LEN > raw_ac.len().min(rerec_scaled.len()) {
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
+    if !f0_hz.is_finite() || f0_hz <= 0.0 {
+        return 0.0;
+    }
+    let start = onset_frame.saturating_add((0.060 * f64::from(safe_sr)) as usize);
+    if start.saturating_add(EQ_WIN_LEN) > raw_ac.len().min(rerec_scaled.len()) {
         return 0.0;
     }
     let win = build_sine_window_1024();
@@ -429,17 +435,24 @@ fn measure_harmonic_spectral_tilt_deviation_db(
         let mut re = [0.0_f64; EQ_WIN_LEN];
         let mut im = [0.0_f64; EQ_WIN_LEN];
         for k in 0..EQ_WIN_LEN {
-            re[k] = sig[start + k] * win[k];
+            let v = sig[start + k];
+            re[k] = if v.is_finite() { v * win[k] } else { 0.0 };
         }
         fft_radix2_eq(&mut re, &mut im, false);
-        let hz_per_bin = f64::from(sample_rate) / (EQ_WIN_LEN as f64);
+        let hz_per_bin = f64::from(safe_sr) / (EQ_WIN_LEN as f64);
         let mut amps = [1.0e-15_f64; 4];
         for (idx, p) in [1_usize, 2, 3, 4].iter().enumerate() {
             let pf = *p as f64;
-            let cb = ((f0_hz * pf * (1.0 + 0.00042 * pf * pf).sqrt()) / hz_per_bin).round()
-                as usize;
+            let raw_cb = (f0_hz * pf * (1.0 + 0.00042 * pf * pf).sqrt()) / hz_per_bin;
+            if !raw_cb.is_finite() || raw_cb > (EQ_NUM_BINS as f64) {
+                continue;
+            }
+            let cb = (raw_cb.round().clamp(0.0, (EQ_NUM_BINS - 1) as f64)) as usize;
             let lo = cb.saturating_sub(2).max(1);
-            let hi = (cb + 2).min(EQ_NUM_BINS - 2);
+            let hi = cb.saturating_add(2).min(EQ_NUM_BINS - 2);
+            if lo > hi {
+                continue;
+            }
             let mut pk = 1.0e-15_f64;
             for b in lo..=hi {
                 pk = pk.max(re[b].hypot(im[b]));
@@ -473,15 +486,24 @@ pub fn rerecord_soft_track_to_24bit_headroom(
     target_peak_dbfs: f64,
     nominal_f0_opt: Option<f64>,
 ) -> SoftTrackReRecordResult {
-    let sr = wav.sample_rate.max(8_000);
+    let sr = wav.sample_rate.clamp(8_000, 384_000);
+    let clamped_target_db = if target_peak_dbfs.is_finite() {
+        target_peak_dbfs.clamp(-24.0, -0.5)
+    } else {
+        -2.5
+    };
     let raw_l = wav.ch_data.first().map_or(&[][..], Vec::as_slice);
-    let raw_r = if wav.channels > 1 {
+    let raw_r = if wav.channels > 1 && wav.ch_data.len() > 1 {
         wav.ch_data[1].as_slice()
     } else {
         raw_l
     };
     let n = raw_l.len().min(raw_r.len());
     if n == 0 {
+        let max_f0 = 0.45 * f64::from(sr);
+        let safe_f0 = nominal_f0_opt
+            .filter(|f| f.is_finite() && *f >= 25.0 && *f <= max_f0)
+            .unwrap_or(261.625_565);
         return SoftTrackReRecordResult {
             left_24bit_ready: Vec::new(),
             right_24bit_ready: Vec::new(),
@@ -489,7 +511,7 @@ pub fn rerecord_soft_track_to_24bit_headroom(
             diagnostics: SoftTrackReRecordDiagnostics {
                 label: String::from("EmptySoftZone"),
                 raw_ac_peak_dbfs: -144.0,
-                target_peak_dbfs,
+                target_peak_dbfs: clamped_target_db,
                 applied_uniform_gain_db: 0.0,
                 raw_effective_bits: 0.0,
                 raw_preamp_hiss_dbfs: -144.0,
@@ -499,7 +521,7 @@ pub fn rerecord_soft_track_to_24bit_headroom(
                 playable_onset_frame: 0,
                 dc_removed_left_lsbs: 0.0,
                 dc_removed_right_lsbs: 0.0,
-                estimated_f0_hz: nominal_f0_opt.unwrap_or(261.625_565),
+                estimated_f0_hz: safe_f0,
                 midband_birdie_count: 0,
                 harmonic_tilt_deviation_db: 0.0,
             },
@@ -507,27 +529,39 @@ pub fn rerecord_soft_track_to_24bit_headroom(
     }
 
     let pre_n = ((0.120 * f64::from(sr)) as usize).min(n / 3).max(1);
-    let dc_l = raw_l[..pre_n].iter().sum::<f64>() / (pre_n as f64);
-    let dc_r = raw_r[..pre_n].iter().sum::<f64>() / (pre_n as f64);
+    let dc_l = raw_l[..pre_n]
+        .iter()
+        .map(|&v| if v.is_finite() { v } else { 0.0 })
+        .sum::<f64>()
+        / (pre_n as f64);
+    let dc_r = raw_r[..pre_n]
+        .iter()
+        .map(|&v| if v.is_finite() { v } else { 0.0 })
+        .sum::<f64>()
+        / (pre_n as f64);
 
     let mut pre_hiss_e = 0.0_f64;
     for i in 0..pre_n {
-        let al = raw_l[i] - dc_l;
-        let ar = raw_r[i] - dc_r;
+        let vl = if raw_l[i].is_finite() { raw_l[i] } else { 0.0 };
+        let vr = if raw_r[i].is_finite() { raw_r[i] } else { 0.0 };
+        let al = vl - dc_l;
+        let ar = vr - dc_r;
         pre_hiss_e += 0.5 * (al * al + ar * ar);
     }
     let sigma_hiss = (pre_hiss_e / (pre_n as f64)).sqrt();
 
     let mut ac_peak = 1.0e-12_f64;
     for i in 0..n {
-        ac_peak = ac_peak
-            .max((raw_l[i] - dc_l).abs())
-            .max((raw_r[i] - dc_r).abs());
+        let vl = if raw_l[i].is_finite() { raw_l[i] } else { 0.0 };
+        let vr = if raw_r[i].is_finite() { raw_r[i] } else { 0.0 };
+        ac_peak = ac_peak.max((vl - dc_l).abs()).max((vr - dc_r).abs());
     }
     let onset_thr = (sigma_hiss * 8.5).max(ac_peak * 0.10);
     let mut raw_onset = 0_usize;
     for i in 0..n {
-        if (raw_l[i] - dc_l).abs() > onset_thr || (raw_r[i] - dc_r).abs() > onset_thr {
+        let vl = if raw_l[i].is_finite() { raw_l[i] } else { 0.0 };
+        let vr = if raw_r[i].is_finite() { raw_r[i] } else { 0.0 };
+        if (vl - dc_l).abs() > onset_thr || (vr - dc_r).abs() > onset_thr {
             raw_onset = i;
             break;
         }
@@ -553,8 +587,10 @@ pub fn rerecord_soft_track_to_24bit_headroom(
     let clean_peak = unit_l
         .iter()
         .chain(unit_r.iter())
-        .fold(1.0e-12_f64, |m, &v| m.max(v.abs()));
-    let clamped_target_db = target_peak_dbfs.clamp(-24.0, -0.5);
+        .fold(
+            1.0e-12_f64,
+            |m, &v| if v.is_finite() { m.max(v.abs()) } else { m },
+        );
     let target_peak_lin = 10.0_f64.powf(clamped_target_db / 20.0);
     let uniform_concert_gain = target_peak_lin / clean_peak;
 
@@ -563,8 +599,8 @@ pub fn rerecord_soft_track_to_24bit_headroom(
 
     // Measure high-band (> 2.8 kHz) background floor during sustain/tail after full-headroom boost
     // using a 4-term Blackman-Harris (-92 dB sidelobe) window so low-band fundamentals never leak into > 2.8 kHz
-    let hs0 = (playable_onset + ((1.10 * f64::from(sr)) as usize))
-        .min(n.saturating_sub(EQ_WIN_LEN));
+    let hs0 =
+        (playable_onset + ((1.10 * f64::from(sr)) as usize)).min(n.saturating_sub(EQ_WIN_LEN));
     let mut bh_win = [0.0_f64; EQ_WIN_LEN];
     let mut w2_sum = 0.0_f64;
     for (k, slot) in bh_win.iter_mut().enumerate() {
@@ -582,7 +618,9 @@ pub fn rerecord_soft_track_to_24bit_headroom(
         let mut h_im = [0.0_f64; EQ_WIN_LEN];
         for (k, &w) in bh_win.iter().enumerate() {
             if hs0 + k < sig.len() {
-                h_re[k] = (sig[hs0 + k] - dc_off) * gain_scale * w;
+                let raw_s = sig[hs0 + k];
+                let s = if raw_s.is_finite() { raw_s } else { 0.0 };
+                h_re[k] = (s - dc_off) * gain_scale * w;
             }
         }
         fft_radix2_eq(&mut h_re, &mut h_im, false);
@@ -604,7 +642,10 @@ pub fn rerecord_soft_track_to_24bit_headroom(
     let max_steps = (ac_peak * lsb_scale).round().max(1.0);
     let eff_bits = (max_steps * 2.0).log2();
 
-    let raw_ac_l: Vec<f64> = raw_l[..n].iter().map(|&v| v - dc_l).collect();
+    let raw_ac_l: Vec<f64> = raw_l[..n]
+        .iter()
+        .map(|&v| if v.is_finite() { v - dc_l } else { 0.0 })
+        .collect();
     let tilt_dev_db = measure_harmonic_spectral_tilt_deviation_db(
         &raw_ac_l,
         &left_24bit_ready,
@@ -651,13 +692,9 @@ mod tests {
 
         let mut rng: u64 = 0xA5A5_5A5A_F0F0_0F0F;
         let mut next_hiss = || -> f64 {
-            rng = rng
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(1);
+            rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
             let u1 = ((rng >> 32) as f64) / (u32::MAX as f64);
-            rng = rng
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(1);
+            rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
             let u2 = ((rng >> 32) as f64) / (u32::MAX as f64);
             (u1 + u2 - 1.0) * 0.000_16 // ~ -76 dBFS studio preamp hiss
         };
@@ -677,8 +714,10 @@ mod tests {
                     sig += (0.0046 / (pf * pf)) * env * (TAU * fp * t).sin();
                 }
             }
-            left[i] =
-                ((dc_bias + sig + hl) * 32_768.0).round().clamp(-32_768.0, 32_767.0) / 32_768.0;
+            left[i] = ((dc_bias + sig + hl) * 32_768.0)
+                .round()
+                .clamp(-32_768.0, 32_767.0)
+                / 32_768.0;
             right[i] = ((dc_bias + 0.88 * sig + hr) * 32_768.0)
                 .round()
                 .clamp(-32_768.0, 32_767.0)

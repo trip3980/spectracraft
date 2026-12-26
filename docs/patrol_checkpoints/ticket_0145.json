@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "c7f0163003934744",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/reperform/cues.rs",
+      "file_sha256": "dace1d83ca6b75a81630dd171c2de768d21cc906438d5dd659db723df59ee792",
+      "block_index": 0,
+      "verified_anchors": [
+        "hz_to_nearest_midi_cents",
+        "validate_against_notes",
+        "upsert_patch_against_notes"
+      ],
+      "audit_note": "Audited NoteEditPatch helpers, hz_to_nearest_midi_cents finite/positive guards, DryRenderInstructions schema/SHA-256/duplicate validation, and upsert normalization; zero defects.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/reperform/cues.rs",
+      "file_sha256": "dace1d83ca6b75a81630dd171c2de768d21cc906438d5dd659db723df59ee792",
+      "block_index": 1,
+      "verified_anchors": [
+        "validate_note_patch_against_notes",
+        "effective_requested_hz",
+        "midi_and_cents_roundtrip_and_neutral_patch_collapse"
+      ],
+      "audit_note": "Audited validate_note_patch_against_notes bounds/Nyquist/repick/unpitched checks, NoteSummaryReport target formatting and A4 clamping, and roundtrip unit test; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/reperform/pitch_audit.rs",
+      "file_sha256": "ca1e797986f78b8131f61b109a37b348058db175667ad857eb73c06414add96f",
+      "block_index": 0,
+      "verified_anchors": [
+        "local_floor_at_scratch",
+        "independent_f0_frame",
+        "independent_pitch_check"
+      ],
+      "audit_note": "Audited interp NaN/clamp logic, smooth reflected indexing, local_floor_at_scratch median guard, independent_f0_frame harmonic grid, and independent_pitch_check finite validation; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/reperform/pitch_audit.rs",
+      "file_sha256": "ca1e797986f78b8131f61b109a37b348058db175667ad857eb73c06414add96f",
+      "block_index": 1,
+      "verified_anchors": [
+        "local_peaks",
+        "contour",
+        "interp_handles_empty_negative_and_non_finite_positions"
+      ],
+      "audit_note": "Audited BoundaryPatch/BoundaryEvidence structs, local_peaks checked slice bounds and non-finite rejection, contour harmonic scoring, and pitch/interp unit tests; zero defects.",
+      "findings": []
+    }
+  ]
+}

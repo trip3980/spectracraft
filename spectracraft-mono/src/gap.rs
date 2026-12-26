@@ -1,7 +1,11 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Explicit, bounded loss repair. This copies unaffected PCM and is deliberately
 //! separate from fresh performance synthesis. All channels accept or decline together.
 use crate::Result;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static REPAIR_TMP_SEQ: AtomicU64 = AtomicU64::new(1);
 fn power(x: &[f64]) -> f64 {
     x.iter().map(|v| v * v).sum::<f64>() / x.len().max(1) as f64
 }
@@ -59,6 +63,9 @@ fn fit(left: &[f64], right: &[f64], p: usize) -> Option<Vec<f64>> {
     )
 }
 fn interpolate(left: &[f64], right: &[f64], a: &[f64], n: usize) -> Option<Vec<f64>> {
+    if a.len() < 2 || n == 0 {
+        return None;
+    }
     let p = a.len() - 1;
     if left.len() < p || right.len() < p {
         return None;
@@ -220,15 +227,63 @@ pub fn repair_wav(input: &Path, output: &Path, start: usize, end: usize) -> Resu
     if status != "filled" {
         return Err(format!("No output: {status}").into());
     }
-    let f = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(output)?;
-    let mut w = hound::WavWriter::new(std::io::BufWriter::new(f), spec)?;
-    for v in y {
-        w.write_sample(v)?;
+    if output.exists() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::AlreadyExists,
+            "Destination WAV already exists",
+        )
+        .into());
     }
-    w.finalize()?;
+    let parent = output
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let stem = output
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("repaired.wav");
+    let pid = std::process::id();
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let seq = REPAIR_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp_path = parent.join(format!(".{stem}.tmp-{pid}-{nanos}-{seq}"));
+    let write_res: Result<()> = (|| {
+        let f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp_path)?;
+        let mut w = hound::WavWriter::new(std::io::BufWriter::new(f), spec)?;
+        for v in y {
+            w.write_sample(v)?;
+        }
+        w.finalize()?;
+        let sync_f = std::fs::File::open(&tmp_path)?;
+        let _ = sync_f.sync_all();
+        match std::fs::hard_link(&tmp_path, output) {
+            Ok(()) => {
+                let _ = std::fs::remove_file(&tmp_path);
+                Ok(())
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(e.into()),
+            Err(_) => {
+                if output.exists() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::AlreadyExists,
+                        "Destination WAV already exists",
+                    )
+                    .into());
+                }
+                std::fs::rename(&tmp_path, output)?;
+                Ok(())
+            }
+        }
+    })();
+    if let Err(err) = write_res {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(err);
+    }
     Ok(())
 }
 #[cfg(test)]

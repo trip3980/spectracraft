@@ -1,0 +1,52 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d47da43e834d782a",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/region_edit.rs",
+      "file_sha256": "8e0db940e883ecff2e78962f372bb589338afd390e9c8de86983839b811ece69",
+      "block_index": 0,
+      "verified_anchors": [
+        "resolve_effective_action",
+        "bandpass_delta_fft",
+        "apply_dry_region_edit"
+      ],
+      "audit_note": "Audited RegionFixAction, DryRegionEdit, resolve_effective_action, bandpass_delta_fft finite/empty guards, and apply_dry_region_edit parameter checks; zero defects.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/region_edit.rs",
+      "file_sha256": "8e0db940e883ecff2e78962f372bb589338afd390e9c8de86983839b811ece69",
+      "block_index": 1,
+      "verified_anchors": [
+        "try_solo_voice_region_edit",
+        "solve_biharmonic_log_bridge_48",
+        "outside_bit_identical"
+      ],
+      "audit_note": "Audited try_solo_voice_region_edit raised-cosine crossfade bounds, note-level shaping, outside_bit_identical check, and solve_biharmonic_log_bridge_48 singular-pivot guard; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/region_edit.rs",
+      "file_sha256": "8e0db940e883ecff2e78962f372bb589338afd390e9c8de86983839b811ece69",
+      "block_index": 2,
+      "verified_anchors": [
+        "apply_anchor_locked_vector_touchup",
+        "five_pass_anchor_locked_heal_never_blurs_untargeted_strings_and_is_idempotent"
+      ],
+      "audit_note": "Audited apply_anchor_locked_vector_touchup length/finite/sample-rate validation, clamped blend, outside_bit_identical verification, and five-pass idempotence unit tests; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/region_edit.rs",
+      "file_sha256": "8e0db940e883ecff2e78962f372bb589338afd390e9c8de86983839b811ece69",
+      "block_index": 3,
+      "verified_anchors": [
+        "bandpass_delta_fft_guards_invalid_rate_and_non_finite_inputs",
+        "anchor_locked_touchup_respects_384khz_dxd_sample_rate"
+      ],
+      "audit_note": "Audited bandpass_delta_fft invalid-rate/non-finite guard unit test and 384 kHz DXD sample-rate test for apply_anchor_locked_vector_touchup; zero defects found.",
+      "findings": []
+    }
+  ]
+}

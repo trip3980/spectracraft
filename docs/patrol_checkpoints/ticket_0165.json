@@ -1,0 +1,57 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "e1ee1510ec42c405",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/ingest_router.rs",
+      "file_sha256": "15bf98e7281d77bbc80178e0815799c37a028d17943107bdf3a00fd4b8b47bba",
+      "block_index": 1,
+      "verified_anchors": [
+        "router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately",
+        "detect_stationary_mains_hum_hz",
+        "rerecord_to_equal_depth_studio_canvas"
+      ],
+      "audit_note": "Audited unit test suite for three-mode ingest router covering E2 guitar guard, dropout repair, 60 Hz hum, 16-bit imposter, and 24-bit zero-copy routing in lines 401..491; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/inpainting.rs",
+      "file_sha256": "89d03b0cadb138f4ccfb9ea61722170faa23ff71fff97353ad08005b562ad5d0",
+      "block_index": 0,
+      "verified_anchors": [
+        "decide_repair_action",
+        "extract_contamination_features",
+        "classify_contamination",
+        "inpaint_eroded_envelope_db"
+      ],
+      "audit_note": "Audited NR-erosion classifier, Law-6 ontology repair action gate, bit-identical untouched envelope inpainting, and unit tests in lines 1..256; verified finite guards and zero unwrap calls.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "070e713b536dd002de872dd6632e32cb850dc1f633e2e365c1dc82c9b5a437b0",
+      "block_index": 0,
+      "verified_anchors": [
+        "pluck_modal_amplitude",
+        "partial_shrinkage_beta",
+        "evaluate_physical_residuals",
+        "CoupledModalResonator"
+      ],
+      "audit_note": "Audited crate root module exports, dispersion laws, pluck/pickup spatial aperture gains, empirical-Bayes shrinkage, residual decision partition, and CoupledModalResonator constructor in lines 1..400; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "070e713b536dd002de872dd6632e32cb850dc1f633e2e365c1dc82c9b5a437b0",
+      "block_index": 1,
+      "verified_anchors": [
+        "recompute_sherman_morrison",
+        "felt_hammer_force",
+        "FormantBiquad",
+        "FourOntologySynth"
+      ],
+      "audit_note": "Audited O(M_A+M_B) Sherman-Morrison step solver, Hertzian felt-hammer force law, FormantBiquad passive filter, and FourOntologySynth in lines 401..800; verified overflow guards and zero allocation in step_sample.",
+      "findings": []
+    }
+  ]
+}

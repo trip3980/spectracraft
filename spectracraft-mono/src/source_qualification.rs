@@ -286,6 +286,32 @@ mod tests {
 
     #[test]
     fn missing_real_recording_blocks_without_synthetic_fallback() {
+        struct EnvRestoreGuard {
+            key: &'static str,
+            prev: Option<std::ffi::OsString>,
+        }
+        impl Drop for EnvRestoreGuard {
+            fn drop(&mut self) {
+                if let Some(ref val) = self.prev {
+                    std::env::set_var(self.key, val);
+                } else {
+                    std::env::remove_var(self.key);
+                }
+            }
+        }
+
+        let _env_lock = crate::settings_store::test_env_lock()
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        let prev = std::env::var_os("SPECTRACRAFT_MONNIAUX_WAV");
+        let _restore = EnvRestoreGuard {
+            key: "SPECTRACRAFT_MONNIAUX_WAV",
+            prev,
+        };
+        if std::env::var_os("SPECTRACRAFT_MONNIAUX_WAV").is_some() {
+            std::env::remove_var("SPECTRACRAFT_MONNIAUX_WAV");
+        }
+
         let dir =
             std::env::temp_dir().join(format!("spectracraft-qual-missing-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -295,7 +321,6 @@ mod tests {
         let criteria_path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("source-qualification")
             .join("criteria.json");
-        std::env::remove_var("SPECTRACRAFT_MONNIAUX_WAV");
         let report = run_qualification_campaign(
             &manifest_path,
             &criteria_path,

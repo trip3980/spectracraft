@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "c983bed882bf9384",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/appearance_flatten.rs",
+      "file_sha256": "658c3cdc4f3e38a1403f0851f45097ca628d18e863219ec2609edb4c1eebca44",
+      "block_index": 1,
+      "verified_anchors": [
+        "flatten_layers_to_compound_vector",
+        "united_partials",
+        "CompoundFlattenReceipt"
+      ],
+      "audit_note": "Audited Schroeder partial-cull tail and flatten_layers_to_compound_vector co-spine matching, complex phasor knot unite with finite phase guards, and reversible receipt creation; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/auto_label_ucs.rs",
+      "file_sha256": "c0c5390b24191c48f68f099f4f4058bd638c194cc0a9fe6c3c4d1e7dcdda284f",
+      "block_index": 0,
+      "verified_anchors": [
+        "PhysicalSoundRegime",
+        "fft_radix2",
+        "auto_ingest_audio_clip"
+      ],
+      "audit_note": "Audited fft_radix2, hz_to_bark_idx, auto_ingest_audio_clip finite sanitization, short-clip fallback, kurtosis/event-rate metrics, parabolic peak finding, and 4-regime UCS classifier; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/auto_label_ucs.rs",
+      "file_sha256": "c0c5390b24191c48f68f099f4f4058bd638c194cc0a9fe6c3c4d1e7dcdda284f",
+      "block_index": 1,
+      "verified_anchors": [
+        "SubbandBiquad",
+        "synthesize_infinite_nature_pack",
+        "apply_passive_rebody_brush"
+      ],
+      "audit_note": "Audited stateless_gauss, SubbandBiquad clamping, synthesize_infinite_nature_pack sample/duration caps and finite guards, and apply_passive_rebody_brush equal-power blend; zero defects.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/containers.rs",
+      "file_sha256": "dbdf37ac132b1d9372ad5bd0c6f6e0da59ecf516f432710f0d7caa07700589a9",
+      "block_index": 0,
+      "verified_anchors": [
+        "embed_vcs1_in_riff_wav",
+        "write_dual_codec_bw64",
+        "embed_vcs1_in_flac_sharded"
+      ],
+      "audit_note": "Audited crc32_ieee, embed_vcs1_in_riff_wav checked sizes, write_dual_codec_bw64 ds64 header, fast_probe_bw64_or_riff_vcs1_pocket CRC check, and FLAC sharded block builder; clean.",
+      "findings": []
+    }
+  ]
+}

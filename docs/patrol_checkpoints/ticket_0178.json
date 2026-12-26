@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "8dbce4889c77be74",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "a20e1e0daa60768f774adee0d4952c77bd15ae7f303a1fb8d8480c3a6fd14f1a",
+      "block_index": 4,
+      "verified_anchors": [
+        "in_flight_count",
+        "cancel_all_pending",
+        "saw_measurement_cancelled",
+        "saw_dry_completed_before_cancel"
+      ],
+      "audit_note": "Audited in-flight cancellation and bounded queue eviction test assertions in app_jobs.rs block 4: loops include finite deadlines and assertions stay scoped to cfg(test).",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 0,
+      "verified_anchors": [
+        "sha256_f32_slice",
+        "AudioArtifact",
+        "compute_import_inspection",
+        "load_validated_wav_artifact_with_inspection"
+      ],
+      "audit_note": "Audited AudioArtifact validation, compute_import_inspection, and load_validated_wav_artifact_with_inspection in app_session.rs block 0: file sizes, sample rates, durations, and finite sample ranges are enforced before decoding.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 1,
+      "verified_anchors": [
+        "DryReviewRecord",
+        "snap_hz_to_nearest_equal_temperament",
+        "validate_preset_sliders_and_pins",
+        "read_bounded_regular_text"
+      ],
+      "audit_note": "Audited DryReviewRecord revision checks, preset validation helpers, and read_bounded_regular_text in app_session.rs block 1: bounded file reads, duplicate pin rejection, and finite parameter checks prevent OOM or poison states.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
+      "block_index": 2,
+      "verified_anchors": [
+        "NativeProjectManifest",
+        "create_private_work_subdir",
+        "NativeProjectSaveSpec",
+        "LoadedNativeProject"
+      ],
+      "audit_note": "Audited transactional NativeProjectSaveSpec::write_atomic_inner and LoadedNativeProject::read_from_dir in app_session.rs block 2: staging directories use restrictive permissions, rollback restores prior bundles, and SHA-256 digests are verified.",
+      "findings": []
+    }
+  ]
+}

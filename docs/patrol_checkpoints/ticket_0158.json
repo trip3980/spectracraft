@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "5674b54493cc0138",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/wave_image_frame.rs",
+      "file_sha256": "4eb7bb0e048fefb798d0fb0164bcbcf2fc69fb084b3aad68a1c3dff1c5fdf71d",
+      "block_index": 1,
+      "verified_anchors": [
+        "render_slice_from_wave_image",
+        "BoundedWaveImageLruCache",
+        "stream_cold_note_on_first_block",
+        "warm_zone_from_onset_into_lru"
+      ],
+      "audit_note": "Checked 4x-COLA slice synthesis, bounded RAM LRU eviction accounting, causal 4-column cold note-on microburst rendering, and on-demand LRU zone warming.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/wave_image_mount.rs",
+      "file_sha256": "7a9c76fe39d6c8284e4d17ff01f679ffee576302c5335b9b4801ec91bf3ce7ac",
+      "block_index": 0,
+      "verified_anchors": [
+        "ZeroHandleVirtualMount",
+        "parse_wav_header_bytes",
+        "scan_wav_header_prefix",
+        "BitReader"
+      ],
+      "audit_note": "Checked zero-handle virtual mount descriptors, WAVE_FORMAT_EXTENSIBLE GUID validation, transient prefix/seek header scanning, and RFC 1951 bit reader bounds.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/wave_image_mount.rs",
+      "file_sha256": "7a9c76fe39d6c8284e4d17ff01f679ffee576302c5335b9b4801ec91bf3ce7ac",
+      "block_index": 1,
+      "verified_anchors": [
+        "CanonicalHuffman",
+        "inflate_rfc1951_raw_stream",
+        "deflate_rfc1951_fixed_huffman",
+        "try_build_mixed_pkzip_dslibrary"
+      ],
+      "audit_note": "Checked Kraft-inequality Huffman validation, 256-MiB bounded RFC 1951 DEFLATE inflation across BTYPE 0/1/2, fixed-Huffman encoder, and overflow-checked PKZIP builder.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/wave_image_mount.rs",
+      "file_sha256": "7a9c76fe39d6c8284e4d17ff01f679ffee576302c5335b9b4801ec91bf3ce7ac",
+      "block_index": 2,
+      "verified_anchors": [
+        "build_mixed_pkzip_dslibrary",
+        "mount_loose_wav_folder_zero_handle",
+        "mount_pkzip_dslibrary_zero_handle",
+        "infer_midi_key_and_velocity"
+      ],
+      "audit_note": "Checked loose folder mounting, PKZIP EOCD tail parsing, DRM .dsproduct and encryption-flag refusal, and STORE entry bounds verification without holding handles.",
+      "findings": []
+    }
+  ]
+}

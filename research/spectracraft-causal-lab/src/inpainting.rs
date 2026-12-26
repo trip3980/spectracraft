@@ -75,7 +75,7 @@ pub fn extract_contamination_features(
     floor_db: f64,
 ) -> ContaminationFeatures {
     let n = obs_db.len().min(phys_db.len());
-    if n == 0 {
+    if n == 0 || !excess_db.is_finite() || !deficit_db.is_finite() || !floor_db.is_finite() {
         return ContaminationFeatures {
             excess_pos_ratio: 0.0,
             deficit_hole_ratio: 0.0,
@@ -83,6 +83,8 @@ pub fn extract_contamination_features(
             mean_signed_diff_db: 0.0,
         };
     }
+    let safe_excess_db = excess_db.max(0.0);
+    let safe_deficit_db = deficit_db.max(0.0);
     let mut pos = 0usize;
     let mut neg = 0usize;
     let mut clamped = 0usize;
@@ -95,10 +97,10 @@ pub fn extract_contamination_features(
         valid += 1;
         let diff = obs_db[i] - phys_db[i];
         sum_diff += diff;
-        if diff > excess_db {
+        if diff > safe_excess_db {
             pos += 1;
         }
-        if diff < -deficit_db && phys_db[i] > floor_db + 6.0 {
+        if diff < -safe_deficit_db && phys_db[i] > floor_db + 6.0 {
             neg += 1;
         }
         if obs_db[i] <= floor_db && phys_db[i] > floor_db + 10.0 {
@@ -124,6 +126,13 @@ pub fn extract_contamination_features(
 
 /// Classify whether a detected anomaly is clean, additive interference, or subtractive NR erosion.
 pub fn classify_contamination(f: ContaminationFeatures) -> ContaminationKind {
+    if !f.excess_pos_ratio.is_finite()
+        || !f.deficit_hole_ratio.is_finite()
+        || !f.floor_clamp_ratio.is_finite()
+        || !f.mean_signed_diff_db.is_finite()
+    {
+        return ContaminationKind::Ambiguous;
+    }
     let has_additive = f.excess_pos_ratio >= 0.04 && f.mean_signed_diff_db > 0.35;
     let has_erosion = f.deficit_hole_ratio >= 0.05 || f.floor_clamp_ratio >= 0.03;
 
@@ -152,11 +161,8 @@ pub fn inpaint_eroded_envelope_db(
     sigma_obs_sq: f64,
     sigma_phys_sq: f64,
 ) {
-    let n = obs_db
-        .len()
-        .min(phys_db.len())
-        .min(mask.len())
-        .min(out_db.len());
+    let out_len = obs_db.len().min(out_db.len());
+    let n = out_len.min(phys_db.len()).min(mask.len());
     for i in 0..n {
         let w = mask[i];
         if !w.is_finite() || w == 0.0 || !obs_db[i].is_finite() || !phys_db[i].is_finite() {
@@ -170,6 +176,9 @@ pub fn inpaint_eroded_envelope_db(
         }
         let beta = partial_shrinkage_beta(beta_max, w, 1.0, sigma_obs_sq, sigma_phys_sq);
         out_db[i] = (1.0 - beta) * obs_db[i] + beta * phys_db[i];
+    }
+    if n < out_len {
+        out_db[n..out_len].copy_from_slice(&obs_db[n..out_len]);
     }
 }
 

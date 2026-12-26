@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Lightweight, non-blocking update check & controlled three-choice update manager.
 //!
 //! Covers:
@@ -196,6 +197,34 @@ pub fn is_valid_explicit_pin(target: &str) -> bool {
     is_hex_rev || is_semver_tag
 }
 
+fn extract_quoted_toml_str(raw: &str) -> Option<&str> {
+    let start = raw.find('"')?;
+    let rest = &raw[start + 1..];
+    let end = rest.find('"')?;
+    Some(&rest[..end])
+}
+
+fn strip_toml_inline_comment(line: &str) -> &str {
+    let mut in_quotes = false;
+    let mut escaped = false;
+    for (idx, ch) in line.char_indices() {
+        if in_quotes {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_quotes = false;
+            }
+        } else if ch == '"' {
+            in_quotes = true;
+        } else if ch == '#' {
+            return &line[..idx];
+        }
+    }
+    line
+}
+
 /// Extract direct crates.io dependency versions from `[workspace.dependencies]` in root `Cargo.toml`.
 /// Skips `git =` and `path =` entries.
 pub fn parse_workspace_dependencies_from_toml(
@@ -204,8 +233,8 @@ pub fn parse_workspace_dependencies_from_toml(
     let mut deps = std::collections::BTreeMap::new();
     let mut in_ws_deps = false;
     for raw_line in root_toml_text.lines() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
+        let line = strip_toml_inline_comment(raw_line).trim();
+        if line.is_empty() {
             continue;
         }
         if line.starts_with('[') {
@@ -221,14 +250,20 @@ pub fn parse_workspace_dependencies_from_toml(
         let name = name_part.trim().to_string();
         let rhs = rhs.trim();
         let version = if rhs.starts_with('"') {
-            rhs.trim_matches('"').trim_start_matches('=').to_string()
-        } else if let Some(idx) = rhs.find("version = \"") {
-            let rest = &rhs[idx + 11..];
-            rest.split('"')
-                .next()
+            extract_quoted_toml_str(rhs)
                 .unwrap_or("")
                 .trim_start_matches('=')
                 .to_string()
+        } else if let Some(idx) = rhs.find("version") {
+            let rest = &rhs[idx + 7..];
+            if let Some((_, after_eq)) = rest.split_once('=') {
+                extract_quoted_toml_str(after_eq.trim())
+                    .unwrap_or("")
+                    .trim_start_matches('=')
+                    .to_string()
+            } else {
+                continue;
+            }
         } else {
             continue;
         };
@@ -317,8 +352,8 @@ pub fn parse_direct_deps_with_workspace(
     let mut deps = Vec::new();
     let mut in_deps = false;
     for raw_line in crate_toml_text.lines() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
+        let line = strip_toml_inline_comment(raw_line).trim();
+        if line.is_empty() {
             continue;
         }
         if line.starts_with('[') {
@@ -346,14 +381,20 @@ pub fn parse_direct_deps_with_workspace(
                 None => continue,
             }
         } else if rhs.starts_with('"') {
-            rhs.trim_matches('"').trim_start_matches('=').to_string()
-        } else if let Some(idx) = rhs.find("version = \"") {
-            let rest = &rhs[idx + 11..];
-            rest.split('"')
-                .next()
+            extract_quoted_toml_str(rhs)
                 .unwrap_or("")
                 .trim_start_matches('=')
                 .to_string()
+        } else if let Some(idx) = rhs.find("version") {
+            let rest = &rhs[idx + 7..];
+            if let Some((_, after_eq)) = rest.split_once('=') {
+                extract_quoted_toml_str(after_eq.trim())
+                    .unwrap_or("")
+                    .trim_start_matches('=')
+                    .to_string()
+            } else {
+                continue;
+            }
         } else {
             continue;
         };
@@ -738,14 +779,99 @@ fn restore_and_verify_snapshot(
     toml_ok && lock_ok
 }
 
-fn patch_craft_libs_pin(orig_toml: &str, target: &StagedTarget) -> (String, bool) {
-    let old_pattern = format!("{CRAFT_LIBS_PIN_KIND} = \"{CRAFT_LIBS_PIN}\"");
-    let replacement = target.toml_pin_assignment();
-    if orig_toml.contains(&old_pattern) && target.pin != CRAFT_LIBS_PIN {
-        (orig_toml.replace(&old_pattern, &replacement), true)
-    } else {
-        (orig_toml.to_string(), false)
+fn resolve_cargo_target_dir(workspace_root: &Path) -> PathBuf {
+    if let Some(existing) = std::env::var_os("CARGO_TARGET_DIR") {
+        if !existing.is_empty() {
+            return PathBuf::from(existing);
+        }
     }
+    workspace_root.join("target")
+}
+
+fn patch_craft_libs_pin_in_line(line: &str, target: &StagedTarget) -> (String, bool) {
+    if !line.contains("storytold/craft-libs") {
+        return (line.to_string(), false);
+    }
+    let replacement = target.toml_pin_assignment();
+    let bytes = line.as_bytes();
+    for key in ["rev", "tag"] {
+        let mut search_from = 0usize;
+        while let Some(rel_idx) = line[search_from..].find(key) {
+            let idx = search_from + rel_idx;
+            let prev_ok =
+                idx == 0 || (!bytes[idx - 1].is_ascii_alphanumeric() && bytes[idx - 1] != b'_');
+            let after_key = idx + key.len();
+            if prev_ok && after_key < line.len() {
+                let mut pos = after_key;
+                while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
+                    pos += 1;
+                }
+                if pos < bytes.len() && bytes[pos] == b'=' {
+                    pos += 1;
+                    while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
+                        pos += 1;
+                    }
+                    if pos < bytes.len() && bytes[pos] == b'"' {
+                        let val_start = pos + 1;
+                        if let Some(rel_end) = line[val_start..].find('"') {
+                            let val_end = val_start + rel_end;
+                            let current_val = &line[val_start..val_end];
+                            let assignment_end = val_end + 1;
+                            if current_val == target.pin && key == target.kind {
+                                return (line.to_string(), false);
+                            }
+                            let mut patched = String::with_capacity(line.len() + 16);
+                            patched.push_str(&line[..idx]);
+                            patched.push_str(&replacement);
+                            patched.push_str(&line[assignment_end..]);
+                            return (patched, true);
+                        }
+                    }
+                }
+            }
+            search_from = after_key;
+        }
+    }
+    (line.to_string(), false)
+}
+
+fn patch_craft_libs_pin(orig_toml: &str, target: &StagedTarget) -> (String, bool) {
+    let mut out = String::with_capacity(orig_toml.len() + 64);
+    let mut changed = false;
+    for segment in orig_toml.split_inclusive('\n') {
+        let (line_body, line_ending) = if let Some(stripped) = segment.strip_suffix("\r\n") {
+            (stripped, "\r\n")
+        } else if let Some(stripped) = segment.strip_suffix('\n') {
+            (stripped, "\n")
+        } else {
+            (segment, "")
+        };
+        let (patched_line, line_changed) = patch_craft_libs_pin_in_line(line_body, target);
+        if line_changed {
+            changed = true;
+        }
+        out.push_str(&patched_line);
+        out.push_str(line_ending);
+    }
+    (out, changed)
+}
+
+fn patch_report_export_pin_constants(orig_rs: &str, target: &StagedTarget) -> (String, bool) {
+    let old_pin_decl = format!("pub const CRAFT_LIBS_PIN: &str = \"{CRAFT_LIBS_PIN}\";");
+    let new_pin_decl = format!("pub const CRAFT_LIBS_PIN: &str = \"{}\";", target.pin);
+    let old_kind_decl = format!("pub const CRAFT_LIBS_PIN_KIND: &str = \"{CRAFT_LIBS_PIN_KIND}\";");
+    let new_kind_decl = format!("pub const CRAFT_LIBS_PIN_KIND: &str = \"{}\";", target.kind);
+    let mut updated = orig_rs.to_string();
+    let mut changed = false;
+    if updated.contains(&old_pin_decl) && old_pin_decl != new_pin_decl {
+        updated = updated.replace(&old_pin_decl, &new_pin_decl);
+        changed = true;
+    }
+    if updated.contains(&old_kind_decl) && old_kind_decl != new_kind_decl {
+        updated = updated.replace(&old_kind_decl, &new_kind_decl);
+        changed = true;
+    }
+    (updated, changed)
 }
 
 fn query_craft_libs_remote() -> (Option<String>, Option<String>) {
@@ -764,6 +890,7 @@ fn query_craft_libs_remote() -> (Option<String>, Option<String>) {
 }
 
 fn query_crates_io_latest_stable(crate_name: &str) -> Option<String> {
+    const MAX_CRATES_IO_RESPONSE_BYTES: usize = 262_144;
     if !crate_name
         .bytes()
         .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
@@ -776,13 +903,15 @@ fn query_crates_io_latest_stable(crate_name: &str) -> Option<String> {
             "-fsS",
             "--max-time",
             "3",
+            "--max-filesize",
+            "262144",
             "-H",
             "User-Agent: SpectraCraft-UpdateCheck/0.1 (trip3980/spectracraft)",
             &url,
         ])
         .output()
         .ok()?;
-    if !out.status.success() {
+    if !out.status.success() || out.stdout.len() > MAX_CRATES_IO_RESPONSE_BYTES {
         return None;
     }
     let val: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
@@ -1035,7 +1164,7 @@ pub fn apply_download_later(
         &patched_toml,
         orig_lock.as_deref(),
     )?;
-    let target_dir = workspace_root.join("target");
+    let target_dir = resolve_cargo_target_dir(workspace_root);
     let cargo = cargo_bin();
 
     if changed {
@@ -1169,7 +1298,7 @@ pub fn apply_update_now(
         &candidate_toml,
         orig_lock_bytes.as_deref(),
     )?;
-    let target_dir = workspace_root.join("target");
+    let target_dir = resolve_cargo_target_dir(workspace_root);
     let cargo = cargo_bin();
 
     if pin_changed {
@@ -1346,6 +1475,23 @@ pub fn apply_update_now(
 
     // All staging verification gates passed -> atomically publish staged manifests to live workspace.
     if pin_changed {
+        let mono_lock_path = workspace_root.join("spectracraft-mono/Cargo.lock");
+        let orig_mono_lock_bytes = std::fs::read(&mono_lock_path).ok();
+        let report_export_path = workspace_root.join("spectracraft-mono/src/report_export.rs");
+        let orig_report_export_bytes = std::fs::read(&report_export_path).ok();
+        let patched_report_export = match (
+            orig_report_export_bytes
+                .as_deref()
+                .and_then(|b| std::str::from_utf8(b).ok()),
+            resolved_target.as_ref(),
+        ) {
+            (Some(src), Some(target)) => {
+                let (patched, changed_rs) = patch_report_export_pin_constants(src, target);
+                changed_rs.then_some(patched.into_bytes())
+            }
+            _ => None,
+        };
+
         let staged_root_toml_bytes = stage
             .root_toml_path
             .as_ref()
@@ -1364,6 +1510,12 @@ pub fn apply_update_now(
             }
             if let Some(ref lock_bytes) = staged_lock_bytes {
                 crate::report_export::atomic_write_bytes(&cargo_lock_path, lock_bytes)?;
+                if orig_mono_lock_bytes.is_some() {
+                    crate::report_export::atomic_write_bytes(&mono_lock_path, lock_bytes)?;
+                }
+            }
+            if let Some(ref rs_bytes) = patched_report_export {
+                crate::report_export::atomic_write_bytes(&report_export_path, rs_bytes)?;
             }
             Ok(())
         })();
@@ -1381,7 +1533,18 @@ pub fn apply_update_now(
                 &cargo_lock_path,
                 orig_lock_bytes.as_deref(),
             );
-            let verified = root_ok && crate_and_lock_ok;
+            let mono_lock_ok = match orig_mono_lock_bytes.as_deref() {
+                Some(orig_mono) => restore_and_verify_file(&mono_lock_path, orig_mono),
+                None => true,
+            };
+            let rs_ok = match (
+                orig_report_export_bytes.as_deref(),
+                patched_report_export.as_ref(),
+            ) {
+                (Some(orig_rs), Some(_)) => restore_and_verify_file(&report_export_path, orig_rs),
+                _ => true,
+            };
+            let verified = root_ok && crate_and_lock_ok && mono_lock_ok && rs_ok;
             return Ok(UpdateActionResult {
                 action: "update_now".into(),
                 ok: false,
@@ -1514,6 +1677,29 @@ mod tests {
 
     #[test]
     fn h12_missing_cargo_leaves_live_workspace_untouched() {
+        struct EnvRestoreGuard {
+            key: &'static str,
+            prev: Option<std::ffi::OsString>,
+        }
+        impl Drop for EnvRestoreGuard {
+            fn drop(&mut self) {
+                if let Some(ref val) = self.prev {
+                    std::env::set_var(self.key, val);
+                } else {
+                    std::env::remove_var(self.key);
+                }
+            }
+        }
+
+        let _env_lock = crate::settings_store::test_env_lock()
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        let prev = std::env::var_os("SPECTRACRAFT_CARGO_BIN");
+        let _restore = EnvRestoreGuard {
+            key: "SPECTRACRAFT_CARGO_BIN",
+            prev,
+        };
+
         let dir = temp_dir("missing_cargo");
         let crate_dir = dir.join("spectracraft-mono");
         std::fs::create_dir_all(crate_dir.join("src")).unwrap();
@@ -1531,14 +1717,14 @@ mod tests {
         let orig_toml_sha = sha256(toml_body.as_bytes());
         let orig_lock_sha = sha256(b"# original lock\n");
 
-        // Point SPECTRACRAFT_CARGO_BIN at nonexistent executable
+        // Point SPECTRACRAFT_CARGO_BIN at nonexistent executable under synchronized lock
         std::env::set_var(
             "SPECTRACRAFT_CARGO_BIN",
             "/nonexistent/spectracraft-cargo-bin",
         );
         let settings_dir = temp_dir("missing_cargo_settings");
         let res = apply_update_now(&dir, Some(&settings_dir), Some("v9.9.9")).unwrap();
-        std::env::remove_var("SPECTRACRAFT_CARGO_BIN");
+        drop(_restore);
 
         assert!(!res.ok);
         assert!(res.rollback_verified);

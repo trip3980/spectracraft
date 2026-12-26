@@ -153,10 +153,14 @@ pub fn compute_audio_pitch_frames_with_bounds(
     max_hz: f64,
     require_first_half_rms: bool,
 ) -> Vec<(f64, Option<f64>)> {
+    if rate == 0 || !min_hz.is_finite() || !max_hz.is_finite() || min_hz <= 0.0 || max_hz <= min_hz
+    {
+        return Vec::new();
+    }
     let hop = ((rate as usize) / 100).max(1); // 10 ms hop
-    let win = ((rate as usize) * win_ms / 1000).max(256);
+    let win = ((rate as usize).saturating_mul(win_ms) / 1000).max(256);
     let half = win / 2;
-    if dry.len() < win || win < 64 || half < 32 || rate == 0 {
+    if dry.len() < win || win < 64 || half < 32 {
         return Vec::new();
     }
     let fs = f64::from(rate);
@@ -175,7 +179,9 @@ pub fn compute_audio_pitch_frames_with_bounds(
     // For a[0..half] = frame[0..half] (zero-padded to N >= win) and b[0..win] = frame[0..win],
     // circular correlation R[tau] = (1/N) * IFFT(conj(FFT(a)) * FFT(b))[tau] equals
     // sum_{i=0..half-1} frame[i] * frame[i + tau] with zero wraparound for all 0 <= tau <= half.
-    let nfft = win.next_power_of_two();
+    let Some(nfft) = win.checked_next_power_of_two() else {
+        return Vec::new();
+    };
     let inv_nfft = 1.0 / (nfft as f64);
     let mut planner = FftPlanner::<f64>::new();
     let fft_fwd = planner.plan_fft_forward(nfft);
@@ -197,25 +203,38 @@ pub fn compute_audio_pitch_frames_with_bounds(
         let frame = &dry[pos..pos + win];
         ps[0] = 0.0;
         for (i, &s) in frame.iter().enumerate() {
-            let x = f64::from(s);
+            let x = if s.is_finite() { f64::from(s) } else { 0.0 };
             ps[i + 1] = ps[i] + x * x;
         }
         let rms = (ps[win] / win as f64).sqrt();
         let rms_half = (ps[half] / half as f64).sqrt();
-        if rms < 5e-3 || (require_first_half_rms && rms_half < 5e-3) {
+        if !rms.is_finite()
+            || !rms_half.is_finite()
+            || rms < 5e-3
+            || (require_first_half_rms && rms_half < 5e-3)
+        {
             frames.push((center_s, None));
             pos += hop;
             continue;
         }
 
         for i in 0..half {
-            let x = f64::from(frame[i]);
+            let x = if frame[i].is_finite() {
+                f64::from(frame[i])
+            } else {
+                0.0
+            };
             fft_a[i] = Complex::new(x, 0.0);
             fft_b[i] = Complex::new(x, 0.0);
         }
         for i in half..win {
+            let x = if frame[i].is_finite() {
+                f64::from(frame[i])
+            } else {
+                0.0
+            };
             fft_a[i] = Complex::new(0.0, 0.0);
-            fft_b[i] = Complex::new(f64::from(frame[i]), 0.0);
+            fft_b[i] = Complex::new(x, 0.0);
         }
         fft_a[win..].fill(Complex::new(0.0, 0.0));
         fft_b[win..].fill(Complex::new(0.0, 0.0));
@@ -1184,6 +1203,9 @@ fn pearson_corr(xs: &[f64], ys: &[f64]) -> Option<f64> {
     if xs.len() != ys.len() || xs.len() < 3 {
         return None;
     }
+    if xs.iter().any(|x| !x.is_finite()) || ys.iter().any(|y| !y.is_finite()) {
+        return None;
+    }
     let n = xs.len() as f64;
     let mx = xs.iter().sum::<f64>() / n;
     let my = ys.iter().sum::<f64>() / n;
@@ -1198,10 +1220,14 @@ fn pearson_corr(xs: &[f64], ys: &[f64]) -> Option<f64> {
         vy += dy * dy;
     }
     let den = (vx * vy).sqrt();
-    if den <= 1e-15 {
+    if !den.is_finite() || den <= 1e-15 || !num.is_finite() {
         return None;
     }
-    Some((num / den).clamp(-1.0, 1.0))
+    let ratio = num / den;
+    if !ratio.is_finite() {
+        return None;
+    }
+    Some(ratio.clamp(-1.0, 1.0))
 }
 
 /// Explicit frame-level pitch-coverage decomposition from aligned `(reference, reconstructed)` F0 streams.
@@ -1747,6 +1773,9 @@ pub(crate) fn format_mismatch_table_tsv(table: &CaseMismatchTable) -> String {
 
 /// Independent RMS-envelope transient detector for unpitched percussion scoring.
 fn detect_energy_onsets_s(samples: &[f32], rate: u32) -> Vec<f64> {
+    if rate == 0 {
+        return Vec::new();
+    }
     let hop = ((rate as usize) / 200).max(1); // 5 ms hop
     let win = hop * 2;
     let mut energies = Vec::new();
@@ -1754,7 +1783,10 @@ fn detect_energy_onsets_s(samples: &[f32], rate: u32) -> Vec<f64> {
     while pos + win <= samples.len() {
         let rms = (samples[pos..pos + win]
             .iter()
-            .map(|&s| f64::from(s) * f64::from(s))
+            .map(|&s| {
+                let x = if s.is_finite() { f64::from(s) } else { 0.0 };
+                x * x
+            })
             .sum::<f64>()
             / win as f64)
             .sqrt();

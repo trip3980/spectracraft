@@ -312,12 +312,20 @@ pub fn stabilize_note_pitch_mild(
     if n < 4 || mode == StraightenMode::Off {
         return hz.to_vec();
     }
-    let mut sorted = hz.to_vec();
+    let mut sorted: Vec<f64> = hz
+        .iter()
+        .copied()
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .collect();
+    let m = sorted.len();
+    if m < 4 {
+        return hz.to_vec();
+    }
     sorted.sort_by(f64::total_cmp);
-    let p15 = sorted[n / 7];
-    let p85 = sorted[(n * 6) / 7];
+    let p15 = sorted[m / 7];
+    let p85 = sorted[(m * 6) / 7];
     let macro_span_st = (12.0 * (p85 / p15.max(1e-6)).log2()).abs();
-    let median_hz = sorted[n / 2];
+    let median_hz = sorted[m / 2];
 
     let bend_note = preserve_bends && macro_span_st > 1.1;
     let pull = match mode {
@@ -328,16 +336,34 @@ pub fn stabilize_note_pitch_mild(
 
     let mut out = hz.to_vec();
     for i in 1..(n - 1) {
-        let local_avg = (hz[i - 1] + hz[i] + hz[i + 1]) / 3.0;
+        let cur = hz[i];
+        if !cur.is_finite() || cur <= 0.0 {
+            continue;
+        }
+        let prev_ok = hz[i - 1].is_finite() && hz[i - 1] > 0.0;
+        let next_ok = hz[i + 1].is_finite() && hz[i + 1] > 0.0;
+        let mut sum = cur;
+        let mut count = 1.0_f64;
+        if prev_ok {
+            sum += hz[i - 1];
+            count += 1.0;
+        }
+        if next_ok {
+            sum += hz[i + 1];
+            count += 1.0;
+        }
+        let local_avg = sum / count;
         if bend_note {
-            let d1 = hz[i] - hz[i - 1];
-            let d2 = hz[i + 1] - hz[i];
-            if d1 * d2 < 0.0 {
-                out[i] = hz[i] + (local_avg - hz[i]) * (pull * 0.75);
+            if prev_ok && next_ok {
+                let d1 = cur - hz[i - 1];
+                let d2 = hz[i + 1] - cur;
+                if d1 * d2 < 0.0 {
+                    out[i] = cur + (local_avg - cur) * (pull * 0.75);
+                }
             }
         } else {
             let blended_target = 0.55 * local_avg + 0.45 * median_hz;
-            out[i] = hz[i] + (blended_target - hz[i]) * pull;
+            out[i] = cur + (blended_target - cur) * pull;
         }
     }
     out
@@ -503,7 +529,7 @@ pub fn measure_spectral_summary(samples: &[f32], rate: u32) -> SpectralSummary {
     let mut peak = 0.0_f64;
     let mut sq_sum = 0.0_f64;
     for &s in samples {
-        let v = f64::from(s);
+        let v = if s.is_finite() { f64::from(s) } else { 0.0 };
         peak = peak.max(v.abs());
         sq_sum += v * v;
     }
@@ -524,7 +550,8 @@ pub fn measure_spectral_summary(samples: &[f32], rate: u32) -> SpectralSummary {
     let mut pos = 0;
     while pos + n <= samples.len() || pos == 0 {
         for i in 0..n {
-            let x = samples.get(pos + i).copied().unwrap_or(0.0) as f64;
+            let raw = samples.get(pos + i).copied().unwrap_or(0.0);
+            let x = if raw.is_finite() { f64::from(raw) } else { 0.0 };
             buf[i] = Complex::new(x * win[i], 0.0);
         }
         fft.process(&mut buf);

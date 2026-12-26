@@ -9,6 +9,11 @@ use crate::tick_spline::{
     TonalTubePrimitive, TransientStrokeAtom, UniversalTonalStroke, MASTER_TICKS_PER_SEC,
 };
 
+const MAX_SCENE_DURATION_TICKS: u64 = MASTER_TICKS_PER_SEC.saturating_mul(600);
+const MAX_MERGE_KNOT_STEPS: usize = 262_144;
+const MAX_RENDER_SAMPLES: usize = 16_777_216;
+const MAX_CULL_FRAMES: usize = 65_536;
+
 /// Digital Biquad Transfer Element representing live Stage-3 Mic and Stage-5 Studio EQ filters
 /// prior to WKB `Expand Appearance` baking (`Law 35`).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -221,10 +226,14 @@ pub fn merge_unison_strokes_to_single_stroke(
             knots: Vec::new(),
         };
     }
-    let khz = knot_hz.max(1);
-    let dt_ticks = (MASTER_TICKS_PER_SEC / khz).max(1);
+    let capped_dur = duration_ticks.min(MAX_SCENE_DURATION_TICKS);
+    let khz = knot_hz.clamp(1, MASTER_TICKS_PER_SEC);
+    let min_dt_for_cap = (capped_dur / (MAX_MERGE_KNOT_STEPS as u64)).max(1);
+    let dt_ticks = (MASTER_TICKS_PER_SEC / khz).max(min_dt_for_cap);
     let dt_sec = (dt_ticks as f64) / (MASTER_TICKS_PER_SEC as f64);
-    let n_steps = (duration_ticks / dt_ticks + 1) as usize;
+    let n_steps = usize::try_from((capped_dur / dt_ticks).saturating_add(1))
+        .unwrap_or(MAX_MERGE_KNOT_STEPS)
+        .min(MAX_MERGE_KNOT_STEPS);
 
     let mut phases: Vec<f64> = strokes.iter().map(|s| s.initial_phase_rad).collect();
     let mut prev_freqs: Vec<f64> = strokes.iter().map(|s| s.eval_freq_amp(0).0).collect();
@@ -233,7 +242,7 @@ pub fn merge_unison_strokes_to_single_stroke(
     let mut init_merged_phase = 0.0_f64;
 
     for step in 0..n_steps {
-        let tick = ((step as u64) * dt_ticks).min(duration_ticks);
+        let tick = ((step as u64).saturating_mul(dt_ticks)).min(capped_dur);
         let mut z_re = 0.0_f64;
         let mut z_im = 0.0_f64;
         let mut dz_re = 0.0_f64;
@@ -290,9 +299,12 @@ pub fn render_universal_strokes(
     duration_ticks: u64,
     sample_rate: u32,
 ) -> Vec<f64> {
-    let sr = sample_rate.max(8_000);
+    let sr = sample_rate.clamp(8_000, 384_000);
+    let capped_dur = duration_ticks.min(MAX_SCENE_DURATION_TICKS);
     let ticks_per_sample = (MASTER_TICKS_PER_SEC / u64::from(sr)).max(1);
-    let n_samples = (duration_ticks / ticks_per_sample) as usize;
+    let n_samples = usize::try_from(capped_dur / ticks_per_sample)
+        .unwrap_or(MAX_RENDER_SAMPLES)
+        .min(MAX_RENDER_SAMPLES);
     let dt = 1.0 / f64::from(sr);
     let mut out = vec![0.0_f64; n_samples];
 
@@ -339,10 +351,18 @@ pub fn cull_schroeder_occluded_tubes(
         return (0, 0);
     }
 
-    let step_ticks = (MASTER_TICKS_PER_SEC / 8).max(1);
-    let n_frames = ((duration_ticks / step_ticks) + 1) as usize;
+    let capped_dur = duration_ticks.min(MAX_SCENE_DURATION_TICKS);
+    let step_ticks = (MASTER_TICKS_PER_SEC / 8).max((capped_dur / (MAX_CULL_FRAMES as u64)).max(1));
+    let n_frames = usize::try_from((capped_dur / step_ticks).saturating_add(1))
+        .unwrap_or(MAX_CULL_FRAMES)
+        .clamp(1, MAX_CULL_FRAMES);
     let mut bark_thresh_amp = vec![[0.0_f64; 25]; n_frames];
-    let margin_lin_pow = 10.0_f64.powf(-mask_margin_db * 0.1);
+    let clean_margin = if mask_margin_db.is_finite() {
+        mask_margin_db.clamp(-60.0, 120.0)
+    } else {
+        18.0
+    };
+    let margin_lin_pow = 10.0_f64.powf(-clean_margin * 0.1);
 
     for (f_idx, row) in bark_thresh_amp.iter_mut().enumerate() {
         let tick = (f_idx as u64) * step_ticks;
@@ -448,7 +468,12 @@ pub fn flatten_layers_to_compound_vector(
                 && base.spine_id == cand.spine_id
                 && base.start_tick == cand.start_tick
                 && base.end_tick == cand.end_tick
-                && base.partials.len() == cand.partials.len();
+                && base.partials.len() == cand.partials.len()
+                && base.partials.iter().zip(&cand.partials).all(|(bp, cp)| {
+                    bp.freq_ratio.is_finite()
+                        && cp.freq_ratio.is_finite()
+                        && (bp.freq_ratio - cp.freq_ratio).abs() <= 1.0e-4
+                });
             let same_pan = (base.pan_azimuth.eval(base.start_tick)
                 - cand.pan_azimuth.eval(cand.start_tick))
             .abs()
@@ -464,30 +489,45 @@ pub fn flatten_layers_to_compound_vector(
         } else {
             let mut united_partials = Vec::with_capacity(base.partials.len());
             for p_idx in 0..base.partials.len() {
-                let ref_knots = &base.partials[p_idx].amp_lin.knots;
                 let mut z0_re = 0.0_f64;
                 let mut z0_im = 0.0_f64;
+                let mut union_ticks: Vec<u64> = Vec::new();
                 for &g_idx in &group_indices {
                     let pt = &expanded_tubes[g_idx].partials[p_idx];
                     let a0 = pt.amp_lin.eval(base.start_tick);
-                    let (sp, cp) = f64::from(pt.initial_phase_rad).sin_cos();
+                    let ph0 = if pt.initial_phase_rad.is_finite() {
+                        f64::from(pt.initial_phase_rad)
+                    } else {
+                        0.0
+                    };
+                    let (sp, cp) = ph0.sin_cos();
                     z0_re += a0 * cp;
                     z0_im += a0 * sp;
+                    for k in &pt.amp_lin.knots {
+                        union_ticks.push(k.tick);
+                    }
                 }
+                union_ticks.sort_unstable();
+                union_ticks.dedup();
                 let united_phase0 = z0_im.atan2(z0_re).rem_euclid(TAU) as f32;
 
-                let mut pts = Vec::with_capacity(ref_knots.len());
-                for rk in ref_knots {
+                let mut pts = Vec::with_capacity(union_ticks.len());
+                for tick in union_ticks {
                     let mut re = 0.0_f64;
                     let mut im = 0.0_f64;
                     for &g_idx in &group_indices {
                         let pt = &expanded_tubes[g_idx].partials[p_idx];
-                        let a = pt.amp_lin.eval(rk.tick);
-                        let (sp, cp) = f64::from(pt.initial_phase_rad).sin_cos();
+                        let a = pt.amp_lin.eval(tick);
+                        let ph = if pt.initial_phase_rad.is_finite() {
+                            f64::from(pt.initial_phase_rad)
+                        } else {
+                            0.0
+                        };
+                        let (sp, cp) = ph.sin_cos();
                         re += a * cp;
                         im += a * sp;
                     }
-                    pts.push((rk.tick, (re * re + im * im).sqrt() as f32));
+                    pts.push((tick, (re * re + im * im).sqrt() as f32));
                 }
                 united_partials.push(PartialStroke {
                     freq_ratio: base.partials[p_idx].freq_ratio,

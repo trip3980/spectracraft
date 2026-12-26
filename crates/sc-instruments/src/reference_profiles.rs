@@ -320,8 +320,9 @@ pub fn estimate_signal_character<P: PerformanceCuesView>(
     };
 
     // High-frequency rolloff ratio: 4 kHz band vs 1 kHz + 2 kHz average (linear power ratio)
-    let mid_db = 0.5 * (band_relative_db[3] + band_relative_db[4]);
-    let hf_diff_db = band_relative_db[5] - mid_db;
+    let clean_band_db = |v: f64| if v.is_finite() { v } else { -60.0 };
+    let mid_db = 0.5 * (clean_band_db(band_relative_db[3]) + clean_band_db(band_relative_db[4]));
+    let hf_diff_db = clean_band_db(band_relative_db[5]) - mid_db;
     let hf_rolloff_ratio = 10.0_f64.powf((hf_diff_db / 20.0).clamp(-3.0, 1.5));
 
     // Measure pitch wander (frame-to-frame jitter between 8 and 45 cents inside notes,

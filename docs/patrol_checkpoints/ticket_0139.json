@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "ddd0a024c726be2f",
+  "block_reports": [
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "file_sha256": "da828135dbc28535810116d1da41c0a43ed6d47a33393b6450d9751f2bbede66",
+      "block_index": 1,
+      "verified_anchors": [
+        "KendallGerzonEarlyAir",
+        "audit_seven_gates"
+      ],
+      "audit_note": "Audited VectorSonorityLayer loop, KendallGerzonEarlyAir diffusive allpass and loudness-matched M/S encoder, compute_bark_corridor, and audit_seven_gates Gates 1 through 6 with full non-finite input guards; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "file_sha256": "da828135dbc28535810116d1da41c0a43ed6d47a33393b6450d9751f2bbede66",
+      "block_index": 2,
+      "verified_anchors": [
+        "audit_mono_f32_buffer",
+        "run_vector_layer_self_audit_suite"
+      ],
+      "audit_note": "Audited Gate 7 anti-sine stream-fusion logic, audit_mono_f32_buffer, run_vector_layer_self_audit_suite with 4 negative controls, band_energy_db, single_freq_power, and compute_transfer_prominence_db; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "file_sha256": "da828135dbc28535810116d1da41c0a43ed6d47a33393b6450d9751f2bbede66",
+      "block_index": 3,
+      "verified_anchors": [
+        "audit_hdr_solid_buffer_with_outputs",
+        "run_study12_hdr_solid_suite"
+      ],
+      "audit_note": "Audited estimate_tail_pitch_std_cents, rms_db, resolve_audit_book_prior, 5-gate audit_hdr_solid_buffer_with_outputs, and Study 12 Proof 1 staircase hiss peeling setup in run_study12_hdr_solid_suite; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "file_sha256": "da828135dbc28535810116d1da41c0a43ed6d47a33393b6450d9751f2bbede66",
+      "block_index": 4,
+      "verified_anchors": [
+        "study12_hdr_solid_suite_and_buffer_auditor_pass_all_gates",
+        "kingpin_01_and_03_preserve_82hz_guitar_e2_and_keep_48k_96k_psd_invariant"
+      ],
+      "audit_note": "Audited Study 12 Proofs 2 through 4 (biharmonic dropout healing, Rosetta completion, passive Sherman-Morrison bound, Law 26 vibrato invariance) and unit tests preserving 82.41 Hz guitar E2 and 48k/96k PSD invariance; no defects found.",
+      "findings": []
+    }
+  ]
+}

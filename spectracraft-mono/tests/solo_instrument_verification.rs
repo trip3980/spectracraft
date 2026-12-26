@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
 //! Controlled solo-instrument verification test for SpectraCraft.
 //!
 //! Enforces all 7 stages of the controlled solo-instrument protocol:
@@ -459,17 +461,36 @@ fn run_controlled_solo_verification(
     assert_eq!(fallback_receipt.actual_format, "markdown");
 }
 
-fn qualification_output_dir(subdir: &str) -> PathBuf {
-    let base = std::env::var_os("SPECTRACRAFT_QUAL_OUT_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("..")
-                .join("target")
-                .join("qualification-evidence")
-                .join("solo-instrument")
-        });
-    base.join(subdir)
+struct QualOutputDir {
+    path: PathBuf,
+    cleanup_on_drop: bool,
+}
+
+impl Drop for QualOutputDir {
+    fn drop(&mut self) {
+        if self.cleanup_on_drop {
+            let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+}
+
+fn qualification_output_dir(subdir: &str) -> QualOutputDir {
+    if let Some(base) = std::env::var_os("SPECTRACRAFT_QUAL_OUT_DIR").map(PathBuf::from) {
+        QualOutputDir {
+            path: base.join(subdir),
+            cleanup_on_drop: std::env::var_os("SPECTRACRAFT_CLEAN_TEST_ARTIFACTS").is_some(),
+        }
+    } else {
+        let dir = std::env::temp_dir().join(format!(
+            "spectracraft-qual-solo-{}-{subdir}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        QualOutputDir {
+            path: dir,
+            cleanup_on_drop: std::env::var_os("SPECTRACRAFT_KEEP_TEST_ARTIFACTS").is_none(),
+        }
+    }
 }
 
 fn load_verified_fixture_attribution(wav_path: &Path, wav_sha256: &str) -> String {
@@ -524,11 +545,8 @@ fn controlled_solo_instrument_synthetic_engineering_control() {
         "Synthetic Engineering Control — Offline Vintage 78rpm Plucked Guitar Harness (NOT a real recording)",
         &samples,
         rate,
-        &out_dir,
+        &out_dir.path,
     );
-    if std::env::var_os("SPECTRACRAFT_CLEAN_TEST_ARTIFACTS").is_some() {
-        let _ = std::fs::remove_dir_all(&out_dir);
-    }
 }
 
 /// Real-recording archive verification: explicitly requires `SPECTRACRAFT_ARCHIVE_WAV`.
@@ -553,10 +571,7 @@ fn controlled_solo_instrument_real_archive_verification() {
     let (rate, samples) = read_mono_wav(&wav_path);
     let label = load_verified_fixture_attribution(&wav_path, &wav_sha256);
     let out_dir = qualification_output_dir("real-archive-verification");
-    run_controlled_solo_verification(&label, &samples, rate, &out_dir);
-    if std::env::var_os("SPECTRACRAFT_CLEAN_TEST_ARTIFACTS").is_some() {
-        let _ = std::fs::remove_dir_all(&out_dir);
-    }
+    run_controlled_solo_verification(&label, &samples, rate, &out_dir.path);
 }
 
 #[test]

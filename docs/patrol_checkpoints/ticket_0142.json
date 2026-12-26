@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "5dd05a805c9d404c",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/ingest_router.rs",
+      "file_sha256": "15bf98e7281d77bbc80178e0815799c37a028d17943107bdf3a00fd4b8b47bba",
+      "block_index": 0,
+      "verified_anchors": [
+        "detect_stationary_mains_hum_hz",
+        "route_incoming_audio_asset"
+      ],
+      "audit_note": "Audited IngestMode, IngestPolicy, count_hard_rail_clip_runs, detect_stationary_mains_hum_hz with decay and stiff-string dispersion guards, and route_incoming_audio_asset finite policy validation; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/ingest_router.rs",
+      "file_sha256": "15bf98e7281d77bbc80178e0815799c37a028d17943107bdf3a00fd4b8b47bba",
+      "block_index": 1,
+      "verified_anchors": [
+        "router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately",
+        "ZeroJudgmentWaveImageStream"
+      ],
+      "audit_note": "Audited unit test router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately covering guitar E2 preservation, micro-dropout detection, 60 Hz hum, 127-LSB imposter, and clean 24-bit studio routing; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
+      "block_index": 0,
+      "verified_anchors": [
+        "fft_radix2_inplace",
+        "PerceptualAcousticSanityAuditor"
+      ],
+      "audit_note": "Audited flush_subnormal, Complex64 safe_div, fft_radix2_inplace, AcousticDecayVerdict, RepairSeamVerdict, and PerceptualAcousticSanityAuditor frame_centroid_and_upper_ratio and audit_free_decay_note bounds; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
+      "block_index": 1,
+      "verified_anchors": [
+        "audit_repaired_recording_seam",
+        "PassiveSoundboardBodyCoupler"
+      ],
+      "audit_note": "Audited audit_repaired_recording_seam exterior bit-exactness and seam checks, PassiveSoundboardBodyCoupler passive modal resonator with subnormal flushing, and Fsst2ChirpletExtractor Gaussian derivative window setup; no defects found.",
+      "findings": []
+    }
+  ]
+}

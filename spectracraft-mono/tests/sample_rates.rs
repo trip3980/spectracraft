@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
 use spectracraft_mono::{
     dsp::Random,
     harmonic::{analyze, render, Profile, HOP},

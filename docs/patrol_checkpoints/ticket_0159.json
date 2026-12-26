@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "b252cc83181558be",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/wave_image_mount.rs",
+      "file_sha256": "7a9c76fe39d6c8284e4d17ff01f679ffee576302c5335b9b4801ec91bf3ce7ac",
+      "block_index": 3,
+      "verified_anchors": [
+        "decode_interleaved_bytes_to_planar_f32",
+        "transient_read_planar_frames",
+        "count_open_file_descriptors",
+        "ZipArchiveDeflateEntry"
+      ],
+      "audit_note": "Checked STORE/DEFLATE CRC-32 validation, 16/24/32-bit PCM and float planar decoding, checked-mul transient slice reading with 256-MiB guard, and FD counting.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/examples/reproduce_six_discoveries.rs",
+      "file_sha256": "1b97967c300e4b9724bce8952003ba0a1f93a7600a47e17a46c126f61bb800c3",
+      "block_index": 0,
+      "verified_anchors": [
+        "verify_discovery_1_two_way_bridge",
+        "verify_discovery_3_intra_track_tikhonov",
+        "verify_discovery_5_convex_hull_rayleigh",
+        "verify_discovery_6_faraday_and_tail"
+      ],
+      "audit_note": "Checked pure-Rust CLI example reproducing all six acoustic discoveries and 7-gate community benchmark with clean argument parsing, ExitCode handling, and temp-dir cleanup.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/auditor.rs",
+      "file_sha256": "f8bce111deb6e766cb0aec41689d08b2e47028d6c6e61a8ee06937c5736ae76a",
+      "block_index": 0,
+      "verified_anchors": [
+        "median_inplace",
+        "extract_auditor_features",
+        "classify_auditor_features",
+        "AuditorVerdict"
+      ],
+      "audit_note": "Checked checked_mul matrix bounds, NaN/Inf filtering in median_inplace and curvature extraction, quorum edge-rate scoring, and verdict classification unit tests.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs",
+      "file_sha256": "c9932b7131995884c710aaeaabc02bb09cf9a76461780e1a6abe7a22ed378e19",
+      "block_index": 0,
+      "verified_anchors": [
+        "check_m2_auditor",
+        "check_full_laws_6_to_14_and_nan_guards",
+        "check_study9_laws_20_to_22",
+        "render_four_ontology_wav"
+      ],
+      "audit_note": "Checked deterministic verification harnesses across Laws 1 to 24, NaN guard checks, and FourOntologySynth WAV rendering loop with finite sample verification.",
+      "findings": []
+    }
+  ]
+}

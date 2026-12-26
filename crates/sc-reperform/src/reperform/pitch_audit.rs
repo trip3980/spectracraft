@@ -92,16 +92,20 @@ pub fn local_floor_at_scratch(
     pad_bins: usize,
     buf: &mut Vec<f64>,
 ) -> f64 {
+    if spec.len() <= 1 {
+        return 1e-12;
+    }
+    let last_bin = max_bin.min(spec.len() - 1);
     let guard = (2 * pad_bins).max(4);
     let span = (5 * pad_bins).max(16);
     buf.clear();
-    let left_lo = k.saturating_sub(span).max(1);
-    let left_hi = k.saturating_sub(guard);
+    let left_hi = k.saturating_sub(guard).min(spec.len());
+    let left_lo = k.saturating_sub(span).max(1).min(left_hi);
     if left_lo < left_hi {
         buf.extend_from_slice(&spec[left_lo..left_hi]);
     }
-    let right_lo = (k + guard + 1).min(max_bin + 1);
-    let right_hi = (k + span).min(max_bin);
+    let right_lo = k.saturating_add(guard).saturating_add(1);
+    let right_hi = k.saturating_add(span).min(last_bin);
     if right_lo <= right_hi {
         buf.extend_from_slice(&spec[right_lo..=right_hi]);
     }
@@ -258,6 +262,11 @@ pub fn independent_pitch_check(
     {
         return Err("Invalid independent pitch check arguments".into());
     }
+    if reference.iter().any(|s| !s.is_finite()) || dry.iter().any(|s| !s.is_finite()) {
+        return Err(
+            "Independent pitch check audio buffers must contain only finite samples".into(),
+        );
+    }
     let hop_s = 0.010;
     let total_dur = reference.len() as f64 / f64::from(rate);
     let lo_s = start_s.max(0.0);
@@ -276,12 +285,12 @@ pub fn independent_pitch_check(
 
     let hop_samples = (hop_s * f64::from(rate)).round().max(1.) as usize;
     let ref_peak_rms = reference
-        .chunks_exact(hop_samples)
-        .map(|w| (w.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>() / hop_samples as f64).sqrt())
+        .chunks(hop_samples)
+        .map(|w| (w.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>() / w.len() as f64).sqrt())
         .fold(0., f64::max);
     let dry_peak_rms = dry
-        .chunks_exact(hop_samples)
-        .map(|w| (w.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>() / hop_samples as f64).sqrt())
+        .chunks(hop_samples)
+        .map(|w| (w.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>() / w.len() as f64).sqrt())
         .fold(0., f64::max);
     let ref_floor = (ref_peak_rms * 0.03).max(0.001);
     let dry_floor = (dry_peak_rms * 0.03).max(0.001);
@@ -415,8 +424,13 @@ pub fn local_peaks(
     time: f64,
     half_seconds: f64,
 ) -> Result<Vec<(f64, f64)>> {
-    if !time.is_finite() || time < 0. {
-        return Err("Invalid boundary time".into());
+    if !valid_rate(rate)
+        || !time.is_finite()
+        || time < 0.
+        || !half_seconds.is_finite()
+        || half_seconds <= 0.
+    {
+        return Err("Invalid boundary time or sample rate".into());
     }
     let center = (time * rate as f64).round_ties_even() as usize;
     let half = (half_seconds * rate as f64).round_ties_even() as usize;
@@ -428,10 +442,11 @@ pub fn local_peaks(
     {
         return Err("Insufficient source context for boundary evidence".into());
     }
-    let x: Vec<_> = source[center - half..center + half]
-        .iter()
-        .map(|v| *v as f64)
-        .collect();
+    let slice = &source[center - half..center + half];
+    if slice.iter().any(|v| !v.is_finite()) {
+        return Err("Source context contains non-finite samples".into());
+    }
+    let x: Vec<_> = slice.iter().map(|v| *v as f64).collect();
     let spec = crate::dsp::spectrum(&x, &crate::dsp::hann(x.len()), 16384);
     let mut peaks: Vec<_> = crate::dsp::peaks(&spec)
         .into_iter()

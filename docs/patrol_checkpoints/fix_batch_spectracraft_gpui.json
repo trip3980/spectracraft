@@ -1,0 +1,10 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "batch": "apps_spectracraft_gpui",
+  "fixed_by": "GEMINI CARBON",
+  "fixed_at": "2026-12-25T19:51:00Z",
+  "card_ids": [
+    "V4-T1_PEON-APP-L2192",
+    "V4-T1_PEON-WORKSTATION_PANELS-L2990"
+  ]
+}

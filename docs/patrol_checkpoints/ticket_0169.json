@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "da0adb707ad31d4e",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "block_index": 0,
+      "verified_anchors": [
+        "fft_radix2",
+        "pearson_correlation",
+        "unpack_frame_packet",
+        "pack_swatch_spectrum_to_ridges"
+      ],
+      "audit_note": "Audited radix-2 FFT/RFFT/IRFFT helpers, SplitMix Gaussian generator, Pearson correlation, gain quantizers, and Gabor ridge packer/unpacker in lines 1..400; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "block_index": 1,
+      "verified_anchors": [
+        "blind_discover_f0_hz",
+        "estimate_pre_onset_bark_floor",
+        "encode_vcs1_with_optional_room_floor",
+        "to_vcs1_bytes"
+      ],
+      "audit_note": "Audited blind F0 discovery, pre-onset Bark floor estimator, VCS1 swatch encoder, and v5/v6 binary serializer in lines 401..800; verified finite filtering and bounds checks.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "block_index": 2,
+      "verified_anchors": [
+        "from_68_bytes",
+        "synthesize_wave",
+        "SonicSignatureV1",
+        "extract_sonic_signature"
+      ],
+      "audit_note": "Audited VCS1 binary decoder caps and stream bounds, deterministic COLA synthesizer, and 68-byte SonicSignatureV1 wire codec in lines 801..1200; confirmed OOM and truncation defenses.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
+      "block_index": 3,
+      "verified_anchors": [
+        "compare_sonic_signature",
+        "detect_octave_shift_semitones",
+        "read_any_wav_bytes",
+        "harvest_single_instrument_swatch_from_pcm"
+      ],
+      "audit_note": "Audited 15-feature signature extractor, signature distance metric, Law-41 octave-bug detector, and safe WAV reader in lines 1201..1600; verified chunk-length overflow guards.",
+      "findings": []
+    }
+  ]
+}

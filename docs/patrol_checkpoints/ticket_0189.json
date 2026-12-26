@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "b9dd5f77a64ca8af",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/daw_bridge.rs",
+      "file_sha256": "2fc0b257676e30a347911410449ab00e2aca6501d18f185923636d58a0957269",
+      "block_index": 4,
+      "verified_anchors": [
+        "f08_transactional_commit_rolls_back_already_overwritten_files",
+        "vector_stems_and_surgical_pin_markers_export_across_all_daw_targets",
+        "non_finite_markers_serialize_safely_in_daw_adapters",
+        "AcousticHdrSolidPipeline"
+      ],
+      "audit_note": "Audited transactional rollback tests, vector stem plus surgical pin marker DAW export tests, and non-finite marker clamping serialization tests cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/edge.rs",
+      "file_sha256": "fa0897ecb014741b20618434f04dbf02176d1bd9d5edca8dd365963de63201d0",
+      "block_index": 0,
+      "verified_anchors": [
+        "add_observation",
+        "quiet_tracks",
+        "faint_tracks",
+        "analyze"
+      ],
+      "audit_note": "Audited Track, Options, Packet, Stems, quiet_tracks, faint_tracks, and harmonic plus resonance residual analysis with safe bounds and zero unwrap calls.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/edge.rs",
+      "file_sha256": "fa0897ecb014741b20618434f04dbf02176d1bd9d5edca8dd365963de63201d0",
+      "block_index": 1,
+      "verified_anchors": [
+        "render",
+        "ReferenceRandom",
+        "pre_attack_gain",
+        "quiet_entry_gain"
+      ],
+      "audit_note": "Audited residual band extraction, resonance track validation, deterministic additive synthesis, attack guarding, and subnormal flushing in edge render.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/figures.rs",
+      "file_sha256": "02f617722c93289e299bb12bb4f7b7145067432008a3fc32bfb2ccdf99338726",
+      "block_index": 0,
+      "verified_anchors": [
+        "heatmap",
+        "rms_plot",
+        "line_panels",
+        "waveform_panels"
+      ],
+      "audit_note": "Audited standalone SVG heatmap, RMS plot, breath accent report, line panels, and shared-scale waveform rendering with XML escaping and range guards.",
+      "findings": []
+    }
+  ]
+}

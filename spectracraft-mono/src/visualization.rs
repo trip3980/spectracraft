@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Framework-neutral audio visualization math and bounded spectrogram tile cache.
 //!
 //! Provides canonical waveform min/max peak downsampling, Hann-windowed dBFS
@@ -31,9 +32,19 @@ pub fn measure_peaks_bins(wave: &[f32], max_bins: usize) -> Peaks {
         .map(|i| {
             let a = i * wave.len() / n;
             let b = ((i + 1) * wave.len() / n).max(a + 1).min(wave.len());
-            wave[a..b]
-                .iter()
-                .fold((0_f32, 0_f32), |(lo, hi), &v| (lo.min(v), hi.max(v)))
+            let mut lo = f32::INFINITY;
+            let mut hi = f32::NEG_INFINITY;
+            for &v in &wave[a..b] {
+                if v.is_finite() {
+                    lo = lo.min(v);
+                    hi = hi.max(v);
+                }
+            }
+            if lo.is_finite() && hi.is_finite() {
+                (lo, hi)
+            } else {
+                (0_f32, 0_f32)
+            }
         })
         .collect()
 }
@@ -288,7 +299,11 @@ impl Spectrum {
     /// Rows whose lower frequency bound meets or exceeds Nyquist are explicitly marked `f32::NAN`.
     pub fn measure_range(wave: &[f32], rate: u32, display_max_hz: f32) -> Self {
         let nyquist_hz = rate as f32 * 0.5;
-        let max_hz = display_max_hz.max(150.0);
+        let max_hz = if display_max_hz.is_finite() {
+            display_max_hz.clamp(150.0, 192_000.0)
+        } else {
+            12_000.0_f32.min(nyquist_hz.max(150.0))
+        };
         if wave.is_empty() || rate == 0 {
             return Self {
                 width: 1,
@@ -331,6 +346,7 @@ impl Spectrum {
                     .checked_sub(n / 2)
                     .and_then(|i| wave.get(i))
                     .copied()
+                    .filter(|s| s.is_finite())
                     .unwrap_or(0.0);
                 *v = Complex32::new(window[k] * x, 0.0);
             }
@@ -665,6 +681,7 @@ fn fill_fft_grid(
                 .checked_sub(n / 2)
                 .and_then(|i| samples.get(i))
                 .copied()
+                .filter(|s| s.is_finite())
                 .unwrap_or(0.0);
             *v = Complex32::new(window[k] * x, 0.0);
         }
@@ -888,9 +905,7 @@ impl SpectrogramTileCache {
     }
 
     fn evict_to_budget(&mut self) {
-        while (self.entries.len() > self.max_tiles || self.current_bytes > self.max_bytes)
-            && self.entries.len() > 1
-        {
+        while self.entries.len() > self.max_tiles || self.current_bytes > self.max_bytes {
             let Some(oldest) = self.order.pop_front() else {
                 break;
             };

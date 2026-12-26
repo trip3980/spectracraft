@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
 use spectracraft_mono::capture::{
     render_analog_circuit, render_digital_direct, render_guitar_variant, render_natural_amp_mic,
     ExportVariant,

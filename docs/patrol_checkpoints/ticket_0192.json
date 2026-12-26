@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "355c5209bf9e3370",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/main.rs",
+      "file_sha256": "25e011027c77fa968727e806a2531c103fa5f1bd4cf10e037ba1741841b837fa",
+      "block_index": 0,
+      "verified_anchors": [
+        "write_bytes_atomic",
+        "validate_source_free_packet",
+        "export_guitar_variants",
+        "harvest_directory_to_rsb1"
+      ],
+      "audit_note": "Audited CLI entry point, atomic byte writer, bounded JSON input size limits, finite capture coordinate parsing, and RSB1 swatch bootstrap paths cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/masked.rs",
+      "file_sha256": "2c3f38cdec61548fe4ccf37ea6a7dc303412169c21dc476458aa4d358ae3a0ff",
+      "block_index": 0,
+      "verified_anchors": [
+        "detect",
+        "Reallocation",
+        "render",
+        "energy_debit_and_outside_preservation"
+      ],
+      "audit_note": "Audited AR-whitened masked onset detection, checked packet validation, orthogonal energy-conserving texture reallocation, and unit test verification cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "241935c4a0dfa7423e9c03142c4c8394d281c6ab2acfaa2cc013d1ac84d1be7d",
+      "block_index": 0,
+      "verified_anchors": [
+        "MeasuredHarmonicProfile",
+        "DynamicAnalysisConfig",
+        "windowed_tone_magnitude",
+        "estimate_f0_autocorr"
+      ],
+      "audit_note": "Audited source-free measured harmonic structs, Blackman-Harris windowing, trig recurrence DFT magnitude, autocorrelation pitch refinement, and attack timing cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "241935c4a0dfa7423e9c03142c4c8394d281c6ab2acfaa2cc013d1ac84d1be7d",
+      "block_index": 1,
+      "verified_anchors": [
+        "blend_with_fallback_modes",
+        "select_analysis_window",
+        "Calibrated4BandShaper",
+        "build_erb_band_edges"
+      ],
+      "audit_note": "Audited profile validation, confidence-weighted fallback blending, adaptive analysis window sizing, Parseval-calibrated 4-band noise shaper, and ERB edges cleanly.",
+      "findings": []
+    }
+  ]
+}

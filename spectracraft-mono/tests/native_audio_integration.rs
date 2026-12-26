@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
 //! Native Rust Audio Integration verification suite (`V01`–`V15`, Phases P1, P2, P3).
 //!
 //! Verifies:

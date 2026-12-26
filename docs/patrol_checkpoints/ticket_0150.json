@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "af4e752cd419c806",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/soft_track_rerecorder.rs",
+      "file_sha256": "33a4cb41a9bbf0694803f8e5c00ad8d86318afc93abb5b8771a9cfbf29b6a271",
+      "block_index": 0,
+      "verified_anchors": [
+        "estimate_dominant_f0_post_onset",
+        "rerecord_single_soft_channel_unit_scale",
+        "SoftTrackReRecordDiagnostics"
+      ],
+      "audit_note": "Audited estimate_dominant_f0_post_onset and rerecord_single_soft_channel_unit_scale Rayleigh calibration, 5-horizon persistence, harmonic comb corridor, and phasor demodulation; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/soft_track_rerecorder.rs",
+      "file_sha256": "33a4cb41a9bbf0694803f8e5c00ad8d86318afc93abb5b8771a9cfbf29b6a271",
+      "block_index": 1,
+      "verified_anchors": [
+        "measure_harmonic_spectral_tilt_deviation_db",
+        "rerecord_soft_track_to_24bit_headroom",
+        "law48_soft_track_8_8bit_rerecord_hiss_advantage_zero_birdies_and_zero_eq_tilt"
+      ],
+      "audit_note": "Audited 4x-COLA synthesis bounds, harmonic tilt deviation check, rerecord_soft_track_to_24bit_headroom DC/finite/empty guards, and Law 48 unit test; zero defects.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/string_state.rs",
+      "file_sha256": "31da13014d2ebb03f10c7c19235ce33fdd5de6f6e1c462ea099c18c984cc90ba",
+      "block_index": 0,
+      "verified_anchors": [
+        "stiff_string_ratio",
+        "StringState",
+        "BodyResonator"
+      ],
+      "audit_note": "Audited stiff_string_ratio, per_sample_losses, StringState repick/tick_cached/decay_only finite guards, default_string_mode_params, BandpassBiquad subnormal flush, and BodyResonator; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/string_state.rs",
+      "file_sha256": "31da13014d2ebb03f10c7c19235ce33fdd5de6f6e1c462ea099c18c984cc90ba",
+      "block_index": 1,
+      "verified_anchors": [
+        "new_with_inharmonicity",
+        "tick_cached_matches_direct_harmonic_trig_within_machine_precision",
+        "non_positive_tiny_and_nan_sample_rates_never_panic_or_emit_nan"
+      ],
+      "audit_note": "Audited Mode::new_with_inharmonicity, Mode::advance Nyquist/finite checks, and seven unit tests covering bend continuity, harmonic recurrence precision, and NaN rate guards; clean.",
+      "findings": []
+    }
+  ]
+}

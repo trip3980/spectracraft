@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "fcdd216d3cf3a3bc",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "241935c4a0dfa7423e9c03142c4c8394d281c6ab2acfaa2cc013d1ac84d1be7d",
+      "block_index": 2,
+      "verified_anchors": [
+        "SpectralNoiseShaper",
+        "detect_autonomous_events",
+        "estimate_wide_f0_autocorr",
+        "block_gain"
+      ],
+      "audit_note": "Audited stiff-string inharmonicity estimation, overlap-add ERB spectral noise shaper with unit RMS normalization, and blind autonomous event detection cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "241935c4a0dfa7423e9c03142c4c8394d281c6ab2acfaa2cc013d1ac84d1be7d",
+      "block_index": 3,
+      "verified_anchors": [
+        "render_blind_bundle",
+        "analyze_dynamic_performance_cues",
+        "event_peak_rms",
+        "computed_fine"
+      ],
+      "audit_note": "Audited bundle validation caps, blind bundle rendering, and dynamic harmonic cue extraction with Hann RMS envelopes and inter-harmonic median PSD cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "241935c4a0dfa7423e9c03142c4c8394d281c6ab2acfaa2cc013d1ac84d1be7d",
+      "block_index": 4,
+      "verified_anchors": [
+        "render_dynamic_performance",
+        "classify_excitation_regime",
+        "make_synth_tone",
+        "expected_fine_bands"
+      ],
+      "audit_note": "Audited continuous-phase dynamic performance renderer with subnormal flushing, excitation regime classifier, and strict schema validation cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/measured_harmonics.rs",
+      "file_sha256": "241935c4a0dfa7423e9c03142c4c8394d281c6ab2acfaa2cc013d1ac84d1be7d",
+      "block_index": 5,
+      "verified_anchors": [
+        "dynamic_rust_pipeline_preserves_identity_energy_separation_and_determinism",
+        "calibrated_4band_shaper_matches_unit_rms_across_sample_rates",
+        "fine_erb_spectral_shaper_conserves_unit_rms",
+        "validates_and_replays_blind_bundles_across_edge_cases"
+      ],
+      "audit_note": "Audited unit test suite verifying violin identity separation, JSON round-trip determinism, shaper unit RMS across rates, stiffness recovery, and bundle replay.",
+      "findings": []
+    }
+  ]
+}

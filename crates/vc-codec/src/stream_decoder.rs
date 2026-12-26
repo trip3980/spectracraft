@@ -44,16 +44,18 @@ pub fn cull_schroeder_occluded_overtones(
     mask_margin_db: f64,
 ) -> (usize, usize) {
     let mut all_tubes: Vec<TonalTubePrimitive> = Vec::new();
-    let mut counts_per_layer: Vec<usize> = Vec::with_capacity(scene.layers.len());
-    for layer in &mut scene.layers {
+    let mut tube_layer_indices: Vec<usize> = Vec::new();
+    for (layer_idx, layer) in scene.layers.iter_mut().enumerate() {
         expand_appearance_layer(layer);
-        counts_per_layer.push(layer.tonal_tubes.len());
+        let tube_count = layer.tonal_tubes.len();
+        tube_layer_indices.extend(std::iter::repeat_n(layer_idx, tube_count));
         all_tubes.append(&mut layer.tonal_tubes);
     }
     let stats = cull_schroeder_occluded_tubes(&mut all_tubes, scene.duration_ticks, mask_margin_db);
-    let mut drain = all_tubes.into_iter();
-    for (layer, count) in scene.layers.iter_mut().zip(counts_per_layer) {
-        layer.tonal_tubes = drain.by_ref().take(count).collect();
+    for (layer_idx, tube) in tube_layer_indices.into_iter().zip(all_tubes) {
+        if !tube.partials.is_empty() {
+            scene.layers[layer_idx].tonal_tubes.push(tube);
+        }
     }
     stats
 }
@@ -118,8 +120,10 @@ struct ResonatorState {
 
 impl ResonatorState {
     fn new(fs: f64, fc: f64, q: f64) -> Self {
-        let f_clamped = fc.clamp(20.0, 0.45 * fs);
-        let q_clamped = q.clamp(0.5, 80.0);
+        let fc_safe = if fc.is_finite() { fc } else { 1_000.0 };
+        let q_safe = if q.is_finite() { q } else { 1.0 };
+        let f_clamped = fc_safe.clamp(20.0, 0.45 * fs);
+        let q_clamped = q_safe.clamp(0.5, 80.0);
         let w0 = TAU * f_clamped / fs;
         let (sw, cw) = w0.sin_cos();
         let alpha = sw / (2.0 * q_clamped);
@@ -281,9 +285,9 @@ impl VcStreamDecoder {
         while done < to_render {
             let blk = (to_render - done).min(32);
             let f0_idx = self.cursor_frame;
-            let f1_idx = f0_idx + (blk as u64);
-            let t0 = f0_idx * self.ticks_per_sample;
-            let t1 = f1_idx * self.ticks_per_sample;
+            let f1_idx = f0_idx.saturating_add(blk as u64);
+            let t0 = f0_idx.saturating_mul(self.ticks_per_sample);
+            let t1 = f1_idx.saturating_mul(self.ticks_per_sample);
             let inv_blk = 1.0 / (blk as f64);
 
             let mut acc_l = [0.0_f64; 32];
@@ -293,33 +297,53 @@ impl VcStreamDecoder {
                 if t1 < pt.tube.start_tick || t0 > pt.tube.end_tick {
                     continue;
                 }
-                let pan = pt.tube.pan_azimuth.eval(t0).clamp(-1.0, 1.0);
+                let pan_raw = pt.tube.pan_azimuth.eval(t0);
+                let pan = if pan_raw.is_finite() {
+                    pan_raw.clamp(-1.0, 1.0)
+                } else {
+                    0.0
+                };
                 let (gain_r, gain_l) = ((pan + 1.0) * std::f64::consts::FRAC_PI_4).sin_cos();
 
-                let phi_base = pt.phase_at_tick(t0);
+                let phi_raw = pt.phase_at_tick(t0);
+                let phi_base = if phi_raw.is_finite() { phi_raw } else { 0.0 };
                 let hz0 = cents_to_hz(pt.tube.spine_cents.eval(t0));
                 let hz1 = cents_to_hz(pt.tube.spine_cents.eval(t1));
                 let mid_hz = 0.5 * (hz0 + hz1);
+                if !mid_hz.is_finite() || mid_hz <= 0.0 {
+                    continue;
+                }
 
                 for part in &pt.tube.partials {
                     let ratio = f64::from(part.freq_ratio);
-                    let fk = mid_hz * ratio;
-                    if fk >= 0.485 * fs {
+                    if !ratio.is_finite() || ratio <= 0.0 {
                         continue;
                     }
-                    let a0 = part.amp_lin.eval(t0);
-                    let a1 = part.amp_lin.eval(t1);
+                    let fk = mid_hz * ratio;
+                    if !fk.is_finite() || fk <= 0.0 || fk >= 0.485 * fs {
+                        continue;
+                    }
+                    let raw_a0 = part.amp_lin.eval(t0);
+                    let raw_a1 = part.amp_lin.eval(t1);
+                    let a0 = if raw_a0.is_finite() { raw_a0 } else { 0.0 };
+                    let a1 = if raw_a1.is_finite() { raw_a1 } else { 0.0 };
                     if a0 <= 1.0e-8 && a1 <= 1.0e-8 {
                         continue;
                     }
                     let da = (a1 - a0) * inv_blk;
-                    let ph0 =
-                        (f64::from(part.initial_phase_rad) + phi_base * ratio).rem_euclid(TAU);
+                    let init_ph = if part.initial_phase_rad.is_finite() {
+                        f64::from(part.initial_phase_rad)
+                    } else {
+                        0.0
+                    };
+                    let ph0 = (init_ph + phi_base * ratio).rem_euclid(TAU);
                     let (mut s_im, mut s_re) = ph0.sin_cos();
                     let (r_im, r_re) = (tau_dt * fk).sin_cos();
                     let mut ca = a0;
                     for n in 0..blk {
-                        let sample_tick = (f0_idx + n as u64) * self.ticks_per_sample;
+                        let sample_tick = f0_idx
+                            .saturating_add(n as u64)
+                            .saturating_mul(self.ticks_per_sample);
                         if sample_tick >= pt.tube.start_tick && sample_tick <= pt.tube.end_tick {
                             let v = ca * s_im;
                             acc_l[n] += v * gain_l;
@@ -338,12 +362,14 @@ impl VcStreamDecoder {
                 if t1 < res.start_tick || t0 > res.end_tick {
                     continue;
                 }
-                let a0 = res.amp_lin.eval(t0);
-                let a1 = res.amp_lin.eval(t1);
+                let raw_a0 = res.amp_lin.eval(t0);
+                let raw_a1 = res.amp_lin.eval(t1);
+                let a0 = if raw_a0.is_finite() { raw_a0 } else { 0.0 };
+                let a1 = if raw_a1.is_finite() { raw_a1 } else { 0.0 };
                 let da = (a1 - a0) * inv_blk;
                 let mut ca = a0;
                 for n in 0..blk {
-                    let s_idx = f0_idx + (n as u64);
+                    let s_idx = f0_idx.saturating_add(n as u64);
                     let w = stateless_noise(res.noise_stream_tag, s_idx);
                     let v = ca * st.step(w) * std::f64::consts::FRAC_1_SQRT_2;
                     acc_l[n] += v;
@@ -353,31 +379,47 @@ impl VcStreamDecoder {
             }
 
             for n in 0..blk {
-                let s_idx = f0_idx + (n as u64);
-                let tk = s_idx * self.ticks_per_sample;
+                let s_idx = f0_idx.saturating_add(n as u64);
+                let tk = s_idx.saturating_mul(self.ticks_per_sample);
                 for (a_idx, tr) in self.transients.iter().enumerate() {
                     if tk < tr.start_tick {
                         break;
                     }
-                    let end_tk = tr.start_tick + tr.duration_ticks;
-                    if tk < end_tk {
-                        let u = ((tk - tr.start_tick) as f64) / (tr.duration_ticks.max(1) as f64);
+                    let end_tk = tr.start_tick.saturating_add(tr.duration_ticks);
+                    if tk < end_tk && tr.duration_ticks > 0 {
+                        let center_hz = if tr.center_hz.is_finite() && tr.center_hz >= 0.0 {
+                            f64::from(tr.center_hz)
+                        } else {
+                            0.0
+                        };
+                        let peak_amp = if tr.peak_amp.is_finite() {
+                            f64::from(tr.peak_amp)
+                        } else {
+                            0.0
+                        };
+                        let pan_tr = if tr.pan_azimuth.is_finite() {
+                            f64::from(tr.pan_azimuth).clamp(-1.0, 1.0)
+                        } else {
+                            0.0
+                        };
+                        let u = ((tk - tr.start_tick) as f64) / (tr.duration_ticks as f64);
                         let env = 0.5 * (1.0 - (TAU * u).cos());
                         let w = stateless_noise(0xA704_2026_u64 ^ (a_idx as u64), s_idx);
-                        let car = (TAU * f64::from(tr.center_hz) * (s_idx as f64) / fs).sin();
-                        let sig = f64::from(tr.peak_amp) * env * (0.6 * car + 0.4 * w);
-                        let (gr, gl) = ((f64::from(tr.pan_azimuth).clamp(-1.0, 1.0) + 1.0)
-                            * std::f64::consts::FRAC_PI_4)
-                            .sin_cos();
+                        let car = (TAU * center_hz * (s_idx as f64) / fs).sin();
+                        let sig = peak_amp * env * (0.6 * car + 0.4 * w);
+                        let (gr, gl) = ((pan_tr + 1.0) * std::f64::consts::FRAC_PI_4).sin_cos();
                         acc_l[n] += sig * gl;
                         acc_r[n] += sig * gr;
                     }
                 }
 
-                let glue = self.master_glue.eval(tk);
+                let glue_raw = self.master_glue.eval(tk);
+                let glue = if glue_raw.is_finite() { glue_raw } else { 1.0 };
                 let base = (done + n) * 2;
-                out_interleaved_lr[base] = (acc_l[n] * glue) as f32;
-                out_interleaved_lr[base + 1] = (acc_r[n] * glue) as f32;
+                let out_l = (acc_l[n] * glue) as f32;
+                let out_r = (acc_r[n] * glue) as f32;
+                out_interleaved_lr[base] = if out_l.is_finite() { out_l } else { 0.0 };
+                out_interleaved_lr[base + 1] = if out_r.is_finite() { out_r } else { 0.0 };
             }
 
             self.cursor_frame = f1_idx;
@@ -517,6 +559,9 @@ fn read_varint(bytes: &[u8], pos: &mut usize) -> Result<u64, CodecError> {
         }
         let b = bytes[*pos];
         *pos += 1;
+        if shift == 63 && b > 1 {
+            return Err(CodecError::CorruptVarint);
+        }
         out |= u64::from(b & 0x7F) << shift;
         if (b & 0x80) == 0 {
             return Ok(out);
@@ -565,13 +610,42 @@ fn read_u64_le(b: &[u8], p: &mut usize) -> Result<u64, CodecError> {
 }
 
 fn read_f32_le(b: &[u8], p: &mut usize) -> Result<f32, CodecError> {
-    Ok(f32::from_bits(read_u32_le(b, p)?))
+    let v = f32::from_bits(read_u32_le(b, p)?);
+    if !v.is_finite() {
+        return Err(CodecError::InvalidContainer);
+    }
+    Ok(v)
+}
+
+fn read_bounded_count(b: &[u8], p: &mut usize, min_item_bytes: usize) -> Result<usize, CodecError> {
+    let raw = read_varint(b, p)?;
+    let count = usize::try_from(raw).map_err(|_| CodecError::CorruptVarint)?;
+    let rem = b.len().saturating_sub(*p);
+    if count.saturating_mul(min_item_bytes.max(1)) > rem {
+        return Err(CodecError::TruncatedInput);
+    }
+    Ok(count)
 }
 
 fn encode_spline(out: &mut Vec<u8>, sp: &SteffenSpline) {
-    push_varint(out, sp.knots.len() as u64);
+    let mut sorted: Vec<SteffenKnot> = sp
+        .knots
+        .iter()
+        .copied()
+        .map(|mut k| {
+            if !k.val.is_finite() {
+                k.val = 0.0;
+            }
+            if !k.slope_per_sec.is_finite() {
+                k.slope_per_sec = 0.0;
+            }
+            k
+        })
+        .collect();
+    sorted.sort_by_key(|k| k.tick);
+    push_varint(out, sorted.len() as u64);
     let mut prev = 0_u64;
-    for k in &sp.knots {
+    for k in &sorted {
         push_varint(out, k.tick.saturating_sub(prev));
         prev = k.tick;
         out.extend_from_slice(&k.val.to_le_bytes());
@@ -580,7 +654,7 @@ fn encode_spline(out: &mut Vec<u8>, sp: &SteffenSpline) {
 }
 
 fn decode_spline(b: &[u8], p: &mut usize) -> Result<SteffenSpline, CodecError> {
-    let n = read_varint(b, p)? as usize;
+    let n = read_bounded_count(b, p, 9)?;
     let mut knots = Vec::with_capacity(n.min(65_536));
     let mut prev = 0_u64;
     for _ in 0..n {
@@ -625,30 +699,70 @@ impl VectorCodecSceneV1 {
                 encode_spline(&mut out, &t.spine_cents);
                 push_varint(&mut out, t.partials.len() as u64);
                 for pt in &t.partials {
-                    out.extend_from_slice(&pt.freq_ratio.to_le_bytes());
-                    out.extend_from_slice(&pt.initial_phase_rad.to_le_bytes());
+                    let fr = if pt.freq_ratio.is_finite() {
+                        pt.freq_ratio
+                    } else {
+                        1.0
+                    };
+                    let ip = if pt.initial_phase_rad.is_finite() {
+                        pt.initial_phase_rad
+                    } else {
+                        0.0
+                    };
+                    out.extend_from_slice(&fr.to_le_bytes());
+                    out.extend_from_slice(&ip.to_le_bytes());
                     encode_spline(&mut out, &pt.amp_lin);
                 }
             }
 
             push_varint(&mut out, lyr.resonators.len() as u64);
             for r in &lyr.resonators {
+                let fc = if r.center_hz.is_finite() {
+                    r.center_hz
+                } else {
+                    1_000.0
+                };
+                let qf = if r.q_factor.is_finite() {
+                    r.q_factor
+                } else {
+                    1.0
+                };
                 push_varint(&mut out, r.start_tick);
                 push_varint(&mut out, r.end_tick.saturating_sub(r.start_tick));
-                out.extend_from_slice(&r.center_hz.to_le_bytes());
-                out.extend_from_slice(&r.q_factor.to_le_bytes());
+                out.extend_from_slice(&fc.to_le_bytes());
+                out.extend_from_slice(&qf.to_le_bytes());
                 out.extend_from_slice(&r.noise_stream_tag.to_le_bytes());
                 encode_spline(&mut out, &r.amp_lin);
             }
 
             push_varint(&mut out, lyr.transients.len() as u64);
             for tr in &lyr.transients {
+                let fc = if tr.center_hz.is_finite() {
+                    tr.center_hz
+                } else {
+                    1_000.0
+                };
+                let bq = if tr.bandwidth_q.is_finite() {
+                    tr.bandwidth_q
+                } else {
+                    1.0
+                };
+                let pk = if tr.peak_amp.is_finite() {
+                    tr.peak_amp
+                } else {
+                    0.0
+                };
+                let pn = if tr.pan_azimuth.is_finite() {
+                    tr.pan_azimuth
+                } else {
+                    0.0
+                };
                 push_varint(&mut out, tr.start_tick);
                 push_varint(&mut out, tr.duration_ticks);
-                out.extend_from_slice(&tr.center_hz.to_le_bytes());
-                out.extend_from_slice(&tr.bandwidth_q.to_le_bytes());
-                out.extend_from_slice(&tr.peak_amp.to_le_bytes());
-                out.extend_from_slice(&tr.pan_azimuth.to_le_bytes());
+                out.extend_from_slice(&fc.to_le_bytes());
+                out.extend_from_slice(&bq.to_le_bytes());
+                out.extend_from_slice(&pk.to_le_bytes());
+                out.extend_from_slice(&pn.to_le_bytes());
             }
         }
         out
@@ -667,7 +781,7 @@ impl VectorCodecSceneV1 {
         let duration_ticks = read_u64_le(b, &mut p)?;
         let preroll_ticks = read_u32_le(b, &mut p)?;
         let master_glue_gain_lin = decode_spline(b, &mut p)?;
-        let n_layers = read_varint(b, &mut p)? as usize;
+        let n_layers = read_bounded_count(b, &mut p, 10)?;
         let mut layers = Vec::with_capacity(n_layers.min(1024));
 
         for _ in 0..n_layers {
@@ -684,7 +798,7 @@ impl VectorCodecSceneV1 {
                 Some(hint_raw)
             };
 
-            let n_tubes = read_varint(b, &mut p)? as usize;
+            let n_tubes = read_bounded_count(b, &mut p, 9)?;
             let mut tonal_tubes = Vec::with_capacity(n_tubes.min(4096));
             for _ in 0..n_tubes {
                 let spine_id = read_u32_le(b, &mut p)?;
@@ -693,7 +807,7 @@ impl VectorCodecSceneV1 {
                 let end_tick = start_tick.saturating_add(span_dt);
                 let pan_azimuth = decode_spline(b, &mut p)?;
                 let spine_cents = decode_spline(b, &mut p)?;
-                let n_parts = read_varint(b, &mut p)? as usize;
+                let n_parts = read_bounded_count(b, &mut p, 9)?;
                 let mut partials = Vec::with_capacity(n_parts.min(256));
                 for _ in 0..n_parts {
                     let freq_ratio = read_f32_le(b, &mut p)?;
@@ -715,7 +829,7 @@ impl VectorCodecSceneV1 {
                 });
             }
 
-            let n_res = read_varint(b, &mut p)? as usize;
+            let n_res = read_bounded_count(b, &mut p, 19)?;
             let mut resonators = Vec::with_capacity(n_res.min(256));
             for _ in 0..n_res {
                 let start_tick = read_varint(b, &mut p)?;
@@ -734,7 +848,7 @@ impl VectorCodecSceneV1 {
                 });
             }
 
-            let n_tr = read_varint(b, &mut p)? as usize;
+            let n_tr = read_bounded_count(b, &mut p, 18)?;
             let mut transients = Vec::with_capacity(n_tr.min(65_536));
             for _ in 0..n_tr {
                 let start_tick = read_varint(b, &mut p)?;
@@ -864,7 +978,9 @@ pub fn peel_coherent_gabor_velvet(
         .collect();
     let pad = GABOR_HOP;
     let mut padded = vec![0.0_f64; pad + mono.len() + GABOR_WIN];
-    padded[pad..pad + mono.len()].copy_from_slice(mono);
+    for (dst, &src) in padded[pad..pad + mono.len()].iter_mut().zip(mono.iter()) {
+        *dst = if src.is_finite() { src } else { 0.0 };
+    }
 
     let n_frames = (padded.len().saturating_sub(GABOR_WIN)) / GABOR_HOP + 1;
     let mut all_specs: Vec<Vec<(f64, f64)>> = Vec::with_capacity(n_frames);
@@ -960,10 +1076,20 @@ pub fn peel_coherent_gabor_velvet(
 
     CoherentGaborVelvetVector {
         sample_rate: sr,
-        total_samples: mono.len() as u32,
+        total_samples: mono.len().min(u32::MAX as usize) as u32,
         peak_spec_mag: peak_mag as f32,
         frames,
     }
+}
+
+#[inline]
+fn stateless_uniform_phase(tag: u64, seed: u64) -> f64 {
+    let mut z = tag ^ seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    let u = ((z >> 11) as f64 + 0.5) * (1.0 / 9_007_199_254_740_992.0);
+    TAU * u
 }
 
 impl CoherentGaborVelvetVector {
@@ -973,10 +1099,15 @@ impl CoherentGaborVelvetVector {
             .map(|n| (PI * ((n as f64) + 0.5) / (GABOR_WIN as f64)).sin())
             .collect();
         let n_frames = self.frames.len();
-        let pad_len = n_frames * GABOR_HOP + GABOR_WIN;
+        let pad_len = n_frames.saturating_mul(GABOR_HOP).saturating_add(GABOR_WIN);
         let mut out_padded = vec![0.0_f64; pad_len];
-        let peak = f64::from(self.peak_spec_mag);
-        let bin_hz = f64::from(self.sample_rate) / (GABOR_WIN as f64);
+        let peak = if self.peak_spec_mag.is_finite() && self.peak_spec_mag > 0.0 {
+            f64::from(self.peak_spec_mag)
+        } else {
+            0.0
+        };
+        let sr = self.sample_rate.max(8_000);
+        let bin_hz = f64::from(sr) / (GABOR_WIN as f64);
 
         for (fi, pkt) in self.frames.iter().enumerate() {
             let mut spec = vec![(0.0_f64, 0.0_f64); GABOR_BINS];
@@ -1004,7 +1135,7 @@ impl CoherentGaborVelvetVector {
                     if !*occ {
                         let seed =
                             ((fi as u64) << 16) ^ (k as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-                        let ph = stateless_noise(0xABCD_EF01, seed).rem_euclid(TAU);
+                        let ph = stateless_uniform_phase(0xABCD_EF01, seed);
                         let (sn, cs) = ph.sin_cos();
                         spec[k] = (rms_mag * cs, rms_mag * sn);
                     }
@@ -1026,7 +1157,9 @@ impl CoherentGaborVelvetVector {
         }
 
         let start = GABOR_HOP.min(out_padded.len());
-        let end = (start + (self.total_samples as usize)).min(out_padded.len());
+        let end = start
+            .saturating_add(self.total_samples as usize)
+            .min(out_padded.len());
         out_padded[start..end].to_vec()
     }
 }

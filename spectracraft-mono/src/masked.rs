@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Experimental masked-onset measurements. Whitening only detects events;
 //! synthesis reallocates existing texture energy into fresh raw-band attacks.
 use crate::{dsp, Result};
@@ -271,7 +272,11 @@ pub fn render(texture: &[f32], events: &[Event], rate: u32, seed: u64) -> Result
             .zip(&window)
             .map(|(v, w)| v * (1. - gain * w))
             .collect();
-        let projection = dot(&proposed, &new) / dot(&anchor, &new);
+        let anchor_new = dot(&anchor, &new);
+        if !anchor_new.is_finite() || anchor_new.abs() <= 1e-24 {
+            continue;
+        }
+        let projection = dot(&proposed, &new) / anchor_new;
         for i in 0..width {
             proposed[i] -= anchor[i] * projection;
         }

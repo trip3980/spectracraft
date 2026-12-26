@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "8ba52600c4ed01d8",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
+      "block_index": 6,
+      "verified_anchors": [
+        "render_active_workstation_modal",
+        "render_preferences_modal"
+      ],
+      "audit_note": "Audited lines 2401..2800 covering triangulation summary card, flatten and bedroom card, timeline markers card, render_active_workstation_modal dispatch, and render_preferences_modal audio/tier controls; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
+      "block_index": 7,
+      "verified_anchors": [
+        "render_update_modal",
+        "render_batch_queue_modal"
+      ],
+      "audit_note": "Audited lines 2801..3200 covering preferences theme/scale/update toggles, render_update_modal pin rows, render_batch_queue_modal Laws 31..34 rows, and render_sampler_import_modal summary box; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
+      "block_index": 8,
+      "verified_anchors": [
+        "render_dual_codec_export_modal",
+        "render_mic_picker_modal"
+      ],
+      "audit_note": "Audited lines 3201..3600 covering sampler modal actions, render_dual_codec_export_modal containers/tiers, render_mic_picker_modal safe pagination over 972 mics, render_shortcut_overlay_modal, and dirty-close modal header; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
+      "block_index": 9,
+      "verified_anchors": [
+        "dual_codec_all_containers_and_drm_free_tiers_roundtrip",
+        "phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard"
+      ],
+      "audit_note": "Audited lines 3601..3779 covering dirty-close modal buttons and unit/GPUI tests dual_codec_all_containers_and_drm_free_tiers_roundtrip plus phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard; clean.",
+      "findings": []
+    }
+  ]
+}

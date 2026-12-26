@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "51a3c8b25374cd4c",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "file_sha256": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d",
+      "block_index": 4,
+      "verified_anchors": [
+        "cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank",
+        "RosettaPriorView",
+        "audit_outgest_with_rosetta_receipt",
+        "verify_parseval_sample_rate_invariance"
+      ],
+      "audit_note": "Audited chirp-rotor FM vibrato cascade test, anti-ghosting mutation kills, Stage-4 Rosetta parity across flute, violin, and piano priors, and Parseval check in lines 1601..1857; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "block_index": 0,
+      "verified_anchors": [
+        "FourLayerTriangulationConfig",
+        "pack_sub_haas_polyphonic_frame",
+        "encode_vcs1_sub_haas_master",
+        "find_bounded_sine_mainlobes"
+      ],
+      "audit_note": "Audited FourLayerTriangulationConfig, sub-Haas polyphonic frame packer, VCS1 encoder, and Law-43 bounded sine mainlobe partitioner in lines 1..400; verified finite input sanitization and bounds.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "block_index": 1,
+      "verified_anchors": [
+        "body_warmth_boost",
+        "raw_sigma2",
+        "wiener_map",
+        "raw_hole_gain"
+      ],
+      "audit_note": "Audited raised-cosine soundboard body curve, upper-Bark shimmer noise thermometer, Ephraim-Malah trajectory filter, and 7-hop trough tracker in lines 401..800; verified index bounds and floors.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "block_index": 2,
+      "verified_anchors": [
+        "solve_four_layer_triangulation_auto",
+        "degrade_into_ai_split_stem_fixture",
+        "plomp_levelt_sethares_roughness",
+        "verify_cappe_cohen_musical_noise_and_onset"
+      ],
+      "audit_note": "Audited multi-frame phasor polish, working-take blend, VCS1 output packing, AI-stem degradation fixture, and psychoacoustic theorem verifiers in lines 801..1200; confirmed safe clamps and finite denominators.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "0de798cfa3573cb2",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/study8.rs",
+      "file_sha256": "4788811fa00b71434adcb2e4347757375295171fb515c4f458d5142f814a038b",
+      "block_index": 2,
+      "verified_anchors": [
+        "test_level_dependent_spreading_forward_masking_and_heterodyne_stat",
+        "bark_masking_threshold_db",
+        "submasking_coherent_heterodyne_stat"
+      ],
+      "audit_note": "Audited NaN hardening and forward masking plus heterodyne unit tests in study8.rs block 2: test assertions stay inside cfg(test) with deterministic synthetic signals.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/study9.rs",
+      "file_sha256": "aea71fbd8bc29a375ef23e163cadcf7c24d2006b2dd638b1b14e4fa1c5f77d90",
+      "block_index": 0,
+      "verified_anchors": [
+        "TensionSagModel",
+        "accumulate_dispersive_carrier_phase",
+        "phase_locking_value",
+        "DispersionLaw"
+      ],
+      "audit_note": "Audited TensionSagModel, accumulate_dispersive_carrier_phase, phase_locking_value, extract_organic_breathing_ratio, classify_excitation_family, and DispersionLaw in study9.rs block 0: non-finite parameters clamp safely.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/study9.rs",
+      "file_sha256": "aea71fbd8bc29a375ef23e163cadcf7c24d2006b2dd638b1b14e4fa1c5f77d90",
+      "block_index": 1,
+      "verified_anchors": [
+        "InstrumentPhysicalPrior",
+        "MULTI_INSTRUMENT_PRIORS",
+        "prior_for_family",
+        "study9_phase_plv_and_dispersion_guard_non_finite_inputs"
+      ],
+      "audit_note": "Audited MULTI_INSTRUMENT_PRIORS registry, prior_for_family lookup, and unit tests in study9.rs block 1: all five instrument families define finite physical constants and exhaustive matches.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/vector_engine.rs",
+      "file_sha256": "5bba3cb8297a97d2237edeef502a0179cdffb92eac3487191fb91f86149d1857",
+      "block_index": 0,
+      "verified_anchors": [
+        "NotchFilter",
+        "ButterworthHp4",
+        "detect_mains_grid_hz",
+        "BaseCleanHealMask"
+      ],
+      "audit_note": "Audited NotchFilter, ButterworthHp4, detect_mains_grid_hz, and BaseCleanHealMask construction in vector_engine.rs block 0: invalid sample rates or cutoffs fall back to bypass and zero-phase loops guard non-finite values.",
+      "findings": []
+    }
+  ]
+}

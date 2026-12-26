@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
 //! Checkpoint9 (`SC-ACOUSTIC-01`) Stage 9.1 generalized clean-signal acoustic fundamental
 //! regression suite.
 //!
@@ -41,7 +43,7 @@ fn note_median_hz(note: &reperform::Note) -> f64 {
         !hzs.is_empty(),
         "note must contain finite positive Hz frames"
     );
-    hzs.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    hzs.sort_by(f64::total_cmp);
     hzs[hzs.len() / 2]
 }
 
@@ -783,7 +785,7 @@ fn stage9_7_aperiodic_breath_turbulence_does_not_flip_flute_down_an_octave() {
     assert_eq!(perf.notes().len(), 1, "expected 1 sustained flute note");
     for &hz in &perf.notes()[0].hz {
         assert!(
-            cents_error(hz, f0) < 35.0,
+            cents_error(hz, f0).abs() < 35.0,
             "flute C6 frame flipped away from {f0:.1} Hz to {hz:.1} Hz"
         );
     }
@@ -833,7 +835,7 @@ fn stage9_7_formant_dominated_monophonic_fundamental_survives_low3_gate() {
     );
     let med = note_median_hz(&perf.notes()[0]);
     assert!(
-        cents_error(med, f0) < 25.0,
+        cents_error(med, f0).abs() < 25.0,
         "formant-dominated 220 Hz note resolved to {med:.2} Hz instead of {f0:.2} Hz"
     );
 }
@@ -928,7 +930,7 @@ fn stage9_7_triad_root_stream_resists_beat_null_voice_swapping_and_octave_drop()
     );
     for &hz in &voice0_notes[0].hz {
         assert!(
-            cents_error(hz, e4) < 55.0,
+            cents_error(hz, e4).abs() < 55.0,
             "Voice 0 swapped away from E4 ({e4:.1} Hz) to {hz:.1} Hz"
         );
     }

@@ -83,7 +83,7 @@ impl TensionSagModel {
     /// Create a new validated tension sag model with finite bounds.
     pub fn new(sag_cents: f64, tau_sag_s: f64, f0_steady_hz: f64) -> Self {
         let sc = if sag_cents.is_finite() && sag_cents >= 0.0 {
-            sag_cents
+            sag_cents.clamp(0.0, 1200.0)
         } else {
             0.0
         };
@@ -106,13 +106,33 @@ impl TensionSagModel {
 
     /// Evaluate instantaneous fundamental frequency at time `t_s`.
     pub fn instantaneous_f0(&self, t_s: f64) -> f64 {
+        let f0 = if self.f0_steady_hz.is_finite() && self.f0_steady_hz > 0.0 {
+            self.f0_steady_hz
+        } else {
+            110.0
+        };
         if !t_s.is_finite() || t_s < 0.0 {
-            return self.f0_steady_hz;
+            return f0;
         }
-        let ratio_sag = 2.0_f64.powf(self.sag_cents / 1200.0);
-        let decay = (-t_s / self.tau_sag_s).exp();
+        let sc = if self.sag_cents.is_finite() {
+            self.sag_cents.clamp(0.0, 1200.0)
+        } else {
+            0.0
+        };
+        let tau = if self.tau_sag_s.is_finite() && self.tau_sag_s > 1.0e-6 {
+            self.tau_sag_s
+        } else {
+            0.060
+        };
+        let ratio_sag = 2.0_f64.powf(sc / 1200.0);
+        let decay = (-t_s / tau).exp();
         let sag_factor = 1.0 + (ratio_sag - 1.0) * decay;
-        self.f0_steady_hz * sag_factor
+        let out = f0 * sag_factor;
+        if out.is_finite() {
+            out
+        } else {
+            f0
+        }
     }
 }
 
@@ -134,13 +154,15 @@ pub fn accumulate_dispersive_carrier_phase(
     };
     let mut phases = Vec::with_capacity(f0_track.len());
     let mut current_phase = 0.0;
-    let two_pi_over_fs = 2.0 * PI / fs;
     let m_disp = (harmonic as f64) * disp;
 
     for &f0 in f0_track {
         let f = if f0.is_finite() && f0 > 0.0 { f0 } else { 0.0 };
-        current_phase += two_pi_over_fs * m_disp * f;
-        current_phase = (current_phase + PI).rem_euclid(2.0 * PI) - PI;
+        let cycles = (f / fs) * m_disp;
+        if cycles.is_finite() {
+            let step = 2.0 * PI * cycles.fract();
+            current_phase = (current_phase + step + PI).rem_euclid(2.0 * PI) - PI;
+        }
         phases.push(current_phase);
     }
     phases
@@ -205,9 +227,12 @@ pub fn phase_locking_value(phasor_re: &[f64], phasor_im: &[f64]) -> f64 {
 
     for (&re, &im) in phasor_re.iter().zip(phasor_im.iter()) {
         if re.is_finite() && im.is_finite() {
-            sum_re += re;
-            sum_im += im;
-            valid_count += 1;
+            let norm = re.hypot(im);
+            if norm.is_finite() && norm > 1.0e-15 {
+                sum_re += re / norm;
+                sum_im += im / norm;
+                valid_count += 1;
+            }
         }
     }
     if valid_count == 0 {
@@ -216,7 +241,7 @@ pub fn phase_locking_value(phasor_re: &[f64], phasor_im: &[f64]) -> f64 {
     let inv = 1.0 / (valid_count as f64);
     let mean_re = sum_re * inv;
     let mean_im = sum_im * inv;
-    let mag = (mean_re * mean_re + mean_im * mean_im).sqrt();
+    let mag = mean_re.hypot(mean_im);
     if mag.is_finite() {
         mag.clamp(0.0, 1.0)
     } else {
@@ -361,11 +386,11 @@ impl DispersionLaw {
         match self {
             Self::StiffString { b_stiff_nominal } => {
                 let b = if b_stiff_nominal.is_finite() {
-                    b_stiff_nominal.max(0.0)
+                    b_stiff_nominal.clamp(0.0, 1.0e6)
                 } else {
                     0.0
                 };
-                ((1.0 + b * mf * mf) / (1.0 + b)).sqrt()
+                1.0_f64.hypot(b.sqrt() * mf) / (1.0 + b).sqrt()
             }
             Self::AcousticBore {
                 end_correction_factor,

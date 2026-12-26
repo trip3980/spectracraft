@@ -1,0 +1,56 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "45978fc748fb49e1",
+  "block_reports": [
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "block_index": 5,
+      "verified_anchors": [
+        "audit_outgest_with_rosetta_receipt",
+        "boehm_flute_prior",
+        "steinway_b_prior",
+        "master_clock_divides_every_studio_rate_8khz_to_384khz_exactly"
+      ],
+      "audit_note": "Audited noise coupling gates, transient atom injection, and audit_outgest_with_rosetta_receipt in scvec_v2_engine.rs block 5: non-finite inputs short-circuit cleanly and all five perceptual quality gates remain panic-free.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+      "block_index": 6,
+      "verified_anchors": [
+        "steinway_fletcher_dispersive_free_decay_passes_and_emits_zero_valley_surf",
+        "seam10_scvec_v2_rejects_oom_headers_nan_receipts_and_handles_micro_buffers_8k_to_384k",
+        "decode_binary_rejects_nan_header_and_cents_helpers_stay_finite"
+      ],
+      "audit_note": "Audited unit tests in scvec_v2_engine.rs block 6 covering Steinway Fletcher decay, OOM header rejection, NaN receipts, 8 kHz to 384 kHz micro buffers, and Parseval density parity.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/soft_track_rerecorder.rs",
+      "file_sha256": "33a4cb41a9bbf0694803f8e5c00ad8d86318afc93abb5b8771a9cfbf29b6a271",
+      "block_index": 0,
+      "verified_anchors": [
+        "build_sine_window_1024",
+        "SoftTrackReRecordDiagnostics",
+        "estimate_dominant_f0_post_onset",
+        "rerecord_single_soft_channel_unit_scale"
+      ],
+      "audit_note": "Audited build_sine_window_1024, estimate_dominant_f0_post_onset, and rerecord_single_soft_channel_unit_scale in soft_track_rerecorder.rs block 0: Rayleigh calibration, harmonic comb gating, and phasor demodulation stay bounds-safe.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/soft_track_rerecorder.rs",
+      "file_sha256": "33a4cb41a9bbf0694803f8e5c00ad8d86318afc93abb5b8771a9cfbf29b6a271",
+      "block_index": 1,
+      "verified_anchors": [
+        "measure_harmonic_spectral_tilt_deviation_db",
+        "rerecord_soft_track_to_24bit_headroom",
+        "law48_soft_track_8_8bit_rerecord_hiss_advantage_zero_birdies_and_zero_eq_tilt"
+      ],
+      "audit_note": "Audited COLA synthesis, measure_harmonic_spectral_tilt_deviation_db, rerecord_soft_track_to_24bit_headroom, and Law 48 unit test in soft_track_rerecorder.rs block 1: empty inputs, non-finite samples, and gain bounds are guarded.",
+      "findings": []
+    }
+  ]
+}

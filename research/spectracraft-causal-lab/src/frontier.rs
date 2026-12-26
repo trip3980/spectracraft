@@ -167,6 +167,9 @@ fn solve_3x3_complex(mut a: [[Complex; 3]; 3], mut b: [Complex; 3]) -> Option<[C
 /// Exact for rank-1 decay, rank-2 two-mode sympathetic beating, and rank-3
 /// sinusoidal expressive tremolo (carrier + upper/lower sidebands).
 pub fn ar3_prediction_residual(z: &[Complex]) -> f64 {
+    if z.iter().any(|c| !c.re.is_finite() || !c.im.is_finite()) {
+        return 1.0;
+    }
     if z.len() < 8 {
         return 0.0;
     }
@@ -187,6 +190,9 @@ pub fn ar3_prediction_residual(z: &[Complex]) -> f64 {
             }
         }
     }
+    if !y_norm_sq.is_finite() {
+        return 1.0;
+    }
     if y_norm_sq <= 1.0e-24 {
         return 0.0;
     }
@@ -206,7 +212,12 @@ pub fn ar3_prediction_residual(z: &[Complex]) -> f64 {
             .add(coef[2].mul(z[t]));
         err_sq += z[t + 3].sub(pred).norm_sq();
     }
-    (err_sq / y_norm_sq).sqrt()
+    let resid = (err_sq / y_norm_sq).sqrt();
+    if resid.is_finite() {
+        resid
+    } else {
+        1.0
+    }
 }
 
 /// Law 8: Peak wrapped second-difference phase jump gated outside amplitude nodes
@@ -253,12 +264,25 @@ pub fn audit_complex_phasor(
     vib_cents_std: f64,
     fm_am_corr: f64,
 ) -> PhasorAuditVerdict {
-    if vib_cents_std >= 15.0 && fm_am_corr >= 0.45 {
+    if z.iter().any(|c| !c.re.is_finite() || !c.im.is_finite())
+        || drop_db.iter().any(|d| !d.is_finite())
+    {
+        return PhasorAuditVerdict::ArtificialDropoutDetected;
+    }
+    if vib_cents_std.is_finite()
+        && fm_am_corr.is_finite()
+        && vib_cents_std >= 15.0
+        && fm_am_corr >= 0.45
+    {
         return PhasorAuditVerdict::FmAmVibratoCoupled;
     }
     let ar3_resid = ar3_prediction_residual(z);
     let non_nodal_phase = max_non_nodal_phase_accel(z, drop_db, 0.30);
-    if ar3_resid > 0.14 || non_nodal_phase > 0.32 {
+    if !ar3_resid.is_finite()
+        || !non_nodal_phase.is_finite()
+        || ar3_resid > 0.14
+        || non_nodal_phase > 0.32
+    {
         PhasorAuditVerdict::ArtificialDropoutDetected
     } else {
         PhasorAuditVerdict::CleanOrPhysical
@@ -306,7 +330,7 @@ pub fn rayleigh_p98_p50_spread_db(values_db: &mut [f64]) -> f64 {
 /// When `p80_spread_db > 15.0`, harmonic subtraction is disabled in favor of
 /// conservative heterodyned modal inpainting.
 pub fn classify_rayleigh_nr_regime(p80_spread_db: f64, ridge_score: f64) -> NrRegime {
-    if p80_spread_db > 15.0 {
+    if !p80_spread_db.is_finite() || !ridge_score.is_finite() || p80_spread_db > 15.0 {
         NrRegime::SpectralGateNrErosion
     } else if ridge_score >= 7.0 {
         NrRegime::AdditiveInterference
@@ -361,8 +385,9 @@ pub fn heterodyned_time_domain_inpaint(
     if n == 0 || !sample_rate.is_finite() || sample_rate <= 0.0 {
         return y_obs.to_vec();
     }
-    let fc = (45.0_f64).min(0.45 * sample_rate);
-    let alpha = 1.0 - (-2.0 * PI * fc / sample_rate).exp();
+    let fs = sample_rate.clamp(1.0, 384_000.0);
+    let fc = (45.0_f64).min(0.45 * fs);
+    let alpha = 1.0 - (-2.0 * PI * fc / fs).exp();
 
     let mut demod = vec![Complex::default(); n];
     for i in 0..n {
@@ -395,11 +420,11 @@ pub fn heterodyned_time_domain_inpaint(
     for i in 0..n {
         weighted[i] = z_het[i].scale(z_het[i].norm_sq());
     }
-    let half_w = ((0.0275 * sample_rate).round() as usize).max(1);
+    let half_w = ((0.0275 * fs).round() as usize).clamp(1, 32_768);
     let hop = if n <= 2048 {
         1
     } else {
-        ((0.001 * sample_rate).round() as usize).max(1)
+        ((0.001 * fs).round() as usize).clamp(1, 4_096)
     };
     let mut taps = Vec::with_capacity(2 * half_w + 1);
     let win_len = (2 * half_w) as f64;

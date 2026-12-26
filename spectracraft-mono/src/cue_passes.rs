@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Exclusive spectral evidence piles with shared fresh phase reconstruction.
 //! The packet contains magnitudes and labels, never original complex phase.
 use crate::{dsp, Result};
@@ -83,8 +84,15 @@ fn reflect(i: isize, n: usize) -> usize {
     }
 }
 pub fn analyze(x: &[f32], rate: u32) -> Result<Packet> {
-    if rate != 48000 || x.is_empty() || x.len() > 480000 || x.iter().any(|v| !v.is_finite()) {
-        return Err("Cue experiment expects finite 48 kHz mono, up to ten seconds".into());
+    if rate != 48000
+        || x.is_empty()
+        || x.len() > 480000
+        || x.iter().any(|v| !v.is_finite() || v.abs() > 4.0)
+    {
+        return Err(
+            "Cue experiment expects finite 48 kHz mono within [-4.0, 4.0], up to ten seconds"
+                .into(),
+        );
     }
     let frames = x.len().div_ceil(HOP) + 1;
     let input: Vec<_> = x.iter().map(|v| *v as f64).collect();

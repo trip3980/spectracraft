@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "ff1a96748f33f0bd",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/vector_bezier.rs",
+      "file_sha256": "34de5be5d0416b513b989042b060dc690ad2d9fa70d9123c61bb0361974aaec3",
+      "block_index": 0,
+      "verified_anchors": [
+        "MonotoneBezierCurve",
+        "from_fit_cubics",
+        "gpui_cubic_segments"
+      ],
+      "audit_note": "Audited BezierAnchor2D craft_geom conversions, MonotoneBezierCurve::from_keyframes and from_fit_cubics finite/monotonicity guards, validate, eval_at, and GPUI cubic export; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/vector_bezier.rs",
+      "file_sha256": "34de5be5d0416b513b989042b060dc690ad2d9fa70d9123c61bb0361974aaec3",
+      "block_index": 1,
+      "verified_anchors": [
+        "solve_monotonic_cubic_u_for_x",
+        "eval_time_elastic_pitch_hz",
+        "decompose_note_pitch_spine"
+      ],
+      "audit_note": "Audited bounded Newton-bisection cubic solver, PitchSpineDecomposition time-elastic vibrato continuation, quadrature vibrato period estimator, and decompose_note_pitch_spine; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/vector_bezier.rs",
+      "file_sha256": "34de5be5d0416b513b989042b060dc690ad2d9fa70d9123c61bb0361974aaec3",
+      "block_index": 2,
+      "verified_anchors": [
+        "monotone_bezier_prevents_overshoot_on_sharp_step_jumps",
+        "asymmetric_free_handles_match_gpui_parametric_cubic_within_1e9",
+        "time_elastic_pitch_preserves_5_8hz_vibrato_rate_under_2x_horizontal_stretch"
+      ],
+      "audit_note": "Audited NoteVectorBezierPatch validation bounds and six unit tests covering overshoot freedom, degenerate/NaN inputs, 1e-9 parametric GPUI parity, and 2x stretch vibrato invariance; clean.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/appearance_flatten.rs",
+      "file_sha256": "658c3cdc4f3e38a1403f0851f45097ca628d18e863219ec2609edb4c1eebca44",
+      "block_index": 0,
+      "verified_anchors": [
+        "BiquadTransfer",
+        "expand_appearance_layer",
+        "merge_unison_strokes_to_single_stroke"
+      ],
+      "audit_note": "Audited BiquadTransfer RBJ formulas and group-delay evaluator, Law 35 expand_appearance_layer baking, Law 36 unison phasor merge, render_universal_strokes, and Schroeder masking cull; clean.",
+      "findings": []
+    }
+  ]
+}

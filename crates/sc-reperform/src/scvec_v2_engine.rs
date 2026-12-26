@@ -120,7 +120,14 @@ impl ScvecCurve {
         let mut edited = 0_usize;
         for anchor in &mut self.anchors {
             if (tick_start..=tick_end).contains(&anchor.tick) {
-                anchor.val += delta_val;
+                let base = if anchor.val.is_finite() {
+                    f64::from(anchor.val)
+                } else {
+                    0.0
+                };
+                let next =
+                    (base + f64::from(delta_val)).clamp(f64::from(f32::MIN), f64::from(f32::MAX));
+                anchor.val = next as f32;
                 edited += 1;
             }
         }
@@ -211,7 +218,7 @@ fn read_varint_u64(bytes: &[u8], pos: &mut usize) -> Result<u64, &'static str> {
         }
         let b = bytes[*pos];
         *pos += 1;
-        if shift >= 64 {
+        if shift >= 64 || (shift == 63 && b > 1) {
             return Err("SCV2 varint overflow");
         }
         result |= u64::from(b & 0x7F) << shift;
@@ -279,36 +286,47 @@ impl ScvecDocumentV2 {
     }
 
     pub fn encode_binary(&self) -> Vec<u8> {
+        let fin_f32 = |v: f32| -> f32 {
+            if v.is_finite() {
+                v
+            } else {
+                0.0
+            }
+        };
         let mut out = Vec::with_capacity(24_576);
         out.extend_from_slice(&SCVEC_MAGIC);
         out.extend_from_slice(&SCVEC_SCHEMA_VERSION.to_le_bytes());
         out.extend_from_slice(&self.receipt.source_sample_rate.to_le_bytes());
         out.extend_from_slice(&self.receipt.duration_ticks.to_le_bytes());
-        out.extend_from_slice(&self.receipt.integrated_rms_dbfs.to_le_bytes());
-        out.extend_from_slice(&self.receipt.vibrato_std_cents.to_le_bytes());
-        out.extend_from_slice(&self.receipt.h3_mod_3_9hz_db.to_le_bytes());
-        out.extend_from_slice(&self.receipt.harm_h2_h4_db.to_le_bytes());
+        out.extend_from_slice(&fin_f32(self.receipt.integrated_rms_dbfs).to_le_bytes());
+        out.extend_from_slice(&fin_f32(self.receipt.vibrato_std_cents).to_le_bytes());
+        out.extend_from_slice(&fin_f32(self.receipt.h3_mod_3_9hz_db).to_le_bytes());
+        out.extend_from_slice(&fin_f32(self.receipt.harm_h2_h4_db).to_le_bytes());
         for &v in &self.receipt.valley_median_psd_db {
-            out.extend_from_slice(&v.to_le_bytes());
+            out.extend_from_slice(&fin_f32(v).to_le_bytes());
         }
-        out.extend_from_slice(&self.receipt.release_tail_hf_ratio.to_le_bytes());
+        out.extend_from_slice(&fin_f32(self.receipt.release_tail_hf_ratio).to_le_bytes());
         for &(s, e) in &self.receipt.note_spans_ticks {
             out.extend_from_slice(&s.to_le_bytes());
             out.extend_from_slice(&e.to_le_bytes());
         }
 
         let encode_curve = |buf: &mut Vec<u8>, c: &ScvecCurve| {
-            push_varint_u64(buf, c.anchors.len() as u64);
+            let mut sorted: Vec<ScvecAnchor> = c.anchors.iter().copied().take(65_536).collect();
+            sorted.sort_by_key(|a| a.tick);
+            sorted.dedup_by_key(|a| a.tick);
+            let count = sorted.len();
+            push_varint_u64(buf, count as u64);
             let mut prev_tick = 0_u64;
-            for a in &c.anchors {
+            for a in &sorted {
                 let dt = a.tick.saturating_sub(prev_tick);
                 prev_tick = a.tick;
                 push_varint_u64(buf, dt);
                 buf.push(a.kind as u8);
-                buf.extend_from_slice(&a.val.to_le_bytes());
-                buf.extend_from_slice(&a.slope_in.to_le_bytes());
+                buf.extend_from_slice(&fin_f32(a.val).to_le_bytes());
+                buf.extend_from_slice(&fin_f32(a.slope_in).to_le_bytes());
                 if a.kind == AnchorKind::Corner {
-                    buf.extend_from_slice(&a.slope_out.to_le_bytes());
+                    buf.extend_from_slice(&fin_f32(a.slope_out).to_le_bytes());
                 }
             }
         };
@@ -320,10 +338,11 @@ impl ScvecDocumentV2 {
             .min(self.sub_mode_db.len())
             .min(255);
         let n_val = self.valley_noise_db.len().min(255);
+        let n_atoms = self.transient_atoms.len().min(4096);
         out.push(n_harm as u8);
         out.push(n_sub as u8);
         out.push(n_val as u8);
-        push_varint_u64(&mut out, self.transient_atoms.len() as u64);
+        push_varint_u64(&mut out, n_atoms as u64);
 
         encode_curve(&mut out, &self.f0_cents);
         for c in self.harm_db.iter().take(n_harm) {
@@ -338,12 +357,12 @@ impl ScvecDocumentV2 {
         for c in self.valley_noise_db.iter().take(n_val) {
             encode_curve(&mut out, c);
         }
-        for atom in &self.transient_atoms {
+        for atom in self.transient_atoms.iter().take(n_atoms) {
             push_varint_u64(&mut out, atom.start_tick);
             push_varint_u64(&mut out, atom.duration_ticks);
-            out.extend_from_slice(&atom.center_hz.to_le_bytes());
-            out.extend_from_slice(&atom.bandwidth_q.to_le_bytes());
-            out.extend_from_slice(&atom.peak_amp.to_le_bytes());
+            out.extend_from_slice(&fin_f32(atom.center_hz).to_le_bytes());
+            out.extend_from_slice(&fin_f32(atom.bandwidth_q).to_le_bytes());
+            out.extend_from_slice(&fin_f32(atom.peak_amp).to_le_bytes());
         }
         out
     }
@@ -389,10 +408,22 @@ impl ScvecDocumentV2 {
         let n_sub = bytes[pos + 1] as usize;
         let n_val = bytes[pos + 2] as usize;
         pos += 3;
-        let n_atoms = (read_varint_u64(bytes, &mut pos)? as usize).min(4096);
+        let raw_n_atoms = read_varint_u64(bytes, &mut pos)?;
+        if raw_n_atoms > 4096 {
+            return Err("SCV2 transient atom count exceeds safety cap");
+        }
+        let n_atoms = raw_n_atoms as usize;
 
         let decode_curve = |pos: &mut usize| -> Result<ScvecCurve, &'static str> {
-            let count = (read_varint_u64(bytes, pos)? as usize).min(65_536);
+            let raw_count = read_varint_u64(bytes, pos)?;
+            if raw_count > 65_536 {
+                return Err("SCV2 curve anchor count exceeds safety cap");
+            }
+            let count = raw_count as usize;
+            let max_possible = bytes.len().saturating_sub(*pos) / 10;
+            if count > max_possible {
+                return Err("truncated SCV2 curve anchor stream");
+            }
             let mut anchors = Vec::with_capacity(count);
             let mut tick = 0_u64;
             for idx in 0..count {
@@ -445,6 +476,10 @@ impl ScvecDocumentV2 {
         for _ in 0..n_val {
             valley_noise_db.push(decode_curve(&mut pos)?);
         }
+        let max_possible_atoms = bytes.len().saturating_sub(pos) / 14;
+        if n_atoms > max_possible_atoms {
+            return Err("truncated SCV2 transient atom stream");
+        }
         let mut transient_atoms = Vec::with_capacity(n_atoms);
         for _ in 0..n_atoms {
             let start_tick = read_varint_u64(bytes, &mut pos)?;
@@ -493,32 +528,49 @@ pub fn bilateral_denoise_1d(
     passes: usize,
 ) -> Vec<f64> {
     if values.len() < 3 || !sigma_val.is_finite() || sigma_val <= 0.0 {
-        return values.to_vec();
+        return values
+            .iter()
+            .map(|&v| if v.is_finite() { v } else { 0.0 })
+            .collect();
     }
-    let mut cur = values.to_vec();
+    let mut cur: Vec<f64> = values
+        .iter()
+        .map(|&v| if v.is_finite() { v } else { 0.0 })
+        .collect();
     let mut nxt = vec![0.0_f64; values.len()];
     let inv_sig = 1.0 / sigma_val;
     for _ in 0..passes {
         for i in 0..cur.len() {
             let center = cur[i];
             let lo = i.saturating_sub(radius);
-            let hi = (i + radius).min(cur.len() - 1);
+            let hi = i.saturating_add(radius).min(cur.len() - 1);
             let mut w_sum = 0.0_f64;
             let mut v_sum = 0.0_f64;
             for (j, &vj) in cur.iter().enumerate().take(hi + 1).skip(lo) {
+                if !vj.is_finite() {
+                    continue;
+                }
                 let dt_idx = (i.abs_diff(j)) as f64;
                 let w_space = 1.0 / (1.0 + 0.35 * dt_idx * dt_idx);
                 let dv = (vj - center).abs() * inv_sig;
-                let w_edge = 1.0 / (1.0 + dv * dv);
+                let w_edge = if dv.is_finite() {
+                    1.0 / (1.0 + dv * dv)
+                } else {
+                    0.0
+                };
                 let w = w_space * w_edge;
-                w_sum += w;
-                v_sum += w * vj;
+                let term = w * vj;
+                if w.is_finite() && term.is_finite() {
+                    w_sum += w;
+                    v_sum += term;
+                }
             }
-            nxt[i] = if w_sum > 1.0e-15 {
+            let out_v = if w_sum > 1.0e-15 {
                 v_sum / w_sum
             } else {
                 center
             };
+            nxt[i] = if out_v.is_finite() { out_v } else { center };
         }
         cur.copy_from_slice(&nxt);
     }
@@ -532,33 +584,50 @@ pub fn build_steffen_scvec_curve(
     vals: &[f64],
     selected: &[(usize, AnchorKind)],
 ) -> ScvecCurve {
+    let clamp_slope_f32 = |s: f64| -> f32 {
+        if s.is_finite() {
+            s.clamp(-1.0e18, 1.0e18) as f32
+        } else {
+            0.0
+        }
+    };
     let mut anchors: Vec<ScvecAnchor> = selected
         .iter()
         .filter_map(|&(idx, kind)| {
             let &tick = ticks.get(idx)?;
             let &v = vals.get(idx)?;
+            let safe_v = if v.is_finite() {
+                v.clamp(f64::from(f32::MIN), f64::from(f32::MAX)) as f32
+            } else {
+                0.0
+            };
             Some(ScvecAnchor {
                 tick,
-                val: (if v.is_finite() { v } else { 0.0 }) as f32,
+                val: safe_v,
                 slope_in: 0.0,
                 slope_out: 0.0,
                 kind,
             })
         })
         .collect();
+    anchors.sort_by_key(|a| a.tick);
+    anchors.dedup_by_key(|a| a.tick);
     let n = anchors.len();
     if n >= 2 {
         for i in 0..n {
             if i == 0 {
                 let dt = ((anchors[1].tick.saturating_sub(anchors[0].tick)).max(1) as f64)
                     / (MASTER_TICKS_PER_SEC as f64);
-                let sec = (f64::from(anchors[1].val - anchors[0].val) / dt) as f32;
+                let sec =
+                    clamp_slope_f32((f64::from(anchors[1].val) - f64::from(anchors[0].val)) / dt);
                 anchors[0].slope_in = sec;
                 anchors[0].slope_out = sec;
             } else if i == n - 1 {
                 let dt = ((anchors[n - 1].tick.saturating_sub(anchors[n - 2].tick)).max(1) as f64)
                     / (MASTER_TICKS_PER_SEC as f64);
-                let sec = (f64::from(anchors[n - 1].val - anchors[n - 2].val) / dt) as f32;
+                let sec = clamp_slope_f32(
+                    (f64::from(anchors[n - 1].val) - f64::from(anchors[n - 2].val)) / dt,
+                );
                 anchors[n - 1].slope_in = sec;
                 anchors[n - 1].slope_out = sec;
             } else {
@@ -566,18 +635,18 @@ pub fn build_steffen_scvec_curve(
                     / (MASTER_TICKS_PER_SEC as f64);
                 let h1 = ((anchors[i + 1].tick.saturating_sub(anchors[i].tick)).max(1) as f64)
                     / (MASTER_TICKS_PER_SEC as f64);
-                let s0 = f64::from(anchors[i].val - anchors[i - 1].val) / h0;
-                let s1 = f64::from(anchors[i + 1].val - anchors[i].val) / h1;
+                let s0 = (f64::from(anchors[i].val) - f64::from(anchors[i - 1].val)) / h0;
+                let s1 = (f64::from(anchors[i + 1].val) - f64::from(anchors[i].val)) / h1;
                 if anchors[i].kind == AnchorKind::Corner {
-                    anchors[i].slope_in = s0 as f32;
-                    anchors[i].slope_out = s1 as f32;
-                } else if s0 * s1 <= 0.0 {
+                    anchors[i].slope_in = clamp_slope_f32(s0);
+                    anchors[i].slope_out = clamp_slope_f32(s1);
+                } else if !s0.is_finite() || !s1.is_finite() || s0 * s1 <= 0.0 {
                     anchors[i].slope_in = 0.0;
                     anchors[i].slope_out = 0.0;
                 } else {
                     let p = (s0 * h1 + s1 * h0) / (h0 + h1);
                     let bound = 2.0 * s0.abs().min(s1.abs());
-                    let m = (p.signum() * p.abs().min(bound)) as f32;
+                    let m = clamp_slope_f32(p.signum() * p.abs().min(bound));
                     anchors[i].slope_in = m;
                     anchors[i].slope_out = m;
                 }
@@ -610,6 +679,7 @@ pub fn fit_adaptive_scvec_curve(
     let mut pts: Vec<(usize, AnchorKind)> =
         vec![(0, AnchorKind::Corner), (n - 1, AnchorKind::Corner)];
 
+    let mut interior_corners: Vec<(usize, f64)> = Vec::new();
     for i in 1..(n - 1) {
         let d_left = (clean[i] - clean[i - 1]).abs();
         let d_right = (clean[i + 1] - clean[i]).abs();
@@ -618,8 +688,21 @@ pub fn fit_adaptive_scvec_curve(
         if (d_left.max(d_right) >= corner_jump_thresh && turn >= 0.75 * corner_jump_thresh)
             || gate_edge
         {
-            pts.push((i, AnchorKind::Corner));
+            let score = if gate_edge {
+                f64::MAX
+            } else {
+                d_left.max(d_right) + turn
+            };
+            interior_corners.push((i, score));
         }
+    }
+    let interior_budget = cap.saturating_sub(2);
+    if interior_corners.len() > interior_budget {
+        interior_corners.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        interior_corners.truncate(interior_budget);
+    }
+    for (idx, _) in interior_corners {
+        pts.push((idx, AnchorKind::Corner));
     }
     pts.sort_by_key(|p| p.0);
     pts.dedup_by_key(|p| p.0);
@@ -629,7 +712,7 @@ pub fn fit_adaptive_scvec_curve(
         if pts.len() >= cap {
             return curve;
         }
-        let mut added = Vec::new();
+        let mut added: Vec<(usize, f64)> = Vec::new();
         for w in pts.windows(2) {
             let i0 = w[0].0;
             let i1 = w[1].0;
@@ -650,19 +733,22 @@ pub fn fit_adaptive_scvec_curve(
                 }
             }
             if worst_ratio > 1.0 && worst_idx > i0 && worst_idx < i1 {
-                added.push((worst_idx, AnchorKind::Smooth));
+                added.push((worst_idx, worst_ratio));
             }
         }
         if added.is_empty() {
             return curve;
         }
-        pts.extend(added);
+        let room = cap.saturating_sub(pts.len());
+        if added.len() > room {
+            added.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+            added.truncate(room);
+        }
+        for (idx, _) in added {
+            pts.push((idx, AnchorKind::Smooth));
+        }
         pts.sort_by_key(|p| p.0);
         pts.dedup_by_key(|p| p.0);
-        if pts.len() > cap {
-            pts.truncate(cap);
-            pts.sort_by_key(|p| p.0);
-        }
     }
 }
 
@@ -763,7 +849,14 @@ pub fn measure_valley_median_psds_db(
 ) -> [f64; 5] {
     let fs = f64::from(sample_rate.clamp(8_000, 384_000));
     let target_m = scale_invariant_window_size(16_384, sample_rate);
-    let m = target_m.min(sig.len().checked_next_power_of_two().unwrap_or(0) >> 1);
+    let max_pow2 = if sig.is_empty() {
+        0
+    } else if sig.len().is_power_of_two() {
+        sig.len()
+    } else {
+        sig.len().checked_next_power_of_two().unwrap_or(0) >> 1
+    };
+    let m = target_m.min(max_pow2);
     if m < 512 || sig.len() < m {
         return [-120.0; 5];
     }
@@ -1140,10 +1233,19 @@ pub fn ingest_with_rosetta_prior(
     }
     let power_deep: f64 = bh_deep.iter().map(|w| w * w).sum::<f64>().max(1.0e-12);
 
-    let f0_min = (prior.f0_range_hz.0 * 0.80).max(25.0);
-    let f0_max = (prior.f0_range_hz.1 * 1.20)
-        .min(0.45 * fs)
-        .max(f0_min + 20.0);
+    let nyq_cap = 0.45 * fs;
+    let raw_f0_lo = if prior.f0_range_hz.0.is_finite() {
+        prior.f0_range_hz.0 * 0.80
+    } else {
+        25.0
+    };
+    let f0_min = raw_f0_lo.clamp(25.0, (nyq_cap - 20.0).max(25.0));
+    let raw_f0_hi = if prior.f0_range_hz.1.is_finite() {
+        prior.f0_range_hz.1 * 1.20
+    } else {
+        nyq_cap
+    };
+    let f0_max = raw_f0_hi.clamp(f0_min + 20.0, nyq_cap.max(f0_min + 20.0));
 
     let num_hops = samples.len().div_ceil(hop);
     let mut ticks = Vec::with_capacity(num_hops);
@@ -1237,7 +1339,7 @@ pub fn ingest_with_rosetta_prior(
         contract.noise_law,
         NoiseCouplingLaw::SilentSustainOnsetContactOnly | NoiseCouplingLaw::ZeroSustainTurbulence
     );
-    let release_clamp_db = match contract.noise_law {
+    let raw_release_clamp_db = match contract.noise_law {
         NoiseCouplingLaw::CycleLockedAeroVelocity {
             release_clamp_below_h1_db,
             ..
@@ -1247,6 +1349,11 @@ pub fn ingest_with_rosetta_prior(
             ..
         } => release_clamp_below_h1_db,
         _ => 36.0,
+    };
+    let release_clamp_db = if raw_release_clamp_db.is_finite() {
+        raw_release_clamp_db.clamp(0.0, 96.0)
+    } else {
+        36.0
     };
 
     let mut f0_cents = Vec::with_capacity(num_hops);
@@ -1369,9 +1476,12 @@ pub fn ingest_with_rosetta_prior(
             let notch_bins = (250.0 / bin_deep).ceil() as usize;
             let mut harm_mask = vec![false; win_deep / 2];
             for &ratio in &ratios {
+                if !ratio.is_finite() || ratio <= 0.0 {
+                    continue;
+                }
                 let hf = f0 * ratio;
-                if hf >= 0.49 * fs {
-                    break;
+                if !hf.is_finite() || hf >= 0.49 * fs {
+                    continue;
                 }
                 let ck = (hf / bin_deep).round() as usize;
                 for slot in harm_mask
@@ -1437,8 +1547,12 @@ pub fn ingest_with_rosetta_prior(
         }
     }
 
-    let transient_samples =
-        ((contract.onset_transient_window_ms * 0.001 * fs).round() as usize).clamp(16, 2048);
+    let safe_onset_ms = if contract.onset_transient_window_ms.is_finite() {
+        contract.onset_transient_window_ms.clamp(0.5, 50.0)
+    } else {
+        12.0
+    };
+    let transient_samples = ((safe_onset_ms * 0.001 * fs).round() as usize).clamp(16, 2048);
     let mut transient_atoms = Vec::new();
     for &(s_hop, _) in note_spans.iter().take(16) {
         let s_frame = (s_hop * hop).saturating_sub(transient_samples / 3);
@@ -1485,9 +1599,25 @@ pub fn ingest_with_rosetta_prior(
             n1_p.push(c);
         }
     }
-    let pm = n1_p.iter().sum::<f64>() / (n1_p.len().max(1) as f64);
-    let vib_std =
-        (n1_p.iter().map(|x| (x - pm) * (x - pm)).sum::<f64>() / (n1_p.len().max(1) as f64)).sqrt();
+    let pm = if n1_p.is_empty() {
+        let valid_cents: Vec<f64> = f0_cents
+            .iter()
+            .copied()
+            .filter(|c| c.is_finite() && *c > 0.0)
+            .collect();
+        if !valid_cents.is_empty() {
+            valid_cents.iter().sum::<f64>() / (valid_cents.len() as f64)
+        } else {
+            hz_to_cents(0.5 * (f0_min + f0_max))
+        }
+    } else {
+        n1_p.iter().sum::<f64>() / (n1_p.len() as f64)
+    };
+    let vib_std = if n1_p.is_empty() {
+        0.0
+    } else {
+        (n1_p.iter().map(|x| (x - pm) * (x - pm)).sum::<f64>() / (n1_p.len() as f64)).sqrt()
+    };
 
     let src_rms = (samples
         .iter()
@@ -1508,7 +1638,8 @@ pub fn ingest_with_rosetta_prior(
 
     let receipt = MirrorReceiptV2 {
         source_sample_rate: sr,
-        duration_ticks: (samples.len() as u64) * ticks_per_sample,
+        duration_ticks: ((samples.len() as u64).saturating_mul(ticks_per_sample))
+            .min(MAX_SCVEC_DURATION_TICKS),
         integrated_rms_dbfs: amp_to_db(src_rms) as f32,
         vibrato_std_cents: vib_std as f32,
         h3_mod_3_9hz_db: measure_h3_vibrato_mod_db(samples, sr, nom_f0, n1_span_samples) as f32,
@@ -1873,11 +2004,33 @@ pub fn outgest_with_rosetta_prior(
                         dc_floor,
                         cos_depth,
                         ..
-                    } => (dc_floor + cos_depth * cos1) * aero_norm,
+                    } => {
+                        let safe_dc = if dc_floor.is_finite() {
+                            dc_floor.clamp(0.0, 2.0)
+                        } else {
+                            0.0
+                        };
+                        let safe_depth = if cos_depth.is_finite() {
+                            cos_depth.clamp(-2.0, 2.0)
+                        } else {
+                            0.0
+                        };
+                        let g = (safe_dc + safe_depth * cos1) * aero_norm;
+                        if g.is_finite() {
+                            g.max(0.0)
+                        } else {
+                            0.0
+                        }
+                    }
                     NoiseCouplingLaw::HelmholtzCornerStickSlip {
                         pulse_sharpness, ..
                     } => {
-                        let raw = (0.5 * (1.0 + cos1)).max(0.0).powf(pulse_sharpness);
+                        let safe_sharp = if pulse_sharpness.is_finite() {
+                            pulse_sharpness.clamp(0.1, 16.0)
+                        } else {
+                            1.0
+                        };
+                        let raw = (0.5 * (1.0 + cos1)).clamp(0.0, 1.0).powf(safe_sharp);
                         raw * 2.15
                     }
                     _ => 0.0,
@@ -1919,13 +2072,10 @@ pub fn outgest_with_rosetta_prior(
             continue;
         }
         let end_idx = (s_idx + len).min(num_samples);
-        let mut bp = SubnormalSafeBiquad::bandpass_q(
-            fs,
-            f64::from(atom.center_hz),
-            f64::from(atom.bandwidth_q),
-        );
-        let analytic_rms = ((PI * f64::from(atom.center_hz))
-            / (2.0 * f64::from(atom.bandwidth_q).max(0.5) * fs))
+        let safe_center_hz = f64::from(atom.center_hz).clamp(20.0, 0.45 * fs);
+        let safe_q = f64::from(atom.bandwidth_q).clamp(0.5, 64.0);
+        let mut bp = SubnormalSafeBiquad::bandpass_q(fs, safe_center_hz, safe_q);
+        let analytic_rms = ((PI * safe_center_hz) / (2.0 * safe_q * fs))
             .sqrt()
             .max(1.0e-5);
         let norm = 1.0 / analytic_rms;
@@ -1995,23 +2145,34 @@ pub fn audit_outgest_with_rosetta_receipt(
     // 3. 16,384-point Blackman Inter-Harmonic Valley Median PSD Ocean-Surf Gate (`<= max_allowed_valley_excess_db`).
     let (s0_tick, e0_tick) = receipt.note_spans_ticks[0];
     let center_sample = if e0_tick > s0_tick {
-        Some((((s0_tick + e0_tick) / 2) / ticks_per_sample) as usize)
+        let mid_tick = s0_tick + (e0_tick - s0_tick) / 2;
+        Some((mid_tick / ticks_per_sample) as usize)
     } else {
         None
     };
     let rend_valleys = measure_valley_median_psds_db(rendered, sr, center_sample);
+    let max_valley_thresh = if contract.max_allowed_valley_excess_db.is_finite() {
+        contract.max_allowed_valley_excess_db.max(0.0)
+    } else {
+        2.0
+    };
     let mut excesses = [0.0_f64; 5];
     let mut max_excess = f64::NEG_INFINITY;
     for z in 0..5 {
         let ref_v = f64::from(receipt.valley_median_psd_db[z]);
-        if ref_v > -118.0 && rend_valleys[z] > -118.0 {
+        if ref_v > -118.0 {
             excesses[z] = rend_valleys[z] - ref_v;
+            if excesses[z] > max_excess {
+                max_excess = excesses[z];
+            }
+        } else if rend_valleys[z] > -102.0 {
+            excesses[z] = rend_valleys[z] - ref_v.max(-120.0);
             if excesses[z] > max_excess {
                 max_excess = excesses[z];
             }
         }
     }
-    if max_excess.is_finite() && max_excess > contract.max_allowed_valley_excess_db {
+    if max_excess.is_finite() && max_excess > max_valley_thresh {
         return RosettaMirrorVerdict::RejectedOceanSurfValleyHissExcess {
             max_excess_db: max_excess,
             valley_excesses_db: excesses,
@@ -2025,11 +2186,19 @@ pub fn audit_outgest_with_rosetta_receipt(
         receipt.note_spans_ticks[0].1
     };
     let rel_win = scale_invariant_window_size(4096, sr);
-    let rel_sample =
-        ((last_end_tick / ticks_per_sample) as usize).min(rendered.len().saturating_sub(rel_win));
+    let rel_sample = if last_end_tick > 0 {
+        ((last_end_tick / ticks_per_sample) as usize).min(rendered.len().saturating_sub(rel_win))
+    } else {
+        rendered.len().saturating_sub(rel_win)
+    };
     let rend_hf = measure_release_tail_hf_ratio(rendered, sr, rel_sample);
     let ref_hf = f64::from(receipt.release_tail_hf_ratio);
-    if rend_hf > ref_hf + contract.max_release_hf_excess_share {
+    let max_hf_excess = if contract.max_release_hf_excess_share.is_finite() {
+        contract.max_release_hf_excess_share.max(0.0)
+    } else {
+        0.05
+    };
+    if rend_hf > ref_hf + max_hf_excess {
         return RosettaMirrorVerdict::RejectedReleaseTailHfSqueal {
             rendered_hf_share: rend_hf,
             receipt_hf_share: ref_hf,

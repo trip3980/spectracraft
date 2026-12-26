@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "01d1a790c253297c",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-cli.rs",
+      "file_sha256": "4ae1061512c3ec399ddcbb70a6ac1d28461ff19a2675518084f7bebf5f7344f7",
+      "block_index": 0,
+      "verified_anchors": [
+        "read_bounded_regular_file",
+        "write_bytes_atomic",
+        "MAX_CONTAINER_PROBE_BYTES",
+        "MAX_SAMPLER_PREFLIGHT_BYTES"
+      ],
+      "audit_note": "Audited spectracraft-cli.rs lines 1-168 covering read_bounded_regular_file, write_bytes_atomic, swatch harvesting, dual-codec probing, and sampler preflight; bounded reads and atomic writes verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
+      "file_sha256": "cc92a9427469af026e050bb40fab4f94ffca7462bed0292b49ff31ced9c603eb",
+      "block_index": 0,
+      "verified_anchors": [
+        "read_bounded_json_bytes",
+        "studio_catalogs",
+        "parse_finite_f32",
+        "parse_studio_rig_config"
+      ],
+      "audit_note": "Audited spectracraft-qa.rs lines 1-400 covering read_bounded_json_bytes, studio_catalogs, parse_finite_f32, and parse_studio_rig_config; finite validation and bounded JSON parsing verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
+      "file_sha256": "cc92a9427469af026e050bb40fab4f94ffca7462bed0292b49ff31ced9c603eb",
+      "block_index": 1,
+      "verified_anchors": [
+        "studio_analysis",
+        "studio_capture",
+        "render_dry_source",
+        "dry_region_edit"
+      ],
+      "audit_note": "Audited spectracraft-qa.rs lines 401-800 covering studio_analysis, studio_capture, render_dry_source, and dry_region_edit; validated rig bounds, source-free packets, and atomic WAV writes verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
+      "file_sha256": "cc92a9427469af026e050bb40fab4f94ffca7462bed0292b49ff31ced9c603eb",
+      "block_index": 2,
+      "verified_anchors": [
+        "pipeline_render",
+        "studio_prompt_render",
+        "gap_grid",
+        "export_daw_cmd"
+      ],
+      "audit_note": "Audited spectracraft-qa.rs lines 801-1200 covering pipeline_render, studio_prompt_render, gap_grid, and export_daw_cmd; finite checks, sample-rate matching, and zero production unwraps verified.",
+      "findings": []
+    }
+  ]
+}

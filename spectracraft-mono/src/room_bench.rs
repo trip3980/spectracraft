@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Explicit capture experiments, separate from performance synthesis. These
 //! operate on the archived generated take and make no hardware-identification claim.
 use crate::{dsp, metrics, qa, Result};
@@ -14,6 +15,9 @@ fn geometry() -> ([f64; 3], [f64; 3], [f64; 3]) {
     )
 }
 pub fn convolve(x: &[f64], h: &[f64]) -> Vec<f64> {
+    if x.is_empty() || h.is_empty() {
+        return Vec::new();
+    }
     let len = x.len() + h.len() - 1;
     let n = len.next_power_of_two();
     let mut a = vec![Complex::new(0., 0.); n];
@@ -52,7 +56,11 @@ pub fn meter(x: &[f64], rate: u32) -> Result<(f64, f64)> {
 pub fn first_returns(mic: [f64; 3], strength: f64, omni: bool) -> (Vec<f64>, Vec<f64>) {
     let (source, _, room) = geometry();
     let direct = norm(std::array::from_fn(|i| source[i] - mic[i]));
-    let aim: [f64; 3] = std::array::from_fn(|i| (source[i] - mic[i]) / direct);
+    let aim: [f64; 3] = if direct > 1e-12 {
+        std::array::from_fn(|i| (source[i] - mic[i]) / direct)
+    } else {
+        [0.0, 1.0, 0.0]
+    };
     let mut h = vec![0.; 1 + (norm(room.map(|v| v * 2.)) * 44100. / 343.).ceil() as usize];
     h[0] = 1.;
     let mut delays = Vec::new();
@@ -62,8 +70,14 @@ pub fn first_returns(mic: [f64; 3], strength: f64, omni: bool) -> (Vec<f64>, Vec
             image[axis] = 2. * face * room[axis] - source[axis];
             let path: [f64; 3] = std::array::from_fn(|i| image[i] - mic[i]);
             let length = norm(path);
-            let delay = (length - direct) * 44100. / 343.;
+            if length <= 1e-12 {
+                continue;
+            }
+            let delay = ((length - direct) * 44100. / 343.).max(0.0);
             let k = delay as usize;
+            if k + 1 >= h.len() {
+                continue;
+            }
             let f = delay - k as f64;
             let g = strength * direct / length
                 * if omni {
@@ -330,15 +344,18 @@ pub fn reference_match(input: &Path, out: &Path) -> Result<serde_json::Value> {
     let target = reference[lo..hi].iter().map(|v| v * v).sum::<f64>().sqrt();
     let fit = |mut y: Vec<f64>| {
         y.truncate(n);
-        let gain = target / y[lo..hi].iter().map(|v| v * v).sum::<f64>().sqrt();
-        for v in &mut y {
-            *v *= gain;
+        let denom = y[lo..hi].iter().map(|v| v * v).sum::<f64>().sqrt();
+        if denom > 1e-12 {
+            let gain = target / denom;
+            for v in &mut y {
+                *v *= gain;
+            }
         }
         y
     };
     let score = |y: &[f64], start: f64, end: f64| {
         let (_, _, s) = metrics::stft(&floats(y), 44100, 2048, 256);
-        let (mut error, mut count) = (0., 0);
+        let (mut error, mut count) = (0., 0usize);
         for i in 0..t.len() {
             if t[i] < start || t[i] >= end {
                 continue;
@@ -350,7 +367,11 @@ pub fn reference_match(input: &Path, out: &Path) -> Result<serde_json::Value> {
                 }
             }
         }
-        error / count as f64
+        if count > 0 {
+            error / count as f64
+        } else {
+            0.0
+        }
     };
     let baseline = fit(take.clone());
     let baseline_score = score(&baseline, 0.55, 2.48);
@@ -377,6 +398,9 @@ pub fn reference_match(input: &Path, out: &Path) -> Result<serde_json::Value> {
         .min_by(|&i, &j| candidates[i].0.total_cmp(&candidates[j].0))
         .ok_or("No reflected room candidates generated")?;
     let correlation = |a: &[f64], b: &[f64]| {
+        if a.is_empty() || b.is_empty() {
+            return 0.0;
+        }
         let ma = a.iter().sum::<f64>() / a.len() as f64;
         let mb = b.iter().sum::<f64>() / b.len() as f64;
         let num = a
@@ -384,9 +408,14 @@ pub fn reference_match(input: &Path, out: &Path) -> Result<serde_json::Value> {
             .zip(b)
             .map(|(a, b)| (a - ma) * (b - mb))
             .sum::<f64>();
-        num / (a.iter().map(|v| (v - ma).powi(2)).sum::<f64>()
+        let denom = (a.iter().map(|v| (v - ma).powi(2)).sum::<f64>()
             * b.iter().map(|v| (v - mb).powi(2)).sum::<f64>())
-        .sqrt()
+        .sqrt();
+        if denom > 1e-24 {
+            num / denom
+        } else {
+            0.0
+        }
     };
     let row = |i: usize| {
         let q = &candidates[i];
@@ -435,7 +464,8 @@ pub fn reference_match(input: &Path, out: &Path) -> Result<serde_json::Value> {
                 }
             }
         }
-        changes.insert(name.into(),serde_json::json!({"heldout_error_to_original_db":score(&y,3.48,5.53),"spectral_change_vs_local_reference_db":delta/count as f64,"floor_delay_ms":delays[4],"ceiling_delay_ms":delays[5]}));
+        let spectral_change = if count > 0 { delta / count as f64 } else { 0.0 };
+        changes.insert(name.into(),serde_json::json!({"heldout_error_to_original_db":score(&y,3.48,5.53),"spectral_change_vs_local_reference_db":spectral_change,"floor_delay_ms":delays.get(4).copied().unwrap_or(0.0),"ceiling_delay_ms":delays.get(5).copied().unwrap_or(0.0)}));
     }
     std::fs::create_dir(out)?;
     write_wav(&out.join("matched.wav"), &candidates[best].2)?;
@@ -557,7 +587,7 @@ pub fn response_figure(out: &Path) -> Result<()> {
                         )
                     })
                     .sum::<Complex<f64>>();
-                [hz as f64, 20. * z.norm().log10()]
+                [hz as f64, 20. * z.norm().max(1e-20).log10()]
             })
             .collect();
         responses.push((name.into(), points));

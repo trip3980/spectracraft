@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! General/flute-reference harmonic and stochastic texture analysis, ported from
 //! the retired rebuild experiment. Rendering accepts measurements only.
 use crate::{
@@ -102,13 +103,31 @@ pub fn analyze(x: &[f32], rate: u32, profile: Profile) -> Result<Packet> {
             .collect();
         if profile == Profile::FluteReference {
             let region: Vec<_> = (1..spec.len() - 1)
-                .filter(|&k| (2000. ..=2400.).contains(&(k as f64 * df)))
+                .filter(|&k| (240. ..=2400.).contains(&(k as f64 * df)))
                 .collect();
-            let Some(&k) = region.iter().max_by(|&&a, &&b| spec[a].total_cmp(&spec[b])) else {
+            let Some(&peak_k) = region.iter().max_by(|&&a, &&b| spec[a].total_cmp(&spec[b])) else {
                 continue;
             };
             let floor =
                 (region.iter().map(|&k| spec[k].powi(2)).sum::<f64>() / region.len() as f64).sqrt();
+            // Prefer a strong sub-octave fundamental inside concert flute range (C4..D7)
+            // when the second harmonic dominates the spectrum.
+            let mut k = peak_k;
+            let half_hz = (peak_k as f64 * df) * 0.5;
+            if half_hz >= 240.0 {
+                let half_lo = ((half_hz * 0.94) / df).floor().max(1.0) as usize;
+                let half_hi = ((half_hz * 1.06) / df).ceil().min((spec.len() - 2) as f64) as usize;
+                if let Some(sub_k) =
+                    (half_lo..=half_hi).max_by(|&a, &b| spec[a].total_cmp(&spec[b]))
+                {
+                    if spec[sub_k] >= 0.35 * spec[peak_k]
+                        && spec[sub_k] > 0.002
+                        && spec[sub_k] > 1.65 * floor
+                    {
+                        k = sub_k;
+                    }
+                }
+            }
             pitch[frame] = dsp::refined_bin(&spec, k) * df;
             voiced[frame] = spec[k] > 0.002 && spec[k] > 1.65 * floor;
             continue;

@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "60c432759ead3ac1",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "block_index": 0,
+      "verified_anchors": [
+        "decode_universal_wav_bytes",
+        "detect_true_quantization_bits"
+      ],
+      "audit_note": "Audited fft_radix2_eq, wrap_phase_pi finite guard, decode_universal_wav_bytes RIFF/WAVE and WAVE_FORMAT_EXTENSIBLE parsing, encode_stereo_24bit_tpdf_wav_bytes, detect_true_quantization_bits, and k_weighting_biquads_for_sample_rate; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "block_index": 1,
+      "verified_anchors": [
+        "measure_active_k_loudness_lufs",
+        "rerecord_to_equal_depth_studio_canvas"
+      ],
+      "audit_note": "Audited measure_active_k_loudness_lufs, EqualDepthConfig, EqualDepthZoneReceipt, and rerecord_to_equal_depth_studio_canvas DC bias estimation, onset detection, 4x-COLA STFT, and phase-acceleration calculation; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "block_index": 2,
+      "verified_anchors": [
+        "smooth_noise_psd",
+        "is_transient_hop"
+      ],
+      "audit_note": "Audited Path A and Path B noise PSD estimation, peel_rho self-scaling, bit-transparent clean path, transient shield, phase-acceleration Wiener gating, complex phasor de-gritting, ISTFT overlap-add, and peak ceiling trim; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "block_index": 3,
+      "verified_anchors": [
+        "apply_dynamic_velocity_blend",
+        "build_locked_two_take_ab_wav_24bit"
+      ],
+      "audit_note": "Audited apply_dynamic_velocity_blend finite clamping, build_locked_two_take_ab_wav_24bit bounds and finite guards, and Law 49 unit tests for pre-normalized 16-bit imposter detection and multi-dynamic loudness convergence; no defects found.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "baea747fc504c4e1",
+  "block_reports": [
+    {
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
+      "block_index": 2,
+      "verified_anchors": [
+        "extract_band_knot",
+        "auto_detect_and_heal_micro_dropouts"
+      ],
+      "audit_note": "Audited Fsst2ChirpletExtractor extract_band_knot, detect_sub6frame_micro_dropouts, auto_detect_and_heal_micro_dropouts, refine_collar_period, sample_linear_clamped, and eval_periodic_catmull_rom; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
+      "block_index": 3,
+      "verified_anchors": [
+        "extract_gap_masked_atoms",
+        "heal_mid_bend_dropout"
+      ],
+      "audit_note": "Audited try_cycle_locked_phase_warp_heal, extract_gap_masked_atoms, eval_atom_bank_at_dt, and heal_mid_bend_dropout bounds checks including single-sample gap handling and exterior bit-exactness; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
+      "block_index": 4,
+      "verified_anchors": [
+        "vertical_c1_hermite_fallback",
+        "baseline_vertical_spectral_crossfade"
+      ],
+      "audit_note": "Audited Wasserstein-2 partial transport synthesis, ping-pong residual micro-texture bridge, C1 boundary feathering, vertical_c1_hermite_fallback finite guards, and baseline_vertical_spectral_crossfade; no defects found.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "file_sha256": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
+      "block_index": 5,
+      "verified_anchors": [
+        "fsst2_cancels_am_fm_decay_bias_and_wasserstein_healer_passes_strict_seam_audit",
+        "seam10_guard_coupler_and_healer_handle_micro_gaps_nan_poison_and_subnormal_inputs"
+      ],
+      "audit_note": "Audited perceptual decay auditor tests, multi-rate passive soundboard coupler tests, FSST2 chirplet + Wasserstein seam audit test, and seam10 micro-gap/NaN/subnormal resilience tests; no defects found.",
+      "findings": []
+    }
+  ]
+}

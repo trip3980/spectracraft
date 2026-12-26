@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
 use spectracraft_mono::attack_guard::{measure_quiet_attacks, pre_attack_gain};
 #[test]
 fn quiet_attacks_work_at_native_rates_without_changing_the_strike() {

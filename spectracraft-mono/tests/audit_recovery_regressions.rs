@@ -529,7 +529,7 @@ fn r20_r21_tile_cache_accounting_cancelled_outcome_and_bypassed_digest_stability
         )
         .unwrap(),
     );
-    let runner = JobRunner::new(1, 8, None);
+    let mut runner = JobRunner::new(1, 8, None);
     let cancel = CancellationToken::new();
     cancel.cancel();
     runner
@@ -556,6 +556,7 @@ fn r20_r21_tile_cache_accounting_cancelled_outcome_and_bypassed_digest_stability
         saw_cancelled,
         "cancelled SpectrogramTile must emit SpectrogramTileCancelled outcome"
     );
+    runner.shutdown();
 
     // R21: Changing bypassed preamp_drive does not alter post_dry_config_digest
     let mut session = AppSession::new(1);

@@ -76,23 +76,46 @@ pub fn glass_modal_ratio(mode_index: usize) -> f64 {
 /// Normalized sinc function `sin(pi * u) / (pi * u)`.
 #[inline]
 pub fn sinc(u: f64) -> f64 {
+    if !u.is_finite() {
+        return 0.0;
+    }
     if u.abs() < 1.0e-12 {
         1.0
     } else {
         let x = PI * u;
-        x.sin() / x
+        if !x.is_finite() {
+            0.0
+        } else {
+            x.sin() / x
+        }
     }
 }
 
 /// `02` Section 2.1: Pluck spatial comb and finite contact-width modal displacement amplitude.
 pub fn pluck_modal_amplitude(mode_index: usize, x_p: f64, w_p: f64, length: f64, h0: f64) -> f64 {
-    if mode_index == 0 || length <= 0.0 || x_p <= 0.0 || x_p >= length {
+    if mode_index == 0
+        || !x_p.is_finite()
+        || !w_p.is_finite()
+        || !length.is_finite()
+        || !h0.is_finite()
+        || length <= 0.0
+        || x_p <= 0.0
+        || x_p >= length
+    {
         return 0.0;
     }
     let m = mode_index as f64;
     let denom = m * m * PI * PI * x_p * (length - x_p);
+    if !denom.is_finite() || denom <= 0.0 {
+        return 0.0;
+    }
     let base = (2.0 * h0 * length * length) / denom;
-    base * (m * PI * x_p / length).sin() * sinc(m * w_p.max(0.0) / (2.0 * length))
+    let out = base * (m * PI * x_p / length).sin() * sinc(m * w_p.max(0.0) / (2.0 * length));
+    if out.is_finite() {
+        out
+    } else {
+        0.0
+    }
 }
 
 /// `02` Section 2.2: Single magnetic pickup velocity-sensing spatial aperture gain.
@@ -103,11 +126,24 @@ pub fn pickup_velocity_gain(
     length: f64,
     omega_m: f64,
 ) -> f64 {
-    if mode_index == 0 || length <= 0.0 || x_u <= 0.0 || x_u >= length {
+    if mode_index == 0
+        || !x_u.is_finite()
+        || !w_u.is_finite()
+        || !length.is_finite()
+        || !omega_m.is_finite()
+        || length <= 0.0
+        || x_u <= 0.0
+        || x_u >= length
+    {
         return 0.0;
     }
     let m = mode_index as f64;
-    omega_m * (m * PI * x_u / length).sin() * sinc(m * w_u.max(0.0) / (2.0 * length))
+    let out = omega_m * (m * PI * x_u / length).sin() * sinc(m * w_u.max(0.0) / (2.0 * length));
+    if out.is_finite() {
+        out
+    } else {
+        0.0
+    }
 }
 
 /// `02` Section 6.1: Empirical-Bayes conservative partial shrinkage factor `beta_m(n)`.
@@ -146,16 +182,25 @@ pub fn partial_interpolate_log_amp_phase(
     phi_phys: f64,
     beta: f64,
 ) -> (f64, f64) {
-    let b = beta.clamp(0.0, 0.65);
-    let l_part = (1.0 - b) * l_obs_db + b * l_phys_db;
-    let re = (1.0 - b) * phi_obs.cos() + b * phi_phys.cos();
-    let im = (1.0 - b) * phi_obs.sin() + b * phi_phys.sin();
-    let phi_part = if re.abs() + im.abs() > 1.0e-15 {
+    let obs_l = if l_obs_db.is_finite() { l_obs_db } else { 0.0 };
+    let obs_phi = if phi_obs.is_finite() { phi_obs } else { 0.0 };
+    let b = if beta.is_finite() {
+        beta.clamp(0.0, 0.65)
+    } else {
+        0.0
+    };
+    if b == 0.0 || !l_phys_db.is_finite() || !phi_phys.is_finite() {
+        return (obs_l, obs_phi);
+    }
+    let l_part = (1.0 - b) * obs_l + b * l_phys_db;
+    let re = (1.0 - b) * obs_phi.cos() + b * phi_phys.cos();
+    let im = (1.0 - b) * obs_phi.sin() + b * phi_phys.sin();
+    let phi_part = if re.is_finite() && im.is_finite() && re.abs() + im.abs() > 1.0e-15 {
         im.atan2(re)
     } else {
-        phi_obs
+        obs_phi
     };
-    (l_part, phi_part)
+    (if l_part.is_finite() { l_part } else { obs_l }, phi_part)
 }
 
 /// `02` Section 6.2: Residual synthesis injection preserving untouched regions (`mask == 0`).
@@ -285,9 +330,14 @@ impl CoupledModalResonator {
             {
                 return Err("body_a modal parameters invalid");
             }
+            let d_i = 2.0 * m * a;
+            let k_i = m * w * w;
+            if !d_i.is_finite() || !k_i.is_finite() {
+                return Err("body_a derived modal damping or stiffness overflow");
+            }
             mass.push(m);
-            d_diag.push(2.0 * m * a);
-            k_diag.push(m * w * w);
+            d_diag.push(d_i);
+            k_diag.push(k_i);
             gamma.push(pc);
         }
         for i in 0..n_b {
@@ -307,9 +357,14 @@ impl CoupledModalResonator {
             {
                 return Err("body_b modal parameters invalid");
             }
+            let d_i = 2.0 * m * a;
+            let k_i = m * w * w;
+            if !d_i.is_finite() || !k_i.is_finite() {
+                return Err("body_b derived modal damping or stiffness overflow");
+            }
             mass.push(m);
-            d_diag.push(2.0 * m * a);
-            k_diag.push(m * w * w);
+            d_diag.push(d_i);
+            k_diag.push(k_i);
             gamma.push(-pc);
         }
 
@@ -335,24 +390,46 @@ impl CoupledModalResonator {
             denom: 1.0,
             c_gamma: 0.0,
         };
-        res.recompute_sherman_morrison();
+        res.recompute_sherman_morrison(k_c, d_c)?;
         Ok(res)
     }
 
-    fn recompute_sherman_morrison(&mut self) {
+    fn recompute_sherman_morrison(&mut self, k_c: f64, d_c: f64) -> Result<(), &'static str> {
         let dt = self.dt;
         let dt2_4 = 0.25 * dt * dt;
-        self.c_gamma = 0.5 * dt * self.d_c + dt2_4 * self.k_c;
+        let new_c_gamma = 0.5 * dt * d_c + dt2_4 * k_c;
+        if !new_c_gamma.is_finite() || new_c_gamma < 0.0 {
+            return Err("coupling operator scalar overflow");
+        }
+        let mut new_lam_inv = Vec::with_capacity(self.n_total);
+        let mut new_lam_inv_gamma = Vec::with_capacity(self.n_total);
         let mut g_li_g = 0.0;
         for i in 0..self.n_total {
             let lam = self.mass[i] + 0.5 * dt * self.d_diag[i] + dt2_4 * self.k_diag[i];
+            if !lam.is_finite() || lam <= 0.0 {
+                return Err("modal diagonal operator invalid or overflowed");
+            }
             let inv = 1.0 / lam;
-            self.lam_inv[i] = inv;
             let lig = inv * self.gamma[i];
-            self.lam_inv_gamma[i] = lig;
-            g_li_g += self.gamma[i] * lig;
+            let contrib = self.gamma[i] * lig;
+            if !inv.is_finite() || !lig.is_finite() || !contrib.is_finite() {
+                return Err("sherman-morrison inverse operator overflow");
+            }
+            new_lam_inv.push(inv);
+            new_lam_inv_gamma.push(lig);
+            g_li_g += contrib;
         }
-        self.denom = 1.0 + self.c_gamma * g_li_g;
+        let new_denom = 1.0 + new_c_gamma * g_li_g;
+        if !g_li_g.is_finite() || !new_denom.is_finite() || new_denom <= 0.0 {
+            return Err("sherman-morrison denominator invalid or overflowed");
+        }
+        self.k_c = k_c;
+        self.d_c = d_c;
+        self.c_gamma = new_c_gamma;
+        self.lam_inv = new_lam_inv;
+        self.lam_inv_gamma = new_lam_inv_gamma;
+        self.denom = new_denom;
+        Ok(())
     }
 
     /// Safely update passive coupling `(k_c >= 0, d_c >= 0)` without state reset.
@@ -360,10 +437,7 @@ impl CoupledModalResonator {
         if !k_c.is_finite() || k_c < 0.0 || !d_c.is_finite() || d_c < 0.0 {
             return Err("coupling parameters must be finite and non-negative");
         }
-        self.k_c = k_c;
-        self.d_c = d_c;
-        self.recompute_sherman_morrison();
-        Ok(())
+        self.recompute_sherman_morrison(k_c, d_c)
     }
 
     /// Inject an initial pluck displacement onto body A without clearing existing energy.
@@ -427,7 +501,14 @@ impl CoupledModalResonator {
                 yb += self.psi_pickup_b[i - self.n_a] * v_new;
             }
         }
-        g_a * ya + g_b * yb
+        let ga = if g_a.is_finite() { g_a } else { 0.0 };
+        let gb = if g_b.is_finite() { g_b } else { 0.0 };
+        let out = ga * ya + gb * yb;
+        if out.is_finite() {
+            out
+        } else {
+            0.0
+        }
     }
 
     /// `02` Section 8.2: Exact total stored mechanical energy `E(t) >= 0`.
@@ -458,13 +539,28 @@ pub fn felt_hammer_force(
     p_h: f64,
     tau_felt: f64,
 ) -> f64 {
+    if !y_hammer.is_finite()
+        || !v_hammer.is_finite()
+        || !y_string.is_finite()
+        || !v_string.is_finite()
+        || !k_h.is_finite()
+        || !p_h.is_finite()
+        || !tau_felt.is_finite()
+    {
+        return 0.0;
+    }
     let comp = y_hammer - y_string;
-    if comp <= 0.0 || k_h <= 0.0 {
+    if !comp.is_finite() || comp <= 0.0 || k_h <= 0.0 {
         return 0.0;
     }
     let rel_vel = v_hammer - v_string;
     let hyst = (1.0 + tau_felt.max(0.0) * rel_vel).max(0.0);
-    k_h * comp.powf(p_h.clamp(2.2, 3.5)) * hyst
+    let force = k_h * comp.powf(p_h.clamp(2.2, 3.5)) * hyst;
+    if force.is_finite() {
+        force
+    } else {
+        0.0
+    }
 }
 
 /// Constant-Q bandpass formant biquad (Direct Form II Transposed, passive peak-normalized).
@@ -507,7 +603,9 @@ impl FormantBiquad {
             520.0
         };
         let safe_q = if q.is_finite() { q } else { 5.5 };
-        let fc = safe_hz.clamp(40.0, 0.45 * self.sample_rate);
+        let hi = (0.45 * self.sample_rate).max(1.0e-6);
+        let lo = 40.0_f64.min(hi);
+        let fc = safe_hz.clamp(lo, hi);
         let q_clamped = safe_q.clamp(0.5, 24.0);
         let w0 = 2.0 * PI * fc / self.sample_rate;
         let alpha = w0.sin() / (2.0 * q_clamped);
@@ -551,6 +649,9 @@ pub struct FourOntologySynth {
 
 impl FourOntologySynth {
     pub fn new(sample_rate: f64, f0_hz: f64, k_c: f64, d_c: f64) -> Result<Self, &'static str> {
+        if !f0_hz.is_finite() || f0_hz <= 0.0 {
+            return Err("f0_hz must be finite and positive");
+        }
         let f0 = f0_hz.clamp(40.0, 2000.0);
         let n_a = 6;
         let omega_a: Vec<f64> = (1..=n_a)

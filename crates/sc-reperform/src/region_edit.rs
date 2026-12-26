@@ -314,6 +314,9 @@ where
     if cached_dry.iter().any(|s| !s.is_finite()) {
         return Err("Cached dry buffer contains non-finite samples".into());
     }
+    if perf.rate() == 0 {
+        return Err("Performance sample rate must be positive".into());
+    }
     let rate = f64::from(perf.rate());
     let duration_s = perf.samples() as f64 / rate;
     if !edit.start_s.is_finite() || !edit.end_s.is_finite() || edit.end_s <= edit.start_s {
@@ -428,7 +431,12 @@ where
         let raw_delta: Vec<f64> = (0..region_len)
             .map(|i| {
                 let idx = start_sample + i;
-                f64::from(regen_full[idx]) - f64::from(baseline_full[idx])
+                let d = f64::from(regen_full[idx]) - f64::from(baseline_full[idx]);
+                if d.is_finite() {
+                    d
+                } else {
+                    0.0
+                }
             })
             .collect();
         let scoped_delta = match band_bounds {
@@ -449,7 +457,14 @@ where
             } else {
                 1.0
             };
-            edited_dry[idx] = (f64::from(cached_dry[idx]) + w_in * w_out * delta) as f32;
+            let safe_delta = if delta.is_finite() { delta } else { 0.0 };
+            let candidate = f64::from(cached_dry[idx]) + w_in * w_out * safe_delta;
+            let candidate_f32 = candidate as f32;
+            edited_dry[idx] = if candidate_f32.is_finite() {
+                candidate_f32
+            } else {
+                cached_dry[idx]
+            };
         }
         let outside_bit_identical = edited_dry[..start_sample] == cached_dry[..start_sample]
             && edited_dry[end_sample..] == cached_dry[end_sample..];
@@ -642,7 +657,12 @@ where
                 .as_deref()
                 .map(|b| f64::from(b[idx]))
                 .unwrap_or_else(|| f64::from(cached_dry[idx]));
-            (f64::from(regen_full[idx]) - ref_sample) * delta_scale
+            let d = (f64::from(regen_full[idx]) - ref_sample) * delta_scale;
+            if d.is_finite() {
+                d
+            } else {
+                0.0
+            }
         })
         .collect();
     let scoped_delta = match band_bounds {
@@ -665,7 +685,14 @@ where
             1.0
         };
         let w = w_in * w_out;
-        edited_dry[idx] = (f64::from(cached_dry[idx]) + w * delta) as f32;
+        let safe_delta = if delta.is_finite() { delta } else { 0.0 };
+        let candidate = f64::from(cached_dry[idx]) + w * safe_delta;
+        let candidate_f32 = candidate as f32;
+        edited_dry[idx] = if candidate_f32.is_finite() {
+            candidate_f32
+        } else {
+            cached_dry[idx]
+        };
     }
 
     let outside_bit_identical = edited_dry[..start_sample] == cached_dry[..start_sample]
@@ -819,12 +846,14 @@ pub fn apply_anchor_locked_vector_touchup(
     let step = edit.pass_step.clamp(1, 8);
     let strength = edit.strength.clamp(0.0, 1.0);
     let band_opt: Option<(f64, f64)> = match (edit.min_hz, edit.max_hz) {
-        (Some(lo), Some(hi)) => {
-            let lo_c = lo.min(hi).max(25.0);
-            let hi_c = hi.max(lo).min(0.46 * fs);
+        (None, None) => None,
+        (min_opt, max_opt) => {
+            let raw_lo = min_opt.unwrap_or(25.0);
+            let raw_hi = max_opt.unwrap_or(0.46 * fs);
+            let lo_c = raw_lo.min(raw_hi).max(25.0);
+            let hi_c = raw_hi.max(raw_lo).min(0.46 * fs);
             (hi_c > lo_c + 15.0).then_some((lo_c, hi_c))
         }
-        _ => None,
     };
 
     let eff_action = resolve_effective_action(edit.action, &edit.note).unwrap_or(edit.action);
@@ -928,7 +957,11 @@ pub fn apply_anchor_locked_vector_touchup(
                         *v *= scale;
                     }
                 }
-                patch
+                base_seg
+                    .iter()
+                    .zip(patch.iter())
+                    .map(|(&b, &p)| b + strength * (p - b))
+                    .collect()
             } else {
                 base_seg.clone()
             }

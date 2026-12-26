@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //! Preset-mapped archive benchmarks. Archive contents are read in Rust, never
 //! extracted, and hidden references are used only to score completed renders.
 use crate::{edge, metrics, Result};
@@ -14,23 +15,36 @@ pub struct Asset {
 fn wav(bytes: Vec<u8>) -> Result<(u32, Vec<f32>)> {
     let mut r = hound::WavReader::new(Cursor::new(bytes))?;
     let s = r.spec();
+    let valid_bits = match s.sample_format {
+        hound::SampleFormat::Float => s.bits_per_sample == 32,
+        hound::SampleFormat::Int => matches!(s.bits_per_sample, 8 | 16 | 24 | 32),
+    };
     if !(1..=2).contains(&s.channels)
         || !(16000..=96000).contains(&s.sample_rate)
+        || !valid_bits
         || r.duration() > s.sample_rate * 120
     {
         return Err("Unsupported benchmark WAV".into());
     }
+    let max_samples = (s.sample_rate as usize)
+        .saturating_mul(120)
+        .saturating_mul(s.channels as usize);
     let samples = match s.sample_format {
         hound::SampleFormat::Float => r
             .samples::<f32>()
+            .take(max_samples.saturating_add(1))
             .collect::<std::result::Result<Vec<_>, _>>()?,
         hound::SampleFormat::Int => {
-            let scale = 2_f32.powi(s.bits_per_sample as i32 - 1);
+            let scale = 2_f32.powi(i32::from(s.bits_per_sample) - 1);
             r.samples::<i32>()
+                .take(max_samples.saturating_add(1))
                 .map(|v| v.map(|v| v as f32 / scale))
                 .collect::<std::result::Result<Vec<_>, _>>()?
         }
     };
+    if samples.len() > max_samples {
+        return Err("Benchmark WAV exceeds maximum duration".into());
+    }
     if samples.iter().any(|v| !v.is_finite()) {
         return Err("Nonfinite benchmark sample".into());
     }
@@ -362,10 +376,11 @@ pub fn six_samples(root: &Path) -> Result<serde_json::Value> {
                 let nw = (13. / f[1]).round_ties_even().max(1.) as usize;
                 let lo = k.saturating_sub(nw);
                 let hi = (k + nw + 1).min(a.len());
-                let share = 10.
-                    * ((b[lo..hi].iter().sum::<f64>() / b.iter().sum::<f64>()).max(1e-20)
-                        / (a[lo..hi].iter().sum::<f64>() / a.iter().sum::<f64>()))
-                    .log10();
+                let b_total = b.iter().sum::<f64>().max(1e-20);
+                let a_total = a.iter().sum::<f64>().max(1e-20);
+                let b_share = (b[lo..hi].iter().sum::<f64>() / b_total).max(1e-20);
+                let a_share = (a[lo..hi].iter().sum::<f64>() / a_total).max(1e-20);
+                let share = 10. * (b_share / a_share).log10();
                 let passed = attack.abs() <= 5. && share.abs() <= 2.;
                 scores.insert(rate.to_string(),serde_json::json!({"attack_10pct_error_ms":attack,"rebuilt_power_change_at_reference_peak_db_relative_to_total":share,"passed":passed}));
             }
@@ -445,17 +460,25 @@ pub fn independent(root: &Path) -> Result<serde_json::Value> {
         let info = reader.streaminfo();
         if !(1..=2).contains(&info.channels)
             || !(16000..=96000).contains(&info.sample_rate)
+            || !(4..=32).contains(&info.bits_per_sample)
             || info
                 .samples
                 .is_some_and(|v| v > info.sample_rate as u64 * 120)
         {
             return Err("Unsupported FLAC asset".into());
         }
+        let max_samples = (info.sample_rate as usize)
+            .saturating_mul(120)
+            .saturating_mul(info.channels as usize);
         let scale = 2_f32.powi(info.bits_per_sample as i32 - 1);
         let samples = reader
             .samples()
+            .take(max_samples.saturating_add(1))
             .map(|v| v.map(|v| v as f32 / scale))
             .collect::<std::result::Result<Vec<_>, _>>()?;
+        if samples.len() > max_samples {
+            return Err("FLAC asset exceeds maximum duration".into());
+        }
         let mono: Vec<_> = samples
             .chunks_exact(info.channels as usize)
             .map(|v| v.iter().sum::<f32>() / info.channels as f32)
@@ -516,9 +539,14 @@ pub fn masked_holdout(root: &Path) -> Result<serde_json::Value> {
                 let mut x = bed.clone();
                 if let Some((time, level)) = injection {
                     let at = (time * 44100.) as usize;
+                    if w.is_empty() || at.saturating_add(w.len()) > x.len() {
+                        return Err(
+                            "Masked holdout bed shorter than woodblock injection window".into()
+                        );
+                    }
                     let energy = |v: &[f32]| v.iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
                     let gain = 10_f64.powf(level / 20.)
-                        * (energy(&x[at..at + w.len()]) / energy(w)).sqrt();
+                        * (energy(&x[at..at + w.len()]) / energy(w).max(1e-20)).sqrt();
                     for (i, v) in w.iter().enumerate() {
                         x[at + i] += (*v as f64 * gain) as f32;
                     }
@@ -635,20 +663,25 @@ fn attack_metrics(x: &[f32], y: &[f32], rate: u32) -> Result<serde_json::Value> 
     };
     let on = onset(&e);
     let pre = |v: &[f64]| {
-        10. * (v[on.saturating_sub(20)..on]
+        let on_clamped = on.min(v.len());
+        10. * (v[on_clamped.saturating_sub(20)..on_clamped]
             .iter()
             .map(|v| v * v)
             .sum::<f64>()
             .max(1e-20)
-            / v[on..(on + 25).min(v.len())]
+            / v[on_clamped..(on_clamped.saturating_add(25)).min(v.len())]
                 .iter()
                 .map(|v| v * v)
                 .sum::<f64>()
                 .max(1e-20))
         .log10()
     };
-    let (f, a) = metrics::welch(&x[on * h..], rate, 8192.min(x.len() - on * h))?;
-    let (_, b) = metrics::welch(&y[on * h..], rate, 8192.min(y.len() - on * h))?;
+    let offset = on.saturating_mul(h);
+    if offset >= x.len() || offset >= y.len() {
+        return Err("Attack metrics onset offset exceeds buffer length".into());
+    }
+    let (f, a) = metrics::welch(&x[offset..], rate, 8192.min(x.len() - offset))?;
+    let (_, b) = metrics::welch(&y[offset..], rate, 8192.min(y.len() - offset))?;
     let k = (0..f.len())
         .filter(|&i| f[i] >= 15. && f[i] < 5000.)
         .max_by(|&i, &j| a[i].total_cmp(&a[j]))
@@ -817,7 +850,8 @@ pub fn sampler_run(root: &Path, out: &Path, mode: &str) -> Result<serde_json::Va
                 }
                 w.finalize()?;
                 let energy = |v: &[f32]| v.iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
-                rows.push(serde_json::json!({"source":asset.name,"source_sample_rate":asset.rate,"render_rate":rate,"mode":mode,"layer_rms_db_relative_to_reference":layers.iter().map(|v|10.*(energy(v).max(1e-20)/energy(&x)).log10()).collect::<Vec<_>>(),"tentative_ring_tracks":p.tracks.len(),"breath_accent_events":crate::workspace::breath_control(&p.base).1.len(),"metrics":attack_metrics(&x,&mix.iter().map(|v|*v as f32).collect::<Vec<_>>(),rate)?,"exact_ablations":true}));
+                let ref_energy = energy(&x).max(1e-20);
+                rows.push(serde_json::json!({"source":asset.name,"source_sample_rate":asset.rate,"render_rate":rate,"mode":mode,"layer_rms_db_relative_to_reference":layers.iter().map(|v|10.*(energy(v).max(1e-20)/ref_energy).log10()).collect::<Vec<_>>(),"tentative_ring_tracks":p.tracks.len(),"breath_accent_events":crate::workspace::breath_control(&p.base).1.len(),"metrics":attack_metrics(&x,&mix.iter().map(|v|*v as f32).collect::<Vec<_>>(),rate)?,"exact_ablations":true}));
             }
         }
     }
@@ -883,21 +917,26 @@ mod tests {
 
     #[test]
     fn silent_wav_is_rejected_by_smoke_without_div_by_zero() {
-        let dir = std::env::temp_dir().join(format!(
+        struct TempDirGuard(std::path::PathBuf);
+        impl Drop for TempDirGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let dir_guard = TempDirGuard(std::env::temp_dir().join(format!(
             "sc-bench-silent-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_nanos())
                 .unwrap_or(0)
-        ));
-        std::fs::create_dir_all(&dir).expect("create temp dir");
+        )));
+        std::fs::create_dir_all(&dir_guard.0).expect("create temp dir");
         for name in ["violin", "guitar", "woodblock"] {
-            let p = dir.join(format!("iowa-{name}-test.wav"));
+            let p = dir_guard.0.join(format!("iowa-{name}-test.wav"));
             crate::write_wav(44_100, &vec![0.0_f32; 2_048], &p).expect("write silent wav");
         }
-        let res = smoke(&dir);
-        let _ = std::fs::remove_dir_all(&dir);
+        let res = smoke(&dir_guard.0);
         assert!(
             res.is_err(),
             "all-zero smoke asset must return Err instead of NaN"

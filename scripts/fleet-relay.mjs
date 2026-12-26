@@ -229,7 +229,7 @@ function replayDurableCheckpoints(baton, skipRelPath = null) {
     }
   }
 
-  // Replay durable card-fix receipts (`fix_<CARD_ID>.json`) AFTER ticket findings are loaded
+  // Replay durable card-fix receipts (`fix_<CARD_ID>.json` or `fix_batch_*.json`) AFTER ticket findings are loaded
   for (const fn of files) {
     if (!fn.startsWith('fix_') || !fn.endsWith('.json')) continue;
     let fixDoc;
@@ -239,11 +239,21 @@ function replayDurableCheckpoints(baton, skipRelPath = null) {
       continue;
     }
     if (fixDoc.campaign_epoch && fixDoc.campaign_epoch !== baton.campaign_epoch) continue;
-    const cid = String(fixDoc.card_id || '').trim();
+    const targetIds = new Set();
+    if (typeof fixDoc.card_id === 'string' && fixDoc.card_id.trim().length > 0) {
+      targetIds.add(fixDoc.card_id.trim());
+    }
+    if (Array.isArray(fixDoc.card_ids)) {
+      for (const rawId of fixDoc.card_ids) {
+        const trimmed = String(rawId || '').trim();
+        if (trimmed.length > 0) targetIds.add(trimmed);
+      }
+    }
+    if (targetIds.size === 0) continue;
     const newStatus = String(fixDoc.status || 'fixed').trim();
     for (const q of [baton.tier1_peon_queue, baton.tier2_structural_queue, baton.tier3_kingpin_queue]) {
       for (const c of q || []) {
-        if (c.id === cid) {
+        if (targetIds.has(c.id)) {
           c.status = newStatus;
           if (fixDoc.resolution_note) c.resolution_note = String(fixDoc.resolution_note);
         }

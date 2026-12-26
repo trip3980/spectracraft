@@ -1,6 +1,24 @@
-use std::{fs, path::PathBuf, process::Command};
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+use std::{
+    fs,
+    path::PathBuf,
+    process::Command,
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 struct Temp(PathBuf);
+impl Temp {
+    fn new(prefix: &str) -> Self {
+        let seq = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("{prefix}-{}-{seq}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        Self(dir)
+    }
+}
 impl Drop for Temp {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
@@ -9,8 +27,7 @@ impl Drop for Temp {
 
 #[test]
 fn renders_export_without_source_at_render_time() {
-    let temp = Temp(std::env::temp_dir().join(format!("sc-mono-test-{}", std::process::id())));
-    fs::create_dir(&temp.0).unwrap();
+    let temp = Temp::new("sc-mono-test");
     let original = temp.0.join("original.wav");
     let export = temp.0.join("result.wav");
     {
@@ -76,8 +93,7 @@ fn renders_export_without_source_at_render_time() {
 
 #[test]
 fn editable_layers_render_from_packet_and_reject_overwrite() {
-    let temp = Temp(std::env::temp_dir().join(format!("sc-layers-cli-{}", std::process::id())));
-    fs::create_dir(&temp.0).unwrap();
+    let temp = Temp::new("sc-layers-cli");
     let source = temp.0.join("reference.wav");
     let rate = 48000;
     let x: Vec<_> = (0..12000)

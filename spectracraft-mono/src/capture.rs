@@ -1,5 +1,6 @@
-//! Bounded image-source experiment. It predicts an editable virtual setup;
-//! it does not reconstruct the historical microphone/room from a recording.
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+//! Bounded image-source experiment predicting an editable virtual setup;
+//! does not reconstruct the historical microphone/room from a recording.
 use crate::Result;
 use rustfft::num_complex::Complex32;
 use rustfft::FftPlanner;
@@ -308,7 +309,7 @@ pub fn render_with_tail(input: &[f32], rate: u32, s: Setup) -> Vec<f32> {
 }
 
 fn render_length(input: &[f32], rate: u32, s: Setup, tail: bool) -> Vec<f32> {
-    if input.is_empty() || s.room == Room::Direct {
+    if input.is_empty() || rate == 0 || s.room == Room::Direct {
         return input.to_vec();
     }
     let (p, taps) = paths(s);
@@ -371,18 +372,21 @@ pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
                 Box::new(wav.samples::<i32>().map(|r| r.map(|x| x as f32 / scale)))
             }
         };
+    let mut total_samples = 0_usize;
     for (i, x) in it.by_ref().enumerate() {
         let x = x?;
+        total_samples += 1;
         if !x.is_finite() || x.abs() > 4. {
             return Err("Invalid WAV sample".into());
         }
-        if i.is_multiple_of(channels) {
+        let ch = i % channels;
+        if ch == 0 {
             if l.len() >= max_frames {
                 return Err("WAV exceeds maximum duration of 30 seconds".into());
             }
             l.push(x);
             last = x as f64;
-        } else {
+        } else if channels == 2 && ch == 1 {
             let r = x as f64;
             ll += last * last;
             rr += r * r;
@@ -391,6 +395,9 @@ pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
             sr += r;
             pair_count += 1;
         }
+    }
+    if !total_samples.is_multiple_of(channels) {
+        return Err("Truncated multi-channel WAV frame".into());
     }
     if l.is_empty() {
         return Err("Empty WAV".into());
@@ -651,12 +658,21 @@ impl Biquad {
     }
     #[inline]
     fn process(&mut self, x: f64) -> f64 {
+        let x = if x.is_finite() { x } else { 0.0 };
         let y = self.b0 * x + self.z1;
         let z1 = self.b1 * x - self.a1 * y + self.z2;
         let z2 = self.b2 * x - self.a2 * y;
-        self.z1 = if z1.abs() < 1e-30 { 0.0 } else { z1 };
-        self.z2 = if z2.abs() < 1e-30 { 0.0 } else { z2 };
-        if y.abs() < 1e-30 {
+        self.z1 = if !z1.is_finite() || z1.abs() < 1e-30 {
+            0.0
+        } else {
+            z1
+        };
+        self.z2 = if !z2.is_finite() || z2.abs() < 1e-30 {
+            0.0
+        } else {
+            z2
+        };
+        if !y.is_finite() || y.abs() < 1e-30 {
             0.0
         } else {
             y
@@ -709,10 +725,12 @@ pub fn load_wav_for_studio(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
     let initial_cap = crate::validate_wav_spec(s, wav.duration(), 600, true)?;
     let max_frames = (s.sample_rate as usize).saturating_mul(600);
     let channels = s.channels as usize;
-    let mut l = Vec::with_capacity(initial_cap);
+    let mut mono = Vec::with_capacity(initial_cap);
     let (mut ll, mut rr, mut lr, mut sl, mut sr) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
     let mut pair_count = 0_usize;
     let mut last = 0.0_f64;
+    let mut frame_sum = 0.0_f64;
+    let mut total_samples = 0_usize;
     let scale = 2_f32.powi(i32::from(s.bits_per_sample) - 1);
     let mut it: Box<dyn Iterator<Item = std::result::Result<f32, hound::Error>> + '_> =
         match s.sample_format {
@@ -723,26 +741,41 @@ pub fn load_wav_for_studio(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
         };
     for (i, x) in it.by_ref().enumerate() {
         let x = x?;
+        total_samples += 1;
         if !x.is_finite() || x.abs() > 4. {
             return Err("Invalid WAV sample".into());
         }
-        if i.is_multiple_of(channels) {
-            if l.len() >= max_frames {
+        let ch = i % channels;
+        if ch == 0 {
+            if mono.len() >= max_frames {
                 return Err("WAV exceeds maximum duration of 600 seconds".into());
             }
-            l.push(x);
             last = x as f64;
+            frame_sum = last;
         } else {
-            let r = x as f64;
-            ll += last * last;
-            rr += r * r;
-            lr += last * r;
-            sl += last;
-            sr += r;
-            pair_count += 1;
+            let v = x as f64;
+            frame_sum += v;
+            if channels == 2 && ch == 1 {
+                ll += last * last;
+                rr += v * v;
+                lr += last * v;
+                sl += last;
+                sr += v;
+                pair_count += 1;
+            }
+        }
+        if ch + 1 == channels {
+            if channels == 1 {
+                mono.push(x);
+            } else {
+                mono.push((frame_sum / channels as f64) as f32);
+            }
         }
     }
-    if l.is_empty() {
+    if !total_samples.is_multiple_of(channels) {
+        return Err("Truncated multi-channel WAV frame".into());
+    }
+    if mono.is_empty() {
         return Err("Empty WAV".into());
     }
     let lr_similarity = if pair_count > 0 {
@@ -758,7 +791,7 @@ pub fn load_wav_for_studio(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {
     };
     Ok((
         s.sample_rate,
-        l,
+        mono,
         Recording {
             channels: s.channels,
             left_minus_right_db: (ll > 0. && rr > 0.).then(|| 10. * (ll / rr).log10()),
@@ -1024,10 +1057,10 @@ fn trim_silent_tail_stereo(
     right.truncate(final_len);
 }
 
-/// Render a mono dry performance through the active `StudioRig` with explicit timing mode
-/// and tail-completeness diagnostics (Audit F15).
+/// Render a mono dry performance through the active `StudioRig` with explicit timing mode,
+/// reflection order cap (`0..=4`), and tail-completeness diagnostics (Audit F15).
 #[allow(clippy::too_many_arguments)]
-pub fn render_studio_rig_with_timing_and_status(
+pub fn render_studio_rig_with_timing_order_and_status(
     input: &[f32],
     rate: u32,
     rig: &crate::studio_catalog::StudioRig,
@@ -1038,12 +1071,25 @@ pub fn render_studio_rig_with_timing_and_status(
     apply_mic_eq: bool,
     preamp_drive: f64,
     preserve_tail: bool,
+    max_order: i32,
 ) -> (Vec<f32>, CaptureTailStatus) {
     if input.is_empty() {
         return (Vec::new(), CaptureTailStatus::default());
     }
-    let plan = crate::studio_catalog::capture_paths_6band(rig, sources, mics, surfaces, 4, timing);
-    let fdn_opt = build_closed_room_fdn(rate, rig, surfaces, &plan);
+    let clamped_order = max_order.clamp(0, 4);
+    let plan = crate::studio_catalog::capture_paths_6band(
+        rig,
+        sources,
+        mics,
+        surfaces,
+        clamped_order,
+        timing,
+    );
+    let fdn_opt = if clamped_order > 0 {
+        build_closed_room_fdn(rate, rig, surfaces, &plan)
+    } else {
+        None
+    };
     let fs = f64::from(rate.max(1));
     let min_physical_len = input.len() + ((plan.last_path_s.max(0.0) * fs).ceil() as usize);
     let mut fdn_hit_cap = false;
@@ -1098,11 +1144,14 @@ pub fn render_studio_rig_with_timing_and_status(
     } else {
         apply_stage3_mic_response(&roomed, rate, rig, mics, &plan, preamp_drive)
     };
-    let trailing_peak = trailing_window_peak(&out, 64);
+    let tail_win = ((0.025 * fs).ceil() as usize).max(64);
+    let trailing_peak = trailing_window_peak(&out, tail_win);
     let early_paths_truncated = !preserve_tail
         && plan.last_path_s > 0.0
-        && trailing_window_peak(input, ((plan.last_path_s * fs).ceil() as usize).max(64))
-            > TAIL_FLOOR_LIN;
+        && trailing_window_peak(
+            input,
+            ((plan.last_path_s * fs).ceil() as usize).max(tail_win),
+        ) > TAIL_FLOOR_LIN;
     let residual_above_floor = trailing_peak > TAIL_FLOOR_LIN
         || fdn_residual_peak > f64::from(TAIL_FLOOR_LIN)
         || early_paths_truncated;
@@ -1116,6 +1165,36 @@ pub fn render_studio_rig_with_timing_and_status(
         trim_silent_tail(&mut out, min_len, TAIL_FLOOR_LIN);
     }
     (out, status)
+}
+
+/// Render a mono dry performance through the active `StudioRig` with explicit timing mode
+/// and tail-completeness diagnostics (Audit F15).
+#[allow(clippy::too_many_arguments)]
+pub fn render_studio_rig_with_timing_and_status(
+    input: &[f32],
+    rate: u32,
+    rig: &crate::studio_catalog::StudioRig,
+    sources: &[crate::studio_catalog::SourceEntry],
+    mics: &[crate::studio_catalog::MicEntry],
+    surfaces: &[crate::studio_catalog::SurfaceEntry],
+    timing: crate::studio_catalog::Timing,
+    apply_mic_eq: bool,
+    preamp_drive: f64,
+    preserve_tail: bool,
+) -> (Vec<f32>, CaptureTailStatus) {
+    render_studio_rig_with_timing_order_and_status(
+        input,
+        rate,
+        rig,
+        sources,
+        mics,
+        surfaces,
+        timing,
+        apply_mic_eq,
+        preamp_drive,
+        preserve_tail,
+        4,
+    )
 }
 
 /// Render a mono dry performance through the active `StudioRig` with explicit timing mode
@@ -1271,11 +1350,15 @@ pub fn render_studio_rig_stereo_with_timing_and_status(
             apply_stage3_mic_response(&right, rate, rig, mics, &plan, preamp_drive),
         )
     };
-    let trailing_peak = trailing_window_peak(&out_l, 64).max(trailing_window_peak(&out_r, 64));
+    let tail_win = ((0.025 * fs).ceil() as usize).max(64);
+    let trailing_peak =
+        trailing_window_peak(&out_l, tail_win).max(trailing_window_peak(&out_r, tail_win));
     let early_paths_truncated = !preserve_tail
         && plan.last_path_s > 0.0
-        && trailing_window_peak(input, ((plan.last_path_s * fs).ceil() as usize).max(64))
-            > TAIL_FLOOR_LIN;
+        && trailing_window_peak(
+            input,
+            ((plan.last_path_s * fs).ceil() as usize).max(tail_win),
+        ) > TAIL_FLOOR_LIN;
     let residual_above_floor = trailing_peak > TAIL_FLOOR_LIN
         || fdn_residual_peak > f64::from(TAIL_FLOOR_LIN)
         || early_paths_truncated;
@@ -1413,6 +1496,36 @@ pub fn render_studio_rig_with_mic_eq(
     )
 }
 
+/// Render a dry performance through the active `StudioRig` with explicit reflection order cap
+/// (`0..=4`), canonical physical propagation delay, inverse-distance direct attenuation, and
+/// complete dynamic room decay tail.
+#[allow(clippy::too_many_arguments)]
+pub fn render_studio_rig_with_tail_order(
+    input: &[f32],
+    rate: u32,
+    rig: &crate::studio_catalog::StudioRig,
+    sources: &[crate::studio_catalog::SourceEntry],
+    mics: &[crate::studio_catalog::MicEntry],
+    surfaces: &[crate::studio_catalog::SurfaceEntry],
+    apply_mic_eq: bool,
+    max_order: i32,
+) -> Vec<f32> {
+    render_studio_rig_with_timing_order_and_status(
+        input,
+        rate,
+        rig,
+        sources,
+        mics,
+        surfaces,
+        crate::studio_catalog::Timing::Physical,
+        apply_mic_eq,
+        0.0,
+        true,
+        max_order,
+    )
+    .0
+}
+
 /// Render a dry performance through the active `StudioRig` using canonical physical propagation
 /// delay, calibrated inverse-distance direct attenuation, and complete dynamic room decay tail
 /// (for un-truncated offline WAV capture/export).
@@ -1425,18 +1538,7 @@ pub fn render_studio_rig_with_tail(
     surfaces: &[crate::studio_catalog::SurfaceEntry],
     apply_mic_eq: bool,
 ) -> Vec<f32> {
-    render_studio_rig_with_timing(
-        input,
-        rate,
-        rig,
-        sources,
-        mics,
-        surfaces,
-        crate::studio_catalog::Timing::Physical,
-        apply_mic_eq,
-        0.0,
-        true,
-    )
+    render_studio_rig_with_tail_order(input, rate, rig, sources, mics, surfaces, apply_mic_eq, 4)
 }
 
 /// Render a dry performance through the active `StudioRig` with the selected mic profile applied.
@@ -1522,12 +1624,19 @@ pub fn render_analog_circuit(dry: &[f32], rate: u32) -> Vec<f32> {
         Biquad::peaking(fs, 1100., 0.9, 2.0),
     ];
     let pre_sig = apply_biquad_chain(dry, &mut pre);
-    let pre_rms = (pre_sig
-        .iter()
-        .map(|&v| f64::from(v) * f64::from(v))
-        .sum::<f64>()
-        / pre_sig.len().max(1) as f64)
-        .sqrt();
+    let (active_sq, active_n) = pre_sig.iter().fold((0.0_f64, 0_usize), |(sq, n), &v| {
+        let fv = f64::from(v);
+        if fv.is_finite() && fv.abs() > 1e-4 {
+            (sq + fv * fv, n + 1)
+        } else {
+            (sq, n)
+        }
+    });
+    let pre_rms = if active_n > 0 {
+        (active_sq / active_n as f64).sqrt()
+    } else {
+        0.0
+    };
     // Calibrate drive against signal RMS so silence stays exact 0 and normal notes sit
     // in the warm asymmetric knee without hard clipping.
     let drive = if pre_rms > 1e-6 {
@@ -1715,21 +1824,32 @@ mod tests {
     }
     #[test]
     fn stereo_cues_do_not_replace_left_channel() {
-        let file = std::env::temp_dir().join(format!("spectral-cues-{}.wav", std::process::id()));
+        struct TempFileGuard(std::path::PathBuf);
+        impl Drop for TempFileGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_file(&self.0);
+            }
+        }
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let file = TempFileGuard(
+            std::env::temp_dir().join(format!("spectral-cues-{}-{nanos}.wav", std::process::id())),
+        );
         let spec = hound::WavSpec {
             channels: 2,
             sample_rate: 48000,
             bits_per_sample: 32,
             sample_format: hound::SampleFormat::Float,
         };
-        let mut w = hound::WavWriter::create(&file, spec).unwrap();
+        let mut w = hound::WavWriter::create(&file.0, spec).unwrap();
         for x in [0.5f32, -0.5, 0.25, -0.25] {
             w.write_sample(x).unwrap();
             w.write_sample(x * 0.5).unwrap();
         }
         w.finalize().unwrap();
-        let (_, l, r) = load_wav_for_capture(&file).unwrap();
-        std::fs::remove_file(file).unwrap();
+        let (_, l, r) = load_wav_for_capture(&file.0).unwrap();
         assert_eq!(l, [0.5, -0.5, 0.25, -0.25]);
         assert!((r.left_minus_right_db.unwrap() - 6.0206).abs() < 1e-4);
         assert!((r.lr_similarity.unwrap() - 1.).abs() < 1e-6);

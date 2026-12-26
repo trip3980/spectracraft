@@ -67,9 +67,9 @@ pub use tick_spline::{
 pub use wave_image_frame::{
     build_malvar_sine_window_1024, fft_radix2_f64_inplace, lift_planar_to_wave_image,
     render_slice_from_wave_image, stream_cold_note_on_first_block,
-    verify_tight_gabor_partition_of_unity, warm_zone_from_onset_into_lru,
-    BoundedWaveImageLruCache, ColdMicroBurstReceipt, EphemeralWaveImage, WaveImageColumn,
-    WaveImageTier, BFP_NUM_TILES, BFP_TILE_BINS, WAVE_IMG_BINS, WAVE_IMG_HOP, WAVE_IMG_WIN,
+    verify_tight_gabor_partition_of_unity, warm_zone_from_onset_into_lru, BoundedWaveImageLruCache,
+    ColdMicroBurstReceipt, EphemeralWaveImage, WaveImageColumn, WaveImageTier, BFP_NUM_TILES,
+    BFP_TILE_BINS, WAVE_IMG_BINS, WAVE_IMG_HOP, WAVE_IMG_WIN,
 };
 pub use wave_image_mount::{
     build_mixed_pkzip_dslibrary, count_open_file_descriptors,
@@ -692,7 +692,8 @@ mod tests {
         let mut max_diff = 0.0_f32;
         for ch in 0..2 {
             for i in 0..WAVE_IMG_HOP {
-                max_diff = max_diff.max((cold.first_block_planar[ch][i] - ref_first_256[ch][i]).abs());
+                max_diff =
+                    max_diff.max((cold.first_block_planar[ch][i] - ref_first_256[ch][i]).abs());
             }
         }
         assert_eq!(
@@ -702,8 +703,13 @@ mod tests {
 
         // Warm all 4 zones (~192 KB each in Tier-B) into tight 400 KB LRU budget (~2 zones capacity)
         for zone in &zones {
-            let _ = warm_zone_from_onset_into_lru(zone, onset_n0, WaveImageTier::TierBQ15BlockFloat, &mut lru)
-                .unwrap();
+            let _ = warm_zone_from_onset_into_lru(
+                zone,
+                onset_n0,
+                WaveImageTier::TierBQ15BlockFloat,
+                &mut lru,
+            )
+            .unwrap();
             assert!(
                 lru.current_ram_bytes <= lru.max_ram_bytes,
                 "LRU exceeded budget: {} > {}",
@@ -855,4 +861,3 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
-

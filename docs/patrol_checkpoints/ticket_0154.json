@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "68c2b08a2772ada3",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/dual_real_arena.rs",
+      "file_sha256": "c14289a5d223ab066d69a04c3e416cdf9fdd10f584f0a0cbb568e85f43e25d91",
+      "block_index": 2,
+      "verified_anchors": [
+        "fft_f32_inplace",
+        "remove_dc_for_live_play",
+        "dc_left",
+        "dc_right"
+      ],
+      "audit_note": "Checked conjugate spectrum packing, inverse 1024-point FFT overlap-add slice bounds, and optional live-play DC offset subtraction in dual_real_arena.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/lib.rs",
+      "file_sha256": "d0f0f81bbe3df80fbcb8167b1033bb36e999f90f796e5f06c4713e479ed5dab6",
+      "block_index": 0,
+      "verified_anchors": [
+        "forbid",
+        "build_test_scene",
+        "law35_and_law36_phase_quadrature_wkb_bake_and_reversible_flatten",
+        "law38_all_five_dual_codec_containers_and_crc32_integrity"
+      ],
+      "audit_note": "Checked MIT OR Apache-2.0 re-exports, forbid(unsafe_code) crate attribute, and unit tests covering Laws 35 to 40 phase quadrature, containers, and DRM refusal.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/lib.rs",
+      "file_sha256": "d0f0f81bbe3df80fbcb8167b1033bb36e999f90f796e5f06c4713e479ed5dab6",
+      "block_index": 1,
+      "verified_anchors": [
+        "build_wav_extensible_24bit_stereo",
+        "snr_and_pearson_f32",
+        "law45_tight_4x_and_2x_cola_unity_and_three_wave_image_tiers",
+        "law46_causal_1024_microburst_exact_zero_error_fd_hygiene_and_bounded_lru"
+      ],
+      "audit_note": "Checked SF2/EXS24/FM/UCS assertions, 24-bit WAV extensible builder, Law 45 three-tier SNR checks, and Law 46 zero-handle microburst and LRU eviction tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/lib.rs",
+      "file_sha256": "d0f0f81bbe3df80fbcb8167b1033bb36e999f90f796e5f06c4713e479ed5dab6",
+      "block_index": 2,
+      "verified_anchors": [
+        "mount_pkzip_dslibrary_zero_handle",
+        "transient_read_planar_frames",
+        "lift_stereo_zone_to_flat_arena",
+        "render_stereo_slice_from_arena"
+      ],
+      "audit_note": "Checked Law 47 PKZIP store/deflate parity assertions, zero temp-file invariant, 4-slab forensics checks, and dual-real arena round-trip SNR verification.",
+      "findings": []
+    }
+  ]
+}

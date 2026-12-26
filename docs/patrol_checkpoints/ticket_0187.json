@@ -1,0 +1,57 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "ffaba535efb87405",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "file_sha256": "ad17cb17bde8082f7a2e32a8026db858c513053253d0587dd0d15e5ac2c5a0d0",
+      "block_index": 3,
+      "verified_anchors": [
+        "render_studio_rig_with_timing",
+        "render_studio_rig_stereo_with_timing_and_status",
+        "natural_sm7_room_setup",
+        "render_natural_amp_mic"
+      ],
+      "audit_note": "Audited capture.rs lines 1201-1600 covering render_studio_rig_with_timing, render_studio_rig_stereo_with_timing_and_status, natural_sm7_room_setup, and render_natural_amp_mic; stereo tail parity and finite checks verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "file_sha256": "ad17cb17bde8082f7a2e32a8026db858c513053253d0587dd0d15e5ac2c5a0d0",
+      "block_index": 4,
+      "verified_anchors": [
+        "render_digital_direct",
+        "render_analog_circuit",
+        "render_guitar_variant_checked",
+        "render_three_stage_studio_capture"
+      ],
+      "audit_note": "Audited capture.rs lines 1601-1983 covering render_digital_direct, render_analog_circuit, render_guitar_variant_checked, and render_three_stage_studio_capture; human review gate and unit tests verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/cue_passes.rs",
+      "file_sha256": "617ea1136b84c7751f042a39275fb5dd63145b55007cf5539519d10178c028db",
+      "block_index": 0,
+      "verified_anchors": [
+        "Packet",
+        "invert",
+        "analyze",
+        "render"
+      ],
+      "audit_note": "Audited cue_passes.rs lines 1-400 covering Packet, invert, analyze, and render; subnormal flushing, shared-phase ablation error bounds, and strict packet validation verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/cue_passes.rs",
+      "file_sha256": "617ea1136b84c7751f042a39275fb5dd63145b55007cf5539519d10178c028db",
+      "block_index": 1,
+      "verified_anchors": [
+        "stems",
+        "is_finite",
+        "is_subnormal"
+      ],
+      "audit_note": "Audited cue_passes.rs lines 401-413 covering the tail of the unit test verifying finite and non-subnormal f64 and f32 stem outputs; zero defects found.",
+      "findings": []
+    }
+  ]
+}

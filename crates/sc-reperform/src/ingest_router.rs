@@ -18,7 +18,7 @@
 use std::f64::consts::TAU;
 
 use super::equal_depth_canvas::{
-    EqualDepthConfig, EqualDepthZoneReceipt, UniversalWav, rerecord_to_equal_depth_studio_canvas,
+    rerecord_to_equal_depth_studio_canvas, EqualDepthConfig, EqualDepthZoneReceipt, UniversalWav,
 };
 use super::real_recording_acoustic_guard_and_healer::RealRecordingWassersteinHealer;
 
@@ -203,9 +203,14 @@ pub fn detect_stationary_mains_hum_hz(
 /// stationary mains hum) and `Law 49` Equal-Depth quantum/loudness/floor diagnostics, returning the
 /// deterministic `IngestRouteReceipt`.
 pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> IngestRouteReceipt {
+    let safe_target_lufs = if policy.target_studio_lufs.is_finite() {
+        policy.target_studio_lufs.clamp(-60.0, 0.0)
+    } else {
+        -16.0
+    };
     let eq_cfg = EqualDepthConfig {
         label: policy.label.clone(),
-        target_lufs: policy.target_studio_lufs,
+        target_lufs: safe_target_lufs,
         peak_ceiling_dbfs: -2.20,
         target_clean_floor_dbfs: -94.0,
     };
@@ -233,23 +238,32 @@ pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> I
                     / (hop as f64);
                 frame_rms.push(e.sqrt());
             }
+            let safe_dropout_db = if policy.micro_dropout_thresh_db.is_finite()
+                && policy.micro_dropout_thresh_db < 0.0
+            {
+                policy.micro_dropout_thresh_db
+            } else {
+                -13.5
+            };
             let hits = RealRecordingWassersteinHealer::detect_sub6frame_micro_dropouts(
                 &frame_rms,
-                policy.micro_dropout_thresh_db,
+                safe_dropout_db,
             );
             micro_dropout_hops += hits.len();
         }
     }
 
     let hard_clipped_runs = count_hard_rail_clip_runs(&wav.ch_data);
-    let stationary_mains_hum_hz = wav.ch_data.first().and_then(|ch0| {
-        detect_stationary_mains_hum_hz(ch0, receipt.playable_onset_frame, wav.sample_rate)
+    let stationary_mains_hum_hz = wav.ch_data.iter().find_map(|ch| {
+        detect_stationary_mains_hum_hz(ch, receipt.playable_onset_frame, wav.sample_rate)
     });
 
     if micro_dropout_hops > 0 || hard_clipped_runs > 0 || stationary_mains_hum_hz.is_some() {
         let mut reasons: Vec<String> = Vec::new();
         if micro_dropout_hops > 0 {
-            reasons.push(format!("{micro_dropout_hops} sub-6-frame micro-dropout hop(s)"));
+            reasons.push(format!(
+                "{micro_dropout_hops} sub-6-frame micro-dropout hop(s)"
+            ));
         }
         if hard_clipped_runs > 0 {
             reasons.push(format!("{hard_clipped_runs} digital rail-clip run(s)"));
@@ -277,6 +291,23 @@ pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> I
             reason: format!(
                 "Pre-normalized {}-bit imposter detected ({:.0}-LSB coarse step, {:.2} true bits)",
                 receipt.container_bits, receipt.detected_quantum_lsb, receipt.detected_true_bits
+            ),
+            micro_dropout_hops: 0,
+            hard_clipped_runs: 0,
+            stationary_mains_hum_hz: None,
+            equal_depth_receipt: receipt,
+        };
+    }
+
+    if !policy.min_zero_copy_true_bits.is_finite()
+        || !policy.target_studio_lufs.is_finite()
+        || !policy.max_zero_copy_lufs_drift_lu.is_finite()
+        || !policy.max_zero_copy_boosted_floor_dbfs.is_finite()
+    {
+        return IngestRouteReceipt {
+            mode: IngestMode::EqualDepthStudioReRecord,
+            reason: String::from(
+                "Non-finite ingest policy threshold supplied; routing safely to Equal-Depth 24-bit studio re-record",
             ),
             micro_dropout_hops: 0,
             hard_clipped_runs: 0,
@@ -313,12 +344,25 @@ pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> I
         };
     }
 
-    if boosted_raw_floor_dbfs > policy.max_zero_copy_boosted_floor_dbfs || !policy.prefer_zero_copy_mount {
+    if boosted_raw_floor_dbfs > policy.max_zero_copy_boosted_floor_dbfs {
         return IngestRouteReceipt {
             mode: IngestMode::EqualDepthStudioReRecord,
             reason: format!(
                 "Post-alignment analog floor {:.2} dBFS exceeds {:.1} dBFS studio hiss ceiling",
                 boosted_raw_floor_dbfs, policy.max_zero_copy_boosted_floor_dbfs
+            ),
+            micro_dropout_hops: 0,
+            hard_clipped_runs: 0,
+            stationary_mains_hum_hz: None,
+            equal_depth_receipt: receipt,
+        };
+    }
+
+    if !policy.prefer_zero_copy_mount {
+        return IngestRouteReceipt {
+            mode: IngestMode::EqualDepthStudioReRecord,
+            reason: String::from(
+                "Zero-copy Wave-Image mount disabled by policy; routing to Equal-Depth 24-bit studio re-record",
             ),
             micro_dropout_hops: 0,
             hard_clipped_runs: 0,
@@ -382,7 +426,8 @@ mod tests {
         for slot in &mut dropped[18_000..18_480] {
             *slot = 0.0;
         }
-        let r_drop = route_incoming_audio_asset(&make_wav(24, sr, dropped), IngestPolicy::default());
+        let r_drop =
+            route_incoming_audio_asset(&make_wav(24, sr, dropped), IngestPolicy::default());
         assert_eq!(r_drop.mode, IngestMode::ForensicHeal);
         assert!(r_drop.micro_dropout_hops >= 1);
 
@@ -406,7 +451,8 @@ mod tests {
                 (coarse_steps * 127.0) / 32_768.0
             })
             .collect();
-        let r_imp = route_incoming_audio_asset(&make_wav(16, sr, imposter), IngestPolicy::default());
+        let r_imp =
+            route_incoming_audio_asset(&make_wav(16, sr, imposter), IngestPolicy::default());
         assert_eq!(r_imp.mode, IngestMode::EqualDepthStudioReRecord);
         assert!(r_imp.equal_depth_receipt.is_prenormalized_imposter);
 
