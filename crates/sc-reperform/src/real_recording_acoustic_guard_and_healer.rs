@@ -771,7 +771,7 @@ pub struct Fsst2ChirpletExtractor {
 
 impl Fsst2ChirpletExtractor {
     pub fn new(fft_len_pow2: usize, sample_rate: u32, window_sigma_s: f64) -> Self {
-        let m = fft_len_pow2.next_power_of_two().clamp(64, 65_536);
+        let m = fft_len_pow2.clamp(64, 65_536).next_power_of_two();
         let fs = f64::from(sample_rate.clamp(8_000, 384_000));
         let sigma = if window_sigma_s.is_finite() {
             window_sigma_s.clamp(4.0 / fs, (m as f64) / (2.5 * fs))
@@ -989,7 +989,7 @@ pub struct RealRecordingWassersteinHealer {
 impl RealRecordingWassersteinHealer {
     pub fn new(fft_len_pow2: usize, sample_rate: u32) -> Self {
         Self {
-            fft_len: fft_len_pow2.next_power_of_two().clamp(512, 32_768),
+            fft_len: fft_len_pow2.clamp(512, 32_768).next_power_of_two(),
             sample_rate: f64::from(sample_rate.clamp(8_000, 384_000)),
         }
     }

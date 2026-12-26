@@ -216,9 +216,9 @@ impl SamplerSplitLayerSet {
         for (i, (dst_l, dst_r)) in out_l.iter_mut().zip(out_r.iter_mut()).enumerate() {
             let mut acc_l = 0.0_f64;
             let mut acc_r = 0.0_f64;
-            for layer_idx in 0..SAMPLER_SPLIT_LAYER_COUNT {
-                acc_l += f64::from(self.layers_left[layer_idx][i]) * gains[layer_idx];
-                acc_r += f64::from(self.layers_right[layer_idx][i]) * gains[layer_idx];
+            for (layer_idx, &g) in gains.iter().enumerate() {
+                acc_l += f64::from(self.layers_left[layer_idx][i]) * g;
+                acc_r += f64::from(self.layers_right[layer_idx][i]) * g;
             }
             *dst_l = flush_subnormal_f32(acc_l as f32);
             *dst_r = flush_subnormal_f32(acc_r as f32);

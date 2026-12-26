@@ -270,7 +270,7 @@
         "apps/spectracraft-gpui/src/audio_canvas.rs": "d061733d0ac02453653c55c16a8c6794793ebdf9e2db9d6559bdfcd06cc84830",
         "apps/spectracraft-gpui/src/transport.rs": "b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c",
         "apps/spectracraft-gpui/src/bridge.rs": "40c860e859f34b3662eead11f2022900104b4d97e8c4805b9798c29d2e7ac3e2",
-        "apps/spectracraft-gpui/src/help_about.rs": "6ab0a07285fdfbafe2eeeeee90433e546276fbf403efea4ad41c681e4719440c"
+        "apps/spectracraft-gpui/src/help_about.rs": "6e75a737de24a0e071164e4f61c356275fa5047d2f380b51966e3af780dc3eaa"
       },
       "proof_test_symbols": [
         "audio_canvas::tests::seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings",
@@ -299,12 +299,12 @@
         "crates/sc-instruments/src/book_priors/rosetta_v2_contract.rs": "9cfacc9833225c94da2ca19b5199fd12e05c39fb8a6d8e414488eda857092646",
         "crates/sc-reperform/src/lib.rs": "27f7caf21bb0d415affe4333ad4cc174af8b37dd2086400c35c4dd7181b01ea3",
         "crates/sc-reperform/src/rosetta_v2_contract.rs": "d388bf5a110f65bc3ca07b80a9361431e99224e3bb3947131577291682db31ac",
-        "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
-        "crates/sc-reperform/src/scvec_v2_engine.rs": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+        "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "6529df204694e2dd3c932688ee33682d4cf431159992da97b3c8fa9545c9b029",
+        "crates/sc-reperform/src/scvec_v2_engine.rs": "18544d9d625908aabfab762c88b174357d925059ea291b73d5f0e05e1351798a",
         "research/spectracraft-causal-lab/src/lib.rs": "070e713b536dd002de872dd6632e32cb850dc1f633e2e365c1dc82c9b5a437b0",
         "research/spectracraft-causal-lab/src/rosetta_v2_contract.rs": "d388bf5a110f65bc3ca07b80a9361431e99224e3bb3947131577291682db31ac",
         "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "7b970b46ba900c14d7de792cffe8fc3fbddd9cd8e9137b8694005cee461dbd67",
-        "research/spectracraft-causal-lab/src/scvec_v2_engine.rs": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
+        "research/spectracraft-causal-lab/src/scvec_v2_engine.rs": "18544d9d625908aabfab762c88b174357d925059ea291b73d5f0e05e1351798a",
         "research/spectracraft-causal-lab/src/evolve_gate.rs": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d"
       },
       "proof_test_symbols": [

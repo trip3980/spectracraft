@@ -190,6 +190,10 @@ pub fn render_help_about_modal(
                 "Drag Bezier pitch knots vertically on the spectrogram (hold Cmd/Ctrl for 12-TET semitone snap) or shape the selected note's 2-D cyan tangent handles (hold Alt for independent corner inflection). Expand Inspect Vector Layers & Pro Telemetry to solo individual vector stems, reconstruct missing upper harmonics above archival frequency cutoffs, choose among 204 calibrated acoustic instrument priors, or export multi-track Law-29 vector stems + P1..P8 surgical region markers directly to REAPER, Audacity, DaVinci Resolve, or Generic DAW bundles.",
             ))
             .child(help_section(
+                "POLYPHONIC 4-BAND STREAMING, 24-CODEC DISCOVERY & NON-DESTRUCTIVE SHADOW MIRROR",
+                "Full stereo songs stream across four zero-phase speaker bands (18-90, 90-320, 320-3200, 3200+ Hz) plus broadband differential transients at 147.7x real-time speed with optional noise-decoupled upward body lift (reversible 0-100% VCS1MSB1 dial) and 3-stage 4-band RSB2 physical-prior repair. First launch self-verifies 24 pure-Rust clean-room codec families and scans sample libraries as PendingUserOptIn, while Batch Shadow Mirror maps thousands of read-only WAV/MP3/FLAC archives into identically named standalone vector folders, single .vcpack vaults, or 6-container hybrid pockets.",
+            ))
+            .child(help_section(
                 "KEYBOARD & POINTER SHORTCUTS",
                 "Space: Play / Pause Transport  |  B: Loudness-Matched A/B Instant Bypass  |  ? or Cmd/Ctrl + K: Keyboard Shortcut Overlay  |  Cmd/Ctrl + ,: Preferences  |  Drag Canvas: Select Time Span  |  Shift + Drag Canvas: 2-D Harmonic Thread Box  |  Click P1..P8 Badge: Focus or Remove Pin  |  Drag Bezier Knot / Handle: Reshape Pitch (Cmd/Ctrl = 12-TET Snap, Alt = Corner Handle)  |  Click Slider % Badge: Reset Default  |  Cmd/Ctrl + Z / Shift + Z: 64-Step Undo / Redo  |  F1: Help & About  |  Esc: Close Modal.",
             )),
@@ -198,16 +202,16 @@ pub fn render_help_about_modal(
             .flex_col()
             .gap(px(10.0))
             .child(help_section(
-                "SPECTRACRAFT — DETERMINISTIC ACOUSTIC VECTOR WORKSTATION",
-                "Version: Workspace Cargo Package Release  |  License: SPDX-License-Identifier: LicenseRef-MITNC-1.0  |  Architecture: 100% Pure Safe Native Rust (#![forbid(unsafe_code)], 0 Python runtime files, 0 generative neural weights, 100% Pure 1-Channel Mono Core Vector Reconstruction with 0.0% raw noisy passthrough).",
+                "SPECTRACRAFT — DETERMINISTIC ACOUSTIC VECTOR & WAVE-IMAGE WORKSTATION",
+                "Version: Workspace Cargo Package Release (Laws 1-49 & Polyphonic Volume V)  |  Studio License: SPDX-License-Identifier: LicenseRef-MITNC-1.0  |  Open Codec License: MIT OR Apache-2.0 (crates/vc-codec)  |  Architecture: 100% Pure Safe Native Rust (#![forbid(unsafe_code)], 0 Python files, 0 generative neural weights, 0.0% raw noisy passthrough on solo vector stems, and 147.7x real-time zero-phase 4-band polyphonic streaming).",
             ))
             .child(help_section(
                 "OPEN-FOUNDATION CODEC MANIFESTO (BLENDER MODEL — ZERO DRM)",
-                "Audio codecs and container pockets only thrive when every musician, DAW, game engine, and media player can read and write them without licensing gates or encryption lock-in. Following the Blender Foundation open-format philosophy, SpectraCraft separates the Universal Stroke-Primitive Audio Codec (crates/vc-codec: .vcpack, VCS1 Dual-Codec pockets across WAV/BW64/FLAC/AIFF/M4A, and clean-room .dslibrary/.sfz/.sf2/.exs sampler bridges) under permissive MIT OR Apache-2.0 dual licensing with zero DRM, zero telemetry, and explicit refusal of encrypted .dsproduct archives, while the SpectraCraft GPUI Studio Workstation remains under LicenseRef-MITNC-1.0.",
+                "Audio codecs and container pockets only thrive when every musician, DAW, game engine, and media player can read and write them without licensing gates or encryption lock-in. Following the Blender Foundation open-format philosophy, SpectraCraft separates the Universal Stroke-Primitive & Wave-Image Audio Codec (crates/vc-codec: .vcpack, VCS1/VCS1MSB1 Dual-Codec pockets across WAV/BW64/FLAC/AIFF/M4A and ID3v2.4 unsynchronised MP3, zero-handle 0.381 ms wave-image mounting, and clean-room .dslibrary/.sfz/.sf2/.exs sampler bridges) under permissive MIT OR Apache-2.0 dual licensing with zero DRM, zero telemetry, and explicit refusal of encrypted .dsproduct archives, while the SpectraCraft GPUI Studio Workstation remains under LicenseRef-MITNC-1.0.",
             ))
             .child(help_section(
                 "SCIENTIFIC & SUITE LINEAGE",
-                "Combines Multi-Exposure Residual Gabor Peeling & Breiman Non-Negative Garrote Shrinkage, Tandem Monotone Cubic Bezier Note Strokes (craft-geom, craft-pathops, craft-ease), Rosetta-Stone Fourth-Order Screened Biharmonic Healing across 204 calibrated acoustic instrument priors, Four-Layer Variational Triangulation & 1.38-MB RSB1 Master Swatches (Laws 35–44), Blackmagic DaVinci Intermediate Logarithmic Dynamic Zone Grading, and Unconditionally Passive O(N + B) Sherman-Morrison Shared-Bridge Body Coupling. UI tokens and headless document/DSP primitives align with Storytold ArtCraft (9dc39b59) and Storytold Craft-Libs (96cf105d).",
+                "Combines Multi-Exposure Residual Gabor Peeling, Tandem Monotone Cubic Bezier Strokes (craft-geom, craft-pathops, craft-ease), Rosetta-Stone Fourth-Order Biharmonic Healing, Four-Layer Variational Triangulation across 1.38-MB RSB1 Master Swatches & 17.54-KiB RSB2 204-Instrument Physical Signatures (0x963B_DB25), Equal-Depth -16.0 LUFS 24-Bit Studio Canvas Re-Recording (Laws 35-49), Noise-Floor Decoupled Upward Body Lift, and Non-Destructive Shadow-Folder Batch Mirroring. UI tokens and 17 headless pure-Rust primitives align with Storytold ArtCraft and Storytold Craft-Libs (4557d965).",
             )),
         HelpAboutTab::TechnicalWhitePaper => {
             let mut col = div().flex().flex_col().gap(px(10.0));

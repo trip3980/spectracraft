@@ -573,12 +573,12 @@ fn attach_pocket_by_extension(
         "wav" | "bw64" | "rf64" => {
             if raw_source.len() >= 12 && &raw_source[0..4] == b"BW64" {
                 let mut pcm16 = Vec::with_capacity(decoded_left.len() * 2);
-                for i in 0..decoded_left.len() {
-                    let l = (decoded_left[i].clamp(-1.0, 1.0) * 32767.0).round() as i16;
+                for (i, &left_s) in decoded_left.iter().enumerate() {
+                    let l = (left_s.clamp(-1.0, 1.0) * 32767.0).round() as i16;
                     let r = (decoded_right
                         .get(i)
                         .copied()
-                        .unwrap_or(decoded_left[i])
+                        .unwrap_or(left_s)
                         .clamp(-1.0, 1.0)
                         * 32767.0)
                         .round() as i16;

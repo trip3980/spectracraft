@@ -1467,7 +1467,8 @@ pub fn ingest_with_rosetta_prior(
                     lobe_sq += c.norm_sq();
                 }
                 let pipe_rms = ((2.0 * lobe_sq) / ((win_deep as f64) * power_deep)).sqrt();
-                b_db[b] = amp_to_db(pipe_rms).min(h_dbs[0] - 18.0);
+                let h0_pipe = h_dbs.first().copied().unwrap_or(-120.0);
+                b_db[b] = amp_to_db(pipe_rms).min(h0_pipe - 18.0);
             }
         }
 
@@ -1515,10 +1516,11 @@ pub fn ingest_with_rosetta_prior(
                     let total_band_bins = ((fhi.min(0.46 * fs) - flo) / bin_deep).max(1.0);
                     let true_band_rms = (med_bin_var * LOG2_E * total_band_bins).sqrt();
                     let raw_jet_db = amp_to_db(true_band_rms);
-                    j_db[j_idx] = if h_dbs[0] < -22.0 {
-                        raw_jet_db.min(h_dbs[0] - release_clamp_db)
+                    let h0_jet = h_dbs.first().copied().unwrap_or(-120.0);
+                    j_db[j_idx] = if h0_jet < -22.0 {
+                        raw_jet_db.min(h0_jet - release_clamp_db)
                     } else {
-                        raw_jet_db.min(h_dbs[0] - 18.0)
+                        raw_jet_db.min(h0_jet - 18.0)
                     };
                 }
             }
