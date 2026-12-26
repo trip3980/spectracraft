@@ -1,49 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "5dd05a805c9d404c",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "e1362d9d730e7e5b",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/ingest_router.rs",
-      "file_sha256": "15bf98e7281d77bbc80178e0815799c37a028d17943107bdf3a00fd4b8b47bba",
-      "block_index": 0,
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 8,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "detect_stationary_mains_hum_hz",
-        "route_incoming_audio_asset"
+        "LibraryOptInState::PendingUserOptIn | LibraryOptInState::UpdatedOnDiskPendingOptIn",
+        "pub fn render_center_two_take_ab_strip(",
+        "|this, cx| this.run_engineer_intent_body_lift_import(cx),"
       ],
-      "audit_note": "Audited IngestMode, IngestPolicy, count_hard_rail_clip_runs, detect_stationary_mains_hum_hz with decay and stiff-string dispersion guards, and route_incoming_audio_asset finite policy validation; no defects found.",
+      "audit_note": "Verified Zero-Copy 24-codec sample-library discovery row buttons, Engineer Import Intent body-lift controls, and 4-band transducer audition strip across lines 3201..3600.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/ingest_router.rs",
-      "file_sha256": "15bf98e7281d77bbc80178e0815799c37a028d17943107bdf3a00fd4b8b47bba",
-      "block_index": 1,
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 9,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately",
-        "ZeroJudgmentWaveImageStream"
+        "fn render_equal_depth_studio_inspector_card(",
+        "pub fn render_phase4_inspector_cards(",
+        "let imposter_flagged = r.is_prenormalized_imposter || r.detected_quantum_lsb > 2.0;"
       ],
-      "audit_note": "Audited unit test router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately covering guitar E2 preservation, micro-dropout detection, 60 Hz hum, 127-LSB imposter, and clean 24-bit studio routing; no defects found.",
+      "audit_note": "Verified Equal-Depth Studio Inspector quantum-step imposter badge, Four-Layer Triangulation Rosetta Top-3 swatches, and Bedroom Conditioning card header across lines 3601..4000.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
-      "file_sha256": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
-      "block_index": 0,
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 10,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "fft_radix2_inplace",
-        "PerceptualAcousticSanityAuditor"
+        "pub fn render_right_volume_v_inspector_card(",
+        "pub fn render_active_workstation_modal(",
+        "fn render_preferences_modal("
       ],
-      "audit_note": "Audited flush_subnormal, Complex64 safe_div, fft_radix2_inplace, AcousticDecayVerdict, RepairSeamVerdict, and PerceptualAcousticSanityAuditor frame_centroid_and_upper_ratio and audit_free_decay_note bounds; no defects found.",
+      "audit_note": "Verified WKB Layer Flatten buttons, Timeline MarkerKind controls, Right-Inspector Volume V VCS1MSB1 dial and Rosetta 204 RSB2 healer card, and Preferences sections 1..2 across lines 4001..4400.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
-      "file_sha256": "094b6f38e9088962966c7090487e0ecf3a4b1f559b23d75d2b0c97ed4f7f1bbe",
-      "block_index": 1,
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 11,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "audit_repaired_recording_seam",
-        "PassiveSoundboardBodyCoupler"
+        "fn render_update_modal(",
+        "fn render_batch_queue_modal(",
+        "|this, cx| this.apply_and_save_preferences(cx),"
       ],
-      "audit_note": "Audited audit_repaired_recording_seam exterior bit-exactness and seam checks, PassiveSoundboardBodyCoupler passive modal resonator with subnormal flushing, and Fsst2ChirpletExtractor Gaussian derivative window setup; no defects found.",
+      "audit_note": "Verified Preferences sections 3..4 with 24-codec auto-discovery and atomic TOML save, offline-default Update Manager modal, and Batch Queue job status rows across lines 4401..4800.",
       "findings": []
     }
   ]

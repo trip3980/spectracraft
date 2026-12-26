@@ -21,6 +21,7 @@ pub use sc_instruments::{
 #[cfg(feature = "multi-codec")]
 pub use sc_instruments::{codec_and_library_autodiscovery, non_destructive_batch_mirror};
 pub use sc_qa::{research_diagnostics, vector_audit};
+pub use sc_reperform::ingest_router::intent_body_lift as ingest_intent_body_lift;
 pub use sc_reperform::{
     equal_depth_canvas, four_layer_triangulation, ingest_router,
     real_recording_acoustic_guard_and_healer, region_edit, rosetta_swatches, rosetta_v2_contract,
@@ -905,5 +906,370 @@ mod tests {
         let report =
             analyze_studio_rig(&rig, &source_catalog(), &mic_catalog(), &surface_catalog());
         assert!(report.speed_of_sound_mps > 300.0);
+    }
+}
+
+#[cfg(all(test, feature = "multi-codec"))]
+mod gpui_volume_v_contract_tests {
+    use std::fs;
+    use std::path::PathBuf;
+
+    use crate::codec_and_library_autodiscovery::{
+        approve_all_pending_libraries, default_platform_host_codec_roots,
+        default_platform_sample_library_roots, discover_universal_codec_inventory,
+        ingest_opted_in_libraries_into_catalog, save_discovery_state_ledger_atomic,
+        scan_codecs_and_sample_libraries_fast, set_library_opt_in_decision,
+        AutoDiscoveryScanConfig, DiscoveryPassSummary, DiscoveryStateLedger, LibraryOptInDecision,
+        LibraryOptInState, OptInIngestedSamplerCatalog, UniversalCodecInventory,
+    };
+    use crate::equal_depth_canvas::UniversalWav;
+    use crate::ingest_intent_body_lift::{
+        execute_idempotent_engineer_audio_import, measure_stereo_k_weighted_lufs,
+        EngineerImportOptions, EngineerImportResult, PriorCodecSignalState, UserImportIntent,
+    };
+    use crate::ingest_router::IngestPolicy;
+    use crate::non_destructive_batch_mirror::{
+        lookup_mirrored_vector_for_source_file, lookup_vector_in_consolidated_vcpack_vault,
+        run_non_destructive_batch_mirror, strip_hybrid_pockets_from_tree, BatchMirrorConfig,
+        BatchMirrorRunReport, BatchOutputMode, StandaloneVectorExtension,
+    };
+    use crate::rosetta_204_signature_bank::{
+        heal_stereo_with_rosetta_204_catalog, lookup_rosetta_204_index,
+        match_top3_rosetta_204_signatures, materialize_rosetta_204_signature_bank,
+        Rosetta204CatalogMatch, Rosetta204HealReport, Rosetta204SignatureBank,
+    };
+    use crate::vc_codec::{
+        build_minimal_mp3_with_xing_vbr_frame0, build_minimal_riff_wav_16bit,
+        build_multi_signal_codec_bundle, dial_carrier_between_source_and_lifted_body,
+        embed_vcs1_in_mp3_id3v24, embed_vcs1_in_riff_wav, emit_decent_sampler_5layer_groups_xml,
+        emit_sfz_5layer_regions, plan_idempotent_reimport,
+        probe_and_decode_any_dual_codec_container, reconstruct_pre_heal_source_from_patches,
+        split_stereo_zone_into_4band_and_transient_layers,
+        stream_splice_full_song_transducer_bands, CodecImportIntentTag, DecodedVcs1Pocket,
+        DualCodecContainerKind, MultiSignalCodecBundle, SamplerSplitLayerSet, TransducerBand,
+        UnifiedZoneSpec, FULL_SONG_STREAM_CHUNK_FRAMES, SIG_DROPOUT_HOLES_BRIDGED,
+        SIG_UPWARD_BODY_LIFT_APPLIED,
+    };
+
+    #[test]
+    fn gpui_volume_v_and_shadow_mirror_api_contract_roundtrip() {
+        let base_dir: PathBuf =
+            std::env::temp_dir().join(format!("sc_gpui_vol_v_contract_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base_dir);
+        let src_root = base_dir.join("Source_Master");
+        let mirror_root = base_dir.join("Shadow_Mirror");
+        let vault_path = base_dir.join("Vault_Out/Consolidated.vcpack");
+        let hybrid_copy_root = base_dir.join("Hybrid_Copy");
+        let lib_scan_root = base_dir.join("Sample_Libraries/Acoustic_Guitar");
+        let ledger_path = base_dir.join("discovery_ledger.json");
+
+        fs::create_dir_all(src_root.join("Keys")).unwrap();
+        fs::create_dir_all(&lib_scan_root).unwrap();
+
+        let sr = 44_100_u32;
+        let frames = 4_096_usize;
+        let mut stereo_i16 = Vec::with_capacity(frames * 2);
+        let mut raw_left_f64 = Vec::with_capacity(frames);
+        let mut raw_right_f64 = Vec::with_capacity(frames);
+        for n in 0..frames {
+            let t = (n as f64) / f64::from(sr);
+            let env = if n < 512 { 0.72 } else { 0.08 };
+            let val = env
+                * (0.65 * (std::f64::consts::TAU * 220.0 * t).sin()
+                    + 0.25 * (std::f64::consts::TAU * 660.0 * t).sin());
+            raw_left_f64.push(val);
+            raw_right_f64.push(val * 0.96);
+            let q = (val * 32_767.0).round().clamp(-32_767.0, 32_767.0) as i16;
+            stereo_i16.push(q);
+            stereo_i16.push(q);
+        }
+
+        let wav_fixture = build_minimal_riff_wav_16bit(&stereo_i16, sr, 2);
+        let mp3_fixture = build_minimal_mp3_with_xing_vbr_frame0(4);
+        let wav_src_path = src_root.join("Keys/Grand_C4.wav");
+        let mp3_src_path = src_root.join("Keys/Preview_Take.mp3");
+        fs::write(&wav_src_path, &wav_fixture).unwrap();
+        fs::write(&mp3_src_path, &mp3_fixture).unwrap();
+
+        let sfz_path = lib_scan_root.join("concert_guitar.sfz");
+        let sample_in_lib = lib_scan_root.join("A3.wav");
+        fs::write(&sample_in_lib, &wav_fixture).unwrap();
+        fs::write(&sfz_path, b"<region> sample=A3.wav pitch_keycenter=57\n").unwrap();
+
+        let bank: Rosetta204SignatureBank = materialize_rosetta_204_signature_bank();
+        assert_eq!(bank.entries.len(), 204);
+
+        // Subsystem 9: Three-mode Non-Destructive Batch Shadow-Mirror, Vault & Hybrid Strip
+        let mut cfg =
+            BatchMirrorConfig::mirrored_folder_archival(src_root.clone(), mirror_root.clone());
+        cfg.output_mode = BatchOutputMode::MirroredVectorFolder {
+            mirror_root: mirror_root.clone(),
+            extension: StandaloneVectorExtension::Vcs1,
+        };
+        let rep_mirror: BatchMirrorRunReport =
+            run_non_destructive_batch_mirror(&cfg, Some(&bank)).unwrap();
+        assert!(rep_mirror.newly_processed_files >= 1);
+        let (mirrored_rec, mirrored_pocket) =
+            lookup_mirrored_vector_for_source_file(&mirror_root, &wav_src_path).unwrap();
+        assert_eq!(mirrored_rec.source_rel_path, "Keys/Grand_C4.wav");
+        assert!(matches!(
+            mirrored_pocket,
+            DecodedVcs1Pocket::MultiSignalBundle(_)
+        ));
+
+        cfg.output_mode = BatchOutputMode::ConsolidatedVcpackVault {
+            vault_path: vault_path.clone(),
+        };
+        let rep_vault = run_non_destructive_batch_mirror(&cfg, Some(&bank)).unwrap();
+        assert!(rep_vault.newly_processed_files >= 1);
+        let (vault_rec, _) = lookup_vector_in_consolidated_vcpack_vault(
+            &vault_path,
+            Some("Keys/Grand_C4.wav"),
+            None,
+        )
+        .unwrap();
+        assert_eq!(vault_rec.pcm24_crc32, mirrored_rec.pcm24_crc32);
+
+        cfg.output_mode = BatchOutputMode::AtomicHybridContainerAttach {
+            copy_output_root: Some(hybrid_copy_root.clone()),
+        };
+        let rep_hybrid = run_non_destructive_batch_mirror(&cfg, Some(&bank)).unwrap();
+        assert!(rep_hybrid.newly_processed_files >= 1);
+        let stripped_count = strip_hybrid_pockets_from_tree(&hybrid_copy_root).unwrap();
+        assert!(stripped_count >= 1);
+        assert_eq!(
+            fs::read(hybrid_copy_root.join("Keys/Grand_C4.wav")).unwrap(),
+            wav_fixture
+        );
+        if hybrid_copy_root.join("Keys/Preview_Take.mp3").exists() {
+            assert_eq!(
+                fs::read(hybrid_copy_root.join("Keys/Preview_Take.mp3")).unwrap(),
+                mp3_fixture
+            );
+        }
+
+        // Subsystem 10: 24-Family Codec Auto-Discovery & PendingUserOptIn Sample-Library Browser
+        let mut ledger = DiscoveryStateLedger::default();
+        let default_cfg = AutoDiscoveryScanConfig {
+            library_roots: default_platform_sample_library_roots(),
+            host_codec_roots: default_platform_host_codec_roots(),
+            max_depth: 1,
+            max_entries: 32,
+            run_codec_self_tests: false,
+        };
+        let boot_inv: UniversalCodecInventory =
+            discover_universal_codec_inventory(&default_cfg, &mut ledger);
+        assert_eq!(boot_inv.native_codecs.len(), 24);
+
+        let scan_cfg = AutoDiscoveryScanConfig {
+            library_roots: Vec::from([base_dir.join("Sample_Libraries")]),
+            host_codec_roots: Vec::new(),
+            max_depth: 4,
+            max_entries: 128,
+            run_codec_self_tests: false,
+        };
+        let (_inv2, pass_summary): (UniversalCodecInventory, DiscoveryPassSummary) =
+            scan_codecs_and_sample_libraries_fast(&scan_cfg, &mut ledger);
+        assert!(pass_summary.pending_user_opt_in_count >= 1);
+        let first_lib_id = ledger.libraries.keys().next().cloned().unwrap();
+        let declined =
+            set_library_opt_in_decision(&mut ledger, &first_lib_id, LibraryOptInDecision::Decline)
+                .unwrap();
+        assert_eq!(declined, LibraryOptInState::DeclinedByUser);
+        let reset = set_library_opt_in_decision(
+            &mut ledger,
+            &first_lib_id,
+            LibraryOptInDecision::ResetToPending,
+        )
+        .unwrap();
+        assert_eq!(reset, LibraryOptInState::PendingUserOptIn);
+        let approved_n = approve_all_pending_libraries(&mut ledger);
+        assert!(approved_n >= 1);
+        let catalog: OptInIngestedSamplerCatalog =
+            ingest_opted_in_libraries_into_catalog(&mut ledger).unwrap();
+        assert!(!catalog.entries.is_empty());
+        save_discovery_state_ledger_atomic(&ledger_path, &ledger).unwrap();
+        assert!(ledger_path.exists());
+
+        // Subsystem 11: Engineer Import Intent & Noise-Decoupled Upward Body Lift
+        let mut dropout_l = raw_left_f64.clone();
+        let mut dropout_r = raw_right_f64.clone();
+        for idx in 1_200..1_214 {
+            dropout_l[idx] = 0.0;
+            dropout_r[idx] = 0.0;
+        }
+        let univ = UniversalWav {
+            channels: 2,
+            sample_rate: sr,
+            bits_per_sample: 24,
+            format_tag: 1,
+            sub_format: 1,
+            ch_data: Vec::from([dropout_l.clone(), dropout_r.clone()]),
+        };
+        let archival_opts =
+            EngineerImportOptions::with_upward_body_lift(UserImportIntent::SoloMicrophoneTake, 0.0);
+        let archival_res: EngineerImportResult = execute_idempotent_engineer_audio_import(
+            &univ,
+            archival_opts,
+            None,
+            IngestPolicy::default(),
+        );
+        let lifted_opts = EngineerImportOptions::with_upward_body_lift(
+            UserImportIntent::SoloMicrophoneTake,
+            0.65,
+        );
+        let lifted_res: EngineerImportResult = execute_idempotent_engineer_audio_import(
+            &univ,
+            lifted_opts,
+            Some(PriorCodecSignalState::default()),
+            IngestPolicy::default(),
+        );
+        let measured_lufs = measure_stereo_k_weighted_lufs(
+            &lifted_res.wav.ch_data[0],
+            &lifted_res.wav.ch_data[1],
+            sr,
+        );
+        assert!(measured_lufs.is_finite());
+        assert!(lifted_res.output_lufs >= archival_res.input_lufs - 0.5);
+
+        // Subsystem 12: Multi-Signal VCS1MSB1 0..100% Body-Lift Dial & Source Recovery
+        let raw_l_f32: Vec<f32> = dropout_l.iter().map(|&v| v as f32).collect();
+        let raw_r_f32: Vec<f32> = dropout_r.iter().map(|&v| v as f32).collect();
+        let healed_l_f32: Vec<f32> = lifted_res
+            .healed_pre_lift_left
+            .iter()
+            .map(|&v| v as f32)
+            .collect();
+        let healed_r_f32: Vec<f32> = lifted_res
+            .healed_pre_lift_right
+            .iter()
+            .map(|&v| v as f32)
+            .collect();
+        let carrier_l_f32: Vec<f32> = lifted_res.wav.ch_data[0]
+            .iter()
+            .map(|&v| v as f32)
+            .collect();
+        let carrier_r_f32: Vec<f32> = lifted_res.wav.ch_data[1]
+            .iter()
+            .map(|&v| v as f32)
+            .collect();
+
+        let top3: Vec<Rosetta204CatalogMatch> =
+            match_top3_rosetta_204_signatures(&raw_left_f64, sr, &bank);
+        assert_eq!(top3.len(), 3);
+        let matched_idx = lookup_rosetta_204_index(top3[0].id);
+        let sig_88 = matched_idx.map(|i| bank.entries[usize::from(i)].wire_88_bytes);
+
+        let bundle: MultiSignalCodecBundle = build_multi_signal_codec_bundle(
+            sr,
+            CodecImportIntentTag::SoloMicrophoneTake,
+            SIG_UPWARD_BODY_LIFT_APPLIED | SIG_DROPOUT_HOLES_BRIDGED,
+            matched_idx,
+            sig_88,
+            0.65,
+            lifted_res.input_lufs as f32,
+            lifted_res.output_lufs as f32,
+            -2.0,
+            lifted_res.heal_summary.repaired_dropout_spans as u16,
+            lifted_res.heal_summary.declipped_plateaus as u16,
+            lifted_res.heal_summary.attenuated_sub_plosive_frames as u32,
+            &raw_l_f32,
+            &raw_r_f32,
+            &healed_l_f32,
+            &healed_r_f32,
+            &carrier_l_f32,
+            &carrier_r_f32,
+        );
+        let (dial_zero_l, dial_zero_r) = dial_carrier_between_source_and_lifted_body(
+            sr,
+            &carrier_l_f32,
+            &carrier_r_f32,
+            &bundle,
+            0.0,
+        );
+        let (dial_full_l, _) = dial_carrier_between_source_and_lifted_body(
+            sr,
+            &carrier_l_f32,
+            &carrier_r_f32,
+            &bundle,
+            1.0,
+        );
+        assert_eq!(dial_full_l.len(), carrier_l_f32.len());
+        let (recovered_l, _recovered_r) = reconstruct_pre_heal_source_from_patches(
+            &dial_zero_l,
+            &dial_zero_r,
+            &bundle.sparse_fault_patches,
+        );
+        assert_eq!(recovered_l.len(), raw_l_f32.len());
+        let reimport_plan = plan_idempotent_reimport(&bundle, &carrier_l_f32, &carrier_r_f32, 0.65);
+        assert!(reimport_plan.incremental_upward_body_lift.abs() < 1.0e-4);
+
+        let bundle_bytes = bundle.to_vcs1_bytes();
+        let dual_wav = embed_vcs1_in_riff_wav(&wav_fixture, &bundle_bytes).unwrap();
+        let dual_mp3 = embed_vcs1_in_mp3_id3v24(&mp3_fixture, &bundle_bytes).unwrap();
+        let decoded_wav = probe_and_decode_any_dual_codec_container(&dual_wav)
+            .unwrap()
+            .unwrap();
+        assert_eq!(decoded_wav.0, DualCodecContainerKind::RiffWav);
+        let decoded_mp3 = probe_and_decode_any_dual_codec_container(&dual_mp3)
+            .unwrap()
+            .unwrap();
+        assert_eq!(decoded_mp3.0, DualCodecContainerKind::Id3v24Mp3);
+
+        // Subsystem 13: Rosetta 204 RSB2 Signature Match & 3-Stage 4-Band Stereo Healer
+        let heal_rep: Rosetta204HealReport = heal_stereo_with_rosetta_204_catalog(
+            sr,
+            &dropout_l,
+            &dropout_r,
+            Some(top3[0].id),
+            0.98,
+            &bank,
+        );
+        assert!(heal_rep.heal_summary.repaired_dropout_spans >= 1);
+        assert_eq!(heal_rep.healed_left.len(), dropout_l.len());
+
+        // Subsystem 14: 4-Band Transducer Streaming Audition & 5-Layer .dspreset/.sfz Export
+        let mut band_acc = Vec::with_capacity(carrier_l_f32.len());
+        let splice_receipt = stream_splice_full_song_transducer_bands(
+            sr,
+            carrier_l_f32.len() as u64,
+            FULL_SONG_STREAM_CHUNK_FRAMES,
+            |offset, out_l, out_r| {
+                let s0 = offset as usize;
+                let count = out_l.len().min(carrier_l_f32.len().saturating_sub(s0));
+                out_l[..count].copy_from_slice(&carrier_l_f32[s0..s0 + count]);
+                out_r[..count].copy_from_slice(&carrier_r_f32[s0..s0 + count]);
+                count
+            },
+            |chunk| {
+                let idx = TransducerBand::VocalPresenceMid.index();
+                band_acc.extend_from_slice(chunk.band_left[idx]);
+            },
+        );
+        assert!(splice_receipt.null_residual_dbfs < -110.0);
+        assert_eq!(band_acc.len(), carrier_l_f32.len());
+
+        let layer_set: SamplerSplitLayerSet =
+            split_stereo_zone_into_4band_and_transient_layers(sr, &carrier_l_f32, &carrier_r_f32);
+        let (recomb_l, recomb_r) =
+            layer_set.recombine_with_layer_gains_db(&[0.0, 0.0, 0.0, 0.0, 0.0]);
+        assert_eq!(recomb_l.len(), carrier_l_f32.len());
+        assert_eq!(recomb_r.len(), carrier_r_f32.len());
+
+        let zone_spec = UnifiedZoneSpec {
+            sample_path: String::from("Samples/Grand_C4.wav"),
+            root_midi: 60,
+            lo_midi: 48,
+            hi_midi: 72,
+            lo_vel: 1,
+            hi_vel: 127,
+            ..UnifiedZoneSpec::default()
+        };
+        let ds_xml = emit_decent_sampler_5layer_groups_xml(&zone_spec, "Samples/Grand_C4");
+        let sfz_txt = emit_sfz_5layer_regions(&zone_spec, "Samples/Grand_C4");
+        assert!(ds_xml.contains("<groups>") && ds_xml.contains("BroadbandAttackTransient"));
+        assert!(sfz_txt.contains("<region>") && sfz_txt.contains("amplitude_oncc74=100"));
+
+        let _ = fs::remove_dir_all(&base_dir);
     }
 }

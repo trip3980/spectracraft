@@ -1,0 +1,60 @@
+# CraftRig — Mathematical Foundations of Convergent Frontier-Model Engineering
+
+## 1. Constrained Tier Batch-Size Optimization ($J_\tau(b)$)
+
+Let tier $\tau \in \{\mathrm{Easy}, \mathrm{Medium}, \mathrm{Hard}\}$ have per-card independent first-attempt verification probability $s_\tau \in (0, 1]$, per-pass compile/link setup cost $c_{\mathrm{fixed}} > 0$, per-card edit/reasoning cost $c_{\mathrm{edit},\tau} > 0$, and pairwise diff-coupling penalty $\gamma_\tau \ge 0$. For a batch of $b \ge 1$ cards compiled together under container memory envelope $M_{\mathrm{base}}(g) + b\,\Delta M_\tau(g) \le 0.80\,M_{\max}$, the expected cost per cleared card is:
+
+$$J_\tau(b) = \frac{c_{\mathrm{fixed}} + b\,c_{\mathrm{edit},\tau} + \gamma_\tau \frac{b(b-1)}{2} + \bigl(1 - s_\tau^b\bigr)c_{\mathrm{fixed}}\bigl(1 + \mathbb{I}_{b>1}\log_2 b\bigr)}{b\,s_\tau^b}$$
+
+At benchmarked repository parameters ($M_{\max} = 4096\text{ MiB}$, $c_{\mathrm{fixed}} = 45\text{ s}$):
+- **Easy** ($s = 0.96, c_{\mathrm{edit}} = 6\text{ s}, \gamma = 0.05$): $b^*_{\mathrm{Easy}} = 7$ (`24.83 s/card` vs `55.00 s/card` at $b=1$, a `2.21x` speedup).
+- **Medium** ($s = 0.84, c_{\mathrm{edit}} = 18\text{ s}, \gamma = 4.5$): $b^*_{\mathrm{Med}} = 2$ (`79.36 s/card`).
+- **Hard** ($s = 0.45, c_{\mathrm{edit}} = 60\text{ s}, \gamma = 35.0$): $b^*_{\mathrm{Hard}} \equiv 1$ (`288.3 s/card`), whereas $b = 10$ yields $s^{10} = 3.405 \times 10^{-4}$ and $J_{\mathrm{Hard}}(10) = 709,067.8\text{ s/card}$ (`2,459.2x` cost explosion).
+
+## 2. Root-Pinned Reachability Closure & Staged-Interrupt Dead-Code Partition
+
+Let $G = (V_{\mathrm{prod}} \sqcup V_{\mathrm{test}}, E_{\mathrm{prod}} \sqcup E_{\mathrm{test}})$ be the brace-balanced, comment- and string-stripped symbol reference graph. Define the Protected Root Set $\mathcal{E}_0$ including active unfinished interrupt symbols $\mathcal{E}_{\mathrm{staged}}$:
+
+$$\mathcal{E}_0 = \mathcal{E}_{\mathrm{bin}} \;\cup\; \mathcal{E}_{\mathrm{ffi}} \;\cup\; \mathcal{E}_{\mathrm{sdk}} \;\cup\; \mathcal{E}_{\mathrm{ui}} \;\cup\; \mathcal{E}_{\mathrm{staged}}, \qquad \mathcal{R}^*(G, \mathcal{E}_0) = \bigcup_{k=0}^{|V_{\mathrm{prod}}|} \operatorname{Post}_{\mathrm{prod}}^k(\mathcal{E}_0)$$
+
+Every unreachable production item $v \in V_{\mathrm{prod}} \setminus \mathcal{R}^*(G, \mathcal{E}_0)$ partitions into:
+1. **$D_3$ (`DeadShimMask`)**: items carrying `#[allow(dead_code)]`.
+2. **$D_2$ (`TestOnlyZombie`)**: $v \in \operatorname{Post}_{\mathrm{test}}(V_{\mathrm{test}}) \setminus \mathcal{R}^*(G, \mathcal{E}_0)$ (superseded modules kept alive solely by obsolete unit tests).
+3. **$D_1$ (`PhantomPublicOrphan`)**: $v \in V_{\mathrm{prod}} \setminus (\mathcal{R}^*(G, \mathcal{E}_0) \cup D_2 \cup D_3)$ (unreachable `pub` items inside internal library crates invisible to `rustc`'s per-crate `dead_code` lint).
+
+## 3. Anti-"Charlotte's Web" Hub-and-Spoke Graph Invariants
+
+Partition workspace modules into $M = M_{\mathrm{core}} \sqcup M_{\mathrm{spokes}} \sqcup M_{\mathrm{shell}}$. The sideways spoke-tangling density $\tau_{\mathrm{web}}$ and ratcheted line ceiling $B(m)$ satisfy:
+
+$$\tau_{\mathrm{web}}(G_{\mathrm{mod}}) = \bigl|\{(u, v) \in E_{\mathrm{mod}} : u, v \in M_{\mathrm{spokes}},\; u \neq v\}\bigr| = 0, \qquad \forall m \in M:\; L(m) \le B(m)$$
+
+where $B(m) = L_{\mathrm{hard}} = 1800$ for all non-grandfathered modules and $B(m) = L_{\mathrm{ratchet}}(m)$ is strictly non-increasing on grandfathered legacy monoliths queued in `split_backlog`.
+
+## 4. Orthogonal OOM Down-Shifting & Hypothesis Contraction on Hard Cards
+
+For a singleton Hard card ($b^* = 1$) with compilable sub-step bookmarks $\Sigma = \{0, A, B, C, D\}$, compile gears $G_0 \succ G_1 \succ G_2 \succ G_3$ ($3400 \to 1650 \to 890 \to 171\text{ MiB}$), and finite candidate hypothesis set $\mathcal{H}_0$ ($|\mathcal{H}_0| = N$), atomic pre-compile sentinel `compile_in_flight.lock` separates environment kills from logical falsifications:
+
+$$\bigl(\sigma_{t+1},\; G_{t+1},\; \mathcal{H}_{t+1}\bigr) = \begin{cases}
+(\sigma_t,\; G_{\min(k+1,\,3)},\; \mathcal{H}_t) & \text{if }\texttt{compile\_in\_flight.lock}\text{ survived (OOM kill: }0\text{ logical strikes)} \\[4pt]
+(\sigma_t,\; G_k,\; \mathcal{H}_t) & \text{if lock absent }\land\text{ bytes }\neq \operatorname{snap}(\sigma_t)\text{ (mid-edit timeout rollback)} \\[4pt]
+(\sigma_t,\; G_k,\; \mathcal{H}_t \setminus \{h_t\}) & \text{if normal exit }\land\text{ gate falsified }h_t\text{ (SHA-256 exclusion)} \\[4pt]
+(\sigma_t + 1,\; G_k,\; \mathcal{H}_t) & \text{if sub-step compiled and passed gate}
+\end{cases}$$
+
+Under SHA-256 diff exclusion, $|\mathcal{H}_m| = N - m$, bounding logical attempts by $T_{\mathrm{solve}} \le N$ instead of $\mathbb{E}[T_{\mathrm{amnesiac}}] = \infty$.
+
+## 5. Decidable Boolean Algebra of Pluggable User Discipline Cartridges
+
+CraftRig factors total system validity into $\mathcal{S} = \langle \mathcal{L}_{\mathrm{core}},\, \mathcal{D}_{\mathrm{user}} \rangle$, where $\mathcal{L}_{\mathrm{core}}$ is the domain-independent epistemic convergence engine (Sections 1–4) and $\mathcal{D}_{\mathrm{user}} = \bigl(\mathcal{P}_{\mathrm{glob}},\, \mathcal{P}_{\mathrm{tok}},\, \mathcal{P}_{\mathrm{dir}},\, \mathcal{G}_{\mathrm{human}}\bigr)$ is a pluggable creator discipline cartridge evaluated over workspace state $W$:
+
+$$\mathcal{D}_{\mathrm{user}}(W) \iff \Bigl(\forall g \in \mathcal{P}_{\mathrm{glob}}:\; \mathcal{F}_W \cap \operatorname{Suffix}(g) = \emptyset\Bigr) \;\land\; \Bigl(\forall p \in \mathcal{P}_{\mathrm{tok}}:\; \operatorname{Hits}_{\mathrm{san}}(W, p) = 0\Bigr) \;\land\; \Bigl(\forall (A \not\to B) \in \mathcal{P}_{\mathrm{dir}}:\; E_{\mathrm{san}}(A, B) = \emptyset\Bigr) \;\land\; \Bigl(\forall h \in \mathcal{G}_{\mathrm{human}}:\; \neg\operatorname{AutoPassed}(W, h)\Bigr)$$
+
+Archaeological onboarding $\mathcal{I}_{\mathrm{arch}}(W_0)$ estimates empirical adherence ratios $\hat{\rho}(r) = |\{f \in W_0 : f \models r\}| / |W_0|$ across existing or reference repositories (activating strict bans when $\hat{\rho} \ge \theta_r$, e.g., $\theta_{\mathrm{unsafe}} = 0.75$, $\theta_{\mathrm{panic}} = 0.85$) while delegating non-inferable philosophical choices ($Q_1$ Red Lines, $Q_2$ Plug-In Seam, $Q_3$ Human Sensory Gate) to human calibration. Mid-project user corrections $c_t$ compile monotonically via $\mathcal{D}_{t+1} = \mathcal{D}_t \cup \{\kappa(c_t)\}$, converting conversational guidance into permanent decidable checks.
+
+## 6. Epoch Lyapunov Termination & Anti-Flattery Cryptographic Green Witness
+
+Across complete `(Patrol -> Fix)` epochs $e = 1, 2, \dots$ under `No-Crime, No-Edit` (`breaking_input.len() >= 12`), satisfied user cartridge $\mathcal{D}_{\mathrm{user}}(W) = \mathrm{true}$, and locked oracle digest $H_{\mathrm{oracle}}(\mathrm{live}) \equiv H_{\mathrm{oracle}}(\mathrm{locked})$, read-only Patrol holds latent defects $F_{\mathrm{lat}}$ constant while driving unread rooms $U \to 0$, and each Fix pass either eliminates $\ge 1$ latent defect or escalates a two-strike card monotonically into $E_{\mathrm{esc}}$:
+
+$$\mathcal{V}\bigl(S^{(e)}\bigr) = F_{\mathrm{lat}}\bigl(S^{(e)}\bigr) - \bigl|E_{\mathrm{esc}}\bigl(S^{(e)}\bigr)\bigr| \in \mathbb{N}, \qquad \mathcal{V}\bigl(S^{(e+1)}\bigr) < \mathcal{V}\bigl(S^{(e)}\bigr)$$
+
+Convergence is certified strictly when the deterministic binary mints $\mathcal{C}_{\mathrm{green}} = \operatorname{SHA256}\bigl(H_{\mathrm{tree}} \,\|\, H_{\mathrm{oracle}} \,\|\, \mathcal{D}_{\mathrm{user}}(W)=\mathrm{true} \,\|\, \mathbf{r}_{\mathrm{cli}} = \mathbf{0}\bigr)$.

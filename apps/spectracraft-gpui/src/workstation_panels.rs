@@ -24,6 +24,11 @@ use spectracraft_mono::book_priors::{
     DEFAULT_RSB1_RELATIVE_PATH, InstrumentFamily, PhysicalDispersionLaw,
     load_rosetta_204_catalog_with_optional_rsb1, synthesize_swatch_for_book_prior,
 };
+use spectracraft_mono::codec_and_library_autodiscovery::{
+    AutoDiscoveryScanConfig, DiscoveryPassSummary, DiscoveryStateLedger,
+    OptInIngestedSamplerCatalog, UniversalCodecInventory, default_platform_host_codec_roots,
+    discover_universal_codec_inventory,
+};
 use spectracraft_mono::daw_bridge::{MarkerKind, SessionMarker};
 use spectracraft_mono::equal_depth_canvas::{
     EqualDepthConfig, EqualDepthWaveImageResult, UniversalWav, apply_dynamic_velocity_blend,
@@ -32,12 +37,24 @@ use spectracraft_mono::equal_depth_canvas::{
 use spectracraft_mono::four_layer_triangulation::{
     FourLayerTriangulationConfig, GuardrailStatus, solve_four_layer_triangulation,
 };
+use spectracraft_mono::ingest_intent_body_lift::{
+    EngineerImportOptions, PriorCodecSignalState, UserImportIntent,
+    execute_idempotent_engineer_audio_import, measure_stereo_k_weighted_lufs,
+};
 use spectracraft_mono::ingest_router::{
     IngestMode, IngestPolicy, IngestRouteReceipt, route_incoming_audio_asset,
+};
+use spectracraft_mono::non_destructive_batch_mirror::{
+    BatchMirrorRunReport, BatchOutputMode, StandaloneVectorExtension,
 };
 use spectracraft_mono::platform;
 use spectracraft_mono::real_recording_acoustic_guard_and_healer::RealRecordingWassersteinHealer;
 use spectracraft_mono::report_export::atomic_write_bytes;
+use spectracraft_mono::rosetta_204_signature_bank::{
+    Rosetta204CatalogMatch, Rosetta204HealReport, Rosetta204SignatureBank,
+    heal_stereo_with_rosetta_204_catalog, lookup_rosetta_204_index,
+    match_top3_rosetta_204_signatures, materialize_rosetta_204_signature_bank,
+};
 use spectracraft_mono::rosetta_swatches::{
     ExportTier, HarvestedRosettaSwatch, OverEditAuditReport, SwatchMatchEntry,
     audit_working_take_over_edit, encode_vcs1_with_optional_room_floor, export_by_tier,
@@ -65,20 +82,27 @@ use spectracraft_mono::update_manager::{
     UpdateCheckReport, apply_download_later, apply_not_now, run_update_check,
 };
 use spectracraft_mono::vc_codec::{
-    BiquadTransfer, BoundedWaveImageLruCache, ColdMicroBurstReceipt, CompoundFlattenReceipt,
-    DsEngineVocabulary, DsPreflightError, DualCodecContainerKind, FULL_SONG_STREAM_CHUNK_FRAMES,
-    FlatStereoZoneArena, MASTER_TICKS_PER_SEC, PartialStroke, PrecomputedMcltKernel1024,
-    ResonatorStroke, SteffenSpline, TonalTubePrimitive, TransientStrokeAtom, VectorCanvasLayer,
-    VectorCodecSceneV1, VirtualZoneDescriptor, WaveImageTier, ZeroHandleVirtualMount,
-    build_minimal_m4a_header, build_minimal_mp3_with_xing_vbr_frame0, build_minimal_riff_wav_16bit,
-    build_mixed_pkzip_dslibrary, count_open_file_descriptors, dispatch_clean_room_sampler_import,
-    embed_vcs1_in_mp3_id3v24, embed_vcs1_in_riff_wav, encode_flac_chained_vcs1_blocks,
-    flatten_layers_to_compound_vector, hz_to_cents, inject_m4a_uuid_vcs1_pocket,
-    lift_stereo_zone_to_flat_arena, mount_loose_wav_folder_zero_handle,
-    mount_pkzip_dslibrary_zero_handle, probe_any_dual_codec_container,
-    stream_cold_note_on_first_block, stream_splice_full_song_transducer_bands,
-    unflatten_compound_layer, warm_zone_from_onset_into_lru, write_dual_codec_aiff,
-    write_dual_codec_bw64,
+    BiquadTransfer, BoundedWaveImageLruCache, CodecImportIntentTag, ColdMicroBurstReceipt,
+    CompoundFlattenReceipt, DecodedVcs1Pocket, DsEngineVocabulary, DsPreflightError,
+    DualCodecContainerKind, FULL_SONG_STREAM_CHUNK_FRAMES, FlatStereoZoneArena,
+    MASTER_TICKS_PER_SEC, MultiSignalCodecBundle, PartialStroke, PrecomputedMcltKernel1024,
+    ResonatorStroke, SIG_CLIPPED_CRESTS_RESTORED, SIG_DROPOUT_HOLES_BRIDGED,
+    SIG_PASSIVE_ROOM_HISS_PEELED, SIG_SUB_PLOSIVE_CONTAINED, SIG_UPWARD_BODY_LIFT_APPLIED,
+    SamplerSplitLayerSet, SteffenSpline, TonalTubePrimitive, TransducerBand, TransientStrokeAtom,
+    UnifiedZoneSpec, VectorCanvasLayer, VectorCodecSceneV1, VirtualZoneDescriptor, WaveImageTier,
+    ZeroHandleVirtualMount, build_minimal_m4a_header, build_minimal_mp3_with_xing_vbr_frame0,
+    build_minimal_riff_wav_16bit, build_mixed_pkzip_dslibrary, build_multi_signal_codec_bundle,
+    count_open_file_descriptors, dial_carrier_between_source_and_lifted_body,
+    dispatch_clean_room_sampler_import, embed_vcs1_in_mp3_id3v24, embed_vcs1_in_riff_wav,
+    emit_decent_sampler_5layer_groups_xml, emit_sfz_5layer_regions,
+    encode_flac_chained_vcs1_blocks, flatten_layers_to_compound_vector, hz_to_cents,
+    inject_m4a_uuid_vcs1_pocket, lift_stereo_zone_to_flat_arena,
+    mount_loose_wav_folder_zero_handle, mount_pkzip_dslibrary_zero_handle,
+    plan_idempotent_reimport, probe_and_decode_any_dual_codec_container,
+    probe_any_dual_codec_container, reconstruct_pre_heal_source_from_patches,
+    split_stereo_zone_into_4band_and_transient_layers, stream_cold_note_on_first_block,
+    stream_splice_full_song_transducer_bands, unflatten_compound_layer,
+    warm_zone_from_onset_into_lru, write_dual_codec_aiff, write_dual_codec_bw64,
 };
 use spectracraft_mono::visualization::{FrequencyScale, SpectrogramColorMap};
 use std::path::{Path, PathBuf};
@@ -276,6 +300,32 @@ pub struct WorkstationHubState {
     pub velocity_offset_blend: f64,
     pub equal_depth_take_two_active: bool,
     pub last_two_take_export_note: Option<String>,
+    pub shadow_mirror_source_root: PathBuf,
+    pub shadow_mirror_output_path: PathBuf,
+    pub shadow_mirror_mode: BatchOutputMode,
+    pub shadow_mirror_ext: StandaloneVectorExtension,
+    pub last_batch_mirror_report: Option<BatchMirrorRunReport>,
+    pub shadow_mirror_status: String,
+    pub discovery_ledger_path: PathBuf,
+    pub custom_library_scan_roots: Vec<PathBuf>,
+    pub codec_inventory: UniversalCodecInventory,
+    pub discovery_ledger: DiscoveryStateLedger,
+    pub opted_in_catalog: OptInIngestedSamplerCatalog,
+    pub last_discovery_summary: Option<DiscoveryPassSummary>,
+    pub import_intent: UserImportIntent,
+    pub import_body_lift_amount: f64,
+    pub last_engineer_import_lufs: Option<f64>,
+    pub active_multi_signal_bundle: Option<MultiSignalCodecBundle>,
+    pub active_carrier_stereo: Option<(u32, Vec<f32>, Vec<f32>)>,
+    pub carrier_body_dial_0_to_1: f32,
+    pub volume_v_status_note: String,
+    pub rosetta_204_bank: Rosetta204SignatureBank,
+    pub top3_rosetta_204_matches: Vec<Rosetta204CatalogMatch>,
+    pub last_rosetta_204_heal: Option<Rosetta204HealReport>,
+    pub active_transducer_band_filter: Option<TransducerBand>,
+    pub transient_solo_active: bool,
+    pub last_4band_layer_set: Option<SamplerSplitLayerSet>,
+    pub last_5layer_export_preview: Option<(String, String)>,
 }
 
 impl WorkstationHubState {
@@ -293,6 +343,24 @@ impl WorkstationHubState {
             ledger_root.join("cues.json"),
         );
         let initial_fds = count_open_file_descriptors();
+        let mut discovery_ledger = DiscoveryStateLedger::default();
+        let boot_discovery_cfg = AutoDiscoveryScanConfig {
+            library_roots: Vec::new(),
+            host_codec_roots: default_platform_host_codec_roots(),
+            max_depth: 1,
+            max_entries: 64,
+            run_codec_self_tests: false,
+        };
+        let codec_inventory =
+            discover_universal_codec_inventory(&boot_discovery_cfg, &mut discovery_ledger);
+        let rosetta_204_bank = materialize_rosetta_204_signature_bank();
+        let shadow_src = ledger_root.join("shadow_source");
+        let shadow_out = ledger_root.join("shadow_mirror");
+        let shadow_ext = StandaloneVectorExtension::Vcs1;
+        let shadow_mode = BatchOutputMode::MirroredVectorFolder {
+            mirror_root: shadow_out.clone(),
+            extension: shadow_ext,
+        };
         Self {
             active_modal: None,
             pending_dirty_close: None,
@@ -344,6 +412,34 @@ impl WorkstationHubState {
             velocity_offset_blend: 0.0,
             equal_depth_take_two_active: false,
             last_two_take_export_note: None,
+            shadow_mirror_source_root: shadow_src,
+            shadow_mirror_output_path: shadow_out,
+            shadow_mirror_mode: shadow_mode,
+            shadow_mirror_ext: shadow_ext,
+            last_batch_mirror_report: None,
+            shadow_mirror_status:
+                "Non-destructive shadow mirror ready (0% mutation to source folders).".to_owned(),
+            discovery_ledger_path: ledger_root.join("discovery_state_ledger.json"),
+            custom_library_scan_roots: Vec::new(),
+            codec_inventory,
+            discovery_ledger,
+            opted_in_catalog: OptInIngestedSamplerCatalog::default(),
+            last_discovery_summary: None,
+            import_intent: UserImportIntent::SoloMicrophoneTake,
+            import_body_lift_amount: 0.0,
+            last_engineer_import_lufs: None,
+            active_multi_signal_bundle: None,
+            active_carrier_stereo: None,
+            carrier_body_dial_0_to_1: 1.0,
+            volume_v_status_note:
+                "Volume V VCS1MSB1 multi-signal dial & RSB2 204-prior bank ready.".to_owned(),
+            rosetta_204_bank,
+            top3_rosetta_204_matches: Vec::new(),
+            last_rosetta_204_heal: None,
+            active_transducer_band_filter: None,
+            transient_solo_active: false,
+            last_4band_layer_set: None,
+            last_5layer_export_preview: None,
         }
     }
 
@@ -362,6 +458,309 @@ impl WorkstationHubState {
                 }
             })
             .collect()
+    }
+
+    /// Executes idempotent engineer-intent audio import (`0%` archival vs upward body lift) and
+    /// packages a reversible `MultiSignalCodecBundle` (`VCS1MSB1`) with `RSB2` Rosetta 204 binding.
+    pub fn execute_intent_import_and_build_bundle(
+        &mut self,
+        wav: &UniversalWav,
+    ) -> (Vec<f32>, Vec<f32>, f64) {
+        let prior_state = self.active_multi_signal_bundle.as_ref().map(|b| {
+            let mask = b.ledger.signal_mask;
+            PriorCodecSignalState {
+                already_upward_body_lift: f64::from(b.ledger.upward_body_lift_amount),
+                already_peeled_room_hiss: (mask & SIG_PASSIVE_ROOM_HISS_PEELED) != 0,
+                already_healed_faults: (mask
+                    & (SIG_DROPOUT_HOLES_BRIDGED
+                        | SIG_CLIPPED_CRESTS_RESTORED
+                        | SIG_SUB_PLOSIVE_CONTAINED))
+                    != 0,
+                original_source_lufs: Some(f64::from(b.ledger.source_lufs)),
+            }
+        });
+        let opts = EngineerImportOptions::with_upward_body_lift(
+            self.import_intent,
+            self.import_body_lift_amount,
+        );
+        let res = execute_idempotent_engineer_audio_import(
+            wav,
+            opts,
+            prior_state,
+            IngestPolicy::default(),
+        );
+        let out_l_f64 = res.wav.ch_data.first().cloned().unwrap_or_default();
+        let out_r_f64 = if res.wav.ch_data.len() > 1 {
+            res.wav.ch_data[1].clone()
+        } else {
+            out_l_f64.clone()
+        };
+        let measured_lufs =
+            measure_stereo_k_weighted_lufs(&out_l_f64, &out_r_f64, res.wav.sample_rate);
+        self.last_engineer_import_lufs = Some(measured_lufs);
+        self.ingest_route_receipt = Some(res.route_receipt.clone());
+
+        let raw_l_f64 = wav.ch_data.first().cloned().unwrap_or_default();
+        let raw_r_f64 = if wav.ch_data.len() > 1 {
+            wav.ch_data[1].clone()
+        } else {
+            raw_l_f64.clone()
+        };
+        let top3 = match_top3_rosetta_204_signatures(
+            &raw_l_f64,
+            res.wav.sample_rate,
+            &self.rosetta_204_bank,
+        );
+        let matched_idx = top3.first().and_then(|m| lookup_rosetta_204_index(m.id));
+        let sig_88 = matched_idx
+            .and_then(|idx| self.rosetta_204_bank.entries.get(usize::from(idx)))
+            .map(|e| e.wire_88_bytes);
+        self.top3_rosetta_204_matches = top3;
+
+        let raw_l_f32: Vec<f32> = raw_l_f64.iter().map(|&v| v as f32).collect();
+        let raw_r_f32: Vec<f32> = raw_r_f64.iter().map(|&v| v as f32).collect();
+        let healed_l_f32: Vec<f32> = res.healed_pre_lift_left.iter().map(|&v| v as f32).collect();
+        let healed_r_f32: Vec<f32> = res
+            .healed_pre_lift_right
+            .iter()
+            .map(|&v| v as f32)
+            .collect();
+        let carrier_l_f32: Vec<f32> = out_l_f64.iter().map(|&v| v as f32).collect();
+        let carrier_r_f32: Vec<f32> = out_r_f64.iter().map(|&v| v as f32).collect();
+
+        let intent_tag = match self.import_intent {
+            UserImportIntent::CatalogSampleZone => CodecImportIntentTag::CatalogSampleZone,
+            UserImportIntent::SoloMicrophoneTake => CodecImportIntentTag::SoloMicrophoneTake,
+            UserImportIntent::PolyphonicFullTrack => CodecImportIntentTag::PolyphonicFullTrack,
+        };
+        let mut mask = 0_u16;
+        if self.import_body_lift_amount > 0.0 {
+            mask |= SIG_UPWARD_BODY_LIFT_APPLIED | SIG_PASSIVE_ROOM_HISS_PEELED;
+        }
+        if res.heal_summary.repaired_dropout_spans > 0 {
+            mask |= SIG_DROPOUT_HOLES_BRIDGED;
+        }
+        if res.heal_summary.declipped_plateaus > 0 {
+            mask |= SIG_CLIPPED_CRESTS_RESTORED;
+        }
+        if res.heal_summary.attenuated_sub_plosive_frames > 0 {
+            mask |= SIG_SUB_PLOSIVE_CONTAINED;
+        }
+
+        let bundle = build_multi_signal_codec_bundle(
+            res.wav.sample_rate,
+            intent_tag,
+            mask,
+            matched_idx,
+            sig_88,
+            self.import_body_lift_amount as f32,
+            res.input_lufs as f32,
+            measured_lufs as f32,
+            if self.import_body_lift_amount > 0.0 {
+                -1.8
+            } else {
+                0.0
+            },
+            res.heal_summary.repaired_dropout_spans as u16,
+            res.heal_summary.declipped_plateaus as u16,
+            res.heal_summary.attenuated_sub_plosive_frames as u32,
+            &raw_l_f32,
+            &raw_r_f32,
+            &healed_l_f32,
+            &healed_r_f32,
+            &carrier_l_f32,
+            &carrier_r_f32,
+        );
+        self.carrier_body_dial_0_to_1 = 1.0;
+        self.volume_v_status_note = format!(
+            "VCS1MSB1 ready · {:.1} -> {:.1} LUFS (lift {:.0}%, patches {})",
+            res.input_lufs,
+            measured_lufs,
+            self.import_body_lift_amount * 100.0,
+            bundle.sparse_fault_patches.len()
+        );
+        self.active_carrier_stereo = Some((
+            res.wav.sample_rate,
+            carrier_l_f32.clone(),
+            carrier_r_f32.clone(),
+        ));
+        self.active_multi_signal_bundle = Some(bundle);
+        (carrier_l_f32, carrier_r_f32, measured_lufs)
+    }
+
+    /// Re-grades the active `MultiSignalCodecBundle` carrier continuously between `0.0` (source
+    /// dynamics) and `1.0` (delivered upward body lift).
+    pub fn dial_multi_signal_body(
+        &mut self,
+        dial_0_to_1: f32,
+    ) -> Option<(u32, Vec<f32>, Vec<f32>)> {
+        let clamped = if dial_0_to_1.is_finite() {
+            dial_0_to_1.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        self.carrier_body_dial_0_to_1 = clamped;
+        let (sr, ref carr_l, ref carr_r) = self.active_carrier_stereo.clone()?;
+        let bundle = self.active_multi_signal_bundle.as_ref()?;
+        let (out_l, out_r) =
+            dial_carrier_between_source_and_lifted_body(sr, carr_l, carr_r, bundle, clamped);
+        self.volume_v_status_note = format!(
+            "Dialed VCS1MSB1 carrier to {:.0}% body lift ({} frames @ {} Hz).",
+            clamped * 100.0,
+            out_l.len(),
+            sr
+        );
+        Some((sr, out_l, out_r))
+    }
+
+    /// Reconstructs the pre-heal archival baseline via `dial_carrier_between_source_and_lifted_body`
+    /// (`0.0`), `reconstruct_pre_heal_source_from_patches`, and `plan_idempotent_reimport`.
+    pub fn recover_pre_heal_source_stereo(&mut self) -> Option<(u32, Vec<f32>, Vec<f32>)> {
+        let (sr, ref carr_l, ref carr_r) = self.active_carrier_stereo.clone()?;
+        let bundle = self.active_multi_signal_bundle.as_ref()?;
+        let (base_l, base_r) =
+            dial_carrier_between_source_and_lifted_body(sr, carr_l, carr_r, bundle, 0.0);
+        let (rec_l, rec_r) = reconstruct_pre_heal_source_from_patches(
+            &base_l,
+            &base_r,
+            &bundle.sparse_fault_patches,
+        );
+        let guard =
+            plan_idempotent_reimport(bundle, carr_l, carr_r, self.import_body_lift_amount as f32);
+        self.carrier_body_dial_0_to_1 = 0.0;
+        self.volume_v_status_note = format!(
+            "Recovered pre-heal source ({} Q15 patches) · Re-import Δlift {:.2}, skip-heal={}",
+            bundle.sparse_fault_patches.len(),
+            guard.incremental_upward_body_lift,
+            guard.skip_redundant_fault_heal
+        );
+        Some((sr, rec_l, rec_r))
+    }
+
+    /// Matches Top-3 `Rosetta204SignatureBank` (`RSB2`) priors against `mono_pcm`.
+    pub fn match_rosetta_204_top3(
+        &mut self,
+        mono_pcm: &[f64],
+        sample_rate: u32,
+    ) -> Vec<Rosetta204CatalogMatch> {
+        let top = match_top3_rosetta_204_signatures(mono_pcm, sample_rate, &self.rosetta_204_bank);
+        if let Some(best) = top.first() {
+            self.volume_v_status_note = format!(
+                "RSB2 Top-1: {} ({:.1}% similarity · CRC 0x{:08X})",
+                best.display_name, best.similarity_pct, self.rosetta_204_bank.crc32
+            );
+        }
+        self.top3_rosetta_204_matches = top.clone();
+        top
+    }
+
+    /// Repairs stereo audio using the 3-stage 4-band Rosetta 204 fault healer.
+    pub fn heal_stereo_rosetta_204(
+        &mut self,
+        sample_rate: u32,
+        left: &[f64],
+        right: &[f64],
+        instrument_id: Option<&str>,
+    ) -> Rosetta204HealReport {
+        let rep = heal_stereo_with_rosetta_204_catalog(
+            sample_rate,
+            left,
+            right,
+            instrument_id,
+            0.98,
+            &self.rosetta_204_bank,
+        );
+        self.volume_v_status_note = format!(
+            "RSB2 4-Band Healer ({}) · dropouts {}, declip {}, plosives {}",
+            rep.matched_rosetta_id,
+            rep.heal_summary.repaired_dropout_spans,
+            rep.heal_summary.declipped_plateaus,
+            rep.heal_summary.attenuated_sub_plosive_frames
+        );
+        self.last_rosetta_204_heal = Some(rep.clone());
+        rep
+    }
+
+    /// Streams `left`/`right` through `stream_splice_full_song_transducer_bands` and decomposes
+    /// 5 sampler layers via `split_stereo_zone_into_4band_and_transient_layers` +
+    /// `recombine_with_layer_gains_db`.
+    pub fn audition_transducer_band_or_transient(
+        &mut self,
+        sample_rate: u32,
+        left: &[f32],
+        right: &[f32],
+        band_filter: Option<TransducerBand>,
+        transient_only: bool,
+    ) -> (Vec<f32>, Vec<f32>, f64) {
+        self.active_transducer_band_filter = band_filter;
+        self.transient_solo_active = transient_only;
+        let n = left.len().min(right.len());
+        let mut streamed_band_l = Vec::with_capacity(n);
+        let mut streamed_band_r = Vec::with_capacity(n);
+        let receipt = stream_splice_full_song_transducer_bands(
+            sample_rate,
+            n as u64,
+            FULL_SONG_STREAM_CHUNK_FRAMES,
+            |offset, out_l, out_r| {
+                let s0 = offset as usize;
+                let count = out_l.len().min(n.saturating_sub(s0));
+                out_l[..count].copy_from_slice(&left[s0..s0 + count]);
+                out_r[..count].copy_from_slice(&right[s0..s0 + count]);
+                count
+            },
+            |chunk| {
+                if let Some(band) = band_filter {
+                    let b_idx = band.index();
+                    streamed_band_l.extend_from_slice(chunk.band_left[b_idx]);
+                    streamed_band_r.extend_from_slice(chunk.band_right[b_idx]);
+                } else {
+                    streamed_band_l.extend_from_slice(chunk.reconstructed_left);
+                    streamed_band_r.extend_from_slice(chunk.reconstructed_right);
+                }
+            },
+        );
+        let split_set =
+            split_stereo_zone_into_4band_and_transient_layers(sample_rate, &left[..n], &right[..n]);
+        let (out_l, out_r) = if transient_only {
+            split_set.recombine_with_layer_gains_db(&[-96.0, -96.0, -96.0, -96.0, 0.0])
+        } else if band_filter.is_some() {
+            (streamed_band_l, streamed_band_r)
+        } else {
+            split_set.recombine_with_layer_gains_db(&[0.0, 0.0, 0.0, 0.0, 0.0])
+        };
+        self.last_4band_layer_set = Some(split_set);
+        (out_l, out_r, receipt.null_residual_dbfs)
+    }
+
+    /// Generates 5-layer `DecentSampler` `<groups>` XML and `SFZ` `CC70..CC74` region definitions
+    /// for `stem_prefix` (`SubBassBody`, `LowMidBody`, `VocalPresenceBody`, `TrebleAirBody`,
+    /// `BroadbandAttackTransient`).
+    pub fn build_5layer_sampler_definitions(
+        &mut self,
+        sample_rate: u32,
+        left: &[f32],
+        right: &[f32],
+        stem_prefix: &str,
+        root_midi: u8,
+    ) -> (String, String) {
+        let split_set = split_stereo_zone_into_4band_and_transient_layers(sample_rate, left, right);
+        self.last_4band_layer_set = Some(split_set);
+        let zone = UnifiedZoneSpec {
+            sample_path: format!("{stem_prefix}.wav"),
+            root_midi: root_midi.min(127),
+            lo_midi: 0,
+            hi_midi: 127,
+            lo_vel: 1,
+            hi_vel: 127,
+            ..UnifiedZoneSpec::default()
+        };
+        let groups_xml = emit_decent_sampler_5layer_groups_xml(&zone, stem_prefix);
+        let dspreset_doc = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DecentSampler minVersion=\"1.0.0\">\n{groups_xml}</DecentSampler>\n"
+        );
+        let sfz_doc = emit_sfz_5layer_regions(&zone, stem_prefix);
+        self.last_5layer_export_preview = Some((dspreset_doc.clone(), sfz_doc.clone()));
+        (dspreset_doc, sfz_doc)
     }
 }
 
@@ -1602,7 +2001,7 @@ impl SpectraCraftGpuiApp {
         }
     }
 
-    fn build_active_universal_wav(&self) -> Option<UniversalWav> {
+    pub(crate) fn build_active_universal_wav(&self) -> Option<UniversalWav> {
         let src = self.session.source.as_ref()?;
         let bits = self
             .session
@@ -1938,6 +2337,347 @@ impl SpectraCraftGpuiApp {
         };
         cx.notify();
     }
+
+    pub(crate) fn stage_volume_v_preview_samples(
+        &mut self,
+        sample_rate: u32,
+        left_f32: &[f32],
+        right_f32: &[f32],
+        digest: String,
+    ) {
+        let n = left_f32.len().min(right_f32.len());
+        if n == 0 {
+            return;
+        }
+        let mono_f32: Vec<f32> = left_f32[..n]
+            .iter()
+            .zip(right_f32[..n].iter())
+            .map(|(&l, &r)| {
+                let v = 0.5 * (l + r);
+                if v.is_finite() { v } else { 0.0 }
+            })
+            .collect();
+        let parent_id = self.session.source.as_ref().map(|a| a.id);
+        let next_id = self.session.allocate_artifact_id();
+        if let Ok(art) = AudioArtifact::new_mono(
+            next_id,
+            AudioOrigin::PostDryCapture,
+            sample_rate.max(8_000),
+            mono_f32,
+            parent_id,
+            digest,
+        ) {
+            let _ = self.session.stage_equal_depth_candidate_preview(art);
+        }
+    }
+
+    pub(crate) fn active_stereo_f32(&self) -> Option<(u32, Vec<f32>, Vec<f32>)> {
+        let art = self
+            .session
+            .capture
+            .as_ref()
+            .filter(|_| !self.session.capture_stale)
+            .or(self.session.dry.as_ref())
+            .or(self.session.source.as_ref())?;
+        let ch: Vec<f32> = art
+            .samples
+            .iter()
+            .map(|&s| if s.is_finite() { s } else { 0.0 })
+            .collect();
+        if ch.is_empty() {
+            return None;
+        }
+        Some((art.sample_rate.max(8_000), ch.clone(), ch))
+    }
+
+    // --- Subsystem 11: Engineer Import Intent & Noise-Decoupled Upward Body Lift ---
+
+    pub fn cycle_engineer_import_intent(&mut self, cx: &mut Context<Self>) {
+        self.hub.import_intent = match self.hub.import_intent {
+            UserImportIntent::CatalogSampleZone => UserImportIntent::SoloMicrophoneTake,
+            UserImportIntent::SoloMicrophoneTake => UserImportIntent::PolyphonicFullTrack,
+            UserImportIntent::PolyphonicFullTrack => UserImportIntent::CatalogSampleZone,
+        };
+        cx.notify();
+    }
+
+    pub fn set_import_body_lift_amount(&mut self, amount_0_to_1: f64, cx: &mut Context<Self>) {
+        self.hub.import_body_lift_amount = if amount_0_to_1.is_finite() {
+            amount_0_to_1.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        cx.notify();
+    }
+
+    pub fn run_engineer_intent_body_lift_import(&mut self, cx: &mut Context<Self>) {
+        let Some(wav) = self.build_active_universal_wav() else {
+            self.error_banner =
+                Some("Load an audio take before running Engineer Intent Import.".to_owned());
+            cx.notify();
+            return;
+        };
+        let sr = wav.sample_rate;
+        let (carr_l, carr_r, lufs) = self.hub.execute_intent_import_and_build_bundle(&wav);
+        self.stage_volume_v_preview_samples(
+            sr,
+            &carr_l,
+            &carr_r,
+            format!(
+                "vol-v-intent-lift-{:.2}-lufs-{:.1}",
+                self.hub.import_body_lift_amount, lufs
+            ),
+        );
+        self.select_take(DisplayTake::CandidatePreview, cx);
+        self.mark_workstation_dirty("Engineer Import Intent & Upward Body Lift");
+        self.status_line = self.hub.volume_v_status_note.clone();
+        self.error_banner = None;
+        cx.notify();
+    }
+
+    // --- Subsystem 12: Multi-Signal VCS1MSB1 0..100% Body-Lift Dial & Source Recovery ---
+
+    pub fn build_and_probe_active_multi_signal_bundle(&mut self, cx: &mut Context<Self>) {
+        let Some(wav) = self.build_active_universal_wav() else {
+            self.error_banner = Some(
+                "Load an audio take before packaging a VCS1MSB1 Multi-Signal Bundle.".to_owned(),
+            );
+            cx.notify();
+            return;
+        };
+        let sr = wav.sample_rate;
+        let (carr_l, carr_r, _lufs) = self.hub.execute_intent_import_and_build_bundle(&wav);
+        let Some(bundle) = self.hub.active_multi_signal_bundle.as_ref() else {
+            cx.notify();
+            return;
+        };
+        let pocket = bundle.to_vcs1_bytes();
+        let pcm16: Vec<i16> = carr_l
+            .iter()
+            .take((sr as usize).saturating_mul(4))
+            .map(|&s| (s.clamp(-0.999, 0.999) * 32_767.0).round() as i16)
+            .collect();
+        let container_bytes = match self.hub.export_container {
+            ExportContainerChoice::Id3v24Mp3 => {
+                let mp3 = build_minimal_mp3_with_xing_vbr_frame0(3);
+                embed_vcs1_in_mp3_id3v24(&mp3, &pocket).unwrap_or(pocket.clone())
+            }
+            _ => {
+                let riff = build_minimal_riff_wav_16bit(&pcm16, sr, 1);
+                embed_vcs1_in_riff_wav(&riff, &pocket).unwrap_or(pocket.clone())
+            }
+        };
+        match probe_and_decode_any_dual_codec_container(&container_bytes) {
+            Ok(Some((kind, DecodedVcs1Pocket::MultiSignalBundle(decoded)))) => {
+                let msg = format!(
+                    "Probed VCS1MSB1 in {kind:?} ({} B pocket, src {:.1} LUFS -> carrier {:.1} LUFS, CRC 0x{:08X}).",
+                    pocket.len(),
+                    decoded.ledger.source_lufs,
+                    decoded.ledger.carrier_lufs,
+                    decoded.ledger.carrier_pcm_crc32
+                );
+                self.hub.volume_v_status_note = msg.clone();
+                self.hub.last_export_summary = Some(msg.clone());
+                self.status_line = msg;
+                self.error_banner = None;
+            }
+            Ok(_) => {
+                self.error_banner = Some(
+                    "Container probe succeeded without VCS1MSB1 MultiSignalBundle tag.".to_owned(),
+                );
+            }
+            Err(err) => {
+                self.error_banner = Some(format!("Multi-signal Dual-Codec probe failed: {err:?}"));
+            }
+        }
+        self.stage_volume_v_preview_samples(sr, &carr_l, &carr_r, "vcs1msb1-packaged".to_owned());
+        cx.notify();
+    }
+
+    pub fn set_multi_signal_carrier_body_dial(&mut self, dial_0_to_1: f32, cx: &mut Context<Self>) {
+        if self.hub.active_multi_signal_bundle.is_none()
+            && let Some(wav) = self.build_active_universal_wav()
+        {
+            let _ = self.hub.execute_intent_import_and_build_bundle(&wav);
+        }
+        if let Some((sr, out_l, out_r)) = self.hub.dial_multi_signal_body(dial_0_to_1) {
+            self.stage_volume_v_preview_samples(
+                sr,
+                &out_l,
+                &out_r,
+                format!("vcs1msb1-dial-{:.3}", self.hub.carrier_body_dial_0_to_1),
+            );
+            self.select_take(DisplayTake::CandidatePreview, cx);
+            self.status_line = self.hub.volume_v_status_note.clone();
+            self.error_banner = None;
+        }
+        cx.notify();
+    }
+
+    pub fn recover_pre_heal_original_from_bundle(&mut self, cx: &mut Context<Self>) {
+        if self.hub.active_multi_signal_bundle.is_none()
+            && let Some(wav) = self.build_active_universal_wav()
+        {
+            let _ = self.hub.execute_intent_import_and_build_bundle(&wav);
+        }
+        if let Some((sr, rec_l, rec_r)) = self.hub.recover_pre_heal_source_stereo() {
+            self.stage_volume_v_preview_samples(
+                sr,
+                &rec_l,
+                &rec_r,
+                "vcs1msb1-recovered-pre-heal".to_owned(),
+            );
+            self.select_take(DisplayTake::CandidatePreview, cx);
+            self.status_line = self.hub.volume_v_status_note.clone();
+            self.error_banner = None;
+        } else {
+            self.error_banner =
+                Some("Load an audio take before recovering pre-heal source baseline.".to_owned());
+        }
+        cx.notify();
+    }
+
+    // --- Subsystem 13: Rosetta 204 RSB2 Signature Match & 3-Stage 4-Band Stereo Healer ---
+
+    pub fn run_rosetta_204_signature_match(&mut self, cx: &mut Context<Self>) {
+        let Some((sr, left, _right)) = self.active_stereo_f32() else {
+            self.error_banner =
+                Some("Load an audio take before matching Rosetta 204 signatures.".to_owned());
+            cx.notify();
+            return;
+        };
+        let mono_f64: Vec<f64> = left.iter().map(|&x| f64::from(x)).collect();
+        let _top = self.hub.match_rosetta_204_top3(&mono_f64, sr);
+        self.status_line = self.hub.volume_v_status_note.clone();
+        self.error_banner = None;
+        cx.notify();
+    }
+
+    pub fn run_rosetta_204_four_band_stereo_heal(&mut self, cx: &mut Context<Self>) {
+        let Some((sr, left, right)) = self.active_stereo_f32() else {
+            self.error_banner = Some(
+                "Load an audio take before running Rosetta 204 4-Band Stereo Healer.".to_owned(),
+            );
+            cx.notify();
+            return;
+        };
+        let left_f64: Vec<f64> = left.iter().map(|&x| f64::from(x)).collect();
+        let right_f64: Vec<f64> = right.iter().map(|&x| f64::from(x)).collect();
+        let preferred_id = self.hub.top3_rosetta_204_matches.first().map(|m| m.id);
+        let rep = self
+            .hub
+            .heal_stereo_rosetta_204(sr, &left_f64, &right_f64, preferred_id);
+        let healed_l: Vec<f32> = rep.healed_left.iter().map(|&v| v as f32).collect();
+        let healed_r: Vec<f32> = rep.healed_right.iter().map(|&v| v as f32).collect();
+        self.stage_volume_v_preview_samples(
+            sr,
+            &healed_l,
+            &healed_r,
+            format!("rsb2-healed-{}", rep.matched_rosetta_id),
+        );
+        self.select_take(DisplayTake::CandidatePreview, cx);
+        self.mark_workstation_dirty("Rosetta 204 4-Band Stereo Heal");
+        self.status_line = self.hub.volume_v_status_note.clone();
+        self.error_banner = None;
+        cx.notify();
+    }
+
+    // --- Subsystem 14: 4-Band Transducer Audition Strip & 5-Layer .dspreset/.sfz Export ---
+
+    pub fn select_transducer_band_audition(
+        &mut self,
+        band: Option<TransducerBand>,
+        transient_only: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((sr, left, right)) = self.active_stereo_f32() else {
+            self.error_banner =
+                Some("Load an audio take before auditioning 4-Band Transducer streams.".to_owned());
+            cx.notify();
+            return;
+        };
+        let (out_l, out_r, null_db) =
+            self.hub
+                .audition_transducer_band_or_transient(sr, &left, &right, band, transient_only);
+        let tag = if transient_only {
+            "BroadbandAttackTransient"
+        } else if let Some(b) = band {
+            b.label()
+        } else {
+            "All 4 Transducer Bands (Unity Sum)"
+        };
+        self.stage_volume_v_preview_samples(
+            sr,
+            &out_l,
+            &out_r,
+            format!("transducer-audition-{tag}"),
+        );
+        self.select_take(DisplayTake::CandidatePreview, cx);
+        self.status_line = format!("Transducer Audition: {tag} · Archival Null {null_db:.1} dBFS.");
+        self.error_banner = None;
+        cx.notify();
+    }
+
+    pub fn generate_5layer_dspreset_and_sfz_preview(&mut self, cx: &mut Context<Self>) {
+        let (sr, left, right) = self.active_stereo_f32().unwrap_or_else(|| {
+            let synth: Vec<f32> = (0..4_096)
+                .map(|i| {
+                    (0.3 * (std::f64::consts::TAU * 220.0 * (i as f64) / 48_000.0).sin()) as f32
+                })
+                .collect();
+            (48_000, synth.clone(), synth)
+        });
+        let stem = self
+            .session
+            .source_name
+            .as_deref()
+            .unwrap_or("SpectraCraft_Zone")
+            .trim_end_matches(".wav");
+        let (ds_xml, sfz_txt) = self
+            .hub
+            .build_5layer_sampler_definitions(sr, &left, &right, stem, 60);
+        self.status_line = format!(
+            "Generated 5-Layer .dspreset ({} B) + .sfz ({} B, CC70..CC74) for {stem}.",
+            ds_xml.len(),
+            sfz_txt.len()
+        );
+        self.error_banner = None;
+        cx.notify();
+    }
+
+    pub fn trigger_export_5layer_dspreset_and_sfz_to_folder(&mut self, cx: &mut Context<Self>) {
+        self.generate_5layer_dspreset_and_sfz_preview(cx);
+        let Some((ds_xml, sfz_txt)) = self.hub.last_5layer_export_preview.clone() else {
+            return;
+        };
+        if let Some(dir) = platform::dialogs::pick_export_folder() {
+            let stem = self
+                .session
+                .source_name
+                .as_deref()
+                .unwrap_or("SpectraCraft_Zone")
+                .trim_end_matches(".wav");
+            let ds_path = dir.join(format!("{stem}_5layer.dspreset"));
+            let sfz_path = dir.join(format!("{stem}_5layer.sfz"));
+            match (
+                atomic_write_bytes(&ds_path, ds_xml.as_bytes()),
+                atomic_write_bytes(&sfz_path, sfz_txt.as_bytes()),
+            ) {
+                (Ok(()), Ok(())) => {
+                    self.status_line = format!(
+                        "Exported 5-Layer .dspreset & .sfz -> {} / {}",
+                        ds_path.display(),
+                        sfz_path.display()
+                    );
+                    self.error_banner = None;
+                }
+                (Err(e), _) | (_, Err(e)) => {
+                    self.error_banner = Some(format!("5-Layer sampler export failed: {e}"));
+                }
+            }
+            cx.notify();
+        }
+    }
 }
 
 fn small_btn(
@@ -2063,7 +2803,8 @@ pub fn render_zero_copy_toolbar_pill(
     )
 }
 
-/// Renders the Left-Pane `Navigator & Zero-Handle Library Browser` card (`Laws 45–47`).
+/// Renders the Left-Pane `Navigator & Zero-Handle Library Browser` card (`Laws 45–47` +
+/// `Subsystem 10` 24-family codec inventory & `PendingUserOptIn` sample-library controls).
 pub fn render_left_zero_handle_library_card(
     app: &SpectraCraftGpuiApp,
     cx: &mut Context<SpectraCraftGpuiApp>,
@@ -2072,6 +2813,7 @@ pub fn render_left_zero_handle_library_card(
     let idx_kb = (app.hub.virtual_mount.descriptor_index_ram_bytes() as f64) / 1024.0;
     let lru_mb = (app.hub.wave_image_lru.current_ram_bytes as f64) / (1024.0 * 1024.0);
     let cap_mb = (app.hub.wave_image_lru.max_ram_bytes as f64) / (1024.0 * 1024.0);
+    let native_codecs = app.hub.codec_inventory.native_codecs.len();
     let active_zone_label = app
         .hub
         .virtual_mount
@@ -2099,8 +2841,9 @@ pub fn render_left_zero_handle_library_card(
                 .text_xs()
                 .font_weight(gpui::FontWeight::SEMIBOLD)
                 .text_color(theme::ink())
-                .child("Zero-Copy Library Browser"),
+                .child(format!("Zero-Copy Library & {native_codecs}-Codec Browser")),
         )
+        .child(app.render_left_autodiscovery_library_browser_section(cx))
         .child(small_btn(
             "nav-mount-folder-zc",
             "Mount External Library (Folder)",
@@ -2148,8 +2891,9 @@ pub fn render_left_zero_handle_library_card(
                 .text_size(px(10.5))
                 .text_color(theme::muted())
                 .child(format!(
-                    "LRU RAM: {lru_mb:.2} / {cap_mb:.0} MB (evict {})",
-                    app.hub.wave_image_lru.eviction_count
+                    "LRU RAM: {lru_mb:.2} / {cap_mb:.0} MB (evict {}) · Ingested Catalogs: {}",
+                    app.hub.wave_image_lru.eviction_count,
+                    app.hub.opted_in_catalog.entries.len()
                 )),
         )
         .child(
@@ -2160,7 +2904,8 @@ pub fn render_left_zero_handle_library_card(
         )
 }
 
-/// Renders the Center-Pane `Wave-Image Canvas & Locked Two-Take A/B Audition` strip (`Laws 48–49`).
+/// Renders the Center-Pane `Wave-Image Canvas, Engineer Import Intent & 4-Band Transducer Audition`
+/// strip (`Laws 48–49` + `Subsystems 11 & 14`).
 pub fn render_center_two_take_ab_strip(
     app: &SpectraCraftGpuiApp,
     cx: &mut Context<SpectraCraftGpuiApp>,
@@ -2174,7 +2919,14 @@ pub fn render_center_two_take_ab_strip(
         && app.hub.equal_depth_take_two_active
         && app.session.display.take == DisplayTake::CandidatePreview;
 
-    let status_readout = if let Some(res) = &app.hub.equal_depth_result {
+    let status_readout = if let Some(lufs) = app.hub.last_engineer_import_lufs {
+        format!(
+            "{} · Lift {:.0}% -> {:.1} LUFS",
+            app.hub.import_intent.badge_label(),
+            app.hub.import_body_lift_amount * 100.0,
+            lufs
+        )
+    } else if let Some(res) = &app.hub.equal_depth_result {
         let r = &res.receipt;
         format!(
             "Aligned @ n0={} ({:.1} ms trim) · {}b -> {:.2} true bits · {:.1} -> {:.1} LUFS · Floor Adv {:+.1} dB",
@@ -2193,12 +2945,19 @@ pub fn render_center_two_take_ab_strip(
             .to_owned()
     };
 
+    let intent_short = match app.hub.import_intent {
+        UserImportIntent::CatalogSampleZone => "Intent: Sample Zone",
+        UserImportIntent::SoloMicrophoneTake => "Intent: Solo Mic",
+        UserImportIntent::PolyphonicFullTrack => "Intent: Full Track",
+    };
+
+    let band_filter = app.hub.active_transducer_band_filter;
+    let tr_solo = app.hub.transient_solo_active;
+
     div()
         .flex()
-        .flex_wrap()
-        .items_center()
-        .justify_between()
-        .gap(px(6.0))
+        .flex_col()
+        .gap(px(4.0))
         .px(px(8.0))
         .py(px(5.0))
         .rounded(px(theme::RADIUS_PX))
@@ -2210,46 +2969,188 @@ pub fn render_center_two_take_ab_strip(
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap(px(4.0))
-                .child(small_btn(
-                    "ab-take1-raw",
-                    "Take 1 (Untouched Raw)",
-                    take1_active,
-                    !has_src,
-                    cx,
-                    |this, cx| this.select_locked_equal_depth_ab_take(false, cx),
-                ))
-                .child(small_btn(
-                    "ab-take2-equal-depth",
-                    "Take 2 (Equal-Depth 24-Bit Re-Record)",
-                    take2_active,
-                    !has_src,
-                    cx,
-                    |this, cx| this.select_locked_equal_depth_ab_take(true, cx),
-                ))
-                .child(small_btn(
-                    "ab-run-equal-depth",
-                    "Re-Record 24-Bit Canvas",
-                    has_eq,
-                    !has_src,
-                    cx,
-                    |this, cx| this.run_equal_depth_studio_rerecord(cx),
-                ))
-                .child(small_btn(
-                    "ab-export-two-take-wav",
-                    "Export 2-Take A/B .wav",
-                    false,
-                    !has_src,
-                    cx,
-                    |this, cx| this.trigger_locked_two_take_ab_export_dialog(cx),
-                )),
+                .justify_between()
+                .gap(px(6.0))
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap(px(4.0))
+                        .child(small_btn(
+                            "ab-take1-raw",
+                            "Take 1 (Untouched Raw)",
+                            take1_active,
+                            !has_src,
+                            cx,
+                            |this, cx| this.select_locked_equal_depth_ab_take(false, cx),
+                        ))
+                        .child(small_btn(
+                            "ab-take2-equal-depth",
+                            "Take 2 (Equal-Depth 24-Bit Re-Record)",
+                            take2_active,
+                            !has_src,
+                            cx,
+                            |this, cx| this.select_locked_equal_depth_ab_take(true, cx),
+                        ))
+                        .child(small_btn(
+                            "ab-run-equal-depth",
+                            "Re-Record 24-Bit Canvas",
+                            has_eq,
+                            !has_src,
+                            cx,
+                            |this, cx| this.run_equal_depth_studio_rerecord(cx),
+                        ))
+                        .child(small_btn(
+                            "ab-export-two-take-wav",
+                            "Export 2-Take A/B .wav",
+                            false,
+                            !has_src,
+                            cx,
+                            |this, cx| this.trigger_locked_two_take_ab_export_dialog(cx),
+                        )),
+                )
+                .child(
+                    div()
+                        .font_family("Geist Mono")
+                        .text_size(px(10.5))
+                        .text_color(theme::muted())
+                        .child(status_readout),
+                ),
         )
         .child(
             div()
-                .font_family("Geist Mono")
-                .text_size(px(10.5))
-                .text_color(theme::muted())
-                .child(status_readout),
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .justify_between()
+                .gap(px(6.0))
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap(px(4.0))
+                        .child(small_btn(
+                            "center-cycle-import-intent",
+                            intent_short,
+                            false,
+                            false,
+                            cx,
+                            |this, cx| this.cycle_engineer_import_intent(cx),
+                        ))
+                        .child(small_btn(
+                            "center-lift-0",
+                            "Lift 0% (Archival)",
+                            app.hub.import_body_lift_amount.abs() < 1.0e-3,
+                            false,
+                            cx,
+                            |this, cx| this.set_import_body_lift_amount(0.0, cx),
+                        ))
+                        .child(small_btn(
+                            "center-lift-50",
+                            "Lift 50%",
+                            (app.hub.import_body_lift_amount - 0.5).abs() < 0.05,
+                            false,
+                            cx,
+                            |this, cx| this.set_import_body_lift_amount(0.5, cx),
+                        ))
+                        .child(small_btn(
+                            "center-lift-100",
+                            "Lift 100%",
+                            (app.hub.import_body_lift_amount - 1.0).abs() < 0.05,
+                            false,
+                            cx,
+                            |this, cx| this.set_import_body_lift_amount(1.0, cx),
+                        ))
+                        .child(small_btn(
+                            "center-apply-body-lift",
+                            "Apply Intent Import",
+                            app.hub.last_engineer_import_lufs.is_some(),
+                            !has_src,
+                            cx,
+                            |this, cx| this.run_engineer_intent_body_lift_import(cx),
+                        )),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap(px(4.0))
+                        .child(small_btn(
+                            "band-aud-all",
+                            "All Bands",
+                            band_filter.is_none() && !tr_solo,
+                            !has_src,
+                            cx,
+                            |this, cx| this.select_transducer_band_audition(None, false, cx),
+                        ))
+                        .child(small_btn(
+                            "band-aud-sub",
+                            "Sub 18-90",
+                            band_filter == Some(TransducerBand::SubBassDriver) && !tr_solo,
+                            !has_src,
+                            cx,
+                            |this, cx| {
+                                this.select_transducer_band_audition(
+                                    Some(TransducerBand::SubBassDriver),
+                                    false,
+                                    cx,
+                                );
+                            },
+                        ))
+                        .child(small_btn(
+                            "band-aud-lowmid",
+                            "LowMid 90-320",
+                            band_filter == Some(TransducerBand::LowMidWoofer) && !tr_solo,
+                            !has_src,
+                            cx,
+                            |this, cx| {
+                                this.select_transducer_band_audition(
+                                    Some(TransducerBand::LowMidWoofer),
+                                    false,
+                                    cx,
+                                );
+                            },
+                        ))
+                        .child(small_btn(
+                            "band-aud-presence",
+                            "Presence 320-3.2k",
+                            band_filter == Some(TransducerBand::VocalPresenceMid) && !tr_solo,
+                            !has_src,
+                            cx,
+                            |this, cx| {
+                                this.select_transducer_band_audition(
+                                    Some(TransducerBand::VocalPresenceMid),
+                                    false,
+                                    cx,
+                                );
+                            },
+                        ))
+                        .child(small_btn(
+                            "band-aud-air",
+                            "Air 3.2k+",
+                            band_filter == Some(TransducerBand::TrebleRibbonAir) && !tr_solo,
+                            !has_src,
+                            cx,
+                            |this, cx| {
+                                this.select_transducer_band_audition(
+                                    Some(TransducerBand::TrebleRibbonAir),
+                                    false,
+                                    cx,
+                                );
+                            },
+                        ))
+                        .child(small_btn(
+                            "band-aud-transient",
+                            "Transient",
+                            tr_solo,
+                            !has_src,
+                            cx,
+                            |this, cx| this.select_transducer_band_audition(None, true, cx),
+                        )),
+                ),
         )
 }
 
@@ -2696,6 +3597,165 @@ pub fn render_phase4_inspector_cards(
         .child(marker_card)
 }
 
+/// Renders the Right-Inspector Volume V Multi-Signal `VCS1MSB1` `0%..100%` Body-Lift Dial,
+/// Pre-Heal Source Recovery, and `Rosetta 204` (`RSB2`) Top-3 Match & 3-Stage 4-Band Stereo Healer
+/// (`Subsystems 12 & 13`).
+pub fn render_right_volume_v_inspector_card(
+    app: &SpectraCraftGpuiApp,
+    cx: &mut Context<SpectraCraftGpuiApp>,
+) -> gpui::Div {
+    let has_audio =
+        app.session.source.is_some() || app.session.dry.is_some() || app.session.capture.is_some();
+    let has_bundle = app.hub.active_multi_signal_bundle.is_some();
+    let dial_val = f64::from(app.hub.carrier_body_dial_0_to_1);
+
+    let mut match_rows = div().flex().flex_col().gap(px(2.0));
+    for (idx, m) in app.hub.top3_rosetta_204_matches.iter().enumerate() {
+        match_rows = match_rows.child(
+            div()
+                .font_family("Geist Mono")
+                .text_size(px(10.0))
+                .text_color(theme::ink())
+                .child(format!(
+                    "RSB2 #{}: {} ({}) — {:.1}%",
+                    idx + 1,
+                    m.display_name,
+                    m.id,
+                    m.similarity_pct
+                )),
+        );
+    }
+
+    let heal_line = if let Some(rep) = &app.hub.last_rosetta_204_heal {
+        format!(
+            "Healed via {} (Sub share {:.1}%) · Dropouts {} · Declip {} · Plosives {}",
+            rep.matched_rosetta_id,
+            rep.matched_sub_bass_share * 100.0,
+            rep.heal_summary.repaired_dropout_spans,
+            rep.heal_summary.declipped_plateaus,
+            rep.heal_summary.attenuated_sub_plosive_frames
+        )
+    } else {
+        format!(
+            "RSB2 Bank: {} priors (CRC 0x{:08X}) · Ready for 4-Band stereo fault repair.",
+            app.hub.rosetta_204_bank.entries.len(),
+            app.hub.rosetta_204_bank.crc32
+        )
+    };
+
+    div()
+        .p(px(8.0))
+        .flex()
+        .flex_col()
+        .gap(px(6.0))
+        .bg(theme::panel())
+        .border_1()
+        .border_color(theme::line())
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme::ink_strong())
+                        .child("VOLUME V VCS1MSB1 DIAL & ROSETTA 204 (RSB2)"),
+                )
+                .child(small_btn(
+                    "vol-v-build-bundle",
+                    "Package VCS1MSB1",
+                    has_bundle,
+                    !has_audio,
+                    cx,
+                    |this, cx| this.build_and_probe_active_multi_signal_bundle(cx),
+                )),
+        )
+        .child(artcraft_slider_row(
+            "vol-v-carrier-body-dial",
+            "Carrier Body Dial (0% Source <-> 100% Lifted)",
+            dial_val,
+            1.0,
+            cx,
+            |this, val, cx| this.set_multi_signal_carrier_body_dial(val as f32, cx),
+        ))
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(4.0))
+                .child(small_btn(
+                    "vol-v-dial-0",
+                    "0% Source",
+                    app.hub.carrier_body_dial_0_to_1 < 0.05,
+                    !has_audio,
+                    cx,
+                    |this, cx| this.set_multi_signal_carrier_body_dial(0.0, cx),
+                ))
+                .child(small_btn(
+                    "vol-v-dial-50",
+                    "50% Blend",
+                    (app.hub.carrier_body_dial_0_to_1 - 0.5).abs() < 0.05,
+                    !has_audio,
+                    cx,
+                    |this, cx| this.set_multi_signal_carrier_body_dial(0.5, cx),
+                ))
+                .child(small_btn(
+                    "vol-v-dial-100",
+                    "100% Lifted",
+                    app.hub.carrier_body_dial_0_to_1 > 0.95,
+                    !has_audio,
+                    cx,
+                    |this, cx| this.set_multi_signal_carrier_body_dial(1.0, cx),
+                ))
+                .child(small_btn(
+                    "vol-v-recover-preheal",
+                    "Recover Pre-Heal Original",
+                    false,
+                    !has_audio,
+                    cx,
+                    |this, cx| this.recover_pre_heal_original_from_bundle(cx),
+                )),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(4.0))
+                .child(small_btn(
+                    "vol-v-match-rsb2",
+                    "Match Rosetta 204 (RSB2)",
+                    !app.hub.top3_rosetta_204_matches.is_empty(),
+                    !has_audio,
+                    cx,
+                    |this, cx| this.run_rosetta_204_signature_match(cx),
+                ))
+                .child(small_btn(
+                    "vol-v-heal-rsb2",
+                    "Heal 4-Band Stereo (RSB2)",
+                    app.hub.last_rosetta_204_heal.is_some(),
+                    !has_audio,
+                    cx,
+                    |this, cx| this.run_rosetta_204_four_band_stereo_heal(cx),
+                )),
+        )
+        .child(match_rows)
+        .child(
+            div()
+                .font_family("Geist Mono")
+                .text_size(px(10.0))
+                .text_color(theme::muted())
+                .child(heal_line),
+        )
+        .child(
+            div()
+                .font_family("Geist Mono")
+                .text_size(px(10.0))
+                .text_color(theme::dim())
+                .child(app.hub.volume_v_status_note.clone()),
+        )
+}
+
 /// Renders whichever Phase-4 workstation modal is currently open.
 pub fn render_active_workstation_modal(
     app: &SpectraCraftGpuiApp,
@@ -3001,6 +4061,7 @@ fn render_preferences_modal(
                         ),
                 ),
         )
+        .child(app.render_autodiscovery_preferences_card(cx))
         .child(
             div()
                 .flex()
@@ -3182,6 +4243,7 @@ fn render_batch_queue_modal(
         .flex()
         .flex_col()
         .gap(px(10.0))
+        .child(app.render_shadow_mirror_batch_card(cx))
         .child(
             div()
                 .flex()
@@ -3215,7 +4277,7 @@ fn render_batch_queue_modal(
 
     modal_shell(
         "batch-queue-modal",
-        "LAWS 31–34 BATCH QUEUE (SCVEC V2 + MIRRORRECEIPTV2 + WASSERSTEIN HEALER)",
+        "LAWS 31–34 BATCH QUEUE & NON-DESTRUCTIVE SHADOW-MIRROR / VAULT",
         body,
         cx,
     )
@@ -3262,6 +4324,22 @@ fn render_sampler_import_modal(
             .text_xs()
             .text_color(theme::muted())
             .child("Clean-room open sampler importer supports .dslibrary, .dspreset, .sfz, .sf2 (RIFF sfbk), and Apple Logic .exs. DRM-locked .dsproduct archives are refused by policy.")
+    };
+
+    let five_layer_note = match (
+        &app.hub.last_4band_layer_set,
+        &app.hub.last_5layer_export_preview,
+    ) {
+        (Some(split), Some((ds_xml, sfz_txt))) => format!(
+            "5-Layer Split Ready ({} frames @ {} Hz, Null {:.1} dBFS) · .dspreset {} B + .sfz {} B (CC70..CC74)",
+            split.frames,
+            split.sample_rate,
+            split.archival_null_residual_dbfs,
+            ds_xml.len(),
+            sfz_txt.len()
+        ),
+        _ => "5-Layer Transducer + Transient Export ready (.dspreset <groups> XML + .sfz CC70..CC74 regions)."
+            .to_owned(),
     };
 
     let body = div()
@@ -3317,13 +4395,36 @@ fn render_sampler_import_modal(
                     false,
                     cx,
                     |this, cx| this.run_zero_handle_dslibrary_selftest(cx),
+                ))
+                .child(small_btn(
+                    "sampler-preview-5layer",
+                    "Preview 5-Layer .dspreset + .sfz",
+                    app.hub.last_5layer_export_preview.is_some(),
+                    false,
+                    cx,
+                    |this, cx| this.generate_5layer_dspreset_and_sfz_preview(cx),
+                ))
+                .child(small_btn(
+                    "sampler-export-5layer-folder",
+                    "Export 5-Layer .dspreset + .sfz...",
+                    false,
+                    false,
+                    cx,
+                    |this, cx| this.trigger_export_5layer_dspreset_and_sfz_to_folder(cx),
                 )),
         )
-        .child(summary_box);
+        .child(summary_box)
+        .child(
+            div()
+                .font_family("Geist Mono")
+                .text_xs()
+                .text_color(theme::muted())
+                .child(five_layer_note),
+        );
 
     modal_shell(
         "sampler-import-modal",
-        "4-FORMAT CLEAN-ROOM SAMPLER & ZERO-HANDLE WAVE-IMAGE MOUNT (MIT OR APACHE-2.0)",
+        "4-FORMAT CLEAN-ROOM SAMPLER, 5-LAYER EXPORT & ZERO-HANDLE WAVE-IMAGE MOUNT",
         body,
         cx,
     )
@@ -3341,6 +4442,7 @@ fn render_dual_codec_export_modal(
             2 => "exp-cont-flac",
             3 => "exp-cont-aiff",
             4 => "exp-cont-m4a",
+            5 => "exp-cont-mp3",
             _ => "exp-cont-vcpack",
         };
         container_row = container_row.child(small_btn(
@@ -3403,7 +4505,7 @@ fn render_dual_codec_export_modal(
             div()
                 .text_xs()
                 .text_color(theme::accent_ink())
-                .child("1. SELECT CONTAINER CARRIER (LAW 38 — IEEE CRC-32 VERIFIED)"),
+                .child("1. SELECT 6-CONTAINER CARRIER OR PURE .VCPACK (LAW 38 — IEEE CRC-32 VERIFIED)"),
         )
         .child(container_row)
         .child(
@@ -3416,6 +4518,7 @@ fn render_dual_codec_export_modal(
         .child(
             div()
                 .flex()
+                .flex_wrap()
                 .gap(px(6.0))
                 .child(small_btn(
                     "exp-dual-choose-folder",
@@ -3424,6 +4527,14 @@ fn render_dual_codec_export_modal(
                     !has_take,
                     cx,
                     |this, cx| this.trigger_dual_codec_export_dialog(cx),
+                ))
+                .child(small_btn(
+                    "exp-probe-vcs1msb1",
+                    "Package & Probe Multi-Signal VCS1MSB1",
+                    app.hub.active_multi_signal_bundle.is_some(),
+                    !has_take,
+                    cx,
+                    |this, cx| this.build_and_probe_active_multi_signal_bundle(cx),
                 )),
         )
         .child(
@@ -3434,13 +4545,13 @@ fn render_dual_codec_export_modal(
                     app.hub
                         .last_export_summary
                         .clone()
-                        .unwrap_or_else(|| "Every Dual-Codec file self-verifies its embedded VCS1 pocket via probe_any_dual_codec_container before commit.".to_owned()),
+                        .unwrap_or_else(|| "Every Dual-Codec file self-verifies the embedded VCS1 pocket via probe_any_dual_codec_container before commit.".to_owned()),
                 ),
         );
 
     modal_shell(
         "dual-codec-export-modal",
-        "5-CONTAINER DUAL-CODEC & 3-TIER DRM-FREE EXPORT",
+        "6-CONTAINER DUAL-CODEC & 3-TIER DRM-FREE EXPORT",
         body,
         cx,
     )
@@ -3839,6 +4950,120 @@ mod tests {
             app.confirm_dirty_discard(cx);
             assert!(app.session.source.is_none());
             assert!(!app.hub.is_dirty);
+
+            // 7. Volume V & Shadow-Mirror doorknobs dispatch cleanly through GPUI state
+            app.load_builtin_reference(cx);
+            app.cycle_engineer_import_intent(cx);
+            app.set_import_body_lift_amount(0.55, cx);
+            app.run_engineer_intent_body_lift_import(cx);
+            assert!(app.hub.last_engineer_import_lufs.is_some());
+            assert!(app.hub.active_multi_signal_bundle.is_some());
+
+            app.set_multi_signal_carrier_body_dial(0.25, cx);
+            assert!((app.hub.carrier_body_dial_0_to_1 - 0.25).abs() < 1.0e-4);
+            app.recover_pre_heal_original_from_bundle(cx);
+            assert!(app.hub.carrier_body_dial_0_to_1.abs() < 1.0e-4);
+
+            app.run_rosetta_204_signature_match(cx);
+            assert_eq!(app.hub.top3_rosetta_204_matches.len(), 3);
+            app.run_rosetta_204_four_band_stereo_heal(cx);
+            assert!(app.hub.last_rosetta_204_heal.is_some());
+
+            app.select_transducer_band_audition(Some(TransducerBand::VocalPresenceMid), false, cx);
+            assert_eq!(
+                app.hub.active_transducer_band_filter,
+                Some(TransducerBand::VocalPresenceMid)
+            );
+            app.select_transducer_band_audition(None, true, cx);
+            assert!(app.hub.transient_solo_active);
+            app.generate_5layer_dspreset_and_sfz_preview(cx);
+            assert!(app.hub.last_5layer_export_preview.is_some());
+
+            let _right_card = render_right_volume_v_inspector_card(app, cx);
+            let _left_card = render_left_zero_handle_library_card(app, cx);
+            let _center_strip = render_center_two_take_ab_strip(app, cx);
+            app.open_workstation_modal(ActiveWorkstationModal::BatchQueue, cx);
+            app.set_batch_shadow_mirror_mode(1, cx);
+            assert!(matches!(
+                app.hub.shadow_mirror_mode,
+                BatchOutputMode::ConsolidatedVcpackVault { .. }
+            ));
+            app.close_workstation_modal(cx);
         });
+    }
+
+    #[test]
+    fn volume_v_doorknobs_execute_end_to_end() {
+        let sr = 44_100_u32;
+        let frames = 4_096_usize;
+        let mut left_f64 = Vec::with_capacity(frames);
+        let mut right_f64 = Vec::with_capacity(frames);
+        for n in 0..frames {
+            let t = (n as f64) / f64::from(sr);
+            let env = if n < 512 { 0.70 } else { 0.07 };
+            let s = env
+                * (0.65 * (std::f64::consts::TAU * 220.0 * t).sin()
+                    + 0.25 * (std::f64::consts::TAU * 660.0 * t).sin());
+            left_f64.push(s);
+            right_f64.push(s * 0.97);
+        }
+
+        let mut hub = WorkstationHubState::new(&SpectraCraftSettings::default());
+        assert_eq!(hub.codec_inventory.native_codecs.len(), 24);
+        assert_eq!(hub.rosetta_204_bank.entries.len(), 204);
+
+        // 1. Archival 0% vs Upward Body-Lift Import, Multi-Signal VCS1MSB1 Dial & Pre-Heal Recovery
+        let mut dropout_l = left_f64.clone();
+        let mut dropout_r = right_f64.clone();
+        for slot in &mut dropout_l[1_100..1_112] {
+            *slot = 0.0;
+        }
+        for slot in &mut dropout_r[1_100..1_112] {
+            *slot = 0.0;
+        }
+        let univ = UniversalWav {
+            channels: 2,
+            sample_rate: sr,
+            bits_per_sample: 24,
+            format_tag: 1,
+            sub_format: 1,
+            ch_data: Vec::from([dropout_l.clone(), dropout_r.clone()]),
+        };
+        hub.import_intent = UserImportIntent::SoloMicrophoneTake;
+        hub.import_body_lift_amount = 0.0;
+        let (_arch_l, _arch_r, arch_lufs) = hub.execute_intent_import_and_build_bundle(&univ);
+        hub.active_multi_signal_bundle = None;
+        hub.import_body_lift_amount = 0.70;
+        let (_lift_l, _lift_r, lift_lufs) = hub.execute_intent_import_and_build_bundle(&univ);
+        assert!(lift_lufs >= arch_lufs - 0.5);
+
+        let (_sr0, dialed_zero_l, _dialed_zero_r) = hub.dial_multi_signal_body(0.0).unwrap();
+        let (_sr1, dialed_full_l, _dialed_full_r) = hub.dial_multi_signal_body(1.0).unwrap();
+        assert_eq!(dialed_zero_l.len(), dialed_full_l.len());
+        let (_sr_rec, rec_l, _rec_r) = hub.recover_pre_heal_source_stereo().unwrap();
+        assert_eq!(rec_l.len(), frames);
+
+        // 4. Rosetta 204 RSB2 Top-3 Match & 3-Stage 4-Band Stereo Healer
+        let top3 = hub.match_rosetta_204_top3(&left_f64, sr);
+        assert_eq!(top3.len(), 3);
+        let heal_rep = hub.heal_stereo_rosetta_204(sr, &dropout_l, &dropout_r, Some(top3[0].id));
+        assert!(heal_rep.heal_summary.repaired_dropout_spans >= 1);
+
+        // 5. 4-Band Transducer Audition & 5-Layer .dspreset + .sfz Export
+        let left_f32: Vec<f32> = left_f64.iter().map(|&v| v as f32).collect();
+        let right_f32: Vec<f32> = right_f64.iter().map(|&v| v as f32).collect();
+        let (aud_l, _aud_r, null_db) = hub.audition_transducer_band_or_transient(
+            sr,
+            &left_f32,
+            &right_f32,
+            Some(TransducerBand::LowMidWoofer),
+            false,
+        );
+        assert_eq!(aud_l.len(), frames);
+        assert!(null_db < -110.0);
+        let (ds_xml, sfz_txt) =
+            hub.build_5layer_sampler_definitions(sr, &left_f32, &right_f32, "Samples/Note_A3", 57);
+        assert!(ds_xml.contains("<groups>") && ds_xml.contains("SubBassBody"));
+        assert!(sfz_txt.contains("<region>") && sfz_txt.contains("amplitude_oncc70=100"));
     }
 }

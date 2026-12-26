@@ -20,6 +20,7 @@ use crate::help_about::{HelpAboutTab, render_help_about_modal};
 use crate::inspector::render_inspector;
 use crate::theme;
 use crate::transport::TransportController;
+pub use crate::workstation_panels::WorkstationHubState;
 use gpui::{
     App, Bounds, Context, FocusHandle, Focusable, IntoElement, KeyBinding, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Render, SharedString, Window, actions,

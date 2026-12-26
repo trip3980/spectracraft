@@ -3427,6 +3427,7 @@ pub fn render_inspector(
         .child(crate::workstation_panels::render_phase4_inspector_cards(
             app, cx,
         ))
+        .child(crate::workstation_panels::render_right_volume_v_inspector_card(app, cx))
         .child(disclosure);
 
     if app.pro_vector_drawer_open {

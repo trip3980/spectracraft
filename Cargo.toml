@@ -20,6 +20,7 @@ exclude = [
     "apps/spectracraft-gpui",
     "src-tauri",
     "research/spectracraft-causal-lab",
+    "craft-rig",
 ]
 
 [workspace.package]

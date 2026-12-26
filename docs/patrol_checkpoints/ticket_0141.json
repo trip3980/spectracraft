@@ -1,49 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "d5dcc1e22018f2c6",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "fc42fd0507222cf4",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
-      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
-      "block_index": 0,
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 4,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "pack_sub_haas_polyphonic_frame",
-        "find_bounded_sine_mainlobes"
+        "pub fn flatten_active_vector_layers(&mut self, cx: &mut Context<Self>) {",
+        "pub fn run_four_layer_triangulation_audit(&mut self, cx: &mut Context<Self>) {",
+        "pub fn import_sampler_bytes("
       ],
-      "audit_note": "Audited FourLayerTriangulationConfig, pack_sub_haas_polyphonic_frame, encode_vcs1_sub_haas_master, find_bounded_sine_mainlobes, percentile_sorted, measure_band_energy, and solve_four_layer_triangulation non-finite sanitization; no defects found.",
+      "audit_note": "Verified reversible Flatten and Unflatten actions, off-thread Bedroom Conditioning, Four-Layer Triangulation audit, and .dsproduct DRM refusal guard across lines 1601..2000.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
-      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
-      "block_index": 1,
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 5,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "body_gain_curve",
-        "sm_hole_gain"
+        "pub fn mount_dslibrary_archive_zero_copy(",
+        "pub fn audition_mounted_zone_cold_microburst(",
+        "pub fn run_equal_depth_studio_rerecord(&mut self, cx: &mut Context<Self>) {"
       ],
-      "audit_note": "Audited soundboard body curve, upper-Bark shimmer thermometer, bounded Sine-mainlobe Ephraim-Malah filter, ripple-free 7-hop trough tracker, and onset-bounded complex phasor polish index bounds; no defects found.",
+      "audit_note": "Verified Zero-Handle folder and PKZIP .dslibrary mounts, Law 46 1024-frame causal micro-burst streaming, and Law 49 Equal-Depth 24-bit studio re-recording across lines 2001..2400.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
-      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
-      "block_index": 2,
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 6,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "solve_four_layer_triangulation_auto",
-        "verify_cappe_cohen_musical_noise_and_onset"
+        "pub fn export_dual_codec_to_path(&mut self, dest_path: &Path, cx: &mut Context<Self>) {",
+        "pub fn set_batch_shadow_mirror_mode(&mut self, mode_index: usize, cx: &mut Context<Self>) {",
+        "pub fn scan_sample_libraries_header_only(&mut self, cx: &mut Context<Self>) {"
       ],
-      "audit_note": "Audited multi-frame phasor accumulation, working-take proximal blending, VCS1 v6 packing, pothole probe finite bounds, degrade_into_ai_split_stem_fixture, plomp_levelt_sethares_roughness, and verify_cappe_cohen_musical_noise_and_onset; no defects found.",
+      "audit_note": "Verified atomic Dual-Codec export, timeline SessionMarker actions, three-mode batch shadow-mirror handlers, and PendingUserOptIn sample-library discovery actions across lines 2401..2800.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
-      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
-      "block_index": 3,
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 7,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "verify_laroche_dolson_and_sub_haas_pre_echo",
-        "damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets"
+        "pub fn build_and_probe_active_multi_signal_bundle(&mut self, cx: &mut Context<Self>) {",
+        "pub fn run_rosetta_204_four_band_stereo_heal(&mut self, cx: &mut Context<Self>) {",
+        "pub fn generate_5layer_dspreset_and_sfz_preview(&mut self, cx: &mut Context<Self>) {"
       ],
-      "audit_note": "Audited verify_laroche_dolson_and_sub_haas_pre_echo, verify_schroter_multiframe_complex_vs_1tap_real, and unit tests confirming all five peer-reviewed DSP theorems and four-layer classical guitar triangulation targets; no defects found.",
+      "audit_note": "Verified VCS1MSB1 multi-signal bundle probe and body dial, Rosetta 204 RSB2 match and 4-band stereo heal actions, and 5-layer .dspreset/.sfz export handlers across lines 2801..3200.",
       "findings": []
     }
   ]

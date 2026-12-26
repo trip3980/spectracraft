@@ -1,0 +1,71 @@
+# CraftRig — Universal Epistemic Convergence Doctrine & Pluggable Discipline Architecture
+
+This manual defines the immutable **Epistemic Logic** of **CraftRig** alongside the pluggable **Discipline Cartridge** boundary, operating identically across Google AI, OpenAI ChatGPT/Codex, xAI Grok, and future frontier models on any codebase or domain.
+
+## Core Architectural Split: Epistemic Logic vs. User Discipline
+
+1. **Epistemic Logic (`craft-rig/` Engine — Immutable Across All Domains)**: Governs *how truth, progress, and convergence are proven* — reproducible breaking inputs, Lyapunov tier batching, four-substep compilable bookmarks, orthogonal OOM down-shifting, root-pinned dead-code reachability, anti-flattery Merkle-oracle witnesses, and the perpetual `[1]..[4]` End-of-Action Prompt Menu.
+2. **User Discipline (`DISCIPLINE.md` & `craft-rig.json` Cartridge — Owned by the Creator)**: Governs *what philosophical, architectural, language, and human sensory laws define quality for this creator and domain* (whether pure `#![forbid(unsafe_code)]` Rust with 3-pane UI spokes and human ear sign-off, bare-metal `no_std` C/Rust firmware with oscilloscope jitter sign-off, ECS game engines, or narrative film pipelines).
+3. **Next-Project Admission Gate & `<= 250`-Line Ceiling**: Never log file-specific bug fixes or session diaries in `DOCTRINE.md`. Amend `DOCTRINE.md` in place (`<= 250` lines) **only** for domain-independent epistemic laws passing the Next-Project Test; compile creator- or domain-specific convictions into `DISCIPLINE.md` and `craft-rig.json`.
+
+## The Twelve Universal Epistemic Laws
+
+### Law 1 — Vendor-Neutral Capability Rungs & Single `AGENTS.md` Entrypoint
+- **Model Failure Mode**: Tying instructions to one vendor's model names or proprietary sandbox tools breaks continuity when switching or cross-checking across Google AI, ChatGPT, and Grok.
+- **Invariant**: Address execution modes strictly by four universal capability rungs — **Rung 1 Scout** (`--rung scout`, read-only `400`-line room patrol), **Rung 2 Mason** (`--rung mason`, bounded unsealed fixes), **Rung 3 Integrator** (`--rung integrator`, UI doorknobs, manifests, spoke splits), and **Rung 4 Sealer** (`--rung sealer`, deep domain math, adversarial audits, SHA-256 ratchet seals) — routed through root `AGENTS.md` with all state on disk.
+- **Mechanical Referee**: `craft-rig status` and `craft-rig.json` operate purely on UTF-8 files and standard CLI exit codes.
+
+### Law 2 — Archaeological Discipline Calibration & Live Correction Compilation
+- **Model Failure Mode**: Generic AI harnesses preach foreign coding styles at experienced creators, or let a creator's mid-project corrections fade out of chat memory twenty turns later.
+- **Invariant**: On Day 0 (or when pointed at a reference repo), run `discover-discipline` to infer languages, safety habits, and workspace boundaries from disk and ask three Socratic Calibration Questions (*Red Lines*, *Architectural Plug-In Seam*, *Human Sensory Ground-Truth Gate*). Whenever the user corrects a model mid-project, compile that correction immediately into one of four declarative cartridge predicates (`forbidden_file_suffixes`, `banned_prod_patterns`, `forbidden_layer_imports`, `human_sensory_gates`).
+- **Mechanical Referee**: `craft-rig discover-discipline` and `craft-rig audit-discipline` (`DisciplineCartridge::apply_compiled_correction`).
+
+### Law 3 — Uninterrupted Creative Intake & Perpetual `[1]..[4]` End-of-Action Prompt Menu
+- **Model Failure Mode**: Bureaucratic harnesses block human creative flow upfront, or stop dead at turn end forcing the user to invent custom continuation prompts.
+- **Invariant**: Build the user's new idea wholeheartedly first without gatekeeping. End **every** turn with the four-slot **Prompt Menu** (`[1]` Recommended Auto-Step, `[2]` Read-Only Discipline, Dead-Code & Spoke Audit, `[3]` Cross-Vendor Zero-Ego Spot Check, `[4]` Bookmark Schedule & Build New R&D Idea or Compile Discipline Rule) so steering takes a single digit `1..4` or one copy-paste.
+- **Mechanical Referee**: `build_prompt_menu` emitted automatically at exit of `status`, `audit-tidy`, and `verify-green`.
+
+### Law 4 — Preemptible `interrupt_stack` & Two-Tier Post-Update Cascade
+- **Model Failure Mode**: Major updates silently break downstream invariants forty files away or derail an active repository patrol permanently.
+- **Invariant**: Push major updates onto `interrupt_stack`, freezing the steady-state cursor on disk. Slice updates spanning `> 4` files or `> 600` lines into `<= 4`-file vertical bites, run **Tier A Midterm Blast-Radius Alignment** first (discipline cartridge check, UI doorknobs, manifests, twins, Help docs), then run **Tier B Full-Codebase Iterative `Patrol -> Fix -> Re-Patrol`** until zero new breaking-input cards appear, and automatically pop back to the saved cursor.
+- **Mechanical Referee**: `decide_priority_stage` (`ActiveInterruptBite` $\succ$ `DisciplineViolationRepair` $\succ$ `MidtermDoorknobAlignment` $\succ$ `AntiWebSpokeSplit` $\succ$ `PatrolUnreadRooms` $\succ$ `DrainQueues` $\succ$ `SafeDeadCodeTidy` $\succ$ `ConvergedGreen`).
+
+### Law 5 — `400`-Line Proof-of-Reading Patrol & The `No-Crime, No-Edit` Law
+- **Model Failure Mode**: Models skim large modules while claiming complete coverage, or invent subjective style refactors that cause oscillation and regressions.
+- **Invariant**: Patrol code in nonce-locked `400`-line rooms requiring `>= 2` verbatim source anchors. Every defect card **must** supply a concrete `>= 12`-character `breaking_input`; cosmetic refactor cards are illegal.
+- **Mechanical Referee**: `validate_breaking_input_card` and durable room-anchor checkpoint verification.
+
+### Law 6 — Constrained Tier Batch-Size Gradient (`Easy -> Medium -> Single-Hard`)
+- **Model Failure Mode**: Bundling multiple coupled hard problems into one pass triggers exponential joint failure ($s^b$) and intractable fault bisection (`2,459x` expected cost explosion at $b = 10, s = 0.45$).
+- **Invariant**: Drain **Easy** (`TIER_1`) cards first in RAM-safe batches (`7..9`), then **Medium** (`TIER_2`) cards in crate slices (`2..3`), and lock **Hard** (`TIER_3`) cards strictly to **`batch_size = 1`**.
+- **Mechanical Referee**: `optimal_tier_batch_size` and `craft-rig optimal-batches`.
+
+### Law 7 — Four-Substep Bookmarks, Orthogonal OOM Down-Shifting & Hypothesis Contraction
+- **Model Failure Mode**: Timeouts leave half-typed syntax on disk; `4 GB` OOM kills repeat infinitely or burn logical strikes; fresh sessions repeat Attempt 1 from amnesia.
+- **Invariant**: Crunch each single Hard card across four compilable bookmarks (`A: FailingReproTest`, `B: IsolatedCoreFix`, `C: CallerAndTwinSync`, `D: FullGateAndSeal`). Sentinel `compile_in_flight.lock` separates `4 GB` OOM kills (`0` logical strikes, auto-down-shifting `G0 -> G1 -> G2 -> G3` standalone micro-harness) from logical falsifications hashed into `falsified_ledger` (shrinking $N$ candidates in $\le N$ tries and escalating after two strikes without stalling the queue).
+- **Mechanical Referee**: `HardCardCruncher::recover_on_resume` and `check_not_already_falsified`.
+
+### Law 8 — Comment- & String-Immune UI Doorknob Verification
+- **Model Failure Mode**: Models build backend engines while leaving UI controls disconnected, shimmed with `allow(dead_code)`, or matched only inside comments, string literals, or tests.
+- **Invariant**: Every user-facing capability requires non-test production UI call sites verified on comment/string-stripped, brace-balanced code plus automated behavioral handler tests mutating live state.
+- **Mechanical Referee**: `craft-rig audit-doorknobs` (`verify_ui_doorknobs_balanced`).
+
+### Law 9 — Root-Pinned Reachability Closure for Safe Dead & Zombie Code Tidying
+- **Model Failure Mode**: Compilers ignore unreachable `pub` items inside internal workspace libraries (`D1` `PhantomPublicOrphan`) and superseded `v0`/`v1` code kept alive solely by old tests (`D2` `TestOnlyZombie`), while naive sweeps delete brand-new Bite-1 engines before Bite 2 wires UI controls.
+- **Invariant**: Compute production reachability $\mathcal{R}^*(G, \mathcal{E}_0)$ from binary, FFI, open-SDK, wired-UI, and active `staged_doorknobs` roots ($\mathcal{E}_{\mathrm{staged}}$), protecting in-flight updates while demoting/pruning `D1` orphans, `D3` shims, and user-confirmed `D2` zombies.
+- **Mechanical Referee**: `craft-rig audit-tidy` (`scan_workspace_dead_code_candidates`).
+
+### Law 10 — Anti-"Charlotte's Web" Hub-and-Spoke Topology
+- **Model Failure Mode**: Appending every feature onto central hubs breeds `7,000`-line monoliths and sideways spoke-to-spoke webs.
+- **Invariant**: Enforce zero sideways spoke imports ($\tau_{\mathrm{web}} = 0$), `1,200`-line soft warnings, and `1,800`-line hard ceilings on new modules (with non-increasing ratcheted budgets on grandfathered monoliths).
+- **Mechanical Referee**: `audit_spoke_ceilings_and_sideways_web`.
+
+### Law 11 — Host-Filesystem Persistence & Single-Target Memory Hygiene
+- **Model Failure Mode**: Volatile shell-only edits vanish on container resets, and workspace-wide builds OOM `4 GB` `tmpfs` sandboxes.
+- **Invariant**: Persist edits to disk before compiling, test one target per command, purge temporary build directories in the same call, and guard `>= 12 GiB` link targets on `4 GB` hosts with headless API-contract proofs.
+- **Mechanical Referee**: Single-crate memory guards and `MemTotal` detection.
+
+### Law 12 — Anti-Flattery Machine Witness & Human Sensory Sign-Off Protection
+- **Model Failure Mode**: RLHF-trained models flatter users with premature green claims, weaken test tolerances, or mark human sensory gates (`ear_listening`, `visual_frame_review`) as passed.
+- **Invariant**: Strip LLM prose of green-declaration authority. Lock oracle files under SHA-256 ratchets, block model auto-pass on `human_sensory_gates`, maintain negative-control canaries, and require `craft-rig verify-green` to mint `CRAFT_RIG_CONVERGED_GREEN`.
+- **Mechanical Referee**: `craft-rig verify-green` (`mint_machine_green_witness` + `audit_workspace_against_discipline`).

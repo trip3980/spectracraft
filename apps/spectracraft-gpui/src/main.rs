@@ -18,6 +18,7 @@ mod help_about;
 mod inspector;
 mod theme;
 mod transport;
+mod volume_v_spokes;
 mod workstation_panels;
 
 use app::{SpectraCraftGpuiApp, register_keybindings};

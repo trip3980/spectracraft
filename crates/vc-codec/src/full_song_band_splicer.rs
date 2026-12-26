@@ -384,8 +384,8 @@ impl PrecomputedFft1024 {
         im: &mut [f64; SPLICER_WIN_N],
         inverse: bool,
     ) {
-        for i in 0..SPLICER_WIN_N {
-            let j = usize::from(self.bit_rev[i]);
+        for (i, &rev) in self.bit_rev.iter().take(SPLICER_WIN_N).enumerate() {
+            let j = usize::from(rev);
             if i < j {
                 re.swap(i, j);
                 im.swap(i, j);

@@ -88,6 +88,7 @@ const requiredNonTestWiring = [
       'encode_flac_chained_vcs1_blocks(',
       'write_dual_codec_aiff(',
       'inject_m4a_uuid_vcs1_pocket(',
+      'embed_vcs1_in_mp3_id3v24(',
       'probe_any_dual_codec_container(',
       'export_by_tier(',
     ],
@@ -131,6 +132,65 @@ const requiredNonTestWiring = [
       'render_zero_copy_toolbar_pill(',
       'render_left_zero_handle_library_card(',
       'render_center_two_take_ab_strip(',
+    ],
+  },
+  {
+    subsystem: '9. Non-Destructive Batch Shadow-Mirror, .vcpack Vault & Hybrid Strip',
+    tokens: [
+      'BatchOutputMode::MirroredVectorFolder',
+      'BatchOutputMode::ConsolidatedVcpackVault',
+      'BatchOutputMode::AtomicHybridContainerAttach',
+      'run_non_destructive_batch_mirror(',
+      'lookup_mirrored_vector_for_source_file(',
+      'lookup_vector_in_consolidated_vcpack_vault(',
+      'strip_hybrid_pockets_from_tree(',
+    ],
+  },
+  {
+    subsystem: '10. 24-Family Codec Auto-Discovery & PendingUserOptIn Sample-Library Browser',
+    tokens: [
+      'discover_universal_codec_inventory(',
+      'scan_codecs_and_sample_libraries_fast(',
+      'set_library_opt_in_decision(',
+      'approve_all_pending_libraries(',
+      'ingest_opted_in_libraries_into_catalog(',
+      'save_discovery_state_ledger_atomic(',
+    ],
+  },
+  {
+    subsystem: '11. Engineer Import Intent & Noise-Decoupled Upward Body Lift',
+    tokens: [
+      'EngineerImportOptions::with_upward_body_lift(',
+      'execute_idempotent_engineer_audio_import(',
+      'measure_stereo_k_weighted_lufs(',
+    ],
+  },
+  {
+    subsystem: '12. Multi-Signal VCS1MSB1 0..100% Body-Lift Dial & Source Recovery',
+    tokens: [
+      'build_multi_signal_codec_bundle(',
+      'dial_carrier_between_source_and_lifted_body(',
+      'reconstruct_pre_heal_source_from_patches(',
+      'plan_idempotent_reimport(',
+      'probe_and_decode_any_dual_codec_container(',
+      'render_right_volume_v_inspector_card(',
+    ],
+  },
+  {
+    subsystem: '13. Rosetta 204 RSB2 Signature Match & 3-Stage 4-Band Stereo Healer',
+    tokens: [
+      'materialize_rosetta_204_signature_bank(',
+      'match_top3_rosetta_204_signatures(',
+      'heal_stereo_with_rosetta_204_catalog(',
+    ],
+  },
+  {
+    subsystem: '14. 4-Band Transducer Streaming Audition & 5-Layer .dspreset/.sfz Export',
+    tokens: [
+      'stream_splice_full_song_transducer_bands(',
+      'split_stereo_zone_into_4band_and_transient_layers(',
+      'emit_decent_sampler_5layer_groups_xml(',
+      'emit_sfz_5layer_regions(',
     ],
   },
 ];

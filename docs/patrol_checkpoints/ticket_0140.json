@@ -1,49 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "60c432759ead3ac1",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "bdae7e042bbece34",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
-      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
       "block_index": 0,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "decode_universal_wav_bytes",
-        "detect_true_quantization_bits"
+        "#![forbid(unsafe_code)]",
+        "pub enum ExportContainerChoice {",
+        "let rosetta_204_bank = materialize_rosetta_204_signature_bank();"
       ],
-      "audit_note": "Audited fft_radix2_eq, wrap_phase_pi finite guard, decode_universal_wav_bytes RIFF/WAVE and WAVE_FORMAT_EXTENSIBLE parsing, encode_stereo_24bit_tpdf_wav_bytes, detect_true_quantization_bits, and k_weighting_biquads_for_sample_rate; no defects found.",
+      "audit_note": "Verified forbid(unsafe_code), Volume V and shadow-mirror imports, ExportContainerChoice 7-variant table, and WorkstationHubState::new initialization across lines 1..400.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
-      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
       "block_index": 1,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "measure_active_k_loudness_lufs",
-        "rerecord_to_equal_depth_studio_canvas"
+        "pub fn select_shadow_mirror_mode(&mut self, mode_index: usize) {",
+        "pub fn execute_shadow_mirror_batch(&mut self) -> Result<BatchMirrorRunReport, String> {",
+        "pub fn execute_intent_import_and_build_bundle("
       ],
-      "audit_note": "Audited measure_active_k_loudness_lufs, EqualDepthConfig, EqualDepthZoneReceipt, and rerecord_to_equal_depth_studio_canvas DC bias estimation, onset detection, 4x-COLA STFT, and phase-acceleration calculation; no defects found.",
+      "audit_note": "Verified shadow-mirror mode selector, non-destructive batch runner, fast 4KB header library scan, opt-in ledger persistence, and VCS1MSB1 bundle builder across lines 401..800.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
-      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
       "block_index": 2,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "smooth_noise_psd",
-        "is_transient_hop"
+        "pub fn recover_pre_heal_source_stereo(&mut self) -> Option<(u32, Vec<f32>, Vec<f32>)> {",
+        "pub fn audition_transducer_band_or_transient(",
+        "pub fn build_5layer_sampler_definitions("
       ],
-      "audit_note": "Audited Path A and Path B noise PSD estimation, peel_rho self-scaling, bit-transparent clean path, transient shield, phase-acceleration Wiener gating, complex phasor de-gritting, ISTFT overlap-add, and peak ceiling trim; no defects found.",
+      "audit_note": "Verified pre-heal Q15 patch source recovery, Rosetta 204 RSB2 Top-3 matcher and 4-band stereo healer, 4-band transducer streaming audition, and 5-layer sampler generators across lines 801..1200.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
-      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
       "block_index": 3,
+      "file_sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
       "verified_anchors": [
-        "apply_dynamic_velocity_blend",
-        "build_locked_two_take_ab_wav_24bit"
+        "pub fn build_dual_codec_or_tier_bytes(",
+        "ExportContainerChoice::Id3v24Mp3 => {",
+        "pub fn toggle_loudness_matched_bypass(&mut self, cx: &mut Context<Self>) {"
       ],
-      "audit_note": "Audited apply_dynamic_velocity_blend finite clamping, build_locked_two_take_ab_wav_24bit bounds and finite guards, and Law 49 unit tests for pre-normalized 16-bit imposter detection and multi-dynamic loudness convergence; no defects found.",
+      "audit_note": "Verified 6-container Dual-Codec encoder including Id3v24Mp3 unsync PRIV pocket self-probe, Dirty-Close session guard, and atomic Preferences save/reset across lines 1201..1600.",
       "findings": []
     }
   ]
