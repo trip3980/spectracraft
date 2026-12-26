@@ -1,70 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "32f7f552fd5d40d1",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "5079cb375e0858f0",
   "block_reports": [
     {
-      "file": "src-tauri/build.rs",
-      "block_index": 0,
-      "verified_anchors": [
-        "tauri_build",
-        "main"
-      ],
-      "audit_note": "Audited src-tauri/build.rs lines 1..3 covering the Tauri 2 build-script entrypoint invoking tauri_build::build(). Identified missing LicenseRef-MITNC-1.0 SPDX license header on line 1.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "breaking_input": "Running SPDX license header audit across all Rust files in SCAN_ROOTS flags src-tauri/build.rs line 1 as missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0.",
-          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of src-tauri/build.rs."
-        }
-      ]
-    },
-    {
-      "file": "src-tauri/src/lib.rs",
-      "block_index": 0,
-      "verified_anchors": [
-        "ScopedHandleRegistry",
-        "TauriAppState",
-        "rehydrate_persisted_sessions"
-      ],
-      "audit_note": "Audited src-tauri/src/lib.rs lines 1..400 covering LicenseRef-MITNC-1.0 SPDX header, private 0700/0600/0400 filesystem helpers, error path sanitization, ScopedHandleRegistry confined tauri-media:// handle resolution, RevisionLedger session rehydration, and live job cancellation token bookkeeping.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 346,
-          "breaking_input": "Running unit test f05_f10_head_generation_guard_and_live_cancellation_token calls TauriAppState::new(), which creates /tmp/spectracraft-tauri-<pid> on disk via ScopedHandleRegistry::new without ever removing that directory.",
-          "summary": "TauriAppState::new() test helper creates a PID-scoped temp directory under platform::temp_dir() that is never cleaned up after test execution."
-        }
-      ]
-    },
-    {
-      "file": "src-tauri/src/lib.rs",
+      "file": "spectracraft-mono/src/update_manager.rs",
       "block_index": 1,
       "verified_anchors": [
-        "parse_studio_rig_config",
-        "summarize_cues_via_core",
-        "build_session_payload_for_revision"
+        "struct UpdateLockGuard {",
+        "struct StagedWorkspace {"
       ],
-      "audit_note": "Audited src-tauri/src/lib.rs lines 401..800 covering LRU session eviction, IPC title and filename sanitization, parse_studio_rig_config validation against studio_catalog bounds, core Performance cue summarization, and RevisionPayloadSpec scoped media handle registration. Clean.",
+      "audit_note": "UpdateLockGuard exclusive O_EXCL lock acquisition with stale PID reclamation, run_command_with_timeout bounded stderr/kill-reap loop, safe relative member path validation, and StagedWorkspace isolated 0700 staging plus SHA-256 rollback verification are sound.",
       "findings": []
     },
     {
-      "file": "src-tauri/src/lib.rs",
+      "file": "spectracraft-mono/src/update_manager.rs",
       "block_index": 2,
       "verified_anchors": [
-        "platform_info",
-        "get_studio_catalogs",
-        "load_reference_session"
+        "fn query_crates_io_latest_stable(crate_name: &str) -> Option<String> {",
+        "pub fn apply_download_later("
       ],
-      "audit_note": "Audited src-tauri/src/lib.rs lines 801..1200 covering platform_info, supported_daw_targets, get_studio_catalogs, analyze_studio_rig, run_blocking_cancellable worker wrapper, and load_reference_session initialization. Identified incomplete cache-existence check in load_reference_session when verification.json is missing.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1157,
-          "breaking_input": "If a previous load_reference_session run was interrupted after writing verify/dry-candidate.wav and verify/cues.json but before writing verify/verification.json, line 1157 (!d_bg.exists() || !c_bg.exists()) skips qa::guitar_verify and line 1165 fails permanently with ENGINE_ERROR opening verification.json.",
-          "summary": "load_reference_session checks only d_bg.exists() and c_bg.exists() at line 1157 without checking v_bg.join(\"verification.json\").exists() before reading verification.json at line 1165."
-        }
-      ]
+      "audit_note": "patch_craft_libs_pin_in_line, query_craft_libs_remote, query_crates_io_latest_stable (with crate-name ASCII validation and 262144-byte cap), run_update_check, apply_not_now, and apply_download_later handle staging and subprocess checks cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/update_manager.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "pub fn apply_update_now(",
+        "let publish_res: Result<()> = (|| {"
+      ],
+      "audit_note": "apply_update_now executes staged cargo update, mandatory sweep verification, and unit tests before atomic live manifest publication, performing SHA-256-verified rollback if publishing fails.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/update_manager.rs",
+      "block_index": 4,
+      "verified_anchors": [
+        "fn h12_missing_cargo_leaves_live_workspace_untouched() {",
+        "fn stage1_staged_workspace_stages_gpui_member_and_patches_root_workspace_pins() {"
+      ],
+      "audit_note": "Unit test module covering explicit pin validation, StagedTarget roundtrips, UpdateLockGuard reclamation, env-locked missing cargo test, SHA-256 rollback verification, dependency parsing, and workspace staging runs cleanly.",
+      "findings": []
     }
   ]
 }

@@ -1,97 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "5b5f10d000314d82",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "dbdf01b48c69309d",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 4,
+      "file": "spectracraft-mono/src/lib.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "pub fn compute_contextual_pitch_shifts_cents(",
-        "pub fn summarize_notes_with_context(",
-        "pub fn transition_evidence(&self) -> Vec<FrameEvidence>",
-        "pub fn validate_source_free_packet(&self) -> Result<()>"
+        "fn add_texture(y: &mut [f32], m: &Model, seed: u64) {",
+        "fn write_wav_atomic_no_overwrite(rate: u32, y: &[f32], gain: f32, path: &Path) -> Result<f32> {"
       ],
-      "audit_note": "Audited lines 1601..2000 of spectracraft-mono/src/reperform.rs covering compute_contextual_pitch_shifts_cents, apply_contextual_pitch_shifts_in_place, summarize_notes_with_context, transition_evidence, evidence_sha256, and validate_source_free_packet.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1744,
-          "summary": "summarize_notes_with_context flattens note.hz globally toward cur_med when pitch_center_blend > 1e-6 (omitting the macro_span_cents > 115.0 5-frame local bend/slide preservation used in apply_note_patches) and ignores patch.vector_curves.",
-          "breaking_input": "Calling summarize_notes_with_context on a slide or bend note (> 115 cents span) with pitch_center_blend = 1.0 or a NoteEditPatch carrying vector_curves (pitch_spine_hz or tail_heal_extension_s).",
-          "suggested_fix": "Mirror apply_note_patches in summarize_notes_with_context (including the 5-frame moving-center branch when macro_span_cents > 115.0 && note.hz.len() >= 5 and vector_curves pitch/level/tail-extension evaluation) so NoteSummaryReport matches rendered synthesis."
-        }
-      ]
+      "audit_note": "Audited add_texture, write_wav_atomic_no_overwrite, write_wav, write_wav_normalized, and core WAV/synthesis tests in spectracraft-mono/src/lib.rs lines 401..800. Subnormal flushing, finite sample checks, create_new atomic staging, and hard-link no-overwrite publication hold cleanly.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 5,
+      "file": "spectracraft-mono/src/lib.rs",
+      "block_index": 2,
       "verified_anchors": [
-        "pub fn summary(&self) -> PerformanceSummary",
-        "fn synthesize_dry_f64_cancellable(",
-        "pub fn reusable_analysis_capability(&self) -> Option<SourceAnalysisCapability>",
-        "pub fn retarget_vector_clock(&self, target_output_rate: u32) -> Result<Self>"
+        "let out = apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &edit).unwrap();",
+        "fn reexported_sc_instruments_custom_catalog_and_shape_integration() {"
       ],
-      "audit_note": "Audited lines 2001..2400 of spectracraft-mono/src/reperform.rs covering summary, synthesize_dry_f64_cancellable, synthesize_dry_with_body_resonance, reusable_analysis_capability, synthesize_dry_with_instructions, and retarget_vector_clock.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 2246,
-          "summary": "reusable_analysis_capability checks hop_s == 0.004 for GuitarPitched and hop_s == 0.002 for percussion, whereas analyze_guitar_for_source_cancellable and analyze_unpitched_percussion_cancellable both emit hop_s == 0.005, causing reuse checks to return None on real cues.",
-          "breaking_input": "Calling reusable_analysis_capability() on a Performance packet produced by analyze_guitar (hop_s = 0.005) or a silent percussion Performance packet (hop_s = 0.005, notes = []).",
-          "suggested_fix": "Accept `(self.hop_s - 0.005).abs() < 1e-9` alongside legacy `0.004` (or store the explicit SourceAnalysisCapability tag on Performance) so reuse_cues recognizes real Stage 1 packets."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 2341,
-          "summary": "retarget_vector_clock rounds vt.hop_samples to an integer at target_output_rate without updating out.hop_s, causing validate_source_free_packet to reject non-integer rate ratios such as 48000 Hz -> 44100 Hz on solo voice.",
-          "breaking_input": "Calling synthesize_dry_with_instructions_at_rate(..., 44_100, None) on a 48_000 Hz SoloVoice Performance with hop_s = 0.005 and vt.hop_samples = 240 (retargeted hop_samples = 221 => 221/44100 = 0.005011337, exceeding the 1e-6 hop_s tolerance at line 1991).",
-          "suggested_fix": "When retargeting a Performance containing a VoiceTrack, synchronize `out.hop_s = vt.hop_samples as f64 / f64::from(target_output_rate)` (or relax VoiceTrack hop_s validation tolerance to `0.5 / f64::from(self.rate)`)."
-        }
-      ]
+      "audit_note": "Audited reexported region-edit and sc_instruments custom catalog integration tests in spectracraft-mono/src/lib.rs lines 801..907. Assertions exercise re-exported library types cleanly with zero production findings.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 6,
+      "file": "spectracraft-mono/src/main.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "let inharm_b = crate::acoustics_physics::inharmonicity_b_for_source(kind);",
-        "apply_character_and_path_conditioning(&mut y, rate, voicing);",
-        "pub fn apply_expressive_gestures(&self) -> Result<Self>",
-        "pub fn analyze_guitar_wav(path: &Path) -> Result<Performance>"
+        "fn write_bytes_atomic(path: &Path, bytes: &[u8]) -> Result<()> {",
+        "fn run() -> Result<()> {"
       ],
-      "audit_note": "Audited lines 2401..2800 of spectracraft-mono/src/reperform.rs covering synthesize_non_voice_dry_cancellable modal+noise synthesis, body contour and RMS matching, apply_expressive_gestures, and analyze_guitar_wav.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 2428,
-          "summary": "synthesize_non_voice_dry_cancellable clamps voicing floats without is_finite() guards (propagating NaN into nr_scale, smooth_hf_scale, and guide_amt), and analyze_guitar_wav reads integer WAV samples without validating bits_per_sample in 8..=32.",
-          "breaking_input": "Calling synthesize_dry_for_source_with_voicing with profile_guidance_strength = f64::NAN or noise_reduction_override = Some(f64::NAN), or calling analyze_guitar_wav on an integer WAV header with bits_per_sample = 0 or 64.",
-          "suggested_fix": "Sanitize `noise_reduction_override`, `smooth_hf_override`, and `profile_guidance_strength` with `.is_finite()` defaults before clamping, and reject integer WAV headers in analyze_guitar_wav unless `(8..=32).contains(&spec.bits_per_sample)`."
-        }
-      ]
+      "audit_note": "Audited the CLI dispatcher and atomic byte writer in spectracraft-mono/src/main.rs lines 1..213. Metadata file size limits cap untrusted JSON reads, coordinate arguments check is_finite, and WAV loading enforces valid_rate.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 7,
+      "file": "spectracraft-mono/src/masked.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "fn calibrate_sustained_level_steps(",
-        "fn calibrate_level_steps(note: &Note, target_rms: &[f64], rate: u32, hop_s: f64) -> Vec<f64>",
-        "fn calibrate_source_struck_level_steps(",
-        "pub fn analyze_for_source_cancellable("
+        "pub fn detect(x: &[f32], rate: u32, physical: bool) -> Result<Vec<Event>> {",
+        "pub fn render(texture: &[f32], events: &[Event], rate: u32, seed: u64) -> Result<Reallocation> {"
       ],
-      "audit_note": "Audited lines 2801..3200 of spectracraft-mono/src/reperform.rs covering is_continuously_driven_kind, calibrate_sustained_level_steps, calibrate_level_steps, calibrate_source_struck_level_steps, and the opening capability branches of analyze_for_source_cancellable.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 2857,
-          "summary": "calibrate_level_steps and calibrate_source_struck_level_steps compute count = ((note.end - note.start) * fs) as usize and allocate Vec::with_capacity(count + 1) without guarding non-finite durations, hop_s <= 0.0, or excessive note spans.",
-          "breaking_input": "Calling calibrate_level_steps or calibrate_source_struck_level_steps with hop_s = 0.0 or a Note whose end - start exceeds 90 seconds (or is non-finite).",
-          "suggested_fix": "Guard `!hop_s.is_finite() || hop_s <= 0.0 || !note.start.is_finite() || !note.end.is_finite() || note.end <= note.start` early and clamp `count` to `(rate as usize).saturating_mul(90).max(1)`."
-        }
-      ]
+      "audit_note": "Audited AR whitening onset detection and energy-conserving attack reallocation in spectracraft-mono/src/masked.rs lines 1..327. Sample rate bounds (16..=96 kHz), non-overlapping sorted event validation, pivot singularity checks, and denominator guards prevent panics.",
+      "findings": []
     }
   ]
 }

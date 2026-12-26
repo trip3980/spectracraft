@@ -1,82 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "507b3ab4c8961f1b",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "564abe421d861b3c",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/platform.rs",
-      "file_sha256": "d9ade44b1637af321f50bce7953855aaca67197aecd078742a1205ee2c09e959",
-      "block_index": 0,
-      "verified_anchors": [
-        "HostPlatform",
-        "supported_platform_matrix",
-        "app_data_dir",
-        "validate_safe_local_asset_path"
-      ],
-      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/platform.rs covering SPDX header, HostPlatform, FrontendShell, supported_platform_matrix, user_home_dir, app_data_dir, normalize_user_path, and validate_safe_local_asset_path.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 301,
-          "summary": "app_data_dir and user_home_dir check only !v.is_empty() on SPECTRACRAFT_DATA_DIR, APPDATA, XDG_DATA_HOME, HOME, and USERPROFILE without trimming whitespace or rejecting control characters.",
-          "breaking_input": "Setting SPECTRACRAFT_DATA_DIR=\"   \" passes !v.is_empty() and causes app_data_dir() to return PathBuf::from(\"   \"), routing session/preferences storage into a whitespace directory name in the current working directory.",
-          "suggested_fix": "Sanitize environment directory overrides by trimming surrounding ASCII whitespace, rejecting empty or control-character strings, and falling back to the next OS data-directory candidate."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/src/platform.rs",
-      "file_sha256": "d9ade44b1637af321f50bce7953855aaca67197aecd078742a1205ee2c09e959",
+      "file": "spectracraft-mono/src/capture.rs",
       "block_index": 1,
       "verified_anchors": [
-        "AtomicRealtimeSliderBus",
-        "sanitize_slider_coord",
-        "play_live_vector_stems_slice",
-        "LiveVectorStemSource"
+        "pub enum ExportVariant {",
+        "pub fn load_wav_for_studio(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {"
       ],
-      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/platform.rs covering AtomicRealtimeSliderBus, native rfd file dialogs module, AudioPlayback dedicated stream-owner thread lifecycle, and LiveVectorStemSource initialization.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 592,
-          "summary": "AudioPlayback::play_mono passes caller Vec<f32> samples directly to rodio::buffer::SamplesBuffer::new without sanitizing NaN, Infinity, or f32 subnormal values.",
-          "breaking_input": "Calling AudioPlayback::play_mono(48_000, vec![f32::NAN, 1.0e-40, f32::INFINITY], 0.0) forwards non-finite and subnormal floats directly into the rodio/cpal OS audio callback.",
-          "suggested_fix": "Sanitize samples in AudioPlayback::play_mono before SamplesBuffer::new by flushing non-finite values and subnormals (|s| < f32::MIN_POSITIVE) to 0.0_f32."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/src/platform.rs",
-      "file_sha256": "d9ade44b1637af321f50bce7953855aaca67197aecd078742a1205ee2c09e959",
-      "block_index": 2,
-      "verified_anchors": [
-        "refill_chunk",
-        "validate_safe_local_asset_path_blocks_hostile_paths_and_schemes",
-        "atomic_realtime_slider_bus_roundtrips_and_sanitizes_non_finite_values",
-        "live_vector_stem_source_handles_micro_slices_extreme_rates_and_flushes_subnormals"
-      ],
-      "audit_note": "Audited lines 801..1138 of spectracraft-mono/src/platform.rs covering LiveVectorStemSource::refill_chunk finite/subnormal flushing, Iterator and rodio::Source implementations, and unit tests. Clean.",
+      "audit_note": "Audited spectracraft-mono/src/capture.rs lines 401..800 covering load_wav_for_capture completion, DryReviewStatus, ExportVariant, Biquad finite guards, enforce_editing_headroom, and load_wav_for_studio 600-second bounds; all finite and frame-count checks hold.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/plugin_host.rs",
-      "file_sha256": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/capture.rs",
+      "block_index": 2,
       "verified_anchors": [
-        "PLUGIN_ABI_VERSION",
-        "PluginDescriptor",
-        "PluginParamId",
-        "PLUGIN_PARAMS"
+        "fn apply_stage3_mic_response(",
+        "pub fn render_studio_rig_with_timing_order_and_status("
       ],
-      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/plugin_host.rs covering SPDX header, PluginDescriptor, PluginParamId, PluginParamSpec::normalize/denormalize, and PLUGIN_PARAMS entries 0..15.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 222,
-          "summary": "PLUGIN_PARAMS[SourceIndex] hardcodes max: 137.0 and step_count: 137 instead of matching the current source catalog upper bound.",
-          "breaking_input": "Inspecting param_spec(PluginParamId::SourceIndex).denormalize(1.0) returns 137.0 even when AudioPipelineEngine::source_count() exceeds 138 entries (such as the 204-entry prior catalog), creating a mismatch between static DAW parameter step metadata and runtime source_count() scaling.",
-          "suggested_fix": "Derive SourceIndex and MicCatalogIndex max and step_count in PLUGIN_PARAMS directly from the authoritative source and microphone catalog length constants."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/capture.rs lines 801..1200 covering predict_studio_rig, apply_mic_profile, build_closed_room_fdn, apply_stage3_mic_response, tail trimming helpers, and render_studio_rig_with_timing_order_and_status; zero defects.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "pub fn render_studio_rig_stereo_with_timing_and_status(",
+        "pub fn render_natural_amp_mic(dry: &[f32], rate: u32) -> Vec<f32> {"
+      ],
+      "audit_note": "Audited spectracraft-mono/src/capture.rs lines 1201..1600 covering stereo StudioRig capture rendering, Householder FDN tail preservation, aligned auditioning wrappers, and render_natural_amp_mic; all length and finite invariants hold.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/capture.rs",
+      "block_index": 4,
+      "verified_anchors": [
+        "pub fn render_analog_circuit(dry: &[f32], rate: u32) -> Vec<f32> {",
+        "pub fn render_three_stage_studio_capture("
+      ],
+      "audit_note": "Audited spectracraft-mono/src/capture.rs lines 1601..1983 covering render_digital_direct, render_analog_circuit 2x oversampled triode stage, render_guitar_variant_checked review gate, three-stage capture wrappers, and capture unit tests; clean.",
+      "findings": []
     }
   ]
 }

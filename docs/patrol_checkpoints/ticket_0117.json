@@ -1,80 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "1c6782fd370fb30c",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "c63dafda62abdb23",
   "block_reports": [
     {
-      "file": "spectracraft-mono/tests/audit_recovery_regressions.rs",
-      "file_sha256": "8b3139532f38a25e7635189c8a23616707170598340f95a749639650e84b4c6c",
+      "file": "spectracraft-mono/src/settings_store.rs",
       "block_index": 1,
       "verified_anchors": [
-        "r17_r18_technical_report_short_buffers_no_panic_and_silence_abstains",
-        "r20_r21_tile_cache_accounting_cancelled_outcome_and_bypassed_digest_stability",
-        "h02_original_overwrite_protection_covers_aliases_links_and_daw_bundle",
-        "h03_h04_stale_load_after_undo_rejected_and_stage2_config_drift_detected"
+        "pub fn is_allowed_ai_assist_env_var(env_var: &str) -> bool {",
+        "pub fn save_reconstruct_preset("
       ],
-      "audit_note": "Audited spectracraft-mono/tests/audit_recovery_regressions.rs lines 401..800 covering stereo ITD non-doubling (R16), short-buffer and silence abstention in technical_report (R17/R18), spectrogram tile cache accounting and cancellation outcome (R20/R21), original-file overwrite/symlink/hardlink/DAW collision guards (H02), and stale LoadWav / Stage 2 config drift guards (H03/H04). Logged one TIER_1_PEON missing explicit runner.shutdown() call.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 532,
-          "summary": "r20_r21_tile_cache_accounting_cancelled_outcome_and_bypassed_digest_stability instantiates JobRunner::new(1, 8, None) without calling runner.shutdown() explicitly before test exit.",
-          "breaking_input": "r20_r21_tile_cache_accounting_cancelled_outcome_and_bypassed_digest_stability relies on implicit Drop instead of explicit mut runner.shutdown() worker join verification",
-          "suggested_fix": "Bind let mut runner = JobRunner::new(1, 8, None); and invoke runner.shutdown(); after asserting saw_cancelled."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/tests/audit_recovery_regressions.rs",
-      "file_sha256": "8b3139532f38a25e7635189c8a23616707170598340f95a749639650e84b4c6c",
-      "block_index": 2,
-      "verified_anchors": [
-        "run_post_dry_pipeline_with_options",
-        "h09_h10_bass_percussion_controls_and_strict_qualification_gates",
-        "run_qualification_campaign",
-        "ctrl_unpitched_percussion_clicks"
-      ],
-      "audit_note": "Audited spectracraft-mono/tests/audit_recovery_regressions.rs lines 801..966 covering M01 Smooth harmonic delta, M02 GentleEq IIR ring-out tail drainage, H09 bass and unpitched percussion qualification controls, and H10 strict FAIL/NOT RUN/BLOCKED qualification manifest gates. Clean and deterministic.",
+      "audit_note": "spectracraft-mono/src/settings_store.rs lines 401..704: Allowlisted env-var presence probing, mutex-serialized settings persistence, PresetFolder preset I/O, and unit tests contain zero defects.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/boundaries.rs",
-      "file_sha256": "95cedf5a601b41dbe98656f08af7d43086ff3f9192e2ca33ae6e427a85d51ad8",
+      "file": "spectracraft-mono/src/source_qualification.rs",
       "block_index": 0,
       "verified_anchors": [
-        "supported_pitch_patch_preserves_every_other_cue_and_is_atomic",
-        "patch_boundaries",
-        "unsupported_or_cross_event_patch_is_rejected"
+        "struct MonoQualificationBackend;",
+        "pub fn run_qualification_campaign("
       ],
-      "audit_note": "Audited spectracraft-mono/tests/boundaries.rs lines 1..62 covering atomic BoundaryPatch pitch patching, preservation of surrounding cues and dry samples, and rejection of cross-event or NaN boundary patches. Logged missing SPDX header.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/tests/boundaries.rs is missing the SPDX-License-Identifier: LicenseRef-MITNC-1.0 header.",
-          "breaking_input": "SPDX header check on spectracraft-mono/tests/boundaries.rs line 1",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 at line 1 of spectracraft-mono/tests/boundaries.rs."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/source_qualification.rs lines 1..400: MonoQualificationBackend facade delegating to sc-qa, Stage 2..5 bypass verification, and qualification control tests show zero defects.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/capture_tail.rs",
-      "file_sha256": "f8ee91dea0e0a790eaa86f99bc55d3c7f0f3582026485f668955803228493eca",
+      "file": "spectracraft-mono/src/source_qualification.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn new_non_guitar_bass_tuba_piccolo_and_vibraphone_controls_pass_qualification() {",
+        "fn priority5_scorer_identity_and_campaign_separate_a0_and_a1_with_immutable_cue_hashes() {"
+      ],
+      "audit_note": "spectracraft-mono/src/source_qualification.rs lines 401..570: Non-guitar qualification controls, manual refinement isolation tests, and A0/A1 scorer identity tests are free of issues.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
       "block_index": 0,
       "verified_anchors": [
-        "capture_tail_extends_export_and_preserves_the_existing_prefix",
-        "render_with_tail",
-        "Room::Direct"
+        "pub const THIRD_OCTAVE_CENTERS_HZ: [f64; 28] = [",
+        "pub struct TechnicalReport {"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/capture_tail.rs lines 1..23 covering render_with_tail prefix preservation, bounded path-delay tail extension across 8/44.1/48/96 kHz, and Room::Direct exact length identity. Logged missing SPDX header.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/tests/capture_tail.rs is missing the SPDX-License-Identifier: LicenseRef-MITNC-1.0 header.",
-          "breaking_input": "SPDX header check on spectracraft-mono/tests/capture_tail.rs line 1",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 at line 1 of spectracraft-mono/tests/capture_tail.rs."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/technical_report.rs lines 1..400: Blind technical report types, CaptureConditionsSpec defaults, Before/After metrics schemas, and bounded db_from_power helpers are clean.",
+      "findings": []
     }
   ]
 }

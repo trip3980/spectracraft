@@ -1,57 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "7f9d99f0b90b6e99",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "f2e51a63e113a1f0",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
-      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
-      "block_index": 3,
-      "verified_anchors": [
-        "martin_d18_mahogany_dreadnought",
-        "unit05_family4_plucked_multirate_stress",
-        "FAMILY_5_PRIORS",
-        "fender_strat_vintage_neck_alnico5"
-      ],
-      "audit_note": "Audited lines 1201..1600 of research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs covering Unit 05 Family 4 AcousticAndWorldPluckedStrings (28 specimens across classical, steel-string, mandolin, banjo, ukulele, harp, lute, sitar, oud, koto, guzheng) and the opening 16 specimens of Family 5 ElectricGuitarsAndBasses.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
-      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
-      "block_index": 4,
-      "verified_anchors": [
-        "rickenbacker_360_12_toaster_jangle",
-        "unit06_family5_electric_multirate_stress",
-        "FAMILY_6_PRIORS",
-        "unit07_family6_woodwinds_multirate_stress"
-      ],
-      "audit_note": "Audited lines 1601..2000 of research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs covering Unit 06 Family 5 ElectricGuitarsAndBasses (26 specimens with loaded pickup Q [0.7, 3.5] verification) and Family 6 WoodwindsAndFreeReeds (26 flute, clarinet, saxophone, oboe, bassoon, duduk, and bandoneon specimens).",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
-      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
       "block_index": 5,
       "verified_anchors": [
-        "FAMILY_7_PRIORS",
-        "bach_stradivarius_180s37_bb_trumpet",
-        "unit08_family7_brass_multirate_stress",
-        "FAMILY_8_PRIORS"
+        "pub fn export_by_tier(",
+        "pub fn synthesize_physical_swatch_specimen("
       ],
-      "audit_note": "Audited lines 2001..2400 of research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs covering Unit 07 Woodwinds aero-velocity noise-law assertions and piccolo 8 kHz Nyquist guard, Unit 08 Family 7 BrassInstruments (22 specimens plus non-multiple-of-16 FM-vibrato chirp-rotor continuity), and the opening specimens of Family 8.",
+      "audit_note": "Audited rosetta_swatches.rs lines 2001..2381 covering write_clean_wav_tier, export_by_tier, synthesize_physical_swatch_specimen, harvest_directory_to_rsb1, and wire roundtrip unit tests.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
-      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
-      "block_index": 6,
+      "file": "research/spectracraft-causal-lab/src/rosetta_v2_contract.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "unit09_family8_percussion_multirate_stress",
-        "FAMILY_9_PRIORS",
-        "all_204_priors",
-        "unit10_family9_vocals_and_scv2_torture"
+        "    pub fn supports_integer_chebyshev_recurrence(self, overtone_ratios: &[f64]) -> bool {",
+        "    pub fn acoustic_contract(&self) -> RosettaAcousticContract {"
       ],
-      "audit_note": "Audited lines 2401..2800 of research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs covering Unit 09 Family 8 TunedAndAcousticPercussion (24 specimens with integer Chebyshev recurrence eligibility assertions), Family 9 HumanVocalArchetypes (18 specimens), all_204_priors uniqueness verification, and the start of Unit 10 SCV2 torture.",
+      "audit_note": "Audited rosetta_v2_contract.rs lines 1..370 covering RosettaFamily, PhysicalDispersionKind, NoiseCouplingLaw, RosettaPriorView contract derivation, and partial ratio bounds checks.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "    pub fn eval_at_tick(&self, tick: u64) -> f64 {",
+        "    pub fn decode_binary(bytes: &[u8]) -> Result<Self, &'static str> {"
+      ],
+      "audit_note": "Audited scvec_v2_engine.rs lines 1..400 covering ScvecCurve Steffen evaluation, varint and LE readers, encode_binary, and decode_binary header and duration validation.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn bilateral_denoise_1d(",
+        "pub fn fit_adaptive_scvec_curve("
+      ],
+      "audit_note": "Audited scvec_v2_engine.rs lines 401..800 covering decode_binary curve stream caps, bilateral_denoise_1d, build_steffen_scvec_curve, fit_adaptive_scvec_curve, and unit conversions.",
       "findings": []
     }
   ]

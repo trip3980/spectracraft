@@ -1,49 +1,52 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "09d1d3302f5cf6fc",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "7d723c8cb2cad8cf",
   "block_reports": [
     {
       "file": "crates/sc-instruments/src/acoustics_physics.rs",
-      "file_sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
       "block_index": 1,
       "verified_anchors": [
+        "apply_fir",
         "offaxis_6band_pressure",
-        "eyring_rt60_seconds"
+        "eyring_rt60_seconds",
+        "LateRoomFdn"
       ],
-      "audit_note": "Lines 401..800: Audited apply_fir subnormal flushing, interp_table_db, offaxis_6band_pressure cosine interpolation, eyring_rt60_seconds, mixing_time_seconds, and 8-channel Householder LateRoomFdn::from_room_physics, residual_peak, and tick.",
+      "audit_note": "Causal FIR application, 6-band off-axis interpolation, Eyring RT60 estimation, and 8-channel Householder FDN construction reject invalid dimensions and flush subnormals.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/acoustics_physics.rs",
-      "file_sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
       "block_index": 2,
       "verified_anchors": [
         "stiff_string_ratio",
+        "sinc16_weights_phase",
+        "Biquad2",
         "Lr4SixBandSplit"
       ],
-      "audit_note": "Lines 801..1200: Audited LateRoomFdn::tick_stereo orthogonal Walsh-Hadamard taps, flush_subnormal helpers, stiff_string_ratio, lagrange4_weights, sinc16_weights_phase, Biquad2::sanitize_fs_fc, and phase-compensated Lr4SixBandSplit.",
+      "audit_note": "Stereo FDN orthogonal readout, stiff-string dispersion, 4/16-tap fractional delay weights, Biquad2 coefficient sanitization, and LR4 6-band crossover preserve passivity.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/acoustics_physics.rs",
-      "file_sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
       "block_index": 3,
       "verified_anchors": [
+        "ModalBodyResonator",
         "synthesize_onset_transient",
+        "PreampStage",
         "measure_loudness_bs1770"
       ],
-      "audit_note": "Lines 1201..1600: Audited ModalBodyResonator Nyquist mode filtering across 16 SourceRegenKind families, synthesize_onset_transient, 2x oversampled PreampStage silence/bypass invariants, sinc8_weights_phase, measure_true_peak_4x_linear, and measure_loudness_bs1770 header.",
+      "audit_note": "Modal body resonators, onset transient envelope synthesis, 2x oversampled preamp saturation, and 4x true-peak BS.1770 metering guard empty or non-finite inputs.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/acoustics_physics.rs",
-      "file_sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
       "block_index": 4,
       "verified_anchors": [
         "quantize_i24_tpdf",
-        "acoustics_physics_primitives_stay_finite_on_nan_inputs"
+        "fdn_late_room_decays_cleanly_and_returns_none_for_anechoic_room",
+        "bs1770_loudness_4x_true_peak_and_tpdf_dither_are_accurate"
       ],
-      "audit_note": "Lines 1601..2000: Audited measure_loudness_bs1770 -70 LUFS absolute and -10 LU relative gating, quantize_i24_tpdf dithered 24-bit quantizer, and ISO 9613-1, JCA, ProximityFilter, minimum-phase FIR, FDN, sinc16, LR4, PreampStage, and NaN unit tests.",
+      "audit_note": "BS.1770 relative gating, 24-bit TPDF dithered quantization, and physics unit tests validate air absorption, JCA reflection, FDN decay, and NaN resilience.",
       "findings": []
     }
   ]

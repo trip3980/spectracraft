@@ -1,49 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "50faf5896617576f",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "9e18aba3c7e1dc32",
   "block_reports": [
     {
-      "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn stage9_4_completely_missing_h1_consecutive_harmonics_recovers_true_f0() {",
+        "fn stage9_4_expressive_vibrato_preserved_without_flattening_in_a0() {"
+      ],
+      "audit_note": "Regression tests covering missing-H1 recovery, dominant H3 formant, odd-harmonic reeds, octave leaps, legato fifths, vibrato contour preservation, continuous glides, passive decay vs re-pluck, and breath turbulence are clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn stage9_7_struck_piano_decay_does_not_swell_in_late_tail() {",
+        "fn stage9_9_low_bowed_string_gradual_attack_and_quiet_sustain_track_without_split_or_reattack() {"
+      ],
+      "audit_note": "Regression tests for formant-dominated fundamentals, struck piano monotonic decay, triad stream stability, bowed fourth and fifth double-stops, and low bowed string onset/sustain tracking are clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "fn stage9_10_low_cello_upper_harmonic_attack_and_suboctave_blip_recover_true_onset() {",
+        "fn stage9_11_plucked_acoustic_guitar_decay_envelope_and_two_string_fifth_dyad() {"
+      ],
+      "audit_note": "Regression tests for cello C2 onset backtracking, high violin E6 two-frame suboctave grain immunity, plucked acoustic guitar decay/dyads, quiet low brass sustain, and piano C2/triad subharmonic rejection are clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
       "block_index": 4,
       "verified_anchors": [
-        "scale_selected_note_level",
-        "step_active_mic_aim"
+        "let vm = voice_model::analyze_solo_voice(&samples, rate).unwrap();",
+        "tail_voiced_count, 0,"
       ],
-      "audit_note": "Verified note patch mutators, StudioRig dimension/offset/aim validation with finite guards and safe wrap-around yaw clamping, and mic slot bounds in app.rs lines 1601..2000.",
-      "findings": []
-    },
-    {
-      "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
-      "block_index": 5,
-      "verified_anchors": [
-        "zoom_timeline",
-        "perform_undo"
-      ],
-      "audit_note": "Verified plugin slot mutators, undo/redo drag state resets, live stem transport reconciliation, and non-finite/non-positive zoom_timeline and wave_spec_blend guards.",
-      "findings": []
-    },
-    {
-      "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
-      "block_index": 6,
-      "verified_anchors": [
-        "commit_realtime_slider_scrub",
-        "step_reconstruct_seed"
-      ],
-      "audit_note": "Verified realtime slider scrub clamping, touch-up pin removal, escape modal hierarchy, workspace preference persistence, finite draft voicing guards, and i128 seed clamping.",
-      "findings": []
-    },
-    {
-      "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
-      "block_index": 7,
-      "verified_anchors": [
-        "apply_candidate_preview_action",
-        "inspect_cursor_at_time_and_y_frac"
-      ],
-      "audit_note": "Verified candidate preview commit/cancel, explicit MIDI/Hz pitch targets with finite checks, simultaneous chord patches, span audition, and cursor frequency readout clamping.",
+      "audit_note": "Soprano open-vowel H2 formant disambiguation and isolated 50 ms breath micro-burst demotion regression test passes cleanly.",
       "findings": []
     }
   ]

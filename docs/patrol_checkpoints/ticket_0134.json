@@ -1,49 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "e91f31d13cd4c025",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "9669a959d73016ba",
   "block_reports": [
     {
-      "file": "crates/sc-qa/src/metrics.rs",
-      "file_sha256": "d99d3743ef64ef6bf78f2b53cfcfa2a63a725445c447bdd849626564756213cd",
-      "block_index": 3,
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 7,
       "verified_anchors": [
-        "v11_artifact_measurement_known_sine_silence_short_and_malformed",
-        "rendered_pitch_observation_distinguishes_measured_hz_polyphony_and_mute"
+        "fn read_scoped_media(",
+        "async fn restore_session("
       ],
-      "audit_note": "Audited lines 1201..1484 covering frozen_score timing/tonal tests, zero/empty guard tests, v11_artifact_measurement_known_sine_silence_short_and_malformed, stereo antiphase PSD, and rendered_pitch_observation tests; clean.",
+      "audit_note": "Verified scoped media read size limit, allowlisted canonicalized help-doc reader, three-phase CAS restore_session, and measurement IPC in src-tauri/src/lib.rs block 7.",
       "findings": []
     },
     {
-      "file": "crates/sc-qa/src/qa.rs",
-      "file_sha256": "12a0900c2db816079fd89ad8e99406057849752847413d10fa1d9accd82ba786",
-      "block_index": 0,
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 8,
       "verified_anchors": [
-        "validate_wav_spec",
-        "continuation_score"
+        "async fn render_vector_slider_mix(",
+        "async fn mount_external_library("
       ],
-      "audit_note": "Audited lines 1..400 covering atomic_write_bytes, validate_wav_spec bounded upfront allocation, stereo/pre_onset_ratio/impulse metrics, WAV read/write, six_note fixture, spectrogram_svg, and continuation_score; clean.",
+      "audit_note": "Verified vector slider mix finiteness guards, DRM .dsproduct refusal, zero-handle pkzip library mount, and bounded equal-depth re-record input checks in src-tauri/src/lib.rs block 8.",
       "findings": []
     },
     {
-      "file": "crates/sc-qa/src/qa.rs",
-      "file_sha256": "12a0900c2db816079fd89ad8e99406057849752847413d10fa1d9accd82ba786",
-      "block_index": 1,
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 9,
       "verified_anchors": [
-        "stereo_and_silence_have_explicit_undefined_metrics",
-        "continuation_score_rejects_zero_rate_and_non_finite_samples"
+        "fn flatten_vector_layers(",
+        "pub fn run() {"
       ],
-      "audit_note": "Audited lines 401..469 covering unit tests stereo_and_silence_have_explicit_undefined_metrics, known_ir_level_and_delay_are_independent, electrical_response_matches_analytic_control, six_note recipe, and continuation_score guards; clean.",
+      "audit_note": "Verified equal-depth archival splice completion, compound layer flatten and unflatten commands, Tauri builder handler registration, and security unit tests in src-tauri/src/lib.rs block 9.",
       "findings": []
     },
     {
-      "file": "crates/sc-qa/src/research_diagnostics.rs",
-      "file_sha256": "6505aafc0d47fbf0d2550645dcf07e9dcd8e542832c5c56e32e1da16dce65ccf",
-      "block_index": 0,
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 10,
       "verified_anchors": [
-        "alpoge_claude_rh_investigation_record",
-        "neumaier_sum"
+        "fn f04_tauri_session_manifest_rehydrates_after_restart_and_resolves_exact_revision() {",
+        "fn a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state() {"
       ],
-      "audit_note": "Audited lines 1..400 covering MathematicalOrigin provenance types, parseval_energy_source, alpoge_claude_rh_investigation_record, FftToleranceConfig, NeumaierAcc/neumaier_sum overflow-safe summation, and build_report; clean.",
+      "audit_note": "Verified pinned LRU retention, bounded report eviction, manifest rehydration, CAS head-generation rejection, and two-phase corrupt restore tests in src-tauri/src/lib.rs block 10.",
       "findings": []
     }
   ]

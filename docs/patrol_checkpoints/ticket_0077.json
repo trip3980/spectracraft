@@ -1,114 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "c9895f54aa5e9f6f",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "a9d835a3447d7d70",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/app_session.rs",
-      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
-      "block_index": 7,
+      "file": "research/spectracraft-causal-lab/src/study9.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "dry_config_digest",
-        "dry_matches_current_config",
-        "is_dry_excerpt_truncated",
-        "resolved_region_edit_for_request",
-        "begin_load_wav_guard",
-        "publish_loaded_wav_with_inspection",
-        "load_source_artifact_with_inspection",
-        "close_session",
-        "protected_source_paths"
+        "pub fn accumulate_dispersive_carrier_phase(",
+        "pub fn phase_locking_value(phasor_re: &[f64], phasor_im: &[f64]) -> f64 {"
       ],
-      "audit_note": "Audited lines 2801..3200 of spectracraft-mono/src/app_session.rs covering dry_config_digest, resolved_region_edit_for_request, WAV import guard allocation/publication, load_source_artifact_with_inspection, close_session, and protected_source_paths.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 2967,
-          "summary": "resolved_region_edit_for_request assigns new touch-up pin IDs via format!(\"pin-{}\", self.vector_region_pins.len() + 1), producing duplicate pin_id collisions after any earlier pin is deleted.",
-          "breaking_input": "Creating non-overlapping pins \"pin-1\" and \"pin-2\", calling delete_vector_region_pin(\"pin-1\"), and creating a third non-overlapping pin generates a second \"pin-2\", causing focus_vector_region_pin and delete_vector_region_pin to target the wrong pin.",
-          "suggested_fix": "Allocate pin IDs from a monotonic session counter (or compute 1 + max numeric suffix among existing vector_region_pins) so pin_id values remain unique across deletions."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 3066,
-          "summary": "publish_loaded_wav_with_inspection validates session_id, epoch, and request_seq on CompletionGuard without verifying guard.config_digest against digest::sha256(path.to_string_lossy().as_bytes()).",
-          "breaking_input": "Calling publish_loaded_wav_with_inspection(&guard_for_a, PathBuf::from(\"b.wav\"), ...) publishes \"b.wav\" under a CompletionGuard created by begin_load_wav_guard(\"a.wav\").",
-          "suggested_fix": "Compare guard.config_digest with digest::sha256(path.to_string_lossy().as_bytes()) and return StaleCompletionError::ConfigChanged on mismatch."
-        }
-      ]
+      "audit_note": "Audited study9 block 0 covering TensionSagModel, accumulate_dispersive_carrier_phase, phase_locking_value, and DispersionLaw::psi_for_harmonic without panics or out-of-bounds paths.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_session.rs",
-      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
-      "block_index": 8,
+      "file": "research/spectracraft-causal-lab/src/study9.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "snapshot",
-        "restore_snapshot",
-        "recompute_capture_staleness",
-        "undo",
-        "redo",
-        "set_source_index",
-        "set_voicing",
-        "set_marquee_hz",
-        "set_region_edit_draft"
+        "pub const fn prior_for_family(family: InstrumentFamilyId) -> &'static InstrumentPhysicalPrior {",
+        "    fn test_multi_instrument_physical_prior_registry_and_dispersive_phase() {"
       ],
-      "audit_note": "Audited lines 3201..3600 of spectracraft-mono/src/app_session.rs covering snapshot, restore_snapshot, undo/redo, cascading catalog navigation, draft voicing/seed controls, studio rig validation, set_selection, set_marquee_hz, and set_region_edit_draft.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 3573,
-          "summary": "set_marquee_hz clamps [a, b] via [a.min(b).max(0.0), a.max(b).max(1.0)], allowing min_hz == max_hz whenever a == b >= 1.0, which later fails validate_preset_sliders_and_pins (hi > lo) when reloading saved presets or .scproj bundles.",
-          "breaking_input": "Calling set_marquee_hz(Some([500.0, 500.0])), applying an anchor-locked touch-up pin, saving a .scproj bundle, and calling apply_loaded_project rejects the bundle because min_hz == max_hz (500.0 == 500.0).",
-          "suggested_fix": "Clamp marquee_hz with let lo = a.min(b).max(0.0); let hi = a.max(b).max(lo + 1.0); and sanitize non-finite fields inside set_region_edit_draft."
-        }
-      ]
+      "audit_note": "Audited study9 block 1 covering MULTI_INSTRUMENT_PRIORS, prior_for_family lookup table, and unit tests in lines 401 to 684 without runtime safety defects.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_session.rs",
-      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
-      "block_index": 9,
+      "file": "research/spectracraft-causal-lab/src/vector_engine.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "active_cached_hdr_stems_for_daw_export",
-        "prewarm_vector_stems_spec",
-        "publish_prewarmed_vector_stems",
-        "focus_vector_region_pin",
-        "delete_vector_region_pin",
-        "scrub_realtime_sliders_live",
-        "set_realtime_sliders"
+        "pub fn detect_mains_grid_hz(x_raw: &[f64], sample_rate: f64) -> f64 {",
+        "    pub fn new(detected_grid_hz: f64, f0_min: f64, sample_rate: f64) -> Self {"
       ],
-      "audit_note": "Audited lines 3601..4000 of spectracraft-mono/src/app_session.rs covering DAW vector stem export gating, prewarm_vector_stems_spec, publish_prewarmed_vector_stems, focus/delete_vector_region_pin, and live/synchronous realtime slider stem mixing.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 3965,
-          "summary": "set_realtime_sliders falls back via .or_else(|| self.source.clone()) when no Stage 1 dry take exists, fabricating an AudioOrigin::Stage1Dry buffer from OriginalSource PCM with performance == None and mutating anchor/stem fields before history.push.",
-          "breaking_input": "Importing a source WAV without running Stage 1 DryRegen and calling set_realtime_sliders(...) populates self.dry and self.locked_vector_anchor_dry from raw OriginalSource PCM (violating source-free Stage 1 synthesis and leaving dry_producing_config and performance None).",
-          "suggested_fix": "Remove .or_else(|| self.source.clone()) in set_realtime_sliders (matching prewarm_vector_stems_spec) and push self.snapshot() to history before mutating locked_vector_anchor_dry, unmixed_vector_basis_dry, or cached_hdr_stems."
-        }
-      ]
+      "audit_note": "Audited vector_engine block 0 covering NotchFilter, ButterworthHp4, detect_mains_grid_hz, and BaseCleanHealMask::new with finite coefficient clamps and safe bounds.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_session.rs",
-      "file_sha256": "b96312efd0f61d26d2091c05dd67a2918f0e05ff65de40ff63b85807678fb963",
-      "block_index": 10,
+      "file": "research/spectracraft-causal-lab/src/vector_engine.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "set_dry_checklist",
-        "begin_dry_request",
-        "selected_note_summary",
-        "begin_note_patch_dry_request",
-        "begin_chord_patch_dry_request",
-        "begin_reset_note_patch_dry_request",
-        "begin_reset_all_refinements_dry_request",
-        "begin_dry_request_inner"
+        "    pub fn process_clean(&mut self, x_raw: &[f64]) -> Vec<f64> {",
+        "    pub fn process_v_mid(&self, x_healed: &[f64]) -> Vec<f64> {"
       ],
-      "audit_note": "Audited lines 4001..4400 of spectracraft-mono/src/app_session.rs covering set_dry_checklist, note summary accessors, note/chord refinement DryJobSpec builders, refinement reset builders, and begin_dry_request_inner.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 4134,
-          "summary": "begin_note_patch_dry_request, begin_chord_patch_dry_request, begin_reset_note_patch_dry_request, and begin_reset_all_refinements_dry_request omit the SourceAnalysisCapability::Unsupported guard enforced by begin_dry_request_inner.",
-          "breaking_input": "Generating Stage 1 dry audio on a solo profile, switching selected_source_idx to a multi-source ensemble profile (SourceAnalysisCapability::Unsupported), and calling begin_note_patch_dry_request succeeds and stamps evidence_capability = Some(Unsupported) on publication.",
-          "suggested_fix": "Check reperform::source_analysis_capability(self.current_source_entry()) != SourceAnalysisCapability::Unsupported before building DryJobSpec in all note/chord patch and refinement-reset request builders."
-        }
-      ]
+      "audit_note": "Audited vector_engine block 1 covering BaseCleanHealMask::process_clean, zero_phase_lp1, zero_phase_hp1, VectorSonorityLayer, and KendallGerzonEarlyAir with zero breaking inputs.",
+      "findings": []
     }
   ]
 }

@@ -1,110 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "d60ca6a1a4b53ff4",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "95044947ad4c9081",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/tick_spline.rs",
-      "file_sha256": "8a726825d79e64fc3f1abbc48fe51acd32ec6c90a85cea0fca28c560c486a509",
-      "block_index": 0,
-      "verified_anchors": [
-        "SteffenSpline",
-        "integrate_spine_phase_segment"
-      ],
-      "audit_note": "Lines 1..374: Verified SPDX MIT OR Apache-2.0 header and zero MITNC-1.0 imports; audited SteffenSpline, cents/Bark/dB helpers, Gauss-Legendre phase quadrature, and UniversalTonalStroke; logged two TIER_1_PEON findings at lines 48 and 137.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 48,
-          "summary": "SteffenSpline::from_points preserves unsorted or duplicate knot ticks without sorting, breaking find_segment binary search invariants",
-          "breaking_input": "Calling SteffenSpline::from_points(&[(10_000, 0.0), (5_000, 1.0), (20_000, 2.0)]) emits non-monotonic knot ticks [10_000, 5_000, 20_000] so eval(12_000) binary-searches against mid.tick = 5_000 and evaluates the wrong interval",
-          "suggested_fix": "Sort and deduplicate input points by ascending tick (and sanitize non-finite f32 values) at the start of SteffenSpline::from_points."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 137,
-          "summary": "SteffenSpline::eval_in_segment_f64 produces NaN via 0.0 * Infinity when dy as f32 overflows to +/-Infinity on steep finite knot steps, and cents_to_hz overflows to Infinity on extreme cents",
-          "breaking_input": "Constructing SteffenSpline::from_points(&[(0, -2.0e38_f32), (1, 2.0e38_f32)]) overflows slope_per_sec = dy as f32 to +Infinity, causing eval_in_segment_f64(0, 0.0) to compute 3.0 * 1.0 * 0.0 * Infinity = NaN",
-          "suggested_fix": "Clamp dy to [-f32::MAX as f64, f32::MAX as f64] before casting to f32 in from_points, guard non-finite slopes in eval_in_segment_f64, and clamp cents input in cents_to_hz."
-        }
-      ]
-    },
-    {
-      "file": "crates/vc-codec/src/wave_image_frame.rs",
-      "file_sha256": "294388f731728eca56017d59024f5d1ca5c39b5d1a440b7123fbae83832df451",
-      "block_index": 0,
-      "verified_anchors": [
-        "WaveImageColumn",
-        "lift_planar_to_wave_image"
-      ],
-      "audit_note": "Lines 1..400: Verified SPDX MIT OR Apache-2.0 header and zero MITNC-1.0 imports; audited fft_radix2_f64_inplace, Malvar 4x-COLA window, WaveImageColumn Tiers A/B/C, and lift_planar_to_wave_image; logged two TIER_1_PEON findings at lines 181 and 370.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 181,
-          "summary": "WaveImageColumn::from_spectrum_tier_b, from_spectrum_tier_c, and unpack_hermitian_spectrum index slice arguments up to WAVE_IMG_BINS / WAVE_IMG_WIN without length guards",
-          "breaking_input": "Calling WaveImageColumn::from_spectrum_tier_b(&[1.0; 16], &[0.0; 16]) panics with index out of bounds at re[16] (and unpack_hermitian_spectrum(&mut [0.0; 513], &mut [0.0; 513]) panics at out_re[1023])",
-          "suggested_fix": "Clamp loop bounds to re.len().min(im.len()).min(WAVE_IMG_BINS) in from_spectrum_tier_b/c and return early or guard out_re.len() >= WAVE_IMG_WIN && out_im.len() >= WAVE_IMG_WIN in unpack_hermitian_spectrum."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 370,
-          "summary": "lift_planar_to_wave_image panics on ragged multi-channel planar slices and drops entire BFP tiles when input contains NaN samples",
-          "breaking_input": "Calling lift_planar_to_wave_image(&[vec![0.0_f32; 1024], vec![0.0_f32; 512]], 48_000, WaveImageTier::TierAFloat32) sets total_frames = 1024 from channel 0 and panics indexing ch_data[512] on channel 1",
-          "suggested_fix": "Bound s_idx against ch_data.len().min(total_frames) per channel (or compute total_frames as minimum/maximum with zero-pad) and sanitize non-finite f32 samples to 0.0 before windowing."
-        }
-      ]
-    },
-    {
-      "file": "crates/vc-codec/src/wave_image_frame.rs",
-      "file_sha256": "294388f731728eca56017d59024f5d1ca5c39b5d1a440b7123fbae83832df451",
+      "file": "crates/vc-codec/src/containers.rs",
       "block_index": 1,
       "verified_anchors": [
-        "render_slice_from_wave_image",
-        "BoundedWaveImageLruCache"
+        "pub fn decode_flac_chained_vcs1_blocks(flac: &[u8]) -> Result<Vec<u8>, CodecError>",
+        "pub fn decode_aiff_80bit_sample_rate(ext80: &[u8; 10]) -> f64",
+        "pub fn write_dual_codec_aiff(",
+        "pub fn fast_probe_m4a_vcs1_pocket(m4a: &[u8]) -> Option<&[u8]>"
       ],
-      "audit_note": "Lines 401..640: Audited render_slice_from_wave_image, BoundedWaveImageLruCache, stream_cold_note_on_first_block, and warm_zone_from_onset_into_lru; logged two TIER_1_PEON findings at lines 403 and 514.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 403,
-          "summary": "render_slice_from_wave_image overflows usize on start_frame + block_frames and indexes img.channel_columns[ch] without checking channel_columns.len()",
-          "breaking_input": "Calling render_slice_from_wave_image(&img, 256, usize::MAX) panics with usize addition overflow on start_frame + block_frames (and an EphemeralWaveImage with channels = 2, channel_columns = vec![] panics at channel_columns[0])",
-          "suggested_fix": "Use start_frame.saturating_add(block_frames).min(img.total_frames) and bound ch < img.channel_columns.len() in render_slice_from_wave_image."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 514,
-          "summary": "BoundedWaveImageLruCache::insert_with_eviction overflows usize when max_ram_bytes is near usize::MAX, ignores struct header bytes on 0-frame images, and stream_cold_note_on_first_block skips auto-peak resolution for TierCParsevalSparse",
-          "breaking_input": "Creating BoundedWaveImageLruCache::new(usize::MAX), inserting one non-empty image, and inserting a second non-empty image panics with usize overflow on self.current_ram_bytes + img_bytes",
-          "suggested_fix": "Compare img_bytes > self.max_ram_bytes.saturating_sub(self.current_ram_bytes), include fixed struct overhead in total_ram_bytes(), and resolve zone_peak_lin <= 0.0 in stream_cold_note_on_first_block."
-        }
-      ]
+      "audit_note": "Checked FLAC chained VCS1 block decoding, AIFF 80-bit extended float sample-rate parsing, dual-codec AIFF writer, and M4A pocket prober; slice indexing, loop bounds, and error propagation are safe and non-panicking.",
+      "findings": []
     },
     {
-      "file": "crates/vc-codec/src/wave_image_mount.rs",
-      "file_sha256": "118957d813dc04d34aa119cdf8bc1517959623d6d3659a6e4bb1f0e5b5852a4c",
+      "file": "crates/vc-codec/src/containers.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "return Some((DualCodecContainerKind::RiffWav, p.to_vec()));",
+        "return Some((DualCodecContainerKind::Rfc9639Flac, p));",
+        "return Some((DualCodecContainerKind::IsoBmffM4a, p.to_vec()));"
+      ],
+      "audit_note": "Checked trailing container auto-probe dispatch across RIFF WAV, RFC 9639 FLAC, and ISO BMFF M4A helpers; each branch propagates validated payload slices without unchecked panics or unsafe blocks.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/dual_real_arena.rs",
       "block_index": 0,
       "verified_anchors": [
-        "parse_wav_header_bytes",
-        "scan_wav_header_prefix"
+        "pub struct PrecomputedMcltKernel1024",
+        "pub fn measure_ungated_dc_bias_per_channel(",
+        "pub fn detect_room_calibrated_onset_frame(",
+        "pub fn estimate_strike_node_immune_stiffness_b("
       ],
-      "audit_note": "Lines 1..400: Verified SPDX MIT OR Apache-2.0 header and zero MITNC-1.0 imports; audited ZeroHandleVirtualMount, parse_wav_header_bytes, scan_wav_header_prefix, and BitReader; logged two TIER_1_PEON findings at lines 190 and 283.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 190,
-          "summary": "parse_wav_header_bytes overflows usize on chunk_sz + (chunk_sz & 1) for 0xFFFF_FFFF chunk sizes on 32-bit targets and checks only the first 2 bytes of WAVE_FORMAT_EXTENSIBLE SubFormat GUID",
-          "breaking_input": "Passing a WAVE_FORMAT_EXTENSIBLE header whose 16-byte SubFormat GUID starts with 0x0001 followed by a non-KSDATAFORMAT vendor suffix is misaccepted as standard linear PCM by parse_wav_header_bytes",
-          "suggested_fix": "Use chunk_sz.saturating_add(chunk_sz & 1) in parse_wav_header_bytes and verify the trailing 14-byte KSDATAFORMAT_SUBTYPE GUID suffix [0x00,0x00,0x10,0x00,0x80,0x00,0x00,0xAA,0x00,0x38,0x9B,0x71] when format_tag == 0xFFFE."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 283,
-          "summary": "scan_wav_header_prefix Seek fallback accepts truncated 26..39-byte WAVE_FORMAT_EXTENSIBLE fmt chunks (unlike parse_wav_header_bytes which requires >= 40 bytes)",
-          "breaking_input": "Scanning a WAV file with >512 bytes of JUNK metadata followed by a malformed 26-byte 0xFFFE fmt chunk fails parse_wav_header_bytes on the 512-byte prefix but succeeds in scan_wav_header_prefix's Seek loop",
-          "suggested_fix": "Enforce csz >= 40 && read_len >= 40 (matching parse_wav_header_bytes) and verify the full 16-byte SubFormat GUID in scan_wav_header_prefix when format_tag == 0xFFFE."
-        }
-      ]
+      "audit_note": "Checked PrecomputedMcltKernel1024 initialization, ungated DC bias estimator, room-calibrated onset detector, and strike-node stiffness solver; division denominators and empty-slice guards prevent NaN and out-of-bounds panics.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/dual_real_arena.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub struct FlatStereoZoneArena",
+        "pub fn lift_stereo_zone_to_flat_arena(",
+        "pub fn render_stereo_slice_from_arena(",
+        "let Some(sparse_slice) = arena.sparse_bin_slab.get(s0..s0.saturating_add(cnt)) else {"
+      ],
+      "audit_note": "Checked FlatStereoZoneArena lifting and slice renderer; sparse slab lookups use checked saturating ranges and return early via let-else instead of panicking on malformed metadata.",
+      "findings": []
     }
   ]
 }

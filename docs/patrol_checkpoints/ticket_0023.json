@@ -1,49 +1,49 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "2e9ddc928fe7facf",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "ef2996037f1db16a",
   "block_reports": [
     {
-      "file": "crates/sc-instruments/src/shape_profile.rs",
-      "file_sha256": "118c6281f88c0f0f412a1cf3e7bac65e4da9272588b95358de814b3dec1397a7",
-      "block_index": 1,
+      "file": "crates/sc-instruments/src/codec_and_library_autodiscovery.rs",
+      "block_index": 4,
       "verified_anchors": [
-        "HarmonicNoiseShape",
-        "reference_shape_extracts_all_descriptors_and_holds_shape_hash_fixed_across_sources"
+        "set_library_opt_in_decision",
+        "ingest_one_approved_library",
+        "probe_folder_multi_codec_samples",
+        "ingest_opted_in_libraries_into_catalog"
       ],
-      "audit_note": "Lines 401..800: Audited harmonic-vs-noise balance and multi-hypothesis bleed risk detection, total_cmp-based attack/decay medians, gesture transition continuity, uncertainty summary, and shape_sha256 invariance test.",
+      "audit_note": "Opt-in enforcement rejects DRM .dsproduct files, zero-handle mounting handles archives and SF2/SFZ/EXS presets cleanly, and Rosetta tagging clamps f32/f64 ranges.",
       "findings": []
     },
     {
-      "file": "crates/sc-instruments/src/shape_profile.rs",
-      "file_sha256": "118c6281f88c0f0f412a1cf3e7bac65e4da9272588b95358de814b3dec1397a7",
-      "block_index": 2,
+      "file": "crates/sc-instruments/src/codec_and_library_autodiscovery.rs",
+      "block_index": 5,
       "verified_anchors": [
-        "out_of_published_range_notes",
-        "noisy_ambiguous_audio_preserves_uncertainty_instead_of_inventing_notes"
+        "first_launch_vlc_style_codec_autodiscovery_verifies_all_24_clean_room_families",
+        "universal_multi_codec_bridge_decodes_flac_wav_aiff_ogg_qoa_and_dsd",
+        "sample_library_autoscanner_respects_user_opt_in_and_ingests_fast_with_rosetta_tag"
       ],
-      "audit_note": "Lines 801..881: Audited published-range non-clamping assertions and broadband-noise uncertainty preservation unit test.",
+      "audit_note": "Autodiscovery test suite validates all 24 clean-room codecs, multi-codec decode roundtrips, user opt-in gating, and atomic ledger reload without unwraps in production paths.",
       "findings": []
     },
     {
-      "file": "crates/sc-instruments/src/studio_catalog.rs",
-      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
+      "file": "crates/sc-instruments/src/lib.rs",
       "block_index": 0,
       "verified_anchors": [
-        "speed_of_sound_celsius",
-        "SourcePhysicsConstraint"
+        "PerformanceCuesView",
+        "SimplePerformanceCues"
       ],
-      "audit_note": "Lines 1..400: Audited MITNC-1.0 header, speed_of_sound_celsius, midi_to_hz, Unit conversions, nice_grid_step_m, Pattern, Directivity::pressure, SourceRadiation, and SourceRegenKind::physics_constraint.",
+      "audit_note": "Crate root enforces #![forbid(unsafe_code)], exports instrument and codec submodules, and guards sample-rate division in PerformanceCuesView::summary with rate.max(1).",
       "findings": []
     },
     {
-      "file": "crates/sc-instruments/src/studio_catalog.rs",
-      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
-      "block_index": 1,
+      "file": "crates/sc-instruments/src/reference_profiles.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "parse_source_catalog_json",
-        "load_source_catalog_from_disk_or_embedded"
+        "loose_profile_library",
+        "SignalCharacterEstimate",
+        "estimate_signal_character"
       ],
-      "audit_note": "Lines 401..800: Audited remaining SourceRegenKind constraints, SourceEntry and raw serde structs, parse_source_catalog_json error handling, and load_source_catalog_from_disk_or_embedded offline loader.",
+      "audit_note": "Loose reference profiles and estimate_signal_character sanitize non-finite input samples, bound log10/log2 arguments, and keep NaN values out of returned metrics.",
       "findings": []
     }
   ]

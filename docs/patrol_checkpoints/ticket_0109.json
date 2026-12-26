@@ -1,94 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "13ae8d6eed8b4fec",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "915f49dd8b677a23",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/technical_report.rs",
-      "file_sha256": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
-      "block_index": 7,
+      "file": "spectracraft-mono/src/reperform.rs",
+      "block_index": 8,
       "verified_anchors": [
-        "let waveform_scale_linear = peak_b.max(peak_a).max(1e-4);",
-        "fn format_whitepaper_markdown(",
-        "pub fn build_technical_report(",
-        "fn blind_after_report_is_completely_independent_of_before_input() {"
+        "pub fn analyze_for_source_cancellable(",
+        "fn analyze_yin_pitched_band("
       ],
-      "audit_note": "Audited lines 2801..3160 of technical_report.rs covering viewer plot scaling, Markdown whitepaper formatting, top-level report construction, and unit tests; logged two Tier-1 defects for non-finite waveform peak scaling and unescaped Markdown table cells.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 2803,
-          "summary": "build_viewer_plots folds before_samples and after_samples via m.max(v.abs()) without filtering non-finite samples, so an isolated f32::INFINITY sample drives waveform_scale_linear to f32::INFINITY and breaks JSON serialization of TechnicalReport.",
-          "breaking_input": "build_technical_report(&[0.2, f32::INFINITY, -0.2, 0.1], &[0.2; 4096], 48_000, \"Inf sample\", \"test\")",
-          "suggested_fix": "Filter non-finite samples before computing peak_b and peak_a (v.is_finite()) and sanitize non-finite samples in before_aligned and after_aligned to 0.0 before computing residual."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 2909,
-          "summary": "format_whitepaper_markdown interpolates title, pipeline_label, and comparison/finding fields directly into Markdown headings and table cells without escaping pipe characters or embedded line breaks.",
-          "breaking_input": "build_technical_report(&[0.1; 4096], &[0.1; 4096], 48_000, \"Take 1 | Vocal\\nInjected\", \"Stage 1 | Stage 2\\nRow\")",
-          "suggested_fix": "Sanitize dynamic heading and Markdown table cell text by replacing embedded carriage returns and newlines with spaces and escaping '|' as '\\|' inside table cells."
-        }
-      ]
+      "audit_note": "calibrate_source_struck_level_steps, analyze_for_source_cancellable, and analyze_yin_pitched_band enforce 90-second duration limits, sample finiteness, valid Stage 1 sample rates, and ensemble rejection without unguarded indexing.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/translation_layer.rs",
-      "file_sha256": "35cd8e09486c9bb3d472c8ae6dccdd87af6ee7e10ae0ee39714882821a5da5a0",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/reperform.rs",
+      "block_index": 9,
       "verified_anchors": [
-        "pub struct BedroomProfile {",
-        "fn detect_mains_hum_hz(input: &[f32], fs: f64) -> Option<f64> {",
-        "fn estimate_stationary_noise_and_active_power(input: &[f32], rate: u32) -> (f64, f64) {",
-        "pub fn condition_bedroom_for_analysis(input: &[f32], rate: u32) -> (Vec<f32>, BedroomProfile) {"
+        "if min_lag > max_lag {",
+        "let local_comb_share_ds = |center_sample: usize, f0_hz: f64| -> f64 {"
       ],
-      "audit_note": "Audited lines 1..400 of translation_layer.rs covering BedroomProfile types, Goertzel mains-hum detection, IIR notch filtering, Blackman-Harris stationary noise estimation, and STFT pre-pass; logged missing SPDX header and unbounded upper sample-rate clamping.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/src/translation_layer.rs is missing the required LicenseRef-MITNC-1.0 SPDX license identifier header on line 1.",
-          "breaking_input": "head -n 1 spectracraft-mono/src/translation_layer.rs",
-          "suggested_fix": "Prepend '// SPDX-License-Identifier: LicenseRef-MITNC-1.0' on line 1 of spectracraft-mono/src/translation_layer.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 291,
-          "summary": "condition_bedroom_for_analysis clamps rate.max(8_000) only from below without capping implausible upper sample rates, causing detect_mains_hum_hz to allocate full-buffer Goertzel windows and collapsing hop_s toward zero.",
-          "breaking_input": "condition_bedroom_for_analysis(&vec![0.1_f32; 96_000], u32::MAX)",
-          "suggested_fix": "Clamp rate to rate.clamp(8_000, 384_000) at entry of condition_bedroom_for_analysis and estimate_stationary_noise_and_active_power."
-        }
-      ]
+      "audit_note": "analyze_yin_pitched_band validates lag intervals against half-window bounds, guards parabolic denominator zero, prunes micro-islands safely, and constrains harmonic-comb onset backtracking within buffer slices.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/translation_layer.rs",
-      "file_sha256": "35cd8e09486c9bb3d472c8ae6dccdd87af6ee7e10ae0ee39714882821a5da5a0",
-      "block_index": 1,
+      "file": "spectracraft-mono/src/reperform.rs",
+      "block_index": 10,
       "verified_anchors": [
-        "let noise_weight = if estimated_snr_db >= 3.0 { 1.35 } else { 0.0 };",
-        "pub fn extract_spectral_envelope_trajectory(",
-        "pub fn analyze_from_bedroom_recording(input: &[f32], rate: u32) -> Result<TranslatedPerformance> {",
-        "fn bedroom_conditioning_suppresses_stationary_noise_and_detects_60hz_hum() {"
+        "fn analyze_unpitched_percussion_cancellable(",
+        "fn analyze_guitar_for_source_cancellable("
       ],
-      "audit_note": "Audited lines 401..800 of translation_layer.rs covering Ephraim-Malah Wiener dereverb synthesis, cepstral spectral-envelope trajectory extraction, and unit tests; logged fixed-1024 FFT window and 80-sample lifter clamp degradation above 48 kHz.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 534,
-          "summary": "extract_spectral_envelope_trajectory hardcodes win_len = 1024 and clamps lifter_quef <= 80 regardless of high sample rates, widening bin_hz to 187.5 Hz at 192 kHz (skipping resonances below 375 Hz) and shrinking the cepstral lifter cutoff to 0.42 ms.",
-          "breaking_input": "extract_spectral_envelope_trajectory(&vec![0.2_f32; 48_000], 192_000, 0.01)",
-          "suggested_fix": "Clamp rate to 8_000..=384_000, scale win_len with sample rate (1024 at <=48 kHz, 2048 at <=96 kHz, 4096 above 96 kHz), and scale the lifter_quef upper bound proportionally to win_len."
-        }
-      ]
+      "audit_note": "analyze_yin_pitched_band note assembly, analyze_unpitched_percussion_cancellable, and analyze_guitar_for_source_cancellable validate rates and bounds, support cancellation tokens, and stay within FFT and spectral array bounds.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/translation_layer.rs",
-      "file_sha256": "35cd8e09486c9bb3d472c8ae6dccdd87af6ee7e10ae0ee39714882821a5da5a0",
-      "block_index": 2,
+      "file": "spectracraft-mono/src/reperform.rs",
+      "block_index": 11,
       "verified_anchors": [
-        "let (_, noisy_35) = condition_bedroom_for_analysis(&add_white(0.0062), rate);",
-        "fn short_buffers_and_non_finite_hop_never_panic_in_translation_layer() {",
-        "let frames_nan = extract_spectral_envelope_trajectory(&sig, 48_000, f64::NAN);"
+        "// Normalized autocorrelation (NSDF) without upper-harmonic lag penalty.",
+        "let mut status = vec![EvidenceStatus::Silence; frame_count];"
       ],
-      "audit_note": "Audited tail lines 801..825 of translation_layer.rs covering SNR linearity assertions and short-buffer / NaN-hop unit tests; all assertions are deterministic and clean.",
+      "audit_note": "analyze_guitar_for_source_cancellable guards NSDF interpolation bounds, scores harmonic hypotheses with odd-ratio and subharmonic safeguards, and builds honest Silence, OutOfTarget, Uncertain, and Supported frame evidence.",
       "findings": []
     }
   ]

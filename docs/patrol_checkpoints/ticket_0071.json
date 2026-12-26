@@ -1,66 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "981d3cf23e9f89a7",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "19b82a742a79918b",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/tests/causal_lab_integration.rs",
-      "file_sha256": "75f5d71d3c8db47a65cbf887dbc6a9f58dad5cdfad918395bd0ac285d4ce0844",
-      "block_index": 1,
+      "file": "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "block_index": 4,
       "verified_anchors": [
-        "vector_engine_laws_18_to_24_integration",
-        "community_benchmark_runs_in_native_rust",
-        "adversarial_boundary_thresholds_laws_6_to_14",
-        "deterministic_1000_trial_property_and_monte_carlo_invariants"
+        "        let (atoms_l, flat_l) = self.extract_gap_masked_atoms(signal, left_anchor, 0, gap_start);",
+        "        let rho = (dom_r.freq_hz / dom_l.freq_hz.max(25.0)).clamp(0.75, 1.35);"
       ],
-      "audit_note": "Audited lines 401..751 of research/spectracraft-causal-lab/tests/causal_lab_integration.rs covering Laws 18..24 vector engine stereo downmix & 7-gate integration, native Rust community benchmark execution, adversarial Laws 6..14 thresholds, and 1000-trial property/Monte Carlo passivity invariants; logged one TIER_1_PEON finding for hardcoded shared /tmp benchmark directory without RAII unwind cleanup.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 475,
-          "summary": "community_benchmark_runs_in_native_rust uses a hardcoded shared '/tmp/test-community-benchmark-rust' directory without per-process isolation or an RAII cleanup guard on panic",
-          "breaking_input": "Two concurrent cargo test -p spectracraft-causal-lab runs share '/tmp/test-community-benchmark-rust', allowing process A's std::fs::remove_dir_all(test_dir) at line 500 to delete audition_wav_path while process B checks assert!(Path::new(&report.audition_wav_path).exists()), and any assertion failure at lines 478-497 skips line 500 and leaks benchmark WAV artifacts in /tmp.",
-          "suggested_fix": "Build a per-process unique path under std::env::temp_dir() (incorporating std::process::id() and an atomic counter) wrapped in a small RAII Drop struct that removes the temporary directory even when an assertion unwinds."
-        }
-      ]
+      "audit_note": "Audited real_recording_acoustic_guard_and_healer.rs lines 1601..2000 covering heal_mid_bend_dropout phase-warp fast path, harmonic-cone Wasserstein transport, residual micro-texture bridge, and C1 feathering.",
+      "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs",
-      "file_sha256": "815738d2489438b4c42bbae007a81b9d9180718a3d59fe5e0cc54aef811a7378",
+      "file": "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "block_index": 5,
+      "verified_anchors": [
+        "    pub fn vertical_c1_hermite_fallback(buf: &mut [f64], gap_start: usize, gap_end: usize) {",
+        "    pub fn baseline_vertical_spectral_crossfade("
+      ],
+      "audit_note": "Audited real_recording_acoustic_guard_and_healer.rs lines 2001..2400 covering vertical_c1_hermite_fallback, baseline_vertical_spectral_crossfade, and perceptual plus FSST2 regression unit tests.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "block_index": 6,
+      "verified_anchors": [
+        "    fn interpolation_helpers_guard_non_finite_positions_and_phases() {",
+        "        let (repaired, spans, _) = healer.auto_detect_and_heal_micro_dropouts(&damaged, hop, -14.0);"
+      ],
+      "audit_note": "Audited real_recording_acoustic_guard_and_healer.rs lines 2401..2468 covering remaining gap-heal safety assertions and interpolation_helpers_guard_non_finite_positions_and_phases test cases.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
       "block_index": 0,
       "verified_anchors": [
-        "XorShift64",
-        "synthesize_plucked_string_probe",
-        "unit11_passive_soundboard_coupler_multirate_and_tail",
-        "unit12_wasserstein_healer_and_fsst2_dropout_matrix",
-        "unit13_perceptual_auditor_trap_kill_matrix"
+        "pub fn unpack_frame_packet(",
+        "pub fn pack_swatch_spectrum_to_ridges("
       ],
-      "audit_note": "Audited lines 1..400 of research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs covering Unit 11 passive soundboard coupler multirate odd-symmetry and 12k-step unforced tail energy monotonicity, Unit 12 Wasserstein-2 healer and FSST2 chirplet matrix, and Unit 13 perceptual auditor trap kill-matrix; verified clean deterministic assertions.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs",
-      "file_sha256": "815738d2489438b4c42bbae007a81b9d9180718a3d59fe5e0cc54aef811a7378",
-      "block_index": 1,
-      "verified_anchors": [
-        "AcousticGuardedEvolveVerdict",
-        "unit14_coupled_modal_formant_ontology_passivity_soak",
-        "tier5_modal_coupler_healer_seeded_soak",
-        "tier5_evolve_gate_5pair_equivalence_soak"
-      ],
-      "audit_note": "Audited lines 401..800 of research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs covering Unit 14 coupled modal resonator, FormantBiquad, and FourOntologySynth passivity soak across 8..384 kHz plus Tier-5 seeded modal/healer and 5-pair evolve_gate equivalence soak harnesses; verified zero unwrap/expect/unsafe constructs.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs",
-      "file_sha256": "815738d2489438b4c42bbae007a81b9d9180718a3d59fe5e0cc54aef811a7378",
-      "block_index": 2,
-      "verified_anchors": [
-        "tier5_vector_engine_7gate_multirate_soak",
-        "tier5_m2_m3_passivity_disentangle_adversarial_soak",
-        "passivity_nan_false_pass",
-        "beta_nan_panics"
-      ],
-      "audit_note": "Audited lines 801..1200 of research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs covering Tier-5 vector_engine 7-gate multirate mono-downmix soak and M2/M3 passivity, inpainting 24-cell policy truth-table, pickup disentanglement, and auditor soak harnesses; verified clean telemetry assertions.",
+      "audit_note": "Audited rosetta_swatches.rs lines 1..400 covering fft_radix2, rfft_n, irfft_n, Gabor ridge quantization helpers, unpack_frame_packet, and pack_swatch_spectrum_to_ridges.",
       "findings": []
     }
   ]

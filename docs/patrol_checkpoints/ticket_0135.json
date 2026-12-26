@@ -1,49 +1,14 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "151e001e68f6c1c3",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "1e5dab7a00bb6f41",
   "block_reports": [
     {
-      "file": "crates/sc-qa/src/research_diagnostics.rs",
-      "file_sha256": "6505aafc0d47fbf0d2550645dcf07e9dcd8e542832c5c56e32e1da16dce65ccf",
-      "block_index": 1,
-      "verified_anchors": [
-        "verify_real_one_sided_spectrum_energy",
-        "check_rustfft_real_frame_f64"
-      ],
-      "audit_note": "Audited lines 401..800 covering verify_complex_spectrum_energy, verify_real_full_spectrum_energy, verify_real_one_sided_spectrum_energy, check_rustfft_real_frame_f32/f64, and Parseval unit tests; clean.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/research_diagnostics.rs",
-      "file_sha256": "6505aafc0d47fbf0d2550645dcf07e9dcd8e542832c5c56e32e1da16dce65ccf",
-      "block_index": 2,
-      "verified_anchors": [
-        "odd_and_even_nyquist_edge_cases_are_handled_distinctly",
-        "deliberate_normalization_errors_must_fail"
-      ],
-      "audit_note": "Audited lines 801..934 covering unitary complex spectrum tests, odd_and_even_nyquist_edge_cases_are_handled_distinctly, deliberate_normalization_errors_must_fail, and invalid parameter rejection tests; clean.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
-      "file_sha256": "be1a771821300436ecd17145a59056e502ec6a71348b88bfbd0c926230fe16c6",
+      "file": "src-tauri/src/main.rs",
       "block_index": 0,
       "verified_anchors": [
-        "run_qualification_campaign_with_backend_and_options",
-        "evaluate_case"
+        "spectracraft_tauri_lib::run()"
       ],
-      "audit_note": "Audited lines 1..400 covering QualificationBackend trait, build_scorer_identity_with_placement, run_qualification_campaign_with_backend_and_options, and evaluate_case synthetic vs real WAV provenance checks; clean.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
-      "file_sha256": "be1a771821300436ecd17145a59056e502ec6a71348b88bfbd0c926230fe16c6",
-      "block_index": 1,
-      "verified_anchors": [
-        "evaluate_multi_pitch_and_mismatch_table",
-        "score_pitched_events_from_audio"
-      ],
-      "audit_note": "Audited lines 401..800 covering strict 1-channel WAV checks, technical gates, safe case_id filename component guard, WAV export finite check, evaluate_multi_pitch_and_mismatch_table, and score_pitched_events_from_audio; clean.",
+      "audit_note": "Verified Tauri desktop binary entrypoint delegating cleanly to spectracraft_tauri_lib::run().",
       "findings": []
     }
   ]

@@ -1,49 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "0901a651f5ddf142",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "10c28c4bc985a147",
   "block_reports": [
     {
-      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
-      "block_index": 2,
+      "file": "spectracraft-mono/tests/cli.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "toggle_loudness_matched_bypass",
-        "run_four_layer_triangulation_audit"
+        "fn renders_export_without_source_at_render_time() {",
+        "fn editable_layers_render_from_packet_and_reject_overwrite() {"
       ],
-      "audit_note": "Audited lines 801..1200 covering toggle_loudness_matched_bypass, apply_and_save_preferences, trigger_update_check, flatten_active_vector_layers, run_bedroom_conditioning_analysis, and run_four_layer_triangulation_audit; clean.",
+      "audit_note": "Verified CLI non-destructive export tests renders_export_without_source_at_render_time and editable_layers_render_from_packet_and_reject_overwrite with proper overwrite rejection and temp-dir cleanup.",
       "findings": []
     },
     {
-      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
-      "block_index": 3,
+      "file": "spectracraft-mono/tests/faint_ridges.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "enqueue_current_take_and_run_batch",
-        "audition_mounted_zone_cold_microburst"
+        "fn contrast(x: &[f32], a: f64, b: f64, f0: f64) -> f64 {",
+        "fn crossing_ridges_are_evidenced_without_bridging_or_false_lines() {"
       ],
-      "audit_note": "Audited lines 1201..1600 covering enqueue_current_take_and_run_batch, import_sampler_bytes DRM refusal, zero-copy folder and dslibrary mounts, audition_mounted_zone_cold_microburst, and build_active_universal_wav; clean.",
+      "audit_note": "Verified faint ridge crossing and contrast unit test functions with explicit sample-rate geometry and non-bridging ridge assertions.",
       "findings": []
     },
     {
-      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
-      "block_index": 4,
+      "file": "spectracraft-mono/tests/gap_cli.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "run_equal_depth_studio_rerecord",
-        "export_dual_codec_to_path"
+        "fn cli_is_nondestructive_and_declines_intact_audio() {",
+        "assert!(!call(&source, &source).status.success());"
       ],
-      "audit_note": "Audited lines 1601..2000 covering commit_blended_equal_depth_preview, run_equal_depth_studio_rerecord, select_locked_equal_depth_ab_take, export_dual_codec_to_path, add_timeline_marker_at_focus, small_btn, and modal_shell; clean.",
+      "audit_note": "Verified repair-gap CLI non-destructive test ensuring intact audio declines repair and source-equals-output invocation fails safely.",
       "findings": []
     },
     {
-      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
-      "block_index": 5,
+      "file": "spectracraft-mono/tests/guitar_controls.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "render_left_zero_handle_library_card",
-        "render_equal_depth_studio_inspector_card"
+        "fn weak_fundamental_tracks_true_f0_not_upper_harmonic() {",
+        "fn competing_pitch_hypotheses_are_retained_and_ambiguous_dyad_abstains() {"
       ],
-      "audit_note": "Audited lines 2001..2400 covering render_zero_copy_toolbar_pill, render_left_zero_handle_library_card, render_center_two_take_ab_strip, render_equal_depth_studio_inspector_card, and render_phase4_inspector_cards header; clean.",
+      "audit_note": "Verified multi-rate guitar control regression tests covering weak fundamental tracking, octave jumps, slides, repeated picks, overlapping ringing, quiet attacks, and competing pitch hypotheses.",
       "findings": []
     }
   ]

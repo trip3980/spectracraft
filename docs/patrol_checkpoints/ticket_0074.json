@@ -1,99 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "8fc360b3524a412e",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "1e26679643768f9d",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
-      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
-      "block_index": 7,
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "block_index": 2,
       "verified_anchors": [
-        "TIER5_RATES_HZ",
-        "tier5_elastic_multirate_seeded_soak",
-        "_keep_ratio_slices_referenced"
+        "pub fn measure_valley_median_psds_db(",
+        "pub fn ingest_with_rosetta_prior("
       ],
-      "audit_note": "Audited lines 2801..3072 of rosetta_204_multirate_stress.rs covering SCV2 adversarial truncation, bad-magic, bad-version, varint-overflow, OOM-tick, micro-buffer, NaN-stride, and Tier-5 multirate seeded soak tests across 204 priors; assertions enforce finite PCM, zero subnormals, and passive coupler energy decay.",
+      "audit_note": "Audited scvec_v2_engine.rs lines 801..1200 covering scale_invariant_window_size, Parseval PSD and valley measurements, SteepValleyFilter biquad cascade, and ingest_with_rosetta_prior initialization.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_jobs.rs",
-      "file_sha256": "41f8382b4f4322883c3b1aff798d91ac7423e93cd37ea0735f1137678980b2da",
-      "block_index": 0,
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "block_index": 3,
       "verified_anchors": [
-        "JobError",
-        "CoalesceLane",
-        "JobRequest",
-        "JobOutcome",
-        "QueueState",
-        "JobRunner"
+        "                let raw_jet_db = amp_to_db(true_band_rms);",
+        "    let mut note_spans = Vec::new();"
       ],
-      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/app_jobs.rs covering JobError, CoalesceLane, JobRequest, JobOutcome, QueueState, JobRunner::new worker spawning, and JobRunner::submit lane coalescing.",
+      "audit_note": "Audited scvec_v2_engine.rs lines 1201..1600 covering harmonic tracking, sub-mode energy, valley noise PSD estimation, and transient atom extraction; flagged empty overtone_ratios index panic on h_dbs[0].",
       "findings": [
         {
           "tier": "TIER_1_PEON",
-          "line": 271,
-          "summary": "JobRunner::new ignores thread::Builder::spawn failures, leaving self.worker_count nonzero and accepting queued jobs into pending with zero consumer threads if OS thread creation fails.",
-          "breaking_input": "Calling JobRunner::new(2, 16, None) under OS EAGAIN thread-limit exhaustion yields workers.is_empty() while worker_count() reports 2 and submit() returns Ok(()) for requests that stall permanently.",
-          "suggested_fix": "Record workers.len() as worker_count and return an explicit runner JobError from submit() (or fail construction) whenever zero worker threads were spawned."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 367,
-          "summary": "QueueState::latest_visual_cancels inserts a CancellationToken per (ArtifactId, u32) on every OverviewVisual submission without pruning entries on normal worker completion.",
-          "breaking_input": "Submitting thousands of JobRequest::OverviewVisual jobs across distinct (artifact.id, max_hz) pairs without calling cancel_all_pending() retains every completed CancellationToken entry in latest_visual_cancels.",
-          "suggested_fix": "Remove the matching (ArtifactId, u32) key from latest_visual_cancels when the corresponding OverviewVisual job completes, or cap map cardinality."
+          "line": 1518,
+          "breaking_input": "ingest_with_rosetta_prior(&sine_440hz_2048, 44_100, &RosettaPriorView { overtone_ratios: &[], family: RosettaFamily::WoodwindsAndFreeReeds, .. })",
+          "summary": "Guard empty overtone_ratios in ingest_with_rosetta_prior by reading h_dbs.first().copied().unwrap_or(-120.0) at lines 1470 and 1518..1521 so zero-overtone priors never trigger out-of-bounds panics."
         }
       ]
     },
     {
-      "file": "spectracraft-mono/src/app_jobs.rs",
-      "file_sha256": "41f8382b4f4322883c3b1aff798d91ac7423e93cd37ea0735f1137678980b2da",
-      "block_index": 1,
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "block_index": 4,
       "verified_anchors": [
-        "cancel_all_pending",
-        "drain_outcomes",
-        "begin_shutdown",
-        "InFlightGuard",
-        "ActiveCancelSlotGuard",
-        "worker_loop",
-        "execute_job"
+        "pub fn outgest_with_rosetta_prior(",
+        "                // Three-term Chebyshev sine recurrence: `S_k = 2 cos(theta) S_{k-1} - S_{k-2}`"
       ],
-      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/app_jobs.rs covering queue-full preview eviction, cancel_all_pending, begin_shutdown, worker_loop panic isolation, and execute_job LoadWav/RegionEdit dispatch.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 497,
-          "summary": "JobRunner::cancel_all_pending and begin_shutdown silently drop queued LoadWav, DryRegen, CandidateDryPreview, and RegionEdit requests without emitting terminal cancelled JobOutcome::Failed completions.",
-          "breaking_input": "Submitting a guarded LoadWav or DryRegen behind an occupied worker and calling cancel_all_pending() drops the queued job with zero JobOutcome emitted for that CompletionGuard.",
-          "suggested_fix": "Emit JobOutcome::Failed { guard, error: JobError { stage, message, cancelled: true } } when draining queued LoadWav, DryRegen, CandidateDryPreview, and RegionEdit jobs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 697,
-          "summary": "worker_loop catch_unwind fallback hardcodes guard: None on panic, discarding the originating CompletionGuard of guarded LoadWav, DryRegen, CandidateDryPreview, RegionEdit, and PostDry jobs.",
-          "breaking_input": "A panic inside execute_job for a guarded DryRegen request emits JobOutcome::Failed { guard: None, .. }, preventing the session caller from correlating the failure to the active CompletionGuard.",
-          "suggested_fix": "Clone the Option<CompletionGuard> from req before entering catch_unwind and attach that guard to the panic-recovery JobOutcome::Failed variant."
-        }
-      ]
+      "audit_note": "Audited scvec_v2_engine.rs lines 1601..2000 covering MirrorReceiptV2 calculation, curve fitting, and outgest_with_rosetta_prior Chebyshev and dispersion-warped rotor synthesis.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_jobs.rs",
-      "file_sha256": "41f8382b4f4322883c3b1aff798d91ac7423e93cd37ea0735f1137678980b2da",
-      "block_index": 2,
+      "file": "research/spectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "block_index": 5,
       "verified_anchors": [
-        "execute_dry_job",
-        "cancel_all_pending_emits_tile_cancelled_outcomes",
-        "overview_visual_per_artifact_coalescing_and_terminal_cancellation_outcomes"
+        "pub fn audit_outgest_with_rosetta_receipt(",
+        "    fn scvec_v2_roundtrips_binary_and_auditor_rejects_ocean_surf_and_tail_squeal() {"
       ],
-      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/app_jobs.rs covering Stage 2 RegionEdit completion, PostDry HDR solidification, PrewarmVectorStems, OverviewVisual, SpectrogramTile, ComputeMeasurement, and execute_dry_job.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 838,
-          "summary": "execute_job silently substitutes CATALOG_204[0] when lookup_book_prior fails on an unknown prior_id in PostDry and PrewarmVectorStems instead of surfacing an invalid-prior error.",
-          "breaking_input": "Submitting JobRequest::PostDry or JobRequest::PrewarmVectorStems with prior_id = \"unknown_prior_id\" applies CATALOG_204[0] DSP grading without error rather than rejecting the unrecognized catalog ID.",
-          "suggested_fix": "Return JobOutcome::Failed with stage \"post_dry\" or \"vector_stems\" whenever lookup_book_prior(&prior_id) returns None."
-        }
-      ]
+      "audit_note": "Audited scvec_v2_engine.rs lines 2001..2400 covering valley gate modulation, transient atom overlay, audit_outgest_with_rosetta_receipt, and SCV2 binary roundtrip unit tests.",
+      "findings": []
     }
   ]
 }

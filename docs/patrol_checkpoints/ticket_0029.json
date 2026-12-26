@@ -1,73 +1,61 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "998b09a0a9533b6a",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "79cc1ca8e6017749",
   "block_reports": [
     {
-      "file": "crates/sc-qa/src/research_diagnostics.rs",
-      "file_sha256": "6fb33c55957f5ddff1340db108e11fb295296a8e095de3c9178c69f24061a2f6",
-      "block_index": 2,
-      "verified_anchors": [
-        "odd_and_even_nyquist_edge_cases_are_handled_distinctly",
-        "deliberate_normalization_errors_must_fail"
-      ],
-      "audit_note": "Lines 801..928: Audited unitary complex spectrum test, odd/even Nyquist singleton weighting test, deliberate normalization failure tests, and invalid input/tolerance rejection tests.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
-      "file_sha256": "4d4045f509fcf7eef4c5e97038e4a78d3554bc00b560b88aee979ff5837c41b2",
+      "file": "crates/sc-qa/src/metrics.rs",
       "block_index": 0,
       "verified_anchors": [
-        "QualificationBackend",
-        "run_qualification_campaign_with_backend_and_options"
+        "welch",
+        "frozen_score",
+        "landmarks",
+        "criteria_from_pitch_tracks"
       ],
-      "audit_note": "Lines 1..400: Audited CaseRenderOutcome, RoutingComparisonOutcome, QualificationBackend trait seam, scorer identity builders, campaign runner orchestration, and evaluate_case provenance/SHA-256 checks.",
+      "audit_note": "welch only checks segment < 2 before clamping n = segment.min(x.len()), allowing 1-sample slices to yield a zero Hann sum and NaN PSD; frozen_score, landmarks, and criteria_from_pitch_tracks guard empty inputs.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 9,
+          "breaking_input": "welch(&[0.5_f32], 44_100, 1024)",
+          "summary": "welch clamps n = segment.min(x.len()) after checking segment < 2, so a 1-sample slice yields n == 1, a zero Hann window sum, and NaN power bins; reject x.len() < 2 in the input guard."
+        }
+      ]
+    },
+    {
+      "file": "crates/sc-qa/src/metrics.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "verify_flute_report",
+        "MeasurementValidity",
+        "resolve_rendered_note_pitch",
+        "compute_rendered_pitch_frames"
+      ],
+      "audit_note": "verify_flute_report validates JSON metrics without unwraps, resolve_rendered_note_pitch separates muted/silent/polyphonic spans, and compute_rendered_pitch_frames guards bounds across downsampled YIN.",
       "findings": []
     },
     {
-      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
-      "file_sha256": "4d4045f509fcf7eef4c5e97038e4a78d3554bc00b560b88aee979ff5837c41b2",
-      "block_index": 1,
-      "verified_anchors": [
-        "require_deterministic_repeat_render",
-        "score_continuous_voiced_pitch"
-      ],
-      "audit_note": "Lines 401..800: Audited mono WAV channel/rate/frame gates, technical failure gates, retained artifact persistence, and V2 musical diagnostics; logged two TIER_1_PEON findings at lines 561 and 568.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 561,
-          "summary": "evaluate_case joins manifest case.case_id directly onto out_dir without rejecting path traversal or path separators",
-          "breaking_input": "A FixtureCase with case_id = \"../escaped_case\" causes out_dir.join(&case.case_id) to create directories, remove dry_candidate.wav, and write cues.json outside out_dir",
-          "suggested_fix": "Validate that case.case_id is non-empty and consists of a single Path::components() Normal segment (no '/', '\\\\', or '..') before joining onto out_dir."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 568,
-          "summary": "evaluate_case aborts with Err via write_float_wav_unscaled when render.dry_a is empty or contains NaN/Inf instead of returning the recorded technical-gate FAIL report",
-          "breaking_input": "CaseRenderOutcome with dry_a = vec![f32::NAN; 480] triggers tech_failures at line 517, then aborts evaluate_case at line 568 with Err(\"Invalid float WAV samples\") before qualification-report.json can record FAIL",
-          "suggested_fix": "Skip write_float_wav_unscaled (and record any WAV-write failure in tech_failures) whenever render.dry_a is empty, !crate::valid_rate(rate), or render.dry_a contains non-finite samples."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
-      "file_sha256": "4d4045f509fcf7eef4c5e97038e4a78d3554bc00b560b88aee979ff5837c41b2",
+      "file": "crates/sc-qa/src/metrics.rs",
       "block_index": 2,
       "verified_anchors": [
-        "blocked_case_result",
-        "run_identical_scorer_baseline_attribution_with_backend"
+        "compute_ebur128_loudness",
+        "compute_artifact_measurement",
+        "SpectralDistribution",
+        "ArtifactMeasurement"
       ],
-      "audit_note": "Lines 801..1200: Audited musical/overall status assembly, blocked_case_result, score_rendered_audio_under_identical_scorers, and run_identical_scorer_baseline_attribution_with_backend; logged TIER_1_PEON at line 1194 for empty parent path create_dir_all failure.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1194,
-          "summary": "run_identical_scorer_baseline_attribution_with_backend calls create_dir_all on empty parent Path for bare relative output filenames",
-          "breaking_input": "out_json_path = Path::new(\"attribution.json\") yields out_json_path.parent() == Some(Path::new(\"\")), causing std::fs::create_dir_all(parent) to fail with ErrorKind::NotFound",
-          "suggested_fix": "Remove the redundant create_dir_all block before qa::atomic_write_bytes (which already guards !parent.as_os_str().is_empty()) or add if !parent.as_os_str().is_empty()."
-        }
-      ]
+      "audit_note": "compute_artifact_measurement rejects non-finite samples, unsupported sample rates, and unaligned channel lengths while keeping stereo PSD and EBU R128 checks observational.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/metrics.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "fixed_gates_detect_timing_and_tonal_mismatch",
+        "v11_artifact_measurement_known_sine_silence_short_and_malformed",
+        "a10_stereo_antiphase_correlated_unequal_and_single_sided_psd",
+        "rendered_pitch_observation_distinguishes_measured_hz_polyphony_and_mute"
+      ],
+      "audit_note": "Unit tests verify frozen gates, zero/empty STFT guards, antiphase stereo PSD retention, YIN polyphony detection, and craft-audio-dsp loudness edge cases.",
+      "findings": []
     }
   ]
 }

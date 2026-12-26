@@ -1,64 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "3a6b78523e549b20",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "bacefd2507088893",
   "block_reports": [
     {
-      "file": "spectracraft-mono/tests/guitar_controls.rs",
-      "block_index": 1,
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "block_index": 5,
       "verified_anchors": [
-        "independent_pitch_checker_reports_unresolved_and_never_folds_octave_errors",
-        "held_out_controls_pass_without_tuning_leakage",
-        "cli_export_variants_supports_individual_all_and_capture_tail_bugfix"
+        "pub fn analyze_after_blind(final_samples: &[f32], rate: u32) -> Result<AfterReport> {",
+        "pub fn verify_solo_instrument_signatures("
       ],
-      "audit_note": "Audited spectracraft-mono/tests/guitar_controls.rs lines 401..703 covering independent pitch checker unresolved-frame and planted-octave-error reporting, held-out tuning-leakage controls, nonlinear analog H2/H1 harmonic generation with zero silence hum, and DryReviewStatus-gated CLI variant export plus capture-tail verification. All checks are deterministic and clean.",
+      "audit_note": "spectracraft-mono/src/technical_report.rs lines 2001..2400: Blind analyze_after_blind report assembly and post-blind solo-instrument signature checks enforce strict input isolation and finite gates.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/native_audio_integration.rs",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "block_index": 6,
       "verified_anchors": [
-        "v03_common_path_agreement_across_pipeline_jobs_and_reperform_all_classes",
-        "v04_source_free_serialization_roundtrip_drops_source_buffer",
-        "v05_voicing_only_change_reuses_immutable_evidence_without_reanalysis"
+        "pub fn build_comparison_summary(before: &BeforeReport, after: &AfterReport) -> ComparisonSummary {",
+        "fn compute_log_spectrogram_grid("
       ],
-      "audit_note": "Audited spectracraft-mono/tests/native_audio_integration.rs lines 1..400 covering V03 bit-identical dry regeneration agreement across direct reperform, AudioPipelineEngine, and AppSession jobs, V04 source-free JSON round-trip validation, V05 immutable evidence reuse across voicing-only changes, and V07 stale epoch rejection. Identified missing LicenseRef-MITNC-1.0 SPDX header.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "breaking_input": "Running SPDX license header audit across spectracraft-mono integration tests flags tests/native_audio_integration.rs line 1 as missing LicenseRef-MITNC-1.0.",
-          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of spectracraft-mono/tests/native_audio_integration.rs."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/tests/native_audio_integration.rs",
-      "block_index": 1,
-      "verified_anchors": [
-        "v08_v11_measurement_job_is_observational_and_isolated_from_session_state",
-        "v01_v06_v14_v15_solo_voice_gender_agnostic_ensemble_rejected_and_stages_bypass_clean",
-        "v04_a06_fresh_child_process_renders_from_cues_only_after_source_wav_deleted_and_rejects_pcm_smuggling"
-      ],
-      "audit_note": "Audited spectracraft-mono/tests/native_audio_integration.rs lines 401..755 covering V08/V11 observational measurement isolation, V01/V06/V14/V15 gender-agnostic 95 Hz and 520 Hz solo-voice F0 tracking, multi-source ensemble rejection, Stage 3-5 bit-identical bypass, and V04/A06 child-process source-deleted cue rendering plus hop_samples=1 PCM-smuggling rejection. Clean.",
+      "audit_note": "spectracraft-mono/src/technical_report.rs lines 2401..2800: Numeric comparison delta reporting, waveform downsampling, and log spectrogram grid computation guard slice ranges, FFT bins, and NaN/Inf samples.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/reperform.rs",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "block_index": 7,
       "verified_anchors": [
-        "local_harmonic_shaping_preserves_rest_and_later_note",
-        "source_analysis_and_render_are_native",
-        "editable_repick_changes_only_the_expected_part_of_the_track"
+        "fn build_viewer_plots(",
+        "pub fn build_technical_report("
       ],
-      "audit_note": "Audited spectracraft-mono/tests/reperform.rs lines 1..100 covering localized mode-weight harmonic shaping isolation, out-of-range mode rejection, native guitar analysis and synthesis round-trip, and bounded repick transient localization. Identified missing LicenseRef-MITNC-1.0 SPDX header.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "breaking_input": "Running SPDX license header audit across spectracraft-mono integration tests flags tests/reperform.rs line 1 as missing LicenseRef-MITNC-1.0.",
-          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of spectracraft-mono/tests/reperform.rs."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/technical_report.rs lines 2801..3200: Plot timeline alignment, Markdown escaping, build_technical_report span reconciliation, and blind isolation tests are free of defects.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "block_index": 8,
+      "verified_anchors": [
+        "fn technical_report_handles_high_rates_and_isolated_nan_samples_without_panic_or_nan_cepstrum()",
+        "let rep = analyze_before_blind(&sig, rate).expect(\"192 kHz blind report must succeed\");"
+      ],
+      "audit_note": "spectracraft-mono/src/technical_report.rs lines 3201..3249: Unit test assertions verifying tail alignment, 192 kHz handling, and NaN resilience contain zero defects.",
+      "findings": []
     }
   ]
 }

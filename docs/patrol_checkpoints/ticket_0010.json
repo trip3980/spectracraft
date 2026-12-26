@@ -1,49 +1,49 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "f0948a90b145bba8",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "fc7dea7ee2a42358",
   "block_reports": [
     {
       "file": "apps/spectracraft-gpui/src/inspector.rs",
-      "file_sha256": "f9fc14db504dbf116ce05f1dd0e5bf52a789dc1cb8a9d2dc3565ebd86043013f",
       "block_index": 8,
       "verified_anchors": [
         "render_pro_vector_layers_card",
-        "render_inspector"
+        "render_inspector",
+        "render_phase4_inspector_cards"
       ],
-      "audit_note": "Lines 3201..3487: Audited render_vector_touchup_card thread-box and P1..P8 pin actions, render_pro_vector_layers_card 6-stem solo selectors, and render_inspector root assembly including render_phase4_inspector_cards.",
+      "audit_note": "Vector Touch-Up thread box and pin removal controls, Pro Vector Layers stem solo card, and collapsible render_inspector assembly run safely with zero unwraps.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/main.rs",
-      "file_sha256": "bb857293c0f448ca6563bd7ab8fd3d0977f0d90560a1295439ca8032cc52fc43",
       "block_index": 0,
       "verified_anchors": [
         "parse_launch_args",
-        "attach_shutdown_sink"
+        "LaunchMode",
+        "register_keybindings"
       ],
-      "audit_note": "Lines 1..142: Audited parse_launch_args CLI parser, GPUI window startup error handling, weak entity close listener calling schedule_shutdown, and F10 outside-event-loop worker BridgeShutdownHandle join.",
+      "audit_note": "GPUI desktop entrypoint parses launch flags, handles window-creation failures without panicking, and joins BridgeShutdownHandle worker threads outside the UI loop.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/theme.rs",
-      "file_sha256": "d5019fbbf5e5806de04517f6bf1d375587b6aef120bab974e363cbe44f6657c1",
       "block_index": 0,
       "verified_anchors": [
-        "white_with_alpha",
+        "CHROME_HEX",
+        "SIDEBAR_WIDTH_PX",
         "artcraft_tokens_match_canonical_values"
       ],
-      "audit_note": "Lines 1..272: Audited native GPUI ArtCraft design token constants, packed RGBA alpha helpers white_with_alpha and hex_with_alpha, surface/ink/accent accessors, and canonical token parity unit test.",
+      "audit_note": "ArtCraft brutalist palette constants, layout geometry metrics, inline RGBA constructors, and canonical token unit tests compile cleanly with zero unwraps.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/transport.rs",
-      "file_sha256": "b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c",
       "block_index": 0,
       "verified_anchors": [
         "resolve_playback_window",
-        "play_live_vector_stems"
+        "TransportController",
+        "audition_span"
       ],
-      "audit_note": "Lines 1..400: Audited resolve_playback_window, should_keep_active_stream, TransportController position/seek/stop finite sanitization, catch_unwind driver guards, play_live_vector_stems, and full-take-cursor-preserving audition_span.",
+      "audit_note": "Playback window resolution, TransportController seek/stop cursor sanitization, catch_unwind device guards, and bounded span audition clamp all sample indices cleanly.",
       "findings": []
     }
   ]

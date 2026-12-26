@@ -2295,9 +2295,9 @@ async fn repair_gap(
         let (spec, samples) =
             qa::read_audio(&source_wav).map_err(|e| TauriError::internal(e.to_string()))?;
         let rate = spec.sample_rate;
-        let start_frame = (start_s.max(0.0) * rate as f64).round() as usize;
+        let start_frame = ((start_s.max(0.0) * rate as f64).round() as usize).min(samples.len());
         let gap_frames = (gap_ms.clamp(0.25, 4.0) * 0.001 * rate as f64).round() as usize;
-        let end_frame = (start_frame + gap_frames).min(samples.len());
+        let end_frame = start_frame.saturating_add(gap_frames).min(samples.len());
 
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled("Gap repair cancelled."));

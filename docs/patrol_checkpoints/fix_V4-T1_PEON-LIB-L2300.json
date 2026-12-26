@@ -1,0 +1,6 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "card_id": "V4-T1_PEON-LIB-L2300",
+  "status": "patched_awaiting_cargo_test",
+  "resolution_note": "Updated repair_gap in src-tauri/src/lib.rs lines 2298..2300 to cap start_frame at samples.len() and compute end_frame with saturating_add(gap_frames).min(samples.len()). Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+}

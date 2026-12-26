@@ -1,74 +1,54 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "98cbc7952b8cc3e2",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "40856f409ee0cbf1",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
-      "file_sha256": "a58519d7d48c27bc7a50ae26d13ed55c67f5da406509dc1f9ce4f60017984ee4",
-      "block_index": 5,
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "block_index": 2,
       "verified_anchors": [
-        "passive_soundboard_coupler_is_bit_exact_at_zero_wet_and_strictly_passive_across_sample_rates",
-        "seam10_guard_coupler_and_healer_handle_micro_gaps_nan_poison_and_subnormal_inputs"
+        "working_take_blend",
+        "solve_four_layer_triangulation_auto",
+        "degrade_into_ai_split_stem_fixture",
+        "verify_cappe_cohen_musical_noise_and_onset"
       ],
-      "audit_note": "Lines 2001..2232: Audited boing/dead-sine perceptual auditor assertions, multi-rate passive soundboard energy monotonicity tests, FSST2 + Wasserstein seam audit tests, and KINGPIN-02 micro-dropout tests.",
+      "audit_note": "Multi-frame phasor polish, working-take blend, Band-energy metrics, pothole window checks, and theorem verifiers clamp non-finite config values and keep slice indices valid.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/region_edit.rs",
-      "file_sha256": "5eb20b2a43af1ffbef9e9bae4d812809876ceecabd699fff00846d2939d9b2b9",
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "verify_laroche_dolson_and_sub_haas_pre_echo",
+        "verify_schroter_multiframe_complex_vs_1tap_real",
+        "peer_reviewed_five_dsp_theorems_hold",
+        "damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets"
+      ],
+      "audit_note": "Theorems 4 and 5 plus classical guitar regression tests verify phase-locked group delay, sub-Haas pre-echo, dropout correlation, chest restoration, and guardrail backoff.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/ingest_intent_body_lift.rs",
       "block_index": 0,
       "verified_anchors": [
-        "resolve_effective_action",
-        "bandpass_delta_fft"
+        "UserImportIntent",
+        "EngineerImportOptions",
+        "measure_stereo_k_weighted_lufs",
+        "splice_stereo_4_speaker_bands"
       ],
-      "audit_note": "Lines 1..400: Audited RegionFixAction, DryRegionEdit, DryRegionContext, resolve_effective_action, bandpass_delta_fft, and apply_dry_region_edit entry validation; logged TIER_1_PEON at line 318.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 318,
-          "summary": "apply_dry_region_edit divides perf.samples() by perf.rate() without guarding perf.rate() == 0, panicking inside f64::clamp(0.0, NaN)",
-          "breaking_input": "apply_dry_region_edit on an empty buffer (&[]) with a DryRegionContext reporting rate() == 0 and samples() == 0 computes duration_s = 0.0 / 0.0 = NaN and panics at edit.start_s.clamp(0.0, duration_s)",
-          "suggested_fix": "Validate crate::valid_rate(perf.rate()) (or return Err when perf.rate() == 0) before computing duration_s."
-        }
-      ]
+      "audit_note": "Import options, K-weighted LUFS measurement, lookahead true-peak limiter, and 4-band splitter flush subnormals, sanitize non-finite inputs, and guard zero-length slices.",
+      "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/region_edit.rs",
-      "file_sha256": "5eb20b2a43af1ffbef9e9bae4d812809876ceecabd699fff00846d2939d9b2b9",
+      "file": "crates/sc-reperform/src/ingest_intent_body_lift.rs",
       "block_index": 1,
       "verified_anchors": [
-        "matched_baseline_voicing",
-        "solve_biharmonic_log_bridge_48"
+        "apply_optional_4band_upward_body_lift",
+        "heal_4band_with_rosetta_prior",
+        "execute_engineer_audio_import",
+        "attenuated_sub_plosive_frames"
       ],
-      "audit_note": "Lines 401..800: Audited solo-voice and DDSP localized splice crossfade paths, note pitch/level region adjustments, and solve_biharmonic_log_bridge_48; logged TIER_1_PEON at line 452.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 452,
-          "summary": "apply_dry_region_edit splices raw_delta directly into edited_dry without finiteness guards when band_bounds is None",
-          "breaking_input": "apply_dry_region_edit with min_hz: None, max_hz: None when try_solo_voice_region_edit or synthesize_dry_for_source_with_voicing produces a non-finite sample in [start_sample..end_sample) writes NaN/Inf directly into edited_dry",
-          "suggested_fix": "Return Err (or zero non-finite deltas) if regen_full or baseline_full contains non-finite samples inside start_sample..end_sample before splicing into edited_dry."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-reperform/src/region_edit.rs",
-      "file_sha256": "5eb20b2a43af1ffbef9e9bae4d812809876ceecabd699fff00846d2939d9b2b9",
-      "block_index": 2,
-      "verified_anchors": [
-        "apply_anchor_locked_vector_touchup",
-        "five_pass_anchor_locked_heal_never_blurs_untargeted_strings_and_is_idempotent"
-      ],
-      "audit_note": "Lines 801..1200: Audited apply_anchor_locked_vector_touchup (HealGlitch, TightenTail, QuietHiss, BalanceBody) and region_edit unit tests; logged TIER_1_PEON at line 821.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 821,
-          "summary": "apply_anchor_locked_vector_touchup drops one-sided marquee frequency bounds and ignores edit.strength in HealGlitch",
-          "breaking_input": "DryRegionEdit with action: RegionFixAction::HealGlitch, min_hz: Some(1200.0), max_hz: None, and strength: 0.05 drops the 1200 Hz high-pass marquee filter (band_opt == None) and applies 100% full-band glitch replacement",
-          "suggested_fix": "Resolve (Some(lo), None) and (None, Some(hi)) against [25.0, 0.46 * fs] identically to apply_dry_region_edit, and scale scoped_delta by strength in HealGlitch."
-        }
-      ]
+      "audit_note": "Upward body lift, 3-stage Hermite dropout and declip healing, and Band-0 plosive suppression clamp rails and priors cleanly without out-of-bounds access.",
+      "findings": []
     }
   ]
 }

@@ -1,49 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "29367963980e0e4f",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "66d51afdc2ed831c",
   "block_reports": [
     {
-      "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
-      "block_index": 16,
-      "verified_anchors": [
-        "gpui_priority6_transactional_preview_apply_cancel_and_preset_folder",
-        "gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus"
-      ],
-      "audit_note": "Audited lines 6401..6800 covering cursor Nyquist display isolation tests, gpui_priority6_transactional_preview_apply_cancel_and_preset_folder, and gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus; clean.",
-      "findings": []
-    },
-    {
-      "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
-      "block_index": 17,
-      "verified_anchors": [
-        "gpui_checkpoint9_rendered_pitch_lineage_binds_to_measured_audio_sha",
-        "format_note_pitch_lineage"
-      ],
-      "audit_note": "Audited lines 6801..6987 covering chromatic consistency 50pct/35pct toggle persistence test and gpui_checkpoint9_rendered_pitch_lineage_binds_to_measured_audio_sha verifying format_note_pitch_lineage; clean.",
-      "findings": []
-    },
-    {
-      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
-      "block_index": 0,
-      "verified_anchors": [
-        "WorkstationHubState",
-        "map_prior_to_rosetta_view"
-      ],
-      "audit_note": "Audited lines 1..400 covering ActiveWorkstationModal, ExportContainerChoice, TriangulationLayerFocus, WorkstationHubState initialization, filtered_mics, and map_prior_to_rosetta_view; zero defects.",
-      "findings": []
-    },
-    {
-      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
+      "file": "spectracraft-mono/tests/audit_recovery_regressions.rs",
       "block_index": 1,
       "verified_anchors": [
-        "execute_batch_stem_pass",
-        "build_dual_codec_or_tier_bytes"
+        "fn r17_r18_technical_report_short_buffers_no_panic_and_silence_abstains() {",
+        "fn h02_original_overwrite_protection_covers_aliases_links_and_daw_bundle() {"
       ],
-      "audit_note": "Audited lines 401..800 covering rms_dbfs_f32, execute_batch_stem_pass, build_live_canvas_layers, build_dual_codec_or_tier_bytes with CRC-32 self-probe, dirty-close modal guards, and step_active_mic_roll; clean.",
+      "audit_note": "Regression tests R16 (stereo ITD), R17/R18 (technical report short buffers and silence abstention), R20/R21 (tile cache and digest stability), H02 (symlink/hardlink/DAW overwrite protection), and H03/H04 (stale load and Stage 2 drift) are clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/audit_recovery_regressions.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn h09_h10_bass_percussion_controls_and_strict_qualification_gates() {",
+        "assert_eq!(custom_rep.cases[2].overall_automated_status, \"BLOCKED\");"
+      ],
+      "audit_note": "Regression tests M01/M02 (Smooth delta and GentleEq tail drainage) and H09/H10 (bass/percussion controls, unsupported capability fail, multi-surface NOT RUN, and WAV sample-rate BLOCKED gates) are clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/boundaries.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn supported_pitch_patch_preserves_every_other_cue_and_is_atomic() {",
+        "fn unsupported_or_cross_event_patch_is_rejected() {"
+      ],
+      "audit_note": "Boundary patch atomicity and unsupported/cross-event/NaN patch rejection tests pass cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/capture_tail.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn capture_tail_extends_export_and_preserves_the_existing_prefix() {",
+        "assert_eq!(render_with_tail(&x, rate, dry), x);"
+      ],
+      "audit_note": "Multi-rate capture_tail integration test verifying prefix preservation, reverb tail extension, and direct-room dry identity runs cleanly.",
       "findings": []
     }
   ]

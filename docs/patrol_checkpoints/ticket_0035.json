@@ -1,88 +1,51 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "7cf17b5c2c4da9c8",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "a4d3dc1e4288b18a",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
-      "file_sha256": "deeafd09c206ba7afef244dbecbe7b1c6a9aa40b724473a7fb07440f03d5f357",
-      "block_index": 0,
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "block_index": 6,
       "verified_anchors": [
-        "decode_universal_wav_bytes",
-        "detect_true_quantization_bits"
+        "evaluate_resonance_vs_false_excitation",
+        "priority3_pitch_coverage_separates_conditional_accuracy_from_total_coverage_and_handles_silence",
+        "estimate_multi_pitch_frames_ignores_nan_frames_without_panic"
       ],
-      "audit_note": "Lines 1..400: Audited fft_radix2_eq, wrap_phase_pi, decode_universal_wav_bytes, encode_stereo_24bit_tpdf_wav_bytes, detect_true_quantization_bits, and k_weighting_biquads_for_sample_rate; logged two TIER_1_PEON findings at lines 89 and 335.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 89,
-          "summary": "wrap_phase_pi uses repeated while-loop subtraction/addition of TAU, hanging infinitely when |rad| >= 2^53 * TAU where rad - TAU == rad in IEEE-754 f64",
-          "breaking_input": "wrap_phase_pi(1.0e20_f64) passes rad.is_finite() and enters an infinite loop because 1.0e20_f64 - TAU evaluates identically to 1.0e20_f64",
-          "suggested_fix": "Compute wrapped phase in O(1) via let w = (rad + PI).rem_euclid(TAU) - PI; if w == -PI && rad > 0.0 { PI } else { w }."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 335,
-          "summary": "detect_true_quantization_bits casts un-clamped (v * scale).round() to i64 and subtracts pair[1] - pair[0] without checked/saturating arithmetic",
-          "breaking_input": "detect_true_quantization_bits(&[-3.0e9, 3.0e9, -2.0e9, 2.0e9, -1.0e9, 1.0e9, -0.5, 0.5, 1.0, 2.0], 32, 1.0) produces q = +/-6.44e18 and panics with i64 subtraction overflow on pair[1] - pair[0]",
-          "suggested_fix": "Clamp v to [-2.0, 2.0] before scaling to integer levels (or compute pair[1].abs_diff(pair[0]) / saturating_sub) and guard gcd_i64 against i64::MIN."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
-      "file_sha256": "deeafd09c206ba7afef244dbecbe7b1c6a9aa40b724473a7fb07440f03d5f357",
-      "block_index": 1,
-      "verified_anchors": [
-        "measure_active_k_loudness_lufs",
-        "rerecord_to_equal_depth_studio_canvas"
-      ],
-      "audit_note": "Lines 401..800: Audited ITU-R BS.1770-4 measure_active_k_loudness_lufs, EqualDepthZoneReceipt, un-gated DC bias estimator, playable onset detector, and 4x-COLA Sine STFT forward analysis; logged TIER_1_PEON at line 536.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 536,
-          "summary": "rerecord_to_equal_depth_studio_canvas sets n_frames from wav.ch_data.first() instead of minimum length across channels, panicking on ragged ch_data vectors",
-          "breaking_input": "UniversalWav with channels = 2 and ch_data = vec![vec![0.1; 1024], vec![0.1; 256]] sets n_frames = 1024 and panics with index out of bounds at line 677 on &ac[256..384]",
-          "suggested_fix": "Compute let ch_count = wav.ch_data.len(); let n_frames = wav.ch_data.iter().map(Vec::len).min().unwrap_or(0); and truncate each channel slice to n_frames (returning early if wav.channels == 0 || ch_count == 0 || n_frames == 0)."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
-      "file_sha256": "deeafd09c206ba7afef244dbecbe7b1c6a9aa40b724473a7fb07440f03d5f357",
-      "block_index": 2,
-      "verified_anchors": [
-        "peel_strength_report",
-        "fader_boosted_floor_dbfs"
-      ],
-      "audit_note": "Lines 801..1200: Audited Path A/Path B gate-immune noise floor estimators, self-scaling peel strength rho, phase-acceleration transient shield, phasor de-gritting, COLA synthesis, and peak ceiling trim.",
+      "audit_note": "Remaining scorer unit tests verify causal resonance classification, pitch coverage zero-denominator null separation, and NaN frame resilience.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
-      "file_sha256": "deeafd09c206ba7afef244dbecbe7b1c6a9aa40b724473a7fb07440f03d5f357",
-      "block_index": 3,
+      "file": "crates/sc-qa/src/source_qualification/types.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "apply_dynamic_velocity_blend",
-        "build_locked_two_take_ab_wav_24bit"
+        "QualificationManifest",
+        "QualificationCriteria",
+        "ScorerVersion",
+        "CaseQualificationResult"
       ],
-      "audit_note": "Lines 1201..1523: Audited apply_dynamic_velocity_blend, build_locked_two_take_ab_wav_24bit, and Law 49 imposter/preroll/sawtooth/convergence unit tests; logged two TIER_1_PEON findings at lines 1218 and 1256.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1218,
-          "summary": "apply_dynamic_velocity_blend does not sanitize non-finite original_capture_gain_offset_db, yielding 0.0 * Infinity == NaN even when velocity_offset_blend is 0.0",
-          "breaking_input": "apply_dynamic_velocity_blend(&[vec![0.25; 16]], f64::INFINITY, 0.0) computes gain_db = 0.0 * Infinity = NaN and poisons every output sample to f32::NAN",
-          "suggested_fix": "Sanitize let offset_db = if original_capture_gain_offset_db.is_finite() { original_capture_gain_offset_db.clamp(-120.0, 120.0) } else { 0.0 }; before multiplying by blend."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1256,
-          "summary": "build_locked_two_take_ab_wav_24bit indexes raw_wav.ch_data[1][src] based on raw_wav.channels > 1 without verifying ch_data.len() > 1 or channel-1 length",
-          "breaking_input": "build_locked_two_take_ab_wav_24bit on a UniversalWav with channels = 2 and ch_data = vec![vec![0.1; 512]] panics on raw_wav.ch_data[1][src] (and empty ch_data with take_frames > 0 panics on ch_data[0])",
-          "suggested_fix": "Compute raw_total and rec_total as the minimum length across all present channels in raw_wav.ch_data and rerecorded.out_channels, return early if either channel vector is empty, and check raw_wav.ch_data.len() > 1."
-        }
-      ]
+      "audit_note": "Qualification schema structs enforce deny_unknown_fields on frozen criteria and keep technical, musical, and human review statuses distinct.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/types.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "all_required_automated_passed",
+        "human_review_status"
+      ],
+      "audit_note": "QualificationRunReport closes with fail, blocked, and not-run counters plus separate automated pass and human review fields.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "VectorLayerMixControls",
+        "BaseCleanHealMask",
+        "OrganicTailExtrapolator",
+        "VectorSonorityLayer"
+      ],
+      "audit_note": "BaseCleanHealMask, OrganicTailExtrapolator, and VectorSonorityLayer clamp sample rates and F0 bounds while sanitizing non-finite PCM values.",
+      "findings": []
     }
   ]
 }

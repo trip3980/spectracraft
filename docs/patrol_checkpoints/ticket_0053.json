@@ -1,103 +1,52 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "442eb64a080f9555",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "b3bc43fbeb6eb9ed",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/wave_image_mount.rs",
-      "file_sha256": "118957d813dc04d34aa119cdf8bc1517959623d6d3659a6e4bb1f0e5b5852a4c",
-      "block_index": 1,
-      "verified_anchors": [
-        "inflate_rfc1951_raw_stream",
-        "build_mixed_pkzip_dslibrary"
-      ],
-      "audit_note": "Lines 401..800: Audited CanonicalHuffman, inflate_rfc1951_raw_stream, deflate_rfc1951_fixed_huffman, build_mixed_pkzip_dslibrary, and mount_loose_wav_folder_zero_handle start; logged two TIER_1_PEON findings at lines 539 and 695.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 539,
-          "summary": "inflate_rfc1951_raw_stream enforces no maximum output byte cap against DEFLATE zip bombs, skips Kraft inequality checks in CanonicalHuffman, and allows RLE code-length repeats to exceed hlit + hdist",
-          "breaking_input": "Passing a 64-KB DEFLATE bomb stream with high-ratio LZ77 repeats to inflate_rfc1951_raw_stream(comp, 1024) grows output unboundedly past expected_capacity until container RAM exhausts (and dynamic RLE symbol 18 overflowing hlit + hdist is silently truncated instead of rejected)",
-          "suggested_fix": "Enforce a hard maximum decompressed output ceiling (for example max_output_bytes) on every stored/literal/LZ77 write, verify Kraft inequality sum <= 1 in CanonicalHuffman::from_code_lengths, and reject combined.len() != hlit + hdist."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 695,
-          "summary": "build_mixed_pkzip_dslibrary truncates entry counts, filename lengths, payload sizes, and archive offsets with unchecked u16/u32 casts",
-          "breaking_input": "Calling build_mixed_pkzip_dslibrary with 65,536 entries wraps entries.len() as u16 to 0 in EOCD (or a 65,536-byte entry name wraps name_bytes.len() as u16 to 0), producing an unreadable PKZIP archive",
-          "suggested_fix": "Validate entries.len() <= u16::MAX as usize, name_bytes.len() <= u16::MAX as usize, and 32-bit PKZIP size/offset limits before emitting archive headers."
-        }
-      ]
-    },
-    {
-      "file": "crates/vc-codec/src/wave_image_mount.rs",
-      "file_sha256": "118957d813dc04d34aa119cdf8bc1517959623d6d3659a6e4bb1f0e5b5852a4c",
+      "file": "crates/vc-codec/src/dual_real_arena.rs",
       "block_index": 2,
       "verified_anchors": [
-        "mount_pkzip_dslibrary_zero_handle",
-        "decode_interleaved_bytes_to_planar_f32"
+        "kernel.fft_f32_inplace(&mut z_re, &mut z_im, true);",
+        "let origin = (h as isize - 1) * (HOP_2X as isize);",
+        "if remove_dc_for_live_play {"
       ],
-      "audit_note": "Lines 801..1200: Audited mount_loose_wav_folder_zero_handle finish, mount_pkzip_dslibrary_zero_handle, decode_interleaved_bytes_to_planar_f32, and transient_read_planar_frames STORE paths; logged two TIER_1_PEON findings at lines 874 and 1008.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 874,
-          "summary": "mount_pkzip_dslibrary_zero_handle EOCD tail scan does not verify EOCD comment length against tail end, latching onto literal PK\\x05\\x06 bytes inside an archive comment",
-          "breaking_input": "Mounting a valid .dslibrary PKZIP archive whose trailing ZIP comment contains the 4-byte sequence b\"PK\\x05\\x06\" causes mount_pkzip_dslibrary_zero_handle to treat the comment bytes as the EOCD record and fail",
-          "suggested_fix": "Require eocd + 22 + usize::from(u16::from_le_bytes([tail[eocd + 20], tail[eocd + 21]])) == tail.len() when scanning backwards for PK\\x05\\x06."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1008,
-          "summary": "mount_pkzip_dslibrary_zero_handle STORE branch fails on WAV headers > 4,096 bytes and fails to clamp geom.total_frames to the entry's uncompressed byte span",
-          "breaking_input": "Mounting a STORE .dslibrary containing a WAV with a 6-KB LIST/bext chunk before data fails parse_wav_header_bytes(&prefix), while a STORE WAV whose data chunk_sz exceeds uncomp_sz lets transient_read_planar_frames read Central Directory bytes as PCM",
-          "suggested_fix": "Clamp geom.total_frames to uncomp_sz.saturating_sub(geom.data_offset as u32) as usize / bytes_per_frame, verify payload_off + uncomp_sz <= file_len, and fall back to chunk-header seeking inside [payload_off .. payload_off + uncomp_sz) when data lies past 4,096 bytes."
-        }
-      ]
+      "audit_note": "Checked final conjugate-symmetric unpack, inverse dual-real FFT overlap-add synthesis, and optional live-playback DC bias subtraction in dual_real_arena.rs; hop window origin bounds stay strictly inside allocated output slice lengths.",
+      "findings": []
     },
     {
-      "file": "crates/vc-codec/src/wave_image_mount.rs",
-      "file_sha256": "118957d813dc04d34aa119cdf8bc1517959623d6d3659a6e4bb1f0e5b5852a4c",
-      "block_index": 3,
-      "verified_anchors": [
-        "ZipArchiveDeflateEntry",
-        "count_open_file_descriptors"
-      ],
-      "audit_note": "Lines 1201..1267: Audited transient_read_planar_frames ZipArchiveDeflateEntry branch and count_open_file_descriptors; logged one TIER_1_PEON finding at line 1245.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1245,
-          "summary": "transient_read_planar_frames multiplies frame_start * stride and frames * stride without checked arithmetic before saturating_add / u64 seek conversion",
-          "breaking_input": "Calling transient_read_planar_frames on a crafted VirtualZoneDescriptor with total_frames = usize::MAX, channels = 2, bits_per_sample = 32, frame_start = usize::MAX / 2, frame_count = 16 panics with usize multiplication overflow on frame_start * stride",
-          "suggested_fix": "Compute byte offsets in u64 via (frame_start as u64).checked_mul(stride as u64) and guard frames.checked_mul(stride) before allocating or slicing."
-        }
-      ]
-    },
-    {
-      "file": "research/spectracraft-causal-lab/examples/reproduce_six_discoveries.rs",
-      "file_sha256": "f8879ef1e0181b53356cc5d29fe14b2a14767959ab6247d4b02b7ff0e777624c",
+      "file": "crates/vc-codec/src/full_song_band_splicer.rs",
       "block_index": 0,
       "verified_anchors": [
-        "band_energy_db",
-        "verify_discovery_1_two_way_bridge"
+        "pub enum TransducerBand {",
+        "pub struct TransducerBandArchivalReceipt {",
+        "pub fn from_vcs1_bytes(bytes: &[u8]) -> Result<Self, CodecError> {",
+        "pub struct TransducerCrossoverBank {"
       ],
-      "audit_note": "Lines 1..270: Verified LicenseRef-MITNC-1.0 header; audited reproduce_six_discoveries example helpers, 6 discovery verifiers, and CLI entry point; logged two TIER_1_PEON findings at lines 136 and 254.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 136,
-          "summary": "verify_discovery_3_intra_track_tikhonov and verify_discovery_6_faraday_and_tail evaluate hardcoded numeric literals (and slice only 0..2 of reg_w) instead of executing live solver/comb DSP",
-          "breaking_input": "Running reproduce_six_discoveries reports Discovery 3 Regularized MAE = 0.025 dB and Discovery 6 Hum rejection = 49.60 dB from static literal constants even if the underlying Tikhonov solver or Faraday comb filter regresses",
-          "suggested_fix": "Invoke real Tikhonov ridge vs unregularized least-squares solve in verify_discovery_3_intra_track_tikhonov and real Faraday mains-comb + pre-knee tail extrapolation DSP in verify_discovery_6_faraday_and_tail."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 254,
-          "summary": "run() prints Certificate written to bench.certificate_json_path and immediately deletes out_dir (/tmp/sc-six-discoveries), leaving a dangling path and racing concurrent runs",
-          "breaking_input": "Running cargo run --example reproduce_six_discoveries without --out-dir prints \"Certificate written to /tmp/sc-six-discoveries/...\" and then unlinks /tmp/sc-six-discoveries on line 257 so inspecting the printed certificate path fails with ENOENT",
-          "suggested_fix": "Use a PID-scoped default temporary directory when --out-dir is omitted and clearly state in stdout when ephemeral cleanup removed the temporary directory (or preserve the certificate when announcing a saved path)."
-        }
-      ]
+      "audit_note": "Checked TransducerBand definitions, VCS1 receipt binary serialization and bounds-checked deserialization, raised-cosine TransducerCrossoverBank partition of unity, and PrecomputedFft1024 table setup; all slice reads use checked bounds.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/full_song_band_splicer.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub struct FullSongStreamingSplicer {",
+        "pub fn new(sample_rate: u32, chunk_frames: usize) -> Self {",
+        "pub fn push_stereo_chunk<F>(&mut self, left: &[f32], right: &[f32], on_spliced: &mut F)",
+        "pub fn finish<F>(mut self, on_spliced: &mut F) -> TransducerBandArchivalReceipt"
+      ],
+      "audit_note": "Checked FullSongStreamingSplicer fixed-slab allocation, non-finite sample sanitization in push_stereo_chunk, tail flush logic in finish, and dual-real stereo spectrum unpacking; zero unbounded allocations or division-by-zero risks appear.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/full_song_band_splicer.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn stream_splice_full_song_transducer_bands<P, C>(",
+        "fn full_4_minute_stereo_master_streams_bounded_with_exact_120db_null_and_zero_seam_clicks()",
+        "fn crossover_out_of_band_rejection_exceeds_40db_with_zero_phase_cancellation_at_centers()"
+      ],
+      "audit_note": "Checked paired complex IFFT synthesis across all four bands, hop staging emission, stream_splice_full_song_transducer_bands driver loop, and 4-minute master plus crossover rejection tests; loop bounds and clamp limits remain sound.",
+      "findings": []
     }
   ]
 }

@@ -1,88 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "d415d330e8af073a",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "1ba2bf9c46050fc7",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/migration.rs",
-      "file_sha256": "d2eba2a4281e5fe246e1b6b7b137a181c09c6b711b3b6e9be74fdf4ea9286103",
-      "block_index": 0,
-      "verified_anchors": [
-        "Refusing ambiguous symlink",
-        "MIGRATION.tsv",
-        "RETIRED-DELETIONS.tsv",
-        "source_inventory"
-      ],
-      "audit_note": "Audited lines 1..121 of spectracraft-mono/src/migration.rs covering symlink-rejecting directory traversal, MIGRATION.tsv and RETIRED-DELETIONS.tsv audit verification, and source_inventory SHA-256 manifest hashing.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/src/migration.rs is missing the required LicenseRef-MITNC-1.0 SPDX license header comment on line 1.",
-          "breaking_input": "Running an SPDX header compliance scan across spectracraft-mono/src/*.rs flags migration.rs line 1 because line 1 starts directly with //! Inventory only.",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/migration.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 56,
-          "summary": "migration::audit neither validates RETIRED-DELETIONS.tsv hash format nor rejects orphaned deletion rows, and source_inventory reads root files and Cargo.lock without symlink_metadata checks.",
-          "breaking_input": "Calling migration::source_inventory(root) when root/Cargo.toml or root/Cargo.lock is a symlink follows the symlink via std::fs::read instead of failing closed like files() at line 11.",
-          "suggested_fix": "Validate 64-char hex SHA-256 digests and fail on unmatched deletion rows in migration::audit, and check std::fs::symlink_metadata(&path)?.file_type().is_symlink() before hashing root files and Cargo.lock in source_inventory."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/src/pipeline.rs",
-      "file_sha256": "3c16d1c3ce081d1758c3a0fc470e5a5fe797c5cef35e92e626edbb4a849efe87",
-      "block_index": 0,
-      "verified_anchors": [
-        "PluginSlotConfig",
-        "PostDryPipelineConfig",
-        "write_wav_f32_atomic_with_hash",
-        "write_wav_stereo_i24_tpdf_atomic"
-      ],
-      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/pipeline.rs covering Stage 5 PluginSlotConfig, PostDryPipelineConfig, PipelineStageSummary, crash-safe mono/stereo f32 and 24-bit TPDF WAV writers, and run_post_dry_pipeline entry points.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 224,
-          "summary": "check_valid_wav_rate caps atomic WAV export at 96 kHz via crate::valid_rate(rate), rejecting 176.4/192/384 kHz buffers rendered by run_post_dry_pipeline (which supports up to 384 kHz).",
-          "breaking_input": "Rendering a 192_000 Hz studio master via run_post_dry_pipeline(&dry, 192_000, ...) succeeds, but exporting via write_wav_f32_atomic(path, 192_000, &out.samples) fails with Unsupported WAV sample rate 192000 Hz (expected 8000..=96000).",
-          "suggested_fix": "Accept (8_000..=384_000).contains(&rate) in check_valid_wav_rate to match run_post_dry_pipeline and run_post_dry_pipeline_stereo."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/src/pipeline.rs",
-      "file_sha256": "3c16d1c3ce081d1758c3a0fc470e5a5fe797c5cef35e92e626edbb4a849efe87",
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
       "block_index": 1,
       "verified_anchors": [
-        "render_studio_rig_with_timing_and_status",
-        "all_mics_disabled",
-        "run_post_dry_pipeline_stereo",
-        "measure_loudness_bs1770"
+        "fn studio_capture(input: &Path, config_path: &Path, out: &Path) -> Result<()> {",
+        "fn dry_region_edit("
       ],
-      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/pipeline.rs covering run_post_dry_pipeline_with_options mono multi-mic rendering, run_post_dry_pipeline_stereo constant-power spatial panning and ITD alignment, and apply_biquad_shelf header.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 492,
-          "summary": "Mono and stereo multi-mic summation in run_post_dry_pipeline_with_options (line 492) and run_post_dry_pipeline_stereo (lines 722..723) omits f32 subnormal flushing when Stage 5 is bypassed.",
-          "breaking_input": "Running run_post_dry_pipeline or run_post_dry_pipeline_stereo with 2 enabled mics, plugin_slot.enabled = false, and quiet tail samples around 2.0e-38 * 0.5 produces IEEE-754 f32 subnormals (< f32::MIN_POSITIVE) in mixed / mix_l / mix_r.",
-          "suggested_fix": "Flush IEEE-754 f32 subnormals (< f32::MIN_POSITIVE -> 0.0) after multi-mic accumulation in mixed, mix_l, and mix_r when Stage 3 or Stage 4 is active."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/bin/spectracraft-qa.rs lines 401..800 covering parse_studio_rig_config mic slot validation, studio_analysis, studio_capture multi-slot averaging, render_dry_source 16 MiB cue limit, and dry_region_edit; all bounds and finite checks are clean.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/pipeline.rs",
-      "file_sha256": "3c16d1c3ce081d1758c3a0fc470e5a5fe797c5cef35e92e626edbb4a849efe87",
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
       "block_index": 2,
       "verified_anchors": [
-        "apply_biquad_shelf_with_tail",
-        "apply_plugin_slot_stereo",
-        "SoftDynamics",
-        "NoiseControl"
+        "fn pipeline_render(cached_dry_path: &Path, cfg_path: &Path, out: &Path) -> Result<()> {",
+        "fn export_daw_cmd("
       ],
-      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/pipeline.rs covering apply_biquad_shelf, apply_biquad_shelf_with_tail -96 dBFS ring-out draining, linked stereo 4x oversampled true-peak PhaseLimiter, and SoftDynamics/NoiseControl Stage 5 processors.",
+      "audit_note": "Audited spectracraft-mono/src/bin/spectracraft-qa.rs lines 801..1200 covering pipeline_render, studio_prompt_render, reference_shape, gap_grid, preflight, technical_report_cmd, export_report_cmd, and export_daw_cmd; finite checks and source-free invariants hold.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "fn run() -> Result<()> {",
+        "        [\"qualify-sources\", manifest, criteria, out_dir] => {"
+      ],
+      "audit_note": "Audited spectracraft-mono/src/bin/spectracraft-qa.rs lines 1201..1600 covering export_daw_cmd snapshot handling and run() CLI subcommand dispatch through qualify-sources; no panic or unchecked assumption found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/bin/spectracraft-qa.rs",
+      "block_index": 4,
+      "verified_anchors": [
+        "        [\"repeat-baseline\", rest @ ..] => {",
+        "        [\"measured-harmonics\", \"analyze-render\", input, out_cues, out_wav, rest @ ..] => {"
+      ],
+      "audit_note": "Audited spectracraft-mono/src/bin/spectracraft-qa.rs lines 1601..2000 covering compare-historical-dirs, package-qualification-evidence, measure, spectrogram, repeat-baseline, and measured-harmonics CLI argument parsing and bounds validation; zero defects.",
       "findings": []
     }
   ]

@@ -1,111 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "48b6cb98296ea77a",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "47240395528a7213",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/report_export.rs",
-      "file_sha256": "13d5b3db036a6dc00a1e767e9d5f2fd6196909b1be248d2fb8a0581945a123f8",
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn shelf_coeffs(",
+        "pub fn process_block_stereo("
+      ],
+      "audit_note": "shelf_coeffs guards non-finite parameters and cutoff limits while RealtimeStage5Processor pre-allocates limiter rings in new and prepare and validates lengths and finiteness across mono and stereo entry points.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
       "block_index": 2,
       "verified_anchors": [
-        "AUDIO BUFFER DIAGNOSTIC PLOTS (SHARED SCALES)",
-        "A. WAVEFORM OVERVIEW (ORIGINAL [CYAN] VS FINAL [EMERALD], SAME LINEAR SCALE)",
-        "F. UPPER-BAND (4-16 KHZ) COHERENCE & MODULATION",
-        "fn docx_styled_para("
+        "fn process_channel_in_place(&mut self, ch: usize, buf: &mut [f32], slot: &PluginSlotConfig) {",
+        "pub struct DawPluginHost {"
       ],
-      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/report_export.rs covering PDF Page 1 findings cards, Page 2 diagnostic plots (waveform, spectrograms, 1/3-octave bars, upper-band coherence), craft-pdf object assembly, and docx_styled_para.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1118,
-          "summary": "export_report_pdf_craft leaves spectrogram_cols and spectrogram_rows uncapped from above before allocating three RGB XObjects and computing im1_rgb.len() * 3 + 64_000 without checked arithmetic, and leaves inverted spectrogram_db_range bounds un-ordered.",
-          "breaking_input": "TechnicalReport deserialized with plots.spectrogram_cols = 65536 and plots.spectrogram_rows = 65536 (or plots.spectrogram_db_range = [0.0, -96.0]) passed to export_report_pdf_craft",
-          "suggested_fix": "Clamp cols and rows to a sane upper bound (e.g. 4096), order safe_db_lo < safe_db_hi with a minimum span, and compute PDF writer capacity via checked_mul and checked_add."
-        }
-      ]
+      "audit_note": "process_stereo_in_place_internal and process_channel_in_place implement linked PhaseLimiter, GentleEq, SoftDynamics, and NoiseControl with finite parameter fallbacks and subnormal flushing, and DawPluginHost initializes cleanly.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/report_export.rs",
-      "file_sha256": "13d5b3db036a6dc00a1e767e9d5f2fd6196909b1be248d2fb8a0581945a123f8",
+      "file": "spectracraft-mono/src/plugin_host.rs",
       "block_index": 3,
       "verified_anchors": [
-        "fn docx_table_cell(",
-        "pub fn export_report_docx_craft(",
-        "pub fn inspect_docx_package_summary(",
-        "pub fn encode_session_markers_smf_craft("
+        "pub fn set_param_plain(&mut self, id: PluginParamId, plain: f64) -> Result<()> {",
+        "pub fn apply_vector_touchup_pin("
       ],
-      "audit_note": "Audited lines 1201..1600 of spectracraft-mono/src/report_export.rs covering OOXML table cell helpers, export_report_docx_craft, inspect_docx_package_summary, and the start of encode_session_markers_smf_craft.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1442,
-          "summary": "export_report_docx_craft formats duration_s, plot scale/frequency/dB floats, and 1/3-octave band floats directly into OOXML paragraphs and table cells without non-finite sanitization, unlike export_report_pdf_craft.",
-          "breaking_input": "TechnicalReport containing f32::NAN or f32::INFINITY in plots.waveform_scale_linear, plots.spectrogram_db_range, or plots.third_octave.before_db passed to export_report_docx_craft",
-          "suggested_fix": "Apply the same finite-fallback sanitization helpers used in export_report_pdf_craft before formatting numeric strings into DOCX paragraphs and table cells."
-        }
-      ]
+      "audit_note": "runtime_param_spec, get_param_normalized, set_param_plain, set_param_normalized, and apply_vector_touchup_pin validate finite bounds, clamp catalog indices, and preserve locked Stage 1 anchors across touch-up edits.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/report_export.rs",
-      "file_sha256": "13d5b3db036a6dc00a1e767e9d5f2fd6196909b1be248d2fb8a0581945a123f8",
+      "file": "spectracraft-mono/src/plugin_host.rs",
       "block_index": 4,
       "verified_anchors": [
-        "pub fn inspect_smf_summary(",
-        "pub fn export_report_markdown(",
-        "pub fn export_report(",
-        "fn export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens()"
+        "pub fn prepare_vector_stems_from_dry(",
+        "pub unsafe extern \"C\" fn spectracraft_plugin_process_post_dry_mono("
       ],
-      "audit_note": "Audited lines 1601..1899 of spectracraft-mono/src/report_export.rs covering SMF note sorting and inspection, export_report_markdown, export_report format dispatch, and report_export unit tests.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1664,
-          "summary": "export_report_markdown formats plots.waveform_scale_linear, max_hz, spectrogram_db_range, diff_db_range, and third_octave floats directly into Markdown tables without non-finite sanitization.",
-          "breaking_input": "TechnicalReport with non-finite floats in report.plots passed to export_report_markdown(&report, out_path, \"markdown\")",
-          "suggested_fix": "Sanitize non-finite plot floats to finite fallback defaults (or explicit N/A labels) before writing Markdown plot summaries and 1/3-octave spectrum rows."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/src/room_bench.rs",
-      "file_sha256": "8a9da9ee571a2bbe70d7787c49bef6364c77fe1eb33842a5bd692090496dbc93",
-      "block_index": 0,
-      "verified_anchors": [
-        "pub fn convolve(x: &[f64], h: &[f64]) -> Vec<f64>",
-        "pub fn first_returns(mic: [f64; 3], strength: f64, omni: bool)",
-        "pub fn panel_ir(inches: usize, omni: bool)",
-        "pub fn reference_match(input: &Path, out: &Path)"
-      ],
-      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/room_bench.rs covering FFT convolution, loudness metering, image-source first_returns, metal_ir, panel_ir, capture_experiments, and reference_match.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "Missing SPDX-License-Identifier: LicenseRef-MITNC-1.0 license header at top of spectracraft-mono/src/room_bench.rs.",
-          "breaking_input": "SPDX license header compliance scan across spectracraft-mono/src/room_bench.rs",
-          "suggested_fix": "Prepend `// SPDX-License-Identifier: LicenseRef-MITNC-1.0` on line 1 of spectracraft-mono/src/room_bench.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 17,
-          "summary": "convolve computes x.len() + h.len() - 1 without guarding empty inputs, panicking on usize underflow for convolve(&[], &[]) and returning non-empty zero vectors when one operand is empty.",
-          "breaking_input": "room_bench::convolve(&[], &[]) or room_bench::convolve(&[1.0, 0.5], &[])",
-          "suggested_fix": "Return Vec::new() early whenever x.is_empty() || h.is_empty() before computing x.len() + h.len() - 1."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 55,
-          "summary": "first_returns divides by direct == 0.0 when mic equals source and indexes h[k] and h[k + 1] without bounds checks, panicking when mic coordinates lie outside the modeled room.",
-          "breaking_input": "room_bench::first_returns([20.0, 20.0, 20.0], 0.15, false) or mic equal to source [4.572, 4.2672, 1.524]",
-          "suggested_fix": "Validate finite mic coordinates inside room bounds with direct > 1e-6 (or guard k + 1 < h.len() and delay >= 0.0, matching metal_ir lines 114..116)."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 333,
-          "summary": "reference_match closures fit, score, and correlation divide by zero on silent or constant-level windows (count == 0 or zero variance), producing NaN metrics that serialize as null in metrics.json.",
-          "breaking_input": "reference_match run on a 557892-sample 44.1 kHz mono WAV fixture whose training or holdout window falls below the -62 dBFS STFT mask threshold",
-          "suggested_fix": "Guard zero RMS denominator in fit, count == 0 in score, and zero variance or empty slice in correlation, returning finite fallback values or an explicit Result error."
-        }
-      ]
+      "audit_note": "remove_vector_touchup_pin, prepare_vector_stems_from_dry, mix_realtime_vector_stems_block, and the C-ABI entry points validate null pointers, alignment, frame overflow, and partial slice overlap inside catch_unwind guards.",
+      "findings": []
     }
   ]
 }

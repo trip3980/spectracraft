@@ -1,49 +1,49 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "27c72604089f0492",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "74b9fc4ecd8ac67d",
   "block_reports": [
     {
       "file": "apps/spectracraft-gpui/src/audio_canvas.rs",
-      "file_sha256": "d061733d0ac02453653c55c16a8c6794793ebdf9e2db9d6559bdfcd06cc84830",
       "block_index": 1,
       "verified_anchors": [
-        "pin_badge_rect_in_primary_lane",
-        "hit_test_bezier_pitch_knot"
+        "pin_arc_geometry_in_primary_lane",
+        "hit_test_bezier_pitch_knot",
+        "pointer_y_to_spectrogram_hz"
       ],
-      "audit_note": "Lines 401..800: Audited pin_arc_geometry_in_primary_lane, pin_badge_rect_in_primary_lane, hit_test_vector_pin_badge, hit_test_bezier_pitch_knot, hit_test_bezier_pitch_handle, pointer_x_to_spectrogram_time_secs, and pointer_y_to_spectrogram_hz; verified finite bounds guards.",
+      "audit_note": "VectorRegionPin arc geometry, badge hit-testing, cubic Bezier knot and handle hit-testing, and spectrogram pointer inverse transforms guard finite bounds and division minimums.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/audio_canvas.rs",
-      "file_sha256": "d061733d0ac02453653c55c16a8c6794793ebdf9e2db9d6559bdfcd06cc84830",
       "block_index": 2,
       "verified_anchors": [
-        "evaluate_column_envelope",
-        "audio_canvas_element"
+        "artifact_visible_subrect",
+        "audio_canvas_element",
+        "evaluate_column_envelope"
       ],
-      "audit_note": "Lines 801..1200: Audited paint_take_lane waveform/bloom-envelope/spectrogram rendering, MIDI C/G guide lines, cubic Bezier pitch strokes/handles, Nyquist boundary marker, and audio_canvas_element overview strip; verified clamped slice indices.",
+      "audit_note": "Take-lane waveform peak aggregation, bloom pyramid contour quads, spectrogram tile painting, Bezier overlays, and overview viewport bar clamp slice bounds and check finite floats.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/audio_canvas.rs",
-      "file_sha256": "d061733d0ac02453653c55c16a8c6794793ebdf9e2db9d6559bdfcd06cc84830",
       "block_index": 3,
       "verified_anchors": [
         "paint_pin_pass_badge",
-        "hit_test_bezier_pitch_knot_and_spectrogram_hz_inverse_roundtrip"
+        "shorter_artifact_maps_to_proportional_subrect_without_stretching",
+        "hit_test_vector_pin_badge"
       ],
-      "audit_note": "Lines 1201..1600: Audited comparison/primary lane painting, 2-D marquee_hz thread box, VectorRegionPin cubic Bezier arcs, allocation-free paint_pin_pass_badge quad glyphs, and coordinate/subrect/pin/knot round-trip unit tests.",
+      "audit_note": "Split-compare lane dispatch, 2-D thread marquee box, VectorRegionPin Bezier path stroking, clamped P1-to-P9 bitmap badge painter, and initial unit tests operate safely.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/audio_canvas.rs",
-      "file_sha256": "d061733d0ac02453653c55c16a8c6794793ebdf9e2db9d6559bdfcd06cc84830",
       "block_index": 4,
       "verified_anchors": [
         "hit_test_bezier_pitch_handle_and_time_mapping_roundtrip",
-        "seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings"
+        "seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings",
+        "sanitize_spectrogram_ceilings"
       ],
-      "audit_note": "Lines 1601..1740: Audited Bezier handle hit-test round-trip and seam_09 adversarial NaN/Inf geometry, 1-sample 384 kHz micro-buffer, and 8..384 kHz Nyquist ceiling unit tests; verified complete file termination.",
+      "audit_note": "Canvas unit tests verify Bezier handle hit-testing, time/frequency roundtrips, NaN/Inf resilience, 1-sample 384 kHz micro-buffer subrects, and 192 kHz Nyquist ceilings.",
       "findings": []
     }
   ]

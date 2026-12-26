@@ -1,49 +1,52 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "1b0777de400a8fee",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "b955401a817887c7",
   "block_reports": [
     {
-      "file": "crates/sc-qa/src/baseline_repeatability.rs",
-      "file_sha256": "256bd2a6ffdcc7e5561083336ddf0b98463fc2824c3f3c56e81859b5b780c22c",
+      "file": "src-tauri/src/lib.rs",
       "block_index": 3,
       "verified_anchors": [
-        "manifest_loads_eight_verified_slots_and_separates_pending_s6",
-        "all_eight_deterministic_probes_synthesize_finite_non_silent_audio"
+        "async fn import_wav(",
+        "async fn analyze_layers("
       ],
-      "audit_note": "Audited lines 1201..1392 covering pending slot reporting, overall_status aggregation, and unit tests including manifest_loads_eight_verified_slots_and_separates_pending_s6 and all_eight_deterministic_probes_synthesize_finite_non_silent_audio; clean.",
+      "audit_note": "Verified load_reference_session continuation, import_wav size and RIFF/WAVE validation, get_reference_shape, analyze_layers 29.5s window clamp, and render_cues CAS and evidence validation in src-tauri/src/lib.rs block 3.",
       "findings": []
     },
     {
-      "file": "crates/sc-qa/src/metrics.rs",
-      "file_sha256": "d99d3743ef64ef6bf78f2b53cfcfa2a63a725445c447bdd849626564756213cd",
-      "block_index": 0,
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 4,
       "verified_anchors": [
-        "frozen_score",
-        "criteria_from_pitch_tracks"
+        "async fn regenerate_source(",
+        "async fn dry_region_edit("
       ],
-      "audit_note": "Audited lines 1..400 covering welch PSD, envelope, frozen_score, peaks, landmarks, stft zero guards, criteria_from_pitch_tracks validation, and verify_corpus_reports header; clean.",
+      "audit_note": "Verified render_cues atomic persistence and rollback, regenerate_source catalog lookup, and dry_region_edit CAS validation in src-tauri/src/lib.rs block 4.",
       "findings": []
     },
     {
-      "file": "crates/sc-qa/src/metrics.rs",
-      "file_sha256": "d99d3743ef64ef6bf78f2b53cfcfa2a63a725445c447bdd849626564756213cd",
-      "block_index": 1,
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 5,
       "verified_anchors": [
-        "verify_flute_report",
-        "resolve_rendered_note_pitch"
+        "async fn pipeline_render(",
+        "async fn repair_gap("
       ],
-      "audit_note": "Audited lines 401..800 covering verify_corpus_reports, verify_flute_report, ArtifactMeasurement types, resolve_rendered_note_pitch, and compute_rendered_pitch_frames YIN CMNDF search; clean.",
-      "findings": []
+      "audit_note": "Verified dry_region_edit completion, pipeline_render preamp clamping and rollback, and found unchecked usize addition in repair_gap at line 2300 in src-tauri/src/lib.rs block 5.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 2300,
+          "breaking_input": "repair_gap(session_id, 1e20, 1.0, None, state) saturates start_frame to usize::MAX and overflows start_frame + gap_frames",
+          "summary": "Use start_frame.saturating_add(gap_frames).min(samples.len()) and cap start_frame at samples.len() in repair_gap so large finite start_s inputs never overflow."
+        }
+      ]
     },
     {
-      "file": "crates/sc-qa/src/metrics.rs",
-      "file_sha256": "d99d3743ef64ef6bf78f2b53cfcfa2a63a725445c447bdd849626564756213cd",
-      "block_index": 2,
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 6,
       "verified_anchors": [
-        "compute_ebur128_loudness",
-        "compute_artifact_measurement"
+        "async fn generate_technical_report(",
+        "async fn export_daw_interchange("
       ],
-      "audit_note": "Audited lines 801..1200 covering YIN parabolic interpolation, polyphonic ambiguity check, compute_ebur128_loudness feature variants, and compute_artifact_measurement mono/stereo PSD and loudness calculation; clean.",
+      "audit_note": "Verified render_variants human-approval gate, generate_technical_report, export_technical_report format allowlist, and export_daw_interchange in src-tauri/src/lib.rs block 6.",
       "findings": []
     }
   ]

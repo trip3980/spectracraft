@@ -1,49 +1,44 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "85f22036afa35168",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "d69d9476521b4b1b",
   "block_reports": [
     {
-      "file": "crates/sc-instruments/src/shape_profile.rs",
-      "file_sha256": "0dd258cc39a1d337aace5d644c1330450e23cb81dd65cd962b1a6023de2457e4",
-      "block_index": 2,
-      "verified_anchors": [
-        "noisy_ambiguous_audio_preserves_uncertainty_instead_of_inventing_notes",
-        "extract_reference_shape"
-      ],
-      "audit_note": "Audited lines 801..882 covering shape hash invariance assertions across source catalogs and test noisy_ambiguous_audio_preserves_uncertainty_instead_of_inventing_notes calling extract_reference_shape; clean.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/baseline_repeatability.rs",
-      "file_sha256": "256bd2a6ffdcc7e5561083336ddf0b98463fc2824c3f3c56e81859b5b780c22c",
+      "file": "src-tauri/build.rs",
       "block_index": 0,
       "verified_anchors": [
-        "BaselineRepeatabilityManifest",
-        "validate_manifest"
+        "tauri_build::build()"
       ],
-      "audit_note": "Audited lines 1..400 covering BaselineRepeatabilityManifest schema structs, RepeatabilityBackend trait, validate_manifest duplicate/SHA-256/count checks, load_manifest, note_median_hz, pearson_r, and rms_envelope; clean.",
+      "audit_note": "Verified Tauri build script invoking tauri_build::build() cleanly.",
       "findings": []
     },
     {
-      "file": "crates/sc-qa/src/baseline_repeatability.rs",
-      "file_sha256": "256bd2a6ffdcc7e5561083336ddf0b98463fc2824c3f3c56e81859b5b780c22c",
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn register(&mut self, file_path: &Path) -> Result<String, TauriError> {",
+        "pub fn resolve(&self, handle: &str) -> Result<PathBuf, TauriError> {"
+      ],
+      "audit_note": "Verified TauriError sanitization, ScopedHandleRegistry workspace canonicalization and bounds, RevisionLedger delegation, and session rehydration traversal checks in src-tauri/src/lib.rs block 0.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
       "block_index": 1,
       "verified_anchors": [
-        "build_probe",
-        "evaluate_probe_accuracy"
+        "pub fn parse_studio_rig_config(",
+        "fn build_session_payload_for_revision("
       ],
-      "audit_note": "Audited lines 401..800 covering has_dual_voice_overlap, synthesize_harmonic_segment, build_probe for all deterministic family probes, and evaluate_probe_accuracy for bowed/plucked/woodwind/brass/keyboard; clean.",
+      "audit_note": "Verified bounded session eviction, display-filename sanitization, StudioRig config parsing with mic-slot limits and validation, and scoped revision payload construction in src-tauri/src/lib.rs block 1.",
       "findings": []
     },
     {
-      "file": "crates/sc-qa/src/baseline_repeatability.rs",
-      "file_sha256": "256bd2a6ffdcc7e5561083336ddf0b98463fc2824c3f3c56e81859b5b780c22c",
+      "file": "src-tauri/src/lib.rs",
       "block_index": 2,
       "verified_anchors": [
-        "run_tier1_probe",
-        "run_repeat_baseline_with_backend"
+        "fn get_studio_catalogs(_reload: Option<bool>) -> Result<serde_json::Value, TauriError> {",
+        "async fn load_reference_session("
       ],
-      "audit_note": "Audited lines 801..1200 covering solo_voice probe accuracy, run_tier1_probe determinism checks, index_corpus_wavs, run_tier2_for_slot safe fixture ID temp path sanitization, and run_repeat_baseline_with_backend; clean.",
+      "audit_note": "Verified catalog query IPC, cancellable blocking task wrapper, and reference session creation and caching in src-tauri/src/lib.rs block 2.",
       "findings": []
     }
   ]

@@ -1,81 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "8cf7572c8b72a9eb",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "ab356cb50b454709",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 16,
+      "file": "spectracraft-mono/src/migration.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "let onset_ref_hz = dsp::median(&f_seed[run_start..(run_start + 5).min(run_end)]);",
-        "let frame_evidence: Vec<FrameEvidence> = (0..frame_count)",
-        "calibrate_source_struck_level_steps(&note, &raw_levels[a..b], rate, HOP_S, kind)",
-        "let local_harm_amp_prom = |frame_i: usize, target_hz: f64| -> (f64, f64) {"
+        "pub fn audit(retired: &Path, active: &Path) -> Result<serde_json::Value> {",
+        "pub fn source_inventory(root: &Path) -> Result<serde_json::Value> {"
       ],
-      "audit_note": "Audited reperform.rs lines 6401..6800 covering wide-window onset and offset boundary recovery, blip and edge glitch cleaning, frame_evidence assembly, note segmentation, re-pick detection, and primary note emission.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 6691,
-          "summary": "analyze_pitched_with_config overwrites status[idx] to EvidenceStatus::Supported during comb-fallback boundary recovery (lines 6427 and 6459) before building frame_evidence, and emits note.end = b as f64 * HOP_S without clamping to duration_s, which can exceed input.len() / rate on non-hop-aligned trailing buffers.",
-          "breaking_input": "Sustained pitched buffer of 48_010 samples at 48_000 Hz (duration_s = 1.0002083 s, frame_count = 201) active through frame 200 produces b = 201 and note.end = 1.005 s > duration_s + 1e-4, failing validate_source_free_packet().",
-          "suggested_fix": "Snapshot frame_evidence status prior to heuristic boundary recovery (or preserve Uncertain status on comb-only recoveries) and clamp note.end to duration_s while ensuring note.end > note.start."
-        }
-      ]
+      "audit_note": "Audited migration::audit and migration::source_inventory in spectracraft-mono/src/migration.rs lines 1..148. Directory traversal rejects symlinks cleanly, deletion receipts validate 64-char hex SHA-256 digests, and active crates are verified Rust-only without deleting files.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 17,
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "if supports_dyad_voice {",
-        "let strong_independent_tone = (unshared_count >= 2 && pw_ratio >= 0.06)",
-        "pub fn boundary_evidence(&self, source: &[f32], rate: u32) -> Result<Vec<BoundaryEvidence>> {",
-        "pub fn patch_boundaries("
+        "pub fn write_wav_f32_atomic_with_hash(",
+        "pub fn run_post_dry_pipeline("
       ],
-      "audit_note": "Audited reperform.rs lines 6801..7200 covering overlapping-ring tail extension, polyphonic secondary voice extraction, dry headroom scaling, boundary_evidence, and patch_boundaries.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 7053,
-          "summary": "Overlapping-ring extension (line 6812) and secondary dyad/chord voice emission (line 7053) compute end timestamps as frame multiples of HOP_S without clamping to input.len() as f64 / f64::from(rate), allowing note.end to exceed duration_s on non-hop-aligned buffers.",
-          "breaking_input": "Two-voice chord buffer of 48_010 samples at 48_000 Hz (duration_s = 1.0002083 s, frame_count = 201) active to sb = 201 sets sec_note.end = 1.005 s > duration_s + 1e-4, causing validate_source_free_packet() to return Err.",
-          "suggested_fix": "Clamp extended notes[idx].end and secondary sec_note.end to duration_s (skipping secondary notes whose clamped duration is <= 0.0)."
-        }
-      ]
+      "audit_note": "Audited pipeline configs, atomic WAV writers, and post-dry entrypoints in spectracraft-mono/src/pipeline.rs lines 1..400. WAV sample rates (8000..=384000 Hz), finite sample arrays, and stereo length equality are verified before atomic writes.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 18,
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "pub fn restore_subharmonic_ranges(",
-        "pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {",
-        "// Bilinear second-order Butterworth highpass, cutoff 215 Hz at 12 kHz.",
-        "fn write_dry_samples(rate: u32, y: &[f32], path: &Path) -> Result<()> {"
+        "pub fn run_post_dry_pipeline_with_options(",
+        "pub fn run_post_dry_pipeline_stereo("
       ],
-      "audit_note": "Audited reperform.rs lines 7201..7600 covering restore_subharmonic_ranges, analyze_guitar_legacy, and write_dry_samples.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 7252,
-          "summary": "analyze_guitar_legacy omits the v.abs() > 4.0 input amplitude bound enforced by analyze_guitar and emits unclamped end = b as f64 / 200.0 (lines 7548 and 7560), so out-of-range finite amplitudes or non-240-sample-aligned buffers yield Performance packets that fail synthesize_dry() and validate_source_free_packet().",
-          "breaking_input": "Calling analyze_guitar_legacy(&vec![50.0_f32; 48_001], 48_000) produces level_steps > 4.0 and final note.end = 1.005 s > 1.0000208 s, failing downstream synthesize_dry() and validate_source_free_packet().",
-          "suggested_fix": "Reject input samples with v.abs() > 4.0 in analyze_guitar_legacy and clamp emitted note.end values to input.len() as f64 / f64::from(rate)."
-        }
-      ]
+      "audit_note": "Audited mono and stereo Stage 3-5 runners in spectracraft-mono/src/pipeline.rs lines 401..800. Effective sample rate and rig parameters are clamped, non-finite dry samples are sanitized, multi-mic ITD offsets are bounded, and subnormals are flushed.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 19,
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "block_index": 2,
       "verified_anchors": [
-        "fn build_source_note_modes(",
-        "fn apply_source_body_contour(",
-        "fn estimate_f0_autocorr(slice: &[f32], rate: u32, min_hz: f64, max_hz: f64) -> f64 {",
-        "fn shape_prompt_end_to_end_synthesizes_from_cues_plus_capture_without_original_samples() {"
+        "fn apply_biquad_shelf_with_tail(",
+        "fn apply_plugin_slot_stereo("
       ],
-      "audit_note": "Audited reperform.rs lines 7601..8000 covering build_source_note_modes, apply_source_body_contour across all SourceRegenKind families, and source_regen_tests timbre and prompt-render invariants; no concrete breaking defects found in this slice.",
+      "audit_note": "Audited biquad shelf filters, bounded tail draining, and stereo/mono plugin DSP slots in spectracraft-mono/src/pipeline.rs lines 801..1200. Denominator guards, 768000-sample tail caps, true-peak lookahead indexing, and subnormal flushing hold cleanly.",
       "findings": []
     }
   ]

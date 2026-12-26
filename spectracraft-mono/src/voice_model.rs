@@ -1312,13 +1312,16 @@ pub fn derive_voice_track_for_render_with_context(
     };
 
     let nyquist_guard = (f64::from(derived.sample_rate) * 0.44).max(SOLO_VOICE_MIN_F0_HZ);
-    if contextual_shifts_cents.iter().any(|c| c.abs() >= 1e-6) {
+    if contextual_shifts_cents
+        .iter()
+        .any(|c| c.is_finite() && c.abs() >= 1e-6)
+    {
         for (note_idx, note) in notes.iter().enumerate() {
             let shift_c = contextual_shifts_cents
                 .get(note_idx)
                 .copied()
                 .unwrap_or(0.0);
-            if shift_c.abs() < 1e-6 {
+            if !shift_c.is_finite() || shift_c.abs() < 1e-6 {
                 continue;
             }
             let ratio = 2.0_f64.powf(shift_c / 1200.0);
@@ -1534,6 +1537,12 @@ pub fn apply_voice_region_directive(
     directive: &VoiceRegionDirective,
 ) -> (VoiceTrack, usize) {
     let mut base = derive_voice_track_for_render(track, &[], voicing, None);
+    if !directive.strength.is_finite()
+        || !directive.start_s.is_finite()
+        || !directive.end_s.is_finite()
+    {
+        return (base, 0);
+    }
     let strength = directive.strength.clamp(0.0, 1.0);
     if strength <= 1e-6 {
         return (base, 0);

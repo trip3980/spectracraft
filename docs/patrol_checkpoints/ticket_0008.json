@@ -1,49 +1,49 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "3f4c876530ea8657",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "9790e5f0a27ea7cd",
   "block_reports": [
     {
       "file": "apps/spectracraft-gpui/src/inspector.rs",
-      "file_sha256": "f9fc14db504dbf116ce05f1dd0e5bf52a789dc1cb8a9d2dc3565ebd86043013f",
       "block_index": 0,
       "verified_anchors": [
         "artcraft_slider_row",
+        "artcraft_disclosure_section",
         "render_stage1_card"
       ],
-      "audit_note": "Lines 1..400: Audited section_card, action_btn, artcraft_slider_row 21-segment drag-coalesced scrubbing with finite clamping, artcraft_disclosure_section, and render_stage1_card category/family/source selectors.",
+      "audit_note": "Inspector UI primitives, finite-guarded 21-segment tactile slider row, collapsible disclosure headers, and Stage 1 source category/family selector render with zero unwraps.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/inspector.rs",
-      "file_sha256": "f9fc14db504dbf116ce05f1dd0e5bf52a789dc1cb8a9d2dc3565ebd86043013f",
       "block_index": 1,
       "verified_anchors": [
-        "trigger_dry_regeneration_force_reanalyze",
-        "render_reconstruct_settings_card"
+        "render_reconstruct_settings_card",
+        "SourceAnalysisCapability",
+        "evaluate_pitch_interpretation"
       ],
-      "audit_note": "Lines 401..800: Audited Stage 1 character/guidance/stabilize/re-analyze controls and render_reconstruct_settings_card A0/A1 pitch placement bounds, note consistency modes, and pitch-class modulo-12 root indexing.",
+      "audit_note": "Stage 1 voicing buttons and Reconstruct A0/A1 bounds, Note Consistency controls, and modulo-12 pitch class labels dispatch without unwraps or unsafe indexing.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/inspector.rs",
-      "file_sha256": "f9fc14db504dbf116ce05f1dd0e5bf52a789dc1cb8a9d2dc3565ebd86043013f",
       "block_index": 2,
       "verified_anchors": [
         "format_note_pitch_lineage",
-        "render_note_refinement_card"
+        "render_note_refinement_card",
+        "RenderedPitchObservation"
       ],
-      "audit_note": "Lines 801..1200: Audited PresetFolder save/load/delete, transactional Preview/Apply/Cancel controls, SHA-bound 6-stage format_note_pitch_lineage formatter, and render_note_refinement_card note navigation and cent/blend controls.",
+      "audit_note": "Six-stage pitch lineage formatter binds rendered pitch strictly to matching artifact SHA-256 and guards zero sample_rate divisors alongside manual note refinement controls.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/inspector.rs",
-      "file_sha256": "f9fc14db504dbf116ce05f1dd0e5bf52a789dc1cb8a9d2dc3565ebd86043013f",
       "block_index": 3,
       "verified_anchors": [
         "render_review_card",
-        "render_stage2_card"
+        "render_stage2_card",
+        "RegionFixAction"
       ],
-      "audit_note": "Lines 1201..1600: Audited explicit MIDI/Hz targets, simultaneous chord refinement, non-destructive note audition, SC-GOV-04 5-criterion render_review_card, and Stage 2 surgical region editing card.",
+      "audit_note": "Manual note MIDI/Hz/chord refinement controls, 5-criterion SC-GOV-04 dry listening review checklist, and Stage 2 dry-only surgical region action buttons dispatch cleanly.",
       "findings": []
     }
   ]

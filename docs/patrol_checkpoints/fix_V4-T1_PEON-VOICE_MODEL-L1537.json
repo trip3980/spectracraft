@@ -1,0 +1,6 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "card_id": "V4-T1_PEON-VOICE_MODEL-L1537",
+  "status": "patched_awaiting_cargo_test",
+  "resolution_note": "Updated apply_voice_region_directive in spectracraft-mono/src/voice_model.rs around line 1535 to verify finite strength, start_s, and end_s before clamping so NaN inputs return cleanly, plus refreshed SOURCE-SHA256.json. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+}

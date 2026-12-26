@@ -1,110 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "791af72549ec8a1f",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "eef50ca5ab07c6b8",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/voice_model.rs",
-      "file_sha256": "6b214169c0f203dc815b1d8708597d18db55f2aa7c75c895a70f84b60327a04e",
-      "block_index": 4,
+      "file": "spectracraft-mono/src/reperform.rs",
+      "block_index": 24,
       "verified_anchors": [
-        "synthesize_solo_voice",
-        "synthesize_solo_voice_with_context",
-        "synthesize_solo_voice_with_seed_cancellable",
-        "make_vowel"
+        "fn priority5_automatic_pitch_placement_invariants_uncertainty_bends_and_manual_authority() {",
+        "let dry_a1 = perf"
       ],
-      "audit_note": "Audited spectracraft-mono/src/voice_model.rs lines 1601..2000 covering apply_voice_region_directive Smooth/ReduceNoise/fallback arms, synthesize_solo_voice entrypoints, continuous-phase band-limited 64-harmonic synthesis, and COLA-normalized OLA stochastic breath/consonant synthesis. Logged two TIER_1_PEON defects for no-op RegionFixAction variants reporting nonzero affected stretch counts and unnormalized Smooth Bark cuts.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1623,
-          "summary": "apply_voice_region_directive treats HealGlitch, TightenTail, QuietHiss, and BalanceBody as silent no-ops while returning stretches.max(1) >= 1 affected stretch.",
-          "breaking_input": "apply_voice_region_directive(&track, &DryRegionEdit { action: RegionFixAction::QuietHiss, start_s: 0.1, end_s: 0.4, strength: 0.8, .. })",
-          "suggested_fix": "Implement QuietHiss, TightenTail, HealGlitch, and BalanceBody frame transformations on VoiceTrack (or return 0 affected stretches for NoteOnly) so reported affected_count matches actual frame mutations."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1605,
-          "summary": "RegionFixAction::Smooth attenuates spectral_envelope_db[14..24] without re-normalizing the 24-band envelope maximum to 0.0 dB, double-attenuating high-band sibilant frames.",
-          "breaking_input": "apply_voice_region_directive with RegionFixAction::Smooth and strength=1.0 on an Unvoiced frame whose 0.0 dB peak sits in spectral_envelope_db[20]",
-          "suggested_fix": "Re-normalize dst.spectral_envelope_db so the maximum band equals 0.0 dB (when any band exceeds -80.0 dB) after applying the upper-Bark Smooth attenuation."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/src/voice_model.rs",
-      "file_sha256": "6b214169c0f203dc815b1d8708597d18db55f2aa7c75c895a70f84b60327a04e",
-      "block_index": 5,
-      "verified_anchors": [
-        "voice_model_tracks_gender_agnostic_low_and_high_registers_and_roundtrips_source_free",
-        "voice_model_handles_unvoiced_fricatives_vibrato_and_silence_honestly",
-        "a11_loud_peak_preserves_quiet_voiced_tail_and_subfloor_retains_measured_rms",
-        "a12_voice_performance_reports_real_measured_harmonics_and_odd_even_ratio"
-      ],
-      "audit_note": "Audited spectracraft-mono/src/voice_model.rs lines 2001..2390 covering source-free VoiceTrack serialization/synthesis roundtrip tests, unvoiced fricative and trailing-silence floor tests, dense-hop validation rejections, A11 mixed-level tail retention, A12 odd/even harmonic measurement, and A04/A15 note-patch and cancellation tests. Clean and deterministic.",
+      "audit_note": "spectracraft-mono/src/reperform.rs lines 9601..10000: Unit tests covering high-register violin subharmonic immunity and pitch placement / note consistency invariants show zero defects.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/workspace.rs",
-      "file_sha256": "ce8bfd32aed2063400080988227b4f637c618720b04f4803fb68dbfc3e5e2f82",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/reperform.rs",
+      "block_index": 25,
       "verified_anchors": [
-        "pub struct Controls",
-        "pub struct Rendered",
-        "apply_region_gain",
-        "pub fn breath_control"
+        "fn retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz() {",
+        "fn stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_free_tails() {"
       ],
-      "audit_note": "Audited spectracraft-mono/src/workspace.rs lines 1..263 covering four-stem Controls, Rendered::mix, Rendered::headroom, apply_region_gain, reflected index helper, breath_control, spans, and workspace::render. Logged three TIER_1_PEON defects for missing SPDX header, unchecked stem lengths in headroom, and zero-length/mismatched packet panics in reflected and breath_control.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/src/workspace.rs is missing the mandatory SPDX-License-Identifier: LicenseRef-MITNC-1.0 header.",
-          "breaking_input": "SPDX header check on spectracraft-mono/src/workspace.rs line 1",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 at line 1 of spectracraft-mono/src/workspace.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 68,
-          "summary": "Rendered::headroom indexes self.stems[1..4][i] up to self.stems[0].len() without validating equal stem lengths or finite sample values.",
-          "breaking_input": "Rendered { stems: [vec![0.1; 8], vec![0.1; 2], vec![0.1; 8], vec![0.1; 8]], breath_onsets: vec![], spans: [vec![], vec![], vec![], vec![]] }.headroom(&[0.1; 8])",
-          "suggested_fix": "Iterate up to self.stems.iter().map(Vec::len).min().unwrap_or(0) (or use s.get(i).copied().unwrap_or(0.0)) and filter finite magnitudes in Rendered::headroom."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 103,
-          "summary": "reflected(i, n) panics on n == 0 via rem_euclid(0), and breath_control assumes p.voiced.len() == p.pitch.len(), p.texture.len() == p.pitch.len(), and p.rate > 0.",
-          "breaking_input": "workspace::breath_control(&harmonic::Packet { rate: 48_000, frames: 0, pitch: vec![], voiced: vec![], harmonics: vec![], texture: vec![] })",
-          "suggested_fix": "Return (Vec::new(), Vec::new()) early in breath_control when p.pitch.is_empty(), p.rate == 0, p.voiced.len() < n, or p.texture.len() < n, and guard reflected against n == 0."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/reperform.rs lines 10001..10361: Unit tests covering 16 kHz to 96 kHz retargeting, vector Bezier patching, and 8 kHz..384 kHz micro-buffers and cancellation are free of defects.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
-      "file_sha256": "aa86eaf5311eb32a5ef39cc249c53efe862c2a6306dd188f20305096cecd9ea9",
+      "file": "spectracraft-mono/src/report_export.rs",
       "block_index": 0,
       "verified_anchors": [
-        "fn note_median_hz",
-        "stage9_1_weak_h1_strong_h2_reed_single_note_identifies_true_fundamental",
-        "stage9_1_low_struck_piano_single_note_does_not_spawn_harmonic_partial_voices",
-        "stage9_4_isolated_fundamental_sine_identifies_exact_f0"
+        "pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> Result<()> {",
+        "pub fn sanitize_export_filename(raw: &str) -> String {"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/acoustic_fundamental_regressions.rs lines 1..400 covering catalog_source, a0_voicing, note_median_hz, and Stage 9.1/9.4 F1..F4, double-stop, isolated sine, and natural harmonic series tests. Logged two TIER_1_PEON findings for missing SPDX header and partial_cmp unwrap in note_median_hz.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs is missing the SPDX-License-Identifier: LicenseRef-MITNC-1.0 header.",
-          "breaking_input": "SPDX header check on spectracraft-mono/tests/acoustic_fundamental_regressions.rs line 1",
-          "suggested_fix": "Add // SPDX-License-Identifier: LicenseRef-MITNC-1.0 at line 1 of spectracraft-mono/tests/acoustic_fundamental_regressions.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 44,
-          "summary": "note_median_hz sorts f64 values using hzs.sort_by(|a, b| a.partial_cmp(b).unwrap()) instead of f64::total_cmp.",
-          "breaking_input": "Clippy / total-order float sort check on note_median_hz in spectracraft-mono/tests/acoustic_fundamental_regressions.rs:44",
-          "suggested_fix": "Replace hzs.sort_by(|a, b| a.partial_cmp(b).unwrap()) with hzs.sort_by(f64::total_cmp)."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/report_export.rs lines 1..400: craft-libs pins, atomic_write_bytes, atomic_write_new_bytes, sanitize_export_filename, validate_local_document_path, and query_craft_libs_remote_refs timeout handling are secure and clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/report_export.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn check_craft_libs_status(online: bool) -> serde_json::Value {",
+        "fn spectrogram_to_rgb_bytes(grid: &[f32], cols: usize, rows: usize, db_range: [f32; 2]) -> Vec<u8> {"
+      ],
+      "audit_note": "spectracraft-mono/src/report_export.rs lines 401..800: check_craft_libs_status, pdf_escape, magma_rgb/diverging_diff_rgb, checked spectrogram RGB converters, and export_report_pdf_craft start show zero OOM or indexing issues.",
+      "findings": []
     }
   ]
 }

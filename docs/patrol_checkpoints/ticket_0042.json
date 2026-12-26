@@ -1,89 +1,54 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "5d7069b2bb5362eb",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "72994243ad42fa4d",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/reperform/voicing.rs",
-      "file_sha256": "29bf6e99715c4d1a1f1bdc85517421f973778d0dec9ae1d63878039a26c6a029",
-      "block_index": 1,
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "block_index": 4,
       "verified_anchors": [
-        "apply_character_and_path_conditioning",
-        "measure_spectral_summary"
+        "vertical_c1_hermite_fallback",
+        "baseline_vertical_spectral_crossfade",
+        "eval_atom_bank_at_dt",
+        "ping_pong"
       ],
-      "audit_note": "Lines 401..601: Audited apply_biquad_lowpass loop, apply_character_and_path_conditioning, SpectralSummary, measure_spectral_summary, next_centered_white_noise, and voicing unit tests; logged TIER_1_PEON at line 502.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 502,
-          "summary": "measure_spectral_summary propagates non-finite samples into NaN SpectralSummary fields that break serde_json serialization",
-          "breaking_input": "measure_spectral_summary(&[f32::NAN; 64], 48_000) produces SpectralSummary with low_band_pct = NaN, mid_band_pct = NaN, and high_band_pct = NaN, causing serde_json::to_string to fail or emit null fields",
-          "suggested_fix": "Sanitize non-finite samples to 0.0 (and guard rate == 0 by returning zeroed SpectralSummary) inside measure_spectral_summary."
-        }
-      ]
+      "audit_note": "Optimal-transport partial matching, residual texture ping-pong bridging, C1 boundary feathering, and Hermite fallback guard single-sample gaps and invalid endpoints cleanly.",
+      "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
-      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "block_index": 5,
+      "verified_anchors": [
+        "perceptual_auditor_kills_inverted_boing_sweep_and_dead_sine_bass_while_passing_natural_decay",
+        "passive_soundboard_coupler_is_bit_exact_at_zero_wet_and_strictly_passive_across_sample_rates",
+        "fsst2_cancels_am_fm_decay_bias_and_wasserstein_healer_passes_strict_seam_audit",
+        "seam10_guard_coupler_and_healer_handle_micro_gaps_nan_poison_and_subnormal_inputs"
+      ],
+      "audit_note": "Unit tests validate boing/sine rejection, Hamiltonian passivity across 8 to 384 kHz, FSST2 chirp recovery, bit-exact exterior preservation, and KINGPIN-02 micro-dropout healing.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/region_edit.rs",
       "block_index": 0,
       "verified_anchors": [
-        "unpack_frame_packet",
-        "pack_swatch_spectrum_to_ridges"
+        "RegionFixAction",
+        "DryRegionEdit",
+        "bandpass_delta_fft",
+        "apply_dry_region_edit"
       ],
-      "audit_note": "Lines 1..400: Audited fft_radix2, rfft_n, irfft_n, sine_cola_window, pearson_correlation, VCS1 ridge/packet structs, unpack_frame_packet, pack_swatch_spectrum_to_ridges, and blind_discover_f0_hz start; logged two TIER_1_PEON findings at lines 83 and 391.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 83,
-          "summary": "irfft_n and rfft_n pass non-power-of-two win_len into fft_radix2, which silently no-ops and returns untransformed frequency bins as audio",
-          "breaking_input": "irfft_n(&vec![(1.0, 0.0); 151], 300) invokes fft_radix2 on length 300 (!is_power_of_two()), silently skipping the inverse transform and returning raw mirrored spectral coefficients",
-          "suggested_fix": "Require win_len >= 2 && win_len.is_power_of_two() in rfft_n and irfft_n (returning vec![(0.0, 0.0); win_len / 2 + 1] or vec![0.0; win_len] when violated)."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 391,
-          "summary": "blind_discover_f0_hz accumulates unsanitized x * x before encode_vcs1_* cleans non-finite samples, letting Infinity/NaN corrupt F0 discovery",
-          "breaking_input": "blind_discover_f0_hz on a 220 Hz sine wave containing a single f64::INFINITY sample at index 2500 selects the corrupted window (e = Infinity) and yields NaN autocorrelations",
-          "suggested_fix": "Replace non-finite samples with 0.0 inside blind_discover_f0_hz when computing window energy, autocorrelation, and fine DFT refinement."
-        }
-      ]
+      "audit_note": "resolve_effective_action, bandpass_delta_fft, and apply_dry_region_edit validate finite region bounds, positive sample rates, marquee frequency spans, and STFT OLA norms.",
+      "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
-      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
+      "file": "crates/sc-reperform/src/region_edit.rs",
       "block_index": 1,
       "verified_anchors": [
-        "encode_vcs1_with_optional_room_floor",
-        "from_vcs1_bytes"
+        "try_solo_voice_region_edit",
+        "synthesize_dry_for_source_with_voicing",
+        "solve_biharmonic_log_bridge_48",
+        "outside_bit_identical"
       ],
-      "audit_note": "Lines 401..800: Audited blind_discover_f0_hz autocorrelation/DFT refinement, estimate_pre_onset_bark_floor, encode_vcs1_with_optional_room_floor, to_vcs1_bytes, and from_vcs1_bytes header parsing; logged TIER_1_PEON at line 788.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 788,
-          "summary": "Vcs1VectorClip::from_vcs1_bytes accepts non-power-of-two win_len, zero hop_len, truncated frame_count pre-allocations, and unbounded total_frames",
-          "breaking_input": "Vcs1VectorClip::from_vcs1_bytes on a 34-byte VCS1 v6 header with win_len = 1000, hop_len = 0, total_frames = u32::MAX, and frame_count = 0 succeeds with Ok(...) instead of rejecting malformed dimensions",
-          "suggested_fix": "Validate (256..=16384).contains(&win_len) && win_len.is_power_of_two(), hop_len > 0 && hop_len <= win_len, frame_count <= bytes.len() - pos, mean_f0_hz.is_finite(), and total_frames <= ((frame_count + 2) * usize::from(win_len)) as u32."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
-      "file_sha256": "618d774cd56bcabf0712b9c2cea206133346b8ef95fe4c97bf6a0b651049e6ef",
-      "block_index": 2,
-      "verified_anchors": [
-        "synthesize_wave",
-        "extract_sonic_signature"
-      ],
-      "audit_note": "Lines 801..1200: Audited from_vcs1_bytes ridge/transient payload loop, Vcs1VectorClip::synthesize_wave, SonicSignatureV1 68-byte codec, and extract_sonic_signature Bark/harmonic accumulators; logged TIER_1_PEON at line 911.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 911,
-          "summary": "Vcs1VectorClip::synthesize_wave allocates out_padded directly from untrusted self.total_frames, triggering multi-GB OOM or 32-bit overflow",
-          "breaking_input": "Deserializing a 27-byte VCS1 v5 clip with frame_count = 0 and total_frames = u32::MAX and calling clip.synthesize_wave(false) attempts to allocate 34.36 GB (4_294_971_391 f64 elements) and crashes",
-          "suggested_fix": "Cap n_orig to a bounded multiple of total_padded (for example, n_orig.min(total_padded + 2 * pad).min(64 * 1024 * 1024)) and use checked/saturating arithmetic for n_orig + 2 * pad."
-        }
-      ]
+      "audit_note": "Region edit application and solve_biharmonic_log_bridge_48 verify synthesized lengths against end_sample, clamp finite f32 outputs, and guard Gaussian pivot denominators.",
+      "findings": []
     }
   ]
 }

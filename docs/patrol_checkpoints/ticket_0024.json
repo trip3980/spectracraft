@@ -1,49 +1,49 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "9f1e407d757acce2",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "c01dceefb46fd0ec",
   "block_reports": [
     {
-      "file": "crates/sc-instruments/src/studio_catalog.rs",
-      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
-      "block_index": 2,
+      "file": "crates/sc-instruments/src/reference_profiles.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "get_validated_source",
-        "mic_catalog"
+        "source_family_guess",
+        "room_category_guess",
+        "estimate_signal_character_sanitizes_non_finite_samples_and_tonal_fraction"
       ],
-      "audit_note": "Lines 801..1200: Audited default_unspecified_source_index, get_validated_source, category/family query helpers, source_catalog OnceLock, MicRendererProfile, MicEntry, mic_catalog 972-entry offline loader, and BiotParameters.",
+      "audit_note": "Loose profile classification guards against infinite distances and tests confirm finite SignalCharacterEstimate outputs when fed NaN/Inf samples and NaN tonal fraction.",
       "findings": []
     },
     {
-      "file": "crates/sc-instruments/src/studio_catalog.rs",
-      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
-      "block_index": 3,
+      "file": "crates/sc-instruments/src/rosetta_204_signature_bank.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "oblique_pressure_reflectance",
-        "StudioRig"
+        "crc32_rsb2",
+        "derive_rosetta_signature_for_prior",
+        "materialize_rosetta_204_signature_bank",
+        "match_top3_rosetta_204_signatures"
       ],
-      "audit_note": "Lines 1201..1600: Audited SurfaceEntry passive absorption clamp and JCA oblique_pressure_reflectance, surface_catalog 32-material loader, RoomPreset, GridDirection, MicAim NaN-safe unit direction/snap helpers, MicSlot, and StudioRig.",
+      "audit_note": "RSB2 signature bank derives deterministic 88-byte SonicSignatureV1 records across all 204 CATALOG_204 entries with finite-guarded FFT band shares and IEEE CRC-32.",
       "findings": []
     },
     {
-      "file": "crates/sc-instruments/src/studio_catalog.rs",
-      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
-      "block_index": 4,
+      "file": "crates/sc-instruments/src/rosetta_204_signature_bank.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "set_source_pos_m",
-        "acoustic_fingerprint"
+        "heal_stereo_with_rosetta_204_catalog",
+        "verify_hydrogen_install_rosetta_204_bank_and_4band_healer"
       ],
-      "audit_note": "Lines 1601..2000: Audited StudioRig::source_pos_m, set_source_pos_m world-stationary mic updates, set_dimension_m linked scaling, validate boundary checks, clamp_all NaN/Inf healing, and acoustic_fingerprint.",
+      "audit_note": "heal_stereo_with_rosetta_204_catalog resolves explicit or top-matched Rosetta priors safely, and test proves deterministic RSB2 CRC-32 plus >= +6 dB SNR healing gain.",
       "findings": []
     },
     {
-      "file": "crates/sc-instruments/src/studio_catalog.rs",
-      "file_sha256": "b0d26841460ef54530b1dfd22f54f7d3a8361c587cfc16014028baabf864355d",
-      "block_index": 5,
+      "file": "crates/sc-instruments/src/shape_profile.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "capture_paths_6band",
-        "render_capture_6band_with_tail"
+        "compute_spectral_envelope",
+        "extract_reference_shape",
+        "PitchTrajectoryShape"
       ],
-      "audit_note": "Lines 2001..2400: Audited 6-band image-source engine capture_paths_6band with JCA oblique incidence, ISO 9613-1 air absorption, published off-axis polar attenuation, DRR calculation, and render_capture_6band_with_tail header.",
+      "audit_note": "compute_spectral_envelope and extract_reference_shape handle zero rate/empty slices, sanitize non-finite FFT inputs, and preserve performed pitch trajectories without clamping.",
       "findings": []
     }
   ]

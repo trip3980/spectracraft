@@ -1,65 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "8a6452f9b4c94a96",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "8bc44e362f3540d4",
   "block_reports": [
     {
-      "file": "crates/sc-qa/src/source_qualification/controls.rs",
-      "file_sha256": "1dd42903a692b653034d21669ed389e63981ef342ab2ec8c44f2120807c1dced",
-      "block_index": 0,
+      "file": "crates/sc-qa/src/research_diagnostics.rs",
+      "block_index": 2,
       "verified_anchors": [
-        "find_catalog_source",
-        "synthesize_builtin_control"
+        "complex_input_complete_spectrum_and_general_forward_scale_pass",
+        "odd_and_even_nyquist_edge_cases_are_handled_distinctly",
+        "deliberate_normalization_errors_must_fail",
+        "invalid_inputs_and_parameters_are_rejected"
       ],
-      "audit_note": "Lines 1..321: Audited find_catalog_source and all 11 deterministic builtin synthetic engineering control waveforms in synthesize_builtin_control; logged TIER_1_PEON at line 34 for inverted slice bounds panic when frame_count ends before later note onsets.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 34,
-          "summary": "synthesize_builtin_control slices out[start..end] without clamping start to end or validating sample_rate > 0, panicking when frame_count ends before later note onsets",
-          "breaking_input": "synthesize_builtin_control(\"builtin:ctrl_guitar_plucked_arpeggio\", 48_000, 48_000) computes start = 86_400 and end = 48_000 on note 4 (onset 1.80s), panicking on out[86400..48000]",
-          "suggested_fix": "Return None when sample_rate == 0, and clamp let start = ((onset * fs).round() as usize).min(frame_count); skipping notes where start >= end across all builtin control branches."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-qa/src/source_qualification/mod.rs",
-      "file_sha256": "34942ec77258a43c5ad79d4128e033e3ca704a3717e498f226e9956e7e385de7",
-      "block_index": 0,
-      "verified_anchors": [
-        "evaluate_verified_historical_artifact_dirs",
-        "QualificationRunReport"
-      ],
-      "audit_note": "Lines 1..41: Audited source_qualification module declarations and public re-exports for campaign, capability, scorer, and types.",
+      "audit_note": "research_diagnostics unit tests confirm complex Parseval scaling, odd vs even Nyquist weights, normalization error rejection, and invalid parameter errors.",
       "findings": []
     },
     {
-      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
-      "file_sha256": "a5ab9140889b8c9054a02432580c3a3081af6c443bee772225ebb3712d6d3537",
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
       "block_index": 0,
       "verified_anchors": [
-        "compute_audio_pitch_frames_with_bounds",
-        "detect_audio_pitched_events"
+        "CaseRenderOutcome",
+        "QualificationBackend",
+        "run_qualification_campaign_with_backend_and_options",
+        "evaluate_case"
       ],
-      "audit_note": "Lines 1..400: Audited cents_diff, FFT-accelerated YIN CMNDF compute_audio_pitch_frames_with_bounds, capability window selector, and monophonic plateau segmentation detect_audio_pitched_events; logged TIER_1_PEON at line 157.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 157,
-          "summary": "compute_audio_pitch_frames_with_bounds performs unchecked (rate as usize) * win_ms multiplication and omits finiteness/sign checks on rms and min_hz/max_hz",
-          "breaking_input": "compute_audio_pitch_frames_with_bounds(&[0.0; 512], 48_000, usize::MAX / 16, 32.0, 2000.0, true) panics with integer multiplication overflow at (rate as usize) * win_ms, and max_hz = -100.0 bypasses min_lag >= max_lag via negative-to-usize saturation",
-          "suggested_fix": "Validate rate > 0, min_hz.is_finite() && max_hz.is_finite() && min_hz > 0.0 && max_hz > min_hz, compute win via (rate as usize).saturating_mul(win_ms) / 1000, and reject frames where !rms.is_finite() || !rms_half.is_finite()."
-        }
-      ]
+      "audit_note": "QualificationBackend decouples campaign execution from synthesis and evaluate_case enforces SHA-256 provenance without synthetic fallback on missing recordings.",
+      "findings": []
     },
     {
-      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
-      "file_sha256": "a5ab9140889b8c9054a02432580c3a3081af6c443bee772225ebb3712d6d3537",
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
       "block_index": 1,
       "verified_anchors": [
-        "score_continuous_voiced_pitch",
-        "estimate_multi_pitch_frames"
+        "blocked_case_result",
+        "write_float_wav_unscaled",
+        "evaluate_multi_pitch_and_mismatch_table",
+        "score_pitched_events_from_audio"
       ],
-      "audit_note": "Lines 401..800: Audited score_pitched_events_from_audio, score_continuous_voiced_pitch, score_unvoiced_false_voicing_rate, and iterative harmonic-salience multi-pitch candidate scoring in estimate_multi_pitch_frames.",
+      "audit_note": "evaluate_case enforces mono-only qualification checks, case_id single-component path traversal sanitization, finite dry audio gates, and multi-pitch diagnostics.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "score_unpitched_events",
+        "score_unvoiced_false_voicing_rate",
+        "score_rendered_audio_under_identical_scorers",
+        "run_identical_scorer_baseline_attribution_with_backend"
+      ],
+      "audit_note": "score_rendered_audio_under_identical_scorers keeps checkpoint5/6/7 evaluation consistent and baseline routing checks keep verified_historical_audio_reproduction false.",
       "findings": []
     }
   ]

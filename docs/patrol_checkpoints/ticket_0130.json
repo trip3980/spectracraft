@@ -1,49 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "8ba52600c4ed01d8",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "0da76469a85cf26d",
   "block_reports": [
     {
-      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
-      "block_index": 6,
+      "file": "spectracraft-mono/tests/guitar_controls.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "render_active_workstation_modal",
-        "render_preferences_modal"
+        "fn independent_pitch_checker_reports_unresolved_and_never_folds_octave_errors() {",
+        "fn cli_export_variants_supports_individual_all_and_capture_tail_bugfix() {"
       ],
-      "audit_note": "Audited lines 2401..2800 covering triangulation summary card, flatten and bedroom card, timeline markers card, render_active_workstation_modal dispatch, and render_preferences_modal audio/tier controls; clean.",
+      "audit_note": "Verified held-out pitch checker, variant distinctiveness, analog zero-hum, and capture-tail CLI tests in guitar_controls.rs block 1 with clean temp-dir teardown.",
       "findings": []
     },
     {
-      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
-      "block_index": 7,
+      "file": "spectracraft-mono/tests/native_audio_integration.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "render_update_modal",
-        "render_batch_queue_modal"
+        "fn v03_common_path_agreement_across_pipeline_jobs_and_reperform_all_classes() {",
+        "fn v05_voicing_only_change_reuses_immutable_evidence_without_reanalysis() {"
       ],
-      "audit_note": "Audited lines 2801..3200 covering preferences theme/scale/update toggles, render_update_modal pin rows, render_batch_queue_modal Laws 31..34 rows, and render_sampler_import_modal summary box; clean.",
+      "audit_note": "Verified V03-V07 native integration tests covering shared path agreement, source-free serialization, immutable evidence reuse, and stale job rejection.",
       "findings": []
     },
     {
-      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
-      "block_index": 8,
+      "file": "spectracraft-mono/tests/native_audio_integration.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "render_dual_codec_export_modal",
-        "render_mic_picker_modal"
+        "fn v08_v11_measurement_job_is_observational_and_isolated_from_session_state() {",
+        "fn v04_a06_fresh_child_process_renders_from_cues_only_after_source_wav_deleted_and_rejects_pcm_smuggling("
       ],
-      "audit_note": "Audited lines 3201..3600 covering sampler modal actions, render_dual_codec_export_modal containers/tiers, render_mic_picker_modal safe pagination over 972 mics, render_shortcut_overlay_modal, and dirty-close modal header; clean.",
+      "audit_note": "Verified V08/V11 measurement isolation, gender-agnostic solo voice bounds, ensemble unsupported assertions, and child-process PCM smuggling rejection tests.",
       "findings": []
     },
     {
-      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "9425a70560c951b2925da6d8c09101e2225db8925c9b4bf72c04cc80e1e8b858",
-      "block_index": 9,
+      "file": "spectracraft-mono/tests/reperform.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "dual_codec_all_containers_and_drm_free_tiers_roundtrip",
-        "phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard"
+        "fn local_harmonic_shaping_preserves_rest_and_later_note() {",
+        "fn editable_repick_changes_only_the_expected_part_of_the_track() {"
       ],
-      "audit_note": "Audited lines 3601..3779 covering dirty-close modal buttons and unit/GPUI tests dual_codec_all_containers_and_drm_free_tiers_roundtrip plus phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard; clean.",
+      "audit_note": "Verified reperform integration tests covering local harmonic shaping, invalid mode rejection, native guitar analysis, and isolated repick edits.",
       "findings": []
     }
   ]

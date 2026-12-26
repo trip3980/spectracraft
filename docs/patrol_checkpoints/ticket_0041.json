@@ -1,81 +1,68 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "76d7865742c20070",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "e4bdacfc3543abf5",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/reperform/mod.rs",
-      "file_sha256": "af88d5f7d3e0ef01f7ad63f6e4247987c733380108a2c4bad433d429891d629d",
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
       "block_index": 0,
       "verified_anchors": [
-        "decompose_note_pitch_spine",
-        "MonotoneBezierCurve"
+        "flush_subnormal",
+        "fft_radix2_inplace",
+        "PerceptualAcousticSanityAuditor",
+        "audit_free_decay_note"
       ],
-      "audit_note": "Lines 1..15: Audited reperform module layout and public re-exports for capabilities, cues, pitch_audit, voicing, and vector_bezier.",
+      "audit_note": "flush_subnormal, Complex64::safe_div, frame_centroid_and_upper_ratio, and audit_free_decay_note guard non-finite samples, short buffers, and checked power-of-two FFT sizes.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/reperform/pitch_audit.rs",
-      "file_sha256": "aca7b5a024a34fe097f9d72a74852974f2322ada09dd7965d8747bee02bf0b89",
-      "block_index": 0,
-      "verified_anchors": [
-        "local_floor_at_scratch",
-        "independent_pitch_check"
-      ],
-      "audit_note": "Lines 1..400: Audited cents_diff, interp, smooth, median_of_slice, local_floor_at_scratch, independent_f0_frame, and independent_pitch_check; logged two TIER_1_PEON findings at lines 106 and 252.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 106,
-          "summary": "local_floor_at_scratch indexes spec[right_lo..=right_hi] and spec[left_lo..left_hi] using max_bin without clamping to spec.len()",
-          "breaking_input": "local_floor_at_scratch(&[0.1; 8], 2, 16, 2, &mut Vec::new()) computes right_lo = 7, right_hi = 12 and panics with slice index out of bounds on spec[7..=12]",
-          "suggested_fix": "Return 1e-12 when spec.len() < 2 and clamp max_bin to spec.len() - 1 (and left_hi to spec.len()) before slicing spec."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 252,
-          "summary": "independent_pitch_check does not reject non-finite samples and uses chunks_exact(hop_samples) for peak RMS floor estimation",
-          "breaking_input": "independent_pitch_check on buffers containing f32::NAN silently suppresses NaN via f64::max(0.0, NaN) and returns Ok with 0 resolved frames instead of Err; buffers with 0.006 s < hop_s yield 0 chunks_exact and 0.0 peak RMS",
-          "suggested_fix": "Return Err if reference or dry contains any non-finite sample, and use .chunks(hop_samples) dividing by each chunk length w.len() as f64 when computing ref_peak_rms and dry_peak_rms."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-reperform/src/reperform/pitch_audit.rs",
-      "file_sha256": "aca7b5a024a34fe097f9d72a74852974f2322ada09dd7965d8747bee02bf0b89",
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
       "block_index": 1,
       "verified_anchors": [
-        "BoundaryEvidence",
-        "local_peaks"
+        "audit_repaired_recording_seam",
+        "PassiveSoundboardBodyCoupler",
+        "Fsst2ChirpletExtractor",
+        "stored_energy_joules"
       ],
-      "audit_note": "Lines 401..505: Audited BoundaryEvidence, local_peaks, contour, and pitch_audit unit tests; logged TIER_1_PEON at line 418.",
+      "audit_note": "audit_repaired_recording_seam and PassiveSoundboardBodyCoupler flush recursive subnormals cleanly, while Fsst2ChirpletExtractor::new overflows before clamping fft_len_pow2.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
-          "line": 418,
-          "summary": "local_peaks does not validate valid_rate(rate), half_seconds bounds, or finiteness of source samples before FFT spectrum extraction",
-          "breaking_input": "local_peaks(&vec![f32::NAN; 4096], 48_000, 0.04, 0.02) propagates NaN into FFT bins and peak amplitudes; unsupported high sample rates (> 384_000 Hz) bypass valid_rate checks",
-          "suggested_fix": "Validate valid_rate(rate), half_seconds.is_finite() && half_seconds > 0.0 && half_seconds <= 0.170, and finite slice samples before calling dsp::spectrum."
+          "line": 774,
+          "breaking_input": "Fsst2ChirpletExtractor::new(usize::MAX, 44_100, 0.020)",
+          "summary": "Clamp fft_len_pow2 to 64..=65_536 before calling next_power_of_two in Fsst2ChirpletExtractor::new so oversized lengths never panic on integer overflow."
         }
       ]
     },
     {
-      "file": "crates/sc-reperform/src/reperform/voicing.rs",
-      "file_sha256": "29bf6e99715c4d1a1f1bdc85517421f973778d0dec9ae1d63878039a26c6a029",
-      "block_index": 0,
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "block_index": 2,
       "verified_anchors": [
-        "PitchInterpretationConfig",
-        "stabilize_note_pitch_mild"
+        "extract_band_knot",
+        "RealRecordingWassersteinHealer",
+        "detect_sub6frame_micro_dropouts",
+        "auto_detect_and_heal_micro_dropouts"
       ],
-      "audit_note": "Lines 1..400: Audited voicing enums, PitchInterpretationConfig::validated, VoicingControls, stabilize_note_pitch_mild, apply_biquad_peaking, and apply_biquad_lowpass; logged TIER_1_PEON at line 315.",
+      "audit_note": "extract_band_knot and detect_sub6frame_micro_dropouts guard non-finite inputs and bounds, while RealRecordingWassersteinHealer::new overflows before clamping fft_len_pow2.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
-          "line": 315,
-          "summary": "stabilize_note_pitch_mild includes unvoiced (<= 0.0 Hz) and NaN entries in percentile/median statistics and 3-tap local averaging",
-          "breaking_input": "stabilize_note_pitch_mild(&[0.0, 0.0, 440.0, 440.5, 439.8, 440.2, 440.0], StraightenMode::Moderate, false) averages 0.0 Hz into frame 2 and drags 440.0 Hz down to 387.6 Hz (-219 cents); a single NaN entry poisons p85 and neighbor outputs",
-          "suggested_fix": "Compute p15, p85, and median_hz exclusively over finite positive (> 0.0) Hz samples, and smooth frame i only when hz[i - 1], hz[i], and hz[i + 1] are all finite and > 0.0."
+          "line": 992,
+          "breaking_input": "RealRecordingWassersteinHealer::new(usize::MAX, 44_100)",
+          "summary": "Clamp fft_len_pow2 to 512..=32_768 before calling next_power_of_two in RealRecordingWassersteinHealer::new so oversized lengths never panic on integer overflow."
         }
       ]
+    },
+    {
+      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "try_cycle_locked_phase_warp_heal",
+        "extract_gap_masked_atoms",
+        "heal_mid_bend_dropout",
+        "RealWassersteinHealTelemetry"
+      ],
+      "audit_note": "try_cycle_locked_phase_warp_heal, extract_gap_masked_atoms, and heal_mid_bend_dropout preserve exterior samples bit-identically and flush healed gap interiors without slice overruns.",
+      "findings": []
     }
   ]
 }

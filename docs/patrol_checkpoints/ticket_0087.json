@@ -1,99 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "0ed2c772ea21a834",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "327bc55a7749e7a7",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/harmonic.rs",
-      "file_sha256": "372c91ee229d2f0bdb8bb642070c75a6a74326f339337892baf5df9d6af41231",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/app_session.rs",
+      "block_index": 9,
       "verified_anchors": [
-        "Profile",
-        "Packet",
-        "flush_subnormal_f32",
-        "analyze",
-        "render_inner"
+        "    pub fn has_pending_reconstruct_changes(&self) -> bool {",
+        "    pub fn delete_vector_region_pin(&mut self, pin_id: &str) -> Result<Arc<AudioArtifact>, String> {"
       ],
-      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/harmonic.rs covering Profile/Packet/Stems structs, harmonic::analyze pitch and residual texture extraction, Packet::validate, and render_inner oscillator plus inverse-FFT texture synthesis.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/src/harmonic.rs is missing the required LicenseRef-MITNC-1.0 SPDX license header comment on line 1.",
-          "breaking_input": "Running an SPDX header compliance scan across spectracraft-mono/src/*.rs flags harmonic.rs line 1 because line 1 starts directly with //! General/flute-reference harmonic and stochastic texture analysis.",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/harmonic.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 104,
-          "summary": "harmonic::analyze with Profile::FluteReference hardcodes fundamental pitch search to 2000..=2400 Hz, marking ordinary flute notes below C7 unvoiced at 120 Hz.",
-          "breaking_input": "Calling harmonic::analyze(&a4_440hz_tone, 44_100, Profile::FluteReference) filters out every DFT bin below 2000 Hz at line 105, leaving all frames unvoiced with pitch == 120.0.",
-          "suggested_fix": "Document Profile::FluteReference explicitly as a narrow C7-D7 fixture profile or widen the flute fundamental search band to cover concert flute fundamentals (240..=2600 Hz)."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/src/harmonic.rs",
-      "file_sha256": "372c91ee229d2f0bdb8bb642070c75a6a74326f339337892baf5df9d6af41231",
-      "block_index": 1,
-      "verified_anchors": [
-        "Profile::FluteReference",
-        "expected detected quiet attack at 8 kHz",
-        "samples_per_block",
-        "tail_slice"
-      ],
-      "audit_note": "Audited lines 401..453 of spectracraft-mono/src/harmonic.rs covering 8 kHz to 384 kHz micro-buffer round-trips, NaN/Inf rejection, poisoned AttackEvidence rejection, and post-burst subnormal-free silence assertions.",
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 3601..4000 covering rig, mic, room, plugin-slot, selection, marquee, prewarmed HDR vector stem publication, vector pin focusing, and delete_vector_region_pin raised-cosine restoration; all bounds and finite clamps hold.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/layers.rs",
-      "file_sha256": "91f115a43db223dbaa606536a42c048db26a36d9cefca883b40d0d04482311b5",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/app_session.rs",
+      "block_index": 10,
       "verified_anchors": [
-        "Packet",
-        "Stems",
-        "Controls",
-        "analyze",
-        "render"
+        "    pub fn scrub_realtime_sliders_live(",
+        "    pub fn begin_chord_patch_dry_request("
       ],
-      "audit_note": "Audited lines 1..93 of spectracraft-mono/src/layers.rs covering layers::Packet, Stems::mix solo/mute/gain validation, layers::analyze, and layers::render shared-gain tonal and texture stem synthesis.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/src/layers.rs is missing the required LicenseRef-MITNC-1.0 SPDX license header comment on line 1.",
-          "breaking_input": "Running an SPDX header compliance scan across spectracraft-mono/src/*.rs flags layers.rs line 1 because line 1 starts directly with //! Editable native analysis packets.",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/layers.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 70,
-          "summary": "layers::render runs a full throwaway crate::synthesize pass solely for model validation and omits f32 subnormal flushing after pre_attack_gain and quiet_entry_gain multiplication.",
-          "breaking_input": "Calling layers::render(&packet, 734, true) synthesizes and discards the complete tonal+texture buffer at line 70 (doubling FFT and oscillator work) and leaves f32 denormals (< f32::MIN_POSITIVE) in tonal and texture after lines 80..90.",
-          "suggested_fix": "Extract a lightweight Model::validate() helper in lib.rs so layers::render validates packet.model without synthesizing twice, and flush f32 subnormals to 0.0 on tonal and texture."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 4001..4400 covering mix_dry_from_warm_stems, realtime slider gesture coalescing, set_realtime_sliders, note summary selectors, begin_note_patch_dry_request, and begin_chord_patch_dry_request; empty-slice and bounds checks are sound.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/lib.rs",
-      "file_sha256": "4d9fef852b9f8d290fc5a680d6dea09a3f0b01b4d4629b1b9c298d31964ac2cb",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/app_session.rs",
+      "block_index": 11,
       "verified_anchors": [
-        "validate_wav_spec",
-        "load_wav",
-        "analyze_with_texture",
-        "synthesize",
-        "add_texture"
+        "    pub fn publish_dry_result_with_instructions(",
+        "    pub fn begin_candidate_preview_request(&mut self) -> Result<DryJobSpec, String> {"
       ],
-      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/lib.rs covering crate module exports, validate_wav_spec, load_wav, analyze_with_texture log-parabolic partial tracking and plateau texture estimation, and synthesize.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 229,
-          "summary": "analyze_with_texture's unclamped log-parabolic amplitude formula overshoots by hundreds of times when an adjacent DFT bin cancels near 1e-20, producing Models that synthesize rejects.",
-          "breaking_input": "When two interfering partials produce mags[k-1] = 500.0, mags[k] = 501.0, and destructive cancellation mags[k+1] <= 1e-20 (window_sum = 1024), line 224 computes offset = -0.5 and line 229 computes amp = 672.5, causing synthesize(&model, seed) at line 347 to fail with Err(\"Invalid feature model\") because amp > 20.0.",
-          "suggested_fix": "Clamp log-parabolic peak magnitude (or clamp mags[k-1] and mags[k+1] relative to m, e.g. .max(m * 0.01)) and cap amp to (2.0 * m / window_sum * 1.65).min(20.0) so adjacent-bin nulls cannot cause exponential vertex blow-up."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 4401..4800 covering refinement reset jobs, begin_dry_request_inner, publish_dry_result_with_instructions, begin_candidate_preview_request, and publish_candidate_preview_result validation; all epoch, sequence, parent, and source-free invariants hold.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/app_session.rs",
+      "block_index": 12,
+      "verified_anchors": [
+        "    pub fn apply_candidate_preview(&mut self) -> Result<Arc<AudioArtifact>, String> {",
+        "    pub fn publish_region_edit_result("
+      ],
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 4801..5200 covering stage_equal_depth_candidate_preview, apply_candidate_preview, cancel_candidate_preview, begin_region_edit_request, publish_region_edit_result outside_bit_identical check, begin_post_dry_request, and publish_post_dry_result; zero defects.",
+      "findings": []
     }
   ]
 }

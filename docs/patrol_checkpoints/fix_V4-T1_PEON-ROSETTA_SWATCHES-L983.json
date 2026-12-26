@@ -1,0 +1,6 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "card_id": "V4-T1_PEON-ROSETTA_SWATCHES-L983",
+  "status": "patched_awaiting_cargo_test",
+  "resolution_note": "Updated Vcs1VectorClip::synthesize_wave in crates/sc-reperform/src/rosetta_swatches.rs and Track-B mirror research/spectracraft-causal-lab/src/rosetta_swatches.rs around line 983 to size allocation strictly from needed_len = n_orig + 2 * pad and stop iteration once s >= needed_len. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+}

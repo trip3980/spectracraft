@@ -1,113 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "1d608428bd0d49b6",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "1d58dbd7df7c084b",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/edge.rs",
-      "file_sha256": "0d29233074f2795e37748875981ff15289893d3f217f3c6b8469fc23b33ad733",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/app_session.rs",
+      "block_index": 5,
       "verified_anchors": [
-        "Options",
-        "Stems",
-        "quiet_tracks",
-        "faint_tracks",
-        "analyze"
+        "    pub fn new(session_id: SessionId) -> Self {",
+        "    pub fn resolved_book_prior(&self) -> &'static crate::book_priors::InstrumentBookPrior {"
       ],
-      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/edge.rs covering Track/Options/Packet/Stems structs, quiet_tracks, faint_tracks Blackman-Harris partial tracking, and edge::analyze adaptive harmonic and resonance subtraction.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/src/edge.rs is missing the required LicenseRef-MITNC-1.0 SPDX license header comment on line 1.",
-          "breaking_input": "Running an SPDX header compliance scan over spectracraft-mono/src/*.rs flags edge.rs line 1 because line 1 starts directly with //! Independent quiet/faint resonance tracks.",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/edge.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 50,
-          "summary": "edge::Stems::mix indexes self.texture[i] and self.ring[i] up to self.tone.len() without guarding against unequal stem lengths.",
-          "breaking_input": "Calling Stems { tone: vec![0.1; 4], texture: vec![0.1; 2], ring: vec![0.1; 4] }.mix() panics at line 52 with an index-out-of-bounds error on self.texture[2].",
-          "suggested_fix": "Compute let len = self.tone.len().min(self.texture.len()).min(self.ring.len()) (or return a Result when stem lengths differ) before summing tone, texture, and ring."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 2001..2400 covering AppSession::new, recompute_vector_diagnostics, vector layer solo and mute toggles, post_dry_config_digest, CATALOG_204 book-prior resolution and cycling, and HDR solid enable toggles; all finite checks and index bounds are clean.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/edge.rs",
-      "file_sha256": "0d29233074f2795e37748875981ff15289893d3f217f3c6b8469fc23b33ad733",
-      "block_index": 1,
+      "file": "spectracraft-mono/src/app_session.rs",
+      "block_index": 6,
       "verified_anchors": [
-        "residual",
-        "Invalid resonance track",
-        "render",
-        "quiet_entry_gain"
+        "    pub fn bezier_pitch_overlay_strokes(&self, view_range: [f64; 2]) -> Vec<BezierPitchStroke> {",
+        "    pub fn update_note_bezier_pitch_knot_hz("
       ],
-      "audit_note": "Audited lines 401..536 of spectracraft-mono/src/edge.rs covering residual texture band energy accumulation, resonance track validation, ring synthesis, envelope gain matching, and pre-attack/quiet-entry gain shaping.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 513,
-          "summary": "edge::render scales out.tone, out.texture, and out.ring by envelope, pre_attack_gain, and quiet_entry_gain without flushing IEEE-754 f32 subnormals to 0.0.",
-          "breaking_input": "Calling edge::render(&packet, 734, true, true) when resonance fade ramps or pre_attack_gain scale small samples below f32::MIN_POSITIVE leaves denormal f32 values in out.tone, out.texture, and out.ring, unlike harmonic::render_inner.",
-          "suggested_fix": "Flush non-finite and subnormal f32 values (< f32::MIN_POSITIVE) to 0.0 on out.tone, out.texture, and out.ring after ring synthesis and gain multiplication."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 2401..2800 covering HDR parameter steppers, bezier_pitch_overlay_strokes, bezier_pitch_editable_knots, bezier_pitch_selected_handles, gesture snapshot helpers, and update_note_bezier_pitch_knot_hz monotonic curve construction; all bounds and finite clamps hold.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/figures.rs",
-      "file_sha256": "bfc734bc952bfa1f5e8fd62207242ceab3a51e5c4f458c5408fd0ef22d5ee37b",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/app_session.rs",
+      "block_index": 7,
       "verified_anchors": [
-        "heatmap",
-        "rms_plot",
-        "accent",
-        "line_panels",
-        "waveform_panels"
+        "    pub fn update_note_bezier_pitch_handle(",
+        "    pub fn publish_loaded_wav_with_inspection("
       ],
-      "audit_note": "Audited lines 1..357 of spectracraft-mono/src/figures.rs covering standalone SVG generators heatmap, rms_plot, accent flute breath comparison, line_panels, waveform_panels, and range-validation unit tests.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/src/figures.rs is missing the required LicenseRef-MITNC-1.0 SPDX license header comment on line 1.",
-          "breaking_input": "Running an SPDX header compliance scan across spectracraft-mono/src/*.rs flags figures.rs line 1 because line 1 starts directly with //! Standalone SVG reports.",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/figures.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 270,
-          "summary": "figures::waveform_panels does not validate per-panel (lo, hi) finiteness and ordering (hi > lo), emitting NaN or inverted SVG time-axis labels.",
-          "breaking_input": "Calling figures::waveform_panels(&[(\"bad\", &[0.2_f32; 1024], f64::NAN, 1.0)], 48_000, 1.0) or passing (1.0, 0.2) returns Ok(svg) containing NaN or decreasing time labels instead of returning an error like heatmap and rms_plot.",
-          "suggested_fix": "Add if !lo.is_finite() || !hi.is_finite() || hi <= lo { return Err(\"Invalid waveform_panels time range\".into()); } at the start of the panels loop in waveform_panels."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 2801..3200 covering update_note_bezier_pitch_handle tangent clamping and validation, dry_config_digest, resolved_region_edit_for_request pin overlap stepping, dry_review_status, begin_load_wav_guard, and publish_loaded_wav_with_inspection epoch and sequence checks; zero defects.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/gap.rs",
-      "file_sha256": "a58b2e325f6ce62232caa2c2ca78e20d54f83f442669fee4cb38c1d4fc6b758f",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/app_session.rs",
+      "block_index": 8,
       "verified_anchors": [
-        "interpolate",
-        "fill",
-        "repair_wav",
-        "cholesky_patch_matches_independent_householder_least_squares"
+        "    pub fn load_source_artifact_with_inspection(",
+        "    pub fn undo(&mut self) -> bool {"
       ],
-      "audit_note": "Audited lines 1..366 of spectracraft-mono/src/gap.rs covering regularized Cholesky solver, bidirectional AR predictor fit, two-boundary least-squares interpolate, bounded 0.25-4 ms fill, repair_wav, and Householder QR oracle tests.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/src/gap.rs is missing the required LicenseRef-MITNC-1.0 SPDX license header comment on line 1.",
-          "breaking_input": "Running an SPDX header compliance scan across spectracraft-mono/src/*.rs flags gap.rs line 1 because line 1 starts directly with //! Explicit, bounded loss repair.",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/gap.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 223,
-          "summary": "gap::repair_wav writes directly to output with OpenOptions::create_new(true) rather than staging to a temporary file and atomically publishing, and interpolate lacks an explicit empty-predictor/zero-gap guard.",
-          "breaking_input": "If w.write_sample(v) or w.finalize() fails on disk-full midway through gap::repair_wav, a truncated corrupt WAV file remains at output and blocks subsequent retries with ErrorKind::AlreadyExists.",
-          "suggested_fix": "Guard if a.is_empty() || n == 0 { return None; } at the top of interpolate, and stage repair_wav output to a sibling temporary file before atomic no-overwrite link/rename publication (matching lib::write_wav)."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 3201..3600 covering load_source_artifact_with_inspection, close_session, protected_source_paths, snapshot and restore_snapshot, recompute_capture_staleness, undo and redo, source catalog navigation, and draft voicing helpers; no panic or stale-state issue found.",
+      "findings": []
     }
   ]
 }

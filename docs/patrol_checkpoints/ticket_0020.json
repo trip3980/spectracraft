@@ -1,49 +1,51 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "06e778a84d7d30fc",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "8696b6fa47866a38",
   "block_reports": [
     {
       "file": "crates/sc-instruments/src/book_priors/rosetta_v2_contract.rs",
-      "file_sha256": "9cfacc9833225c94da2ca19b5199fd12e05c39fb8a6d8e414488eda857092646",
       "block_index": 0,
       "verified_anchors": [
         "supports_integer_chebyshev_recurrence",
-        "RosettaAcousticContract"
+        "ExcitationRegime",
+        "NoiseCouplingLaw",
+        "acoustic_contract"
       ],
-      "audit_note": "Lines 1..400: Audited MITNC-1.0 header, PhysicalDispersionLaw::supports_integer_chebyshev_recurrence, ExcitationRegime, NoiseCouplingLaw, RosettaAcousticContract, RosettaPriorView::acoustic_contract across all 9 families, and partial_frequency_ratios.",
+      "audit_note": "Rosetta v2 contract enums, supports_integer_chebyshev_recurrence, acoustic_contract dispatch, partial_frequency_ratios, and expected_min_upper_harmonic_ratio preserve finite clamped outputs.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/book_priors/rosetta_v2_contract.rs",
-      "file_sha256": "9cfacc9833225c94da2ca19b5199fd12e05c39fb8a6d8e414488eda857092646",
       "block_index": 1,
       "verified_anchors": [
-        "ZeroSustainTurbulence",
+        "boehm_1847_unsw_pearl_concert_flute",
         "rosetta_branches_chebyshev_for_flute_and_fletcher_rotors_for_steinway"
       ],
-      "audit_note": "Lines 401..491: Audited dispersive/inharmonic specimen contract assertions, Hammond B3 ZeroSustainTurbulence check, bowed string HelmholtzCornerStickSlip check, and flute Chebyshev vs Steinway Fletcher rotor branching test.",
+      "audit_note": "Unit tests validate all 204 Rosetta specimens, air-jet flute Q=26 laws, dispersive Fletcher stretch, Hammond B3 zero turbulence, and bowed Helmholtz coupling.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/book_priors/solvers.rs",
-      "file_sha256": "7ea3315179c2a3c41ac9560f430ffe2a8e2c9dd72a8f4277f85b59455afae4cc",
       "block_index": 0,
       "verified_anchors": [
+        "PianoModelPreset",
         "PianoScaleParameters",
-        "predicted_inharmonicity_b"
+        "predicted_inharmonicity_b",
+        "model_railsback_cents"
       ],
-      "audit_note": "Lines 1..400: Audited 19 PianoModelPreset scale parameter definitions, two-asymptote Rigaud-Fletcher predicted_inharmonicity_b, Bluethner Aliquot string counts, Railsback stretch baseline, and first 4 UIowa Steinway B anchors.",
+      "audit_note": "Nineteen PianoModelPreset parameterizations, predicted_inharmonicity_b, total_strings_for_key, model_railsback_cents, and STEINWAY_B_UIOWA_ANCHORS apply finite range clamps cleanly.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/book_priors/solvers.rs",
-      "file_sha256": "7ea3315179c2a3c41ac9560f430ffe2a8e2c9dd72a8f4277f85b59455afae4cc",
       "block_index": 1,
       "verified_anchors": [
+        "flattop_window_weight",
         "estimate_book_guided_piano_f0_and_b",
-        "render_piano_dry_strings"
+        "render_piano_dry_strings",
+        "VocalBookBounds"
       ],
-      "audit_note": "Lines 401..800: Audited remaining UIowa Steinway B anchors, flattop_window_weight, estimate_book_guided_piano_f0_and_b weighted least-squares solver, lookup_piano_note_for_model, render_piano_dry_strings NaN-guarded synthesis, and VocalBookBounds.",
+      "audit_note": "flattop_window_weight, estimate_book_guided_piano_f0_and_b determinant guards, allocation-free render_piano_dry_strings taper indexing, and VocalBookBounds clamps remain panic-free.",
       "findings": []
     }
   ]

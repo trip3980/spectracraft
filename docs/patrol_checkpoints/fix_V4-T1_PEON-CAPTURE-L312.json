@@ -1,0 +1,6 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "card_id": "V4-T1_PEON-CAPTURE-L312",
+  "status": "patched_awaiting_cargo_test",
+  "resolution_note": "Updated render_length in spectracraft-mono/src/capture.rs around line 312 to reject rates above 384_000 Hz, cap ir_len at 30 seconds, use saturating arithmetic, and bounds-check b[i + 1], plus refreshed SOURCE-SHA256.json. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+}

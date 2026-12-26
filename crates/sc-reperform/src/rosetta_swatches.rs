@@ -455,8 +455,12 @@ pub fn blind_discover_f0_hz(sig: &[f64], sr: u32) -> f64 {
         2600.0
     };
 
-    let min_lag = (fs / max_f0_hz).floor().max(8.0) as usize;
-    let max_lag = ((fs / 55.0).ceil() as usize).min(win / 2).max(min_lag + 2);
+    let max_lag_cap = win.saturating_sub(2).max(1);
+    let min_lag =
+        ((fs / max_f0_hz).floor().max(8.0) as usize).min(max_lag_cap.saturating_sub(1).max(1));
+    let max_lag = ((fs / 55.0).ceil() as usize)
+        .clamp(min_lag.saturating_add(1), max_lag_cap)
+        .min(win - 1);
     let mut best_lag = min_lag;
     let mut max_corr = -1.0_f64;
     let mut corrs = vec![0.0_f64; max_lag + 1];
@@ -973,18 +977,16 @@ impl Vcs1VectorClip {
         let n_orig = (self.total_frames as usize)
             .min(max_from_frames)
             .min(16_777_216);
-        let total_padded = self
-            .frames
-            .len()
-            .saturating_sub(1)
-            .saturating_mul(hop)
-            .saturating_add(win_len);
-        let needed_len = total_padded.max(n_orig.saturating_add(pad.saturating_mul(2)));
+        let needed_len = n_orig.saturating_add(pad.saturating_mul(2));
         let mut out_padded = vec![0.0_f64; needed_len];
         let mut rng_state = self.deterministic_seed;
         let min_bi = usize::from(self.min_air_bark_idx).min(10);
 
         for (fi, opt) in self.frames.iter().enumerate() {
+            let s = fi.saturating_mul(hop);
+            if s >= needed_len {
+                break;
+            }
             let Some(pkt) = opt else { continue };
             let mut spec = vec![(0.0_f64, 0.0_f64); num_bins];
             let mut used = vec![false; num_bins];
@@ -1010,7 +1012,6 @@ impl Vcs1VectorClip {
                 }
             }
             let frame_time = irfft_n(&spec, win_len);
-            let s = fi.saturating_mul(hop);
             for i in 0..win_len {
                 if let Some(slot) = out_padded.get_mut(s.saturating_add(i)) {
                     *slot += frame_time[i] * w[i] * ola_scale;

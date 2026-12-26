@@ -1,82 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "2e955e08e6576355",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "7cd7b619a2fbeb78",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/source_qualification.rs",
-      "file_sha256": "4e55a87e67ecf3a0f5691600903e25d79ab4917e847b4866bef899e81fc83fd8",
-      "block_index": 1,
+      "file": "spectracraft-mono/src/reperform.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "fn priority5_manual_refinements_alter_session_dry_audio_without_affecting_qualification_campaign(",
-        "let mut instr = reperform::DryRenderInstructions::new(ev_before.clone());",
-        "fn priority5_scorer_identity_and_campaign_separate_a0_and_a1_with_immutable_cue_hashes()",
-        "A0 and A1 qualification runs must share identical immutable cue_packet_sha256"
+        "pub fn source_analysis_capability(",
+        "pub fn describe_source_capability("
       ],
-      "audit_note": "Audited lines 401..545 of spectracraft-mono/src/source_qualification.rs covering Priority-5 manual refinement dry synthesis tests and A0/A1 immutable cue-packet SHA-256 verification.",
+      "audit_note": "Performance trait implementations, source_analysis_capability routing, and describe_source_capability accurately classify catalog entries and explicitly block multi-source ensembles via Unsupported capability boundaries.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/technical_report.rs",
-      "file_sha256": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
-      "block_index": 0,
-      "verified_anchors": [
-        "pub const THIRD_OCTAVE_CENTERS_HZ: [f64; 28]",
-        "pub struct BlindSignatureProfile {",
-        "pub struct TechnicalReport {",
-        "fn db_from_power(p: f64) -> f64"
-      ],
-      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/technical_report.rs covering blind report data structures, ISO 1/3-octave center constants, signature schemas, viewer plot schemas, and dB conversion helpers.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "Missing SPDX-License-Identifier: LicenseRef-MITNC-1.0 license header at top of spectracraft-mono/src/technical_report.rs.",
-          "breaking_input": "SPDX license header compliance scan across spectracraft-mono/src/technical_report.rs",
-          "suggested_fix": "Prepend `// SPDX-License-Identifier: LicenseRef-MITNC-1.0` on line 1 of spectracraft-mono/src/technical_report.rs."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/src/technical_report.rs",
-      "file_sha256": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
+      "file": "spectracraft-mono/src/reperform.rs",
       "block_index": 1,
       "verified_anchors": [
-        "fn probe_narrowband_tone_db(samples: &[f32], fs: f64, freq_hz: f64) -> f64",
-        "fn measure_single_signal_blind(samples: &[f32], rate: u32) -> Result<BlindMetrics>",
-        "let band_power = |f_lo: f64, f_hi: f64| -> f64",
-        "let signatures = extract_blind_signatures("
+        "fn validate_dry_note(",
+        "pub fn apply_note_patches(&mut self, patches: &[NoteEditPatch]) -> Result<()> {"
       ],
-      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/technical_report.rs covering narrowband hum probing, blind time/frequency/loudness/dropout/click measurement, 1/3-octave PSD integration, and Parseval verification.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 584,
-          "summary": "Click detector in measure_single_signal_blind computes 2nd differences via raw f64::from(samples[i]) without is_finite() sanitization, so an isolated NaN sample poisons mean to NaN and suppresses click detection across the entire 10 ms block.",
-          "breaking_input": "Audio buffer containing f32::NAN at sample 100 and a full-scale digital impulse click at sample 120 within the same 10 ms block passed to analyze_after_blind",
-          "suggested_fix": "Sanitize non-finite samples to 0.0 (or count non-finite samples explicitly as discontinuity defects) before computing c - 2.0 * b + a in d2."
-        }
-      ]
+      "audit_note": "validate_dry_note, collect_note_repicks, and apply_note_patches validate note durations, frame counts, finite pitch bounds, and repick limits while clamping scale, target frequency, blend, and offset mutations.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/technical_report.rs",
-      "file_sha256": "9d4e020d30c0d19f6ad151375f14b8b293c8d7771d86db41a9f1e2547a7c2fbf",
+      "file": "spectracraft-mono/src/reperform.rs",
       "block_index": 2,
       "verified_anchors": [
-        "fn extract_blind_signatures(",
-        "let bin_peak = |freq: f64| -> f64",
-        "let is_monotonic_sweep_or_tone = attack_rises.len() <= 2",
-        "Solo Plucked String (Acoustic Guitar)"
+        "pub fn overlapping_chord_notes(&self, note_index: usize) -> Vec<usize> {",
+        "pub fn evaluate_pitch_interpretation("
       ],
-      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/technical_report.rs covering BlindMetrics assembly and extract_blind_signatures spectral rolloff, autocorrelation F0/HNR/partial balance, attack/decay slopes, and instrument classification.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 975,
-          "summary": "extract_blind_signatures sanitizes non-finite samples when computing mean and energy (lines 950..961) while omitting is_finite() checks in autocorrelation energy e0 and lag loop seg[j] / seg[j + lag] (lines 975..985).",
-          "breaking_input": "Active voiced 46 ms frame containing one f32::NAN sample passed to extract_blind_signatures (e0 becomes NaN, causing e0 > 1e-18 to evaluate false and drop F0/HNR extraction for that frame)",
-          "suggested_fix": "Replace raw f64::from(sample) - mean on lines 975, 983, and 984 with finite-guarded sample values matching lines 957..961."
-        }
-      ]
+      "audit_note": "apply_note_patches caps tail extensions at 90 seconds and 1000 hops, filters repicks, updates VoiceTrack safely, and re-validates packet invariants before overlapping_chord_notes and evaluate_pitch_interpretation initialize.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "const MAJOR_DEGREES: [usize; 7] = [0, 2, 4, 5, 7, 9, 11];",
+        "NoteConsistencyTargetMode::Auto => {"
+      ],
+      "audit_note": "evaluate_pitch_interpretation computes frame confidence, major scale pitch-class weights, A1 placement scores, and Auto NoteConsistency shifts with bend preservation and finite denominator guards.",
+      "findings": []
     }
   ]
 }

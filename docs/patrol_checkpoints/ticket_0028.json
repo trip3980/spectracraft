@@ -1,65 +1,51 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "6b4c234659a760d8",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "e70046890bb4fbd5",
   "block_reports": [
     {
-      "file": "crates/sc-qa/src/qa.rs",
-      "file_sha256": "239c493e6e1b3c00f0ff72f5ff5db0e895b0380fe9c942ee27db3285f1912077",
-      "block_index": 0,
-      "verified_anchors": [
-        "validate_wav_spec",
-        "spectrogram_svg"
-      ],
-      "audit_note": "Lines 1..400: Audited atomic_write_bytes, validate_wav_spec, stereo, pre_onset_ratio, impulse, read_audio, signal_stats, six_note, spectrogram_svg, and continuation_score; logged TIER_1_PEON at line 214 for unsanitized non-finite samples in signal_stats.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 214,
-          "summary": "signal_stats does not sanitize non-finite samples, producing inconsistent peak/RMS pairs on NaN and infinite dBFS values on Infinity",
-          "breaking_input": "signal_stats(&[0.5_f32, f32::NAN]) returns (0.5, Some(-6.020599913279624), None) because f64::max suppresses NaN while RMS sum becomes NaN, and signal_stats(&[f32::INFINITY]) returns Some(f64::INFINITY) dBFS",
-          "suggested_fix": "Filter or reject non-finite samples in signal_stats (or return (0.0, None, None) when any sample is non-finite) so peak, peak_dbfs, and rms_dbfs remain finite and mutually consistent."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-qa/src/qa.rs",
-      "file_sha256": "239c493e6e1b3c00f0ff72f5ff5db0e895b0380fe9c942ee27db3285f1912077",
+      "file": "crates/sc-qa/src/baseline_repeatability.rs",
       "block_index": 1,
       "verified_anchors": [
-        "known_ir_level_and_delay_are_independent",
-        "continuation_score_rejects_zero_rate_and_non_finite_samples"
+        "has_dual_voice_overlap",
+        "synthesize_harmonic_segment",
+        "build_probe",
+        "evaluate_probe_accuracy"
       ],
-      "audit_note": "Lines 401..456: Audited impulse response gain/delay independence test, analytic 8-point DFT control test, six_note deterministic fixture test, and continuation_score validation test.",
+      "audit_note": "build_probe synthesizes eight finite acoustic probes across 16 kHz to 48 kHz and evaluate_probe_accuracy guards slice access and nonzero hops.",
       "findings": []
     },
     {
-      "file": "crates/sc-qa/src/research_diagnostics.rs",
-      "file_sha256": "6fb33c55957f5ddff1340db108e11fb295296a8e095de3c9178c69f24061a2f6",
-      "block_index": 0,
+      "file": "crates/sc-qa/src/baseline_repeatability.rs",
+      "block_index": 2,
       "verified_anchors": [
-        "alpoge_claude_rh_investigation_record",
-        "neumaier_sum"
+        "run_tier1_probe",
+        "index_corpus_wavs",
+        "run_tier2_for_slot",
+        "run_repeat_baseline_with_backend"
       ],
-      "audit_note": "Lines 1..400: Audited provenance types, parseval_energy_source, alpoge_claude_rh_investigation_record, NoApplicableRhEvidenceMethod, FftToleranceConfig, NeumaierAcc, neumaier_sum, and energy helpers; logged TIER_1_PEON at line 292 for NeumaierAcc overflow turning +Infinity into NaN.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 292,
-          "summary": "NeumaierAcc::add subtracts non-finite running sum t on overflow, turning +Infinity sums into NaN in neumaier_sum",
-          "breaking_input": "neumaier_sum([1.0e308_f64, 1.0e308_f64]) computes t = +Infinity and comp += (1.0e308 - Infinity) + 1.0e308 = -Infinity, causing finish() to return +Infinity + (-Infinity) = NaN",
-          "suggested_fix": "In NeumaierAcc::add, when !t.is_finite() or !value.is_finite(), set self.sum = t and self.comp = 0.0 and return early without subtracting non-finite quantities."
-        }
-      ]
+      "audit_note": "run_tier2_for_slot sanitizes fixture identifiers before temp WAV paths, catches backend errors into FAIL results, and verifies Run1/Run2/V04 hashes.",
+      "findings": []
     },
     {
-      "file": "crates/sc-qa/src/research_diagnostics.rs",
-      "file_sha256": "6fb33c55957f5ddff1340db108e11fb295296a8e095de3c9178c69f24061a2f6",
-      "block_index": 1,
+      "file": "crates/sc-qa/src/baseline_repeatability.rs",
+      "block_index": 3,
       "verified_anchors": [
-        "verify_real_one_sided_spectrum_energy",
-        "check_rustfft_real_frame_f64"
+        "PendingBaselineSlot",
+        "NoopBackend",
+        "manifest_loads_eight_verified_slots_and_separates_pending_s6",
+        "all_eight_deterministic_probes_synthesize_finite_non_silent_audio"
       ],
-      "audit_note": "Lines 401..800: Audited verify_complex_spectrum_energy, verify_real_full_spectrum_energy, verify_real_one_sided_spectrum_energy, check_rustfft_real_frame_f32, check_rustfft_real_frame_f64, and Parseval unit tests.",
+      "audit_note": "run_repeat_baseline_with_backend keeps pending S6 slots NOT_RUN and unit tests verify manifest validation and non-silent probe synthesis.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/lib.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "valid_rate",
+        "sha256_f32_slice"
+      ],
+      "audit_note": "sc-qa crate root enforces forbid(unsafe_code), exports QA modules, bounds valid_rate to 8..=96 kHz, and hashes f32 PCM with saturating_mul.",
       "findings": []
     }
   ]

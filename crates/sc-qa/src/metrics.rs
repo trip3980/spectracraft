@@ -6,7 +6,7 @@ use rustfft::{num_complex::Complex, FftPlanner};
 use serde::{Deserialize, Serialize};
 
 pub fn welch(x: &[f32], rate: u32, segment: usize) -> Result<(Vec<f64>, Vec<f64>)> {
-    if rate == 0 || x.is_empty() || x.iter().any(|v| !v.is_finite()) || segment < 2 {
+    if rate == 0 || x.len() < 2 || x.iter().any(|v| !v.is_finite()) || segment < 2 {
         return Err("Invalid Welch input".into());
     }
     let n = segment.min(x.len());

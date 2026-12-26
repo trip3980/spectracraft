@@ -309,15 +309,20 @@ pub fn render_with_tail(input: &[f32], rate: u32, s: Setup) -> Vec<f32> {
 }
 
 fn render_length(input: &[f32], rate: u32, s: Setup, tail: bool) -> Vec<f32> {
-    if input.is_empty() || rate == 0 || s.room == Room::Direct {
+    if input.is_empty() || rate == 0 || rate > 384_000 || s.room == Room::Direct {
         return input.to_vec();
     }
     let (p, taps) = paths(s);
     if taps.len() == 1 {
         return input.to_vec();
     }
-    let ir_len = (p.last_path_ms * rate as f32 / 1000.).ceil() as usize + 2;
-    let n = (input.len() + ir_len - 1).next_power_of_two();
+    let ir_len = ((p.last_path_ms * rate as f32 / 1000.).ceil() as usize + 2)
+        .min((rate as usize).saturating_mul(30));
+    let n = input
+        .len()
+        .saturating_add(ir_len)
+        .saturating_sub(1)
+        .next_power_of_two();
     let mut a = vec![Complex32::default(); n];
     let mut b = vec![Complex32::default(); n];
     for (i, v) in input.iter().copied().enumerate() {
@@ -326,9 +331,11 @@ fn render_length(input: &[f32], rate: u32, s: Setup, tail: bool) -> Vec<f32> {
     for (delay, gain) in taps {
         let f = delay * rate as f32;
         let i = f.floor() as usize;
-        let frac = f - i as f32;
-        b[i].re += (1. - frac) * gain;
-        b[i + 1].re += frac * gain;
+        if i + 1 < b.len() {
+            let frac = f - i as f32;
+            b[i].re += (1. - frac) * gain;
+            b[i + 1].re += frac * gain;
+        }
     }
     let mut plan = FftPlanner::new();
     let forward = plan.plan_fft_forward(n);

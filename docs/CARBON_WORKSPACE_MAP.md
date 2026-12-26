@@ -7,13 +7,14 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 
 ## 0. Post-Volume-IV Four-Rung Clean-Sweep & `4 GB` Anti-Drop Quick-Reference (`v4.1`)
 
-- **Referee, Baton & Host-VFS Checkpoints**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs) (`v4.1`) · [`docs/FLEET_BATON.json`](./FLEET_BATON.json) (`schema_version: 4`) · `docs/patrol_checkpoints/ticket_NNNN.json` & `docs/patrol_checkpoints/fix_<CARD_ID>.json`.
+- **Referee, Baton & Host-VFS Checkpoints**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs) (`v4.1`) · [`docs/FLEET_BATON.json`](./FLEET_BATON.json) (`schema_version: 4`, epoch `POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226`, `537/537` 400-line blocks across `156` `.rs` files) · `docs/patrol_checkpoints/ticket_NNNN.json` & `docs/patrol_checkpoints/fix_<CARD_ID>.json`.
+- **White Paper Volumes**: [`WHITEPAPER.md`](../WHITEPAPER.md) & byte-identical [`docs/WHITEPAPER.md`](./WHITEPAPER.md) (`Laws 1–49`, `Section 10.6`, `Twenty-Three` falsifications, `Studies 1–21`, `References 1–60`) · [`docs/POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md`](./POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md) · [`docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md`](./FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md).
 - **Nine-Member Workspace (`Laws 1–49`)**:
-  1. `crates/vc-codec` (`SPDX-License-Identifier: MIT OR Apache-2.0`, `0` `MITNC-1.0` dependencies): `VCS1`/`.vcpack` codec, `containers.rs`, `sampler_bridge.rs`, `stream_decoder.rs`, `appearance_flatten.rs`, `tick_spline.rs`, `wave_image_mount.rs` (`RFC 1951` DEFLATE zero-copy archive mount), `wave_image_frame.rs`, and `dual_real_arena.rs` (`Laws 35–40`, `Laws 45–47`).
+  1. `crates/vc-codec` (`SPDX-License-Identifier: MIT OR Apache-2.0`, `0` `MITNC-1.0` dependencies): `VCS1`/`.vcpack` codec, `containers.rs`, `sampler_bridge.rs`, `stream_decoder.rs`, `appearance_flatten.rs`, `tick_spline.rs`, `wave_image_mount.rs` (`RFC 1951` DEFLATE zero-copy archive mount), `wave_image_frame.rs`, `dual_real_arena.rs`, `full_song_band_splicer.rs`, `sampler_4band_layers.rs`, `multi_signal_codec.rs`, and `auto_label_ucs.rs` (`Laws 35–40`, `Laws 45–47`, full-song 4-band streaming & `VCS1MSB1` pocket).
   2. `crates/sc-core` (`LicenseRef-MITNC-1.0`): Core error contracts, `8 kHz..=384 kHz` rate checks, and attack guards.
   3. `crates/sc-qa` (`LicenseRef-MITNC-1.0`): Extracted `research_diagnostics.rs`, `metrics.rs`, `baseline_repeatability.rs`, `vector_audit.rs`, `source_qualification.rs`, and `qa.rs`.
   4. `crates/sc-instruments` (`LicenseRef-MITNC-1.0`): `CATALOG_204` `book_priors`, `rosetta_v2_contract.rs`, `hdr_solid_pipeline.rs` (`Laws 25–30`), and 972-microphone `studio_catalog.rs` / `studio_pipeline.rs`.
-  5. `crates/sc-reperform` (`LicenseRef-MITNC-1.0`): `scvec_v2_engine.rs`, `rosetta_v2_contract.rs`, `real_recording_acoustic_guard_and_healer.rs`, `rosetta_swatches.rs` (`RSB1`), `four_layer_triangulation.rs`, `ingest_router.rs`, `soft_track_rerecorder.rs` (`Law 48`), and `equal_depth_canvas.rs` (`Law 49`).
+  5. `crates/sc-reperform` (`LicenseRef-MITNC-1.0`): `scvec_v2_engine.rs`, `rosetta_v2_contract.rs`, `real_recording_acoustic_guard_and_healer.rs`, `rosetta_swatches.rs` (`RSB1`/`RSB2`), `four_layer_triangulation.rs`, `ingest_router.rs`, `ingest_intent_body_lift.rs`, `soft_track_rerecorder.rs` (`Law 48`), and `equal_depth_canvas.rs` (`Law 49`).
   6. `spectracraft-mono` (`LicenseRef-MITNC-1.0`): Session spine, Undo/Redo, `.scproj` persistence, DAW C99 FFI plugin host, and `spectracraft-cli` / `spectracraft-qa` (`61`-entry `SOURCE-SHA256.json`).
   7. `apps/spectracraft-gpui` (`LicenseRef-MITNC-1.0`, `[workspace] exclude`): Native Zed GPUI 3-pane desktop (`workstation_panels.rs`, `audio_canvas.rs`, `inspector.rs`, `transport.rs`, `help_about.rs`, `app.rs`).
   8. `src-tauri` (`LicenseRef-MITNC-1.0`, `[workspace] exclude`): Tauri IPC bridge.
@@ -30,13 +31,15 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 
 | Pair / Manifest | Status | Line / Hash Summary |
 | :--- | :--- | :--- |
-| `WHITEPAPER.md` vs `docs/WHITEPAPER.md` | **MATCH** | Byte-identical Volumes I–IV (`Laws 1–49`, preserving Volume I `"Laws 1–30"` heading & DOI `10.5281/zenodo.25549024`) |
+| `WHITEPAPER.md` vs `docs/WHITEPAPER.md` | **MATCH** | Byte-identical Volumes I–IV + Section `10.6` (`Laws 1–49`, Studies `1–21`, References `1–60`, preserving Volume I `"Laws 1–30"` heading & DOI `10.5281/zenodo.25549024`) |
+| `docs/POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md` | **SYNCED** | Complete standalone monograph linked in `docs/index.md` and `WHITEPAPER.md` §10.6 |
 | `crates/sc-reperform/src/rosetta_v2_contract.rs` vs `research/spectracraft-causal-lab/src/rosetta_v2_contract.rs` | **MATCH** | Byte-identical shared runtime contract |
-| `crates/sc-reperform/src/rosetta_swatches.rs` vs `research/spectracraft-causal-lab/src/rosetta_swatches.rs` | **MATCH** | Byte-identical `RSB1` 204-instrument swatch bank |
+| `crates/sc-reperform/src/rosetta_swatches.rs` vs `research/spectracraft-causal-lab/src/rosetta_swatches.rs` | **MATCH** | Byte-identical `RSB1`/`RSB2` 204-instrument swatch bank (post-fix synced) |
 | `crates/sc-reperform/src/four_layer_triangulation.rs` vs `research/spectracraft-causal-lab/src/four_layer_triangulation.rs` | **MATCH** | Byte-identical sub-Haas `23.2 ms` four-layer triangulation engine |
 | `crates/sc-reperform/src/equal_depth_canvas.rs` vs `research/spectracraft-causal-lab/src/equal_depth_canvas.rs` | **MATCH** | Byte-identical `Law 49` equal-depth canvas engine |
 | `crates/sc-reperform/src/soft_track_rerecorder.rs` vs `research/spectracraft-causal-lab/src/soft_track_rerecorder.rs` | **MATCH** | Byte-identical `Law 48` soft-track re-recorder (`Take 1 = Raw / Take 2 = Re-Recorded`) |
 | `crates/sc-reperform/src/ingest_router.rs` vs `research/spectracraft-causal-lab/src/ingest_router.rs` | **MATCH** | Byte-identical ingest router |
+| `crates/sc-reperform/src/ingest_intent_body_lift.rs` vs `research/spectracraft-causal-lab/src/ingest_intent_body_lift.rs` | **MATCH** | Byte-identical ingest intent & noise-decoupled body-lift engine |
 | `crates/sc-reperform/src/scvec_v2_engine.rs` vs `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` | **MATCH** | Aligned `.scvec v2` engine |
 | `crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs` vs `research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs` | **EXPECTED LAB SUPERSET** | Track B adds `evolve_gate` Stage-4 wrapper (`AcousticGuardedEvolveVerdict`) |
 | `llms.txt` vs `docs/llms.txt` | **SYNCED (PATH-SCOPED)** | Identical `Laws 1–49` content; relative link prefixes scoped for `docs/` |

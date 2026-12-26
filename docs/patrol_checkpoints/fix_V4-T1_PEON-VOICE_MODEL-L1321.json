@@ -1,0 +1,6 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "card_id": "V4-T1_PEON-VOICE_MODEL-L1321",
+  "status": "patched_awaiting_cargo_test",
+  "resolution_note": "Updated derive_voice_track_for_render_with_context in spectracraft-mono/src/voice_model.rs lines 1315..1323 to require shift_c.is_finite() before clamping contextual cents shifts, plus refreshed SOURCE-SHA256.json. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+}

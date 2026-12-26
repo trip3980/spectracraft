@@ -1,0 +1,6 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "card_id": "V4-T1_PEON-ROSETTA_SWATCHES-L465",
+  "status": "patched_awaiting_cargo_test",
+  "resolution_note": "Updated blind_discover_f0_hz in crates/sc-reperform/src/rosetta_swatches.rs and Track-B mirror research/spectracraft-causal-lab/src/rosetta_swatches.rs around line 465 to clamp min_lag and max_lag below win so high sample rates on short windows never underflow win - lag. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+}

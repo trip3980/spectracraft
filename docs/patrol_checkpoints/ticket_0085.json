@@ -1,96 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "d2558565d17ab6b7",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "83e7b14f77199ec2",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/daw_bridge.rs",
-      "file_sha256": "11c3257cbc6e0e55c932219c9c0ca694479993fbeca54531ec8803486f53cd27",
+      "file": "spectracraft-mono/src/app_session.rs",
       "block_index": 1,
       "verified_anchors": [
-        "export_for_editor",
-        "export_with_adapter_protected",
-        "commit_staged_bundle"
+        "pub fn snap_hz_to_nearest_equal_temperament(hz: f64) -> (f64, u8) {",
+        "fn read_bounded_regular_text(path: &Path, max_bytes: u64, label: &str) -> Result<String, String> {"
       ],
-      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/daw_bridge.rs covering export_for_editor, export_for_editor_protected, export_with_adapter_protected staging and SMF cue emission, and commit_staged_bundle transactional backup and rollback.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 630,
-          "summary": "export_with_adapter_protected passes caller-supplied WrittenAsset.relative_path strings into commit_staged_bundle without rejecting parent-directory traversal or rooted paths.",
-          "breaking_input": "Calling export_with_adapter(&out_dir, &req, &CustomAdapter) where CustomAdapter::emit_editor_files writes stage_dir.join(\"../escaped.txt\") and returns relative_path \"../escaped.txt\" causes commit_staged_bundle to join out_dir.join(\"../escaped.txt\") and write outside out_dir.",
-          "suggested_fix": "Validate every WrittenAsset.relative_path so only non-empty relative paths composed exclusively of Component::Normal segments are accepted before protected_source preflight and commit_staged_bundle."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 731,
-          "summary": "commit_staged_bundle calls std::fs::copy on any destination where symlink_metadata succeeds, failing with NotFound when replacing a dangling symlink inside an existing out_dir.",
-          "breaking_input": "Exporting into an existing out_dir where out_dir/markers.csv is a dangling symlink causes symlink_metadata(&final_dst) to return Some while std::fs::copy(&final_dst, &backup_file) fails with ErrorKind::NotFound.",
-          "suggested_fix": "Check dst_meta.file_type().is_symlink() in commit_staged_bundle and back up or recreate the symlink target via read_link/symlink (or rename the symlink directly into backup_dir) instead of calling std::fs::copy."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 401..800 covering load_validated_wav_artifact, DryReviewChecklist, DryReviewRecord, snap_hz_to_nearest_equal_temperament, midi_note_label, SessionPresetFile validators, and read_bounded_regular_text with take(max_bytes + 1) OOM bound; all finite bounds and error paths are clean.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/daw_bridge.rs",
-      "file_sha256": "11c3257cbc6e0e55c932219c9c0ca694479993fbeca54531ec8803486f53cd27",
+      "file": "spectracraft-mono/src/app_session.rs",
       "block_index": 2,
       "verified_anchors": [
-        "sanitize_slug",
-        "clamp_marker_seconds",
-        "AdobeAuditionAdapter",
-        "LogicProAdapter",
-        "GenericDawAdapter"
+        "fn create_private_work_subdir(parent: &Path, prefix: &str) -> Result<PathBuf, String> {",
+        "    fn write_atomic_inner(&self, fail_after_step: Option<usize>) -> Result<PathBuf, String> {"
       ],
-      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/daw_bridge.rs covering rollback error reporting, slug/CSV/TSV/XML escaping and formula neutralization helpers, AdobeAuditionAdapter, LogicProAdapter, and GenericDawAdapter.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1184,
-          "summary": "GenericDawAdapter::emit_editor_files serializes raw ctx.markers into daw-interchange.json without clamping non-finite start_s and duration_s values.",
-          "breaking_input": "Exporting with EditorTarget::GenericDaw and SessionMarker { start_s: f64::NAN, duration_s: f64::INFINITY, .. } writes \"start_s\": null and \"duration_s\": null into daw-interchange.json, which fails serde_json deserialization back into Vec<SessionMarker>.",
-          "suggested_fix": "Map ctx.markers through clamp_marker_seconds(m.start_s) and clamp_marker_seconds(m.duration_s) when building daw-interchange.json, matching LogicProAdapter lines 1111..1112."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 801..1200 covering NativeProjectManifest, create_private_work_subdir with 0o700 permissions, NativeProjectSaveSpec::write_atomic_inner transactional stage-backup-restore protocol, and LoadedNativeProject::read_from_dir header logic; no unguarded panic or atomic corruption hazard found.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/daw_bridge.rs",
-      "file_sha256": "11c3257cbc6e0e55c932219c9c0ca694479993fbeca54531ec8803486f53cd27",
+      "file": "spectracraft-mono/src/app_session.rs",
       "block_index": 3,
       "verified_anchors": [
-        "SoundCraftAdapter",
-        "all_editor_targets_export_valid_wavs_markers_and_engine_state",
-        "sanitizes_control_chars_xml_and_csv_formulas",
-        "f08_existing_destination_export_preserves_bundle_on_directory_collision"
+        "pub struct CompletionGuard {",
+        "fn apply_zero_phase_rbj_bandpass(samples: &[f32], rate: u32, min_hz: f64, max_hz: f64) -> Vec<f32> {"
       ],
-      "audit_note": "Audited lines 1201..1600 of spectracraft-mono/src/daw_bridge.rs covering SoundCraftAdapter (.scraft.json emission) and unit tests for multi-target export, CSV/XML formula escaping, directory collision preservation, and mid-commit rollback.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1355,
-          "summary": "DAW bridge unit tests create PID-only temporary directories without RAII Drop cleanup guards.",
-          "breaking_input": "If an assertion panics in all_editor_targets_export_valid_wavs_markers_and_engine_state (line 1355), f08_existing_destination_export_preserves_bundle_on_directory_collision (line 1489), or f08_transactional_commit_rolls_back_already_overwritten_files (line 1567), trailing remove_dir_all calls never run and leave temp directories behind.",
-          "suggested_fix": "Wrap test temp directories in an RAII TempDirGuard struct implementing Drop and include a per-test atomic counter in the directory name."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 1201..1600 covering LoadedNativeProject::read_from_dir digest and dimension checks, CompletionGuard, StaleCompletionError, DryJobSpec, VectorRegionPin, build_quick_visual_pyramid using u128 overflow-safe indexing, apply_zero_phase_rbj_bandpass finite clamping, RegionEditJobSpec, and PostDryJobSpec; zero defects.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/daw_bridge.rs",
-      "file_sha256": "11c3257cbc6e0e55c932219c9c0ca694479993fbeca54531ec8803486f53cd27",
+      "file": "spectracraft-mono/src/app_session.rs",
       "block_index": 4,
       "verified_anchors": [
-        "vector_stems_and_surgical_pin_markers_export_across_all_daw_targets",
-        "non_finite_markers_serialize_safely_in_daw_adapters",
-        "NonFinite Check"
+        "pub struct SessionHistory {",
+        "pub struct AppSession {"
       ],
-      "audit_note": "Audited lines 1601..1768 of spectracraft-mono/src/daw_bridge.rs covering rollback assertions, 5-layer vector stem plus surgical pin export tests, and non-finite marker clamping unit tests.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1728,
-          "summary": "non_finite_markers_serialize_safely_in_daw_adapters omits EditorTarget::SoundCraft and never inspects daw/daw-interchange.json, masking GenericDawAdapter's null marker timestamps.",
-          "breaking_input": "Inspecting base.join(\"daw/daw-interchange.json\") inside non_finite_markers_serialize_safely_in_daw_adapters reveals \"start_s\": null for NaN and Infinity markers because only daw/markers.csv and logic/logic-interchange.json were asserted.",
-          "suggested_fix": "Iterate over EditorTarget::ALL in non_finite_markers_serialize_safely_in_daw_adapters, assert finite numeric marker fields in daw-interchange.json and .scraft.json, and guard base with an RAII Drop cleanup helper."
-        }
-      ]
+      "audit_note": "Audited spectracraft-mono/src/app_session.rs lines 1601..2000 covering DisplayTake, DisplayState, DryProducingConfig, CandidateDryPreview, SessionSnapshot, SessionHistory bounded by max_depth, max_unique_dry, and max_audio_bytes, and AppSession struct fields; bounds and invariants are sound.",
+      "findings": []
     }
   ]
 }

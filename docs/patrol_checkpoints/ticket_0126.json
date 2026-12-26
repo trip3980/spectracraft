@@ -1,49 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "14ccbb8290dcbcc3",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "9cb84dfb0dfbc5db",
   "block_reports": [
     {
-      "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
-      "block_index": 8,
+      "file": "spectracraft-mono/tests/app_session_jobs.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "handle_canvas_mouse_down",
-        "finish_active_pointer_gestures"
+        "fn stale_result_rejected_on_source_swap_and_config_change() {",
+        "fn end_to_end_parity_bypass_identity_undo_redo_and_export_guards() {"
       ],
-      "audit_note": "Verified canvas mouse down/move/up handlers, overview bar seek, vector pin hit-testing, Bezier handle/knot drag gestures, Shift-drag thread box clamping, and gesture commit cleanup.",
+      "audit_note": "Session integration tests covering stale EpochMismatch/ConfigChanged rejection, core DSP parity, Stage 3-5 bypass bit-identity, Undo/Redo SHA-256 restoration, overwrite refusal, and preset isolation are clean.",
       "findings": []
     },
     {
-      "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
-      "block_index": 9,
+      "file": "spectracraft-mono/tests/app_session_jobs.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "primary_cta_btn",
-        "render_cascading_menu_bar"
+        "fn a01_a02_a03_transactional_project_save_reopen_resave_and_immutable_evidence() {",
+        "fn default_session_is_neutral_unspecified_and_rejects_unsupported_ensemble_before_job_submit() {"
       ],
-      "audit_note": "Verified header_btn, primary_cta_btn, menu_item_btn, and File/Edit/View/Reconstruct cascading menu bar wiring including zero-copy mount, Law 36 flatten/unflatten, and close-session guard.",
+      "audit_note": "Integration tests covering preview coalescing, malformed WAV path guards, transactional project save/reopen/rollback, cooperative dry-regen cancellation, and ensemble guardrails are clean.",
       "findings": []
     },
     {
-      "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
-      "block_index": 10,
+      "file": "spectracraft-mono/tests/attack_rates.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "render_import_and_cursor_strip",
-        "WorkspaceMenu::Export"
+        "fn quiet_attacks_work_at_native_rates_without_changing_the_strike() {",
+        "fn attack_packet_roundtrip_renders_all_layers_without_source_pcm() {"
       ],
-      "audit_note": "Verified NoteChord/Region/Capture/Export/Help cascading menus including locked two-take A/B export and Dual-Codec modal, plus render_import_and_cursor_strip readout formatting.",
+      "audit_note": "Multi-rate attack_guard and layer packet roundtrip tests across 16 kHz, 44.1 kHz, 48 kHz, and 96 kHz verify strike preservation, solo/mute mixing, and clean serialization without source PCM.",
       "findings": []
     },
     {
-      "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
-      "block_index": 11,
+      "file": "spectracraft-mono/tests/audio_engineering_suite.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "impl Drop for SpectraCraftGpuiApp",
-        "AudioCanvasData"
+        "fn test_01_white_noise_full_band() {",
+        "fn test_02_brown_noise_1_over_f2() {"
       ],
-      "audit_note": "Verified Drop cleanup and Render::render cached peak/tile lookup, frame bounds clamping, split Original+Dry compare lane alignment, Bezier overlay strokes, and AudioCanvasData assembly.",
+      "audit_note": "Audio engineering Parseval helpers, white-noise full-band DSP chain check (physical 1/r attenuation and aligned-direct parity), and 1/f^2 brown-noise LF energy check are clean.",
       "findings": []
     }
   ]

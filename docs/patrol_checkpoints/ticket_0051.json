@@ -1,110 +1,51 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "8500c349744e5dd0",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "40bacb7164f87394",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/sampler_bridge.rs",
-      "file_sha256": "b5fe48c59ec650ef8fb66da4b144d2d7dc8cd4acea0508e2717d0a13941a85b9",
-      "block_index": 4,
-      "verified_anchors": [
-        "export_schema_verified_dspreset",
-        "bessel_j"
-      ],
-      "audit_note": "Lines 1601..1810: Audited export_schema_verified_dspreset, VectorSampleZone VCS1 pocket serialization/PCM rendering, bessel_j, and lower_fm_operator_pair_to_vcs1_harmonics; logged two TIER_1_PEON findings at lines 1620 and 1777.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1620,
-          "summary": "export_schema_verified_dspreset interpolates unescaped XML attributes and VectorSampleZone::render_clean_pcm16 accepts unbounded duration_frames and negative/NaN decay rates",
-          "breaking_input": "Calling VectorSampleZone::from_vcs1_pocket_bytes with harm_init_amp[0] = 0.0, harm_decay_per_s[0] = -1000.0, duration_frames = 48_000 produces 0.0 * Infinity = NaN in render_clean_pcm16, and export_schema_verified_dspreset with sample_path containing quotes emits broken XML",
-          "suggested_fix": "XML-escape min_version, sample_path, and seq_mode in export_schema_verified_dspreset, sanitize non-finite f32 values and negative harm_decay_per_s in from_vcs1_pocket_bytes / render_clean_pcm16, and cap duration_frames."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1777,
-          "summary": "bessel_j 64-term alternating power series diverges via catastrophic cancellation for |beta| >= 25.0 and lower_fm_operator_pair_to_vcs1_harmonics overflows i32 on large max_harmonics",
-          "breaking_input": "Calling bessel_j(0, 50.0) returns an unphysical magnitude >> 1.0 (true |J_0(50.0)| <= 1.0) because 64 power-series terms stop before m > beta/2 = 25 converges and suffer >10^20 float64 cancellation",
-          "suggested_fix": "Use Miller backward recurrence or Neumann/asymptotic evaluation when |beta| > 12.0 (and guard non-finite beta), plus checked usize/i64 index arithmetic in lower_fm_operator_pair_to_vcs1_harmonics."
-        }
-      ]
-    },
-    {
-      "file": "crates/vc-codec/src/stream_decoder.rs",
-      "file_sha256": "f16cda7700530a99c4207b89005e0e4f7f8dc8e9e57659cfc890e46670a5f878",
-      "block_index": 0,
-      "verified_anchors": [
-        "cull_schroeder_occluded_overtones",
-        "VcStreamDecoder"
-      ],
-      "audit_note": "Lines 1..400: Verified SPDX MIT OR Apache-2.0 header and zero MITNC-1.0 imports; audited cull_schroeder_occluded_overtones, PreparedTube, ResonatorState, stateless_noise, and VcStreamDecoder; logged two TIER_1_PEON findings at lines 55 and 362.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 55,
-          "summary": "cull_schroeder_occluded_overtones repartitions surviving tubes using pre-cull counts_per_layer, shifting tubes across layers whenever a fully occluded tube is removed",
-          "breaking_input": "Passing a 2-layer VectorCodecSceneV1 where layer 0 has 1 quiet occluded tube (removed by cull_schroeder_occluded_tubes) and layer 1 has 1 loud masker tube causes counts_per_layer = [1, 1] to move layer 1's masker tube into layer 0 and leave layer 1 empty",
-          "suggested_fix": "Tag each flattened tube with source layer index prior to cull_schroeder_occluded_tubes and redistribute surviving tubes back into matching layer indices afterward."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 362,
-          "summary": "VcStreamDecoder::decode_stereo_interleaved_f32 overflows u64 on tr.start_tick + tr.duration_ticks (and f1_idx * ticks_per_sample) and propagates non-finite partial ratios/phases to output",
-          "breaking_input": "Decoding a VCS1 scene containing a TransientStrokeAtom with start_tick = u64::MAX - 5 and duration_ticks = 100 panics with u64 addition overflow at tr.start_tick + tr.duration_ticks during decode_stereo_interleaved_f32",
-          "suggested_fix": "Use saturating_add / saturating_mul on tick span arithmetic, gate resonator samples against [res.start_tick, res.end_tick], and skip partials with non-finite or non-positive freq_ratio / initial_phase_rad."
-        }
-      ]
-    },
-    {
-      "file": "crates/vc-codec/src/stream_decoder.rs",
-      "file_sha256": "f16cda7700530a99c4207b89005e0e4f7f8dc8e9e57659cfc890e46670a5f878",
+      "file": "crates/vc-codec/src/appearance_flatten.rs",
       "block_index": 1,
       "verified_anchors": [
-        "VcDecoderRegistry",
-        "from_vcs1_bytes"
+        "tube.partials = kept;",
+        "pub fn flatten_layers_to_compound_vector(",
+        "let _ = cull_schroeder_occluded_tubes(&mut merged_tubes, duration_ticks, mask_margin_db);"
       ],
-      "audit_note": "Lines 401..800: Audited VcDecoderRegistry 5-operation safe handle table, varint/spline codecs, VectorCodecSceneV1::to_vcs1_bytes, and from_vcs1_bytes; logged two TIER_1_PEON findings at lines 520 and 583.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 520,
-          "summary": "read_varint silently discards upper bits 1..6 on a 10th LEB128 byte (shift == 63) instead of rejecting u64 overflow with CodecError::CorruptVarint",
-          "breaking_input": "Passing a 10-byte varint [0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x7F] to VectorCodecSceneV1::from_vcs1_bytes shifts 0x7F << 63 without error, aliasing an overflowing 70-bit integer onto 1 << 63",
-          "suggested_fix": "Reject the 10th byte with Err(CodecError::CorruptVarint) whenever shift == 63 and (b > 0x01)."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 583,
-          "summary": "decode_spline and from_vcs1_bytes cast untrusted u64 varint counts to usize without remaining-byte bounds or finite-f32 validation, and encode_spline collapses unsorted knot ticks",
-          "breaking_input": "Calling VectorCodecSceneV1::from_vcs1_bytes on a crafted VCS1 buffer containing NaN knot values or huge varint counts allocates unbounded vectors before hitting TruncatedInput and admits NaN splines into VcStreamDecoder",
-          "suggested_fix": "Validate varint element counts against remaining input byte length (b.len() - *p) / min_item_bytes, reject non-finite f32 fields with CodecError::InvalidContainer, and sort knots in encode_spline."
-        }
-      ]
+      "audit_note": "Audited appearance_flatten.rs lines 401-563: flatten_layers_to_compound_vector expands live filters, unites matching co-spine partial envelopes via complex phasor addition, culls occluded overtones, and preserves reversible receipts.",
+      "findings": []
     },
     {
-      "file": "crates/vc-codec/src/stream_decoder.rs",
-      "file_sha256": "f16cda7700530a99c4207b89005e0e4f7f8dc8e9e57659cfc890e46670a5f878",
-      "block_index": 2,
+      "file": "crates/vc-codec/src/auto_label_ucs.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "peel_coherent_gabor_velvet",
-        "regenerate_pcm"
+        "pub enum PhysicalSoundRegime",
+        "pub fn fft_radix2(re: &mut [f64], im: &mut [f64], invert: bool)",
+        "pub fn auto_ingest_audio_clip("
       ],
-      "audit_note": "Lines 801..1032: Audited gabor_fft_radix2, peel_coherent_gabor_velvet, and CoherentGaborVelvetVector::regenerate_pcm; logged two TIER_1_PEON findings at lines 877 and 1007.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 877,
-          "summary": "peel_coherent_gabor_velvet does not sanitize non-finite input samples, letting a single NaN/Infinity sample wipe every Gabor frame ridge and Bark air band",
-          "breaking_input": "Calling peel_coherent_gabor_velvet with mono[0] = f64::NAN poisons the first two 2,048-sample FFT windows with NaN magnitudes so all ridges and bark_air_q quantize to empty/zero across those frames",
-          "suggested_fix": "Sanitize non-finite f64 input samples to 0.0 when copying mono into padded in peel_coherent_gabor_velvet, and clamp peak_mag to finite f32 range."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1007,
-          "summary": "CoherentGaborVelvetVector::regenerate_pcm draws Velvet air phases from standard-normal stateless_noise (mean cos = 0.6065 != 0), creating coherent hop-rate click trains, and divides by zero when sample_rate == 0",
-          "breaking_input": "Calling regenerate_pcm on a pure noise-floor CoherentGaborVelvetVector concentrates Bark air bin phases near 0 rad (Gaussian N(0,1) instead of Uniform[0, TAU)), producing periodic impulse spikes every 1,024 samples (and sample_rate = 0 divides by bin_hz = 0.0)",
-          "suggested_fix": "Generate uniform random phase in [0, TAU) via a 53-bit uniform hash of (fi, k) rather than Gaussian Box-Muller stateless_noise, clamp self.sample_rate.max(8_000), and guard non-finite peak_spec_mag."
-        }
-      ]
+      "audit_note": "Audited auto_label_ucs.rs lines 1-400: fft_radix2 validates power-of-two slice lengths, auto_ingest_audio_clip handles short and non-finite PCM inputs, and peak indexing guards array boundaries cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/auto_label_ucs.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "struct SubbandBiquad",
+        "pub fn synthesize_infinite_nature_pack(",
+        "pub fn apply_passive_rebody_brush("
+      ],
+      "audit_note": "Audited auto_label_ucs.rs lines 401-570: SubbandBiquad clamps center frequencies and Q, synthesize_infinite_nature_pack bounds duration at 600s, and apply_passive_rebody_brush enforces passivity normalization.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/containers.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn crc32_ieee(data: &[u8]) -> u32",
+        "pub fn embed_vcs1_in_riff_wav(",
+        "pub fn fast_probe_bw64_or_riff_vcs1_pocket(buf: &[u8]) -> Option<&[u8]>",
+        "pub fn embed_vcs1_in_flac_sharded("
+      ],
+      "audit_note": "Audited containers.rs lines 1-400: RIFF, BW64, and FLAC pocket embedders and probes check chunk bounds, guard ds64 64-bit overflows via saturating math, verify IEEE CRC-32 checksums, and prevent zero-advance loops.",
+      "findings": []
     }
   ]
 }

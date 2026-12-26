@@ -1,65 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "194251f5f3eed553",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "8139825dcde0db1f",
   "block_reports": [
     {
-      "file": "spectracraft-mono/tests/audio_engineering_suite.rs",
-      "file_sha256": "e14060f93ea648c54a565fc4400c0b9871c07690dfbeba863561b8e65b6cfd0a",
-      "block_index": 1,
-      "verified_anchors": [
-        "generate_log_sweep",
-        "test_03_sine_sweep_20hz_to_20khz",
-        "fft_convolve_f64",
-        "test_04_inverse_sweep_impulse_response"
-      ],
-      "audit_note": "Audited spectracraft-mono/tests/audio_engineering_suite.rs lines 401..800 covering generate_log_sweep, test_03_sine_sweep_20hz_to_20khz (35 Hz..12 kHz stage continuity, start/end click bounds, 100/200 Hz body peaks, room SBIR bounds), fft_convolve_f64, and Farina inverse-sweep impulse response setup in test_04_inverse_sweep_impulse_response.",
-      "findings": []
-    },
-    {
-      "file": "spectracraft-mono/tests/audio_engineering_suite.rs",
-      "file_sha256": "e14060f93ea648c54a565fc4400c0b9871c07690dfbeba863561b8e65b6cfd0a",
+      "file": "spectracraft-mono/src/session_ledger.rs",
       "block_index": 2,
       "verified_anchors": [
-        "tone_thd_and_spurious_db",
-        "test_05_pure_tones_critical_frequencies",
-        "test_06_click_impulse_train",
-        "test_07_digital_silence"
+        "fn enforce_cues_and_pipeline_budgets(&mut self) {",
+        "pub fn prepare_restore("
       ],
-      "audit_note": "Audited spectracraft-mono/tests/audio_engineering_suite.rs lines 801..1200 covering IR pre-ringing and decay monotonicity assertions, Blackman-Harris THD+N and 4 kHz StringState Nyquist bandlimiting checks in test_05, causal zero-pre-echo impulse train checks in test_06, and digital silence checks in test_07.",
+      "audit_note": "spectracraft-mono/src/session_ledger.rs lines 801..1200: LRU/disk budget eviction, shared-cue protection, pipeline parent verification, dry activation rollback, and prepare/commit restore phases contain zero flaws.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/audio_engineering_suite.rs",
-      "file_sha256": "e14060f93ea648c54a565fc4400c0b9871c07690dfbeba863561b8e65b6cfd0a",
+      "file": "spectracraft-mono/src/session_ledger.rs",
       "block_index": 3,
       "verified_anchors": [
-        "generate_pink_noise_with_isp_peaks",
-        "max_consecutive_at_ceiling",
-        "test_08_near_full_scale_pink_noise_limiter_lufs",
-        "measure_loudness_bs1770"
+        "pub fn persist_manifest(&self) -> Result<(), RevisionLedgerError> {",
+        "pub fn load_from_manifest(work_dir: &Path) -> Option<Self> {"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/audio_engineering_suite.rs lines 1201..1457 covering subnormal decay tail timing in test_07_digital_silence, Paul Kellet 1/f pink noise with +3 dB 12 kHz inter-sample peaks, and Stage 5 true-peak -1.0 dBTP ceiling and BS.1770 LUFS stability checks in test_08. Logged one TIER_1_PEON wall-clock flake risk on single-pass Instant timing ratios.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1246,
-          "summary": "test_07_digital_silence enforces tight single-shot wall-clock std::time::Instant ratios (ratio_sil < 3.0, ratio_sub < 3.5) without warmup or min-of-N sampling, risking CI scheduler flake under 1-job container throttling.",
-          "breaking_input": "Transient container CPU throttling during dt_sub single-run wall-clock measurement causes ratio_sub >= 3.5 false failure despite zero subnormals",
-          "suggested_fix": "Take the best/median ratio across 3 short runs (or widen the CI scheduler guard threshold while keeping exact finite/subnormal state assertions) so CPU scheduling jitter cannot cause false test failures."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/session_ledger.rs lines 1201..1600: Manifest persistence and reload enforce schema bounds, canonicalize confinement against symlinks, and verify file types cleanly.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/audit_recovery_regressions.rs",
-      "file_sha256": "8b3139532f38a25e7635189c8a23616707170598340f95a749639650e84b4c6c",
+      "file": "spectracraft-mono/src/session_ledger.rs",
+      "block_index": 4,
+      "verified_anchors": [
+        "fn a05_symlinked_temp_root_succeeds_while_symlink_escape_outside_workdir_is_rejected() {",
+        "fn a17_eviction_deletes_only_unreferenced_files_preserves_shared_cues_and_bounds_tombstones() {"
+      ],
+      "audit_note": "spectracraft-mono/src/session_ledger.rs lines 1601..1703: Regression tests validating symlink confinement and shared-cue eviction protection contain zero issues.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/settings_store.rs",
       "block_index": 0,
       "verified_anchors": [
-        "r04_preset_loader_rejects_invalid_rig_unknown_source_and_full_session_without_mutating",
-        "r06_guards_reject_stale_load_wav_undo_epoch_and_region_edit_config_drift",
-        "r07_smooth_and_reduce_noise_converge_continuously_as_strength_approaches_zero",
-        "r08_preserve_tail_drains_crossover_and_mic_impulse_cleanly"
+        "pub struct SpectraCraftSettings {",
+        "pub fn sanitize(&mut self) {"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/audit_recovery_regressions.rs lines 1..400 covering SPDX header, semantic preset validation rejections without session mutation (R04), stale LoadWav/Undo/RegionEdit completion guards (R06), continuous strength->0 Smooth/ReduceNoise convergence (R07), and preserve_tail drainage (R08). Clean and deterministic.",
+      "audit_note": "spectracraft-mono/src/settings_store.rs lines 1..400: Settings schemas, ReconstructPreset clamping, SpectraCraftSettings::sanitize normalization, and ai_assist_env_var allowlist enforcement are sound.",
       "findings": []
     }
   ]

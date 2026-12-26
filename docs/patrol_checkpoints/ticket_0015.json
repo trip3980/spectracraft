@@ -1,49 +1,50 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "ff7093216f0f28b6",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "1eefb49818b8aa55",
   "block_reports": [
     {
       "file": "crates/sc-instruments/src/acoustic_math.rs",
-      "file_sha256": "64b928814ca63c7975ee0ca93447067910fc6d527b987673f691703629f28629",
       "block_index": 0,
       "verified_anchors": [
+        "sabine_rt60_s",
+        "axial_room_modes",
         "evaluate_direct_mic_trigonometry",
-        "analyze_studio_rig"
+        "spaced_pair_spacing_m"
       ],
-      "audit_note": "Lines 1..400: Audited distance_to_delay_s, wavelength_m, pressure_ratio_to_db, inverse_square_level_db, sabine_rt60_s, axial_room_modes, evaluate_direct_mic_trigonometry cosine clamping, three_to_one_min_distance_m, and spaced_pair_spacing_m.",
+      "audit_note": "Acoustic delay, wavelength, dB, Sabine RT60, axial mode, inverse-square, and direct-path trigonometry calculators reject non-finite or non-positive divisors cleanly.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/acoustic_math.rs",
-      "file_sha256": "64b928814ca63c7975ee0ca93447067910fc6d527b987673f691703629f28629",
       "block_index": 1,
       "verified_anchors": [
+        "analyze_studio_rig",
         "two_feet_distance_delay_matches_1_777_ms_at_343_mps",
         "core_audio_math_formulas_match_reference_identities"
       ],
-      "audit_note": "Lines 401..800: Audited analyze_studio_rig 6-face sabins, Sabine RT60 mid/overall estimators, multi-mic 3:1 rule placement rows, ORTF/XY guidance helpers, and reference identity and wall-swap RT60 tests.",
+      "audit_note": "Full StudioRig acoustic analyzer computes 6-band absorption, Sabine RT60, direct-path gain, and 3:1 multi-mic guidance safely without production unwraps.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/acoustic_math.rs",
-      "file_sha256": "64b928814ca63c7975ee0ca93447067910fc6d527b987673f691703629f28629",
       "block_index": 2,
       "verified_anchors": [
         "changing_room_dimensions_updates_modes_and_rt60_and_aim_changes_polar_without_moving_mic",
         "two_mic_three_to_one_rule_updates_with_position_and_capture_follows_actual_geometry"
       ],
-      "audit_note": "Lines 801..914: Audited room-dimension axial-mode scaling test, capsule aim off-axis decoupling test, display-unit invariance check, and two-microphone 3:1 rule plus ORTF stereo spacing tests.",
+      "audit_note": "Unit tests confirm room geometry, wall absorption, mic aiming, and ORTF pair placement updates propagate accurately into geometric capture audio.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/acoustics_physics.rs",
-      "file_sha256": "47ed6d4ccbce0054e3975a98c090d03c1a398236f898847e3623683ef90061c9",
       "block_index": 0,
       "verified_anchors": [
         "iso9613_air_absorption_db_per_m",
+        "jca_reflection_magnitude",
+        "ProximityFilter",
         "minimum_phase_fir_from_fr_points"
       ],
-      "audit_note": "Lines 1..400: Audited ISO 9613-1 atmospheric air absorption, Johnson-Champoux-Allard porous oblique reflection magnitude, spherical-wave ProximityFilter bilinear shelf, and Oppenheim-Schafer real-cepstrum minimum_phase_fir_from_fr_points.",
+      "audit_note": "ISO 9613-1 air absorption, JCA porous impedance, spherical ProximityFilter with subnormal flush, and cepstral minimum-phase FIR handle invalid bounds cleanly.",
       "findings": []
     }
   ]

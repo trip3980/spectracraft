@@ -1,49 +1,50 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "cdf5b7752e4bbbde",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "21f591e7f4f62939",
   "block_reports": [
     {
       "file": "crates/sc-instruments/src/book_priors/solvers.rs",
-      "file_sha256": "7ea3315179c2a3c41ac9560f430ffe2a8e2c9dd72a8f4277f85b59455afae4cc",
       "block_index": 2,
       "verified_anchors": [
         "estimate_book_guided_vocal_state",
+        "predict_partial_frequencies_hz",
+        "compute_rebody_vector_targets",
         "electric_pickup_rlc_response_db"
       ],
-      "audit_note": "Lines 801..1136: Audited Fant LF return-phase corner, Miller-Titze F1 tracking, estimate_book_guided_vocal_state, predict_partial_frequencies_hz, compute_rebody_vector_targets, electric_pickup_rlc_response_db, and topfer_organ_pipe_diameter_ratio.",
+      "audit_note": "Vocal state estimation, partial frequency prediction, Law-23 re-body target computation, RLC pickup transfer, and Topfer scaling guard finite domains safely.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/book_priors/studio_pipeline.rs",
-      "file_sha256": "431e8273fb23f6e5ff4174ada2c16fdb37d8268977cf70cba0f5303e570d0ed2",
       "block_index": 0,
       "verified_anchors": [
         "ThreeStageSessionConfig",
+        "resolve_stage1_prior_for_rig",
+        "estimate_olson_proximity_excess_db",
         "analyze_way_in_decoloration"
       ],
-      "audit_note": "Lines 1..400: Audited MITNC-1.0 header, ThreeStageSessionConfig, resolve_stage1_prior_for_rig, apply_character_macro_overlay, estimate_olson_proximity_excess_db, analyze_way_in_decoloration, and render_way_out_three_stage_studio dry bypass.",
+      "audit_note": "ThreeStageSessionConfig, resolve_stage1_prior_for_rig, character macro overlay, Olson proximity estimate, and analyze_way_in_decoloration clamp all distances, frequencies, and DRR bounds.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/book_priors/studio_pipeline.rs",
-      "file_sha256": "431e8273fb23f6e5ff4174ada2c16fdb37d8268977cf70cba0f5303e570d0ed2",
       "block_index": 1,
       "verified_anchors": [
+        "render_way_out_three_stage_studio",
         "apply_gentle_macro_tilt_shelf",
-        "seam08_three_stage_studio_handles_8k_to_384k_micro_buffers_roundtrip_and_subnormal_decay"
+        "way_out_bypass_is_bit_identical_and_active_three_stage_chain_renders_cleanly"
       ],
-      "audit_note": "Lines 401..800: Audited Way-OUT LateRoomFdn, ProximityFilter, 972-mic minimum-phase FIR, PreampStage, apply_gentle_macro_tilt_shelf TPT subnormal flushing, NaN/Inf spike resilience test, and character macro tilt tests.",
+      "audit_note": "Way-OUT rendering sanitizes non-finite samples, flushes subnormals across FDN, proximity filter, FIR, and tilt shelf, and tests confirm bit-identical bypass.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/book_priors/studio_pipeline.rs",
-      "file_sha256": "431e8273fb23f6e5ff4174ada2c16fdb37d8268977cf70cba0f5303e570d0ed2",
       "block_index": 2,
       "verified_anchors": [
-        "poisoned_cfg",
-        "impulse_and_silence"
+        "apply_gentle_macro_tilt_shelf",
+        "Way-OUT 384 kHz tail must contain zero IEEE-754 f32 subnormals"
       ],
-      "audit_note": "Lines 801..863: Audited seam08 micro-buffer and extreme sample-rate matrix (0..u32::MAX), poisoned deserialized StudioRig geometry healing, and 10,256-sample 384 kHz subnormal-free silence decay tests.",
+      "audit_note": "SEAM-08 test exercises micro-buffers, extreme sample rates, poisoned rig dimensions, and 384 kHz subnormal-free ringdown with all assertions clean.",
       "findings": []
     }
   ]

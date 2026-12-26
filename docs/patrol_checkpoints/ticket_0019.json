@@ -1,49 +1,49 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "ef011e0f4895ff92",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "4215ac753e02c528",
   "block_reports": [
     {
       "file": "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs",
-      "file_sha256": "4431e7a2b1d2f4b638a660af60f230bcf2beaa0f945eb75a0aed559d3ebc8a0a",
       "block_index": 5,
       "verified_anchors": [
         "full_4stage_hdr_solid_pipeline_heals_dropout_restores_upper_band_and_is_idempotent",
+        "palm_mute_damper_eliminates_semitone_clashes_and_silences_tail_passively",
         "subnormal_silence_decay_384khz_and_four_distribution_passivity_hold"
       ],
-      "audit_note": "Lines 2001..2400: Audited 4-stage HDR solid pipeline dropout healing and re-ingestion idempotency, palm-mute semitone clash filtering, 128-wave chord overtone preservation, NaN/1-sample resilience, and 48/384 kHz subnormal-free passivity tests.",
+      "audit_note": "Unit tests for 4-stage HDR healing, palm-mute damping, realtime stem mixing, 1200-column pyramid, 60-partial preservation, 1-sample/NaN guards, and 384 kHz passivity are verified.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs",
-      "file_sha256": "4431e7a2b1d2f4b638a660af60f230bcf2beaa0f945eb75a0aed559d3ebc8a0a",
       "block_index": 6,
       "verified_anchors": [
         "ringdown_rem",
-        "total_energy_joules"
+        "polarity antisymmetry violated"
       ],
-      "audit_note": "Lines 2401..2426: Audited full palm-mute ring-down exact +0.0 quiescent modal state assertion and polarity antisymmetry verification across positive and inverted excitation traces.",
+      "audit_note": "Final test loop checks exact +0.0 quiescent modal state, zero residual energy, and polarity antisymmetry across four input distributions cleanly.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/book_priors/mod.rs",
-      "file_sha256": "137b40f52e48b0a0d14144d2752c809caf6b6e42620fd098e57ec5eab3c5bef1",
       "block_index": 0,
       "verified_anchors": [
+        "InstrumentFamily",
         "PhysicalDispersionLaw",
+        "InstrumentBookPrior",
         "bridge_legacy_studio_source"
       ],
-      "audit_note": "Lines 1..400: Audited MITNC-1.0 header, InstrumentFamily, PhysicalDispersionLaw, ProvenanceTier, InstrumentBookPrior, RebodyVectorTargets, catalog query helpers, and bridge_legacy_studio_source piano/wind/brass/string mapping branches.",
+      "audit_note": "Module exports, nine InstrumentFamily variants, twelve PhysicalDispersionLaw equations, lookup_book_prior, and bridge_legacy_studio_source string normalization compile cleanly without unsafe math.",
       "findings": []
     },
     {
       "file": "crates/sc-instruments/src/book_priors/mod.rs",
-      "file_sha256": "137b40f52e48b0a0d14144d2752c809caf6b6e42620fd098e57ec5eab3c5bef1",
       "block_index": 1,
       "verified_anchors": [
         "RosettaInstrumentPrior",
+        "synthesize_swatch_for_book_prior",
         "load_rosetta_204_catalog_with_optional_rsb1"
       ],
-      "audit_note": "Lines 401..609: Audited remaining percussion and vocal branches of bridge_legacy_studio_source, RosettaInstrumentPrior, synthesize_swatch_for_book_prior clamped f0/MIDI derivation, and load_rosetta_204_catalog_with_optional_rsb1 graceful fallback.",
+      "audit_note": "RosettaInstrumentPrior hydration, synthesize_swatch_for_book_prior clamped f0/attack/decay formulas, and optional RSB1 disk loading fail gracefully on missing files.",
       "findings": []
     }
   ]

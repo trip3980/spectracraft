@@ -753,8 +753,10 @@ pub fn extract_riff_wav_cue_slices(wav: &[u8]) -> Vec<u32> {
             break;
         }
         if cid == b"cue " && csz >= 4 {
-            let n_pts =
-                u32::from_le_bytes([wav[pos], wav[pos + 1], wav[pos + 2], wav[pos + 3]]) as usize;
+            let max_pts = (csz - 4) / 24;
+            let n_pts = (u32::from_le_bytes([wav[pos], wav[pos + 1], wav[pos + 2], wav[pos + 3]])
+                as usize)
+                .min(max_pts);
             for i in 0..n_pts {
                 let rec = pos + 4 + i.saturating_mul(24);
                 if rec.saturating_add(24) <= pos + csz {

@@ -1,49 +1,49 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "78de812b04eed31e",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "8b30861f7438750f",
   "block_reports": [
     {
       "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
       "block_index": 11,
       "verified_anchors": [
-        "step_wave_spec_blend",
-        "TileViewportRequest"
+        "SpectraCraftGpuiApp",
+        "TileViewportRequest",
+        "AudioCanvasData"
       ],
-      "audit_note": "Lines 4401..4800: Audited render_import_and_cursor_strip blend/colormap/resolution/overlay buttons, Drop teardown on SpectraCraftGpuiApp, and Render::render tile/overview/split-comparison/Bezier-overlay preparation; verified UI-thread non-blocking LRU cache reads.",
+      "audit_note": "Import cursor strip layout, Drop shutdown cleanup, and Render implementation delegate tile FFTs and measurements off-thread while clamping view_range frame indices safely.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
       "block_index": 12,
       "verified_anchors": [
-        "toggle_loudness_matched_bypass",
-        "render_zero_copy_toolbar_pill"
+        "render_zero_copy_toolbar_pill",
+        "render_cascading_menu_bar",
+        "render_import_and_cursor_strip"
       ],
-      "audit_note": "Lines 4801..5200: Audited header toolbar controls, take selectors, transport/zoom buttons, loudness-matched bypass toggle, render_zero_copy_toolbar_pill, workstation modal triggers, and left_navigator primary_stage_cta state gating.",
+      "audit_note": "Main header bar, menu strip, error banner, primary stage CTA switcher, and left Session Takes navigator assemble GPUI controls with zero unwraps and safe character truncation.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
       "block_index": 13,
       "verified_anchors": [
+        "render_left_zero_handle_library_card",
         "render_center_two_take_ab_strip",
-        "gpui_view_handles_stage_toggles_undo_redo_and_display_isolation"
+        "render_active_workstation_modal"
       ],
-      "audit_note": "Lines 5201..5600: Audited pipeline lineage card, render_left_zero_handle_library_card, render_center_two_take_ab_strip, audio_canvas_element pointer wiring, root GPUI keyboard actions, modal overlays, and stage/undo GPUI unit test.",
+      "audit_note": "Pipeline Lineage panel, canvas workspace mouse bindings, status telemetry bar, inspector dock, and non-modal overlay triggers complete Render cleanly above cfg-test helpers.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/app.rs",
-      "file_sha256": "3b6adbe9640912869726a9cf48a191d73526255b8d2e7c2ebb2f6c7f298e751c",
       "block_index": 14,
       "verified_anchors": [
         "f09_f18_f20_stale_preset_rejected_scene_controls_and_producing_source_signature",
-        "gpui_full_standalone_journey_import_generate_edit_undo_export_save_close_reopen_play"
+        "gpui_full_standalone_journey_import_generate_edit_undo_export_save_close_reopen_play",
+        "DawPluginHost"
       ],
-      "audit_note": "Lines 5601..6000: Audited GPUI end-to-end tests covering blind PDF report export, DAW state round-trip, F09 stale preset epoch/seq rejection, F18 3D scene digest invariance, F20 producing source signature, and full save/reopen journey.",
+      "audit_note": "Test-only GPUI suite exercises blind PDF export, DAW bundle interchange, stale preset epoch rejection, note patches, Stage 2 edits, and project save/reopen parity.",
       "findings": []
     }
   ]

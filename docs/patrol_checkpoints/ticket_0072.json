@@ -1,58 +1,59 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "c57014757c6aa3cf",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "264bb13154a2f661",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs",
-      "file_sha256": "815738d2489438b4c42bbae007a81b9d9180718a3d59fe5e0cc54aef811a7378",
-      "block_index": 3,
-      "verified_anchors": [
-        "tier5_frontier_pipeline_laws6_14_soak",
-        "tier5_study7_8_9_laws11_21_soak",
-        "ar3_prediction_residual",
-        "heterodyned_time_domain_inpaint"
-      ],
-      "audit_note": "Audited lines 1201..1566 of research/spectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs covering auditor single-harmonic notch and NaN-poison checks, Tier-5 frontier/pipeline Laws 6..14 AR(3) phasor, Rayleigh NR spread, heterodyned time-domain inpainting, and study7..study9 Laws 11..21 boundary soak tests; verified clean deterministic assertions.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
-      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
-      "block_index": 0,
-      "verified_anchors": [
-        "STUDIO_RATES_FULL",
-        "XorShift64",
-        "pick_nominal_f0_hz",
-        "synthesize_physical_probe",
-        "run_family_multirate_stress"
-      ],
-      "audit_note": "Audited lines 1..400 of research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs covering LicenseRef-MITNC-1.0 SPDX header, deterministic XorShift64 and FNV-1a specimen seeding, physical waveform synthesis across excitation and noise-coupling laws, SCV2 binary roundtrip verification, and multirate outgest mirror auditing.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
-      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
       "block_index": 1,
       "verified_anchors": [
-        "unit01_tick_grid_and_scaffolding_smoke",
-        "FAMILY_1_PRIORS",
-        "unit02_family1_pianos_multirate_stress",
-        "FAMILY_2_PRIORS"
+        "pub fn blind_discover_f0_hz(sig: &[f64], sr: u32) -> f64 {",
+        "pub fn encode_vcs1_with_optional_room_floor("
       ],
-      "audit_note": "Audited lines 401..800 of research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs covering Unit 01 56,448,000-tick grid exact divisibility smoke test across all 12 studio sample rates, Unit 02 Family 1 GrandAndUprightPianos 18-specimen stress test including Boesendorfer 290 C0 (16.35 Hz), and the opening specimens of Family 2.",
+      "audit_note": "Audited rosetta_swatches.rs lines 401..800 covering blind_discover_f0_hz, estimate_pre_onset_bark_floor, encode_vcs1_with_optional_room_floor, and to_vcs1_bytes; flagged usize underflow in blind_discover_f0_hz when min_lag exceeds win at high sample rates.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 465,
+          "breaking_input": "blind_discover_f0_hz(&[0.1_f64; 256], 768_000)",
+          "summary": "Clamp sample rate sr <= 384_000 and clamp min_lag/max_lag strictly below win before computing win - lag in blind_discover_f0_hz to prevent usize underflow panic."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "    pub fn synthesize_wave(&self, include_air: bool) -> Vec<f64> {",
+        "pub fn extract_sonic_signature(clip: &Vcs1VectorClip, mono: &[f64]) -> SonicSignatureV1 {"
+      ],
+      "audit_note": "Audited rosetta_swatches.rs lines 801..1200 covering from_vcs1_bytes, synthesize_wave, SonicSignatureV1 wire serialization, and extract_sonic_signature; flagged unbounded total_padded allocation OOM in synthesize_wave.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 983,
+          "breaking_input": "Vcs1VectorClip::from_vcs1_bytes(&crafted_262144_null_frame_wl32768_hl32768_bytes).unwrap().synthesize_wave(false)",
+          "summary": "Bound total_padded <= 16_777_216 alongside n_orig before allocating out_padded in Vcs1VectorClip::synthesize_wave so crafted 262,144-frame headers cannot trigger multi-gigabyte OOM."
+        }
+      ]
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "pub fn compare_sonic_signature(a: &SonicSignatureV1, b: &SonicSignatureV1) -> (f64, f64) {",
+        "pub fn read_any_wav_bytes(wav: &[u8], max_seconds: f64) -> Result<(u32, Vec<f64>), &'static str> {"
+      ],
+      "audit_note": "Audited rosetta_swatches.rs lines 1201..1600 covering harmonic slope and phase coherence metrics in extract_sonic_signature, compare_sonic_signature, detect_octave_shift_semitones, and read_any_wav_bytes.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
-      "file_sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
-      "block_index": 2,
+      "file": "research/spectracraft-causal-lab/src/rosetta_swatches.rs",
+      "block_index": 4,
       "verified_anchors": [
-        "unit03_family2_keys_multirate_stress",
-        "FAMILY_3_PRIORS",
-        "unit04_family3_bowed_multirate_stress",
-        "FAMILY_4_PRIORS"
+        "pub fn pack_rosetta_swatch_bank(swatches: &[HarvestedRosettaSwatch]) -> Vec<u8> {",
+        "pub fn unpack_rosetta_swatch_bank("
       ],
-      "audit_note": "Audited lines 801..1200 of research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs covering Unit 03 Family 2 ElectromechanicalAndPipeKeys (20 specimens), Unit 04 Family 3 BowedStrings (22 specimens with HelmholtzCornerStickSlip verification), and the opening classical/dreadnought specimens of Family 4.",
+      "audit_note": "Audited rosetta_swatches.rs lines 1601..2000 covering harvest_single_instrument_swatch_from_pcm, pack_rosetta_swatch_bank, unpack_rosetta_swatch_bank, swatch classification, and over-edit audit helpers.",
       "findings": []
     }
   ]

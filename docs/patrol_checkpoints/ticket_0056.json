@@ -1,87 +1,59 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "b731fe72c0a7e32e",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "ad3ec9d54479d347",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
-      "file_sha256": "deeafd09c206ba7afef244dbecbe7b1c6a9aa40b724473a7fb07440f03d5f357",
-      "block_index": 2,
-      "verified_anchors": [
-        "peel_strength_report",
-        "floor_advantage_over_fader_db"
-      ],
-      "audit_note": "Lines 801..1200: Audited Rayleigh/jitter noise floor estimation, peel_rho self-scaling, phase-acceleration transient shield, phasor de-gritting, overlap-add synthesis, and ceiling trim; logged one TIER_1_PEON finding at line 1164.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1164,
-          "summary": "rerecord_to_equal_depth_studio_canvas updates applied_lift_db and out_channels during peak-ceiling trim without scaling out_highband_floor_pow_max or fader_highband_floor_pow_max by trim^2",
-          "breaking_input": "Re-recording a high-crest transient zone where applied_lift_lin overshoots ceil_lin after spectral peeling trims out_channels and applied_lift_db by trim < 1.0 while leaving out_highband_floor_dbfs and fader_boosted_floor_dbfs at pre-trim levels",
-          "suggested_fix": "Multiply out_highband_floor_pow_max and fader_highband_floor_pow_max by trim * trim whenever out_peak > ceil_lin applies peak-ceiling attenuation, and scale Path B upper_band_min_bin proportionally to Nyquist when sr < 32_000."
-        }
-      ]
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
-      "file_sha256": "deeafd09c206ba7afef244dbecbe7b1c6a9aa40b724473a7fb07440f03d5f357",
-      "block_index": 3,
-      "verified_anchors": [
-        "apply_dynamic_velocity_blend",
-        "build_locked_two_take_ab_wav_24bit"
-      ],
-      "audit_note": "Lines 1201..1523: Audited apply_dynamic_velocity_blend, build_locked_two_take_ab_wav_24bit, and Law 49 unit test suite; logged two TIER_1_PEON findings at lines 1218 and 1256.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1218,
-          "summary": "apply_dynamic_velocity_blend computes blend * original_capture_gain_offset_db without guarding non-finite original_capture_gain_offset_db (yielding 0.0 * Infinity = NaN even at blend = 0.0)",
-          "breaking_input": "Calling apply_dynamic_velocity_blend(&vec![vec![0.25; 64]], f64::INFINITY, 0.0) evaluates 0.0 * Infinity = NaN and emits NaN across every f32 output sample",
-          "suggested_fix": "Sanitize original_capture_gain_offset_db (defaulting non-finite values to 0.0 and clamping to a safe dB range such as [-120.0, 120.0]) before multiplying by blend."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1256,
-          "summary": "build_locked_two_take_ab_wav_24bit indexes raw_wav.ch_data[1] when raw_wav.channels > 1 without checking ch_data.len() or secondary-channel frame lengths and overflows take_frames * 2 + gap_frames",
-          "breaking_input": "Calling build_locked_two_take_ab_wav_24bit on a UniversalWav with channels = 2 and ch_data = vec![vec![0.1; 1024]] panics with index out of bounds at raw_wav.ch_data[1][src]",
-          "suggested_fix": "Compute avail across all active channels via iter().map(Vec::len).min(), check raw_wav.ch_data.len() > 1 rather than raw_wav.channels > 1, and use saturating arithmetic for take_frames * 2 + gap_frames."
-        }
-      ]
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
-      "file_sha256": "8479078e781ed6d8da681d319a20ee0c278e6b46cb732f4e74218bbc5e75b300",
+      "file": "crates/vc-codec/src/sampler_4band_layers.rs",
       "block_index": 0,
       "verified_anchors": [
-        "evaluate_dsp_challenger_cascade",
-        "challenger_block_rotor_chebyshev_harmonic_sum"
+        "pub enum SamplerSplitLayer {",
+        "pub struct SamplerSplitLayerReceipt {",
+        "pub fn from_vcs1_layer_pocket_bytes(bytes: &[u8]) -> Result<Self, CodecError> {",
+        "pub fn split_stereo_zone_into_4band_and_transient_layers("
       ],
-      "audit_note": "Lines 1..400: Verified LicenseRef-MITNC-1.0 header; audited EvolveDisposition, evaluate_dsp_challenger_cascade, verify_mutant_is_killed, Chebyshev harmonic challengers, and inharmonic modal reference; logged one TIER_1_PEON finding at line 91.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 91,
-          "summary": "evaluate_dsp_challenger_cascade does not check ref_y for non-finite values (letting NaN errors skip max_abs_err updates via NaN > max_abs_err == false) and passes unsanitized base_signal to Stage 3 timing",
-          "breaking_input": "Evaluating a reference_fn that returns vec![f64::NAN] against a challenger_fn returning vec![0.0] computes err = NaN so err > max_abs_err is false, leaving max_abs_err = 0.0 <= tol and misclassifying the challenger as bit-equivalent",
-          "suggested_fix": "Reject non-finite ref_y outputs in Stage 1 alongside chal_y (or propagate NaN error explicitly) and run Stage 3 timing on a sanitized finite copy of base_signal."
-        }
-      ]
+      "audit_note": "Checked SamplerSplitLayer metadata helpers, VCS14BL1 CRC-32 serialization and deserialization, layer gain recombination, and initial STFT bank loop in sampler_4band_layers.rs; empty slices and finite bounds are validated.",
+      "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
-      "file_sha256": "8479078e781ed6d8da681d319a20ee0c278e6b46cb732f4e74218bbc5e75b300",
+      "file": "crates/vc-codec/src/sampler_4band_layers.rs",
       "block_index": 1,
       "verified_anchors": [
-        "reference_modulo_vec_householder_fdn8",
-        "challenger_arena_span_householder_fdn8"
+        "pub fn split_vector_sample_zone_into_5_layers(zone: &VectorSampleZone) -> SamplerSplitLayerSet {",
+        "pub fn emit_decent_sampler_5layer_groups_xml(",
+        "pub fn emit_sfz_5layer_regions(base_zone: &UnifiedZoneSpec, stem_rel_prefix: &str) -> String {",
+        "fn verify_hydrogen_install_vc_codec_4band_sampler_layers()"
       ],
-      "audit_note": "Lines 401..800: Audited challenger_block_damped_inharmonic_phasor_bank, reference/challenger 8-channel Householder FDN8, and dense Gaussian vs Sherman-Morrison shared-bridge TPT body8 start; logged one TIER_1_PEON finding at line 474.",
+      "audit_note": "Checked differential transient envelope follower, XML escaping, DecentSampler/SFZ 5-layer exporters, and unit tests in sampler_4band_layers.rs; note/velocity clamping and subnormal flushing keep outputs safe.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn try_write_pkzip_store(entries: &[(&str, &[u8])]) -> Result<Vec<u8>, &'static str> {",
+        "pub fn read_pkzip_store(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, &'static str> {",
+        "pub fn levenshtein_distance(a: &str, b: &str) -> usize {",
+        "fn extract_json_string_map(src: &str, parent_key: &str, map_key: &str) -> BTreeMap<String, String> {"
+      ],
+      "audit_note": "Checked PKZIP STORE archive reader/writer with CRC-32 verification, Levenshtein edit distance, and JSON vocabulary extractors in sampler_bridge.rs; ASCII quote scanning maintains valid UTF-8 slicing boundaries and checked zip offsets.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn from_mit_json(json_text: &str) -> Self {",
+        "pub fn preflight_and_heal_dspreset_paths(",
+        "pub fn emit_dssnapshot_xml(",
+        "pub fn extract_riff_wav_cue_slices(wav: &[u8]) -> Vec<u32> {"
+      ],
+      "audit_note": "Checked DsEngineVocabulary healing, .dsproduct DRM guard, path case healer, dssnapshot XML emitter, and RIFF cue extractor in sampler_bridge.rs; line 758 loops up to u32::MAX iterations on crafted cue point counts.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
-          "line": 474,
-          "summary": "reference_modulo_vec_householder_fdn8 and challenger_arena_span_householder_fdn8 do not sanitize or clamp non-finite / active (> 1.0) g_dc, g_lp_coeff, or wet_gain parameters",
-          "breaking_input": "Calling challenger_arena_span_householder_fdn8(&[1.0; 512], [31; 8], 8, [2.0; 8], [2.0; 8], f64::NAN) runs an unstable active feedback loop with non-passive g_dc/g_lp_coeff and NaN out_scale without parameter clamping",
-          "suggested_fix": "Sanitize and clamp g_dc to [-1.0, 1.0] (or [0.0, 0.999999]), g_lp_coeff to [0.0, 0.9999], and non-finite wet_gain to 0.0 in both Householder FDN8 functions."
+          "line": 758,
+          "breaking_input": "let mut w = vec![0_u8; 44]; w[0..4].copy_from_slice(b\"RIFF\"); w[8..12].copy_from_slice(b\"WAVE\"); w[12..16].copy_from_slice(b\"cue \"); w[16..20].copy_from_slice(&4_u32.to_le_bytes()); w[20..24].copy_from_slice(&u32::MAX.to_le_bytes()); extract_riff_wav_cue_slices(&w);",
+          "summary": "extract_riff_wav_cue_slices iterates for i in 0..n_pts without clamping n_pts to (csz - 4) / 24, allowing a 44-byte RIFF WAV with dwCuePoints = u32::MAX to stall CPU for 4.29 billion empty loop iterations."
         }
       ]
     }

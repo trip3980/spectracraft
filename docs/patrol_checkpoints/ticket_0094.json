@@ -1,90 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "a46620bef5961898",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "2d21355fc61184b1",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/plugin_host.rs",
-      "file_sha256": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
+      "file": "spectracraft-mono/src/cue_passes.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "const WIN: usize = 2048;",
+        "pub fn render(p: &Packet) -> Result<[Vec<f64>; 4]> {"
+      ],
+      "audit_note": "Audited transform, invert, analyze, render, and harmonic control tests in spectracraft-mono/src/cue_passes.rs lines 1..400. Rate, sample count up to 480000, finite magnitude bounds, and packet array lengths are validated cleanly before Griffin-Lim allocation and shared-phase synthesis.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/cue_passes.rs",
       "block_index": 1,
       "verified_anchors": [
-        "BiquadState",
-        "shelf_coeffs",
-        "RealtimeStage5Processor",
-        "process_stereo_in_place_internal"
+        "assert!(!v.is_subnormal(), \"unexpected f64 subnormal {v:e}\");"
       ],
-      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/plugin_host.rs covering PLUGIN_PARAMS 16..21, BiquadState, shelf_coeffs, LimiterChannelState, and RealtimeStage5Processor::new/prepare/process_block_*.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 624,
-          "summary": "RealtimeStage5Processor::new and prepare cap sample_rate at 96_000 Hz via crate::valid_rate and clamp lookahead to 256 samples instead of 1152 samples.",
-          "breaking_input": "At sample_rate = 96_000 Hz, (0.003 * 96_000.0).round() is 288 samples (3.0 ms), which RealtimeStage5Processor clamps down to 256 samples (2.67 ms) while offline PhaseLimiter in pipeline.rs uses 288 samples (clamp(16, 1152)), causing PDC latency and limiter window divergence at 96 kHz and rejecting 176.4/192 kHz DAW host rates.",
-          "suggested_fix": "Accept valid studio DAW rates up to 384_000 Hz in RealtimeStage5Processor::new/prepare and clamp lookahead to (16, 1152) matching offline PhaseLimiter."
-        }
-      ]
+      "audit_note": "Audited the closing silence subnormal assertion loop in spectracraft-mono/src/cue_passes.rs lines 401..413. All assertions target unit test validation with bounded loop indices and zero production defects.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/plugin_host.rs",
-      "file_sha256": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
-      "block_index": 2,
+      "file": "spectracraft-mono/src/daw_bridge.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "process_channel_in_place",
-        "DawPluginHost",
-        "realtime_slider_bus",
-        "get_param_plain"
+        "pub fn markers_from_performance(perf: &Performance) -> Vec<SessionMarker> {",
+        "pub fn vector_stem_tracks_from_cached("
       ],
-      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/plugin_host.rs covering stereo-linked PhaseLimiter, mono Stage-5 models (GentleEq, SoftDynamics, NoiseControl, PhaseLimiter), and DawPluginHost constructor/get_param_plain.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 865,
-          "summary": "RealtimeStage5Processor casts f64 DSP outputs directly to f32 without flushing f32 subnormals and omits snap-to-unity on PhaseLimiter gain release.",
-          "breaking_input": "Feeding a decaying tail below 1.0e-38 into RealtimeStage5Processor with GentleEq or NoiseControl active produces f32 subnormal output samples (*dst = (s * g) as f32) on the real-time DAW audio thread, and PhaseLimiter release leaves lim.gain hovering within 1.0e-16 of 1.0 indefinitely.",
-          "suggested_fix": "Snap lim.gain to 1.0 when (1.0 - lim.gain).abs() < 1.0e-15 and flush output f32 samples with |y| < f32::MIN_POSITIVE (or non-finite) to 0.0_f32 across all RealtimeStage5Processor branches."
-        }
-      ]
+      "audit_note": "Audited EditorTarget, ExportBitDepth, marker generation, and Law-29 cached stem descriptor builders in spectracraft-mono/src/daw_bridge.rs lines 1..400. Frequency and hop_s values are checked with is_finite and clamped, and empty stem buffers are skipped before export.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/plugin_host.rs",
-      "file_sha256": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
-      "block_index": 3,
+      "file": "spectracraft-mono/src/daw_bridge.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "get_param_normalized",
-        "set_param_plain",
-        "apply_vector_touchup_pin",
-        "prepare_vector_stems_from_dry"
+        "pub fn export_with_adapter_protected(",
+        "fn validate_safe_relative_bundle_path(rel: &str) -> Result<()> {"
       ],
-      "audit_note": "Audited lines 1201..1600 of spectracraft-mono/src/plugin_host.rs covering normalized/plain parameter mapping, ARA2 dry regeneration, Law-30 anchor-locked P1..P8 vector pins, and prepare_vector_stems_from_dry.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1434,
-          "summary": "DawPluginHost::apply_dry_region_edit mutates self.engine dry buffer without updating active_vector_dry/locked_anchor_dry or invalidating cached_vector_stems.",
-          "breaking_input": "Calling prepare_vector_stems_from_dry followed by apply_dry_region_edit leaves self.cached_vector_stems and self.active_vector_dry pointing to the pre-edit dry audio while self.engine.dry_buffer() holds the edited dry audio.",
-          "suggested_fix": "Synchronize active_vector_dry (and invalidate cached_vector_stems) inside DawPluginHost::apply_dry_region_edit after self.engine.apply_dry_region_edit succeeds."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/src/plugin_host.rs",
-      "file_sha256": "2f6a8ae5036cca778c2c367fec9827610667d5fee0ff6a452c16ff45df185806",
-      "block_index": 4,
-      "verified_anchors": [
-        "mix_realtime_vector_stems_block",
-        "process_realtime_stage5_stereo_in_place",
-        "spectracraft_plugin_create",
-        "spectracraft_plugin_process_realtime_stage5_mono"
-      ],
-      "audit_note": "Audited lines 1601..2000 of spectracraft-mono/src/plugin_host.rs covering mix_realtime_vector_stems_block, Stage 3-5 post-dry wrappers, preset state import/export, and C-ABI ffi entry points up to spectracraft_plugin_process_realtime_stage5_mono.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1701,
-          "summary": "DawPluginHost::set_voicing and set_post_dry_config bypass apply_state validation and do not reset rt_stage5 when Stage-5 config mutates.",
-          "breaking_input": "Calling host.set_post_dry_config(cfg_with_nan_drive_and_new_plugin_state) stores unvalidated NaN parameters on AudioPipelineEngine without resetting RealtimeStage5Processor filter/envelope state.",
-          "suggested_fix": "Validate VoicingControls and PostDryPipelineConfig finiteness/bounds in set_voicing and set_post_dry_config (returning Result<()> or sanitizing) and reset rt_stage5 when Stage-5 plugin routing changes."
-        }
-      ]
+      "audit_note": "Audited export_with_adapter_protected, validate_safe_relative_bundle_path, and the first half of commit_staged_bundle in spectracraft-mono/src/daw_bridge.rs lines 401..800. Sample rate, non-empty stems, relative path traversal checks, sibling 0700 staging, and protected source collision guards all hold.",
+      "findings": []
     }
   ]
 }

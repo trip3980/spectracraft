@@ -1,57 +1,45 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "5c76de4e93350b93",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "d9cf2071c78bb5e5",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 20,
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "block_index": 3,
       "verified_anchors": [
-        "let render_prompt = |rig: &studio_catalog::StudioRig| -> Vec<f32> {",
-        "fn source_physics_constrains_voicing_without_overriding_bends_atypical_decay_or_uncertainty() {",
-        "fn ddsp_voicing_character_path_and_bend_preserving_straightening() {",
-        "fn controlled_single_string_pure_bend_vs_additive_repick_and_polyphony() {"
+        "pub struct AudioPipelineEngine {",
+        "pub fn process_post_dry_buffer("
       ],
-      "audit_note": "Audited reperform.rs lines 8001..8400 covering source_regen_tests unit tests for studio rig prompt sensitivity, source physics voicing constraints, DDSP character targets, bend-preserving straightening, and single-string re-pick energy.",
+      "audit_note": "Audited PhaseLimiter completion, EngineStateSnapshot, and AudioPipelineEngine initialization and Stage 1-5 entrypoints in spectracraft-mono/src/pipeline.rs lines 1201..1600. Sample rate validation, finite reference buffer checks, source-free packet validation, and rig bounds enforcement hold cleanly.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 21,
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "block_index": 4,
       "verified_anchors": [
-        "fn procedural_noise_is_centered_deterministic_and_finite() {",
-        "fn f12_bowed_low_viola_and_cello_preserve_raw_pitch_without_octave_folding() {",
-        "fn f13_percussion_hit_at_frame_zero_matches_shifted_hit() {",
-        "fn a03_a04_a06_dry_render_instructions_preserve_evidence_and_reject_solo_voice_repick() {"
+        "pub fn apply_state(&mut self, mut state: EngineStateSnapshot) -> Result<()> {",
+        "fn audio_pipeline_engine_buffer_in_out_preserves_order_and_bypass_identity() {"
       ],
-      "audit_note": "Audited reperform.rs lines 8401..8800 covering source_regen_tests unit tests for multi-string polyphony, deterministic white noise, bowed-low raw pitch preservation, frame-zero percussion hits, cue patching, DryRenderInstructions evidence hashes, and semitone legato pull-off segmentation.",
+      "audit_note": "Audited AudioPipelineEngine::apply_state, import_state_json, and bypass/WAV/limiter unit tests in spectracraft-mono/src/pipeline.rs lines 1601..2000. JSON chunks are capped at 2 MiB and deserialized snapshots validate all finite scalars and rig indices.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 22,
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "block_index": 5,
       "verified_anchors": [
-        "fn all_138_sources_map_without_guitar_defaulting_and_separate_acoustic_passbands() {",
-        "fn non_guitar_extreme_registers_tuba_piccolo_and_vibraphone_track_without_clipping() {",
-        "fn section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases() {",
-        "let render_brass_tone ="
+        "fn malformed_rig_is_rejected_and_all_disabled_mics_output_explicit_silence() {",
+        "fn f15_room_tail_completeness_and_cap_propagate_through_mono_and_stereo_summaries() {"
       ],
-      "audit_note": "Audited reperform.rs lines 8801..9200 covering source_regen_tests unit tests for continuous slide preservation, 138-source capability distribution without guitar defaulting, extreme-register tracking, and wide-window boundary recovery edge cases.",
+      "audit_note": "Audited stereo tail, rig validation, physical distance, reflective room tail, low bass engine, and F15 tail completeness tests in spectracraft-mono/src/pipeline.rs lines 2001..2400. All assertions verify production pipeline invariants cleanly.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/reperform.rs",
-      "file_sha256": "577be2d12ed1958a45d5c6cc058b94c3c16d0600e70098d01837b06ab2a5295b",
-      "block_index": 23,
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "block_index": 6,
       "verified_anchors": [
-        "fn priority3_sustained_bowed_high_subharmonic_and_envelope_regression() {",
-        "let contour = crate::source_qualification::evaluate_reference_vs_dry_contour(",
-        "fn priority5_automatic_pitch_placement_invariants_uncertainty_bends_and_manual_authority() {",
-        "assert_eq!(perf.overlapping_chord_notes(0), vec![0, 5]);"
+        "fn post_dry_pipeline_handles_nan_rig_micro_buffers_extreme_rates_and_subnormal_decay() {",
+        "apply_plugin_slot_with_tail(&mut mono_buf, rate, &slot, true);"
       ],
-      "audit_note": "Audited reperform.rs lines 9201..9600 covering source_regen_tests unit tests for unpitched broadband rejection, bowed-high subharmonic and hairpin envelope correlation, and automatic pitch placement invariants.",
+      "audit_note": "Audited extreme-rate, micro-buffer, NaN rig, and subnormal decay regression tests in spectracraft-mono/src/pipeline.rs lines 2401..2548. Coverage verifies all four Stage-5 plugin modes flush subnormals and stay finite cleanly.",
       "findings": []
     }
   ]

@@ -8,7 +8,8 @@ SpectraCraft is an independent, 100% pure native Rust desktop audio workstation 
 
 - [User Guide](HELP.md): Studio workflow reference explaining vector audio reconstruction ("Adobe Illustrator for Sound"), real-time vector stem sliders, and non-destructive anchor-locked healing.
 - [About](ABOUT.md): Architectural pillars, three-bucket scientific lineage, and Storytold ArtCraft / Craft-Libs suite alignment.
-- [Scientific Whitepaper](WHITEPAPER.md): Academic white paper detailing causal acoustic physics and constructive vector re-bodying (`Laws 1–49`).
+- [Scientific Whitepaper](WHITEPAPER.md): Academic white paper detailing causal acoustic physics, constructive vector re-bodying, full-song polyphonic four-band streaming, and hybrid Dual-Codec containers (`Laws 1–49`).
+- [Polyphonic Full-Song Streaming & Hybrid Dual-Codec Monograph](POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md): Full-song $147.7\times$ real-time zero-phase four-band streaming, broadband differential-envelope vibrato-gargle falsification, reversible noise-decoupled upward body lift, three-stage physical-prior repair, and `< 0.3%` non-disruptive hybrid containers.
 - [From Google Magenta DDSP to Constructive Vector Re-Bodying](FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md): Engineering bridge solving wild-audio bottlenecks in DDSP.
 - [AI Discovery Beacon (llms.txt)](llms.txt): Machine-readable index formatted per llmstxt.org v2.1.
 - [Complete Technical Reference (llms-full.txt)](llms-full.txt): Comprehensive plain-text reference containing mathematical formulations and equations.

@@ -1,82 +1,54 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "e6fd9264aa29ab11",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "4e361a2a54c72c62",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
-      "file_sha256": "a58519d7d48c27bc7a50ae26d13ed55c67f5da406509dc1f9ce4f60017984ee4",
-      "block_index": 1,
-      "verified_anchors": [
-        "audit_repaired_recording_seam",
-        "PassiveSoundboardBodyCoupler"
-      ],
-      "audit_note": "Lines 401..800: Audited cyclic pumping check, audit_repaired_recording_seam, SoundboardCouplerConfig, PassiveSoundboardBodyCoupler Hamiltonian passivity, and Fsst2ChirpletExtractor::new; logged TIER_1_PEON at line 446.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 446,
-          "summary": "audit_repaired_recording_seam computes gap_end + 16 > n with unchecked usize addition, overflowing when gap_end >= usize::MAX - 15",
-          "breaking_input": "PerceptualAcousticSanityAuditor::default().audit_repaired_recording_seam(&vec![0.0; 128], &vec![0.0; 128], 20, usize::MAX, 48_000) panics on gap_end + 16 overflow in debug or wraps to 15 <= 128 and panics on slice indexing in release",
-          "suggested_fix": "Replace gap_end + 16 > n with gap_end.saturating_add(16) > n (or gap_end > n.saturating_sub(16))."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
-      "file_sha256": "a58519d7d48c27bc7a50ae26d13ed55c67f5da406509dc1f9ce4f60017984ee4",
-      "block_index": 2,
-      "verified_anchors": [
-        "extract_band_knot",
-        "detect_sub6frame_micro_dropouts"
-      ],
-      "audit_note": "Lines 801..1200: Audited Fsst2ChirpletExtractor::extract_band_knot, detect_sub6frame_micro_dropouts, auto_detect_and_heal_micro_dropouts, refine_collar_period, and eval_periodic_catmull_rom; logged TIER_1_PEON at line 992.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 992,
-          "summary": "detect_sub6frame_micro_dropouts accepts non-negative drop_thresh_db and auto_detect_and_heal_micro_dropouts merges unbounded spans exceeding 5 hops",
-          "breaking_input": "detect_sub6frame_micro_dropouts(&[0.2; 16], 14.0) computes lin_thresh = 5.012 >= 1.0 and flags every steady-state frame 4..12 as a dropout, causing auto_detect_and_heal_micro_dropouts to overwrite the entire middle of a clean recording",
-          "suggested_fix": "Return empty when drop_thresh_db >= -0.5 (or interpret drop_thresh_db <= 0.0 strictly) and skip merged spans longer than 5 hops in auto_detect_and_heal_micro_dropouts per KINGPIN-02 sub-6-frame specification."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
-      "file_sha256": "a58519d7d48c27bc7a50ae26d13ed55c67f5da406509dc1f9ce4f60017984ee4",
-      "block_index": 3,
-      "verified_anchors": [
-        "extract_gap_masked_atoms",
-        "heal_mid_bend_dropout"
-      ],
-      "audit_note": "Lines 1201..1600: Audited try_cycle_locked_phase_warp_heal, extract_gap_masked_atoms, eval_atom_bank_at_dt, and heal_mid_bend_dropout entry/cycle-warp/fallback paths; logged TIER_1_PEON at line 1475.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1475,
-          "summary": "heal_mid_bend_dropout computes gap_end + 16 > signal.len() with unchecked usize addition, overflowing when gap_end >= usize::MAX - 15",
-          "breaking_input": "RealRecordingWassersteinHealer::new(1024, 48_000).heal_mid_bend_dropout(&vec![0.1; 128], 20, usize::MAX) panics on gap_end + 16 overflow in debug or wraps past the bounds guard and panics on signal.len() - gap_end in release",
-          "suggested_fix": "Replace gap_end + 16 > signal.len() with gap_end.saturating_add(16) > signal.len()."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
-      "file_sha256": "a58519d7d48c27bc7a50ae26d13ed55c67f5da406509dc1f9ce4f60017984ee4",
+      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
       "block_index": 4,
       "verified_anchors": [
-        "vertical_c1_hermite_fallback",
-        "baseline_vertical_spectral_crossfade"
+        "process_hop",
+        "first_hop_primed",
+        "FullMixArchivalBandMetrics",
+        "synthesize_piano_like_16bit"
       ],
-      "audit_note": "Lines 1601..2000: Audited 1D Monge-Kantorovich Wasserstein-2 partial pairing, ping-pong residual texture bridge, C2 quintic boundary feathering, vertical_c1_hermite_fallback, and baseline_vertical_spectral_crossfade; logged TIER_1_PEON at line 1922.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1922,
-          "summary": "baseline_vertical_spectral_crossfade computes gap_end + 16 > signal.len() with unchecked usize addition, overflowing when gap_end >= usize::MAX - 15",
-          "breaking_input": "RealRecordingWassersteinHealer::new(1024, 48_000).baseline_vertical_spectral_crossfade(&vec![0.1; 128], 20, usize::MAX) panics on gap_end + 16 overflow in debug or wraps past the bounds guard and panics on out[gap_start..gap_end] in release",
-          "suggested_fix": "Replace gap_end + 16 > signal.len() with gap_end.saturating_add(16) > signal.len()."
-        }
-      ]
+      "audit_note": "Streaming archival splicer handles partial tail hops safely, clamps 24-bit TPDF samples, and prevents zero-frame division in band summary ratios.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
+      "block_index": 5,
+      "verified_anchors": [
+        "synthesize_piano_like_16bit",
+        "full_mix_archival_streaming_splicer_preserves_phase_coherence_and_24bit_parity",
+        "apply_dynamic_velocity_blend",
+        "build_locked_two_take_ab_wav_24bit"
+      ],
+      "audit_note": "Unit tests verify -300 dBFS pre-roll immunity, 24-bit TPDF parity across 36-second masters, velocity blending, and locked A/B WAV rendering.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "GuardrailStatus",
+        "pack_sub_haas_polyphonic_frame",
+        "encode_vcs1_sub_haas_master",
+        "find_bounded_sine_mainlobes"
+      ],
+      "audit_note": "pack_sub_haas_polyphonic_frame, encode_vcs1_sub_haas_master, and find_bounded_sine_mainlobes guard short buffers, sanitize NaNs, and keep FFT bin bounds safe.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/four_layer_triangulation.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "b_probe_lo",
+        "lobe_groups",
+        "sm_hole_gain",
+        "hole_onset"
+      ],
+      "audit_note": "Body warmth curve, 6.5-15 kHz noise floor thermometer, Ephraim-Malah mainlobe Wiener gain, and 7-hop trough tracker guard empty frames and zero denominators.",
+      "findings": []
     }
   ]
 }

@@ -1,85 +1,52 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "34fd3b85b2cb969d",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "a63614d691af675e",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/src/frontier.rs",
-      "file_sha256": "42e661b79c31435156bee555d69368c44dddbe1ffb6f546b55a489e37d3f657b",
+      "file": "crates/vc-codec/src/tick_spline.rs",
       "block_index": 1,
       "verified_anchors": [
-        "convex_hull_leverage",
-        "three_term_string_alpha",
-        "hull_gated_three_term_alpha"
+        "let dt_ticks = (k1.tick.saturating_sub(k0.tick)).max(1) as f64;",
+        "let u = ((tick.saturating_sub(k0.tick)) as f64 / dt_ticks).clamp(0.0, 1.0);"
       ],
-      "audit_note": "Lines 401..747: Audited heterodyned_time_domain_inpaint Hann-grid smoothing completion, Law 10 convex_hull_leverage, convex_hull_gate, three_term_string_alpha, hull_gated_three_term_alpha, and unit tests; logged one TIER_1_PEON finding at line 404.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 404,
-          "summary": "heterodyned_time_domain_inpaint leaves sample_rate unclamped before computing half_w and allocating 2 * half_w + 1 Hann taps, causing usize overflow or multi-gigabyte OOM on large finite sample_rate",
-          "breaking_input": "Calling heterodyned_time_domain_inpaint(&[0.5; 16], &[0.1; 16], &[1.0; 16], 1.0e20, 0.48) sets half_w = usize::MAX and panics with arithmetic overflow on 2 * half_w + 1 at line 404",
-          "suggested_fix": "Clamp sample_rate (or cap half_w to n.max(65_536)) before allocating taps, and sanitize non-finite y_obs[i] slots in out when applying positive modal deficit."
-        }
-      ]
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/ingest_router.rs",
-      "file_sha256": "cd3368ec983ca1538c8d39d18cde08d05e686ac69da60bbefcf741197530074c",
-      "block_index": 0,
-      "verified_anchors": [
-        "count_hard_rail_clip_runs",
-        "detect_stationary_mains_hum_hz",
-        "route_incoming_audio_asset"
-      ],
-      "audit_note": "Lines 1..400: Verified LicenseRef-MITNC-1.0 header; audited IngestMode, IngestPolicy, count_hard_rail_clip_runs, detect_stationary_mains_hum_hz, and route_incoming_audio_asset; logged two TIER_1_PEON findings at lines 245 and 316.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 245,
-          "summary": "route_incoming_audio_asset probes detect_stationary_mains_hum_hz only on wav.ch_data.first() (channel 0), missing stationary 50/60/100/120 Hz Faraday hum on right or surround channels",
-          "breaking_input": "Passing a 2-channel UniversalWav where ch_data[0] is clean guitar and ch_data[1] carries 0.08-amplitude stationary 60 Hz mains hum returns stationary_mains_hum_hz == None and skips IngestMode::ForensicHeal",
-          "suggested_fix": "Iterate over all channels in wav.ch_data with find_map(|ch| detect_stationary_mains_hum_hz(ch, receipt.playable_onset_frame, wav.sample_rate)) just as micro-dropout and rail-clip detection inspect every channel."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 316,
-          "summary": "route_incoming_audio_asset emits a false hiss-ceiling exceedance message when prefer_zero_copy_mount is false and falls through to ZeroJudgmentWaveImageStream if IngestPolicy fields are NaN",
-          "breaking_input": "Calling route_incoming_audio_asset on a -112 dBFS studio WAV with IngestPolicy { prefer_zero_copy_mount: false, ..Default::default() } formats reason as 'Post-alignment analog floor -112.00 dBFS exceeds -90.0 dBFS studio hiss ceiling'; setting policy thresholds to f64::NAN bypasses all EqualDepth checks into ZeroJudgmentWaveImageStream",
-          "suggested_fix": "Separate the !policy.prefer_zero_copy_mount branch with an explicit user-policy reason message, and sanitize non-finite IngestPolicy threshold fields to IngestPolicy::default() values at entry."
-        }
-      ]
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/ingest_router.rs",
-      "file_sha256": "cd3368ec983ca1538c8d39d18cde08d05e686ac69da60bbefcf741197530074c",
-      "block_index": 1,
-      "verified_anchors": [
-        "is_prenormalized_imposter",
-        "rerecord_to_equal_depth_studio_canvas",
-        "ZeroJudgmentWaveImageStream"
-      ],
-      "audit_note": "Lines 401..445: Audited unit test cases 2 and 3 in router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately covering 16-bit pre-normalized imposter detection and 24-bit -16.0 LUFS zero-copy Wave-Image dispatch; clean.",
+      "audit_note": "Checked closing binary search and linear interpolation segment of UniversalTonalStroke::eval_freq_amp_and_slope in tick_spline.rs; saturating tick subtraction and max(1) denominator prevent underflow and division by zero.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/inpainting.rs",
-      "file_sha256": "c09c8ea5faec7d36bfe3b8b70ecd6c6f0a90e0672dfd4f80105351727cd4c43f",
+      "file": "crates/vc-codec/src/wave_image_frame.rs",
       "block_index": 0,
       "verified_anchors": [
-        "decide_repair_action",
-        "extract_contamination_features",
-        "inpaint_eroded_envelope_db"
+        "pub fn fft_radix2_f64_inplace(re: &mut [f64], im: &mut [f64], inverse: bool) {",
+        "pub fn build_malvar_sine_window_1024() -> [f64; WAVE_IMG_WIN] {",
+        "pub enum WaveImageColumn {",
+        "pub fn unpack_hermitian_spectrum(&self, out_re: &mut [f64], out_im: &mut [f64]) {"
       ],
-      "audit_note": "Lines 1..247: Audited ContaminationKind, RepairAction, decide_repair_action, extract_contamination_features, classify_contamination, inpaint_eroded_envelope_db, and unit tests; logged one TIER_1_PEON finding at line 126.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 126,
-          "summary": "classify_contamination returns Clean on NaN ContaminationFeatures, extract_contamination_features misclassifies clean signals when deficit_db is negative or thresholds are NaN, and inpaint_eroded_envelope_db leaves trailing out_db[n..] stale",
-          "breaking_input": "Calling classify_contamination(ContaminationFeatures { excess_pos_ratio: f64::NAN, deficit_hole_ratio: f64::NAN, floor_clamp_ratio: f64::NAN, mean_signed_diff_db: f64::NAN }) returns ContaminationKind::Clean, and extract_contamination_features(&[-12.0; 32], &[-12.0; 32], 4.5, -6.0, -45.0) reports deficit_hole_ratio == 1.0",
-          "suggested_fix": "Return ContaminationKind::Ambiguous when any ContaminationFeatures field is non-finite, sanitize non-finite or negative excess_db/deficit_db magnitudes in extract_contamination_features, and copy trailing obs_db[n..out_len] untouched in inpaint_eroded_envelope_db while treating mask[i] <= 0.0 as untouched."
-        }
-      ]
+      "audit_note": "Checked Cooley-Tukey radix-2 FFT, Malvar sine window, Tier A/B/C WaveImageColumn encoders, Hermitian spectrum unpacker, and lift_planar_to_wave_image header in wave_image_frame.rs; non-finite values and exponent bounds are safely sanitized.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/wave_image_frame.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn render_slice_from_wave_image(",
+        "pub struct BoundedWaveImageLruCache {",
+        "pub fn stream_cold_note_on_first_block(",
+        "pub fn warm_zone_from_onset_into_lru("
+      ],
+      "audit_note": "Checked O(B/H) Wave-Image slice synthesis, LRU eviction accounting, causal 1,024-frame cold Note-On micro-burst streaming, and LRU warm paging in wave_image_frame.rs; zero-length guards and hop bounds stay valid.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/wave_image_mount.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub struct ZeroHandleVirtualMount {",
+        "pub fn parse_wav_header_bytes(prefix: &[u8]) -> Result<WavHeaderGeometry, DsPreflightError> {",
+        "pub fn scan_wav_header_prefix(path: &Path) -> Result<(WavHeaderGeometry, u64), DsPreflightError> {",
+        "impl<'a> BitReader<'a> {"
+      ],
+      "audit_note": "Checked ZeroHandleVirtualMount descriptor registry, RIFF/WAVE_FORMAT_EXTENSIBLE header parsing, transient file prefix scanning, and DEFLATE BitReader bit extraction in wave_image_mount.rs; .dsproduct files are refused and chunk sizes are bounds-checked.",
+      "findings": []
     }
   ]
 }

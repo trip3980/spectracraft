@@ -1,0 +1,6 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "card_id": "V4-T1_PEON-METRICS-L9",
+  "status": "patched_awaiting_cargo_test",
+  "resolution_note": "Updated crates/sc-qa/src/metrics.rs line 9 in welch so inputs shorter than 2 samples return early alongside segment < 2, preventing a zero Hann window sum and NaN power bins. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+}

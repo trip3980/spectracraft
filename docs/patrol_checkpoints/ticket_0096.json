@@ -1,97 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "56d78be798bd03dd",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "54b05fd892e184f4",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/qa.rs",
-      "file_sha256": "c34d93bb540853bc3e90b22b9307156ba7f695de80be200c7df4315750481301",
-      "block_index": 0,
-      "verified_anchors": [
-        "gap_corpus",
-        "engineering_checks",
-        "guitar_boundaries",
-        "ridge_contrast"
-      ],
-      "audit_note": "Audited lines 1..400 of spectracraft-mono/src/qa.rs covering gap_corpus, engineering_checks, flute_layers, guitar_boundaries, ridge_contrast, flute_faint, and flute_cutoffs.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/src/qa.rs is missing the canonical // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header comment.",
-          "breaking_input": "Automated SPDX license-header verification across spectracraft-mono/src/*.rs flags qa.rs line 1 because line 1 starts directly with a module doc comment instead of // SPDX-License-Identifier: LicenseRef-MITNC-1.0.",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 on line 1 of spectracraft-mono/src/qa.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 316,
-          "summary": "ridge_contrast indexes &x[(a * 44100.).round() as usize..(b * 44100.).round() as usize] and divides by n as f64 without bounds clamping or non-empty checks.",
-          "breaking_input": "Calling ridge_contrast with a >= b or b * 44100.0 > x.len() panics on out-of-bounds slice indexing or divides by zero when n == 0.",
-          "suggested_fix": "Clamp start/end sample indices in ridge_contrast to x.len() and return 0.0 early when end <= start."
-        }
-      ]
-    },
-    {
-      "file": "spectracraft-mono/src/qa.rs",
-      "file_sha256": "c34d93bb540853bc3e90b22b9307156ba7f695de80be200c7df4315750481301",
+      "file": "spectracraft-mono/src/edge.rs",
       "block_index": 1,
       "verified_anchors": [
-        "guitar_legacy",
-        "cue_passes",
-        "faint_export",
-        "prepare_or_reuse_source_performance"
+        "pub fn render(p: &Packet, seed: u64, guard: bool, entry_shape: bool) -> Result<Stems> {",
+        "let raw = harmonic::render_inner(&p.base, seed, false, false, false)?;"
       ],
-      "audit_note": "Audited lines 401..800 of spectracraft-mono/src/qa.rs covering flute_trace, guitar_legacy, cue_passes, gesture, cutoff_export, faint_export, guitar_pitch_check, and prepare_or_reuse_source_performance entry.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 614,
-          "summary": "qa::gesture slices [lo..hi] around detected onsets without clamping hi to buffer length, and faint_export divides by energy(wave) and combo peak without zero-floor guards.",
-          "breaking_input": "In gesture, a detected breath onset within 75 ms of the end of the buffer sets hi > x.len() and panics on rendered.stems[3][lo..hi]; in faint_export, a silent rendered wave yields energy(wave) == 0.0 and produces NaN/Infinity PCM samples.",
-          "suggested_fix": "Clamp lo = ((onset - 0.075).max(0.0) * 44100.0) as usize and hi = (((onset + 0.075) * 44100.0) as usize).min(x.len()) in gesture, and guard energy(wave).max(1e-20) and combo peak .max(1e-12) in faint_export."
-        }
-      ]
+      "audit_note": "Audited residual texture computation and edge::render in spectracraft-mono/src/edge.rs lines 401..548. Track count caps, sorted strictly increasing frame checks, finite frequency/amplitude validation, envelope gain clamping, and subnormal flushing hold cleanly.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/qa.rs",
-      "file_sha256": "c34d93bb540853bc3e90b22b9307156ba7f695de80be200c7df4315750481301",
-      "block_index": 2,
+      "file": "spectracraft-mono/src/figures.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "analyze_for_source_wav",
-        "inspect_cues_file",
-        "render_patched_cues_wav",
-        "verify_for_source"
+        "pub fn heatmap(",
+        "pub fn waveform_panels("
       ],
-      "audit_note": "Audited lines 801..1200 of spectracraft-mono/src/qa.rs covering prepare_or_reuse_source_performance reuse/write path, analyze_for_source_wav, inspect_cues_file, render_patched_cues_wav, and verify_for_source.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 935,
-          "summary": "render_patched_cues_wav and prepare_or_reuse_source_performance read reuse_cues, patches_json, and voicing_json without file-size caps and do not validate VoicingControls float finiteness.",
-          "breaking_input": "Passing a voicing_json containing non-finite JSON-deserialized or out-of-range overrides, or pointing reuse_cues / patches_json at a multi-hundred-megabyte file, bypasses the 16 MiB cue-file size cap enforced on in_cues.",
-          "suggested_fix": "Enforce bounded file-size checks on reuse_cues (<= 16 MiB), patches_json (<= 8 MiB), and voicing_json (<= 1 MiB), and reject non-finite VoicingControls floating-point fields before synthesis."
-        }
-      ]
+      "audit_note": "Audited heatmap, rms_plot, accent, line_panels, waveform_panels, and figure helper unit tests in spectracraft-mono/src/figures.rs lines 1..361. XML text escaping, rate checks, finite range guards, and STFT/slice index clamping prevent division by zero or out-of-bounds reads.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/src/qa.rs",
-      "file_sha256": "c34d93bb540853bc3e90b22b9307156ba7f695de80be200c7df4315750481301",
-      "block_index": 3,
+      "file": "spectracraft-mono/src/gap.rs",
+      "block_index": 0,
       "verified_anchors": [
-        "export_guitar_variants",
-        "variants-manifest.json",
-        "technical-report.md",
-        "reexported_qa_kernels_match_sc_qa"
+        "pub fn fill(",
+        "pub fn repair_wav(input: &Path, output: &Path, start: usize, end: usize) -> Result<()> {"
       ],
-      "audit_note": "Audited lines 1201..1521 of spectracraft-mono/src/qa.rs covering verify_for_source markdown report generation, export_guitar_variants human-review gate and shared-scale SVG/WAV export, and unit tests.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1347,
-          "summary": "export_guitar_variants deserializes cues_path via unbounded serde_json::from_reader(File::open(cues_path)?) without checking the 16 MiB cue-file safety cap.",
-          "breaking_input": "Invoking export_guitar_variants with a malformed or oversized cues_path (> 16 MiB) attempts unbounded in-memory JSON deserialization instead of failing fast with the 16 MiB cue limit used in inspect_cues_file.",
-          "suggested_fix": "Check metadata().len() <= 16 * 1024 * 1024 (or bounded Read::take) on cues_path in export_guitar_variants and verify_for_source before JSON parsing."
-        }
-      ]
+      "audit_note": "Audited Cholesky gap interpolation, fill, repair_wav, and gap unit tests in spectracraft-mono/src/gap.rs lines 1..400. Sample rate, channel count, patch length, context window bounds, headroom limits, and atomic WAV output creation are enforced without panics.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/gap.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "let mut expected = vec![0.; n];",
+        ".all(|(a, b)| (a - b).abs() < 1e-8));"
+      ],
+      "audit_note": "Audited the Householder QR back-substitution check at the end of spectracraft-mono/src/gap.rs lines 401..422. Loop bounds stay within n test rows and columns with zero production defects.",
+      "findings": []
     }
   ]
 }

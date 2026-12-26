@@ -1,49 +1,49 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "8c250cec21472600",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "d28e0977fabca691",
   "block_reports": [
     {
       "file": "apps/spectracraft-gpui/src/bridge.rs",
-      "file_sha256": "40c860e859f34b3662eead11f2022900104b4d97e8c4805b9798c29d2e7ac3e2",
       "block_index": 0,
       "verified_anchors": [
         "sanitize_tile_max_hz",
+        "WorkerWakeup",
         "get_or_request_measurement"
       ],
-      "audit_note": "Lines 1..400: Audited sanitize_tile_max_hz (8..384 kHz Nyquist bounds), BridgeShutdownHandle Drop join, WorkerWakeup Waker deduplication, GpuiJobBridge bounded worker/utility channels, get_or_request_overview_visual, and get_or_request_measurement.",
+      "audit_note": "Bridge worker wakeup future, bounded LRU visual and measurement cache lookups, and utility thread builder sanitize display ceilings and avoid UI-thread blocking or unwraps.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/bridge.rs",
-      "file_sha256": "40c860e859f34b3662eead11f2022900104b4d97e8c4805b9798c29d2e7ac3e2",
       "block_index": 1,
       "verified_anchors": [
         "submit_utility_job",
-        "get_or_request_tile"
+        "get_or_request_tile",
+        "begin_shutdown"
       ],
-      "audit_note": "Lines 401..800: Audited submit_utility_job bounded queue backpressure, off-thread WAV/dry/preview/region/post-dry/prewarm/tile submission helpers, drain_outcomes LRU cache eviction, non-blocking begin_shutdown, and F11 overview A-B-A cancel recovery test.",
+      "audit_note": "Bounded sync_channel utility backpressure, clamped 8-to-384 kHz SpectrogramTileKey construction, outcome cache eviction, and non-detaching BridgeShutdownHandle teardown work safely.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/bridge.rs",
-      "file_sha256": "40c860e859f34b3662eead11f2022900104b4d97e8c4805b9798c29d2e7ac3e2",
       "block_index": 2,
       "verified_anchors": [
+        "p2_measurement_cache_completes_off_thread_and_recovers_after_cancel",
         "a14_bounded_utility_queue_rejects_overflow_and_finishes_active_save_on_shutdown",
         "seam09_bridge_handles_8k_to_384k_micro_buffers_nan_max_hz_and_tile_cancel_recovery"
       ],
-      "audit_note": "Lines 801..1034: Audited F10 shutdown admission test, P2 off-thread measurement cache test, A14 utility overflow backpressure test, and seam_09 8..384 kHz 1-sample micro-buffer and NaN max_hz tile tests.",
+      "audit_note": "Test-only bridge suite verifies shutdown admission gate, off-thread measurement recovery, bounded utility queue overflow errors, and 1-sample micro-buffer tile completion.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/help_about.rs",
-      "file_sha256": "6ab0a07285fdfbafe2eeeeee90433e546276fbf403efea4ad41c681e4719440c",
       "block_index": 0,
       "verified_anchors": [
+        "EMBEDDED_WHITEPAPER_MD",
         "parse_embedded_whitepaper_sections",
         "render_help_about_modal"
       ],
-      "audit_note": "Lines 1..316: Audited HelpAboutTab enum, parse_embedded_whitepaper_sections CRLF/empty-heading parser, render_help_about_modal 6-tab ArtCraft sheet including Blender-model MIT OR Apache-2.0 vc-codec manifesto, and embedded white paper tests.",
+      "audit_note": "Help and About modal sheet parses embedded WHITEPAPER sections safely with split_once fallbacks and zero unwraps across six ArtCraft help tabs.",
       "findings": []
     }
   ]

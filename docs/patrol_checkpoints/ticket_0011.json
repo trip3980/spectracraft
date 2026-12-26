@@ -1,49 +1,50 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "84cac361a724c921",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "7d10391d4765ff41",
   "block_reports": [
     {
       "file": "apps/spectracraft-gpui/src/transport.rs",
-      "file_sha256": "b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c",
       "block_index": 1,
       "verified_anchors": [
         "toggle_with_live_stems",
+        "TransportController",
         "seam09_transport_handles_8k_to_384k_micro_buffers_nan_poison_and_reconcile"
       ],
-      "audit_note": "Lines 401..591: Audited toggle_with_live_stems, TransportController Drop teardown, R15 selection clamping test, live-stem basis reconciliation test, audition cursor restoration test, and seam_09 8..384 kHz NaN/micro-buffer test.",
+      "audit_note": "TransportController toggle_with_live_stems, Drop stream cleanup, and SEAM-09 micro-buffer NaN-poison and slider reconciliation tests pass without unsafe blocks or panics.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "6a69bad499f70df3fbab1fa4db3f4673a2bc1c1ba369f92c1c262df0d583d0cc",
       "block_index": 0,
       "verified_anchors": [
+        "ActiveWorkstationModal",
+        "ExportContainerChoice",
         "WorkstationHubState",
         "map_prior_to_rosetta_view"
       ],
-      "audit_note": "Lines 1..400: Audited Phase 4 Laws 31-49 workstation state structures, ExportContainerChoice 6-format table, WorkstationHubState::new 256-MiB WaveImage LRU and ZeroHandleVirtualMount initialization, filtered_mics, and map_prior_to_rosetta_view.",
+      "audit_note": "WorkstationHubState modal enums, microphone inventory filters, and Rosetta-204 prior-view clamping guard division-by-zero and out-of-range indices across all fields.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "6a69bad499f70df3fbab1fa4db3f4673a2bc1c1ba369f92c1c262df0d583d0cc",
       "block_index": 1,
       "verified_anchors": [
         "execute_batch_stem_pass",
+        "build_live_canvas_layers",
         "build_dual_codec_or_tier_bytes"
       ],
-      "audit_note": "Lines 401..800: Audited rms_dbfs_f32, execute_batch_stem_pass Wasserstein dropout healing and MirrorReceiptV2 gate, build_live_canvas_layers, build_dual_codec_or_tier_bytes 6-container CRC-32 self-probe, dirty-close modal guards, and step_active_mic_roll.",
+      "audit_note": "Batch stem exports, dual-codec container packaging with CRC-32 self-verification, full-song band splicing, and dirty-close modal guards propagate errors cleanly without unwraps.",
       "findings": []
     },
     {
       "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
-      "file_sha256": "6a69bad499f70df3fbab1fa4db3f4673a2bc1c1ba369f92c1c262df0d583d0cc",
       "block_index": 2,
       "verified_anchors": [
-        "flatten_active_vector_layers",
+        "toggle_loudness_matched_bypass",
+        "apply_and_save_preferences",
         "run_four_layer_triangulation_audit"
       ],
-      "audit_note": "Lines 801..1200: Audited toggle_loudness_matched_bypass, atomic preferences save/reset, off-thread update_manager checks, Law 35-36 reversible flatten/unflatten vector layers, off-thread bedroom conditioning, and run_four_layer_triangulation_audit.",
+      "audit_note": "Preference persistence, non-blocking update checks, loudness-matched bypass toggles, bedroom conditioning audits, and four-layer triangulation dispatch stay bounded and panic-free.",
       "findings": []
     }
   ]

@@ -1,90 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "9ec68f7aede8ccea",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "1c54ad430b64e6d9",
   "block_reports": [
     {
-      "file": "spectracraft-mono/tests/cli.rs",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "renders_export_without_source_at_render_time",
-        "editable_layers_render_from_packet_and_reject_overwrite",
-        "CARGO_BIN_EXE_spectracraft"
+        "fn probe_narrowband_tone_db(samples: &[f32], fs: f64, freq_hz: f64) -> f64 {",
+        "fn measure_single_signal_blind(samples: &[f32], rate: u32) -> Result<BlindMetrics> {"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/cli.rs lines 1..120 covering source-free render CLI export verification and editable 4-layer stem Packet CLI sum-to-mix and overwrite-rejection tests. Identified missing LicenseRef-MITNC-1.0 SPDX header and uncleaned pre-create_dir PID temp directory collision risk.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "breaking_input": "Running SPDX license header audit across spectracraft-mono integration tests flags tests/cli.rs line 1 as missing LicenseRef-MITNC-1.0.",
-          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of spectracraft-mono/tests/cli.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 13,
-          "breaking_input": "Re-running cargo test when a prior SIGKILLed process with the same container PID left /tmp/sc-mono-test-<pid> or /tmp/sc-layers-cli-<pid> causes fs::create_dir().unwrap() at lines 13 and 80 to panic with ErrorKind::AlreadyExists.",
-          "summary": "fs::create_dir(&temp.0).unwrap() at lines 13 and 80 uses PID-only temp paths without pre-removing stale leftover directories or appending an atomic counter/timestamp."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/technical_report.rs lines 401..800: probe_narrowband_tone_db and measure_single_signal_blind validate rate/length bounds, guard NaN/Inf inputs, and safely index 28 ISO third-octave bands.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/faint_ridges.rs",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "block_index": 2,
       "verified_anchors": [
-        "crossing_ridges_are_evidenced_without_bridging_or_false_lines",
-        "contrast",
-        "no_target"
+        "fn extract_blind_signatures(",
+        "let is_monotonic_sweep_or_tone = attack_rises.len() <= 2"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/faint_ridges.rs lines 1..94 covering crossing faint spectral ridge extraction without false bridging across chirp intersections or dry noise hallucinations. Identified missing LicenseRef-MITNC-1.0 SPDX header.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "breaking_input": "Running SPDX license header audit across spectracraft-mono integration tests flags tests/faint_ridges.rs line 1 as missing LicenseRef-MITNC-1.0.",
-          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of spectracraft-mono/tests/faint_ridges.rs."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/technical_report.rs lines 801..1200: Blind spectral rolloff, autocorrelation F0/HNR/partial estimation, and attack/decay envelope metrics clamp lag bounds and loop indices cleanly.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/gap_cli.rs",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "block_index": 3,
       "verified_anchors": [
-        "cli_is_nondestructive_and_declines_intact_audio",
-        "SampleFormat",
-        "remove_dir_all"
+        "if inferred_family == \"plucked_string_guitar\" {",
+        "let cep_nfft = 2048_usize;"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/gap_cli.rs lines 1..49 covering non-destructive repair-gap CLI subcommand verification, overwrite rejection, and intact-audio abstention. Identified missing LicenseRef-MITNC-1.0 SPDX header and missing RAII Drop temp-dir cleanup guard.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "breaking_input": "Running SPDX license header audit across spectracraft-mono integration tests flags tests/gap_cli.rs line 1 as missing LicenseRef-MITNC-1.0.",
-          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of spectracraft-mono/tests/gap_cli.rs."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 5,
-          "breaking_input": "A panic between lines 39 and 47 skips fs::remove_dir_all(root) at line 48, leaking 3 WAV files in /tmp/spectral-gap-cli-<pid> and causing subsequent runs reusing that PID to fail at line 5 with AlreadyExists.",
-          "summary": "cli_is_nondestructive_and_declines_intact_audio creates /tmp/spectral-gap-cli-<pid> without pre-removal or a Drop guard."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/technical_report.rs lines 1201..1600: Instrument classification, power-cepstrum early reflection search, silent abstinence gate, and room estimation enforce strict bounds and finite guards.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/guitar_controls.rs",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "block_index": 4,
       "verified_anchors": [
-        "weak_fundamental_tracks_true_f0_not_upper_harmonic",
-        "overlapping_ringing_extends_prior_note_only_with_spectral_evidence",
-        "competing_pitch_hypotheses_are_retained_and_ambiguous_dyad_abstains"
+        "fn append_blind_signature_findings(findings: &mut Vec<ReportFinding>, sig: &BlindSignatureProfile) {",
+        "pub fn analyze_before_blind(raw_samples: &[f32], rate: u32) -> Result<BeforeReport> {"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/guitar_controls.rs lines 1..400 covering weak-fundamental F0 tracking, multi-rate octave jumps, monotonic continuous slides, repick detection, overlapping ring evidence, quiet attacks, broadband click/chirp OutOfTarget rejection, and ambiguous tritone dyad abstention. Identified missing LicenseRef-MITNC-1.0 SPDX header.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "breaking_input": "Running SPDX license header audit across spectracraft-mono integration tests flags tests/guitar_controls.rs line 1 as missing LicenseRef-MITNC-1.0.",
-          "summary": "Missing // SPDX-License-Identifier: LicenseRef-MITNC-1.0 header on line 1 of spectracraft-mono/tests/guitar_controls.rs."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/technical_report.rs lines 1601..2000: Microphone signature scoring, finding formatting, and analyze_before_blind reporting contain zero defects.",
+      "findings": []
     }
   ]
 }

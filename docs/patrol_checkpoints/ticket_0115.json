@@ -1,82 +1,46 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "ec94ae0cc2d66d34",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "30bf60982bba617a",
   "block_reports": [
     {
-      "file": "spectracraft-mono/tests/app_session_jobs.rs",
-      "file_sha256": "693552b19a12130edd33215bbef31b37c5a4bac9d68d0afdce699cf36654b74c",
+      "file": "spectracraft-mono/src/room_bench.rs",
       "block_index": 0,
       "verified_anchors": [
-        "make_plucked_test_wav",
-        "stale_result_rejected_on_source_swap_and_config_change",
-        "end_to_end_parity_bypass_identity_undo_redo_and_export_guards",
-        "runner_bounds_concurrency_coalesces_previews_and_shuts_down_cleanly"
+        "pub fn panel_ir(inches: usize, omni: bool) -> Result<(Vec<f64>, Vec<f64>)> {",
+        "pub fn capture_experiments(input: &Path, out: &Path) -> Result<serde_json::Value> {"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/app_session_jobs.rs lines 1..400 covering SPDX header, temp_dir helper, stale completion rejection across source epoch swap and Mic config mutation, Stage 1/3-5 bit-identical DSP parity, Stage 2 Undo/Redo SHA restoration, stale-capture export refusal, original-file overwrite refusal, and bounded preview coalescing.",
+      "audit_note": "spectracraft-mono/src/room_bench.rs lines 1..400: FFT convolution, BS.1770 metering, image-source reflections, panel IR synthesis, and capture fixture verification enforce sample-rate, dimension, and create_new write guards cleanly.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/app_session_jobs.rs",
-      "file_sha256": "693552b19a12130edd33215bbef31b37c5a4bac9d68d0afdce699cf36654b74c",
+      "file": "spectracraft-mono/src/room_bench.rs",
       "block_index": 1,
       "verified_anchors": [
-        "wav_loader_rejects_directories_control_chars_and_undersized_files",
-        "a01_a02_a03_transactional_project_save_reopen_resave_and_immutable_evidence",
-        "a15_cancelled_dry_regen_aborts_promptly_and_reports_cancelled",
-        "default_session_is_neutral_unspecified_and_rejects_unsupported_ensemble_before_job_submit"
+        "pub fn capture_figures(root: &Path) -> Result<serde_json::Value> {",
+        "fn fir_and_loudness_controls() {"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/app_session_jobs.rs lines 401..783 covering WAV loader path/header guards, transactional A01/A02/A03 project bundle save/reopen/resave/rollback and symlink alias protection, A15 cancellation, and neutral default source vs ensemble rejection. Logged one TIER_1_PEON unjoined thread / redundant synchronous cancel defect in A15 test.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 701,
-          "summary": "a15_cancelled_dry_regen_aborts_promptly_and_reports_cancelled spawns an unjoined std::thread::spawn and immediately calls cancel.cancel() synchronously before execute_job runs.",
-          "breaking_input": "a15_cancelled_dry_regen_aborts_promptly_and_reports_cancelled leaves a detached sleeping thread unjoined at test return while bypassing mid-execution cancellation",
-          "suggested_fix": "Store the JoinHandle from std::thread::spawn, remove the synchronous pre-call cancel.cancel() (or test both pre-cancelled and mid-flight cancellation separately), and join the spawned thread before returning."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/room_bench.rs lines 401..665: Candidate scoring, figure SVG/CSV emission via write_new, and room_bench unit tests contain zero runtime flaws.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/attack_rates.rs",
-      "file_sha256": "39e906b1c4a613b5e470e7e73c638461671abd8485c289bd1771fbc7f555964b",
+      "file": "spectracraft-mono/src/session_ledger.rs",
       "block_index": 0,
       "verified_anchors": [
-        "measure_quiet_attacks",
-        "quiet_attacks_work_at_native_rates_without_changing_the_strike",
-        "attack_packet_roundtrip_renders_all_layers_without_source_pcm",
-        "pre_attack_gain"
+        "fn read_bounded_bytes(",
+        "pub fn rel_inside_dir(base: &Path, target: &Path) -> Option<String> {"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/attack_rates.rs lines 1..110 covering multi-rate (16/44.1/48/96 kHz) quiet attack detection, pre-attack gain suppression, and source-free layers::Packet JSON roundtrip rendering. Logged missing SPDX header.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/tests/attack_rates.rs is missing the SPDX-License-Identifier: LicenseRef-MITNC-1.0 header.",
-          "breaking_input": "SPDX header check on spectracraft-mono/tests/attack_rates.rs line 1",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 at line 1 of spectracraft-mono/tests/attack_rates.rs."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/session_ledger.rs lines 1..400: Bounded regular-file reading, streaming SHA-256 computation, and symlink-aware directory path confinement via normalize_confined_path are hardened cleanly.",
+      "findings": []
     },
     {
-      "file": "spectracraft-mono/tests/audio_engineering_suite.rs",
-      "file_sha256": "e14060f93ea648c54a565fc4400c0b9871c07690dfbeba863561b8e65b6cfd0a",
-      "block_index": 0,
+      "file": "spectracraft-mono/src/session_ledger.rs",
+      "block_index": 1,
       "verified_anchors": [
-        "max_narrowband_prominence_db",
-        "check_parseval_slices",
-        "test_01_white_noise_full_band",
-        "test_02_brown_noise_1_over_f2"
+        "pub fn validate_on_disk(",
+        "fn cleanup_unreferenced_paths(&self, candidates: &[PathBuf]) {"
       ],
-      "audit_note": "Audited spectracraft-mono/tests/audio_engineering_suite.rs lines 1..400 covering deterministic xorshift64, rms_db, dc_offset, max_narrowband_prominence_db, check_parseval_slices, test_01_white_noise_full_band (1/r direct-path energy and aligned-direct unity checks), and test_02_brown_noise_1_over_f2. Logged missing SPDX header.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 1,
-          "summary": "spectracraft-mono/tests/audio_engineering_suite.rs is missing the SPDX-License-Identifier: LicenseRef-MITNC-1.0 header.",
-          "breaking_input": "SPDX header check on spectracraft-mono/tests/audio_engineering_suite.rs line 1",
-          "suggested_fix": "Prepend // SPDX-License-Identifier: LicenseRef-MITNC-1.0 at line 1 of spectracraft-mono/tests/audio_engineering_suite.rs."
-        }
-      ]
+      "audit_note": "spectracraft-mono/src/session_ledger.rs lines 401..800: Two-phase PreparedSessionRestore validation, rollback checkpoints, head_generation checks, and confined cleanup references operate soundly.",
+      "findings": []
     }
   ]
 }

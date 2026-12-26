@@ -1,0 +1,6 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "card_id": "V4-T1_PEON-SAMPLER_BRIDGE-L758",
+  "status": "patched_awaiting_cargo_test",
+  "resolution_note": "Updated extract_riff_wav_cue_slices in crates/vc-codec/src/sampler_bridge.rs around line 758 to clamp n_pts with .min((csz - 4) / 24), preventing oversized dwCuePoints headers from stalling CPU iterations. Cargo compile remains awaiting Cargo.lock refresh by Carbon."
+}

@@ -1,73 +1,54 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "e84558354cd68342",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "cde797730e043b9a",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/region_edit.rs",
-      "file_sha256": "5eb20b2a43af1ffbef9e9bae4d812809876ceecabd699fff00846d2939d9b2b9",
-      "block_index": 3,
+      "file": "crates/sc-reperform/src/ingest_intent_body_lift.rs",
+      "block_index": 2,
       "verified_anchors": [
-        "apply_anchor_locked_vector_touchup",
-        "outside_bit_identical"
+        "execute_idempotent_engineer_audio_import",
+        "PriorCodecSignalState",
+        "verify_hydrogen_install_ingest_intent_body_lift_and_4band_healer",
+        "output_true_peak_dbfs"
       ],
-      "audit_note": "Lines 1201..1217: Audited final assertions of anchor_locked_touchup_respects_384khz_dxd_sample_rate verifying 384 kHz DXD sample offsets and outside_bit_identical invariant.",
+      "audit_note": "execute_engineer_audio_import and execute_idempotent_engineer_audio_import prevent double upward compression, sanitize finite LUFS values, and validate healer metrics in tests.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/reperform/capabilities.rs",
-      "file_sha256": "647548eca4b58e53f7aed70fc335920896cacc1328cd066138525c487eab209f",
+      "file": "crates/sc-reperform/src/ingest_router.rs",
       "block_index": 0,
       "verified_anchors": [
-        "SourceAnalysisCapability",
-        "capability_supports_requirement"
+        "IngestMode",
+        "count_hard_rail_clip_runs",
+        "detect_stationary_mains_hum_hz",
+        "route_incoming_audio_asset"
       ],
-      "audit_note": "Lines 1..330: Audited all 15 SourceAnalysisCapability variants, F0/HPF/repick predicates, SourceCapabilityDescriptor, is_tuned_chromatic_percussion_id, capability_supports_requirement, and capability registry unit test.",
+      "audit_note": "count_hard_rail_clip_runs, detect_stationary_mains_hum_hz, and route_incoming_audio_asset guard short slices, non-finite policy values, and E2 guitar dispersion thresholds.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/reperform/cues.rs",
-      "file_sha256": "3d93c8b0c78232626b94482eade870cee88208625a7bab3ece5afa1d2a4e56fe",
-      "block_index": 0,
-      "verified_anchors": [
-        "hz_to_nearest_midi_cents",
-        "validate_against_notes"
-      ],
-      "audit_note": "Lines 1..400: Audited EvidenceStatus, Note, NoteEditPatch, midi_note_to_hz, hz_to_nearest_midi_cents, DryRenderInstructions::validate_against_notes, and upsert_patch_against_notes; logged two TIER_1_PEON findings at lines 178 and 316.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 178,
-          "summary": "NoteEditPatch::has_any_directive treats Some(empty NoteVectorBezierPatch) as having no directive, blocking standalone vector_curves reset patches",
-          "breaking_input": "instr.upsert_patch_against_notes(&notes, 48_000, false, NoteEditPatch { index: 0, vector_curves: Some(NoteVectorBezierPatch::default()), ..Default::default() }) returns Err in validate_note_patch_against_notes instead of clearing existing.vector_curves at line 416",
-          "suggested_fix": "Use self.vector_curves.is_some() in NoteEditPatch::has_any_directive so passing Some(empty_curves) clears existing.vector_curves cleanly just like pitch_offset_cents: Some(0.0) and muted: Some(false)."
-        },
-        {
-          "tier": "TIER_1_PEON",
-          "line": 316,
-          "summary": "DryRenderInstructions::validate_against_notes does not enforce unique patch.index values across note_patches",
-          "breaking_input": "Deserialized DryRenderInstructions on a 2-note clip with two NoteEditPatch entries both targeting index: 0 passes validate_against_notes; neutralizing index 0 removes only pos 0 and resurrects the duplicate second entry",
-          "suggested_fix": "Track seen patch.index values (or verify strict ascending index order / deduplicate) inside validate_against_notes and return Err on duplicate note indices."
-        }
-      ]
-    },
-    {
-      "file": "crates/sc-reperform/src/reperform/cues.rs",
-      "file_sha256": "3d93c8b0c78232626b94482eade870cee88208625a7bab3ece5afa1d2a4e56fe",
+      "file": "crates/sc-reperform/src/ingest_router.rs",
       "block_index": 1,
       "verified_anchors": [
-        "validate_note_patch_against_notes",
-        "effective_requested_hz"
+        "make_wav",
+        "router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately",
+        "ForensicHeal",
+        "ZeroJudgmentWaveImageStream"
       ],
-      "audit_note": "Lines 401..697: Audited upsert_patch_against_notes insertion/collapse tail, validate_note_patch_against_notes, NoteSummaryReport, Shape, and cue roundtrip test; logged TIER_1_PEON at line 534.",
-      "findings": [
-        {
-          "tier": "TIER_1_PEON",
-          "line": 534,
-          "summary": "validate_note_patch_against_notes accepts negative/out-of-duration repick offsets, unbounded repick strengths, and >64 re_picks entries on deserialized instructions",
-          "breaking_input": "DryRenderInstructions containing NoteEditPatch { index: 0, repick: Some(RepickPatch { offset_s: -5.0, strength: 1.0e6 }), ..Default::default() } passes validate_against_notes with Ok(())",
-          "suggested_fix": "Validate 0.0 <= rp.offset_s < (note.end - note.start).max(0.0), 0.0 <= rp.strength <= 1.5, and list.len() <= 64 inside validate_note_patch_against_notes (or when validating stored DryRenderInstructions)."
-        }
-      ]
+      "audit_note": "Router unit tests verify forensic healing on micro-dropouts and 60 Hz hum, Equal-Depth routing for 16-bit imposters, and Zero-Copy streaming on clean 24-bit zones.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/lib.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "forbid(unsafe_code)",
+        "real_recording_acoustic_guard_and_healer",
+        "rosetta_v2_contract",
+        "soft_track_rerecorder"
+      ],
+      "audit_note": "sc-reperform crate root enforces #![forbid(unsafe_code)] and exposes the reperformance, ingest routing, Rosetta swatch, and vector canvas modules cleanly.",
+      "findings": []
     }
   ]
 }
