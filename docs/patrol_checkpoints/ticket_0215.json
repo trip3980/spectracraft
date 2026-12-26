@@ -1,0 +1,64 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "c259c4916981a440",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/update_manager.rs",
+      "file_sha256": "9e0e5b454d64456bfa08230e454dfff0cf2c74f3155d2bc5971d5b846ccd3a76",
+      "block_index": 4,
+      "verified_anchors": [
+        "temp_dir",
+        "explicit_pin_validation_accepts_tags_and_commits_and_rejects_floating_branches",
+        "h12_exclusive_update_lock_blocks_live_holder_and_reclaims_stale_pid",
+        "h12_missing_cargo_leaves_live_workspace_untouched",
+        "stage1_staged_workspace_stages_gpui_member_and_patches_root_workspace_pins"
+      ],
+      "audit_note": "Audited lines 1601 to 1930 covering update manager unit tests for pin validation, exclusive lock reclamation, rollback verification, and GPUI workspace staging; all tests clean up temp dirs.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/visualization.rs",
+      "file_sha256": "e8d236e1d9787e3d25a793f581683c5ffd38e2298ea61d570f7e8392d42b5d49",
+      "block_index": 0,
+      "verified_anchors": [
+        "measure_peaks_bins",
+        "spectrum_color_rgb_mapped",
+        "y_frac_to_freq_hz",
+        "hz_to_midi_pitch_readout",
+        "measure_cursor_at",
+        "measure_range"
+      ],
+      "audit_note": "Audited lines 1 to 400 covering waveform peak downsampling, dBFS color mapping, linear/log/mel frequency conversions, cursor RMS/peak readouts, and calibrated Hann FFT spectrograms; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/visualization.rs",
+      "file_sha256": "e8d236e1d9787e3d25a793f581683c5ffd38e2298ea61d570f7e8392d42b5d49",
+      "block_index": 1,
+      "verified_anchors": [
+        "FrequencyScale",
+        "SpectrogramColorMap",
+        "SpectrogramResolution",
+        "SpectrogramTileKey",
+        "fill_fft_grid",
+        "compute_spectrogram_tile"
+      ],
+      "audit_note": "Audited lines 401 to 800 covering display enums, spectrogram tile cache keys, FFT tile grid synthesis, and AdaptiveSparse multi-resolution ridge sharpening; all bounds and finite checks hold.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/visualization.rs",
+      "file_sha256": "e8d236e1d9787e3d25a793f581683c5ffd38e2298ea61d570f7e8392d42b5d49",
+      "block_index": 2,
+      "verified_anchors": [
+        "SpectrogramTileCache",
+        "get_or_compute",
+        "insert_computed",
+        "evict_to_budget",
+        "tile_cache_does_zero_ffts_on_playhead_redraw_and_enforces_lru_eviction"
+      ],
+      "audit_note": "Audited lines 801 to 1082 covering bounded LRU spectrogram tile caching with saturating byte accounting and full calibration/eviction unit tests; zero defects identified.",
+      "findings": []
+    }
+  ]
+}

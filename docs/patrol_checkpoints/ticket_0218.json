@@ -1,0 +1,63 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "1285962e2691aa03",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "bdcfb3a262efb7923bf2801fdbdf5b1bf81a69401f0c7d20962b02b85bd1c578",
+      "block_index": 0,
+      "verified_anchors": [
+        "catalog_source",
+        "a0_voicing",
+        "note_median_hz",
+        "stage9_1_weak_h1_strong_h2_reed_single_note_identifies_true_fundamental",
+        "stage9_1_major_triad_4_5_6_does_not_hallucinate_virtual_subharmonic_bass",
+        "stage9_4_isolated_fundamental_sine_identifies_exact_f0"
+      ],
+      "audit_note": "Audited lines 1 to 400 covering A0 acoustic fundamental regression helpers plus weak-H1 reed, low piano C2, 4:5:6 major triad, quiet pp tuba, double-stop, and isolated sine tests; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "bdcfb3a262efb7923bf2801fdbdf5b1bf81a69401f0c7d20962b02b85bd1c578",
+      "block_index": 1,
+      "verified_anchors": [
+        "stage9_4_completely_missing_h1_consecutive_harmonics_recovers_true_f0",
+        "stage9_4_dominant_third_harmonic_formant_keeps_true_fundamental",
+        "stage9_4_genuine_sequential_octave_leap_preserves_upper_octave_note",
+        "stage9_4_expressive_vibrato_preserved_without_flattening_in_a0",
+        "stage9_7_aperiodic_breath_turbulence_does_not_flip_flute_down_an_octave"
+      ],
+      "audit_note": "Audited lines 401 to 800 covering missing-H1 recovery, dominant H3 formant, odd-harmonic clarinet, octave leap, legato fifth, vibrato, glide, passive decay vs repluck, and flute breath turbulence tests; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "bdcfb3a262efb7923bf2801fdbdf5b1bf81a69401f0c7d20962b02b85bd1c578",
+      "block_index": 2,
+      "verified_anchors": [
+        "stage9_7_struck_piano_decay_does_not_swell_in_late_tail",
+        "stage9_7_triad_root_stream_resists_beat_null_voice_swapping_and_octave_drop",
+        "stage9_8_sustained_fourth_double_stop_with_beating_preserves_both_voices",
+        "stage9_9_bowed_fifth_double_stop_retains_lower_voice_under_lag_cancellation",
+        "stage9_9_low_bowed_string_gradual_attack_and_quiet_sustain_track_without_split_or_reattack"
+      ],
+      "audit_note": "Audited lines 801 to 1200 covering formant-dominated reed low3 gate, monotonic piano decay, triad beat-null continuity, 3:4 and 2:3 bowed double-stops, and low bowed double bass attack/sustain tests; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "bdcfb3a262efb7923bf2801fdbdf5b1bf81a69401f0c7d20962b02b85bd1c578",
+      "block_index": 3,
+      "verified_anchors": [
+        "stage9_10_low_cello_upper_harmonic_attack_and_suboctave_blip_recover_true_onset",
+        "stage9_10_high_violin_e6_two_frame_suboctave_grain_does_not_dip_octave",
+        "stage9_11_plucked_acoustic_guitar_decay_envelope_and_two_string_fifth_dyad",
+        "stage9_11_quiet_pp_low_brass_46hz_sustain_no_subcycle_rms_fragmentation",
+        "stage9_11_low_struck_piano_c2_missing_h1_onset_and_major_triad_no_half_root_ghost"
+      ],
+      "audit_note": "Audited lines 1201 to 1600 covering low cello C2 onset backtracking, high violin E6 grain resistance, plucked acoustic guitar decay and fifth dyad, quiet tuba F#1, and missing-H1 piano C2 plus triad tests; clean.",
+      "findings": []
+    }
+  ]
+}

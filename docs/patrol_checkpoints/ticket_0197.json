@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "fd4aad01865cd73a",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+      "block_index": 0,
+      "verified_anchors": [
+        "PluginDescriptor",
+        "PluginParamId",
+        "PluginParamSpec",
+        "PLUGIN_PARAMS"
+      ],
+      "audit_note": "Audited plugin descriptor definitions, parameter identifiers, and static parameter specification table in lines 1 to 400; finite bounds and zero production unwrap calls confirmed.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+      "block_index": 1,
+      "verified_anchors": [
+        "param_spec",
+        "shelf_coeffs",
+        "RealtimeStage5Processor",
+        "process_block_stereo_in_place"
+      ],
+      "audit_note": "Audited parameter lookup helpers, biquad shelf coefficient computation, and stereo Stage 5 streaming processor in lines 401 to 800; finite guards and subnormal flushing verified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+      "block_index": 2,
+      "verified_anchors": [
+        "process_channel_in_place",
+        "DawPluginHost",
+        "realtime_slider_bus",
+        "get_param_plain"
+      ],
+      "audit_note": "Audited per-channel DSP execution, DAW plugin host state initialization, lock-free atomic slider bus access, and plain parameter getters in lines 801 to 1200; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+      "block_index": 3,
+      "verified_anchors": [
+        "runtime_param_spec",
+        "set_param_plain",
+        "set_locked_vector_anchor_dry",
+        "apply_vector_touchup_pin"
+      ],
+      "audit_note": "Audited runtime parameter specifications, plain parameter setters, dry anchor locking, and Law 30 touch-up pin application in lines 1201 to 1600; zero defects found.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "91de8b637eef3961",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "f243aaaa357fa0d8a7b38b52833b32ecea43b557214c4a378499aa5be64680c8",
+      "block_index": 0,
+      "verified_anchors": [
+        "VoiceFrameState",
+        "VoiceTrack",
+        "validate_source_free",
+        "sample_envelope_linear",
+        "effective_energy_aperiodicity",
+        "highpass_45hz"
+      ],
+      "audit_note": "Audited lines 1 to 400 covering VoiceTrack schema validation, source-free hop bounds, Bark envelope interpolation, Parseval aperiodicity weighting, and 45 Hz DC high-pass filtering; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "f243aaaa357fa0d8a7b38b52833b32ecea43b557214c4a378499aa5be64680c8",
+      "block_index": 1,
+      "verified_anchors": [
+        "measure_voice_harmonic_diagnostics",
+        "yin_estimate",
+        "analyze_solo_voice_inner",
+        "band_power",
+        "hf_ratio"
+      ],
+      "audit_note": "Audited lines 401 to 800 covering harmonic peak diagnostics, YIN CMNDF estimation with overtone disambiguation and fast-vibrato refinement, and digital silence plus Bark band power analysis; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "f243aaaa357fa0d8a7b38b52833b32ecea43b557214c4a378499aa5be64680c8",
+      "block_index": 2,
+      "verified_anchors": [
+        "compute_ap",
+        "analyze_solo_voice",
+        "analyze_solo_voice_cancellable",
+        "analyze_solo_voice_performance",
+        "analyze_solo_voice_performance_cancellable"
+      ],
+      "audit_note": "Audited lines 801 to 1200 covering sub-floor framing, inter-harmonic Bark bridging, voicing classification, quiet micro-island demotion, median F0 stabilization, and cooperative cancellation entry points; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "f243aaaa357fa0d8a7b38b52833b32ecea43b557214c4a378499aa5be64680c8",
+      "block_index": 3,
+      "verified_anchors": [
+        "derive_voice_track_for_render",
+        "derive_voice_track_for_render_with_context",
+        "apply_voice_straighten_runs",
+        "apply_voice_region_directive"
+      ],
+      "audit_note": "Audited lines 1201 to 1600 covering contiguous voiced note segmentation, non-destructive contextual pitch and note patch derivation, straighten run smoothing, and region directive matching; zero defects found.",
+      "findings": []
+    }
+  ]
+}

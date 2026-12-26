@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "4143f82f367e5e7c",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/report_export.rs",
+      "file_sha256": "07eacde32eb313ec7025b4a54d5b31e99aa3582f855cba90e76dfc4b8dba6c4e",
+      "block_index": 1,
+      "verified_anchors": [
+        "craft_libs_integration_summary",
+        "check_craft_libs_status",
+        "spectrogram_to_rgb_bytes",
+        "export_report_pdf_craft"
+      ],
+      "audit_note": "Audited craft-libs status summary, PDF escaping, finite-guarded magma and diverging color maps, bounded spectrogram RGB serialization, and PDF page 1 header; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/report_export.rs",
+      "file_sha256": "07eacde32eb313ec7025b4a54d5b31e99aa3582f855cba90e76dfc4b8dba6c4e",
+      "block_index": 2,
+      "verified_anchors": [
+        "draw_findings_card",
+        "draw_wf",
+        "draw_series",
+        "safe_wf_scale"
+      ],
+      "audit_note": "Audited PDF page 1 comparison and blind findings cards plus page 2 waveform, spectrogram xobject placement, third-octave bars, and upper-band coherence plots; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/report_export.rs",
+      "file_sha256": "07eacde32eb313ec7025b4a54d5b31e99aa3582f855cba90e76dfc4b8dba6c4e",
+      "block_index": 3,
+      "verified_anchors": [
+        "docx_styled_para",
+        "docx_table_cell",
+        "export_report_docx_craft",
+        "MAX_SPECTROGRAM_DIM"
+      ],
+      "audit_note": "Audited checked PDF buffer allocation and finishing, craft-wordmodel paragraph and cell builders, and DOCX technical report tables with finite value guards; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/report_export.rs",
+      "file_sha256": "07eacde32eb313ec7025b4a54d5b31e99aa3582f855cba90e76dfc4b8dba6c4e",
+      "block_index": 4,
+      "verified_anchors": [
+        "encode_session_markers_smf_craft",
+        "export_report_markdown",
+        "export_report",
+        "craft_midi_smf_cue_roundtrip_encodes_markers_and_notes"
+      ],
+      "audit_note": "Audited DOCX finalization, 960-PPQ SMF cue encoding, Markdown fallback exporter, format dispatcher, and unit tests for pins, MIDI, naming, and NaN PDF sanitization; zero defects found.",
+      "findings": []
+    }
+  ]
+}

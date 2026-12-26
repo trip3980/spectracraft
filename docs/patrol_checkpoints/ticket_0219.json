@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "0c99e68bb5dcc95a",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "bdcfb3a262efb7923bf2801fdbdf5b1bf81a69401f0c7d20962b02b85bd1c578",
+      "block_index": 4,
+      "verified_anchors": [
+        "active_voiced",
+        "tail_voiced_count",
+        "analyze_solo_voice"
+      ],
+      "audit_note": "Audited lines 1601 to 1649 verifying soprano open-vowel formant disambiguation and ultra-quiet 50 ms room/breath micro-burst demotion to Uncertain; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/app_session_jobs.rs",
+      "file_sha256": "064993069df8cb5f00bb0f27adc80ab8d0b90927855a4a68399c94135eb73b04",
+      "block_index": 0,
+      "verified_anchors": [
+        "temp_dir",
+        "make_plucked_test_wav",
+        "stale_result_rejected_on_source_swap_and_config_change",
+        "end_to_end_parity_bypass_identity_undo_redo_and_export_guards",
+        "runner_bounds_concurrency_coalesces_previews_and_shuts_down_cleanly"
+      ],
+      "audit_note": "Audited lines 1 to 400 covering headless session epoch/config staleness rejection, core DSP parity, bypass identity, undo/redo, and stale-capture export guards; all temp directories clean up properly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/app_session_jobs.rs",
+      "file_sha256": "064993069df8cb5f00bb0f27adc80ab8d0b90927855a4a68399c94135eb73b04",
+      "block_index": 1,
+      "verified_anchors": [
+        "wav_loader_rejects_directories_control_chars_and_undersized_files",
+        "a01_a02_a03_transactional_project_save_reopen_resave_and_immutable_evidence",
+        "a15_cancelled_dry_regen_aborts_promptly_and_reports_cancelled",
+        "default_session_is_neutral_unspecified_and_rejects_unsupported_ensemble_before_job_submit"
+      ],
+      "audit_note": "Audited lines 401 to 783 covering preview coalescing, WAV loader guards, transactional project save/rollback, cooperative dry cancellation, and unsupported ensemble rejection tests; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/attack_rates.rs",
+      "file_sha256": "3d0b13fc3a1c54e17d6937da3b01db4ec3fa1e7bb0af740168838cf3fe410128",
+      "block_index": 0,
+      "verified_anchors": [
+        "quiet_attacks_work_at_native_rates_without_changing_the_strike",
+        "attack_packet_roundtrip_renders_all_layers_without_source_pcm",
+        "measure_quiet_attacks",
+        "pre_attack_gain"
+      ],
+      "audit_note": "Audited lines 1 to 112 covering native-rate attack guard verification across 16 kHz to 96 kHz and source-free attack packet roundtrip rendering tests; clean.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "e2575e2c9e96fbab",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/qa.rs",
+      "file_sha256": "dbad60a9e4445033f292c0f4a1c74186ff862a7366e43138a46fae67474f117b",
+      "block_index": 3,
+      "verified_anchors": [
+        "export_guitar_variants",
+        "reexported_qa_kernels_match_sc_qa"
+      ],
+      "audit_note": "Audited verify_for_source report generation, export_guitar_variants human-review gate with bounded cue reads and shared-scale figures, and QA re-export test in lines 1201 to 1598; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 0,
+      "verified_anchors": [
+        "valid_stage1_rate",
+        "Performance",
+        "source_analysis_capability",
+        "describe_source_capability"
+      ],
+      "audit_note": "Audited Performance trait bridges, subnormal flusher, authoritative Stage 1 capability routing, and capability descriptor construction in lines 1 to 400; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 1,
+      "verified_anchors": [
+        "build_string_mode_params",
+        "validate_dry_note",
+        "collect_note_repicks",
+        "apply_note_patches"
+      ],
+      "audit_note": "Audited descriptor limitation assembly, string mode parameter overrides, dry note bounds validation, re-pick collection, and bounded note patch application in lines 401 to 800; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 2,
+      "verified_anchors": [
+        "overlapping_chord_notes",
+        "evaluate_pitch_interpretation"
+      ],
+      "audit_note": "Audited vector Bezier pitch/timbre/tail-heal patching with finite and duration caps, voice-track patch propagation, chord overlap queries, and pitch interpretation setup in lines 801 to 1200; clean.",
+      "findings": []
+    }
+  ]
+}

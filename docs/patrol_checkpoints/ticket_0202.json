@@ -1,0 +1,56 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "6dec0325b5206684",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 7,
+      "verified_anchors": [
+        "apply_expressive_gestures",
+        "analyze_guitar_wav",
+        "calibrate_sustained_level_steps",
+        "calibrate_level_steps"
+      ],
+      "audit_note": "Audited dry synthesis contour/RMS matching, pre-capture expressive gesture transform, guitar WAV reader, and sustained/guitar level-step calibration in lines 2801 to 3200; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 8,
+      "verified_anchors": [
+        "analyze_for_source_cancellable",
+        "analyze_low_register_bass",
+        "analyze_bowed_low",
+        "analyze_yin_pitched_band"
+      ],
+      "audit_note": "Audited struck-source bisection calibration, source-aware capability analyzer dispatcher, low-register bass and bowed-low wrappers, and YIN downsampler in lines 3201 to 3600; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 9,
+      "verified_anchors": [
+        "frame_half_ok",
+        "local_comb_share_ds",
+        "onset_ref_hz"
+      ],
+      "audit_note": "Audited YIN CMNDF lag search, half-period spectral disambiguation, single-frame glitch suppression, short dropout bridging, and harmonic-comb onset backtracking in lines 3601 to 4000; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 10,
+      "verified_anchors": [
+        "analyze_unpitched_percussion_cancellable",
+        "analyze_guitar_for_source_cancellable",
+        "prom_peaks"
+      ],
+      "audit_note": "Audited pitched-band note segmentation, unpitched percussion transient extractor, and guitar FFT downsampling and spectral peak extraction in lines 4001 to 4400; clean.",
+      "findings": []
+    }
+  ]
+}

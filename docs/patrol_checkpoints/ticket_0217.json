@@ -1,0 +1,61 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "142f0af4cb96b96d",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "f243aaaa357fa0d8a7b38b52833b32ecea43b557214c4a378499aa5be64680c8",
+      "block_index": 4,
+      "verified_anchors": [
+        "normalize_envelope",
+        "synthesize_solo_voice",
+        "synthesize_solo_voice_with_context",
+        "synthesize_solo_voice_with_seed_cancellable",
+        "compute_harm_amps"
+      ],
+      "audit_note": "Audited lines 1601 to 2000 covering voice region fix actions and the continuous-phase band-limited harmonic oscillator synthesis bank with smooth Nyquist taper; all bounds and clamps hold.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "f243aaaa357fa0d8a7b38b52833b32ecea43b557214c4a378499aa5be64680c8",
+      "block_index": 5,
+      "verified_anchors": [
+        "both_subfloor_or_silent",
+        "target_stoch_rms",
+        "make_vowel",
+        "voice_model_tracks_gender_agnostic_low_and_high_registers_and_roundtrips_source_free",
+        "a11_loud_peak_preserves_quiet_voiced_tail_and_subfloor_retains_measured_rms"
+      ],
+      "audit_note": "Audited lines 2001 to 2400 covering OLA IFFT stochastic synthesis with COLA normalization, sub-floor gating, and unit tests for registers, fricatives, validation, and quiet vocal tails; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/voice_model.rs",
+      "file_sha256": "f243aaaa357fa0d8a7b38b52833b32ecea43b557214c4a378499aa5be64680c8",
+      "block_index": 6,
+      "verified_anchors": [
+        "odd_hyp",
+        "even_hyp",
+        "a04_a15_voice_note_gain_straighten_and_cancellation_are_effective",
+        "straight_voicing"
+      ],
+      "audit_note": "Audited lines 2401 to 2508 covering harmonic odd/even ratio assertions plus note muting, straightening, and cooperative cancellation verification tests; zero defects identified.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/workspace.rs",
+      "file_sha256": "9fed05a1d3c80b7602673c366f495af0de951057061a5fcec6e948f0d898de94",
+      "block_index": 0,
+      "verified_anchors": [
+        "Controls",
+        "Rendered",
+        "apply_region_gain",
+        "breath_control",
+        "controls_and_region_edits_cannot_touch_other_layers_or_reference"
+      ],
+      "audit_note": "Audited lines 1 to 288 covering four-stem mixer controls, headroom scaling, sample-local Hann region gain editing, breath onset control detection, and workspace layer isolation tests; clean.",
+      "findings": []
+    }
+  ]
+}

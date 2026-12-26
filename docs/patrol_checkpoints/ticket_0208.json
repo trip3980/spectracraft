@@ -1,0 +1,60 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "d6e05d71e7fe31ec",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/report_export.rs",
+      "file_sha256": "07eacde32eb313ec7025b4a54d5b31e99aa3582f855cba90e76dfc4b8dba6c4e",
+      "block_index": 5,
+      "verified_anchors": [
+        "before_images",
+        "from_utf8_lossy"
+      ],
+      "audit_note": "Audited PDF non-finite token assertion tail verifying exported streams exclude NaN and inf markers; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/room_bench.rs",
+      "file_sha256": "4ce4dbbd29d52a0b2972f4d262e3ee13b4b19bcd999926677902f13388500348",
+      "block_index": 0,
+      "verified_anchors": [
+        "convolve",
+        "first_returns",
+        "metal_ir",
+        "panel_ir",
+        "capture_experiments",
+        "reference_match"
+      ],
+      "audit_note": "Audited FFT convolution, loudness metering, image-source room impulse builders, loudness-matched export, capture experiments, and reference_match candidate search; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/room_bench.rs",
+      "file_sha256": "4ce4dbbd29d52a0b2972f4d262e3ee13b4b19bcd999926677902f13388500348",
+      "block_index": 1,
+      "verified_anchors": [
+        "capture_figures",
+        "response_figure",
+        "reference_figures",
+        "fir_and_loudness_controls"
+      ],
+      "audit_note": "Audited heldout correlation metrics, one-factor room ablations, SVG and CSV figure exports, and fir_and_loudness_controls unit test; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/session_ledger.rs",
+      "file_sha256": "5773eca794cab611a6b98c15e2333964f18cebdc02ef14ba50262051ee753c9e",
+      "block_index": 0,
+      "verified_anchors": [
+        "read_bounded_bytes",
+        "StreamingSha256",
+        "sha256_file_bounded",
+        "RevisionLedgerError",
+        "normalize_confined_path",
+        "rel_inside_dir"
+      ],
+      "audit_note": "Audited bounded regular-file readers, streaming SHA-256 digest implementation, RevisionLedgerError types, persisted manifest schemas, and symlink-safe confined path normalization; zero defects found.",
+      "findings": []
+    }
+  ]
+}

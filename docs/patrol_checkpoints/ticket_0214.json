@@ -1,0 +1,64 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "e166523549dd1564",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/update_manager.rs",
+      "file_sha256": "9e0e5b454d64456bfa08230e454dfff0cf2c74f3155d2bc5971d5b846ccd3a76",
+      "block_index": 0,
+      "verified_anchors": [
+        "StagedTarget",
+        "parse_stable_semver",
+        "is_valid_explicit_pin",
+        "parse_workspace_dependencies_from_toml",
+        "parse_workspace_members_from_toml",
+        "parse_direct_deps_with_workspace"
+      ],
+      "audit_note": "Audited lines 1 to 400 covering semver parsing, explicit pin validation, and workspace TOML dependency discovery; all bounds and error paths handle malformed input cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/update_manager.rs",
+      "file_sha256": "9e0e5b454d64456bfa08230e454dfff0cf2c74f3155d2bc5971d5b846ccd3a76",
+      "block_index": 1,
+      "verified_anchors": [
+        "UpdateLockGuard",
+        "run_command_with_timeout",
+        "stage_workspace_member",
+        "StagedWorkspace",
+        "restore_and_verify_snapshot",
+        "patch_craft_libs_pin_in_line"
+      ],
+      "audit_note": "Audited lines 401 to 800 covering atomic PID lockfile RAII, timed child process reaping, isolated staging workspace creation, and SHA-256 verified rollback logic; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/update_manager.rs",
+      "file_sha256": "9e0e5b454d64456bfa08230e454dfff0cf2c74f3155d2bc5971d5b846ccd3a76",
+      "block_index": 2,
+      "verified_anchors": [
+        "patch_craft_libs_pin",
+        "patch_report_export_pin_constants",
+        "query_crates_io_latest_stable",
+        "run_update_check",
+        "apply_not_now",
+        "apply_download_later"
+      ],
+      "audit_note": "Audited lines 801 to 1200 covering pin patching, bounded crates.io HTTP queries with alphanumeric crate name checks, and deferred download staging; all guards remain intact.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/update_manager.rs",
+      "file_sha256": "9e0e5b454d64456bfa08230e454dfff0cf2c74f3155d2bc5971d5b846ccd3a76",
+      "block_index": 3,
+      "verified_anchors": [
+        "apply_update_now",
+        "resolved_target",
+        "publish_res",
+        "restore_and_verify_snapshot"
+      ],
+      "audit_note": "Audited lines 1201 to 1600 covering apply_update_now staging verification, sweep and library test gates, atomic publish, and snapshot restoration on failure; zero defects identified.",
+      "findings": []
+    }
+  ]
+}

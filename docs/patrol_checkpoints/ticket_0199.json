@@ -1,0 +1,57 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "588973b4f6dd5fbe",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/preflight.rs",
+      "file_sha256": "0636028eb6874777dbeb0a8494c43c7bcf6ef0e29c6502d5ce22b3054989bc62",
+      "block_index": 0,
+      "verified_anchors": [
+        "targets",
+        "check",
+        "matrix_distinguishes_host_and_core_targets"
+      ],
+      "audit_note": "Audited platform target mapping, UTF-8-safe bounded cargo pipe reader with timeout cleanup, and desktop dependency preflight checks in lines 1 to 182; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/qa.rs",
+      "file_sha256": "dbad60a9e4445033f292c0f4a1c74186ff862a7366e43138a46fae67474f117b",
+      "block_index": 0,
+      "verified_anchors": [
+        "read_bounded_json_bytes",
+        "validate_voicing_controls_finite",
+        "gap_corpus",
+        "ridge_contrast"
+      ],
+      "audit_note": "Audited symlink-safe bounded JSON reader, finite voicing validator, gap corpus replay, engineering checks, flute layers, guitar boundaries, and ridge contrast in lines 1 to 400; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/qa.rs",
+      "file_sha256": "dbad60a9e4445033f292c0f4a1c74186ff862a7366e43138a46fae67474f117b",
+      "block_index": 1,
+      "verified_anchors": [
+        "flute_cutoffs",
+        "flute_trace",
+        "guitar_legacy",
+        "cue_passes"
+      ],
+      "audit_note": "Audited flute faint acceptance, cutoff continuation, trace peaks, legacy guitar comparison, cue pass ablation exports, gesture gate, and faint export in lines 401 to 800; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/qa.rs",
+      "file_sha256": "dbad60a9e4445033f292c0f4a1c74186ff862a7366e43138a46fae67474f117b",
+      "block_index": 2,
+      "verified_anchors": [
+        "PreparedSourceCues",
+        "prepare_or_reuse_source_performance",
+        "inspect_cues_file",
+        "render_patched_cues_wav"
+      ],
+      "audit_note": "Audited source-aware cue preparation/reuse, cue inspection, patched cue synthesis with patch cap and finite voicing validation, and verify_for_source in lines 801 to 1200; clean.",
+      "findings": []
+    }
+  ]
+}

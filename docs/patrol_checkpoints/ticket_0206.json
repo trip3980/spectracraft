@@ -1,0 +1,56 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "1160a395338373a8",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 23,
+      "verified_anchors": [
+        "non_guitar_extreme_registers_tuba_piccolo_and_vibraphone_track_without_clipping",
+        "section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases",
+        "priority3_sustained_bowed_high_subharmonic_and_envelope_regression"
+      ],
+      "audit_note": "Audited non-guitar extreme-register tracking tests, nine section-3 wide-window boundary edge cases, and bowed-high regression setup; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 24,
+      "verified_anchors": [
+        "priority5_automatic_pitch_placement_invariants_uncertainty_bends_and_manual_authority",
+        "evaluate_reference_vs_dry_contour",
+        "compute_contextual_pitch_shifts_cents"
+      ],
+      "audit_note": "Audited bowed vibrato hairpin contour verification, quiet cello pre-onset guard test, and automatic pitch placement invariance tests; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 25,
+      "verified_anchors": [
+        "retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz",
+        "vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato",
+        "stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_free_tails"
+      ],
+      "audit_note": "Audited rendered PCM pitch override checks, vector clock 16 kHz to 96 kHz rasterization, Bezier macro-spine patching, and 8k-384k micro-buffer cancellation tests; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/report_export.rs",
+      "file_sha256": "07eacde32eb313ec7025b4a54d5b31e99aa3582f855cba90e76dfc4b8dba6c4e",
+      "block_index": 0,
+      "verified_anchors": [
+        "CRAFT_LIBS_PINS",
+        "atomic_write_bytes",
+        "sanitize_export_filename",
+        "validate_local_document_path",
+        "query_craft_libs_remote_refs"
+      ],
+      "audit_note": "Audited craft-libs pin tables, atomic write helpers, filename sanitization, local document path validation, and bounded git ls-remote invocation; zero defects found.",
+      "findings": []
+    }
+  ]
+}

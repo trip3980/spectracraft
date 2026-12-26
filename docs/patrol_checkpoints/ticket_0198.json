@@ -1,0 +1,56 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "8d369051490b0823",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+      "block_index": 4,
+      "verified_anchors": [
+        "prepare_vector_stems_from_dry",
+        "mix_realtime_vector_stems_block",
+        "SpectraCraftPluginHandle",
+        "ranges_overlap_f32"
+      ],
+      "audit_note": "Audited vector stem preparation, realtime block mixing, Stage 5 delegates, and C-ABI handle creation with null, alignment, overlap, and unwind guards in lines 1601 to 2000; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+      "block_index": 5,
+      "verified_anchors": [
+        "spectracraft_plugin_process_realtime_stage5_mono",
+        "spectracraft_plugin_process_realtime_stage5_stereo",
+        "spectracraft_plugin_export_state_json",
+        "spectracraft_plugin_mix_vector_stems_mono"
+      ],
+      "audit_note": "Audited C-ABI Stage 5 mono/stereo entrypoints, boxed JSON export/free layout parity, import size cap, Law 29 FFI stem hooks, and initial plugin host tests in lines 2001 to 2400; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+      "block_index": 6,
+      "verified_anchors": [
+        "param_catalog_bounds_match_embedded_catalog_lengths",
+        "realtime_stage5_resets_state_on_rate_change_and_links_stereo_limiter_gain",
+        "m07_descriptor_is_honest_and_streaming_stage5_is_block_partition_invariant",
+        "daw_plugin_vector_sliders_and_non_destructive_pins_roundtrip_bit_identically"
+      ],
+      "audit_note": "Audited streaming block invariance, sample-rate reset, linked stereo limiter, FFI overlap rejection, and Law 29/30 slider and touch-up pin unit tests in lines 2401 to 2800; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "424f84d42b64115169b55fd031e509b1544b66e1e170744e573b37005165966e",
+      "block_index": 7,
+      "verified_anchors": [
+        "unnamed_vector_touchup_pins_avoid_id_collisions_after_delete",
+        "ffi_rejects_misaligned_pointers_with_invalid_arg"
+      ],
+      "audit_note": "Audited touch-up pin identifier collision regression test and misaligned FFI pointer rejection test in lines 2801 to 2881; zero defects found.",
+      "findings": []
+    }
+  ]
+}

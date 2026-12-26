@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "4aeee5ef8557e4bf",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 19,
+      "verified_anchors": [
+        "write_dry_samples",
+        "build_source_note_modes"
+      ],
+      "audit_note": "Audited analyze_guitar_legacy Butterworth filtering, NSDF pitch tracking, write_dry_samples headroom guard, and build_source_note_modes start; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 20,
+      "verified_anchors": [
+        "apply_source_body_contour",
+        "estimate_f0_autocorr",
+        "source_selection_changes_timbre_while_preserving_notes_timing_and_out_of_range_cues",
+        "shape_prompt_end_to_end_synthesizes_from_cues_plus_capture_without_original_samples"
+      ],
+      "audit_note": "Audited build_source_note_modes completion, apply_source_body_contour across sixteen SourceRegenKind variants, and source_regen_tests setup; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 21,
+      "verified_anchors": [
+        "ddsp_voicing_character_path_and_bend_preserving_straightening",
+        "controlled_single_string_pure_bend_vs_additive_repick_and_polyphony"
+      ],
+      "audit_note": "Audited voicing physics constraint tests, DDSP voicing straightening verification, and single-string bend versus repick polyphony tests; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 22,
+      "verified_anchors": [
+        "procedural_noise_is_centered_deterministic_and_finite",
+        "f12_bowed_low_viola_and_cello_preserve_raw_pitch_without_octave_folding",
+        "f13_percussion_hit_at_frame_zero_matches_shifted_hit",
+        "semitone_legato_pulloff_splits_without_breaking_continuous_slide"
+      ],
+      "audit_note": "Audited procedural noise centering, bowed viola and cello pitch tests, frame-zero percussion alignment, legato pulloff splitting, and capability map tests; zero defects found.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "bc2b96a8ab502855",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "file_sha256": "65630cbf6210e935a7758812224bdf50c56b1a7ca0b6b8726651232807853e7e",
+      "block_index": 8,
+      "verified_anchors": [
+        "technical_report_handles_high_rates_and_isolated_nan_samples_without_panic_or_nan_cepstrum",
+        "probe_narrowband_tone_db",
+        "analyze_before_blind"
+      ],
+      "audit_note": "Audited room-tail waveform alignment assertions and 192 kHz isolated-NaN cepstrum resilience unit test; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/translation_layer.rs",
+      "file_sha256": "9a4cc40826b55ca2ea8ddec83719f783c190bfcc4dd5dd50689a945b4ea203c4",
+      "block_index": 0,
+      "verified_anchors": [
+        "BedroomProfile",
+        "detect_mains_hum_hz",
+        "apply_notch_inplace",
+        "estimate_stationary_noise_and_active_power",
+        "condition_bedroom_for_analysis"
+      ],
+      "audit_note": "Audited bedroom translation structs, 50/60 Hz mains hum probe, biquad notch filter, Blackman-Harris stationary noise estimator, and condition_bedroom_for_analysis first pass; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/translation_layer.rs",
+      "file_sha256": "9a4cc40826b55ca2ea8ddec83719f783c190bfcc4dd5dd50689a945b4ea203c4",
+      "block_index": 1,
+      "verified_anchors": [
+        "extract_spectral_envelope_trajectory",
+        "analyze_from_bedroom_recording",
+        "bedroom_conditioning_suppresses_stationary_noise_and_detects_60hz_hum",
+        "stationary_snr_estimator_is_calibrated_across_clean_and_noisy_sustaining_melodies"
+      ],
+      "audit_note": "Audited Ephraim-Malah Wiener conditioning pass, cepstral spectral-envelope trajectory extraction, bedroom analysis entry point, and calibrated SNR unit tests; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/translation_layer.rs",
+      "file_sha256": "9a4cc40826b55ca2ea8ddec83719f783c190bfcc4dd5dd50689a945b4ea203c4",
+      "block_index": 2,
+      "verified_anchors": [
+        "short_buffers_and_non_finite_hop_never_panic_in_translation_layer",
+        "extract_spectral_envelope_trajectory"
+      ],
+      "audit_note": "Audited calibrated white-noise SNR linearity assertions and short-buffer plus NaN hop safety unit test; zero defects found.",
+      "findings": []
+    }
+  ]
+}

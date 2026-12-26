@@ -1,0 +1,19 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "048a3fde8c44309a",
+  "block_reports": [
+    {
+      "file": "src-tauri/src/lib.rs",
+      "file_sha256": "d50cc13992f2a807006945ba7f17f85916bcf8a7e22e6de4f36ce3b26c6a19a9",
+      "block_index": 10,
+      "verified_anchors": [
+        "f04_tauri_session_manifest_rehydrates_after_restart_and_resolves_exact_revision",
+        "f05_f10_head_generation_guard_and_live_cancellation_token",
+        "a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state",
+        "TempRootGuard"
+      ],
+      "audit_note": "Audited lines 4001 to 4193 covering session manifest rehydration across restart, head-generation guards, live job cancellation tokens, and two-phase corrupted disk restore rejection tests; clean.",
+      "findings": []
+    }
+  ]
+}

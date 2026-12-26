@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "96724fed03ab11dd",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 15,
+      "verified_anchors": [
+        "cur_is_clean_fundamental",
+        "max_poly_voices",
+        "lower_non_subharm_chord_tone",
+        "dyad_split_hold_lim"
+      ],
+      "audit_note": "Audited sub-octave plausibility guards, adaptive silence floor, and polyphonic dyad and triad voice continuity state machine in lines 6001 to 6400; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 16,
+      "verified_anchors": [
+        "unstable_preattack_burst",
+        "comb_share_at",
+        "onset_ref_hz",
+        "offset_ref_hz"
+      ],
+      "audit_note": "Audited pre-pruning micro-dropout bridging, unstable burst rejection, wide-window harmonic-comb edge recovery, and multi-frame octave blip suppression in lines 6401 to 6800; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 17,
+      "verified_anchors": [
+        "source_sustained_kind",
+        "source_struck_kind",
+        "local_harm_amp_prom",
+        "claimed_voices"
+      ],
+      "audit_note": "Audited pitched note segmentation, sustained and struck level calibration dispatch, overlapping-ring extension, and secondary polyphonic voice candidate filtering in lines 6801 to 7200; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 18,
+      "verified_anchors": [
+        "boundary_evidence",
+        "patch_boundaries",
+        "restore_subharmonic_ranges",
+        "analyze_guitar_legacy"
+      ],
+      "audit_note": "Audited secondary voice assembly and headroom scaling, boundary evidence checks, explicit boundary patching, subharmonic restoration, and legacy guitar FIR setup in lines 7201 to 7600; clean.",
+      "findings": []
+    }
+  ]
+}

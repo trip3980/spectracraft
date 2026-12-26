@@ -1,0 +1,60 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "7d33a69c8114ab22",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/tests/audio_engineering_suite.rs",
+      "file_sha256": "f1b992303ab07dfd8521fe0cc65909f8dcc9f97a00efb60278e5ffd98e8bc485",
+      "block_index": 0,
+      "verified_anchors": [
+        "xorshift64",
+        "max_narrowband_prominence_db",
+        "check_parseval_slices",
+        "test_01_white_noise_full_band",
+        "band_rms_db",
+        "test_02_brown_noise_1_over_f2"
+      ],
+      "audit_note": "Audited lines 1 to 400 covering Parseval, DC offset, narrowband prominence helpers, full-band white noise, and 1/f^2 brown noise end-to-end audio engineering tests; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/audio_engineering_suite.rs",
+      "file_sha256": "f1b992303ab07dfd8521fe0cc65909f8dcc9f97a00efb60278e5ffd98e8bc485",
+      "block_index": 1,
+      "verified_anchors": [
+        "generate_log_sweep",
+        "test_03_sine_sweep_20hz_to_20khz",
+        "fft_convolve_f64",
+        "test_04_inverse_sweep_impulse_response"
+      ],
+      "audit_note": "Audited lines 401 to 800 covering 20 Hz to 20 kHz logarithmic sine sweep continuity, per-stage SBIR physics scans, and Farina matched inverse-sweep impulse response deconvolution; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/audio_engineering_suite.rs",
+      "file_sha256": "f1b992303ab07dfd8521fe0cc65909f8dcc9f97a00efb60278e5ffd98e8bc485",
+      "block_index": 2,
+      "verified_anchors": [
+        "tone_thd_and_spurious_db",
+        "test_05_pure_tones_critical_frequencies",
+        "test_06_click_impulse_train",
+        "test_07_digital_silence"
+      ],
+      "audit_note": "Audited lines 801 to 1200 covering IR decay assertions, critical-frequency THD+N and StringState aliasing tests, click impulse train pre-echo checks, and exact digital silence verification; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/audio_engineering_suite.rs",
+      "file_sha256": "f1b992303ab07dfd8521fe0cc65909f8dcc9f97a00efb60278e5ffd98e8bc485",
+      "block_index": 3,
+      "verified_anchors": [
+        "generate_pink_noise_with_isp_peaks",
+        "max_consecutive_at_ceiling",
+        "test_08_near_full_scale_pink_noise_limiter_lufs",
+        "ratio_sub"
+      ],
+      "audit_note": "Audited lines 1201 to 1480 covering subnormal decay timing ratio checks, pink noise inter-sample peak generator, flat-top clipping detection, and BS.1770 LUFS/true-peak limiter stress tests; zero defects found.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "eea9f8f67cee3782",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/session_ledger.rs",
+      "file_sha256": "5773eca794cab611a6b98c15e2333964f18cebdc02ef14ba50262051ee753c9e",
+      "block_index": 1,
+      "verified_anchors": [
+        "push_bounded_tombstone",
+        "PreparedSessionRestore",
+        "validate_on_disk",
+        "RevisionLedger",
+        "cleanup_unreferenced_paths"
+      ],
+      "audit_note": "Audited bounded tombstone queue, off-lock PreparedSessionRestore disk validation, RevisionLedger rollback points, pin retention, and unreferenced path cleanup start; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/session_ledger.rs",
+      "file_sha256": "5773eca794cab611a6b98c15e2333964f18cebdc02ef14ba50262051ee753c9e",
+      "block_index": 2,
+      "verified_anchors": [
+        "tracked_run_disk_bytes",
+        "enforce_cues_and_pipeline_budgets",
+        "record_cues_run_with_meta",
+        "resolve_pipeline_run_for_dry",
+        "activate_dry_revision",
+        "commit_restore"
+      ],
+      "audit_note": "Audited disk and run count budget eviction, protected directory checks, cues and pipeline lineage resolution, transactional dry activation, and phased restore commit; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/session_ledger.rs",
+      "file_sha256": "5773eca794cab611a6b98c15e2333964f18cebdc02ef14ba50262051ee753c9e",
+      "block_index": 3,
+      "verified_anchors": [
+        "plan_and_apply_restore",
+        "persist_manifest",
+        "load_from_manifest",
+        "unified_ledger_uses_1_based_head_generation_and_all_or_nothing_restore"
+      ],
+      "audit_note": "Audited fail-closed manifest persistence with symlink escape guards, schema-checked manifest reload, and all-or-nothing restore unit test; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/session_ledger.rs",
+      "file_sha256": "5773eca794cab611a6b98c15e2333964f18cebdc02ef14ba50262051ee753c9e",
+      "block_index": 4,
+      "verified_anchors": [
+        "a05_symlinked_temp_root_succeeds_while_symlink_escape_outside_workdir_is_rejected",
+        "a17_eviction_deletes_only_unreferenced_files_preserves_shared_cues_and_bounds_tombstones"
+      ],
+      "audit_note": "Audited symlink root alias versus escape rejection test and shared-reference eviction safety plus tombstone bound unit test; zero defects found.",
+      "findings": []
+    }
+  ]
+}

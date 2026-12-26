@@ -1,0 +1,59 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "64aa14defa0ef4a7",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/tests/audit_recovery_regressions.rs",
+      "file_sha256": "f8c818b997802138eb106102f53682397075cdbfff1a81de8096504829ff00fd",
+      "block_index": 0,
+      "verified_anchors": [
+        "r04_preset_loader_rejects_invalid_rig_unknown_source_and_full_session_without_mutating",
+        "r06_guards_reject_stale_load_wav_undo_epoch_and_region_edit_config_drift",
+        "r07_smooth_and_reduce_noise_converge_continuously_as_strength_approaches_zero",
+        "r08_preserve_tail_drains_crossover_and_mic_impulse_cleanly",
+        "r16_stereo_mic_itd_is_not_double_applied"
+      ],
+      "audit_note": "Audited lines 1 to 400 covering audit recovery regression tests R04, R06, R07, R08, and R16 setup for preset validation, stale guards, zero-strength continuity, tail drainage, and stereo ITD; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/audit_recovery_regressions.rs",
+      "file_sha256": "f8c818b997802138eb106102f53682397075cdbfff1a81de8096504829ff00fd",
+      "block_index": 1,
+      "verified_anchors": [
+        "r17_r18_technical_report_short_buffers_no_panic_and_silence_abstains",
+        "r20_r21_tile_cache_accounting_cancelled_outcome_and_bypassed_digest_stability",
+        "h02_original_overwrite_protection_covers_aliases_links_and_daw_bundle",
+        "h03_h04_stale_load_after_undo_rejected_and_stage2_config_drift_detected",
+        "h08_m01_m02_common_span_report_smooth_delta_and_gentle_eq_tail"
+      ],
+      "audit_note": "Audited lines 401 to 800 covering stereo ITD verification, short-buffer blind report abstention, tile cache accounting, symlink/hardlink overwrite protection, and span alignment reports; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/audit_recovery_regressions.rs",
+      "file_sha256": "f8c818b997802138eb106102f53682397075cdbfff1a81de8096504829ff00fd",
+      "block_index": 2,
+      "verified_anchors": [
+        "smooth_zero",
+        "smooth_high",
+        "h09_h10_bass_percussion_controls_and_strict_qualification_gates",
+        "custom_manifest"
+      ],
+      "audit_note": "Audited lines 801 to 967 covering smooth harmonic attenuation delta checks, GentleEq preserve_tail drainage, bass/percussion qualification controls, and strict multi-surface/sample-rate gates; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/tests/boundaries.rs",
+      "file_sha256": "3e4b26155a8f872d1267b860f1ffa35b5e497d42960e2e74ea4dfffa16725b77",
+      "block_index": 0,
+      "verified_anchors": [
+        "supported_pitch_patch_preserves_every_other_cue_and_is_atomic",
+        "unsupported_or_cross_event_patch_is_rejected",
+        "BoundaryPatch"
+      ],
+      "audit_note": "Audited lines 1 to 64 covering atomic boundary pitch patching cue preservation and rejection of unsupported, out-of-range, and NaN boundary patches; zero defects identified.",
+      "findings": []
+    }
+  ]
+}

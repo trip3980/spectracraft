@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "45feadf59fa3fd46",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/pipeline.rs",
+      "file_sha256": "ae548d9b4a07eb36a32f8c87b14daf936d6235b53054a03f56867bd40976864d",
+      "block_index": 6,
+      "verified_anchors": [
+        "booth_mono",
+        "post_dry_pipeline_handles_nan_rig_micro_buffers_extreme_rates_and_subnormal_decay",
+        "hostile_cfg",
+        "micro_buffers"
+      ],
+      "audit_note": "Audited padded booth tail drain verification and hostile NaN rig, micro-buffer, 384 kHz extreme rate, and Stage 5 subnormal decay flush tests cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/platform.rs",
+      "file_sha256": "f37f547605fa3206a403fa80911656112f4c0934f29b6a206bfba5167d92d86f",
+      "block_index": 0,
+      "verified_anchors": [
+        "HostPlatform",
+        "supported_platform_matrix",
+        "normalize_user_path",
+        "validate_safe_local_asset_path"
+      ],
+      "audit_note": "Audited cross-platform metadata, 5-platform delivery matrix, control-char env path cleaning, tilde expansion, and craft-docpath local asset validation cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/platform.rs",
+      "file_sha256": "f37f547605fa3206a403fa80911656112f4c0934f29b6a206bfba5167d92d86f",
+      "block_index": 1,
+      "verified_anchors": [
+        "clamp_playback_slice",
+        "AtomicRealtimeSliderBus",
+        "AudioPlayback",
+        "LiveVectorStemSource"
+      ],
+      "audit_note": "Audited playback slice clamping, wait-free atomic slider bus with non-finite sanitization, dedicated stream-owner audio thread lifecycle, and teardown order cleanly.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/platform.rs",
+      "file_sha256": "f37f547605fa3206a403fa80911656112f4c0934f29b6a206bfba5167d92d86f",
+      "block_index": 2,
+      "verified_anchors": [
+        "refill_chunk",
+        "validate_safe_local_asset_path_blocks_hostile_paths_and_schemes",
+        "live_vector_stem_source_responds_to_mid_stream_slider_bus_scrub_within_256_samples",
+        "live_vector_stem_source_handles_micro_slices_extreme_rates_and_flushes_subnormals"
+      ],
+      "audit_note": "Audited LiveVectorStemSource chunk refilling, subnormal flushing, rodio Source trait impl, and unit tests for hostile schemes, slider scrubbing, and micro-slices.",
+      "findings": []
+    }
+  ]
+}

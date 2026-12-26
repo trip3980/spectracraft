@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "fee699ad5c29b607",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "file_sha256": "65630cbf6210e935a7758812224bdf50c56b1a7ca0b6b8726651232807853e7e",
+      "block_index": 4,
+      "verified_anchors": [
+        "sm7_signature_score",
+        "append_blind_signature_findings",
+        "analyze_before_blind",
+        "mic_room_signature"
+      ],
+      "audit_note": "Audited blind SM7 microphone scoring with silent-input abstention, blind signature finding formatting, and analyze_before_blind raw-input-only report assembly; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "file_sha256": "65630cbf6210e935a7758812224bdf50c56b1a7ca0b6b8726651232807853e7e",
+      "block_index": 5,
+      "verified_anchors": [
+        "analyze_after_blind",
+        "verify_solo_instrument_signatures",
+        "no_foreign_instrument_signatures",
+        "applied_sm7_and_padded_room_match"
+      ],
+      "audit_note": "Audited analyze_after_blind export-only reporting and post-blind verify_solo_instrument_signatures checks for foreign instruments, archive noise, SM7 padded-room fit, and F0 register consistency; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "file_sha256": "65630cbf6210e935a7758812224bdf50c56b1a7ca0b6b8726651232807853e7e",
+      "block_index": 6,
+      "verified_anchors": [
+        "build_comparison_summary",
+        "downsample_waveform",
+        "compute_log_spectrogram_grid",
+        "body_resonance_peaks_noted"
+      ],
+      "audit_note": "Audited post-blind numeric delta comparison builder, finite-safe waveform downsampling, and log-frequency spectrogram plus upper-band phase coherence grid computation; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/technical_report.rs",
+      "file_sha256": "65630cbf6210e935a7758812224bdf50c56b1a7ca0b6b8726651232807853e7e",
+      "block_index": 7,
+      "verified_anchors": [
+        "build_viewer_plots",
+        "format_whitepaper_markdown",
+        "build_technical_report",
+        "blind_after_report_is_completely_independent_of_before_input"
+      ],
+      "audit_note": "Audited aligned viewer plots with zero-padded tail handling, Markdown escaping and whitepaper formatting, common-span length-mismatch reporting, and blind independence plus dropout tests; zero defects found.",
+      "findings": []
+    }
+  ]
+}

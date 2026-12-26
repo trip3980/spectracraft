@@ -1,47 +1,11 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "updated_at": "2026-12-25T23:23:33.300Z",
-  "last_ticket_seq": 195,
+  "updated_at": "2026-12-26T02:46:51.653Z",
+  "last_ticket_seq": 223,
   "post_v4_initial_patrol_complete": true,
-  "clean_baseline_green_gate_verified": false,
-  "active_ticket": {
-    "ticket_seq": 196,
-    "ticket_path": "docs/patrol_checkpoints/ticket_0196.json",
-    "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-    "nonce": "45feadf59fa3fd46",
-    "issued_at": "2026-12-25T23:23:33.299Z",
-    "blocks": [
-      {
-        "file": "spectracraft-mono/src/pipeline.rs",
-        "file_sha256": "ae548d9b4a07eb36a32f8c87b14daf936d6235b53054a03f56867bd40976864d",
-        "block_index": 6,
-        "start_line": 2401,
-        "end_line": 2548
-      },
-      {
-        "file": "spectracraft-mono/src/platform.rs",
-        "file_sha256": "f37f547605fa3206a403fa80911656112f4c0934f29b6a206bfba5167d92d86f",
-        "block_index": 0,
-        "start_line": 1,
-        "end_line": 400
-      },
-      {
-        "file": "spectracraft-mono/src/platform.rs",
-        "file_sha256": "f37f547605fa3206a403fa80911656112f4c0934f29b6a206bfba5167d92d86f",
-        "block_index": 1,
-        "start_line": 401,
-        "end_line": 800
-      },
-      {
-        "file": "spectracraft-mono/src/platform.rs",
-        "file_sha256": "f37f547605fa3206a403fa80911656112f4c0934f29b6a206bfba5167d92d86f",
-        "block_index": 2,
-        "start_line": 801,
-        "end_line": 1160
-      }
-    ]
-  },
+  "clean_baseline_green_gate_verified": true,
+  "active_ticket": null,
   "tier1_peon_queue": [
     {
       "id": "V4-T1_PEON-APP-L2192",
@@ -9735,9 +9699,14 @@
           "block_index": 6,
           "start_line": 2401,
           "end_line": 2548,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "booth_mono",
+            "post_dry_pipeline_handles_nan_rig_micro_buffers_extreme_rates_and_subnormal_decay",
+            "hostile_cfg",
+            "micro_buffers"
+          ],
+          "note": "Audited padded booth tail drain verification and hostile NaN rig, micro-buffer, 384 kHz extreme rate, and Stage 5 subnormal decay flush tests cleanly."
         }
       ]
     },
@@ -9750,25 +9719,40 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "HostPlatform",
+            "supported_platform_matrix",
+            "normalize_user_path",
+            "validate_safe_local_asset_path"
+          ],
+          "note": "Audited cross-platform metadata, 5-platform delivery matrix, control-char env path cleaning, tilde expansion, and craft-docpath local asset validation cleanly."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "clamp_playback_slice",
+            "AtomicRealtimeSliderBus",
+            "AudioPlayback",
+            "LiveVectorStemSource"
+          ],
+          "note": "Audited playback slice clamping, wait-free atomic slider bus with non-finite sanitization, dedicated stream-owner audio thread lifecycle, and teardown order cleanly."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1160,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "refill_chunk",
+            "validate_safe_local_asset_path_blocks_hostile_paths_and_schemes",
+            "live_vector_stem_source_responds_to_mid_stream_slider_bus_scrub_within_256_samples",
+            "live_vector_stem_source_handles_micro_slices_extreme_rates_and_flushes_subnormals"
+          ],
+          "note": "Audited LiveVectorStemSource chunk refilling, subnormal flushing, rodio Source trait impl, and unit tests for hostile schemes, slider scrubbing, and micro-slices."
         }
       ]
     },
@@ -9781,65 +9765,103 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "PluginDescriptor",
+            "PluginParamId",
+            "PluginParamSpec",
+            "PLUGIN_PARAMS"
+          ],
+          "note": "Audited plugin descriptor definitions, parameter identifiers, and static parameter specification table in lines 1 to 400; finite bounds and zero production unwrap calls confirmed."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "param_spec",
+            "shelf_coeffs",
+            "RealtimeStage5Processor",
+            "process_block_stereo_in_place"
+          ],
+          "note": "Audited parameter lookup helpers, biquad shelf coefficient computation, and stereo Stage 5 streaming processor in lines 401 to 800; finite guards and subnormal flushing verified."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "process_channel_in_place",
+            "DawPluginHost",
+            "realtime_slider_bus",
+            "get_param_plain"
+          ],
+          "note": "Audited per-channel DSP execution, DAW plugin host state initialization, lock-free atomic slider bus access, and plain parameter getters in lines 801 to 1200; clean."
         },
         {
           "block_index": 3,
           "start_line": 1201,
           "end_line": 1600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "runtime_param_spec",
+            "set_param_plain",
+            "set_locked_vector_anchor_dry",
+            "apply_vector_touchup_pin"
+          ],
+          "note": "Audited runtime parameter specifications, plain parameter setters, dry anchor locking, and Law 30 touch-up pin application in lines 1201 to 1600; zero defects found."
         },
         {
           "block_index": 4,
           "start_line": 1601,
           "end_line": 2000,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "prepare_vector_stems_from_dry",
+            "mix_realtime_vector_stems_block",
+            "SpectraCraftPluginHandle",
+            "ranges_overlap_f32"
+          ],
+          "note": "Audited vector stem preparation, realtime block mixing, Stage 5 delegates, and C-ABI handle creation with null, alignment, overlap, and unwind guards in lines 1601 to 2000; clean."
         },
         {
           "block_index": 5,
           "start_line": 2001,
           "end_line": 2400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "spectracraft_plugin_process_realtime_stage5_mono",
+            "spectracraft_plugin_process_realtime_stage5_stereo",
+            "spectracraft_plugin_export_state_json",
+            "spectracraft_plugin_mix_vector_stems_mono"
+          ],
+          "note": "Audited C-ABI Stage 5 mono/stereo entrypoints, boxed JSON export/free layout parity, import size cap, Law 29 FFI stem hooks, and initial plugin host tests in lines 2001 to 2400; clean."
         },
         {
           "block_index": 6,
           "start_line": 2401,
           "end_line": 2800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "param_catalog_bounds_match_embedded_catalog_lengths",
+            "realtime_stage5_resets_state_on_rate_change_and_links_stereo_limiter_gain",
+            "m07_descriptor_is_honest_and_streaming_stage5_is_block_partition_invariant",
+            "daw_plugin_vector_sliders_and_non_destructive_pins_roundtrip_bit_identically"
+          ],
+          "note": "Audited streaming block invariance, sample-rate reset, linked stereo limiter, FFI overlap rejection, and Law 29/30 slider and touch-up pin unit tests in lines 2401 to 2800; clean."
         },
         {
           "block_index": 7,
           "start_line": 2801,
           "end_line": 2881,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "unnamed_vector_touchup_pins_avoid_id_collisions_after_delete",
+            "ffi_rejects_misaligned_pointers_with_invalid_arg"
+          ],
+          "note": "Audited touch-up pin identifier collision regression test and misaligned FFI pointer rejection test in lines 2801 to 2881; zero defects found."
         }
       ]
     },
@@ -9852,9 +9874,13 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 182,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "targets",
+            "check",
+            "matrix_distinguishes_host_and_core_targets"
+          ],
+          "note": "Audited platform target mapping, UTF-8-safe bounded cargo pipe reader with timeout cleanup, and desktop dependency preflight checks in lines 1 to 182; zero defects found."
         }
       ]
     },
@@ -9867,33 +9893,51 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "read_bounded_json_bytes",
+            "validate_voicing_controls_finite",
+            "gap_corpus",
+            "ridge_contrast"
+          ],
+          "note": "Audited symlink-safe bounded JSON reader, finite voicing validator, gap corpus replay, engineering checks, flute layers, guitar boundaries, and ridge contrast in lines 1 to 400; clean."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "flute_cutoffs",
+            "flute_trace",
+            "guitar_legacy",
+            "cue_passes"
+          ],
+          "note": "Audited flute faint acceptance, cutoff continuation, trace peaks, legacy guitar comparison, cue pass ablation exports, gesture gate, and faint export in lines 401 to 800; clean."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "PreparedSourceCues",
+            "prepare_or_reuse_source_performance",
+            "inspect_cues_file",
+            "render_patched_cues_wav"
+          ],
+          "note": "Audited source-aware cue preparation/reuse, cue inspection, patched cue synthesis with patch cap and finite voicing validation, and verify_for_source in lines 801 to 1200; clean."
         },
         {
           "block_index": 3,
           "start_line": 1201,
           "end_line": 1598,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "export_guitar_variants",
+            "reexported_qa_kernels_match_sc_qa"
+          ],
+          "note": "Audited verify_for_source report generation, export_guitar_variants human-review gate with bounded cue reads and shared-scale figures, and QA re-export test in lines 1201 to 1598; clean."
         }
       ]
     },
@@ -9906,209 +9950,326 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "valid_stage1_rate",
+            "Performance",
+            "source_analysis_capability",
+            "describe_source_capability"
+          ],
+          "note": "Audited Performance trait bridges, subnormal flusher, authoritative Stage 1 capability routing, and capability descriptor construction in lines 1 to 400; zero defects found."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "build_string_mode_params",
+            "validate_dry_note",
+            "collect_note_repicks",
+            "apply_note_patches"
+          ],
+          "note": "Audited descriptor limitation assembly, string mode parameter overrides, dry note bounds validation, re-pick collection, and bounded note patch application in lines 401 to 800; clean."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "overlapping_chord_notes",
+            "evaluate_pitch_interpretation"
+          ],
+          "note": "Audited vector Bezier pitch/timbre/tail-heal patching with finite and duration caps, voice-track patch propagation, chord overlap queries, and pitch interpretation setup in lines 801 to 1200; clean."
         },
         {
           "block_index": 3,
           "start_line": 1201,
           "end_line": 1600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "MAJOR_DEGREES",
+            "track_tuning_cents",
+            "apply_bounded_consistency"
+          ],
+          "note": "Audited pitch-class histogram root estimation, A1 contextual pitch placement scoring, and Note Consistency Auto mode inside evaluate_pitch_interpretation in lines 1201 to 1600; clean."
         },
         {
           "block_index": 4,
           "start_line": 1601,
           "end_line": 2000,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "compute_contextual_pitch_shifts_cents",
+            "apply_contextual_pitch_shifts_in_place",
+            "summarize_notes_with_context"
+          ],
+          "note": "Audited Chromatic and ManualScale consistency modes, multiplicative contextual shift helpers, and non-destructive note summary overlay with Bezier and bloom curves in lines 1601 to 2000; clean."
         },
         {
           "block_index": 5,
           "start_line": 2001,
           "end_line": 2400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "transition_evidence",
+            "validate_source_free_packet",
+            "synthesize_dry_f64_cancellable",
+            "synthesize_dry_with_body_resonance"
+          ],
+          "note": "Audited source-free packet validation, evidence SHA-256 digest, persistent per-string dry synthesizer with cancellation checks, and body resonance wrapper in lines 2001 to 2400; clean."
         },
         {
           "block_index": 6,
           "start_line": 2401,
           "end_line": 2800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "reusable_analysis_capability",
+            "synthesize_dry_with_instructions",
+            "retarget_vector_clock",
+            "synthesize_non_voice_dry_cancellable"
+          ],
+          "note": "Audited capability reuse classification, instruction-layered synthesis, continuous vector clock retargeting, and DDSP-style harmonic-plus-noise dry synthesis in lines 2401 to 2800; clean."
         },
         {
           "block_index": 7,
           "start_line": 2801,
           "end_line": 3200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "apply_expressive_gestures",
+            "analyze_guitar_wav",
+            "calibrate_sustained_level_steps",
+            "calibrate_level_steps"
+          ],
+          "note": "Audited dry synthesis contour/RMS matching, pre-capture expressive gesture transform, guitar WAV reader, and sustained/guitar level-step calibration in lines 2801 to 3200; clean."
         },
         {
           "block_index": 8,
           "start_line": 3201,
           "end_line": 3600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "analyze_for_source_cancellable",
+            "analyze_low_register_bass",
+            "analyze_bowed_low",
+            "analyze_yin_pitched_band"
+          ],
+          "note": "Audited struck-source bisection calibration, source-aware capability analyzer dispatcher, low-register bass and bowed-low wrappers, and YIN downsampler in lines 3201 to 3600; clean."
         },
         {
           "block_index": 9,
           "start_line": 3601,
           "end_line": 4000,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "frame_half_ok",
+            "local_comb_share_ds",
+            "onset_ref_hz"
+          ],
+          "note": "Audited YIN CMNDF lag search, half-period spectral disambiguation, single-frame glitch suppression, short dropout bridging, and harmonic-comb onset backtracking in lines 3601 to 4000; clean."
         },
         {
           "block_index": 10,
           "start_line": 4001,
           "end_line": 4400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "analyze_unpitched_percussion_cancellable",
+            "analyze_guitar_for_source_cancellable",
+            "prom_peaks"
+          ],
+          "note": "Audited pitched-band note segmentation, unpitched percussion transient extractor, and guitar FFT downsampling and spectral peak extraction in lines 4001 to 4400; clean."
         },
         {
           "block_index": 11,
           "start_line": 4401,
           "end_line": 4800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "nsdf_at",
+            "sub_odd_share",
+            "silence_floor",
+            "max_rate_cents_per_s"
+          ],
+          "note": "Audited guitar NSDF correlation, harmonic-comb hypothesis scoring with subharmonic and octave guards, frame evidence classification, and island pruning in lines 4401 to 4800; clean."
         },
         {
           "block_index": 12,
           "start_line": 4801,
           "end_line": 5200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "smooth_db",
+            "plateau_jump",
+            "probe_harmonics",
+            "local_harm_amp_prom"
+          ],
+          "note": "Audited guitar micro-gap bridging, plateau-based note segmentation, same-pitch re-pick detection, overlapping-ring extension, and acoustic secondary-string setup in lines 4801 to 5200; clean."
         },
         {
           "block_index": 13,
           "start_line": 5201,
           "end_line": 5600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "added_secondary",
+            "PitchedAnalyzerConfig",
+            "analyze_pitched_with_config",
+            "edge_levels_10ms"
+          ],
+          "note": "Audited acoustic dyad secondary-string segmentation, headroom scaling, and parameterized non-guitar pitched analyzer downsampling and FFT peak extraction in lines 5201 to 5600; clean."
         },
         {
           "block_index": 14,
           "start_line": 5601,
           "end_line": 6000,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "yin_d_at",
+            "formant_dominated_fundamental",
+            "coprime6_pw",
+            "yin_proves_odd_period"
+          ],
+          "note": "Audited parameterized pitched NSDF and YIN CMNDF scoring, stiff-string inharmonicity bounds, and polyphonic virtual-subharmonic ghost rejection in lines 5601 to 6000; clean."
         },
         {
           "block_index": 15,
           "start_line": 6001,
           "end_line": 6400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "cur_is_clean_fundamental",
+            "max_poly_voices",
+            "lower_non_subharm_chord_tone",
+            "dyad_split_hold_lim"
+          ],
+          "note": "Audited sub-octave plausibility guards, adaptive silence floor, and polyphonic dyad and triad voice continuity state machine in lines 6001 to 6400; zero defects found."
         },
         {
           "block_index": 16,
           "start_line": 6401,
           "end_line": 6800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "unstable_preattack_burst",
+            "comb_share_at",
+            "onset_ref_hz",
+            "offset_ref_hz"
+          ],
+          "note": "Audited pre-pruning micro-dropout bridging, unstable burst rejection, wide-window harmonic-comb edge recovery, and multi-frame octave blip suppression in lines 6401 to 6800; clean."
         },
         {
           "block_index": 17,
           "start_line": 6801,
           "end_line": 7200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "source_sustained_kind",
+            "source_struck_kind",
+            "local_harm_amp_prom",
+            "claimed_voices"
+          ],
+          "note": "Audited pitched note segmentation, sustained and struck level calibration dispatch, overlapping-ring extension, and secondary polyphonic voice candidate filtering in lines 6801 to 7200; clean."
         },
         {
           "block_index": 18,
           "start_line": 7201,
           "end_line": 7600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "boundary_evidence",
+            "patch_boundaries",
+            "restore_subharmonic_ranges",
+            "analyze_guitar_legacy"
+          ],
+          "note": "Audited secondary voice assembly and headroom scaling, boundary evidence checks, explicit boundary patching, subharmonic restoration, and legacy guitar FIR setup in lines 7201 to 7600; clean."
         },
         {
           "block_index": 19,
           "start_line": 7601,
           "end_line": 8000,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "write_dry_samples",
+            "build_source_note_modes"
+          ],
+          "note": "Audited analyze_guitar_legacy Butterworth filtering, NSDF pitch tracking, write_dry_samples headroom guard, and build_source_note_modes start; zero defects found."
         },
         {
           "block_index": 20,
           "start_line": 8001,
           "end_line": 8400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "apply_source_body_contour",
+            "estimate_f0_autocorr",
+            "source_selection_changes_timbre_while_preserving_notes_timing_and_out_of_range_cues",
+            "shape_prompt_end_to_end_synthesizes_from_cues_plus_capture_without_original_samples"
+          ],
+          "note": "Audited build_source_note_modes completion, apply_source_body_contour across sixteen SourceRegenKind variants, and source_regen_tests setup; zero defects found."
         },
         {
           "block_index": 21,
           "start_line": 8401,
           "end_line": 8800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "ddsp_voicing_character_path_and_bend_preserving_straightening",
+            "controlled_single_string_pure_bend_vs_additive_repick_and_polyphony"
+          ],
+          "note": "Audited voicing physics constraint tests, DDSP voicing straightening verification, and single-string bend versus repick polyphony tests; zero defects found."
         },
         {
           "block_index": 22,
           "start_line": 8801,
           "end_line": 9200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "procedural_noise_is_centered_deterministic_and_finite",
+            "f12_bowed_low_viola_and_cello_preserve_raw_pitch_without_octave_folding",
+            "f13_percussion_hit_at_frame_zero_matches_shifted_hit",
+            "semitone_legato_pulloff_splits_without_breaking_continuous_slide"
+          ],
+          "note": "Audited procedural noise centering, bowed viola and cello pitch tests, frame-zero percussion alignment, legato pulloff splitting, and capability map tests; zero defects found."
         },
         {
           "block_index": 23,
           "start_line": 9201,
           "end_line": 9600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "non_guitar_extreme_registers_tuba_piccolo_and_vibraphone_track_without_clipping",
+            "section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases",
+            "priority3_sustained_bowed_high_subharmonic_and_envelope_regression"
+          ],
+          "note": "Audited non-guitar extreme-register tracking tests, nine section-3 wide-window boundary edge cases, and bowed-high regression setup; zero defects found."
         },
         {
           "block_index": 24,
           "start_line": 9601,
           "end_line": 10000,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "priority5_automatic_pitch_placement_invariants_uncertainty_bends_and_manual_authority",
+            "evaluate_reference_vs_dry_contour",
+            "compute_contextual_pitch_shifts_cents"
+          ],
+          "note": "Audited bowed vibrato hairpin contour verification, quiet cello pre-onset guard test, and automatic pitch placement invariance tests; zero defects found."
         },
         {
           "block_index": 25,
           "start_line": 10001,
           "end_line": 10356,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz",
+            "vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato",
+            "stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_free_tails"
+          ],
+          "note": "Audited rendered PCM pitch override checks, vector clock 16 kHz to 96 kHz rasterization, Bezier macro-spine patching, and 8k-384k micro-buffer cancellation tests; zero defects found."
         }
       ]
     },
@@ -10121,49 +10282,78 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "CRAFT_LIBS_PINS",
+            "atomic_write_bytes",
+            "sanitize_export_filename",
+            "validate_local_document_path",
+            "query_craft_libs_remote_refs"
+          ],
+          "note": "Audited craft-libs pin tables, atomic write helpers, filename sanitization, local document path validation, and bounded git ls-remote invocation; zero defects found."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "craft_libs_integration_summary",
+            "check_craft_libs_status",
+            "spectrogram_to_rgb_bytes",
+            "export_report_pdf_craft"
+          ],
+          "note": "Audited craft-libs status summary, PDF escaping, finite-guarded magma and diverging color maps, bounded spectrogram RGB serialization, and PDF page 1 header; zero defects found."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "draw_findings_card",
+            "draw_wf",
+            "draw_series",
+            "safe_wf_scale"
+          ],
+          "note": "Audited PDF page 1 comparison and blind findings cards plus page 2 waveform, spectrogram xobject placement, third-octave bars, and upper-band coherence plots; zero defects found."
         },
         {
           "block_index": 3,
           "start_line": 1201,
           "end_line": 1600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "docx_styled_para",
+            "docx_table_cell",
+            "export_report_docx_craft",
+            "MAX_SPECTROGRAM_DIM"
+          ],
+          "note": "Audited checked PDF buffer allocation and finishing, craft-wordmodel paragraph and cell builders, and DOCX technical report tables with finite value guards; zero defects found."
         },
         {
           "block_index": 4,
           "start_line": 1601,
           "end_line": 2000,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "encode_session_markers_smf_craft",
+            "export_report_markdown",
+            "export_report",
+            "craft_midi_smf_cue_roundtrip_encodes_markers_and_notes"
+          ],
+          "note": "Audited DOCX finalization, 960-PPQ SMF cue encoding, Markdown fallback exporter, format dispatcher, and unit tests for pins, MIDI, naming, and NaN PDF sanitization; zero defects found."
         },
         {
           "block_index": 5,
           "start_line": 2001,
           "end_line": 2015,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "before_images",
+            "from_utf8_lossy"
+          ],
+          "note": "Audited PDF non-finite token assertion tail verifying exported streams exclude NaN and inf markers; zero defects found."
         }
       ]
     },
@@ -10176,17 +10366,29 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "convolve",
+            "first_returns",
+            "metal_ir",
+            "panel_ir",
+            "capture_experiments",
+            "reference_match"
+          ],
+          "note": "Audited FFT convolution, loudness metering, image-source room impulse builders, loudness-matched export, capture experiments, and reference_match candidate search; zero defects found."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 665,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "capture_figures",
+            "response_figure",
+            "reference_figures",
+            "fir_and_loudness_controls"
+          ],
+          "note": "Audited heldout correlation metrics, one-factor room ablations, SVG and CSV figure exports, and fir_and_loudness_controls unit test; zero defects found."
         }
       ]
     },
@@ -10199,41 +10401,69 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "read_bounded_bytes",
+            "StreamingSha256",
+            "sha256_file_bounded",
+            "RevisionLedgerError",
+            "normalize_confined_path",
+            "rel_inside_dir"
+          ],
+          "note": "Audited bounded regular-file readers, streaming SHA-256 digest implementation, RevisionLedgerError types, persisted manifest schemas, and symlink-safe confined path normalization; zero defects found."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "push_bounded_tombstone",
+            "PreparedSessionRestore",
+            "validate_on_disk",
+            "RevisionLedger",
+            "cleanup_unreferenced_paths"
+          ],
+          "note": "Audited bounded tombstone queue, off-lock PreparedSessionRestore disk validation, RevisionLedger rollback points, pin retention, and unreferenced path cleanup start; zero defects found."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "tracked_run_disk_bytes",
+            "enforce_cues_and_pipeline_budgets",
+            "record_cues_run_with_meta",
+            "resolve_pipeline_run_for_dry",
+            "activate_dry_revision",
+            "commit_restore"
+          ],
+          "note": "Audited disk and run count budget eviction, protected directory checks, cues and pipeline lineage resolution, transactional dry activation, and phased restore commit; zero defects found."
         },
         {
           "block_index": 3,
           "start_line": 1201,
           "end_line": 1600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "plan_and_apply_restore",
+            "persist_manifest",
+            "load_from_manifest",
+            "unified_ledger_uses_1_based_head_generation_and_all_or_nothing_restore"
+          ],
+          "note": "Audited fail-closed manifest persistence with symlink escape guards, schema-checked manifest reload, and all-or-nothing restore unit test; zero defects found."
         },
         {
           "block_index": 4,
           "start_line": 1601,
           "end_line": 1703,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "a05_symlinked_temp_root_succeeds_while_symlink_escape_outside_workdir_is_rejected",
+            "a17_eviction_deletes_only_unreferenced_files_preserves_shared_cues_and_bounds_tombstones"
+          ],
+          "note": "Audited symlink root alias versus escape rejection test and shared-reference eviction safety plus tombstone bound unit test; zero defects found."
         }
       ]
     },
@@ -10246,17 +10476,29 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "ArtCraftSharedPrefs",
+            "WorkspacePrefs",
+            "ReconstructPreset",
+            "SpectraCraftSettings",
+            "sanitize_path_pref"
+          ],
+          "note": "Audited craft-settings isolated schema structs, ReconstructPreset finite and reserved-name sanitization, SpectraCraftSettings clamp normalization, and path preference stripping; zero defects found."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 704,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "is_allowed_ai_assist_env_var",
+            "load_settings",
+            "save_settings",
+            "save_reconstruct_preset",
+            "sanitize_blocks_arbitrary_env_probing_and_handles_multibyte_utf8_paths"
+          ],
+          "note": "Audited allowlisted env var checks, mutex-guarded atomic settings and preset persistence, unknown ArtCraft TOML preservation, and UTF-8 sanitization unit tests; zero defects found."
         }
       ]
     },
@@ -10269,17 +10511,26 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "MonoQualificationBackend",
+            "run_qualification_campaign",
+            "package_qualification_evidence",
+            "missing_real_recording_blocks_without_synthetic_fallback"
+          ],
+          "note": "Audited sc-qa qualification backend facade, Stage 2 through Stage 5 bypass checks, legacy versus current routing comparison, and 138-source capability parity tests; zero defects found."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 570,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "new_non_guitar_bass_tuba_piccolo_and_vibraphone_controls_pass_qualification",
+            "priority5_manual_refinements_alter_session_dry_audio_without_affecting_qualification_campaign",
+            "priority5_scorer_identity_and_campaign_separate_a0_and_a1_with_immutable_cue_hashes"
+          ],
+          "note": "Audited non-guitar register qualification tests, manual dry refinement roundtrip invariance, and A0 versus A1 scorer identity cue-hash preservation tests; zero defects found."
         }
       ]
     },
@@ -10292,73 +10543,118 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "THIRD_OCTAVE_CENTERS_HZ",
+            "BlindSignatureProfile",
+            "CaptureConditionsSpec",
+            "TechnicalReport",
+            "db_from_power"
+          ],
+          "note": "Audited ISO third-octave constants, blind report schema types, CaptureConditionsSpec defaults, TechnicalReport payloads, and finite-guarded dB conversion helpers; zero defects found."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "probe_narrowband_tone_db",
+            "measure_single_signal_blind",
+            "has_upper_band",
+            "body_100hz_prominence_db"
+          ],
+          "note": "Audited narrowband hum probing, single-signal blind acoustic analysis, dropout and click detectors, STFT upper-band phase coherence, third-octave bands, and Parseval check; zero defects found."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "extract_blind_signatures",
+            "spectral_rolloff_95_hz",
+            "harmonic_to_noise_ratio_db",
+            "is_monotonic_sweep_or_tone"
+          ],
+          "note": "Audited BlindMetrics assembly and extract_blind_signatures spectral rolloff, autocorrelation F0 tracking, FFT HNR and odd-even partial ratios, and envelope onset decay analysis; zero defects found."
         },
         {
           "block_index": 3,
           "start_line": 1201,
           "end_line": 1600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "detected_foreign_signatures",
+            "early_reflection_delay_ms",
+            "direct_to_reverberant_ratio_db",
+            "signal_is_silent"
+          ],
+          "note": "Audited instrument family classification, foreign signature audit, power cepstrum early reflection extraction, DRR estimation, active-signal silence abstention, and room class inference; zero defects found."
         },
         {
           "block_index": 4,
           "start_line": 1601,
           "end_line": 2000,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "sm7_signature_score",
+            "append_blind_signature_findings",
+            "analyze_before_blind",
+            "mic_room_signature"
+          ],
+          "note": "Audited blind SM7 microphone scoring with silent-input abstention, blind signature finding formatting, and analyze_before_blind raw-input-only report assembly; zero defects found."
         },
         {
           "block_index": 5,
           "start_line": 2001,
           "end_line": 2400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "analyze_after_blind",
+            "verify_solo_instrument_signatures",
+            "no_foreign_instrument_signatures",
+            "applied_sm7_and_padded_room_match"
+          ],
+          "note": "Audited analyze_after_blind export-only reporting and post-blind verify_solo_instrument_signatures checks for foreign instruments, archive noise, SM7 padded-room fit, and F0 register consistency; zero defects found."
         },
         {
           "block_index": 6,
           "start_line": 2401,
           "end_line": 2800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "build_comparison_summary",
+            "downsample_waveform",
+            "compute_log_spectrogram_grid",
+            "body_resonance_peaks_noted"
+          ],
+          "note": "Audited post-blind numeric delta comparison builder, finite-safe waveform downsampling, and log-frequency spectrogram plus upper-band phase coherence grid computation; zero defects found."
         },
         {
           "block_index": 7,
           "start_line": 2801,
           "end_line": 3200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "build_viewer_plots",
+            "format_whitepaper_markdown",
+            "build_technical_report",
+            "blind_after_report_is_completely_independent_of_before_input"
+          ],
+          "note": "Audited aligned viewer plots with zero-padded tail handling, Markdown escaping and whitepaper formatting, common-span length-mismatch reporting, and blind independence plus dropout tests; zero defects found."
         },
         {
           "block_index": 8,
           "start_line": 3201,
           "end_line": 3249,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "technical_report_handles_high_rates_and_isolated_nan_samples_without_panic_or_nan_cepstrum",
+            "probe_narrowband_tone_db",
+            "analyze_before_blind"
+          ],
+          "note": "Audited room-tail waveform alignment assertions and 192 kHz isolated-NaN cepstrum resilience unit test; zero defects found."
         }
       ]
     },
@@ -10371,25 +10667,39 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "BedroomProfile",
+            "detect_mains_hum_hz",
+            "apply_notch_inplace",
+            "estimate_stationary_noise_and_active_power",
+            "condition_bedroom_for_analysis"
+          ],
+          "note": "Audited bedroom translation structs, 50/60 Hz mains hum probe, biquad notch filter, Blackman-Harris stationary noise estimator, and condition_bedroom_for_analysis first pass; zero defects found."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "extract_spectral_envelope_trajectory",
+            "analyze_from_bedroom_recording",
+            "bedroom_conditioning_suppresses_stationary_noise_and_detects_60hz_hum",
+            "stationary_snr_estimator_is_calibrated_across_clean_and_noisy_sustaining_melodies"
+          ],
+          "note": "Audited Ephraim-Malah Wiener conditioning pass, cepstral spectral-envelope trajectory extraction, bedroom analysis entry point, and calibrated SNR unit tests; zero defects found."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 836,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "short_buffers_and_non_finite_hop_never_panic_in_translation_layer",
+            "extract_spectral_envelope_trajectory"
+          ],
+          "note": "Audited calibrated white-noise SNR linearity assertions and short-buffer plus NaN hop safety unit test; zero defects found."
         }
       ]
     },
@@ -10402,41 +10712,73 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "StagedTarget",
+            "parse_stable_semver",
+            "is_valid_explicit_pin",
+            "parse_workspace_dependencies_from_toml",
+            "parse_workspace_members_from_toml",
+            "parse_direct_deps_with_workspace"
+          ],
+          "note": "Audited lines 1 to 400 covering semver parsing, explicit pin validation, and workspace TOML dependency discovery; all bounds and error paths handle malformed input cleanly."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "UpdateLockGuard",
+            "run_command_with_timeout",
+            "stage_workspace_member",
+            "StagedWorkspace",
+            "restore_and_verify_snapshot",
+            "patch_craft_libs_pin_in_line"
+          ],
+          "note": "Audited lines 401 to 800 covering atomic PID lockfile RAII, timed child process reaping, isolated staging workspace creation, and SHA-256 verified rollback logic; zero defects found."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "patch_craft_libs_pin",
+            "patch_report_export_pin_constants",
+            "query_crates_io_latest_stable",
+            "run_update_check",
+            "apply_not_now",
+            "apply_download_later"
+          ],
+          "note": "Audited lines 801 to 1200 covering pin patching, bounded crates.io HTTP queries with alphanumeric crate name checks, and deferred download staging; all guards remain intact."
         },
         {
           "block_index": 3,
           "start_line": 1201,
           "end_line": 1600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "apply_update_now",
+            "resolved_target",
+            "publish_res",
+            "restore_and_verify_snapshot"
+          ],
+          "note": "Audited lines 1201 to 1600 covering apply_update_now staging verification, sweep and library test gates, atomic publish, and snapshot restoration on failure; zero defects identified."
         },
         {
           "block_index": 4,
           "start_line": 1601,
           "end_line": 1930,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "temp_dir",
+            "explicit_pin_validation_accepts_tags_and_commits_and_rejects_floating_branches",
+            "h12_exclusive_update_lock_blocks_live_holder_and_reclaims_stale_pid",
+            "h12_missing_cargo_leaves_live_workspace_untouched",
+            "stage1_staged_workspace_stages_gpui_member_and_patches_root_workspace_pins"
+          ],
+          "note": "Audited lines 1601 to 1930 covering update manager unit tests for pin validation, exclusive lock reclamation, rollback verification, and GPUI workspace staging; all tests clean up temp dirs."
         }
       ]
     },
@@ -10449,25 +10791,45 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "measure_peaks_bins",
+            "spectrum_color_rgb_mapped",
+            "y_frac_to_freq_hz",
+            "hz_to_midi_pitch_readout",
+            "measure_cursor_at",
+            "measure_range"
+          ],
+          "note": "Audited lines 1 to 400 covering waveform peak downsampling, dBFS color mapping, linear/log/mel frequency conversions, cursor RMS/peak readouts, and calibrated Hann FFT spectrograms; zero defects found."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "FrequencyScale",
+            "SpectrogramColorMap",
+            "SpectrogramResolution",
+            "SpectrogramTileKey",
+            "fill_fft_grid",
+            "compute_spectrogram_tile"
+          ],
+          "note": "Audited lines 401 to 800 covering display enums, spectrogram tile cache keys, FFT tile grid synthesis, and AdaptiveSparse multi-resolution ridge sharpening; all bounds and finite checks hold."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1082,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "SpectrogramTileCache",
+            "get_or_compute",
+            "insert_computed",
+            "evict_to_budget",
+            "tile_cache_does_zero_ffts_on_playhead_redraw_and_enforces_lru_eviction"
+          ],
+          "note": "Audited lines 801 to 1082 covering bounded LRU spectrogram tile caching with saturating byte accounting and full calibration/eviction unit tests; zero defects identified."
         }
       ]
     },
@@ -10480,57 +10842,98 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "VoiceFrameState",
+            "VoiceTrack",
+            "validate_source_free",
+            "sample_envelope_linear",
+            "effective_energy_aperiodicity",
+            "highpass_45hz"
+          ],
+          "note": "Audited lines 1 to 400 covering VoiceTrack schema validation, source-free hop bounds, Bark envelope interpolation, Parseval aperiodicity weighting, and 45 Hz DC high-pass filtering; zero defects found."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "measure_voice_harmonic_diagnostics",
+            "yin_estimate",
+            "analyze_solo_voice_inner",
+            "band_power",
+            "hf_ratio"
+          ],
+          "note": "Audited lines 401 to 800 covering harmonic peak diagnostics, YIN CMNDF estimation with overtone disambiguation and fast-vibrato refinement, and digital silence plus Bark band power analysis; clean."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "compute_ap",
+            "analyze_solo_voice",
+            "analyze_solo_voice_cancellable",
+            "analyze_solo_voice_performance",
+            "analyze_solo_voice_performance_cancellable"
+          ],
+          "note": "Audited lines 801 to 1200 covering sub-floor framing, inter-harmonic Bark bridging, voicing classification, quiet micro-island demotion, median F0 stabilization, and cooperative cancellation entry points; clean."
         },
         {
           "block_index": 3,
           "start_line": 1201,
           "end_line": 1600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "derive_voice_track_for_render",
+            "derive_voice_track_for_render_with_context",
+            "apply_voice_straighten_runs",
+            "apply_voice_region_directive"
+          ],
+          "note": "Audited lines 1201 to 1600 covering contiguous voiced note segmentation, non-destructive contextual pitch and note patch derivation, straighten run smoothing, and region directive matching; zero defects found."
         },
         {
           "block_index": 4,
           "start_line": 1601,
           "end_line": 2000,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "normalize_envelope",
+            "synthesize_solo_voice",
+            "synthesize_solo_voice_with_context",
+            "synthesize_solo_voice_with_seed_cancellable",
+            "compute_harm_amps"
+          ],
+          "note": "Audited lines 1601 to 2000 covering voice region fix actions and the continuous-phase band-limited harmonic oscillator synthesis bank with smooth Nyquist taper; all bounds and clamps hold."
         },
         {
           "block_index": 5,
           "start_line": 2001,
           "end_line": 2400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "both_subfloor_or_silent",
+            "target_stoch_rms",
+            "make_vowel",
+            "voice_model_tracks_gender_agnostic_low_and_high_registers_and_roundtrips_source_free",
+            "a11_loud_peak_preserves_quiet_voiced_tail_and_subfloor_retains_measured_rms"
+          ],
+          "note": "Audited lines 2001 to 2400 covering OLA IFFT stochastic synthesis with COLA normalization, sub-floor gating, and unit tests for registers, fricatives, validation, and quiet vocal tails; zero defects found."
         },
         {
           "block_index": 6,
           "start_line": 2401,
           "end_line": 2508,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "odd_hyp",
+            "even_hyp",
+            "a04_a15_voice_note_gain_straighten_and_cancellation_are_effective",
+            "straight_voicing"
+          ],
+          "note": "Audited lines 2401 to 2508 covering harmonic odd/even ratio assertions plus note muting, straightening, and cooperative cancellation verification tests; zero defects identified."
         }
       ]
     },
@@ -10543,9 +10946,15 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 288,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "Controls",
+            "Rendered",
+            "apply_region_gain",
+            "breath_control",
+            "controls_and_region_edits_cannot_touch_other_layers_or_reference"
+          ],
+          "note": "Audited lines 1 to 288 covering four-stem mixer controls, headroom scaling, sample-local Hann region gain editing, breath onset control detection, and workspace layer isolation tests; clean."
         }
       ]
     },
@@ -10558,41 +10967,70 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "catalog_source",
+            "a0_voicing",
+            "note_median_hz",
+            "stage9_1_weak_h1_strong_h2_reed_single_note_identifies_true_fundamental",
+            "stage9_1_major_triad_4_5_6_does_not_hallucinate_virtual_subharmonic_bass",
+            "stage9_4_isolated_fundamental_sine_identifies_exact_f0"
+          ],
+          "note": "Audited lines 1 to 400 covering A0 acoustic fundamental regression helpers plus weak-H1 reed, low piano C2, 4:5:6 major triad, quiet pp tuba, double-stop, and isolated sine tests; clean."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "stage9_4_completely_missing_h1_consecutive_harmonics_recovers_true_f0",
+            "stage9_4_dominant_third_harmonic_formant_keeps_true_fundamental",
+            "stage9_4_genuine_sequential_octave_leap_preserves_upper_octave_note",
+            "stage9_4_expressive_vibrato_preserved_without_flattening_in_a0",
+            "stage9_7_aperiodic_breath_turbulence_does_not_flip_flute_down_an_octave"
+          ],
+          "note": "Audited lines 401 to 800 covering missing-H1 recovery, dominant H3 formant, odd-harmonic clarinet, octave leap, legato fifth, vibrato, glide, passive decay vs repluck, and flute breath turbulence tests; clean."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "stage9_7_struck_piano_decay_does_not_swell_in_late_tail",
+            "stage9_7_triad_root_stream_resists_beat_null_voice_swapping_and_octave_drop",
+            "stage9_8_sustained_fourth_double_stop_with_beating_preserves_both_voices",
+            "stage9_9_bowed_fifth_double_stop_retains_lower_voice_under_lag_cancellation",
+            "stage9_9_low_bowed_string_gradual_attack_and_quiet_sustain_track_without_split_or_reattack"
+          ],
+          "note": "Audited lines 801 to 1200 covering formant-dominated reed low3 gate, monotonic piano decay, triad beat-null continuity, 3:4 and 2:3 bowed double-stops, and low bowed double bass attack/sustain tests; zero defects found."
         },
         {
           "block_index": 3,
           "start_line": 1201,
           "end_line": 1600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "stage9_10_low_cello_upper_harmonic_attack_and_suboctave_blip_recover_true_onset",
+            "stage9_10_high_violin_e6_two_frame_suboctave_grain_does_not_dip_octave",
+            "stage9_11_plucked_acoustic_guitar_decay_envelope_and_two_string_fifth_dyad",
+            "stage9_11_quiet_pp_low_brass_46hz_sustain_no_subcycle_rms_fragmentation",
+            "stage9_11_low_struck_piano_c2_missing_h1_onset_and_major_triad_no_half_root_ghost"
+          ],
+          "note": "Audited lines 1201 to 1600 covering low cello C2 onset backtracking, high violin E6 grain resistance, plucked acoustic guitar decay and fifth dyad, quiet tuba F#1, and missing-H1 piano C2 plus triad tests; clean."
         },
         {
           "block_index": 4,
           "start_line": 1601,
           "end_line": 1649,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "active_voiced",
+            "tail_voiced_count",
+            "analyze_solo_voice"
+          ],
+          "note": "Audited lines 1601 to 1649 verifying soprano open-vowel formant disambiguation and ultra-quiet 50 ms room/breath micro-burst demotion to Uncertain; zero defects found."
         }
       ]
     },
@@ -10605,17 +11043,28 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "temp_dir",
+            "make_plucked_test_wav",
+            "stale_result_rejected_on_source_swap_and_config_change",
+            "end_to_end_parity_bypass_identity_undo_redo_and_export_guards",
+            "runner_bounds_concurrency_coalesces_previews_and_shuts_down_cleanly"
+          ],
+          "note": "Audited lines 1 to 400 covering headless session epoch/config staleness rejection, core DSP parity, bypass identity, undo/redo, and stale-capture export guards; all temp directories clean up properly."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 783,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "wav_loader_rejects_directories_control_chars_and_undersized_files",
+            "a01_a02_a03_transactional_project_save_reopen_resave_and_immutable_evidence",
+            "a15_cancelled_dry_regen_aborts_promptly_and_reports_cancelled",
+            "default_session_is_neutral_unspecified_and_rejects_unsupported_ensemble_before_job_submit"
+          ],
+          "note": "Audited lines 401 to 783 covering preview coalescing, WAV loader guards, transactional project save/rollback, cooperative dry cancellation, and unsupported ensemble rejection tests; zero defects found."
         }
       ]
     },
@@ -10628,9 +11077,14 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 112,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "quiet_attacks_work_at_native_rates_without_changing_the_strike",
+            "attack_packet_roundtrip_renders_all_layers_without_source_pcm",
+            "measure_quiet_attacks",
+            "pre_attack_gain"
+          ],
+          "note": "Audited lines 1 to 112 covering native-rate attack guard verification across 16 kHz to 96 kHz and source-free attack packet roundtrip rendering tests; clean."
         }
       ]
     },
@@ -10643,33 +11097,55 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "xorshift64",
+            "max_narrowband_prominence_db",
+            "check_parseval_slices",
+            "test_01_white_noise_full_band",
+            "band_rms_db",
+            "test_02_brown_noise_1_over_f2"
+          ],
+          "note": "Audited lines 1 to 400 covering Parseval, DC offset, narrowband prominence helpers, full-band white noise, and 1/f^2 brown noise end-to-end audio engineering tests; clean."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "generate_log_sweep",
+            "test_03_sine_sweep_20hz_to_20khz",
+            "fft_convolve_f64",
+            "test_04_inverse_sweep_impulse_response"
+          ],
+          "note": "Audited lines 401 to 800 covering 20 Hz to 20 kHz logarithmic sine sweep continuity, per-stage SBIR physics scans, and Farina matched inverse-sweep impulse response deconvolution; zero defects found."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 1200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "tone_thd_and_spurious_db",
+            "test_05_pure_tones_critical_frequencies",
+            "test_06_click_impulse_train",
+            "test_07_digital_silence"
+          ],
+          "note": "Audited lines 801 to 1200 covering IR decay assertions, critical-frequency THD+N and StringState aliasing tests, click impulse train pre-echo checks, and exact digital silence verification; clean."
         },
         {
           "block_index": 3,
           "start_line": 1201,
           "end_line": 1480,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "generate_pink_noise_with_isp_peaks",
+            "max_consecutive_at_ceiling",
+            "test_08_near_full_scale_pink_noise_limiter_lufs",
+            "ratio_sub"
+          ],
+          "note": "Audited lines 1201 to 1480 covering subnormal decay timing ratio checks, pink noise inter-sample peak generator, flat-top clipping detection, and BS.1770 LUFS/true-peak limiter stress tests; zero defects found."
         }
       ]
     },
@@ -10682,25 +11158,42 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 400,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "r04_preset_loader_rejects_invalid_rig_unknown_source_and_full_session_without_mutating",
+            "r06_guards_reject_stale_load_wav_undo_epoch_and_region_edit_config_drift",
+            "r07_smooth_and_reduce_noise_converge_continuously_as_strength_approaches_zero",
+            "r08_preserve_tail_drains_crossover_and_mic_impulse_cleanly",
+            "r16_stereo_mic_itd_is_not_double_applied"
+          ],
+          "note": "Audited lines 1 to 400 covering audit recovery regression tests R04, R06, R07, R08, and R16 setup for preset validation, stale guards, zero-strength continuity, tail drainage, and stereo ITD; clean."
         },
         {
           "block_index": 1,
           "start_line": 401,
           "end_line": 800,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "r17_r18_technical_report_short_buffers_no_panic_and_silence_abstains",
+            "r20_r21_tile_cache_accounting_cancelled_outcome_and_bypassed_digest_stability",
+            "h02_original_overwrite_protection_covers_aliases_links_and_daw_bundle",
+            "h03_h04_stale_load_after_undo_rejected_and_stage2_config_drift_detected",
+            "h08_m01_m02_common_span_report_smooth_delta_and_gentle_eq_tail"
+          ],
+          "note": "Audited lines 401 to 800 covering stereo ITD verification, short-buffer blind report abstention, tile cache accounting, symlink/hardlink overwrite protection, and span alignment reports; zero defects found."
         },
         {
           "block_index": 2,
           "start_line": 801,
           "end_line": 967,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "smooth_zero",
+            "smooth_high",
+            "h09_h10_bass_percussion_controls_and_strict_qualification_gates",
+            "custom_manifest"
+          ],
+          "note": "Audited lines 801 to 967 covering smooth harmonic attenuation delta checks, GentleEq preserve_tail drainage, bass/percussion qualification controls, and strict multi-surface/sample-rate gates; clean."
         }
       ]
     },
@@ -10713,9 +11206,13 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 64,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "supported_pitch_patch_preserves_every_other_cue_and_is_atomic",
+            "unsupported_or_cross_event_patch_is_rejected",
+            "BoundaryPatch"
+          ],
+          "note": "Audited lines 1 to 64 covering atomic boundary pitch patching cue preservation and rejection of unsupported, out-of-range, and NaN boundary patches; zero defects identified."
         }
       ]
     },
@@ -10728,9 +11225,13 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 25,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "capture_tail_extends_export_and_preserves_the_existing_prefix",
+            "render_with_tail",
+            "predict"
+          ],
+          "note": "Audited lines 1 to 25 verifying capture tail extension bounds, prefix preservation across 8 to 96 kHz sample rates, and direct-room identity behavior; zero defects found."
         }
       ]
     },
@@ -11052,33 +11553,57 @@
           "block_index": 7,
           "start_line": 2801,
           "end_line": 3200,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "get_settings",
+            "run_update_action",
+            "read_scoped_media",
+            "get_help_doc",
+            "restore_session",
+            "get_take_measurement"
+          ],
+          "note": "Audited lines 2801 to 3200 covering settings/update commands, size-capped scoped media reads, canonicalized help document access, off-lock session restore validation, and take measurement; clean."
         },
         {
           "block_index": 8,
           "start_line": 3201,
           "end_line": 3600,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "render_vector_slider_mix",
+            "build_default_tauri_canvas_layers",
+            "read_source_wav_into_universal",
+            "mount_external_library",
+            "rerecord_equal_depth_take"
+          ],
+          "note": "Audited lines 3201 to 3600 covering realtime vector slider rendering, default canvas layer synthesis, DRM-refusing external library mounting with FD tracking, and Equal-Depth input validation; clean."
         },
         {
           "block_index": 9,
           "start_line": 3601,
           "end_line": 4000,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "flatten_vector_layers",
+            "unflatten_vector_layers",
+            "m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files",
+            "h06_pipeline_parent_lineage_rejects_mismatched_dry_revision",
+            "bounded_report_runs_evict_oldest_entries_and_exports"
+          ],
+          "note": "Audited lines 3601 to 4000 covering Equal-Depth atomic exports, compound vector flatten/unflatten commands, Tauri handler registration, and scoped handle/lineage/eviction unit tests; zero defects found."
         },
         {
           "block_index": 10,
           "start_line": 4001,
           "end_line": 4193,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "f04_tauri_session_manifest_rehydrates_after_restart_and_resolves_exact_revision",
+            "f05_f10_head_generation_guard_and_live_cancellation_token",
+            "a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state",
+            "TempRootGuard"
+          ],
+          "note": "Audited lines 4001 to 4193 covering session manifest rehydration across restart, head-generation guards, live job cancellation tokens, and two-phase corrupted disk restore rejection tests; clean."
         }
       ]
     },

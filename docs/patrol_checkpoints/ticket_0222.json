@@ -1,0 +1,61 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "cd4ad39c19a18a36",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/tests/capture_tail.rs",
+      "file_sha256": "22b4916d3c0050b2e7505164b646ac85ae93c885850503ba7ede1b92bd5700f3",
+      "block_index": 0,
+      "verified_anchors": [
+        "capture_tail_extends_export_and_preserves_the_existing_prefix",
+        "render_with_tail",
+        "predict"
+      ],
+      "audit_note": "Audited lines 1 to 25 verifying capture tail extension bounds, prefix preservation across 8 to 96 kHz sample rates, and direct-room identity behavior; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "file_sha256": "d50cc13992f2a807006945ba7f17f85916bcf8a7e22e6de4f36ce3b26c6a19a9",
+      "block_index": 7,
+      "verified_anchors": [
+        "get_settings",
+        "run_update_action",
+        "read_scoped_media",
+        "get_help_doc",
+        "restore_session",
+        "get_take_measurement"
+      ],
+      "audit_note": "Audited lines 2801 to 3200 covering settings/update commands, size-capped scoped media reads, canonicalized help document access, off-lock session restore validation, and take measurement; clean.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "file_sha256": "d50cc13992f2a807006945ba7f17f85916bcf8a7e22e6de4f36ce3b26c6a19a9",
+      "block_index": 8,
+      "verified_anchors": [
+        "render_vector_slider_mix",
+        "build_default_tauri_canvas_layers",
+        "read_source_wav_into_universal",
+        "mount_external_library",
+        "rerecord_equal_depth_take"
+      ],
+      "audit_note": "Audited lines 3201 to 3600 covering realtime vector slider rendering, default canvas layer synthesis, DRM-refusing external library mounting with FD tracking, and Equal-Depth input validation; clean.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "file_sha256": "d50cc13992f2a807006945ba7f17f85916bcf8a7e22e6de4f36ce3b26c6a19a9",
+      "block_index": 9,
+      "verified_anchors": [
+        "flatten_vector_layers",
+        "unflatten_vector_layers",
+        "m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files",
+        "h06_pipeline_parent_lineage_rejects_mismatched_dry_revision",
+        "bounded_report_runs_evict_oldest_entries_and_exports"
+      ],
+      "audit_note": "Audited lines 3601 to 4000 covering Equal-Depth atomic exports, compound vector flatten/unflatten commands, Tauri handler registration, and scoped handle/lineage/eviction unit tests; zero defects found.",
+      "findings": []
+    }
+  ]
+}

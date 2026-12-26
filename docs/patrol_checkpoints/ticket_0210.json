@@ -1,0 +1,59 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "5f8fbf6b2f4c343f",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/settings_store.rs",
+      "file_sha256": "f7673948cd084014abd42bfa44a782f4b0e3cee3e10b1be60195b5f5a163ae70",
+      "block_index": 0,
+      "verified_anchors": [
+        "ArtCraftSharedPrefs",
+        "WorkspacePrefs",
+        "ReconstructPreset",
+        "SpectraCraftSettings",
+        "sanitize_path_pref"
+      ],
+      "audit_note": "Audited craft-settings isolated schema structs, ReconstructPreset finite and reserved-name sanitization, SpectraCraftSettings clamp normalization, and path preference stripping; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/settings_store.rs",
+      "file_sha256": "f7673948cd084014abd42bfa44a782f4b0e3cee3e10b1be60195b5f5a163ae70",
+      "block_index": 1,
+      "verified_anchors": [
+        "is_allowed_ai_assist_env_var",
+        "load_settings",
+        "save_settings",
+        "save_reconstruct_preset",
+        "sanitize_blocks_arbitrary_env_probing_and_handles_multibyte_utf8_paths"
+      ],
+      "audit_note": "Audited allowlisted env var checks, mutex-guarded atomic settings and preset persistence, unknown ArtCraft TOML preservation, and UTF-8 sanitization unit tests; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/source_qualification.rs",
+      "file_sha256": "930b909dce91ce4d0a47f9d42509e453dbbed7b7a4a8c057300ae8724f9cded0",
+      "block_index": 0,
+      "verified_anchors": [
+        "MonoQualificationBackend",
+        "run_qualification_campaign",
+        "package_qualification_evidence",
+        "missing_real_recording_blocks_without_synthetic_fallback"
+      ],
+      "audit_note": "Audited sc-qa qualification backend facade, Stage 2 through Stage 5 bypass checks, legacy versus current routing comparison, and 138-source capability parity tests; zero defects found.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/source_qualification.rs",
+      "file_sha256": "930b909dce91ce4d0a47f9d42509e453dbbed7b7a4a8c057300ae8724f9cded0",
+      "block_index": 1,
+      "verified_anchors": [
+        "new_non_guitar_bass_tuba_piccolo_and_vibraphone_controls_pass_qualification",
+        "priority5_manual_refinements_alter_session_dry_audio_without_affecting_qualification_campaign",
+        "priority5_scorer_identity_and_campaign_separate_a0_and_a1_with_immutable_cue_hashes"
+      ],
+      "audit_note": "Audited non-guitar register qualification tests, manual dry refinement roundtrip invariance, and A0 versus A1 scorer identity cue-hash preservation tests; zero defects found.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "0cb8b5692bacf0ea",
+  "block_reports": [
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 11,
+      "verified_anchors": [
+        "nsdf_at",
+        "sub_odd_share",
+        "silence_floor",
+        "max_rate_cents_per_s"
+      ],
+      "audit_note": "Audited guitar NSDF correlation, harmonic-comb hypothesis scoring with subharmonic and octave guards, frame evidence classification, and island pruning in lines 4401 to 4800; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 12,
+      "verified_anchors": [
+        "smooth_db",
+        "plateau_jump",
+        "probe_harmonics",
+        "local_harm_amp_prom"
+      ],
+      "audit_note": "Audited guitar micro-gap bridging, plateau-based note segmentation, same-pitch re-pick detection, overlapping-ring extension, and acoustic secondary-string setup in lines 4801 to 5200; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 13,
+      "verified_anchors": [
+        "added_secondary",
+        "PitchedAnalyzerConfig",
+        "analyze_pitched_with_config",
+        "edge_levels_10ms"
+      ],
+      "audit_note": "Audited acoustic dyad secondary-string segmentation, headroom scaling, and parameterized non-guitar pitched analyzer downsampling and FFT peak extraction in lines 5201 to 5600; clean.",
+      "findings": []
+    },
+    {
+      "file": "spectracraft-mono/src/reperform.rs",
+      "file_sha256": "3be2521b6d062eb6a89f3d8dc92f6f144c53bb77e4b0046d30b558a74281c0b6",
+      "block_index": 14,
+      "verified_anchors": [
+        "yin_d_at",
+        "formant_dominated_fundamental",
+        "coprime6_pw",
+        "yin_proves_odd_period"
+      ],
+      "audit_note": "Audited parameterized pitched NSDF and YIN CMNDF scoring, stiff-string inharmonicity bounds, and polyphonic virtual-subharmonic ghost rejection in lines 5601 to 6000; clean.",
+      "findings": []
+    }
+  ]
+}
