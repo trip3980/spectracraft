@@ -39,7 +39,7 @@ use spectracraft_mono::platform;
 use spectracraft_mono::real_recording_acoustic_guard_and_healer::RealRecordingWassersteinHealer;
 use spectracraft_mono::report_export::atomic_write_bytes;
 use spectracraft_mono::rosetta_swatches::{
-    ExportTier, HarvestedRosettaSwatch, OverEditAuditReport, OverEditVerdict, SwatchMatchEntry,
+    ExportTier, HarvestedRosettaSwatch, OverEditAuditReport, SwatchMatchEntry,
     audit_working_take_over_edit, encode_vcs1_with_optional_room_floor, export_by_tier,
     extract_sonic_signature, match_top3_rosetta_swatches,
 };
@@ -1562,13 +1562,13 @@ impl SpectraCraftGpuiApp {
             .session
             .import_inspection
             .as_ref()
-            .and_then(|info| {
+            .map(|info| {
                 if info.sample_format_label.contains("24") {
-                    Some(24_u16)
+                    24_u16
                 } else if info.sample_format_label.contains("32") {
-                    Some(32_u16)
+                    32_u16
                 } else {
-                    Some(16_u16)
+                    16_u16
                 }
             })
             .unwrap_or(16_u16);
@@ -2473,13 +2473,15 @@ pub fn render_phase4_inspector_cards(
                     .text_size(px(10.5))
                     .text_color(theme::muted())
                     .child(format!(
-                        "L1/L2 r={:.3} | Spine {:.1}% | Match {:.1}%->{:.1}% | Body {:+.1} dB | HF Frost -{:.1} dB",
+                        "L1/L2 r={:.3} | Swatch #{} | Spine {:.1}% | Match {:.1}%->{:.1}% | Body {:+.1} dB | HF Frost -{:.1} dB | Pothole {:+.1} dB",
                         sum.layer1_to_layer2_corr,
+                        sum.selected_swatch_idx + 1,
                         sum.tonal_spine_fidelity * 100.0,
                         sum.match_before_pct,
                         sum.match_after_pct,
                         sum.low_body_restored_db,
-                        sum.hf_frost_reduction_db
+                        sum.hf_frost_reduction_db,
+                        sum.pothole_recovery_db
                     )),
             )
             .child(swatch_rows)
@@ -3118,7 +3120,13 @@ fn render_batch_queue_modal(
                             .font_family("Geist Mono")
                             .text_xs()
                             .text_color(theme::ink())
-                            .child(item.verdict_badge.clone()),
+                            .child(match &item.receipt {
+                                Some(r) => format!(
+                                    "{} · {:.1} dBFS",
+                                    item.verdict_badge, r.integrated_rms_dbfs
+                                ),
+                                None => item.verdict_badge.clone(),
+                            }),
                     ),
             );
         }
@@ -3177,7 +3185,7 @@ fn render_sampler_import_modal(
             .bg(theme::bg())
             .border_1()
             .border_color(if sum.drm_refused {
-                theme::bad()
+                theme::danger()
             } else {
                 theme::accent_400()
             })
@@ -3188,7 +3196,10 @@ fn render_sampler_import_modal(
                 div()
                     .text_xs()
                     .text_color(theme::ink_strong())
-                    .child(format!("{} — {}", sum.source_name, sum.format_label)),
+                    .child(format!(
+                        "{} — {} ({} zones, {} healed)",
+                        sum.source_name, sum.format_label, sum.zone_count, sum.healed_binding_count
+                    )),
             )
             .child(
                 div()
@@ -3199,7 +3210,7 @@ fn render_sampler_import_modal(
     } else {
         div()
             .p(px(10.0))
-            .bg(theme::bg())
+            .bg(theme::wash())
             .border_1()
             .border_color(theme::line())
             .text_xs()

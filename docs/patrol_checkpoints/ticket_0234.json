@@ -1,0 +1,64 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "c27c885433c618c3",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "block_index": 4,
+      "verified_anchors": [
+        "run_equal_depth_studio_rerecord",
+        "select_locked_equal_depth_ab_take",
+        "set_equal_depth_velocity_blend",
+        "export_dual_codec_to_path",
+        "small_btn",
+        "modal_shell"
+      ],
+      "audit_note": "Re-audited lines 1601 to 2000 covering equal-depth studio re-record, locked two-take A/B export, dual-codec export, and GPUI modal helpers; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "block_index": 5,
+      "verified_anchors": [
+        "render_zero_copy_toolbar_pill",
+        "render_left_zero_handle_library_card",
+        "render_center_two_take_ab_strip",
+        "render_equal_depth_studio_inspector_card",
+        "render_phase4_inspector_cards"
+      ],
+      "audit_note": "Re-audited lines 2001 to 2400 covering zero-copy toolbar pill, left-pane library card, center two-take A/B strip, and equal-depth inspector card; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "block_index": 6,
+      "verified_anchors": [
+        "TriangulationLayerFocus",
+        "GuardrailStatus",
+        "selected_swatch_idx",
+        "pothole_recovery_db",
+        "render_active_workstation_modal",
+        "render_preferences_modal"
+      ],
+      "audit_note": "Re-audited lines 2401 to 2800 after surfacing selected_swatch_idx and pothole_recovery_db directly in the triangulation inspector summary; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "block_index": 7,
+      "verified_anchors": [
+        "rosetta_rsb1_path",
+        "render_update_modal",
+        "render_batch_queue_modal",
+        "integrated_rms_dbfs",
+        "render_sampler_import_modal"
+      ],
+      "audit_note": "Re-audited lines 2801 to 3200 after surfacing BatchStemJobRow.receipt integrated_rms_dbfs, SamplerImportSummary zone_count and healed_binding_count, and theme::danger() in workstation modals; clean.",
+      "findings": []
+    }
+  ]
+}

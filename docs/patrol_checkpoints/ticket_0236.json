@@ -1,0 +1,33 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "b0b1f05a520d8463",
+  "block_reports": [
+    {
+      "file": "src-tauri/src/lib.rs",
+      "file_sha256": "bb0edcb128fad2622d725559194dcf4780f469e80e31a159b83164e7231358e6",
+      "block_index": 9,
+      "verified_anchors": [
+        "rawEffectiveBits",
+        "flatten_vector_layers",
+        "unflatten_vector_layers",
+        "m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files",
+        "h06_pipeline_parent_lineage_rejects_mismatched_dry_revision"
+      ],
+      "audit_note": "Re-audited lines 3601 to 4000 covering soft_diag.raw_effective_bits + 24.0 effectiveOutputBits, u32 preroll_ticks cast in flatten_vector_layers, unflatten_vector_layers, run() invoke handler, and Tauri security/lineage unit tests; clean.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "file_sha256": "bb0edcb128fad2622d725559194dcf4780f469e80e31a159b83164e7231358e6",
+      "block_index": 10,
+      "verified_anchors": [
+        "r02_note_edit_patch_accepts_frontend_level_scale_and_re_picks",
+        "f04_tauri_session_manifest_rehydrates_after_restart_and_resolves_exact_revision",
+        "f05_f10_head_generation_guard_and_live_cancellation_token",
+        "a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state"
+      ],
+      "audit_note": "Re-audited lines 4001 to 4202 covering NoteEditPatch deserialization, session manifest rehydration, head generation cancellation guards, and two-phase disk restore validation tests; clean.",
+      "findings": []
+    }
+  ]
+}

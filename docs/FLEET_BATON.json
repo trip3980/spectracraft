@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "updated_at": "2026-12-26T03:27:23.667Z",
-  "last_ticket_seq": 232,
+  "updated_at": "2026-12-26T03:47:58.972Z",
+  "last_ticket_seq": 236,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -4849,8 +4849,8 @@
     },
     "apps/spectracraft-gpui/src/workstation_panels.rs": {
       "role": "production_module",
-      "lines": 3786,
-      "sha256": "0ef96d90d1c290281c3069c7c7cc92da1921f33ee9ad2bebacb50fb67147dbeb",
+      "lines": 3797,
+      "sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
       "blocks": [
         {
           "block_index": 0,
@@ -4863,7 +4863,7 @@
             "WorkstationHubState",
             "map_prior_to_rosetta_view"
           ],
-          "note": "Audited lines 1 to 400 covering GPUI modal/container enums, WorkstationHubState initialization, mic catalog filter, and exhaustive map_prior_to_rosetta_view mapping; clean."
+          "note": "Re-audited lines 1 to 400 after removing unused OverEditVerdict import; all modal/container enums, summary structs, and RosettaPriorView mapping clean."
         },
         {
           "block_index": 1,
@@ -4877,7 +4877,7 @@
             "build_dual_codec_or_tier_bytes",
             "mark_workstation_dirty"
           ],
-          "note": "Audited lines 401 to 800 covering RosettaPriorView completion, Laws 31-34 batch stem pass, SteffenSpline f32 conversion, u32 preroll_ticks cast, dual-codec CRC-32 self-probe, and dirty-close modal guards; clean."
+          "note": "Re-audited lines 401 to 800 covering batch stem pass, live canvas layer builder, dual-codec export, and dirty-close guard; clean."
         },
         {
           "block_index": 2,
@@ -4891,7 +4891,7 @@
             "run_bedroom_conditioning_analysis",
             "run_four_layer_triangulation_audit"
           ],
-          "note": "Audited lines 801 to 1200 covering loudness-matched A/B bypass, atomic settings save/reset, offline/online update checks, reversible flatten/unflatten, bedroom conditioning tuple return, and four-layer triangulation; clean."
+          "note": "Re-audited lines 801 to 1200 covering loudness-matched A/B bypass, preferences save/reset, reversible flatten/unflatten, bedroom conditioning, and four-layer triangulation; clean."
         },
         {
           "block_index": 3,
@@ -4905,7 +4905,7 @@
             "run_zero_handle_dslibrary_selftest",
             "build_active_universal_wav"
           ],
-          "note": "Audited lines 1201 to 1600 covering off-thread batch queue, clean-room sampler import with .dsproduct DRM refusal, zero-copy folder and .dslibrary mounting, Law 46 1024-frame microburst, and UniversalWav builder; clean."
+          "note": "Re-audited lines 1201 to 1600 after replacing bind_instead_of_map .and_then with .map in build_active_universal_wav; clean."
         },
         {
           "block_index": 4,
@@ -4920,7 +4920,7 @@
             "small_btn",
             "modal_shell"
           ],
-          "note": "Audited lines 1601 to 2000 covering equal-depth 24-bit studio re-record, locked two-take A/B export, dual-codec export using resolved_book_prior().id, timeline markers, and GPUI button/modal helpers; clean."
+          "note": "Re-audited lines 1601 to 2000 covering equal-depth studio re-record, locked two-take A/B export, dual-codec export, and GPUI modal helpers; clean."
         },
         {
           "block_index": 5,
@@ -4934,7 +4934,7 @@
             "render_equal_depth_studio_inspector_card",
             "render_phase4_inspector_cards"
           ],
-          "note": "Audited lines 2001 to 2400 covering zero-copy toolbar pill, left-pane library browser, center locked two-take A/B strip, and Laws 45-49 equal-depth studio inspector card; clean."
+          "note": "Re-audited lines 2001 to 2400 covering zero-copy toolbar pill, left-pane library card, center two-take A/B strip, and equal-depth inspector card; clean."
         },
         {
           "block_index": 6,
@@ -4944,10 +4944,12 @@
           "anchors": [
             "TriangulationLayerFocus",
             "GuardrailStatus",
+            "selected_swatch_idx",
+            "pothole_recovery_db",
             "render_active_workstation_modal",
             "render_preferences_modal"
           ],
-          "note": "Audited lines 2401 to 2800 covering four-layer triangulation inspector card, WKB flatten/bedroom controls, timeline marker card, active modal router, and preferences modal top sections; clean."
+          "note": "Re-audited lines 2401 to 2800 after surfacing selected_swatch_idx and pothole_recovery_db directly in the triangulation inspector summary; clean."
         },
         {
           "block_index": 7,
@@ -4958,9 +4960,10 @@
             "rosetta_rsb1_path",
             "render_update_modal",
             "render_batch_queue_modal",
+            "integrated_rms_dbfs",
             "render_sampler_import_modal"
           ],
-          "note": "Audited lines 2801 to 3200 covering preferences theme/scale controls, UTF-8 safe pin truncation in render_update_modal, Laws 31-34 batch queue modal, and clean-room sampler import modal header; clean."
+          "note": "Re-audited lines 2801 to 3200 after surfacing BatchStemJobRow.receipt integrated_rms_dbfs, SamplerImportSummary zone_count and healed_binding_count, and theme::danger() in workstation modals; clean."
         },
         {
           "block_index": 8,
@@ -4970,22 +4973,22 @@
           "anchors": [
             "render_dual_codec_export_modal",
             "render_mic_picker_modal",
-            "render_shortcut_overlay_modal",
-            "render_dirty_close_modal"
+            "render_shortcut_overlay_modal"
           ],
-          "note": "Audited lines 3201 to 3600 covering sampler modal actions, 5-container dual-codec export modal, searchable 972-mic picker, RFC-0029 shortcut overlay, and dirty-close modal header; clean."
+          "note": "Re-audited lines 3201 to 3600 covering sampler modal empty wash background, 5-container dual-codec export modal, 972-mic picker, and shortcut overlay; clean."
         },
         {
           "block_index": 9,
           "start_line": 3601,
-          "end_line": 3786,
+          "end_line": 3797,
           "patrolled": true,
           "anchors": [
+            "render_dirty_close_modal",
             "dirty-close-confirm-modal",
             "dual_codec_all_containers_and_drm_free_tiers_roundtrip",
             "phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard"
           ],
-          "note": "Audited lines 3601 to 3787 covering dirty-close confirmation body and Phase-4 GPUI unit and test-app verification suites; clean."
+          "note": "Re-audited lines 3601 to 3797 covering dirty-close confirmation body and Phase-4 GPUI verification test suites; clean."
         }
       ]
     },
@@ -11511,8 +11514,8 @@
     },
     "src-tauri/src/lib.rs": {
       "role": "production_module",
-      "lines": 4193,
-      "sha256": "d50cc13992f2a807006945ba7f17f85916bcf8a7e22e6de4f36ce3b26c6a19a9",
+      "lines": 4201,
+      "sha256": "bb0edcb128fad2622d725559194dcf4780f469e80e31a159b83164e7231358e6",
       "blocks": [
         {
           "block_index": 0,
@@ -11611,7 +11614,7 @@
             "restore_session",
             "get_take_measurement"
           ],
-          "note": "Audited lines 2801 to 3200 covering settings/update commands, size-capped scoped media reads, canonicalized help document access, off-lock session restore validation, and take measurement; clean."
+          "note": "Re-audited lines 2801 to 3200 covering DAW receipt registration, settings/update commands, scoped media reads, help doc routing, two-phase restore_session, and take measurement; clean."
         },
         {
           "block_index": 8,
@@ -11625,7 +11628,7 @@
             "mount_external_library",
             "rerecord_equal_depth_take"
           ],
-          "note": "Audited lines 3201 to 3600 covering realtime vector slider rendering, default canvas layer synthesis, DRM-refusing external library mounting with FD tracking, and Equal-Depth input validation; clean."
+          "note": "Re-audited lines 3201 to 3600 covering f32 SteffenSpline casts, removed UniversalWav.source_label, VirtualZoneDescriptor midi_root/vel_lo/vel_hi mapping, 3-arg dispatch_clean_room_sampler_import Result handling, and IngestPolicy/EqualDepthConfig label wiring; clean."
         },
         {
           "block_index": 9,
@@ -11633,26 +11636,26 @@
           "end_line": 4000,
           "patrolled": true,
           "anchors": [
+            "rawEffectiveBits",
             "flatten_vector_layers",
             "unflatten_vector_layers",
             "m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files",
-            "h06_pipeline_parent_lineage_rejects_mismatched_dry_revision",
-            "bounded_report_runs_evict_oldest_entries_and_exports"
+            "h06_pipeline_parent_lineage_rejects_mismatched_dry_revision"
           ],
-          "note": "Audited lines 3601 to 4000 covering Equal-Depth atomic exports, compound vector flatten/unflatten commands, Tauri handler registration, and scoped handle/lineage/eviction unit tests; zero defects found."
+          "note": "Re-audited lines 3601 to 4000 covering soft_diag.raw_effective_bits + 24.0 effectiveOutputBits, u32 preroll_ticks cast in flatten_vector_layers, unflatten_vector_layers, run() invoke handler, and Tauri security/lineage unit tests; clean."
         },
         {
           "block_index": 10,
           "start_line": 4001,
-          "end_line": 4193,
+          "end_line": 4201,
           "patrolled": true,
           "anchors": [
+            "r02_note_edit_patch_accepts_frontend_level_scale_and_re_picks",
             "f04_tauri_session_manifest_rehydrates_after_restart_and_resolves_exact_revision",
             "f05_f10_head_generation_guard_and_live_cancellation_token",
-            "a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state",
-            "TempRootGuard"
+            "a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state"
           ],
-          "note": "Audited lines 4001 to 4193 covering session manifest rehydration across restart, head-generation guards, live job cancellation tokens, and two-phase corrupted disk restore rejection tests; clean."
+          "note": "Re-audited lines 4001 to 4202 covering NoteEditPatch deserialization, session manifest rehydration, head generation cancellation guards, and two-phase disk restore validation tests; clean."
         }
       ]
     },

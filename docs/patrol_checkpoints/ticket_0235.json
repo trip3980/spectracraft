@@ -1,0 +1,60 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "42f9293baed5a907",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "block_index": 8,
+      "verified_anchors": [
+        "render_dual_codec_export_modal",
+        "render_mic_picker_modal",
+        "render_shortcut_overlay_modal"
+      ],
+      "audit_note": "Re-audited lines 3201 to 3600 covering sampler modal empty wash background, 5-container dual-codec export modal, 972-mic picker, and shortcut overlay; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "block_index": 9,
+      "verified_anchors": [
+        "render_dirty_close_modal",
+        "dirty-close-confirm-modal",
+        "dual_codec_all_containers_and_drm_free_tiers_roundtrip",
+        "phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard"
+      ],
+      "audit_note": "Re-audited lines 3601 to 3797 covering dirty-close confirmation body and Phase-4 GPUI verification test suites; clean.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "file_sha256": "bb0edcb128fad2622d725559194dcf4780f469e80e31a159b83164e7231358e6",
+      "block_index": 7,
+      "verified_anchors": [
+        "get_settings",
+        "run_update_action",
+        "read_scoped_media",
+        "get_help_doc",
+        "restore_session",
+        "get_take_measurement"
+      ],
+      "audit_note": "Re-audited lines 2801 to 3200 covering DAW receipt registration, settings/update commands, scoped media reads, help doc routing, two-phase restore_session, and take measurement; clean.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "file_sha256": "bb0edcb128fad2622d725559194dcf4780f469e80e31a159b83164e7231358e6",
+      "block_index": 8,
+      "verified_anchors": [
+        "render_vector_slider_mix",
+        "build_default_tauri_canvas_layers",
+        "read_source_wav_into_universal",
+        "mount_external_library",
+        "rerecord_equal_depth_take"
+      ],
+      "audit_note": "Re-audited lines 3201 to 3600 covering f32 SteffenSpline casts, removed UniversalWav.source_label, VirtualZoneDescriptor midi_root/vel_lo/vel_hi mapping, 3-arg dispatch_clean_room_sampler_import Result handling, and IngestPolicy/EqualDepthConfig label wiring; clean.",
+      "findings": []
+    }
+  ]
+}

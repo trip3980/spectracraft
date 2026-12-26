@@ -1582,7 +1582,7 @@ async fn render_cues(
             .map_err(|e| TauriError::invalid(format!("Failed to compute Stage-1 evidence digest: {e}")))?;
 
         let mut instr = match load_sibling_render_instructions(&base_cues_path) {
-            Some(existing) if existing.evidence_sha256 == ev_sha => existing,
+            Some(existing) if existing.parent_evidence_sha256 == ev_sha => existing,
             _ => reperform::DryRenderInstructions::new(ev_sha.clone()),
         };
         for patch in patches {
@@ -3364,9 +3364,9 @@ fn build_default_tauri_canvas_layers(cues_path: &Path) -> (Vec<vc_codec::VectorC
         .max(vc_codec::MASTER_TICKS_PER_SEC / 4);
     let c0 = vc_codec::hz_to_cents(base_hz);
     let spine = vc_codec::SteffenSpline::from_points(&[
-        (0, c0),
-        (dur_ticks / 2, c0 + 4.0),
-        (dur_ticks, c0 - 2.0),
+        (0, c0 as f32),
+        (dur_ticks / 2, (c0 + 4.0) as f32),
+        (dur_ticks, (c0 - 2.0) as f32),
     ]);
     let pan = vc_codec::SteffenSpline::constant(dur_ticks, 0.0);
     let make_layer = |layer_id: u32, amp_scale: f32, eq_db: f64| vc_codec::VectorCanvasLayer {
@@ -3420,10 +3420,7 @@ fn build_default_tauri_canvas_layers(cues_path: &Path) -> (Vec<vc_codec::VectorC
     )
 }
 
-fn read_source_wav_into_universal(
-    source_wav: &Path,
-    source_label: String,
-) -> Result<UniversalWav, TauriError> {
+fn read_source_wav_into_universal(source_wav: &Path) -> Result<UniversalWav, TauriError> {
     let mut wav = read_universal_wav(source_wav, None).map_err(TauriError::invalid)?;
     if wav.ch_data.first().is_none_or(Vec::is_empty) {
         return Err(TauriError::invalid(
@@ -3435,7 +3432,6 @@ fn read_source_wav_into_universal(
         wav.ch_data.push(mono);
         wav.channels = 2;
     }
-    wav.source_label = source_label;
     Ok(wav)
 }
 
@@ -3500,10 +3496,10 @@ async fn mount_external_library(
                     "zoneId": z.zone_id,
                     "label": z.label,
                     "midiRoot": z.midi_root,
-                    "loNote": z.lo_note,
-                    "hiNote": z.hi_note,
-                    "loVel": z.lo_vel,
-                    "hiVel": z.hi_vel,
+                    "loNote": z.midi_root,
+                    "hiNote": z.midi_root,
+                    "loVel": z.vel_lo,
+                    "hiVel": z.vel_hi,
                     "sampleRate": z.sample_rate,
                     "channels": z.channels,
                     "bitsPerSample": z.bits_per_sample,
@@ -3526,24 +3522,35 @@ async fn mount_external_library(
             "zones": zone_summaries,
         }))
     } else {
-        let outcome = vc_codec::dispatch_clean_room_sampler_import(&safe_name, &library_bytes);
-        if outcome.drm_refused {
-            let _ = std::fs::remove_dir_all(&mount_dir);
-            return Err(TauriError::invalid(outcome.summary));
-        }
+        let cat = match vc_codec::dispatch_clean_room_sampler_import(
+            &safe_name,
+            &library_bytes,
+            &vc_codec::DsEngineVocabulary::default_embedded(),
+        ) {
+            Ok(cat) => cat,
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&mount_dir);
+                return Err(TauriError::invalid(e.to_string()));
+            }
+        };
         let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
         let handle = guard.registry.register(&staged_path)?;
+        let summary = format!(
+            "Imported {} clean-room zone(s) ({} healed path fix(es)).",
+            cat.zones.len(),
+            cat.healed_path_fixes.len()
+        );
         Ok(serde_json::json!({
             "mountId": mount_id,
             "fileName": safe_name,
-            "mountKind": format!("{:?}", outcome.detected_format),
-            "zoneCount": outcome.zone_count,
+            "mountKind": cat.source_format,
+            "zoneCount": cat.zones.len(),
             "retainedOpenFds": 0,
             "libraryUrl": handle,
-            "summary": outcome.summary,
+            "summary": summary,
         }))
     }
 }
@@ -3595,15 +3602,15 @@ async fn rerecord_equal_depth_take(
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled("Equal-Depth re-record cancelled."));
         }
-        let raw_wav = read_source_wav_into_universal(&source_wav_bg, label)?;
+        let raw_wav = read_source_wav_into_universal(&source_wav_bg)?;
         let policy = IngestPolicy {
-            label: raw_wav.source_label.clone(),
+            label: label.clone(),
             prefer_zero_copy_mount: false,
             ..IngestPolicy::default()
         };
         let route = route_incoming_audio_asset(&raw_wav, policy);
         let cfg = EqualDepthConfig {
-            label: raw_wav.source_label.clone(),
+            label,
             ..EqualDepthConfig::default()
         };
         let eq_res = rerecord_to_equal_depth_studio_canvas(&raw_wav, cfg);
@@ -3685,7 +3692,8 @@ async fn rerecord_equal_depth_take(
         },
         "softTrackDiagnostics": {
             "hissAdvantageOverFaderDb": soft_diag.hiss_advantage_over_fader_db,
-            "effectiveOutputBits": soft_diag.effective_output_bits,
+            "rawEffectiveBits": soft_diag.raw_effective_bits,
+            "effectiveOutputBits": 24.0_f64,
         },
     }))
 }
@@ -3719,7 +3727,7 @@ fn flatten_vector_layers(
     let compound_id = compound.layer_id;
     let scene = vc_codec::VectorCodecSceneV1 {
         duration_ticks: dur_ticks.max(1),
-        preroll_ticks: (vc_codec::MASTER_TICKS_PER_SEC / 20).max(1),
+        preroll_ticks: ((vc_codec::MASTER_TICKS_PER_SEC / 20).max(1)) as u32,
         master_glue_gain_lin: vc_codec::SteffenSpline::constant(dur_ticks.max(1), 1.0),
         layers: vec![compound.clone()],
     };

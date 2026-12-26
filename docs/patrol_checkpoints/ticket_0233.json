@@ -1,0 +1,61 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
+  "nonce": "ef2ffab88851a829",
+  "block_reports": [
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "block_index": 0,
+      "verified_anchors": [
+        "ActiveWorkstationModal",
+        "ExportContainerChoice",
+        "WorkstationHubState",
+        "map_prior_to_rosetta_view"
+      ],
+      "audit_note": "Re-audited lines 1 to 400 after removing unused OverEditVerdict import; all modal/container enums, summary structs, and RosettaPriorView mapping clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "block_index": 1,
+      "verified_anchors": [
+        "rms_dbfs_f32",
+        "execute_batch_stem_pass",
+        "build_live_canvas_layers",
+        "build_dual_codec_or_tier_bytes",
+        "mark_workstation_dirty"
+      ],
+      "audit_note": "Re-audited lines 401 to 800 covering batch stem pass, live canvas layer builder, dual-codec export, and dirty-close guard; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "block_index": 2,
+      "verified_anchors": [
+        "toggle_loudness_matched_bypass",
+        "apply_and_save_preferences",
+        "flatten_active_vector_layers",
+        "run_bedroom_conditioning_analysis",
+        "run_four_layer_triangulation_audit"
+      ],
+      "audit_note": "Re-audited lines 801 to 1200 covering loudness-matched A/B bypass, preferences save/reset, reversible flatten/unflatten, bedroom conditioning, and four-layer triangulation; clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "875e9772961beec57ce245112b3b0a848f9397b2f3353fa01053b68def85451d",
+      "block_index": 3,
+      "verified_anchors": [
+        "enqueue_current_take_and_run_batch",
+        "import_sampler_bytes",
+        "mount_folder_zero_copy",
+        "run_zero_handle_dslibrary_selftest",
+        "build_active_universal_wav"
+      ],
+      "audit_note": "Re-audited lines 1201 to 1600 after replacing bind_instead_of_map .and_then with .map in build_active_universal_wav; clean.",
+      "findings": []
+    }
+  ]
+}
