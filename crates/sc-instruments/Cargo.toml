@@ -19,10 +19,20 @@ serde.workspace = true
 serde_json.workspace = true
 vc-codec.workspace = true
 craft-atomic.workspace = true
-craft-audio.workspace = true
 craft-docpath.workspace = true
-craft-media.workspace = true
 craft-naming.workspace = true
-craft-sf2.workspace = true
-craft-sniff.workspace = true
-craft-zip.workspace = true
+craft-audio = { workspace = true, optional = true }
+craft-media = { workspace = true, optional = true }
+craft-sf2 = { workspace = true, optional = true }
+craft-sniff = { workspace = true, optional = true }
+craft-zip = { workspace = true, optional = true }
+
+[features]
+default = []
+multi-codec = [
+    "dep:craft-audio",
+    "dep:craft-media",
+    "dep:craft-sf2",
+    "dep:craft-sniff",
+    "dep:craft-zip",
+]

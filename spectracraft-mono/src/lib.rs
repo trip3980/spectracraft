@@ -15,9 +15,11 @@ pub mod layers;
 pub use app_session::VectorRegionPin;
 pub use sc_core::{attack_guard, continuation, digest, dsp};
 pub use sc_instruments::{
-    acoustic_math, acoustics_physics, book_priors, reference_profiles, shape_profile,
-    studio_catalog, PerformanceCuesView,
+    acoustic_math, acoustics_physics, book_priors, reference_profiles, rosetta_204_signature_bank,
+    shape_profile, studio_catalog, PerformanceCuesView,
 };
+#[cfg(feature = "multi-codec")]
+pub use sc_instruments::{codec_and_library_autodiscovery, non_destructive_batch_mirror};
 pub use sc_qa::{research_diagnostics, vector_audit};
 pub use sc_reperform::{
     equal_depth_canvas, four_layer_triangulation, ingest_router,

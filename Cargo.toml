@@ -31,7 +31,7 @@ rust-version = "1.95"
 vc-codec = { version = "=0.1.0", path = "crates/vc-codec" }
 sc-core = { version = "=0.1.0", path = "crates/sc-core" }
 sc-reperform = { version = "=0.1.0", path = "crates/sc-reperform" }
-sc-instruments = { version = "=0.1.0", path = "crates/sc-instruments" }
+sc-instruments = { version = "=0.1.0", path = "crates/sc-instruments", default-features = false }
 sc-qa = { version = "=0.1.0", path = "crates/sc-qa" }
 # Pinned headless Git dependencies from storytold/craft-libs (never track a floating branch).
 # Upstream has no semver Git tags yet; pinned to explicit commit rev.

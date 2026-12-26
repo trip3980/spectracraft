@@ -70,14 +70,15 @@ use spectracraft_mono::vc_codec::{
     FlatStereoZoneArena, MASTER_TICKS_PER_SEC, PartialStroke, PrecomputedMcltKernel1024,
     ResonatorStroke, SteffenSpline, TonalTubePrimitive, TransientStrokeAtom, VectorCanvasLayer,
     VectorCodecSceneV1, VirtualZoneDescriptor, WaveImageTier, ZeroHandleVirtualMount,
-    build_minimal_m4a_header, build_minimal_riff_wav_16bit, build_mixed_pkzip_dslibrary,
-    count_open_file_descriptors, dispatch_clean_room_sampler_import, embed_vcs1_in_riff_wav,
-    encode_flac_chained_vcs1_blocks, flatten_layers_to_compound_vector, hz_to_cents,
-    inject_m4a_uuid_vcs1_pocket, lift_stereo_zone_to_flat_arena,
-    mount_loose_wav_folder_zero_handle, mount_pkzip_dslibrary_zero_handle,
-    probe_any_dual_codec_container, stream_cold_note_on_first_block,
-    stream_splice_full_song_transducer_bands, unflatten_compound_layer,
-    warm_zone_from_onset_into_lru, write_dual_codec_aiff, write_dual_codec_bw64,
+    build_minimal_m4a_header, build_minimal_mp3_with_xing_vbr_frame0, build_minimal_riff_wav_16bit,
+    build_mixed_pkzip_dslibrary, count_open_file_descriptors, dispatch_clean_room_sampler_import,
+    embed_vcs1_in_mp3_id3v24, embed_vcs1_in_riff_wav, encode_flac_chained_vcs1_blocks,
+    flatten_layers_to_compound_vector, hz_to_cents, inject_m4a_uuid_vcs1_pocket,
+    lift_stereo_zone_to_flat_arena, mount_loose_wav_folder_zero_handle,
+    mount_pkzip_dslibrary_zero_handle, probe_any_dual_codec_container,
+    stream_cold_note_on_first_block, stream_splice_full_song_transducer_bands,
+    unflatten_compound_layer, warm_zone_from_onset_into_lru, write_dual_codec_aiff,
+    write_dual_codec_bw64,
 };
 use spectracraft_mono::visualization::{FrequencyScale, SpectrogramColorMap};
 use std::path::{Path, PathBuf};
@@ -113,16 +114,18 @@ pub enum ExportContainerChoice {
     Rfc9639Flac,
     AppleAiff,
     IsoBmffM4a,
+    Id3v24Mp3,
     PureVcpack,
 }
 
 impl ExportContainerChoice {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::RiffWav,
         Self::BroadcastBw64,
         Self::Rfc9639Flac,
         Self::AppleAiff,
         Self::IsoBmffM4a,
+        Self::Id3v24Mp3,
         Self::PureVcpack,
     ];
 
@@ -133,6 +136,7 @@ impl ExportContainerChoice {
             Self::Rfc9639Flac => ".flac (RFC 9639 Shards)",
             Self::AppleAiff => ".aiff (80-bit IEEE + VCS1)",
             Self::IsoBmffM4a => ".m4a (ISO-BMFF uuid Pocket)",
+            Self::Id3v24Mp3 => ".mp3 (ID3v2.4 Unsync PRIV)",
             Self::PureVcpack => ".vcpack (Pure VCS1 Stream)",
         }
     }
@@ -144,6 +148,7 @@ impl ExportContainerChoice {
             Self::Rfc9639Flac => "flac",
             Self::AppleAiff => "aiff",
             Self::IsoBmffM4a => "m4a",
+            Self::Id3v24Mp3 => "mp3",
             Self::PureVcpack => "vcpack",
         }
     }
@@ -707,6 +712,12 @@ pub fn build_dual_codec_or_tier_bytes(
                 inject_m4a_uuid_vcs1_pocket(&base_m4a, &vcs1_payload),
                 DualCodecContainerKind::IsoBmffM4a,
             )
+        }
+        ExportContainerChoice::Id3v24Mp3 => {
+            let base_mp3 = build_minimal_mp3_with_xing_vbr_frame0(2);
+            let dual_mp3 = embed_vcs1_in_mp3_id3v24(&base_mp3, &vcs1_payload)
+                .map_err(|e| format!("MP3 ID3v2.4 Dual-Codec pocket write failed: {e:?}"))?;
+            (dual_mp3, DualCodecContainerKind::Id3v24Mp3)
         }
         ExportContainerChoice::PureVcpack => {
             (vcs1_payload.clone(), DualCodecContainerKind::RawVcs1)

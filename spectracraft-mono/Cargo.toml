@@ -16,7 +16,7 @@ doctest = false
 vc-codec.workspace = true
 sc-core.workspace = true
 sc-reperform.workspace = true
-sc-instruments.workspace = true
+sc-instruments = { workspace = true, default-features = false }
 sc-qa.workspace = true
 craft-atomic.workspace = true
 craft-audio-dsp = { workspace = true, optional = true }
@@ -39,7 +39,8 @@ rfd = { version = "=0.15.4", optional = true }
 rodio = { version = "=0.20.1", default-features = false, optional = true }
 
 [features]
-default = ["docx"]
+default = ["docx", "multi-codec"]
+multi-codec = ["sc-instruments/multi-codec"]
 docx = ["dep:craft-wordmodel", "dep:craft-docx"]
 loudness = ["dep:craft-audio-dsp", "sc-qa/loudness"]
 bench = ["dep:zip", "dep:craft-zip", "dep:quick-xml", "dep:claxon", "loudness"]

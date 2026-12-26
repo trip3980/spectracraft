@@ -766,3 +766,38 @@ Define physical converter gate floor $E_{\mathrm{gate}} = 10^{-12}$ (`-120 dBFS`
 * `[56]` D. Hilowitz, *DecentSampler Developer's Guide & Auto Sampler Normalization Specification (Release 1.47.1)*, 2026. <https://decentsampler-developers-guide.readthedocs.io/en/latest/the-auto-sampler.html>
 * `[57]` International Telecommunication Union, *Recommendation ITU-R BS.1770-5: Algorithms to Measure Audio Programme Loudness and True-Peak Audio Level*, Geneva, 2023; and European Broadcasting Union, *EBU R 128 v5.0: Loudness Normalisation and Permitted Maximum Level of Audio Signals*, Nov. 2023.
 * `[58]` P. Záviška, P. Rajmic, and O. Mokrý, "Audio dequantization using (co)sparse (non)convex methods," *arXiv:2010.16386v2*, Feb. 2021. <https://arxiv.org/html/2010.16386v2>
+
+
+## Volume V Mathematical Addendum: Six-Container Carrier Involution, `ID3v2.4` Prefix-Free MPEG-Sync Escape Morphism & Shadow-Tree Bijection
+
+### V.1 28-Bit Radix-$2^7$ Synchsafe Bijection (`ID3v2.4` Framing)
+
+Let $\mathbb{U}_{28} = \{0, 1, \dots, 2^{28}-1\}$ ($256\text{ MiB}$ domain) and $\mathbb{B}_7^4 = \{(B_3, B_2, B_1, B_0) \in \{0,\dots,127\}^4\}$. The `ID3v2.4` synchsafe encoder $\mathcal{S}_{28}: \mathbb{U}_{28} \to \mathbb{B}_7^4$ and inverse $\mathcal{S}_{28}^{-1}$ satisfy:
+
+$$
+\mathcal{S}_{28}(N) = \Big(\big\lfloor N / 2^{21}\big\rfloor \bmod 128,\; \big\lfloor N / 2^{14}\big\rfloor \bmod 128,\; \big\lfloor N / 2^{7}\big\rfloor \bmod 128,\; N \bmod 128\Big), \qquad
+\mathcal{S}_{28}^{-1}(B_3,B_2,B_1,B_0) = \sum_{k=0}^{3} 2^{7k} B_k.
+$$
+
+Because $B_k \le \text{0x7F}$ ($\text{MSB}(B_k) \equiv 0$), no two-byte sequence inside a synchsafe size field can form an 11-bit MPEG audio frame sync prefix $\text{0xFF}\;\text{0xE0..0xFF}$.
+
+### V.2 Prefix-Free MPEG-Sync Escape Morphism (`0xFF 0x00` Per-Frame Unsynchronisation)
+
+Define the forbidden two-byte MPEG sync and escape-collision set $\mathcal{F}_{\mathrm{MPEG}} = \{(\text{0xFF}, b) \mid b = \text{0x00} \;\lor\; b \ge \text{0xE0}\}$. For any binary `VCS1` payload $P = (p_0, \dots, p_{L-1}) \in \{0,\dots,255\}^L$, per-frame unsynchronisation $\mathcal{U}(P)$ emits $p_i$ followed by an injected $\text{0x00}$ guard byte whenever $p_i = \text{0xFF}$ and either $(i + 1 < L \land (p_{i+1} = \text{0x00} \lor p_{i+1} \ge \text{0xE0}))$ or $i + 1 = L$:
+
+$$
+\mathcal{U}^{-1}\!\big(\mathcal{U}(P)\big) \equiv P, \qquad
+1 \le \frac{|\mathcal{U}(P)|}{|P|} \le 2, \qquad
+\mathbb{E}\!\left[\frac{|\mathcal{U}(P)|}{|P|}\right]_{\text{uniform}} = 1 + \frac{33}{65{,}536} \approx 1.0005035.
+$$
+
+Pairing `ID3v2.4` frame format flags $\text{0x03}$ ($\text{0x02}$ unsynchronisation $+$ $\text{0x01}$ synchsafe Data Length Indicator $\mathcal{S}_{28}(|P_{\mathrm{raw}}|)$) inside `PRIV` owner `"org.spectracraft.vcs1\0"` places MPEG Frame 0 (`Xing`/`Info`/`LAME` gapless delay-and-padding frame) immediately at byte offset $10 + |\text{ID3}_{\mathrm{body}}|$, guaranteeing $\operatorname{Strip}_{\mathrm{MP3}}(\operatorname{Embed}_{\mathrm{MP3}}(M, P)) \equiv M$ for every bare MPEG stream $M$.
+
+### V.3 Zero-Shift `RFC 9639` FLAC `PADDING` Partition & Post-`mdat` `ISO-BMFF` Offset Invariance
+
+1. **FLAC Zero-Shift Partition**: Given a `fLaC` carrier whose metadata chain contains a `PADDING` block (type $1$) of total wire length $L_{\mathrm{pad}} = 4 + B_{\mathrm{pad}}$ and a single-shard `APPLICATION("vcs1")` block of wire length $L_{\mathrm{app}} = 12 + |P|$, whenever $L_{\mathrm{pad}} = L_{\mathrm{app}}$ or $L_{\mathrm{pad}} \ge L_{\mathrm{app}} + 4$, replacing the `PADDING` block by `APPLICATION("vcs1")` plus residual `PADDING` of body $L_{\mathrm{pad}} - L_{\mathrm{app}} - 4$ preserves the exact byte offset $O_{\mathrm{frame0}}' \equiv O_{\mathrm{frame0}}$ of compressed FLAC audio frame 0 ($\Delta O_{\mathrm{frame0}} = 0$, zero audio rewrite), while `SEEKTABLE` (`block_type = 3`) frame-relative offsets remain invariant under arbitrary metadata chain resizing.
+2. **`ISO-BMFF` Chunk-Offset Invariance**: Appending top-level `uuid` boxes (`VCS1SPECTRACRAFT`, `VCRCSPECTRACRAFT`) strictly at offset $O_{\mathrm{tail}} \ge O_{\mathrm{mdat}} + L_{\mathrm{mdat}}$ leaves every absolute file offset entry $o_k \in \texttt{moov.trak.mdia.minf.stbl.\{stco,co64\}}$ identically valid ($o_k' \equiv o_k$).
+
+### V.4 Permutation-Invariant Shadow-Tree Bijection & $O(1)$ Incremental Resume
+
+For source tree $\mathcal{T}_S$ and disjoint mirror root $\mathcal{T}_V$ ($\mathcal{T}_S \cap \mathcal{T}_V = \emptyset$), partition sibling audio files in each relative directory $d$ into case-folded stem equivalence classes $[f]_\sim = \{g \in d \mid \operatorname{fold}(\operatorname{stem}(g)) = \operatorname{fold}(\operatorname{stem}(f))\}$. Ordering $[f]_\sim$ totally by $(\pi(\operatorname{ext}(g)), \operatorname{name}(g))$ where $\pi(\texttt{wav}) = 0 < \pi(\texttt{bw64}) = 1 < \pi(\texttt{flac}) = 2 < \pi(\texttt{aiff}) = 3 < \pi(\texttt{dsf}) = 4 < \pi(\texttt{m4a}) = 5 < \pi(\texttt{mp3}) = 6 < \dots$, the unique minimum $g^\star = \min [f]_\sim$ maps to $\operatorname{safe\_stem}(g^\star).\texttt{vcs1}$ and every $g \in [f]_\sim \setminus \{g^\star\}$ maps to $\operatorname{safe\_stem}(g)\texttt{\_\_}\operatorname{ext}(g).\texttt{vcs1}$ (with $\texttt{\_}\operatorname{crc16}(\operatorname{rel}(g))$ tie-breaker on case-only collisions), establishing a deterministic, `readdir`-order-independent bijection across `ext4`, `APFS`, and `NTFS`. On incremental resume, verifying stamp equality $(S_g, T_{\mathrm{mtime},g}, \operatorname{magic}_{8}(v_g), \operatorname{CRC32}(v_g))$ skips unchanged tracks in $O(1)$ metadata operations without re-decoding source audio.

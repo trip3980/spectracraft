@@ -12,7 +12,10 @@ use serde::{Deserialize, Serialize};
 pub mod acoustic_math;
 pub mod acoustics_physics;
 pub mod book_priors;
+#[cfg(feature = "multi-codec")]
 pub mod codec_and_library_autodiscovery;
+#[cfg(feature = "multi-codec")]
+pub mod non_destructive_batch_mirror;
 pub mod reference_profiles;
 pub mod rosetta_204_signature_bank;
 pub mod shape_profile;

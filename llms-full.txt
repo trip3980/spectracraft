@@ -161,3 +161,10 @@ Helper Docs & Zero-Dependency Verifiers:
 - `node scripts/verify-source-manifest.mjs`
 - `node scripts/verify-research-docs.mjs`
 - `node scripts/verify-gpui-and-mirror-hygiene.mjs`
+
+## Volume V Addendum: Polyphonic Four-Band Streaming, Six-Container (`+ MP3 ID3v2.4`) Involution & Non-Destructive Shadow-Tree Batch Mirroring
+
+- **Standalone Monograph**: [Polyphonic Full-Song Streaming & Hybrid Dual-Codec Monograph](docs/POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md)
+- **28-Bit Radix-128 Synchsafe Bijection (`ID3v2.4`)**: `S_28(N) = sum_{j=0..3} ((floor(N / 2^(7j)) mod 128) * 2^(8j))` for `0 <= N <= 2^28 - 1`, guaranteeing MSB `0` across all four size bytes so zero `0xFFE` 11-bit MPEG sync words occur in headers.
+- **Prefix-Free MPEG-Sync Escape Morphism (`0xFF 0x00` Unsynchronisation)**: Escapes `(0xFF, b)` for `b == 0x00` or `b >= 0xE0` (plus terminal `0xFF`) to `(0xFF, 0x00, b)` inside `ID3v2.4` `PRIV` frames (`flag = 0x03`, `owner = "org.spectracraft.vcs1\0"`), keeping Frame-0 `Xing`/`Info`/`LAME` gapless VBR headers untouched and satisfying `Strip(Embed(C, P)) == C` across `WAV`, `BW64`, `FLAC` (zero-shift `PADDING` partition when `L_pad >= 4 + |P_app|`), `AIFF`, `M4A` (post-`mdat` `uuid`), and `MP3`.
+- **Permutation-Invariant Shadow-Tree Bijection**: Maps `<SourceRoot>/<rel>/<stem>.<ext>` read-only (`O_RDONLY`) to `<VectorMirrorRoot>/<rel>/<stem>.vcs1` for the canonical lowest-rank sibling `p* = argmin (rank(ext), filename)` and `<stem>__<ext>.vcs1` for secondary format siblings, indexed by `(size, mtime, 1MiB_head_tail_fingerprint, pcm24_crc32, rosetta_204_id)` inside `vector_mirror_index.vcsidx.json` (`crates/sc-instruments/src/non_destructive_batch_mirror.rs`).

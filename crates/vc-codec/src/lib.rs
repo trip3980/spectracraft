@@ -29,14 +29,18 @@ pub use auto_label_ucs::{
     synthesize_infinite_nature_pack, AutoLabelFoundation, PhysicalSoundRegime,
 };
 pub use containers::{
-    build_minimal_flac_header, build_minimal_m4a_header, build_minimal_riff_wav_16bit, crc32_ieee,
-    decode_aiff_80bit_sample_rate, decode_flac_chained_vcs1_blocks, embed_vcs1_in_flac,
-    embed_vcs1_in_flac_sharded, embed_vcs1_in_riff_wav, encode_aiff_80bit_sample_rate,
-    encode_flac_chained_vcs1_blocks, fast_probe_aiff_vcs1_pocket,
-    fast_probe_bw64_or_riff_vcs1_pocket, fast_probe_m4a_vcs1_pocket, fast_probe_riff_vcs1_pocket,
-    inject_m4a_uuid_vcs1_pocket, probe_any_dual_codec_container, verify_vcs1_crc32,
-    write_dual_codec_aiff, write_dual_codec_bw64, DualCodecContainerKind,
-    FLAC_APP_SHARD_MAX_PAYLOAD, VCS1_M4A_CRC_UUID, VCS1_M4A_LEGACY_UUID, VCS1_M4A_UUID,
+    build_minimal_flac_header, build_minimal_m4a_header, build_minimal_mp3_with_xing_vbr_frame0,
+    build_minimal_riff_wav_16bit, crc32_ieee, decode_aiff_80bit_sample_rate,
+    decode_flac_chained_vcs1_blocks, decode_id3v24_synchsafe_u28, deunsynchronise_id3v24_payload,
+    embed_vcs1_in_flac, embed_vcs1_in_flac_reusing_padding, embed_vcs1_in_flac_sharded,
+    embed_vcs1_in_mp3_id3v24, embed_vcs1_in_riff_or_promote_bw64, embed_vcs1_in_riff_wav,
+    encode_aiff_80bit_sample_rate, encode_flac_chained_vcs1_blocks, encode_id3v24_synchsafe_u28,
+    fast_probe_aiff_vcs1_pocket, fast_probe_bw64_or_riff_vcs1_pocket, fast_probe_m4a_vcs1_pocket,
+    fast_probe_mp3_vcs1_pocket, fast_probe_riff_vcs1_pocket, inject_m4a_uuid_vcs1_pocket,
+    probe_any_dual_codec_container, strip_vcs1_from_any_dual_codec_container, strip_vcs1_from_mp3,
+    unsynchronise_id3v24_payload, verify_vcs1_crc32, write_dual_codec_aiff, write_dual_codec_bw64,
+    DualCodecContainerKind, FLAC_APP_SHARD_MAX_PAYLOAD, VCS1_M4A_CRC_UUID, VCS1_M4A_LEGACY_UUID,
+    VCS1_M4A_UUID, VCS1_MP3_CRC_PRIV_OWNER, VCS1_MP3_PRIV_OWNER,
 };
 pub use dual_real_arena::{
     detect_room_calibrated_onset_frame, estimate_strike_node_immune_stiffness_b,

@@ -1,43 +1,44 @@
 # SpectraCraft — Gemini Carbon Handoff Brief
 
 - **Campaign Epoch**: `POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226`
-- **Patrol Coverage**: `537/537` `400`-line blocks across `156` `.rs` files (`182,269` lines; `unpatrolledBlocks == 0`)
-- **Governance & Ratchet Gates**: All four verification scripts (`verify-research-docs.mjs`, `verify-ui-wiring.mjs`, `verify-gpui-and-mirror-hygiene.mjs`, `verify-source-manifest.mjs`) pass with `Ratchet Mismatches == 0` (`35` `STATE.json -> v1_audit_ratchet` sealed files untouched) and `0` Python files.
+- **Patrol Coverage**: `543/543` `400`-line blocks across `157` `.rs` files (`184,549` lines; `unpatrolledBlocks == 0`, including `ticket_0136.json` and `ticket_0137.json`)
+- **Stage 1 (Hydrogen) Status**: **COMPLETE** (`19/19` unsealed source, Cargo feature-isolation, GPUI container-selector, and documentation targets persisted + `spectracraft-mono/SOURCE-SHA256.json` updated; zero `cargo`/`rustc`/`rustup` invocations; zero Python files; `Ratchet Mismatches == 0`).
 
 ---
 
-## 1. `TIER_1_PEON` Cards Patched & Host-VFS Checkpointed by Hydrogen (`8` Cards)
+## 1. Completed in Stage 1 (Hydrogen)
 
-Every unsealed `TIER_1_PEON` finding was repaired in Rust source, Track-B mirrored where applicable, manifest-hashed (`spectracraft-mono/SOURCE-SHA256.json`), and recorded under `docs/patrol_checkpoints/fix_<CARD_ID>.json` with `"status": "patched_awaiting_cargo_test"` because `/app/applet/Cargo.lock` awaits Carbon lockfile synchronization for `storytold/craft-libs` (`rev = "4557d965013a5472dd75436a9748c15bbd4c4444"`):
-
-1. `V4-T1_PEON-METRICS-L9` (`crates/sc-qa/src/metrics.rs:9`): Added `x.len() < 2` input guard in `welch` to prevent zero Hann window sum and `NaN` power bins on single-sample slices.
-2. `V4-T1_PEON-ROSETTA_SWATCHES-L465` (`crates/sc-reperform/src/rosetta_swatches.rs:458..463` + Track-B twin `research/spectracraft-causal-lab/src/rosetta_swatches.rs`): Clamped `min_lag` and `max_lag` strictly below `win` in `blind_discover_f0_hz` so high sample rates on short slices cannot underflow `win - lag`.
-3. `V4-T1_PEON-ROSETTA_SWATCHES-L983` (`crates/sc-reperform/src/rosetta_swatches.rs:980..989` + Track-B twin `research/spectracraft-causal-lab/src/rosetta_swatches.rs`): Replaced uncapped buffer sizing in `Vcs1VectorClip::synthesize_wave` with `needed_len = n_orig.saturating_add(pad.saturating_mul(2))` and early loop termination once `s >= needed_len`.
-4. `V4-T1_PEON-SAMPLER_BRIDGE-L758` (`crates/vc-codec/src/sampler_bridge.rs:756..760`): Clamped `n_pts` in `extract_riff_wav_cue_slices` via `.min((csz - 4) / 24)` so malformed `dwCuePoints` headers cannot stall CPU loops.
-5. `V4-T1_PEON-CAPTURE-L312` (`spectracraft-mono/src/capture.rs:312..339`): Rejected `rate > 384_000` in `render_length`, capped `ir_len` at 30 seconds, switched length arithmetic to `saturating_add`/`saturating_sub`, and added `i + 1 < b.len()` guard (`SOURCE-SHA256.json` refreshed).
-6. `V4-T1_PEON-VOICE_MODEL-L1321` (`spectracraft-mono/src/voice_model.rs:1315..1325`): Enforced `c.is_finite()` / `!shift_c.is_finite()` before clamping contextual cent shifts in `derive_voice_track_for_render_with_context` (`SOURCE-SHA256.json` refreshed).
-7. `V4-T1_PEON-VOICE_MODEL-L1537` (`spectracraft-mono/src/voice_model.rs:1540..1546`): Added `!directive.strength.is_finite() || !directive.start_s.is_finite() || !directive.end_s.is_finite()` guard in `apply_voice_region_directive` (`SOURCE-SHA256.json` refreshed).
-8. `V4-T1_PEON-LIB-L2300` (`src-tauri/src/lib.rs:2298..2300`): Capped `start_frame` at `samples.len()` and guarded `end_frame` via `start_frame.saturating_add(gap_frames).min(samples.len())` in `repair_gap`.
-
----
-
-## 2. Full White-Paper Repository Ingestion & Parity Verification
-
-* Standalone monograph installed at `docs/POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md` and linked in `docs/index.md`.
-* Unified `WHITEPAPER.md` and byte-identical mirror `docs/WHITEPAPER.md` updated with **Section `10.6`**, **Falsifications `22–23`** (`## 11` heading updated to `Twenty-Three`), **Studies `19–21`** (`## 12` heading updated to `Studies 1–21`), and **References `59–60`**, preserving `"10.5281/zenodo.25549024"` and `"Laws 1–30"` invariants.
-* Verified SHA-256 parity (`WHITEPAPER.md` == `docs/WHITEPAPER.md`: `757762ec1104af21047f5ba20dc655930c9a6a9d5644a5d9c67152e1ab07f61c`) and clean exit (`0`) across `verify-research-docs.mjs`, `verify-ui-wiring.mjs`, `verify-gpui-and-mirror-hygiene.mjs`, and `verify-source-manifest.mjs`.
+1. **`multi-codec` Feature Isolation & `4557d965` Adapter Wiring**:
+   - `Cargo.toml`, `crates/sc-instruments/Cargo.toml`, `spectracraft-mono/Cargo.toml`, and `apps/spectracraft-gpui/Cargo.toml` isolate optional `craft-audio`, `craft-media`, `craft-sf2`, `craft-sniff`, and `craft-zip` behind `multi-codec` so `plugin-ffi` (`--no-default-features --features plugin-ffi`) stays dependency-pure.
+2. **Six-Container (`+ MP3 ID3v2.4`) Dual-Codec Involution & Non-Destructive Batch Shadow Mirror**:
+   - `crates/vc-codec/src/containers.rs` + `crates/vc-codec/src/lib.rs`: Added `DualCodecContainerKind::Id3v24Mp3`, `encode_id3v24_synchsafe_u28` / `decode_id3v24_synchsafe_u28`, `unsynchronise_id3v24_payload` / `deunsynchronise_id3v24_payload`, `embed_vcs1_in_mp3_id3v24`, `strip_vcs1_from_mp3`, `embed_vcs1_in_riff_or_promote_bw64`, `embed_vcs1_in_flac_reusing_padding`, and `strip_vcs1_from_any_dual_codec_container`.
+   - `crates/sc-instruments/src/non_destructive_batch_mirror.rs` + `crates/sc-instruments/src/lib.rs` + `spectracraft-mono/src/lib.rs`: Added `BatchOutputMode::{MirroredVectorFolder, ConsolidatedVcpackVault, AtomicHybridContainerAttach}`, `run_non_destructive_batch_mirror`, `lookup_mirrored_vector_for_source_file`, `lookup_vector_in_consolidated_vcpack_vault`, and `strip_hybrid_pockets_from_tree`.
+   - `apps/spectracraft-gpui/src/workstation_panels.rs` + `apps/spectracraft-gpui/src/app.rs`: Wired `ExportContainerChoice::Id3v24Mp3` (`.mp3 (ID3v2.4 Unsync PRIV)`) and updated `"m-batch-queue"` menu label to `"Batch Queue & Shadow Mirror (Laws 31-49)..."`.
+3. **Complete Unsealed GitHub Help & Docs Refresh (`Laws 1–49` + Volume V)**:
+   - Updated `docs/HELP.md` (11 sections), `docs/ABOUT.md`, `README.md`, `llms.txt` / `docs/llms.txt`, `llms-full.txt` / `docs/llms-full.txt`, and `docs/MATH_SPEC.md` (Volume V Sections `V.1`–`V.4`).
+4. **`TIER_1_PEON` Cards Previously Patched & Checkpointed (`8/11` Cards)**:
+   - `V4-T1_PEON-METRICS-L9`, `V4-T1_PEON-ROSETTA_SWATCHES-L465`, `V4-T1_PEON-ROSETTA_SWATCHES-L983`, `V4-T1_PEON-SAMPLER_BRIDGE-L758`, `V4-T1_PEON-CAPTURE-L312`, `V4-T1_PEON-VOICE_MODEL-L1321`, `V4-T1_PEON-VOICE_MODEL-L1537`, and `V4-T1_PEON-LIB-L2300` remain in `docs/patrol_checkpoints/fix_*.json` with `"status": "patched_awaiting_cargo_test"` pending Carbon single-crate verification.
 
 ---
 
-## 3. Pre-Isolated Remaining Work for Gemini Carbon
+## 2. Stage 2 Execution Plan for Gemini Carbon (`Rungs 4–6`)
 
-1. **Workspace `Cargo.lock` Sync (`storytold/craft-libs` `rev = "4557d965013a5472dd75436a9748c15bbd4c4444"`)**:
-   * Regenerate `/app/applet/Cargo.lock` (plus `apps/spectracraft-gpui/Cargo.lock` and `src-tauri/Cargo.lock` if needed) and persist lockfile diffs via `replace_file_content`.
-2. **`3` Remaining Open `TIER_1_PEON` Cards Inside `STATE.json -> v1_audit_ratchet` Sealed Files (`0` `TIER_2_STRUCTURAL`, `0` `TIER_3_KINGPIN`)**:
-   * `V4-T1_PEON-REAL_RECORDING_ACOUSTIC_GUARD_AND_HEALER-L774` (`crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs:774` — clamp `fft_len_pow2` to `64..=65_536` in `Fsst2ChirpletExtractor::new`).
-   * `V4-T1_PEON-REAL_RECORDING_ACOUSTIC_GUARD_AND_HEALER-L992` (`crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs:992` — clamp `fft_len_pow2` to `512..=32_768` in `RealRecordingWassersteinHealer::new`).
-   * `V4-T1_PEON-SCVEC_V2_ENGINE-L1518` (`crates/sc-reperform/src/scvec_v2_engine.rs:1470, 1518..1521` — replace direct `h_dbs[0]` indexing with `h_dbs.first().copied().unwrap_or(-120.0)` when `prior.overtone_ratios` is empty).
-   * After fixing and Track-B syncing those two sealed modules, update their `STATE.json` ratchet hashes cleanly.
-3. **Final Single-Crate Compile, Receipt Promotion, & Baseline Seal**:
-   * Run low-RAM single-crate `cargo check --locked` / `cargo test --locked` across `vc-codec`, `sc-qa`, `sc-reperform`, `spectracraft-mono`, `src-tauri`, and `spectracraft-causal-lab` (with immediate `rm -rf /tmp/sc-target`, honoring the `MemTotal >= 12000` MiB guard on `apps/spectracraft-gpui`).
-   * Update the `8` `docs/patrol_checkpoints/fix_<CARD_ID>.json` receipts from `"patched_awaiting_cargo_test"` to `"fixed"` alongside `3` new `fix_*.json` receipts for the sealed cards, re-patrol any newly edited ratchet blocks, verify all four `verify-*.mjs` scripts, and execute `node scripts/fleet-relay.mjs mark-clean-baseline-verified` to seal `CLEAN ENGINE BASELINE RESTORED — READY FOR ROBERT`.
+1. **Synchronize `Cargo.lock` Files (`craft-libs` `96cf105d -> 4557d965`) & Verify `plugin-ffi` Tree Gate**:
+   - Run `cargo update -w` (plus `--manifest-path apps/spectracraft-gpui/Cargo.toml`, `src-tauri/Cargo.toml`, `research/spectracraft-causal-lab/Cargo.toml` if any still reference `96cf105d`) and persist every updated `Cargo.lock` via `replace_file_content`.
+   - Confirm `cargo tree -p spectracraft-mono --no-default-features --features plugin-ffi | grep -E "quick-xml|zip|gpui|egui|winit"` returns zero matches.
+2. **Apply `4` Sealed Edits (`seam_09` & `seam_10`) via `replace_file_content`**:
+   - `apps/spectracraft-gpui/src/help_about.rs` (`seam_09`): Update Tabs 4–5 copy (`Laws 1–49` + Volume V, 6 containers, `4557d965` `craft-libs`).
+   - `crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs` (`seam_10`): Clamp `fft_len_pow2` before `.next_power_of_two()` in `Fsst2ChirpletExtractor::new` (`L774`, `64..=65_536`) and `RealRecordingWassersteinHealer::new` (`L992`, `512..=32_768`).
+   - `crates/sc-reperform/src/scvec_v2_engine.rs` **and** Track-B twin `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` (`seam_10`): Replace `h_dbs[0]` at lines `1470` and `1518..1521` with `h_dbs.first().copied().unwrap_or(-120.0)`.
+3. **Update `STATE.json` Ratchet SHA-256 Digests & Refresh `spectracraft-mono/SOURCE-SHA256.json`**:
+   - Record post-`rustfmt` SHA-256 hashes in `STATE.json -> v1_audit_ratchet` for `seam_09_gpui_canvas_transport_bridge_help` (`help_about.rs`) and `seam_10_rosetta_v2_scvec_v2_and_perceptual_gate` (`real_recording_acoustic_guard_and_healer.rs`, both `scvec_v2_engine.rs` twins), then refresh `spectracraft-mono/SOURCE-SHA256.json`.
+4. **Execute `4 GB`-Safe Single-Crate Tests, Clippy `-D warnings` & Governance Gates**:
+   - Sequentially with `CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/tmp/sc-target` and immediate `rm -rf /tmp/sc-target` after each crate:
+     - `cargo test -p vc-codec -- --nocapture`
+     - `cargo test -p sc-instruments --features multi-codec non_destructive_mirrored_shadow_folder_vault_and_mp3_hybrid_batch_roundtrip -- --nocapture`
+     - `cargo test -p sc-reperform --lib`
+     - `cargo clippy -p vc-codec -p sc-core -p sc-instruments -p sc-reperform -p sc-qa -p spectracraft-mono --all-targets -- -D warnings`
+     - Guard `apps/spectracraft-gpui` behind `awk '/MemTotal/ { exit ($2 >= 12288000 ? 0 : 1) }' /proc/meminfo`
+   - Run all four `node scripts/verify-*.mjs` gates.
+5. **Re-Patrol Sealed Edits, Close All `11` `fix_<CARD_ID>.json` Receipts & Seal Baseline**:
+   - Persist `Rung 5A` patrol checkpoint for `help_about.rs`, `real_recording_acoustic_guard_and_healer.rs`, and the `scvec_v2_engine.rs` twins; close the `8` pending + `3` newly verified `fix_<CARD_ID>.json` receipts (`"status": "closed"`); run `node scripts/fleet-relay.mjs mark-clean-baseline-verified` and confirm `CLEAN ENGINE BASELINE RESTORED — READY FOR ROBERT` (`Ratchet Mismatches == 0`).

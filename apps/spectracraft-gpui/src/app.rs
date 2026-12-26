@@ -3806,7 +3806,7 @@ impl SpectraCraftGpuiApp {
                     ))
                     .child(Self::menu_item_btn(
                         "m-batch-queue",
-                        "Batch Queue (Laws 31-34)...",
+                        "Batch Queue & Shadow Mirror (Laws 31-49)...",
                         false,
                         cx,
                         |t, cx| {

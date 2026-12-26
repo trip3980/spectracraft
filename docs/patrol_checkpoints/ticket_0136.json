@@ -1,49 +1,52 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "98230177c4a22184",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "dc39198a469333bd",
   "block_reports": [
     {
-      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
-      "file_sha256": "be1a771821300436ecd17145a59056e502ec6a71348b88bfbd0c926230fe16c6",
-      "block_index": 2,
-      "verified_anchors": [
-        "blocked_case_result",
-        "score_rendered_audio_under_identical_scorers"
-      ],
-      "audit_note": "Audited unpitched and false-voicing gates, overall automated status derivation, blocked_case_result, score_rendered_audio_under_identical_scorers, and run_identical_scorer_baseline_attribution_with_backend; no panics or breaking defects found.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
-      "file_sha256": "be1a771821300436ecd17145a59056e502ec6a71348b88bfbd0c926230fe16c6",
-      "block_index": 3,
-      "verified_anchors": [
-        "evaluate_verified_historical_artifact_dirs",
-        "package_qualification_evidence_with_backend_and_placement"
-      ],
-      "audit_note": "Audited evaluate_verified_historical_artifact_dirs with Component::Normal case_id guard and SHA-256 verification, collect_files_recursive_sorted, package_qualification_evidence_with_backend_and_placement, source_symbol_key_str, and build_coverage_matrix header; no defects found.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/source_qualification/campaign.rs",
-      "file_sha256": "be1a771821300436ecd17145a59056e502ec6a71348b88bfbd0c926230fe16c6",
-      "block_index": 4,
-      "verified_anchors": [
-        "generate_coverage_matrix_file",
-        "f14_stereo_wav_with_expected_channels_2_is_unconditionally_blocked"
-      ],
-      "audit_note": "Audited 138-source coverage matrix row construction, generate_coverage_matrix_file, and unit tests confirming manifest catalog IDs and unconditional stereo WAV blocking; no defects found.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-qa/src/source_qualification/controls.rs",
-      "file_sha256": "750b405e7392fb3f7ad8e6a1ddb3539dfc4b5cf7a40651f90b8f61279d7c6c22",
+      "file": "crates/sc-instruments/src/non_destructive_batch_mirror.rs",
       "block_index": 0,
+      "file_sha256": "5e568c95636eec0239e63a99cd42ecd8f7e373654609bea06cb007f7fc113e6a",
       "verified_anchors": [
-        "find_catalog_source",
-        "synthesize_builtin_control"
+        "pub enum BatchOutputMode",
+        "fn compute_1mib_head_tail_fingerprint(path: &Path, size_bytes: u64) -> Result<u64, String>",
+        "fn collect_read_only_audio_candidates("
       ],
-      "audit_note": "Audited find_catalog_source and synthesize_builtin_control across all 11 deterministic synthetic engineering controls, verifying sample_rate zero guard and saturating frame bounds; no defects found.",
+      "audit_note": "Verified #![forbid(unsafe_code)], bounded 1-MiB head/tail fingerprinting with saturating_sub, symlink-skipping read-only traversal, and explicit cap enforcement on max_depth/max_files.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/non_destructive_batch_mirror.rs",
+      "block_index": 1,
+      "file_sha256": "5e568c95636eec0239e63a99cd42ecd8f7e373654609bea06cb007f7fc113e6a",
+      "verified_anchors": [
+        "fn plan_deterministic_mirror_paths(",
+        "fn attach_pocket_by_extension(",
+        "pub fn run_non_destructive_batch_mirror("
+      ],
+      "audit_note": "Verified deterministic platform-independent path disambiguation, safe directory traversal checks, and zero production unwrap/expect across 6-container dispatch and batch setup.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/non_destructive_batch_mirror.rs",
+      "block_index": 2,
+      "file_sha256": "5e568c95636eec0239e63a99cd42ecd8f7e373654609bea06cb007f7fc113e6a",
+      "verified_anchors": [
+        "execute_idempotent_engineer_audio_import(",
+        "pub fn lookup_mirrored_vector_for_source_file(",
+        "pub fn strip_hybrid_pockets_from_tree("
+      ],
+      "audit_note": "Verified idempotent 24-bit CRC-32 re-import tracking, atomic_write mirror/vault/hybrid commits, moved-root derive_remap lookup, and non-destructive hybrid pocket stripping.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/non_destructive_batch_mirror.rs",
+      "block_index": 3,
+      "file_sha256": "5e568c95636eec0239e63a99cd42ecd8f7e373654609bea06cb007f7fc113e6a",
+      "verified_anchors": [
+        "fn non_destructive_mirrored_shadow_folder_vault_and_mp3_hybrid_batch_roundtrip()",
+        "strip_hybrid_pockets_from_tree(&hybrid_copy_root)"
+      ],
+      "audit_note": "Verified roundtrip unit test covering MirroredVectorFolder, collision disambiguation, moved-source relinking, ConsolidatedVcpackVault, MP3 ID3v2.4 hybrid attach, and byte-exact strip.",
       "findings": []
     }
   ]

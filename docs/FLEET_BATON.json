@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-26T08:50:47.025Z",
-  "last_ticket_seq": 135,
+  "updated_at": "2026-12-26T09:50:41.999Z",
+  "last_ticket_seq": 137,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": false,
   "active_ticket": null,
@@ -162,7 +162,7 @@
     "apps/spectracraft-gpui/src/app.rs": {
       "role": "production_module",
       "lines": 6986,
-      "sha256": "b291ab143e6db1ed33d7a95c232a8234cd1cafc2e0ae32f1ace6fb698a6a5bf9",
+      "sha256": "85d13261044e1b168db96fbd36a560fde3e9328fb15778fe7ac105fba3465860",
       "blocks": [
         {
           "block_index": 0,
@@ -697,8 +697,8 @@
     },
     "apps/spectracraft-gpui/src/workstation_panels.rs": {
       "role": "production_module",
-      "lines": 3833,
-      "sha256": "abe37ad773211986ba54da428d84edf7435c942d1a001da378a2907a75494841",
+      "lines": 3844,
+      "sha256": "bde62cbdd2238e21532554d630b574a3983aa16ed599d14a43e4814072f59831",
       "blocks": [
         {
           "block_index": 0,
@@ -816,7 +816,7 @@
         {
           "block_index": 9,
           "start_line": 3601,
-          "end_line": 3833,
+          "end_line": 3844,
           "patrolled": true,
           "anchors": [
             "render_dirty_close_modal",
@@ -1396,19 +1396,73 @@
     },
     "crates/sc-instruments/src/lib.rs": {
       "role": "production_module",
-      "lines": 106,
-      "sha256": "0ba7213093d07365583e7e5a5c038c5345b780d7aadaf0b11666767804df4b6b",
+      "lines": 109,
+      "sha256": "d0d96eb6dda6074017c340202f2f0b9acfd3b7250794396cac5aaf995cbf9a30",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 106,
+          "end_line": 109,
           "patrolled": true,
           "anchors": [
             "PerformanceCuesView",
             "SimplePerformanceCues"
           ],
           "note": "Crate root enforces #![forbid(unsafe_code)], exports instrument and codec submodules, and guards sample-rate division in PerformanceCuesView::summary with rate.max(1)."
+        }
+      ]
+    },
+    "crates/sc-instruments/src/non_destructive_batch_mirror.rs": {
+      "role": "production_module",
+      "lines": 1358,
+      "sha256": "5e568c95636eec0239e63a99cd42ecd8f7e373654609bea06cb007f7fc113e6a",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub enum BatchOutputMode",
+            "fn compute_1mib_head_tail_fingerprint(path: &Path, size_bytes: u64) -> Result<u64, String>",
+            "fn collect_read_only_audio_candidates("
+          ],
+          "note": "Verified #![forbid(unsafe_code)], bounded 1-MiB head/tail fingerprinting with saturating_sub, symlink-skipping read-only traversal, and explicit cap enforcement on max_depth/max_files."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "fn plan_deterministic_mirror_paths(",
+            "fn attach_pocket_by_extension(",
+            "pub fn run_non_destructive_batch_mirror("
+          ],
+          "note": "Verified deterministic platform-independent path disambiguation, safe directory traversal checks, and zero production unwrap/expect across 6-container dispatch and batch setup."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1200,
+          "patrolled": true,
+          "anchors": [
+            "execute_idempotent_engineer_audio_import(",
+            "pub fn lookup_mirrored_vector_for_source_file(",
+            "pub fn strip_hybrid_pockets_from_tree("
+          ],
+          "note": "Verified idempotent 24-bit CRC-32 re-import tracking, atomic_write mirror/vault/hybrid commits, moved-root derive_remap lookup, and non-destructive hybrid pocket stripping."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1358,
+          "patrolled": true,
+          "anchors": [
+            "fn non_destructive_mirrored_shadow_folder_vault_and_mp3_hybrid_batch_roundtrip()",
+            "strip_hybrid_pockets_from_tree(&hybrid_copy_root)"
+          ],
+          "note": "Verified roundtrip unit test covering MirroredVectorFolder, collision disambiguation, moved-source relinking, ConsolidatedVcpackVault, MP3 ID3v2.4 hybrid attach, and byte-exact strip."
         }
       ]
     },
@@ -3092,8 +3146,8 @@
     },
     "crates/vc-codec/src/containers.rs": {
       "role": "production_module",
-      "lines": 826,
-      "sha256": "dbdf37ac132b1d9372ad5bd0c6f6e0da59ecf516f432710f0d7caa07700589a9",
+      "lines": 1728,
+      "sha256": "29629620860f7473d5b605e90bf95b24d1b7dbcceed4fb3f0f8e7ecdc2582533",
       "blocks": [
         {
           "block_index": 0,
@@ -3124,7 +3178,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 826,
+          "end_line": 1200,
           "patrolled": true,
           "anchors": [
             "return Some((DualCodecContainerKind::RiffWav, p.to_vec()));",
@@ -3132,6 +3186,30 @@
             "return Some((DualCodecContainerKind::IsoBmffM4a, p.to_vec()));"
           ],
           "note": "Checked trailing container auto-probe dispatch across RIFF WAV, RFC 9639 FLAC, and ISO BMFF M4A helpers; each branch propagates validated payload slices without unchecked panics or unsafe blocks."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1600,
+          "patrolled": true,
+          "anchors": [
+            "pub fn strip_vcs1_from_mp3(mp3: &[u8]) -> Result<Vec<u8>, CodecError>",
+            "pub fn embed_vcs1_in_riff_or_promote_bw64(",
+            "pub fn embed_vcs1_in_flac_reusing_padding(",
+            "pub fn strip_vcs1_from_any_dual_codec_container(carrier: &[u8]) -> Result<Vec<u8>, CodecError>"
+          ],
+          "note": "Verified clean ID3v2.4 header bytes, 4 GiB RIFF-to-BW64 boundary promotion, zero-shift FLAC PADDING partitioning with checked_add bounds, and 6-container Dual-Codec stripping."
+        },
+        {
+          "block_index": 4,
+          "start_line": 1601,
+          "end_line": 1728,
+          "patrolled": true,
+          "anchors": [
+            "fn verify_id3v24_synchsafe_bijection_and_mpeg_sync_escape_morphism()",
+            "fn verify_mp3_id3v24_xing_frame0_preservation_and_all_6_container_bit_exact_strip()"
+          ],
+          "note": "Verified unit tests for 28-bit ID3v2.4 synchsafe bijection, prefix-free 0xFF 0x00 unsynchronisation, Frame-0 Info/LAME preservation, FLAC zero-shift reuse, and bit-exact stripping."
         }
       ]
     },
@@ -3238,8 +3316,8 @@
     },
     "crates/vc-codec/src/lib.rs": {
       "role": "production_module",
-      "lines": 897,
-      "sha256": "022c67cc5c91a6708816acdb8278fa1f0ac9fa2480de1ce1e29ac635ef23f08c",
+      "lines": 901,
+      "sha256": "6e1d546172b998517f14ac535116fe8473577f6aaf33385b06b5bfba08727dd4",
       "blocks": [
         {
           "block_index": 0,
@@ -3268,7 +3346,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 897,
+          "end_line": 901,
           "patrolled": true,
           "anchors": [
             "let archive_bytes = build_mixed_pkzip_dslibrary(&[",
@@ -5555,8 +5633,8 @@
     },
     "spectracraft-mono/src/lib.rs": {
       "role": "production_module",
-      "lines": 907,
-      "sha256": "99b4a664570ba2f5281793377ded48b7636d965fd9b9487ce1135a695ecb4409",
+      "lines": 909,
+      "sha256": "a5db47ca0c9d3846521f134bd49f4743ee54048b1c3cf61097ac6e3d7dfab60c",
       "blocks": [
         {
           "block_index": 0,
@@ -5583,7 +5661,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 907,
+          "end_line": 909,
           "patrolled": true,
           "anchors": [
             "let out = apply_dry_region_edit(&cached_dry, &perf, cello, &base_voicing, &edit).unwrap();",

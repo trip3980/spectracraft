@@ -60,13 +60,14 @@ SpectraCraft bridges Google Magenta's Differentiable Digital Signal Processing (
 4. **HAAS Delay Comb Filtering $\to$ 4-Stage Orthogonal Kendall/Gerzon Diffusive All-Pass Air**:
    Guarantees $\frac{1}{2}(L + R) \equiv x_{\text{healed}} + g_{\text{vec}} \cdot v_{\text{mid}}$ (`Laws 19, 23 & 24.4`; Section 14.3) with zero spectral comb notch attenuation ($< 10^{-12}$ mono downmix error).
 
-5. **Unified Dual-Mode Acoustic Vector Architecture (`Laws 1–34`)**:
-   Unifies **Mode A: Constructive Vector Re-Bodying (`Laws 1–24`)** around $100\%$ of an intact healed performance, **Mode B: Zero-Passthrough 3-Exposure HDR Gabor Peeling, Monotone Cubic Bezier Note Strokes, Rosetta-Stone Fourth-Order Screened Biharmonic Healing, Idempotent B-Rep Manifold Solidification, DaVinci Intermediate Log Grading, Lock-Free 6-Stem Live Mixing (`750–2,400 Hz` ear-midrange parity), and Anchor-Locked Zero-Blur Multi-Pass Healing (`Laws 25–30`)**, and **WAV-Free `.scvec v2` on the Exact `56,448,000 Hz` (`8–384 kHz`) Integer Tick Clock, Dual-Window `-92 dB` Valley Peeling, Four-Trait Rosetta v2 Routing across `CATALOG_204`, and Reference-Free `MirrorReceiptV2` Perceptual Auditing with FSST2-$W_2$ Healing (`Laws 31–34`)**.
+5. **Unified Dual-Mode Acoustic Vector Architecture (`Laws 1–49` & Polyphonic Volume V)**:
+   Unifies **Mode A: Constructive Vector Re-Bodying (`Laws 1–24`)**, **Mode B: Zero-Passthrough 3-Exposure HDR Gabor Peeling, Tandem Bezier Strokes, Rosetta Biharmonic Healing, DaVinci Log Grading & Anchor-Locked Multi-Pass Touch-Ups (`Laws 25–30`)**, **WAV-Free `.scvec v2` (`56,448,000 Hz` tick clock), Four-Trait Rosetta v2 & `MirrorReceiptV2` (`Laws 31–34`)**, **Open-Foundation `crates/vc-codec` (`MIT OR Apache-2.0`), WKB Filter Baking, Jacobi–Anger FM Lowering, `1.38 MB` `RSB1` Swatches & Sub-Haas Four-Layer Triangulation (`Laws 35–44`)**, **Zero-Handle `0.381 ms` Wave-Image Mounting & Universal `-16.0 LUFS` Equal-Depth `24-Bit` Studio Canvas (`Laws 45–49`)**, and **Source-Agnostic `147.7x` Real-Time 4-Band Polyphonic Streaming, Optional Noise-Decoupled Upward Body Lift (`< 0.25 dB` reversible `VCS1MSB1` pocket), `17,960 B` `RSB2` 3-Stage 4-Band Healing (`+8.38 dB` over single-band), 24-Family Clean-Room Codec / `PendingUserOptIn` Library Auto-Discovery, and Non-Destructive Multi-Thousand-File Mirrored Vector Shadow Folders + Six-Container (`WAV/BW64/FLAC/AIFF/M4A/MP3`) Dual-Codec Archiving**.
 
 #### Core Literature & Research Treatises
-- **[`WHITEPAPER.md`](./WHITEPAPER.md)** — *From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids: Causal Instrument Physics, Cross-Domain Operators, and Real-Time Sound Grading* (Unified Technical White Paper covering Volumes I–III, Laws 1–34; Zenodo Monograph DOI `10.5281/zenodo.25549024`, Concept DOI `10.5281/zenodo.25549023`; embedded directly in GPUI Help Tab 6).
+- **[`WHITEPAPER.md`](./WHITEPAPER.md)** — *From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids: Causal Instrument Physics, Cross-Domain Operators, and Real-Time Sound Grading* (Unified Technical White Paper covering Volumes I–V, `Laws 1–49`; Zenodo Monograph DOI `10.5281/zenodo.25549024`, Concept DOI `10.5281/zenodo.25549023`; embedded directly in GPUI Help Tab 6).
+- **[`docs/POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md`](./docs/POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md)** — *From Single-Source Acoustic Vectors to Agnostic Polyphonic Masters: Zero-Phase Four-Band Streaming, Reversible Noise-Decoupled Dynamic Lift, and Non-Disruptive Hybrid Dual-Codec Containers*.
 - **[`docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md`](./docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md)** — Technical bridge comparing DDSP neural bottlenecks against SpectraCraft's physical solutions.
-- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Rigorous mathematical formulations for Laws 1–34 and the perceptual QA suite.
+- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Rigorous mathematical formulations for `Laws 1–49`, six-container synchsafe/unsync carrier involution, shadow-tree bijection, and the perceptual QA suite.
 - **[`docs/DISCOVERY_PROVENANCE.md`](./docs/DISCOVERY_PROVENANCE.md)** — Human-AI Co-Discovery methodology, empirical falsification ledger, and simulation history.
 - **[`CITATION.cff`](./CITATION.cff)**, **[`LICENSE`](./LICENSE)** & **[`NOTICE`](./NOTICE)** — Canonical academic citation, `MITNC-1.0` license, and attribution records.
 
@@ -85,7 +86,7 @@ Emits:
 ```bibtex
 @software{spectracraft2026,
   author = {Sawin, Robert Malcolm, III},
-  title = {SpectraCraft: From Constructive Vector Re-Bodying to WAV-Free .scvec v2 Acoustic Solids (Laws 1--34)},
+  title = {SpectraCraft: From Constructive Vector Re-Bodying to Polyphonic Wave-Image Solids (Laws 1--49)},
   year = {2026},
   publisher = {Zenodo / GitHub},
   doi = {10.5281/zenodo.25549024},
@@ -98,8 +99,8 @@ Emits:
 ## Authoritative Specification & Architecture Docs
 
 - **[`.agents/AGENTS.md`](./.agents/AGENTS.md)** & **[`GEMINI.md`](./GEMINI.md)** — Canonical native-Rust governance, Four-Rung Peon-to-Kingpin Graduation Ladder (`Hydrogen -> Helium -> Neon -> Carbon`), warm multi-core build rules, and `MITNC-1.0` policy.
-- **[`docs/FLEET_BATON.json`](./docs/FLEET_BATON.json)** & **[`scripts/fleet-relay.mjs`](./scripts/fleet-relay.mjs)** — Machine-checked `~370`-room (`400`-line) proof-of-reading patrol board, 3-tier defect queues, and `3×` zero-bug endpoint referee (`node scripts/fleet-relay.mjs status`).
-- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Canonical acoustic mathematics (Laws 1–34, Sherman–Morrison solver, and perceptual QA inequalities).
+- **[`docs/FLEET_BATON.json`](./docs/FLEET_BATON.json)** & **[`scripts/fleet-relay.mjs`](./scripts/fleet-relay.mjs)** — Machine-checked `537`-block (`400`-line) proof-of-reading patrol board, 3-tier defect queues, and `3×` zero-bug endpoint referee (`node scripts/fleet-relay.mjs status`).
+- **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Canonical acoustic mathematics (`Laws 1–49`, Volume V six-container involution, Sherman–Morrison solver, and perceptual QA inequalities).
 - **[`STATE.json`](./STATE.json)** — Live workspace topology, `fleet_relay_and_depletion_protocol`, and 4-axis orthogonal verification ledger.
 - **[`docs/CARBON_WORKSPACE_MAP.md`](./docs/CARBON_WORKSPACE_MAP.md)** — Line-range index for `> 1,500`-line monoliths, `Slice 4: crates/sc-qa` multi-wave blueprints, and twin-file drift report.
 - **[`docs/HELIUM_SAFE_LANE_PROTOCOL.md`](./docs/HELIUM_SAFE_LANE_PROTOCOL.md)** — Four-Rung Peon-to-Kingpin Graduation Protocol (`Hydrogen -> Helium -> Neon -> Carbon`) and stop-and-handoff contract.
@@ -130,23 +131,25 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 - **Stage 1 physics unchanged**: Persistent-state physics, additive re-pick, and continuous-bend behavior remain strictly intact.
 - **Zero original PCM in Stage 1–5 outputs**: Regenerated stages never blend original PCM, source phase, or copied residuals into processed outputs.
 - **Blind Before/After reporting isolation**: Before and After analyzers inspect only their own single WAV input; comparison summaries are computed strictly from numeric deltas.
-- **Thin `craft-libs` adapters**: All `craft-pdf`, `craft-atomic`, `craft-docx`, `craft-wordmodel`, `craft-midi`, and `craft-settings` calls stay isolated behind thin adapters (`report_export.rs`, `settings_store.rs`, `update_manager.rs`) pinned to explicit commits in `Cargo.lock`.
+- **Thin `craft-libs` adapters**: All `17` headless pure-Rust `storytold/craft-libs` crates (`craft-pdf`, `craft-atomic`, `craft-docpath`, `craft-naming`, `craft-audio`, `craft-media`, `craft-sf2`, `craft-sniff`, `craft-zip`, `craft-settings`, etc., pinned to explicit commit `4557d965` in `Cargo.lock`) stay isolated behind explicit workspace feature gates (`multi-codec`) and thin adapters (`report_export.rs`, `settings_store.rs`, `update_manager.rs`).
 - **Independent stage bypass & display isolation**: Optional stages (3–5) default to bypassed (bit-identical to dry), and visual navigation/zooming never alters audio or render fingerprints.
 
 ## Workspace Layout
 
 ```text
 .
-├── Cargo.toml                         # Root Rust workspace (members: crates/sc-{core,reperform,instruments}, spectracraft-mono; exclude: apps/spectracraft-gpui, src-tauri, research/spectracraft-causal-lab)
+├── Cargo.toml                         # Root Rust workspace (members: vc-codec, sc-core, sc-reperform, sc-instruments, sc-qa, spectracraft-mono; exclude: apps/spectracraft-gpui, src-tauri, research/spectracraft-causal-lab)
 ├── Cargo.lock                         # Headless workspace lockfile (strictly GPUI-free via SC-WORKSPACE-01)
 ├── crates/
+│   ├── vc-codec/                      # Open-foundation (MIT OR Apache-2.0) VCS1/VCS1MSB1 codec, 6-container Dual-Codec (WAV/BW64/FLAC/AIFF/M4A/MP3), 4-band streamer & zero-handle wave-image mount
 │   ├── sc-core/                       # Acyclic core DSP, SHA-256 digests, attack/continuation primitives
-│   ├── sc-reperform/                  # Stage 1–2 string/voice physics, region editing & cue voicing
-│   └── sc-instruments/                # Offline instrument/mic/material catalogs, room acoustics & shape profiles
+│   ├── sc-reperform/                  # Stage 1–2 physics, .scvec v2, 4-layer triangulation, equal-depth 24-bit canvas & upward body lift
+│   ├── sc-instruments/                # 204-instrument RSB2 bank, 972-mic catalog, 24-codec/opt-in library auto-discovery & non-destructive batch shadow-folder mirror
+│   └── sc-qa/                         # Perceptual metrics, vector auditing & research diagnostics
 ├── include/
 │   └── spectracraft_plugin.h          # C99/C++11 ABI header for VST3, AUv3, AAX, CLAP, and JUCE DAW plugin bridges
 ├── apps/spectracraft-gpui/            # Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; standalone manifest in exclude, Rust 1.100.0)
-├── research/spectracraft-causal-lab/  # Isolated Track B Causal Acoustic Physics & Two-Lane Breakthrough Proving Ground (Laws 1–34 + evolve_gate.rs; standalone workspace)
+├── research/spectracraft-causal-lab/  # Isolated Track B Causal Acoustic Physics & Two-Lane Breakthrough Proving Ground (Laws 1–49 + evolve_gate.rs; standalone workspace)
 ├── package.json                       # Zero-dependency Cargo & SOURCE-SHA256.json task helper scripts (no web or TypeScript build)
 ├── src-tauri/                         # Tauri 2 mobile-only packaging shell (Android & iOS; excluded from root Cargo workspace)
 │   ├── Cargo.toml                     # Standalone crate linking spectracraft-mono (default-features = false)
@@ -340,6 +343,6 @@ target/release/spectracraft-qa settings-get
 
 Copyright (c) 2026 SpectraCraft Authors & Contributors
 
-Licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`)**; you may not use, modify, or redistribute this project except in compliance with the terms and Section 2 (`NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS`) in [`LICENSE`](./LICENSE) (<https://github.com/trip3980/spectracraft/blob/main/LICENSE>).
+Licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`)** for studio, DSP, and research crates—excluding open-foundation [`crates/vc-codec`](./crates/vc-codec) which is dual-licensed under **`MIT OR Apache-2.0`** (`0` `MITNC-1.0` dependencies)—subject to the terms and Section 2 (`NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS`) in [`LICENSE`](./LICENSE) (<https://github.com/trip3980/spectracraft/blob/main/LICENSE>).
 
 Third-party crate and reference attributions are maintained in [`NOTICE`](./NOTICE) and [`spectracraft-mono/THIRD-PARTY.md`](./spectracraft-mono/THIRD-PARTY.md).
