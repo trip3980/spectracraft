@@ -1,55 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "919a4bce29109506",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "4f0c0a247f47a27e",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
-      "file_sha256": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d",
-      "block_index": 0,
-      "verified_anchors": [
-        "EvolveDisposition",
-        "evaluate_dsp_challenger_cascade",
-        "verify_mutant_is_killed",
-        "challenger_block_rotor_chebyshev_harmonic_sum"
-      ],
-      "audit_note": "Audited four-stage challenger cascade, odd-symmetry trap, subnormal tail check, Chebyshev bank, and block-anchored rotor in lines 1..400; verified finite clamping and zero non-test unwrap calls.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
-      "file_sha256": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d",
+      "file": "crates/sc-instruments/src/library_autodiscovery_spokes.rs",
       "block_index": 1,
+      "file_sha256": "c8671a3eb66264dc11ad1cbd6eb31196503e551a7ebaf3ef05bad90a26394cad",
       "verified_anchors": [
-        "reference_modulo_vec_householder_fdn8",
-        "challenger_arena_span_householder_fdn8",
-        "reference_dense_gaussian_shared_bridge_tpt_body8"
+        "pub fn set_library_opt_in_decision(",
+        "fn ingest_one_approved_library(",
+        "pub fn ingest_opted_in_libraries_into_catalog("
       ],
-      "audit_note": "Audited damped inharmonic phasor loop, arena-span Householder FDN8, and dense Gaussian shared-bridge TPT body solver in lines 401..800; verified SPD diagonal bounds and span-wrap indices.",
+      "audit_note": "Verified explicit engineer opt-in decision gate refusing encrypted .dsproduct archives under Law 40, Zero-Handle PKZIP and SoundFont 2.04 ingestion, and automatic Rosetta-204 physical signature tagging.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
-      "file_sha256": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d",
+      "file": "crates/sc-instruments/src/library_autodiscovery_spokes.rs",
       "block_index": 2,
+      "file_sha256": "c8671a3eb66264dc11ad1cbd6eb31196503e551a7ebaf3ef05bad90a26394cad",
       "verified_anchors": [
-        "challenger_sherman_morrison_preinverted_tpt_body8",
-        "reference_per_sample_trig_chebyshev_fm_vibrato_bank",
-        "challenger_chirp_rotor_chebyshev_fm_vibrato_bank"
+        "fn first_launch_vlc_style_codec_autodiscovery_verifies_all_24_clean_room_families()",
+        "fn universal_multi_codec_bridge_decodes_flac_wav_aiff_ogg_qoa_and_dsd()",
+        "fn sample_library_autoscanner_respects_user_opt_in_and_ingests_fast_with_rosetta_tag()"
       ],
-      "audit_note": "Audited Law-27 Sherman-Morrison pre-inverted TPT body8 and 16-sample re-anchored chirp-rotor FM vibrato kernels in lines 801..1200; confirmed positive denominators and denormal flushes.",
+      "audit_note": "Verified unit tests proving 24-family clean-room codec self-verification, multi-codec decode across WAV/AIFF/FLAC/ALAC/AAC/MP3/Ogg/QOA/DSD, and opt-in catalog ingestion with crash-safe atomic ledger persistence.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
-      "file_sha256": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d",
-      "block_index": 3,
+      "file": "crates/sc-qa/src/source_qualification/scorer_unpitched.rs",
+      "block_index": 0,
+      "file_sha256": "5ed15686f14c77ee426507aab3631997cf47679874fed3452ea27ba5edf3eeef",
       "verified_anchors": [
-        "verify_parseval_sample_rate_invariance",
-        "cascade_verifies_chebyshev_equivalence_across_all_four_distributions",
-        "cascade_evaluates_arena_span_householder_fdn_at_1e12_and_20_reps",
-        "cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps"
+        "fn sanitize_tsv_cell(s: &str) -> String {",
+        "pub(crate) fn format_mismatch_table_tsv(table: &CaseMismatchTable) -> String {",
+        "pub(crate) fn score_unpitched_events("
       ],
-      "audit_note": "Audited Parseval sample-rate invariance verifier and unit tests for Chebyshev, damped phasor, Householder FDN, and Sherman-Morrison challengers in lines 1201..1600; verified anti-ghosting assertions.",
+      "audit_note": "Verified formula-injection-safe TSV cell sanitizer, expected-plus-unmatched note mismatch table formatter, and 5 ms RMS-envelope transient detector scoring unpitched percussion onset precision and recall.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/scorer.rs",
+      "block_index": 4,
+      "file_sha256": "11064659fbae6680bd11a55e90f4fba8a98733bc041f4b8b60f636229b5fd605",
+      "verified_anchors": [
+        "evaluation_basis: \"external_annotation_post_offset_vs_false_excitation\".to_string(),",
+        "mod scorer_unpitched;",
+        "pub(crate) use self::scorer_unpitched::{format_mismatch_table_tsv, score_unpitched_events};"
+      ],
+      "audit_note": "Verified causal post-offset resonance versus false-excitation report assembly for both annotated and unannotated reference intervals plus clean spoke wiring to scorer_unpitched and scorer_tests.",
       "findings": []
     }
   ]

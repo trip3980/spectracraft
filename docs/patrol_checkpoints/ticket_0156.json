@@ -1,57 +1,52 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "42eebee59812c076",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "23a02648e3d14561",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/sampler_bridge.rs",
-      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
-      "block_index": 4,
+      "file": "apps/spectracraft-gpui/src/app_stage_and_display.rs",
+      "block_index": 2,
+      "file_sha256": "b91818b26cf9f8a012688ba0580dd08aa83effd724dfc397c2a2d16c0c4144f2",
       "verified_anchors": [
-        "import_clean_room_exs24",
-        "detect_clean_room_sampler_format",
-        "dispatch_clean_room_sampler_import",
-        "export_schema_verified_dspreset"
+        "pub fn step_book_prior(&mut self, delta: isize, cx: &mut Context<Self>) {",
+        "pub(super) fn apply_realtime_slider_update(",
+        "pub fn persist_workspace_prefs(&mut self, cx: &mut Context<Self>) {"
       ],
-      "audit_note": "Checked SF2 sample extraction, EXS24 SOBT/TBOS binary zone parser, four-format sampler dispatcher with .dsproduct DRM refusal, and escaped .dspreset XML exporter.",
+      "audit_note": "Verified Rosetta book-prior cycling, HDR solid controls, live vector-stem slider scrubbing and gesture commit, vector pin deletion, Escape hierarchy, and workspace preference persistence across lines 801..1082.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/sampler_bridge.rs",
-      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
-      "block_index": 5,
-      "verified_anchors": [
-        "to_vcs1_pocket_bytes",
-        "from_vcs1_pocket_bytes",
-        "render_clean_pcm16",
-        "lower_fm_operator_pair_to_vcs1_harmonics"
-      ],
-      "audit_note": "Checked VectorSampleZone 101-byte VCS1 serialization, 60-second capped PCM16 rendering, three-regime bessel_j recurrence/asymptotics, and bounded Jacobi-Anger FM lowering.",
-      "findings": []
-    },
-    {
-      "file": "crates/vc-codec/src/stream_decoder.rs",
-      "file_sha256": "1ec620dd8c5a32305f404ba3654b9021632a96fbb709b3c66545209ceb265796",
+      "file": "apps/spectracraft-gpui/src/app_tests.rs",
       "block_index": 0,
+      "file_sha256": "03506b695b5ce928d7b93ecbcdf34f5116a5f547f61cc0c09caee5e6b83154dd",
       "verified_anchors": [
-        "cull_schroeder_occluded_overtones",
-        "stateless_noise",
-        "VcStreamDecoder",
-        "decode_stereo_interleaved_f32"
+        "fn gpui_view_handles_stage_toggles_undo_redo_and_display_isolation(",
+        "fn gpui_end_to_end_reference_blind_report_and_daw_export(",
+        "fn f09_f18_f20_stale_preset_rejected_scene_controls_and_producing_source_signature("
       ],
-      "audit_note": "Checked 24-Bark masking cull, PreparedTube unwrapped phase integration, SplitMix64 stateless noise, and zero-allocation streaming decode with 80 ms pre-roll seek.",
+      "audit_note": "Verified headless GPUI integration tests for Undo/Redo display isolation, PDF blind technical report and DAW bundle export roundtrip, F09 stale preset rejection, and F20 producing source signature across lines 1..400.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/stream_decoder.rs",
-      "file_sha256": "1ec620dd8c5a32305f404ba3654b9021632a96fbb709b3c66545209ceb265796",
+      "file": "apps/spectracraft-gpui/src/app_tests.rs",
       "block_index": 1,
+      "file_sha256": "03506b695b5ce928d7b93ecbcdf34f5116a5f547f61cc0c09caee5e6b83154dd",
       "verified_anchors": [
-        "VcDecoderRegistry",
-        "read_varint",
-        "read_bounded_count",
-        "from_vcs1_bytes"
+        "fn a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave(",
+        "fn gpui_cascading_navigation_compare_view_and_reversible_note_refinement("
       ],
-      "audit_note": "Checked 5-operation safe VcDecoderRegistry handle table, varint overflow checks, read_bounded_count allocation caps, finite float guards, and VCS1 binary serialization.",
+      "audit_note": "Verified full standalone session save/close/reopen journey, A09 real async worker and same-folder resave protection of external source WAVs, and cascading category/family navigation across lines 401..800.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app_tests.rs",
+      "block_index": 2,
+      "file_sha256": "03506b695b5ce928d7b93ecbcdf34f5116a5f547f61cc0c09caee5e6b83154dd",
+      "verified_anchors": [
+        "fn gpui_priority6_import_inspection_spectral_modes_and_cursor_readout_display_isolation(",
+        "fn gpui_priority6_transactional_preview_apply_cancel_and_preset_folder(",
+        "fn gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus("
+      ],
+      "audit_note": "Verified reversible note refinement reset, spectral display-isolation and above-Nyquist cursor readouts, transactional candidate preview commit/cancel, and polyphonic chord patch setup across lines 801..1200.",
       "findings": []
     }
   ]

@@ -1,57 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "51a3c8b25374cd4c",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "dcb81bd9382f3d27",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/src/evolve_gate.rs",
-      "file_sha256": "5e7f6a642b895b0824a3e3b3010fa3c222ebe76c910ff8597bdacbbe2e36d59d",
-      "block_index": 4,
-      "verified_anchors": [
-        "cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank",
-        "RosettaPriorView",
-        "audit_outgest_with_rosetta_receipt",
-        "verify_parseval_sample_rate_invariance"
-      ],
-      "audit_note": "Audited chirp-rotor FM vibrato cascade test, anti-ghosting mutation kills, Stage-4 Rosetta parity across flute, violin, and piano priors, and Parseval check in lines 1601..1857; zero defects found.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
-      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "file": "crates/sc-qa/src/vector_audit_hdr_solid.rs",
       "block_index": 0,
+      "file_sha256": "b18568b24d9154c62ebc5d8f6875bcbddc87e0fc31e4d04b44c6fed9f8f19a70",
       "verified_anchors": [
-        "FourLayerTriangulationConfig",
-        "pack_sub_haas_polyphonic_frame",
-        "encode_vcs1_sub_haas_master",
-        "find_bounded_sine_mainlobes"
+        "pub struct HdrSolidBufferAuditReport {",
+        "pub fn audit_hdr_solid_buffer_with_outputs(",
+        "pub fn run_study12_hdr_solid_suite() -> HdrSolidStudy12SuiteReport {"
       ],
-      "audit_note": "Audited FourLayerTriangulationConfig, sub-Haas polyphonic frame packer, VCS1 encoder, and Law-43 bounded sine mainlobe partitioner in lines 1..400; verified finite input sanitization and bounds.",
+      "audit_note": "Verified Study 12 Laws 25-28 pure-mono Acoustic HDR Solidification 5-gate buffer auditor, closed-loop re-ingestion idempotence check, and synthetic Proofs 1-3 covering 9-bit staircase peeling, biharmonic dropout healing, and Rosetta brickwall completion.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
-      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
+      "file": "crates/sc-qa/src/vector_audit_hdr_solid.rs",
       "block_index": 1,
+      "file_sha256": "b18568b24d9154c62ebc5d8f6875bcbddc87e0fc31e4d04b44c6fed9f8f19a70",
       "verified_anchors": [
-        "body_warmth_boost",
-        "raw_sigma2",
-        "wiener_map",
-        "raw_hole_gain"
+        "let max_passive = tel_p1",
+        "let proof4_passivity_and_law26_vibrato_pass =",
+        "HdrSolidStudy12SuiteReport {"
       ],
-      "audit_note": "Audited raised-cosine soundboard body curve, upper-Bark shimmer noise thermometer, Ephraim-Malah trajectory filter, and 7-hop trough tracker in lines 401..800; verified index bounds and floors.",
+      "audit_note": "Verified Study 12 Proof 4 confirming passive Sherman-Morrison energy bound at or below 1.0e-12 together with Law 26 5.8 Hz vibrato rate invariance under 2.0x elastic time stretching.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
-      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
-      "block_index": 2,
+      "file": "crates/sc-qa/src/vector_audit.rs",
+      "block_index": 3,
+      "file_sha256": "4cbcdb2f00a1187a9c4d7e6ea1772f3c67e2bb024faebe7235a07fc1a38a85a8",
       "verified_anchors": [
-        "solve_four_layer_triangulation_auto",
-        "degrade_into_ai_split_stem_fixture",
-        "plomp_levelt_sethares_roughness",
-        "verify_cappe_cohen_musical_noise_and_onset"
+        "fn estimate_tail_pitch_std_cents(tail_sig: &[f64], f0_hz: f64, fs: f64) -> f64 {",
+        "mod vector_audit_hdr_solid;",
+        "fn kingpin_01_and_03_preserve_82hz_guitar_e2_and_keep_48k_96k_psd_invariant()"
       ],
-      "audit_note": "Audited multi-frame phasor polish, working-take blend, VCS1 output packing, AI-stem degradation fixture, and psychoacoustic theorem verifiers in lines 801..1200; confirmed safe clamps and finite denominators.",
+      "audit_note": "Verified heterodyne tail pitch relaxation estimator, monotonic solo-tail decay step helper, vector_audit_hdr_solid spoke re-export, and Kingpin-01/03 82.41 Hz guitar E2 preservation plus 48k/96k Parseval PSD invariance tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/equal_depth_archival_splicer.rs",
+      "block_index": 0,
+      "file_sha256": "9918fc64fd155e0931f743f4a63c85222066783c510802bc8fbf94fc2b92a9c5",
+      "verified_anchors": [
+        "pub struct FullMixArchivalSplicedResult {",
+        "struct ArchivalFft1024 {",
+        "pub fn stream_full_mix_archival_spliced_master("
+      ],
+      "audit_note": "Verified Law 49 32768-frame bounded streaming full-mix archival splicer using in-place radix-2 1024-point FFTs and raised-cosine 4-band orthogonal zero-phase transducer crossover masks.",
       "findings": []
     }
   ]

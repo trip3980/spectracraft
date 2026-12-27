@@ -1,57 +1,52 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "35894d60b5347f52",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "441efcba9f3da733",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/stream_decoder.rs",
-      "file_sha256": "1ec620dd8c5a32305f404ba3654b9021632a96fbb709b3c66545209ceb265796",
-      "block_index": 2,
+      "file": "apps/spectracraft-gpui/src/app_tests.rs",
+      "block_index": 3,
+      "file_sha256": "03506b695b5ce928d7b93ecbcdf34f5116a5f547f61cc0c09caee5e6b83154dd",
       "verified_anchors": [
-        "QuantizedGaborRidge",
-        "gabor_fft_radix2",
-        "peel_coherent_gabor_velvet",
-        "regenerate_pcm"
+        "fn gpui_checkpoint9_chromatic_consistency_and_initial_50pct_strength_reconciliation(",
+        "fn gpui_checkpoint9_rendered_pitch_lineage_binds_to_measured_audio_sha()"
       ],
-      "audit_note": "Checked bounded VCS1 tube/resonator/transient decoding, Law 39 Gabor-Velvet ridge peeling, 10-band Bark air quantization, and 2x-COLA overlap-add PCM regeneration.",
+      "audit_note": "Verified simultaneous chord patch execution, explicit Hz target and span audition cursor preservation, chromatic consistency 50% initialization guard, and SHA-bound rendered pitch lineage across lines 1201..1503.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/tick_spline.rs",
-      "file_sha256": "ad9342e0f16b2ed928a66c323d7f7dd95e2d0ed7e8622bfe9dc5a4f7f8dab3af",
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "block_index": 3,
+      "file_sha256": "00f5435403c2e2f268599dda1a9b0d74aeb075376b92fe2422a102aa45f12c9e",
+      "verified_anchors": [
+        "pub fn trigger_export_report_dialog(&mut self, cx: &mut Context<Self>) {",
+        "pub fn trigger_export_daw_dialog(&mut self, cx: &mut Context<Self>) {",
+        "pub(super) fn header_btn("
+      ],
+      "audit_note": "Verified off-thread blind technical report export, protected staged DAW interchange bundle export with producing source metadata, and shared chrome button helpers across lines 1201..1600.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app.rs",
+      "block_index": 4,
+      "file_sha256": "00f5435403c2e2f268599dda1a9b0d74aeb075376b92fe2422a102aa45f12c9e",
+      "verified_anchors": [
+        "pub(super) fn menu_item_btn(",
+        "impl Drop for SpectraCraftGpuiApp {",
+        "#[path = \"app_render_shell.rs\"]"
+      ],
+      "audit_note": "Verified menu-dismissing item wrapper, non-blocking transport/bridge Drop cleanup, and flat child-module declarations across lines 1601..1650.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels_actions.rs",
       "block_index": 0,
+      "file_sha256": "cf71ec491faede27eaa5196e4f3b1fab270a258e47215b618266ae2429157b88",
       "verified_anchors": [
-        "MASTER_TICKS_PER_SEC",
-        "SteffenSpline",
-        "integrate_spine_phase_segment",
-        "TonalTubePrimitive"
+        "pub fn mark_workstation_dirty(&mut self, revision_label: &str) {",
+        "pub fn toggle_loudness_matched_bypass(&mut self, cx: &mut Context<Self>) {",
+        "pub fn flatten_active_vector_layers(&mut self, cx: &mut Context<Self>) {"
       ],
-      "audit_note": "Checked 56.448 MHz tick clock, Steffen monotone cubic Hermite spline construction with finite guards, 3/4-point Gauss-Legendre phase quadrature, and stroke primitive structs.",
-      "findings": []
-    },
-    {
-      "file": "crates/vc-codec/src/tick_spline.rs",
-      "file_sha256": "ad9342e0f16b2ed928a66c323d7f7dd95e2d0ed7e8622bfe9dc5a4f7f8dab3af",
-      "block_index": 1,
-      "verified_anchors": [
-        "MASTER_TICKS_PER_SEC",
-        "saturating_sub",
-        "freq_hz",
-        "amp_lin"
-      ],
-      "audit_note": "Checked UniversalTonalStroke right-edge boundary slope calculation, binary-search segment lookup, and clamped linear frequency/amplitude interpolation.",
-      "findings": []
-    },
-    {
-      "file": "crates/vc-codec/src/wave_image_frame.rs",
-      "file_sha256": "4eb7bb0e048fefb798d0fb0164bcbcf2fc69fb084b3aad68a1c3dff1c5fdf71d",
-      "block_index": 0,
-      "verified_anchors": [
-        "fft_radix2_f64_inplace",
-        "verify_tight_gabor_partition_of_unity",
-        "WaveImageColumn",
-        "unpack_hermitian_spectrum"
-      ],
-      "audit_note": "Checked radix-2 f64 FFT, 4x-COLA Malvar sine partition-of-unity check, Tier A/B/C quantization with finite guards, and Hermitian symmetry unpacking.",
+      "audit_note": "Verified RevisionLedger dirty-close guards, axial microphone roll clamping, loudness-matched A/B RMS bypass, atomic preference save/reset, offline update check, and reversible WKB layer flatten across lines 1..400.",
       "findings": []
     }
   ]

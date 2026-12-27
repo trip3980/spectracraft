@@ -1,53 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "75da1589922d7d13",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "c80349a46b76a69c",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/rosetta_v2_contract.rs",
-      "file_sha256": "d388bf5a110f65bc3ca07b80a9361431e99224e3bb3947131577291682db31ac",
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 6,
+      "file_sha256": "3d1fb55da99cf912eb507683fc889ae7a96181038ee8c169404c919fdd027772",
+      "verified_anchors": [
+        "fn render_equal_depth_studio_inspector_card(",
+        "pub fn render_phase4_inspector_cards(",
+        "GuardrailStatus::AutoBackedOffToProtectVibe"
+      ],
+      "audit_note": "Verified Equal-Depth Studio Inspector card (Laws 45-49), imposter bit-depth badge, Four-Layer Triangulation tabs, and WKB reversible flatten + bedroom conditioning card across lines 2401..2800.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 8,
+      "file_sha256": "3d1fb55da99cf912eb507683fc889ae7a96181038ee8c169404c919fdd027772",
+      "verified_anchors": [
+        "fn render_batch_queue_modal(",
+        "fn render_sampler_import_modal(",
+        "fn render_dual_codec_export_modal("
+      ],
+      "audit_note": "Verified offline/opt-in Update Manager modal, Batch Queue modal routing spoke shadow-mirror card, Clean-Room Sampler modal with 5-layer preview/export, and 7-container Dual-Codec modal across lines 3201..3600.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 10,
+      "file_sha256": "3d1fb55da99cf912eb507683fc889ae7a96181038ee8c169404c919fdd027772",
+      "verified_anchors": [
+        "app.flatten_active_vector_layers(cx);",
+        "app.toggle_loudness_matched_bypass(cx);",
+        "BatchOutputMode::ConsolidatedVcpackVault { .. }"
+      ],
+      "audit_note": "Verified GPUI workstation hub tests covering reversible WKB flatten/unflatten, mic roll, `.dsproduct` DRM refusal, loudness-matched bypass, dirty-close guard, and vault mode across lines 4001..4064.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-qa/src/source_qualification/campaign_tests.rs",
       "block_index": 0,
+      "file_sha256": "45334c9fb099df9e3fa688bfced2316410f3c7b53a721bdb9245bc58894c1bcd",
       "verified_anchors": [
-        "PhysicalDispersionKind",
-        "RosettaPriorView",
-        "expected_min_upper_harmonic_ratio"
+        "fn coverage_matrix_matches_138_source_catalog_ids() {",
+        "fn r09_all_manifest_catalog_ids_resolve_in_source_catalog() {",
+        "fn f14_stereo_wav_with_expected_channels_2_is_unconditionally_blocked() {"
       ],
-      "audit_note": "Audited RosettaFamily, PhysicalDispersionKind Chebyshev check, acoustic_contract family dispatch, partial_frequency_ratios dispersion clamp, and upper-harmonic guard; clean.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
-      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
-      "block_index": 0,
-      "verified_anchors": [
-        "eval_at_tick",
-        "read_varint_u64",
-        "encode_binary"
-      ],
-      "audit_note": "Audited ScvecCurve binary-search Hermite evaluation, varint/f32/u64 checked readers, ScvecDocumentV2 binary encoder, and decode_binary magic/duration_ticks guards; clean.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
-      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
-      "block_index": 1,
-      "verified_anchors": [
-        "bilateral_denoise_1d",
-        "build_steffen_scvec_curve",
-        "fit_adaptive_scvec_curve"
-      ],
-      "audit_note": "Audited decode_binary anchor/atom caps and trailing-byte checks, bilateral_denoise_1d finite guards, Steffen monotone spline slopes, adaptive curve fitting, and unit conversions; clean.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-reperform/src/scvec_v2_engine.rs",
-      "file_sha256": "efa15ff3afbb8a2a963aca0970dcf6ac83a9ab2877fb81e67e550df452090e93",
-      "block_index": 2,
-      "verified_anchors": [
-        "measure_valley_median_psds_db",
-        "measure_h3_vibrato_mod_db",
-        "SteepValleyFilter"
-      ],
-      "audit_note": "Audited Parseval PSD helpers, valley median PSD and release-tail HF ratio metrics, H3 vibrato modulation FFT, SubnormalSafeBiquad, and SteepValleyFilter calibration; zero defects.",
+      "audit_note": "Verified extracted `sc-qa` qualification campaign unit tests covering 138-source coverage matrix parity, manifest ID resolution, and unconditional 1-channel mono enforcement across lines 1..146.",
       "findings": []
     }
   ]

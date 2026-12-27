@@ -257,8 +257,10 @@ mod tests {
                 missing_enforced_doorknobs: 0,
                 dead_shim_files: 0,
                 hard_topology_violations: 0,
+                unsealed_monoliths: 0,
                 open_defect_cards: 0,
                 unread_rooms: 0,
+                unverified_crates: 0,
             })
             .is_err()
         );
@@ -271,8 +273,42 @@ mod tests {
                 missing_enforced_doorknobs: 0,
                 dead_shim_files: 0,
                 hard_topology_violations: 0,
+                unsealed_monoliths: 1,
                 open_defect_cards: 0,
                 unread_rooms: 0,
+                unverified_crates: 0,
+            })
+            .is_err()
+        );
+        assert!(
+            mint_machine_green_witness(&GreenWitnessInputs {
+                tree_merkle_sha256: &tree,
+                live_oracle_sha256: &oracle,
+                locked_oracle_sha256: &oracle,
+                discipline_violations: 0,
+                missing_enforced_doorknobs: 0,
+                dead_shim_files: 0,
+                hard_topology_violations: 0,
+                unsealed_monoliths: 0,
+                open_defect_cards: 0,
+                unread_rooms: 0,
+                unverified_crates: 1,
+            })
+            .is_err()
+        );
+        assert!(
+            mint_machine_green_witness(&GreenWitnessInputs {
+                tree_merkle_sha256: &tree,
+                live_oracle_sha256: &oracle,
+                locked_oracle_sha256: &oracle,
+                discipline_violations: 0,
+                missing_enforced_doorknobs: 0,
+                dead_shim_files: 0,
+                hard_topology_violations: 0,
+                unsealed_monoliths: 0,
+                open_defect_cards: 0,
+                unread_rooms: 0,
+                unverified_crates: 0,
             })
             .is_ok()
         );
@@ -282,11 +318,13 @@ mod tests {
             discipline_violations: 0,
             pending_doorknobs: 6,
             hard_web_violations: 0,
+            next_unsealed_monolith: None,
             unread_rooms: 0,
             open_easy: 0,
             open_medium: 0,
             next_hard_card: None,
             dead_candidates: 2,
+            next_stale_crate: None,
             container_ram_mib: 4096.0,
         });
         assert_eq!(
@@ -326,6 +364,7 @@ mod tests {
 
         let files = vec![
             "crates/vc-codec/src/lib.rs".to_string(),
+            "crates/sc-qa/src/source_qualification/scorer_tests.rs".to_string(),
             "scripts/helper.py".to_string(),
         ];
         let mut scanned = BTreeMap::new();
@@ -334,6 +373,10 @@ mod tests {
             scan_rust_source_balanced(
                 "use spectracraft_mono::foo; pub fn bad() { let x = Some(1).unwrap(); let _ = x; }",
             ),
+        );
+        scanned.insert(
+            "crates/sc-qa/src/source_qualification/scorer_tests.rs".to_string(),
+            scan_rust_source_balanced("pub fn check() { assert_eq!(Some(2).unwrap(), 2); }"),
         );
         let ledgers = vec![r#"{"v18_human_listening": "PASS"}"#.to_string()];
 
@@ -349,9 +392,6 @@ mod tests {
 
     #[test]
     fn embedded_nostd_firmware_cartridge_proves_agnostic_adaptation_to_different_user_discipline() {
-        // Completely different user & domain: bare-metal C + no_std Rust firmware where `.py` build
-        // tooling and bounded `unsafe` register blocks ARE permitted, while `std::`, `malloc(`, and
-        // `hal/ -> ui_hud` are forbidden, and `oscilloscope_jitter_bench` is the human hardware gate!
         let firmware_cartridge = DisciplineCartridge {
             profile_id: "embedded-nostd-rtos".to_string(),
             philosophy_summary: "Bare-metal deterministic RTOS: allow unsafe MMIO, ban std/heap."
@@ -364,7 +404,7 @@ mod tests {
 
         let files = vec![
             "firmware/hal/spi_dma.rs".to_string(),
-            "tools/flash_board.py".to_string(), // Legal under this user's cartridge!
+            "tools/flash_board.py".to_string(),
         ];
         let mut scanned = BTreeMap::new();
         scanned.insert(
@@ -383,7 +423,6 @@ mod tests {
             "CraftRig must honor the embedded user's unsafe/Python allowance with 0 false violations!"
         );
 
-        // Now plant a heap `std::vec` leak inside `firmware/hal/spi_dma.rs` -> Caught immediately!
         scanned.insert(
             "firmware/hal/spi_dma.rs".to_string(),
             scan_rust_source_balanced("pub fn leak() { let _v = std::vec::Vec::<u8>::new(); }"),
@@ -412,15 +451,223 @@ mod tests {
         assert!(
             disc.inferred_cartridge
                 .forbidden_file_suffixes
-                .contains(&".py".to_string())
+                .iter()
+                .any(|s| s == ".py")
         );
         assert!(
             disc.inferred_cartridge
                 .banned_prod_patterns
-                .contains(&".unwrap(".to_string())
+                .iter()
+                .any(|p| p == ".unwrap(")
         );
         assert_eq!(disc.socratic_calibration_questions.len(), 3);
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn v02_extern_c_integration_tests_and_tidy_verified_keep_clear_false_dead_candidates() {
+        use crate::lexer_and_tidy::scan_workspace_dead_code_candidates;
+        let mut files = BTreeMap::new();
+        files.insert(
+            "spectracraft-mono/src/ffi.rs".to_string(),
+            scan_rust_source_balanced(
+                r#"
+                #[unsafe(no_mangle)]
+                pub extern "C" fn sc_mono_ffi_process() {}
+                pub fn integration_tested_helper() {}
+                pub fn verified_public_catalog_api() {}
+                pub fn genuine_unreferenced_orphan() {}
+                "#,
+            ),
+        );
+        files.insert(
+            "spectracraft-mono/tests/plugin_integration.rs".to_string(),
+            scan_rust_source_balanced("fn check() { integration_tested_helper(); }"),
+        );
+
+        let cands = scan_workspace_dead_code_candidates(
+            &files,
+            &[],
+            &BTreeSet::new(),
+            &["verified_public_catalog_api".to_string()],
+        );
+        assert_eq!(cands.len(), 1);
+        assert_eq!(cands[0].symbol_or_file, "genuine_unreferenced_orphan");
+    }
+
+    #[test]
+    fn v02_live_fleet_baton_detects_new_and_hash_modified_files_and_active_queues() {
+        use crate::config_and_json::inspect_live_fleet_baton;
+        let clean_sha = sha256_hex(b"unchanged");
+        let dirty_sha = sha256_hex(b"modified_in_bite_5b");
+        let baton_json = format!(
+            r#"{{
+              "tier1_peon_queue": [{{"id": "T1-A", "status": "open"}}, {{"id": "T1-B", "status": "fixed"}}],
+              "tier2_structural_queue": [],
+              "tier3_kingpin_queue": [{{"id": "K3-SOLO", "status": "open"}}],
+              "territory_map": {{
+                "crates/a.rs": {{"lines": 300, "sha256": "{clean_sha}", "blocks": [{{"block_index": 0, "patrolled": true}}]}},
+                "apps/panels.rs": {{"lines": 850, "sha256": "{clean_sha}", "blocks": [{{"block_index": 0, "patrolled": true}}, {{"block_index": 1, "patrolled": true}}, {{"block_index": 2, "patrolled": true}}]}}
+              }}
+            }}"#
+        );
+
+        let mut live = BTreeMap::new();
+        live.insert("crates/a.rs".to_string(), (clean_sha, 300));
+        live.insert("apps/panels.rs".to_string(), (dirty_sha, 850));
+        live.insert(
+            "apps/volume_v_spokes.rs".to_string(),
+            (sha256_hex(b"new_spoke"), 500),
+        );
+
+        let snap = inspect_live_fleet_baton(&baton_json, &live);
+        assert_eq!(snap.unread_400_line_rooms, 5);
+        assert_eq!(snap.open_easy, 1);
+        assert_eq!(snap.open_medium, 0);
+        assert_eq!(snap.next_hard_card, Some(("K3-SOLO".to_string(), 1)));
+    }
+
+    #[test]
+    fn v03_pressing_slot_1_drains_unsealed_monoliths_and_verifies_crates_before_converged_green() {
+        use crate::config_and_json::{
+            filter_unsealed_monolith_backlog, inspect_pending_ingest_bite,
+        };
+        let q_json = r#"{"bites":[{"bite_id":"BITE_1","status":"completed"},{"bite_id":"BITE_5B","status":"pending"}]}"#;
+        let intr = inspect_pending_ingest_bite(q_json);
+        assert_eq!(intr, Some(("BITE_5B".to_string(), 2)));
+
+        let mut locked = BTreeSet::new();
+        locked.insert("spectracraft-mono/src/reperform.rs".to_string());
+        let backlog = vec![
+            (
+                "spectracraft-mono/src/reperform.rs".to_string(),
+                10361,
+                10362,
+            ),
+            (
+                "apps/spectracraft-gpui/src/workstation_panels.rs".to_string(),
+                4064,
+                4200,
+            ),
+            ("apps/spectracraft-gpui/src/app.rs".to_string(), 7000, 7050),
+        ];
+        let unsealed = filter_unsealed_monolith_backlog(&backlog, 1800, &locked);
+        assert_eq!(unsealed.len(), 2);
+        assert_eq!(unsealed[0].0, "apps/spectracraft-gpui/src/app.rs");
+
+        // Unsealed monolith blocks premature ConvergedGreen!
+        let s_mono = decide_priority_stage(&PriorityStageInputs {
+            active_interrupt: None,
+            discipline_violations: 0,
+            pending_doorknobs: 0,
+            hard_web_violations: 0,
+            next_unsealed_monolith: Some((
+                "apps/spectracraft-gpui/src/app.rs".to_string(),
+                7000,
+                2,
+            )),
+            unread_rooms: 3,
+            open_easy: 0,
+            open_medium: 0,
+            next_hard_card: None,
+            dead_candidates: 0,
+            next_stale_crate: Some(("crates/vc-codec".to_string(), 4)),
+            container_ram_mib: 4096.0,
+        });
+        assert_eq!(
+            s_mono,
+            RigStageSummary::DrainUnsealedMonolithBacklog {
+                next_file: "apps/spectracraft-gpui/src/app.rs".to_string(),
+                line_count: 7000,
+                remaining_unsealed: 2,
+            }
+        );
+
+        // Once monoliths & patrol clear, stale crates run single-crate Cargo verification before ConvergedGreen!
+        let s_crate = decide_priority_stage(&PriorityStageInputs {
+            active_interrupt: None,
+            discipline_violations: 0,
+            pending_doorknobs: 0,
+            hard_web_violations: 0,
+            next_unsealed_monolith: None,
+            unread_rooms: 0,
+            open_easy: 0,
+            open_medium: 0,
+            next_hard_card: None,
+            dead_candidates: 0,
+            next_stale_crate: Some(("crates/vc-codec".to_string(), 4)),
+            container_ram_mib: 4096.0,
+        });
+        assert_eq!(
+            s_crate,
+            RigStageSummary::VerifyStaleCrates {
+                next_crate: "crates/vc-codec".to_string(),
+                remaining_crates: 4,
+            }
+        );
+
+        let s_done = decide_priority_stage(&PriorityStageInputs {
+            active_interrupt: None,
+            discipline_violations: 0,
+            pending_doorknobs: 0,
+            hard_web_violations: 0,
+            next_unsealed_monolith: None,
+            unread_rooms: 0,
+            open_easy: 0,
+            open_medium: 0,
+            next_hard_card: None,
+            dead_candidates: 0,
+            next_stale_crate: None,
+            container_ram_mib: 4096.0,
+        });
+        assert_eq!(s_done, RigStageSummary::ConvergedGreen);
+    }
+
+    #[test]
+    fn v03_one_hour_marathon_governor_runs_to_55m_and_yields_cleanly() {
+        use crate::cruncher_and_scheduler::{
+            DEFAULT_MARATHON_TARGET_SECS, MarathonDirective, evaluate_marathon_pacing,
+        };
+        assert_eq!(DEFAULT_MARATHON_TARGET_SECS, 55 * 60);
+        let active_stage = RigStageSummary::DrainUnsealedMonolithBacklog {
+            next_file: "apps/spectracraft-gpui/src/app.rs".to_string(),
+            line_count: 7000,
+            remaining_unsealed: 10,
+        };
+
+        // Even at 46 minutes (2760s < 3300s) with 3,200 MiB RAM free -> keeps chaining up to the 55m 1-hr mark!
+        let at_46m =
+            evaluate_marathon_pacing(46 * 60, DEFAULT_MARATHON_TARGET_SECS, 3200.0, &active_stage);
+        assert_eq!(
+            at_46m,
+            MarathonDirective::AutoChainNextSlot1InSameTurn {
+                elapsed_secs: 2760,
+                target_secs: 3300,
+                remaining_secs: 540,
+            }
+        );
+
+        // At 56 minutes (3360s >= 3300s) -> Clean 1-hour checkpoint yield!
+        let at_56m =
+            evaluate_marathon_pacing(56 * 60, DEFAULT_MARATHON_TARGET_SECS, 3200.0, &active_stage);
+        assert_eq!(
+            at_56m,
+            MarathonDirective::YieldCleanCheckpointTargetReached {
+                elapsed_secs: 3360,
+                target_secs: 3300,
+            }
+        );
+
+        let at_finish = evaluate_marathon_pacing(
+            24 * 60,
+            DEFAULT_MARATHON_TARGET_SECS,
+            3200.0,
+            &RigStageSummary::ConvergedGreen,
+        );
+        assert_eq!(
+            at_finish,
+            MarathonDirective::YieldConvergedGreen { elapsed_secs: 1440 }
+        );
     }
 }

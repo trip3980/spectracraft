@@ -1,53 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "accbc7d7f67918c9",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "87733243b11b9214",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/reperform/voicing.rs",
-      "file_sha256": "ff56da9d67b10a4e210c433320db620b5f3216b6711df2e1afa46ac8d74eced6",
+      "file": "apps/spectracraft-gpui/src/volume_v_intent_spokes.rs",
+      "block_index": 2,
+      "file_sha256": "309575686679dc24c91621dcd9b0f277fa3ba20f0daa0a7496851be68816148c",
+      "verified_anchors": [
+        "pub fn render_right_volume_v_inspector_card(",
+        "fn volume_v_intent_spoke_gpui_handlers_dispatch(cx: &mut TestAppContext) {",
+        "fn volume_v_doorknobs_execute_end_to_end() {"
+      ],
+      "audit_note": "Verified right-inspector VCS1MSB1 body-lift dial and RSB2 4-band stereo healer card plus GPUI and end-to-end Volume V doorknob tests across lines 801..1092.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/volume_v_spokes.rs",
       "block_index": 0,
+      "file_sha256": "2601f2906e68ec406cc73c8853c89bfeb56f07442dbf9402a7ce9b2e67b50a21",
       "verified_anchors": [
-        "PitchInterpretationConfig",
-        "stabilize_note_pitch_mild",
-        "apply_biquad_peaking"
+        "pub fn select_shadow_mirror_mode(&mut self, mode_index: usize) {",
+        "pub fn execute_shadow_mirror_batch(&mut self) -> Result<BatchMirrorRunReport, String> {",
+        "pub fn verify_shadow_mirror_or_vault_entry("
       ],
-      "audit_note": "Audited PitchInterpretationConfig validation clamps, VoicingControls defaults, stabilize_note_pitch_mild bend preservation, and apply_biquad_peaking finite/Nyquist guards; clean.",
+      "audit_note": "Verified `#![forbid(unsafe_code)]` Bite 5A spoke header, three-mode batch shadow-mirror runner, sidecar/vault/hybrid verifier, hybrid stripper, and header-only scanner across lines 1..400.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/reperform/voicing.rs",
-      "file_sha256": "ff56da9d67b10a4e210c433320db620b5f3216b6711df2e1afa46ac8d74eced6",
+      "file": "apps/spectracraft-gpui/src/volume_v_spokes.rs",
       "block_index": 1,
+      "file_sha256": "2601f2906e68ec406cc73c8853c89bfeb56f07442dbf9402a7ce9b2e67b50a21",
       "verified_anchors": [
-        "apply_biquad_lowpass",
-        "apply_character_and_path_conditioning",
-        "measure_spectral_summary"
+        "pub fn render_left_autodiscovery_library_browser_section(",
+        "pub fn render_autodiscovery_preferences_card(&self, cx: &mut Context<Self>) -> gpui::Div {",
+        "pub fn render_shadow_mirror_batch_card(&self, cx: &mut Context<Self>) -> gpui::Div {"
       ],
-      "audit_note": "Audited apply_biquad_lowpass, apply_character_and_path_conditioning guidance guard, measure_spectral_summary finite sanitization and zero-denom guards, and unit tests; clean.",
+      "audit_note": "Verified Left-Navigator `PendingUserOptIn` sample-library browser, Preferences 24-codec auto-discovery card, and three-mode Batch Shadow-Mirror card across lines 401..800.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
-      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
-      "block_index": 0,
+      "file": "apps/spectracraft-gpui/src/volume_v_spokes.rs",
+      "block_index": 2,
+      "file_sha256": "2601f2906e68ec406cc73c8853c89bfeb56f07442dbf9402a7ce9b2e67b50a21",
       "verified_anchors": [
-        "fft_radix2",
-        "unpack_frame_packet",
-        "pack_swatch_spectrum_to_ridges"
+        "let rep_mirror = hub.execute_shadow_mirror_batch().unwrap();",
+        "let stripped = hub.strip_hybrid_tree(&hybrid_copy_root).unwrap();",
+        "async fn gpui_spoke_renders_and_mutates_shadow_mirror_and_library_opt_in_state("
       ],
-      "audit_note": "Audited fft_radix2/rfft_n/irfft_n power-of-two and finite checks, pearson_correlation clamping, quantization helpers, unpack_frame_packet bounds checks, and ridge packing; clean.",
-      "findings": []
-    },
-    {
-      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
-      "file_sha256": "ece2d797e894ec8c68ec9d6269ab82ab219ec1e0b06b8db40dbcf10f32e2892d",
-      "block_index": 1,
-      "verified_anchors": [
-        "blind_discover_f0_hz",
-        "encode_vcs1_with_optional_room_floor",
-        "from_vcs1_bytes"
-      ],
-      "audit_note": "Audited blind_discover_f0_hz autocorrelation and fine search, estimate_pre_onset_bark_floor, encode_vcs1_with_optional_room_floor, and VCS1 binary serializer/header reader; clean.",
+      "audit_note": "Verified end-to-end mirrored sidecar, consolidated `.vcpack` vault, hybrid WAV/MP3 strip, atomic discovery ledger opt-in, and GPUI spoke tests across lines 801..898.",
       "findings": []
     }
   ]

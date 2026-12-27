@@ -1,57 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "d3f20ceff26115db",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "05f2105bd41ad508",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
-      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
       "block_index": 0,
+      "file_sha256": "44e962e56b1db75be5b5d944d7550c953f6d69bf74329076b99f0a06225e465d",
       "verified_anchors": [
-        "fft_radix2_eq",
-        "decode_universal_wav_bytes",
-        "encode_stereo_24bit_tpdf_wav_bytes",
-        "detect_true_quantization_bits"
+        "pub enum ActiveWorkstationModal {",
+        "pub struct WorkstationHubState {",
+        "pub fn new(initial_settings: &SpectraCraftSettings) -> Self {"
       ],
-      "audit_note": "Audited radix-2 FFT, universal WAV decoder, 24-bit TPDF encoder, and quantization bit-depth detector in lines 1..400; checked slice bounds, finite guards, and zero non-test unwrap calls.",
+      "audit_note": "Verified Phase-4 workstation hub state types, seven-container Dual-Codec ExportContainerChoice variants, Four-Layer Triangulation focus tabs, and bounded Zero-Handle mount plus 256 MiB wave-image LRU initialization.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
-      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
-      "block_index": 1,
-      "verified_anchors": [
-        "measure_active_k_loudness_lufs",
-        "EqualDepthConfig",
-        "EqualDepthZoneReceipt",
-        "rerecord_to_equal_depth_studio_canvas"
-      ],
-      "audit_note": "Audited active K-weighted LUFS measurement, EqualDepthConfig defaults, receipt structs, and equal-depth canvas setup in lines 401..800; verified sample-rate scaling and saturating bounds.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
-      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "file": "apps/spectracraft-gpui/src/workstation_panels.rs",
       "block_index": 2,
+      "file_sha256": "44e962e56b1db75be5b5d944d7550c953f6d69bf74329076b99f0a06225e465d",
       "verified_anchors": [
-        "smooth_noise_psd",
-        "is_transient_hop",
-        "phase_accel_err",
-        "out_lufs_active"
+        "mod workstation_panels_actions;",
+        "fn dual_codec_all_containers_and_drm_free_tiers_roundtrip()",
+        "async fn phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard("
       ],
-      "audit_note": "Audited noise PSD smoothing, transient hop gating, phase acceleration checks, and active LUFS normalization in lines 801..1200; confirmed safe denominators and finite clamping.",
+      "audit_note": "Verified workstation_panels spoke module declarations, public re-exports, all-seven-container Dual-Codec CRC-32 roundtrip test, and GPUI end-to-end test covering preferences, flatten, DRM refusal, bypass, and dirty-close guard.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/equal_depth_canvas.rs",
-      "file_sha256": "ca00c063e93e947a234a8e58ae608f3e3842abc4fbf2dde53e5c7afb7f3b6a2a",
+      "file": "crates/sc-instruments/src/codec_and_library_autodiscovery.rs",
       "block_index": 3,
+      "file_sha256": "c5bc382f5b3ed07b12b44a6d9041f1f3133112c6e2fd7b66ddd6d640418b3f0b",
       "verified_anchors": [
-        "apply_dynamic_velocity_blend",
-        "build_locked_two_take_ab_wav_24bit",
-        "law49_prenormalized_16bit_imposter_quantum_step_and_hiss_suppression",
-        "law49_gate_immune_preroll_continuous_sawtooth_and_multidynamic_convergence"
+        "let overview = Peaks::build(&planar[0]);",
+        "mod library_autodiscovery_spokes;",
+        "pub use library_autodiscovery_spokes::*;"
       ],
-      "audit_note": "Audited dynamic velocity blending, locked two-take 24-bit A/B WAV builder, and Law 49 regression tests in lines 1201..1578; verified deterministic coverage and clean error propagation.",
+      "audit_note": "Verified decoded audio asset finalizer building craft-audio Peaks overview pyramid, computing global linear peak amplitude, and re-exporting library_autodiscovery_spokes cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-instruments/src/library_autodiscovery_spokes.rs",
+      "block_index": 0,
+      "file_sha256": "c8671a3eb66264dc11ad1cbd6eb31196503e551a7ebaf3ef05bad90a26394cad",
+      "verified_anchors": [
+        "fn classify_single_sampler_file(",
+        "fn scan_directory_bounded(",
+        "pub fn scan_codecs_and_sample_libraries_fast("
+      ],
+      "audit_note": "Verified symlink-safe bounded directory scanner classifying .dslibrary, .dspreset, .sfz, .sf2, .exs, .vcpack, multi-codec audio folders, and Law 40 DRM-protected .dsproduct files into explicit pending opt-in states.",
       "findings": []
     }
   ]

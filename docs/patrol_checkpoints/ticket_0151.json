@@ -1,53 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "ff1a96748f33f0bd",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "1047b285dfd4da48",
   "block_reports": [
     {
-      "file": "crates/sc-reperform/src/vector_bezier.rs",
-      "file_sha256": "34de5be5d0416b513b989042b060dc690ad2d9fa70d9123c61bb0361974aaec3",
+      "file": "research/spectracraft-causal-lab/tests/rosetta_204_families_late/mod.rs",
       "block_index": 0,
+      "file_sha256": "c448fe5d457a5d205f7d08428a93a285274fd401d75d8fb434a0f928ecdc0e3e",
       "verified_anchors": [
-        "MonotoneBezierCurve",
-        "from_fit_cubics",
-        "gpui_cubic_segments"
+        "fn unit06_family5_electric_multirate_stress() -> Result<(), String> {",
+        "const FAMILY_6_PRIORS: &[RosettaPriorView<'static>] = &[",
+        "fn unit07_family6_woodwinds_multirate_stress() -> Result<(), String> {"
       ],
-      "audit_note": "Audited BezierAnchor2D craft_geom conversions, MonotoneBezierCurve::from_keyframes and from_fit_cubics finite/monotonicity guards, validate, eval_at, and GPUI cubic export; clean.",
+      "audit_note": "Verified Unit 06 electric guitar pickup Q bounds, 26 Family 6 woodwind/free-reed priors, 8 kHz piccolo Nyquist guard, and Family 7 brass header across lines 1..400.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/vector_bezier.rs",
-      "file_sha256": "34de5be5d0416b513b989042b060dc690ad2d9fa70d9123c61bb0361974aaec3",
+      "file": "research/spectracraft-causal-lab/tests/rosetta_204_families_late/mod.rs",
       "block_index": 1,
+      "file_sha256": "c448fe5d457a5d205f7d08428a93a285274fd401d75d8fb434a0f928ecdc0e3e",
       "verified_anchors": [
-        "solve_monotonic_cubic_u_for_x",
-        "eval_time_elastic_pitch_hz",
-        "decompose_note_pitch_spine"
+        "fn unit08_family7_brass_multirate_stress() -> Result<(), String> {",
+        "const FAMILY_8_PRIORS: &[RosettaPriorView<'static>] = &[",
+        "id: \"maple_shell_14x65_studio_snare_drum\","
       ],
-      "audit_note": "Audited bounded Newton-bisection cubic solver, PitchSpineDecomposition time-elastic vibrato continuation, quadrature vibrato period estimator, and decompose_note_pitch_spine; clean.",
+      "audit_note": "Verified 22 Family 7 brass multi-rate stress priors, non-multiple-of-16 FM-vibrato rotor remainder continuity, and Family 8 percussion catalog across lines 401..800.",
       "findings": []
     },
     {
-      "file": "crates/sc-reperform/src/vector_bezier.rs",
-      "file_sha256": "34de5be5d0416b513b989042b060dc690ad2d9fa70d9123c61bb0361974aaec3",
+      "file": "research/spectracraft-causal-lab/tests/rosetta_204_families_late/mod.rs",
       "block_index": 2,
+      "file_sha256": "c448fe5d457a5d205f7d08428a93a285274fd401d75d8fb434a0f928ecdc0e3e",
       "verified_anchors": [
-        "monotone_bezier_prevents_overshoot_on_sharp_step_jumps",
-        "asymmetric_free_handles_match_gpui_parametric_cubic_within_1e9",
-        "time_elastic_pitch_preserves_5_8hz_vibrato_rate_under_2x_horizontal_stretch"
+        "fn unit09_family8_percussion_multirate_stress() -> Result<(), String> {",
+        "const FAMILY_9_PRIORS: &[RosettaPriorView<'static>] = &[",
+        "fn unit10_family9_vocals_and_scv2_torture() -> Result<(), String> {"
       ],
-      "audit_note": "Audited NoteVectorBezierPatch validation bounds and six unit tests covering overshoot freedom, degenerate/NaN inputs, 1e-9 parametric GPUI parity, and 2x stretch vibrato invariance; clean.",
+      "audit_note": "Verified Unit 09 Chebyshev integer-recurrence guard, 18 Family 9 glottal LF vocal priors, 204-prior uniqueness check, and SCV2 truncated/magic/varint torture across lines 801..1200.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/appearance_flatten.rs",
-      "file_sha256": "658c3cdc4f3e38a1403f0851f45097ca628d18e863219ec2609edb4c1eebca44",
-      "block_index": 0,
+      "file": "research/spectracraft-causal-lab/tests/rosetta_204_families_late/mod.rs",
+      "block_index": 3,
+      "file_sha256": "c448fe5d457a5d205f7d08428a93a285274fd401d75d8fb434a0f928ecdc0e3e",
       "verified_anchors": [
-        "BiquadTransfer",
-        "expand_appearance_layer",
-        "merge_unison_strokes_to_single_stroke"
+        "fn tier5_elastic_multirate_seeded_soak() -> Result<(), String> {",
+        "let seed_base = 0x5EC7_2AC0_0000_u64.wrapping_add(round.wrapping_mul(10_007));",
+        "assert_eq!(coupler_energy_rises, 0, \"Tier5 coupler gained energy\");"
       ],
-      "audit_note": "Audited BiquadTransfer RBJ formulas and group-delay evaluator, Law 35 expand_appearance_layer baking, Law 36 unison phasor merge, render_universal_strokes, and Schroeder masking cull; clean.",
+      "audit_note": "Verified Tier 5 elastic multi-rate seeded soak across 13 studio/non-integer rates, Wasserstein exterior preservation, passive soundboard energy decay, and bitflip torture across lines 1201..1366.",
       "findings": []
     }
   ]

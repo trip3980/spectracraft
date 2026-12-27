@@ -1,56 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "e1ee1510ec42c405",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "7f657755a707d1b6",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/src/ingest_router.rs",
-      "file_sha256": "15bf98e7281d77bbc80178e0815799c37a028d17943107bdf3a00fd4b8b47bba",
-      "block_index": 1,
+      "file": "crates/sc-reperform/src/rosetta_swatches_bank_and_tiers.rs",
+      "block_index": 2,
+      "file_sha256": "07165aa9fcbf07911f778d7a9afa6e47e61a9510a1fcd3cf2a71948fd6c04a94",
       "verified_anchors": [
-        "router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately",
-        "detect_stationary_mains_hum_hz",
-        "rerecord_to_equal_depth_studio_canvas"
+        "let sw_guitar = harvest_single_instrument_swatch_from_pcm(",
+        "let rsb1 = pack_rosetta_swatch_bank(&bank);",
+        "assert_eq!(starved.verdict, OverEditVerdict::BodyStarved);"
       ],
-      "audit_note": "Audited unit test suite for three-mode ingest router covering E2 guitar guard, dropout repair, 60 Hz hum, 16-bit imposter, and 24-bit zero-copy routing in lines 401..491; zero defects found.",
+      "audit_note": "Verified 68-byte SonicSignatureV1 wire roundtrip, blind octave-shift detection assertions, RSB1 swatch bank unpacking, and OverEditVerdict BodyStarved test assertions.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/inpainting.rs",
-      "file_sha256": "89d03b0cadb138f4ccfb9ea61722170faa23ff71fff97353ad08005b562ad5d0",
+      "file": "crates/sc-reperform/src/rosetta_swatches.rs",
+      "block_index": 3,
+      "file_sha256": "8f70d1e77abaa1f40a66e4166bdb7857d9d848e1b99aee6a67eb70a55718f0e6",
+      "verified_anchors": [
+        "pub fn compare_sonic_signature(a: &SonicSignatureV1, b: &SonicSignatureV1) -> (f64, f64)",
+        "pub fn detect_octave_shift_semitones(observed_f0_hz: f64, metadata_midi: u8) -> Option<i8>",
+        "mod rosetta_swatches_bank_and_tiers;"
+      ],
+      "audit_note": "Verified harmonic tilt regression, stiffness dispersion median estimation, phase coherence second-difference wrapping, compare_sonic_signature weighting, and Law 41 octave-shift detection.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge_clean_room.rs",
       "block_index": 0,
+      "file_sha256": "b45abafc9bc5aa84bca76b867e88813cb6dc77000b1ec7dcc90cb7e2fbfb643a",
       "verified_anchors": [
-        "decide_repair_action",
-        "extract_contamination_features",
-        "classify_contamination",
-        "inpaint_eroded_envelope_db"
+        "pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, String>",
+        "pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult",
+        "pub fn import_clean_room_exs24(exs: &[u8]) -> Result<Vec<Exs24CleanRoomZone>, &'static str>"
       ],
-      "audit_note": "Audited NR-erosion classifier, Law-6 ontology repair action gate, bit-identical untouched envelope inpainting, and unit tests in lines 1..256; verified finite guards and zero unwrap calls.",
+      "audit_note": "Verified MIT OR Apache-2.0 clean-room SFZ v1/v2 opcode parser, RIFF sfbk SoundFont 2 sample generator parser, and EXS24 endianness header reader under forbid(unsafe_code).",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/lib.rs",
-      "file_sha256": "070e713b536dd002de872dd6632e32cb850dc1f633e2e365c1dc82c9b5a437b0",
-      "block_index": 0,
-      "verified_anchors": [
-        "pluck_modal_amplitude",
-        "partial_shrinkage_beta",
-        "evaluate_physical_residuals",
-        "CoupledModalResonator"
-      ],
-      "audit_note": "Audited crate root module exports, dispersion laws, pluck/pickup spatial aperture gains, empirical-Bayes shrinkage, residual decision partition, and CoupledModalResonator constructor in lines 1..400; zero defects found.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/lib.rs",
-      "file_sha256": "070e713b536dd002de872dd6632e32cb850dc1f633e2e365c1dc82c9b5a437b0",
+      "file": "crates/vc-codec/src/sampler_bridge_clean_room.rs",
       "block_index": 1,
+      "file_sha256": "b45abafc9bc5aa84bca76b867e88813cb6dc77000b1ec7dcc90cb7e2fbfb643a",
       "verified_anchors": [
-        "recompute_sherman_morrison",
-        "felt_hammer_force",
-        "FormantBiquad",
-        "FourOntologySynth"
+        "pub fn detect_clean_room_sampler_format(",
+        "pub fn dispatch_clean_room_sampler_import(",
+        "pub fn export_schema_verified_dspreset("
       ],
-      "audit_note": "Audited O(M_A+M_B) Sherman-Morrison step solver, Hertzian felt-hammer force law, FormantBiquad passive filter, and FourOntologySynth in lines 401..800; verified overflow guards and zero allocation in step_sample.",
+      "audit_note": "Verified EXS24 SOBT/TBOS chunk parser, encrypted .dsproduct rejection preflight, four-format Law 40 import dispatcher, XML-escaped .dspreset exporter, and VCS1 pocket serialization.",
       "findings": []
     }
   ]

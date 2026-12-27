@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 //! Brace-balanced code lexer, non-test UI doorknob verifier, root-pinned `D1/D2/D3` dead/zombie
-//! code classifier, and Anti-"Charlotte's Web" spoke-ceiling & sideways-coupling auditor.
+//! code classifier (v0.2: automatic `extern "C"`, `bin/`, `tests/`, `examples/` roots & `tidy_verified_keep`),
+//! and Anti-"Charlotte's Web" spoke-ceiling & sideways-coupling auditor.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -10,6 +11,7 @@ pub struct ScannedRustSource {
     pub prod_identifiers: BTreeSet<String>,
     pub test_identifiers: BTreeSet<String>,
     pub declared_pub_symbols: Vec<String>,
+    pub declared_extern_c_symbols: Vec<String>,
     pub declared_internal_fns: Vec<String>,
     pub has_allow_dead_code: bool,
     pub has_forbid_unsafe: bool,
@@ -17,7 +19,8 @@ pub struct ScannedRustSource {
 }
 
 /// Strips `//` line comments, nested `/* ... */` block comments, `"..."` strings, and `r#"..."#`
-/// raw strings while tracking exact `{ ... }` brace depth for mid-file `#[cfg(test)]` blocks.
+/// raw strings while tracking exact `{ ... }` brace depth for mid-file `#[cfg(test)]` blocks
+/// and recording `extern "C" fn` FFI boundaries.
 pub fn scan_rust_source_balanced(src: &str) -> ScannedRustSource {
     let bytes = src.as_bytes();
     let n = bytes.len();
@@ -30,12 +33,14 @@ pub fn scan_rust_source_balanced(src: &str) -> ScannedRustSource {
     let mut i = 0_usize;
     let mut brace_depth = 0_usize;
     let mut pending_cfg_test = false;
+    let mut pending_extern_abi = false;
     let mut test_entry_depth: Option<usize> = None;
 
     let mut sanitized_prod = String::with_capacity(n / 2);
     let mut prod_ids = BTreeSet::new();
     let mut test_ids = BTreeSet::new();
     let mut declared_pub = Vec::new();
+    let mut declared_extern_c = Vec::new();
     let mut declared_internal = Vec::new();
     let mut has_allow_dead = false;
     let mut has_forbid_unsafe = false;
@@ -102,6 +107,9 @@ pub fn scan_rust_source_balanced(src: &str) -> ScannedRustSource {
         }
 
         if b == b'"' {
+            if prev_tok_1 == "extern" {
+                pending_extern_abi = true;
+            }
             if !in_test_now {
                 sanitized_prod.push_str("\"\"");
             }
@@ -165,6 +173,9 @@ pub fn scan_rust_source_balanced(src: &str) -> ScannedRustSource {
             if compact.contains("forbid(unsafe_code)") {
                 has_forbid_unsafe = true;
             }
+            if compact.contains("no_mangle") {
+                pending_extern_abi = true;
+            }
             continue;
         }
 
@@ -189,10 +200,13 @@ pub fn scan_rust_source_balanced(src: &str) -> ScannedRustSource {
             i += 1;
             continue;
         }
-        if b == b';' && pending_cfg_test && test_entry_depth.is_none() {
-            pending_cfg_test = false;
-            i += 1;
-            continue;
+        if b == b';' {
+            pending_extern_abi = false;
+            if pending_cfg_test && test_entry_depth.is_none() {
+                pending_cfg_test = false;
+                i += 1;
+                continue;
+            }
         }
 
         if b.is_ascii_alphabetic() || b == b'_' {
@@ -206,7 +220,10 @@ pub fn scan_rust_source_balanced(src: &str) -> ScannedRustSource {
 
             if !active_test {
                 sanitized_prod.push_str(ident);
-                if prev_tok_2 == "pub"
+                if prev_tok_1 == "fn" && (pending_extern_abi || prev_tok_2 == "extern") {
+                    declared_extern_c.push(ident.to_string());
+                    pending_extern_abi = false;
+                } else if prev_tok_2 == "pub"
                     && matches!(prev_tok_1.as_str(), "fn" | "struct" | "enum" | "trait")
                 {
                     declared_pub.push(ident.to_string());
@@ -234,6 +251,7 @@ pub fn scan_rust_source_balanced(src: &str) -> ScannedRustSource {
         prod_identifiers: prod_ids,
         test_identifiers: test_ids,
         declared_pub_symbols: declared_pub,
+        declared_extern_c_symbols: declared_extern_c,
         declared_internal_fns: declared_internal,
         has_allow_dead_code: has_allow_dead,
         has_forbid_unsafe,
@@ -338,16 +356,47 @@ pub fn classify_graph_dead_and_zombie_code(
     out
 }
 
-/// Workspace-wide cross-file token reachability scan identifying `D3` shims and `D1/D2` orphans/zombies.
+fn is_external_entrypoint_file(rel_path: &str) -> bool {
+    rel_path.contains("/tests/")
+        || rel_path.starts_with("tests/")
+        || rel_path.contains("/examples/")
+        || rel_path.starts_with("examples/")
+        || rel_path.contains("/src/bin/")
+        || rel_path.ends_with("/main.rs")
+}
+
+fn matches_tidy_verified_keep(decl_path: &str, sym: &str, keep_rules: &[String]) -> bool {
+    for rule in keep_rules {
+        if let Some(path_pref) = rule.strip_prefix("path:") {
+            if decl_path.starts_with(path_pref.trim()) {
+                return true;
+            }
+        } else if let Some(sym_pref) = rule.strip_prefix("prefix:") {
+            if sym.starts_with(sym_pref.trim()) {
+                return true;
+            }
+        } else if rule == sym || rule == decl_path {
+            return true;
+        }
+    }
+    false
+}
+
+/// Workspace-wide cross-file token reachability scan (v0.2):
+///   - Automatically protects `extern "C"` / `#[no_mangle]` FFI exports,
+///   - Treats `tests/`, `examples/`, `src/bin/`, and `main.rs` files as live external roots,
+///   - Honors `tidy_verified_keep` (`"SymbolName"`, `"prefix:sc_"`, or `"path:crates/sc-qa/"`)
+///     so reviewed public library surfaces clear `SafeDeadCodeTidy` cleanly down to 0!
 pub fn scan_workspace_dead_code_candidates(
     scanned_files: &BTreeMap<String, ScannedRustSource>,
     sdk_prefixes: &[String],
     staged_symbols: &BTreeSet<String>,
+    tidy_verified_keep: &[String],
 ) -> Vec<DeadCodeCandidate> {
     let mut candidates = Vec::new();
 
     for (path, info) in scanned_files {
-        if info.has_allow_dead_code {
+        if info.has_allow_dead_code && !matches_tidy_verified_keep(path, path, tidy_verified_keep) {
             candidates.push(DeadCodeCandidate {
                 symbol_or_file: path.clone(),
                 declaring_file: path.clone(),
@@ -356,12 +405,36 @@ pub fn scan_workspace_dead_code_candidates(
         }
     }
 
+    // Gather all identifiers referenced by `tests/`, `examples/`, `src/bin/`, and `main.rs` roots
+    let mut entrypoint_identifiers = BTreeSet::new();
+    for (path, info) in scanned_files {
+        if is_external_entrypoint_file(path) {
+            entrypoint_identifiers.extend(info.prod_identifiers.iter().cloned());
+            entrypoint_identifiers.extend(info.test_identifiers.iter().cloned());
+        }
+    }
+
     for (decl_path, info) in scanned_files {
-        if sdk_prefixes.iter().any(|pref| decl_path.starts_with(pref)) {
+        if is_external_entrypoint_file(decl_path)
+            || sdk_prefixes.iter().any(|pref| decl_path.starts_with(pref))
+        {
             continue;
         }
+        let extern_c_set: BTreeSet<&str> = info
+            .declared_extern_c_symbols
+            .iter()
+            .map(String::as_str)
+            .collect();
+
         for sym in &info.declared_pub_symbols {
-            if staged_symbols.contains(sym) || sym == "new" || sym == "default" || sym.len() < 6 {
+            if extern_c_set.contains(sym.as_str())
+                || entrypoint_identifiers.contains(sym)
+                || staged_symbols.contains(sym)
+                || matches_tidy_verified_keep(decl_path, sym, tidy_verified_keep)
+                || sym == "new"
+                || sym == "default"
+                || sym.len() < 6
+            {
                 continue;
             }
             let used_elsewhere_in_prod = scanned_files.iter().any(|(other_path, other_info)| {

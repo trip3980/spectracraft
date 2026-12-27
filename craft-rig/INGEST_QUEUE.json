@@ -66,13 +66,14 @@
     },
     {
       "bite_id": "BITE_5B_SPOKE_BODY_LIFT_ROSETTA204_AND_4BAND_DOORKNOBS",
-      "status": "staged_for_follow_on_turn",
+      "status": "completed",
       "ram_class": "integrator_spoke_bite",
       "files": [
-        "spectracraft-mono/src/lib.rs",
-        "apps/spectracraft-gpui/src/volume_v_spokes.rs",
+        "apps/spectracraft-gpui/src/volume_v_intent_spokes.rs",
+        "apps/spectracraft-gpui/src/workstation_panels.rs",
+        "apps/spectracraft-gpui/src/inspector.rs",
         "apps/spectracraft-gpui/src/app.rs",
-        "scripts/verify-ui-wiring.mjs",
+        "apps/spectracraft-gpui/src/main.rs",
         "craft-rig.json"
       ],
       "goal": "Follow-on self-paced bite: wire `ingest_intent_body_lift`, `multi_signal_codec`, `rosetta_204_signature_bank`, and `sampler_4band_layers` into the dedicated GPUI spoke + Right Inspector, promote all 8 `staged_doorknobs` into `enforced_doorknobs`, and seal the baseline."

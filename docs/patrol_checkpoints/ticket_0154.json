@@ -1,57 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "68c2b08a2772ada3",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "43137de3f48703cd",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/dual_real_arena.rs",
-      "file_sha256": "c14289a5d223ab066d69a04c3e416cdf9fdd10f584f0a0cbb568e85f43e25d91",
-      "block_index": 2,
-      "verified_anchors": [
-        "fft_f32_inplace",
-        "remove_dc_for_live_play",
-        "dc_left",
-        "dc_right"
-      ],
-      "audit_note": "Checked conjugate spectrum packing, inverse 1024-point FFT overlap-add slice bounds, and optional live-play DC offset subtraction in dual_real_arena.",
-      "findings": []
-    },
-    {
-      "file": "crates/vc-codec/src/lib.rs",
-      "file_sha256": "d0f0f81bbe3df80fbcb8167b1033bb36e999f90f796e5f06c4713e479ed5dab6",
-      "block_index": 0,
-      "verified_anchors": [
-        "forbid",
-        "build_test_scene",
-        "law35_and_law36_phase_quadrature_wkb_bake_and_reversible_flatten",
-        "law38_all_five_dual_codec_containers_and_crc32_integrity"
-      ],
-      "audit_note": "Checked MIT OR Apache-2.0 re-exports, forbid(unsafe_code) crate attribute, and unit tests covering Laws 35 to 40 phase quadrature, containers, and DRM refusal.",
-      "findings": []
-    },
-    {
-      "file": "crates/vc-codec/src/lib.rs",
-      "file_sha256": "d0f0f81bbe3df80fbcb8167b1033bb36e999f90f796e5f06c4713e479ed5dab6",
+      "file": "apps/spectracraft-gpui/src/app_menus_and_strips.rs",
       "block_index": 1,
+      "file_sha256": "fcb90d6dd1112cd7d952403b77b7a9b05334ea334c75a4cf0dd7f1ab25556d0b",
       "verified_anchors": [
-        "build_wav_extensible_24bit_stereo",
-        "snr_and_pearson_f32",
-        "law45_tight_4x_and_2x_cola_unity_and_three_wave_image_tiers",
-        "law46_causal_1024_microburst_exact_zero_error_fd_hygiene_and_bounded_lru"
+        "WorkspaceMenu::Region => drop_row",
+        "WorkspaceMenu::Export => drop_row",
+        "pub(super) fn render_import_and_cursor_strip("
       ],
-      "audit_note": "Checked SF2/EXS24/FM/UCS assertions, 24-bit WAV extensible builder, Law 45 three-tier SNR checks, and Law 46 zero-handle microburst and LRU eviction tests.",
+      "audit_note": "Verified Region, Capture, Export, and Help menu items plus live import metadata and Nyquist-guarded cursor measurement strip formatting across lines 401..800.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/lib.rs",
-      "file_sha256": "d0f0f81bbe3df80fbcb8167b1033bb36e999f90f796e5f06c4713e479ed5dab6",
-      "block_index": 2,
+      "file": "apps/spectracraft-gpui/src/app_reconstruct_and_canvas.rs",
+      "block_index": 1,
+      "file_sha256": "c69e441ca51a6c47cadc862254f9a17c6b74ad8380fc6506450437e9cdae9b4e",
       "verified_anchors": [
-        "mount_pkzip_dslibrary_zero_handle",
-        "transient_read_planar_frames",
-        "lift_stereo_zone_to_flat_arena",
-        "render_stereo_slice_from_arena"
+        "pub(super) fn build_selected_chord_patches(",
+        "pub fn audition_selected_note_on(",
+        "pub(super) fn handle_canvas_mouse_down("
       ],
-      "audit_note": "Checked Law 47 PKZIP store/deflate parity assertions, zero temp-file invariant, 4-slab forensics checks, and dual-real arena round-trip SNR verification.",
+      "audit_note": "Verified simultaneous chord patch builder, span audition cursor preservation, spectrogram hover coordinate mapping, and canvas mouse-down hit-testing across lines 401..800.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app_reconstruct_and_canvas.rs",
+      "block_index": 2,
+      "file_sha256": "c69e441ca51a6c47cadc862254f9a17c6b74ad8380fc6506450437e9cdae9b4e",
+      "verified_anchors": [
+        "pub(super) fn handle_canvas_mouse_move(",
+        "pub fn finish_active_pointer_gestures(",
+        "pub(super) fn handle_canvas_mouse_up("
+      ],
+      "audit_note": "Verified Bezier pitch knot and tangent-handle dragging with 12-TET semitone snap, Shift marquee thread frequency clamping, and mouse-up gesture commit across lines 801..1042.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app_render_shell.rs",
+      "block_index": 0,
+      "file_sha256": "f7dfe3eed54bf800451bb6249ef1e741cc9530a6f2c7cb270a354dd149e97b6e",
+      "verified_anchors": [
+        "impl Render for SpectraCraftGpuiApp {",
+        "let split_compare_active = self.session.display.compare_original_and_dry",
+        "let canvas_data = AudioCanvasData {"
+      ],
+      "audit_note": "Verified off-thread peak and spectrogram tile cache lookups, split Original-vs-Dry comparison lane alignment, and top chrome take/transport bar construction across lines 1..400.",
       "findings": []
     }
   ]

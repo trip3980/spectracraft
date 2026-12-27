@@ -1,57 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "d12370a0712acea0",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "c64f64d386ea6d6f",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/sampler_bridge.rs",
-      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
-      "block_index": 0,
-      "verified_anchors": [
-        "try_write_pkzip_store",
-        "read_pkzip_store",
-        "levenshtein_distance",
-        "DsEngineVocabulary"
-      ],
-      "audit_note": "Checked PKZIP STORE writer/reader overflow and CRC-32 guards, Levenshtein edit distance helper, and JSON string/array/map extractors for DsEngineVocabulary.",
-      "findings": []
-    },
-    {
-      "file": "crates/vc-codec/src/sampler_bridge.rs",
-      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
+      "file": "apps/spectracraft-gpui/src/app_render_shell.rs",
       "block_index": 1,
+      "file_sha256": "f7dfe3eed54bf800451bb6249ef1e741cc9530a6f2c7cb270a354dd149e97b6e",
       "verified_anchors": [
-        "validate_and_heal_binding",
-        "DsPreflightError",
-        "preflight_and_heal_dspreset_paths",
-        "extract_riff_wav_cue_slices"
+        "let menu_bar = self.render_cascading_menu_bar(cx);",
+        ".id(\"artcraft-left-navigator\")",
+        ".child(render_center_two_take_ab_strip(self, cx))"
       ],
-      "audit_note": "Checked MIT vocabulary binding healer, .dsproduct DRM refusal preflight, 7-attribute case-mismatch path healer, XML attribute escaping, and RIFF cue slice extraction.",
+      "audit_note": "Verified top toolbar bypass/batch/preferences/shortcuts pills, error banner strip, left session-take navigator, pipeline lineage panel, and center two-take A/B strip across lines 401..800.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/sampler_bridge.rs",
-      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
+      "file": "apps/spectracraft-gpui/src/app_render_shell.rs",
       "block_index": 2,
+      "file_sha256": "f7dfe3eed54bf800451bb6249ef1e741cc9530a6f2c7cb270a354dd149e97b6e",
       "verified_anchors": [
-        "apply_loop_crossfade",
-        "parse_note_token",
-        "parse_ds_volume_to_db",
-        "import_and_validate_dspreset"
+        ".child(audio_canvas_element(canvas_data, move |b| {",
+        ".id(\"spectracraft-gpui-root\")",
+        "root = root.child(render_active_workstation_modal(self, workstation_modal, cx));"
       ],
-      "audit_note": "Checked 16/24/32-bit PCM/Float WAV and smpl decoder, equal-power loop crossfade bounds, MIDI note/volume parsers, and .dspreset XML binding and sample validation.",
+      "audit_note": "Verified canvas mouse event wiring, tile-cache status bar telemetry, root keyboard action bindings, right-pane inspector mount, and modal overlays across lines 801..931.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/sampler_bridge.rs",
-      "file_sha256": "28b5798e4abe1942b5b1b802bb97d991fbd4e687603bd4fc3bb1d49773fb1c47",
-      "block_index": 3,
+      "file": "apps/spectracraft-gpui/src/app_stage_and_display.rs",
+      "block_index": 0,
+      "file_sha256": "b91818b26cf9f8a012688ba0580dd08aa83effd724dfc397c2a2d16c0c4144f2",
       "verified_anchors": [
-        "import_dslibrary_archive",
-        "split_sfz_opcodes",
-        "import_clean_room_sfz",
-        "import_clean_room_sf2_sfbk"
+        "pub fn step_source_index(&mut self, delta: isize, cx: &mut Context<Self>) {",
+        "pub(super) fn submit_note_patch(",
+        "pub fn step_active_mic_aim("
       ],
-      "audit_note": "Checked .dslibrary archive import with DRM guard, SFZ section inheritance and finite opcode parsing, and SoundFont 2 RIFF sfbk chunk and sample header decoding.",
+      "audit_note": "Verified source category/family selectors, finite-clamped Stage 1 note patch mutators, SC-GOV-04 checklist toggles, and Stage 3/4 room/mic yaw-tilt geometry mutators across lines 1..400.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app_stage_and_display.rs",
+      "block_index": 1,
+      "file_sha256": "b91818b26cf9f8a012688ba0580dd08aa83effd724dfc397c2a2d16c0c4144f2",
+      "verified_anchors": [
+        "pub fn cycle_active_mic_pattern(&mut self, cx: &mut Context<Self>) {",
+        "pub fn perform_undo(&mut self, cx: &mut Context<Self>) {",
+        "pub fn cycle_display_max_hz(&mut self, cx: &mut Context<Self>) {"
+      ],
+      "audit_note": "Verified polar pattern and multi-mic slot mutators, Stage 5 plugin clamps, Undo/Redo transport reconciliation, and display-only zoom/scale/blend/ceiling handlers across lines 401..800.",
       "findings": []
     }
   ]

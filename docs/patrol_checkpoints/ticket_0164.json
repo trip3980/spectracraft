@@ -1,57 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "19c6318a67f0a421",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "5025fc043822f389",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/src/four_layer_triangulation.rs",
-      "file_sha256": "e23587195be77320ad85487ee66f4b46ec45baff600496afc5c9fc3aa0a2eee7",
-      "block_index": 3,
-      "verified_anchors": [
-        "verify_laroche_dolson_and_sub_haas_pre_echo",
-        "verify_schroter_multiframe_complex_vs_1tap_real",
-        "peer_reviewed_five_dsp_theorems_hold",
-        "damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets"
-      ],
-      "audit_note": "Audited Laroche-Dolson rigid phase-locking verifier, Schroter multi-frame complex steering verifier, and classical guitar triangulation regression tests in lines 1201..1518; zero defects found.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/frontier.rs",
-      "file_sha256": "c7e845ffd4eed66c9ceba6b09e7a93aaf8adaab2ebd8f61ea9220c915994befb",
-      "block_index": 0,
-      "verified_anchors": [
-        "solve_3x3_complex",
-        "ar3_prediction_residual",
-        "audit_complex_phasor",
-        "heterodyned_modal_inpaint_step"
-      ],
-      "audit_note": "Audited Complex arithmetic, Law-8 AR3 phasor residual auditor, Law-9 Rayleigh spread classifier, and conservative modal inpaint step in lines 1..400; verified finite guards and safe division.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/frontier.rs",
-      "file_sha256": "c7e845ffd4eed66c9ceba6b09e7a93aaf8adaab2ebd8f61ea9220c915994befb",
+      "file": "crates/sc-reperform/src/equal_depth_archival_splicer.rs",
       "block_index": 1,
+      "file_sha256": "9918fc64fd155e0931f743f4a63c85222066783c510802bc8fbf94fc2b92a9c5",
       "verified_anchors": [
-        "convex_hull_gate",
-        "three_term_string_alpha",
-        "hull_gated_three_term_alpha",
-        "law9_time_domain_inpainting_and_law10_three_term_damping_hold"
+        "while chunk_start < total_frames {",
+        "FullMixArchivalSplicedResult {",
+        "fn full_mix_archival_streaming_splicer_preserves_phase_coherence_and_24bit_parity()"
       ],
-      "audit_note": "Audited time-domain heterodyned inpainting, Law-10 convex-hull leverage shrinkage gate, three-term string damping, and unit tests in lines 401..772; confirmed NaN protection and bounds.",
+      "audit_note": "Verified streaming LR4 chunk loop, subsonic excursion metering, FullMixArchivalSplicedResult assembly, and 24-bit phase coherence proof test with zero unsafe code or non-test panics.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/ingest_router.rs",
-      "file_sha256": "15bf98e7281d77bbc80178e0815799c37a028d17943107bdf3a00fd4b8b47bba",
-      "block_index": 0,
+      "file": "crates/sc-reperform/src/equal_depth_canvas.rs",
+      "block_index": 3,
+      "file_sha256": "b8eef2129ffe00a37d6ebe7a9a474250a45f13ada888619e40ed57150b1e594d",
       "verified_anchors": [
-        "IngestPolicy",
-        "count_hard_rail_clip_runs",
-        "detect_stationary_mains_hum_hz",
-        "route_incoming_audio_asset"
+        "pub fn apply_dynamic_velocity_blend(",
+        "pub fn build_locked_two_take_ab_wav_24bit(",
+        "fn law49_prenormalized_16bit_imposter_quantum_step_and_hiss_suppression()"
       ],
-      "audit_note": "Audited three-mode ingest router, hard rail-clip counter, KINGPIN-03 stationary mains hum probe with dispersive string guard, and policy finite checks in lines 1..400; zero defects found.",
+      "audit_note": "Verified dynamic velocity offset blending, locked two-take 24-bit A/B WAV rendering, archival splicer module wiring, and Law 49 prenormalized 16-bit imposter quantum step unit tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches_bank_and_tiers.rs",
+      "block_index": 0,
+      "file_sha256": "07165aa9fcbf07911f778d7a9afa6e47e61a9510a1fcd3cf2a71948fd6c04a94",
+      "verified_anchors": [
+        "pub fn read_any_wav_bytes(wav: &[u8], max_seconds: f64)",
+        "pub fn harvest_single_instrument_swatch_from_pcm(",
+        "pub fn unpack_rosetta_swatch_bank("
+      ],
+      "audit_note": "Verified clean-room multi-format WAV byte reader, single-instrument Rosetta swatch harvesting from PCM, and RSB1 binary swatch bank packing and unpacking bounds.",
+      "findings": []
+    },
+    {
+      "file": "crates/sc-reperform/src/rosetta_swatches_bank_and_tiers.rs",
+      "block_index": 1,
+      "file_sha256": "07165aa9fcbf07911f778d7a9afa6e47e61a9510a1fcd3cf2a71948fd6c04a94",
+      "verified_anchors": [
+        "pub fn match_top3_rosetta_swatches(",
+        "pub fn audit_working_take_over_edit(",
+        "pub fn harvest_directory_to_rsb1("
+      ],
+      "audit_note": "Verified pitch-invariant top-three Rosetta swatch matching, working-take over-edit verdict diagnostics, three-tier DRM-free export framing, and directory RSB1 harvesting.",
       "findings": []
     }
   ]

@@ -1,56 +1,52 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "f1e95e144c9f88a3",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "a58a65b67e149996",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/containers.rs",
-      "file_sha256": "dbdf37ac132b1d9372ad5bd0c6f6e0da59ecf516f432710f0d7caa07700589a9",
-      "block_index": 1,
-      "verified_anchors": [
-        "decode_flac_chained_vcs1_blocks",
-        "encode_aiff_80bit_sample_rate",
-        "write_dual_codec_aiff",
-        "inject_m4a_uuid_vcs1_pocket"
-      ],
-      "audit_note": "Checked FLAC shard reassembly, 80-bit AIFF sample-rate encoding/decoding, AIFF FORM chunk framing, and M4A UUID injection/probing with bounds-checked CRC-32 validation.",
-      "findings": []
-    },
-    {
-      "file": "crates/vc-codec/src/containers.rs",
-      "file_sha256": "dbdf37ac132b1d9372ad5bd0c6f6e0da59ecf516f432710f0d7caa07700589a9",
-      "block_index": 2,
-      "verified_anchors": [
-        "fast_probe_bw64_or_riff_vcs1_pocket",
-        "fast_probe_aiff_vcs1_pocket",
-        "fast_probe_m4a_vcs1_pocket"
-      ],
-      "audit_note": "Checked probe_any_dual_codec_container dispatch across RIFF WAV, BW64, FLAC, AIFF/AIFC, and ISO-BMFF M4A headers with length guards before slicing.",
-      "findings": []
-    },
-    {
-      "file": "crates/vc-codec/src/dual_real_arena.rs",
-      "file_sha256": "c14289a5d223ab066d69a04c3e416cdf9fdd10f584f0a0cbb568e85f43e25d91",
+      "file": "apps/spectracraft-gpui/src/app_menus_and_strips.rs",
       "block_index": 0,
+      "file_sha256": "fcb90d6dd1112cd7d952403b77b7a9b05334ea334c75a4cf0dd7f1ab25556d0b",
       "verified_anchors": [
-        "PrecomputedMcltKernel1024",
-        "measure_ungated_dc_bias_per_channel",
-        "detect_room_calibrated_onset_frame",
-        "measure_interchannel_phase_correlation"
+        "pub(super) fn render_cascading_menu_bar",
+        "WorkspaceMenu::File => drop_row",
+        "WorkspaceMenu::Reconstruct => drop_row"
       ],
-      "audit_note": "Checked 1024-point radix-2 FFT twiddles, 2x-COLA unity verifier, ungated DC bias estimator, onset frame detector, and interchannel phase correlation with finite_f32 sanitization.",
+      "audit_note": "Verified cascading menu bar state guards and File, Edit, View, and Reconstruct dropdown button bindings across lines 1..400 with zero unsafe blocks or unwraps.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/dual_real_arena.rs",
-      "file_sha256": "c14289a5d223ab066d69a04c3e416cdf9fdd10f584f0a0cbb568e85f43e25d91",
+      "file": "apps/spectracraft-gpui/src/app_menus_and_strips.rs",
       "block_index": 1,
+      "file_sha256": "fcb90d6dd1112cd7d952403b77b7a9b05334ea334c75a4cf0dd7f1ab25556d0b",
       "verified_anchors": [
-        "FlatStereoZoneArena",
-        "lift_stereo_zone_to_flat_arena",
-        "render_stereo_slice_from_arena",
-        "DENSE_SPARSE_CROSSOVER_BINS"
+        "WorkspaceMenu::Region => drop_row",
+        "WorkspaceMenu::Export => drop_row",
+        "pub(super) fn render_import_and_cursor_strip"
       ],
-      "audit_note": "Checked strike-node-immune stiffness median selection, 4-slab FlatStereoZoneArena lifting, and bounds-checked dense/sparse slice synthesis with saturating index guards.",
+      "audit_note": "Verified NoteChord, Region, Capture, Export, and Help menu items plus live import metadata and Nyquist-guarded cursor strip readout formatting across lines 401..800.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app_menus_and_strips.rs",
+      "block_index": 2,
+      "file_sha256": "fcb90d6dd1112cd7d952403b77b7a9b05334ea334c75a4cf0dd7f1ab25556d0b",
+      "verified_anchors": [
+        "\"bezier-pitch-overlay\"",
+        "\"maxhz-cycle\""
+      ],
+      "audit_note": "Verified wave-spectrogram blend presets, color map, resolution, piano guides, Bezier pitch overlay, spectrum floor, and display ceiling buttons across lines 801..871.",
+      "findings": []
+    },
+    {
+      "file": "apps/spectracraft-gpui/src/app_reconstruct_and_canvas.rs",
+      "block_index": 0,
+      "file_sha256": "c69e441ca51a6c47cadc862254f9a17c6b74ad8380fc6506450437e9cdae9b4e",
+      "verified_anchors": [
+        "pub fn set_draft_pitch_placement",
+        "pub fn save_named_reconstruct_preset",
+        "pub fn apply_candidate_preview_action"
+      ],
+      "audit_note": "Verified finite-delta guards on reconstruct draft voicing parameters, PresetFolder persistence handlers, transactional candidate preview commit/cancel, and MIDI target snapping across lines 1..400.",
       "findings": []
     }
   ]

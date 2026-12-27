@@ -1,57 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "7f776634ea9df912",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "da55f96c9b449316",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs",
-      "file_sha256": "c9932b7131995884c710aaeaabc02bb09cf9a76461780e1a6abe7a22ed378e19",
+      "file": "apps/spectracraft-gpui/src/workstation_panels_inspector_cards.rs",
       "block_index": 1,
+      "file_sha256": "50584412baa8613a52d6391fd59d6c07ea34b3184fd9e4926671f25427d62fe1",
       "verified_anchors": [
-        "finite_json_f64",
-        "parse_cli_flags",
-        "write_text_output",
-        "run_community_benchmark"
+        "pub fn render_phase4_inspector_cards(",
+        "TriangulationLayerFocus::OriginalTake => {",
+        "WKB LAYER FLATTEN & BEDROOM CONDITIONING"
       ],
-      "audit_note": "Checked normalized WAV output writing, strict CLI flag validation rejecting missing values, finite JSON serialization, and exit codes across all four subcommands.",
+      "audit_note": "Verified Phase-4 right-dock inspector cards rendering Four-Layer Triangulation tabs, Rosetta Top-3 swatch selectors, WKB compound flatten actions, Bedroom conditioning profile readouts, and timeline SessionMarker rows.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/community_benchmark.rs",
-      "file_sha256": "9c5b9882e2e12a076943a0010ac3754fe933ae77aca208973b713482085bce02",
+      "file": "apps/spectracraft-gpui/src/workstation_panels_modals.rs",
       "block_index": 0,
+      "file_sha256": "8348d77b7644825d98557a04474cf0f854ac70179c868fc68d7b248d5b2329ba",
       "verified_anchors": [
-        "benchmark_discovery_1_two_way_bridge",
-        "benchmark_discovery_3_intra_track_tikhonov",
-        "benchmark_discovery_5_convex_hull_rayleigh",
-        "render_3stage_audition_wav"
+        "pub fn render_active_workstation_modal(",
+        "fn render_preferences_modal(",
+        "fn render_update_modal("
       ],
-      "audit_note": "Checked all six negative-control discovery benchmarks and 3-stage constructive re-bodying audition WAV assembly with safe denominators and zero production unwraps.",
+      "audit_note": "Verified top-level workstation modal dispatcher, persistent Preferences sheet with sample-rate and export-tier selectors, and offline-by-default Update Manager modal with explicit opt-in online pin audit button.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/community_benchmark.rs",
-      "file_sha256": "9c5b9882e2e12a076943a0010ac3754fe933ae77aca208973b713482085bce02",
+      "file": "apps/spectracraft-gpui/src/workstation_panels_modals.rs",
       "block_index": 1,
+      "file_sha256": "8348d77b7644825d98557a04474cf0f854ac70179c868fc68d7b248d5b2329ba",
       "verified_anchors": [
-        "audit_seven_gates",
-        "run_community_benchmark",
-        "CommunityBenchmarkReport",
-        "COMMUNITY_7GATE_CERTIFICATE"
+        "fn render_batch_queue_modal(",
+        "fn render_sampler_import_modal(",
+        "fn render_dual_codec_export_modal("
       ],
-      "audit_note": "Checked clamped 16-bit PCM WAV export, 7-gate audit invocation, and deterministic JSON certificate and Markdown summary writers with proper parent-dir creation.",
+      "audit_note": "Verified Laws 31-34 Batch Queue and non-destructive Shadow Mirror sheet, Clean-Room 4-format Sampler Import modal with opt-in library discovery rows, and 7-container Dual-Codec plus 3-tier DRM-Free Export modal.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/disentangle.rs",
-      "file_sha256": "6c1a9576a4fa75262773c14abb848d1802e20c657018f55a3c17dd75585d84b8",
-      "block_index": 0,
+      "file": "apps/spectracraft-gpui/src/workstation_panels_modals.rs",
+      "block_index": 2,
+      "file_sha256": "8348d77b7644825d98557a04474cf0f854ac70179c868fc68d7b248d5b2329ba",
       "verified_anchors": [
-        "huber_loss",
-        "fused_precision_weights",
-        "joint_disentangle_fixed_pickup",
-        "log_pickup_comb_db"
+        "fn render_mic_picker_modal(",
+        "fn render_shortcut_overlay_modal(",
+        "fn render_dirty_close_modal("
       ],
-      "audit_note": "Checked finite-input guards in Huber loss and SNR weighting, checked_mul grid bounds in fixed-pickup disentanglement, and overflow/NaN regression tests.",
+      "audit_note": "Verified searchable 972-microphone catalog picker sheet with paged navigation, RFC-0029 keyboard shortcut reference overlay, and unsaved-revision Dirty-Close confirmation dialog.",
       "findings": []
     }
   ]

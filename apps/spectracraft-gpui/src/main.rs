@@ -16,8 +16,10 @@ mod audio_canvas;
 mod bridge;
 mod help_about;
 mod inspector;
+mod inspector_pro_spokes;
 mod theme;
 mod transport;
+mod volume_v_intent_spokes;
 mod volume_v_spokes;
 mod workstation_panels;
 

@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-26T20:25:26.386Z",
-  "last_ticket_seq": 143,
+  "updated_at": "2026-12-27T00:25:59.537Z",
+  "last_ticket_seq": 170,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -162,10 +162,234 @@
         }
       ]
     },
+    "apps/spectracraft-gpui/src/app_menus_and_strips.rs": {
+      "role": "production_module",
+      "lines": 871,
+      "sha256": "fcb90d6dd1112cd7d952403b77b7a9b05334ea334c75a4cf0dd7f1ab25556d0b",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub(super) fn render_cascading_menu_bar",
+            "WorkspaceMenu::File => drop_row",
+            "WorkspaceMenu::Reconstruct => drop_row"
+          ],
+          "note": "Verified cascading menu bar state guards and File, Edit, View, and Reconstruct dropdown button bindings across lines 1..400 with zero unsafe blocks or unwraps."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "WorkspaceMenu::Region => drop_row",
+            "WorkspaceMenu::Export => drop_row",
+            "pub(super) fn render_import_and_cursor_strip("
+          ],
+          "note": "Verified Region, Capture, Export, and Help menu items plus live import metadata and Nyquist-guarded cursor measurement strip formatting across lines 401..800."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 871,
+          "patrolled": true,
+          "anchors": [
+            "\"bezier-pitch-overlay\"",
+            "\"maxhz-cycle\""
+          ],
+          "note": "Verified wave-spectrogram blend presets, color map, resolution, piano guides, Bezier pitch overlay, spectrum floor, and display ceiling buttons across lines 801..871."
+        }
+      ]
+    },
+    "apps/spectracraft-gpui/src/app_reconstruct_and_canvas.rs": {
+      "role": "production_module",
+      "lines": 1042,
+      "sha256": "c69e441ca51a6c47cadc862254f9a17c6b74ad8380fc6506450437e9cdae9b4e",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn set_draft_pitch_placement",
+            "pub fn save_named_reconstruct_preset",
+            "pub fn apply_candidate_preview_action"
+          ],
+          "note": "Verified finite-delta guards on reconstruct draft voicing parameters, PresetFolder persistence handlers, transactional candidate preview commit/cancel, and MIDI target snapping across lines 1..400."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub(super) fn build_selected_chord_patches(",
+            "pub fn audition_selected_note_on(",
+            "pub(super) fn handle_canvas_mouse_down("
+          ],
+          "note": "Verified simultaneous chord patch builder, span audition cursor preservation, spectrogram hover coordinate mapping, and canvas mouse-down hit-testing across lines 401..800."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1042,
+          "patrolled": true,
+          "anchors": [
+            "pub(super) fn handle_canvas_mouse_move(",
+            "pub fn finish_active_pointer_gestures(",
+            "pub(super) fn handle_canvas_mouse_up("
+          ],
+          "note": "Verified Bezier pitch knot and tangent-handle dragging with 12-TET semitone snap, Shift marquee thread frequency clamping, and mouse-up gesture commit across lines 801..1042."
+        }
+      ]
+    },
+    "apps/spectracraft-gpui/src/app_render_shell.rs": {
+      "role": "production_module",
+      "lines": 931,
+      "sha256": "f7dfe3eed54bf800451bb6249ef1e741cc9530a6f2c7cb270a354dd149e97b6e",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "impl Render for SpectraCraftGpuiApp {",
+            "let split_compare_active = self.session.display.compare_original_and_dry",
+            "let canvas_data = AudioCanvasData {"
+          ],
+          "note": "Verified off-thread peak and spectrogram tile cache lookups, split Original-vs-Dry comparison lane alignment, and top chrome take/transport bar construction across lines 1..400."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "let menu_bar = self.render_cascading_menu_bar(cx);",
+            ".id(\"artcraft-left-navigator\")",
+            ".child(render_center_two_take_ab_strip(self, cx))"
+          ],
+          "note": "Verified top toolbar bypass/batch/preferences/shortcuts pills, error banner strip, left session-take navigator, pipeline lineage panel, and center two-take A/B strip across lines 401..800."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 931,
+          "patrolled": true,
+          "anchors": [
+            ".child(audio_canvas_element(canvas_data, move |b| {",
+            ".id(\"spectracraft-gpui-root\")",
+            "root = root.child(render_active_workstation_modal(self, workstation_modal, cx));"
+          ],
+          "note": "Verified canvas mouse event wiring, tile-cache status bar telemetry, root keyboard action bindings, right-pane inspector mount, and modal overlays across lines 801..931."
+        }
+      ]
+    },
+    "apps/spectracraft-gpui/src/app_stage_and_display.rs": {
+      "role": "production_module",
+      "lines": 1082,
+      "sha256": "b91818b26cf9f8a012688ba0580dd08aa83effd724dfc397c2a2d16c0c4144f2",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn step_source_index(&mut self, delta: isize, cx: &mut Context<Self>) {",
+            "pub(super) fn submit_note_patch(",
+            "pub fn step_active_mic_aim("
+          ],
+          "note": "Verified source category/family selectors, finite-clamped Stage 1 note patch mutators, SC-GOV-04 checklist toggles, and Stage 3/4 room/mic yaw-tilt geometry mutators across lines 1..400."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn cycle_active_mic_pattern(&mut self, cx: &mut Context<Self>) {",
+            "pub fn perform_undo(&mut self, cx: &mut Context<Self>) {",
+            "pub fn cycle_display_max_hz(&mut self, cx: &mut Context<Self>) {"
+          ],
+          "note": "Verified polar pattern and multi-mic slot mutators, Stage 5 plugin clamps, Undo/Redo transport reconciliation, and display-only zoom/scale/blend/ceiling handlers across lines 401..800."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1082,
+          "patrolled": true,
+          "anchors": [
+            "pub fn step_book_prior(&mut self, delta: isize, cx: &mut Context<Self>) {",
+            "pub(super) fn apply_realtime_slider_update(",
+            "pub fn persist_workspace_prefs(&mut self, cx: &mut Context<Self>) {"
+          ],
+          "note": "Verified Rosetta book-prior cycling, HDR solid controls, live vector-stem slider scrubbing and gesture commit, vector pin deletion, Escape hierarchy, and workspace preference persistence across lines 801..1082."
+        }
+      ]
+    },
+    "apps/spectracraft-gpui/src/app_tests.rs": {
+      "role": "production_module",
+      "lines": 1503,
+      "sha256": "03506b695b5ce928d7b93ecbcdf34f5116a5f547f61cc0c09caee5e6b83154dd",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "fn gpui_view_handles_stage_toggles_undo_redo_and_display_isolation(",
+            "fn gpui_end_to_end_reference_blind_report_and_daw_export(",
+            "fn f09_f18_f20_stale_preset_rejected_scene_controls_and_producing_source_signature("
+          ],
+          "note": "Verified headless GPUI integration tests for Undo/Redo display isolation, PDF blind technical report and DAW bundle export roundtrip, F09 stale preset rejection, and F20 producing source signature across lines 1..400."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "fn a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave(",
+            "fn gpui_cascading_navigation_compare_view_and_reversible_note_refinement("
+          ],
+          "note": "Verified full standalone session save/close/reopen journey, A09 real async worker and same-folder resave protection of external source WAVs, and cascading category/family navigation across lines 401..800."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1200,
+          "patrolled": true,
+          "anchors": [
+            "fn gpui_priority6_import_inspection_spectral_modes_and_cursor_readout_display_isolation(",
+            "fn gpui_priority6_transactional_preview_apply_cancel_and_preset_folder(",
+            "fn gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus("
+          ],
+          "note": "Verified reversible note refinement reset, spectral display-isolation and above-Nyquist cursor readouts, transactional candidate preview commit/cancel, and polyphonic chord patch setup across lines 801..1200."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1503,
+          "patrolled": true,
+          "anchors": [
+            "fn gpui_checkpoint9_chromatic_consistency_and_initial_50pct_strength_reconciliation(",
+            "fn gpui_checkpoint9_rendered_pitch_lineage_binds_to_measured_audio_sha()"
+          ],
+          "note": "Verified simultaneous chord patch execution, explicit Hz target and span audition cursor preservation, chromatic consistency 50% initialization guard, and SHA-bound rendered pitch lineage across lines 1201..1503."
+        }
+      ]
+    },
     "apps/spectracraft-gpui/src/app.rs": {
       "role": "production_module",
-      "lines": 6986,
-      "sha256": "85d13261044e1b168db96fbd36a560fde3e9328fb15778fe7ac105fba3465860",
+      "lines": 1650,
+      "sha256": "00f5435403c2e2f268599dda1a9b0d74aeb075376b92fe2422a102aa45f12c9e",
       "blocks": [
         {
           "block_index": 0,
@@ -209,179 +433,23 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "trigger_export_report_dialog",
-            "trigger_export_daw_dialog",
-            "step_profile_guidance"
+            "pub fn trigger_export_report_dialog(&mut self, cx: &mut Context<Self>) {",
+            "pub fn trigger_export_daw_dialog(&mut self, cx: &mut Context<Self>) {",
+            "pub(super) fn header_btn("
           ],
-          "note": "Verified trigger_export_report_dialog, export_daw_bundle_to_dir, and trigger_export_daw_dialog perform off-thread exports after preflight_export_paths and preflight_daw_bundle_export, plus finite and modulo bounds on source and note steppers."
+          "note": "Verified off-thread blind technical report export, protected staged DAW interchange bundle export with producing source metadata, and shared chrome button helpers across lines 1201..1600."
         },
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 2000,
+          "end_line": 1650,
           "patrolled": true,
           "anchors": [
-            "scale_selected_note_level",
-            "step_active_mic_aim",
-            "add_mic_slot"
+            "pub(super) fn menu_item_btn(",
+            "impl Drop for SpectraCraftGpuiApp {",
+            "#[path = \"app_render_shell.rs\"]"
           ],
-          "note": "Verified note patch builders guard duration_s > 0.04 before clamping re-pick offsets, StudioRig mutators validate finite axes and bounds in step_room_dim and step_active_mic_aim, and add_mic_slot enforces the 4-mic ceiling."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2400,
-          "patrolled": true,
-          "anchors": [
-            "perform_undo",
-            "toggle_playback",
-            "zoom_timeline"
-          ],
-          "note": "Verified perform_undo, perform_redo, toggle_playback, select_take live stem reconciliation, finite-guarded zoom_timeline and set_wave_spec_blend, HDR solid controls, and apply_realtime_slider_update."
-        },
-        {
-          "block_index": 6,
-          "start_line": 2401,
-          "end_line": 2800,
-          "patrolled": true,
-          "anchors": [
-            "apply_realtime_slider_scrub",
-            "remove_vector_region_pin",
-            "step_reconstruct_seed"
-          ],
-          "note": "Verified apply_realtime_slider_scrub, bounded SHA-256 display slice in remove_vector_region_pin, persist_workspace_prefs atomic save, i128 overflow-safe step_reconstruct_seed, and ReconstructPreset save and load flows."
-        },
-        {
-          "block_index": 7,
-          "start_line": 2801,
-          "end_line": 3200,
-          "patrolled": true,
-          "anchors": [
-            "apply_candidate_preview_action",
-            "step_selected_note_target_hz",
-            "update_cursor_readout_at_point"
-          ],
-          "note": "Candidate preview commit, MIDI/Hz note target helpers, chord patch builders, span audition, and cursor inspection handlers guard finite inputs, clamp MIDI/Hz bounds, and preserve SHA prefix slice bounds."
-        },
-        {
-          "block_index": 8,
-          "start_line": 3201,
-          "end_line": 3600,
-          "patrolled": true,
-          "anchors": [
-            "handle_canvas_mouse_down",
-            "handle_canvas_mouse_move",
-            "finish_active_pointer_gestures"
-          ],
-          "note": "Canvas mouse-down, mouse-move, and mouse-up gesture handlers guard zero duration, clamp overview and marquee frequency bounds, and handle vector pin and Bezier pitch handle dragging without panics."
-        },
-        {
-          "block_index": 9,
-          "start_line": 3601,
-          "end_line": 4000,
-          "patrolled": true,
-          "anchors": [
-            "primary_cta_btn",
-            "render_cascading_menu_bar",
-            "menu_item_btn"
-          ],
-          "note": "Header button builders and cascading menu bar actions for File, Edit, View, and Reconstruct dispatch through guarded AppSession state and non-modal workstation modal openers."
-        },
-        {
-          "block_index": 10,
-          "start_line": 4001,
-          "end_line": 4400,
-          "patrolled": true,
-          "anchors": [
-            "render_import_and_cursor_strip",
-            "trigger_locked_two_take_ab_export_dialog",
-            "measure_cursor_at"
-          ],
-          "note": "Remaining cascading menu entries for NoteChord, Region, Capture, Export, and Help plus import inspection and live cursor readout strip render safely with explicit Nyquist and empty-artifact handling."
-        },
-        {
-          "block_index": 11,
-          "start_line": 4401,
-          "end_line": 4800,
-          "patrolled": true,
-          "anchors": [
-            "SpectraCraftGpuiApp",
-            "TileViewportRequest",
-            "AudioCanvasData"
-          ],
-          "note": "Import cursor strip layout, Drop shutdown cleanup, and Render implementation delegate tile FFTs and measurements off-thread while clamping view_range frame indices safely."
-        },
-        {
-          "block_index": 12,
-          "start_line": 4801,
-          "end_line": 5200,
-          "patrolled": true,
-          "anchors": [
-            "render_zero_copy_toolbar_pill",
-            "render_cascading_menu_bar",
-            "render_import_and_cursor_strip"
-          ],
-          "note": "Main header bar, menu strip, error banner, primary stage CTA switcher, and left Session Takes navigator assemble GPUI controls with zero unwraps and safe character truncation."
-        },
-        {
-          "block_index": 13,
-          "start_line": 5201,
-          "end_line": 5600,
-          "patrolled": true,
-          "anchors": [
-            "render_left_zero_handle_library_card",
-            "render_center_two_take_ab_strip",
-            "render_active_workstation_modal"
-          ],
-          "note": "Pipeline Lineage panel, canvas workspace mouse bindings, status telemetry bar, inspector dock, and non-modal overlay triggers complete Render cleanly above cfg-test helpers."
-        },
-        {
-          "block_index": 14,
-          "start_line": 5601,
-          "end_line": 6000,
-          "patrolled": true,
-          "anchors": [
-            "f09_f18_f20_stale_preset_rejected_scene_controls_and_producing_source_signature",
-            "gpui_full_standalone_journey_import_generate_edit_undo_export_save_close_reopen_play",
-            "DawPluginHost"
-          ],
-          "note": "Test-only GPUI suite exercises blind PDF export, DAW bundle interchange, stale preset epoch rejection, note patches, Stage 2 edits, and project save/reopen parity."
-        },
-        {
-          "block_index": 15,
-          "start_line": 6001,
-          "end_line": 6400,
-          "patrolled": true,
-          "anchors": [
-            "a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave",
-            "gpui_cascading_navigation_compare_view_and_reversible_note_refinement",
-            "gpui_priority6_import_inspection_spectral_modes_and_cursor_readout_display_isolation"
-          ],
-          "note": "Test-only async worker journey and cascading navigation tests verify same-folder resave safety, evidence SHA immutability, and source WAV overwrite rejection."
-        },
-        {
-          "block_index": 16,
-          "start_line": 6401,
-          "end_line": 6800,
-          "patrolled": true,
-          "anchors": [
-            "gpui_priority6_transactional_preview_apply_cancel_and_preset_folder",
-            "gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus",
-            "PitchPlacementMode"
-          ],
-          "note": "Test-only transactional preview, PresetFolder persistence, chord target editing, span audition, and cascading menu tests confirm display isolation and undo safety."
-        },
-        {
-          "block_index": 17,
-          "start_line": 6801,
-          "end_line": 6986,
-          "patrolled": true,
-          "anchors": [
-            "NoteConsistencyTargetMode",
-            "gpui_checkpoint9_rendered_pitch_lineage_binds_to_measured_audio_sha",
-            "format_note_pitch_lineage"
-          ],
-          "note": "Final test-only block verifies 35-to-50 percent consistency initialization, chromatic target cycling, and SHA-bound rendered pitch lineage reporting."
+          "note": "Verified menu-dismissing item wrapper, non-blocking transport/bridge Drop cleanup, and flat child-module declarations across lines 1601..1650."
         }
       ]
     },
@@ -514,10 +582,77 @@
         }
       ]
     },
+    "apps/spectracraft-gpui/src/inspector_pro_spokes.rs": {
+      "role": "production_module",
+      "lines": 1745,
+      "sha256": "d25fde02e0c853cb3312217657cf2c2be249bb24952099fa3953e2395b04c6cf",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) fn render_hdr_solid_and_book_prior_card(",
+            "let total_priors = spectracraft_mono::book_priors::CATALOG_204.len();",
+            "pub(crate) fn render_stage345_card("
+          ],
+          "note": "Verified `#![forbid(unsafe_code)]` spoke header, hub-only `crate::app` imports, Laws 25-28 Book Prior and HDR Solidifier controls, and Stage 3-5 toggle header across lines 1..400."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "fn render_scene_subpanel(",
+            "PluginId::GentleEq => PluginId::SoftDynamics,",
+            "RoomPreset::Large => RoomPreset::Open,"
+          ],
+          "note": "Verified Stage 3-5 microphone selector, preamp drive steppers, room preset cycler, plugin slot controls, and 3-D numeric room-dimension scene subpanel across lines 401..800."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1200,
+          "patrolled": true,
+          "anchors": [
+            "t.open_workstation_modal(crate::app::ActiveWorkstationModal::MicPicker, cx);",
+            "pub(crate) fn render_export_card(",
+            "pub(crate) fn render_measurement_card("
+          ],
+          "note": "Verified multi-microphone aim/roll/pattern controls, 972-Mic Picker trigger, craft-atomic project/preset/DAW/sampler/dual-codec export buttons, and measurement badge header across lines 801..1200."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1600,
+          "patrolled": true,
+          "anchors": [
+            "fn gate_badge_pill(code: &'static str, passed: bool) -> gpui::Div {",
+            "pub(crate) fn render_vector_sonority_audit_card(",
+            "pub(crate) fn render_tone_and_body_studio_card("
+          ],
+          "note": "Verified finite-guarded EBU R128 and spectral band telemetry, 24-Bark corridor and 7-Gate sonority audit card, Tone and Body Studio sliders, and Vector Touch-Up header across lines 1201..1600."
+        },
+        {
+          "block_index": 4,
+          "start_line": 1601,
+          "end_line": 1745,
+          "patrolled": true,
+          "anchors": [
+            "RegionFixAction::QuietHiss",
+            "if let Some([lo_hz, hi_hz]) = app.session.marquee_hz {",
+            "move |this, cx| this.remove_vector_region_pin(&pin_id, cx),"
+          ],
+          "note": "Verified Vector Touch-Up action pills, 2-D Thread Box frequency-span clear control, pin removal button, and Apply/Undo/Redo footer across lines 1601..1745."
+        }
+      ]
+    },
     "apps/spectracraft-gpui/src/inspector.rs": {
       "role": "production_module",
-      "lines": 3488,
-      "sha256": "f9f1f177af342ee8ce6cde78a96df724aa2e6b8b2d4c8f281a08b70e196bec5e",
+      "lines": 1760,
+      "sha256": "c7c6471fd5a3d93fc5eb35939c856bd379b4d259f8124d1a3802888224549b7e",
       "blocks": [
         {
           "block_index": 0,
@@ -570,74 +705,26 @@
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 2000,
+          "end_line": 1760,
           "patrolled": true,
           "anchors": [
-            "render_hdr_solid_and_book_prior_card",
-            "CATALOG_204",
-            "render_stage345_card"
+            "fn render_pro_vector_layers_card(",
+            "pub fn render_inspector(",
+            "crate::app::render_right_volume_v_inspector_card(app, cx)"
           ],
-          "note": "Book Prior 204 selector, HDR Solidifier telemetry readout, Trash Bin solo toggle, and Stage 3-5 mic index lookups use guarded indexing with zero unwraps."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2400,
-          "patrolled": true,
-          "anchors": [
-            "render_scene_subpanel",
-            "PluginId",
-            "RoomPreset"
-          ],
-          "note": "Stage 3-5 preamp, room preset, and plugin slot controls plus room dimensions, source XYZ offsets, and surface-face cyclers iterate safely over six faces."
-        },
-        {
-          "block_index": 6,
-          "start_line": 2401,
-          "end_line": 2800,
-          "patrolled": true,
-          "anchors": [
-            "render_export_card",
-            "render_measurement_card",
-            "MeasurementValidity"
-          ],
-          "note": "Scene mic slot controls, atomic WAV/project/DAW/Dual-Codec export card, and finite-checked observational EBU R128 signal measurement card operate safely."
-        },
-        {
-          "block_index": 7,
-          "start_line": 2801,
-          "end_line": 3200,
-          "patrolled": true,
-          "anchors": [
-            "render_vector_sonority_audit_card",
-            "render_tone_and_body_studio_card",
-            "render_vector_touchup_card"
-          ],
-          "note": "Vector Sonority 7-gate diagnostic display, Tone and Body Studio real-time slider card, and Vector Touch-Up action card dispatch cleanly with zero unwraps."
-        },
-        {
-          "block_index": 8,
-          "start_line": 3201,
-          "end_line": 3488,
-          "patrolled": true,
-          "anchors": [
-            "render_pro_vector_layers_card",
-            "render_inspector",
-            "render_phase4_inspector_cards"
-          ],
-          "note": "Vector Touch-Up thread box and pin removal controls, Pro Vector Layers stem solo card, and collapsible render_inspector assembly run safely with zero unwraps."
+          "note": "Verified 6-stem Vector Stem Solo pills, HDR Solid telemetry banner, and top-level `render_inspector` scroll container routing spoke cards via `crate::app` across lines 1601..1760."
         }
       ]
     },
     "apps/spectracraft-gpui/src/main.rs": {
       "role": "production_module",
-      "lines": 142,
-      "sha256": "bb857293c0f448ca6563bd7ab8fd3d0977f0d90560a1295439ca8032cc52fc43",
+      "lines": 145,
+      "sha256": "d9e7d1179bd91b4d12d977d09c3d4d7bb1d37ac23fc69a18489c0f30d9727589",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 142,
+          "end_line": 145,
           "patrolled": true,
           "anchors": [
             "parse_launch_args",
@@ -698,10 +785,10 @@
         }
       ]
     },
-    "apps/spectracraft-gpui/src/workstation_panels.rs": {
+    "apps/spectracraft-gpui/src/volume_v_intent_spokes.rs": {
       "role": "production_module",
-      "lines": 5865,
-      "sha256": "d7b822a4c3d070c5dcc49f8cd698eb039b73af22958f0b3b0e92a2cc9b726e66",
+      "lines": 1092,
+      "sha256": "309575686679dc24c91621dcd9b0f277fa3ba20f0daa0a7496851be68816148c",
       "blocks": [
         {
           "block_index": 0,
@@ -709,11 +796,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "#![forbid(unsafe_code)]",
-            "pub enum ExportContainerChoice {",
-            "let rosetta_204_bank = materialize_rosetta_204_signature_bank();"
+            "pub fn execute_intent_import_and_build_bundle(",
+            "pub fn dial_multi_signal_body(",
+            "pub fn build_5layer_sampler_definitions("
           ],
-          "note": "Verified forbid(unsafe_code), Volume V and shadow-mirror imports, ExportContainerChoice 7-variant table, and WorkstationHubState::new initialization across lines 1..400."
+          "note": "Verified `#![forbid(unsafe_code)]` Volume V spoke header, idempotent engineer-intent import, VCS1MSB1 body dial, pre-heal source recovery, RSB2 match/heal, and 5-layer builder across lines 1..400."
         },
         {
           "block_index": 1,
@@ -721,11 +808,97 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
+            "pub fn run_engineer_intent_body_lift_import(&mut self, cx: &mut Context<Self>) {",
+            "pub fn build_and_probe_active_multi_signal_bundle(&mut self, cx: &mut Context<Self>) {",
+            "pub fn render_center_intent_and_transducer_row(&self, cx: &mut Context<Self>) -> gpui::Div {"
+          ],
+          "note": "Verified GPUI app handlers for Subsystems 11-14 including WAV/MP3 VCS1MSB1 dual-codec probing, RSB2 4-band stereo healing, craft-atomic 5-layer export, and center audition row across lines 401..800."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1092,
+          "patrolled": true,
+          "anchors": [
+            "pub fn render_right_volume_v_inspector_card(",
+            "fn volume_v_intent_spoke_gpui_handlers_dispatch(cx: &mut TestAppContext) {",
+            "fn volume_v_doorknobs_execute_end_to_end() {"
+          ],
+          "note": "Verified right-inspector VCS1MSB1 body-lift dial and RSB2 4-band stereo healer card plus GPUI and end-to-end Volume V doorknob tests across lines 801..1092."
+        }
+      ]
+    },
+    "apps/spectracraft-gpui/src/volume_v_spokes.rs": {
+      "role": "production_module",
+      "lines": 898,
+      "sha256": "2601f2906e68ec406cc73c8853c89bfeb56f07442dbf9402a7ce9b2e67b50a21",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
             "pub fn select_shadow_mirror_mode(&mut self, mode_index: usize) {",
             "pub fn execute_shadow_mirror_batch(&mut self) -> Result<BatchMirrorRunReport, String> {",
-            "pub fn execute_intent_import_and_build_bundle("
+            "pub fn verify_shadow_mirror_or_vault_entry("
           ],
-          "note": "Verified shadow-mirror mode selector, non-destructive batch runner, fast 4KB header library scan, opt-in ledger persistence, and VCS1MSB1 bundle builder across lines 401..800."
+          "note": "Verified `#![forbid(unsafe_code)]` Bite 5A spoke header, three-mode batch shadow-mirror runner, sidecar/vault/hybrid verifier, hybrid stripper, and header-only scanner across lines 1..400."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn render_left_autodiscovery_library_browser_section(",
+            "pub fn render_autodiscovery_preferences_card(&self, cx: &mut Context<Self>) -> gpui::Div {",
+            "pub fn render_shadow_mirror_batch_card(&self, cx: &mut Context<Self>) -> gpui::Div {"
+          ],
+          "note": "Verified Left-Navigator `PendingUserOptIn` sample-library browser, Preferences 24-codec auto-discovery card, and three-mode Batch Shadow-Mirror card across lines 401..800."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 898,
+          "patrolled": true,
+          "anchors": [
+            "let rep_mirror = hub.execute_shadow_mirror_batch().unwrap();",
+            "let stripped = hub.strip_hybrid_tree(&hybrid_copy_root).unwrap();",
+            "async fn gpui_spoke_renders_and_mutates_shadow_mirror_and_library_opt_in_state("
+          ],
+          "note": "Verified end-to-end mirrored sidecar, consolidated `.vcpack` vault, hybrid WAV/MP3 strip, atomic discovery ledger opt-in, and GPUI spoke tests across lines 801..898."
+        }
+      ]
+    },
+    "apps/spectracraft-gpui/src/workstation_panels_actions.rs": {
+      "role": "production_module",
+      "lines": 1290,
+      "sha256": "cf71ec491faede27eaa5196e4f3b1fab270a258e47215b618266ae2429157b88",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn mark_workstation_dirty(&mut self, revision_label: &str) {",
+            "pub fn toggle_loudness_matched_bypass(&mut self, cx: &mut Context<Self>) {",
+            "pub fn flatten_active_vector_layers(&mut self, cx: &mut Context<Self>) {"
+          ],
+          "note": "Verified RevisionLedger dirty-close guards, axial microphone roll clamping, loudness-matched A/B RMS bypass, atomic preference save/reset, offline update check, and reversible WKB layer flatten across lines 1..400."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn run_four_layer_triangulation_audit(",
+            "pub fn enqueue_current_take_and_run_batch(",
+            "pub fn mount_dslibrary_archive_zero_copy("
+          ],
+          "note": "Verified GPUI workstation four-layer triangulation audit, off-thread batch queue enqueue, and zero-copy dslibrary archive mount handlers."
         },
         {
           "block_index": 2,
@@ -733,155 +906,140 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "pub fn recover_pre_heal_source_stereo(&mut self) -> Option<(u32, Vec<f32>, Vec<f32>)> {",
-            "pub fn audition_transducer_band_or_transient(",
-            "pub fn build_5layer_sampler_definitions("
+            "pub fn run_zero_handle_dslibrary_selftest(",
+            "pub fn run_equal_depth_studio_rerecord(",
+            "pub fn export_dual_codec_to_path("
           ],
-          "note": "Verified pre-heal Q15 patch source recovery, Rosetta 204 RSB2 Top-3 matcher and 4-band stereo healer, 4-band transducer streaming audition, and 5-layer sampler generators across lines 801..1200."
+          "note": "Verified zero-handle dslibrary 1024-frame self-test, equal-depth 24-bit studio re-record handler, and atomic dual-codec export writer."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1290,
           "patrolled": true,
           "anchors": [
-            "pub fn build_dual_codec_or_tier_bytes(",
-            "ExportContainerChoice::Id3v24Mp3 => {",
-            "pub fn toggle_loudness_matched_bypass(&mut self, cx: &mut Context<Self>) {"
+            "pub fn add_timeline_marker_at_focus(",
+            "pub(crate) fn stage_volume_v_preview_samples(",
+            "pub(crate) fn active_stereo_f32("
           ],
-          "note": "Verified 6-container Dual-Codec encoder including Id3v24Mp3 unsync PRIV pocket self-probe, Dirty-Close session guard, and atomic Preferences save/reset across lines 1201..1600."
+          "note": "Verified timeline session marker insertion at focus, Volume V multi-signal preview staging, and active stereo f32 extraction helper."
+        }
+      ]
+    },
+    "apps/spectracraft-gpui/src/workstation_panels_inspector_cards.rs": {
+      "role": "production_module",
+      "lines": 787,
+      "sha256": "50584412baa8613a52d6391fd59d6c07ea34b3184fd9e4926671f25427d62fe1",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn render_zero_copy_toolbar_pill(",
+            "pub fn render_left_zero_handle_library_card(",
+            "pub fn render_center_two_take_ab_strip("
+          ],
+          "note": "Verified top-toolbar zero-copy mount status pill, left-pane zero-handle library browser card, and center-pane two-take A/B strip."
         },
         {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 2000,
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 787,
           "patrolled": true,
           "anchors": [
-            "pub fn flatten_active_vector_layers(&mut self, cx: &mut Context<Self>) {",
-            "pub fn run_four_layer_triangulation_audit(&mut self, cx: &mut Context<Self>) {",
-            "pub fn import_sampler_bytes("
-          ],
-          "note": "Verified reversible Flatten and Unflatten actions, off-thread Bedroom Conditioning, Four-Layer Triangulation audit, and .dsproduct DRM refusal guard across lines 1601..2000."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2400,
-          "patrolled": true,
-          "anchors": [
-            "pub fn mount_dslibrary_archive_zero_copy(",
-            "pub fn audition_mounted_zone_cold_microburst(",
-            "pub fn run_equal_depth_studio_rerecord(&mut self, cx: &mut Context<Self>) {"
-          ],
-          "note": "Verified Zero-Handle folder and PKZIP .dslibrary mounts, Law 46 1024-frame causal micro-burst streaming, and Law 49 Equal-Depth 24-bit studio re-recording across lines 2001..2400."
-        },
-        {
-          "block_index": 6,
-          "start_line": 2401,
-          "end_line": 2800,
-          "patrolled": true,
-          "anchors": [
-            "pub fn export_dual_codec_to_path(&mut self, dest_path: &Path, cx: &mut Context<Self>) {",
-            "pub fn set_batch_shadow_mirror_mode(&mut self, mode_index: usize, cx: &mut Context<Self>) {",
-            "pub fn scan_sample_libraries_header_only(&mut self, cx: &mut Context<Self>) {"
-          ],
-          "note": "Verified atomic Dual-Codec export, timeline SessionMarker actions, three-mode batch shadow-mirror handlers, and PendingUserOptIn sample-library discovery actions across lines 2401..2800."
-        },
-        {
-          "block_index": 7,
-          "start_line": 2801,
-          "end_line": 3200,
-          "patrolled": true,
-          "anchors": [
-            "pub fn build_and_probe_active_multi_signal_bundle(&mut self, cx: &mut Context<Self>) {",
-            "pub fn run_rosetta_204_four_band_stereo_heal(&mut self, cx: &mut Context<Self>) {",
-            "pub fn generate_5layer_dspreset_and_sfz_preview(&mut self, cx: &mut Context<Self>) {"
-          ],
-          "note": "Verified VCS1MSB1 multi-signal bundle probe and body dial, Rosetta 204 RSB2 match and 4-band stereo heal actions, and 5-layer .dspreset/.sfz export handlers across lines 2801..3200."
-        },
-        {
-          "block_index": 8,
-          "start_line": 3201,
-          "end_line": 3600,
-          "patrolled": true,
-          "anchors": [
-            "LibraryOptInState::PendingUserOptIn | LibraryOptInState::UpdatedOnDiskPendingOptIn",
-            "pub fn render_center_two_take_ab_strip(",
-            "|this, cx| this.run_engineer_intent_body_lift_import(cx),"
-          ],
-          "note": "Verified Zero-Copy 24-codec sample-library discovery row buttons, Engineer Import Intent body-lift controls, and 4-band transducer audition strip across lines 3201..3600."
-        },
-        {
-          "block_index": 9,
-          "start_line": 3601,
-          "end_line": 4000,
-          "patrolled": true,
-          "anchors": [
-            "fn render_equal_depth_studio_inspector_card(",
             "pub fn render_phase4_inspector_cards(",
-            "let imposter_flagged = r.is_prenormalized_imposter || r.detected_quantum_lsb > 2.0;"
+            "TriangulationLayerFocus::OriginalTake => {",
+            "WKB LAYER FLATTEN & BEDROOM CONDITIONING"
           ],
-          "note": "Verified Equal-Depth Studio Inspector quantum-step imposter badge, Four-Layer Triangulation Rosetta Top-3 swatches, and Bedroom Conditioning card header across lines 3601..4000."
-        },
+          "note": "Verified Phase-4 right-dock inspector cards rendering Four-Layer Triangulation tabs, Rosetta Top-3 swatch selectors, WKB compound flatten actions, Bedroom conditioning profile readouts, and timeline SessionMarker rows."
+        }
+      ]
+    },
+    "apps/spectracraft-gpui/src/workstation_panels_modals.rs": {
+      "role": "production_module",
+      "lines": 1080,
+      "sha256": "8348d77b7644825d98557a04474cf0f854ac70179c868fc68d7b248d5b2329ba",
+      "blocks": [
         {
-          "block_index": 10,
-          "start_line": 4001,
-          "end_line": 4400,
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn render_right_volume_v_inspector_card(",
             "pub fn render_active_workstation_modal(",
-            "fn render_preferences_modal("
+            "fn render_preferences_modal(",
+            "fn render_update_modal("
           ],
-          "note": "Verified WKB Layer Flatten buttons, Timeline MarkerKind controls, Right-Inspector Volume V VCS1MSB1 dial and Rosetta 204 RSB2 healer card, and Preferences sections 1..2 across lines 4001..4400."
+          "note": "Verified top-level workstation modal dispatcher, persistent Preferences sheet with sample-rate and export-tier selectors, and offline-by-default Update Manager modal with explicit opt-in online pin audit button."
         },
         {
-          "block_index": 11,
-          "start_line": 4401,
-          "end_line": 4800,
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "fn render_update_modal(",
             "fn render_batch_queue_modal(",
-            "|this, cx| this.apply_and_save_preferences(cx),"
-          ],
-          "note": "Verified Preferences sections 3..4 with 24-codec auto-discovery and atomic TOML save, offline-default Update Manager modal, and Batch Queue job status rows across lines 4401..4800."
-        },
-        {
-          "block_index": 12,
-          "start_line": 4801,
-          "end_line": 5200,
-          "patrolled": true,
-          "anchors": [
-            "BatchOutputMode::ConsolidatedVcpackVault { .. }",
             "fn render_sampler_import_modal(",
             "fn render_dual_codec_export_modal("
           ],
-          "note": "Verified three-mode Non-Destructive Batch Shadow-Mirror card, 4-format Clean-Room Sampler modal with 5-layer preview and export buttons, and 6-container Dual-Codec modal header across lines 4801..5200."
+          "note": "Verified Laws 31-34 Batch Queue and non-destructive Shadow Mirror sheet, Clean-Room 4-format Sampler Import modal with opt-in library discovery rows, and 7-container Dual-Codec plus 3-tier DRM-Free Export modal."
         },
         {
-          "block_index": 13,
-          "start_line": 5201,
-          "end_line": 5600,
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1080,
           "patrolled": true,
           "anchors": [
             "fn render_mic_picker_modal(",
             "fn render_shortcut_overlay_modal(",
             "fn render_dirty_close_modal("
           ],
-          "note": "Verified 6-container Dual-Codec VCS1MSB1 probe action, searchable 972-microphone catalog modal, RFC-0029 keyboard shortcut overlay, dirty-close modal, and Dual-Codec roundtrip test across lines 5201..5600."
-        },
+          "note": "Verified searchable 972-microphone catalog picker sheet with paged navigation, RFC-0029 keyboard shortcut reference overlay, and unsaved-revision Dirty-Close confirmation dialog."
+        }
+      ]
+    },
+    "apps/spectracraft-gpui/src/workstation_panels.rs": {
+      "role": "production_module",
+      "lines": 959,
+      "sha256": "44e962e56b1db75be5b5d944d7550c953f6d69bf74329076b99f0a06225e465d",
+      "blocks": [
         {
-          "block_index": 14,
-          "start_line": 5601,
-          "end_line": 5865,
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn volume_v_and_shadow_mirror_doorknobs_execute_end_to_end() {",
-            "let rep_mirror = hub.execute_shadow_mirror_batch().unwrap();",
-            "hub.build_5layer_sampler_definitions(sr, &left_f32, &right_f32, \"Samples/Note_A3\", 57);"
+            "pub enum ActiveWorkstationModal {",
+            "pub struct WorkstationHubState {",
+            "pub fn new(initial_settings: &SpectraCraftSettings) -> Self {"
           ],
-          "note": "Verified GPUI workstation hub test and end-to-end doorknob handler test covering three-mode shadow-mirror, library opt-in ledger, VCS1MSB1 dial, Rosetta 204 heal, and 5-layer export across lines 5601..5865."
+          "note": "Verified Phase-4 workstation hub state types, seven-container Dual-Codec ExportContainerChoice variants, Four-Layer Triangulation focus tabs, and bounded Zero-Handle mount plus 256 MiB wave-image LRU initialization."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "execute_batch_stem_pass",
+            "build_live_canvas_layers",
+            "build_dual_codec_or_tier_bytes"
+          ],
+          "note": "Batch stem exports, dual-codec container packaging with CRC-32 self-verification, full-song band splicing, and dirty-close modal guards propagate errors cleanly without unwraps."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 959,
+          "patrolled": true,
+          "anchors": [
+            "mod workstation_panels_actions;",
+            "fn dual_codec_all_containers_and_drm_free_tiers_roundtrip()",
+            "async fn phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard("
+          ],
+          "note": "Verified workstation_panels spoke module declarations, public re-exports, all-seven-container Dual-Codec CRC-32 roundtrip test, and GPUI end-to-end test covering preferences, flatten, DRM refusal, bypass, and dirty-close guard."
         }
       ]
     },
@@ -1371,8 +1529,8 @@
     },
     "crates/sc-instruments/src/codec_and_library_autodiscovery.rs": {
       "role": "production_module",
-      "lines": 2236,
-      "sha256": "3efca34ff95b18af6e5cefd248d38fe3121f7f0e9581276a0d38974051e59a54",
+      "lines": 1228,
+      "sha256": "c5bc382f5b3ed07b12b44a6d9041f1f3133112c6e2fd7b66ddd6d640418b3f0b",
       "blocks": [
         {
           "block_index": 0,
@@ -1415,40 +1573,14 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1228,
           "patrolled": true,
           "anchors": [
-            "finalize_decoded_asset",
-            "classify_single_sampler_file",
-            "scan_directory_bounded",
-            "scan_codecs_and_sample_libraries_fast"
+            "let overview = Peaks::build(&planar[0]);",
+            "mod library_autodiscovery_spokes;",
+            "pub use library_autodiscovery_spokes::*;"
           ],
-          "note": "Bounded directory traversal checks symlinks, path-traversal components, max_depth, and max_entries while queuing new libraries as PendingUserOptIn without mutating active catalogs."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 2000,
-          "patrolled": true,
-          "anchors": [
-            "set_library_opt_in_decision",
-            "ingest_one_approved_library",
-            "probe_folder_multi_codec_samples",
-            "ingest_opted_in_libraries_into_catalog"
-          ],
-          "note": "Opt-in enforcement rejects DRM .dsproduct files, zero-handle mounting handles archives and SF2/SFZ/EXS presets cleanly, and Rosetta tagging clamps f32/f64 ranges."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2236,
-          "patrolled": true,
-          "anchors": [
-            "first_launch_vlc_style_codec_autodiscovery_verifies_all_24_clean_room_families",
-            "universal_multi_codec_bridge_decodes_flac_wav_aiff_ogg_qoa_and_dsd",
-            "sample_library_autoscanner_respects_user_opt_in_and_ingests_fast_with_rosetta_tag"
-          ],
-          "note": "Autodiscovery test suite validates all 24 clean-room codecs, multi-codec decode roundtrips, user opt-in gating, and atomic ledger reload without unwraps in production paths."
+          "note": "Verified decoded audio asset finalizer building craft-audio Peaks overview pyramid, computing global linear peak amplitude, and re-exporting library_autodiscovery_spokes cleanly."
         }
       ]
     },
@@ -1467,6 +1599,49 @@
             "SimplePerformanceCues"
           ],
           "note": "Crate root enforces #![forbid(unsafe_code)], exports instrument and codec submodules, and guards sample-rate division in PerformanceCuesView::summary with rate.max(1)."
+        }
+      ]
+    },
+    "crates/sc-instruments/src/library_autodiscovery_spokes.rs": {
+      "role": "production_module",
+      "lines": 1005,
+      "sha256": "c8671a3eb66264dc11ad1cbd6eb31196503e551a7ebaf3ef05bad90a26394cad",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "fn classify_single_sampler_file(",
+            "fn scan_directory_bounded(",
+            "pub fn scan_codecs_and_sample_libraries_fast("
+          ],
+          "note": "Verified symlink-safe bounded directory scanner classifying .dslibrary, .dspreset, .sfz, .sf2, .exs, .vcpack, multi-codec audio folders, and Law 40 DRM-protected .dsproduct files into explicit pending opt-in states."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn set_library_opt_in_decision(",
+            "fn ingest_one_approved_library(",
+            "pub fn ingest_opted_in_libraries_into_catalog("
+          ],
+          "note": "Verified explicit engineer opt-in decision gate refusing encrypted .dsproduct archives under Law 40, Zero-Handle PKZIP and SoundFont 2.04 ingestion, and automatic Rosetta-204 physical signature tagging."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1005,
+          "patrolled": true,
+          "anchors": [
+            "fn first_launch_vlc_style_codec_autodiscovery_verifies_all_24_clean_room_families()",
+            "fn universal_multi_codec_bridge_decodes_flac_wav_aiff_ogg_qoa_and_dsd()",
+            "fn sample_library_autoscanner_respects_user_opt_in_and_ingests_fast_with_rosetta_tag()"
+          ],
+          "note": "Verified unit tests proving 24-family clean-room codec self-verification, multi-codec decode across WAV/AIFF/FLAC/ALAC/AAC/MP3/Ogg/QOA/DSD, and opt-in catalog ingestion with crash-safe atomic ledger persistence."
         }
       ]
     },
@@ -1963,10 +2138,29 @@
         }
       ]
     },
+    "crates/sc-qa/src/source_qualification/campaign_tests.rs": {
+      "role": "production_module",
+      "lines": 146,
+      "sha256": "45334c9fb099df9e3fa688bfced2316410f3c7b53a721bdb9245bc58894c1bcd",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 146,
+          "patrolled": true,
+          "anchors": [
+            "fn coverage_matrix_matches_138_source_catalog_ids() {",
+            "fn r09_all_manifest_catalog_ids_resolve_in_source_catalog() {",
+            "fn f14_stereo_wav_with_expected_channels_2_is_unconditionally_blocked() {"
+          ],
+          "note": "Verified extracted `sc-qa` qualification campaign unit tests covering 138-source coverage matrix parity, manifest ID resolution, and unconditional 1-channel mono enforcement across lines 1..146."
+        }
+      ]
+    },
     "crates/sc-qa/src/source_qualification/campaign.rs": {
       "role": "production_module",
-      "lines": 1829,
-      "sha256": "be1a771821300436ecd17145a59056e502ec6a71348b88bfbd0c926230fe16c6",
+      "lines": 1682,
+      "sha256": "f21f0a3d2449b156942446d1d68880a55191feda0a44171bfe79160e748ce4b2",
       "blocks": [
         {
           "block_index": 0,
@@ -2023,15 +2217,14 @@
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 1829,
+          "end_line": 1682,
           "patrolled": true,
           "anchors": [
-            "generate_coverage_matrix_file",
-            "coverage_matrix_matches_138_source_catalog_ids",
-            "r09_all_manifest_catalog_ids_resolve_in_source_catalog",
-            "f14_stereo_wav_with_expected_channels_2_is_unconditionally_blocked"
+            "let desc = super::capability::describe_source_capability(src);",
+            "pub fn generate_coverage_matrix_file(",
+            "#[path = \"campaign_tests.rs\"]"
           ],
-          "note": "generate_coverage_matrix_file serializes 138 catalog rows atomically and unit tests verify manifest resolution plus unconditional blocking of 2-channel WAV inputs."
+          "note": "Verified 138-source coverage matrix builder, atomic `qa::atomic_write_bytes` matrix writer, and `campaign_tests.rs` test module delegation across lines 1601..1682."
         }
       ]
     },
@@ -2105,10 +2298,60 @@
         }
       ]
     },
+    "crates/sc-qa/src/source_qualification/scorer_tests.rs": {
+      "role": "production_module",
+      "lines": 667,
+      "sha256": "1226f6f04385674d438779840f30fb2d7ff33e4599171bd88d856ff46738eb6b",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "fn r10_corrupted_dry_audio_fails_independent_pitch_scoring() {",
+            "fn section6_independent_scorer_audit_without_production_renderer() {",
+            "fn priority1_and_2_multipitch_contour_and_resonance_vs_false_excitation_audit() {"
+          ],
+          "note": "Verified frozen `criteria.json` SHA-256 guard, octave-shift rejection without octave folding, low bass/tuba/vibrato/bend/decay/noise scoring, and V1_1 pre-onset guard across lines 1..400."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 667,
+          "patrolled": true,
+          "anchors": [
+            "let (mp_good, _) = evaluate_multi_pitch_and_mismatch_table(",
+            "let rep_clean = evaluate_resonance_vs_false_excitation(",
+            "fn estimate_multi_pitch_frames_ignores_nan_frames_without_panic() {"
+          ],
+          "note": "Verified simultaneous C4-E4-G4 triad multi-pitch scoring, expressive contour velocity correlation, physical resonance vs false excitation classification, and NaN hardening across lines 401..667."
+        }
+      ]
+    },
+    "crates/sc-qa/src/source_qualification/scorer_unpitched.rs": {
+      "role": "production_module",
+      "lines": 145,
+      "sha256": "5ed15686f14c77ee426507aab3631997cf47679874fed3452ea27ba5edf3eeef",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 145,
+          "patrolled": true,
+          "anchors": [
+            "fn sanitize_tsv_cell(s: &str) -> String {",
+            "pub(crate) fn format_mismatch_table_tsv(table: &CaseMismatchTable) -> String {",
+            "pub(crate) fn score_unpitched_events("
+          ],
+          "note": "Verified formula-injection-safe TSV cell sanitizer, expected-plus-unmatched note mismatch table formatter, and 5 ms RMS-envelope transient detector scoring unpitched percussion onset precision and recall."
+        }
+      ]
+    },
     "crates/sc-qa/src/source_qualification/scorer.rs": {
       "role": "production_module",
-      "lines": 2524,
-      "sha256": "9414308f15cf781587a550b0fe96c2c3b573335e8eb7102c1047e9034df7590c",
+      "lines": 1716,
+      "sha256": "11064659fbae6680bd11a55e90f4fba8a98733bc041f4b8b60f636229b5fd605",
       "blocks": [
         {
           "block_index": 0,
@@ -2165,40 +2408,14 @@
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 2000,
+          "end_line": 1716,
           "patrolled": true,
           "anchors": [
-            "sanitize_tsv_cell",
-            "format_mismatch_table_tsv",
-            "detect_energy_onsets_s",
-            "score_unpitched_events"
+            "evaluation_basis: \"external_annotation_post_offset_vs_false_excitation\".to_string(),",
+            "mod scorer_unpitched;",
+            "pub(crate) use self::scorer_unpitched::{format_mismatch_table_tsv, score_unpitched_events};"
           ],
-          "note": "sanitize_tsv_cell neutralizes control chars and spreadsheet formula prefixes while detect_energy_onsets_s and score_unpitched_events guard zero rates and empty inputs."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2400,
-          "patrolled": true,
-          "anchors": [
-            "SourceAnalysisCapability::BrassPitched",
-            "SourceAnalysisCapability::SoloVoice",
-            "priority1_and_2_multipitch_contour_and_resonance_vs_false_excitation_audit",
-            "dry_with_false_blip"
-          ],
-          "note": "Scorer unit tests verify vibrato, pitch bend, exponential decay, unvoiced noise rejection, multi-pitch triads without octave folding, and contour velocity correlation."
-        },
-        {
-          "block_index": 6,
-          "start_line": 2401,
-          "end_line": 2524,
-          "patrolled": true,
-          "anchors": [
-            "evaluate_resonance_vs_false_excitation",
-            "priority3_pitch_coverage_separates_conditional_accuracy_from_total_coverage_and_handles_silence",
-            "estimate_multi_pitch_frames_ignores_nan_frames_without_panic"
-          ],
-          "note": "Remaining scorer unit tests verify causal resonance classification, pitch coverage zero-denominator null separation, and NaN frame resilience."
+          "note": "Verified causal post-offset resonance versus false-excitation report assembly for both annotated and unannotated reference intervals plus clean spoke wiring to scorer_unpitched and scorer_tests."
         }
       ]
     },
@@ -2233,10 +2450,41 @@
         }
       ]
     },
+    "crates/sc-qa/src/vector_audit_hdr_solid.rs": {
+      "role": "production_module",
+      "lines": 440,
+      "sha256": "b18568b24d9154c62ebc5d8f6875bcbddc87e0fc31e4d04b44c6fed9f8f19a70",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub struct HdrSolidBufferAuditReport {",
+            "pub fn audit_hdr_solid_buffer_with_outputs(",
+            "pub fn run_study12_hdr_solid_suite() -> HdrSolidStudy12SuiteReport {"
+          ],
+          "note": "Verified Study 12 Laws 25-28 pure-mono Acoustic HDR Solidification 5-gate buffer auditor, closed-loop re-ingestion idempotence check, and synthetic Proofs 1-3 covering 9-bit staircase peeling, biharmonic dropout healing, and Rosetta brickwall completion."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 440,
+          "patrolled": true,
+          "anchors": [
+            "let max_passive = tel_p1",
+            "let proof4_passivity_and_law26_vibrato_pass =",
+            "HdrSolidStudy12SuiteReport {"
+          ],
+          "note": "Verified Study 12 Proof 4 confirming passive Sherman-Morrison energy bound at or below 1.0e-12 together with Law 26 5.8 Hz vibrato rate invariance under 2.0x elastic time stretching."
+        }
+      ]
+    },
     "crates/sc-qa/src/vector_audit.rs": {
       "role": "production_module",
-      "lines": 1825,
-      "sha256": "da828135dbc28535810116d1da41c0a43ed6d47a33393b6450d9751f2bbede66",
+      "lines": 1395,
+      "sha256": "4cbcdb2f00a1187a9c4d7e6ea1772f3c67e2bb024faebe7235a07fc1a38a85a8",
       "blocks": [
         {
           "block_index": 0,
@@ -2280,35 +2528,52 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1395,
           "patrolled": true,
           "anchors": [
-            "estimate_tail_pitch_std_cents",
-            "HdrSolidBufferAuditReport",
-            "audit_hdr_solid_buffer_with_outputs",
-            "run_study12_hdr_solid_suite"
+            "fn estimate_tail_pitch_std_cents(tail_sig: &[f64], f0_hz: f64, fs: f64) -> f64 {",
+            "mod vector_audit_hdr_solid;",
+            "fn kingpin_01_and_03_preserve_82hz_guitar_e2_and_keep_48k_96k_psd_invariant()"
           ],
-          "note": "audit_hdr_solid_buffer_with_outputs enforces 8..=192 kHz rates, verifies output length and finiteness, and validates closed-loop reingest idempotence."
+          "note": "Verified heterodyne tail pitch relaxation estimator, monotonic solo-tail decay step helper, vector_audit_hdr_solid spoke re-export, and Kingpin-01/03 82.41 Hz guitar E2 preservation plus 48k/96k Parseval PSD invariance tests."
+        }
+      ]
+    },
+    "crates/sc-reperform/src/equal_depth_archival_splicer.rs": {
+      "role": "production_module",
+      "lines": 596,
+      "sha256": "9918fc64fd155e0931f743f4a63c85222066783c510802bc8fbf94fc2b92a9c5",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub struct FullMixArchivalSplicedResult {",
+            "struct ArchivalFft1024 {",
+            "pub fn stream_full_mix_archival_spliced_master("
+          ],
+          "note": "Verified Law 49 32768-frame bounded streaming full-mix archival splicer using in-place radix-2 1024-point FFTs and raised-cosine 4-band orthogonal zero-phase transducer crossover masks."
         },
         {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1825,
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 596,
           "patrolled": true,
           "anchors": [
-            "proof2_dropout_recovery_gain_db",
-            "proof3_upper_band_restoration_db",
-            "study12_hdr_solid_suite_and_buffer_auditor_pass_all_gates",
-            "kingpin_01_and_03_preserve_82hz_guitar_e2_and_keep_48k_96k_psd_invariant"
+            "while chunk_start < total_frames {",
+            "FullMixArchivalSplicedResult {",
+            "fn full_mix_archival_streaming_splicer_preserves_phase_coherence_and_24bit_parity()"
           ],
-          "note": "Study 12 proofs and unit tests verify biharmonic dropout healing, upper-harmonic completion, passive energy bounds, and 82.4 Hz E2 fundamental protection."
+          "note": "Verified streaming LR4 chunk loop, subsonic excursion metering, FullMixArchivalSplicedResult assembly, and 24-bit phase coherence proof test with zero unsafe code or non-test panics."
         }
       ]
     },
     "crates/sc-reperform/src/equal_depth_canvas.rs": {
       "role": "production_module",
-      "lines": 2167,
-      "sha256": "4b60b0cdc9fb0f8d88d9909ee734ace82c73d0be43605b83ef355de1ce0d9470",
+      "lines": 1585,
+      "sha256": "b8eef2129ffe00a37d6ebe7a9a474250a45f13ada888619e40ed57150b1e594d",
       "blocks": [
         {
           "block_index": 0,
@@ -2352,41 +2617,14 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1585,
           "patrolled": true,
           "anchors": [
-            "apply_dynamic_velocity_blend",
-            "build_locked_two_take_ab_wav_24bit",
-            "ArchivalFft1024",
-            "stream_full_mix_archival_spliced_master"
+            "pub fn apply_dynamic_velocity_blend(",
+            "pub fn build_locked_two_take_ab_wav_24bit(",
+            "fn law49_prenormalized_16bit_imposter_quantum_step_and_hiss_suppression()"
           ],
-          "note": "apply_dynamic_velocity_blend, build_locked_two_take_ab_wav_24bit, and ArchivalFft1024 clamp finite blend inputs, align A/B frames safely, and precompute twiddles."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 2000,
-          "patrolled": true,
-          "anchors": [
-            "process_hop",
-            "first_hop_primed",
-            "FullMixArchivalBandMetrics",
-            "synthesize_piano_like_16bit"
-          ],
-          "note": "Streaming archival splicer handles partial tail hops safely, clamps 24-bit TPDF samples, and prevents zero-frame division in band summary ratios."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2167,
-          "patrolled": true,
-          "anchors": [
-            "synthesize_piano_like_16bit",
-            "full_mix_archival_streaming_splicer_preserves_phase_coherence_and_24bit_parity",
-            "apply_dynamic_velocity_blend",
-            "build_locked_two_take_ab_wav_24bit"
-          ],
-          "note": "Unit tests verify -300 dBFS pre-roll immunity, 24-bit TPDF parity across 36-second masters, velocity blending, and locked A/B WAV rendering."
+          "note": "Verified dynamic velocity offset blending, locked two-take 24-bit A/B WAV rendering, archival splicer module wiring, and Law 49 prenormalized 16-bit imposter quantum step unit tests."
         }
       ]
     },
@@ -2829,10 +3067,53 @@
         }
       ]
     },
+    "crates/sc-reperform/src/rosetta_swatches_bank_and_tiers.rs": {
+      "role": "production_module",
+      "lines": 908,
+      "sha256": "07165aa9fcbf07911f778d7a9afa6e47e61a9510a1fcd3cf2a71948fd6c04a94",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn read_any_wav_bytes(wav: &[u8], max_seconds: f64)",
+            "pub fn harvest_single_instrument_swatch_from_pcm(",
+            "pub fn unpack_rosetta_swatch_bank("
+          ],
+          "note": "Verified clean-room multi-format WAV byte reader, single-instrument Rosetta swatch harvesting from PCM, and RSB1 binary swatch bank packing and unpacking bounds."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn match_top3_rosetta_swatches(",
+            "pub fn audit_working_take_over_edit(",
+            "pub fn harvest_directory_to_rsb1("
+          ],
+          "note": "Verified pitch-invariant top-three Rosetta swatch matching, working-take over-edit verdict diagnostics, three-tier DRM-free export framing, and directory RSB1 harvesting."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 908,
+          "patrolled": true,
+          "anchors": [
+            "let sw_guitar = harvest_single_instrument_swatch_from_pcm(",
+            "let rsb1 = pack_rosetta_swatch_bank(&bank);",
+            "assert_eq!(starved.verdict, OverEditVerdict::BodyStarved);"
+          ],
+          "note": "Verified 68-byte SonicSignatureV1 wire roundtrip, blind octave-shift detection assertions, RSB1 swatch bank unpacking, and OverEditVerdict BodyStarved test assertions."
+        }
+      ]
+    },
     "crates/sc-reperform/src/rosetta_swatches.rs": {
       "role": "production_module",
-      "lines": 2382,
-      "sha256": "b63743bea0e913466635b885ef26e706062acc6b3e875338010f1767776d8b2b",
+      "lines": 1484,
+      "sha256": "8f70d1e77abaa1f40a66e4166bdb7857d9d848e1b99aee6a67eb70a55718f0e6",
       "blocks": [
         {
           "block_index": 0,
@@ -2874,41 +3155,14 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1484,
           "patrolled": true,
           "anchors": [
-            "pub fn compare_sonic_signature(",
-            "pub fn detect_octave_shift_semitones(",
-            "pub fn read_any_wav_bytes(",
-            "pub fn harvest_single_instrument_swatch_from_pcm("
+            "pub fn compare_sonic_signature(a: &SonicSignatureV1, b: &SonicSignatureV1) -> (f64, f64)",
+            "pub fn detect_octave_shift_semitones(observed_f0_hz: f64, metadata_midi: u8) -> Option<i8>",
+            "mod rosetta_swatches_bank_and_tiers;"
           ],
-          "note": "Audited rosetta_swatches.rs lines 1201-1600: signature metric normalization guards zero denominators, detect_octave_shift_semitones guards non-positive F0, and read_any_wav_bytes bounds chunk sizes, channels, and max_seconds safely."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 2000,
-          "patrolled": true,
-          "anchors": [
-            "pub fn pack_rosetta_swatch_bank(",
-            "pub fn unpack_rosetta_swatch_bank(",
-            "pub fn audit_working_take_over_edit(",
-            "pub fn write_clean_wav_tier("
-          ],
-          "note": "Audited rosetta_swatches.rs lines 1601-2000: harvest_single_instrument_swatch_from_pcm normalizes non-finite input, unpack_rosetta_swatch_bank verifies RSB1 offsets before slicing, and audit_working_take_over_edit guards empty slices."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2382,
-          "patrolled": true,
-          "anchors": [
-            "pub fn export_by_tier(",
-            "pub fn synthesize_physical_swatch_specimen(",
-            "pub fn harvest_directory_to_rsb1(",
-            "fn sonic_signature_68_byte_wire_and_rsb1_roundtrip("
-          ],
-          "note": "Audited rosetta_swatches.rs lines 2001-2382: write_clean_wav_tier bounds RIFF payload against u32::MAX, synthesize_physical_swatch_specimen sanitizes non-finite physical parameters, and roundtrip tests validate RSB1 plus export tiers."
+          "note": "Verified harmonic tilt regression, stiffness dispersion median estimation, phase coherence second-difference wrapping, compare_sonic_signature weighting, and Law 41 octave-shift detection."
         }
       ]
     },
@@ -3503,10 +3757,53 @@
         }
       ]
     },
+    "crates/vc-codec/src/sampler_bridge_clean_room.rs": {
+      "role": "production_module",
+      "lines": 962,
+      "sha256": "b45abafc9bc5aa84bca76b867e88813cb6dc77000b1ec7dcc90cb7e2fbfb643a",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, String>",
+            "pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult",
+            "pub fn import_clean_room_exs24(exs: &[u8]) -> Result<Vec<Exs24CleanRoomZone>, &'static str>"
+          ],
+          "note": "Verified MIT OR Apache-2.0 clean-room SFZ v1/v2 opcode parser, RIFF sfbk SoundFont 2 sample generator parser, and EXS24 endianness header reader under forbid(unsafe_code)."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn detect_clean_room_sampler_format(",
+            "pub fn dispatch_clean_room_sampler_import(",
+            "pub fn export_schema_verified_dspreset("
+          ],
+          "note": "Verified EXS24 SOBT/TBOS chunk parser, encrypted .dsproduct rejection preflight, four-format Law 40 import dispatcher, XML-escaped .dspreset exporter, and VCS1 pocket serialization."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 962,
+          "patrolled": true,
+          "anchors": [
+            "pub fn bessel_j(n_signed: i32, beta: f64) -> f64",
+            "pub fn lower_fm_operator_pair_to_vcs1_harmonics(",
+            "let capped_harmonics = max_harmonics.min(65_536);"
+          ],
+          "note": "Verified 60-second offline PCM16 render cap, multi-regime Bessel J_n(beta) evaluation via convergent series, Miller recurrence, and Hankel asymptotics, plus Jacobi-Anger FM harmonic lowering."
+        }
+      ]
+    },
     "crates/vc-codec/src/sampler_bridge.rs": {
       "role": "production_module",
-      "lines": 2256,
-      "sha256": "5719a5596f1c8611d08d3b40bc6423c237fcf3b739fe198526ad37e2017476ff",
+      "lines": 1307,
+      "sha256": "b809f5f5f8c28f0b2f6d61811f098c6e72565de69865081fd93dff5aaeaae9f1",
       "blocks": [
         {
           "block_index": 0,
@@ -3549,40 +3846,14 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1307,
           "patrolled": true,
           "anchors": [
             "pub fn import_dslibrary_archive(",
-            "pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, String> {",
-            "pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult {"
+            "let (healed_xml, fixes) = preflight_and_heal_dspreset_paths(raw_xml, &rel_paths)?;",
+            "mod sampler_bridge_clean_room;"
           ],
-          "note": "Checked dslibrary archive unpacking, SFZ section/opcode parser, and RIFF sfbk chunk/subchunk parser in sampler_bridge.rs; every slice length, chunk header, and SF2 ibag range is checked before indexing."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 2000,
-          "patrolled": true,
-          "anchors": [
-            "pub fn import_clean_room_exs24(exs: &[u8]) -> Result<Vec<Exs24CleanRoomZone>, &'static str> {",
-            "pub fn detect_clean_room_sampler_format(",
-            "pub fn dispatch_clean_room_sampler_import(",
-            "pub fn export_schema_verified_dspreset("
-          ],
-          "note": "Checked EXS24 SOBT/TBOS binary zone parser, clean-room format detection with .dsproduct DRM refusal, unified sampler dispatch, and XML exporter in sampler_bridge.rs; fixed offset reads remain strictly within validated chunk lengths."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2256,
-          "patrolled": true,
-          "anchors": [
-            "impl VectorSampleZone {",
-            "pub fn render_clean_pcm16(&self) -> Vec<i16> {",
-            "pub fn bessel_j(n_signed: i32, beta: f64) -> f64 {",
-            "pub fn lower_fm_operator_pair_to_vcs1_harmonics("
-          ],
-          "note": "Checked VectorSampleZone VCS1 pocket serialization, 60-second capped offline PCM16 rendering, Bessel J_n recurrence/asymptotics, and FM harmonic lowering in sampler_bridge.rs; all iteration bounds and buffer sizes are capped."
+          "note": "Verified .dspreset zone attribute validation, PKZIP .dslibrary DRM preflight against .dsproduct entries, five-attribute case healing, and sampler_bridge_clean_room spoke wiring."
         }
       ]
     },
@@ -3865,10 +4136,41 @@
         }
       ]
     },
+    "research/spectracraft-causal-lab/src/equal_depth_archival_splicer.rs": {
+      "role": "production_module",
+      "lines": 596,
+      "sha256": "9918fc64fd155e0931f743f4a63c85222066783c510802bc8fbf94fc2b92a9c5",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub const ARCHIVAL_STREAM_CHUNK_FRAMES: usize = 32_768;",
+            "struct ArchivalFft1024 {",
+            "pub fn stream_full_mix_archival_spliced_master("
+          ],
+          "note": "Verified causal-lab twin streaming 1024-point Malvar-sine FFT kernel, four-band raised-cosine orthogonal masks, and 24-bit TPDF RIFF header setup matching sc-reperform byte-for-byte."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 596,
+          "patrolled": true,
+          "anchors": [
+            "while chunk_start < total_frames {",
+            "null_residual_dbfs,",
+            "fn full_mix_archival_streaming_splicer_preserves_phase_coherence_and_24bit_parity()"
+          ],
+          "note": "Verified causal-lab twin 32768-frame streaming splice tail drain, per-band crest and subsonic excursion ratios, and 36-second stereo 24-bit TPDF parity proof test."
+        }
+      ]
+    },
     "research/spectracraft-causal-lab/src/equal_depth_canvas.rs": {
       "role": "production_module",
-      "lines": 2167,
-      "sha256": "4b60b0cdc9fb0f8d88d9909ee734ace82c73d0be43605b83ef355de1ce0d9470",
+      "lines": 1585,
+      "sha256": "b8eef2129ffe00a37d6ebe7a9a474250a45f13ada888619e40ed57150b1e594d",
       "blocks": [
         {
           "block_index": 0,
@@ -3906,35 +4208,13 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1585,
           "patrolled": true,
           "anchors": [
             "pub fn apply_dynamic_velocity_blend(",
             "pub fn build_locked_two_take_ab_wav_24bit("
           ],
           "note": "Audited equal_depth_canvas.rs lines 1201..1600; dynamic velocity blend, locked two-take A/B builder, and archival splicer setup handle finite and bounds checks."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 2000,
-          "patrolled": true,
-          "anchors": [
-            "    let mut process_hop = |new_l: &[f64; ARCHIVAL_SPLICER_HOP],",
-            "    fn synthesize_piano_like_16bit("
-          ],
-          "note": "Audited equal_depth_canvas.rs lines 1601..2000; 4-band archival overlap-add loop uses fixed-size buffers with bounded tail padding and non-test panic freedom."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2167,
-          "patrolled": true,
-          "anchors": [
-            "        // 2. 0 ms continuous multi-harmonic sawtooth/guitar clip (25 harmonics at C3 = 130.81 Hz)",
-            "    fn full_mix_archival_streaming_splicer_preserves_phase_coherence_and_24bit_parity() {"
-          ],
-          "note": "Audited equal_depth_canvas.rs lines 2001..2167; remaining unit tests verify continuous sawtooth fidelity, LUFS convergence, A/B export, and 36-second archival parity."
         }
       ]
     },
@@ -4349,10 +4629,53 @@
         }
       ]
     },
+    "research/spectracraft-causal-lab/src/rosetta_swatches_bank_and_tiers.rs": {
+      "role": "production_module",
+      "lines": 908,
+      "sha256": "07165aa9fcbf07911f778d7a9afa6e47e61a9510a1fcd3cf2a71948fd6c04a94",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn read_any_wav_bytes(wav: &[u8], max_seconds: f64)",
+            "pub fn pack_rosetta_swatch_bank(swatches: &[HarvestedRosettaSwatch]) -> Vec<u8>",
+            "pub fn classify_against_swatch_bank("
+          ],
+          "note": "Verified causal-lab twin multi-bit WAV byte reader, pre-onset Bark room floor swatch harvester, RSB1 swatch bank binary serializer, and similarity ranking."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub enum OverEditVerdict {",
+            "pub fn write_clean_wav_tier(",
+            "pub fn synthesize_physical_swatch_specimen("
+          ],
+          "note": "Verified causal-lab twin OverEditVerdict four-regime guardrail, three-tier DRM-free WAVE and RMS1 export writers, physical specimen synthesizer, and directory RSB1 harvester."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 908,
+          "patrolled": true,
+          "anchors": [
+            "let top = match_top3_rosetta_swatches(&guitar_e2, sr, &unpacked);",
+            "ExportTier::RosettaMasterCatalog,",
+            "assert_eq!(balanced.verdict, OverEditVerdict::Balanced);"
+          ],
+          "note": "Verified causal-lab twin Rosetta swatch guitar-versus-cello pitch-invariant ranking, RMS1 versus bare 16-bit and 24-bit VCS1 pocket tier assertions, and over-edit tests."
+        }
+      ]
+    },
     "research/spectracraft-causal-lab/src/rosetta_swatches.rs": {
       "role": "production_module",
-      "lines": 2382,
-      "sha256": "b63743bea0e913466635b885ef26e706062acc6b3e875338010f1767776d8b2b",
+      "lines": 1484,
+      "sha256": "8f70d1e77abaa1f40a66e4166bdb7857d9d848e1b99aee6a67eb70a55718f0e6",
       "blocks": [
         {
           "block_index": 0,
@@ -4390,35 +4713,14 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1484,
           "patrolled": true,
           "anchors": [
-            "pub fn compare_sonic_signature(a: &SonicSignatureV1, b: &SonicSignatureV1) -> (f64, f64) {",
-            "pub fn read_any_wav_bytes(wav: &[u8], max_seconds: f64) -> Result<(u32, Vec<f64>), &'static str> {"
+            "SonicSignatureV1 {",
+            "pub fn compare_sonic_signature(a: &SonicSignatureV1, b: &SonicSignatureV1) -> (f64, f64)",
+            "pub use rosetta_swatches_bank_and_tiers::*;"
           ],
-          "note": "Audited rosetta_swatches.rs lines 1201..1600 covering harmonic slope and phase coherence metrics in extract_sonic_signature, compare_sonic_signature, detect_octave_shift_semitones, and read_any_wav_bytes."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 2000,
-          "patrolled": true,
-          "anchors": [
-            "pub fn pack_rosetta_swatch_bank(swatches: &[HarvestedRosettaSwatch]) -> Vec<u8> {",
-            "pub fn unpack_rosetta_swatch_bank("
-          ],
-          "note": "Audited rosetta_swatches.rs lines 1601..2000 covering harvest_single_instrument_swatch_from_pcm, pack_rosetta_swatch_bank, unpack_rosetta_swatch_bank, swatch classification, and over-edit audit helpers."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2382,
-          "patrolled": true,
-          "anchors": [
-            "pub fn export_by_tier(",
-            "pub fn synthesize_physical_swatch_specimen("
-          ],
-          "note": "Audited rosetta_swatches.rs lines 2001..2381 covering write_clean_wav_tier, export_by_tier, synthesize_physical_swatch_specimen, harvest_directory_to_rsb1, and wire roundtrip unit tests."
+          "note": "Verified causal-lab twin SonicSignatureV1 descriptor extraction, attack rise and decay slope estimators, compare_sonic_signature similarity curve, and bank spoke re-export."
         }
       ]
     },
@@ -4651,10 +4953,41 @@
         }
       ]
     },
+    "research/spectracraft-causal-lab/src/vector_engine_gates.rs": {
+      "role": "production_module",
+      "lines": 772,
+      "sha256": "30fcb3abc39e2168b3abffba08508858b391a4034ceb127389a82884cfba84eb",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub struct SevenGatesAuditReport {",
+            "pub fn audit_seven_gates(",
+            "pub fn band_energy(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {"
+          ],
+          "note": "Verified NaN-guarded Section 16.1 7-Gate perceptual auditor, Hann-windowed phasor `band_energy`, `compute_transfer_prominence_db`, and heterodyne pitch slope tracker across lines 1..400."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 772,
+          "patrolled": true,
+          "anchors": [
+            "pub fn scale_invariant_window_size(base_48k_win: usize, sample_rate: u32) -> usize {",
+            "pub fn classify_82hz_guitar_vs_faraday_hum(",
+            "pub fn classify_low_freq_line_from_pcm("
+          ],
+          "note": "Verified KINGPIN-01 scale-invariant window sizing, KINGPIN-03 stiff-string vs Faraday hum classifiers, and 7-Gate + organic-tail regression tests across lines 401..772."
+        }
+      ]
+    },
     "research/spectracraft-causal-lab/src/vector_engine.rs": {
       "role": "production_module",
-      "lines": 2048,
-      "sha256": "5bba3cb8297a97d2237edeef502a0179cdffb92eac3487191fb91f86149d1857",
+      "lines": 1275,
+      "sha256": "b2737d3f3a13dc25ab8bc1af0fed3efb6dc22548a0718c451d3af2547c20645b",
       "blocks": [
         {
           "block_index": 0,
@@ -4692,35 +5025,14 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1275,
           "patrolled": true,
           "anchors": [
-            "pub fn audit_seven_gates(",
-            "pub fn band_energy(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {"
+            "let b_stiff = 1.2e-4_f64;",
+            "#[path = \"vector_engine_gates.rs\"]",
+            "pub use self::vector_engine_gates::{"
           ],
-          "note": "Audited vector_engine block 3 covering synthesize_physical_test_note duration clamping, audit_seven_gates finite guards, band_energy, and single_freq_power bounds."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 2000,
-          "patrolled": true,
-          "anchors": [
-            "fn estimate_tail_pitch_std_cents(tail_sig: &[f64], f0_hz: f64, fs: f64) -> f64 {",
-            "pub fn classify_low_freq_line_from_pcm("
-          ],
-          "note": "Audited vector_engine block 4 covering pitch deviation estimation, scale_invariant_window_size shift bounds, classify_low_freq_line_from_pcm, and gate regression test."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2048,
-          "patrolled": true,
-          "anchors": [
-            "    fn synthesize_physical_test_note_bounds_non_finite_and_huge_duration() {",
-            "    fn kingpin_01_and_03_preserve_82hz_guitar_e2_and_scale_window_invariantly() {"
-          ],
-          "note": "Audited vector_engine block 5 covering unit tests for tail restoration, non-finite duration clamping, and E2 guitar vs Faraday hum classification in lines 2001 to 2048."
+          "note": "Verified finite-bounded 16-partial dispersive physical test note synthesizer and `vector_engine_gates.rs` spoke re-exports across lines 1201..1275."
         }
       ]
     },
@@ -4869,10 +5181,65 @@
         }
       ]
     },
+    "research/spectracraft-causal-lab/tests/rosetta_204_families_late/mod.rs": {
+      "role": "test_or_example",
+      "lines": 1366,
+      "sha256": "c448fe5d457a5d205f7d08428a93a285274fd401d75d8fb434a0f928ecdc0e3e",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "fn unit06_family5_electric_multirate_stress() -> Result<(), String> {",
+            "const FAMILY_6_PRIORS: &[RosettaPriorView<'static>] = &[",
+            "fn unit07_family6_woodwinds_multirate_stress() -> Result<(), String> {"
+          ],
+          "note": "Verified Unit 06 electric guitar pickup Q bounds, 26 Family 6 woodwind/free-reed priors, 8 kHz piccolo Nyquist guard, and Family 7 brass header across lines 1..400."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "fn unit08_family7_brass_multirate_stress() -> Result<(), String> {",
+            "const FAMILY_8_PRIORS: &[RosettaPriorView<'static>] = &[",
+            "id: \"maple_shell_14x65_studio_snare_drum\","
+          ],
+          "note": "Verified 22 Family 7 brass multi-rate stress priors, non-multiple-of-16 FM-vibrato rotor remainder continuity, and Family 8 percussion catalog across lines 401..800."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1200,
+          "patrolled": true,
+          "anchors": [
+            "fn unit09_family8_percussion_multirate_stress() -> Result<(), String> {",
+            "const FAMILY_9_PRIORS: &[RosettaPriorView<'static>] = &[",
+            "fn unit10_family9_vocals_and_scv2_torture() -> Result<(), String> {"
+          ],
+          "note": "Verified Unit 09 Chebyshev integer-recurrence guard, 18 Family 9 glottal LF vocal priors, 204-prior uniqueness check, and SCV2 truncated/magic/varint torture across lines 801..1200."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1366,
+          "patrolled": true,
+          "anchors": [
+            "fn tier5_elastic_multirate_seeded_soak() -> Result<(), String> {",
+            "let seed_base = 0x5EC7_2AC0_0000_u64.wrapping_add(round.wrapping_mul(10_007));",
+            "assert_eq!(coupler_energy_rises, 0, \"Tier5 coupler gained energy\");"
+          ],
+          "note": "Verified Tier 5 elastic multi-rate seeded soak across 13 studio/non-integer rates, Wasserstein exterior preservation, passive soundboard energy decay, and bitflip torture across lines 1201..1366."
+        }
+      ]
+    },
     "research/spectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs": {
       "role": "test_or_example",
-      "lines": 3072,
-      "sha256": "b50e96b2cfc0087d2e1670d3dfc63e61d7a9cfe3dc27b1c83ddc82c69d5e4f47",
+      "lines": 1709,
+      "sha256": "f50dbd1bcc825366603edf4c6572ae64ca939267903d820539ec199134127dbd",
       "blocks": [
         {
           "block_index": 0,
@@ -4921,46 +5288,14 @@
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 2000,
+          "end_line": 1709,
           "patrolled": true,
           "anchors": [
-            "fn unit06_family5_electric_multirate_stress() -> Result<(), String> {",
-            "fn unit07_family6_woodwinds_multirate_stress() -> Result<(), String> {"
+            "id: \"fender_precision_bass_62_split_coil\",",
+            "id: \"rickenbacker_4001_horseshoe_bass\",",
+            "#[path = \"rosetta_204_families_late/mod.rs\"]"
           ],
-          "note": "Audited rosetta_204_multirate_stress block 4 covering Family 5 electric pickup Q checks and Family 6 WoodwindsAndFreeReeds priors and test harness."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2400,
-          "patrolled": true,
-          "anchors": [
-            "fn unit08_family7_brass_multirate_stress() -> Result<(), String> {",
-            "        id: \"concert_5octave_rosewood_marimba\","
-          ],
-          "note": "Audited rosetta_204_multirate_stress block 5 covering Family 7 BrassInstruments multirate and remainder tests plus initial Family 8 percussion priors."
-        },
-        {
-          "block_index": 6,
-          "start_line": 2401,
-          "end_line": 2800,
-          "patrolled": true,
-          "anchors": [
-            "fn unit09_family8_percussion_multirate_stress() -> Result<(), String> {",
-            "fn unit10_family9_vocals_and_scv2_torture() -> Result<(), String> {"
-          ],
-          "note": "Audited rosetta_204_multirate_stress block 6 covering Family 8 percussion priors, Family 9 HumanVocalArchetypes priors, and SCV2 decoder torture setup."
-        },
-        {
-          "block_index": 7,
-          "start_line": 2801,
-          "end_line": 3072,
-          "patrolled": true,
-          "anchors": [
-            "fn tier5_elastic_multirate_seeded_soak() -> Result<(), String> {",
-            "fn _keep_ratio_slices_referenced() -> usize {"
-          ],
-          "note": "Audited rosetta_204_multirate_stress block 7 covering SCV2 prefix truncation, bit-flip fuzzing, and Tier-5 seeded multirate soak execution."
+          "note": "Verified Family 5 electric guitar and bass stiff-string Fletcher priors and submodule delegation to `rosetta_204_families_late/mod.rs` across lines 1601..1709."
         }
       ]
     },
@@ -7499,8 +7834,8 @@
     },
     "src-tauri/src/lib.rs": {
       "role": "production_module",
-      "lines": 4240,
-      "sha256": "ccdaf29e0ddacf89b2cc1bd47b0e2d23418a345dee81ffd49372fd396a22cc28",
+      "lines": 1634,
+      "sha256": "6cb9d214aea6c431fd429d6038afb9e3fb726204b7da5a4c71609cb28d5bf25a",
       "blocks": [
         {
           "block_index": 0,
@@ -7541,87 +7876,23 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "async fn import_wav(",
-            "async fn analyze_layers("
+            "mod tauri_render_and_export_commands;",
+            "mod tauri_vector_and_session_commands;",
+            "fn m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files()"
           ],
-          "note": "Verified load_reference_session continuation, import_wav size and RIFF/WAVE validation, get_reference_shape, analyze_layers 29.5s window clamp, and render_cues CAS and evidence validation in src-tauri/src/lib.rs block 3."
+          "note": "Verified Tauri Builder command registration across 34 IPC handlers, spoke module wiring, scoped media handle confinement tests, and lineage/revision generation guards."
         },
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 2000,
+          "end_line": 1634,
           "patrolled": true,
           "anchors": [
-            "async fn regenerate_source(",
-            "async fn dry_region_edit("
+            "std::fs::write(&bad_wav, b\"CORRUPT_WAV_BYTES\").unwrap();",
+            ".prepare_restore(Some(\"corrupt-run\"), None, true, Some(gen_before))",
+            "assert_eq!(err.code, \"ARTIFACT_CORRUPT\");"
           ],
-          "note": "Verified render_cues atomic persistence and rollback, regenerate_source catalog lookup, and dry_region_edit CAS validation in src-tauri/src/lib.rs block 4."
-        },
-        {
-          "block_index": 5,
-          "start_line": 2001,
-          "end_line": 2400,
-          "patrolled": true,
-          "anchors": [
-            "async fn pipeline_render(",
-            "async fn repair_gap("
-          ],
-          "note": "Verified dry_region_edit completion, pipeline_render preamp clamping and rollback, and found unchecked usize addition in repair_gap at line 2300 in src-tauri/src/lib.rs block 5."
-        },
-        {
-          "block_index": 6,
-          "start_line": 2401,
-          "end_line": 2800,
-          "patrolled": true,
-          "anchors": [
-            "async fn generate_technical_report(",
-            "async fn export_daw_interchange("
-          ],
-          "note": "Verified render_variants human-approval gate, generate_technical_report, export_technical_report format allowlist, and export_daw_interchange in src-tauri/src/lib.rs block 6."
-        },
-        {
-          "block_index": 7,
-          "start_line": 2801,
-          "end_line": 3200,
-          "patrolled": true,
-          "anchors": [
-            "fn read_scoped_media(",
-            "async fn restore_session("
-          ],
-          "note": "Verified scoped media read size limit, allowlisted canonicalized help-doc reader, three-phase CAS restore_session, and measurement IPC in src-tauri/src/lib.rs block 7."
-        },
-        {
-          "block_index": 8,
-          "start_line": 3201,
-          "end_line": 3600,
-          "patrolled": true,
-          "anchors": [
-            "async fn render_vector_slider_mix(",
-            "async fn mount_external_library("
-          ],
-          "note": "Verified vector slider mix finiteness guards, DRM .dsproduct refusal, zero-handle pkzip library mount, and bounded equal-depth re-record input checks in src-tauri/src/lib.rs block 8."
-        },
-        {
-          "block_index": 9,
-          "start_line": 3601,
-          "end_line": 4000,
-          "patrolled": true,
-          "anchors": [
-            "fn flatten_vector_layers(",
-            "pub fn run() {"
-          ],
-          "note": "Verified equal-depth archival splice completion, compound layer flatten and unflatten commands, Tauri builder handler registration, and security unit tests in src-tauri/src/lib.rs block 9."
-        },
-        {
-          "block_index": 10,
-          "start_line": 4001,
-          "end_line": 4240,
-          "patrolled": true,
-          "anchors": [
-            "fn f04_tauri_session_manifest_rehydrates_after_restart_and_resolves_exact_revision() {",
-            "fn a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state() {"
-          ],
-          "note": "Verified pinned LRU retention, bounded report eviction, manifest rehydration, CAS head-generation rejection, and two-phase corrupt restore tests in src-tauri/src/lib.rs block 10."
+          "note": "Verified two-phase session restore test confirming off-lock disk validation rejects corrupted WAV revisions with ARTIFACT_CORRUPT before mutating active head generation."
         }
       ]
     },
@@ -7639,6 +7910,116 @@
             "spectracraft_tauri_lib::run()"
           ],
           "note": "Verified Tauri desktop binary entrypoint delegating cleanly to spectracraft_tauri_lib::run()."
+        }
+      ]
+    },
+    "src-tauri/src/tauri_render_and_export_commands.rs": {
+      "role": "production_module",
+      "lines": 1635,
+      "sha256": "acab1451c710090bde702b01b19b81c960322e440561f017ec98ab978969610a",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) async fn import_wav(",
+            "pub(crate) fn get_reference_shape(",
+            "pub(crate) async fn analyze_layers("
+          ],
+          "note": "Verified Tauri WAV upload size and RIFF header bounds, source-free cue packet validation in get_reference_shape, four-stem layer analysis, and cancellable render_cues preparation."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "let immutable_cues_path = run_dir_bg.join(\"cues.json\");",
+            "pub(crate) async fn regenerate_source(",
+            "pub(crate) async fn dry_region_edit("
+          ],
+          "note": "Verified atomic manifest rollback points in render_cues and regenerate_source, solo-source capability enforcement, and surgical Stage 2 dry_region_edit slice hashing."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1200,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) async fn pipeline_render(",
+            "pub(crate) async fn repair_gap(",
+            "pub(crate) async fn render_variants("
+          ],
+          "note": "Verified Stage 2 dry_region_edit commit compare-and-swap guards, post-dry room and microphone pipeline_render execution, explicit gap::repair_wav outcomes, and human-listening gate on render_variants."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1600,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) async fn generate_technical_report(",
+            "pub(crate) async fn export_technical_report(",
+            "pub(crate) async fn export_daw_interchange("
+          ],
+          "note": "Verified human-approved guitar variant export handle registration, technical report generation and PDF/Markdown/DOCX caching, and protected DAW interchange bundle preparation."
+        },
+        {
+          "block_index": 4,
+          "start_line": 1601,
+          "end_line": 1635,
+          "patrolled": true,
+          "anchors": [
+            "for asset in &receipt.assets {",
+            "let handle = guard.registry.register(&abs).ok();",
+            "\"original_audio_opened\": receipt.original_audio_opened,"
+          ],
+          "note": "Verified DAW interchange asset scoped handle registration, error directory cleanup on failed export, and original_audio_opened invariant propagation in IPC payload."
+        }
+      ]
+    },
+    "src-tauri/src/tauri_vector_and_session_commands.rs": {
+      "role": "production_module",
+      "lines": 1010,
+      "sha256": "4e1cc83b636c47ce2b28631d74a2c405a8c566130c1d2fa4146f72c8045fa29f",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) fn read_scoped_media(",
+            "pub(crate) fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError>",
+            "pub(crate) async fn restore_session("
+          ],
+          "note": "Verified settings persistence, mobile update guardrails, 256 MiB scoped media read cap, path-traversal-proof help document lookup, three-phase session restore, and CATALOG_204 book priors."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) async fn render_vector_slider_mix(",
+            "pub(crate) async fn mount_external_library(",
+            "pub(crate) async fn rerecord_equal_depth_take("
+          ],
+          "note": "Verified AcousticHdrSolidPipeline vector slider stem mixing, default vector canvas layer synthesis, clean-room zero-handle PKZIP library mounting with .dsproduct rejection, and Equal-Depth input bounds."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1010,
+          "patrolled": true,
+          "anchors": [
+            "let archival_splice = stream_full_mix_archival_spliced_master(&raw_wav, false);",
+            "pub(crate) fn flatten_vector_layers(",
+            "pub(crate) fn unflatten_vector_layers("
+          ],
+          "note": "Verified Equal-Depth re-recording, locked two-take 24-bit A/B WAV creation, four-band archival transducer receipts, and lossless compound vector layer flatten and unflatten commands."
         }
       ]
     }

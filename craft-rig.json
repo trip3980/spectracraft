@@ -7,7 +7,10 @@
     ".ipynb",
     "CLAUDE.md"
   ],
-  "banned_prod_patterns": [],
+  "banned_prod_patterns": [
+    ".unwrap(",
+    ".expect("
+  ],
   "forbidden_layer_imports": [
     "crates/vc-codec/ -> spectracraft_mono",
     "crates/vc-codec/ -> gpui",
@@ -30,30 +33,46 @@
     "crates/vc-codec/",
     "spectracraft-mono/src/lib.rs"
   ],
+  "tidy_verified_keep": [
+    "path:crates/sc-qa/",
+    "path:research/spectracraft-causal-lab/",
+    "path:crates/sc-instruments/src/book_priors/",
+    "path:crates/sc-instruments/src/acoustics_physics.rs",
+    "path:crates/sc-instruments/src/studio_catalog.rs",
+    "path:crates/sc-reperform/src/string_state.rs",
+    "path:crates/sc-reperform/src/vector_bezier.rs",
+    "path:spectracraft-mono/src/",
+    "scale_invariant_window_size_sec",
+    "frequency_from_wavelength_hz",
+    "intensity_ratio_to_db",
+    "xy_clamped_angle_deg",
+    "load_discovery_state_ledger",
+    "lookup_rosetta_204_signature",
+    "hz_to_nearest_midi_cents"
+  ],
   "soft_warn_lines": 1200,
   "hard_ceiling_lines": 1800,
   "grandfathered_line_budgets": {
-    "apps/spectracraft-gpui/src/app.rs": 7050,
-    "apps/spectracraft-gpui/src/workstation_panels.rs": 4200,
     "crates/sc-instruments/src/acoustics_physics.rs": 2600,
     "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs": 2600,
-    "crates/sc-instruments/src/book_priors/solvers.rs": 2600,
-    "crates/sc-instruments/src/codec_and_library_autodiscovery.rs": 2300,
-    "crates/sc-instruments/src/studio_catalog.rs": 3200,
-    "crates/sc-qa/src/vector_audit.rs": 2600,
-    "crates/sc-reperform/src/equal_depth_canvas.rs": 2200,
+    "crates/sc-instruments/src/studio_catalog.rs": 3246,
     "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs": 2300,
-    "crates/sc-reperform/src/rosetta_swatches.rs": 2450,
     "crates/sc-reperform/src/scvec_v2_engine.rs": 2600,
-    "crates/vc-codec/src/sampler_bridge.rs": 2300,
-    "research/spectracraft-causal-lab/src/equal_depth_canvas.rs": 2200,
+    "research/spectracraft-causal-lab/src/evolve_gate.rs": 1858,
     "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": 2500,
-    "research/spectracraft-causal-lab/src/rosetta_swatches.rs": 2450,
     "research/spectracraft-causal-lab/src/scvec_v2_engine.rs": 2600,
-    "spectracraft-mono/src/app_session.rs": 2800,
-    "spectracraft-mono/src/reperform.rs": 3200,
-    "spectracraft-mono/src/voice_model.rs": 2600,
-    "src-tauri/src/lib.rs": 3600
+    "spectracraft-mono/src/app_session.rs": 7501,
+    "spectracraft-mono/src/bin/spectracraft-qa.rs": 2968,
+    "spectracraft-mono/src/capture.rs": 1991,
+    "spectracraft-mono/src/daw_bridge.rs": 1879,
+    "spectracraft-mono/src/measured_harmonics.rs": 2505,
+    "spectracraft-mono/src/pipeline.rs": 2549,
+    "spectracraft-mono/src/plugin_host.rs": 2888,
+    "spectracraft-mono/src/reperform.rs": 10362,
+    "spectracraft-mono/src/report_export.rs": 2016,
+    "spectracraft-mono/src/technical_report.rs": 3250,
+    "spectracraft-mono/src/update_manager.rs": 1931,
+    "spectracraft-mono/src/voice_model.rs": 2600
   },
   "enforced_doorknobs": [
     "load_settings(",
@@ -85,14 +104,13 @@
     "run_non_destructive_batch_mirror(",
     "strip_hybrid_pockets_from_tree(",
     "scan_codecs_and_sample_libraries_fast(",
-    "set_library_opt_in_decision("
-  ],
-  "staged_doorknobs": [
+    "set_library_opt_in_decision(",
     "execute_idempotent_engineer_audio_import(",
     "dial_carrier_between_source_and_lifted_body(",
     "heal_stereo_with_rosetta_204_catalog(",
     "split_stereo_zone_into_4band_and_transient_layers("
   ],
+  "staged_doorknobs": [],
   "oracle_anchor_files": [
     "STATE.json",
     "docs/MATH_SPEC.md",

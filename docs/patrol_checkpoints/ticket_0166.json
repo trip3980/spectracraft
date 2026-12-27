@@ -1,56 +1,53 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "46332e4d32f05c68",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "7adcdeae0f76b4ef",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/src/lib.rs",
-      "file_sha256": "070e713b536dd002de872dd6632e32cb850dc1f633e2e365c1dc82c9b5a437b0",
+      "file": "crates/vc-codec/src/sampler_bridge_clean_room.rs",
       "block_index": 2,
+      "file_sha256": "b45abafc9bc5aa84bca76b867e88813cb6dc77000b1ec7dcc90cb7e2fbfb643a",
       "verified_anchors": [
-        "evaluate_physical_residuals_never_defaults_uncertain_cases_to_explainable",
-        "four_ontology_synth_is_deterministic_and_bounded_under_extreme_sweeps",
-        "partial_shrinkage_hammer_and_resonator_guard_non_finite_inputs"
+        "pub fn bessel_j(n_signed: i32, beta: f64) -> f64",
+        "pub fn lower_fm_operator_pair_to_vcs1_harmonics(",
+        "let capped_harmonics = max_harmonics.min(65_536);"
       ],
-      "audit_note": "Audited residual decision partition tests, FourOntologySynth determinism sweep test, and non-finite input safety tests in lines 801..880; zero defects found.",
+      "audit_note": "Verified 60-second offline PCM16 render cap, multi-regime Bessel J_n(beta) evaluation via convergent series, Miller recurrence, and Hankel asymptotics, plus Jacobi-Anger FM harmonic lowering.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/passivity.rs",
-      "file_sha256": "f73773f4bf79ffaf58188fee7f94a464c5986b99a85796db7378814ddfb50ba6",
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "block_index": 3,
+      "file_sha256": "b809f5f5f8c28f0b2f6d61811f098c6e72565de69865081fd93dff5aaeaae9f1",
+      "verified_anchors": [
+        "pub fn import_dslibrary_archive(",
+        "let (healed_xml, fixes) = preflight_and_heal_dspreset_paths(raw_xml, &rel_paths)?;",
+        "mod sampler_bridge_clean_room;"
+      ],
+      "audit_note": "Verified .dspreset zone attribute validation, PKZIP .dslibrary DRM preflight against .dsproduct entries, five-attribute case healing, and sampler_bridge_clean_room spoke wiring.",
+      "findings": []
+    },
+    {
+      "file": "research/spectracraft-causal-lab/src/equal_depth_archival_splicer.rs",
       "block_index": 0,
+      "file_sha256": "9918fc64fd155e0931f743f4a63c85222066783c510802bc8fbf94fc2b92a9c5",
       "verified_anchors": [
-        "forward_euler_amplification_sq",
-        "interpolate_vowel_formants",
-        "max_normalized_energy_jump",
-        "audit_coupled_energy_passivity"
+        "pub const ARCHIVAL_STREAM_CHUNK_FRAMES: usize = 32_768;",
+        "struct ArchivalFft1024 {",
+        "pub fn stream_full_mix_archival_spliced_master("
       ],
-      "audit_note": "Audited Forward-Euler instability formula, vowel formant interpolation, zero-allocation energy smoother, passivity jump auditor, ontology classifier, and unit tests in lines 1..293; verified finite guards.",
+      "audit_note": "Verified causal-lab twin streaming 1024-point Malvar-sine FFT kernel, four-band raised-cosine orthogonal masks, and 24-bit TPDF RIFF header setup matching sc-reperform byte-for-byte.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/pipeline.rs",
-      "file_sha256": "12122a076d7fc908245b905b59a6c65f0b2dee27652a118ba98842a2c9fdd7bd",
-      "block_index": 0,
-      "verified_anchors": [
-        "evaluate_causal_pipeline",
-        "apply_safe_pipeline_repair",
-        "AcousticContext",
-        "evaluate_full_laws_6_to_14"
-      ],
-      "audit_note": "Audited unified Track B causal pipeline orchestrator across Laws 6 through 14, safe deficit-only repair clamping, and room/polyphony/overdrive routing in lines 1..400; zero defects found.",
-      "findings": []
-    },
-    {
-      "file": "research/spectracraft-causal-lab/src/pipeline.rs",
-      "file_sha256": "12122a076d7fc908245b905b59a6c65f0b2dee27652a118ba98842a2c9fdd7bd",
+      "file": "research/spectracraft-causal-lab/src/equal_depth_archival_splicer.rs",
       "block_index": 1,
+      "file_sha256": "9918fc64fd155e0931f743f4a63c85222066783c510802bc8fbf94fc2b92a9c5",
       "verified_anchors": [
-        "law9_erosion_locks_out_subtractive_and_preserves_untouched_bits",
-        "generative_mode_and_law8_beating_preserve_untouched",
-        "full_laws_6_to_14_routes_room_polyphony_overdrive_and_tomography",
-        "multinote_artificial_shimmer_still_respects_law9_nr_erosion_lockout"
+        "while chunk_start < total_frames {",
+        "null_residual_dbfs,",
+        "fn full_mix_archival_streaming_splicer_preserves_phase_coherence_and_24bit_parity()"
       ],
-      "audit_note": "Audited multi-note body tomography routing, Law-9 NR lockout preservation, and end-to-end Laws 6..14 pipeline unit tests in lines 401..800; verified deterministic test assertions.",
+      "audit_note": "Verified causal-lab twin 32768-frame streaming splice tail drain, per-band crest and subsonic excursion ratios, and 36-second stereo 24-bit TPDF parity proof test.",
       "findings": []
     }
   ]
