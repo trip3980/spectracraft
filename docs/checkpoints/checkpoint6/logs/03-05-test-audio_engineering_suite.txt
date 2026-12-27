@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 2.20s
-     Running tests/audio_engineering_suite.rs (/tmp/target-sc/debug/build/spectracraft-mono/cd71067bc1344162/out/audio_engineering_suite-cd71067bc1344162)
+     Running tests/audio_engineering_suite.rs (/tmp/target-sc/debug/build/vectracraft-mono/cd71067bc1344162/out/audio_engineering_suite-cd71067bc1344162)
 
 running 8 tests
 test test_01_white_noise_full_band ... ok

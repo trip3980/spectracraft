@@ -3,7 +3,7 @@
   "frozen_v1_0_manifest_sha256": "994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260",
   "frozen_v1_0_manifest_verified_unmodified": true,
   "frozen_criteria_verified_unmodified": true,
-  "v1_1_manifest_path": "spectracraft-mono/source-qualification/clean-reference-manifest-v1.1.json",
+  "v1_1_manifest_path": "vectracraft-mono/source-qualification/clean-reference-manifest-v1.1.json",
   "v1_1_manifest_sha256": "39c785141cd5cdfd6e64e1b04beb3c8bfa2091f81c3c479611d1d9729e45679e",
   "total_cases": 37,
   "post_offset_periodic_resonance_ge_250ms_count": 23,

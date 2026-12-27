@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Repository-native governance, Zero-Python policy, STATE.json, MATH_SPEC.md, and MITNC-1.0 verifier.
+ * Repository-native governance, Zero-Python policy, STATE.json, MATH_SPEC.md, and VCSAL-1.0 verifier.
  *
  * Verifies:
  *  - Canonical files (.agents/AGENTS.md, GEMINI.md <= 12 lines, STATE.json,
@@ -11,7 +11,7 @@
  *    python/python3 invocations in .github/workflows/*.yml.
  *  - Purged duplicate/context-rot files remain absent, and checkpoints/*.tar.gz remain shed.
  *  - Laws 1..24 + 7-Gate inequalities + Sherman-Morrison are present in docs/MATH_SPEC.md.
- *  - MITNC-1.0 (LicenseRef-MITNC-1.0) and canonical https://github.com/trip3980/spectracraft
+ *  - VCSAL-1.0 (LicenseRef-VectraCraft-Source-Available-1.0) and canonical https://github.com/trip3980/vectracraft-vx
  *    are enforced consistently.
  *  - STATE.json contains all 4 orthogonal measurement axes.
  *  - Relative markdown links inside ACOUSTIC_RESEARCH_CHARTER.md resolve on disk.
@@ -38,7 +38,7 @@ if (rootIdx !== -1) {
 const errors = [];
 
 const PURE_RUST_POLICY_RULE =
-  '100% PURE NATIVE RUST POLICY: Zero Python (.py or .ipynb) scripts, wrappers, or python3 CI commands anywhere in this repository; all physics proofs, corpus audits, CLI subcommands, and public examples must be written in compiled Rust under MITNC-1.0.';
+  '100% PURE NATIVE RUST POLICY: Zero Python (.py or .ipynb) scripts, wrappers, or python3 CI commands anywhere in this repository; all physics proofs, corpus audits, CLI subcommands, and public examples must be written in compiled Rust under VCSAL-1.0.';
 
 function readText(rel) {
   const full = path.join(root, rel);
@@ -94,8 +94,8 @@ if (fs.existsSync(workflowsDir)) {
 }
 
 for (const purged of [
-  'SPECTRACRAFT_BIBLE.md',
-  'SPECTRACRAFT_SPEC.md',
+  'VECTRACRAFT_BIBLE.md',
+  'VECTRACRAFT_SPEC.md',
   'GOOGLE_AI_STUDIO_PROMPT.md',
   'APPLY_INSTRUCTIONS.md',
   'GEMINI_AUDIO_INTEGRATION_SNIPPET.md',
@@ -138,8 +138,8 @@ if (agents) {
   if (agents.includes('/root/.bun/install/cache')) {
     errors.push('.agents/AGENTS.md must use non-root "$HOME/.bun/install/cache"');
   }
-  if (!agents.includes('MITNC-1.0')) {
-    errors.push('.agents/AGENTS.md missing canonical MITNC-1.0 license rule');
+  if (!agents.includes('VCSAL-1.0')) {
+    errors.push('.agents/AGENTS.md missing canonical VCSAL-1.0 license rule');
   }
 }
 
@@ -162,7 +162,7 @@ if (geminiMd) {
     'STATUS.json',
     'LIVING_ROADMAP.md',
     'docs/bible',
-    '/tmp/spectracraft-target',
+    '/tmp/vectracraft-target',
     'CARGO_BUILD_JOBS=2',
   ]) {
     if (geminiMd.includes(staleRef)) {
@@ -172,20 +172,20 @@ if (geminiMd) {
 }
 
 if (licenseText) {
-  if (!licenseText.includes('MIT + NO CLAUDE License (MITNC-1.0)')) {
-    errors.push('LICENSE missing MIT + NO CLAUDE License (MITNC-1.0) title');
+  if (!licenseText.includes('VectraCraft & VectraCraft VX (Vector Exchange) Source-Available & Creator License (VCSAL-1.0)')) {
+    errors.push('LICENSE missing VectraCraft & VectraCraft VX (Vector Exchange) Source-Available & Creator License (VCSAL-1.0) title');
   }
-  if (!licenseText.includes('SPDX-License-Identifier: LicenseRef-MITNC-1.0')) {
-    errors.push('LICENSE missing SPDX-License-Identifier: LicenseRef-MITNC-1.0');
+  if (!licenseText.includes('SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0')) {
+    errors.push('LICENSE missing SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0');
   }
 }
 
 if (citationText) {
-  if (!citationText.includes('LicenseRef-MITNC-1.0')) {
-    errors.push('CITATION.cff must declare license: "LicenseRef-MITNC-1.0"');
+  if (!citationText.includes('LicenseRef-VectraCraft-Source-Available-1.0')) {
+    errors.push('CITATION.cff must declare license: "LicenseRef-VectraCraft-Source-Available-1.0"');
   }
-  if (!citationText.includes('https://github.com/trip3980/spectracraft')) {
-    errors.push('CITATION.cff missing canonical https://github.com/trip3980/spectracraft URL');
+  if (!citationText.includes('https://github.com/trip3980/vectracraft-vx')) {
+    errors.push('CITATION.cff missing canonical https://github.com/trip3980/vectracraft-vx URL');
   }
 }
 
@@ -258,6 +258,102 @@ if (stateRaw) {
   }
 }
 
+// 7. Zero Legacy Pre-Rebrand Identifiers & Complete VCSAL-1.0 + Polar + Export Governance
+const FORBIDDEN_LEGACY_BRAND = 'spectra' + 'craft';
+function scanZeroLegacyIdentifiers(dir, relPrefix = '') {
+  const skipDirs = new Set(['.git', 'node_modules', 'target', '.aistudio']);
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+    if (entry.name.toLowerCase().includes(FORBIDDEN_LEGACY_BRAND)) {
+      errors.push(`Zero-legacy brand violation in path name: ${rel}`);
+    }
+    if (entry.isDirectory()) {
+      if (skipDirs.has(entry.name)) continue;
+      scanZeroLegacyIdentifiers(path.join(dir, entry.name), rel);
+    } else {
+      const buf = fs.readFileSync(path.join(dir, entry.name));
+      if (buf.includes(0)) continue;
+      const txt = buf.toString('utf8');
+      if (txt.toLowerCase().includes(FORBIDDEN_LEGACY_BRAND)) {
+        errors.push(`Zero-legacy brand violation inside file: ${rel}`);
+      }
+    }
+  }
+}
+scanZeroLegacyIdentifiers(root);
+
+const commercialDoc = readText('LICENSE-COMMERCIAL.md');
+const priorArtDoc = readText('PRIOR_ART_AND_INNOVATION_LEDGER.md');
+const contributingDoc = readText('CONTRIBUTING.md');
+const whitepaperText = readText('WHITEPAPER.md');
+
+if (licenseText) {
+  for (const requiredClause of [
+    'SCOPE OF THE WORK',
+    'FREE HUMAN CREATOR',
+    'CREATOR OUTPUT ROYALTY-FREE SOVEREIGNTY',
+    'DOWNSTREAM COMMERCIAL INFRASTRUCTURE, CLOUD PIPELINE, AND OEM SDK BOUNDARY',
+    'Derivative Work',
+    'cross-language translation or port',
+    "ARM'S-LENGTH INDEPENDENCE AND NO JOINT OWNERSHIP",
+    '17 U.S.C. Section 103(b)',
+    'competing audio\n       codec',
+    'polyphonic stem-separation model',
+    'NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS',
+    'U.S. EXPORT, SANCTIONS, AND DEFENSE END-USE COMPLIANCE',
+    '15 CFR 744.21',
+    'DEFEND, INDEMNIFY, AND HOLD HARMLESS',
+    'PERMANENTLY BARRED',
+    'National Arbitration and Mediation',
+  ]) {
+    if (!licenseText.includes(requiredClause)) {
+      errors.push(`LICENSE missing mandatory VCSAL-1.0 clause: ${requiredClause}`);
+    }
+  }
+}
+if (commercialDoc) {
+  for (const needle of [
+    'polar.sh',
+    'VX1-INDIE',
+    'VX1-PIPE',
+    'VX1-ENTERPRISE',
+    'VECTRACRAFT_VX_LICENSE_KEY',
+    '17 U.S.C.',
+    '--accept-eula',
+    'No Rebranding or Competing SDK Redistribution',
+  ]) {
+    if (!commercialDoc.includes(needle)) {
+      errors.push(`LICENSE-COMMERCIAL.md missing required token: ${needle}`);
+    }
+  }
+}
+if (priorArtDoc) {
+  for (const needle of [
+    'Volume I',
+    'Volume II',
+    'Volume III',
+    'Volume IV',
+    'Volume V',
+    'vx_license_and_provenance.rs',
+    'vx_stem_attribution_foundation.rs',
+    'PassthroughObservationalFoundation',
+    '17 U.S.C.',
+  ]) {
+    if (!priorArtDoc.includes(needle)) {
+      errors.push(`PRIOR_ART_AND_INNOVATION_LEDGER.md missing required section/token: ${needle}`);
+    }
+  }
+}
+if (contributingDoc && !contributingDoc.includes('Closed External Pull Requests')) {
+  errors.push('CONTRIBUTING.md missing open-inspection / closed-contribution copyright policy');
+}
+if (whitepaperText && whitepaperText.includes('MIT OR Apache-2.0')) {
+  errors.push('WHITEPAPER.md still advertises MIT OR Apache-2.0 on first-party crates');
+}
+if (mathSpec && mathSpec.includes('MIT OR Apache-2.0')) {
+  errors.push('docs/MATH_SPEC.md still advertises MIT OR Apache-2.0 on first-party crates');
+}
+
 if (errors.length > 0) {
   console.error('Research, governance & Zero-Python verification FAILED:');
   for (const e of errors) {
@@ -267,5 +363,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `OK: verified Zero-Python policy (0 .py/.ipynb files, 0 python CI steps), .agents/AGENTS.md, GEMINI.md (<=12 lines), STATE.json, docs/MATH_SPEC.md (Laws 1-24 + 7 Gates), MITNC-1.0 LICENSE, charter, and EXPERIMENT_REGISTRY.json (${registryCount} entries).`
+  `OK: verified Zero-Python policy (0 .py/.ipynb files, 0 python CI steps), .agents/AGENTS.md, GEMINI.md (<=12 lines), STATE.json, docs/MATH_SPEC.md (Laws 1-24 + 7 Gates), VCSAL-1.0 LICENSE, charter, and EXPERIMENT_REGISTRY.json (${registryCount} entries).`
 );

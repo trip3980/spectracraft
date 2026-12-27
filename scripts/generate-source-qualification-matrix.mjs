@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * Thin CLI wrapper around the authoritative Rust coverage-matrix generator:
- * `spectracraft-qa generate-coverage-matrix <manifest.json> <coverage-matrix.json>`
+ * `vectracraft-qa generate-coverage-matrix <manifest.json> <coverage-matrix.json>`
  *
  * Zero capability mapping, pitch-range bounds, or acoustic-bandwidth rules live in JS:
- * every field is produced directly from `spectracraft_mono::reperform::describe_source_capability`
- * and `spectracraft_mono::studio_catalog`.
+ * every field is produced directly from `vectracraft_mono::reperform::describe_source_capability`
+ * and `vectracraft_mono::studio_catalog`.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -17,13 +17,13 @@ const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
 const manifestPath = path.join(
   repoRoot,
-  'spectracraft-mono',
+  'vectracraft-mono',
   'source-qualification',
   'manifest.json',
 );
 const outPath = path.join(
   repoRoot,
-  'spectracraft-mono',
+  'vectracraft-mono',
   'source-qualification',
   'coverage-matrix.json',
 );
@@ -35,9 +35,9 @@ const stdout = execFileSync(
     'run',
     '--locked',
     '-p',
-    'spectracraft-mono',
+    'vectracraft-mono',
     '--bin',
-    'spectracraft-qa',
+    'vectracraft-qa',
     '--',
     'generate-coverage-matrix',
     manifestPath,
@@ -52,7 +52,7 @@ const stdout = execFileSync(
 
 const summary = JSON.parse(stdout.trim());
 console.log(
-  `Generated ${path.relative(repoRoot, outPath)} via Rust spectracraft-qa: ` +
+  `Generated ${path.relative(repoRoot, outPath)} via Rust vectracraft-qa: ` +
     `${summary.source_count} sources, ${summary.display_family_count} families, ` +
     `${summary.renderer_class_count} renderer classes, ${summary.capability_class_count} capability classes ` +
     `(sha256=${summary.sha256}).`,

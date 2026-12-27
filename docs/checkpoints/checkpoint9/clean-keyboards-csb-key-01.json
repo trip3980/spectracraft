@@ -30,7 +30,7 @@
         "v04_dry_wav_sha256": "8c282c2d97bdaffb03a98ba1290e25745bee212351203d8470507f68624e9cf0",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass7_keyboards/clean_tinysol_accordion_c3_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass7_keyboards/clean_tinysol_accordion_c3_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -125,7 +125,7 @@
         "v04_dry_wav_sha256": "74a324f426742dc1322b1360052a2c165750ee70abf8ef87f1aeec44ec6c7838",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass7_keyboards/clean_tinysol_accordion_a4_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass7_keyboards/clean_tinysol_accordion_a4_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -220,7 +220,7 @@
         "v04_dry_wav_sha256": "8a4db880008bdbf0537b1a2f001d49c42fe511a8e6f97399dadffb56d8f9d3e6",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass7_keyboards/clean_qm_piano_c2_isolated/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass7_keyboards/clean_qm_piano_c2_isolated/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -315,7 +315,7 @@
         "v04_dry_wav_sha256": "a1de63b3ae10b6e046839c58739cdc6290278ec9aecc472dcae2d351695f2aad",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass7_keyboards/clean_qm_piano_c4_isolated/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass7_keyboards/clean_qm_piano_c4_isolated/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -430,7 +430,7 @@
         "v04_dry_wav_sha256": "086aac70984594ab2a717a98f61e8466579a8832604b9b52ad5bce4792f77fd2",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass7_keyboards/clean_qm_piano_c5_isolated/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass7_keyboards/clean_qm_piano_c5_isolated/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -533,7 +533,7 @@
         "v04_dry_wav_sha256": "c4be460168989125cb1d6e14a8b2f6a9b8b32e19aa431dd2e25de99895e573f5",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass7_keyboards/clean_pianotriad_e4_major_triad/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass7_keyboards/clean_pianotriad_e4_major_triad/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,

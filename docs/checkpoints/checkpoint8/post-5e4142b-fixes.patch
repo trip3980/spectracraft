@@ -1,5 +1,5 @@
---- a/apps/spectracraft-gpui/src/app.rs
-+++ b/apps/spectracraft-gpui/src/app.rs
+--- a/apps/vectracraft-gpui/src/app.rs
++++ b/apps/vectracraft-gpui/src/app.rs
 @@ -5400,11 +5400,17 @@
              let dur = app.session.active_display_artifact().unwrap().duration_s();
              app.transport.seek(0.42, dur);
@@ -18,8 +18,8 @@
              assert!((app.transport.cursor_secs() - 0.42).abs() < 1e-6);
              let (_, req_span) = app.transport.last_audition_request().unwrap();
              assert!((req_span[0] - 0.20).abs() < 1e-6 && (req_span[1] - 0.70).abs() < 1e-6);
---- a/spectracraft-mono/SOURCE-SHA256.json
-+++ b/spectracraft-mono/SOURCE-SHA256.json
+--- a/vectracraft-mono/SOURCE-SHA256.json
++++ b/vectracraft-mono/SOURCE-SHA256.json
 @@ -9,11 +9,11 @@
    "THIRD-PARTY.md": "a795a1cfdf64823517711c1005ffd510550e6679e9495b519b2c3a86e398dc2b",
    "src/acoustic_math.rs": "1dc142c0dc583209a3fc75c0619fb3f36d22071e54a0a012cd3ce695d7ea88ac",
@@ -30,8 +30,8 @@
 +  "src/app_session.rs": "7b66645299b449365cb6f5d83ea9a5a49d3a4198506b1eadd693940863ca3d06",
    "src/attack_guard.rs": "0371b9befd90427019fec9c408347357fbd5d1032789c5c540786bfda5862be2",
    "src/bench.rs": "a3d57f0c897ea55ed0d2ac03338a76f35efa4f277b78374c4dac745c3e2cc0e1",
--  "src/bin/spectracraft-qa.rs": "de20342cf3ddbdffb4dd60a5ee9b856ab7b5dba2c025dedd885829dcca7983bf",
-+  "src/bin/spectracraft-qa.rs": "c469ca25caa411143798d5fe0e79ce267cc1cf4daea4143e5d767822bbb08736",
+-  "src/bin/vectracraft-qa.rs": "de20342cf3ddbdffb4dd60a5ee9b856ab7b5dba2c025dedd885829dcca7983bf",
++  "src/bin/vectracraft-qa.rs": "c469ca25caa411143798d5fe0e79ce267cc1cf4daea4143e5d767822bbb08736",
    "src/capture.rs": "44e913143d2bbdec7201e99f3f441b7ab2e5697c550d73fb629723ababd73e72",
    "src/continuation.rs": "75c993e2a70288c459471054ccf8cbacfa0e103836cc823173593878989881b2",
    "src/cue_passes.rs": "4c258a6a6a37971ebee047120de28bbc286b3a8831aeca60968637a4f333c9f6",

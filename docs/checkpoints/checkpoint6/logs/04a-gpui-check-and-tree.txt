@@ -673,9 +673,9 @@
     Checking rodio v0.20.1
     Checking craft-midi v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
     Checking craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
-    Checking spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Checking vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Checking gpui_platform v0.1.0 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
-    Checking spectracraft-gpui v0.1.0 (/app/applet/apps/spectracraft-gpui)
+    Checking vectracraft-gpui v0.1.0 (/app/applet/apps/vectracraft-gpui)
     Finished `dev` profile [unoptimized] target(s) in 3m 41s
 workspace_gpui_guardrail=PASS
 exit_code=0

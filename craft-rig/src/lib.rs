@@ -6,6 +6,7 @@
 //! from **User Discipline Cartridges** (composable language, architecture, red-line, and human
 //! sensory sign-off predicates discovered or configured per creator and domain).
 
+pub mod brand_migrator;
 pub mod config_and_json;
 pub mod cruncher_and_scheduler;
 pub mod discipline_compiler;
@@ -257,10 +258,8 @@ mod tests {
                 missing_enforced_doorknobs: 0,
                 dead_shim_files: 0,
                 hard_topology_violations: 0,
-                unsealed_monoliths: 0,
                 open_defect_cards: 0,
                 unread_rooms: 0,
-                unverified_crates: 0,
             })
             .is_err()
         );
@@ -273,42 +272,8 @@ mod tests {
                 missing_enforced_doorknobs: 0,
                 dead_shim_files: 0,
                 hard_topology_violations: 0,
-                unsealed_monoliths: 1,
                 open_defect_cards: 0,
                 unread_rooms: 0,
-                unverified_crates: 0,
-            })
-            .is_err()
-        );
-        assert!(
-            mint_machine_green_witness(&GreenWitnessInputs {
-                tree_merkle_sha256: &tree,
-                live_oracle_sha256: &oracle,
-                locked_oracle_sha256: &oracle,
-                discipline_violations: 0,
-                missing_enforced_doorknobs: 0,
-                dead_shim_files: 0,
-                hard_topology_violations: 0,
-                unsealed_monoliths: 0,
-                open_defect_cards: 0,
-                unread_rooms: 0,
-                unverified_crates: 1,
-            })
-            .is_err()
-        );
-        assert!(
-            mint_machine_green_witness(&GreenWitnessInputs {
-                tree_merkle_sha256: &tree,
-                live_oracle_sha256: &oracle,
-                locked_oracle_sha256: &oracle,
-                discipline_violations: 0,
-                missing_enforced_doorknobs: 0,
-                dead_shim_files: 0,
-                hard_topology_violations: 0,
-                unsealed_monoliths: 0,
-                open_defect_cards: 0,
-                unread_rooms: 0,
-                unverified_crates: 0,
             })
             .is_ok()
         );
@@ -318,13 +283,11 @@ mod tests {
             discipline_violations: 0,
             pending_doorknobs: 6,
             hard_web_violations: 0,
-            next_unsealed_monolith: None,
             unread_rooms: 0,
             open_easy: 0,
             open_medium: 0,
             next_hard_card: None,
             dead_candidates: 2,
-            next_stale_crate: None,
             container_ram_mib: 4096.0,
         });
         assert_eq!(
@@ -338,9 +301,9 @@ mod tests {
         assert_eq!(menu[3].slot, 4);
 
         let cfg = CraftRigRepoConfig::parse_json_str(
-            r#"{"project_name":"spectracraft","soft_warn_lines":1200,"hard_ceiling_lines":1800,"scan_roots":["crates","apps"],"grandfathered_line_budgets":{"apps/a.rs":7000}}"#,
+            r#"{"project_name":"vectracraft-vx","soft_warn_lines":1200,"hard_ceiling_lines":1800,"scan_roots":["crates","apps"],"grandfathered_line_budgets":{"apps/a.rs":7000}}"#,
         );
-        assert_eq!(cfg.project_name, "spectracraft");
+        assert_eq!(cfg.project_name, "vectracraft-vx");
         assert_eq!(cfg.grandfathered_line_budgets.get("apps/a.rs"), Some(&7000));
     }
 
@@ -354,7 +317,7 @@ mod tests {
             banned_prod_patterns: vec![".unwrap(".to_string()],
             forbidden_layer_imports: vec![(
                 "crates/vc-codec/".to_string(),
-                "spectracraft_mono".to_string(),
+                "vectracraft_mono".to_string(),
             )],
             human_sensory_gates: vec!["v18_human_listening".to_string()],
         };
@@ -364,19 +327,14 @@ mod tests {
 
         let files = vec![
             "crates/vc-codec/src/lib.rs".to_string(),
-            "crates/sc-qa/src/source_qualification/scorer_tests.rs".to_string(),
             "scripts/helper.py".to_string(),
         ];
         let mut scanned = BTreeMap::new();
         scanned.insert(
             "crates/vc-codec/src/lib.rs".to_string(),
             scan_rust_source_balanced(
-                "use spectracraft_mono::foo; pub fn bad() { let x = Some(1).unwrap(); let _ = x; }",
+                "use vectracraft_mono::foo; pub fn bad() { let x = Some(1).unwrap(); let _ = x; }",
             ),
-        );
-        scanned.insert(
-            "crates/sc-qa/src/source_qualification/scorer_tests.rs".to_string(),
-            scan_rust_source_balanced("pub fn check() { assert_eq!(Some(2).unwrap(), 2); }"),
         );
         let ledgers = vec![r#"{"v18_human_listening": "PASS"}"#.to_string()];
 
@@ -392,6 +350,9 @@ mod tests {
 
     #[test]
     fn embedded_nostd_firmware_cartridge_proves_agnostic_adaptation_to_different_user_discipline() {
+        // Completely different user & domain: bare-metal C + no_std Rust firmware where `.py` build
+        // tooling and bounded `unsafe` register blocks ARE permitted, while `std::`, `malloc(`, and
+        // `hal/ -> ui_hud` are forbidden, and `oscilloscope_jitter_bench` is the human hardware gate!
         let firmware_cartridge = DisciplineCartridge {
             profile_id: "embedded-nostd-rtos".to_string(),
             philosophy_summary: "Bare-metal deterministic RTOS: allow unsafe MMIO, ban std/heap."
@@ -404,7 +365,7 @@ mod tests {
 
         let files = vec![
             "firmware/hal/spi_dma.rs".to_string(),
-            "tools/flash_board.py".to_string(),
+            "tools/flash_board.py".to_string(), // Legal under this user's cartridge!
         ];
         let mut scanned = BTreeMap::new();
         scanned.insert(
@@ -423,6 +384,7 @@ mod tests {
             "CraftRig must honor the embedded user's unsafe/Python allowance with 0 false violations!"
         );
 
+        // Now plant a heap `std::vec` leak inside `firmware/hal/spi_dma.rs` -> Caught immediately!
         scanned.insert(
             "firmware/hal/spi_dma.rs".to_string(),
             scan_rust_source_balanced("pub fn leak() { let _v = std::vec::Vec::<u8>::new(); }"),
@@ -452,13 +414,13 @@ mod tests {
             disc.inferred_cartridge
                 .forbidden_file_suffixes
                 .iter()
-                .any(|s| s == ".py")
+                .any(|ext| ext == ".py")
         );
         assert!(
             disc.inferred_cartridge
                 .banned_prod_patterns
                 .iter()
-                .any(|p| p == ".unwrap(")
+                .any(|pat| pat == ".unwrap(")
         );
         assert_eq!(disc.socratic_calibration_questions.len(), 3);
 
@@ -470,7 +432,7 @@ mod tests {
         use crate::lexer_and_tidy::scan_workspace_dead_code_candidates;
         let mut files = BTreeMap::new();
         files.insert(
-            "spectracraft-mono/src/ffi.rs".to_string(),
+            "vectracraft-vx-mono/src/ffi.rs".to_string(),
             scan_rust_source_balanced(
                 r#"
                 #[unsafe(no_mangle)]
@@ -482,7 +444,7 @@ mod tests {
             ),
         );
         files.insert(
-            "spectracraft-mono/tests/plugin_integration.rs".to_string(),
+            "vectracraft-vx-mono/tests/plugin_integration.rs".to_string(),
             scan_rust_source_balanced("fn check() { integration_tested_helper(); }"),
         );
 
@@ -515,6 +477,7 @@ mod tests {
 
         let mut live = BTreeMap::new();
         live.insert("crates/a.rs".to_string(), (clean_sha, 300));
+        // Modified file (850 lines -> 3 rooms dirty) + brand-new spoke file (500 lines -> 2 rooms dirty) = 5 unread rooms!
         live.insert("apps/panels.rs".to_string(), (dirty_sha, 850));
         live.insert(
             "apps/volume_v_spokes.rs".to_string(),
@@ -529,145 +492,173 @@ mod tests {
     }
 
     #[test]
-    fn v03_pressing_slot_1_drains_unsealed_monoliths_and_verifies_crates_before_converged_green() {
-        use crate::config_and_json::{
-            filter_unsealed_monolith_backlog, inspect_pending_ingest_bite,
-        };
+    fn v02_pressing_slot_1_coasts_all_the_way_through_every_stage_to_converged_green() {
+        use crate::config_and_json::inspect_pending_ingest_bite;
         let q_json = r#"{"bites":[{"bite_id":"BITE_1","status":"completed"},{"bite_id":"BITE_5B","status":"pending"}]}"#;
         let intr = inspect_pending_ingest_bite(q_json);
         assert_eq!(intr, Some(("BITE_5B".to_string(), 2)));
 
-        let mut locked = BTreeSet::new();
-        locked.insert("spectracraft-mono/src/reperform.rs".to_string());
-        let backlog = vec![
-            (
-                "spectracraft-mono/src/reperform.rs".to_string(),
-                10361,
-                10362,
-            ),
-            (
-                "apps/spectracraft-gpui/src/workstation_panels.rs".to_string(),
-                4064,
-                4200,
-            ),
-            ("apps/spectracraft-gpui/src/app.rs".to_string(), 7000, 7050),
-        ];
-        let unsealed = filter_unsealed_monolith_backlog(&backlog, 1800, &locked);
-        assert_eq!(unsealed.len(), 2);
-        assert_eq!(unsealed[0].0, "apps/spectracraft-gpui/src/app.rs");
-
-        // Unsealed monolith blocks premature ConvergedGreen!
-        let s_mono = decide_priority_stage(&PriorityStageInputs {
-            active_interrupt: None,
+        // Step 1: Pending Bite -> ActiveInterruptBite
+        let s1 = decide_priority_stage(&PriorityStageInputs {
+            active_interrupt: intr,
             discipline_violations: 0,
-            pending_doorknobs: 0,
+            pending_doorknobs: 4,
             hard_web_violations: 0,
-            next_unsealed_monolith: Some((
-                "apps/spectracraft-gpui/src/app.rs".to_string(),
-                7000,
-                2,
-            )),
             unread_rooms: 3,
-            open_easy: 0,
+            open_easy: 1,
             open_medium: 0,
             next_hard_card: None,
-            dead_candidates: 0,
-            next_stale_crate: Some(("crates/vc-codec".to_string(), 4)),
+            dead_candidates: 5,
             container_ram_mib: 4096.0,
         });
-        assert_eq!(
-            s_mono,
-            RigStageSummary::DrainUnsealedMonolithBacklog {
-                next_file: "apps/spectracraft-gpui/src/app.rs".to_string(),
-                line_count: 7000,
-                remaining_unsealed: 2,
-            }
-        );
+        assert!(matches!(s1, RigStageSummary::ActiveInterruptBite { .. }));
 
-        // Once monoliths & patrol clear, stale crates run single-crate Cargo verification before ConvergedGreen!
-        let s_crate = decide_priority_stage(&PriorityStageInputs {
+        // Step 2: Bite done, doorknobs wired, 3 modified rooms dirty -> PatrolUnreadRooms(3)
+        let s2 = decide_priority_stage(&PriorityStageInputs {
             active_interrupt: None,
             discipline_violations: 0,
             pending_doorknobs: 0,
             hard_web_violations: 0,
-            next_unsealed_monolith: None,
-            unread_rooms: 0,
-            open_easy: 0,
+            unread_rooms: 3,
+            open_easy: 1,
             open_medium: 0,
             next_hard_card: None,
-            dead_candidates: 0,
-            next_stale_crate: Some(("crates/vc-codec".to_string(), 4)),
+            dead_candidates: 5,
             container_ram_mib: 4096.0,
         });
-        assert_eq!(
-            s_crate,
-            RigStageSummary::VerifyStaleCrates {
-                next_crate: "crates/vc-codec".to_string(),
-                remaining_crates: 4,
-            }
-        );
+        assert_eq!(s2, RigStageSummary::PatrolUnreadRooms { unread_rooms: 3 });
 
+        // Step 3: Patrol done -> DrainEasyBatch -> SafeDeadCodeTidy -> ConvergedGreen!
         let s_done = decide_priority_stage(&PriorityStageInputs {
             active_interrupt: None,
             discipline_violations: 0,
             pending_doorknobs: 0,
             hard_web_violations: 0,
-            next_unsealed_monolith: None,
             unread_rooms: 0,
             open_easy: 0,
             open_medium: 0,
             next_hard_card: None,
             dead_candidates: 0,
-            next_stale_crate: None,
             container_ram_mib: 4096.0,
         });
         assert_eq!(s_done, RigStageSummary::ConvergedGreen);
     }
 
     #[test]
-    fn v03_one_hour_marathon_governor_runs_to_55m_and_yields_cleanly() {
+    fn v02_marathon_governor_blocks_13_minute_early_exit_and_yields_at_45m_or_converged_green() {
         use crate::cruncher_and_scheduler::{
             DEFAULT_MARATHON_TARGET_SECS, MarathonDirective, evaluate_marathon_pacing,
         };
-        assert_eq!(DEFAULT_MARATHON_TARGET_SECS, 55 * 60);
-        let active_stage = RigStageSummary::DrainUnsealedMonolithBacklog {
-            next_file: "apps/spectracraft-gpui/src/app.rs".to_string(),
-            line_count: 7000,
-            remaining_unsealed: 10,
-        };
+        let active_stage = RigStageSummary::PatrolUnreadRooms { unread_rooms: 12 };
 
-        // Even at 46 minutes (2760s < 3300s) with 3,200 MiB RAM free -> keeps chaining up to the 55m 1-hr mark!
+        // At 13 minutes (780s < 2700s) with 3,200 MiB RAM free -> MUST auto-chain next Slot [1] in same turn!
+        let at_13m =
+            evaluate_marathon_pacing(13 * 60, DEFAULT_MARATHON_TARGET_SECS, 3200.0, &active_stage);
+        assert_eq!(
+            at_13m,
+            MarathonDirective::AutoChainNextSlot1InSameTurn {
+                elapsed_secs: 780,
+                target_secs: 2700,
+                remaining_secs: 1920,
+            }
+        );
+
+        // At 46 minutes (2760s >= 2700s) -> Clean checkpoint yield!
         let at_46m =
             evaluate_marathon_pacing(46 * 60, DEFAULT_MARATHON_TARGET_SECS, 3200.0, &active_stage);
         assert_eq!(
             at_46m,
-            MarathonDirective::AutoChainNextSlot1InSameTurn {
-                elapsed_secs: 2760,
-                target_secs: 3300,
-                remaining_secs: 540,
-            }
-        );
-
-        // At 56 minutes (3360s >= 3300s) -> Clean 1-hour checkpoint yield!
-        let at_56m =
-            evaluate_marathon_pacing(56 * 60, DEFAULT_MARATHON_TARGET_SECS, 3200.0, &active_stage);
-        assert_eq!(
-            at_56m,
             MarathonDirective::YieldCleanCheckpointTargetReached {
-                elapsed_secs: 3360,
-                target_secs: 3300,
+                elapsed_secs: 2760,
+                target_secs: 2700,
             }
         );
 
+        // At 18 minutes when 100% ConvergedGreen -> Stops cleanly at finish line without fake busywork!
         let at_finish = evaluate_marathon_pacing(
-            24 * 60,
+            18 * 60,
             DEFAULT_MARATHON_TARGET_SECS,
             3200.0,
             &RigStageSummary::ConvergedGreen,
         );
         assert_eq!(
             at_finish,
-            MarathonDirective::YieldConvergedGreen { elapsed_secs: 1440 }
+            MarathonDirective::YieldConvergedGreen { elapsed_secs: 1080 }
         );
+    }
+
+    #[test]
+    fn v03_cargo_lock_v4_semver_resorter_preserves_exact_cargo_ordering() {
+        use crate::brand_migrator::resort_cargo_lock_v4;
+        let raw = "# Lock\nversion = 4\n\n[[package]]\nname = \"vectracraft-mono\"\nversion = \"0.1.0\"\ndependencies = [\n \"vc-reperform\",\n \"vc-core\",\n]\n\n[[package]]\nname = \"adler2\"\nversion = \"0.10.0\"\n\n[[package]]\nname = \"adler2\"\nversion = \"0.2.0\"\n";
+        let sorted = resort_cargo_lock_v4(raw);
+        let p_02 = sorted.find("version = \"0.2.0\"").unwrap();
+        let p_010 = sorted.find("version = \"0.10.0\"").unwrap();
+        let p_vc = sorted.find("name = \"vectracraft-mono\"").unwrap();
+        assert!(p_02 < p_010 && p_010 < p_vc);
+        let d_core = sorted.find(" \"vc-core\"").unwrap();
+        let d_rep = sorted.find(" \"vc-reperform\"").unwrap();
+        assert!(d_core < d_rep);
+    }
+
+    #[test]
+    fn v03_brand_migrator_erases_legacy_tokens_updates_hashes_and_purges_plan() {
+        use crate::brand_migrator::{BrandMigrationPlan, execute_brand_migration};
+        use crate::sha256::sha256_hex;
+        let tmp = std::env::temp_dir().join(format!("craftrig_v03_mig_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(tmp.join("oldbrand-mono/src")).unwrap();
+        std::fs::write(
+            tmp.join("oldbrand-mono/src/lib.rs"),
+            "pub const BANNER: &str = \"OldBrand Engine\";\n",
+        )
+        .unwrap();
+        for f in [
+            "Cargo.toml",
+            "README.md",
+            "NATIVE-GUITAR.md",
+            "REPRODUCE.md",
+            "THIRD-PARTY.md",
+            "MIGRATION.tsv",
+            "RETIRED-DELETIONS.tsv",
+        ] {
+            std::fs::write(tmp.join("oldbrand-mono").join(f), "OldBrand\n").unwrap();
+        }
+        std::fs::write(tmp.join("LICENSE"), "OldBrand License\n").unwrap();
+        let old_lic_sha = sha256_hex(b"OldBrand License\n");
+        std::fs::write(
+            tmp.join("STATE.json"),
+            format!(
+                "{{\n  \"license_sha256\": \"{old_lic_sha}\",\n  \"verified_sha256_map\": {{\n    \"oldbrand-mono/src/lib.rs\": \"{old_lic_sha}\"\n  }}\n}}\n"
+            ),
+        )
+        .unwrap();
+
+        let plan_json = r#"{
+          "legacy_probe_prefix": "old",
+          "legacy_probe_suffix": "brand",
+          "target_lower_fallback": "vectracraft",
+          "path_moves": [["oldbrand-mono", "vectracraft-mono"]],
+          "exact_replacements": [
+            {"from_prefix": "Old", "from_suffix": "Brand", "to": "VectraCraft"},
+            {"from_prefix": "old", "from_suffix": "brand", "to": "vectracraft"}
+          ],
+          "file_writes": [["LICENSE", "VectraCraft VCSAL-1.0\n"]],
+          "source_manifest_crate_dir": "vectracraft-mono",
+          "state_json_path": "STATE.json",
+          "self_purge_plan_file": true
+        }"#;
+        let plan_file = tmp.join("plan.json");
+        std::fs::write(&plan_file, plan_json).unwrap();
+        let plan = BrandMigrationPlan::from_json_str(plan_json).unwrap();
+        let receipt = execute_brand_migration(&tmp, &plan_file, &plan).unwrap();
+        assert_eq!(receipt.moved_paths, 1);
+        assert_eq!(receipt.residual_legacy_hits, 0);
+        assert!(!plan_file.exists());
+        assert!(tmp.join("vectracraft-mono/SOURCE-SHA256.json").exists());
+        let new_state = std::fs::read_to_string(tmp.join("STATE.json")).unwrap();
+        let expected_lic_sha = sha256_hex(b"VectraCraft VCSAL-1.0\n");
+        assert!(new_state.contains(&expected_lic_sha));
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }

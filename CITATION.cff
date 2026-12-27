@@ -1,14 +1,14 @@
 cff-version: 1.2.0
-message: "When referencing SpectraCraft, Constructive Vector Re-Bodying, or the unified 34-law acoustic vector formulations in research or creative production, please cite this software and the companion Zenodo technical monograph."
-title: "SpectraCraft: From Constructive Vector Re-Bodying to WAV-Free .scvec v2 Acoustic Solids (Laws 1-34)"
+message: "When referencing VectraCraft, Constructive Vector Re-Bodying, or the unified 34-law acoustic vector formulations in research or creative production, please cite this software and the companion Zenodo technical monograph."
+title: "VectraCraft: From Constructive Vector Re-Bodying to WAV-Free .scvec v2 Acoustic Solids (Laws 1-34)"
 authors:
   - family-names: "Sawin"
     given-names: "Robert Malcolm"
     name-suffix: "III"
     affiliation: "Independent Researcher"
     email: "trip3980@gmail.com"
-repository-code: "https://github.com/trip3980/spectracraft"
-url: "https://github.com/trip3980/spectracraft"
+repository-code: "https://github.com/trip3980/vectracraft-vx"
+url: "https://github.com/trip3980/vectracraft-vx"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25549024"
@@ -17,7 +17,7 @@ identifiers:
     value: "10.5281/zenodo.25549023"
     description: "Zenodo Concept DOI (All Versions)"
 abstract: >-
-  SpectraCraft is a 100% pure-Rust acoustic vector workstation and causal DSP
+  VectraCraft is a 100% pure-Rust acoustic vector workstation and causal DSP
   engine unifying Mode A Constructive Vector Re-Bodying (Laws 1-24), Mode B
   Zero-Passthrough 3-Exposure HDR Gabor Peeling, Monotone Cubic Bezier Note
   Strokes, Rosetta-Stone Fourth-Order Screened Biharmonic Healing, Idempotent
@@ -39,7 +39,7 @@ keywords:
   - "rust"
   - "audio-restoration"
   - "artist-sovereignty"
-license: "LicenseRef-MITNC-1.0"
-license-url: "https://github.com/trip3980/spectracraft/blob/main/LICENSE"
+license: "LicenseRef-VectraCraft-Source-Available-1.0"
+license-url: "https://github.com/trip3980/vectracraft-vx/blob/main/LICENSE"
 version: "1.0.0-rc.1"
 date-released: "2026-12-23"

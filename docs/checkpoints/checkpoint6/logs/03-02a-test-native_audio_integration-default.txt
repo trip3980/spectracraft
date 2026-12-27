@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 2.10s
-     Running tests/native_audio_integration.rs (/tmp/target-sc/debug/build/spectracraft-mono/19d48bcea6d88204/out/native_audio_integration-19d48bcea6d88204)
+     Running tests/native_audio_integration.rs (/tmp/target-sc/debug/build/vectracraft-mono/19d48bcea6d88204/out/native_audio_integration-19d48bcea6d88204)
 
 running 7 tests
 test v01_v06_v14_v15_solo_voice_gender_agnostic_ensemble_rejected_and_stages_bypass_clean ... ok

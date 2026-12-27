@@ -2,7 +2,7 @@
   "schema_version": "2.0.0",
   "experiment_kind": "rev22_python_to_rust_mathematical_parity",
   "rust_toolchain": "rustc 1.100.0 (debug profile)",
-  "rust_binary": "/tmp/spectracraft-target/debug/spectracraft-qa",
+  "rust_binary": "/tmp/vectracraft-target/debug/vectracraft-qa",
   "rev21_frozen_reference": {
     "violin_a_lsd_db": 0.4422,
     "violin_b_lsd_db": 0.3228,

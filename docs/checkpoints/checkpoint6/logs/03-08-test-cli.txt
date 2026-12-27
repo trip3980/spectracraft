@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 1.54s
-     Running tests/cli.rs (/tmp/target-sc/debug/build/spectracraft-mono/22c067bc2fc936c3/out/cli-22c067bc2fc936c3)
+     Running tests/cli.rs (/tmp/target-sc/debug/build/vectracraft-mono/22c067bc2fc936c3/out/cli-22c067bc2fc936c3)
 
 running 2 tests
 test editable_layers_render_from_packet_and_reject_overwrite ... ok

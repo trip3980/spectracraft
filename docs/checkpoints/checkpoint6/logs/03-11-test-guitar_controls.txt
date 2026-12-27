@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 1.83s
-     Running tests/guitar_controls.rs (/tmp/target-sc/debug/build/spectracraft-mono/87654b3c75db67a7/out/guitar_controls-87654b3c75db67a7)
+     Running tests/guitar_controls.rs (/tmp/target-sc/debug/build/vectracraft-mono/87654b3c75db67a7/out/guitar_controls-87654b3c75db67a7)
 
 running 12 tests
 test cli_export_variants_supports_individual_all_and_capture_tail_bugfix ... Prediction { distance_m: 1.2041595, first_reflection_ms: Some(3.7954319), reflected_path_db: Some(-6.9963217), last_path_ms: 206.4312 }; WAV export gain 1

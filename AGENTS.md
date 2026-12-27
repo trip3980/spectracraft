@@ -1,28 +1,19 @@
-# SpectraCraft — Vendor-Agnostic Frontier Agent Contract (`AGENTS.md`)
+# VectraCraft VX (Vector Exchange) — Vendor-Agnostic Frontier Agent Contract (`AGENTS.md`)
 
-This repository separates **Universal Epistemic Convergence Logic** ([`craft-rig/DOCTRINE.md`](./craft-rig/DOCTRINE.md)) from **SpectraCraft's Pluggable Creator Discipline Cartridge** ([`DISCIPLINE.md`](./DISCIPLINE.md) + [`craft-rig.json`](./craft-rig.json)) so Google AI, OpenAI ChatGPT/Codex, xAI Grok, and human engineers share one deterministic state machine (with zero `CLAUDE.md` dependence and strict `MITNC-1.0` compliance outside dual-licensed `crates/vc-codec` and `craft-rig`).
+This repository separates **Universal Epistemic Convergence Logic** ([`craft-rig/DOCTRINE.md`](./craft-rig/DOCTRINE.md)) from **Creator Engineering & Licensing Discipline** ([`DISCIPLINE.md`](./DISCIPLINE.md), [`LICENSE`](./LICENSE), [`LICENSE-COMMERCIAL.md`](./LICENSE-COMMERCIAL.md), and [`craft-rig.json`](./craft-rig.json)). Every model vendor (Google AI, OpenAI Codex/ChatGPT, xAI Grok, DeepSeek, local Rust agents) reads this single root contract.
 
-## 1. Immediate Turn-Start Orientation
+## 1. Mandatory Startup & 45-Minute Marathon Sequence
 
-1. Read [`craft-rig/DOCTRINE.md`](./craft-rig/DOCTRINE.md) (12 universal epistemic laws, capability rungs `Scout / Mason / Integrator / Sealer`, Next-Project admission gate, and `[1]..[4]` End-of-Action Prompt Menu).
-2. Read [`DISCIPLINE.md`](./DISCIPLINE.md) and [`.agents/AGENTS.md`](./.agents/AGENTS.md) (`storytold-pure-rust-artcraft` cartridge, `Laws 1–49` scope, `4 GB` anti-drop discipline, `STATE.json` SHA-256 seam ratchets, and `v18_human_listening` human ear gate).
-3. Run the live referees:
-   - Zero-Cargo (`< 50 MB` RAM): `node scripts/fleet-relay.mjs recover-after-drop && node scripts/fleet-relay.mjs status`
-   - Pure-Rust CraftRig (`< 180 MB` RAM, zero external crates): `cargo run --manifest-path craft-rig/Cargo.toml -- status`
+1. Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` once at the start of every turn.
+2. Read [`DISCIPLINE.md`](./DISCIPLINE.md), [`craft-rig/DOCTRINE.md`](./craft-rig/DOCTRINE.md), [`.agents/AGENTS.md`](./.agents/AGENTS.md), and [`STATE.json`](./STATE.json).
+3. Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- status` (`< 50 ms`).
+4. **45-Minute Marathon Auto-Chaining (`Bite Size != Session Length`)**: Keep each individual Bite small (`<= 3–4` files persisted to disk before compiling, deleting `/tmp/*-target` in the same shell call so container RAM stays `< 2.2 GiB`), yet **never quit early at 13 minutes**—whenever `craft-rig status` prints `MARATHON PACING : AUTO_CHAIN_CONTINUE` (`elapsed < 45m`, `MemAvailable >= 1800 MiB`, and `ACTIVE STAGE != ConvergedGreen`), immediately auto-chain the next Slot `[1]` Bite inside the same turn! Yield the `[1]..[4]` Prompt Menu to the user **only** on `YIELD_CLEAN_CHECKPOINT` (`>= 45m`), `YIELD_LOW_RAM_SAFETY`, or `YIELD_CONVERGED_GREEN`.
 
-## 2. Local CraftRig Binding Table for SpectraCraft
+## 2. Local CraftRig Binding Table for VectraCraft VX
 
-| Universal CraftRig Layer | SpectraCraft Concrete Binding |
+| Universal CraftRig Layer | VectraCraft VX Concrete Binding |
 | :--- | :--- |
-| Universal Epistemic Logic (`<= 250` lines) | [`craft-rig/DOCTRINE.md`](./craft-rig/DOCTRINE.md) & [`craft-rig/MATHEMATICAL_SPEC.md`](./craft-rig/MATHEMATICAL_SPEC.md) |
-| Pluggable Creator Discipline Cartridge | [`DISCIPLINE.md`](./DISCIPLINE.md) & [`craft-rig.json`](./craft-rig.json) (`audit-discipline` / `discover-discipline`) |
-| `400`-Line Room Patrol & Checkpoints | `node scripts/fleet-relay.mjs` + `docs/FLEET_BATON.json` + `docs/patrol_checkpoints/` |
-| Brace-Balanced UI Doorknob & Dead-Code Referee | `cargo run --manifest-path craft-rig/Cargo.toml -- audit-doorknobs` & `audit-tidy` + `node scripts/verify-ui-wiring.mjs` |
-| SHA-256 Seam Ratchet & Manifest Integrity | `STATE.json` (`35` sealed files) + `node scripts/verify-source-manifest.mjs` |
-| Research, Hygiene & Twin Parity | `node scripts/verify-research-docs.mjs` + `node scripts/verify-gpui-and-mirror-hygiene.mjs` |
-
-## 3. Live Discipline Compilation & End-of-Turn Prompt Menu Rule
-
-1. **Compile User Corrections Into Predicates**: Whenever the user states or refines an engineering conviction mid-project, compile that rule into `DISCIPLINE.md` and `craft-rig.json` (`forbidden_file_suffixes`, `banned_prod_patterns`, `forbidden_layer_imports`, `human_sensory_gates`) rather than leaving the preference in ephemeral chat prose.
-2. **Perpetual `[1]..[4]` Prompt Menu**: Never gatekeep a new creative R&D request upfront—build the requested capability first, then end **every** turn with the 4-slot numbered CraftRig Prompt Menu so the user can reply with a single digit `1..4` or copy-paste any option across sessions or models.
-3. **55-Minute (1-Hour / `4 GB`) Continuous Marathon Auto-Chaining (`Bite Size != Session Length`)**: Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` at turn start, keep `/tmp/rustup` cached on disk (`0 MiB` RAM impact) while purging `/tmp/sc-target` immediately after every single-crate compile, and keep chaining consecutive Slot `[1]` workloads (including unsealed monolith decomposition below `1,800` lines, `400`-line room patrols, and `verify-crates-budgeted` Merkle-pinned single-crate Cargo `fmt`/`clippy`/`test` sweeps) inside the same turn whenever `craft-rig status` prints `MARATHON PACING : AUTO_CHAIN_CONTINUE` (`< 55m` elapsed and `MemAvailable >= 1500 MiB`), yielding only on `YIELD_CLEAN_CHECKPOINT` (`>= 55m`), `YIELD_LOW_RAM_SAFETY`, or true `YIELD_CONVERGED_GREEN`.
+| **Desktop & SDK Brand Split** | Free interactive creator workstation: **`VectraCraft`** (`apps/vectracraft-gpui`) · Paid downstream corporate SDK & pipelines: **`VectraCraft VX (Vector Exchange)`** (`LICENSE-COMMERCIAL.md`, `polar.sh`, `vc_codec::vx_license_and_provenance`) |
+| **Headless Spine Crates** | `crates/vc-codec`, `crates/vc-core`, `crates/vc-reperform`, `crates/vc-instruments`, `crates/vc-qa`, `vectracraft-mono` |
+| **Isolated Verification & UI Crates** | `apps/vectracraft-gpui` (sole desktop), `research/vectracraft-causal-lab` (Track B causal lab), `src-tauri` (mobile shell), `craft-rig` (`MIT OR Apache-2.0` steward) |
+| **Canonical Governance Gates** | `node scripts/verify-research-docs.mjs`, `node scripts/verify-source-manifest.mjs`, `node scripts/verify-gpui-and-mirror-hygiene.mjs`, `node scripts/verify-ui-wiring.mjs`, `node scripts/fleet-relay.mjs status` |

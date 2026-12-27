@@ -1,11 +1,9 @@
 #![forbid(unsafe_code)]
-//! Zero-dependency declarative `craft-rig.json`, `craft-rig/INGEST_QUEUE.json`,
-//! `docs/FLEET_BATON.json`, `STATE.json` / `SOURCE-SHA256.json` lock inspector, and
-//! `craft-rig/CRATE_VERIFICATION_LEDGER.json` Merkle-pinned crate verification tracker (v0.3).
+//! Zero-dependency declarative `craft-rig.json`, `craft-rig/INGEST_QUEUE.json`, and
+//! `docs/FLEET_BATON.json` reader in pure `std` Rust (v0.2 coast-to-finish autopilot).
 
 use crate::discipline_compiler::DisciplineCartridge;
-use crate::sha256::{merkle_tree_hex, sha256_hex};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -91,153 +89,9 @@ impl CraftRigRepoConfig {
     }
 }
 
-/// Discovers SHA-256-locked `.rs` files across `STATE.json` (`verified_sha256_map` blocks) and
-/// `spectracraft-mono/SOURCE-SHA256.json` so CraftRig distinguishes frozen ratchet files from
-/// unsealed monoliths that can and must be decomposed below `hard_ceiling_lines`.
-pub fn inspect_locked_ratchet_files(repo_root: &Path) -> BTreeSet<String> {
-    let mut locked = BTreeSet::new();
-
-    if let Ok(state_raw) = fs::read_to_string(repo_root.join("STATE.json")) {
-        let mut cursor = 0_usize;
-        let needle = "\"verified_sha256_map\"";
-        while let Some(rel_pos) = state_raw[cursor..].find(needle) {
-            let after = &state_raw[cursor + rel_pos + needle.len()..];
-            if let Some(end_brace) = find_matching_brace_window(after) {
-                let map_block = &after[..end_brace];
-                for (k, _) in extract_flat_string_pairs_from_object(map_block) {
-                    if k.ends_with(".rs") {
-                        locked.insert(k);
-                    }
-                }
-                cursor += rel_pos + needle.len() + end_brace;
-            } else {
-                break;
-            }
-        }
-    }
-
-    if let Ok(manifest_raw) =
-        fs::read_to_string(repo_root.join("spectracraft-mono/SOURCE-SHA256.json"))
-    {
-        for (k, _) in extract_flat_string_pairs_from_object(&manifest_raw) {
-            if k.ends_with(".rs") {
-                locked.insert(format!("spectracraft-mono/{k}"));
-            }
-        }
-    }
-
-    locked
-}
-
-/// Filters `grandfathered_split_backlog` (`> hard_ceiling_lines`) down to unsealed monoliths
-/// that are not frozen by `STATE.json` or `SOURCE-SHA256.json`, sorted largest-first so each
-/// 1-hour / 4 GB marathon slices the biggest unsealed monoliths down below ceiling.
-pub fn filter_unsealed_monolith_backlog(
-    grandfathered_backlog: &[(String, usize, usize)],
-    hard_ceiling_lines: usize,
-    locked_files: &BTreeSet<String>,
-) -> Vec<(String, usize, usize)> {
-    let mut out: Vec<(String, usize, usize)> = grandfathered_backlog
-        .iter()
-        .filter(|(path, lines, _)| *lines > hard_ceiling_lines && !locked_files.contains(path))
-        .cloned()
-        .collect();
-    out.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-    out
-}
-
-/// Discovers Cargo crate directories under `scan_roots`, computes each crate's live Merkle
-/// SHA-256 over `Cargo.toml` + scanned `.rs` files, and compares against
-/// `craft-rig/CRATE_VERIFICATION_LEDGER.json`.
-pub fn inspect_crate_verification_ledger(
-    repo_root: &Path,
-    scan_roots: &[String],
-    file_digests: &BTreeMap<String, String>,
-) -> (BTreeMap<String, String>, Vec<(String, String)>) {
-    let mut crate_dirs = Vec::new();
-    for root_rel in scan_roots {
-        let root_path = repo_root.join(root_rel);
-        if root_path.join("Cargo.toml").is_file() {
-            crate_dirs.push(root_rel.clone());
-        } else if let Ok(entries) = fs::read_dir(&root_path) {
-            let mut subdirs: Vec<String> = entries
-                .flatten()
-                .filter_map(|e| {
-                    let p = e.path();
-                    if p.is_dir() && p.join("Cargo.toml").is_file() {
-                        let name = p.file_name()?.to_str()?;
-                        Some(format!("{root_rel}/{name}"))
-                    } else {
-                        None
-                    }
-                })
-                .collect();
-            subdirs.sort();
-            crate_dirs.extend(subdirs);
-        }
-    }
-    crate_dirs.sort();
-    crate_dirs.dedup();
-
-    let mut live_crate_merkles = BTreeMap::new();
-    for cdir in &crate_dirs {
-        let prefix = format!("{cdir}/");
-        let mut subset = BTreeMap::new();
-        let manifest_rel = format!("{cdir}/Cargo.toml");
-        if let Ok(mbytes) = fs::read(repo_root.join(&manifest_rel)) {
-            subset.insert(manifest_rel, sha256_hex(&mbytes));
-        }
-        for (rel, sha) in file_digests {
-            if rel.starts_with(&prefix) {
-                subset.insert(rel.clone(), sha.clone());
-            }
-        }
-        if !subset.is_empty() {
-            live_crate_merkles.insert(cdir.clone(), merkle_tree_hex(&subset));
-        }
-    }
-
-    let ledger_path = repo_root.join("craft-rig/CRATE_VERIFICATION_LEDGER.json");
-    let recorded_map = fs::read_to_string(&ledger_path)
-        .ok()
-        .map(|raw| extract_json_string_map(&raw, "verified_crate_merkle_sha256"))
-        .unwrap_or_default();
-
-    let mut stale = Vec::new();
-    for (cdir, live_merkle) in &live_crate_merkles {
-        if recorded_map.get(cdir) != Some(live_merkle) {
-            stale.push((cdir.clone(), live_merkle.clone()));
-        }
-    }
-    (live_crate_merkles, stale)
-}
-
-/// Atomically persists an updated `craft-rig/CRATE_VERIFICATION_LEDGER.json` entry after a
-/// single-crate 4 GB verification pass succeeds and `/tmp/sc-target` has been purged.
-pub fn record_verified_crate_merkle(
-    repo_root: &Path,
-    crate_dir: &str,
-    verified_merkle: &str,
-) -> Result<(), String> {
-    let ledger_path = repo_root.join("craft-rig/CRATE_VERIFICATION_LEDGER.json");
-    let mut map = fs::read_to_string(&ledger_path)
-        .ok()
-        .map(|raw| extract_json_string_map(&raw, "verified_crate_merkle_sha256"))
-        .unwrap_or_default();
-    map.insert(crate_dir.to_string(), verified_merkle.to_string());
-
-    let mut out =
-        String::from("{\n  \"schema_version\": 1,\n  \"verified_crate_merkle_sha256\": {\n");
-    let total = map.len();
-    for (idx, (k, v)) in map.iter().enumerate() {
-        let comma = if idx + 1 < total { "," } else { "" };
-        out.push_str(&format!("    \"{k}\": \"{v}\"{comma}\n"));
-    }
-    out.push_str("  }\n}\n");
-    fs::write(&ledger_path, out.as_bytes()).map_err(|e| e.to_string())
-}
-
-/// Inspects `craft-rig/INGEST_QUEUE.json` for any `"pending"` or `"in_progress"` bite.
+/// Inspects `craft-rig/INGEST_QUEUE.json` for any `"pending"` or `"in_progress"` bite
+/// (note: `"staged_for_follow_on_turn"` bites wait until `staged_doorknobs` or explicit activation,
+/// or run immediately when `pending`!).
 pub fn inspect_pending_ingest_bite(raw_queue_json: &str) -> Option<(String, usize)> {
     let bites_pos = raw_queue_json.find("\"bites\"")?;
     let slice = &raw_queue_json[bites_pos..];
@@ -270,7 +124,10 @@ pub struct LiveBatonSnapshot {
     pub next_hard_card: Option<(String, usize)>,
 }
 
-/// Compares live `.rs` file SHA-256 digests and line counts against `docs/FLEET_BATON.json`.
+/// Compares live `.rs` file SHA-256 digests and line counts against `docs/FLEET_BATON.json`!
+/// Any newly created file or modified file whose live SHA-256 differs from `territory_map[path].sha256`
+/// automatically contributes `ceil(max(1, line_count) / 400)` unread rooms so pressing `1` triggers
+/// modified-room re-patrol automatically!
 pub fn inspect_live_fleet_baton(
     baton_raw: &str,
     live_file_digests_and_lines: &BTreeMap<String, (String, usize)>,
@@ -292,6 +149,7 @@ pub fn inspect_live_fleet_baton(
         let total_blocks = (*line_count).max(1).div_ceil(400);
         let key_needle = format!("\"{rel_path}\"");
         let Some(kpos) = tmap_slice.find(&key_needle) else {
+            // Brand-new `.rs` file not yet in `territory_map` -> all 400-line rooms need patrol!
             unread_rooms += total_blocks;
             continue;
         };
@@ -302,6 +160,7 @@ pub fn inspect_live_fleet_baton(
 
         let recorded_sha = extract_json_string(entry_window, "sha256").unwrap_or_default();
         if recorded_sha != *live_sha {
+            // File modified since last `sync-hashes` / patrol ticket -> re-patrol blocks!
             unread_rooms += total_blocks;
         } else {
             let unpatrolled_in_entry = entry_window.matches("\"patrolled\": false").count()
@@ -447,60 +306,6 @@ pub fn extract_json_string_array(raw: &str, key: &str) -> Vec<String> {
             out.push(val);
             idx += 1 + consumed;
             continue;
-        }
-        idx += 1;
-    }
-    out
-}
-
-pub fn extract_json_string_map(raw: &str, key: &str) -> BTreeMap<String, String> {
-    let needle = format!("\"{key}\"");
-    let Some(kpos) = raw.find(&needle) else {
-        return BTreeMap::new();
-    };
-    let rest = &raw[kpos + needle.len()..];
-    let Some(end_brace) = find_matching_brace_window(rest) else {
-        return BTreeMap::new();
-    };
-    extract_flat_string_pairs_from_object(&rest[..end_brace])
-        .into_iter()
-        .collect()
-}
-
-fn extract_flat_string_pairs_from_object(obj_raw: &str) -> Vec<(String, String)> {
-    let Some(o_open) = obj_raw.find('{') else {
-        return Vec::new();
-    };
-    let slice = &obj_raw[o_open + 1..];
-    let bytes = slice.as_bytes();
-    let mut out = Vec::new();
-    let mut idx = 0_usize;
-    while idx < bytes.len() {
-        if bytes[idx] == b'}' {
-            break;
-        }
-        if bytes[idx] == b'"'
-            && let Some((entry_key, consumed_k)) = parse_escaped_json_string(&slice[idx + 1..])
-        {
-            idx += 1 + consumed_k;
-            while idx < bytes.len() && bytes[idx].is_ascii_whitespace() {
-                idx += 1;
-            }
-            if idx < bytes.len() && bytes[idx] == b':' {
-                idx += 1;
-                while idx < bytes.len() && bytes[idx].is_ascii_whitespace() {
-                    idx += 1;
-                }
-                if idx < bytes.len()
-                    && bytes[idx] == b'"'
-                    && let Some((entry_val, consumed_v)) =
-                        parse_escaped_json_string(&slice[idx + 1..])
-                {
-                    idx += 1 + consumed_v;
-                    out.push((entry_key, entry_val));
-                    continue;
-                }
-            }
         }
         idx += 1;
     }

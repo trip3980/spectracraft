@@ -30,7 +30,7 @@
         "v04_dry_wav_sha256": "f45e93cfe6df22dd423d333bd1ee43b99cc7abd6bc887339909de5473815d36d",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass4_plucked_strings/clean_guitarset_hex_g3_single/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass4_plucked_strings/clean_guitarset_hex_g3_single/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -128,7 +128,7 @@
         "v04_dry_wav_sha256": "f6dc0b872aa0f0a95c2007063e6e78a427c66a36d8c4ecba9cf688a2f4addd8d",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass4_plucked_strings/clean_guitarset_hex_a3_single/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass4_plucked_strings/clean_guitarset_hex_a3_single/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -232,7 +232,7 @@
         "v04_dry_wav_sha256": "f424c2787334c6f6fe1df51a09b63967d6ae7c7eef9bb4633f8276314f468e8c",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass4_plucked_strings/ctrl_clean_plucked_guitar_single_and_fifth_overlap_v1/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass4_plucked_strings/ctrl_clean_plucked_guitar_single_and_fifth_overlap_v1/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,

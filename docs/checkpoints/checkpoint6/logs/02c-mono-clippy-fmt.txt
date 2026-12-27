@@ -139,6 +139,6 @@
     Checking craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
     Checking claxon v0.4.3
     Checking hound v3.5.1
-    Checking spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Checking vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `dev` profile [unoptimized] target(s) in 1m 23s
 exit_code=0

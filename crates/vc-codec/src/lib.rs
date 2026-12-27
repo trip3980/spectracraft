@@ -1,10 +1,14 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 #![forbid(unsafe_code)]
-//! Open-Foundation Universal Stroke-Primitive & Zero-Handle Wave-Image Audio Codec (`crates/vc-codec`, `Laws 35–40, 45–47`).
+//! VectraCraft & VectraCraft VX (**Vector Exchange**) Stroke-Primitive, 4-Band Wave-Image,
+//! Six-Container Dual-Codec (`+ MP3 ID3v2.4`), Clean-Room Sampler Bridge, Pure-Physics
+//! Spleeter-Topology Attribution Socket, and Offline Polar Provenance Engine (`crates/vc-codec`,
+//! `Laws 35–40, 45–47`, Volume V).
 //!
-//! Dual-licensed under `MIT OR Apache-2.0` so external DAWs, media players, and open samplers can
-//! stream `.vcpack`, `VCS1` Dual-Codec pockets, and Zero-Handle Wave-Image sample libraries freely
-//! without GPL/LGPL, C++, JUCE, FFmpeg, or DRM lock-in.
+//! Licensed under `VCSAL-1.0` (`LicenseRef-VectraCraft-Source-Available-1.0`): `100%` free forever
+//! for interactive human creative authoring in `VectraCraft` with `100%` royalty-free creator output
+//! ownership (`LICENSE` Section 1), and commercially licensed via `LICENSE-COMMERCIAL.md` (`polar.sh`)
+//! for downstream corporate pipelines, cloud APIs, and OEM integrations (`VectraCraft VX`).
 
 pub mod appearance_flatten;
 pub mod auto_label_ucs;
@@ -16,6 +20,8 @@ pub mod sampler_4band_layers;
 pub mod sampler_bridge;
 pub mod stream_decoder;
 pub mod tick_spline;
+pub mod vx_license_and_provenance;
+pub mod vx_stem_attribution_foundation;
 pub mod wave_image_frame;
 pub mod wave_image_mount;
 
@@ -97,6 +103,22 @@ pub use tick_spline::{
     integrate_spine_phase_segment_gl3, PartialStroke, ResonatorStroke, SteffenKnot, SteffenSpline,
     StrokeKnot, TonalTubePrimitive, TransientStrokeAtom, UniversalTonalStroke,
     MASTER_TICKS_PER_SEC,
+};
+pub use vx_license_and_provenance::{
+    active_vx_provenance_banner, compute_vx_key_tag_hex8, embedded_vcsal_license_sha256_hex,
+    evaluate_clickwrap_eula_gate, evaluate_vx_surface_compliance, mint_eula_acceptance_receipt,
+    vcsal_sha256_hex, verify_offline_vx_key, vx_commercial_tier_schedule, VxClickwrapStatus,
+    VxEulaAcceptanceReceipt, VxExecutionSurface, VxLicenseError, VxLicenseTier,
+    VxSurfaceCompliance, VxTierSpec, EMBEDDED_VCSAL_LICENSE_TEXT,
+    VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE, VCSAL_VERSION_ID, VECTRACRAFT_COMMERCIAL_SPEC_URL,
+    VECTRACRAFT_CREATOR_WORKSTATION_TITLE, VECTRACRAFT_LICENSE_SPDX, VECTRACRAFT_POLAR_PORTAL_URL,
+    VECTRACRAFT_SUITE_TITLE, VX_ACCEPT_EULA_CLI_FLAG, VX_ACCEPT_EULA_ENV_VAR, VX_LICENSE_ENV_VAR,
+};
+pub use vx_stem_attribution_foundation::{
+    recombine_projected_stem_bricks, PassthroughObservationalFoundation,
+    VxBrickPhysicalObservables, VxBrickStemSimplex, VxLayerAttributionFoundation,
+    VxObservableLayerCue, VxStemRole, VxStemTopology, VxTransducerBand, MAX_VX_STEM_LANES,
+    VX_SIMPLEX_UNITY_Q16,
 };
 pub use wave_image_frame::{
     build_malvar_sine_window_1024, fft_radix2_f64_inplace, lift_planar_to_wave_image,
@@ -355,8 +377,8 @@ mod tests {
             Some((DualCodecContainerKind::AppleAiff, payload.clone()))
         );
 
-        // 5. ISO-BMFF .m4a trailing uuid atom (56435331-5350-4543-5452-414352414654)
-        assert_eq!(&VCS1_M4A_UUID, b"VCS1SPECTRACRAFT");
+        // 5. ISO-BMFF .m4a trailing uuid atom (56435331-5645-4354-5241-435241465458)
+        assert_eq!(&VCS1_M4A_UUID, b"VCS1VECTRACRAFTX");
         let base_m4a = build_minimal_m4a_header();
         let dual_m4a = inject_m4a_uuid_vcs1_pocket(&base_m4a, &payload);
         assert_eq!(

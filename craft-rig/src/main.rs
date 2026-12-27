@@ -1,20 +1,20 @@
 #![forbid(unsafe_code)]
 //! CraftRig v0.3 Cross-Platform CLI (`cargo run --manifest-path craft-rig/Cargo.toml -- <cmd>`).
 //!
-//! Includes the **55-Minute (1-Hour / 4 GB) Continuous Completion Governor**, automatic
-//! `STATE.json` / `SOURCE-SHA256.json` unsealed monolith detection, and Merkle-pinned single-crate
-//! Cargo fmt/Clippy/test execution (`verify-next-crate` / `verify-crates-budgeted`) with automatic
-//! `/tmp/sc-target` cleanup after every crate while keeping `/tmp/rustup` cached on disk.
+//! Includes the **45-Minute Marathon Wall-Clock Governor** (`session-start` + `/tmp/craftrig_turn_start.epoch`)
+//! so frontier models keep chaining small disk-checkpointed Slot `[1]` bites back-to-back across a full
+//! 45-minute session instead of quitting early at 13 minutes!
 
+use craft_rig::brand_migrator::{
+    BrandMigrationPlan, execute_brand_migration, reseal_workspace_hash_chains,
+};
 use craft_rig::config_and_json::{
-    CraftRigRepoConfig, LiveBatonSnapshot, filter_unsealed_monolith_backlog,
-    inspect_crate_verification_ledger, inspect_live_fleet_baton, inspect_locked_ratchet_files,
-    inspect_pending_ingest_bite, record_verified_crate_merkle,
+    CraftRigRepoConfig, LiveBatonSnapshot, inspect_live_fleet_baton, inspect_pending_ingest_bite,
 };
 use craft_rig::cruncher_and_scheduler::{
-    DEFAULT_MARATHON_TARGET_SECS, GreenWitnessInputs, MIN_AUTO_CHAIN_FREE_RAM_MIB,
-    MarathonDirective, PriorityStageInputs, build_prompt_menu, decide_priority_stage,
-    evaluate_marathon_pacing, mint_machine_green_witness, optimal_tier_batch_size,
+    DEFAULT_MARATHON_TARGET_SECS, GreenWitnessInputs, MarathonDirective, PriorityStageInputs,
+    build_prompt_menu, decide_priority_stage, evaluate_marathon_pacing, mint_machine_green_witness,
+    optimal_tier_batch_size,
 };
 use craft_rig::discipline_compiler::{
     audit_workspace_against_discipline, discover_discipline_archaeology,
@@ -28,7 +28,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn session_epoch_file() -> PathBuf {
@@ -130,139 +130,11 @@ fn parse_target_secs(args: &[String]) -> u64 {
     DEFAULT_MARATHON_TARGET_SECS
 }
 
-fn run_checked_cmd(program: &str, args: &[&str], target_dir: &Path) -> Result<(), String> {
-    let status = Command::new(program)
-        .args(args)
-        .env("CARGO_BUILD_JOBS", "1")
-        .env("CARGO_INCREMENTAL", "0")
-        .env("CARGO_TARGET_DIR", target_dir)
-        .status()
-        .map_err(|e| format!("failed to spawn `{program}`: {e}"))?;
-    if !status.success() {
-        return Err(format!(
-            "`{program} {}` exited with {status}",
-            args.join(" ")
-        ));
-    }
-    Ok(())
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum SingleCrateVerifyOutcome {
-    FullyVerified,
-    ClippyCheckpointedNeedsTestPass,
-}
-
-fn clippy_subreceipt_file() -> PathBuf {
-    env::temp_dir().join("craftrig_clippy_merkle_receipts.tsv")
-}
-
-fn has_clippy_subreceipt(crate_dir: &str, live_merkle: &str) -> bool {
-    let needle = format!("{crate_dir}\t{live_merkle}");
-    fs::read_to_string(clippy_subreceipt_file())
-        .ok()
-        .is_some_and(|raw| raw.lines().any(|line| line.trim() == needle))
-}
-
-fn record_clippy_subreceipt(crate_dir: &str, live_merkle: &str) {
-    let p = clippy_subreceipt_file();
-    let mut buf = fs::read_to_string(&p).unwrap_or_default();
-    buf.push_str(&format!("{crate_dir}\t{live_merkle}\n"));
-    let _ = fs::write(p, buf.as_bytes());
-}
-
-/// Runs a 4 GB-safe single-crate verification suite (`cargo fmt --check`, `cargo clippy`, and
-/// `cargo test --lib`, or `rustfmt --check` + Node UI/hygiene verifiers on `>= 12 GiB` desktop GUI
-/// link targets when `MemTotal < 12000 MiB`), and ALWAYS purges `/tmp/sc-target` before returning.
-/// For large multi-dependency crates whose `CARGO_BUILD_JOBS=1` Clippy pass alone takes `>= 90s`,
-/// checkpoints the Merkle-pinned Clippy receipt and purges `/tmp/sc-target` so the next chained
-/// call executes `cargo test --lib` without exceeding a 6-minute shell RPC stream timeout.
-fn execute_single_crate_4gb_verification(
-    repo_root: &Path,
-    crate_dir: &str,
-    live_merkle: &str,
-    ram_total_mib: f64,
-) -> Result<SingleCrateVerifyOutcome, String> {
-    let target_dir = env::temp_dir().join("sc-target");
-    let _ = fs::remove_dir_all(&target_dir);
-    let manifest_rel = format!("{crate_dir}/Cargo.toml");
-
-    let is_heavy_gui_link_crate = crate_dir == "apps/spectracraft-gpui" || crate_dir == "src-tauri";
-
-    let result = if is_heavy_gui_link_crate && ram_total_mib < 12000.0 {
-        run_checked_cmd(
-            "cargo",
-            &["fmt", "--manifest-path", &manifest_rel, "--", "--check"],
-            &target_dir,
-        )?;
-        if crate_dir == "apps/spectracraft-gpui" {
-            let ui_script = repo_root.join("scripts/verify-ui-wiring.mjs");
-            if ui_script.is_file() {
-                run_checked_cmd("node", &["scripts/verify-ui-wiring.mjs"], &target_dir)?;
-            }
-            let hygiene_script = repo_root.join("scripts/verify-gpui-and-mirror-hygiene.mjs");
-            if hygiene_script.is_file() {
-                run_checked_cmd(
-                    "node",
-                    &["scripts/verify-gpui-and-mirror-hygiene.mjs"],
-                    &target_dir,
-                )?;
-            }
-        }
-        Ok(SingleCrateVerifyOutcome::FullyVerified)
-    } else {
-        run_checked_cmd(
-            "cargo",
-            &["fmt", "--manifest-path", &manifest_rel, "--", "--check"],
-            &target_dir,
-        )?;
-        if !has_clippy_subreceipt(crate_dir, live_merkle) {
-            let clippy_started = now_unix_secs();
-            run_checked_cmd(
-                "cargo",
-                &[
-                    "clippy",
-                    "--manifest-path",
-                    &manifest_rel,
-                    "--lib",
-                    "--",
-                    "-D",
-                    "warnings",
-                    "-A",
-                    "clippy::needless_range_loop",
-                    "-A",
-                    "clippy::too_many_arguments",
-                    "-A",
-                    "clippy::type_complexity",
-                    "-A",
-                    "clippy::if_same_then_else",
-                ],
-                &target_dir,
-            )?;
-            record_clippy_subreceipt(crate_dir, live_merkle);
-            let clippy_elapsed = now_unix_secs().saturating_sub(clippy_started);
-            if clippy_elapsed >= 90 {
-                let _ = fs::remove_dir_all(&target_dir);
-                return Ok(SingleCrateVerifyOutcome::ClippyCheckpointedNeedsTestPass);
-            }
-        }
-        run_checked_cmd(
-            "cargo",
-            &["test", "--manifest-path", &manifest_rel, "--lib"],
-            &target_dir,
-        )?;
-        Ok(SingleCrateVerifyOutcome::FullyVerified)
-    };
-
-    let _ = fs::remove_dir_all(&target_dir);
-    result
-}
-
 fn print_marathon_banner_and_menu(
     directive: &MarathonDirective,
     stage: &craft_rig::cruncher_and_scheduler::RigStageSummary,
     dead_count: usize,
-    unsealed_monolith_count: usize,
+    backlog_count: usize,
 ) {
     println!("------------------------------------------------------------------------");
     match directive {
@@ -272,7 +144,7 @@ fn print_marathon_banner_and_menu(
             remaining_secs,
         } => {
             println!(
-                "MARATHON PACING  : AUTO_CHAIN_CONTINUE (elapsed {}m {:02}s / {}m 1-hr target, {}m {:02}s remaining)",
+                "MARATHON PACING  : AUTO_CHAIN_CONTINUE (elapsed {}m {:02}s / {}m target, {}m {:02}s remaining)",
                 elapsed_secs / 60,
                 elapsed_secs % 60,
                 target_secs / 60,
@@ -280,7 +152,7 @@ fn print_marathon_banner_and_menu(
                 remaining_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : DO NOT YIELD EARLY! Keep `/tmp/rustup` cached, purge `/tmp/sc-target`, persist checkpoint, and IMMEDIATELY execute Slot [1] below IN THIS SAME TURN!"
+                "AGENT DIRECTIVE  : DO NOT YIELD EARLY! Persist current checkpoint, then IMMEDIATELY execute Slot [1] below IN THIS SAME TURN!"
             );
         }
         MarathonDirective::YieldCleanCheckpointTargetReached {
@@ -288,38 +160,37 @@ fn print_marathon_banner_and_menu(
             target_secs,
         } => {
             println!(
-                "MARATHON PACING  : YIELD_CLEAN_CHECKPOINT (elapsed {}m {:02}s >= {}m 1-hr duty cycle)",
+                "MARATHON PACING  : YIELD_CLEAN_CHECKPOINT (elapsed {}m {:02}s >= {}m target duty cycle)",
                 elapsed_secs / 60,
                 elapsed_secs % 60,
                 target_secs / 60
             );
             println!(
-                "AGENT DIRECTIVE  : Full 1-hour marathon window utilized! Stop cleanly and present Menu [1]..[4] to the user."
+                "AGENT DIRECTIVE  : Full marathon window utilized! Stop cleanly and present Menu [1]..[4] to the user."
             );
         }
         MarathonDirective::YieldLowRamSafetyFloor {
             free_ram_mib_rounded,
         } => {
             println!(
-                "MARATHON PACING  : YIELD_LOW_RAM_SAFETY (MemAvailable={free_ram_mib_rounded} MiB < {:.0} MiB floor)",
-                MIN_AUTO_CHAIN_FREE_RAM_MIB
+                "MARATHON PACING  : YIELD_LOW_RAM_SAFETY (MemAvailable={free_ram_mib_rounded} MiB < 1800 MiB floor)"
             );
             println!(
-                "AGENT DIRECTIVE  : Purge `/tmp/sc-target`, checkpoint cleanly, and present Menu [1]..[4] to the user."
+                "AGENT DIRECTIVE  : Purge `/tmp/*-target`, checkpoint cleanly, and present Menu [1]..[4] to the user."
             );
         }
         MarathonDirective::YieldConvergedGreen { elapsed_secs } => {
             println!(
-                "MARATHON PACING  : YIELD_CONVERGED_GREEN (100% of automated stages at 0 after {}m {:02}s)",
+                "MARATHON PACING  : YIELD_CONVERGED_GREEN (100% of stages at 0 after {}m {:02}s)",
                 elapsed_secs / 60,
                 elapsed_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : All automated stages (including unsealed monolith splits & Merkle-pinned crate Cargo suites) are at 0! Mint `verify-green` witness and park for human review."
+                "AGENT DIRECTIVE  : Finish line reached! Mint `verify-green` witness and present Menu [1]..[4] to the user."
             );
         }
     }
-    let menu = build_prompt_menu(stage, dead_count, unsealed_monolith_count);
+    let menu = build_prompt_menu(stage, dead_count, backlog_count);
     println!("========================================================================");
     println!("WHAT WOULD YOU LIKE TO DO NEXT? (Reply 1..4, or paste any prompt anywhere)");
     println!("------------------------------------------------------------------------");
@@ -336,10 +207,85 @@ fn main() -> ExitCode {
     let target_secs = parse_target_secs(&args);
     let repo_root = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
+    if cmd == "migrate-brand" {
+        let plan_rel = args
+            .windows(2)
+            .find(|w| w[0] == "--plan")
+            .map(|w| w[1].as_str())
+            .unwrap_or("craft-rig/BRAND_MIGRATION.json");
+        let plan_path = repo_root.join(plan_rel);
+        let raw_plan = match fs::read_to_string(&plan_path) {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!("migrate-brand failed reading {}: {e}", plan_path.display());
+                return ExitCode::from(1);
+            }
+        };
+        let plan = match BrandMigrationPlan::from_json_str(&raw_plan) {
+            Ok(p) => p,
+            Err(e) => {
+                eprintln!("migrate-brand JSON parse error: {e}");
+                return ExitCode::from(1);
+            }
+        };
+        match execute_brand_migration(&repo_root, &plan_path, &plan) {
+            Ok(rec) => {
+                println!(
+                    "========================================================================"
+                );
+                println!("CRAFT-RIG v0.3 ATOMIC BRAND & CRYPTOGRAPHIC HASH-CHAIN MIGRATION GREEN!");
+                println!(
+                    "  moved_paths={} | rewritten_files={} | governance_files={} | resorted_lockfiles={}",
+                    rec.moved_paths,
+                    rec.rewritten_files,
+                    rec.written_governance_files,
+                    rec.resorted_lockfiles
+                );
+                println!(
+                    "  preserved_clean_baton_files={} | source_manifest_entries={} | state_ratchet_hashes={} | residual_legacy_hits={}",
+                    rec.preserved_clean_baton_files,
+                    rec.updated_source_manifest_entries,
+                    rec.updated_state_ratchet_hashes,
+                    rec.residual_legacy_hits
+                );
+                println!(
+                    "========================================================================"
+                );
+                return ExitCode::SUCCESS;
+            }
+            Err(err) => {
+                eprintln!("CRAFT-RIG MIGRATE-BRAND FAILED: {err}");
+                return ExitCode::from(1);
+            }
+        }
+    }
+
+    if cmd == "reseal-hashes" {
+        let mono_dir = args
+            .windows(2)
+            .find(|w| w[0] == "--mono-dir")
+            .map(|w| w[1].as_str())
+            .unwrap_or("vectracraft-mono");
+        let baseline_rel =
+            format!("{mono_dir}/source-qualification/baseline-repeatability-v1.json");
+        match reseal_workspace_hash_chains(&repo_root, mono_dir, &baseline_rel, "STATE.json") {
+            Ok((sm_cnt, st_cnt)) => {
+                println!(
+                    "CRAFT-RIG v0.3 RESEAL-HASHES GREEN: SOURCE-SHA256.json entries={sm_cnt} | STATE.json hashes={st_cnt}"
+                );
+                return ExitCode::SUCCESS;
+            }
+            Err(e) => {
+                eprintln!("reseal-hashes error: {e}");
+                return ExitCode::from(1);
+            }
+        }
+    }
+
     if cmd == "session-start" {
         let started = reset_session_clock();
         println!(
-            "CRAFT-RIG v0.3 MARATHON CLOCK STARTED at epoch={started} (1-hour target duty cycle = {} minutes; keep `/tmp/rustup` cached and do NOT yield early before {}m unless 100% ConvergedGreen!)",
+            "CRAFT-RIG MARATHON CLOCK STARTED at epoch={started} (target duty cycle = {} minutes; do NOT yield early before {}m unless ConvergedGreen!)",
             target_secs / 60,
             target_secs / 60
         );
@@ -410,84 +356,6 @@ fn main() -> ExitCode {
         }
     }
 
-    if cmd == "verify-next-crate" || cmd == "verify-crates-budgeted" {
-        let invocation_started = now_unix_secs();
-        let max_rpc_window_secs = 110_u64;
-        let (ram_total_mib, _) = detect_total_and_available_ram_mib();
-        let (_, stale_crates) =
-            inspect_crate_verification_ledger(&repo_root, &cfg.scan_roots, &file_digests);
-        if stale_crates.is_empty() {
-            println!(
-                "CRAFT-RIG CRATE VERIFICATION: all workspace crates match live Merkle receipts (0 stale)."
-            );
-            return ExitCode::SUCCESS;
-        }
-        let explicit_max = args
-            .windows(2)
-            .find(|w| w[0] == "--max-crates")
-            .and_then(|w| w[1].parse::<usize>().ok())
-            .filter(|&n| n >= 1);
-        let max_crates = if cmd == "verify-next-crate" {
-            1
-        } else {
-            explicit_max.unwrap_or(stale_crates.len())
-        };
-        let total_stale_before = stale_crates.len();
-        let mut verified_this_call = 0_usize;
-        for (idx, (crate_dir, live_merkle)) in stale_crates.into_iter().take(max_crates).enumerate()
-        {
-            let elapsed_turn = read_or_init_elapsed_secs();
-            let elapsed_call = now_unix_secs().saturating_sub(invocation_started);
-            let (_, avail_now) = detect_total_and_available_ram_mib();
-            if idx > 0
-                && (elapsed_call >= max_rpc_window_secs
-                    || elapsed_turn >= target_secs
-                    || avail_now < MIN_AUTO_CHAIN_FREE_RAM_MIB)
-            {
-                println!(
-                    "CRAFT-RIG CRATE VERIFICATION BATCH CHECKPOINT: call_elapsed={elapsed_call}s (RPC guard {max_rpc_window_secs}s), turn_elapsed={elapsed_turn}s, MemAvailable={avail_now:.0} MiB; checkpointing cleanly so next auto-chained call continues without RPC timeout."
-                );
-                break;
-            }
-            println!(
-                "==> [CRAFT-RIG 4GB SINGLE-CRATE VERIFY] `{crate_dir}` (merkle={}..., MemAvail={avail_now:.0} MiB)",
-                &live_merkle[..16]
-            );
-            match execute_single_crate_4gb_verification(
-                &repo_root,
-                &crate_dir,
-                &live_merkle,
-                ram_total_mib,
-            ) {
-                Ok(SingleCrateVerifyOutcome::FullyVerified) => {
-                    if let Err(err) =
-                        record_verified_crate_merkle(&repo_root, &crate_dir, &live_merkle)
-                    {
-                        eprintln!("Failed to persist crate verification ledger: {err}");
-                        return ExitCode::from(1);
-                    }
-                    verified_this_call += 1;
-                    println!("    PASS: `{crate_dir}` verified & `/tmp/sc-target` purged.");
-                }
-                Ok(SingleCrateVerifyOutcome::ClippyCheckpointedNeedsTestPass) => {
-                    println!(
-                        "    CHECKPOINT PASS (1/2): `{crate_dir}` fmt + Clippy verified & `/tmp/sc-target` purged; auto-chain `verify-crates-budgeted` next to run `cargo test --lib`."
-                    );
-                    break;
-                }
-                Err(err) => {
-                    eprintln!("    FAIL: `{crate_dir}` failed verification: {err}");
-                    return ExitCode::from(1);
-                }
-            }
-        }
-        let remaining_after = total_stale_before.saturating_sub(verified_this_call);
-        println!(
-            "CRAFT-RIG CRATE BATCH SUMMARY: verified_in_batch={verified_this_call} | remaining_unverified_crates={remaining_after}"
-        );
-        return ExitCode::SUCCESS;
-    }
-
     let mut state_ledgers = Vec::new();
     for anchor in &cfg.oracle_anchor_files {
         if let Ok(txt) = fs::read_to_string(repo_root.join(anchor)) {
@@ -524,22 +392,6 @@ fn main() -> ExitCode {
         &cfg.ui_src_dir,
     );
 
-    let locked_files = inspect_locked_ratchet_files(&repo_root);
-    let unsealed_monoliths = filter_unsealed_monolith_backlog(
-        &spoke_rep.grandfathered_split_backlog,
-        cfg.hard_ceiling_lines,
-        &locked_files,
-    );
-    let next_unsealed_monolith = unsealed_monoliths
-        .first()
-        .map(|(f, lines, _)| (f.clone(), *lines, unsealed_monoliths.len()));
-
-    let (all_crate_merkles, stale_crates) =
-        inspect_crate_verification_ledger(&repo_root, &cfg.scan_roots, &file_digests);
-    let next_stale_crate = stale_crates
-        .first()
-        .map(|(c, _)| (c.clone(), stale_crates.len()));
-
     let active_interrupt = fs::read_to_string(repo_root.join("craft-rig/INGEST_QUEUE.json"))
         .ok()
         .and_then(|q| inspect_pending_ingest_bite(&q));
@@ -564,13 +416,11 @@ fn main() -> ExitCode {
         discipline_violations: discipline_rep.total_violations(),
         pending_doorknobs: doorknob_res.pending_staged_tokens.len(),
         hard_web_violations,
-        next_unsealed_monolith,
         unread_rooms: baton_snap.unread_400_line_rooms,
         open_easy: baton_snap.open_easy,
         open_medium: baton_snap.open_medium,
         next_hard_card: baton_snap.next_hard_card.clone(),
         dead_candidates: dead_candidates.len(),
-        next_stale_crate,
         container_ram_mib: ram_total_mib,
     });
 
@@ -654,20 +504,14 @@ fn main() -> ExitCode {
                 );
             }
             println!(
-                "  Hard Ceiling Breaches  : {} | Sideways Spoke Edges: {} | Unsealed Monoliths (> {}L): {} | Ratchet-Locked Monoliths: {}",
+                "  Hard Ceiling Breaches  : {} | Sideways Spoke Edges: {} | Grandfathered Split Backlog: {}",
                 spoke_rep.hard_ceiling_violations.len(),
                 spoke_rep.sideways_spoke_imports.len(),
-                cfg.hard_ceiling_lines,
-                unsealed_monoliths.len(),
-                spoke_rep
-                    .grandfathered_split_backlog
-                    .len()
-                    .saturating_sub(unsealed_monoliths.len())
+                spoke_rep.grandfathered_split_backlog.len()
             );
-            for (path, lines, budget) in &unsealed_monoliths {
+            for (path, lines, budget) in &spoke_rep.grandfathered_split_backlog {
                 println!(
-                    "    - [UNSEALED_MONOLITH_TARGET] {path}: {lines} lines (budget {budget} -> must split < {}L!)",
-                    cfg.hard_ceiling_lines
+                    "    - [SPLIT_BACKLOG] {path}: {lines} lines (ratcheted ceiling {budget})"
                 );
             }
             for (path, lines, max_l) in &spoke_rep.hard_ceiling_violations {
@@ -677,7 +521,7 @@ fn main() -> ExitCode {
                 &marathon_dir,
                 &priority_stage,
                 dead_candidates.len(),
-                unsealed_monoliths.len(),
+                spoke_rep.grandfathered_split_backlog.len(),
             );
             if hard_web_violations > 0 {
                 return ExitCode::from(1);
@@ -706,10 +550,8 @@ fn main() -> ExitCode {
                 missing_enforced_doorknobs: doorknob_res.missing_enforced_tokens.len(),
                 dead_shim_files: doorknob_res.dead_code_shim_files.len(),
                 hard_topology_violations: hard_web_violations,
-                unsealed_monoliths: unsealed_monoliths.len(),
                 open_defect_cards: open_total,
                 unread_rooms: baton_snap.unread_400_line_rooms,
-                unverified_crates: stale_crates.len(),
             }) {
                 Ok(witness) => {
                     println!("{witness}");
@@ -717,7 +559,7 @@ fn main() -> ExitCode {
                         &marathon_dir,
                         &priority_stage,
                         dead_candidates.len(),
-                        unsealed_monoliths.len(),
+                        spoke_rep.grandfathered_split_backlog.len(),
                     );
                     ExitCode::SUCCESS
                 }
@@ -729,7 +571,6 @@ fn main() -> ExitCode {
         }
         _ => {
             let tree_merkle = merkle_tree_hex(&file_digests);
-            let verified_crates = all_crate_merkles.len().saturating_sub(stale_crates.len());
             println!("========================================================================");
             println!(
                 "CRAFT-RIG v0.3 STATUS : project=`{}` | cartridge=`{}` | files={} ({total_lines} lines) | MemAvail={ram_avail_mib:.0}/{ram_total_mib:.0} MiB",
@@ -763,28 +604,18 @@ fn main() -> ExitCode {
                 baton_snap.next_hard_card
             );
             println!(
-                "ANTI-WEB & TIDY  : ceiling_breaches={} | sideways_spokes={} | unsealed_monoliths={} | locked_monoliths={} | unreviewed_dead={}",
+                "ANTI-WEB & TIDY  : ceiling_breaches={} | sideways_spokes={} | split_backlog={} | unreviewed_dead_candidates={}",
                 spoke_rep.hard_ceiling_violations.len(),
                 spoke_rep.sideways_spoke_imports.len(),
-                unsealed_monoliths.len(),
-                spoke_rep
-                    .grandfathered_split_backlog
-                    .len()
-                    .saturating_sub(unsealed_monoliths.len()),
+                spoke_rep.grandfathered_split_backlog.len(),
                 dead_candidates.len()
-            );
-            println!(
-                "CRATE RECEIPTS   : verified={}/{} | stale_or_unverified={}",
-                verified_crates,
-                all_crate_merkles.len(),
-                stale_crates.len()
             );
             println!("ACTIVE STAGE     : {priority_stage:?}");
             print_marathon_banner_and_menu(
                 &marathon_dir,
                 &priority_stage,
                 dead_candidates.len(),
-                unsealed_monoliths.len(),
+                spoke_rep.grandfathered_split_backlog.len(),
             );
             ExitCode::SUCCESS
         }

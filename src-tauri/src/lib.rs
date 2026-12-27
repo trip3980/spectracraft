@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 #![forbid(unsafe_code)]
-//! Tauri 2 mobile-only shell (Android and iOS) over the canonical `spectracraft-mono` Rust core.
+//! Tauri 2 mobile-only shell (Android and iOS) over the canonical `vectracraft-mono` Rust core.
 //!
 //! Audit H1, H5, H13, H14, H15, M10, M15:
-//! - Executes the entire SpectraCraft workstation workflow natively via Tauri IPC with ZERO Node/Express bridge.
+//! - Executes the entire VectraCraft workstation workflow natively via Tauri IPC with ZERO Node/Express bridge.
 //! - Keeps all audio DSP, Stage 1 physics, blind Before/After reporting, settings persistence,
-//!   and DAW interchange strictly inside `spectracraft-mono`.
+//!   and DAW interchange strictly inside `vectracraft-mono`.
 //! - Enforces a least-privilege capability boundary via `ScopedHandleRegistry`: the WebView only
 //!   receives opaque `tauri-media://<id>` handles confined to the app-owned session workspace and
 //!   cannot read arbitrary host filesystem paths.
@@ -14,7 +14,7 @@
 //!   state in DAW bundles (M10).
 
 use serde::Serialize;
-use spectracraft_mono::{
+use vectracraft_mono::{
     acoustic_math,
     daw_bridge::EditorTarget,
     digest, platform, qa, reference_profiles,
@@ -218,7 +218,7 @@ impl ScopedHandleRegistry {
 }
 
 /// Tauri mobile sessions delegate revision tracking, parent-dry lineage checks, LRU pinning,
-/// manifest persistence, and all-or-nothing restore directly to `spectracraft_mono::session_ledger::RevisionLedger`.
+/// manifest persistence, and all-or-nothing restore directly to `vectracraft_mono::session_ledger::RevisionLedger`.
 type TauriSessionRecord = RevisionLedger;
 
 #[allow(clippy::too_many_arguments)]
@@ -334,7 +334,7 @@ impl TauriAppState {
     #[cfg(test)]
     fn new() -> Self {
         let root = platform::temp_dir().join(format!(
-            "spectracraft-tauri-{}-{}",
+            "vectracraft-tauri-{}-{}",
             std::process::id(),
             next_uid("test")
         ));
@@ -418,7 +418,7 @@ fn sanitize_ipc_title(raw: &str) -> String {
         .collect();
     let trimmed = cleaned.trim();
     if trimmed.is_empty() {
-        "SpectraCraft Session".to_string()
+        "VectraCraft Session".to_string()
     } else {
         trimmed.to_string()
     }
@@ -668,7 +668,7 @@ fn load_sibling_render_instructions(cues_path: &Path) -> Option<reperform::DryRe
 }
 
 /// Delegate note summarization and transition evidence extraction strictly to
-/// `spectracraft_mono::reperform::Performance` (zero duplicate math in `src-tauri`).
+/// `vectracraft_mono::reperform::Performance` (zero duplicate math in `src-tauri`).
 fn summarize_cues_via_core(
     cues: serde_json::Value,
     cues_json_path: Option<&Path>,
@@ -1047,7 +1047,7 @@ fn get_studio_catalogs(_reload: Option<bool>) -> Result<serde_json::Value, Tauri
         "patterns": patterns,
         "loose_profiles": reference_profiles::loose_profile_library(),
         "catalog_provenance": {
-            "engine": "spectracraft-mono::studio_catalog (Native Tauri 2 Rust IPC)",
+            "engine": "vectracraft-mono::studio_catalog (Native Tauri 2 Rust IPC)",
             "source_count": source_count,
             "mic_count": studio_catalog::mic_catalog().len(),
             "surface_count": studio_catalog::surface_catalog().len(),
@@ -1268,14 +1268,14 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
     {
-        eprintln!("error while running SpectraCraft Tauri shell: {err}");
+        eprintln!("error while running VectraCraft Tauri shell: {err}");
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use spectracraft_mono::{
+    use vectracraft_mono::{
         pipeline::write_wav_f32_atomic_with_hash, reperform::NoteEditPatch, report_export,
     };
 

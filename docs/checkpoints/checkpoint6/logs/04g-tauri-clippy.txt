@@ -80,7 +80,7 @@ help: consider removing the field `workspace.package.license`
 warning: unused field `repository` in `workspace.package`
  --> Cargo.toml:5:1
   |
-5 | repository = "https://github.com/storytold/spectracraft"
+5 | repository = "https://github.com/trip3980/vectracraft-vx"
   | ^^^^^^^^^^
   |
 help: consider removing the field `workspace.package.repository`
@@ -92,6 +92,6 @@ warning: unused field `rust-version` in `workspace.package`
   |
 help: consider removing the field `workspace.package.rust-version`
 warning: workspace (manifest) generated 13 warnings
-   Compiling spectracraft-tauri v0.1.0 (/app/applet/src-tauri)
+   Compiling vectracraft-tauri v0.1.0 (/app/applet/src-tauri)
     Finished `dev` profile [unoptimized] target(s) in 4.36s
 exit_code=0

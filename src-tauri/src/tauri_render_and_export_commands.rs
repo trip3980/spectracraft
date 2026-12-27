@@ -1,10 +1,10 @@
-// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 #![forbid(unsafe_code)]
 //! Tauri 2 IPC commands for WAV import, layer analysis, Stage 1/2 dry rendering,
 //! post-dry room/mic pipeline execution, gap repair, technical reporting, and DAW interchange.
 
 use super::*;
-use spectracraft_mono::{
+use vectracraft_mono::{
     book_priors::{AcousticHdrSolidPipeline, HdrSolidGradingControls, CATALOG_204},
     capture::DryReviewStatus,
     daw_bridge::{
@@ -424,7 +424,7 @@ pub(crate) async fn render_cues(
                 == reperform::SourceAnalysisCapability::Unsupported
             {
                 return Err(TauriError::invalid(format!(
-                    "Multi-source ensemble '{}' ({}) is outside SpectraCraft's single-source Stage 1 scope; select a solo source profile.",
+                    "Multi-source ensemble '{}' ({}) is outside VectraCraft's single-source Stage 1 scope; select a solo source profile.",
                     source.name, source.id
                 )));
             }

@@ -1,65 +1,49 @@
-SpectraCraft
-Copyright (c) 2026 SpectraCraft Authors & Contributors
+VectraCraft & VectraCraft VX (Vector Exchange)
+Copyright (c) 2026 Robert Malcolm Sawin III (`trip3980@gmail.com`)
 
-All first-party SpectraCraft source code, mathematical specifications, prose,
-documentation, benchmarks, datasets, and configurations are licensed under the
-MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0);
-you may not use, modify, or redistribute this project except in compliance with
-the terms and Section 2 (NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS) set forth
-in `LICENSE` at the root of this repository:
+All first-party VectraCraft and VectraCraft VX source code, mathematical specifications,
+prose, documentation, benchmarks, datasets, and configurations are licensed under the
+VectraCraft & VectraCraft VX (Vector Exchange) Source-Available & Creator License
+(VCSAL-1.0, SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0);
+see `LICENSE` and `LICENSE-COMMERCIAL.md` at the root of this repository:
 
-    https://github.com/trip3980/spectracraft/blob/main/LICENSE
+    https://github.com/trip3980/vectracraft-vx/blob/main/LICENSE
+    https://github.com/trip3980/vectracraft-vx/blob/main/LICENSE-COMMERCIAL.md
+    https://github.com/trip3980/vectracraft-vx/blob/main/PRIOR_ART_AND_INNOVATION_LEDGER.md
+
+The standalone engineering steward under `craft-rig/` is separately dual-licensed under
+`MIT OR Apache-2.0` for independent reuse across the ArtCraft and Rust ecosystems.
 
 Third-party Rust crates, pinned Git dependencies (`storytold/craft-libs`,
 `zed-industries/zed` GPUI), and external acoustic test corpora retain their own
 respective upstream open-source licenses as documented in
-`spectracraft-mono/THIRD-PARTY.md` and enforced by `deny.toml`.
+`vectracraft-mono/THIRD-PARTY.md` and enforced by `deny.toml`:
 
-- `storytold/craft-libs` (`https://github.com/storytold/craft-libs`, pinned at
-  `96cf105d3ab38cb435426856d7dc7daa442517b5`): 13 headless crates (`craft-atomic`,
-  `craft-audio-dsp`, `craft-docpath`, `craft-docx`, `craft-ease`, `craft-geom`,
-  `craft-midi`, `craft-naming`, `craft-pathops`, `craft-pdf`, `craft-settings`,
-  `craft-wordmodel`, `craft-zip`) — dual-licensed `MIT OR Apache-2.0`.
-- `storytold/artcraft` (`https://github.com/storytold/artcraft`, commit
-  `9dc39b5917408c6dbc63c34dd369bae479b560f8`): brutalist design token constants
-  ported natively into `apps/spectracraft-gpui/src/theme.rs` (zero `egui` or
-  `artcraft-native` Cargo dependency) — dual-licensed `MIT OR Apache-2.0`.
+- `storytold/craft-libs` (`https://github.com/storytold/craft-libs`): headless craft
+  utilities (`craft-atomic`, `craft-audio-dsp`, `craft-docpath`, `craft-docx`,
+  `craft-ease`, `craft-geom`, `craft-midi`, `craft-naming`, `craft-pathops`,
+  `craft-pdf`, `craft-settings`, `craft-wordmodel`, `craft-zip`) — dual-licensed
+  `MIT OR Apache-2.0`. Copyright (c) ArtCraft Team and contributors.
+- `storytold/artcraft` (`https://github.com/storytold/artcraft`): brutalist three-pane
+  design token constants adapted cleanly into `apps/vectracraft-gpui/src/theme.rs`
+  (zero `egui` or `artcraft-native` Cargo dependency) — dual-licensed
+  `MIT OR Apache-2.0`. Copyright (c) ArtCraft Team and contributors.
+- `zed-industries/zed` (`gpui`, `gpui_platform`): native GPU-accelerated desktop UI
+  crates isolated inside `apps/vectracraft-gpui` — licensed under `Apache-2.0`.
 
 ===============================================================================
 Attribution & Scientific Lineage Notices
 ===============================================================================
 
 1. Human Architectural Leadership & Creative Direction:
-   Originated, directed, and architected by the project creator (`trip3980@gmail.com`).
-   Conceptualized the non-destructive Constructive Vector Re-Bodying paradigm,
-   the artist-sovereignty principle (100% preservation of human performance timing,
-   nuance, and pitch dynamics without generative replacement), the Adobe Illustrator-style
-   layer stack separation (BaseCleanHealMask vs. VectorSonorityLayer), and the
-   insistence on visual truth gauges for accessible audio production.
+   Originated, directed, and architected by Robert Malcolm Sawin III (`trip3980@gmail.com`),
+   establishing Constructive Vector Re-Bodying, four-band zero-phase wave-image transducer
+   splicing, Rosetta 204 physical fault healing, non-destructive shadow-folder vector
+   mirroring, artist-sovereign royalty-free human authoring (`VectraCraft`), and
+   downstream `VCS1MSB1` multi-container Vector Exchange infrastructure (`VectraCraft VX`).
 
-2. Literature Foundations & Mathematical Prior Art:
-   SpectraCraft builds upon decades of open acoustic, psychoacoustic, and numerical
-   physics research, including:
-   - Differentiable Digital Signal Processing (DDSP): Jesse Engel, Lamtharn Hantrakul,
-     Chenjie Gu, and Adam Roberts (Google Magenta / ICLR 2020). SpectraCraft provides
-     an explicit non-generative, single-track causal physical counterpart.
-   - Coupled String Polarizations: Gabriel Weinreich, "Coupled piano strings,"
-     J. Acoust. Soc. Am. 62(6): 1474–1484 (1977); Jim Woodhouse, "A necessary condition
-     for double-decay envelopes in stringed instruments," JASA 150: 4375–4384 (2021).
-   - Passive Hamiltonian Solvers & Damping: Stefan Bilbao, Michele Ducceschi,
-     and Francesca Zama (2023); Ducceschi & Bilbao, "Improved frequency-dependent damping
-     for time domain modelling of linear string vibration" (2016).
-   - Bridge Hill & Instrument Admittance: Jim Woodhouse, "On the 'bridge hill' of the
-     violin," Acta Acustica 91: 155–165 (2005); George Bissinger, JASA 120(1): 482–491 (2006).
-   - Audio Inpainting & Extrapolation: Ismo Kauppinen & Kari Roth, "Audio signal
-     extrapolation — Theory and applications," Proc. DAFx-02 (2002); Paulo A. A. Esquef,
-     Vesa Välimäki, Kari Roth & Ismo Kauppinen (DAFx-03); Amir Adler et al., "Audio Inpainting,"
-     IEEE TASLP 20(3): 922–932 (2012).
-   - Psychoacoustic Masking Corridors: Manfred R. Schroeder, Bishnu S. Atal & Joseph L. Hall
-     (JASA 1979); Ernst Terhardt, "Calculating virtual pitch," Hearing Research (1979);
-     Eberhard Zwicker & Hugo Fastl, Psychoacoustics (Springer, 1999).
-   - Spatial Diffusive Decorrelation: Gary S. Kendall, "The Decorrelation of Audio
-     Signals and Its Impact on Spatial Imagery," Computer Music Journal 19(4): 71–87 (1995);
-   - Michael A. Gerzon, "Pseudo-Stereo from Mono," JAES 40(7/8) (1992).
-   - Auditory Scene Analysis: Albert S. Bregman, Auditory Scene Analysis (MIT Press, 1990);
-     Stephen McAdams, JASA 86(6): 2148–2159 (1989).
+2. Open Scientific & Mathematical Prior Art:
+   Builds upon open acoustic and numerical physics literature including Engel et al.
+   (DDSP, ICLR 2020), Weinreich (JASA 1977), Woodhouse (Acta Acustica 2005; JASA 2021),
+   Bilbao, Ducceschi & Zama (2016, 2023), Bissinger (JASA 2006), Kauppinen & Roth (2002),
+   and Malvar (Lapped Transforms, 1992).

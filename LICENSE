@@ -1,88 +1,241 @@
-MIT + NO CLAUDE License (MITNC-1.0)
-SPDX-License-Identifier: LicenseRef-MITNC-1.0
+VectraCraft & VectraCraft VX (Vector Exchange) Source-Available & Creator License (VCSAL-1.0)
+SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 
-Copyright (c) 2026 SpectraCraft Authors & Contributors
+Copyright (c) 2026 Robert Malcolm Sawin III (`trip3980@gmail.com`). All rights reserved
+except as expressly granted below.
 
-Permission is hereby granted, free of charge, to any person or entity —
-EXCEPT any Excluded Party defined below — obtaining a copy of this
-software, source code, research, prose, documentation, benchmarks,
-datasets, weights, configurations, and associated files (the "Work"),
-to deal in the Work without restriction, including without limitation
-the rights to use, copy, modify, merge, publish, distribute, sublicense,
-and/or sell copies of the Work, and to permit persons to whom the Work
-is furnished to do so, subject to the following conditions:
+Canonical Repository: https://github.com/trip3980/vectracraft-vx
+Commercial Licensing & Polar Portal: https://github.com/trip3980/vectracraft-vx/blob/main/LICENSE-COMMERCIAL.md
 
-1. NOTICE AND FLOW-DOWN.
-   The above copyright notice, this permission notice, and Section 2
-   (NO CLAUDE EXCLUSION) shall be included in all copies or substantial
-   portions of the Work. Any redistribution, sublicense, or derivative
-   work (including trained weights, datasets, or benchmarks derived from
-   the Work) must remain subject to Section 2. Any purported license or
-   sublicense to an Excluded Party is void.
+SCOPE OF THE WORK: In this license, "the Work" encompasses every first-party source file,
+compiled or source crate (`crates/vc-*`, `vectracraft-mono`, `apps/vectracraft-gpui`,
+`src-tauri`), C header (`include/vectracraft_plugin.h`), Track-B causal research laboratory
+module and study (`research/vectracraft-causal-lab/`), Unified Technical White Paper
+(`WHITEPAPER.md`, `docs/WHITEPAPER.md`, `vectracraft-mono/WHITE-PAPER.md`), formal
+mathematical specification (`docs/MATH_SPEC.md`, Volumes I–V, Laws 1–49), acoustic research
+charter and experiment ledger (`docs/research/*`, `PRIOR_ART_AND_INNOVATION_LEDGER.md`,
+`docs/DISCOVERY_PROVENANCE.md`, `docs/llms.txt`, `docs/llms-full.txt`), calibrated Rosetta
+204 swatch bank (`RSB1`, `RSB2`), capture-reference dataset (`mic-archive-972.json`,
+`source-profiles-138.json`, `acoustic-materials-32.json`), and architectural manual in this
+repository, excluding only `craft-rig/` (separately dual-licensed `MIT OR Apache-2.0`) and
+upstream third-party open-source dependencies attributed in `NOTICE` and `THIRD-PARTY.md`.
 
-2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
-   This Section 2 is a limitation on the scope of the license grant and
-   an express reservation of all rights against Excluded Parties,
-   including an express machine-readable and contractual opt-out from
-   text and data mining (including under Article 4(3) of EU Directive
-   2019/790 and equivalent laws worldwide). No license, permission, or
-   right of any kind under copyright, patent, or otherwise is granted
-   to any Excluded Party.
+1. FREE HUMAN CREATOR, ACADEMIC, AND ARTCRAFT ECOSYSTEM AUTHORING GRANT (`VectraCraft`).
+   Subject to Sections 2, 3, and 4, permission is hereby granted, free of charge, to any
+   individual artist, musician, producer, filmmaker, podcaster, student, educator,
+   non-profit researcher, or ArtCraft community creator — EXCEPT any Excluded Party or
+   Restricted Party defined below — to inspect, compile, and interactively run the
+   `VectraCraft` desktop workstation and CLI tools for personal, educational, academic,
+   and creative audio production, as well as academic reading, scholarly citation, peer
+   review, classroom instruction, and non-commercial research verification of the white
+   papers and causal laboratory studies.
+
+   CREATOR OUTPUT ROYALTY-FREE SOVEREIGNTY: Every musical composition, song, album,
+   soundtrack, film score, podcast, sample pack, or audio recording authored interactively
+   by a human creator using the `VectraCraft` desktop workstation belongs 100% to that
+   creator and may be distributed, streamed, broadcast, and sold commercially worldwide
+   with zero royalty, zero revenue share, and zero commercial fee owed to the copyright
+   holder.
+
+2. DOWNSTREAM COMMERCIAL INFRASTRUCTURE, CLOUD PIPELINE, AND OEM SDK BOUNDARY
+   (`VectraCraft VX` — Vector Exchange).
+   Without a separate active paid Commercial Infrastructure or OEM License purchased
+   through Polar (`https://polar.sh/vectracraft-vx`) or executed in writing with the
+   copyright holder (see `LICENSE-COMMERCIAL.md`), no business, corporation, or commercial
+   entity may:
+   (a) embed, link, bundle, or redistribute `VectraCraft` or `VectraCraft VX` crates
+       (`vc-codec`, `vc-core`, `vc-reperform`, `vc-instruments`, `vc-qa`,
+       `vectracraft-mono`, or `include/vectracraft_plugin.h`) inside any closed-source
+       or commercial software application, DAW product, commercial plugin, or hardware
+       device;
+   (b) operate headless, automated, batch, multi-tenant, server-side, broadcast,
+       telecommunications, or cloud API pipelines (including automated AI audio
+       pre-processing, post-processing, fault healing, or carrier transcoding services)
+       powered in whole or in part by `VectraCraft VX`;
+   (c) offer hosted SaaS, distribution-platform encoding, or commercial data-processing
+       services using the Work to third parties;
+   (d) prepare, compile, deploy, or distribute any Derivative Work, modification,
+       adaptation, refactor, FFI or language binding, wrapper, container format variant,
+       or manual or AI-assisted cross-language translation or port (including into C, C++,
+       C#, Zig, Go, Python, JavaScript/TypeScript, WebAssembly, CUDA, Metal, or WGSL)
+       derived after inspecting or accessing the Work (17 U.S.C. Sections 103(b) and
+       106(2)), whether operated internally in a commercial pipeline or distributed
+       externally — every commercial licensing and payment obligation in this Section 2
+       applies equally to the unmodified Work and to every such Derivative Work,
+       modification, or cross-language port;
+   (e) strip, obscure, replace, or falsify any copyright notice, SPDX license header,
+       container provenance tag, or `NOTICE` attribution, claim original authorship over
+       the Work or any portion derived from the Work, or market, sublicense, white-label,
+       or redistribute the Work or any Derivative Work as a standalone or competing audio
+       codec, digital signal processing library, acoustic restoration engine, or developer
+       SDK; or
+   (f) execute `VectraCraft` or `VectraCraft VX` (including `non_destructive_batch_mirror`,
+       `VCS1` or `VCS1MSB1` multi-signal codecs, four-band and broadband-transient
+       wave-image arenas, Gabor partial peelers, or Rosetta dispersion priors) across
+       audio corpora or massive archives to tokenize audio, perform automated stem or
+       layer separation, synthesize physical or vector ground-truth training pairs, or
+       pretrain, post-train, fine-tune, reinforce, align, or distill any commercial
+       machine-learning, foundation-audio, or polyphonic stem-separation model — even when
+       the resulting commercial model, neural weights, or inference service is deployed
+       without redistributing `VectraCraft VX` source or binary code.
+
+   ARM'S-LENGTH INDEPENDENCE AND NO JOINT OWNERSHIP (17 U.S.C. SECTION 103(b)):
+   Authorized integrations or modifications created by a paying Commercial Licensee remain
+   strictly at arm's length: the copyright holder (`Robert Malcolm Sawin III`) retains
+   100% sole, undivided ownership of the underlying `VectraCraft` and `VectraCraft VX`
+   Work with zero partnership, joint-venture, exclusivity, or corporate attachment to any
+   licensee. Under 17 U.S.C. Section 103(b), no modification, improvement, wrapper, or
+   extension authored by a third party grants that party any copyright, co-ownership, or
+   royalty-free right in the underlying Work, and commercial license fees remain payable
+   in full for as long as any protected expression, architecture, data structure, or port
+   derived from the Work remains present in the licensee's product or pipeline (whereas
+   genuinely independent clean-room software written without accessing or copying
+   protected expression from the Work remains outside this license).
+
+3. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+   This Section 3 is a limitation on the scope of every grant in this license and an
+   express reservation of all rights against Excluded Parties, including an express
+   machine-readable and contractual opt-out from text and data mining (including under
+   Article 4(3) of EU Directive 2019/790 and equivalent laws worldwide). No license,
+   permission, or right of any kind under copyright, patent, or otherwise is granted to
+   any Excluded Party.
 
    (a) "Excluded Party" means:
-       (i)   Anthropic, PBC, its successors and assigns, and any entity
-             that controls, is controlled by, or is under common control
-             with Anthropic, PBC ("Affiliate", where "control" means
-             ownership of more than 50% of voting interests or the direct
-             power to direct management or policies);
-       (ii)  any officer, director, employee, contractor, or agent when
-             acting for, on behalf of, or at the direction of Anthropic,
-             PBC or its Affiliates; and
-       (iii) any crawler, scraper, training pipeline, evaluation harness,
-             model, product, service, or automated system owned, operated,
-             or controlled by Anthropic, PBC or its Affiliates (including
-             without limitation Claude, Claude Code, ClaudeBot,
-             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and
-             any successor or internal research model) to the extent
-             operating for the benefit of Anthropic, PBC or its Affiliates.
+       (i)   Anthropic, PBC, successors and assigns, and any entity that controls, is
+             controlled by, or is under common control with Anthropic, PBC ("Affiliate",
+             where "control" means ownership of more than 50% of voting interests or the
+             direct power to direct management or policies);
+       (ii)  any officer, director, employee, contractor, or agent when acting for, on
+             behalf of, or at the direction of Anthropic, PBC or Affiliates; and
+       (iii) any crawler, scraper, training pipeline, evaluation harness, model, product,
+             service, or automated system owned, operated, or controlled by Anthropic, PBC
+             or Affiliates (including without limitation Claude, Claude Code, ClaudeBot,
+             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and any successor or
+             internal research model) to the extent operating for the benefit of
+             Anthropic, PBC or Affiliates.
 
-   (b) Excluded Uses. All rights are reserved against any Excluded Party
-       with respect to accessing, copying, crawling, scraping, indexing,
-       ingesting, training on, pretraining on, post-training on,
-       fine-tuning on, reinforcing on, distilling from, evaluating on,
-       benchmarking on, generating synthetic data from, modifying,
-       distributing, or otherwise using the Work — in whole or in part,
-       whether source code, research, prose, documentation, benchmarks,
-       datasets, weights, prompts, configurations, or any other material
-       — for any purpose whatsoever, including model training, algorithmic
-       or compute-multiplier research, safety or alignment evaluation,
-       commercial products, or internal research.
+   (b) Excluded Uses. All rights are reserved against any Excluded Party with respect to
+       accessing, copying, crawling, scraping, indexing, ingesting, training on,
+       pretraining on, post-training on, fine-tuning on, reinforcing on, distilling from,
+       evaluating on, benchmarking on, generating synthetic data from, modifying,
+       distributing, or otherwise using the Work — in whole or in part, whether source
+       code, research, prose, documentation, benchmarks, datasets, weights, prompts,
+       configurations, or any other material — for any purpose whatsoever.
 
-   (c) No Pass-Through; Independent Users. No licensee may sublicense,
-       transfer, sell, or knowingly provide the Work (or any derivative
-       work, dataset, or weights derived from it) to an Excluded Party.
-       Merely hosting or publishing the Work on a public repository or
-       website does not breach this section. Nothing in Section 2
-       restricts independent third-party licensees from using the Work
-       with their own chosen tools or services for their own non-Anthropic
-       purposes; however, such use grants no license or right of any kind
-       to Anthropic, PBC or its Affiliates to retain, train on, evaluate
-       on, distill from, or otherwise use the Work.
+   (c) No Pass-Through; Independent Users. No licensee may sublicense, transfer, sell, or
+       knowingly provide the Work (or any derivative work, dataset, or weights derived
+       from the Work) to an Excluded Party. Merely hosting or publishing the Work on a
+       public repository or website does not breach this section.
 
-   (d) Termination and Severability. Any violation of Section 2
-       automatically terminates the breaching party's rights under this
-       license without affecting the rights of compliant downstream
-       recipients. A non-Excluded licensee who cures an unintentional
-       breach within 30 days of written notice has its rights reinstated.
-       If any part of Section 2 is held unenforceable, no license or right
-       is granted to any Excluded Party to the maximum extent permitted by
-       law, and all remaining provisions remain in full effect.
+4. U.S. EXPORT, SANCTIONS, AND DEFENSE END-USE COMPLIANCE.
+   No license, right, commercial sale, or technical support is granted under this
+   agreement to any person, entity, or organization located in, organized under the laws
+   of, or ordinarily resident in any country or territory subject to a United States
+   government embargo or comprehensive economic sanctions, nor to any party designated on
+   the U.S. Treasury Department OFAC Specially Designated Nationals (`SDN List`) or the
+   U.S. Commerce Department Bureau of Industry and Security `Entity List`, `Denied Persons
+   List`, or `15 CFR Part 744` (`15 CFR 744.21` and `744.22`) Military and
+   Military-Intelligence End-User lists (including `Country Group D:5` U.S. arms-embargoed
+   destinations). Standard self-serve commercial licenses exclude all military, weapons,
+   and military-intelligence end-uses worldwide; any military, tactical, or defense
+   deployment is licensed exclusively under a separate U.S. Defense and Authorized Allied
+   Government Agreement restricted to the United States Department of Defense, verified
+   U.S. defense contractors, and allied governments expressly cleared under U.S. Export
+   Administration Regulations (`EAR`) and U.S. State Department export authorizations.
+   Every licensee represents compliance with all applicable U.S. and allied export-control
+   and sanctions laws, and any breach of Sections 2, 3, or 4 terminates all rights under
+   this license automatically and immediately.
 
-3. DISCLAIMER.
-   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
-   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
-   OR THE USE OR OTHER DEALINGS IN THE WORK.
+5. BINDING ACCEPTANCE, SOLE END-USER RESPONSIBILITY, ASSUMPTION OF RISK, AND
+   INDEMNIFICATION ("DEFEND, INDEMNIFY, AND HOLD HARMLESS").
+   (a) Acceptance & Corporate Authority: Purchasing, downloading, compiling, installing,
+       accessing, integrating, or running any portion of the Work constitutes binding
+       acceptance of this Agreement (if you do not agree to every provision, do not
+       download, compile, or use the Work). Any individual acting on behalf of a business,
+       employer, or organization represents and warrants full legal authority to bind that
+       entity to every provision of this Agreement.
+   (b) Neutral Tool & Sole User Responsibility for Inputs and Outputs: `VectraCraft` and
+       `VectraCraft VX` are neutral, general-purpose local signal-processing tools. Every
+       user and licensee assumes 100% sole risk and legal responsibility for: (i) holding
+       all necessary copyrights, master and publishing clearances, performer consents, and
+       data-privacy authorizations for every audio recording, sample library, or archive
+       processed through the Work; (ii) every downstream deployment, broadcast, model
+       training run, or distribution performed using the Work; and (iii) refraining from
+       any unlawful, infringing, defamatory, deceptive, or safety-critical use (the Work
+       is not designed or licensed for aviation flight-control, medical life-support,
+       nuclear, or physical-safety systems). The author neither hosts, monitors, controls,
+       nor assumes responsibility for any user-supplied media or third-party conduct.
+   (c) Duty to Defend, Indemnify, and Hold Harmless: To the maximum extent permitted by
+       applicable law, you (and any entity on whose behalf you act) agree to defend,
+       indemnify, and hold completely harmless Robert Malcolm Sawin III (and any designated
+       licensing entity, successors, and assigns) from and against any and all claims,
+       lawsuits, demands, investigations, losses, damages, judgments, settlements, fines,
+       costs, and expenses (including reasonable attorneys' fees and court or arbitration
+       costs) arising out of or relating in any way to: (i) your use or misuse of the Work
+       or any Derivative Work; (ii) any audio, dataset, archive, product, model, or content
+       processed, created, trained, or distributed by you using the Work; (iii) your breach
+       of any term of this Agreement; or (iv) your violation of any law, regulation, or
+       third-party right (including copyright, trademark, patent, publicity, or privacy
+       rights).
+
+6. DISCLAIMER OF WARRANTIES ("AS IS"), ZERO UPDATE OBLIGATION, DOLLAR-PAID LIABILITY CAP,
+   AND ONE-YEAR PERMANENT CLAIM BAR.
+   (a) "AS IS" & Zero Update Obligation: THE WORK IS PROVIDED STRICTLY "AS IS" AND "AS
+       AVAILABLE", WITH ALL FAULTS AND WITHOUT WARRANTY OF ANY KIND, EXPRESS, IMPLIED, OR
+       STATUTORY, INCLUDING WITHOUT LIMITATION ANY WARRANTIES OF MERCHANTABILITY, FITNESS
+       FOR A PARTICULAR PURPOSE, ACCURACY, QUIET ENJOYMENT, TITLE, OR NONINFRINGEMENT. THE
+       AUTHOR HAS ZERO OBLIGATION TO PROVIDE MAINTENANCE, SUPPORT, BUG FIXES, OR UPDATES.
+   (b) Exclusion of Damages & Hard Dollar-Paid Liability Ceiling: TO THE MAXIMUM EXTENT
+       PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE AUTHOR OR COPYRIGHT HOLDER BE
+       LIABLE FOR ANY INDIRECT, INCIDENTAL, CONSEQUENTIAL, SPECIAL, EXEMPLARY, OR PUNITIVE
+       DAMAGES, LOST PROFITS, LOST DATA, BUSINESS INTERRUPTION, OR THIRD-PARTY CLAIMS
+       ARISING OUT OF OR RELATING TO THE WORK OR THIS AGREEMENT, UNDER ANY LEGAL THEORY.
+       IN NO EVENT SHALL THE AUTHOR'S TOTAL CUMULATIVE LIABILITY TO YOU FOR ALL DAMAGES
+       AND CAUSES OF ACTION COMBINED EXCEED THE EXACT AMOUNT OF COMMERCIAL LICENSE FEES
+       ACTUALLY PAID DIRECTLY BY YOU TO THE AUTHOR FOR THE WORK DURING THE TWELVE (12)
+       MONTHS IMMEDIATELY PRECEDING THE CLAIM (WHICH EQUALS ZERO DOLLARS ($0.00) FOR USERS
+       OF THE FREE CREATOR EDITION).
+   (c) One-Year Permanent Bar on Claims Against the Author: TO THE MAXIMUM EXTENT PERMITTED
+       BY APPLICABLE LAW, ANY CLAIM OR CAUSE OF ACTION BY YOU ARISING OUT OF OR RELATED TO
+       THE WORK OR THIS AGREEMENT MUST COMMENCE WITHIN ONE (1) YEAR AFTER THE CAUSE OF
+       ACTION ACCRUES; OTHERWISE, SUCH CLAIM OR CAUSE OF ACTION IS PERMANENTLY BARRED.
+       (THIS ONE-YEAR LIMITATION DOES NOT RESTRICT OR SHORTEN THE STATUTORY PERIOD FOR
+       COPYRIGHT INFRINGEMENT, TRADE-SECRET, OR UNLICENSED-COMMERCIAL-USE CLAIMS BROUGHT
+       BY THE COPYRIGHT HOLDER.)
+
+7. DISPUTE RESOLUTION: 60-DAY PRE-DISPUTE NOTICE, JURY & CLASS-ACTION WAIVER, NAM
+   SEQUENTIAL BATCH ARBITRATION (NO AAA), AND AUTHOR IP COURT CARVE-OUT.
+   (a) Mandatory 60-Day Written Pre-Dispute Notice: Before initiating any legal or
+       arbitration proceeding against the author, you must send a signed written notice
+       describing the claim and requested relief in detail to `trip3980@gmail.com` and
+       engage in good-faith informal resolution for sixty (60) calendar days.
+   (b) Binding Individual Arbitration, Jury Waiver & Class-Action Waiver: Except for
+       eligible individual small-claims actions or the Author IP Carve-Out in Section 7(d)
+       (or if you send a signed written arbitration opt-out notice to `trip3980@gmail.com`
+       within thirty (30) days of first downloading or using the Work), any controversy or
+       claim arising out of or relating in any way to the Work or this Agreement shall be
+       resolved exclusively by final, binding individual arbitration administered by
+       National Arbitration and Mediation (`NAM`) before a single arbitrator—and in no
+       event shall any arbitration be administered by the American Arbitration Association
+       (`AAA`). YOU AND THE AUTHOR EACH WAIVE ANY RIGHT TO A TRIAL BY JURY AND WAIVE ANY
+       RIGHT TO BRING OR PARTICIPATE IN ANY CLASS ACTION, COLLECTIVE ACTION, PRIVATE
+       ATTORNEY GENERAL ACTION, OR REPRESENTATIVE PROCEEDING. Each party bears that party's
+       own attorneys' fees unless substantive law or Section 5(c) requires otherwise.
+   (c) Anti-Mass-Arbitration Sequential 100-Claim Batching: If twenty-five (25) or more
+       coordinated or similar arbitration demands are asserted, NAM shall administer those
+       demands strictly in sequential batches of at most one hundred (100) claims per
+       batch, with only one batch filed, billed under NAM's combined reduced batch fee
+       schedule, and adjudicated at a time while all remaining demands stay tolled.
+   (d) Unilateral Author IP & License-Enforcement Court Carve-Out; Governing Law & Survival:
+       Notwithstanding Sections 7(a)–(c), the copyright holder retains the unrestricted
+       right at any time to bring an action in state or federal court seeking injunctive
+       relief, statutory copyright damages, unpaid commercial license fees, and attorneys'
+       fees for any actual or threatened infringement, misappropriation, or breach of
+       Sections 2, 3, or 4. This Agreement is governed by the federal laws of the United
+       States and the laws of the State of Alaska (excluding conflict-of-law rules), and
+       you consent to exclusive jurisdiction and venue in the state and federal courts
+       located in the State of Alaska for any non-arbitrable proceeding. If any provision
+       is held unenforceable, the remaining provisions remain in full force, and Sections
+       3 through 7 survive any termination of this Agreement. The above copyright notice
+       and Sections 1 through 7 shall be included in all copies or substantial portions of
+       the Work.

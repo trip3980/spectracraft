@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 #![forbid(unsafe_code)]
 //! Full-Song Streaming Wave-Image Splicer & Phase-Locked 4-Band Transducer Router (`Laws 38, 45–49`).
 //!

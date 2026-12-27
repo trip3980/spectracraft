@@ -778,11 +778,11 @@
    Compiling rodio v0.20.1
    Compiling craft-midi v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
    Compiling craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
    Compiling gpui_platform v0.1.0 (https://github.com/zed-industries/zed?rev=ed8dc1b6ca115f3ce70117ebb448dfb61ea030bf#ed8dc1b6)
-   Compiling spectracraft-gpui v0.1.0 (/app/applet/apps/spectracraft-gpui)
+   Compiling vectracraft-gpui v0.1.0 (/app/applet/apps/vectracraft-gpui)
     Finished `test` profile [unoptimized] target(s) in 4m 51s
-     Running unittests src/main.rs (/tmp/target-sc/debug/build/spectracraft-gpui/c56c4bb5f8611cec/out/spectracraft_gpui-c56c4bb5f8611cec)
+     Running unittests src/main.rs (/tmp/target-sc/debug/build/vectracraft-gpui/c56c4bb5f8611cec/out/vectracraft_gpui-c56c4bb5f8611cec)
 
 running 12 tests
 test app::tests::a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave ... ALSA lib confmisc.c:855:(parse_card) cannot find card '0'

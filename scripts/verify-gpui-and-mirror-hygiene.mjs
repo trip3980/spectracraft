@@ -59,7 +59,7 @@ if (fs.existsSync(desktopCiPath)) {
   const gpuiClippyLine =
     ciText
       .split('\n')
-      .find((l) => l.includes('cargo clippy') && l.includes('apps/spectracraft-gpui/Cargo.toml')) ||
+      .find((l) => l.includes('cargo clippy') && l.includes('apps/vectracraft-gpui/Cargo.toml')) ||
     '';
   const requiredAllows = [
     '-A clippy::needless_range_loop',
@@ -77,8 +77,8 @@ if (fs.existsSync(desktopCiPath)) {
   }
 }
 
-// 4. Static scan of apps/spectracraft-gpui/src/*.rs for non-test unwrap/expect & Clippy traps
-const gpuiSrcDir = path.join(root, 'apps', 'spectracraft-gpui', 'src');
+// 4. Static scan of apps/vectracraft-gpui/src/*.rs for non-test unwrap/expect & Clippy traps
+const gpuiSrcDir = path.join(root, 'apps', 'vectracraft-gpui', 'src');
 if (fs.existsSync(gpuiSrcDir)) {
   for (const fn of fs.readdirSync(gpuiSrcDir).filter((f) => f.endsWith('.rs')).sort()) {
     const full = path.join(gpuiSrcDir, fn);
@@ -89,7 +89,7 @@ if (fs.existsSync(gpuiSrcDir)) {
       const trimmed = line.trimStart();
       if (trimmed.startsWith('//')) return;
       if (trimmed.includes('.unwrap(') || trimmed.includes('.expect(')) {
-        errors.push(`Production unwrap/expect in apps/spectracraft-gpui/src/${fn}:${idx + 1}`);
+        errors.push(`Production unwrap/expect in apps/vectracraft-gpui/src/${fn}:${idx + 1}`);
       }
     });
 
@@ -131,7 +131,7 @@ if (fs.existsSync(gpuiSrcDir)) {
             const prev = prodLines.slice(Math.max(0, i - 6), i + 1).join('\n');
             if (args.length > 7 && !prev.includes('too_many_arguments')) {
               errors.push(
-                `Un-allowed >7 args (${args.length}) in apps/spectracraft-gpui/src/${fn}:${i + 1}`
+                `Un-allowed >7 args (${args.length}) in apps/vectracraft-gpui/src/${fn}:${i + 1}`
               );
             }
           }
@@ -140,7 +140,7 @@ if (fs.existsSync(gpuiSrcDir)) {
     }
 
     if (/\blet\s+(knots|handles)\s*=\s*vec!\[/.test(testPart)) {
-      errors.push(`clippy::useless_vec test literal in apps/spectracraft-gpui/src/${fn}`);
+      errors.push(`clippy::useless_vec test literal in apps/vectracraft-gpui/src/${fn}`);
     }
   }
 }
@@ -150,36 +150,36 @@ const twinPairs = [
   ['llms.txt', 'docs/llms.txt'],
   ['llms-full.txt', 'docs/llms-full.txt'],
   [
-    'crates/sc-reperform/src/scvec_v2_engine.rs',
-    'research/spectracraft-causal-lab/src/scvec_v2_engine.rs',
+    'crates/vc-reperform/src/scvec_v2_engine.rs',
+    'research/vectracraft-causal-lab/src/scvec_v2_engine.rs',
   ],
   [
-    'crates/sc-reperform/src/rosetta_v2_contract.rs',
-    'research/spectracraft-causal-lab/src/rosetta_v2_contract.rs',
+    'crates/vc-reperform/src/rosetta_v2_contract.rs',
+    'research/vectracraft-causal-lab/src/rosetta_v2_contract.rs',
   ],
   [
-    'crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs',
-    'research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs',
+    'crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs',
+    'research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs',
   ],
   [
-    'crates/sc-reperform/src/rosetta_swatches.rs',
-    'research/spectracraft-causal-lab/src/rosetta_swatches.rs',
+    'crates/vc-reperform/src/rosetta_swatches.rs',
+    'research/vectracraft-causal-lab/src/rosetta_swatches.rs',
   ],
   [
-    'crates/sc-reperform/src/four_layer_triangulation.rs',
-    'research/spectracraft-causal-lab/src/four_layer_triangulation.rs',
+    'crates/vc-reperform/src/four_layer_triangulation.rs',
+    'research/vectracraft-causal-lab/src/four_layer_triangulation.rs',
   ],
   [
-    'crates/sc-reperform/src/equal_depth_canvas.rs',
-    'research/spectracraft-causal-lab/src/equal_depth_canvas.rs',
+    'crates/vc-reperform/src/equal_depth_canvas.rs',
+    'research/vectracraft-causal-lab/src/equal_depth_canvas.rs',
   ],
   [
-    'crates/sc-reperform/src/soft_track_rerecorder.rs',
-    'research/spectracraft-causal-lab/src/soft_track_rerecorder.rs',
+    'crates/vc-reperform/src/soft_track_rerecorder.rs',
+    'research/vectracraft-causal-lab/src/soft_track_rerecorder.rs',
   ],
   [
-    'crates/sc-reperform/src/ingest_router.rs',
-    'research/spectracraft-causal-lab/src/ingest_router.rs',
+    'crates/vc-reperform/src/ingest_router.rs',
+    'research/vectracraft-causal-lab/src/ingest_router.rs',
   ],
 ];
 
@@ -208,8 +208,8 @@ for (const [aRel, bRel] of twinPairs) {
   }
 }
 
-// 6. Fast Track B (`research/spectracraft-causal-lab/src`) zero-unsafe/unwrap/expect guard
-function scanTrackBSrc(dir, relPrefix = 'research/spectracraft-causal-lab/src') {
+// 6. Fast Track B (`research/vectracraft-causal-lab/src`) zero-unsafe/unwrap/expect guard
+function scanTrackBSrc(dir, relPrefix = 'research/vectracraft-causal-lab/src') {
   if (!fs.existsSync(dir)) return;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -232,7 +232,7 @@ function scanTrackBSrc(dir, relPrefix = 'research/spectracraft-causal-lab/src') 
     }
   }
 }
-scanTrackBSrc(path.join(root, 'research', 'spectracraft-causal-lab', 'src'));
+scanTrackBSrc(path.join(root, 'research', 'vectracraft-causal-lab', 'src'));
 
 if (errors.length > 0) {
   console.error('GPUI & workspace hygiene pre-flight FAILED:');

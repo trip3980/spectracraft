@@ -2380,62 +2380,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sc-core"
-version = "0.1.0"
-dependencies = [
- "rustfft",
- "serde",
-]
-
-[[package]]
-name = "sc-instruments"
-version = "0.1.0"
-dependencies = [
- "craft-atomic",
- "craft-audio",
- "craft-docpath",
- "craft-media",
- "craft-naming",
- "craft-sf2",
- "craft-sniff",
- "craft-zip",
- "rustfft",
- "sc-core",
- "sc-reperform",
- "serde",
- "serde_json",
- "vc-codec",
-]
-
-[[package]]
-name = "sc-qa"
-version = "0.1.0"
-dependencies = [
- "craft-atomic",
- "craft-audio-dsp",
- "hound",
- "rustfft",
- "sc-core",
- "sc-instruments",
- "sc-reperform",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "sc-reperform"
-version = "0.1.0"
-dependencies = [
- "craft-ease",
- "craft-geom",
- "craft-pathops",
- "rustfft",
- "sc-core",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "scoped-tls"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2578,36 +2522,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 dependencies = [
  "serde",
-]
-
-[[package]]
-name = "spectracraft-mono"
-version = "0.1.0"
-dependencies = [
- "claxon",
- "craft-atomic",
- "craft-audio-dsp",
- "craft-docpath",
- "craft-docx",
- "craft-midi",
- "craft-naming",
- "craft-pdf",
- "craft-settings",
- "craft-wordmodel",
- "craft-zip",
- "hound",
- "quick-xml",
- "rfd",
- "rodio",
- "rustfft",
- "sc-core",
- "sc-instruments",
- "sc-qa",
- "sc-reperform",
- "serde",
- "serde_json",
- "vc-codec",
- "zip",
 ]
 
 [[package]]
@@ -2948,6 +2862,92 @@ dependencies = [
 [[package]]
 name = "vc-codec"
 version = "0.1.0"
+
+[[package]]
+name = "vc-core"
+version = "0.1.0"
+dependencies = [
+ "rustfft",
+ "serde",
+]
+
+[[package]]
+name = "vc-instruments"
+version = "0.1.0"
+dependencies = [
+ "craft-atomic",
+ "craft-audio",
+ "craft-docpath",
+ "craft-media",
+ "craft-naming",
+ "craft-sf2",
+ "craft-sniff",
+ "craft-zip",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vc-codec",
+ "vc-core",
+ "vc-reperform",
+]
+
+[[package]]
+name = "vc-qa"
+version = "0.1.0"
+dependencies = [
+ "craft-atomic",
+ "craft-audio-dsp",
+ "hound",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vc-core",
+ "vc-instruments",
+ "vc-reperform",
+]
+
+[[package]]
+name = "vc-reperform"
+version = "0.1.0"
+dependencies = [
+ "craft-ease",
+ "craft-geom",
+ "craft-pathops",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vc-core",
+]
+
+[[package]]
+name = "vectracraft-mono"
+version = "0.1.0"
+dependencies = [
+ "claxon",
+ "craft-atomic",
+ "craft-audio-dsp",
+ "craft-docpath",
+ "craft-docx",
+ "craft-midi",
+ "craft-naming",
+ "craft-pdf",
+ "craft-settings",
+ "craft-wordmodel",
+ "craft-zip",
+ "hound",
+ "quick-xml",
+ "rfd",
+ "rodio",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vc-codec",
+ "vc-core",
+ "vc-instruments",
+ "vc-qa",
+ "vc-reperform",
+ "zip",
+]
 
 [[package]]
 name = "version_check"

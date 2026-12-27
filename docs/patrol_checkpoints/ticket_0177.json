@@ -1,57 +1,54 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "3d8a15240537cf30",
+  "seq": 177,
+  "nonce": "2b46f507b38d35b6",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/app_jobs.rs",
-      "file_sha256": "a20e1e0daa60768f774adee0d4952c77bd15ae7f303a1fb8d8480c3a6fd14f1a",
+      "file": "crates/vc-codec/src/sampler_bridge_clean_room.rs",
       "block_index": 0,
+      "file_sha256": "2b0a52c07a48e6f3739fad9ed82b41c6efecffcd6d9f1dbe78e991a7b7b055db",
       "verified_anchors": [
-        "JobError",
-        "sanitize_overview_max_hz",
-        "cancelled_outcome_for_queued",
-        "JobRunner"
+        "// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0",
+        "pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, String> {",
+        "pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult {"
       ],
-      "audit_note": "Audited JobError, overview max_hz sanitizers, JobRequest/JobOutcome enums, and JobRunner initialization in app_jobs.rs block 0: worker counts and queue caps clamp safely with zero non-test unwraps.",
+      "audit_note": "Audited crates/vc-codec/src/sampler_bridge_clean_room.rs lines 1..400 confirming VCSAL-1.0 header, SFZ opcode bounds parsing, and SoundFont 2 RIFF sfbk chunk bounds validation.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_jobs.rs",
-      "file_sha256": "a20e1e0daa60768f774adee0d4952c77bd15ae7f303a1fb8d8480c3a6fd14f1a",
+      "file": "crates/vc-codec/src/sampler_bridge_clean_room.rs",
       "block_index": 1,
+      "file_sha256": "2b0a52c07a48e6f3739fad9ed82b41c6efecffcd6d9f1dbe78e991a7b7b055db",
       "verified_anchors": [
-        "cancel_all_pending",
-        "begin_shutdown",
-        "ActiveCancelSlotGuard",
-        "worker_loop"
+        "pub fn detect_clean_room_sampler_format(",
+        "pub fn dispatch_clean_room_sampler_import(",
+        "pub fn export_schema_verified_dspreset("
       ],
-      "audit_note": "Audited JobRunner::submit coalescing, cancel_all_pending, begin_shutdown, RAII cancellation guards, and worker_loop in app_jobs.rs block 1: lock errors, panic unwinding, and evicted preview cancellation outcomes are handled cleanly.",
+      "audit_note": "Audited crates/vc-codec/src/sampler_bridge_clean_room.rs lines 401..800 confirming EXS24 SOBT/TBOS parser, encrypted .dsproduct refusal preflight, XML attribute escaping, and VectorSampleZone bounds.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_jobs.rs",
-      "file_sha256": "a20e1e0daa60768f774adee0d4952c77bd15ae7f303a1fb8d8480c3a6fd14f1a",
+      "file": "crates/vc-codec/src/sampler_bridge_clean_room.rs",
       "block_index": 2,
+      "file_sha256": "2b0a52c07a48e6f3739fad9ed82b41c6efecffcd6d9f1dbe78e991a7b7b055db",
       "verified_anchors": [
-        "execute_dry_job",
-        "PrewarmVectorStems",
-        "OverviewVisual",
-        "ComputeMeasurement"
+        "pub fn bessel_j(n_signed: i32, beta: f64) -> f64 {",
+        "pub fn lower_fm_operator_pair_to_vcs1_harmonics(",
+        "let capped_harmonics = max_harmonics.min(65_536);"
       ],
-      "audit_note": "Audited execute_job dispatch arms and execute_dry_job in app_jobs.rs block 2: every DSP stage checks cancellation tokens before and after execution and propagates Result errors without panicking.",
+      "audit_note": "Audited crates/vc-codec/src/sampler_bridge_clean_room.rs lines 801..962 confirming numerical stability across power-series, Miller backward recurrence, and Hankel/Debye Bessel J_n(beta) regimes.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_jobs.rs",
-      "file_sha256": "a20e1e0daa60768f774adee0d4952c77bd15ae7f303a1fb8d8480c3a6fd14f1a",
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
       "block_index": 3,
+      "file_sha256": "c79981bbe43f3e85d7271561a9db039af203cbee18d2a48c8529ef50f797b5d6",
       "verified_anchors": [
-        "overview_visual_per_artifact_coalescing_and_terminal_cancellation_outcomes",
-        "f02_dry_regen_job_uses_source_aware_analyzer_for_low_bass",
-        "post_dry_job_preserves_dry_bypass_and_executes_hdr_solidifier_when_enabled",
-        "prewarm_vector_stems_job_produces_ready_stems_and_honors_cancellation"
+        "pub fn import_dslibrary_archive(",
+        ".find(|p| p.to_ascii_lowercase().ends_with(\".dsproduct\"))",
+        "mod sampler_bridge_clean_room;"
       ],
-      "audit_note": "Audited background job runner unit tests in app_jobs.rs block 3 covering cancellation outcomes, per-artifact overview coalescing, low-bass analysis, HDR solidifier telemetry, and non-finite max_hz sanitization.",
+      "audit_note": "Audited crates/vc-codec/src/sampler_bridge.rs lines 1201..1307 confirming DecentSampler .dspreset seqMode vocabulary validation, .dslibrary archive DRM check, and clean-room submodule re-export.",
       "findings": []
     }
   ]

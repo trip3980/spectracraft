@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 26.92s
-     Running tests/solo_instrument_verification.rs (/tmp/target-sc/debug/build/spectracraft-mono/a35f44249c2e392c/out/solo_instrument_verification-a35f44249c2e392c)
+     Running tests/solo_instrument_verification.rs (/tmp/target-sc/debug/build/vectracraft-mono/a35f44249c2e392c/out/solo_instrument_verification-a35f44249c2e392c)
 
 running 1 test
 test controlled_solo_instrument_real_archive_verification ... 

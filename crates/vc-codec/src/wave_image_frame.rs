@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Tight Gabor `4x`-COLA Identity Lift, 33-Tile Parseval Block-Floating-Point Quantization,
 //! Bounded Ephemeral RAM `LRU`, and Causal `1,024`-Frame First-Block Micro-Burst (`Laws 45–46`).
 

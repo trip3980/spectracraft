@@ -35,7 +35,7 @@
         "v04_dry_wav_sha256": "e0e55c5b2e77091bd0bd2dd83125967006d948a0b764887954993a9a5093c567",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass8_solo_voice/clean_vocalset_female9_long_straight_a/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass8_solo_voice/clean_vocalset_female9_long_straight_a/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -115,7 +115,7 @@
         "v04_dry_wav_sha256": "34aa397596b893a077c1a0e3a3447c77a4918d8ce2b16a02a7e8d763d135a6ad",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass8_solo_voice/clean_vocalset_male4_long_pp_a/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass8_solo_voice/clean_vocalset_male4_long_pp_a/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -225,7 +225,7 @@
         "v04_dry_wav_sha256": "f8412d3d2027dd838a66684b97988b27bc510cc1245e26a42100766ad5910c02",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass8_solo_voice/clean_vocalset_female9_scales_straight_a/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass8_solo_voice/clean_vocalset_female9_scales_straight_a/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,

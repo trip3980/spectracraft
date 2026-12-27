@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SpectraCraft Post-Volume-IV Full-Codebase Clean-Sweep & 4GB-Drop-Proof Checkpoint Engine (v4.1)
+ * VectraCraft Post-Volume-IV Full-Codebase Clean-Sweep & 4GB-Drop-Proof Checkpoint Engine (v4.1)
  *
  * Zero-File-Loss Architecture Against 4,096 MB Container Drops:
  *   - Every Hydrogen patrol ticket is persisted directly via AI Studio `write_to_file` to a dedicated small
@@ -37,7 +37,7 @@ const statePath = path.join(root, 'STATE.json');
 const BLOCK_SIZE = 400;
 const MAX_BLOCKS_PER_TICKET = 4;
 const DEFAULT_CAMPAIGN_EPOCH = 'POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41';
-const SCAN_ROOTS = ['crates', 'spectracraft-mono', 'apps', 'src-tauri', 'research'];
+const SCAN_ROOTS = ['crates', 'vectracraft-mono', 'apps', 'src-tauri', 'research'];
 const SKIP_DIRS = new Set(['.git', 'target', 'node_modules', '.aistudio']);
 
 function sha256File(absPath) {
@@ -302,7 +302,7 @@ function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
       active_baton_model: 'GEMINI NEON',
       reason: `${openStruct.length} active TIER_2_STRUCTURAL card(s) and ${ratchetMismatches.length} STATE.json ratchet hash mismatch(es) open`,
       stop_when:
-        'Persist each structural/GPUI/lockfile/twin fix via replace_file_content/write_to_file BEFORE running checks (respecting 12 GB MemTotal guard on spectracraft-gpui), seal STATE.json & SOURCE-SHA256.json via write_to_file, and write fix_<CARD_ID>.json.',
+        'Persist each structural/GPUI/lockfile/twin fix via replace_file_content/write_to_file BEFORE running checks (respecting 12 GB MemTotal guard on vectracraft-gpui), seal STATE.json & SOURCE-SHA256.json via write_to_file, and write fix_<CARD_ID>.json.',
     };
   }
 
@@ -332,7 +332,7 @@ function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
       active_baton_model: 'GEMINI CARBON',
       reason: '100% of blocks patrolled with 0 open Tier 1/2/3 cards; awaiting final low-RAM per-crate test & verify-*.mjs green seal',
       stop_when:
-        'Run single-crate low-RAM checks (with immediate rm -rf /tmp/sc-target and 12 GB MemTotal guard on spectracraft-gpui) + all verify-*.mjs scripts, run `mark-clean-baseline-verified`, and persist docs/FLEET_BATON.json via write_to_file.',
+        'Run single-crate low-RAM checks (with immediate rm -rf /tmp/sc-target and 12 GB MemTotal guard on vectracraft-gpui) + all verify-*.mjs scripts, run `mark-clean-baseline-verified`, and persist docs/FLEET_BATON.json via write_to_file.',
     };
   }
 

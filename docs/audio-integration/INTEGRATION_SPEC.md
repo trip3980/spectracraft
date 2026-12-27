@@ -1,10 +1,10 @@
-# SpectraCraft native Rust audio integration specification
+# VectraCraft native Rust audio integration specification
 
 Version 1.0.0 · December 1, 2026 · Status: proposed implementation contract.
 
 ## 1. Outcome and scope
 
-SpectraCraft will gain better measurement, performance analysis, and fresh-signal reconstruction through SpectraCraft-owned Rust code. The first deliverables must improve the existing engine and complete a working application path. External projects inform methods and evaluation; external applications do not become runtime dependencies.
+VectraCraft will gain better measurement, performance analysis, and fresh-signal reconstruction through VectraCraft-owned Rust code. The first deliverables must improve the existing engine and complete a working application path. External projects inform methods and evaluation; external applications do not become runtime dependencies.
 
 The implementation must preserve the five existing stages: dry regeneration, surgical editing of generated dry audio, optional microphone, optional room, and the existing optional Stage 5 slot. The new capabilities are built-in engine functions. The work does not require a new plugin host, application framework, processing server, or second session model.
 
@@ -18,14 +18,14 @@ The inspected baseline is main commit `3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e`
 
 | Existing area | Observed role | Required integration direction |
 | --- | --- | --- |
-| `spectracraft-mono/src/reperform.rs` | `Performance`, note/shape data, evidence classifications, source-capability selection, analysis and dry synthesis | Extend the existing model and actual algorithms with versioned owned data where necessary |
-| `spectracraft-mono/src/app_jobs.rs` | Background desktop jobs; `DryRegen` currently calls `analyze_guitar` | Use the common source-aware route and separate reusable evidence from rendering |
-| `spectracraft-mono/src/pipeline.rs` | UI-free reusable engine; regeneration currently calls `analyze_guitar` | Use the same analysis and synthesis route as qualification |
-| `spectracraft-mono/src/source_qualification.rs` | Recorded-source qualification currently calls `analyze_for_source` | Verify the production implementation with matching settings and identities |
-| `spectracraft-mono/src/app_session.rs` | Session state, immutable audio artifacts, completion guards | Preserve publication authority and evidence/render lineage |
+| `vectracraft-mono/src/reperform.rs` | `Performance`, note/shape data, evidence classifications, source-capability selection, analysis and dry synthesis | Extend the existing model and actual algorithms with versioned owned data where necessary |
+| `vectracraft-mono/src/app_jobs.rs` | Background desktop jobs; `DryRegen` currently calls `analyze_guitar` | Use the common source-aware route and separate reusable evidence from rendering |
+| `vectracraft-mono/src/pipeline.rs` | UI-free reusable engine; regeneration currently calls `analyze_guitar` | Use the same analysis and synthesis route as qualification |
+| `vectracraft-mono/src/source_qualification.rs` | Recorded-source qualification currently calls `analyze_for_source` | Verify the production implementation with matching settings and identities |
+| `vectracraft-mono/src/app_session.rs` | Session state, immutable audio artifacts, completion guards | Preserve publication authority and evidence/render lineage |
 | `metrics.rs`, `technical_report.rs`, `bench.rs` | Existing measurements and reports; optional `ebur128` integration in bench | Reuse numerical functions and expose shared structured measurement results |
 | `visualization.rs` and GPUI `audio_canvas.rs` | Prepared visualization data and GPU presentation | Render completed results; keep DSP outside GPUI views |
-| `apps/spectracraft-gpui/src/{app,bridge,inspector,transport}.rs` | Desktop orchestration, worker bridge, controls, playback | Connect new capability through the existing workflow and guarded state |
+| `apps/vectracraft-gpui/src/{app,bridge,inspector,transport}.rs` | Desktop orchestration, worker bridge, controls, playback | Connect new capability through the existing workflow and guarded state |
 
 The current `SourceAnalysisCapability` enum has guitar-pitched, low-register bass, unpitched percussion, and unsupported variants. Several catalog families map to the guitar analyzer. A display catalog entry therefore cannot establish an independently implemented or qualified analyzer. Sources: [R7–R10](SOURCES.md).
 
@@ -51,7 +51,7 @@ The arrows describe authorized data flow. The synthesis boundary has no original
 
 ### SC-LIB-001 — Native implementation ownership
 
-Implement new algorithms as ordinary SpectraCraft-owned Rust modules in `spectracraft-mono`. Prefer extending existing modules; add a focused module only when the responsibility merits a separate file. Keep the root workspace and `craft-libs` integration intact.
+Implement new algorithms as ordinary VectraCraft-owned Rust modules in `vectracraft-mono`. Prefer extending existing modules; add a focused module only when the responsibility merits a separate file. Keep the root workspace and `craft-libs` integration intact.
 
 Do not introduce foreign audio executables, shell projects, plugin hosting for the new capabilities, C++/Python bridges, embedded interpreters, remote processing services, wholesale vendoring, or mechanical source translation presented as independent work. Existing optional platform shells and the existing Stage 5 contract are outside this prohibition's migration scope and should not be rewritten.
 
@@ -145,7 +145,7 @@ Define any necessary new measures and acceptance targets before evaluating held-
 
 ### SC-LIB-015 — Traceable methods and dependencies
 
-Record the selected equations/methods, original references, SpectraCraft deviations, numerical assumptions, implementation files, and test evidence. External code and data licenses remain relevant when external material is actually reused; a Rust translation does not remove provenance obligations.
+Record the selected equations/methods, original references, VectraCraft deviations, numerical assumptions, implementation files, and test evidence. External code and data licenses remain relevant when external material is actually reused; a Rust translation does not remove provenance obligations.
 
 Use independent implementations of published methods for new DSP. No ZERO PINK source, binary extraction, artwork, or proprietary implementation enters the codebase. WORLD/Essentia native integration and Python SMS runtimes are excluded from this plan. Sources: [E1–E8](SOURCES.md).
 

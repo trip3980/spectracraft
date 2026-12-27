@@ -1,13 +1,13 @@
-# SpectraCraft Protected Acoustic Regression Registry (`SC-REGRESS-01`)
+# VectraCraft Protected Acoustic Regression Registry (`SC-REGRESS-01`)
 
-- **Governing Bible Requirements**: `SC-REGRESS-01`, `SC-ACOUSTIC-01`, `SC-GOV-05`, `SC-EVIDENCE-01`, `SC-CONTINUITY-01` (`SPECTRACRAFT_BIBLE.md` Sections 00, 10, 14)
+- **Governing Bible Requirements**: `SC-REGRESS-01`, `SC-ACOUSTIC-01`, `SC-GOV-05`, `SC-EVIDENCE-01`, `SC-CONTINUITY-01` (`VECTRACRAFT_BIBLE.md` Sections 00, 10, 14)
 - **Classification (`SC-GOV-05`)**: `Protected improvement` (standing baseline contract — every verified improvement listed below must not regress silently)
 - **Baseline Source Identity**: Published GitHub `main` commit `d98a82fece25a80d08589e3bc2270f10a64888ef` (`record_revision: 16`, `SOURCE-SHA256.json`: `feb9413b848e6afea54a28ed1d7bbcb8c554d0bb8075902c6f61ca8d40f17cf5`; identical DSP engine to `record_revision: 16` handoff `4bcf53d4...`)
 - **Frozen Evaluation Contracts**:
   - `PitchPlacementMode::Off` (`Profile A0`), `NoteConsistency` disabled (`false`), `0` manual patches
-  - `spectracraft-mono/source-qualification/criteria.json`: `32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96`
-  - `spectracraft-mono/source-qualification/manifest.json` (`v1.2.0`): `3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd`
-  - `spectracraft-mono/source-qualification/clean-reference-manifest.json` (`v1.0.0`): `994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260`
+  - `vectracraft-mono/source-qualification/criteria.json`: `32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96`
+  - `vectracraft-mono/source-qualification/manifest.json` (`v1.2.0`): `3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd`
+  - `vectracraft-mono/source-qualification/clean-reference-manifest.json` (`v1.0.0`): `994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260`
   - Supporting attribution ledgers: `docs/checkpoints/checkpoint9/FOUR_WAY_EVALUATOR_AND_ENGINE_ATTRIBUTION.json`, `docs/checkpoints/checkpoint9/clean-reference-rendered-frequency-comparison.json`, `docs/checkpoints/checkpoint9/clean-reference-checkpoint9-a0.json`, `docs/checkpoints/checkpoint9/canonical-22-checkpoint9-a0.json`
 
 ---
@@ -22,15 +22,15 @@
 
 ## 2. Protected Baseline Table (`14` Required Categories · `d98a82fe` / `rev 16` `A0` Reference Values)
 
-Metrics combine `spectracraft-qa` (`source_qualification.rs` v2.1.0) and independent blind rendered-WAV evaluator `v2` (`scripts/verify-rendered-frequencies.py`, `40 ms` hop):
-- **F0 Acc**: `v2` `within_50c_rate` / `spectracraft-qa` `continuous_pitch_frame_accuracy` (`ct_cov` = `contour.correct_reference_pitch_coverage`)
-- **Oct Err**: `v2` `total_octave_or_harmonic_error_rate` / `spectracraft-qa` `continuous_pitch_octave_error_rate`
+Metrics combine `vectracraft-qa` (`source_qualification.rs` v2.1.0) and independent blind rendered-WAV evaluator `v2` (`scripts/verify-rendered-frequencies.py`, `40 ms` hop):
+- **F0 Acc**: `v2` `within_50c_rate` / `vectracraft-qa` `continuous_pitch_frame_accuracy` (`ct_cov` = `contour.correct_reference_pitch_coverage`)
+- **Oct Err**: `v2` `total_octave_or_harmonic_error_rate` / `vectracraft-qa` `continuous_pitch_octave_error_rate`
 - **Sim Voice Cov**: `v2` `simultaneous_voice_coverage` (`N/A` on strictly monophonic fixtures)
 - **Pitch Disp**: `v2` `mean_abs_error_cents` / `contour.contour_cents_mae` (cents)
 - **False Add Voice**: `v2` `blind_false_extra_voice_rate` (`false_voice_frame_rate` on polyphonic)
 - **False / Missed Voicing**: `v2` `false_voicing_silent_rate` (`qa_fvu`) / `missed_reference_voicing / reference_voiced_frames`
 - **Env Corr**: `contour.envelope_correlation` (`v2` `envelope_correlation`)
-- **Onset / Offset Acc**: `spectracraft-qa` `pitched_precision / pitched_recall` & `pitched_offset_precision / pitched_offset_recall`
+- **Onset / Offset Acc**: `vectracraft-qa` `pitched_precision / pitched_recall` & `pitched_offset_precision / pitched_offset_recall`
 - **Resonance & Integrity**: Post-offset decay behavior + non-zero source-free `dry_candidate.wav` SHA-256 (`!= orig_sha256`)
 
 | ID | Protected Baseline Category | Anchor Fixture(s) & Deterministic Unit Guards | F0 Acc (`v2` / `QA`) | Oct Err (`v2` / `QA`) | Sim Voice Cov (`v2`) | Pitch Disp MAE (`c`) | False Add Voice (`v2`) | False Sil / Missed Voicing | Env Corr (`QA` / `v2`) | Onset / Offset (`P/R` · `Off P/R`) | Resonance & Rendered WAV SHA-256 (`rev 16`) |
@@ -54,14 +54,14 @@ Metrics combine `spectracraft-qa` (`source_qualification.rs` v2.1.0) and indepen
 
 ## 3. Strings-First & Clean-Family Validation Baselines (`SC-VALIDATE-01` — Adopted `2026-12-19`, All `8` Clean Tiers `40/40` Frozen `2026-12-20`)
 
-Under permanent rule **`SC-VALIDATE-01`** (`SPECTRACRAFT_BIBLE.md` §22), active validation runs **one instrument family at one quality level at a time, starting with clean strings**, requiring a repeatable pass against known reference values before freezing the result as a protected regression baseline and expanding to the next instrument, quality tier, or family. Historical multi-family results in Section 2 (`PRB-01..PRB-14`, plus Revision 17's preserved `real_medley_solos_violin_track190` `v2` `[1.15..2.45 s]` dyad recovery `0.7097 -> 0.9355` recorded in `canonical-22-checkpoint9-a0.json` / `SOURCE-SHA256.json` `afa62f47...`) remain preserved with their original statuses.
+Under permanent rule **`SC-VALIDATE-01`** (`VECTRACRAFT_BIBLE.md` §22), active validation runs **one instrument family at one quality level at a time, starting with clean strings**, requiring a repeatable pass against known reference values before freezing the result as a protected regression baseline and expanding to the next instrument, quality tier, or family. Historical multi-family results in Section 2 (`PRB-01..PRB-14`, plus Revision 17's preserved `real_medley_solos_violin_track190` `v2` `[1.15..2.45 s]` dyad recovery `0.7097 -> 0.9355` recorded in `canonical-22-checkpoint9-a0.json` / `SOURCE-SHA256.json` `afa62f47...`) remain preserved with their original statuses.
 
 - **Verified Clean-Family Corpus Source Identity (`Stage 9.11` / `record_revision: 19`, `2026-12-20`)**:
-  - `spectracraft-mono/src/reperform.rs`: `8def41e9cdcfead5df43f28ff954d5b114b38da269678b6d1320541af9103d7e` (corpus JSONs executed at `SOURCE-SHA256.json` `ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571`; subsequent surgical 10 ms edge-RMS gate resolved `section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases` with `stage9_11_quiet_pp_low_brass_46hz_sustain_no_subcycle_rms_fragmentation` passing)
-  - `spectracraft-mono/src/acoustics_physics.rs`: `47a8dd131756cdf08081e749c162a01b2058e46333018c9c17a792dec6b171cb`
-  - `spectracraft-mono/src/voice_model.rs`: `0217782cf100c160c2c81e06dddcb96d63ca550b75a97db73520294b73073dbc`
-  - `spectracraft-mono/tests/acoustic_fundamental_regressions.rs`: `aa86eaf5311eb32a5ef39cc249c53efe862c2a6306dd188f20305096cecd9ea9` (`28/28 PASS`)
-  - `spectracraft-mono/SOURCE-SHA256.json` (`70/70` match): `34d431e7d97a28b086a4c89d60f88a5476fbb546b600b47381d869e027bd848b`
+  - `vectracraft-mono/src/reperform.rs`: `8def41e9cdcfead5df43f28ff954d5b114b38da269678b6d1320541af9103d7e` (corpus JSONs executed at `SOURCE-SHA256.json` `ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571`; subsequent surgical 10 ms edge-RMS gate resolved `section3_wide_window_boundary_recovery_preserves_discontinuity_and_edge_cases` with `stage9_11_quiet_pp_low_brass_46hz_sustain_no_subcycle_rms_fragmentation` passing)
+  - `vectracraft-mono/src/acoustics_physics.rs`: `47a8dd131756cdf08081e749c162a01b2058e46333018c9c17a792dec6b171cb`
+  - `vectracraft-mono/src/voice_model.rs`: `0217782cf100c160c2c81e06dddcb96d63ca550b75a97db73520294b73073dbc`
+  - `vectracraft-mono/tests/acoustic_fundamental_regressions.rs`: `aa86eaf5311eb32a5ef39cc249c53efe862c2a6306dd188f20305096cecd9ea9` (`28/28 PASS`)
+  - `vectracraft-mono/SOURCE-SHA256.json` (`70/70` match): `34d431e7d97a28b086a4c89d60f88a5476fbb546b600b47381d869e027bd848b`
   - Harness & independent evaluator `v3`: `scripts/validate-clean-strings.py` (`c838efe0...`), `scripts/verify-rendered-frequencies.py` (`650dfcc7...`), `scripts/test-independent-evaluators.py` (`1f99c7ca...`, `18/18 PASS`)
   - **Strict Claim Scope**: Tested `37` `CC BY 4.0` clean isolated orchestral & studio reference recordings plus `3` controlled `48 kHz` simultaneous two-note overlaps (`40/40 PASS`) across bowed strings, plucked strings, woodwinds, brass, keyboards/free-reed, and solo voice under neutral `Profile A0` (`PitchPlacementMode::Off`, `NoteConsistency: off`, `0` patches). Does **not** claim untested articulations/extended techniques, real-studio double-stop recordings lacking publisher note-boundary timestamps, or room-miked Tier B multi-source corpora (`Step S6`).
 
@@ -80,7 +80,7 @@ Under permanent rule **`SC-VALIDATE-01`** (`SPECTRACRAFT_BIBLE.md` §22), active
 
 ## 4. Permanent Principles (`B1`–`B11`) Linkage: Protected Passes vs. Proposed Checks
 
-External pilot results, drafts, synthetic demonstrations, and absent recordings MUST NOT be promoted to protected production status (`SPECTRACRAFT_BIBLE.md` Section 14 `B1`–`B11`).
+External pilot results, drafts, synthetic demonstrations, and absent recordings MUST NOT be promoted to protected production status (`VECTRACRAFT_BIBLE.md` Section 14 `B1`–`B11`).
 
 | Principle | Protected Baseline / Existing Gate | Proposed / Pending Research Check (NOT Protected Production) |
 | :--- | :--- | :--- |

@@ -30,7 +30,7 @@
         "v04_dry_wav_sha256": "d666dd2ce673bc134dc8f0180f8a1fc07070acb747845ce890d7c8290a9cd81f",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass6_brass/clean_tinysol_trumpet_g4_ff/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass6_brass/clean_tinysol_trumpet_g4_ff/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -125,7 +125,7 @@
         "v04_dry_wav_sha256": "4462a51184c69f78d3f74f513c18db41ddb5f94d911100015f173125929597f5",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass6_brass/clean_tinysol_horn_f2_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass6_brass/clean_tinysol_horn_f2_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -220,7 +220,7 @@
         "v04_dry_wav_sha256": "951da5ae99c9a3185d9ca6ddc58feb7f72332689a2cfddb251652c593ad8b7f2",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass6_brass/clean_tinysol_horn_f4_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass6_brass/clean_tinysol_horn_f4_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -315,7 +315,7 @@
         "v04_dry_wav_sha256": "e5f0882d4bb9ecf75d899789c36f754af6f81838152c21466fb7de5a69f0dbbc",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass6_brass/clean_tinysol_trombone_cs3_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass6_brass/clean_tinysol_trombone_cs3_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -416,7 +416,7 @@
         "v04_dry_wav_sha256": "617f45fd3f6f49ffd24212edd195c4d4382602a7adab97e2136ea491faf4182b",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass6_brass/clean_tinysol_tuba_fs1_pp/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass6_brass/clean_tinysol_tuba_fs1_pp/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -511,7 +511,7 @@
         "v04_dry_wav_sha256": "1401fa9dc2b61365b82fb9260245df6ffa3282634f6cd73d1360164cd6a844bc",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass6_brass/clean_tinysol_tuba_f3_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass6_brass/clean_tinysol_tuba_f3_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,

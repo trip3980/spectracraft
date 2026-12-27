@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Zero-Descriptor Virtual Mount and Pure-Rust `STORE` / `RFC 1951 DEFLATE` Range Slicer (`Law 47`).
 //!
 //! Indexes loose `.wav` folders and PKZIP `.dslibrary` archives in sub-millisecond wall-clock time

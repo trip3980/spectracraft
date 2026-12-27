@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
 publish = false
-description = "Universal epistemic convergence engine & pluggable user-discipline compiler (v0.3 1-hour 4GB continuous completion engine)."
+description = "Universal epistemic convergence engine, pluggable user-discipline compiler, 45-minute marathon governor, and atomic brand/hash-chain migrator (v0.3)."
 
 [workspace]
 resolver = "2"

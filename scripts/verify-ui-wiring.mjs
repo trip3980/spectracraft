@@ -2,7 +2,7 @@
 /**
  * Zero-dependency Phase 4 GPUI Wiring & Open-Foundation Codec Hygiene Gate.
  *
- * Verifies that `apps/spectracraft-gpui/src/` contains genuine non-test call sites
+ * Verifies that `apps/vectracraft-gpui/src/` contains genuine non-test call sites
  * (before `#[cfg(test)]`) for every Phase 4 workstation subsystem and contains
  * zero `#[allow(dead_code)]` shims.
  */
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
-const gpuiSrcDir = path.join(repoRoot, 'apps', 'spectracraft-gpui', 'src');
+const gpuiSrcDir = path.join(repoRoot, 'apps', 'vectracraft-gpui', 'src');
 
 function stripTestsAndComments(source) {
   const testIdx = source.indexOf('#[cfg(test)]');
@@ -31,7 +31,7 @@ const rsFiles = fs
   .sort();
 
 if (rsFiles.length === 0) {
-  console.error('verify-ui-wiring FAILED: no .rs files found in apps/spectracraft-gpui/src');
+  console.error('verify-ui-wiring FAILED: no .rs files found in apps/vectracraft-gpui/src');
   process.exit(1);
 }
 
@@ -42,7 +42,7 @@ for (const file of rsFiles) {
   const fullPath = path.join(gpuiSrcDir, file);
   const raw = fs.readFileSync(fullPath, 'utf8');
   if (raw.includes('allow(dead_code)')) {
-    errors.push(`apps/spectracraft-gpui/src/${file} contains forbidden #[allow(dead_code)] shim`);
+    errors.push(`apps/vectracraft-gpui/src/${file} contains forbidden #[allow(dead_code)] shim`);
   }
   combinedProd += `\n// --- ${file} ---\n` + stripTestsAndComments(raw);
 }
@@ -107,11 +107,11 @@ const requiredNonTestWiring = [
     ],
   },
   {
-    subsystem: '7. RFC-0029 Shortcut Overlay (? / Cmd+K), Loudness-Matched A/B Bypass (B), and Open-Foundation Codec Manifesto',
+    subsystem: '7. RFC-0029 Shortcut Overlay (? / Cmd+K), Loudness-Matched A/B Bypass (B), and Creator-Free & Vector Exchange Licensing',
     tokens: [
       'OpenShortcutOverlay',
       'ToggleLoudnessBypass',
-      'OPEN-FOUNDATION CODEC MANIFESTO',
+      'CREATOR-FREE & VECTOR EXCHANGE LICENSING',
     ],
   },
   {

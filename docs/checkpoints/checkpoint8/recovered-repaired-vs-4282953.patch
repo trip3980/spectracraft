@@ -5,7 +5,7 @@
          shell: bash
          run: |
 +          set -euo pipefail
-           TREE="$(cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi)"
+           TREE="$(cargo tree --locked -p vectracraft-mono --no-default-features --features plugin-ffi)"
            echo "$TREE"
            if printf '%s\n' "$TREE" | grep -Eq '(^|[[:space:]])(gpui|gpui_platform|eframe|egui|rodio|rfd|ebur128|zip|quick-xml|claxon|craft-docx|craft-wordmodel)[[:space:]]v'; then
 @@ -52,6 +53,7 @@
@@ -20,14 +20,14 @@
      name: Sole Native GPUI Desktop (${{ matrix.name }})
      runs-on: ${{ matrix.os }}
      env:
-+      # Stack-headroom mitigation candidate alongside apps/spectracraft-gpui/build.rs (/STACK:8388608);
++      # Stack-headroom mitigation candidate alongside apps/vectracraft-gpui/build.rs (/STACK:8388608);
 +      # does not prove root-cause resolution of Windows 0xc0000005 without Windows runner verification.
        RUST_MIN_STACK: 8388608
      strategy:
        fail-fast: false
 @@ -167,8 +171,8 @@
        - name: Verify mobile-ready core library compiles for ${{ matrix.target }}
-         run: cargo check --locked -p spectracraft-mono --lib --no-default-features --target ${{ matrix.target }}
+         run: cargo check --locked -p vectracraft-mono --lib --no-default-features --target ${{ matrix.target }}
  
 -  source-manifest-and-advisories:
 -    name: Source Integrity Manifest & Dependency Checks
@@ -59,14 +59,14 @@
            command: check
 @@ -192,6 +203,7 @@
            command-arguments: advisories bans licenses sources
-           manifest-path: spectracraft-mono/Cargo.toml
+           manifest-path: vectracraft-mono/Cargo.toml
        - name: Check separate Tauri mobile shell policies
 +        if: always()
          uses: EmbarkStudios/cargo-deny-action@v2
          with:
            command: check
---- a/apps/spectracraft-gpui/build.rs
-+++ b/apps/spectracraft-gpui/build.rs
+--- a/apps/vectracraft-gpui/build.rs
++++ b/apps/vectracraft-gpui/build.rs
 @@ -2,7 +2,8 @@
  //!
  //! Windows MSVC defaults main-thread stack size to 1 MiB, which can overflow in unoptimized
@@ -77,22 +77,22 @@
  
  fn main() {
      println!("cargo:rerun-if-changed=build.rs");
---- a/apps/spectracraft-gpui/src/app.rs
-+++ b/apps/spectracraft-gpui/src/app.rs
+--- a/apps/vectracraft-gpui/src/app.rs
++++ b/apps/vectracraft-gpui/src/app.rs
 @@ -33,15 +33,16 @@
- use spectracraft_mono::qa;
- use spectracraft_mono::region_edit::RegionFixAction;
- use spectracraft_mono::reperform::{
+ use vectracraft_mono::qa;
+ use vectracraft_mono::region_edit::RegionFixAction;
+ use vectracraft_mono::reperform::{
 -    AutomaticPitchPlacementMode, CharacterTarget, NoteConsistencyMode, NoteEditPatch,
 -    NoteSummaryReport, RepickPatch, StraightenMode,
 +    CharacterTarget, NoteEditPatch, NoteSummaryReport, PitchPlacementMode, RepickPatch,
 +    StraightenMode,
  };
- use spectracraft_mono::report_export;
- use spectracraft_mono::settings_store::{self, ReconstructPreset, SpectraCraftSettings};
- use spectracraft_mono::studio_catalog::{MicAim, MicSlot, Pattern, RoomPreset, SourceCategory};
- use spectracraft_mono::technical_report;
- use spectracraft_mono::visualization::{
+ use vectracraft_mono::report_export;
+ use vectracraft_mono::settings_store::{self, ReconstructPreset, VectraCraftSettings};
+ use vectracraft_mono::studio_catalog::{MicAim, MicSlot, Pattern, RoomPreset, SourceCategory};
+ use vectracraft_mono::technical_report;
+ use vectracraft_mono::visualization::{
 -    CursorMeasurementReadout, FrequencyScale, Peaks, measure_cursor_at,
 +    CursorMeasurementReadout, FrequencyScale, Peaks, SpectrogramColorMap, SpectrogramResolution,
 +    measure_cursor_at, y_frac_to_freq_hz,
@@ -165,7 +165,7 @@
                              &g,
 @@ -734,15 +745,8 @@
                  let max_hz = self.session.display.display_max_hz;
-                 let ref_path = platform::temp_dir().join("spectracraft-six-note-reference.wav");
+                 let ref_path = platform::temp_dir().join("vectracraft-six-note-reference.wav");
                  let label = "Built-in Six-Note Reference (48 kHz)".to_owned();
 -                let inspection = compute_import_inspection(
 -                    &ref_path,
@@ -1648,7 +1648,7 @@
 +    fn gpui_priority6_transactional_preview_apply_cancel_and_preset_folder(
 +        cx: &mut TestAppContext,
 +    ) {
-         let view = cx.new(SpectraCraftGpuiApp::new);
+         let view = cx.new(VectraCraftGpuiApp::new);
  
          view.update(cx, |app, cx| {
 @@ -4746,33 +5149,35 @@
@@ -1769,8 +1769,8 @@
          });
  
          let _ = std::fs::remove_dir_all(&dir);
---- a/apps/spectracraft-gpui/src/audio_canvas.rs
-+++ b/apps/spectracraft-gpui/src/audio_canvas.rs
+--- a/apps/vectracraft-gpui/src/audio_canvas.rs
++++ b/apps/vectracraft-gpui/src/audio_canvas.rs
 @@ -28,6 +28,7 @@
      pub show_spectrogram: bool,
      pub wave_spec_blend: f32,
@@ -1881,12 +1881,12 @@
                  data.scale,
                  data.display_max_hz,
                  data.nyquist_hz,
---- a/apps/spectracraft-gpui/src/bridge.rs
-+++ b/apps/spectracraft-gpui/src/bridge.rs
+--- a/apps/vectracraft-gpui/src/bridge.rs
++++ b/apps/vectracraft-gpui/src/bridge.rs
 @@ -14,7 +14,8 @@
- use spectracraft_mono::metrics::ArtifactMeasurement;
- use spectracraft_mono::technical_report::ExportReceipt;
- use spectracraft_mono::visualization::{
+ use vectracraft_mono::metrics::ArtifactMeasurement;
+ use vectracraft_mono::technical_report::ExportReceipt;
+ use vectracraft_mono::visualization::{
 -    FrequencyScale, SpectrogramTile, SpectrogramTileCache, SpectrogramTileKey, Visual,
 +    FrequencyScale, SpectrogramColorMap, SpectrogramResolution, SpectrogramTile,
 +    SpectrogramTileCache, SpectrogramTileKey, Visual,
@@ -1919,17 +1919,17 @@
          };
          if let Some(hit) = self.tile_cache.get(&key) {
              return Some(hit);
---- a/apps/spectracraft-gpui/src/inspector.rs
-+++ b/apps/spectracraft-gpui/src/inspector.rs
+--- a/apps/vectracraft-gpui/src/inspector.rs
++++ b/apps/vectracraft-gpui/src/inspector.rs
 @@ -20,7 +20,7 @@
- use spectracraft_mono::pipeline::PluginId;
- use spectracraft_mono::region_edit::RegionFixAction;
- use spectracraft_mono::reperform::{
+ use vectracraft_mono::pipeline::PluginId;
+ use vectracraft_mono::region_edit::RegionFixAction;
+ use vectracraft_mono::reperform::{
 -    AutomaticPitchPlacementMode, CharacterTarget, NoteConsistencyMode, SourceAnalysisCapability,
 +    CharacterTarget, NoteConsistencyTargetMode, PitchPlacementMode, SourceAnalysisCapability,
      StraightenMode, source_analysis_capability,
  };
- use spectracraft_mono::studio_catalog::{RoomPreset, SourceCategory};
+ use vectracraft_mono::studio_catalog::{RoomPreset, SourceCategory};
 @@ -388,14 +388,14 @@
      let draft_seed = app.session.reconstruct_draft_seed;
      let has_preview = app.session.candidate_preview.is_some();
@@ -2213,10 +2213,10 @@
          )))
  }
  
--fn render_stage2_card(app: &SpectraCraftGpuiApp, cx: &mut Context<SpectraCraftGpuiApp>) -> gpui::Div {
+-fn render_stage2_card(app: &VectraCraftGpuiApp, cx: &mut Context<VectraCraftGpuiApp>) -> gpui::Div {
 +fn render_stage2_card(
-+    app: &SpectraCraftGpuiApp,
-+    cx: &mut Context<SpectraCraftGpuiApp>,
++    app: &VectraCraftGpuiApp,
++    cx: &mut Context<VectraCraftGpuiApp>,
 +) -> gpui::Div {
      let has_dry = app.session.dry.is_some();
      let has_active = app.session.active_display_artifact().is_some();
@@ -2225,10 +2225,10 @@
          )
  }
  
--fn render_export_card(app: &SpectraCraftGpuiApp, cx: &mut Context<SpectraCraftGpuiApp>) -> gpui::Div {
+-fn render_export_card(app: &VectraCraftGpuiApp, cx: &mut Context<VectraCraftGpuiApp>) -> gpui::Div {
 +fn render_export_card(
-+    app: &SpectraCraftGpuiApp,
-+    cx: &mut Context<SpectraCraftGpuiApp>,
++    app: &VectraCraftGpuiApp,
++    cx: &mut Context<VectraCraftGpuiApp>,
 +) -> gpui::Div {
      let has_source = app.session.source.is_some();
      let has_dry = app.session.dry.is_some();
@@ -2243,8 +2243,8 @@
      let review_card = render_review_card(app, &dry_sha_short, cx);
      let stage2 = render_stage2_card(app, cx);
      let stage345 = render_stage345_card(app, &cap_sha_short, cx);
---- a/apps/spectracraft-gpui/src/transport.rs
-+++ b/apps/spectracraft-gpui/src/transport.rs
+--- a/apps/vectracraft-gpui/src/transport.rs
++++ b/apps/vectracraft-gpui/src/transport.rs
 @@ -174,13 +174,8 @@
          let end_sample =
              end_opt.map(|e| ((e * f64::from(rate)).round() as usize).min(artifact.frames));
@@ -2261,8 +2261,8 @@
          self.cursor_secs = start_s;
          self.active = Some(playback);
          self.active_artifact_id = Some(artifact.id);
---- a/spectracraft-mono/SOURCE-SHA256.json
-+++ b/spectracraft-mono/SOURCE-SHA256.json
+--- a/vectracraft-mono/SOURCE-SHA256.json
++++ b/vectracraft-mono/SOURCE-SHA256.json
 @@ -9,11 +9,11 @@
    "THIRD-PARTY.md": "a795a1cfdf64823517711c1005ffd510550e6679e9495b519b2c3a86e398dc2b",
    "src/acoustic_math.rs": "1dc142c0dc583209a3fc75c0619fb3f36d22071e54a0a012cd3ce695d7ea88ac",
@@ -2273,8 +2273,8 @@
 +  "src/app_session.rs": "7b66645299b449365cb6f5d83ea9a5a49d3a4198506b1eadd693940863ca3d06",
    "src/attack_guard.rs": "0371b9befd90427019fec9c408347357fbd5d1032789c5c540786bfda5862be2",
    "src/bench.rs": "a3d57f0c897ea55ed0d2ac03338a76f35efa4f277b78374c4dac745c3e2cc0e1",
--  "src/bin/spectracraft-qa.rs": "de20342cf3ddbdffb4dd60a5ee9b856ab7b5dba2c025dedd885829dcca7983bf",
-+  "src/bin/spectracraft-qa.rs": "c469ca25caa411143798d5fe0e79ce267cc1cf4daea4143e5d767822bbb08736",
+-  "src/bin/vectracraft-qa.rs": "de20342cf3ddbdffb4dd60a5ee9b856ab7b5dba2c025dedd885829dcca7983bf",
++  "src/bin/vectracraft-qa.rs": "c469ca25caa411143798d5fe0e79ce267cc1cf4daea4143e5d767822bbb08736",
    "src/capture.rs": "44e913143d2bbdec7201e99f3f441b7ab2e5697c550d73fb629723ababd73e72",
    "src/continuation.rs": "75c993e2a70288c459471054ccf8cbacfa0e103836cc823173593878989881b2",
    "src/cue_passes.rs": "4c258a6a6a37971ebee047120de28bbc286b3a8831aeca60968637a4f333c9f6",
@@ -2311,8 +2311,8 @@
    "tests/boundaries.rs": "95cedf5a601b41dbe98656f08af7d43086ff3f9192e2ca33ae6e427a85d51ad8",
    "tests/capture_tail.rs": "f8ee91dea0e0a790eaa86f99bc55d3c7f0f3582026485f668955803228493eca",
    "tests/cli.rs": "44253b79ea284b8c32bed95955d022bcfa5ac4d79f142c5303ff58aba0b6b004",
---- a/spectracraft-mono/src/app_jobs.rs
-+++ b/spectracraft-mono/src/app_jobs.rs
+--- a/vectracraft-mono/src/app_jobs.rs
++++ b/vectracraft-mono/src/app_jobs.rs
 @@ -149,7 +149,7 @@
          path: PathBuf,
          name: String,
@@ -2340,8 +2340,8 @@
          };
          // Pre-cancel so even if worker dequeues it immediately, it returns SpectrogramTileCancelled.
          let tok = CancellationToken::new();
---- a/spectracraft-mono/src/app_session.rs
-+++ b/spectracraft-mono/src/app_session.rs
+--- a/vectracraft-mono/src/app_session.rs
++++ b/vectracraft-mono/src/app_session.rs
 @@ -177,6 +177,14 @@
      pub zero_crossing_hz: f64,
      pub character_hint: String,
@@ -2686,21 +2686,21 @@
          }
          self.recompute_capture_staleness();
          Ok(())
---- a/spectracraft-mono/src/bin/spectracraft-qa.rs
-+++ b/spectracraft-mono/src/bin/spectracraft-qa.rs
+--- a/vectracraft-mono/src/bin/vectracraft-qa.rs
++++ b/vectracraft-mono/src/bin/vectracraft-qa.rs
 @@ -56,9 +56,7 @@
      }
  }
  
 -fn parse_pitch_placement_mode(
 -    s: &str,
--) -> Result<spectracraft_mono::reperform::PitchPlacementMode> {
-+fn parse_pitch_placement_mode(s: &str) -> Result<spectracraft_mono::reperform::PitchPlacementMode> {
+-) -> Result<vectracraft_mono::reperform::PitchPlacementMode> {
++fn parse_pitch_placement_mode(s: &str) -> Result<vectracraft_mono::reperform::PitchPlacementMode> {
      match s.to_ascii_lowercase().as_str() {
-         "off" | "a0" => Ok(spectracraft_mono::reperform::PitchPlacementMode::Off),
-         "on" | "a1" => Ok(spectracraft_mono::reperform::PitchPlacementMode::On),
---- a/spectracraft-mono/src/reperform.rs
-+++ b/spectracraft-mono/src/reperform.rs
+         "off" | "a0" => Ok(vectracraft_mono::reperform::PitchPlacementMode::Off),
+         "on" | "a1" => Ok(vectracraft_mono::reperform::PitchPlacementMode::On),
+--- a/vectracraft-mono/src/reperform.rs
++++ b/vectracraft-mono/src/reperform.rs
 @@ -135,19 +135,11 @@
      pub pitch_offset_cents: Option<f64>,
      /// Explicit concert-pitch MIDI note target (`12..=127`, `A4 = 69 = 440.0 Hz`).
@@ -2752,7 +2752,7 @@
      #[serde(default, skip_serializing_if = "Vec::is_empty")]
      pub chord_member_indices: Vec<usize>,
 @@ -1779,28 +1785,39 @@
-     /// optional `Note Consistency` (`SPECTRACRAFT_SPEC.md` §04) without mutating `self`.
+     /// optional `Note Consistency` (`VECTRACRAFT_SPEC.md` §04) without mutating `self`.
      ///
      /// Invariants enforced:
 -    /// - `A0` (`PitchPlacementMode::Off` and `!note_consistency_enabled`) returns all `0.0` shifts.
@@ -3003,7 +3003,7 @@
          }
  
          if run_consistency {
--            // Optional gentle Note Consistency (`SPECTRACRAFT_SPEC.md` §04): align repeated occurrences
+-            // Optional gentle Note Consistency (`VECTRACRAFT_SPEC.md` §04): align repeated occurrences
 -            // of the same nominal pitch across the phrase toward their weighted median center while
 -            // preserving bends/slides/vibrato and respecting manual overrides.
 -            let mut by_midi: BTreeMap<i32, Vec<(usize, f64, f64)>> = BTreeMap::new();
@@ -3037,7 +3037,7 @@
 -                    if (acc - tot_w * 0.5).abs() <= 1e-9 && k + 1 < group.len() {
 -                        group_med = (hz * group[k + 1].1).sqrt();
 -                        break;
-+            // Separate optional Note Consistency (`Profile B`, `SPECTRACRAFT_SPEC.md` §04 & Priority 5):
++            // Separate optional Note Consistency (`Profile B`, `VECTRACRAFT_SPEC.md` §04 & Priority 5):
 +            // - Adjustable `0..=100%` correction amount (`cfg.note_consistency_strength`).
 +            // - `Auto` (repeated-note phrase median), `Chromatic` (12-TET around `reference_a4_hz`),
 +            //   and `ManualScale` (allowed scale mask around `manual_scale_root_pc` & `reference_a4_hz`).
@@ -3479,8 +3479,8 @@
 +}
  
  /// Bounded, validated interpretation parameters for `A1` Automatic Pitch Placement and optional
--/// `Note Consistency` (`SPECTRACRAFT_SPEC.md` §04).
-+/// `Note Consistency` (`SPECTRACRAFT_SPEC.md` §04 & Priority 5).
+-/// `Note Consistency` (`VECTRACRAFT_SPEC.md` §04).
++/// `Note Consistency` (`VECTRACRAFT_SPEC.md` §04 & Priority 5).
  #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
  pub struct PitchInterpretationConfig {
      #[serde(default = "default_min_placement_confidence")]
@@ -3687,8 +3687,8 @@
 +        );
      }
  }
---- a/spectracraft-mono/src/settings_store.rs
-+++ b/spectracraft-mono/src/settings_store.rs
+--- a/vectracraft-mono/src/settings_store.rs
++++ b/vectracraft-mono/src/settings_store.rs
 @@ -15,7 +15,7 @@
  //! - `craft_settings::DocumentMut` / `craft_settings::MigrateError`
  
@@ -3767,18 +3767,18 @@
                  "3d" => "3d".into(),
 @@ -395,9 +424,7 @@
  
- /// Load current SpectraCraft settings from the local uncommitted `craft-settings` store.
+ /// Load current VectraCraft settings from the local uncommitted `craft-settings` store.
  pub fn load_settings(dir_override: Option<&Path>) -> SettingsSnapshot {
 -    let _guard = settings_io_lock()
 -        .lock()
 -        .unwrap_or_else(|p| p.into_inner());
 +    let _guard = settings_io_lock().lock().unwrap_or_else(|p| p.into_inner());
      let (store, report) =
-         SettingsStore::<SpectraCraftSettings>::open(resolve_location(dir_override));
+         SettingsStore::<VectraCraftSettings>::open(resolve_location(dir_override));
      snapshot_from_store(&store, report.rule, format!("{:?}", report.source))
 @@ -408,9 +435,7 @@
      dir_override: Option<&Path>,
-     mut next: SpectraCraftSettings,
+     mut next: VectraCraftSettings,
  ) -> Result<SettingsSnapshot> {
 -    let _guard = settings_io_lock()
 -        .lock()
@@ -3786,17 +3786,17 @@
 +    let _guard = settings_io_lock().lock().unwrap_or_else(|p| p.into_inner());
      next.sanitize();
      let (mut store, report) =
-         SettingsStore::<SpectraCraftSettings>::open(resolve_location(dir_override));
+         SettingsStore::<VectraCraftSettings>::open(resolve_location(dir_override));
 @@ -428,9 +453,7 @@
      dir_override: Option<&Path>,
-     f: impl FnOnce(&mut SpectraCraftSettings),
+     f: impl FnOnce(&mut VectraCraftSettings),
  ) -> Result<SettingsSnapshot> {
 -    let _guard = settings_io_lock()
 -        .lock()
 -        .unwrap_or_else(|p| p.into_inner());
 +    let _guard = settings_io_lock().lock().unwrap_or_else(|p| p.into_inner());
      let (mut store, report) =
-         SettingsStore::<SpectraCraftSettings>::open(resolve_location(dir_override));
+         SettingsStore::<VectraCraftSettings>::open(resolve_location(dir_override));
      let mut next = store.get().clone();
 @@ -452,9 +475,7 @@
  
@@ -3903,8 +3903,8 @@
          let _ = std::fs::remove_dir_all(&dir);
      }
  
---- a/spectracraft-mono/src/source_qualification.rs
-+++ b/spectracraft-mono/src/source_qualification.rs
+--- a/vectracraft-mono/src/source_qualification.rs
++++ b/vectracraft-mono/src/source_qualification.rs
 @@ -1969,8 +1969,8 @@
          comparison_basis:
              "independent_acoustic_reference_vs_reconstructed_yin_v1_1_no_octave_folding".to_string(),
@@ -4097,11 +4097,11 @@
              .join("source-qualification")
              .join("criteria.json");
 -        let tmp_dir = std::env::temp_dir().join(format!(
--            "spectracraft_p5_qual_{}",
+-            "vectracraft_p5_qual_{}",
 -            std::process::id()
 -        ));
 +        let tmp_dir =
-+            std::env::temp_dir().join(format!("spectracraft_p5_qual_{}", std::process::id()));
++            std::env::temp_dir().join(format!("vectracraft_p5_qual_{}", std::process::id()));
          let _ = std::fs::remove_dir_all(&tmp_dir);
          let rep_a0 = run_qualification_campaign_with_options(
              &manifest_path,
@@ -4115,10 +4115,10 @@
              "A0 and A1 qualification runs must share identical immutable cue_packet_sha256"
          );
          assert_eq!(rep_a0.cases[0].overall_automated_status, "PASS");
---- a/spectracraft-mono/src/visualization.rs
-+++ b/spectracraft-mono/src/visualization.rs
+--- a/vectracraft-mono/src/visualization.rs
++++ b/vectracraft-mono/src/visualization.rs
 @@ -53,16 +53,54 @@
- /// Map a dBFS spectrogram value onto the SpectraCraft perceptual dark-mode RGB ramp using an
+ /// Map a dBFS spectrogram value onto the VectraCraft perceptual dark-mode RGB ramp using an
  /// explicit display floor (`-120.0..=-35.0 dBFS`). Strictly display-only (`V08`).
  pub fn spectrum_color_rgb_with_floor(dbfs: f32, floor_db: f32) -> [u8; 3] {
 +    spectrum_color_rgb_mapped(dbfs, floor_db, SpectrogramColorMap::SpectraDark)
@@ -4531,8 +4531,8 @@
          };
          let mut cache = SpectrogramTileCache::new(2, 512 * 1024);
          let tile1 = cache.get_or_compute(&wave, key_a);
---- a/spectracraft-mono/src/voice_model.rs
-+++ b/spectracraft-mono/src/voice_model.rs
+--- a/vectracraft-mono/src/voice_model.rs
++++ b/vectracraft-mono/src/voice_model.rs
 @@ -876,14 +876,7 @@
          };
  
@@ -4558,14 +4558,14 @@
                                      (1200.0 * (f64::from(u_f0) / f64::from(l_f0)).log2()).abs()
                                          < 95.0
                                  })
---- a/spectracraft-mono/tests/audit_recovery_regressions.rs
-+++ b/spectracraft-mono/tests/audit_recovery_regressions.rs
+--- a/vectracraft-mono/tests/audit_recovery_regressions.rs
++++ b/vectracraft-mono/tests/audit_recovery_regressions.rs
 @@ -506,6 +506,8 @@
          max_hz_milli: 12_000_000,
          scale: FrequencyScale::Log,
          floor_db_deci: -900,
-+        color_map: spectracraft_mono::visualization::SpectrogramColorMap::SpectraDark,
-+        resolution: spectracraft_mono::visualization::SpectrogramResolution::Balanced,
++        color_map: vectracraft_mono::visualization::SpectrogramColorMap::SpectraDark,
++        resolution: vectracraft_mono::visualization::SpectrogramResolution::Balanced,
      };
      let tile = Arc::new(compute_spectrogram_tile(&samples, key));
      assert_eq!(cache.fft_compute_count(), 0);

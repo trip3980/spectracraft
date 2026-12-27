@@ -1,15 +1,15 @@
-# Workspace-level cargo-deny policy for SpectraCraft.
+# Workspace-level cargo-deny policy for VectraCraft.
 #
 # Policy split (Stage 4 locked workspace architecture):
-# - `spectracraft-mono/deny.toml` remains strictly scoped to the core engine, DAW plugin host,
+# - `vectracraft-mono/deny.toml` remains strictly scoped to the core engine, DAW plugin host,
 #   CLI, and mobile surface: it allows ONLY `storytold/craft-libs` as a Git source (zero GPUI/Zed).
 # - This root `deny.toml` governs full-workspace checks including the opt-in sole native desktop
-#   member `apps/spectracraft-gpui`, explicitly allowlisting only `storytold/craft-libs` plus the
-#   exact pinned GPUI/Zed/wgpu Git repositories required by `apps/spectracraft-gpui`.
+#   member `apps/vectracraft-gpui`, explicitly allowlisting only `storytold/craft-libs` plus the
+#   exact pinned GPUI/Zed/wgpu Git repositories required by `apps/vectracraft-gpui`.
 #
 # Run locally:
 #   cargo deny --locked --workspace --config "$PWD/deny.toml" check
-#   cargo deny --locked --manifest-path spectracraft-mono/Cargo.toml --all-features --config "$PWD/spectracraft-mono/deny.toml" check
+#   cargo deny --locked --manifest-path vectracraft-mono/Cargo.toml --all-features --config "$PWD/vectracraft-mono/deny.toml" check
 
 [graph]
 targets = [{ triple = "x86_64-unknown-linux-gnu" }]

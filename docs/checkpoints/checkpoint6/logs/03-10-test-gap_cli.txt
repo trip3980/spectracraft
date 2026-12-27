@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 1.17s
-     Running tests/gap_cli.rs (/tmp/target-sc/debug/build/spectracraft-mono/94079346f24e6a84/out/gap_cli-94079346f24e6a84)
+     Running tests/gap_cli.rs (/tmp/target-sc/debug/build/vectracraft-mono/94079346f24e6a84/out/gap_cli-94079346f24e6a84)
 
 running 1 test
 test cli_is_nondestructive_and_declines_intact_audio ... ok

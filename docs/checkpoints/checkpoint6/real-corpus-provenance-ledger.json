@@ -1,7 +1,7 @@
 [
   {
     "case_id": "real_monniaux_slow_solo_20110108",
-    "env_var": "SPECTRACRAFT_MONNIAUX_WAV",
+    "env_var": "VECTRACRAFT_MONNIAUX_WAV",
     "dataset": "Wikimedia Commons",
     "release_id": "File:Slow_solo_20110108.ogg (2011-01-08)",
     "publisher_checksum": "sha1:e5efcb3708a44845db626914f6c93c15d945249d",
@@ -14,7 +14,7 @@
   },
   {
     "case_id": "real_guitarset_04_jazz1_200_b_solo_mic",
-    "env_var": "SPECTRACRAFT_GUITARSET_04_JAZZ1_WAV",
+    "env_var": "VECTRACRAFT_GUITARSET_04_JAZZ1_WAV",
     "dataset": "GuitarSet",
     "release_id": "doi:10.5281/zenodo.3371780 (v1.1.0)",
     "parent_archive_publisher_checksum": "md5:275966d6610ac34999b58426beb119c3",
@@ -29,7 +29,7 @@
   },
   {
     "case_id": "real_guitarset_00_bn1_129_eb_solo_mic",
-    "env_var": "SPECTRACRAFT_GUITARSET_00_BN1_WAV",
+    "env_var": "VECTRACRAFT_GUITARSET_00_BN1_WAV",
     "dataset": "GuitarSet",
     "release_id": "doi:10.5281/zenodo.3371780 (v1.1.0)",
     "parent_archive_publisher_checksum": "md5:275966d6610ac34999b58426beb119c3",
@@ -44,7 +44,7 @@
   },
   {
     "case_id": "real_vocalset_male4_caro_straight",
-    "env_var": "SPECTRACRAFT_VOCALSET_MALE4_WAV",
+    "env_var": "VECTRACRAFT_VOCALSET_MALE4_WAV",
     "dataset": "VocalSet",
     "release_id": "doi:10.5281/zenodo.1442513 (VocalSet11.zip)",
     "parent_archive_publisher_checksum": "md5:0c09396242f946e7111ad7d8fc649b81",
@@ -56,7 +56,7 @@
   },
   {
     "case_id": "real_vocalset_male10_dona_vibrato",
-    "env_var": "SPECTRACRAFT_VOCALSET_MALE10_WAV",
+    "env_var": "VECTRACRAFT_VOCALSET_MALE10_WAV",
     "dataset": "VocalSet",
     "release_id": "doi:10.5281/zenodo.1442513 (VocalSet11.zip)",
     "parent_archive_publisher_checksum": "md5:0c09396242f946e7111ad7d8fc649b81",
@@ -68,7 +68,7 @@
   },
   {
     "case_id": "real_vocalset_female1_caro_vibrato",
-    "env_var": "SPECTRACRAFT_VOCALSET_FEMALE1_WAV",
+    "env_var": "VECTRACRAFT_VOCALSET_FEMALE1_WAV",
     "dataset": "VocalSet",
     "release_id": "doi:10.5281/zenodo.1442513 (VocalSet11.zip)",
     "parent_archive_publisher_checksum": "md5:0c09396242f946e7111ad7d8fc649b81",
@@ -80,7 +80,7 @@
   },
   {
     "case_id": "real_vocalset_female9_dona_straight",
-    "env_var": "SPECTRACRAFT_VOCALSET_FEMALE9_WAV",
+    "env_var": "VECTRACRAFT_VOCALSET_FEMALE9_WAV",
     "dataset": "VocalSet",
     "release_id": "doi:10.5281/zenodo.1442513 (VocalSet11.zip)",
     "parent_archive_publisher_checksum": "md5:0c09396242f946e7111ad7d8fc649b81",
@@ -92,7 +92,7 @@
   },
   {
     "case_id": "real_pamies_vila_cello_human_player",
-    "env_var": "SPECTRACRAFT_PAMIES_CELLO_WAV",
+    "env_var": "VECTRACRAFT_PAMIES_CELLO_WAV",
     "dataset": "Zenodo 10696680 (Cello Bow Kinematics Human Reference)",
     "release_id": "doi:10.5281/zenodo.10696680",
     "publisher_checksum": "md5:ccee5293141e0d2a41a9adcc1009fcfe",
@@ -104,7 +104,7 @@
   },
   {
     "case_id": "real_medley_solos_violin_track190",
-    "env_var": "SPECTRACRAFT_MEDLEY_VIOLIN190_WAV",
+    "env_var": "VECTRACRAFT_MEDLEY_VIOLIN190_WAV",
     "dataset": "Medley-solos-DB",
     "release_id": "doi:10.5281/zenodo.1344103 (v1.0 ZIP member; metadata verified present in corrected doi:10.5281/zenodo.3464194 v1.2)",
     "parent_archive_publisher_checksum": "md5:4464cfa1fadfef441d370110932f46aa",
@@ -118,7 +118,7 @@
   },
   {
     "case_id": "real_medley_solos_flute_track161",
-    "env_var": "SPECTRACRAFT_MEDLEY_FLUTE161_WAV",
+    "env_var": "VECTRACRAFT_MEDLEY_FLUTE161_WAV",
     "dataset": "Medley-solos-DB",
     "release_id": "doi:10.5281/zenodo.1344103 (v1.0 ZIP member; metadata verified present in corrected doi:10.5281/zenodo.3464194 v1.2)",
     "parent_archive_publisher_checksum": "md5:4464cfa1fadfef441d370110932f46aa",
@@ -132,7 +132,7 @@
   },
   {
     "case_id": "real_medley_solos_clarinet_track200",
-    "env_var": "SPECTRACRAFT_MEDLEY_CLARINET200_WAV",
+    "env_var": "VECTRACRAFT_MEDLEY_CLARINET200_WAV",
     "dataset": "Medley-solos-DB",
     "release_id": "doi:10.5281/zenodo.1344103 (v1.0 ZIP member; metadata verified present in corrected doi:10.5281/zenodo.3464194 v1.2)",
     "parent_archive_publisher_checksum": "md5:4464cfa1fadfef441d370110932f46aa",

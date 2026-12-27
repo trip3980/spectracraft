@@ -1,4 +1,4 @@
-# SpectraCraft — Gemini Helium Lane-2 204-Specimen Stress Ledger
+# VectraCraft — Gemini Helium Lane-2 204-Specimen Stress Ledger
 
 - **Baseline Commit**: `main` @ `bc1219e3e85e`
 - **Marathon Start (UTC)**: `2026-12-24T05:07:50Z` (`START_EPOCH=1798088870`)
@@ -23,7 +23,7 @@
 | `Unit 12` | `622` | `RealRecordingWassersteinHealer` & `Fsst2ChirpletExtractor` dropout matrix | `4` rates (`22.05–96 kHz`) × `3` FFT (`1024/2048/4096`) + deg. bounds | `unit12_wasserstein_healer_and_fsst2_dropout_matrix` (`12/12` OT used, `12/12` seam pass, `max_ext_diff=0`) | `0.000e0` exterior mutation (`hermite_fallback=0`) | `PASS` |
 | `Unit 13` | `622` | `PerceptualAcousticSanityAuditor` trap kill-matrix & guarded evolve gate | `5` adversarial traps + natural note + evolve gate (`48 kHz`) | `unit13_perceptual_auditor_trap_kill_matrix` (`5/5` traps killed, natural pass, sine blocked by gate) | `centroid 773->350 Hz` (`upper=0.1703`) | `PASS` |
 | `Unit 14` | `622` | `CoupledModalResonator`, `FormantBiquad`, `FourOntologySynth` passivity soak | `12` rates (`8–384 kHz`) + `0/1/17` chunks + `10k` tail | `unit14_coupled_modal_formant_ontology_passivity_soak` (`energy_violations=0`, `synth_nonfinite=0`, `clippy --all-targets` OK) | `tail_jump=0.000e0` (`max_sym_err=0.000e0`, `subnormals=0`) | `PASS` |
-| `Units 15–17` | `725` | Exact `1,500–3,000L` symbol maps, Track-A/B diffs, `sc-qa` imports & `seam_09` SHA-256 | `24` `.rs` files mapped + `2` diff pairs + `6` `sc-qa` modules | Updated `docs/CARBON_WORKSPACE_MAP.md` (`scvec_v2` zero DSP drift, `healer` 44-hunk superset, `transport.rs` digest) | `0` sealed edits | `PASS` |
+| `Units 15–17` | `725` | Exact `1,500–3,000L` symbol maps, Track-A/B diffs, `vc-qa` imports & `seam_09` SHA-256 | `24` `.rs` files mapped + `2` diff pairs + `6` `vc-qa` modules | Updated `docs/CARBON_WORKSPACE_MAP.md` (`scvec_v2` zero DSP drift, `healer` 44-hunk superset, `transport.rs` digest) | `0` sealed edits | `PASS` |
 | `Units 18–21` | `742` | `llms-full.txt` parity, `HELP.md`, `ABOUT.md` polish + 3 Node verifiers + `rustfmt` | `6` docs + `7` local links + `62/62` SHA-256 + GPUI `rustfmt` | `verify-source-manifest`, `verify-research-docs`, `verify-gpui-and-mirror-hygiene`, `LOCAL_LINKS_CHECKED=7 BROKEN=0` | `0` unwrap/expect | `PASS` |
 | `Unit 22` | `771` | Full Track-B suite (`--lib` + 3 integration targets) + `clippy --all-targets` | `86/86` tests (`61+11+4+10`) | `61/61` lib (`1.70s`) + `11/11` integ (`0.33s`) + `4/4` healer (`0.20s`) + `10/10` rosetta (`23.53s`) + `clippy` | `0` warnings | `PASS` |
 
@@ -31,119 +31,119 @@
 
 1. **Handoff 1 — `hammond_b3_tonewheel_full` RMS Drift (`Unit 03`)**
    - `SUMMARY`: `.scvec v2` roundtrip render drifts `+3.37 dB` louder than `MirrorReceiptV2::integrated_rms_dbfs` on sub-octave tonewheel drawbars (`0.5×`, `1.4983×`).
-   - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` (`ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`, `audit_outgest_with_rosetta_receipt` `:1896`).
+   - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` (`ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`, `audit_outgest_with_rosetta_receipt` `:1896`).
    - `MINIMAL_REPRODUCER_INPUTS`: `unit03_family2_keys_multirate_stress` (`hammond_b3_tonewheel_full`, `44.1 kHz` ingest → `44.1 kHz`/`96 kHz` outgest, `0.44s` probe).
    - `OBSERVED_VS_EXPECTED`: `rendered_dbfs=-6.046` vs `receipt_dbfs=-9.421` (`+3.375 dB` drift; triggered `RejectedIntegratedLoudnessDrift`).
    - `ISOLATION_STATUS`: Quarantined as non-panicking telemetry counter in Lane-2 test; `0` Lane-1 edits made.
 
 2. **Handoff 2 — Low-Register Bowed/Pizzicato Bass Valley Excess & RMS Drift (`Unit 04`)**
    - `SUMMARY`: Three low-f0 basses (`32.7–41.2 Hz`) trigger `MirrorReceiptV2` valley excess or loudness drift on `44.1/96 kHz` outgest (`96 kHz` valley excess worsens by `+2.4..+4.3 dB` over `44.1 kHz`).
-   - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` (`measure_valley_median_psds_db` `:712`, `ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`).
+   - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` (`measure_valley_median_psds_db` `:712`, `ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`).
    - `MINIMAL_REPRODUCER_INPUTS`: `orchestral_3_4_flatback_double_bass`, `five_string_low_c_symphonic_bass`, `jazz_pizzicato_gut_upright_bass` at `44.1 kHz` & `96 kHz`.
    - `OBSERVED_VS_EXPECTED`: `flatback` valley excess `5.064 / 7.508 dB`; `five_string_low_c` RMS `-8.111 vs -11.103 dBFS` (`+2.99 dB`); `jazz_pizzicato` valley excess `8.237 / 12.532 dB`.
    - `ISOLATION_STATUS`: Quarantined as non-panicking telemetry counter in Lane-2 test; `0` Lane-1 edits made.
 
 3. **Handoff 3 — Systematic Low-`f0` Electric Bass `+2.5..+3.0 dB` RMS Drift (`Unit 06`)**
    - `SUMMARY`: Confirms Handoff 2 pattern is systematic on low-`f0` basses: `4` electric basses drift `+2.54 to +3.03 dB` louder on `.scvec v2` outgest while all `20` electric guitars pass `100%`.
-   - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` (`ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`).
+   - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` (`ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`).
    - `MINIMAL_REPRODUCER_INPUTS`: `fender_jazz_bass_both_coils_scoop`, `music_man_stingray_parallel_alnico`, `hofner_500_1_hollow_violin_bass`, `rickenbacker_4001_horseshoe_bass` at `44.1 kHz` & `96 kHz`.
    - `OBSERVED_VS_EXPECTED`: `jazz_bass` `-10.40 vs -12.94`; `stingray` `-10.40 vs -12.94`; `hofner` `-10.15 vs -13.18`; `rickenbacker_4001` `-10.36 vs -12.90 dBFS`.
    - `ISOLATION_STATUS`: Quarantined as non-panicking telemetry counter in Lane-2 test; `0` Lane-1 edits made.
 
 4. **Handoff 4 — Contrabassoon RMS Drift & Alto Recorder `96 kHz` Valley Excess (`Unit 07`)**
    - `SUMMARY`: `heckel_sub_bb0_contrabassoon` repeats the low-`f0` RMS drift (`+3.69 dB`), and `rottenburgh_alto_boxwood_recorder` passes `44.1 kHz` but exceeds valley ceiling at `96 kHz`.
-   - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` (`measure_valley_median_psds_db` `:712`, `ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`).
+   - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` (`measure_valley_median_psds_db` `:712`, `ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`).
    - `MINIMAL_REPRODUCER_INPUTS`: `heckel_sub_bb0_contrabassoon@{44100,96000}`, `rottenburgh_alto_boxwood_recorder@96000`.
    - `OBSERVED_VS_EXPECTED`: `contrabassoon` `-7.425 vs -11.117 dBFS` (`+3.69 dB`); `recorder@96k` valley excess `3.594 dB` (limit `2.2 dB`).
    - `ISOLATION_STATUS`: Quarantined as non-panicking telemetry counter in Lane-2 test; `0` Lane-1 edits made.
 
 5. **Handoff 5 — Low-Brass Valley Excess & Sub-Bass RMS Drift (`Unit 08`)**
    - `SUMMARY`: Low-brass instruments repeat both failure modes: trombones hit valley excess at `44.1/96 kHz`, while cimbasso and tubas drift `+1.89..+3.65 dB` louder than `MirrorReceiptV2`.
-   - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` (`measure_valley_median_psds_db` `:712`, `ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`).
+   - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` (`measure_valley_median_psds_db` `:712`, `ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`).
    - `MINIMAL_REPRODUCER_INPUTS`: `bach_42b_yellow_brass_tenor_trombone@96000`, `bach_50b3_independent_bass_trombone@{44100,96000}`, `italian_verdi_f_contrabass_cimbasso@{44100,96000}`, `b_and_s_pt6_rotary_f_solo_tuba@{44100,96000}`, `york_style_6_4_cc_contrabass_tuba@{44100,96000}`.
    - `OBSERVED_VS_EXPECTED`: `bach_42b@96k` valley `3.366 dB`; `bach_50b3` valley `4.188 / 7.029 dB`; `cimbasso` `-7.613 vs -11.121`; `pt6_tuba` `-9.203 vs -11.092`; `york_cc_tuba` `-7.449 vs -11.096 dBFS`.
    - `ISOLATION_STATUS`: Quarantined as non-panicking telemetry counter in Lane-2 test; `0` Lane-1 edits made.
 
 6. **Handoff 6 — Percussion Inharmonic/Membrane Free-Decay Rejects & Kick/Gran Cassa Peak/RMS Drift (`Unit 09`)**
    - `SUMMARY`: `29/48` percussion mirror audits reject — bells/chimes/tam-tam/ride/steelpan/timpani/snare hit `RejectedLifelessSyntheticSineTimbre`, `bayan` hits `RejectedCyclicEnvelopePumping`, and `kick/gran_cassa` drift `+6.31..+6.78 dB` (`max_peak=2.3968`).
-   - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` (`ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`, `audit_outgest_with_rosetta_receipt` `:1896`).
+   - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` (`ingest_with_rosetta_prior` `:1036`, `outgest_with_rosetta_prior` `:1557`, `audit_outgest_with_rosetta_receipt` `:1896`).
    - `MINIMAL_REPRODUCER_INPUTS`: `unit09_family8_percussion_multirate_stress` (`24` specimens @ `44.1 / 96 kHz`, e.g., `birch_22x18_studio_kick_bass_drum`, `orchestral_36inch_calfskin_gran_cassa`, `hemony_1650_25sector_carillon_bell`).
    - `OBSERVED_VS_EXPECTED`: `kick` `-7.349 vs -13.662 dBFS` (`+6.31 dB`); `gran_cassa` `-5.568 vs -12.351 dBFS` (`+6.78 dB`); `max_peak=2.3968` (> `1.0`).
    - `ISOLATION_STATUS`: Quarantined as non-panicking telemetry counter in Lane-2 test; `0` Lane-1 edits made.
 
 7. **Handoff 7 — Vocal Octavist Drift, Tuvan Sygyt Valley Excess & `SCV2` NaN Bytes Accepted (`Unit 10`)**
    - `SUMMARY`: `russian_octavist_basso_profundo` drifts `+2.99 dB` louder; `tuvan_sygyt_overtone_throat_singer` hits `2.426/4.943 dB` valley excess; `ScvecDocumentV2::decode_binary` accepts `58` NaN-injected 8-byte offsets without returning `Err` (though `outgest_with_rosetta_prior` keeps `nan_outgest_nonfinite=0`).
-   - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` (`decode_binary` `:351`, `measure_valley_median_psds_db` `:712`, `outgest_with_rosetta_prior` `:1557`).
+   - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` (`decode_binary` `:351`, `measure_valley_median_psds_db` `:712`, `outgest_with_rosetta_prior` `:1557`).
    - `MINIMAL_REPRODUCER_INPUTS`: `unit10_family9_vocals_and_scv2_torture` (`russian_octavist_basso_profundo`, `tuvan_sygyt_overtone_throat_singer`, 8-byte-stride `f64::NAN` injection into valid `SCV2` bytes).
    - `OBSERVED_VS_EXPECTED`: `octavist` `-8.119 vs -11.105 dBFS`; `tuvan_sygyt` valley `2.426 / 4.943 dB`; `nan_decode_accepted=58`, `nan_outgest_nonfinite=0`.
    - `ISOLATION_STATUS`: Quarantined as non-panicking telemetry counter in Lane-2 test; `0` Lane-1 edits made.
 
 8. **Handoff 8 — `SCV2` Binary Container Accepts `~86%` of Single-Byte Bit-Flips (`Tier 5`)**
    - `SUMMARY`: Without a container checksum/CRC32, single-byte bit-flips in `SCV2` payloads decode cleanly `217–235 / 256` times (`84.8–91.8%`), though `outgest_with_rosetta_prior` remains finite (`bitflip_nf=0`, `subnormals=0`).
-   - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/scvec_v2_engine.rs` (`encode_binary` `:281`, `decode_binary` `:351`).
+   - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` (`encode_binary` `:281`, `decode_binary` `:351`).
    - `MINIMAL_REPRODUCER_INPUTS`: `tier5_elastic_multirate_seeded_soak` (`HELIUM_SOAK_ROUND=1..11`, `256` random single-byte XOR bit-flips).
    - `OBSERVED_VS_EXPECTED`: `bitflip_dec=217..235 / 256`; `bitflip_nf=0`. Recommend optional trailing CRC32C / integrity tag for future `.scvec v3` (Carbon decision).
    - `ISOLATION_STATUS`: Logged as telemetry only; `0` Lane-1 edits made.
 
 9. **Handoff 9 — `RealRecordingWassersteinHealer` `96 kHz` Interior Centroid Swing on Noisy Chirps (`Tier 5 MH01–16`)**
    - `SUMMARY`: Across `256` noisy (`0.002` floor) chirped dropout heals, `100%` of seam rejects (`~15%`) are `RejectedInteriorTimbralMismatch` heavily concentrated at `96 kHz` with fixed `fft=1024/2048` (`10.7–21.3 ms` window) — interior centroid swings `2–3.8×` brighter or `2–4×` darker than collars.
-   - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs` (`RealRecordingWassersteinHealer::new` `:1052`, `heal_mid_bend_dropout` `:1486`, `audit_repaired_recording_seam` `:447`).
+   - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs` (`RealRecordingWassersteinHealer::new` `:1052`, `heal_mid_bend_dropout` `:1486`, `audit_repaired_recording_seam` `:447`).
    - `MINIMAL_REPRODUCER_INPUTS`: `HELIUM_MODAL_ROUND=10 HELIUM_LOG_SEAM_REJECTS=1` (`r=10 h=5 fs=96000 fft=2048 gap_ms=24.8 f=307.6->472.3`) and `r=9 h=14 fs=96000 fft=1024 gap_ms=45.0 f=167.6->224.0`.
    - `OBSERVED_VS_EXPECTED`: `r=10 h=5`: collar `1373.9 Hz` vs interior `5309.8 Hz`; `r=9 h=14`: collar `922.1 Hz` vs interior `236.6 Hz`. `ext_mut=0` (`0.0` exterior mutation preserved).
    - `ISOLATION_STATUS`: Logged as telemetry only; `0` Lane-1 edits made.
 
 10. **Handoff 10 — `vector_engine` Gate-6 Residual Mains Hum on Low-`f0` Strings (`Tier 5 VE01`)**
     - `SUMMARY`: Across `72` runs (`6` rates incl. `47_999 Hz` × `50/60 Hz` × `6` `f0`s), Gates `1, 2, 3, 5, 7` pass `72/72` (`max_mono_err=2.220e-16`), while Gate 6 fails `20/72` (`-76.2..-84.9 dBFS` vs `-90.0 dBFS` ceiling) on low-`f0` strings (`82.4 Hz`, `146.8 Hz` near `3×50 Hz`).
-    - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/vector_engine.rs` (`BaseCleanHealMask::new` `:355`, `process_clean` `:400`, `audit_seven_gates` `:1116`).
+    - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/vector_engine.rs` (`BaseCleanHealMask::new` `:355`, `process_clean` `:400`, `audit_seven_gates` `:1116`).
     - `MINIMAL_REPRODUCER_INPUTS`: `tier5_vector_engine_7gate_multirate_soak` (`fs=22050, grid=60, f0=82.4` and `fs=22050, grid=50, f0=146.8`).
     - `OBSERVED_VS_EXPECTED`: `g6_hum=-76.2 dBFS` (`f0=82.4, grid=60`) and `-84.9 dBFS` (`f0=146.8, grid=50`); `max_mono_err=2.220e-16`, `subnormals=0`.
     - `ISOLATION_STATUS`: Logged as telemetry only; `0` Lane-1 edits made.
 
 11. **Handoff 11 — `partial_shrinkage_beta` Panic on `beta_max = NaN` (`Tier 5 ADV01–08`)**
     - `SUMMARY`: Calling `inpaint_eroded_envelope_db` (or any caller of `partial_shrinkage_beta`) with `beta_max = f64::NAN` panics at stdlib `f64::clamp(0.0, NaN)` (`8/8` trials panicked per round, caught via `catch_unwind`).
-    - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/lib.rs` (`partial_shrinkage_beta` `:109`, `bmax = beta_max.clamp(0.0, 0.65)` `:116`, `.clamp(0.0, bmax)` `:125`) and caller `src/inpainting.rs:171`.
+    - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/lib.rs` (`partial_shrinkage_beta` `:109`, `bmax = beta_max.clamp(0.0, 0.65)` `:116`, `.clamp(0.0, bmax)` `:125`) and caller `src/inpainting.rs:171`.
     - `MINIMAL_REPRODUCER_INPUTS`: `HELIUM_ADV_ROUND=1 tier5_m2_m3_passivity_disentangle_adversarial_soak` (`beta_max = f64::NAN`, `mask[i] > 0.0`, `obs[i] < phys[i]`).
     - `OBSERVED_VS_EXPECTED`: Panics with `min > max, or either was NaN. min = 0.0, max = NaN` instead of returning `0.0` safely.
     - `ISOLATION_STATUS`: Logged as telemetry only; `0` Lane-1 edits made.
 
 12. **Handoff 12 — `passivity::audit_coupled_energy_passivity` Silent False-Pass on Poisoned Head (`Tier 5 ADV01–08`)**
     - `SUMMARY`: If any of the first 5 samples of `energy_post_onset` is `NaN`, `max_normalized_energy_jump` returns `0.0`, causing `audit_coupled_energy_passivity` to return `PassiveCoupledExchange` even when later samples jump from `1.0` to `1e12`. (Note: `jump_thresh = NaN` returned non-passive via `thresh = jump_thresh.max(0.0)` yielding `0.0`.)
-    - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/passivity.rs` (`max_normalized_energy_jump` `:101–126`, `audit_coupled_energy_passivity` `:129–143`).
+    - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/passivity.rs` (`max_normalized_energy_jump` `:101–126`, `audit_coupled_energy_passivity` `:129–143`).
     - `MINIMAL_REPRODUCER_INPUTS`: `[f64::NAN, 1.0, 1.0, 1.0, 1.0, 1.0e6, 1.0e9, 1.0e12]` with `DEFAULT_ENERGY_JUMP_THRESH`.
     - `OBSERVED_VS_EXPECTED`: `pass_nan_fp=1/1` (returned `PassiveCoupledExchange` instead of `InsufficientWindow` or `ExogenousEnergyInjection`).
     - `ISOLATION_STATUS`: Logged as telemetry only; `0` Lane-1 edits made.
 
 13. **Handoff 13 — `auditor::extract_auditor_features` Non-Finite Propagation on Sparse `NaN`/`Inf` (`Tier 5 ADV01–08`)**
     - `SUMMARY`: Injecting one `f64::NAN` and one `f64::INFINITY` into `harmonics_db` leaves `max_edge_z` or `rank2_smooth_r2` non-finite (`aud_nan_nf=1/1`).
-    - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/auditor.rs` (`extract_auditor_features` `:62–182`, specifically `:104–120`).
+    - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/auditor.rs` (`extract_auditor_features` `:62–182`, specifically `:104–120`).
     - `MINIMAL_REPRODUCER_INPUTS`: `4×180` matrix filled with `-2.0` except `poisoned[17] = f64::NAN`, `poisoned[211] = f64::INFINITY`.
     - `OBSERVED_VS_EXPECTED`: `aud_nan_nf=1/1` (expected all summary features finite).
     - `ISOLATION_STATUS`: Logged as telemetry only; `0` Lane-1 edits made.
 
 14. **Handoff 14 — `frontier::heterodyned_time_domain_inpaint` Asymmetric `inst_phase_rad` NaN Leak (`Tier 5 FR01–06`)**
     - `SUMMARY`: `heterodyned_time_domain_inpaint` replaces non-finite `inst_phase_rad[i]` with `0.0` during demodulation (`:365`), but uses raw `inst_phase_rad[i].sin_cos()` during reconstruction (`:458`), leaking `NaN` into healed audio at `5/5` rates (`22.05–96 kHz` incl. `47_999 Hz`).
-    - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/frontier.rs` (`heterodyned_time_domain_inpaint` `:348–464`, `:365` vs `:458`).
+    - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/frontier.rs` (`heterodyned_time_domain_inpaint` `:348–464`, `:365` vs `:458`).
     - `MINIMAL_REPRODUCER_INPUTS`: `HELIUM_FR_ROUND=1 tier5_frontier_pipeline_laws6_14_soak` (`ph_bad[ns / 2] = f64::NAN`).
     - `OBSERVED_VS_EXPECTED`: `het_nan_leak=5/5` (clean `ph` has `het_sub=0`, all finite).
     - `ISOLATION_STATUS`: Logged as telemetry only; `0` Lane-1 edits made.
 
 15. **Handoff 15 — `pipeline::apply_safe_pipeline_repair` Forwards `beta_max = NaN` Panic (`Tier 5 FR01–06`)**
     - `SUMMARY`: Top-level `apply_safe_pipeline_repair` clamps `cfg.beta_max.clamp(0.0, 0.50)` without checking `is_finite()`, forwarding `NaN` directly into `inpaint_eroded_envelope_db` -> `partial_shrinkage_beta` panic (confirms Handoff 11 is reachable via the unified pipeline API).
-    - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/pipeline.rs` (`apply_safe_pipeline_repair` `:178–201`, line `:191`).
+    - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/pipeline.rs` (`apply_safe_pipeline_repair` `:178–201`, line `:191`).
     - `MINIMAL_REPRODUCER_INPUTS`: `InpaintConfig { beta_max: f64::NAN, sigma_obs_sq: 4.0, sigma_phys_sq: 1.0 }` under `NrRegime::SpectralGateNrErosion`.
     - `OBSERVED_VS_EXPECTED`: `pipe_nan_panic=1` (caught via `catch_unwind`).
     - `ISOLATION_STATUS`: Logged as telemetry only; `0` Lane-1 edits made.
 
 16. **Handoff 16 — Law 8 `audit_complex_phasor` Threshold Blind Spot on 6-Frame `98%` Dropout (`Tier 5 FR01–06`)**
     - `SUMMARY`: While `ar3_prediction_residual` hits machine precision on rank-1/2/3 trajectories (`2.9e-15`, `4.9e-13`, `1.4e-11`), a sharp 6-frame `0.02×` (`-34 dB`) dropout hole inside a 128-frame decaying phasor yields `ar3_resid=0.13` (`< 0.14` threshold) and is classified `CleanOrPhysical` (`caught=0`).
-    - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/frontier.rs` (`audit_complex_phasor` `:250–266`, line `:261`).
+    - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/frontier.rs` (`audit_complex_phasor` `:250–266`, line `:261`).
     - `MINIMAL_REPRODUCER_INPUTS`: `128`-frame complex phasor `env * exp(i * 2pi * 3 * t)` scaled by `0.02` on frames `50..56`, `drop_db = 0.0`.
     - `OBSERVED_VS_EXPECTED`: `ar3=0.13`, verdict `CleanOrPhysical` instead of `ArtificialDropoutDetected`.
     - `ISOLATION_STATUS`: Logged as telemetry only; `0` Lane-1 edits made.
 
 17. **Handoff 17 — `study7::lorentzian_admittance` NaN Propagation & `study9` Doc-Drift (`Tier 5 S789`)**
     - `SUMMARY`: `study7::lorentzian_admittance(f64::NAN, 440.0, 20.0)` returns `NaN` (`lorentz_nan_nf=1`), whereas `estimate_rt60_seconds(NaN)` and all `97` `study8` Bark/Terhardt/Schroeder checks stay finite. Also noted minor doc-drift on `study9.rs:224` (comment states `[0.35, 1.85]`; canonical constants `LAW21_BREATHING_CLAMP_MIN/MAX` are `[0.45, 2.20]`) and `phase_locking_value` divides by total `len` rather than finite count (`plv_nan=0.500`).
-    - `EXACT_MODULE_AND_LINES`: `research/spectracraft-causal-lab/src/study7.rs:79`, `src/study9.rs:21–23,198–220,224`.
+    - `EXACT_MODULE_AND_LINES`: `research/vectracraft-causal-lab/src/study7.rs:79`, `src/study9.rs:21–23,198–220,224`.
     - `MINIMAL_REPRODUCER_INPUTS`: `tier5_study7_8_9_laws11_21_soak`.
     - `OBSERVED_VS_EXPECTED`: `lorentz_nan_nf=1` (expected finite `>= 0.0` fallback).
     - `ISOLATION_STATUS`: Logged as telemetry only; `0` Lane-1 edits made.

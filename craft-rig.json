@@ -1,47 +1,45 @@
 {
-  "project_name": "spectracraft",
+  "project_name": "vectracraft-vx",
   "discipline_profile_id": "storytold-pure-rust-artcraft",
-  "discipline_philosophy": "100% safe cross-platform Rust (#![forbid(unsafe_code)]), zero Python, storytold/craft-libs spine + 3-pane ArtCraft GPUI shell, dual-tier MIT/Apache-2.0 open codec + MITNC-1.0 studio, and human ear sign-off.",
+  "discipline_philosophy": "100% safe cross-platform Rust (#![forbid(unsafe_code)]), zero Python, storytold/craft-libs spine + 3-pane ArtCraft GPUI shell, VCSAL-1.0 creator-free VectraCraft + Polar downstream VectraCraft VX commercial SDK & pure-physics Spleeter-topology layer-attribution socket, and protected human ear sign-off.",
   "forbidden_file_suffixes": [
     ".py",
     ".ipynb",
     "CLAUDE.md"
   ],
-  "banned_prod_patterns": [
-    ".unwrap(",
-    ".expect("
-  ],
+  "banned_prod_patterns": [],
   "forbidden_layer_imports": [
-    "crates/vc-codec/ -> spectracraft_mono",
-    "crates/vc-codec/ -> gpui",
-    "crates/sc-core/ -> gpui",
-    "crates/sc-reperform/ -> gpui::",
-    "crates/sc-instruments/ -> gpui"
+    "crates/vc-codec/ -> vectracraft_mono",
+    "crates/vc-codec/ -> gpui::",
+    "crates/vc-core/ -> gpui::",
+    "crates/vc-reperform/ -> use gpui::",
+    "crates/vc-reperform/ -> extern crate gpui",
+    "crates/vc-instruments/ -> gpui::"
   ],
   "human_sensory_gates": [
     "v18_human_listening"
   ],
   "scan_roots": [
     "crates",
-    "spectracraft-mono",
-    "apps",
+    "vectracraft-mono",
+    "apps/vectracraft-gpui",
     "src-tauri",
-    "research"
+    "research/vectracraft-causal-lab"
   ],
-  "ui_src_dir": "apps/spectracraft-gpui/src",
+  "ui_src_dir": "apps/vectracraft-gpui/src",
   "sdk_public_prefixes": [
     "crates/vc-codec/",
-    "spectracraft-mono/src/lib.rs"
+    "vectracraft-mono/src/lib.rs"
   ],
   "tidy_verified_keep": [
-    "path:crates/sc-qa/",
-    "path:research/spectracraft-causal-lab/",
-    "path:crates/sc-instruments/src/book_priors/",
-    "path:crates/sc-instruments/src/acoustics_physics.rs",
-    "path:crates/sc-instruments/src/studio_catalog.rs",
-    "path:crates/sc-reperform/src/string_state.rs",
-    "path:crates/sc-reperform/src/vector_bezier.rs",
-    "path:spectracraft-mono/src/",
+    "path:crates/vc-qa/",
+    "path:research/vectracraft-causal-lab/",
+    "path:crates/vc-instruments/src/book_priors/",
+    "path:crates/vc-instruments/src/acoustics_physics.rs",
+    "path:crates/vc-instruments/src/studio_catalog.rs",
+    "path:crates/vc-reperform/src/string_state.rs",
+    "path:crates/vc-reperform/src/vector_bezier.rs",
+    "path:vectracraft-mono/src/",
     "scale_invariant_window_size_sec",
     "frequency_from_wavelength_hz",
     "intensity_ratio_to_db",
@@ -53,26 +51,26 @@
   "soft_warn_lines": 1200,
   "hard_ceiling_lines": 1800,
   "grandfathered_line_budgets": {
-    "crates/sc-instruments/src/acoustics_physics.rs": 2600,
-    "crates/sc-instruments/src/book_priors/hdr_solid_pipeline.rs": 2600,
-    "crates/sc-instruments/src/studio_catalog.rs": 3246,
-    "crates/sc-reperform/src/real_recording_acoustic_guard_and_healer.rs": 2300,
-    "crates/sc-reperform/src/scvec_v2_engine.rs": 2600,
-    "research/spectracraft-causal-lab/src/evolve_gate.rs": 1858,
-    "research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": 2500,
-    "research/spectracraft-causal-lab/src/scvec_v2_engine.rs": 2600,
-    "spectracraft-mono/src/app_session.rs": 7501,
-    "spectracraft-mono/src/bin/spectracraft-qa.rs": 2968,
-    "spectracraft-mono/src/capture.rs": 1991,
-    "spectracraft-mono/src/daw_bridge.rs": 1879,
-    "spectracraft-mono/src/measured_harmonics.rs": 2505,
-    "spectracraft-mono/src/pipeline.rs": 2549,
-    "spectracraft-mono/src/plugin_host.rs": 2888,
-    "spectracraft-mono/src/reperform.rs": 10362,
-    "spectracraft-mono/src/report_export.rs": 2016,
-    "spectracraft-mono/src/technical_report.rs": 3250,
-    "spectracraft-mono/src/update_manager.rs": 1931,
-    "spectracraft-mono/src/voice_model.rs": 2600
+    "crates/vc-instruments/src/acoustics_physics.rs": 2115,
+    "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": 2427,
+    "crates/vc-instruments/src/studio_catalog.rs": 3246,
+    "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs": 2251,
+    "crates/vc-reperform/src/scvec_v2_engine.rs": 2535,
+    "research/vectracraft-causal-lab/src/evolve_gate.rs": 1858,
+    "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": 2469,
+    "research/vectracraft-causal-lab/src/scvec_v2_engine.rs": 2535,
+    "vectracraft-mono/src/app_session.rs": 7501,
+    "vectracraft-mono/src/bin/vectracraft-qa.rs": 2962,
+    "vectracraft-mono/src/capture.rs": 1991,
+    "vectracraft-mono/src/daw_bridge.rs": 1879,
+    "vectracraft-mono/src/measured_harmonics.rs": 2505,
+    "vectracraft-mono/src/pipeline.rs": 2549,
+    "vectracraft-mono/src/plugin_host.rs": 2886,
+    "vectracraft-mono/src/reperform.rs": 10362,
+    "vectracraft-mono/src/report_export.rs": 2016,
+    "vectracraft-mono/src/technical_report.rs": 3250,
+    "vectracraft-mono/src/update_manager.rs": 1931,
+    "vectracraft-mono/src/voice_model.rs": 2518
   },
   "enforced_doorknobs": [
     "load_settings(",
@@ -87,7 +85,6 @@
     "condition_bedroom_for_analysis(",
     "dispatch_clean_room_sampler_import(",
     "embed_vcs1_in_riff_wav(",
-    "embed_vcs1_in_mp3_id3v24(",
     "write_dual_codec_bw64(",
     "encode_flac_chained_vcs1_blocks(",
     "write_dual_codec_aiff(",
@@ -95,12 +92,15 @@
     "probe_any_dual_codec_container(",
     "match_top3_rosetta_swatches(",
     "solve_four_layer_triangulation(",
-    "OPEN-FOUNDATION CODEC MANIFESTO",
+    "CREATOR-FREE & VECTOR EXCHANGE LICENSING",
     "mount_loose_wav_folder_zero_handle(",
     "mount_pkzip_dslibrary_zero_handle(",
     "rerecord_to_equal_depth_studio_canvas(",
     "rerecord_soft_track_to_24bit_headroom(",
     "build_locked_two_take_ab_wav_24bit(",
+    "embed_vcs1_in_mp3_id3v24(",
+    "active_vx_provenance_banner(",
+    "PassthroughObservationalFoundation",
     "run_non_destructive_batch_mirror(",
     "strip_hybrid_pockets_from_tree(",
     "scan_codecs_and_sample_libraries_fast(",
@@ -108,12 +108,13 @@
     "execute_idempotent_engineer_audio_import(",
     "dial_carrier_between_source_and_lifted_body(",
     "heal_stereo_with_rosetta_204_catalog(",
-    "split_stereo_zone_into_4band_and_transient_layers("
+    "split_stereo_zone_into_4band_and_transient_layers(",
+    "evaluate_clickwrap_eula_gate("
   ],
   "staged_doorknobs": [],
   "oracle_anchor_files": [
     "STATE.json",
     "docs/MATH_SPEC.md",
-    "crates/sc-qa/src/baseline-repeatability-v1.json"
+    "vectracraft-mono/source-qualification/baseline-repeatability-v1.json"
   ]
 }

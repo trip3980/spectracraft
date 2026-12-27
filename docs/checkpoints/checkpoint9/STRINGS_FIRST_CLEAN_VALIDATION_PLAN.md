@@ -1,10 +1,10 @@
-# SpectraCraft Pass 1 On-Paper Specification — Clean Bowed Violin Single-Note & Two-Note Overlap Validation (`SC-VALIDATE-01` / `CSB-STR-01`)
+# VectraCraft Pass 1 On-Paper Specification — Clean Bowed Violin Single-Note & Two-Note Overlap Validation (`SC-VALIDATE-01` / `CSB-STR-01`)
 
 - **Date Specified**: `2026-12-19` (`record_revision: 17`, on-paper specification only — **execution deferred to next pass**)
-- **Governing Rule (`SC-VALIDATE-01`, `SPECTRACRAFT_BIBLE.md` §22)**:
+- **Governing Rule (`SC-VALIDATE-01`, `VECTRACRAFT_BIBLE.md` §22)**:
   > **Validate one instrument family at one quality level at a time. Start with clean strings. Require a repeatable pass against known reference values, then preserve that result as a regression baseline before expanding to another family or quality level.**
 - **Baseline Registry Slot**: `CSB-STR-01` in `docs/audio-integration/PROTECTED_REGRESSION_REGISTRY.md` (`Status: Pending measurement`)
-- **Engine Revision Under Test**: Preserved Revision 17 workspace (`spectracraft-mono/SOURCE-SHA256.json`: `afa62f471f25ec9bd2e1b34521b523eb770ac82a30020f998ebe3eeb9dc0799a`, `70/70` matched; zero DSP changes permitted before baseline measurement)
+- **Engine Revision Under Test**: Preserved Revision 17 workspace (`vectracraft-mono/SOURCE-SHA256.json`: `afa62f471f25ec9bd2e1b34521b523eb770ac82a30020f998ebe3eeb9dc0799a`, `70/70` matched; zero DSP changes permitted before baseline measurement)
 
 ---
 
@@ -19,7 +19,7 @@ All Pass 1 measurements MUST run through Stage 1 neutral dry synthesis only, wit
 | `NoteConsistency` | `false` (`strength = 0.0`) | No phrase-level pitch pulling |
 | Manual `NoteEditPatch` / `RegionEdit` | `0` patches, Stage 2 bypassed | No human or post-hoc repair |
 | Stages 3–5 (Mic / Room / Plugin) | Bypassed (Stage 1 `dry_a` / `dry_candidate.wav` only) | Isolates Stage 1 analysis and fresh physical synthesis |
-| Build & scratch directories | `CARGO_TARGET_DIR=/tmp/spectracraft-target`, outputs in `/tmp/spectracraft-clean-strings-pass1` | Prevents synchronized workspace `/app/applet/target` I/O stalls (`SC-RESOURCE-01`) |
+| Build & scratch directories | `CARGO_TARGET_DIR=/tmp/vectracraft-target`, outputs in `/tmp/vectracraft-clean-strings-pass1` | Prevents synchronized workspace `/app/applet/target` I/O stalls (`SC-RESOURCE-01`) |
 
 ---
 
@@ -33,7 +33,7 @@ Because `TinySOL v6.0` (`CC BY 4.0`) provides studio-grade single isolated bowed
 - **Archive Entry**: `Strings/Violin/ordinario/Vn-ord-A4-mf-2c-N.wav`
 - **Publisher Checksums**: `archive_md5:36030a7fe389da86c3419e5ee48e3b7f`, `metadata_md5:a86c9bb115f69e61f2f25872e397fc4a`
 - **Exact WAV SHA-256**: `827ee29efe97a8c89b4fb00407a05a0ff1b5fc8acda9e276c25f41580bb4471f`
-- **Format & Cleanliness** (from `spectracraft-mono/source-qualification/clean-references-v1.1/clean_tinysol_violin_a4_mf.json`):
+- **Format & Cleanliness** (from `vectracraft-mono/source-qualification/clean-references-v1.1/clean_tinysol_violin_a4_mf.json`):
   - `44,100 Hz`, `1` channel (`PCM16`), `351,721` frames (`7.975533 s`), `0` clipped samples
   - Peak `-29.46 dBFS`, active RMS `-41.16 dBFS`, studio background floor `-96.68 dBFS` (`55.52 dB` SNR)
 - **Known Pre-Characterized Reference Values**:
@@ -48,7 +48,7 @@ Because `TinySOL v6.0` (`CC BY 4.0`) provides studio-grade single isolated bowed
 
 ### Fixture 1B — Controlled Known-Values Bowed Violin Single-Note + Two-Note Overlap (`ctrl_clean_violin_single_and_fifth_overlap_v1`)
 
-- **Source Type**: Deterministic Rust-generated clean bowed-violin signal (`48,000 Hz`, mono, `144,000` frames = `3.000000 s`, `0` room reverberation, exact mathematical ground truth, reproducible WAV SHA-256 recorded on generation before running SpectraCraft).
+- **Source Type**: Deterministic Rust-generated clean bowed-violin signal (`48,000 Hz`, mono, `144,000` frames = `3.000000 s`, `0` room reverberation, exact mathematical ground truth, reproducible WAV SHA-256 recorded on generation before running VectraCraft).
 - **Harmonic Construction**: Bowed Helmholtz-like sawtooth/body-shaped harmonic series (`H1..H14` below `< 0.45 * fs`, amplitude roll-off `1 / k^1.15` with mild violin bridge-formant emphasis around `2.2–3.2 kHz`, `35 ms` raised-cosine bow engagement ramp, `38 ms` passive string exponential release constant `tau_release`, peak normalized to `-12.0 dBFS`, zero added noise).
 - **Exact Known Timeline & Reference Values**:
   1. **Pre-roll silence**: `[0.0000 s, 0.1500 s]` -> `0` active voices (`0.0` amplitude).
@@ -67,7 +67,7 @@ Because `TinySOL v6.0` (`CC BY 4.0`) provides studio-grade single isolated bowed
 
 ## 3. Exact Comparison Protocol Against Reference Values
 
-Regenerated Stage 1 dry audio (`dry_candidate.wav`) and immutable `cues.json` are evaluated independently via `scripts/verify-rendered-frequencies.py` (`--evaluator-version v3`, `40 ms` frame hop, anti-aliased, no `1200 Hz` ceiling) and `spectracraft-qa`:
+Regenerated Stage 1 dry audio (`dry_candidate.wav`) and immutable `cues.json` are evaluated independently via `scripts/verify-rendered-frequencies.py` (`--evaluator-version v3`, `40 ms` frame hop, anti-aliased, no `1200 Hz` ceiling) and `vectracraft-qa`:
 
 ### 3.1 Pitch and Octave (No Octave Folding)
 1. **Unfolded Cents Error**: For each reference-active frame `t` and reference pitch `f_ref`, match the nearest detected rendered pitch `f_cand(t)` and compute:
@@ -118,25 +118,25 @@ Every criterion below MUST pass across **two consecutive independent runs** with
 free -h && df -h /tmp
 node scripts/verify-source-manifest.mjs
 
-# 2. Build spectracraft-qa with CARGO_TARGET_DIR strictly in /tmp (one Cargo invocation at a time)
-CARGO_TARGET_DIR=/tmp/spectracraft-target CARGO_BUILD_JOBS=2 \
-  cargo build --release --locked --manifest-path spectracraft-mono/Cargo.toml --bin spectracraft-qa
+# 2. Build vectracraft-qa with CARGO_TARGET_DIR strictly in /tmp (one Cargo invocation at a time)
+CARGO_TARGET_DIR=/tmp/vectracraft-target CARGO_BUILD_JOBS=2 \
+  cargo build --release --locked --manifest-path vectracraft-mono/Cargo.toml --bin vectracraft-qa
 
 # 3. Acquire ONLY the single CC BY 4.0 TinySOL violin A4 WAV (or extract single entry verified against SHA-256 827ee29e...)
-#    and generate deterministic Fixture 1B WAV into /tmp/spectracraft-clean-strings-pass1/inputs/
+#    and generate deterministic Fixture 1B WAV into /tmp/vectracraft-clean-strings-pass1/inputs/
 
 # 4. Execute Run 1 and Run 2 neutral A0 dry synthesis + V04 source-deleted cues-only verification
-/tmp/spectracraft-target/release/spectracraft-qa render-dry-source \
-  /tmp/spectracraft-clean-strings-pass1/inputs/Vn-ord-A4-mf-2c-N.wav \
+/tmp/vectracraft-target/release/vectracraft-qa render-dry-source \
+  /tmp/vectracraft-clean-strings-pass1/inputs/Vn-ord-A4-mf-2c-N.wav \
   strings___bowed_violin__solo_ \
-  /tmp/spectracraft-clean-strings-pass1/run1/violin_a4_dry.wav \
-  --cues-out /tmp/spectracraft-clean-strings-pass1/run1/violin_a4_cues.json \
+  /tmp/vectracraft-clean-strings-pass1/run1/violin_a4_dry.wav \
+  --cues-out /tmp/vectracraft-clean-strings-pass1/run1/violin_a4_cues.json \
   --pitch-placement off
 
 # 5. Evaluate Pitch/Octave, Timing (active vs passive decay), and Simultaneous Voices via evaluator v3
 python3 scripts/verify-rendered-frequencies.py \
   --evaluator-version v3 \
-  --single-fixture-report /tmp/spectracraft-clean-strings-pass1/pass1-report.json
+  --single-fixture-report /tmp/vectracraft-clean-strings-pass1/pass1-report.json
 ```
 
 *(Note: Before running Step 5 in the next pass, verify whether `scripts/verify-rendered-frequencies.py` already exposes a single-fixture CLI flag or add a minimal read-only single-fixture invocation wrapper without altering `v1`/`v2`/`v3` scoring math.)*

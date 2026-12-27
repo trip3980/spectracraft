@@ -1,15 +1,15 @@
 # Checkpoint 9 Continuation — Stage 6: Acoustic Boundary and Dynamic Integrity Audit (`v1.0.0` vs `v1.1.0`)
 
-- **Frozen Primary Manifest (`v1.0.0`)**: `spectracraft-mono/source-qualification/clean-reference-manifest.json` (`SHA-256: 994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260` — **verified unmodified**)
-- **Frozen Qualification Criteria**: `spectracraft-mono/source-qualification/criteria.json` (`SHA-256: 32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96` — **verified unmodified**)
-- **Versioned Diagnostic Manifest (`v1.1.0`)**: `spectracraft-mono/source-qualification/clean-reference-manifest-v1.1.json` (`SHA-256: 39c785141cd5...`, backed by 37 sidecars in `spectracraft-mono/source-qualification/clean-references-v1.1/*.json` and summary `docs/checkpoints/checkpoint9/stage6-boundary-and-dynamic-integrity.json`)
+- **Frozen Primary Manifest (`v1.0.0`)**: `vectracraft-mono/source-qualification/clean-reference-manifest.json` (`SHA-256: 994efc5d0ba7a806b2b41f6b67d113a4c6f7cda30e3926f08a74e80b041b8260` — **verified unmodified**)
+- **Frozen Qualification Criteria**: `vectracraft-mono/source-qualification/criteria.json` (`SHA-256: 32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96` — **verified unmodified**)
+- **Versioned Diagnostic Manifest (`v1.1.0`)**: `vectracraft-mono/source-qualification/clean-reference-manifest-v1.1.json` (`SHA-256: 39c785141cd5...`, backed by 37 sidecars in `vectracraft-mono/source-qualification/clean-references-v1.1/*.json` and summary `docs/checkpoints/checkpoint9/stage6-boundary-and-dynamic-integrity.json`)
 - **Audio Integrity Guarantee**: Zero reference WAVs or reconstructed `dry_candidate.wav` renders were truncated, gated, or normalized to satisfy any evaluator. All Stage 1 physics (`attack`, `sustain`, `decay`, `release`, `resonance`, `vibrato`, `amplitude modulation`, and `calibrated pp dynamics`) remain 100% intact.
 
 ---
 
 ## 1. Scientific Decomposition of the Four Physical Regimes
 
-Across all `37` clean studio recordings (`TinySOL`, `QMUL Disklavier`, `PianoTriad`, `GuitarSet Debleeded Hex`, `VocalSet`), `/scripts/build-clean-reference-v1-1.py` decomposes each unmodified source WAV independently of SpectraCraft into four physical regimes:
+Across all `37` clean studio recordings (`TinySOL`, `QMUL Disklavier`, `PianoTriad`, `GuitarSet Debleeded Hex`, `VocalSet`), `/scripts/build-clean-reference-v1-1.py` decomposes each unmodified source WAV independently of VectraCraft into four physical regimes:
 
 1. **Background Room Noise (`[0, physical_onset_s]` and `[audible_decay_end_s, duration_s]`)**: Measured from quiet edge windows (`-96.7 dBFS` in IRCAM TinySOL / QMUL studio rooms; `-74.1 dBFS` in VocalSet; `-41.6 dBFS` in GuitarSet hex pickup).
 2. **Active Excitation (`[onset_s, excitation_release_v1_0_s]`)**: Sustained bow/breath excitation or percussive hammer/pluck core above `max(noise_floor * 6, max_rms * 0.15, 1e-3)` (`-16.48 dB` below peak).
@@ -22,7 +22,7 @@ Across all `37` clean studio recordings (`TinySOL`, `QMUL Disklavier`, `PianoTri
 
 ## 2. Empirical Proof of the Frozen `-46.02 dBFS` (`5e-3`) Scorer Double-Bind
 
-Measuring frame-level (`40 ms` hop) active RMS across all `37` recordings and executing `spectracraft-qa qualify-sources` side by side on `v1.0.0` vs `v1.1.0` revealed a fundamental mathematical catch-22 in `source_qualification.rs` (`mono_yin_v1_1`):
+Measuring frame-level (`40 ms` hop) active RMS across all `37` recordings and executing `vectracraft-qa qualify-sources` side by side on `v1.0.0` vs `v1.1.0` revealed a fundamental mathematical catch-22 in `source_qualification.rs` (`mono_yin_v1_1`):
 
 1. **Direct `-46.02 dBFS` Voicing Blindness (`27 / 37` cases have `> 0%` active frames `< -46.02 dBFS`; `8 / 22` `v1.0.0` failures are capped below `0.95` purely by this gate)**:
    `source_qualification.rs` divides `correct_jointly_voiced_frames` by **all** `reference_voiced_frames` in `[onset_s, offset_s]`, while `mono_yin_v1_1` hard-gates every frame with `rms < 5e-3` (`-46.02 dBFS`) as unvoiced (`None`). Consequently, even when every voiced frame has **`0.000` octave error** and `< 5 cents` accuracy (`within_50c_rate = 1.000` in independent evaluator `v3`), `continuous_pitch_frame_accuracy` is mathematically bounded above by `1 - frac_frames_below_minus46dbfs`:
@@ -61,4 +61,4 @@ Crucially, **`21 / 22` failing `v1.0.0` cases have `0.000` raw octave error rate
 
 ## 4. All `23` Clean-Reference Cases with `>= 0.25 s` Post-Offset Periodic Resonance
 
-Full per-case acoustic regime intervals, `SNR` above room floor, pitch continuity, and revision history are stored in `spectracraft-mono/source-qualification/clean-references-v1.1/<case_id>.json` and `docs/checkpoints/checkpoint9/stage6-boundary-and-dynamic-integrity.json`. Historical `v1.0.0` qualification reports remain untouched and authoritative until `DOM-05` / `DOM-06` three-zone evaluation governance is ratified.
+Full per-case acoustic regime intervals, `SNR` above room floor, pitch continuity, and revision history are stored in `vectracraft-mono/source-qualification/clean-references-v1.1/<case_id>.json` and `docs/checkpoints/checkpoint9/stage6-boundary-and-dynamic-integrity.json`. Historical `v1.0.0` qualification reports remain untouched and authoritative until `DOM-05` / `DOM-06` three-zone evaluation governance is ratified.

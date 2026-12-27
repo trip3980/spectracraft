@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Universal 56,448,000 Hz integer tick timeline, monotone cubic Steffen (1990) spline knots,
 //! exact Gauss–Legendre phase quadrature (`< 1e-11 rad` drift), and self-contained stroke
 //! primitives (`TonalTubePrimitive`, `ResonatorStroke`, `TransientStrokeAtom`).

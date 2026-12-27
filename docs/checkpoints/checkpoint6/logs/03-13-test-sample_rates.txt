@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 1.82s
-     Running tests/sample_rates.rs (/tmp/target-sc/debug/build/spectracraft-mono/8e9c90e5ab80b8ed/out/sample_rates-8e9c90e5ab80b8ed)
+     Running tests/sample_rates.rs (/tmp/target-sc/debug/build/vectracraft-mono/8e9c90e5ab80b8ed/out/sample_rates-8e9c90e5ab80b8ed)
 
 running 2 tests
 test invalid_analysis_inputs_fail_and_silent_packet_is_strict_json ... ok

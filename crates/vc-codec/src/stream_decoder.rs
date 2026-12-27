@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Law 37 (24-Bark Simultaneous Masking Cull, Zero-Allocation Streaming Decoder with `80 ms`
 //! Silent Pre-Roll Seek, and 5-Operation Safe Handle Registry) plus Law 39 (`CoherentGaborVelvetVector`).
 

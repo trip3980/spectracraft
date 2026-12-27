@@ -3,9 +3,9 @@
  * Zero-dependency read-only host status responder for container preview environments
  * (e.g. Google AI Studio port 3000 health check).
  *
- * Standing rule (`.agents/AGENTS.md` & `PLATFORM.md` / `SC-PLATFORM-01`):
- * SpectraCraft is a native Rust program only (`apps/spectracraft-gpui` desktop,
- * `src-tauri` mobile, `crates/sc-*` + `spectracraft-mono` core/CLI/plugin-host). No web workstation,
+ * Standing rule (`.agents/AGENTS.md` & `PLATFORM.md` / `VC-PLATFORM-01`):
+ * VectraCraft VX is a native Rust program only (`apps/vectracraft-gpui` desktop,
+ * `src-tauri` mobile, `crates/vc-*` + `vectracraft-mono` core/CLI/plugin-host). No web workstation,
  * React UI, Express server, or TypeScript surface is supported.
  */
 
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
-const manifestPath = path.join(repoRoot, 'spectracraft-mono', 'SOURCE-SHA256.json');
+const manifestPath = path.join(repoRoot, 'vectracraft-mono', 'SOURCE-SHA256.json');
 
 function readManifestStatus() {
   try {
@@ -43,7 +43,7 @@ function renderHtml(status) {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SpectraCraft — Native Rust Workstation</title>
+    <title>VectraCraft VX — Native Rust Audio Workstation</title>
     <style>
       :root { color-scheme: dark; }
       * { box-sizing: border-box; }
@@ -139,11 +139,11 @@ function renderHtml(status) {
   <body>
     <main>
       <header>
-        <h1>SpectraCraft — Native Rust Audio Workstation</h1>
+        <h1>VectraCraft VX — Native Rust Audio Workstation</h1>
         <span class="status">${badgeText}</span>
       </header>
       <p class="rule">
-        <strong>Standing Rule (SC-PLATFORM-01):</strong> SpectraCraft is a standalone native Rust program only.
+        <strong>Standing Rule (VC-PLATFORM-01):</strong> VectraCraft VX (Vector Exchange) is a standalone native Rust program only.
         No browser workstation, React frontend, Express server, or TypeScript surface is supported.
       </p>
       <h2>Supported Native Rust Targets</h2>
@@ -158,7 +158,7 @@ function renderHtml(status) {
         <tbody>
           <tr>
             <td>Sole Native Desktop</td>
-            <td><code>apps/spectracraft-gpui</code></td>
+            <td><code>apps/vectracraft-gpui</code></td>
             <td>Windows, Linux, macOS via Zed GPUI + <code>AppSession</code> / <code>JobRunner</code></td>
           </tr>
           <tr>
@@ -167,34 +167,34 @@ function renderHtml(status) {
             <td>Android &amp; iOS (excluded from root workspace; GPUI-free <code>RevisionLedger</code>)</td>
           </tr>
           <tr>
-            <td>Open-Foundation Codec</td>
+            <td>Source-Available Foundation Codec</td>
             <td><code>crates/vc-codec</code></td>
-            <td>Permissive <code>MIT OR Apache-2.0</code> Universal Stroke &amp; Zero-Handle Wave-Image Codec (Laws 35–40, 45–47: <code>.vcpack</code>, 5 Dual-Codec containers, pure-Rust <code>RFC 1951 DEFLATE</code> <code>.dslibrary</code> range slicer, <code>1,024</code>-frame causal micro-burst, 4-Buffer Dual-Real Stereo Arena, zero DRM)</td>
+            <td>Two-Tier <code>VCSAL-1.0</code> (<code>LicenseRef-VectraCraft-Source-Available-1.0</code>) Universal Stroke &amp; Zero-Handle Wave-Image Codec (Laws 35–40, 45–47: <code>.vcpack</code>, 5 Dual-Codec containers, pure-Rust <code>RFC 1951 DEFLATE</code> <code>.dslibrary</code> range slicer, <code>1,024</code>-frame causal micro-burst, 4-Buffer Dual-Real Stereo Arena, Polar offline runtime provenance, pure-physics Spleeter-topology layer-attribution socket)</td>
           </tr>
           <tr>
             <td>Modular DSP &amp; Catalog Crates</td>
-            <td><code>crates/sc-{core,reperform,instruments,qa}</code></td>
+            <td><code>crates/vc-{core,reperform,instruments,qa}</code></td>
             <td>Acyclic leaf crates (SHA-256/DSP, Stage 1–2 voicing, Rosetta <code>RSB1</code> Master Swatches, Four-Layer Triangulation Laws 35–44, Equal-Depth <code>24-Bit</code> Studio Re-Recorder &amp; 3-Mode Ingest Router Laws 48–49, 972-mic &amp; 204-instrument catalogs)</td>
           </tr>
           <tr>
             <td>Core Engine, CLI &amp; Plugin Host</td>
-            <td><code>spectracraft-mono</code></td>
-            <td>Strictly UI-free 5-stage DSP, <code>spectracraft-cli</code>, <code>spectracraft-qa</code>, and C-ABI <code>plugin-ffi</code></td>
+            <td><code>vectracraft-mono</code></td>
+            <td>Strictly UI-free 5-stage DSP, <code>vectracraft-cli</code>, <code>vectracraft-qa</code>, and C-ABI <code>plugin-ffi</code></td>
           </tr>
           <tr>
             <td>Isolated Causal Physics Lab</td>
-            <td><code>research/spectracraft-causal-lab</code></td>
-            <td>Track B Laws 1–49 Physics, <code>.scvec v2</code>, Rosetta <code>RSB1</code> Swatches, Four-Layer Triangulation, Equal-Depth <code>24-Bit</code> Studio Canvas, <code>MirrorReceiptV2</code> &amp; Perceptual Guardrails</td>
+            <td><code>research/vectracraft-causal-lab</code></td>
+            <td>Track B Laws 1–49 Physics, <code>.vcvec v2</code>, Rosetta <code>RSB1</code> Swatches, Four-Layer Triangulation, Equal-Depth <code>24-Bit</code> Studio Canvas, <code>MirrorReceiptV2</code> &amp; Perceptual Guardrails</td>
           </tr>
         </tbody>
       </table>
       <h2>Native Build &amp; Run Commands</h2>
-      <pre>cargo run --manifest-path apps/spectracraft-gpui/Cargo.toml -- [optional-input.wav]
-cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml
-cargo test --locked -p vc-codec -p sc-core -p sc-reperform -p sc-instruments -p sc-qa
-cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
+      <pre>cargo run --manifest-path apps/vectracraft-gpui/Cargo.toml -- [optional-input.wav]
+cargo test --manifest-path apps/vectracraft-gpui/Cargo.toml
+cargo test --locked -p vc-codec -p vc-core -p vc-reperform -p vc-instruments -p vc-qa
+cargo check --locked -p vectracraft-mono --lib --no-default-features --features plugin-ffi
 cargo check --locked --manifest-path src-tauri/Cargo.toml
-cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml</pre>
+cargo test --manifest-path research/vectracraft-causal-lab/Cargo.toml</pre>
     </main>
   </body>
 </html>
@@ -284,7 +284,7 @@ function startServer(bindHost) {
     const shownHost =
       typeof addr === 'object' && addr ? addr.address : bindHost || '::';
     console.log(
-      `SpectraCraft native-Rust status notice listening on http://localhost:${port} (bound ${shownHost}:${port})`,
+      `VectraCraft native-Rust status notice listening on http://localhost:${port} (bound ${shownHost}:${port})`,
     );
   };
 

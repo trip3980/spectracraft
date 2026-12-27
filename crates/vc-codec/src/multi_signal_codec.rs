@@ -1,8 +1,8 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 #![forbid(unsafe_code)]
 //! Multi-Signal & Source-Impact Dual-Codec Wire Protocol (`VCS1MSB1`, `Laws 38, 40, 42, 45–49`).
 //!
-//! Multiplexes every signal addressed during SpectraCraft import, healing, upward body lifting,
+//! Multiplexes every signal addressed during VectraCraft import, healing, upward body lifting,
 //! Rosetta Stone catalog matching, and 5-layer sampler decomposition into a single IEEE `CRC-32`-
 //! verified `VCS1MSB1` TLV pocket compatible with all five `Law 38` Dual-Codec containers
 //! (`RIFF .wav`, `ITU-R BS.2088 BW64`, `RFC 9639 .flac`, `Apple .aiff`, and `ISO-BMFF .m4a`):
@@ -249,7 +249,7 @@ pub enum DecodedVcs1Pocket {
 }
 
 /// Idempotent re-import guard decision computed when an engineer brings an existing Dual-Codec file
-/// back into SpectraCraft or a sampler workbench.
+/// back into VectraCraft or a sampler workbench.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ReimportSignalGuardPlan {
     /// Net additional upward body lift (`0.0..=1.0`) safe to apply directly without double-compression.

@@ -2,7 +2,7 @@
 
 ## 1. Revalidation of All 16 Pipeline Responsibilities (`Priority 0.18`)
 
-Every upstream and downstream stage in `spectracraft-mono` was audited against actual verification scope (`PASS` / `PARTIAL` / `FAIL` / `BLOCKED` / `NOT RUN`). Synthetic unit/regression passes do not establish comprehensive real-recording qualification, `dry_sha256 != orig_sha256` alone never proves source-free synthesis, and `SC-ACOUSTIC-01` remains incomplete while clean-source and real-recording musical gates remain red:
+Every upstream and downstream stage in `vectracraft-mono` was audited against actual verification scope (`PASS` / `PARTIAL` / `FAIL` / `BLOCKED` / `NOT RUN`). Synthetic unit/regression passes do not establish comprehensive real-recording qualification, `dry_sha256 != orig_sha256` alone never proves source-free synthesis, and `SC-ACOUSTIC-01` remains incomplete while clean-source and real-recording musical gates remain red:
 
 | # | Pipeline Responsibility | Code Surface | Revalidation Status & Scope |
 |---:|---|---|---|
@@ -20,14 +20,14 @@ Every upstream and downstream stage in `spectracraft-mono` was audited against a
 | 12 | Post-offset sympathetic resonance tail vs active sustain | `reperform.rs` (`ext_ratios`) | `PARTIAL` — Preserves natural string/piano/reed decay without cutting physical ring-out; clean-reference `15% max_rms` boundary truncation and post-release tail attribution (`bassoon_c2`, `guitarset_a3`) require explicit physical-decay vs false-excitation separation. |
 | 13 | Multi-voice harmonic ownership (`max_poly_voices = 1..3`) | `reperform.rs` (`claimed_voices`, `k = 1..=16`) | `PARTIAL` — Eliminates `H2`/`H3`/`H10` phantom voices on `C2` piano, but sparse 3-window peak presence did not prove full-timeline polyphonic ownership on `pianotriad` or `violin_track190`, and `BowedHighPitched` 2-voice extraction regressed `violin_track190` envelope/Voice-0 tracking in `59acdba6`. |
 | 14 | Expressive `A0` contour preservation vs `A1` opt-in pitch placement | `reperform.rs` (`PitchPlacementMode::Off` default) | `PASS` — `A0` remains default and preserves `±35c` vibrato and `+200c` continuous bends unquantized; `A1` remains strictly opt-in (`--pitch-placement on`). |
-| 15 | Source-free physical modal/waveguide/formant synthesis (`Stage 1`..`Stage 5`) | `reperform.rs`, `voice_model.rs`, `native_audio_integration.rs` | `PASS` (proven structurally via `V04`, not hash inequality) — Verified by `validate_source_free_packet()` and fresh OS child-process `spectracraft-qa render-dry-source` after deleting the original source WAV (`original_audio_opened: false`, bit-identical output); `dry_sha256 != orig_sha256` alone is never treated as proof of source isolation. |
+| 15 | Source-free physical modal/waveguide/formant synthesis (`Stage 1`..`Stage 5`) | `reperform.rs`, `voice_model.rs`, `native_audio_integration.rs` | `PASS` (proven structurally via `V04`, not hash inequality) — Verified by `validate_source_free_packet()` and fresh OS child-process `vectracraft-qa render-dry-source` after deleting the original source WAV (`original_audio_opened: false`, bit-identical output); `dry_sha256 != orig_sha256` alone is never treated as proof of source isolation. |
 | 16 | Independent qualification & rendered-WAV scoring (`mono_yin_v1_1` + multi-pitch + `verify-rendered-frequencies.py`) | `source_qualification.rs`, `scripts/verify-rendered-frequencies.py` | `FAIL` / `PARTIAL` — Frozen `criteria.json` (`32e0ac43...`) preserved; `22/37` clean-reference cases and `2/2` annotated GuitarSet cases remain `musical_status=FAIL`, `3/37` clean-reference and `9/22` canonical cases are `musical_status=NOT RUN`, and the `v1` 3-window peak test in `verify-rendered-frequencies.py` requires time-resolved blind multi-pitch `v2` replacement (`Priority 4.1`). |
 
 ---
 
 ## 2. Stage 9.4 Generalized 15-Case Acoustic Stress Suite (`Priority 6.5`)
 
-`spectracraft-mono/tests/acoustic_fundamental_regressions.rs` verifies all 15 generalized clean-signal acoustic regimes under `A0` (`PitchPlacementMode::Off`, `StraightenMode::Off`, `note_consistency: false`, zero manual instructions):
+`vectracraft-mono/tests/acoustic_fundamental_regressions.rs` verifies all 15 generalized clean-signal acoustic regimes under `A0` (`PitchPlacementMode::Off`, `StraightenMode::Off`, `note_consistency: false`, zero manual instructions):
 
 1. `stage9_1_weak_h1_strong_h2_reed_single_note_identifies_true_fundamental` (`330 Hz` bassoon weak `H1`)
 2. `stage9_1_low_struck_piano_single_note_does_not_spawn_harmonic_partial_voices` (`65.41 Hz` `C2` stiff-string piano)

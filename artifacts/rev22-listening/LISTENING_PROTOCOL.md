@@ -1,4 +1,4 @@
-# SpectraCraft Rev 22 — Local Blind Listening Package
+# VectraCraft Rev 22 — Local Blind Listening Package
 
 Status: **NOT_RUN** (awaiting human listening evaluation).
 

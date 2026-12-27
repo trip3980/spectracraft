@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 1.59s
-     Running tests/technical_report_sweep.rs (/tmp/target-sc/debug/build/spectracraft-mono/10c9a9bd4f6ec5e9/out/technical_report_sweep-10c9a9bd4f6ec5e9)
+     Running tests/technical_report_sweep.rs (/tmp/target-sc/debug/build/vectracraft-mono/10c9a9bd4f6ec5e9/out/technical_report_sweep-10c9a9bd4f6ec5e9)
 
 running 1 test
 test mandatory_10s_sine_sweep_before_after_report_and_export ... ok

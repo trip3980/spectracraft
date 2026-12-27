@@ -33,7 +33,7 @@
     Checking craft-host v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
     Checking craft-settings v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
     Checking craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
-    Checking spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Checking vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `dev` profile [unoptimized] target(s) in 31.83s
  Downloading crates ...
   Downloaded android_system_properties v0.1.6
@@ -118,10 +118,10 @@
     Checking craft-midi v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
     Checking craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
     Checking hound v3.5.1
-    Checking spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Checking vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `dev` profile [unoptimized] target(s) in 57.39s
 === 2. PLUGIN-FFI CHECK, 7 TESTS & DEPENDENCY ISOLATION ===
-    Checking spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Checking vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `dev` profile [unoptimized] target(s) in 10.34s
    Compiling serde_core v1.0.228
    Compiling serde v1.0.228
@@ -155,9 +155,9 @@
    Compiling serde_json v1.0.150
    Compiling craft-settings v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
    Compiling craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 55.16s
-     Running unittests src/lib.rs (/tmp/target-sc/debug/build/spectracraft-mono/b7022891704a8fdb/out/spectracraft_mono-b7022891704a8fdb)
+     Running unittests src/lib.rs (/tmp/target-sc/debug/build/vectracraft-mono/b7022891704a8fdb/out/vectracraft_mono-b7022891704a8fdb)
 
 running 7 tests
 test plugin_host::tests::daw_plugin_host_defaults_bypass_stages_3_to_5_bit_identically ... ok
@@ -170,7 +170,7 @@ test plugin_host::tests::realtime_stage5_streaming_matches_continuous_filtering_
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 168 filtered out; finished in 0.13s
 
-spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
 ├── craft-atomic v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
 ├── craft-midi v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
 │   └── thiserror v2.0.21
@@ -444,9 +444,9 @@ plugin_ffi_isolation=PASS
    Compiling craft-drawingml v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
    Compiling craft-docx v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
    Compiling claxon v0.4.3
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 1m 07s
-     Running unittests src/lib.rs (/tmp/target-sc/debug/build/spectracraft-mono/d87f8d9ae9d9b638/out/spectracraft_mono-d87f8d9ae9d9b638)
+     Running unittests src/lib.rs (/tmp/target-sc/debug/build/vectracraft-mono/d87f8d9ae9d9b638/out/vectracraft_mono-d87f8d9ae9d9b638)
 
 running 2 tests
 test bench::tests::read_entry_bounded_enforces_shared_cumulative_budget_and_path_safety ... ok
@@ -454,9 +454,9 @@ test room_bench::tests::fir_and_loudness_controls ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.48s
 
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 26.37s
-     Running unittests src/lib.rs (/tmp/target-sc/debug/build/spectracraft-mono/962bc4b272740afb/out/spectracraft_mono-962bc4b272740afb)
+     Running unittests src/lib.rs (/tmp/target-sc/debug/build/vectracraft-mono/962bc4b272740afb/out/vectracraft_mono-962bc4b272740afb)
 
 running 3 tests
 test metrics::artifact_measurement_tests::a10_stereo_antiphase_correlated_unequal_and_single_sided_psd ... ok
@@ -465,12 +465,12 @@ test metrics::tests::fixed_gates_detect_timing_and_tonal_mismatch ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 1.46s
 
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 30.89s
-     Running tests/solo_instrument_verification.rs (/tmp/target-sc/debug/build/spectracraft-mono/ff90dcc353b461fd/out/solo_instrument_verification-ff90dcc353b461fd)
+     Running tests/solo_instrument_verification.rs (/tmp/target-sc/debug/build/vectracraft-mono/ff90dcc353b461fd/out/solo_instrument_verification-ff90dcc353b461fd)
 
 running 4 tests
-test controlled_solo_instrument_real_archive_verification ... ignored, Requires locally supplied SPECTRACRAFT_ARCHIVE_WAV (real recording; never substitutes synthetic fallback)
+test controlled_solo_instrument_real_archive_verification ... ignored, Requires locally supplied VECTRACRAFT_ARCHIVE_WAV (real recording; never substitutes synthetic fallback)
 test controlled_solo_instrument_synthetic_engineering_control ... ok
 test known_geometry_ir_and_independent_snr_estimator_fixtures ... ok
 test signature_verification_fails_on_foreign_or_mismatched_signatures ... ok

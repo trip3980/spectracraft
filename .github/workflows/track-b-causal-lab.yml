@@ -1,17 +1,17 @@
 # Isolated Track B Causal Physics & Coupled-Modal Lab CI workflow.
-# Never modifies or couples to Track A (`spectracraft-mono`).
+# Never modifies or couples to Track A (`vectracraft-mono`).
 name: Track B Causal Lab Verify
 
 on:
   push:
     branches: [main]
     paths:
-      - "research/spectracraft-causal-lab/**"
+      - "research/vectracraft-causal-lab/**"
       - "docs/MATH_SPEC.md"
       - ".github/workflows/track-b-causal-lab.yml"
   pull_request:
     paths:
-      - "research/spectracraft-causal-lab/**"
+      - "research/vectracraft-causal-lab/**"
       - "docs/MATH_SPEC.md"
       - ".github/workflows/track-b-causal-lab.yml"
   workflow_dispatch:
@@ -38,29 +38,29 @@ jobs:
           components: rustfmt, clippy
 
       - name: Check formatting (Track B isolated crate)
-        run: cargo fmt --manifest-path research/spectracraft-causal-lab/Cargo.toml --all -- --check
+        run: cargo fmt --manifest-path research/vectracraft-causal-lab/Cargo.toml --all -- --check
 
       - name: Run Track B unit & integration tests (all 10 modules, CLI binary, tests/causal_lab_integration.rs)
-        run: cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml
+        run: cargo test --manifest-path research/vectracraft-causal-lab/Cargo.toml
 
       - name: Run strict Clippy (Track B isolated crate)
-        run: cargo clippy --manifest-path research/spectracraft-causal-lab/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --manifest-path research/vectracraft-causal-lab/Cargo.toml --all-targets -- -D warnings
 
       - name: Run Track B Rust CLI self-check, 6-discovery proof example & deterministic 4-ontology WAV render
         run: |
           mkdir -p artifacts/track-b
-          cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
+          cargo run --manifest-path research/vectracraft-causal-lab/Cargo.toml \
             --bin causal-lab-cli -- verify --out artifacts/track-b/rust-cli-verify.json
-          cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
+          cargo run --manifest-path research/vectracraft-causal-lab/Cargo.toml \
             --bin causal-lab-cli -- render-four-ontology \
             --out artifacts/track-b/four-ontology-rust.wav
-          cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
+          cargo run --manifest-path research/vectracraft-causal-lab/Cargo.toml \
             --bin causal-lab-cli -- audit-vector-layer \
             --out artifacts/track-b/vector-layer-7gate.json
-          cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
+          cargo run --manifest-path research/vectracraft-causal-lab/Cargo.toml \
             --bin causal-lab-cli -- community-benchmark \
             --out-dir artifacts/track-b/community-benchmark-out
-          cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml \
+          cargo run --manifest-path research/vectracraft-causal-lab/Cargo.toml \
             --example reproduce_six_discoveries -- \
             --out-dir artifacts/track-b/community-benchmark-out
 

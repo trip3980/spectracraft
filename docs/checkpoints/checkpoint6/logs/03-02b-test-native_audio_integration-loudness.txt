@@ -2,9 +2,9 @@
    Compiling dasp_frame v0.11.0
    Compiling bitflags v1.3.2
    Compiling ebur128 v0.1.10
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 32.59s
-     Running tests/native_audio_integration.rs (/tmp/target-sc/debug/build/spectracraft-mono/0460d5d97953f7cf/out/native_audio_integration-0460d5d97953f7cf)
+     Running tests/native_audio_integration.rs (/tmp/target-sc/debug/build/vectracraft-mono/0460d5d97953f7cf/out/native_audio_integration-0460d5d97953f7cf)
 
 running 7 tests
 test v01_v06_v14_v15_solo_voice_gender_agnostic_ensemble_rejected_and_stages_bypass_clean ... ok

@@ -1,8 +1,8 @@
 {
-  "schema_version": "spectracraft.four_way_attribution.v1",
+  "schema_version": "vectracraft.four_way_attribution.v1",
   "old_audio_baseline_commit": "59acdba6bb51f5a8eac86723f30431b78b09bd95",
-  "old_audio_qa_binary_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/bin/spectracraft-qa-59acdba6",
-  "new_audio_qa_binary_path": "/var/lib/spectracraft-evidence/checkpoint9-continuation/bin/spectracraft-qa-new",
+  "old_audio_qa_binary_path": "/var/lib/vectracraft-evidence/checkpoint9-continuation/bin/vectracraft-qa-59acdba6",
+  "new_audio_qa_binary_path": "/var/lib/vectracraft-evidence/checkpoint9-continuation/bin/vectracraft-qa-new",
   "new_audio_qa_binary_sha256": "8dfe5d4a23169ae69636d9f88179450d6fc9ebf28e99cf54fa04fa5a256b757b",
   "criteria_sha256": "32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96",
   "canonical_manifest_sha256": "3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd",

@@ -1,9 +1,9 @@
 # Checkpoint9 Clean-Source Reference Acquisition & Independent Acoustic Characterization Ledger
 
 - **Milestone**: `SC-ACOUSTIC-01 — Fundamental Identification and Clean-Source Acoustic Readiness` (`Stage 9.1`)
-- **Ordering Proof**: Generated strictly via pure-Python independent signal analysis (`scripts/characterize-clean-reference-corpus.py`) **before** any SpectraCraft binary inspected the clean-reference corpus.
+- **Ordering Proof**: Generated strictly via pure-Python independent signal analysis (`scripts/characterize-clean-reference-corpus.py`) **before** any VectraCraft binary inspected the clean-reference corpus.
 - **Licensing Verification**: 100% `CC BY 4.0` (`Zenodo 3685367` TinySOL v6.0, `Zenodo 3242149` QMUL Disklavier Grand Piano, `Zenodo 5217057` Audio Piano Triad Dataset, `Zenodo 3371780` GuitarSet Debleeded Hex Pickup, `Zenodo 1442513` VocalSet Long Tones & Scales). `CC-BY-NC-*` datasets (`IDMT-SMT-*`, `MAPS`) were explicitly excluded.
-- **Audio Redistribution Policy**: Zero third-party WAV files are committed to Git or bundled into source/evidence tarballs; exact upstream publisher checksums and runnable WAV SHA-256 hashes are bound in `spectracraft-mono/source-qualification/clean-reference-manifest.json` (`v1.0.0`) and reproducible via `python3 scripts/reacquire-clean-reference-corpus.py`.
+- **Audio Redistribution Policy**: Zero third-party WAV files are committed to Git or bundled into source/evidence tarballs; exact upstream publisher checksums and runnable WAV SHA-256 hashes are bound in `vectracraft-mono/source-qualification/clean-reference-manifest.json` (`v1.0.0`) and reproducible via `python3 scripts/reacquire-clean-reference-corpus.py`.
 
 ## Characterized Clean Fixtures (`37` cases across `L1–L5`)
 
@@ -47,7 +47,7 @@
 | `clean_vocalset_male4_long_pp_a` | `L3` | Male | `44100` / `PCM16` | `9.16s` | `41.3` | `0` | `122.48..368.87` | `n/a` | `n/a` | `83a4f1bf7f80…` |
 | `clean_vocalset_female9_scales_straight_a` | `L3` | Female | `44100` / `PCM16` | `7.79s` | `39.5` | `0` | `261.34..1034.44` | `n/a` | `n/a` | `d82ce344ad26…` |
 
-## Natural Weak-Fundamental Studio Instruments Confirmed Before SpectraCraft Execution
+## Natural Weak-Fundamental Studio Instruments Confirmed Before VectraCraft Execution
 
 Even on pristine studio single-instrument notes (`0` clips, high SNR, `0` digital retuning), multiple real acoustic instruments naturally exhibit `H1 < 5%` of total harmonic power (`H1 << H2`):
 - `clean_tinysol_violin_g3_mf`: `H1 power = 1.80%`, `H1 vs H2 = -13.42 dB`, dominant harmonic = `H5`

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "SpectraCraft",
+  "productName": "VectraCraft",
   "version": "0.1.0",
-  "identifier": "io.storytold.spectracraft",
+  "identifier": "io.storytold.vectracraft",
   "build": {
     "frontendDist": "mobile-shell"
   },
@@ -10,7 +10,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "SpectraCraft",
+        "title": "VectraCraft",
         "width": 1440,
         "height": 900,
         "minWidth": 1024,
@@ -28,7 +28,7 @@
     "targets": "all",
     "category": "Music",
     "shortDescription": "Single-source dry regeneration and acoustic capture workstation",
-    "longDescription": "SpectraCraft extracts performance cues from a solo reference track, regenerates a fresh dry take with zero original PCM blended, supports dry-only surgical region editing, and optionally applies virtual microphone, room acoustics, and post-capture processing.",
+    "longDescription": "VectraCraft extracts performance cues from a solo reference track, regenerates a fresh dry take with zero original PCM blended, supports dry-only surgical region editing, and optionally applies virtual microphone, room acoustics, and post-capture processing.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

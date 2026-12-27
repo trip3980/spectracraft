@@ -1,27 +1,27 @@
 # Sources and inspected baseline
 
-Inspection date: December 1, 2026. Repository: [trip3980/spectracraft](https://github.com/trip3980/spectracraft).
+Inspection date: December 1, 2026. Repository: [trip3980/vectracraft-vx](https://github.com/trip3980/vectracraft-vx).
 
-The main-branch head inspected during document preparation was [3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e](https://github.com/trip3980/spectracraft/commit/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e), committed November 30, 2026. The source observations below do not establish product-test execution, audio quality, or release readiness.
+The main-branch head inspected during document preparation was [3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e](https://github.com/trip3980/vectracraft-vx/commit/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e), committed November 30, 2026. The source observations below do not establish product-test execution, audio quality, or release readiness.
 
 ## Repository evidence
 
 | ID | Source | Relevance |
 | --- | --- | --- |
-| R1 | [SPECTRACRAFT_SPEC.md](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/SPECTRACRAFT_SPEC.md) | Canonical stages, fresh-signal rules, evidence ownership, timing, immutable generated audio |
-| R2 | [SPECTRACRAFT_BIBLE.md](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/SPECTRACRAFT_BIBLE.md) | Rust processing policy, stable requirements, Candidate policy, enforcement obligations |
-| R3 | [GEMINI.md](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/GEMINI.md) | Existing project guidance and evidence discipline |
-| R4 | [PLATFORM.md](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/PLATFORM.md) | Declared GPUI desktop, mobile packaging, secondary browser, and UI-free core boundaries |
-| R5 | [Root Cargo.toml](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/Cargo.toml) | Workspace members, toolchain declarations, shared dependency pins |
-| R6 | [Core Cargo.toml](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/Cargo.toml) | Existing Rust numerical/file dependencies and optional bench/playback/dialog features |
-| R7 | [reperform.rs](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/src/reperform.rs) | Owned performance data, evidence states, current source dispatch and synthesis |
-| R8 | [app_jobs.rs](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/src/app_jobs.rs) | `DryRegen` analysis call, worker results, cancellation |
-| R9 | [pipeline.rs](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/src/pipeline.rs) | Engine analysis call, synthesis reuse, generated-dry editing, stage facade |
-| R10 | [source_qualification.rs](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/src/source_qualification.rs) | Current source-aware analysis route, serialized-cue rendering, qualification gates |
-| R11 | [app_session.rs](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/src/app_session.rs) | Session, artifact, revision, and completion-guard integration area |
-| R12 | [metrics.rs](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/src/metrics.rs), [bench.rs](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/src/bench.rs), [technical_report.rs](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/src/technical_report.rs) | Existing measurements and report structures to reuse |
-| R13 | [visualization.rs](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/src/visualization.rs), [GPUI source directory](https://github.com/trip3980/spectracraft/tree/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/apps/spectracraft-gpui/src) | CPU visualization preparation and existing desktop connection points |
-| R14 | [Qualification criteria](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/source-qualification/criteria.json), [protocol](https://github.com/trip3980/spectracraft/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/spectracraft-mono/source-qualification/PROTOCOL.md) | Existing versioned gates, musical targets, and honest status requirements |
+| R1 | [VECTRACRAFT_SPEC.md](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/VECTRACRAFT_SPEC.md) | Canonical stages, fresh-signal rules, evidence ownership, timing, immutable generated audio |
+| R2 | [VECTRACRAFT_BIBLE.md](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/VECTRACRAFT_BIBLE.md) | Rust processing policy, stable requirements, Candidate policy, enforcement obligations |
+| R3 | [GEMINI.md](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/GEMINI.md) | Existing project guidance and evidence discipline |
+| R4 | [PLATFORM.md](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/PLATFORM.md) | Declared GPUI desktop, mobile packaging, secondary browser, and UI-free core boundaries |
+| R5 | [Root Cargo.toml](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/Cargo.toml) | Workspace members, toolchain declarations, shared dependency pins |
+| R6 | [Core Cargo.toml](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/Cargo.toml) | Existing Rust numerical/file dependencies and optional bench/playback/dialog features |
+| R7 | [reperform.rs](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/src/reperform.rs) | Owned performance data, evidence states, current source dispatch and synthesis |
+| R8 | [app_jobs.rs](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/src/app_jobs.rs) | `DryRegen` analysis call, worker results, cancellation |
+| R9 | [pipeline.rs](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/src/pipeline.rs) | Engine analysis call, synthesis reuse, generated-dry editing, stage facade |
+| R10 | [source_qualification.rs](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/src/source_qualification.rs) | Current source-aware analysis route, serialized-cue rendering, qualification gates |
+| R11 | [app_session.rs](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/src/app_session.rs) | Session, artifact, revision, and completion-guard integration area |
+| R12 | [metrics.rs](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/src/metrics.rs), [bench.rs](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/src/bench.rs), [technical_report.rs](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/src/technical_report.rs) | Existing measurements and report structures to reuse |
+| R13 | [visualization.rs](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/src/visualization.rs), [GPUI source directory](https://github.com/trip3980/vectracraft-vx/tree/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/apps/vectracraft-gpui/src) | CPU visualization preparation and existing desktop connection points |
+| R14 | [Qualification criteria](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/source-qualification/criteria.json), [protocol](https://github.com/trip3980/vectracraft-vx/blob/3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e/vectracraft-mono/source-qualification/PROTOCOL.md) | Existing versioned gates, musical targets, and honest status requirements |
 
 ### Specific observed patterns
 
@@ -47,8 +47,8 @@ These observations explain the first integration priorities. These observations 
 | E8 | [FunDSP project](https://github.com/SamiPerttu/fundsp) | Rust DSP component-design reference; no automatic framework adoption |
 | E9 | [EBU loudness specifications and test material](https://tech.ebu.ch/loudness), [EBU Tech 3341](https://tech.ebu.ch/publications/tech3341) | Primary measurement definitions and applicable validation material |
 
-The implementation must cite the exact method actually used and document deviations. A paper's results do not establish performance of a new SpectraCraft implementation. A project's public source availability does not remove license obligations, and a product page does not establish independent technical validation.
+The implementation must cite the exact method actually used and document deviations. A paper's results do not establish performance of a new VectraCraft implementation. A project's public source availability does not remove license obligations, and a product page does not establish independent technical validation.
 
 ## Evidence limits of this package
 
-This document task inspected repository source and public primary references. This document task did not modify SpectraCraft processing code, run the new product test matrix, acquire recording corpora, conduct listening review, or demonstrate new source-family support. The package validation concerns document integrity only.
+This document task inspected repository source and public primary references. This document task did not modify VectraCraft processing code, run the new product test matrix, acquire recording corpora, conduct listening review, or demonstrate new source-family support. The package validation concerns document integrity only.

@@ -1,10 +1,10 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Five bit-exact Dual-Codec hybrid containers (`Law 38`):
 //! 1. Standard RIFF `.wav` ancillary `"vcs1"` + `"vcrc"` chunks.
 //! 2. `ITU-R BS.2088` `BW64` (`"BW64"` + 64-bit `ds64` size table for `> 4 GiB` stems).
 //! 3. `RFC 9639` `.flac` chained `APPLICATION("vcs1")` shards (`16,777,200` bytes/shard max).
 //! 4. Apple `.aiff` (`FORM....AIFF` with 80-bit IEEE 754 extended float `COMM` sample rate + `"VCS1"`).
-//! 5. ISO-BMFF `.m4a` trailing `uuid` atom (`56435331-5350-4543-5452-414352414654`).
+//! 5. ISO-BMFF `.m4a` trailing `uuid` atom (`56435331-5645-4354-5241-435241465458`).
 
 use std::collections::BTreeMap;
 
@@ -14,22 +14,22 @@ use crate::stream_decoder::{CodecError, VCS1_MAGIC};
 /// (`2^24 - 16 = 16,777,200` bytes, leaving 8 bytes for `"vcs1"` + `(shard_idx, total_shards)` plus head margin).
 pub const FLAC_APP_SHARD_MAX_PAYLOAD: usize = 16_777_200;
 
-/// Canonical 16-byte ISO-BMFF `uuid` atom identifier for SpectraCraft `VCS1` pockets:
-/// `56435331-5350-4543-5452-414352414654` (`*b"VCS1SPECTRACRAFT"`).
-pub const VCS1_M4A_UUID: [u8; 16] = *b"VCS1SPECTRACRAFT";
+/// Canonical 16-byte ISO-BMFF `uuid` atom identifier for VectraCraft `VCS1` pockets:
+/// `56435331-5645-4354-5241-435241465458` (`*b"VCS1VECTRACRAFTX"`).
+pub const VCS1_M4A_UUID: [u8; 16] = *b"VCS1VECTRACRAFTX";
 
 /// Legacy 16-byte ISO-BMFF `uuid` accepted during clean-room probing (`*b"VCS1-VECTRA-AUD1"`).
 pub const VCS1_M4A_LEGACY_UUID: [u8; 16] = *b"VCS1-VECTRA-AUD1";
 
 /// Trailing 16-byte ISO-BMFF `uuid` carrying the 4-byte big-endian IEEE `CRC-32` of the `VCS1` pocket.
-pub const VCS1_M4A_CRC_UUID: [u8; 16] = *b"VCRCSPECTRACRAFT";
+pub const VCS1_M4A_CRC_UUID: [u8; 16] = *b"VCRCVECTRACRAFTX";
 
 /// Identifies which Dual-Codec hybrid carrier (or raw `VCS1` stream) held an extracted vector scene.
 /// Canonical null-terminated `ID3v2.4` `PRIV` frame owner identifier for `VCS1` pockets in `.mp3`.
-pub const VCS1_MP3_PRIV_OWNER: &[u8] = b"org.spectracraft.vcs1\0";
+pub const VCS1_MP3_PRIV_OWNER: &[u8] = b"org.vectracraft.vcs1\0";
 
 /// Companion null-terminated `ID3v2.4` `PRIV` frame owner carrying 4-byte big-endian IEEE `CRC-32`.
-pub const VCS1_MP3_CRC_PRIV_OWNER: &[u8] = b"org.spectracraft.vcrc\0";
+pub const VCS1_MP3_CRC_PRIV_OWNER: &[u8] = b"org.vectracraft.vcrc\0";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DualCodecContainerKind {
@@ -651,7 +651,7 @@ pub fn build_minimal_m4a_header() -> Vec<u8> {
 }
 
 /// `Law 38` (Container 5 — ISO-BMFF `.m4a`): Appends a trailing `uuid` atom
-/// (`56435331-5350-4543-5452-414352414654`) plus a trailing `VCRCSPECTRACRAFT` `CRC-32` `uuid` atom
+/// (`56435331-5645-4354-5241-435241465458`) plus a trailing `VCRCVECTRACRAFTX` `CRC-32` `uuid` atom
 /// without shifting earlier `moov`/`mdat` chunk offsets (`stco`/`co64`).
 pub fn inject_m4a_uuid_vcs1_pocket(existing_m4a: &[u8], vcs1_pocket: &[u8]) -> Vec<u8> {
     let box_total = 8_u64 + 16_u64 + (vcs1_pocket.len() as u64);

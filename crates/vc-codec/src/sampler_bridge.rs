@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 #![forbid(unsafe_code)]
 //! Clean-room four-format sampler lowering (`Law 40`):
 //! - Pure-Rust PKZIP `STORE` `.dslibrary` / `.vcpack` reader & writer (`crc32_ieee`).

@@ -128,27 +128,24 @@ pub fn audit_workspace_against_discipline(
 
     // 2. Banned non-test production tokens (`P_tok`) & Architectural layer boundaries (`P_dir`)
     for (rel, scanned) in scanned_code_files {
-        let test_only_file = is_test_only_source_path(rel);
         let compact_prod: String = scanned
             .sanitized_prod_code
             .chars()
             .filter(|c| !c.is_ascii_whitespace())
             .collect();
 
-        if !test_only_file {
-            for banned in &cartridge.banned_prod_patterns {
-                let compact_ban: String = banned
-                    .chars()
-                    .filter(|c| !c.is_ascii_whitespace())
-                    .collect();
-                let hit = if banned.chars().any(|c| c.is_ascii_whitespace()) {
-                    scanned.sanitized_prod_code.contains(banned)
-                } else {
-                    compact_prod.contains(&compact_ban)
-                };
-                if hit {
-                    pattern_hits.push((rel.clone(), banned.clone()));
-                }
+        for banned in &cartridge.banned_prod_patterns {
+            let compact_ban: String = banned
+                .chars()
+                .filter(|c| !c.is_ascii_whitespace())
+                .collect();
+            let hit = if banned.chars().any(|c| c.is_ascii_whitespace()) {
+                scanned.sanitized_prod_code.contains(banned)
+            } else {
+                compact_prod.contains(&compact_ban)
+            };
+            if hit {
+                pattern_hits.push((rel.clone(), banned.clone()));
             }
         }
 
@@ -273,13 +270,6 @@ pub fn discover_discipline_archaeology(repo_root: &Path) -> ArchaeologicalDiscov
         inferred_cartridge: inferred,
         socratic_calibration_questions: questions,
     }
-}
-
-pub fn is_test_only_source_path(rel: &str) -> bool {
-    rel.contains("/tests/")
-        || rel.starts_with("tests/")
-        || rel.ends_with("_tests.rs")
-        || rel.ends_with("/tests.rs")
 }
 
 fn walk_archaeology(

@@ -24,7 +24,7 @@
       },
       "source_revision": "record_revision 19 (SOURCE-SHA256.json 34d431e7... at freeze; 72/72 checked-in 7949e508... after Rev 22/23/audit/uncompiled bundle-replay edits)",
       "commands": [
-        "spectracraft-qa repeat-baseline --slot all"
+        "vectracraft-qa repeat-baseline --slot all"
       ],
       "seeds": [
         "deterministic_default"
@@ -53,14 +53,14 @@
       "status": "VERIFIED_SYNTHETIC_ONLY",
       "dataset_and_partition": "6 parity fixtures + non-circular synthetic models (source-filter violin pair, FM brass, KS waveguide guitar, detuned unison cello, breath-jet flute) + expressive controls",
       "configuration": {
-        "module": "spectracraft_mono::measured_harmonics",
+        "module": "vectracraft_mono::measured_harmonics",
         "noise_bands": 4,
         "adaptive_window": true,
         "follow_pitch": true
       },
       "source_revision": "record_revision 22 (recovery-rev22-rust-and-generalization.tar.gz)",
       "commands": [
-        "spectracraft-qa measured-harmonics analyze-render"
+        "vectracraft-qa measured-harmonics analyze-render"
       ],
       "seeds": [
         "deterministic_default",
@@ -113,7 +113,7 @@
       },
       "evaluator_version": "scripts/rev23_eval_real.py",
       "results": "Recomputed from rows: 17/17 dynamic+texture lower 1/3-oct LSD than static+no-texture; medians 5.046 dB vs 14.944 dB. Diagnostic tinysol_violin_g3_mf: env_corr=0.99959, centroid 2434.1 -> 3628.3 Hz (+49.06%), regime=free_decay, interior_drop_db=-11.91.",
-      "failures": "Both controls changed together (harmonic motion AND texture). Bowed tinysol_violin_g3_mf labeled free_decay and +49.06% bright. Real WAVs wiped from /tmp/spectracraft-corpus/ on container restart.",
+      "failures": "Both controls changed together (harmonic motion AND texture). Bowed tinysol_violin_g3_mf labeled free_decay and +49.06% bright. Real WAVs wiped from /tmp/vectracraft-corpus/ on container restart.",
       "uncertainties": "Cannot isolate harmonic motion from texture, establish listener preference, prove blind autonomous discovery, or compare against Rev 19 production renderer.",
       "next_action": "Preserve report byte-for-byte; once approved WAVs return, diagnose tinysol_violin_g3_mf and run controlled 4-way (static/dynamic x texture off/on) comparison."
     },
@@ -135,7 +135,7 @@
       },
       "evaluator_version": "optitrack_240fps_derived_summary_v1",
       "results": "Human: 16322 valid frames, 77 reversals, median speed 0.2107 m/s, bow-bridge 77.95 mm. Robot A (t_z=16mm): 74 reversals, 0.2071 m/s, 79.26 mm. Robot B (t_z=15mm): 74 reversals, 0.2069 m/s, 78.84 mm.",
-      "failures": "Raw CSV/WAV files currently absent locally (/tmp/spectracraft-corpus/ wiped).",
+      "failures": "Raw CSV/WAV files currently absent locally (/tmp/vectracraft-corpus/ wiped).",
       "uncertainties": "Bow normal force/pressure, hair tilt/ribbon width, and rosin friction state remain unknown; synchronization and provenance require verification before linking movement to sound.",
       "next_action": "Verify audio-mocap sync before proposing any causal kinematic-to-acoustic claim."
     },
@@ -147,7 +147,7 @@
       "status": "NOT_REPLICATED_LOCALLY",
       "dataset_and_partition": "https://github.com/ZulfadhliM/electric-guitar-samples rev d9d55a600210e40e6531d4b74891771c0a9a3718 (240 WAVs, 1 guitar: 144 single-pickup + 96 combined)",
       "configuration": {
-        "note": "External pilot figures only; NOT native SpectraCraft evidence."
+        "note": "External pilot figures only; NOT native VectraCraft evidence."
       },
       "source_revision": "external_pilot_reported_in_master_directive",
       "commands": [],
@@ -203,13 +203,13 @@
       "status": "CODE_AND_CI_WRITTEN_UNCOMPILED",
       "dataset_and_partition": "Deterministic local string fixture (software evidence only; real CC-BY-4.0 string pending corpus re-acquisition)",
       "configuration": {
-        "cli": "spectracraft-qa measured-harmonics auto-reconstruct + render-bundle",
+        "cli": "vectracraft-qa measured-harmonics auto-reconstruct + render-bundle",
         "verifier": "scripts/verify_blind_bundle_replay.py",
-        "ci_workflow": ".github/workflows/spectracraft-mono-fast.yml"
+        "ci_workflow": ".github/workflows/vectracraft-mono-fast.yml"
       },
       "source_revision": "post-rev22 + serde_json 1.0.157 + SOURCE-SHA256 7949e508... (uncompiled)",
       "commands": [
-        "python3 scripts/verify_blind_bundle_replay.py --qa-bin ./target/debug/spectracraft-qa --json-out artifacts/repeat-baseline/blind-bundle-replay.json"
+        "python3 scripts/verify_blind_bundle_replay.py --qa-bin ./target/debug/vectracraft-qa --json-out artifacts/repeat-baseline/blind-bundle-replay.json"
       ],
       "seeds": [
         "20261220"
@@ -220,26 +220,26 @@
         "rev23_4way_script_sha256": "cf141040583e5527bfabe9e015dd74a4ae7d45942a3b8d6969e75391cdf9badb"
       },
       "evaluator_version": "verify_blind_bundle_replay.py (sha256 + sample-by-sample + negative rejections + 4-way synthetic check)",
-      "results": "Rust edits (measured_harmonics.rs, bin/spectracraft-qa.rs), Python verifier script, additive rev23_eval_real.py --mode 4way, and CI wiring complete; lexical balance & Python py_compile/guard tests PASS. Rust compilation/execution pending CI or host with rustc 1.100.0.",
-      "failures": "No Rust toolchain installed in current reset container; /tmp/spectracraft-corpus/ absent (0 real WAVs).",
+      "results": "Rust edits (measured_harmonics.rs, bin/vectracraft-qa.rs), Python verifier script, additive rev23_eval_real.py --mode 4way, and CI wiring complete; lexical balance & Python py_compile/guard tests PASS. Rust compilation/execution pending CI or host with rustc 1.100.0.",
+      "failures": "No Rust toolchain installed in current reset container; /tmp/vectracraft-corpus/ absent (0 real WAVs).",
       "uncertainties": "Deterministic synthetic string fixture establishes software replay boundary only, NOT real-world acoustic fidelity.",
-      "next_action": "Push to GitHub to run .github/workflows/spectracraft-mono-fast.yml (executes tests, replay verifier, 4-way synthetic check, clippy, and fmt)."
+      "next_action": "Push to GitHub to run .github/workflows/vectracraft-mono-fast.yml (executes tests, replay verifier, 4-way synthetic check, clippy, and fmt)."
     },
     {
       "id": "EXP-TRACK-B-CAUSAL-MATH-01",
       "title": "Track B Isolated Causal Physics & Coupled-Modal Lab Math Proof Suite",
-      "hypothesis": "Formulations in docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md satisfy exact Sherman-Morrison equivalence, strict discrete passivity across coupling stiffness, coloration invariance / time-reversal sign flip, modulation vs glitch discrimination, modal inpainting vs subtractive erosion, and local masked shrinkage dominance under mismatch.",
+      "hypothesis": "Formulations in docs/bible/02_VECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md satisfy exact Sherman-Morrison equivalence, strict discrete passivity across coupling stiffness, coloration invariance / time-reversal sign flip, modulation vs glitch discrimination, modal inpainting vs subtractive erosion, and local masked shrinkage dominance under mismatch.",
       "evidence_class": "locally_reproduced_synthetic_math_proof_only",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic mathematical controls (zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic mathematical controls (zero real WAVs, isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab)",
+        "track": "Track B (research/vectracraft-causal-lab)",
         "dual_track_isolation": true,
-        "reference_doc": "docs/bible/02_SPECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md"
+        "reference_doc": "docs/bible/02_VECTRACRAFT_MATHEMATICAL_FOUNDATIONS.md"
       },
       "source_revision": "Integrated Bible v2.0 imprint (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 research/spectracraft-causal-lab/verify_causal_physics_math.py --out research/spectracraft-causal-lab/lab-math-verification.json"
+        "python3 research/vectracraft-causal-lab/verify_causal_physics_math.py --out research/vectracraft-causal-lab/lab-math-verification.json"
       ],
       "seeds": [
         "deterministic_stdlib"
@@ -256,7 +256,7 @@
       },
       "evaluator_version": "verify_causal_physics_math.py v1 (pure stdlib)",
       "results": "5/5 PASS: Sherman-Morrison vs dense max err 2.22e-16, max step energy rel increase 0.0 (kc=0..100000); Law 2 static shift 5.4214 dB vs directed slope shift 1.05e-15 dB, fwd/rev cosine -0.798; Law 3 vibrato edge rate 0.0 (z=1.182) vs glitch 0.0704 (z=3.635); Law 4 raw MSE 0.1179, subtractive 0.26299, modal inpainting 0.02533; Law 7 rho=0.1 untouched diff 0.0, local vs complete exact 0.0/0.0 (beta=1.0), small 0.0101 vs 0.11937 (beta=0.8909), large 0.03842 vs 0.73524 (beta=0.5806). Pre-CI v2 wrapped 6 lines >100 chars and collapsed redundant CausallyAmbiguous branch in evaluate_physical_residuals (TOTAL STATIC ISSUES: 0).",
-      "failures": "Synthetic mathematical control only; research/spectracraft-causal-lab/src/lib.rs is uncompiled in this Rust-less container.",
+      "failures": "Synthetic mathematical control only; research/vectracraft-causal-lab/src/lib.rs is uncompiled in this Rust-less container.",
       "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
       "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + Python proofs)."
     },
@@ -268,12 +268,12 @@
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
       "dataset_and_partition": "Synthetic Study 3 count-matched suite (96x 3 Hz pulsation, 96x 4 Hz pulsation, 720 fading tails, 32 single defects, 42 repeated defects) + adversarial stress probes",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/src/auditor.rs)",
+        "track": "Track B (research/vectracraft-causal-lab/src/auditor.rs)",
         "dual_track_isolation": true
       },
       "source_revision": "Track B M2/M3/M4 iteration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 research/spectracraft-causal-lab/verify_m2_auditor.py --out research/spectracraft-causal-lab/m2-auditor-verification.json"
+        "python3 research/vectracraft-causal-lab/verify_m2_auditor.py --out research/vectracraft-causal-lab/m2-auditor-verification.json"
       ],
       "seeds": [
         "20261220"
@@ -300,13 +300,13 @@
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
       "dataset_and_partition": "Synthetic Study 4 count-matched suite (240 clean, 120 classifier: 60 additive + 60 gating/notch/soft-suppression, 56 NR-erosion repair) + +/-6 dB model-bias stress probe",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/src/inpainting.rs)",
+        "track": "Track B (research/vectracraft-causal-lab/src/inpainting.rs)",
         "dual_track_isolation": true,
         "law6_causal_mode_gate": "decide_repair_action()"
       },
       "source_revision": "Track B M2 v2 / M3 Law-6 / M4 4-regime iteration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 research/spectracraft-causal-lab/verify_m3_inpainting.py --out research/spectracraft-causal-lab/m3-inpainting-verification.json"
+        "python3 research/vectracraft-causal-lab/verify_m3_inpainting.py --out research/vectracraft-causal-lab/m3-inpainting-verification.json"
       ],
       "seeds": [
         "20261221"
@@ -332,13 +332,13 @@
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
       "dataset_and_partition": "Pure synthetic 4-regime ODE simulation (16 kHz, 0.5 s/regime; temp WAV verified and deleted)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/verify_m4_four_ontology.py)",
+        "track": "Track B (research/vectracraft-causal-lab/verify_m4_four_ontology.py)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Track B M2 v2 / M3 Law-6 / M4 4-regime iteration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 research/spectracraft-causal-lab/verify_m4_four_ontology.py --out research/spectracraft-causal-lab/m4-four-ontology-verification.json"
+        "python3 research/vectracraft-causal-lab/verify_m4_four_ontology.py --out research/vectracraft-causal-lab/m4-four-ontology-verification.json"
       ],
       "seeds": [
         "deterministic_stdlib"
@@ -363,13 +363,13 @@
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
       "dataset_and_partition": "Pure synthetic 648 mm scale comb observations (30 trials/K, 10 modes, 1.8 dB i.i.d. noise, zero real body/room EQ)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/src/disentangle.rs)",
+        "track": "Track B (research/vectracraft-causal-lab/src/disentangle.rs)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Track B Studies 1/2/5 iteration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 research/spectracraft-causal-lab/verify_study1_5_disentangle.py --out research/spectracraft-causal-lab/study1-5-disentangle-verification.json"
+        "python3 research/vectracraft-causal-lab/verify_study1_5_disentangle.py --out research/vectracraft-causal-lab/study1-5-disentangle-verification.json"
       ],
       "seeds": [
         "20261222"
@@ -398,13 +398,13 @@
       "status": "NOT_REPLICATED_LOCALLY",
       "dataset_and_partition": "External numpy/scipy simulation script (2,000 controlled trials: 960 AR3/cusp, 480 NR/Rayleigh, 360 expression/hull, 280 passivity) + 44.1 kHz zero-recording 4-ontology synthesis",
       "configuration": {
-        "track": "Track B reference (docs/bible/04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md)",
-        "companion_script": "research/spectracraft-causal-lab/spectracraft_frontier_lab.py",
-        "note": "External Python figures verbatim from 04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md; NOT replicated locally (numpy/scipy absent)."
+        "track": "Track B reference (docs/bible/04_VECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md)",
+        "companion_script": "research/vectracraft-causal-lab/vectracraft_frontier_lab.py",
+        "note": "External Python figures verbatim from 04_VECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md; NOT replicated locally (numpy/scipy absent)."
       },
-      "source_revision": "Study 6 addendum archived verbatim in docs/bible/04_SPECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md",
+      "source_revision": "Study 6 addendum archived verbatim in docs/bible/04_VECTRACRAFT_FRONTIER_DISCOVERY_ADDENDUM.md",
       "commands": [
-        "python3 research/spectracraft-causal-lab/spectracraft_frontier_lab.py"
+        "python3 research/vectracraft-causal-lab/vectracraft_frontier_lab.py"
       ],
       "seeds": [],
       "checksums": {
@@ -415,23 +415,23 @@
       "results": "External reported figures: Discovery 1 (960 trials) beating FA log-dB 160/160 -> complex phasor 0/160, tremolo 0/160, vibrato 0/160, repeated dropouts 160/160, smooth 4 Hz ducking negative control 0/160. Discovery 2 (480 trials) clean 0/120 modified (54.00 dB), NR-gate subtractive 0/65/55 (20.32 dB) vs dual causal modal inpainter 103/17/0 (25.37 dB), anchor-wiped negative control 5/0/115 (10.35 dB). Discovery 3 (360 trials) interp 13.07 -> 4.03 dB (120/120), heavy loss 13.38 -> 4.62 dB (120/120), extrap m=1,2 ungated 117.34 dB blow-up -> convex-hull gated 15.77 dB (92/120). Discovery 4 (280 trials) Forward Euler 120/120 blow-up vs Sherman-Morrison 0/120 (0.0 excess), true glass 80/80 passive, delayed shimmer 39/80 caught (0 FA), onset-locked exponential shimmer 0/80 caught.",
       "failures": "Companion script requires numpy/scipy (absent locally) -> NOT RUN in this container; companion WAVs not present locally.",
       "uncertainties": "External synthetic benchmarks only; real multi-guitar corpus validation, ridge-persistence tuning on real WAVs, and V18 human listening remain open. Note: addendum rounds 10*log10(ln(0.02)/ln(0.50)) to 7.516 dB (exact IEEE-754: 7.515759390328793 dB).",
-      "next_action": "Execute spectracraft_frontier_lab.py on a host with numpy/scipy and validate Laws 8-10 against real CC-BY-4.0 audio when acquired."
+      "next_action": "Execute vectracraft_frontier_lab.py on a host with numpy/scipy and validate Laws 8-10 against real CC-BY-4.0 audio when acquired."
     },
     {
       "id": "EXP-TRACK-B-LAWS-8-9-10-01",
       "title": "Track B Laws 8-10 Module (Complex Phasor AR3, Rayleigh Quantile Gate & Convex-Hull Leverage Gate)",
-      "hypothesis": "Track B Rust module frontier.rs and pure-stdlib mirror verify Laws 8-10 algebraically without touching Track A spectracraft-mono/: AR(3) holds beating/tremolo near machine epsilon while catching dropouts; exact Rayleigh P98-P50 is 7.515759 dB with beta <= 0.50 clamp; convex-hull shrinkage bounds extrapolation leverage.",
+      "hypothesis": "Track B Rust module frontier.rs and pure-stdlib mirror verify Laws 8-10 algebraically without touching Track A vectracraft-mono/: AR(3) holds beating/tremolo near machine epsilon while catching dropouts; exact Rayleigh P98-P50 is 7.515759 dB with beta <= 0.50 clamp; convex-hull shrinkage bounds extrapolation leverage.",
       "evidence_class": "locally_reproduced_synthetic_math_control",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic mathematical controls (zero real WAVs, zero numpy/scipy; isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic mathematical controls (zero real WAVs, zero numpy/scipy; isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/src/frontier.rs)",
+        "track": "Track B (research/vectracraft-causal-lab/src/frontier.rs)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Study 6 / Laws 8-10 Track B integration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 research/spectracraft-causal-lab/verify_laws_8_9_10.py --out research/spectracraft-causal-lab/laws-8-9-10-verification.json"
+        "python3 research/vectracraft-causal-lab/verify_laws_8_9_10.py --out research/vectracraft-causal-lab/laws-8-9-10-verification.json"
       ],
       "seeds": [
         "deterministic_stdlib"
@@ -446,7 +446,7 @@
       },
       "evaluator_version": "verify_laws_8_9_10.py v2 (pure stdlib + local-envelope beat-node guard)",
       "results": "PASS: Law 8 beat_log_db_cusp_ratio=8.639 (false alarm >4.2), beat_ar3_residual=9.316e-14, tremolo_ar3_residual=8.083e-12, dropout_ar3_residual=0.1355, dropout_non_nodal_phase_rad=1.0; Law 9 exact_rayleigh_p98_p50_db=7.515759 (fixed IEEE-754 constant 7.515759390328793), empirical_gaussian_p98_p50_db=7.607, spectral_gated_p98_p50_db=48.621, beta_clamped_output_re=0.6, clean_untouched_exact=true; Law 10 leverage_m16_mmax2=30.91, gamma_hull_m2=1.0, gamma_hull_m16=0.001116563, alpha_err_ungated=139.888 -> alpha_err_hull_gated=0.328. Fixed beat-node false-alarm bug in max_non_nodal_phase_accel by gating against local +-12-frame phasor peak magnitude.",
-      "failures": "Synthetic mathematical control only; Rust src/frontier.rs uncompiled in this Rust-less container; companion spectracraft_frontier_lab.py NOT RUN (numpy/scipy absent).",
+      "failures": "Synthetic mathematical control only; Rust src/frontier.rs uncompiled in this Rust-less container; companion vectracraft_frontier_lab.py NOT RUN (numpy/scipy absent).",
       "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
       "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + all 8 pure-Python proofs)."
     },
@@ -456,15 +456,15 @@
       "hypothesis": "Explicit Forward Euler blows up on stiff coupled modes while O(19+12) Sherman-Morrison Trapezoidal stays strictly passive (0.0 excess); observable post-onset energy auditing catches delayed exogenous shimmer while preserving true passive glass coupling and flagging onset-locked passive mimics as CausallyAmbiguous.",
       "evidence_class": "locally_reproduced_synthetic_math_control",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic 19-mode cello + 12-mode Chladni/Rayleigh glass shell free decay (16 kHz, k_c=200/820/4500) + /a/->/i/->/u/ vowel formant morph (isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic 19-mode cello + 12-mode Chladni/Rayleigh glass shell free decay (16 kHz, k_c=200/820/4500) + /a/->/i/->/u/ vowel formant morph (isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/src/passivity.rs)",
+        "track": "Track B (research/vectracraft-causal-lab/src/passivity.rs)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Study 6 Discovery 4 Track B integration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 research/spectracraft-causal-lab/verify_discovery4_passivity.py --out research/spectracraft-causal-lab/discovery4-passivity-verification.json"
+        "python3 research/vectracraft-causal-lab/verify_discovery4_passivity.py --out research/vectracraft-causal-lab/discovery4-passivity-verification.json"
       ],
       "seeds": [
         "deterministic_stdlib"
@@ -478,7 +478,7 @@
       },
       "evaluator_version": "verify_discovery4_passivity.py v1 (pure stdlib)",
       "results": "PASS: euler_blowups=4/4 (max amp_sq=7.043151) vs sherman_morrison_blowups=0/3 (max_rel_excess=0.0, glass_peak_energy_kc820=0.004651 from zero); true_coupled_verdict=passive_coupled_exchange (jump=0.0), delayed_shimmer_verdict=exogenous_energy_injection (jump=0.044051), onset_mimic_verdict=passive_coupled_exchange -> unconfirmed CausallyAmbiguous; /a/->/i/->/u/ vowel morph verified.",
-      "failures": "Synthetic mathematical control only; Rust src/passivity.rs uncompiled in this Rust-less container; companion spectracraft_frontier_lab.py NOT RUN (numpy/scipy absent).",
+      "failures": "Synthetic mathematical control only; Rust src/passivity.rs uncompiled in this Rust-less container; companion vectracraft_frontier_lab.py NOT RUN (numpy/scipy absent).",
       "uncertainties": "Does not establish real-world acoustic fidelity, cross-guitar/room-miked generalization (M5), or human listening preference (V18).",
       "next_action": "Push to GitHub to run .github/workflows/track-b-causal-lab.yml (cargo test/clippy/fmt + all 8 pure-Python proofs)."
     },
@@ -488,15 +488,15 @@
       "hypothesis": "Chaining Laws 6, 8, 9, 10, M3 contamination, and Discovery 4 passivity in priority order preserves clean audio, beats, and generative hybrids untouched; locks out subtractive cleanup on NR erosion; escalates genuine dropouts/shimmer safely; and keeps onset mimics ambiguous.",
       "evidence_class": "locally_reproduced_synthetic_math_control",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic 7-scenario cross-law suite (zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic 7-scenario cross-law suite (zero real WAVs, isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/src/pipeline.rs)",
+        "track": "Track B (research/vectracraft-causal-lab/src/pipeline.rs)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Track B unified pipeline integration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 research/spectracraft-causal-lab/verify_unified_pipeline.py --out research/spectracraft-causal-lab/unified-pipeline-verification.json"
+        "python3 research/vectracraft-causal-lab/verify_unified_pipeline.py --out research/vectracraft-causal-lab/unified-pipeline-verification.json"
       ],
       "seeds": [
         "deterministic_stdlib"
@@ -523,13 +523,13 @@
       "status": "ARCHIVED_PENDING_LOCAL_NUMPY_REPLICATION",
       "dataset_and_partition": "External Python simulation benchmarks (360 12-note melodies = 4,320 notes + 1,320 room/polyphony/overdrive/neural trials; zero real WAVs)",
       "configuration": {
-        "source_doc": "docs/bible/05_SPECTRACRAFT_STUDY7_MULTINOTE_ROOM_POLYPHONY_AND_AI_SMEAR.md",
-        "companion_script": "research/spectracraft-causal-lab/spectracraft_study7_lab.py",
+        "source_doc": "docs/bible/05_VECTRACRAFT_STUDY7_MULTINOTE_ROOM_POLYPHONY_AND_AI_SMEAR.md",
+        "companion_script": "research/vectracraft-causal-lab/vectracraft_study7_lab.py",
         "track": "Track B (isolated research archive)"
       },
       "source_revision": "User attachment Study 7 (archived verbatim; zero edits to archived copies)",
       "commands": [
-        "python3 research/spectracraft-causal-lab/spectracraft_study7_lab.py"
+        "python3 research/vectracraft-causal-lab/vectracraft_study7_lab.py"
       ],
       "seeds": [
         "20261221"
@@ -538,9 +538,9 @@
         "study7_doc_sha256": "47dea5786630d5669b0b72f3604d52705ccbe41e611a0daaa8cced9ba11452b7",
         "study7_script_sha256": "815ca9d4e7c17380fb21f1d96fd0235d3401776901fd77b6fad3465e122a5071"
       },
-      "evaluator_version": "spectracraft_study7_lab.py (external NumPy/SciPy script; archived verbatim)",
+      "evaluator_version": "vectracraft_study7_lab.py (external NumPy/SciPy script; archived verbatim)",
       "results": "External reported benchmarks (NOT replicated locally): Exp 1 tomography 90/90 clean, 90/90 two-way body, 90/90 fake shimmer caught, 90/90 one-way EQ distinguished (0/90 two-way); Exp 2 room RT60 auditor 0/120 clean FA, 3/120 vibrato FA (vs 118/120 anechoic), 120/120 post-mic dropouts, 4/120 pre-amp; Exp 2 negative finding K=4 de-rooming worsened pluck error 6.40->15.79 mm; Exp 3 complex subtraction 0.02 dB vs power 4.22/6.69 dB on staggered fifth/octave, 13.24 dB collapse on 0 ms simultaneous chord; Exp 4 DTFT phase-lock 0/120 pick/overdrive/chorus FA vs 120/120 neural smear.",
-      "failures": "NOT RUN locally (numpy/scipy absent). Archived spectracraft_study7_lab.py contains a real bug at lines 18-19: duplicate OUT_DIR.mkdir(...) and undefined INTER_DIR.mkdir(...) causing immediate NameError if executed unmodified. Audio demo SpectraCraft_StepS6_Room_Vs_PostMic_Dropout_Demo.wav not attached.",
+      "failures": "NOT RUN locally (numpy/scipy absent). Archived vectracraft_study7_lab.py contains a real bug at lines 18-19: duplicate OUT_DIR.mkdir(...) and undefined INTER_DIR.mkdir(...) causing immediate NameError if executed unmodified. Audio demo VectraCraft_StepS6_Room_Vs_PostMic_Dropout_Demo.wav not attached.",
       "uncertainties": "External synthetic simulation only; does not establish real studio corpus accuracy, M5 generalization, or V18 human listening preference.",
       "next_action": "On a NumPy/SciPy host, create a patched working copy fixing undefined INTER_DIR (preserving verbatim archive) and replicate Study 7 outputs + WAV demo."
     },
@@ -550,15 +550,15 @@
       "hypothesis": "Zero-dependency Rust study7.rs and pure-stdlib verify_study7_laws_11_14.py reproduce all 4 Study 7 laws with exact negative-control separation (two-way vs one-way EQ vs fake shimmer; RT60 bound + K>=12 guard; complex vs power subtraction + 0 ms abstention; centered DTFT overdrive/chorus protection vs neural smear).",
       "evidence_class": "locally_reproduced_synthetic_math_control",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic deterministic controls (zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic deterministic controls (zero real WAVs, isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/src/study7.rs)",
+        "track": "Track B (research/vectracraft-causal-lab/src/study7.rs)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Study 7 Laws 11-14 integration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 -B research/spectracraft-causal-lab/verify_study7_laws_11_14.py --out research/spectracraft-causal-lab/study7-laws-11-14-verification.json"
+        "python3 -B research/vectracraft-causal-lab/verify_study7_laws_11_14.py --out research/vectracraft-causal-lab/study7-laws-11-14-verification.json"
       ],
       "seeds": [
         "20261221"
@@ -583,15 +583,15 @@
       "hypothesis": "Priority-ordered orchestration of Laws 6, 8, 9, 10, 11, 12, 13, 14 and Discovery 4 preserves anechoic clean/room vibrato/pick-scrape/tube overdrive/coupled bodies untouched, blocks K<12 de-rooming, routes staggered vs simultaneous polyphony safely, flags neural phase-smear, and upgrades fake shimmer to additive attenuation via multi-note body tomography.",
       "evidence_class": "locally_reproduced_synthetic_math_control",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic 10-scenario cross-law suite (zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic 10-scenario cross-law suite (zero real WAVs, isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/src/pipeline.rs)",
+        "track": "Track B (research/vectracraft-causal-lab/src/pipeline.rs)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Track B Full Laws 6-14 orchestrator integration (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 -B research/spectracraft-causal-lab/verify_full_laws_6_to_14.py --out research/spectracraft-causal-lab/full-laws-6-to-14-verification.json"
+        "python3 -B research/vectracraft-causal-lab/verify_full_laws_6_to_14.py --out research/vectracraft-causal-lab/full-laws-6-to-14-verification.json"
       ],
       "seeds": [
         "deterministic_stdlib"
@@ -616,15 +616,15 @@
       "hypothesis": "Hardening MultiNotePhrase ArtificialShimmerDetected with Law 9 Rayleigh NR-erosion lockout and pair-filtering NaN/Inf in Law 11/12 eliminates silent IEEE-754 coercion and prevents additive attenuation on NR-eroded audio; zero-dep causal-lab-cli runs end-to-end verify and 4-ontology WAV rendering in CI.",
       "evidence_class": "locally_reproduced_synthetic_math_control",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic 13-check adversarial boundary & NaN-poisoning suite (zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic 13-check adversarial boundary & NaN-poisoning suite (zero real WAVs, isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/src/bin/causal-lab-cli.rs)",
+        "track": "Track B (research/vectracraft-causal-lab/src/bin/causal-lab-cli.rs)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Track B CLI & hardening pass (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 -B research/spectracraft-causal-lab/verify_adversarial_edge_cases.py --out research/spectracraft-causal-lab/adversarial-edge-cases-verification.json"
+        "python3 -B research/vectracraft-causal-lab/verify_adversarial_edge_cases.py --out research/vectracraft-causal-lab/adversarial-edge-cases-verification.json"
       ],
       "seeds": [
         "deterministic_stdlib"
@@ -649,15 +649,15 @@
       "hypothesis": "Filtering non-finite values in frontier.rs, inpainting.rs, disentangle.rs, and auditor.rs eliminates silent NaN bypasses across all core Track B modules; deterministic 1,400-trial (200x7) Monte Carlo operating curves confirm separation bounds across Laws 8-14.",
       "evidence_class": "locally_reproduced_synthetic_math_control",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic 1,400-trial deterministic Monte Carlo suite (seed 20261222; 200 trials x 7 laws; zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic 1,400-trial deterministic Monte Carlo suite (seed 20261222; 200 trials x 7 laws; zero real WAVs, isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/)",
+        "track": "Track B (research/vectracraft-causal-lab/)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Track B NaN hardening, integration tests, README & Monte Carlo pass (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 -B research/spectracraft-causal-lab/verify_monte_carlo_laws_8_to_14.py"
+        "python3 -B research/vectracraft-causal-lab/verify_monte_carlo_laws_8_to_14.py"
       ],
       "seeds": [
         "20261222"
@@ -685,15 +685,15 @@
       "hypothesis": "Closing residual non-finite gaps in lib.rs, passivity.rs, and study7.rs prevents state poisoning in coupled resonators/biquads and silent Law 14 / Discovery 4 bypasses; 1,000 randomized property trials verify algebraic bounds and strict Sherman-Morrison energy non-growth.",
       "evidence_class": "locally_reproduced_synthetic_math_control",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic 1,000-trial deterministic property/fuzz suite (seed 20261223; zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic 1,000-trial deterministic property/fuzz suite (seed 20261223; zero real WAVs, isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/)",
+        "track": "Track B (research/vectracraft-causal-lab/)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Track B second-pass NaN closure & invariant fuzz proof (Track A SOURCE-SHA256.json unchanged at 72/72 7949e508...)",
       "commands": [
-        "python3 -B research/spectracraft-causal-lab/verify_property_invariants.py"
+        "python3 -B research/vectracraft-causal-lab/verify_property_invariants.py"
       ],
       "seeds": [
         "20261223"
@@ -720,15 +720,15 @@
       "hypothesis": "Physics-regularized track-internal self-supervised learning (Law 15) outperforms unregularized ML (>10 dB gap divergence) and copy-paste (<1.60 dB MAE); 24-Bark occupied-harmonic upward-masking ceiling (Law 16) and delayed timbral bloom (25-45 ms) prevent low-mid mud while beating lipstick processing 100% of trials; whole-note phase-locked heterodyne integration extracts coherent phase from sub-masking traces while passive stiff-string comb roll-off provides <2.2 dB bounded fallback for globally band-limited tracks (Law 17).",
       "evidence_class": "locally_reproduced_synthetic_math_control",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic 160-trial deterministic benchmark suite (60 Law 15 phrases, 50 Law 16 notes, 50 Law 17 inaudibility trials; zero real WAVs, isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic 160-trial deterministic benchmark suite (60 Law 15 phrases, 50 Law 16 notes, 50 Law 17 inaudibility trials; zero real WAVs, isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/)",
+        "track": "Track B (research/vectracraft-causal-lab/)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Track B Study 8 integration (Track A SOURCE-SHA256.json untouched at 72/72)",
       "commands": [
-        "python3 -B research/spectracraft-causal-lab/verify_study8_sonority_laws_15_to_17.py"
+        "python3 -B research/vectracraft-causal-lab/verify_study8_sonority_laws_15_to_17.py"
       ],
       "seeds": [
         "20261222",
@@ -759,15 +759,15 @@
       "hypothesis": "Continuous tension-sag carrier tracking and PLV^3 confidence gating (Law 20) eliminate metallic chorusing roughness (2.86 dB cleaner, 44/50 wins) on sagging/drifting/vibrato signals; organic mid-harmonic envelope breathing transfer (Law 21) reproduces 1.18-2.97 dB wood beating while 22 ms chamber bloom preserves pluck impulse; zero-label physical excitation family inference (Law 22) achieves >=96% classification accuracy and dynamic cutoff at 1.15 * m_max * f0 rejects 13.34 dB of off-harmonic AI fizz.",
       "evidence_class": "locally_reproduced_synthetic_math_control",
       "status": "VERIFIED_MATH_CONTROL_SYNTHETIC_ONLY",
-      "dataset_and_partition": "Pure synthetic 150-trial deterministic benchmark suite (50 Law 20 notes, 50 Law 21 trials, 50 Law 22 trials; isolated outside Track A spectracraft-mono)",
+      "dataset_and_partition": "Pure synthetic 150-trial deterministic benchmark suite (50 Law 20 notes, 50 Law 21 trials, 50 Law 22 trials; isolated outside Track A vectracraft-mono)",
       "configuration": {
-        "track": "Track B (research/spectracraft-causal-lab/)",
+        "track": "Track B (research/vectracraft-causal-lab/)",
         "dual_track_isolation": true,
         "ci_workflow": ".github/workflows/track-b-causal-lab.yml"
       },
       "source_revision": "Track B Study 9 integration (Track A SOURCE-SHA256.json untouched at 72/72)",
       "commands": [
-        "python3 -B research/spectracraft-causal-lab/verify_study9_real_samples_laws_20_to_22.py"
+        "python3 -B research/vectracraft-causal-lab/verify_study9_real_samples_laws_20_to_22.py"
       ],
       "seeds": [
         "20261224",
@@ -816,7 +816,7 @@
       },
       "source_revision": "record_revision 22",
       "commands": [
-        "python3 -B research/spectracraft-causal-lab/verify_vector_engine_laws_18_to_24.py"
+        "python3 -B research/vectracraft-causal-lab/verify_vector_engine_laws_18_to_24.py"
       ],
       "seeds": [
         "20261227",
@@ -870,14 +870,14 @@
       },
       "source_revision": "v1.0.0-rc.1 ratchet foundation",
       "commands": [
-        "cargo test --locked --offline -p sc-instruments --lib subnormal_silence_decay_384khz_and_four_distribution_passivity_hold",
-        "cargo test --locked --offline -p sc-instruments --lib cached_stems_len_and_rustfft_peeler_preserve_dense_128_wave_chord_overtones"
+        "cargo test --locked --offline -p vc-instruments --lib subnormal_silence_decay_384khz_and_four_distribution_passivity_hold",
+        "cargo test --locked --offline -p vc-instruments --lib cached_stems_len_and_rustfft_peeler_preserve_dense_128_wave_chord_overtones"
       ],
       "seeds": [
         "deterministic_default"
       ],
       "checksums": {},
-      "evaluator_version": "sc-instruments native Rust unit & mutation-killed proof suite",
+      "evaluator_version": "vc-instruments native Rust unit & mutation-killed proof suite",
       "results": "PASS: rustfft Gabor inner-product equivalence 9.89e-16..6.63e-15 normalized amplitude error; 48 kHz & 384 kHz dt exact to 1e-18, H[n+1] <= H[n] + 1e-12 across D1..D4, zero subnormal outputs, D1/D4 antisymmetry |yp + yn| <= 1e-15, and 0.85 s palm-mute ring-down reaches exact 0.0 J quiescent state.",
       "failures": "None on deterministic DSP invariants.",
       "uncertainties": "V18 human listening sign-off remains NOT_RUN until final ear audit.",
@@ -889,22 +889,22 @@
       "hypothesis": "A 4-stage pure-Rust cascade gate (D1..D4 adversarial distributions + antisymmetry, 10,000-sample silence subnormal leak detector, multi-repetition median speedup vs L_inf <= 1e-12 equivalence, and verify_mutant_is_killed anti-ghosting check) cleanly separates bit-equivalent speedups from sign-shortcut hacks, subnormal leaks, and perceptual ear-audit candidates.",
       "evidence_class": "locally_reproduced_native_rust_proving_ground",
       "status": "PASS",
-      "dataset_and_partition": "2,048-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)] + 10,000-sample silence tail in research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "dataset_and_partition": "2,048-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)] + 10,000-sample silence tail in research/vectracraft-causal-lab/src/evolve_gate.rs",
       "configuration": {
-        "module": "spectracraft_causal_lab::evolve_gate",
+        "module": "vectracraft_causal_lab::evolve_gate",
         "equivalence_tol": 1.0e-12,
         "min_speedup_ratio": 1.15,
         "silence_tail_samples": 10000
       },
       "source_revision": "v1.0.0-rc.1 ratchet foundation",
       "commands": [
-        "cargo test --locked --manifest-path research/spectracraft-causal-lab/Cargo.toml evolve_gate"
+        "cargo test --locked --manifest-path research/vectracraft-causal-lab/Cargo.toml evolve_gate"
       ],
       "seeds": [
         "deterministic_default"
       ],
       "checksums": {},
-      "evaluator_version": "spectracraft_causal_lab::evolve_gate v1",
+      "evaluator_version": "vectracraft_causal_lab::evolve_gate v1",
       "results": "PASS 4/4: Chebyshev 16-harmonic recurrence verified within 1e-11 across D1..D4; 0.5*|v| sign-shortcut caught on D4_polarity_inverted; 1e-315 subnormal leak rejected in Stage 2; 0.82*tanh(v) routed to CandidateAwaitingHumanEarAudit without overwriting Lane 1; deliberate sign mutant killed.",
       "failures": "None.",
       "uncertainties": "Perceptual challengers exceeding L_inf > 1e-12 always require human ear review before Lane-1 promotion.",
@@ -916,9 +916,9 @@
       "hypothesis": "Replacing h_max * N per-sample sin() calls and (h_max - 1) * N divisions with 64-sample sin_cos() phase re-anchoring, 2-multiply complex rotor stepping across time, and precomputed 1/k reciprocals across harmonics bounds D1..D4 drift <= 1.0e-12 while clearing >= 1.15x median speedup and zero Stage-2 subnormals.",
       "evidence_class": "locally_reproduced_native_rust_evolve_cascade_proof",
       "status": "VERIFIED_AUTO_PROMOTABLE_BIT_EQUIVALENT_SPEEDUP",
-      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)] + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)] + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/vectracraft-causal-lab/src/evolve_gate.rs",
       "configuration": {
-        "module": "spectracraft_causal_lab::evolve_gate",
+        "module": "vectracraft_causal_lab::evolve_gate",
         "evolve_block": "block_anchored_rotor_chebyshev_harmonic_bank",
         "harmonics": 16,
         "reanchor_stride_samples": 64,
@@ -928,13 +928,13 @@
       },
       "source_revision": "v1.0.0-rc.1 ratchet pass (seam_06 verified)",
       "commands": [
-        "cargo test --locked --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_block_rotor_chebyshev_challenger_at_1e12_and_20_reps -- --nocapture"
+        "cargo test --locked --manifest-path research/vectracraft-causal-lab/Cargo.toml cascade_evaluates_block_rotor_chebyshev_challenger_at_1e12_and_20_reps -- --nocapture"
       ],
       "seeds": [
         "deterministic_default"
       ],
       "checksums": {},
-      "evaluator_version": "spectracraft_causal_lab::evolve_gate v1",
+      "evaluator_version": "vectracraft_causal_lab::evolve_gate v1",
       "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 2.41140440948584e-13 (<= 1.0e-12 across D1..D4 including 3.0x hot crest), 20-rep median speedup_ratio = 8.685x (>= 1.15x), Stage-2 10,000-sample silence subnormal_count = 0, and -omega rotor sign mutant killed via verify_mutant_is_killed.",
       "failures": "None.",
       "uncertainties": "Held in Lane 2 until seam_07_stage1_reperform_cues_and_harmonic opens for audit so locked seams remain zero-churn.",
@@ -946,9 +946,9 @@
       "hypothesis": "For stiff-string inharmonic modes (ratio_k = k * sqrt(1 + B * k^2), B > 0) with per-mode exponential damping exp(-alpha_k * n) where Chebyshev frequency recursion is inapplicable, stepping z_{k, n+1} = z_{k, n} * exp(-alpha_k + i * omega_k) in pure multiplications with 64-sample phase-and-envelope re-anchoring eliminates M * N per-sample sin() and M * N per-sample exp() calls while bounding D1..D4 drift <= 1.0e-12 and emitting zero Stage-2 subnormals.",
       "evidence_class": "locally_reproduced_native_rust_evolve_cascade_proof",
       "status": "VERIFIED_AUTO_PROMOTABLE_BIT_EQUIVALENT_SPEEDUP",
-      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)], B = 3.5e-4, 16 stiff-string modes + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)], B = 3.5e-4, 16 stiff-string modes + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/vectracraft-causal-lab/src/evolve_gate.rs",
       "configuration": {
-        "module": "spectracraft_causal_lab::evolve_gate",
+        "module": "vectracraft_causal_lab::evolve_gate",
         "evolve_block": "block_anchored_damped_inharmonic_phasor_bank",
         "modes": 16,
         "inharm_b": 0.00035,
@@ -959,7 +959,7 @@
       },
       "source_revision": "v1.0.0-rc.1 ratchet pass (seam_07 verified)",
       "commands": [
-        "cargo test --locked --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_damped_inharmonic_phasor_challenger_at_1e12_and_20_reps -- --nocapture"
+        "cargo test --locked --manifest-path research/vectracraft-causal-lab/Cargo.toml cascade_evaluates_damped_inharmonic_phasor_challenger_at_1e12_and_20_reps -- --nocapture"
       ],
       "seeds": [
         "deterministic_default"
@@ -967,7 +967,7 @@
       "checksums": {
         "evolve_gate_rs_sha256": "c54293edd2eaef2c8df78a96dcb32ea277c13c7ee927cf354f564f5a9b61c349"
       },
-      "evaluator_version": "spectracraft_causal_lab::evolve_gate v1",
+      "evaluator_version": "vectracraft_causal_lab::evolve_gate v1",
       "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 4.726774527341604e-14 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 13.399x (>= 1.15x), Stage-2 10,000-sample silence subnormal_count = 0, and both dispersion (B=0) and damping (alpha=0) mutants killed via verify_mutant_is_killed.",
       "failures": "None.",
       "uncertainties": "Held in Lane 2 so locked seam_07 SHA-256 digests and Rev 19 V04 bit-identical PCM hashes remain untouched until an explicit performance-kernel promotion pass is scheduled.",
@@ -979,9 +979,9 @@
       "hypothesis": "Packing predelay + 8 mutually prime delay lines into one contiguous flat Vec<f64> arena (9 disjoint mutable slices via split_at_mut) and advancing across wrap-free spans run = min(rem_pd, rem_0..rem_7) eliminates 9 integer modulo divisions and 9 indirect heap allocations per sample while preserving exact 0.0 bit-identical IEEE-754 left-to-right summation parity across D1..D4 and zero Stage-2 subnormals.",
       "evidence_class": "locally_reproduced_native_rust_evolve_cascade_proof",
       "status": "VERIFIED_AUTO_PROMOTABLE_BIT_EQUIVALENT_SPEEDUP",
-      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)], 8 mutually prime delay lines [1117, 1277, 1451, 1627, 1823, 2039, 2267, 2503], predelay 431 + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)], 8 mutually prime delay lines [1117, 1277, 1451, 1627, 1823, 2039, 2267, 2503], predelay 431 + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/vectracraft-causal-lab/src/evolve_gate.rs",
       "configuration": {
-        "module": "spectracraft_causal_lab::evolve_gate",
+        "module": "vectracraft_causal_lab::evolve_gate",
         "evolve_block": "arena_span_zero_modulo_householder_fdn",
         "channels": 8,
         "predelay_samples": 431,
@@ -991,8 +991,8 @@
       },
       "source_revision": "v1.0.0-rc.1 ratchet pass (seam_08 verified)",
       "commands": [
-        "cargo test --locked --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_arena_span_householder_fdn_at_1e12_and_20_reps -- --nocapture",
-        "cargo test --locked --release --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_arena_span_householder_fdn_at_1e12_and_20_reps -- --nocapture"
+        "cargo test --locked --manifest-path research/vectracraft-causal-lab/Cargo.toml cascade_evaluates_arena_span_householder_fdn_at_1e12_and_20_reps -- --nocapture",
+        "cargo test --locked --release --manifest-path research/vectracraft-causal-lab/Cargo.toml cascade_evaluates_arena_span_householder_fdn_at_1e12_and_20_reps -- --nocapture"
       ],
       "seeds": [
         "deterministic_default"
@@ -1000,7 +1000,7 @@
       "checksums": {
         "evolve_gate_rs_sha256": "91407ae575138d235ddb06218e694d59561b50f573f31908198ee1f4da771844"
       },
-      "evaluator_version": "spectracraft_causal_lab::evolve_gate v1",
+      "evaluator_version": "vectracraft_causal_lab::evolve_gate v1",
       "results": "AutoPromotableBitEquivalentSpeedup: exact bit-identical max_abs_err = 0.0 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 2.720x in test profile and 1.280x in --release (>= 1.15x in both profiles), Stage-2 10,000-sample silence subnormal_count = 0, and both Householder reflection gain (0.25 -> 0.5) and predelay bypass (431 -> 1) mutants killed via verify_mutant_is_killed.",
       "failures": "None.",
       "uncertainties": "Held in Lane 2 so locked seam_08 SHA-256 digests remain zero-churn while seam_09 completes the 9-seam ratchet.",
@@ -1012,9 +1012,9 @@
       "hypothesis": "Reducing the dense 8x8 coupled shared-bridge TPT/ZDF admittance solve (D + kappa * c * c^T) * v1 = r via Law-27 Sherman-Morrison rank-1 pre-inversion (D^{-1} r - (kappa / (1 + kappa * c^T D^{-1} c)) * (c^T D^{-1} r) * D^{-1} c) hoists all divisions out of the sample loop and holds all 16 trapezoidal integrator states in scalar registers, achieving L_inf <= 1.0e-12 across D1..D4, zero Stage-2 subnormals across 10,000 post-chord silence samples, and >= 1.15x speedup in both test and --release builds.",
       "evidence_class": "locally_reproduced_native_rust_evolve_cascade_proof",
       "status": "VERIFIED_AUTO_PROMOTABLE_BIT_EQUIVALENT_SPEEDUP",
-      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)], 8 wooden-bridge modes [98.0..783.99 Hz], Q [18..46], bridge_kappa = 0.24 + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/spectracraft-causal-lab/src/evolve_gate.rs",
+      "dataset_and_partition": "4,096-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)], 8 wooden-bridge modes [98.0..783.99 Hz], Q [18..46], bridge_kappa = 0.24 + 10,000-sample Stage-2 silence tail + 20-rep median timing in research/vectracraft-causal-lab/src/evolve_gate.rs",
       "configuration": {
-        "module": "spectracraft_causal_lab::evolve_gate",
+        "module": "vectracraft_causal_lab::evolve_gate",
         "evolve_block": "sherman_morrison_tpt_shared_bridge_body_bank",
         "modes": 8,
         "sample_rate_hz": 48000.0,
@@ -1025,8 +1025,8 @@
       },
       "source_revision": "v1.0.0-rc.1 ratchet convergence pass (seam_09 verified, 9/9 seams locked)",
       "commands": [
-        "cargo test --locked --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps -- --nocapture",
-        "cargo test --locked --release --manifest-path research/spectracraft-causal-lab/Cargo.toml cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps -- --nocapture"
+        "cargo test --locked --manifest-path research/vectracraft-causal-lab/Cargo.toml cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps -- --nocapture",
+        "cargo test --locked --release --manifest-path research/vectracraft-causal-lab/Cargo.toml cascade_evaluates_sherman_morrison_tpt_shared_bridge_body8_at_1e12_and_20_reps -- --nocapture"
       ],
       "seeds": [
         "deterministic_default"
@@ -1034,7 +1034,7 @@
       "checksums": {
         "evolve_gate_rs_sha256": "faa0bd0f2d12b282e6f38fdd590287adbec3dce0e718d933f8e3b772bb185304"
       },
-      "evaluator_version": "spectracraft_causal_lab::evolve_gate v1",
+      "evaluator_version": "vectracraft_causal_lab::evolve_gate v1",
       "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 6.675215935558754e-15 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 8.026x in test profile and 7.164x in --release (>= 1.15x in both profiles), Stage-2 10,000-sample silence subnormal_count = 0, and both shared-bridge decoupling (bridge_kappa = 0.0) and modal Q collapse ([4.0; 8]) mutants killed via verify_mutant_is_killed.",
       "failures": "None.",
       "uncertainties": "Held in Lane 2 so all 9/9 locked v1_audit_ratchet SHA-256 digests remain zero-churn ahead of V18 human listening sign-off.",
@@ -1046,11 +1046,11 @@
       "hypothesis": "Coupling Stage-4 PerceptualAcousticSanityAuditor (upward centroid slope <= 320 Hz/s, cutoff-aware upper-harmonic share rho_{>2.5 f0}(f0 / f_cutoff), zero exterior sample mutation, second-difference splice-click bound) with PassiveSoundboardBodyCoupler (implicit trapezoidal TPT, zero upward pitch sweep) and RealRecordingWassersteinHealer (2nd-order FSST chirplet extraction + 1-D Wasserstein-2 displacement transport inside masked gaps) deterministically blocks synthetic jaw-harp 'boing' sweeps and mid-register single-sine collapse while allowing legitimate high-register C7/C8 piano and low-cutoff flute-organ notes and preserving exterior samples bit-identically.",
       "evidence_class": "locally_reproduced_native_rust_unit_and_perceptual_gate_proof",
       "status": "CANDIDATE_AWAITING_EAR_AUDIT",
-      "dataset_and_partition": "48 kHz realistic dispersive plucked-string decay controls, jaw-harp upward-centroid negative control, mid-register dead-sine negative control, C7 piano (f0 = 2093 Hz, f_cutoff = 2400 Hz) cutoff-aware positive control, and chirplet-slide dropout healing fixture across research/spectracraft-causal-lab and crates/sc-reperform",
+      "dataset_and_partition": "48 kHz realistic dispersive plucked-string decay controls, jaw-harp upward-centroid negative control, mid-register dead-sine negative control, C7 piano (f0 = 2093 Hz, f_cutoff = 2400 Hz) cutoff-aware positive control, and chirplet-slide dropout healing fixture across research/vectracraft-causal-lab and crates/vc-reperform",
       "configuration": {
         "modules": [
-          "spectracraft_causal_lab::real_recording_acoustic_guard_and_healer",
-          "sc_reperform::real_recording_acoustic_guard_and_healer"
+          "vectracraft_causal_lab::real_recording_acoustic_guard_and_healer",
+          "vc_reperform::real_recording_acoustic_guard_and_healer"
         ],
         "max_decay_centroid_slope_hz_per_s": 320.0,
         "max_boundary_d2_ratio": 1.65,
@@ -1058,8 +1058,8 @@
       },
       "source_revision": "Volume III Laws 31-34 converged pass",
       "commands": [
-        "cargo test --locked -p sc-reperform --lib real_recording_acoustic_guard_and_healer",
-        "cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml --lib real_recording_acoustic_guard_and_healer"
+        "cargo test --locked -p vc-reperform --lib real_recording_acoustic_guard_and_healer",
+        "cargo test --manifest-path research/vectracraft-causal-lab/Cargo.toml --lib real_recording_acoustic_guard_and_healer"
       ],
       "seeds": [
         "deterministic_default"
@@ -1076,12 +1076,12 @@
       "hypothesis": "Pairing a 56,448,000 Hz exact studio-rate integer tick clock and M. Steffen zero-overshoot monotone cubic Bezier splines with dual-window (-92 dB 4-term Blackman-Harris +-250 Hz-excised log2(e) valley floor + 23.2 ms Hann harmonic ridge) ingestion, RosettaAcousticContract dispatch across all 204 CATALOG_204 priors (Daniel Arfib integer Chebyshev for harmonic bores/voices vs. 32-frame re-anchored complex rotors for Fletcher stiff strings, tines, bars, membranes, and bells + analytical sqrt(pi*fc/(2*Q*fs)) bore normalization + unit-RMS cycle-locked turbulence), and a 72-byte WAV-free MirrorReceiptV2 eliminates inter-harmonic 'ocean surf' hiss and release-tail squeals while enabling arbitrary-rate (8-384 kHz) WAV-free rendering.",
       "evidence_class": "locally_reproduced_native_rust_codec_catalog204_and_mutation_kill_proof",
       "status": "CANDIDATE_AWAITING_EAR_AUDIT",
-      "dataset_and_partition": "Sonja Feig UIowa KM 84 anechoic concert flute acoustic model (B3/C4..C7 bore resonance, 5.5 Hz vibrato, chiff onset, -74 dB aero-acoustic breath valleys) + Steinway Model D Fletcher stiff-string (B = 0.00038) dispersion roundtrip at 48 kHz and 96 kHz + exhaustive 204/204 CATALOG_204 RosettaAcousticContract derivation in sc-instruments",
+      "dataset_and_partition": "Sonja Feig UIowa KM 84 anechoic concert flute acoustic model (B3/C4..C7 bore resonance, 5.5 Hz vibrato, chiff onset, -74 dB aero-acoustic breath valleys) + Steinway Model D Fletcher stiff-string (B = 0.00038) dispersion roundtrip at 48 kHz and 96 kHz + exhaustive 204/204 CATALOG_204 RosettaAcousticContract derivation in vc-instruments",
       "configuration": {
         "modules": [
-          "sc_instruments::book_priors::rosetta_v2_contract",
-          "sc_reperform::scvec_v2_engine",
-          "spectracraft_causal_lab::scvec_v2_engine"
+          "vc_instruments::book_priors::rosetta_v2_contract",
+          "vc_reperform::scvec_v2_engine",
+          "vectracraft_causal_lab::scvec_v2_engine"
         ],
         "master_ticks_per_sec": 56448000,
         "magic": "SCV2",
@@ -1091,9 +1091,9 @@
       },
       "source_revision": "Volume III Laws 31-34 converged pass",
       "commands": [
-        "cargo test --locked -p sc-instruments --lib rosetta_v2_contract",
-        "cargo test --locked -p sc-reperform --lib scvec_v2_engine",
-        "cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml --lib scvec_v2_engine"
+        "cargo test --locked -p vc-instruments --lib rosetta_v2_contract",
+        "cargo test --locked -p vc-reperform --lib scvec_v2_engine",
+        "cargo test --manifest-path research/vectracraft-causal-lab/Cargo.toml --lib scvec_v2_engine"
       ],
       "seeds": [
         "0x5EED_CAFE_F107_E002"
@@ -1113,9 +1113,9 @@
       "dataset_and_partition": "8,192-sample multi-tone envelopes across FOUR_DISTRIBUTIONS [(1.0), (3.0), (0.01), (-1.0)] (fs = 48 kHz, f0 = 587.33 Hz, vib_depth = 0.85%, vib_rate = 5.6 Hz, 12 harmonics, aero_mix = 0.015) + 10,000-sample Stage-2 silence tail + 20-rep median timing + Stage-4 Rosetta MirrorReceiptV2 roundtrip across WoodwindsAndFreeReeds (Boehm Flute), BowedStrings (Stradivari Violin), and GrandAndUprightPianos (Steinway Model B)",
       "configuration": {
         "modules": [
-          "spectracraft_causal_lab::evolve_gate",
-          "spectracraft_causal_lab::scvec_v2_engine",
-          "sc_reperform::scvec_v2_engine"
+          "vectracraft_causal_lab::evolve_gate",
+          "vectracraft_causal_lab::scvec_v2_engine",
+          "vc_reperform::scvec_v2_engine"
         ],
         "evolve_block": "chirp_rotor_chebyshev_fm_vibrato_bank_reference_vs_challenger",
         "reanchor_stride_samples": 16,
@@ -1127,9 +1127,9 @@
       },
       "source_revision": "Volume III Laws 31-34 seam_10 Call-Depth-3 hardening & Stage-4 auto-promotion pass",
       "commands": [
-        "cargo test --manifest-path research/spectracraft-causal-lab/Cargo.toml --lib cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank -- --nocapture",
-        "cargo test --release --manifest-path research/spectracraft-causal-lab/Cargo.toml --lib cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank -- --nocapture",
-        "cargo test --locked -p sc-reperform --lib"
+        "cargo test --manifest-path research/vectracraft-causal-lab/Cargo.toml --lib cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank -- --nocapture",
+        "cargo test --release --manifest-path research/vectracraft-causal-lab/Cargo.toml --lib cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank -- --nocapture",
+        "cargo test --locked -p vc-reperform --lib"
       ],
       "seeds": [
         "0x5EC72AC220260002"
@@ -1137,10 +1137,10 @@
       "checksums": {
         "evolve_gate_rs_sha256": "6cb70b86fa14bb43008cb22d998c24f68e283629292faa55343bf9adea203cd2",
         "causal_lab_scvec_v2_engine_rs_sha256": "6ffa3e1bcbed16e19b82666abf94bef27a8578fca4819fe82e899d58e5019a8d",
-        "sc_reperform_scvec_v2_engine_rs_sha256": "0fec7fd8b9cbfa8cbd6c6ab76f881a392b22d4b03a3f4442a2d11bb41bb2ad56"
+        "vc_reperform_scvec_v2_engine_rs_sha256": "0fec7fd8b9cbfa8cbd6c6ab76f881a392b22d4b03a3f4442a2d11bb41bb2ad56"
       },
-      "evaluator_version": "spectracraft_causal_lab::evolve_gate v2 + Stage-4 Rosetta MirrorReceiptV2",
-      "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 5.085654120051686e-13 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 3.285x in test profile and 2.246x in --release (>= 1.15x in both profiles), Stage-2 10,000-sample silence subnormal_count = 0, 2/2 anti-ghosting mutants killed (vib_depth = 0.0 and harmonics 12 -> 6), and Stage-4 Rosetta MirrorReceiptV2 PassedCleanPerceptualParity across Boehm Concert Flute, Stradivari Solo Violin, and Steinway Model B; auto-promoted directly into crates/sc-reperform/src/scvec_v2_engine.rs (29/29 sc-reperform tests green).",
+      "evaluator_version": "vectracraft_causal_lab::evolve_gate v2 + Stage-4 Rosetta MirrorReceiptV2",
+      "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 5.085654120051686e-13 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 3.285x in test profile and 2.246x in --release (>= 1.15x in both profiles), Stage-2 10,000-sample silence subnormal_count = 0, 2/2 anti-ghosting mutants killed (vib_depth = 0.0 and harmonics 12 -> 6), and Stage-4 Rosetta MirrorReceiptV2 PassedCleanPerceptualParity across Boehm Concert Flute, Stradivari Solo Violin, and Steinway Model B; auto-promoted directly into crates/vc-reperform/src/scvec_v2_engine.rs (29/29 vc-reperform tests green).",
       "failures": "None.",
       "uncertainties": "Bit-equivalent mathematical speedup (L_inf = 5.086e-13 <= 1.0e-12); blinded human listening (V18) on external CC-BY-4.0 real acoustic stems remains NOT_RUN.",
       "next_action": "Proceed to V18 human listening sign-off with all 10/10 v1_audit_ratchet seams hardened and locked."

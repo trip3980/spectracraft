@@ -2,43 +2,43 @@
 resolver = "2"
 members = [
     "crates/vc-codec",
-    "crates/sc-core",
-    "crates/sc-reperform",
-    "crates/sc-instruments",
-    "crates/sc-qa",
-    "spectracraft-mono",
+    "crates/vc-core",
+    "crates/vc-reperform",
+    "crates/vc-instruments",
+    "crates/vc-qa",
+    "vectracraft-mono",
 ]
 default-members = [
     "crates/vc-codec",
-    "crates/sc-core",
-    "crates/sc-reperform",
-    "crates/sc-instruments",
-    "crates/sc-qa",
-    "spectracraft-mono",
+    "crates/vc-core",
+    "crates/vc-reperform",
+    "crates/vc-instruments",
+    "crates/vc-qa",
+    "vectracraft-mono",
 ]
 exclude = [
-    "apps/spectracraft-gpui",
+    "apps/vectracraft-gpui",
     "src-tauri",
-    "research/spectracraft-causal-lab",
+    "research/vectracraft-causal-lab",
     "craft-rig",
 ]
 
 [workspace.package]
 license-file = "LICENSE"
-repository = "https://github.com/trip3980/spectracraft"
+repository = "https://github.com/trip3980/vectracraft-vx"
 rust-version = "1.95"
 
 [workspace.dependencies]
 vc-codec = { version = "=0.1.0", path = "crates/vc-codec" }
-sc-core = { version = "=0.1.0", path = "crates/sc-core" }
-sc-reperform = { version = "=0.1.0", path = "crates/sc-reperform" }
-sc-instruments = { version = "=0.1.0", path = "crates/sc-instruments", default-features = false }
-sc-qa = { version = "=0.1.0", path = "crates/sc-qa" }
+vc-core = { version = "=0.1.0", path = "crates/vc-core" }
+vc-reperform = { version = "=0.1.0", path = "crates/vc-reperform" }
+vc-instruments = { version = "=0.1.0", path = "crates/vc-instruments", default-features = false }
+vc-qa = { version = "=0.1.0", path = "crates/vc-qa" }
 # Pinned headless Git dependencies from storytold/craft-libs (never track a floating branch).
 # Upstream has no semver Git tags yet; pinned to explicit commit rev.
 # When a release tag (e.g. v0.1.0) is published, switch `rev = "..."` to `tag = "v0.1.0"`.
 # IMPORTANT: Never link `craft-ui*`, `craft-window`, or `ui` features (those pull `egui`/`eframe`);
-# SpectraCraft's native desktop stays exclusively on Zed GPUI (`apps/spectracraft-gpui`, isolated in `exclude`).
+# VectraCraft's native desktop stays exclusively on Zed GPUI (`apps/vectracraft-gpui`, isolated in `exclude`).
 craft-atomic    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
 craft-audio-dsp = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
 craft-docpath   = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
@@ -84,26 +84,26 @@ debug = 0
 incremental = true
 codegen-units = 16
 
-[profile.dev.package.spectracraft-mono]
+[profile.dev.package.vectracraft-mono]
 codegen-units = 16
 
-[profile.test.package.spectracraft-mono]
+[profile.test.package.vectracraft-mono]
 codegen-units = 16
 
 # Accelerate 44.1 kHz DSP math test loops without altering cross-crate monomorphized layouts.
 [profile.test.package.vc-codec]
 opt-level = 1
 
-[profile.test.package.sc-core]
+[profile.test.package.vc-core]
 opt-level = 1
 
-[profile.test.package.sc-reperform]
+[profile.test.package.vc-reperform]
 opt-level = 1
 
-[profile.test.package.sc-instruments]
+[profile.test.package.vc-instruments]
 opt-level = 1
 
-[profile.test.package.sc-qa]
+[profile.test.package.vc-qa]
 opt-level = 1
 
 [profile.test.package.rustfft]

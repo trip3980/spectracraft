@@ -6,8 +6,8 @@
 
 - [ ] Five-stage order preserved (`Stage 1 Dry -> Stage 2 Surgical Dry -> Stage 3 Mic -> Stage 4 Room -> Stage 5 Plugin`).
 - [ ] Zero original PCM blended into Stage 1–5 outputs; blind Before/After reporting stays isolated.
-- [ ] Core/plugin/mobile dependency trees stay GPUI-free (`cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` shows zero `gpui`/`eframe`/`egui`/`rodio`/`rfd`).
-- [ ] `spectracraft-mono/SOURCE-SHA256.json` regenerated (`node scripts/verify-source-manifest.mjs --write && node scripts/verify-source-manifest.mjs`) if Rust sources or `Cargo.lock` changed.
+- [ ] Core/plugin/mobile dependency trees stay GPUI-free (`cargo tree --locked -p vectracraft-mono --no-default-features --features plugin-ffi` shows zero `gpui`/`eframe`/`egui`/`rodio`/`rfd`).
+- [ ] `vectracraft-mono/SOURCE-SHA256.json` regenerated (`node scripts/verify-source-manifest.mjs --write && node scripts/verify-source-manifest.mjs`) if Rust sources or `Cargo.lock` changed.
 
 ## Verification Evidence
 
@@ -16,9 +16,9 @@
 | Check | Result | Notes |
 | --- | --- | --- |
 | `cargo test --locked` | | |
-| `cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host` | | |
-| `cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi` (isolation gate) | | |
-| `cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml` | | |
+| `cargo test --locked -p vectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host` | | |
+| `cargo tree --locked -p vectracraft-mono --no-default-features --features plugin-ffi` (isolation gate) | | |
+| `cargo test --manifest-path apps/vectracraft-gpui/Cargo.toml` | | |
 | `cargo check --locked --manifest-path src-tauri/Cargo.toml` | | |
 | `node scripts/verify-source-manifest.mjs` | | |
 

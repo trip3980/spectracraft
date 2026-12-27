@@ -1,7 +1,7 @@
 # Rust / Cargo build outputs
 # Note: Cargo.lock IS tracked intentionally at the workspace root because
-# SpectraCraft builds executable binaries (spectracraft-mono, spectracraft-qa,
-# spectracraft-gpui) and uses --locked builds for reproducibility.
+# VectraCraft builds executable binaries (vectracraft-mono, vectracraft-qa,
+# vectracraft-gpui) and uses --locked builds for reproducibility.
 /target/
 **/target/
 **/*.rs.bk
@@ -24,10 +24,10 @@ Thumbs.db
 *.flac
 *.aiff
 *.mp3
-*.spectracraft.json
+*.vectracraft.json
 ui-screens/
 evidence/
-spectracraft-sessions/
+vectracraft-sessions/
 tmp/
 .tmp/
 *.tmp
@@ -39,7 +39,7 @@ tmp/
 !.env.example
 config.toml
 config.toml.bak
-.spectracraft-config/
+.vectracraft-config/
 
 # Local web/preview harness artifacts (keep out of Rust repository commits)
 node_modules/
@@ -64,5 +64,5 @@ community-showcase-out/
 artifacts/track-b/
 artifacts/repeat-baseline/
 artifacts/rev22-listening/**/*.svg
-research/spectracraft-causal-lab/*-verification.json
+research/vectracraft-causal-lab/*-verification.json
 

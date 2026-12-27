@@ -3264,57 +3264,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sc-core"
-version = "0.1.0"
-dependencies = [
- "rustfft",
- "serde",
-]
-
-[[package]]
-name = "sc-instruments"
-version = "0.1.0"
-dependencies = [
- "craft-atomic",
- "craft-docpath",
- "craft-naming",
- "rustfft",
- "sc-core",
- "sc-reperform",
- "serde",
- "serde_json",
- "vc-codec",
-]
-
-[[package]]
-name = "sc-qa"
-version = "0.1.0"
-dependencies = [
- "craft-atomic",
- "craft-audio-dsp",
- "hound",
- "rustfft",
- "sc-core",
- "sc-instruments",
- "sc-reperform",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "sc-reperform"
-version = "0.1.0"
-dependencies = [
- "craft-ease",
- "craft-geom",
- "craft-pathops",
- "rustfft",
- "sc-core",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "schemars"
 version = "0.8.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3669,41 +3618,6 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 7.0.8",
-]
-
-[[package]]
-name = "spectracraft-mono"
-version = "0.1.0"
-dependencies = [
- "craft-atomic",
- "craft-audio-dsp",
- "craft-docpath",
- "craft-docx",
- "craft-midi",
- "craft-naming",
- "craft-pdf",
- "craft-settings",
- "craft-wordmodel",
- "hound",
- "rustfft",
- "sc-core",
- "sc-instruments",
- "sc-qa",
- "sc-reperform",
- "serde",
- "serde_json",
- "vc-codec",
-]
-
-[[package]]
-name = "spectracraft-tauri"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "spectracraft-mono",
- "tauri",
- "tauri-build",
 ]
 
 [[package]]
@@ -4488,6 +4402,92 @@ dependencies = [
 [[package]]
 name = "vc-codec"
 version = "0.1.0"
+
+[[package]]
+name = "vc-core"
+version = "0.1.0"
+dependencies = [
+ "rustfft",
+ "serde",
+]
+
+[[package]]
+name = "vc-instruments"
+version = "0.1.0"
+dependencies = [
+ "craft-atomic",
+ "craft-docpath",
+ "craft-naming",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vc-codec",
+ "vc-core",
+ "vc-reperform",
+]
+
+[[package]]
+name = "vc-qa"
+version = "0.1.0"
+dependencies = [
+ "craft-atomic",
+ "craft-audio-dsp",
+ "hound",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vc-core",
+ "vc-instruments",
+ "vc-reperform",
+]
+
+[[package]]
+name = "vc-reperform"
+version = "0.1.0"
+dependencies = [
+ "craft-ease",
+ "craft-geom",
+ "craft-pathops",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vc-core",
+]
+
+[[package]]
+name = "vectracraft-mono"
+version = "0.1.0"
+dependencies = [
+ "craft-atomic",
+ "craft-audio-dsp",
+ "craft-docpath",
+ "craft-docx",
+ "craft-midi",
+ "craft-naming",
+ "craft-pdf",
+ "craft-settings",
+ "craft-wordmodel",
+ "hound",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vc-codec",
+ "vc-core",
+ "vc-instruments",
+ "vc-qa",
+ "vc-reperform",
+]
+
+[[package]]
+name = "vectracraft-tauri"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "vectracraft-mono",
+]
 
 [[package]]
 name = "version-compare"

@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 1.48s
-     Running tests/capture_tail.rs (/tmp/target-sc/debug/build/spectracraft-mono/ac90acfc70aa66ea/out/capture_tail-ac90acfc70aa66ea)
+     Running tests/capture_tail.rs (/tmp/target-sc/debug/build/vectracraft-mono/ac90acfc70aa66ea/out/capture_tail-ac90acfc70aa66ea)
 
 running 1 test
 test capture_tail_extends_export_and_preserves_the_existing_prefix ... ok

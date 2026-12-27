@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 1.79s
-     Running tests/attack_rates.rs (/tmp/target-sc/debug/build/spectracraft-mono/e91c31565e943ba6/out/attack_rates-e91c31565e943ba6)
+     Running tests/attack_rates.rs (/tmp/target-sc/debug/build/vectracraft-mono/e91c31565e943ba6/out/attack_rates-e91c31565e943ba6)
 
 running 2 tests
 test attack_packet_roundtrip_renders_all_layers_without_source_pcm ... ok

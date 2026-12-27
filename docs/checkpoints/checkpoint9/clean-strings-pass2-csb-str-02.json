@@ -30,7 +30,7 @@
         "v04_dry_wav_sha256": "d2d3c64ea9fda39250974ab7b749dbd1c0f055f01118ee04ee7f4dad09cfdee1",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass2_violin_registers/clean_tinysol_violin_g3_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass2_violin_registers/clean_tinysol_violin_g3_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -125,7 +125,7 @@
         "v04_dry_wav_sha256": "f424b51f50c830889d7e1c693e3213031c599dd9851d6353c7cdac4db74b68a7",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass2_violin_registers/clean_tinysol_violin_e5_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass2_violin_registers/clean_tinysol_violin_e5_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -220,7 +220,7 @@
         "v04_dry_wav_sha256": "694302d3d38fb28a54e7f41f540ab615c3110e6745ea7fa31b3b421404997190",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass2_violin_registers/clean_tinysol_violin_e6_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass2_violin_registers/clean_tinysol_violin_e6_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -321,7 +321,7 @@
         "v04_dry_wav_sha256": "747889c2bb02d6c34af5abef5cd523dd8041c6020ec0afb5d96913d057a763ed",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass2_violin_registers/ctrl_clean_violin_fourth_overlap_v1/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass2_violin_registers/ctrl_clean_violin_fourth_overlap_v1/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,

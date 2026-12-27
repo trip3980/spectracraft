@@ -1,57 +1,54 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "8d71f08bc9cd4749",
+  "seq": 182,
+  "nonce": "9a3d8030f7411a70",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/app_session.rs",
-      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
-      "block_index": 15,
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "block_index": 4,
+      "file_sha256": "621a8c48b6b5c9c29e4b9fd1efbe607b0d35d50ea74963469b020711e4253e45",
       "verified_anchors": [
-        "apply_engine_state_snapshot",
-        "strip_windows_verbatim_prefix",
-        "normalize_for_overwrite_check",
-        "paths_refer_to_same_file"
+        "pub(super) fn menu_item_btn(",
+        "impl Drop for VectraCraftGpuiApp {",
+        "#[path = \"app_render_shell.rs\"]"
       ],
-      "audit_note": "Audited app_session.rs lines 6001-6400 covering apply_engine_state_snapshot, strip_windows_verbatim_prefix, normalize_for_overwrite_check, and paths_refer_to_same_file; production validation and test coverage verified.",
+      "audit_note": "Audited apps/vectracraft-gpui/src/app.rs lines 1601..1674 confirming primary CTA button styling, clean transport/bridge Drop shutdown, and spoke submodule paths.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_session.rs",
-      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
-      "block_index": 16,
+      "file": "apps/vectracraft-gpui/src/volume_v_spokes.rs",
+      "block_index": 0,
+      "file_sha256": "b36e2a3893e0daaa3c6afa917ff467c03646fcbfbe4bd8ab3fe3d61525f80987",
       "verified_anchors": [
-        "drag_coalesced_sliders_pin_delete_bezier_knot_and_scproj_persistence_roundtrip",
-        "equal_temperament_snap_bezier_handle_shaping_and_daw_vector_stem_export_gate",
-        "snap_hz_to_nearest_equal_temperament",
-        "touchup_and_pin_delete_after_100pct_fullness_slider_preserve_unmixed_spine_without_double_baking"
+        "pub fn vx_provenance_and_attribution_summary(&self) -> String {",
+        "pub fn is_clickwrap_eula_accepted(&self) -> bool {",
+        "pub fn render_first_launch_clickwrap_eula_card(&self, cx: &mut Context<Self>) -> gpui::Div {"
       ],
-      "audit_note": "Audited app_session.rs lines 6401-6800 covering unit tests for anchor-locked touchup passes, coalesced slider gestures, Bezier handles, and DAW vector stem export gating; zero defects found.",
+      "audit_note": "Audited apps/vectracraft-gpui/src/volume_v_spokes.rs lines 1..400 confirming non-destructive batch mirror helpers, offline clickwrap SHA-256 gate evaluation, and Center-Canvas First-Launch VCSAL-1.0 card layout.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_session.rs",
-      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
-      "block_index": 17,
+      "file": "apps/vectracraft-gpui/src/volume_v_spokes.rs",
+      "block_index": 1,
+      "file_sha256": "b36e2a3893e0daaa3c6afa917ff467c03646fcbfbe4bd8ab3fe3d61525f80987",
       "verified_anchors": [
-        "scproj_roundtrip_preserves_unmixed_pinned_spine_and_undo_redo_across_slider_mix",
-        "apply_loaded_project_rejects_non_finite_selection_marquee_and_draft_without_mutation",
-        "apply_zero_phase_rbj_bandpass_stays_finite_on_non_finite_and_tiny_rates",
-        "prewarm_vector_stems_spec"
+        ".id(\"eula-agree-primary-cta\")",
+        "pub fn render_left_autodiscovery_library_browser_section(",
+        "pub fn render_autodiscovery_preferences_card(&self, cx: &mut Context<Self>) -> gpui::Div {"
       ],
-      "audit_note": "Audited app_session.rs lines 6801-7200 covering unit tests for scproj unmixed spine roundtrip, non-finite project load rejection, and zero-phase RBJ bandpass finiteness; zero defects found.",
+      "audit_note": "Audited apps/vectracraft-gpui/src/volume_v_spokes.rs lines 401..800 confirming single #2d81ff primary Agree CTA + Quit button, Batch Shadow-Mirror triggers, and <=4KB header-only sample-library opt-in controls.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/app_session.rs",
-      "file_sha256": "b99b75f5b3cc4294b9ad94efbb7d046626519bc77638f299c42b16ec44755970",
-      "block_index": 18,
+      "file": "apps/vectracraft-gpui/src/volume_v_spokes.rs",
+      "block_index": 2,
+      "file_sha256": "b36e2a3893e0daaa3c6afa917ff467c03646fcbfbe4bd8ab3fe3d61525f80987",
       "verified_anchors": [
-        "dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip",
-        "next_u64",
-        "TempDirGuard",
-        "publish_region_edit_result"
+        "pub fn render_shadow_mirror_batch_card(&self, cx: &mut Context<Self>) -> gpui::Div {",
+        "fn shadow_mirror_and_autodiscovery_spoke_doorknobs_execute_end_to_end() {",
+        "async fn first_launch_clickwrap_gate_requires_assent_and_persists_sha256_receipt("
       ],
-      "audit_note": "Audited app_session.rs lines 7201-7500 covering deterministic seeded simulation test dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip; all invariant assertions verified.",
+      "audit_note": "Audited apps/vectracraft-gpui/src/volume_v_spokes.rs lines 801..1141 confirming Batch Queue shadow-mirror card rendering and end-to-end unit tests for clickwrap gating and SHA-256 receipt persistence.",
       "findings": []
     }
   ]

@@ -1,0 +1,49 @@
+[package]
+name = "vectracraft-mono"
+version = "0.1.0"
+edition = "2021"
+license-file.workspace = true
+rust-version.workspace = true
+default-run = "vectracraft-mono"
+repository.workspace = true
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+# Shared workspace pins declared in root Cargo.toml [workspace.dependencies].
+vc-codec.workspace = true
+vc-core.workspace = true
+vc-reperform.workspace = true
+vc-instruments = { workspace = true, default-features = false }
+vc-qa.workspace = true
+craft-atomic.workspace = true
+craft-audio-dsp = { workspace = true, optional = true }
+craft-docpath.workspace = true
+craft-docx = { workspace = true, optional = true }
+craft-midi = { workspace = true, default-features = false }
+craft-naming.workspace = true
+craft-pdf = { workspace = true, default-features = false }
+craft-settings.workspace = true
+craft-wordmodel = { workspace = true, optional = true }
+craft-zip = { workspace = true, optional = true }
+zip = { version = "=9.8.2", default-features = false, features = ["deflate-flate2"], optional = true }
+quick-xml = { version = "=0.41.0", optional = true }
+claxon = { version = "=0.4.3", optional = true }
+hound.workspace = true
+rustfft.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rfd = { version = "=0.15.4", optional = true }
+rodio = { version = "=0.20.1", default-features = false, optional = true }
+
+[features]
+default = ["docx", "multi-codec"]
+multi-codec = ["vc-instruments/multi-codec"]
+docx = ["dep:craft-wordmodel", "dep:craft-docx"]
+loudness = ["dep:craft-audio-dsp", "vc-qa/loudness"]
+bench = ["dep:zip", "dep:craft-zip", "dep:quick-xml", "dep:claxon", "loudness"]
+playback = ["dep:rodio"]
+dialogs = ["dep:rfd"]
+plugin-ffi = []

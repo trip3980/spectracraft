@@ -1,16 +1,16 @@
-# SpectraCraft Discovery Provenance: Human-AI Falsification & Co-Discovery Methodology
+# VectraCraft Discovery Provenance: Human-AI Falsification & Co-Discovery Methodology
 
 ## 1. Executive Summary
 
-SpectraCraft is the product of an explicit, disciplined **Human-AI Co-Discovery & Empirical Falsification Methodology**. Rather than using machine learning as an uninterpretable black box to overwrite or approximate human audio performances, SpectraCraft pairs **human creative direction, perceptual falsification, and architectural governance** with **AI-accelerated mathematical formalization, discrete numerical derivation, and high-throughput simulation auditing** (`9,000+` physical simulations, `59` studio acoustic instruments, and real-world wild audio stress tests).
+VectraCraft is the product of an explicit, disciplined **Human-AI Co-Discovery & Empirical Falsification Methodology**. Rather than using machine learning as an uninterpretable black box to overwrite or approximate human audio performances, VectraCraft pairs **human creative direction, perceptual falsification, and architectural governance** with **AI-accelerated mathematical formalization, discrete numerical derivation, and high-throughput simulation auditing** (`9,000+` physical simulations, `59` studio acoustic instruments, and real-world wild audio stress tests).
 
-This document transparently records the origin, roles, iterative discovery milestones, and scientific falsification loops that yielded SpectraCraft's **24 Constitutional Laws**, the **Constructive Vector Re-Bodying Paradigm**, and the **Automated 7-Gate Perceptual QA Suite**.
+This document transparently records the origin, roles, iterative discovery milestones, and scientific falsification loops that yielded VectraCraft's **24 Constitutional Laws**, the **Constructive Vector Re-Bodying Paradigm**, and the **Automated 7-Gate Perceptual QA Suite**.
 
 ---
 
 ## 2. The Core Philosophy: Artist Sovereignty vs. Generative Replacement
 
-The foundational thesis of SpectraCraft is **Artist Sovereignty**:
+The foundational thesis of VectraCraft is **Artist Sovereignty**:
 > *Every subtle micro-timing deviation, bow-friction grain, pick scrape, dynamic swell, and pitch-intonation choice made by a human musician represents irreducible artistic intent. Generative replacement—replacing a recorded human stroke with a synthetic diffusion or neural network average—destroys that individuality.*
 
 Traditional AI audio processing (neural audio codecs, diffusion super-resolution, unconditional neural synthesis) treats recorded audio as a corrupted image to be hallucinated anew. When applied to acoustic instruments, generative models introduce:
@@ -18,7 +18,7 @@ Traditional AI audio processing (neural audio codecs, diffusion super-resolution
 2. **Homogenized Timbre**: Averaging the distinctive physical resonance of a specific luthier's instrument into a generic model distribution.
 3. **Ghost Notes and Attack Smearing**: Replacing instantaneous pick transient dynamics with diffuse neural envelopes.
 
-SpectraCraft inverts this trend:
+VectraCraft inverts this trend:
 * **The original performance is sacred and 100% preserved.**
 * The processing engine acts as a **causal acoustic luthier**, reconstructing missing acoustic vessels (wooden soundboard radiation, bridge admittance, sympathetic resonance, air-cavity breath) *around* the living human performance without altering a single micro-timing nuance.
 
@@ -75,8 +75,8 @@ SpectraCraft inverts this trend:
 
 ## 5. Reproducibility & Open Verification (100% Pure Native Rust)
 
-All mathematical proofs, simulations, and unit tests are implemented exclusively in zero-dependency, panic-free compiled Rust under `MITNC-1.0`. Any researcher, engineer, or musician can verify the entire discovery chain with zero external weights or Python wrappers:
-- **Track B Causal Physics Crate**: `research/spectracraft-causal-lab/src/*.rs` and `research/spectracraft-causal-lab/tests/causal_lab_integration.rs`
-- **Textbook Six-Discovery Native Rust Example**: `cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries -- --out-dir ./community-showcase-out`
-- **One-Command Community Benchmark & 3-Stage Audition WAV**: `cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out`
-- **Track A Fresh-Process Blind Bundle Replay**: `cargo run --locked -p spectracraft-mono --no-default-features --bin spectracraft-qa -- verify-blind-bundle-replay`
+All mathematical proofs, simulations, and unit tests are implemented exclusively in zero-dependency, panic-free compiled Rust under `VCSAL-1.0`. Any researcher, engineer, or musician can verify the entire discovery chain with zero external weights or Python wrappers:
+- **Track B Causal Physics Crate**: `research/vectracraft-causal-lab/src/*.rs` and `research/vectracraft-causal-lab/tests/causal_lab_integration.rs`
+- **Textbook Six-Discovery Native Rust Example**: `cargo run --manifest-path research/vectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries -- --out-dir ./community-showcase-out`
+- **One-Command Community Benchmark & 3-Stage Audition WAV**: `cargo run --manifest-path research/vectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir ./community-showcase-out`
+- **Track A Fresh-Process Blind Bundle Replay**: `cargo run --locked -p vectracraft-mono --no-default-features --bin vectracraft-qa -- verify-blind-bundle-replay`

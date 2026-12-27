@@ -1,4 +1,4 @@
-# SpectraCraft Pure Equation Specification (`MATH_SPEC.md`)
+# VectraCraft Pure Equation Specification (`MATH_SPEC.md`)
 
 ## 0. Stiff Dispersive Modal PDE & Eigenfrequency Laws `[FletcherRossing1998; Chaigne2016; Bilbao2009]`
 
@@ -239,7 +239,7 @@ $$v_{\text{mid}} = \mathcal{V}(x_{\text{healed}}), \quad \frac{\partial v_{\text
 ### Scientific Provenance (Borrowed vs. Translated vs. Novel)
 - **Borrowed from Acoustics**: Time-domain greedy Gabor subtraction ([Mallat & Zhang 1993](https://www.di.ens.fr/~mallat/papiers/MallatPursuit93.pdf); [Pati, Rezaiifar & Krishnaprasad 1993](https://www.khoury.northeastern.edu/home/eelhami/courses/EE290A/OMP_Krishnaprasad.pdf)) and non-negative garrote shrinkage ([Breiman 1995](http://www-personal.umich.edu/~jizhu/jizhu/wuke/Breiman-Technometrics95.pdf)).
 - **Translated from Computational Photography**: Multi-exposure HDR radiance recovery ([Debevec & Malik 1997](https://www.pauldebevec.com/Research/HDR/debevec-siggraph97.pdf)) and multi-scale certainty-weighted exposure fusion ([Mertens, Kautz & Van Reeth 2007](https://www.ipol.im/pub/art/2018/230/article_lr.pdf); [Hasinoff et al. 2016](https://graphics.stanford.edu/papers/hdrp/hasinoff-hdrplus-sigasia16.pdf)).
-- **Novel SpectraCraft Formulation**: Post-capture virtual exposure generation from a single mono waveform $x[n]$ by coherent time-domain foreground peeling prior to shadow-exposure weighting, eliminating finite-window sidelobe glare $A_p W(\omega - \omega_p)$ without dual-ADC recording hardware.
+- **Novel VectraCraft Formulation**: Post-capture virtual exposure generation from a single mono waveform $x[n]$ by coherent time-domain foreground peeling prior to shadow-exposure weighting, eliminating finite-window sidelobe glare $A_p W(\omega - \omega_p)$ without dual-ADC recording hardware.
 
 ### Governing Equations
 For frame length $L_k$ ($k \in \{H, M, S\}$ corresponding to Highlight $2.67\text{ ms}$, Midtone $10.67\text{ ms}$, and Shadow $42.67\text{ ms}$ at $96\text{ kHz}$) with $75\%$ overlap hop $H_k = L_k / 4$, define the symmetric local time grid and Partition-of-Unity synthesis window:
@@ -264,7 +264,7 @@ Peeled harmonic ridges belonging to fundamental $f_0(t)$ are bundled into one un
 ### Scientific Provenance (Borrowed vs. Translated vs. Novel)
 - **Borrowed from Acoustics**: Data-consistent audio inpainting ([Adler et al. 2012](https://dblp.org/rec/journals/taslp/AdlerEJEGP12); [Mokry, Rajmic & Zaviska 2020](https://dafx2020.mdw.ac.at/proceedings/papers/DAFx2020_paper_34.pdf)), stiff-string dispersion ([Fletcher 1964](http://www.jbsand.dk/div/StivStreng.pdf)), pluck-comb zeros ([Traube & Smith 2001](https://www.researchgate.net/publication/3927332_Extracting_the_fingering_and_the_plucking_points_on_a_guitar_string_from_a_recording)), and viscoelastic damping ([Woodhouse & Lynch-Aird 2019](https://www.researchgate.net/publication/333143680_Choosing_Strings_for_Plucked_Musical_Instruments)).
 - **Translated from Image Editing & 3-D Printing**: Fourth-order biharmonic seamless healing ([Georgiev 2004](https://ftp.lip6.fr/pub/gimp/references/Photoshop_Healing_Brush_a_Tool_for_Seamless_Clonin.pdf); [Perez, Gangnet & Blake 2003](https://www.cs.jhu.edu/~misha/Fall07/Papers/Perez03.pdf)), Screened Poisson reconstruction ([Kazhdan & Hoppe 2013](https://hhoppe.com/screenedpoisson.pdf)), Generalized Winding Number membership confidence ([Jacobson et al. 2013](https://users.cs.utah.edu/~ladislav/jacobson13robust/jacobson13robust.pdf)), and watertight CAD B-Rep solidification ([Huang, Zhou & Guibas 2020](https://arxiv.org/abs/2005.11621); [Varady, Martin & Cox 1997](https://www.semanticscholar.org/paper/Reverse-engineering-of-geometric-models-an-V%C3%A1rady-Martin/bacfc96d8da86d7871040dc3e7d328116b7ec961)).
-- **Novel SpectraCraft Formulations**:
+- **Novel VectraCraft Formulations**:
   1. **Rosetta-Stone Physics-Guided Screened Biharmonic Healing ODE**: Leaves $100\%$ of healthy intact Bezier regions $\Omega_{\mathrm{intact}}$ untouched while healing temporal gaps, quantized bit-depth staircases, and chopped frequency ceilings along $u_n(t) \in \{\omega_n(t), \ln A_n(t)\}$ driven by the Rosetta-Stone physical slope $v_{\mathrm{phys}, n}(t) = -\sigma_n(\omega_n)$ and dispersion/comb prior $u_n^{\mathrm{prior}}(t)$:
 
 $$\mu \frac{d^4 u_n}{dt^4} - \frac{d^2 u_n}{dt^2} + \lambda u_n = \mu \frac{d^3 v_{\mathrm{phys}, n}}{dt^3} - \frac{d v_{\mathrm{phys}, n}}{dt} + \lambda u_n^{\mathrm{prior}}(t), \quad u_n\big|_{\partial\Omega} = u_n^*, \quad u_n'\big|_{\partial\Omega} = {u_n^*}'$$
@@ -323,7 +323,7 @@ $$y[n] = \mathcal{C}_{0.80, 0.94}\!\Big(\Gamma_{\mathrm{mid}}(s_{\mathrm{full}})
 ## 30. Law 30 — Non-Destructive Anchor-Referenced Multi-Pass Region & Narrow-Thread Healing (Zero Cumulative Blur Theorem) `[Georgiev2004; Adler2012; FritschCarlson1980]`
 
 ### Governing Equations
-In raster image and STFT spectrogram editors, applying a healing brush $k$ times over region $\Omega = [t_a, t_b] \times [\omega_{\min}, \omega_{\max}]$ composes smoothing operator $\mathcal{G}$ recursively ($y^{(k)} = \mathcal{G}(y^{(k-1)}) = \mathcal{G}^k(y^{(0)})$), widening variance as $k\sigma^2$ and smudging fine structure into fog. SpectraCraft eliminates cumulative generational blur by storing an immutable pointer to the Stage-1 peeled vector anchor baseline $\mathcal{A}^{(0)}$. Repeating a local touch-up over $\Omega$ increments non-destructive pass step $k \in \{1, \dots, 8\}$ on an editable `VectorRegionPin` and re-solves the fourth-order screened biharmonic boundary-value problem directly from $\mathcal{A}^{(0)}$ across expanded clean anchor margin $\delta t_k = \delta t_0 + (k - 1)\Delta\tau_{\mathrm{step}}$ (`18 ms + 4 ms * (k - 1)`) and relaxed interior screening $\lambda_k = \lambda_0 \cdot 0.72^{\,k-1}$:
+In raster image and STFT spectrogram editors, applying a healing brush $k$ times over region $\Omega = [t_a, t_b] \times [\omega_{\min}, \omega_{\max}]$ composes smoothing operator $\mathcal{G}$ recursively ($y^{(k)} = \mathcal{G}(y^{(k-1)}) = \mathcal{G}^k(y^{(0)})$), widening variance as $k\sigma^2$ and smudging fine structure into fog. VectraCraft eliminates cumulative generational blur by storing an immutable pointer to the Stage-1 peeled vector anchor baseline $\mathcal{A}^{(0)}$. Repeating a local touch-up over $\Omega$ increments non-destructive pass step $k \in \{1, \dots, 8\}$ on an editable `VectorRegionPin` and re-solves the fourth-order screened biharmonic boundary-value problem directly from $\mathcal{A}^{(0)}$ across expanded clean anchor margin $\delta t_k = \delta t_0 + (k - 1)\Delta\tau_{\mathrm{step}}$ (`18 ms + 4 ms * (k - 1)`) and relaxed interior screening $\lambda_k = \lambda_0 \cdot 0.72^{\,k-1}$:
 
 $$u_{n}^{(k)}(t) = \mathcal{B}_{\mu, \lambda_k}\!\Big(\mathcal{A}^{(0)}\big|_{\partial\Omega(\delta t_k)}\Big) \quad \forall \omega_n \in [\omega_{\min}, \omega_{\max}], \qquad \mathcal{B}_{\mu, \lambda_k}\!\big(\mathcal{B}_{\mu, \lambda_k}(\mathcal{A}^{(0)})\big) \equiv \mathcal{B}_{\mu, \lambda_k}(\mathcal{A}^{(0)})$$
 
@@ -359,7 +359,7 @@ Sub-$25\text{ ms}$ non-stationary onset articulations (flute chiff, bow-bite scr
 ## 33. Law 33 — Rosetta-Driven Multi-Family Synthesis: Dispersion-Branched Chebyshev vs. Rotor Accumulation, Analytical High-Q Bore Normalization & Cycle-Locked Turbulence `[Arfib1979; Fletcher1964; Coltman1968; Verge1994; Chafe1990]`
 
 ### Governing Equations
-Out-gest synthesis queries the instrument's `RosettaAcousticContract` derived from `CATALOG_204` (`sc_instruments::book_priors`) to route each specimen through its physically admissible synthesis branch at arbitrary target rate $f_s \in [8{,}000,\, 384{,}000]\text{ Hz}$:
+Out-gest synthesis queries the instrument's `RosettaAcousticContract` derived from `CATALOG_204` (`vc_instruments::book_priors`) to route each specimen through its physically admissible synthesis branch at arbitrary target rate $f_s \in [8{,}000,\, 384{,}000]\text{ Hz}$:
 
 1. **Dispersion-Branched Coherent Partial Synthesis**:
    - *Integer-Harmonic Branch* ($r_k = k \in \mathbb{N}$, $B_{\mathrm{stiff}} = 0$, e.g. cylindrical/conical woodwinds, brass, pipe organs, human voice): Evaluates $S_1 = \sin\theta[n]$, $C_1 = \cos\theta[n]$ once per sample and generates all $K$ harmonics trigonometrically-free via Daniel Arfib's three-term Chebyshev recurrence $S_0 = 0,\; S_m = 2 C_1 S_{m-1} - S_{m-2}$.
@@ -386,7 +386,7 @@ with family-tightened thresholds ($\Delta V_{\max} = +2.2\text{ dB}$, $\Delta\rh
 
 ## 35. Three-Bucket Scientific & Prior-Art Provenance Matrix (Laws 31–34)
 
-| Mechanism (`Laws 31–34`) | Bucket I: Borrowed Classical Foundations | Bucket II: Cross-Domain Adaptations | Bucket III: Novel SpectraCraft Formulations |
+| Mechanism (`Laws 31–34`) | Bucket I: Borrowed Classical Foundations | Bucket II: Cross-Domain Adaptations | Bucket III: Novel VectraCraft Formulations |
 | :--- | :--- | :--- | :--- |
 | **`56,448,000 Hz` Integer Tick Grid & Steffen Splines** (Law 31) | M. Steffen monotone piecewise cubic interpolation; Zwicker simultaneous masking; Arfib Chebyshev waveshaping. | 2-D vector illustration `Smooth` vs. `Corner` cubic Bézier anchor handles mapped onto dB/cent acoustic trajectories. | Exact $56{,}448{,}000\text{ Hz}$ studio-rate integer tick invariant across $8\text{--}384\text{ kHz}$ paired with simultaneous-masking greedy spline thinning. |
 | **Dual-Window $-92\text{ dB}$ Valley Peeling & Onset Atoms** (Law 32) | 4-term Harris ($-92\text{ dB}$) window; exponential PSD median-to-mean factor $\log_2 e$; Serra–Smith deterministic+stochastic split. | High-contrast astronomical / radar sidelobe excision adapted to harmonic-notched inter-partial valley floors. | Dual-exposure ($23.2\text{ ms}$ Hann ridge + $46.4\text{ ms}$ Blackman–Harris $\pm 250\text{ Hz}$-excised valley) preventing sidelobe-induced `"ocean surf"` + `Corner` micro-transient atoms. |
@@ -412,7 +412,7 @@ $$\text{Gate 7:}\quad E_{\text{dB}}(2\hat{f}_0\text{–}4\hat{f}_0) - E_{\text{d
 ## 37. Volume III Unified Mathematical Specification: Open-Foundation Stroke-Primitive Dual-Codec (`VCS1`), Clean-Room Sampler Lowering, Scale-Invariant Kingpin Guards, 1.38-MB Rosetta Master Swatches, and Sub-Haas Four-Layer Variational Triangulation (`Laws 35–44` & `KINGPIN-01..03`)
 
 **Document Version**: Volume III Unified Mathematical Reference (`2026-12-24`)\
-**Scope**: Complete closed-form equations, integral identities, psychoacoustic bounds, and empirical constants governing `Laws 35–44` (extending `Law 31`) and `KINGPIN-01..03` across `crates/vc-codec` (`MIT OR Apache-2.0`), `crates/sc-core`, `crates/sc-qa`, and `crates/sc-reperform`.
+**Scope**: Complete closed-form equations, integral identities, psychoacoustic bounds, and empirical constants governing `Laws 35–44` (extending `Law 31`) and `KINGPIN-01..03` across `crates/vc-codec` (`VCSAL-1.0`), `crates/vc-core`, `crates/vc-qa`, and `crates/vc-reperform`.
 
 ### 37.1 Sample-Rate-Invariant Master Tick Grid, Monotone Steffen Splines, and Gauss–Legendre Phase Quadrature (`Law 31` & `Law 37`)
 
@@ -481,7 +481,7 @@ Every exported hybrid audio file carries standard DAW-playable PCM/FLAC samples 
 2. **`ITU-R BS.2088` `BW64`**: Outer magic `"BW64"` with 64-bit `ds64` size table (`riffSize64`, `dataSize64`, `sampleCount64`) for $>4\text{ GiB}$ stems.
 3. **`RFC 9639` `.flac` Chained `APPLICATION` Shards**: Partitions payloads exceeding $L_{\max} = 16{,}777{,}200\text{ B}$ across $\lceil L / L_{\max} \rceil$ sequential `BLOCK_TYPE = 2` (`APPLICATION("vcs1")`) blocks carrying `(shard_idx: u16, total_shards: u16, crc32: u32)`.
 4. **Apple `.aiff`**: Big-endian `FORM....AIFF` with 80-bit extended IEEE 754 `COMM` sample rate plus ancillary chunk `"VCS1"`.
-5. **ISO-BMFF `.m4a`**: Trailing top-level `uuid` box with canonical UUID `56435331-5350-4543-5452-414352414654` (`"VCS1SPECTRACRAFT"`), preserving `moov` `stco`/`co64` chunk offsets untouched.
+5. **ISO-BMFF `.m4a`**: Trailing top-level `uuid` box with canonical UUID `56435331-5645-4354-5241-435241465458` (`"VCS1VECTRACRAFTX"`), preserving `moov` `stco`/`co64` chunk offsets untouched.
 
 ## 40. Law 39 & Law 40 — Coherent STN Gabor-Velvet Zones, Clean-Room Four-Format Sampler Lowering, and Jacobi–Anger Bessel FM Identity
 
@@ -565,20 +565,20 @@ lifts damaged classical guitar master correlation from **$0.7836$ to $0.9866$** 
 
 ---
 
-# SpectraCraft Volume IV Mathematical Foundations: Zero-Copy Wave-Image Streaming, Dual-Real Stereo Arena Architecture, and Universal Equal-Depth Library Re-Recording (`Laws 45–49`)
+# VectraCraft Volume IV Mathematical Foundations: Zero-Copy Wave-Image Streaming, Dual-Real Stereo Arena Architecture, and Universal Equal-Depth Library Re-Recording (`Laws 45–49`)
 
 **Specification Date**: `2026-12-24`\
-**Target Repository**: `https://github.com/trip3980/spectracraft` (`crates/vc-codec` dual-licensed `MIT OR Apache-2.0`; `crates/sc-reperform` and workstation crates licensed `LicenseRef-MITNC-1.0`)\
-**Companion Compiled Pure-Rust Engine**: `crates/vc-codec/src/{wave_image_mount.rs,wave_image_frame.rs,dual_real_arena.rs}` & `crates/sc-reperform/src/{soft_track_rerecorder.rs,equal_depth_canvas.rs,ingest_router.rs}` (`#![forbid(unsafe_code)]`, `#![deny(warnings)]`, verified across `100.79 MB` / `571.36 s` University of Iowa Steinway Model B stereo recordings, `14` cross-library real instruments, and `PKZIP` `.dslibrary` containers)
+**Target Repository**: `https://github.com/trip3980/vectracraft-vx` (all workspace crates, white papers, and R&D modules unified under `LicenseRef-VectraCraft-Source-Available-1.0`; see `LICENSE` and `LICENSE-COMMERCIAL.md`)\
+**Companion Compiled Pure-Rust Engine**: `crates/vc-codec/src/{wave_image_mount.rs,wave_image_frame.rs,dual_real_arena.rs}` & `crates/vc-reperform/src/{soft_track_rerecorder.rs,equal_depth_canvas.rs,ingest_router.rs}` (`#![forbid(unsafe_code)]`, `#![deny(warnings)]`, verified across `100.79 MB` / `571.36 s` University of Iowa Steinway Model B stereo recordings, `14` cross-library real instruments, and `PKZIP` `.dslibrary` containers)
 
 ## 45. Architectural Separation: Three Non-Conflicting Operating Modes
 
-Earlier SpectraCraft volumes (`Laws 1–44`) established forensic audio restoration, Wasserstein optimal-transport dropout healing, `RSB1` Rosetta swatch matching, and Sub-Haas `23.22 ms` Four-Layer Triangulation for damaged recordings. When mounting external multi-sample libraries (such as DecentSampler `.dslibrary` / `.dspreset`, `.sfz`, `.sf2`, `.exs`, or archival studio multi-velocity folders), running damaged-stem healers blindly introduces two architectural defects: copying gigabytes of `.wav` files into project folders bloats disk storage while locking operating-system file descriptors, and running forensic spectral substitution on intact studio recordings risks altering intentional micro-texture such as flute breath, bow rosin, glass-bottle chiff, or wooden piano hammer-felt thump.
+Earlier VectraCraft volumes (`Laws 1–44`) established forensic audio restoration, Wasserstein optimal-transport dropout healing, `RSB1` Rosetta swatch matching, and Sub-Haas `23.22 ms` Four-Layer Triangulation for damaged recordings. When mounting external multi-sample libraries (such as DecentSampler `.dslibrary` / `.dspreset`, `.sfz`, `.sf2`, `.exs`, or archival studio multi-velocity folders), running damaged-stem healers blindly introduces two architectural defects: copying gigabytes of `.wav` files into project folders bloats disk storage while locking operating-system file descriptors, and running forensic spectral substitution on intact studio recordings risks altering intentional micro-texture such as flute breath, bow rosin, glass-bottle chiff, or wooden piano hammer-felt thump.
 
 Volume IV (`Laws 45–49`) introduces two distinct, non-destructive wave-image modes alongside Forensic Healing (`Laws 1–44`):
 
 1. **Zero-Judgment `1-to-1` Wave-Image Mount & Stream (`Laws 45–47`, `crates/vc-codec`)**: Treats external libraries as read-only optical references in their existing disk locations. Mounts multi-hundred-megabyte folders and `.dslibrary` archives in sub-millisecond wall-clock time with **zero retained file descriptors** and **zero new disk files**, streams sub-millisecond cold MIDI Note-On callbacks via a `1,024`-frame causal micro-burst, and caches active zones inside a memory-capped ephemeral RAM Least-Recently-Used (`LRU`) arena at `79.7` to `159.9 dB` `1-to-1` waveform SNR.
-2. **Universal Equal-Depth `24-Bit` Studio-Canvas Re-Recording (`Laws 48–49`, `crates/sc-reperform`)**: Separates physical performance character (soft felt hammer vs. hard fortissimo strike, warm thumb pluck vs. bright fingernail snap) from digital container starvation. Automatically diagnoses quiet fixed-preamp recordings (`8.8 bits` at `-43.4 dBFS`), pre-normalized noisy `16-bit` imposters (`127-LSB` coarse integer steps masquerading at `-1.1 dBFS`), digitally zero-gated pre-rolls (`-300 dBFS`), and `0 ms` continuous-sustain clips, then re-records every zone onto one consistent, hiss-free `24-bit` foreground studio loudness plane (`-16.0 LUFS` active K-weighted foreground, `-2.20 dBFS` true-peak safety ceiling, `0.00 dB` artificial equalization tilt) while preserving the original capture dynamic offset $\Delta G_{\mathrm{capture}}$ as lossless header metadata.
+2. **Universal Equal-Depth `24-Bit` Studio-Canvas Re-Recording (`Laws 48–49`, `crates/vc-reperform`)**: Separates physical performance character (soft felt hammer vs. hard fortissimo strike, warm thumb pluck vs. bright fingernail snap) from digital container starvation. Automatically diagnoses quiet fixed-preamp recordings (`8.8 bits` at `-43.4 dBFS`), pre-normalized noisy `16-bit` imposters (`127-LSB` coarse integer steps masquerading at `-1.1 dBFS`), digitally zero-gated pre-rolls (`-300 dBFS`), and `0 ms` continuous-sustain clips, then re-records every zone onto one consistent, hiss-free `24-bit` foreground studio loudness plane (`-16.0 LUFS` active K-weighted foreground, `-2.20 dBFS` true-peak safety ceiling, `0.00 dB` artificial equalization tilt) while preserving the original capture dynamic offset $\Delta G_{\mathrm{capture}}$ as lossless header metadata.
 
 ## 46. Law 45 — Zero-Judgment 2-D Complex Wave-Image Identity Lift and Dual-Real Stereo Arena
 
@@ -791,12 +791,12 @@ $$
 \mathbb{E}\!\left[\frac{|\mathcal{U}(P)|}{|P|}\right]_{\text{uniform}} = 1 + \frac{33}{65{,}536} \approx 1.0005035.
 $$
 
-Pairing `ID3v2.4` frame format flags $\text{0x03}$ ($\text{0x02}$ unsynchronisation $+$ $\text{0x01}$ synchsafe Data Length Indicator $\mathcal{S}_{28}(|P_{\mathrm{raw}}|)$) inside `PRIV` owner `"org.spectracraft.vcs1\0"` places MPEG Frame 0 (`Xing`/`Info`/`LAME` gapless delay-and-padding frame) immediately at byte offset $10 + |\text{ID3}_{\mathrm{body}}|$, guaranteeing $\operatorname{Strip}_{\mathrm{MP3}}(\operatorname{Embed}_{\mathrm{MP3}}(M, P)) \equiv M$ for every bare MPEG stream $M$.
+Pairing `ID3v2.4` frame format flags $\text{0x03}$ ($\text{0x02}$ unsynchronisation $+$ $\text{0x01}$ synchsafe Data Length Indicator $\mathcal{S}_{28}(|P_{\mathrm{raw}}|)$) inside `PRIV` owner `"org.vectracraft.vcs1\0"` places MPEG Frame 0 (`Xing`/`Info`/`LAME` gapless delay-and-padding frame) immediately at byte offset $10 + |\text{ID3}_{\mathrm{body}}|$, guaranteeing $\operatorname{Strip}_{\mathrm{MP3}}(\operatorname{Embed}_{\mathrm{MP3}}(M, P)) \equiv M$ for every bare MPEG stream $M$.
 
 ### V.3 Zero-Shift `RFC 9639` FLAC `PADDING` Partition & Post-`mdat` `ISO-BMFF` Offset Invariance
 
 1. **FLAC Zero-Shift Partition**: Given a `fLaC` carrier whose metadata chain contains a `PADDING` block (type $1$) of total wire length $L_{\mathrm{pad}} = 4 + B_{\mathrm{pad}}$ and a single-shard `APPLICATION("vcs1")` block of wire length $L_{\mathrm{app}} = 12 + |P|$, whenever $L_{\mathrm{pad}} = L_{\mathrm{app}}$ or $L_{\mathrm{pad}} \ge L_{\mathrm{app}} + 4$, replacing the `PADDING` block by `APPLICATION("vcs1")` plus residual `PADDING` of body $L_{\mathrm{pad}} - L_{\mathrm{app}} - 4$ preserves the exact byte offset $O_{\mathrm{frame0}}' \equiv O_{\mathrm{frame0}}$ of compressed FLAC audio frame 0 ($\Delta O_{\mathrm{frame0}} = 0$, zero audio rewrite), while `SEEKTABLE` (`block_type = 3`) frame-relative offsets remain invariant under arbitrary metadata chain resizing.
-2. **`ISO-BMFF` Chunk-Offset Invariance**: Appending top-level `uuid` boxes (`VCS1SPECTRACRAFT`, `VCRCSPECTRACRAFT`) strictly at offset $O_{\mathrm{tail}} \ge O_{\mathrm{mdat}} + L_{\mathrm{mdat}}$ leaves every absolute file offset entry $o_k \in \texttt{moov.trak.mdia.minf.stbl.\{stco,co64\}}$ identically valid ($o_k' \equiv o_k$).
+2. **`ISO-BMFF` Chunk-Offset Invariance**: Appending top-level `uuid` boxes (`VCS1VECTRACRAFTX`, `VCRCVECTRACRAFTX`) strictly at offset $O_{\mathrm{tail}} \ge O_{\mathrm{mdat}} + L_{\mathrm{mdat}}$ leaves every absolute file offset entry $o_k \in \texttt{moov.trak.mdia.minf.stbl.\{stco,co64\}}$ identically valid ($o_k' \equiv o_k$).
 
 ### V.4 Permutation-Invariant Shadow-Tree Bijection & $O(1)$ Incremental Resume
 

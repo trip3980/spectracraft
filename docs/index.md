@@ -1,8 +1,8 @@
-# SpectraCraft Documentation & Research Portal
+# VectraCraft Documentation & Research Portal
 
-Welcome to the documentation portal for **SpectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying** (<https://github.com/trip3980/spectracraft>; studio crates licensed under `MITNC-1.0`, open-foundation `crates/vc-codec` dual-licensed under `MIT OR Apache-2.0`).
+Welcome to the documentation portal for **VectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying** (<https://github.com/trip3980/vectracraft-vx>; studio crates licensed under `VCSAL-1.0`, open-foundation `crates/vc-codec` dual-licensed under `MIT OR Apache-2.0`).
 
-SpectraCraft is an independent, 100% pure native Rust desktop audio workstation and causal DSP engine introducing Constructive Vector Re-Bodying—an artist-sovereign alternative to black-box generative audio replacement.
+VectraCraft is an independent, 100% pure native Rust desktop audio workstation and causal DSP engine introducing Constructive Vector Re-Bodying—an artist-sovereign alternative to black-box generative audio replacement.
 
 ## Quick Links
 
@@ -27,7 +27,7 @@ SpectraCraft is an independent, 100% pure native Rust desktop audio workstation 
 
 ## Community Reproducibility (100% Pure Native Rust)
 
-- [Native Rust Track B Engine](../research/spectracraft-causal-lab/README.md)
+- [Native Rust Track B Engine](../research/vectracraft-causal-lab/README.md)
 - [Native Rust Community Benchmarks & Six-Discovery Example](../examples/README.md)
 - [Zenodo Citation Graph](../.zenodo.json)
 - [Citation Metadata](../CITATION.cff)

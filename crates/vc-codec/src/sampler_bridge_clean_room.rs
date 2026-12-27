@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 #![forbid(unsafe_code)]
 //! Clean-room `.sfz`, `SoundFont 2` (`RIFF sfbk`), and Apple Logic `EXS24` (`.exs`) importers,
 //! unified `Law 40` format dispatcher, schema-verified `.dspreset` XML exporter, `VCS1`

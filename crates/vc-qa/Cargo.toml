@@ -1,0 +1,27 @@
+[package]
+name = "vc-qa"
+version = "0.1.0"
+edition = "2021"
+license-file.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+description = "VectraCraft verification, diagnostics, frozen metrics, baseline repeatability, vector audit, and source qualification crate"
+
+[lib]
+doctest = false
+
+[dependencies]
+vc-core = { version = "=0.1.0", path = "../vc-core" }
+vc-reperform = { version = "=0.1.0", path = "../vc-reperform" }
+vc-instruments = { version = "=0.1.0", path = "../vc-instruments" }
+craft-atomic.workspace = true
+craft-audio-dsp = { workspace = true, optional = true }
+hound.workspace = true
+rustfft.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[features]
+default = []
+loudness = ["dep:craft-audio-dsp"]

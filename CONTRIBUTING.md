@@ -1,56 +1,36 @@
-# Contributing to SpectraCraft
+# Contributing to VectraCraft VX (Vector Exchange)
 
-> **SpectraCraft is a native Rust program only; no web or TypeScript surface is supported.**
+> **Open Inspection, Closed Contribution — Undivided Sole Copyright Policy**
 
-Thank you for helping improve **SpectraCraft**. Please read the authoritative system governance ([`.agents/AGENTS.md`](./.agents/AGENTS.md)), mathematical specification ([`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)), and live verification ledger ([`STATE.json`](./STATE.json)) before opening a pull request.
+`VectraCraft` and `VectraCraft VX (Vector Exchange)` follow the SQLite **"open inspection, closed contribution"** engineering model:
+
+1. **Open Inspection & Reproducible Bug Reports Welcome**: The full 100% pure-Rust codebase is published publicly at `https://github.com/trip3980/vectracraft-vx` so musicians, students, researchers, ArtCraft community builders, and prospective commercial `VectraCraft VX` licensees can audit every mathematical proof, physical law, and deterministic test gate. Reproducible bug reports and `>= 12`-character `breaking_input` failure cases via GitHub Issues are warmly welcomed.
+2. **Closed External Pull Requests (Undivided Authorship)**: External pull requests and third-party code patches are **not** merged into this repository. Any valid defect reported in an issue is re-implemented clean-room by the sole author and copyright holder (**Robert Malcolm Sawin III**, `trip3980@gmail.com`) so 100% of first-party copyright remains undivided, clean-room verified, and dual-licensable without contributor-agreement entanglement. Independent forks created for personal experimentation under Section 1 of [`LICENSE`](./LICENSE) are conducted on each experimenter's own time and remain bound by [`LICENSE`](./LICENSE).
+3. **Permissive Community Tooling (`CraftRig`)**: The vendor-agnostic pure-Rust engineering steward incubated under `craft-rig/` is separately dual-licensed under permissive `MIT OR Apache-2.0` as an open gift back to the ArtCraft and Rust engineering communities.
 
 ## Non-Negotiable Architecture Rules
 
 1. **Preserve the Five-Stage Pipeline Order**:
    `Stage 1: Dry Regeneration -> Stage 2: Surgical Region Editing (dry only) -> Stage 3: Optional Microphone -> Stage 4: Optional Space/Room -> Stage 5: Optional Plugin Slot`
-2. **Native Rust Only (`SC-PLATFORM-01`)**:
-   - All DSP, Stage 1 persistent-state physics, additive re-pick, continuous pitch bends, blind Before/After reporting, session/revision ledgers, and DAW plugin hosting live strictly in `spectracraft-mono/`.
-   - Native shells stay thin Rust control/viewer surfaces over `spectracraft-mono`: `apps/spectracraft-gpui/` is the sole native desktop (Windows/Linux/macOS) and `src-tauri/` is mobile-only packaging (Android/iOS, excluded from root workspace). Never add or re-introduce browser, React, Express, or TypeScript surfaces.
-3. **Dependency Tree Isolation (`SC-WORKSPACE-01`)**:
-   - `crates/sc-core`, `crates/sc-reperform`, `crates/sc-instruments`, and `spectracraft-mono` form the headless root workspace; `apps/spectracraft-gpui/`, `src-tauri/`, and `research/spectracraft-causal-lab/` live in `[workspace] exclude` so plain `cargo` commands never pull GPUI or windowing dependencies.
-   - Core, DAW plugin-host (`spectracraft-mono --no-default-features --features plugin-ffi`), CLI, and mobile (`src-tauri/`) dependency trees MUST remain 100% free of `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, and `rfd` (enforced by the CI `cargo tree` isolation gate).
-4. **Zero Original PCM Leakage & Blind Reporting**:
-   - Never blend original input PCM into Stage 1–5 outputs or pass reference audio into the blind Before/After analyzers.
-   - Never weaken verification assertions or thresholds just to obtain green CI.
+2. **Native Rust Only (`VC-PLATFORM-01`)**:
+   - All DSP, Stage 1 persistent-state physics, four-band wave-image splicing, Rosetta 204 healing, non-destructive shadow-folder batch mirroring, and DAW plugin hosting live in `vectracraft-mono/` and `crates/vc-*`.
+   - Native shells stay thin Rust control/viewer surfaces over `vectracraft-mono`: `apps/vectracraft-gpui/` is the sole native desktop (Windows/Linux/macOS) matching `storytold/artcraft` three-pane craft discipline, and `src-tauri/` is mobile-only packaging (Android/iOS, excluded from root workspace).
+3. **Dependency Tree Isolation (`VC-WORKSPACE-01`)**:
+   - `crates/vc-codec`, `crates/vc-core`, `crates/vc-reperform`, `crates/vc-instruments`, `crates/vc-qa`, and `vectracraft-mono` form the headless root workspace; `apps/vectracraft-gpui/`, `src-tauri/`, `research/vectracraft-causal-lab/`, and `craft-rig/` live in `[workspace] exclude`.
+   - Core, DAW plugin-host (`vectracraft-mono --no-default-features --features plugin-ffi`), CLI, and mobile (`src-tauri/`) dependency trees MUST remain 100% free of `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, and `rfd`.
 
-## Verification Checklist Before Opening a PR
-
-Run the checks relevant to the areas you changed:
+## Verification Suite
 
 ```bash
-# Core Rust engine, DAW plugin host, CLI & integration suites (Rust 1.95+)
 cargo test --locked
-cargo check --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi
-cargo test --locked -p spectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host
-cargo tree --locked -p spectracraft-mono --no-default-features --features plugin-ffi
+cargo check --locked -p vectracraft-mono --lib --no-default-features --features plugin-ffi
 cargo clippy --locked --lib --bins --tests -- -D warnings
 cargo fmt --all --check
-
-# Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; isolated workspace, Rust 1.100.0 per apps/spectracraft-gpui/rust-toolchain.toml)
-cargo check --manifest-path apps/spectracraft-gpui/Cargo.toml
-cargo test --manifest-path apps/spectracraft-gpui/Cargo.toml -- --test-threads=1
-cargo clippy --manifest-path apps/spectracraft-gpui/Cargo.toml --all-targets -- -D warnings
-cargo fmt --manifest-path apps/spectracraft-gpui/Cargo.toml -- --check
-
-# Tauri 2 Mobile-Only Rust Shell (Android/iOS; excluded from root workspace)
-cargo check --locked --manifest-path src-tauri/Cargo.toml
-cargo test --locked --manifest-path src-tauri/Cargo.toml
-
-# Source Integrity Manifest (required after any Rust source change under spectracraft-mono/)
-node scripts/verify-source-manifest.mjs --write
+cargo test --manifest-path apps/vectracraft-gpui/Cargo.toml -- --test-threads=1
+cargo test --manifest-path research/vectracraft-causal-lab/Cargo.toml
+cargo test --manifest-path craft-rig/Cargo.toml
 node scripts/verify-source-manifest.mjs
+node scripts/verify-research-docs.mjs
+node scripts/verify-gpui-and-mirror-hygiene.mjs
+node scripts/verify-ui-wiring.mjs
 ```
-
-## Evidence & Honest Reporting
-
-- Record any verification you could not run locally (e.g., macOS/Windows native builds, live GPU/audio hardware, or external DAW host loading) explicitly as `NOT RUN` with the missing prerequisite.
-- Update [`STATE.json`](./STATE.json) when addressing tracked findings or platform verification gates.
-
-## License
-
-By contributing to SpectraCraft, you agree that your contributions will be licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`)** (see [`LICENSE`](./LICENSE)).

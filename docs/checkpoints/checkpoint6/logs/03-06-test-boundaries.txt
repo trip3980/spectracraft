@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 1.79s
-     Running tests/boundaries.rs (/tmp/target-sc/debug/build/spectracraft-mono/544ffa133277a180/out/boundaries-544ffa133277a180)
+     Running tests/boundaries.rs (/tmp/target-sc/debug/build/vectracraft-mono/544ffa133277a180/out/boundaries-544ffa133277a180)
 
 running 2 tests
 test supported_pitch_patch_preserves_every_other_cue_and_is_atomic ... ok

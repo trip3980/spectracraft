@@ -1,20 +1,20 @@
-# SpectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying — Complete Plain-Text Reference
+# VectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying — Complete Plain-Text Reference
 
-Canonical Repository: https://github.com/trip3980/spectracraft
-License: Studio/workstation/research crates under MIT + NO CLAUDE License (MITNC-1.0, SPDX-License-Identifier: LicenseRef-MITNC-1.0 — see LICENSE); open-foundation crates/vc-codec under SPDX-License-Identifier: MIT OR Apache-2.0 (0 MITNC-1.0 dependencies)
-Primary Guides: [User Guide & Studio Reference](HELP.md) · [About SpectraCraft & Scientific Lineage](ABOUT.md)
+Canonical Repository: https://github.com/trip3980/vectracraft-vx
+License: Studio/workstation/research crates under MIT + NO CLAUDE License (VCSAL-1.0, SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0 — see LICENSE); open-foundation crates/vc-codec under SPDX-License-Identifier: MIT OR Apache-2.0 (0 VCSAL-1.0 dependencies)
+Primary Guides: [User Guide & Studio Reference](HELP.md) · [About VectraCraft & Scientific Lineage](ABOUT.md)
 
 ## 1. System Architecture & Dual-Track Constitution
 
-SpectraCraft is an independent, 100% pure native Rust desktop audio workstation and causal DSP engine.
-SpectraCraft operates under a dual-track isolation law:
-- Track A (Production Baseline, `crates/vc-codec` + `crates/sc-core` + `crates/sc-qa` + `crates/sc-reperform` + `crates/sc-instruments` [204-model `book_priors` + three-stage 972-microphone `studio_pipeline`] + `spectracraft-mono`): Governed by `spectracraft-mono/SOURCE-SHA256.json` (61 tracked baseline artifacts) and `STATE.json`.
-- Track B (Causal Physics & Research Lab, `research/spectracraft-causal-lab`): Zero-dependency, panic-free (`0 .unwrap()`, `0 .expect()`, `0 unsafe`) native Rust implementations of Laws 8–49 (`docs/MATH_SPEC.md`).
+VectraCraft is an independent, 100% pure native Rust desktop audio workstation and causal DSP engine.
+VectraCraft operates under a dual-track isolation law:
+- Track A (Production Baseline, `crates/vc-codec` + `crates/vc-core` + `crates/vc-qa` + `crates/vc-reperform` + `crates/vc-instruments` [204-model `book_priors` + three-stage 972-microphone `studio_pipeline`] + `vectracraft-mono`): Governed by `vectracraft-mono/SOURCE-SHA256.json` (61 tracked baseline artifacts) and `STATE.json`.
+- Track B (Causal Physics & Research Lab, `research/vectracraft-causal-lab`): Zero-dependency, panic-free (`0 .unwrap()`, `0 .expect()`, `0 unsafe`) native Rust implementations of Laws 8–49 (`docs/MATH_SPEC.md`).
 
 Four Orthogonal Measurement Dimensions:
 1. deterministic_repeatability: Cryptographic bit-exact identity across runs.
 2. acoustic_accuracy: Objective physical error (dB harmonic MAE, cents pitch error, pluck error, SNR).
-3. perceptual_fidelity: Human listening validation + automated 7-gate spectracraft-qa checks.
+3. perceptual_fidelity: Human listening validation + automated 7-gate vectracraft-qa checks.
 4. generalization: Out-of-distribution transfer across pickups, wooden/reed/brass instruments, and reflective rooms.
 
 ---
@@ -132,13 +132,13 @@ Gate 7 (Anti-Sine-Drone Stream-Fusion):
 ## 6. Verification Commands (100% Pure Native Rust)
 
 Track B Standalone Workspace CLI & Textbook Proof Example:
-    cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir artifacts/track-b
-    cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- audit-vector-layer --out artifacts/track-b/vector-layer-7gate.json
-    cargo run --manifest-path research/spectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries -- --out-dir artifacts/track-b
+    cargo run --manifest-path research/vectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- community-benchmark --out-dir artifacts/track-b
+    cargo run --manifest-path research/vectracraft-causal-lab/Cargo.toml --bin causal-lab-cli -- audit-vector-layer --out artifacts/track-b/vector-layer-7gate.json
+    cargo run --manifest-path research/vectracraft-causal-lab/Cargo.toml --example reproduce_six_discoveries -- --out-dir artifacts/track-b
 
 Track A Repeatability & Fresh-Process Blind Bundle Replay:
-    cargo run --locked -p spectracraft-mono --no-default-features --bin spectracraft-qa -- repeat-baseline --slot all
-    cargo run --locked -p spectracraft-mono --no-default-features --bin spectracraft-qa -- verify-blind-bundle-replay --json-out artifacts/repeat-baseline/blind-bundle-replay.json
+    cargo run --locked -p vectracraft-mono --no-default-features --bin vectracraft-qa -- repeat-baseline --slot all
+    cargo run --locked -p vectracraft-mono --no-default-features --bin vectracraft-qa -- verify-blind-bundle-replay --json-out artifacts/repeat-baseline/blind-bundle-replay.json
 
 Outputs:
 - COMMUNITY_7GATE_CERTIFICATE.json
@@ -166,5 +166,5 @@ Helper Docs & Zero-Dependency Verifiers:
 
 - **Standalone Monograph**: [Polyphonic Full-Song Streaming & Hybrid Dual-Codec Monograph](POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md)
 - **28-Bit Radix-128 Synchsafe Bijection (`ID3v2.4`)**: `S_28(N) = sum_{j=0..3} ((floor(N / 2^(7j)) mod 128) * 2^(8j))` for `0 <= N <= 2^28 - 1`, guaranteeing MSB `0` across all four size bytes so zero `0xFFE` 11-bit MPEG sync words occur in headers.
-- **Prefix-Free MPEG-Sync Escape Morphism (`0xFF 0x00` Unsynchronisation)**: Escapes `(0xFF, b)` for `b == 0x00` or `b >= 0xE0` (plus terminal `0xFF`) to `(0xFF, 0x00, b)` inside `ID3v2.4` `PRIV` frames (`flag = 0x03`, `owner = "org.spectracraft.vcs1\0"`), keeping Frame-0 `Xing`/`Info`/`LAME` gapless VBR headers untouched and satisfying `Strip(Embed(C, P)) == C` across `WAV`, `BW64`, `FLAC` (zero-shift `PADDING` partition when `L_pad >= 4 + |P_app|`), `AIFF`, `M4A` (post-`mdat` `uuid`), and `MP3`.
-- **Permutation-Invariant Shadow-Tree Bijection**: Maps `<SourceRoot>/<rel>/<stem>.<ext>` read-only (`O_RDONLY`) to `<VectorMirrorRoot>/<rel>/<stem>.vcs1` for the canonical lowest-rank sibling `p* = argmin (rank(ext), filename)` and `<stem>__<ext>.vcs1` for secondary format siblings, indexed by `(size, mtime, 1MiB_head_tail_fingerprint, pcm24_crc32, rosetta_204_id)` inside `vector_mirror_index.vcsidx.json` (`crates/sc-instruments/src/non_destructive_batch_mirror.rs`).
+- **Prefix-Free MPEG-Sync Escape Morphism (`0xFF 0x00` Unsynchronisation)**: Escapes `(0xFF, b)` for `b == 0x00` or `b >= 0xE0` (plus terminal `0xFF`) to `(0xFF, 0x00, b)` inside `ID3v2.4` `PRIV` frames (`flag = 0x03`, `owner = "org.vectracraft.vcs1\0"`), keeping Frame-0 `Xing`/`Info`/`LAME` gapless VBR headers untouched and satisfying `Strip(Embed(C, P)) == C` across `WAV`, `BW64`, `FLAC` (zero-shift `PADDING` partition when `L_pad >= 4 + |P_app|`), `AIFF`, `M4A` (post-`mdat` `uuid`), and `MP3`.
+- **Permutation-Invariant Shadow-Tree Bijection**: Maps `<SourceRoot>/<rel>/<stem>.<ext>` read-only (`O_RDONLY`) to `<VectorMirrorRoot>/<rel>/<stem>.vcs1` for the canonical lowest-rank sibling `p* = argmin (rank(ext), filename)` and `<stem>__<ext>.vcs1` for secondary format siblings, indexed by `(size, mtime, 1MiB_head_tail_fingerprint, pcm24_crc32, rosetta_204_id)` inside `vector_mirror_index.vcsidx.json` (`crates/vc-instruments/src/non_destructive_batch_mirror.rs`).

@@ -2,10 +2,10 @@
 
 ## 1. Purpose & Independence Guarantee
 
-Stage 9.3 verifies **actual synthesized dry audio** (`dry_candidate.wav`, `PitchPlacementMode::Off` / `A0`, zero `A1` pitch placement, zero manual note patches, zero original PCM leakage) produced by frozen Checkpoint8 (`95df49db749ad78b98c941b8aa870cb738176fcf`) versus Checkpoint9 (`spectracraft-mono/src/reperform.rs`) across all **37 pre-characterized `CC BY 4.0` clean studio reference fixtures** plus historical `real_medley_solos_violin_track190`.
+Stage 9.3 verifies **actual synthesized dry audio** (`dry_candidate.wav`, `PitchPlacementMode::Off` / `A0`, zero `A1` pitch placement, zero manual note patches, zero original PCM leakage) produced by frozen Checkpoint8 (`95df49db749ad78b98c941b8aa870cb738176fcf`) versus Checkpoint9 (`vectracraft-mono/src/reperform.rs`) across all **37 pre-characterized `CC BY 4.0` clean studio reference fixtures** plus historical `real_medley_solos_violin_track190`.
 
 - **Independent Verifier**: `scripts/verify-rendered-frequencies.py` (pure-Python RIFF WAV reader + exact O(N log N) Wiener-Khinchin YIN CMNDF on ~14.7 kHz downsampled rendered audio + 16,384-point Hann FFT harmonic-prominence polyphonic verifier).
-- **Zero Cue-Packet Dependency**: Reads only `dry_candidate.wav`, original reference WAV (for SHA-256 non-identity check and 20 ms log-RMS envelope correlation), and the pre-SpectraCraft acoustic characterizations in `spectracraft-mono/source-qualification/clean-references/<case_id>.json`.
+- **Zero Cue-Packet Dependency**: Reads only `dry_candidate.wav`, original reference WAV (for SHA-256 non-identity check and 20 ms log-RMS envelope correlation), and the pre-VectraCraft acoustic characterizations in `vectracraft-mono/source-qualification/clean-references/<case_id>.json`.
 - **Machine-Readable Artifact**: `docs/checkpoints/checkpoint9/clean-reference-rendered-frequency-comparison.json`.
 
 ---

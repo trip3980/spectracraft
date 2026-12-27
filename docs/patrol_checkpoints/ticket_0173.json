@@ -1,57 +1,54 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "d5f45c51d3a6c4bc",
+  "seq": 173,
+  "nonce": "cb3a5798c5d06bf0",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "research/spectracraft-causal-lab/src/study7.rs",
-      "file_sha256": "aed7676945b15dd1d75e41b5d84c9d5cc6459dd051453b3ec2ea2209e40e7788",
-      "block_index": 0,
+      "file": "apps/vectracraft-gpui/src/app_tests.rs",
+      "block_index": 2,
+      "file_sha256": "1994ec448be86e8f0bcfc22b3e1dbd0a7e2a7f8688f8a8e5e442fd5698aca396",
       "verified_anchors": [
-        "lorentzian_admittance",
-        "classify_body_tomography",
-        "detect_post_mic_room_dropout",
-        "propagate_ringing_phasor"
+        "fn gpui_priority6_import_inspection_spectral_modes_and_cursor_readout_display_isolation(",
+        "fn gpui_priority6_transactional_preview_apply_cancel_and_preset_folder(",
+        "fn gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus("
       ],
-      "audit_note": "Audited lorentzian_admittance, classify_body_tomography, detect_post_mic_room_dropout, and propagate_ringing_phasor in study7.rs block 0: non-finite values filter cleanly and all denominator guards prevent panics.",
+      "audit_note": "Audited apps/vectracraft-gpui/src/app_tests.rs lines 801..1200 confirming VectraCraftGpuiApp priority-6 display isolation, transactional preview cancel rollback, and chord target audition assertions contain zero legacy brand identifiers.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/study7.rs",
-      "file_sha256": "aed7676945b15dd1d75e41b5d84c9d5cc6459dd051453b3ec2ea2209e40e7788",
-      "block_index": 1,
+      "file": "apps/vectracraft-gpui/src/app_tests.rs",
+      "block_index": 3,
+      "file_sha256": "1994ec448be86e8f0bcfc22b3e1dbd0a7e2a7f8688f8a8e5e442fd5698aca396",
       "verified_anchors": [
-        "centered_dtft_phasor",
-        "relative_waveshaper_unit_phasor",
-        "second_circular_diff_roughness",
-        "audit_neural_phase_smear"
+        "fn gpui_checkpoint9_chromatic_consistency_and_initial_50pct_strength_reconciliation(",
+        "fn gpui_checkpoint9_rendered_pitch_lineage_binds_to_measured_audio_sha() {",
+        "assert!(poly_line.contains(\"Rendered pitch: AMBIGUOUS (poly) · Chord (3)\"));"
       ],
-      "audit_note": "Audited centered_dtft_phasor, relative_waveshaper_unit_phasor, second_circular_diff_roughness, audit_neural_phase_smear, and unit tests in study7.rs block 1: zero-norm phasors and non-finite inputs return bounded fallbacks.",
+      "audit_note": "Audited apps/vectracraft-gpui/src/app_tests.rs lines 1201..1503 confirming checkpoint-9 chromatic consistency, measured SHA-256 pitch lineage binding, and polyphonic chord readout tests pass cleanly.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/study8.rs",
-      "file_sha256": "4788811fa00b71434adcb2e4347757375295171fb515c4f458d5142f814a038b",
-      "block_index": 0,
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "block_index": 3,
+      "file_sha256": "7909f5a9960c407e62011dcebae600fc5a8af6cbddcd4fdd3c7eb28fb08aa8c9",
       "verified_anchors": [
-        "freq_to_bark_idx",
-        "solve_linear_system",
-        "fit_physics_regularized_track_model",
-        "predict_track_harmonic_level"
+        "pub fn trigger_export_report_dialog(&mut self, cx: &mut Context<Self>) {",
+        "pub fn export_daw_bundle_to_dir(&mut self, out_dir: &std::path::Path, cx: &mut Context<Self>) {",
+        "pub fn trigger_export_daw_dialog(&mut self, cx: &mut Context<Self>) {"
       ],
-      "audit_note": "Audited Bark mapping, Terhardt ATH, Schroeder spreading, solve_linear_system, and fit_physics_regularized_track_model in study8.rs block 0: singular pivots, invalid dimensions, and non-finite inputs fail safely.",
+      "audit_note": "Audited apps/vectracraft-gpui/src/app.rs lines 1201..1600 confirming report export dialog, DAW bundle export writer, and native VectraCraft GPUI shell callbacks preserve deterministic error reporting.",
       "findings": []
     },
     {
-      "file": "research/spectracraft-causal-lab/src/study8.rs",
-      "file_sha256": "4788811fa00b71434adcb2e4347757375295171fb515c4f458d5142f814a038b",
-      "block_index": 1,
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "block_index": 4,
+      "file_sha256": "7909f5a9960c407e62011dcebae600fc5a8af6cbddcd4fdd3c7eb28fb08aa8c9",
       "verified_anchors": [
-        "occupied_articulation_bands",
-        "anti_mud_upward_masking_ceiling",
-        "bark_masking_threshold_db",
-        "submasking_coherent_heterodyne_stat"
+        "pub(super) fn menu_item_btn(",
+        "impl Drop for VectraCraftGpuiApp {",
+        "mod app_render_shell;"
       ],
-      "audit_note": "Audited occupied_articulation_bands, anti_mud_upward_masking_ceiling, bark_masking_threshold_db, submasking_coherent_heterodyne_stat, and unit tests in study8.rs block 1: power floors and finite clamps stay safe.",
+      "audit_note": "Audited apps/vectracraft-gpui/src/app.rs lines 1601..1646 confirming menu item constructor, VectraCraftGpuiApp Drop cleanup handler, and spoke module declarations compile cleanly with zero legacy names.",
       "findings": []
     }
   ]

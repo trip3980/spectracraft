@@ -80,7 +80,7 @@ help: consider removing the field `workspace.package.license`
 warning: unused field `repository` in `workspace.package`
  --> Cargo.toml:5:1
   |
-5 | repository = "https://github.com/storytold/spectracraft"
+5 | repository = "https://github.com/trip3980/vectracraft-vx"
   | ^^^^^^^^^^
   |
 help: consider removing the field `workspace.package.repository`
@@ -546,13 +546,13 @@ warning: workspace (manifest) generated 13 warnings
     Checking rustfft v6.4.1
    Compiling tauri-macros v2.8.0
     Checking craft-docx v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
-   Compiling spectracraft-tauri v0.1.0 (/app/applet/src-tauri)
+   Compiling vectracraft-tauri v0.1.0 (/app/applet/src-tauri)
     Checking tokio v1.54.1
     Checking craft-midi v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
     Checking craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=e9331148a476be40bbef463848ad81d11f7d8913#e9331148)
    Compiling serde_repr v0.1.21
     Checking hound v3.5.1
     Checking mime v0.3.18
-    Checking spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+    Checking vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `dev` profile [unoptimized] target(s) in 5m 02s
 exit_code=0

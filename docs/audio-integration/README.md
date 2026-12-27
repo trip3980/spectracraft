@@ -1,10 +1,10 @@
 # Native Rust audio integration: document index
 
-Prepared December 1, 2026. Inspected baseline: `3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e` on `trip3980/spectracraft` main.
+Prepared December 1, 2026. Inspected baseline: `3dfce5efa2c120778cc8d91ac6e68bbc1a86db1e` on `trip3980/vectracraft-vx` main.
 
 ## Objective
 
-Build useful audio engineering capabilities directly into SpectraCraft's Rust engine. Preserve the existing application, audio contract, session model, and GPUI boundary. Use established methods as research references while keeping the new processing implementation owned, readable, and testable inside SpectraCraft.
+Build useful audio engineering capabilities directly into VectraCraft's Rust engine. Preserve the existing application, audio contract, session model, and GPUI boundary. Use established methods as research references while keeping the new processing implementation owned, readable, and testable inside VectraCraft.
 
 The current handoff is a proposal and implementation instruction package. No new DSP feature, product test, or recording qualification has been completed by creating these documents.
 
@@ -21,7 +21,7 @@ The current handoff is a proposal and implementation instruction package. No new
 
 ## Meaning of unified Rust integration
 
-SpectraCraft owns the algorithm implementations, domain types, processing decisions, persistence, and user-visible behavior. Existing Rust numerical primitives remain useful foundations. Another application's executable, plugin interface, UI, session system, or runtime must not become SpectraCraft's hidden processing engine.
+VectraCraft owns the algorithm implementations, domain types, processing decisions, persistence, and user-visible behavior. Existing Rust numerical primitives remain useful foundations. Another application's executable, plugin interface, UI, session system, or runtime must not become VectraCraft's hidden processing engine.
 
 A capability counts as integrated when the actual application calls the implementation, qualifications exercise the same code, saved sessions preserve the result's identity, and failure paths produce honest errors. A standalone demonstration or an interface around an unimplemented algorithm does not meet that standard.
 

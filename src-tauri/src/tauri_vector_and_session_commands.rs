@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 #![forbid(unsafe_code)]
 //! Tauri 2 IPC commands for settings, updates, scoped media handles, session revision restore,
 //! vector slider mixing, external clean-room sampler mounting, Equal-Depth re-recording,
 //! and lossless compound vector layer flatten/unflatten.
 
 use super::*;
-use spectracraft_mono::{
+use vectracraft_mono::{
     book_priors::{
         AcousticHdrSolidPipeline, HdrSolidGradingControls, RealtimeSliderParams, SoloVectorStem,
         CATALOG_204,
@@ -18,7 +18,7 @@ use spectracraft_mono::{
     ingest_router::{route_incoming_audio_asset, IngestPolicy},
     pipeline::write_wav_f32_atomic_with_hash,
     report_export,
-    settings_store::{SettingsSnapshot, SpectraCraftSettings},
+    settings_store::{SettingsSnapshot, VectraCraftSettings},
     soft_track_rerecorder::rerecord_soft_track_to_24bit_headroom,
     update_manager,
 };
@@ -27,16 +27,16 @@ use std::path::Component;
 #[tauri::command]
 pub(crate) fn get_settings(state: State<'_, ManagedAppState>) -> SettingsSnapshot {
     let dir = state.0.lock().ok().and_then(|g| g.app_data_dir.clone());
-    spectracraft_mono::settings_store::load_settings(dir.as_deref())
+    vectracraft_mono::settings_store::load_settings(dir.as_deref())
 }
 
 #[tauri::command(rename_all = "camelCase")]
 pub(crate) fn save_settings(
-    settings: SpectraCraftSettings,
+    settings: VectraCraftSettings,
     state: State<'_, ManagedAppState>,
 ) -> Result<SettingsSnapshot, TauriError> {
     let dir = state.0.lock().ok().and_then(|g| g.app_data_dir.clone());
-    spectracraft_mono::settings_store::save_settings(dir.as_deref(), settings)
+    vectracraft_mono::settings_store::save_settings(dir.as_deref(), settings)
         .map_err(|e| TauriError::internal(e.to_string()))
 }
 
@@ -45,7 +45,7 @@ pub(crate) fn reset_settings(
     state: State<'_, ManagedAppState>,
 ) -> Result<SettingsSnapshot, TauriError> {
     let dir = state.0.lock().ok().and_then(|g| g.app_data_dir.clone());
-    spectracraft_mono::settings_store::reset_settings(dir.as_deref())
+    vectracraft_mono::settings_store::reset_settings(dir.as_deref())
         .map_err(|e| TauriError::internal(e.to_string()))
 }
 
@@ -75,7 +75,7 @@ pub(crate) fn run_update_action(
         "not_now" => update_manager::apply_not_now(dir.as_deref(), &notice_id),
         "download_later" | "update_now" if cfg!(any(target_os = "ios", target_os = "android")) => {
             return Err(TauriError::invalid(
-                "In-app source updates are disabled on iOS and Android; update SpectraCraft through your device app store or sideloaded release package.",
+                "In-app source updates are disabled on iOS and Android; update VectraCraft through your device app store or sideloaded release package.",
             ));
         }
         "download_later" => update_manager::apply_download_later(&root, dir.as_deref(), tgt_opt),
@@ -115,22 +115,22 @@ pub(crate) fn read_scoped_media(
 #[tauri::command(rename_all = "camelCase")]
 pub(crate) fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {
     let (title, rel_path) = match doc_id.trim() {
-        "help" | "user-guide" => ("SpectraCraft User Guide & Studio Reference", "docs/HELP.md"),
-        "about" => ("About SpectraCraft", "docs/ABOUT.md"),
-        "spec" | "math-spec" => ("SpectraCraft Math Spec (Laws 1–49)", "docs/MATH_SPEC.md"),
-        "whitepaper" => ("SpectraCraft White Paper (Laws 1–49)", "WHITEPAPER.md"),
-        "bible" | "agents" => ("SpectraCraft Governance & Rules", ".agents/AGENTS.md"),
-        "state" => ("SpectraCraft Verification State", "STATE.json"),
-        "readme" => ("SpectraCraft README", "README.md"),
+        "help" | "user-guide" => ("VectraCraft User Guide & Studio Reference", "docs/HELP.md"),
+        "about" => ("About VectraCraft", "docs/ABOUT.md"),
+        "spec" | "math-spec" => ("VectraCraft Math Spec (Laws 1–49)", "docs/MATH_SPEC.md"),
+        "whitepaper" => ("VectraCraft White Paper (Laws 1–49)", "WHITEPAPER.md"),
+        "bible" | "agents" => ("VectraCraft Governance & Rules", ".agents/AGENTS.md"),
+        "state" => ("VectraCraft Verification State", "STATE.json"),
+        "readme" => ("VectraCraft README", "README.md"),
         "craft-libs" => ("craft-libs Maintenance", "CRAFT_LIBS_MAINTENANCE.md"),
         "design-contract" => (
-            "SpectraCraft Design Contract",
-            "spectracraft-mono/DESIGN-CONTRACT.md",
+            "VectraCraft Design Contract",
+            "vectracraft-mono/DESIGN-CONTRACT.md",
         ),
         "platform" => ("Cross-Platform & Mobile Guide", "PLATFORM.md"),
         "plugin" => ("Post-Capture Plugin Guide", "PLUGIN_ARCHITECTURE.md"),
         "audio-integration" => (
-            "SpectraCraft Native Audio & Workspace Map",
+            "VectraCraft Native Audio & Workspace Map",
             "docs/CARBON_WORKSPACE_MAP.md",
         ),
         _ => return Err(TauriError::not_found("Unknown help document ID.")),
@@ -155,7 +155,7 @@ pub(crate) fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriErr
         })
         .unwrap_or_else(|| {
             format!(
-                "# {title}\n\nDocument `{rel_path}` is bundled with the SpectraCraft repository."
+                "# {title}\n\nDocument `{rel_path}` is bundled with the VectraCraft repository."
             )
         });
     Ok(serde_json::json!({
@@ -360,8 +360,8 @@ pub(crate) async fn get_take_measurement(
         }
         let (spec, samples) =
             qa::read_audio(&target_wav).map_err(|e| TauriError::internal(e.to_string()))?;
-        let sha = spectracraft_mono::app_session::sha256_f32_slice(&samples);
-        let report = spectracraft_mono::metrics::compute_artifact_measurement(
+        let sha = vectracraft_mono::app_session::sha256_f32_slice(&samples);
+        let report = vectracraft_mono::metrics::compute_artifact_measurement(
             0,
             sha,
             &samples,

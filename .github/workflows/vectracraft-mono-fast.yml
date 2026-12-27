@@ -1,0 +1,119 @@
+# Lightweight headless Rust verification workflow for vc-core, vc-reperform, vc-instruments & vectracraft-mono.
+# Complements desktop-ci.yml without compiling GPUI desktop, Tauri, or OS GUI headers.
+name: VectraCraft Mono Fast Verify
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "LICENSE"
+      - "CITATION.cff"
+      - ".zenodo.json"
+      - "GEMINI.md"
+      - ".agents/**"
+      - "crates/**"
+      - "crates/vc-instruments/**"
+      - "vectracraft-mono/**"
+      - "scripts/verify-source-manifest.mjs"
+      - "scripts/verify-research-docs.mjs"
+      - "docs/MATH_SPEC.md"
+      - "docs/research/**"
+      - ".github/workflows/vectracraft-mono-fast.yml"
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "LICENSE"
+      - "CITATION.cff"
+      - ".zenodo.json"
+      - "GEMINI.md"
+      - ".agents/**"
+      - "crates/**"
+      - "crates/vc-instruments/**"
+      - "vectracraft-mono/**"
+      - "scripts/verify-source-manifest.mjs"
+      - "scripts/verify-research-docs.mjs"
+      - "docs/MATH_SPEC.md"
+      - "docs/research/**"
+      - ".github/workflows/vectracraft-mono-fast.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_BUILD_JOBS: "2"
+  RUST_BACKTRACE: "1"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  mono-headless-fast:
+    name: Core, Repeatability & Experimental Measured Harmonics (Linux headless)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+          key: mono-headless-fast
+
+      - name: Verify source manifest & research continuity docs
+        run: |
+          node scripts/verify-source-manifest.mjs
+          node scripts/verify-research-docs.mjs
+
+      - name: Check formatting (vc-core, vc-reperform, vc-instruments, vectracraft-mono)
+        run: cargo fmt -p vc-core -p vc-reperform -p vc-instruments -p vectracraft-mono -- --check
+
+      - name: Check core library without desktop/docx heavy optional deps
+        run: cargo check --locked -p vc-core -p vc-reperform -p vc-instruments -p vectracraft-mono --lib --no-default-features
+
+      - name: Run vc-instruments catalog, physics, and shape unit tests
+        run: cargo test --locked -p vc-instruments --lib
+
+      - name: Run Phase 1 baseline_repeatability unit tests
+        run: cargo test --locked -p vectracraft-mono --lib --no-default-features baseline_repeatability
+
+      - name: Run Phase 2 experimental measured_harmonics unit tests
+        run: cargo test --locked -p vectracraft-mono --lib --no-default-features measured_harmonics
+
+      - name: Run acoustic fundamental regression suite (protected rev 19 baselines)
+        run: cargo test --locked -p vectracraft-mono --no-default-features --test acoustic_fundamental_regressions
+
+      - name: Build vectracraft-qa CLI (no GUI headers)
+        run: cargo build --locked -p vectracraft-mono --no-default-features --bin vectracraft-qa
+
+      - name: Execute Tier 1 zero-download baseline repeatability across all slots
+        run: |
+          mkdir -p artifacts/repeat-baseline
+          ./target/debug/vectracraft-qa repeat-baseline \
+            --slot all \
+            --manifest vectracraft-mono/source-qualification/baseline-repeatability-v1.json \
+            --json-out artifacts/repeat-baseline/tier1-report.json
+
+      - name: Execute Cycle 1 fresh-process blind bundle replay & 4-way synthetic check (Pure Native Rust)
+        run: |
+          mkdir -p artifacts/repeat-baseline
+          ./target/debug/vectracraft-qa verify-blind-bundle-replay \
+            --json-out artifacts/repeat-baseline/blind-bundle-replay.json
+
+      - name: Run strict Clippy on no-default-features lib & bin
+        run: cargo clippy --locked -p vc-core -p vc-reperform -p vc-instruments -p vectracraft-mono --lib --bins --no-default-features -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
+
+      - name: Upload Tier 1 repeatability & blind bundle replay reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: vectracraft-mono-fast-repeatability
+          path: |
+            artifacts/repeat-baseline/tier1-report.json
+            artifacts/repeat-baseline/blind-bundle-replay.json
+          if-no-files-found: warn

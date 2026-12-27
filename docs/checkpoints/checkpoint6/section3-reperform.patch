@@ -1,5 +1,5 @@
---- /tmp/c6b-ref/spectracraft-mono/src/reperform.rs	2026-12-03 17:06:12.000000000 +0000
-+++ spectracraft-mono/src/reperform.rs	2026-12-03 17:22:33.636014400 +0000
+--- /tmp/c6b-ref/vectracraft-mono/src/reperform.rs	2026-12-03 17:06:12.000000000 +0000
++++ vectracraft-mono/src/reperform.rs	2026-12-03 17:22:33.636014400 +0000
 @@ -4206,14 +4206,15 @@
              .map(|k| frame_hyps[k].first().map_or(0, |h| h.harmonic_count))
              .sum::<usize>() as f64

@@ -30,7 +30,7 @@
         "v04_dry_wav_sha256": "68073067fe80ddf7ac63597625ca6e84370d392cbf65ed4313db6c4ae105d8f4",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_flute_c4_pp/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_flute_c4_pp/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -125,7 +125,7 @@
         "v04_dry_wav_sha256": "0860304660c0526675c163f5c5a6e602179c74539b9aa520d542295650ed57d4",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_flute_c5_pp/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_flute_c5_pp/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -220,7 +220,7 @@
         "v04_dry_wav_sha256": "0a276ad787ea8b5c536bdd05d66734b6c7d0645f768dd8b1883b2de68253cfcb",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_flute_e6_pp/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_flute_e6_pp/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -315,7 +315,7 @@
         "v04_dry_wav_sha256": "7f1a66f13791a128b6098f9d656829e93f91f8ba08d297efbf710dc4dbaaecb6",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_clarinet_f3_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_clarinet_f3_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -410,7 +410,7 @@
         "v04_dry_wav_sha256": "9abcc71a637a72a624876c27cddf1968dc2896ad24c135b454980a6b66b63997",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_clarinet_a5_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_clarinet_a5_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -505,7 +505,7 @@
         "v04_dry_wav_sha256": "27758f76885b5a35ecd2674210d0b00bcaee0d74ec83774c5c52aa3011edd013",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_oboe_a4_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_oboe_a4_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -600,7 +600,7 @@
         "v04_dry_wav_sha256": "a06b27ceb50ceebe72867f2551abbc1aa9d19ea888c9794c8b942bf6d9d64fa7",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_bassoon_c2_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_bassoon_c2_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -695,7 +695,7 @@
         "v04_dry_wav_sha256": "80e206879b1e1e839789625e2a3be12058f48a9d9a0b9b3c2d526b73dc8fbf49",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_bassoon_e4_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_bassoon_e4_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,
@@ -790,7 +790,7 @@
         "v04_dry_wav_sha256": "779e2b5b8eef4ca671d37162738facb561c0a9769ae0462322acb3b2d0fd8434",
         "determinism_cues_match": true,
         "determinism_dry_wav_match": true,
-        "dry_wav_path": "/tmp/spectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_altosax_f3_mf/run1-dry.wav",
+        "dry_wav_path": "/tmp/vectracraft-clean-strings/runs/pass5_woodwinds/clean_tinysol_altosax_f3_mf/run1-dry.wav",
         "cue_notes": [
           {
             "string_id": 0,

@@ -2,14 +2,14 @@
 /**
  * Deterministic source-integrity manifest generator and verifier (Audit M17).
  *
- * Matches `spectracraft_mono::migration::source_inventory(Path::new("spectracraft-mono"))`
- * byte-for-byte: hashes all files under `spectracraft-mono/src`, `spectracraft-mono/tests`,
+ * Matches `vectracraft_mono::migration::source_inventory(Path::new("vectracraft-mono"))`
+ * byte-for-byte: hashes all files under `vectracraft-mono/src`, `vectracraft-mono/tests`,
  * the crate docs/metadata files, and the workspace `Cargo.lock` using sorted keys and
  * forward-slash relative paths.
  *
  * Usage:
- *   node scripts/verify-source-manifest.mjs          # Verify against spectracraft-mono/SOURCE-SHA256.json
- *   node scripts/verify-source-manifest.mjs --write  # Regenerate spectracraft-mono/SOURCE-SHA256.json
+ *   node scripts/verify-source-manifest.mjs          # Verify against vectracraft-mono/SOURCE-SHA256.json
+ *   node scripts/verify-source-manifest.mjs --write  # Regenerate vectracraft-mono/SOURCE-SHA256.json
  */
 
 import crypto from 'node:crypto';
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
-const crateRoot = path.join(repoRoot, 'spectracraft-mono');
+const crateRoot = path.join(repoRoot, 'vectracraft-mono');
 const manifestPath = path.join(crateRoot, 'SOURCE-SHA256.json');
 
 function sha256File(filePath) {
@@ -123,4 +123,4 @@ if (diffs.length > 0) {
   process.exit(1);
 }
 
-console.log(`All ${Object.keys(actual).length} source fingerprints in spectracraft-mono/SOURCE-SHA256.json match.`);
+console.log(`All ${Object.keys(actual).length} source fingerprints in vectracraft-mono/SOURCE-SHA256.json match.`);

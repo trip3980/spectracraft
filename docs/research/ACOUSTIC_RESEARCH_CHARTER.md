@@ -1,4 +1,4 @@
-# SpectraCraft Acoustic Research Charter
+# VectraCraft Acoustic Research Charter
 
 > **Governing Purpose:** *"Render the stroke, not the pixels."*
 >
@@ -27,7 +27,7 @@ A musician can hear a phrase, carry the hesitation before a note into a new melo
 Creative variation MUST NEVER enter faithful single-source reconstruction automatically.
 
 ### Immediate Engineering Question (First Milestone)
-Can a musician hand SpectraCraft an isolated recording with no pitch or timing hints, save the performance description, close the session, and faithfully regenerate the same performance from that description alone? Prove blind cue replay on one clean string example in a fresh process before expanding the model.
+Can a musician hand VectraCraft an isolated recording with no pitch or timing hints, save the performance description, close the session, and faithfully regenerate the same performance from that description alone? Prove blind cue replay on one clean string example in a fresh process before expanding the model.
 
 ---
 
@@ -35,7 +35,7 @@ Can a musician hand SpectraCraft an isolated recording with no pitch or timing h
 
 - **Reference remote snapshot noted in directive:** GitHub `main` at `36f05e54d147c19cdab7a0d835ca11c5c3f42013` (not verifiable remotely inside this detached workspace — no `.git` directory or remote auth).
 - **Local workspace verified state (2026-12-20):**
-  - `spectracraft-mono/SOURCE-SHA256.json`: `72/72` matching fingerprints (SHA-256 `7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871`; includes uncompiled `DynamicPerformanceBundle::validate()` / `render-bundle` edits in `measured_harmonics.rs` and `bin/spectracraft-qa.rs`, updated from `3e8b0051...` after manifest refresh). Inventory expanded from `70` to `72` when `baseline_repeatability.rs` and `measured_harmonics.rs` were added; always verify read-only first (`node scripts/verify-source-manifest.mjs`) and explain every inventory change.
+  - `vectracraft-mono/SOURCE-SHA256.json`: `72/72` matching fingerprints (SHA-256 `7949e508856bc7c4efc7fb50ea664d5ed03459191803b746d6328b8c107f9871`; includes uncompiled `DynamicPerformanceBundle::validate()` / `render-bundle` edits in `measured_harmonics.rs` and `bin/vectracraft-qa.rs`, updated from `3e8b0051...` after manifest refresh). Inventory expanded from `70` to `72` when `baseline_repeatability.rs` and `measured_harmonics.rs` were added; always verify read-only first (`node scripts/verify-source-manifest.mjs`) and explain every inventory change.
   - Lockfiles patched during the security/hygiene pass strictly for `serde_json` `1.0.150 -> 1.0.157` (3 advisories resolved): `Cargo.lock` (`5b9e2932e7bea57b79174c5d8d870a362e50f188ce94ceef323606e75cc5cc2b`), `src-tauri/Cargo.lock` (`fb73db5e752a06c0084e61aca5a44ef53241ebb757709e019a700ed6ef2e47e2`). Frozen qualification contracts unchanged: `criteria.json` (`32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96`), `manifest.json` (`3898076b169c4b0cfbffdd5d29291d5e45ad63ec396e1b171463aa00c4f4b2dd`), `coverage-matrix.json` (`d7cf379e9b2f6edfbff0734ecbbf41347d7e3e46b4fadfb401108f87f8341da6`).
   - **Last completed production baseline:** `record_revision: 19` (`40/40` clean-family baselines across `CSB-STR-01..04`, `CSB-WND-01`, `CSB-BRS-01`, `CSB-KEY-01`, `CSB-VOC-01`; neutral `Profile A0` defaults untouched).
   - **Last completed experimental parity checkpoint:** `record_revision: 22` (`measured_harmonics.rs` native Rust parity, non-circular synthetic generalization, `artifacts/rev22-listening/` package with `V18` strictly `NOT_RUN`).
@@ -44,7 +44,7 @@ Can a musician hand SpectraCraft an isolated recording with no pitch or timing h
     - First diagnostic case **`tinysol_violin_g3_mf`**: `env_corr = 0.99959`, `ref_centroid_hz = 2434.1`, `cand_centroid_hz = 3628.3` (`+49.06%`), `regime = free_decay`, `interior_drop_db = -11.91`. Must check measurement window, recorded articulation, high-frequency energy distribution, and regime threshold independently. Never tune rules to a filename. Retain piano, voice, and other families as later challenges.
     - [`../checkpoints/checkpoint9/rev23-pamies-vila-kinematics.json`](../checkpoints/checkpoint9/rev23-pamies-vila-kinematics.json) (`e9c4da2ceeb6f39d3128102f8af9d9b682779a0d454fd04d3a04b08f234d1e3c`) — Pàmies-Vilà et al. (2024) Zenodo `10696680` (CC-BY-4.0) 240 fps OptiTrack observations keeping `Human_Player` (77 reversals, 0.2107 m/s median), `Robot_CaseA_tz16mm` (74 reversals, 0.2071 m/s), and `Robot_CaseB_tz15mm` (74 reversals, 0.2069 m/s) separate. Marker positions are directly observed; bow speed, bow-bridge distance, and reversals are derived; **bow normal force/pressure, hair tilt, and rosin friction remain unknown**. Verify synchronization and provenance before linking motion to sound; reserve causal claims for controlled tests.
   - **Remote CI status:** Reference note from directive: GitHub Actions Mono Fast Verify run `50727642216` succeeded; Full CI run `50727642255` was in progress during external review. Refresh both statuses on GitHub for the exact pushed SHA; no remote check can be performed inside this detached workspace.
-  - **Active corpus blocker:** `/tmp/spectracraft-corpus/` was wiped on container restart (`0` real WAV files currently present on disk). Real-recording reruns remain `BLOCKED` until approved CC-BY-4.0 recordings are re-acquired with verified hashes.
+  - **Active corpus blocker:** `/tmp/vectracraft-corpus/` was wiped on container restart (`0` real WAV files currently present on disk). Real-recording reruns remain `BLOCKED` until approved CC-BY-4.0 recordings are re-acquired with verified hashes.
 
 ---
 
@@ -69,7 +69,7 @@ Never use pilot numbers below as pass thresholds or hard-coded exceptions.
 
 ## 5. Independent Guitar Pilot Study (External Python Pilot — Pending Replication)
 
-- **Status:** External Python pilot observations only. **Do NOT establish** native SpectraCraft performance, listener preference, or Suno-stem effectiveness.
+- **Status:** External Python pilot observations only. **Do NOT establish** native VectraCraft performance, listener preference, or Suno-stem effectiveness.
 - **Dataset reference:** `https://github.com/ZulfadhliM/electric-guitar-samples` (reported revision `d9d55a600210e40e6531d4b74891771c0a9a3718`). 240 WAV files from **one guitar**, six open strings, eight pluck positions, five pickup configurations (144 individual pickups + 96 combinations). Multiple files may share performances; never count as independent musicians.
 - **Reported external pilot numbers:**
   - Pluck-position classification: `67/144` exact (ideal formula) vs `113/144` exact (same-guitar peer templates); mean position error `35.6 mm -> 10.0 mm`. Unfamiliar guitars, unseen pluck positions, and pickup confounding remain untested.
@@ -77,7 +77,7 @@ Never use pilot numbers below as pass thresholds or hard-coded exceptions.
   - Known-time waveform comparator (reuses audio — NOT source-free): detected `141/144` brief 12 dB losses, `8/144` persistent losses.
   - Blind scan on 96 additional files (9 dB threshold): localized `37/96` strong losses, flagged `19/96` unmodified clips, localized `0/96` mild losses.
   - Retrospective `±50 ms` supplied-marker window on same 96 files: localized `40/96` strong losses, flagged `2/96` unmodified clips (human marker placement unverified).
-- **External companion packages to inspect (if supplied; verify hashes & inspect scripts before running):** `SpectraCraft_Acoustic_Research.pdf`, `SpectraCraft_Sound_Lab.zip`, `SpectraCraft_Gesture_and_Damage.pdf`, `SpectraCraft_Gesture_Lab.zip` (currently absent locally — mark independent replication pending).
+- **External companion packages to inspect (if supplied; verify hashes & inspect scripts before running):** `VectraCraft_Acoustic_Research.pdf`, `VectraCraft_Sound_Lab.zip`, `VectraCraft_Gesture_and_Damage.pdf`, `VectraCraft_Gesture_Lab.zip` (currently absent locally — mark independent replication pending).
 - **Replication protocol:** Reproduce one small controlled comparison with an unmodified baseline; then test paired blind, accurately marked, deliberately offset, and genuinely user-marked searches with identical audio, damage, score, threshold, evaluator, and sham markers. Report false alarms/clip and /minute, missed events, wrong locations, healthy-region damage, and restoration quality. Separate detection from cue-only repair.
 
 ---
@@ -119,7 +119,7 @@ Never use pilot numbers below as pass thresholds or hard-coded exceptions.
 
 1. Complete and verify Part A governing docs and doc checker (`node scripts/verify-research-docs.mjs`).
 2. Save and verify a recoverable checkpoint archive (`SC-CONTINUITY-01`).
-3. Run the first unfinished engineering step (fresh-process validated `DynamicPerformanceBundle` replay in `spectracraft-mono`, deterministic string fixture test, 4-way flag check, and 17-case arithmetic check; rerun real CC-BY-4.0 WAVs once approved corpus is present).
+3. Run the first unfinished engineering step (fresh-process validated `DynamicPerformanceBundle` replay in `vectracraft-mono`, deterministic string fixture test, 4-way flag check, and 17-case arithmetic check; rerun real CC-BY-4.0 WAVs once approved corpus is present).
 4. Keep Python research, Rust compilation, actual Rust rendering, physical measurements, and human listening results separately labeled.
 5. End every work period reporting: (a) exact files changed, stable Bible IDs, and section headings; (b) startup path, doc check results, and cold-start recovery outcome; (c) source version, recovery archive location, and remote sync verification status; (d) reproduced vs predicted vs created results with confidence and limitations; (e) strongest alternative explanation, evidence against hypothesis, and next decisive experiment; (f) exact next executable action, unresolved blockers, and unverified work.
 
@@ -127,10 +127,10 @@ Never use pilot numbers below as pass thresholds or hard-coded exceptions.
 
 ## 9. Two-Lane Breakthrough Proving Ground & Real-Recording Multi-Family Perceptual Gate (`evolve_gate.rs` + `real_recording_acoustic_guard_and_healer.rs` + `scvec_v2_engine.rs`)
 
-To sustain algorithmic and physical DSP innovation without destabilizing the production Version 1.0 spine, SpectraCraft enforces a strict Two-Lane protocol implemented across [`../../research/spectracraft-causal-lab/src/evolve_gate.rs`](../../research/spectracraft-causal-lab/src/evolve_gate.rs), [`../../research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs`](../../research/spectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs), and [`../../research/spectracraft-causal-lab/src/scvec_v2_engine.rs`](../../research/spectracraft-causal-lab/src/scvec_v2_engine.rs):
+To sustain algorithmic and physical DSP innovation without destabilizing the production Version 1.0 spine, VectraCraft enforces a strict Two-Lane protocol implemented across [`../../research/vectracraft-causal-lab/src/evolve_gate.rs`](../../research/vectracraft-causal-lab/src/evolve_gate.rs), [`../../research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs`](../../research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs), and [`../../research/vectracraft-causal-lab/src/scvec_v2_engine.rs`](../../research/vectracraft-causal-lab/src/scvec_v2_engine.rs):
 
-1. **Lane 1 — Production Version 1.0 Spine** (`crates/*`, `spectracraft-mono`, `apps/spectracraft-gpui`): Governs user-facing deterministic rendering, session persistence, and cross-platform CI stability under the SHA-256 audit ratchet (`STATE.json -> v1_audit_ratchet`).
-2. **Lane 2 — Breakthrough Proving Ground** (`research/spectracraft-causal-lab/`): Isolates candidate mathematical and algorithmic challengers inside `// EVOLVE-BLOCK-START` .. `// EVOLVE-BLOCK-END` delimiters and evaluates every candidate sequentially through five non-bypassable stages:
+1. **Lane 1 — Production Version 1.0 Spine** (`crates/*`, `vectracraft-mono`, `apps/vectracraft-gpui`): Governs user-facing deterministic rendering, session persistence, and cross-platform CI stability under the SHA-256 audit ratchet (`STATE.json -> v1_audit_ratchet`).
+2. **Lane 2 — Breakthrough Proving Ground** (`research/vectracraft-causal-lab/`): Isolates candidate mathematical and algorithmic challengers inside `// EVOLVE-BLOCK-START` .. `// EVOLVE-BLOCK-END` delimiters and evaluates every candidate sequentially through five non-bypassable stages:
    - **Stage 0 (Static & Isolation Gate)**: Enforces `#![forbid(unsafe_code)]`, zero non-test `.unwrap()`/`.expect()`, and locked evaluation harnesses.
    - **Stage 1 (4-Distribution & Metamorphic Physics Gate)**: Probes nominal (`D1: 1.0x`), hot chord crest (`D2: 3.0x`), near-silence underflow (`D3: 0.01x`), and polarity-inverted sign-shortcut trap (`D4: -1.0x`) distributions alongside antisymmetry/passivity invariants (`H[n+1] - H[n] <= 1.0e-12`).
    - **Stage 2 (Zero-Allocation & 10,000-Sample Subnormal Tail Gate)**: Verifies zero IEEE-754 `f64` subnormal leaks across extended silence ring-down (`|x| < 1.0e-15 -> 0.0`), preventing 20x–50x x86 microcode stalls.

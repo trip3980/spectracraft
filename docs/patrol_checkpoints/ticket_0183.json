@@ -1,57 +1,42 @@
 {
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41_1798194055291",
-  "nonce": "6b17479891afbfc6",
+  "seq": 183,
+  "nonce": "2f84385d6996e16a",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "spectracraft-mono/src/baseline_repeatability.rs",
-      "file_sha256": "64697c484a8e58ac42becb606c5f4a63e4ee00baff881b8adadd2b5a7eaf2126",
+      "file": "crates/vc-codec/src/vx_license_and_provenance.rs",
       "block_index": 0,
+      "file_sha256": "ffdf37c635b8a57ab0b41226542f7e24baacbc7a667dc558394e5309713345dd",
       "verified_anchors": [
-        "MonoRepeatabilityBackend",
-        "run_determinism_triple",
-        "read_mono_wav",
-        "run_repeat_baseline"
+        "pub const EMBEDDED_VCSAL_LICENSE_TEXT: &str = include_str!(\"../../../LICENSE\");",
+        "pub fn vcsal_sha256_hex(data: &[u8]) -> String {",
+        "pub fn evaluate_clickwrap_eula_gate("
       ],
-      "audit_note": "Audited baseline_repeatability.rs lines 1-153 covering MonoRepeatabilityBackend, run_determinism_triple, read_mono_wav, and run_repeat_baseline; V04 source-free replay and zero production unwraps verified.",
+      "audit_note": "Audited crates/vc-codec/src/vx_license_and_provenance.rs lines 1..400 confirming compile-time LICENSE embedding, pure-Rust FIPS 180-4 SHA-256 hashing, conspicuous clickwrap summary notice, and offline VX1 Polar key verification.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/bench.rs",
-      "file_sha256": "978f70c102b2e7d165f472dd6b8ff5dcfab7742433ed8042618a54b4098c3fb5",
-      "block_index": 0,
-      "verified_anchors": [
-        "read_entry_bounded",
-        "assets",
-        "prepare",
-        "resample"
-      ],
-      "audit_note": "Audited bench.rs lines 1-400 covering read_entry_bounded, assets, prepare, and resample; bounded zip decompression budgets, path traversal guards, and finite checks verified.",
-      "findings": []
-    },
-    {
-      "file": "spectracraft-mono/src/bench.rs",
-      "file_sha256": "978f70c102b2e7d165f472dd6b8ff5dcfab7742433ed8042618a54b4098c3fb5",
+      "file": "crates/vc-codec/src/vx_license_and_provenance.rs",
       "block_index": 1,
+      "file_sha256": "ffdf37c635b8a57ab0b41226542f7e24baacbc7a667dc558394e5309713345dd",
       "verified_anchors": [
-        "masked_holdout",
-        "smoke_to",
-        "attack_metrics",
-        "sampler_run"
+        "pub const fn vx_commercial_tier_schedule() -> [VxTierSpec; 4] {",
+        "fn fips_180_4_sha256_matches_nist_abc_vector_and_embeds_full_vcsal_license() {",
+        "fn cli_flag_env_var_and_valid_commercial_vx_key_each_satisfy_affirmative_eula_gate() {"
       ],
-      "audit_note": "Audited bench.rs lines 401-800 covering masked_holdout, smoke_to, attack_metrics, and sampler_run; bounded FLAC reading, onset offset guards, and zero production unwraps verified.",
+      "audit_note": "Audited crates/vc-codec/src/vx_license_and_provenance.rs lines 401..563 confirming Creator/Indie/Pipe/Enterprise tier schedule, active provenance banner, NIST abc SHA-256 vector, and hash-change re-prompt unit tests.",
       "findings": []
     },
     {
-      "file": "spectracraft-mono/src/bench.rs",
-      "file_sha256": "978f70c102b2e7d165f472dd6b8ff5dcfab7742433ed8042618a54b4098c3fb5",
+      "file": "vectracraft-mono/src/settings_store.rs",
       "block_index": 2,
+      "file_sha256": "cf62a00cbed887aeeb6b16684f069544d85805eedaaa5e9afe49b5cb5c54a209",
       "verified_anchors": [
-        "build_zip_bytes",
-        "read_entry_bounded_enforces_shared_cumulative_budget_and_path_safety",
-        "prepare_and_resample_handle_zero_rates_and_non_finite_inputs",
-        "silent_wav_is_rejected_by_smoke_without_div_by_zero"
+        "mem_store.set(accepted.clone());",
+        "let dir = temp_settings_dir(\"eula_receipt\");",
+        "let reloaded = load_settings(Some(&dir));"
       ],
-      "audit_note": "Audited bench.rs lines 801-945 covering layer ablation verification, WAV export, and zip budget/finiteness unit tests; zero production unwraps and zero defects found.",
+      "audit_note": "Audited vectracraft-mono/src/settings_store.rs lines 801..816 confirming Location::Memory and Location::Dir disk persistence round-trip of [eula] SHA-256 clickwrap receipts.",
       "findings": []
     }
   ]

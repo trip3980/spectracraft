@@ -1,7 +1,7 @@
 [workspace]
 
 [workspace.package]
-repository = "https://github.com/trip3980/spectracraft"
+repository = "https://github.com/trip3980/vectracraft-vx"
 rust-version = "1.95"
 
 [workspace.dependencies]
@@ -28,9 +28,9 @@ serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 
 [package]
-name = "spectracraft-tauri"
+name = "vectracraft-tauri"
 version = "0.1.0"
-description = "SpectraCraft mobile-only shell for Android and iOS (Tauri 2)"
+description = "VectraCraft mobile-only shell for Android and iOS (Tauri 2)"
 edition = "2021"
 license-file = "../LICENSE"
 repository.workspace = true
@@ -38,7 +38,7 @@ publish = false
 rust-version = "1.95"
 
 [lib]
-name = "spectracraft_tauri_lib"
+name = "vectracraft_tauri_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -48,7 +48,7 @@ tauri-build = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
-spectracraft-mono = { version = "=0.1.0", path = "../spectracraft-mono", default-features = false, features = ["docx", "loudness"] }
+vectracraft-mono = { version = "=0.1.0", path = "../vectracraft-mono", default-features = false, features = ["docx", "loudness"] }
 
 [patch.crates-io]
 linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }

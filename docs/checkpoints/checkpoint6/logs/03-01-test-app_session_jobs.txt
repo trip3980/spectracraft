@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 30.95s
-     Running tests/app_session_jobs.rs (/tmp/target-sc/debug/build/spectracraft-mono/674e60ba6a13bf6b/out/app_session_jobs-674e60ba6a13bf6b)
+     Running tests/app_session_jobs.rs (/tmp/target-sc/debug/build/vectracraft-mono/674e60ba6a13bf6b/out/app_session_jobs-674e60ba6a13bf6b)
 
 running 7 tests
 test a01_a02_a03_transactional_project_save_reopen_resave_and_immutable_evidence ... ok

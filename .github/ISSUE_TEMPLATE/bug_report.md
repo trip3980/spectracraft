@@ -1,13 +1,13 @@
 ---
 name: Bug report
-about: Report a reproducible defect in SpectraCraft (GPUI desktop, DAW plugin host, CLI/QA, or Tauri mobile)
+about: Report a reproducible defect in VectraCraft (GPUI desktop, DAW plugin host, CLI/QA, or Tauri mobile)
 title: "[bug]: "
 labels: bug
 ---
 
 ## Surface & Environment
 
-- **Surface**: (e.g., Native GPUI Desktop `apps/spectracraft-gpui`, DAW Plugin Host / `plugin-ffi`, CLI `spectracraft-mono` / `spectracraft-qa`, Tauri 2 Mobile `src-tauri`)
+- **Surface**: (e.g., Native GPUI Desktop `apps/vectracraft-gpui`, DAW Plugin Host / `plugin-ffi`, CLI `vectracraft-mono` / `vectracraft-qa`, Tauri 2 Mobile `src-tauri`)
 - **OS & Architecture**: (e.g., Linux x86_64, Windows 11 x64, macOS arm64, iOS, Android)
 - **Rust Toolchain Version**:
 - **Commit SHA / Tag**:

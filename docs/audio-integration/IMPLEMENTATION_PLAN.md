@@ -16,7 +16,7 @@ Each phase update must include: exact source state, affected files/functions, im
 
 **Requirements:** SC-LIB-001, SC-LIB-002, SC-LIB-015, SC-LIB-017.
 
-**Inspect:** root project instructions, `GEMINI.md`, `SPECTRACRAFT_SPEC.md`, `SPECTRACRAFT_BIBLE.md`, `PLATFORM.md`, `AUDIT_PROGRESS.md`, root and package Cargo manifests/lockfiles/toolchains, `.github/workflows/desktop-ci.yml`, `spectracraft-mono/SOURCE-SHA256.json`, and the source-qualification protocol/manifests/criteria.
+**Inspect:** root project instructions, `GEMINI.md`, `VECTRACRAFT_SPEC.md`, `VECTRACRAFT_BIBLE.md`, `PLATFORM.md`, `AUDIT_PROGRESS.md`, root and package Cargo manifests/lockfiles/toolchains, `.github/workflows/desktop-ci.yml`, `vectracraft-mono/SOURCE-SHA256.json`, and the source-qualification protocol/manifests/criteria.
 
 **Changes:** import these documents under `docs/audio-integration/`; merge the additive `GEMINI.md` snippet; add navigation links without replacing governing files. Update the integration status with actual HEAD and local changes. Preserve any existing integration progress when importing a newer package.
 
@@ -36,7 +36,7 @@ Each phase update must include: exact source state, affected files/functions, im
 
 **Requirements:** SC-LIB-002 through SC-LIB-008, SC-LIB-013, SC-LIB-016, SC-LIB-018.
 
-**Primary files:** `spectracraft-mono/src/reperform.rs`, `app_jobs.rs`, `pipeline.rs`, `app_session.rs`, `source_qualification.rs`, `lib.rs`, and `src/bin/spectracraft-qa.rs`. Inspect existing core/desktop tests before adding focused regressions.
+**Primary files:** `vectracraft-mono/src/reperform.rs`, `app_jobs.rs`, `pipeline.rs`, `app_session.rs`, `source_qualification.rs`, `lib.rs`, and `src/bin/vectracraft-qa.rs`. Inspect existing core/desktop tests before adding focused regressions.
 
 **Observed starting point:** desktop `DryRegen` and `AudioPipelineEngine::regenerate_dry_from_reference` call `analyze_guitar`; qualification calls `analyze_for_source`. Existing source dispatch also maps several families to the guitar analyzer. These observations must be rechecked on current HEAD.
 
@@ -60,7 +60,7 @@ Each phase update must include: exact source state, affected files/functions, im
 
 **Requirements:** SC-LIB-001, SC-LIB-007 through SC-LIB-013, SC-LIB-016, SC-LIB-018.
 
-**Primary files:** `spectracraft-mono/src/metrics.rs`, `technical_report.rs`, `bench.rs`, `app_jobs.rs`, `app_session.rs`, `visualization.rs`, `lib.rs`, `spectracraft-mono/Cargo.toml`; GPUI `bridge.rs`, `inspector.rs`, and `app.rs`. Change `audio_canvas.rs` only when the existing visualization requires a narrow connection.
+**Primary files:** `vectracraft-mono/src/metrics.rs`, `technical_report.rs`, `bench.rs`, `app_jobs.rs`, `app_session.rs`, `visualization.rs`, `lib.rs`, `vectracraft-mono/Cargo.toml`; GPUI `bridge.rs`, `inspector.rs`, and `app.rs`. Change `audio_canvas.rs` only when the existing visualization requires a narrow connection.
 
 **Work:**
 
@@ -77,11 +77,11 @@ Each phase update must include: exact source state, affected files/functions, im
 
 **Rollback:** remove the new measurement exposure and narrow feature wiring while retaining prior report behavior. Preserve audio artifacts and session fields that remain readable. Do not couple rollback to a global dependency upgrade.
 
-## P3 — Implement the first SpectraCraft-owned voice reconstruction increment
+## P3 — Implement the first VectraCraft-owned voice reconstruction increment
 
 **Requirements:** SC-LIB-001 through SC-LIB-018.
 
-**Primary files:** `spectracraft-mono/src/reperform.rs`, `harmonic.rs`, `dsp.rs`, `studio_catalog.rs`, `source_qualification.rs`, `lib.rs`; the existing session/job/pipeline boundaries from P1; recorded-source manifests/criteria and focused tests. Add `spectracraft-mono/src/voice_analysis.rs` or `voice_synthesis.rs` only if cohesive implementations warrant separate modules. These proposed names do not authorize empty files.
+**Primary files:** `vectracraft-mono/src/reperform.rs`, `harmonic.rs`, `dsp.rs`, `studio_catalog.rs`, `source_qualification.rs`, `lib.rs`; the existing session/job/pipeline boundaries from P1; recorded-source manifests/criteria and focused tests. Add `vectracraft-mono/src/voice_analysis.rs` or `voice_synthesis.rs` only if cohesive implementations warrant separate modules. These proposed names do not authorize empty files.
 
 **Scope:** one solo voice with a declared initial signal range and supported voiced/unvoiced conditions. Male and female catalog labels must share evidence-based analysis where appropriate. Gender labels must not hard-code valid pitch. Ensemble material and unsupported polyphonic conditions remain explicit limitations.
 

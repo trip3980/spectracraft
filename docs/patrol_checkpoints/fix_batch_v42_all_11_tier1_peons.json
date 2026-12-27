@@ -16,5 +16,5 @@
     "V4-T1_PEON-VOICE_MODEL-L1537",
     "V4-T1_PEON-LIB-L2300"
   ],
-  "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by SpectraCraft Mono Fast Verify #42 and SpectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
+  "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by VectraCraft Mono Fast Verify #42 and VectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
 }

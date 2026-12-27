@@ -1,6 +1,6 @@
-   Compiling spectracraft-mono v0.1.0 (/app/applet/spectracraft-mono)
+   Compiling vectracraft-mono v0.1.0 (/app/applet/vectracraft-mono)
     Finished `test` profile [unoptimized] target(s) in 1.98s
-     Running tests/audit_recovery_regressions.rs (/tmp/target-sc/debug/build/spectracraft-mono/9448db0156a9bcee/out/audit_recovery_regressions-9448db0156a9bcee)
+     Running tests/audit_recovery_regressions.rs (/tmp/target-sc/debug/build/vectracraft-mono/9448db0156a9bcee/out/audit_recovery_regressions-9448db0156a9bcee)
 
 running 11 tests
 test h02_original_overwrite_protection_covers_aliases_links_and_daw_bundle ... ok

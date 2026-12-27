@@ -4,8 +4,8 @@
 - **Evaluated Frozen Baseline**: GitHub `main` `95df49db749ad78b98c941b8aa870cb738176fcf` (`Checkpoint8`, zero Rust edits)
 - **Mode**: `A0` (`PitchPlacementMode::Off`, `StraightenMode::Off`, `NoteConsistency: false`, `instructions: None`)
 - **Manifest & Criteria**:
-  - `spectracraft-mono/source-qualification/clean-reference-manifest.json` (`v1.0.0`, 37 `CC BY 4.0` studio fixtures characterized **before** running SpectraCraft)
-  - `spectracraft-mono/source-qualification/criteria.json` (`v1.0.0`, SHA-256 `32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96`, untouched)
+  - `vectracraft-mono/source-qualification/clean-reference-manifest.json` (`v1.0.0`, 37 `CC BY 4.0` studio fixtures characterized **before** running VectraCraft)
+  - `vectracraft-mono/source-qualification/criteria.json` (`v1.0.0`, SHA-256 `32e0ac43acbb272ba9905d1b08ca96a138d49b60b9d8c9c93770747d6dc76e96`, untouched)
 - **Baseline Output Report**: `docs/checkpoints/checkpoint9/clean-reference-checkpoint8-baseline-a0.json`
 
 ---
@@ -37,7 +37,7 @@ Direct frame-by-frame high-resolution FFT (`16384`-point Hann) and exact time-do
 - **Affected Clean Cases**:
   - `clean_tinysol_bassoon_e4_mf` (`f0 = 330.12 Hz`, `H1 power = 1.54%`, `H1 vs H2 = -18.04 dB`): `reperform.rs` locks onto **`658.6 Hz` (`2 * f0`) across `0.02..6.37s`** (`3` notes `[658.6, 333.3, 660.6]`), missing the true `330.1 Hz` fundamental across 98.7% of the note!
   - `clean_tinysol_altosax_f3_mf` (`f0 = 175.08 Hz`, `H1 power = 5.33%`, `H1 vs H2 = -6.54 dB`): jumps to **`349.8 Hz` (`2 * f0`)** on `0.06..0.14s` attack (`[349.8, 174.7]`).
-- **Root Cause in `spectracraft-mono/src/reperform.rs:5312–5422`**:
+- **Root Cause in `vectracraft-mono/src/reperform.rs:5312–5422`**:
   1. Linear `amp^2` energy scoring allows a dominant `H2` (`+18 dB` over `H1`) to give `2 * f0` nearly identical harmonic energy coverage while `f0` receives `odd_factor = 0.70 * 0.22 = 0.154` (`odd_ratio < 0.08`) because `H2` dominates `H1 + H3 + H5` in linear power!
   2. In `sub_octave_plausible` (`line 5412`), `sub_h1_share >= 0.015 || (!h1_significant && ...)` has a **dead `!h1_significant` branch** when evaluating `2 * f0`, because `H1(2 * f0) = H2(f0)` always has `h1_share >> 0.04`! And when `sub_h1_share` dips slightly below `0.015` during frames of `bassoon_e4_mf`, `sub_octave_plausible` returns `false`, letting `658.6 Hz` win unopposed while `yin_confidence` is hardcoded to `None`.
 
@@ -45,25 +45,25 @@ Direct frame-by-frame high-resolution FFT (`16384`-point Hann) and exact time-do
 - **Affected Clean Cases**:
   - `clean_qm_piano_c2_isolated` (`f0 = 64.66 Hz`, `H1 power = 0.21%`, `H1 vs H2 = -22.25 dB`): spawns **`4` notes `[65.3, 130.5 (2*f0), 196.1 (3*f0), 65.3]`**, producing **`53.3%` rendered octave error**!
   - `clean_tinysol_contrabass_e1_mf` (`f0 = 41.91 Hz`, `H1 power = 0.28%`, `H1 vs H2 = -15.65 dB`): spawns **`2` simultaneous notes `[41.2, 82.2 (2*f0)]`**.
-- **Root Cause in `spectracraft-mono/src/reperform.rs` (`extract_polyphonic_frame_pitches`)**:
+- **Root Cause in `vectracraft-mono/src/reperform.rs` (`extract_polyphonic_frame_pitches`)**:
   - Secondary polyphonic candidate extraction allows integer multiples (`2 * f0`, `3 * f0`) of an active low-register inharmonic/weak-`H1` primary note to survive residual subtraction when piano string stiffness (`B > 0`) shifts upper partials slightly above exact `k * f0` or when residual subtraction under-subtracts `H2`/`H3` of a weak-`H1` primary note.
 
 ### Failure Class F3 — Virtual-Subharmonic (`f_gcd`) Hallucination on Clean Polyphonic Major Triad (`L5`)
 - **Affected Clean Case**:
   - `clean_pianotriad_e4_major_triad` (`E4 = 329.63 Hz`, `G#4 = 415.30 Hz`, `B4 = 493.88 Hz`, ratio `4 : 5 : 6`): spawns nonexistent virtual bass notes **`82.4 Hz` (`E2 = E4 / 4`)** across `0.28..1.60s` and **`247.8 Hz` (`B3 = B4 / 2`)** across `0.11..0.28s` (`843.9 cents` MAE)!
-- **Root Cause in `spectracraft-mono/src/reperform.rs:5312–5385`**:
+- **Root Cause in `vectracraft-mono/src/reperform.rs:5312–5385`**:
   - A candidate at `82.4 Hz` (`f_gcd`) sees `329.6 Hz`, `415.3 Hz`, and `493.9 Hz` at its `H4`, `H5`, and `H6` slots (`odd_ratio > 0.20` because `H5 = 415.3 Hz` is odd!), even though **`H1 (82.4 Hz) = 0`, `H2 (164.8 Hz) = 0`, and `H3 (247.2 Hz) = 0`**! A genuine acoustic note (even with a missing `H1` like `C2` piano or `E1` contrabass) still excites **`H2` and/or `H3`**, whereas a `4:5:6` chord has **zero energy in `H1..H3`** below the lowest actual chord tone (`329.6 Hz`).
 
 ### Failure Class F4 — Quiet Calibrated Studio Dynamics (`pp`, `-55 dBFS` with `>20 dB` SNR) Rejected as Silence
 - **Affected Clean Case**:
   - `clean_tinysol_tuba_fs1_pp` (`f0 = 46.04 Hz`, `peak = -42.35 dBFS`, `active_rms = -55.64 dBFS`, `noise_floor = -76.87 dBFS`, `SNR = 21.23 dB`): `0` notes detected (`Dry RMS 0.000000`, `tech=FAIL`).
-- **Root Cause in `spectracraft-mono/src/reperform.rs`**:
+- **Root Cause in `vectracraft-mono/src/reperform.rs`**:
   - Fixed absolute amplitude floor (`min_frame_rms` / gate threshold) rejects coherent `21.2 dB`-SNR periodic low-register signals whose calibrated studio `pp` RMS (`0.00165`) lies below the hardcoded absolute gate while remaining `>11x` above the measured recording noise floor (`0.00014`).
 
 ### Failure Class F5 — High-Register Sustained Bowed Note Fragmentation (`1322 Hz`)
 - **Affected Clean Case**:
   - `clean_tinysol_violin_e6_mf` (`f0 = 1322.23 Hz`, single 6.6s sustained bow stroke): fragmented into **`10` short note segments** (`79.4%` pitch coverage).
-- **Root Cause in `spectracraft-mono/src/reperform.rs`**:
+- **Root Cause in `vectracraft-mono/src/reperform.rs`**:
   - At `1322 Hz` (`E6`), minor bow-noise spectral-flatness fluctuations cause intermittent `OutOfTarget` / `Uncertain` frames exceeding the short gap bridge, splitting a continuous sustained note into 10 fragments.
 
 ---
@@ -72,5 +72,5 @@ Direct frame-by-frame high-resolution FFT (`16384`-point Hann) and exact time-do
 
 On `clean_tinysol_bassoon_e4_mf` (`true f0 = 330.12 Hz`), `source_qualification.rs` `contour_raw_octave_error_rate` reported `0.6%` (`2.5 cents` MAE) even though `dry_candidate.wav` rendered **`658.7 Hz` (`+1200 cents`)** for 6.35 seconds!
 - **Why**: `contour` compared `mono_yin_v1_1(dry_candidate.wav)` (`658.7 Hz`) against `mono_yin_v1_1(original_reference.wav)` (`660.2 Hz`), which suffered the **exact same short-window octave-up failure** on `H1 = 1.54%`!
-- **Why Pre-Characterization (`Stage 9.1`) Caught It**: Because `clean-reference-manifest.json` bound `expected_hz = 330.1235 Hz` from pre-SpectraCraft 8192-sample unrestricted YIN + 16384-pt spectral-comb characterization, `expected_events` immediately failed `clean_tinysol_bassoon_e4_mf` as `classification: "octave_error"`.
+- **Why Pre-Characterization (`Stage 9.1`) Caught It**: Because `clean-reference-manifest.json` bound `expected_hz = 330.1235 Hz` from pre-VectraCraft 8192-sample unrestricted YIN + 16384-pt spectral-comb characterization, `expected_events` immediately failed `clean_tinysol_bassoon_e4_mf` as `classification: "octave_error"`.
 - **Mandatory Consequence for `Stage 9.3`**: Independent rendered-frequency verification (`Stage 9.3`) MUST evaluate `dry_candidate.wav` directly against the pre-characterized ground-truth acoustic F0 in `clean-references/<case_id>.json`, never relying solely on short-window frame-YIN agreement with `original_reference.wav`.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Four-regime physical sound classifier (`PitchedHarmonic`, `InharmonicModal`, `GranularCascade`,
 //! `BreathingCanopy`) emitting Universal Category System (`UCS`) IDs (`AutoLabelFoundation`),
 //! zero-loop procedural McDermott nature soundscapes, and passivity-clamped (`H_inf <= 1.0`) acoustic re-bodying.

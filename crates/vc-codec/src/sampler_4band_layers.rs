@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 #![forbid(unsafe_code)]
 //! Deterministic 5-Layer Sampler Zone Splitter (`4` Zero-Phase Speaker Bands + Cycle-Safe Broadband
 //! Attack Transient Layer) for `DecentSampler`, `SFZ`, `VectorSampleZone`, and `VCS1` Pockets.

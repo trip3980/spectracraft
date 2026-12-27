@@ -2,7 +2,7 @@
   "schema_version": 1,
   "package_id": "CRAFTRIG_V1_INGEST_AND_SELF_PACE",
   "baseline_head": "8cd75099df0a5b9a83834d8315bae0ab673a13c9",
-  "pacing_policy": "Execute strictly ONE bite at a time. Persist files to host disk before running checks. If turn steps or free RAM (< 2200 MiB) grow tight after any completed bite, stop cleanly and print the 4-slot CraftRig Prompt Menu so typing `1` resumes the next bite from disk with zero re-pasting.",
+  "pacing_policy": "Execute strictly ONE bite at a time. Persist files to host disk before running checks. Keep chaining consecutive Slot [1] bites inside the 45-minute marathon window while MemAvailable >= 1800 MiB.",
   "bites": [
     {
       "bite_id": "BITE_1_INGEST_BLUEPRINT_AND_DOCTRINE",
@@ -26,9 +26,10 @@
         "craft-rig/src/lexer_and_tidy.rs",
         "craft-rig/src/discipline_compiler.rs",
         "craft-rig/src/cruncher_and_scheduler.rs",
-        "craft-rig/src/config_and_json.rs"
+        "craft-rig/src/config_and_json.rs",
+        "craft-rig/src/brand_migrator.rs"
       ],
-      "goal": "Write the five zero-dependency `#![forbid(unsafe_code)]` pure-Rust core modules onto disk without invoking Cargo yet."
+      "goal": "Write the zero-dependency `#![forbid(unsafe_code)]` pure-Rust core modules onto disk."
     },
     {
       "bite_id": "BITE_3_TEST_SUITE_CLI_AND_COLD_VERIFY",
@@ -38,7 +39,7 @@
         "craft-rig/src/lib.rs",
         "craft-rig/src/main.rs"
       ],
-      "goal": "Write `lib.rs` (10 unit tests) and `main.rs` (7 CLI subcommands), run `cargo fmt --check`, `cargo test`, and `cargo clippy --all-targets -- -D warnings` on `craft-rig/Cargo.toml` (< 2s, ~171 MiB RAM), and immediately delete `/tmp/craftrig-target`."
+      "goal": "Write `lib.rs` (16 unit tests) and `main.rs`, run `cargo fmt --check`, `cargo test`, and `cargo clippy --all-targets -- -D warnings` on `craft-rig/Cargo.toml`, and delete `/tmp/craftrig-target`."
     },
     {
       "bite_id": "BITE_4_CARTRIDGE_BINDING_AND_GOVERNANCE_GATES",
@@ -51,32 +52,32 @@
         "GEMINI.md",
         ".agents/AGENTS.md"
       ],
-      "goal": "Install SpectraCraft's `storytold-pure-rust-artcraft` cartridge and vendor-agnostic entrypoints, run all 7 `craft-rig` CLI subcommands + all 5 `node scripts/*.mjs` gates (`Ratchet Mismatches == 0`), and pause cleanly with the 4-slot Prompt Menu staging Bite 5A."
+      "goal": "Install VectraCraft VX's `storytold-pure-rust-artcraft` cartridge and vendor-agnostic entrypoints, run all `craft-rig` CLI subcommands and `node scripts/*.mjs` gates."
     },
     {
       "bite_id": "BITE_5A_SPOKE_SHADOW_MIRROR_AND_AUTODISCOVERY_DOORKNOBS",
       "status": "completed",
       "ram_class": "integrator_spoke_bite",
       "files": [
-        "apps/spectracraft-gpui/src/volume_v_spokes.rs",
-        "apps/spectracraft-gpui/src/workstation_panels.rs",
+        "apps/vectracraft-gpui/src/volume_v_spokes.rs",
+        "apps/vectracraft-gpui/src/workstation_panels.rs",
         "craft-rig.json"
       ],
-      "goal": "Follow-on self-paced bite (triggered when user replies `1` after Bite 4): create a dedicated spoke module (< 900 lines, avoiding monolith bloat) wiring `non_destructive_batch_mirror` and `codec_and_library_autodiscovery` GPUI controls + handler tests."
+      "goal": "Create dedicated spoke module (< 900 lines) wiring `non_destructive_batch_mirror` and `codec_and_library_autodiscovery` GPUI controls and handler tests."
     },
     {
       "bite_id": "BITE_5B_SPOKE_BODY_LIFT_ROSETTA204_AND_4BAND_DOORKNOBS",
       "status": "completed",
       "ram_class": "integrator_spoke_bite",
       "files": [
-        "apps/spectracraft-gpui/src/volume_v_intent_spokes.rs",
-        "apps/spectracraft-gpui/src/workstation_panels.rs",
-        "apps/spectracraft-gpui/src/inspector.rs",
-        "apps/spectracraft-gpui/src/app.rs",
-        "apps/spectracraft-gpui/src/main.rs",
+        "apps/vectracraft-gpui/src/volume_v_intent_spokes.rs",
+        "apps/vectracraft-gpui/src/workstation_panels.rs",
+        "apps/vectracraft-gpui/src/inspector.rs",
+        "apps/vectracraft-gpui/src/app.rs",
+        "apps/vectracraft-gpui/src/main.rs",
         "craft-rig.json"
       ],
-      "goal": "Follow-on self-paced bite: wire `ingest_intent_body_lift`, `multi_signal_codec`, `rosetta_204_signature_bank`, and `sampler_4band_layers` into the dedicated GPUI spoke + Right Inspector, promote all 8 `staged_doorknobs` into `enforced_doorknobs`, and seal the baseline."
+      "goal": "Wire `ingest_intent_body_lift`, `multi_signal_codec`, `rosetta_204_signature_bank`, `sampler_4band_layers`, `vx_license_and_provenance`, and `vx_stem_attribution_foundation` into GPUI spokes and `enforced_doorknobs`."
     }
   ]
 }

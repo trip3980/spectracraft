@@ -1,11 +1,11 @@
-# SpectraCraft — Agent Entry Pointer
+# VectraCraft VX (Vector Exchange) — Agent Entry Pointer
 
-Read these authoritative files and run `node scripts/fleet-relay.mjs recover-after-drop && node scripts/fleet-relay.mjs status` first:
+Read `AGENTS.md`, `DISCIPLINE.md`, `craft-rig/DOCTRINE.md`, and run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- status` first:
 
-1. **Universal CraftRig Logic & Creator Discipline**: [`AGENTS.md`](./AGENTS.md) · [`craft-rig/DOCTRINE.md`](./craft-rig/DOCTRINE.md) · [`DISCIPLINE.md`](./DISCIPLINE.md) · [`.agents/AGENTS.md`](./.agents/AGENTS.md)
-2. **Drop-Proof 400-Line Patrol Baton & CraftRig Config**: [`docs/FLEET_BATON.json`](./docs/FLEET_BATON.json) · [`craft-rig.json`](./craft-rig.json) (`scripts/fleet-relay.mjs`, `craft-rig/`)
-3. **SHA-256 Audit Ratchet, Verification Ledger & Workspace Map**: [`STATE.json`](./STATE.json) · [`docs/CARBON_WORKSPACE_MAP.md`](./docs/CARBON_WORKSPACE_MAP.md)
-4. **Canonical Physics & White Paper (`Laws 1–49`, DOI `10.5281/zenodo.25549024`)**: [`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md) · [`WHITEPAPER.md`](./WHITEPAPER.md)
+1. **Vendor-Agnostic Steward & Four-Rung Governance**: [`AGENTS.md`](./AGENTS.md) · [`.agents/AGENTS.md`](./.agents/AGENTS.md) · [`DISCIPLINE.md`](./DISCIPLINE.md)
+2. **Live 370-Room Patrol Ticket Board & 3-Tier Queues**: [`docs/FLEET_BATON.json`](./docs/FLEET_BATON.json) (`scripts/fleet-relay.mjs`)
+3. **SHA-256 Audit Ratchet, Licensing & Workbench Map**: [`STATE.json`](./STATE.json) · [`LICENSE`](./LICENSE) · [`LICENSE-COMMERCIAL.md`](./LICENSE-COMMERCIAL.md)
+4. **Canonical Physics & Unified White Paper (Laws 1–49, DOI `10.5281/zenodo.25549024`)**: [`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md) · [`WHITEPAPER.md`](./WHITEPAPER.md)
 
-100% PURE NATIVE RUST POLICY: Zero Python (.py or .ipynb) scripts, wrappers, or python3 CI commands anywhere in this repository; all physics proofs, corpus audits, CLI subcommands, and public examples must be written in compiled Rust under MITNC-1.0. Open-foundation `crates/vc-codec` and `craft-rig` carry `SPDX-License-Identifier: MIT OR Apache-2.0` (`0` `MITNC-1.0` deps; `#![forbid(unsafe_code)]`).
-ZERO-FILE-LOSS `4 GB` RULE: Persist every edit via `write_to_file` / `replace_file_content` BEFORE compiling; run single-crate `CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/tmp/sc-target` with same-call `rm -rf /tmp/sc-target` (skip `cargo` on `spectracraft-gpui` when `MemTotal < 12000 MiB`). End every turn with the 4-slot CraftRig Prompt Menu (`[1]..[4]`).
+100% PURE NATIVE RUST POLICY: Zero Python (.py or .ipynb) scripts, wrappers, or python3 CI commands anywhere in this repository; all physics proofs, corpus audits, CLI subcommands, and public examples must be written in compiled Rust under VCSAL-1.0.
+ZERO-FILE-LOSS `4 GB` & `45-MIN` MARATHON RULE: Persist edits before compiling; run `craft-rig session-start` at turn start and keep chaining Slot `[1]` Bites until `YIELD` or `ConvergedGreen`; canonical repo: <https://github.com/trip3980/vectracraft-vx> (`VCSAL-1.0`).
