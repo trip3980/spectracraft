@@ -4,7 +4,7 @@
   "v1_convergence_status": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_ACTIVE_SEE_DOCS_FLEET_BATON_JSON",
   "zenodo_whitepaper_doi": "10.5281/zenodo.25549024",
   "zenodo_concept_doi": "10.5281/zenodo.25549023",
-  "updated_at": "2026-12-26T23:35:00-08:00",
+  "updated_at": "2026-12-27T00:10:00-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -389,6 +389,47 @@
       ],
       "mutation_kill_verified": "tick_spline::db_to_amp !db.is_finite() guard bypass (returning 1e10 on NaN via f64::NAN.min(200.0)) killed with exit code 101 by spline_boundaries_conversions_and_tonal_stroke_sanitize_non_finite_inputs",
       "passes": true
+    },
+    "seam_12_vc_qa_adversarial_hardening": {
+      "files": [
+        "crates/vc-qa/src/qa.rs",
+        "crates/vc-qa/src/metrics.rs",
+        "crates/vc-qa/src/baseline_repeatability.rs",
+        "crates/vc-qa/src/research_diagnostics.rs",
+        "crates/vc-qa/src/vector_audit.rs",
+        "crates/vc-qa/src/vector_audit_hdr_solid.rs",
+        "crates/vc-qa/src/source_qualification/controls.rs",
+        "crates/vc-qa/src/source_qualification/scorer.rs",
+        "crates/vc-qa/src/source_qualification/scorer_unpitched.rs",
+        "crates/vc-qa/src/source_qualification/campaign.rs",
+        "crates/vc-qa/src/source_qualification/scorer_tests.rs",
+        "crates/vc-qa/src/source_qualification/campaign_tests.rs"
+      ],
+      "verified_sha256_map": {
+        "crates/vc-qa/src/qa.rs": "3c98636d3d4b1faa1e3ba4103f9c62a23683a7906fc3bae93439567d7673b62e",
+        "crates/vc-qa/src/metrics.rs": "568347a452ab52cda35d24a3bc04f4c8475f651d81b64ba160856037813df104",
+        "crates/vc-qa/src/baseline_repeatability.rs": "e8b9afe3d01503edfc6d6a8a0e15898542fbb439d8eb0549434d6fcc07882097",
+        "crates/vc-qa/src/research_diagnostics.rs": "df8e87d4d0588066c886f2564603e654a3c62e0fbcf291967e409cbe68dd9a19",
+        "crates/vc-qa/src/vector_audit.rs": "babb854f9b34f1bac906089556b2d885b1e7ae8b3f496610fbc3997b04c31a70",
+        "crates/vc-qa/src/vector_audit_hdr_solid.rs": "c09f8b98cf62771460d8bdac5abb1890b19a2e3683c5175bcd331b1299c0b331",
+        "crates/vc-qa/src/source_qualification/controls.rs": "7ce334d7a8b4b19c94e58381256750e873a5a4e8d1ac0f21a45e454e12b59199",
+        "crates/vc-qa/src/source_qualification/scorer.rs": "db078693d77de38bc53aa572641fc1c7152a4f777d98f440bc554f1bb800f617",
+        "crates/vc-qa/src/source_qualification/scorer_unpitched.rs": "a3bc714fdca0ac53f654709ee54757cf26af17421c2c995c8ecee7821a100d7f",
+        "crates/vc-qa/src/source_qualification/campaign.rs": "932ba80e88988d346c6838a7b4e91fbae74d28a9b68c209a8a9495201ff17dd0",
+        "crates/vc-qa/src/source_qualification/scorer_tests.rs": "810cc7e90467b4afcb3ed077a43efd07338ec525b08ec937493aeb4fe74c1826",
+        "crates/vc-qa/src/source_qualification/campaign_tests.rs": "d6323b40ae1a7989c17afdd7dcd029f1cb165d1221c852bd14d57d5002908c9d"
+      },
+      "proof_test_symbols": [
+        "qa::tests::adversarial_qa_rejects_invalid_rates_and_empty_wav_writes",
+        "metrics::artifact_measurement_tests::adversarial_metrics_rejects_nan_gate_bypass_stft_div_zero_and_bad_pitch_windows",
+        "baseline_repeatability::tests::adversarial_baseline_repeatability_guards_nan_cents_pearson_and_manifest_overflow",
+        "research_diagnostics::tests::adversarial_tolerance_overflow_to_infinity_is_rejected",
+        "vector_audit::tests::adversarial_vector_audit_guards_subnormals_nan_rates_and_384k_hdr_solid",
+        "source_qualification::scorer::tests::adversarial_scorer_guards_nan_cents_coverage_resonance_and_extreme_rates",
+        "source_qualification::campaign::tests::adversarial_campaign_blocks_nan_gate_bypasses_and_control_oom"
+      ],
+      "mutation_kill_verified": "source_qualification::scorer::cents_diff !a_hz.is_finite() || !b_hz.is_finite() guard bypass (returning NaN on cents_diff(f64::NAN, 440.0)) killed with exit code 101 by adversarial_scorer_guards_nan_cents_coverage_resonance_and_extreme_rates",
+      "passes": true
     }
   },
   "workspace_topology": {
@@ -474,8 +515,8 @@
         "reexported_from_vectracraft_mono": true
       },
       "crates/vc-qa": {
-        "lines": 11379,
-        "unit_tests_passed": 37,
+        "lines": 12351,
+        "unit_tests_passed": 44,
         "modules": [
           "research_diagnostics",
           "metrics",
@@ -522,7 +563,8 @@
     "Completed Stage 2 Deep Single-Crate Adversarial Hardening across all 15 source modules of `crates/vc-codec` (`seam_11_vc_codec_adversarial_hardening`, `11/11` ratchet seams locked): fixed BW64 `ds64_data_size` audio-preservation on strip, FLAC stale `vcrc` removal, `u32::MAX` preroll seek CPU-DoS cap, PKZIP 4-GiB DEFLATE & zero-stride OOM guards, `i8::MAX` dual-real arena exponent overflow, `1.0e200` spectral squaring overflow, truncated `WAVE_FORMAT_EXTENSIBLE` rejection, mismatched 5-layer recombination bounds, Schroeder masking `NaN` propagation, non-finite biquad/spline/stem sanitization, and `< 1.0e-15` subnormal flushes across `47/47` passing `vc-codec` tests (`21` new adversarial proof tests, `0` Clippy `-D warnings`, `cargo fmt --check` pass, verified `db_to_amp` mutation kill).",
     "Completed Stage 1 Monolith Spoke-Split (`20 -> 0` grandfathered monoliths cleared in `craft-rig.json`): decomposed all 20 Rust files >1800 lines across `vectracraft-mono` (`reperform.rs`, `app_session.rs`, `technical_report.rs`, `bin/vectracraft-qa`, `plugin_host.rs`, `pipeline.rs`, `voice_model.rs`, `measured_harmonics.rs`, `report_export.rs`, `capture.rs`, `update_manager.rs`, `daw_bridge.rs`), `crates/vc-instruments` (`studio_catalog.rs`, `hdr_solid_pipeline.rs`, `acoustics_physics.rs`), `crates/vc-reperform` (`scvec_v2_engine.rs`, `real_recording_acoustic_guard_and_healer.rs`), and `research/vectracraft-causal-lab` (`scvec_v2_engine.rs`, `real_recording_acoustic_guard_and_healer.rs`, `evolve_gate.rs`) into vertical spoke modules all <=1800 lines with zero sideways spoke imports and zero behavior change; verified single-crate `cargo test`, `cargo clippy --all-targets -- -D warnings`, and `cargo fmt --all -- --check` across all 4 crates plus `plugin-ffi`, resealed `SOURCE-SHA256.json` (93 entries) and `STATE.json` ratchet hashes.",
     "Completed Stage 1 Safe Dead-Code Tidy (`12 -> 0` unreviewed dead/zombie candidates cleared with zero whitelist additions): pruned 4 zero-caller `D1` public orphan methods (`StudioRig::link_all`, `StudioRig::unlink_all`, `StudioRig::set_all_walls`, `StudioRig::remove_selected_mic`) plus unused `GridDirection::label`, demoted 8 test-only `D2` helpers (`MicAim::set_grid_direction`, `MicAim::snap_angles`, `StudioRig::reset_source_center_5ft`, `StudioRig::mic_world_pos_m`, `StudioRig::set_dimension_m`, `StudioRig::active_mic_mut`, `StudioRig::swap_mic_model`, `StudioRig::acoustic_fingerprint`) and test-only types (`GridDirection`, `MicSlotFingerprint`, `AcousticFingerprint`) to `#[cfg(test)] pub(crate)` in `crates/vc-instruments/src/studio_catalog/rig_and_room.rs` and `studio_catalog.rs`, updated `vectracraft-mono/src/capture/tests.rs` to mutate `aimed.mics[0].aim` directly, and verified `vc-instruments` (63/63 tests + strict Clippy `-D warnings`), `vectracraft-mono` (`capture` 8/8 tests + strict Clippy `-D warnings`), `cargo fmt --all -- --check`, and `craft-rig audit-tidy` (`0` dead candidates).",
-    "Completed Stage 1 Full Workspace Verification & Release Seal: formatted 7 post-split files in `research/vectracraft-causal-lab` so `cargo fmt --check` passes across workspace, `craft-rig`, and `vectracraft-causal-lab`; verified single-crate `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings` with zero failures across `craft-rig`, `vc-core` (9/9), `vc-codec` (47/47), `vc-reperform`, `vc-instruments` (63/63), `vc-qa` (37/37), `research/vectracraft-causal-lab` (119/119), `vectracraft-mono` default (252/252), and `vectracraft-mono --no-default-features --features plugin-ffi` (11/11); resealed `seam_10` SHA-256 hashes and minted fresh `CONVERGED_GREEN` witness across all 5 Node governance gates."
+    "Completed Stage 1 Full Workspace Verification & Release Seal: formatted 7 post-split files in `research/vectracraft-causal-lab` so `cargo fmt --check` passes across workspace, `craft-rig`, and `vectracraft-causal-lab`; verified single-crate `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings` with zero failures across `craft-rig`, `vc-core` (9/9), `vc-codec` (47/47), `vc-reperform`, `vc-instruments` (63/63), `vc-qa` (37/37), `research/vectracraft-causal-lab` (119/119), `vectracraft-mono` default (252/252), and `vectracraft-mono --no-default-features --features plugin-ffi` (11/11); resealed `seam_10` SHA-256 hashes and minted fresh `CONVERGED_GREEN` witness across all 5 Node governance gates.",
+    "Completed Stage 2 Deep Single-Crate Adversarial Hardening across all 16 source modules of `crates/vc-qa` (`seam_12_vc_qa_adversarial_hardening`, `12/12` ratchet seams locked): fixed invalid sample-rate & empty WAV writes (`qa.rs`), STFT `n=1` Hann `0/0` NaN, NaN metric-gate bypasses, non-finite pitch windows & 384 kHz decimation clamp (`metrics.rs`), manifest `passed > total` / `usize` overflow, `cents_error` / `pearson_r` NaN leaks & `hop=0` infinite loop (`baseline_repeatability.rs`), tolerance `+Inf` overflow bypass (`research_diagnostics.rs`), recursive `< 1.0e-15` subnormal leaks across `Biquad`, `VectorSonorityLayer`, and Schroeder allpass, non-finite rate/filter guards, `f64::max` NaN swallowing in `audit_seven_gates`, and `384 kHz` HDR-solid ceiling (`vector_audit.rs`, `vector_audit_hdr_solid.rs`), plus control OOM bounds (`controls.rs`), `cents_diff`/pitch-coverage/resonance/unpitched NaN & rate guards (`scorer.rs`, `scorer_unpitched.rs`), and campaign `f64::max` NaN gate bypasses (`campaign.rs`) across `44/44` passing `vc-qa` tests (`7` new adversarial proof suites, `0` Clippy `-D warnings`, `cargo fmt --check` pass, verified `cents_diff` mutation kill)."
   ],
   "orthogonal_verification": {
     "deterministic_repeatability": {

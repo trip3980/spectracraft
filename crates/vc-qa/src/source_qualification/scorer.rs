@@ -17,7 +17,7 @@ use rustfft::{num_complex::Complex, FftPlanner};
 use vc_reperform::reperform::SourceAnalysisCapability;
 
 pub(crate) fn cents_diff(a_hz: f64, b_hz: f64) -> f64 {
-    if a_hz <= 0.0 || b_hz <= 0.0 {
+    if !a_hz.is_finite() || !b_hz.is_finite() || a_hz <= 0.0 || b_hz <= 0.0 {
         return f64::INFINITY;
     }
     1200.0 * (a_hz / b_hz).log2().abs()
@@ -153,7 +153,14 @@ pub fn compute_audio_pitch_frames_with_bounds(
     max_hz: f64,
     require_first_half_rms: bool,
 ) -> Vec<(f64, Option<f64>)> {
-    if rate == 0 || !min_hz.is_finite() || !max_hz.is_finite() || min_hz <= 0.0 || max_hz <= min_hz
+    if rate == 0
+        || rate > 384_000
+        || win_ms == 0
+        || win_ms > 2_000
+        || !min_hz.is_finite()
+        || !max_hz.is_finite()
+        || min_hz <= 0.0
+        || max_hz <= min_hz
     {
         return Vec::new();
     }
@@ -364,7 +371,10 @@ pub(crate) fn detect_audio_pitched_events(frames: &[(f64, Option<f64>)]) -> Vec<
     };
 
     for (idx, &(t, f0_opt)) in frames.iter().enumerate() {
-        match f0_opt {
+        if !t.is_finite() {
+            continue;
+        }
+        match f0_opt.filter(|hz| hz.is_finite() && *hz > 0.0) {
             Some(hz) => {
                 if cur_start.is_some() && !cur_hz.is_empty() {
                     let mut tmp = cur_hz.clone();
@@ -559,20 +569,29 @@ pub(crate) fn estimate_multi_pitch_frames(
     rate: u32,
     source_cap: SourceAnalysisCapability,
 ) -> Vec<(f64, Vec<f64>)> {
-    if rate == 0 || audio.is_empty() {
+    if rate == 0 || rate > 384_000 || audio.is_empty() {
         return Vec::new();
     }
     let (win_ms, min_hz, max_hz) = capability_scorer_window_and_bounds(source_cap);
     let hop = ((rate as usize) / 100).max(1);
-    let win = ((rate as usize) * win_ms / 1000).max(256);
+    let win = ((rate as usize).saturating_mul(win_ms) / 1000).max(256);
     if audio.len() < win {
         return Vec::new();
     }
-    let nfft = (win * 4).next_power_of_two().max(8192);
+    let Some(nfft) = win
+        .checked_mul(4)
+        .and_then(usize::checked_next_power_of_two)
+        .map(|n| n.max(8192))
+    else {
+        return Vec::new();
+    };
     let fs = f64::from(rate);
     let df = fs / nfft as f64;
     let max_eval_hz = (max_hz * 4.0).clamp(5000.0, 12_000.0).min(fs * 0.45);
     let max_bin = ((max_eval_hz / df).floor() as usize).min(nfft / 2 - 1);
+    if max_bin < 2 {
+        return Vec::new();
+    }
     let hann = dsp::hann(win);
     let win_scale = 2.0 / hann.iter().sum::<f64>().max(1e-9);
     let pad_bins = (nfft / win).max(2);
@@ -888,7 +907,15 @@ fn detect_multi_pitch_events(frames: &[(f64, Vec<f64>)]) -> Vec<DetectedAudioNot
         }
     };
 
-    for &(t, ref f0s) in frames {
+    for &(t, ref raw_f0s) in frames {
+        if !t.is_finite() {
+            continue;
+        }
+        let f0s: Vec<f64> = raw_f0s
+            .iter()
+            .copied()
+            .filter(|hz| hz.is_finite() && *hz > 0.0)
+            .collect();
         let mut matched_f0 = vec![false; f0s.len()];
         let mut matched_tr = vec![false; active.len()];
 
@@ -1248,9 +1275,10 @@ pub fn evaluate_pitch_coverage_from_frames(
     let mut jointly_voiced_frames = 0usize;
     let mut correct_jointly_voiced_frames = 0usize;
 
+    let valid_tol = pitch_tolerance_cents.is_finite() && pitch_tolerance_cents >= 0.0;
     for i in 0..total_frames {
-        let r_opt = ref_frames[i].1;
-        let d_opt = rec_frames[i].1;
+        let r_opt = ref_frames[i].1.filter(|hz| hz.is_finite() && *hz > 0.0);
+        let d_opt = rec_frames[i].1.filter(|hz| hz.is_finite() && *hz > 0.0);
         if r_opt.is_some() {
             reference_voiced_frames += 1;
         }
@@ -1259,7 +1287,7 @@ pub fn evaluate_pitch_coverage_from_frames(
         }
         if let (Some(r), Some(d)) = (r_opt, d_opt) {
             jointly_voiced_frames += 1;
-            if cents_diff(d, r) <= pitch_tolerance_cents {
+            if valid_tol && cents_diff(d, r) <= pitch_tolerance_cents {
                 correct_jointly_voiced_frames += 1;
             }
         }
@@ -1426,13 +1454,19 @@ pub fn evaluate_reference_vs_dry_contour(
         let b = a + hop;
         let r_rms = (reference[a..b]
             .iter()
-            .map(|&s| f64::from(s) * f64::from(s))
+            .map(|&s| {
+                let x = if s.is_finite() { f64::from(s) } else { 0.0 };
+                x * x
+            })
             .sum::<f64>()
             / hop as f64)
             .sqrt();
         let d_rms = (dry[a..b]
             .iter()
-            .map(|&s| f64::from(s) * f64::from(s))
+            .map(|&s| {
+                let x = if s.is_finite() { f64::from(s) } else { 0.0 };
+                x * x
+            })
             .sum::<f64>()
             / hop as f64)
             .sqrt();
@@ -1503,7 +1537,7 @@ pub fn evaluate_resonance_vs_false_excitation(
     dry_multi_frames: &[(f64, Vec<f64>)],
 ) -> ResonanceExcitationReport {
     let rms_at = |buf: &[f32], t_s: f64| -> f64 {
-        if rate == 0 || buf.is_empty() {
+        if rate == 0 || rate > 384_000 || buf.is_empty() || !t_s.is_finite() {
             return 0.0;
         }
         let half = ((rate as usize) / 50).max(1); // +/- 20 ms (40 ms acoustic support)
@@ -1515,7 +1549,10 @@ pub fn evaluate_resonance_vs_false_excitation(
         }
         (buf[lo..hi]
             .iter()
-            .map(|&s| f64::from(s) * f64::from(s))
+            .map(|&s| {
+                let x = if s.is_finite() { f64::from(s) } else { 0.0 };
+                x * x
+            })
             .sum::<f64>()
             / (hi - lo) as f64)
             .sqrt()

@@ -665,3 +665,91 @@ fn estimate_multi_pitch_frames_ignores_nan_frames_without_panic() {
             .all(|(t, f0s)| t.is_finite() && f0s.iter().all(|f| f.is_finite()))
     );
 }
+
+#[test]
+fn adversarial_scorer_guards_nan_cents_coverage_resonance_and_extreme_rates() {
+    // 1. cents_diff must return +Inf (not NaN) on NaN/Inf inputs
+    assert!(
+        cents_diff(f64::NAN, 440.0).is_infinite(),
+        "cents_diff(NaN, 440.0) leaked NaN"
+    );
+    assert!(
+        cents_diff(f64::INFINITY, f64::INFINITY).is_infinite(),
+        "cents_diff(Inf, Inf) leaked NaN"
+    );
+
+    // 2. evaluate_pitch_coverage_from_frames must treat Some(NaN) / Some(-10.0) as unvoiced
+    let cov = evaluate_pitch_coverage_from_frames(
+        &[(0.10, Some(f64::NAN)), (0.11, Some(-50.0))],
+        &[(0.10, Some(440.0)), (0.11, Some(f64::INFINITY))],
+        50.0,
+    );
+    assert_eq!(cov.reference_voiced_frames, 0);
+    assert_eq!(cov.reconstructed_voiced_frames, 1);
+    assert_eq!(cov.jointly_voiced_frames, 0);
+
+    // 3. detect_audio_pitched_events must ignore non-finite f0 frames
+    let bad_frames = vec![
+        (0.10, Some(f64::NAN)),
+        (0.11, Some(f64::NAN)),
+        (0.12, Some(f64::NAN)),
+        (0.13, Some(f64::NAN)),
+    ];
+    assert!(
+        detect_audio_pitched_events(&bad_frames).is_empty(),
+        "detect_audio_pitched_events emitted NaN note"
+    );
+
+    // 4. evaluate_resonance_vs_false_excitation must catch silent hallucination even if reference has NaN
+    let rate = 48_000_u32;
+    let mut ref_nan = vec![0.0_f32; rate as usize];
+    ref_nan[24_000] = f32::NAN;
+    let dry_blip = vec![0.25_f32; rate as usize];
+    let exp = [ExpectedEvent {
+        kind: "pitched".to_string(),
+        onset_s: 0.05,
+        offset_s: 0.20,
+        hz: Some(220.0),
+    }];
+    let exp_refs: Vec<&ExpectedEvent> = exp.iter().collect();
+    let mono_frames = vec![(0.50, Some(370.0))];
+    let res = evaluate_resonance_vs_false_excitation(
+        &exp_refs,
+        &ref_nan,
+        &dry_blip,
+        rate,
+        SourceAnalysisCapability::GuitarPitched,
+        &mono_frames,
+        &[],
+    );
+    assert_eq!(
+        res.silent_hallucination_frames, 1,
+        "NaN in silent reference bypassed silent_hallucination check: {res:?}"
+    );
+
+    // 5. Extreme sample rates / win_ms must return empty cleanly without overflow or OOM
+    assert!(compute_audio_pitch_frames_with_bounds(
+        &[0.25; 1024],
+        u32::MAX,
+        60,
+        32.0,
+        2000.0,
+        true
+    )
+    .is_empty());
+    assert!(compute_audio_pitch_frames_with_bounds(
+        &[0.25; 1024],
+        48_000,
+        usize::MAX,
+        32.0,
+        2000.0,
+        true
+    )
+    .is_empty());
+    assert!(estimate_multi_pitch_frames(
+        &[0.25; 1024],
+        u32::MAX,
+        SourceAnalysisCapability::GuitarPitched
+    )
+    .is_empty());
+}

@@ -393,6 +393,9 @@ fn build_report(
         None
     };
     let allowed_error = tol.absolute_tolerance + tol.relative_tolerance * scale;
+    if !allowed_error.is_finite() {
+        return Err("Computed FFT tolerance threshold overflowed to a non-finite value".into());
+    }
     let passes = absolute_error <= allowed_error;
 
     Ok(EnergyConsistencyReport {
@@ -929,5 +932,19 @@ mod tests {
             relative_tolerance: f64::NAN,
         };
         assert!(verify_real_full_spectrum_energy(&zeros, &spec, 1.0, nan_tol).is_err());
+    }
+
+    #[test]
+    fn adversarial_tolerance_overflow_to_infinity_is_rejected() {
+        let x = vec![1.0_f64; 16];
+        let wrong_spec = vec![Complex::new(0.0_f64, 0.0); 16];
+        let huge_tol = FftToleranceConfig {
+            absolute_tolerance: 1.0,
+            relative_tolerance: f64::MAX,
+        };
+        assert!(
+            verify_real_full_spectrum_energy(&x, &wrong_spec, 1.0, huge_tol).is_err(),
+            "overflowing allowed_error = abs + f64::MAX*scale to +Inf must error, not report PASS"
+        );
     }
 }

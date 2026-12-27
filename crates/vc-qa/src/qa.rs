@@ -169,7 +169,10 @@ pub fn write_new(path: &Path, bytes: &[u8]) -> Result<()> {
 }
 
 pub fn write_wav_new_i16(rate: u32, samples: &[i16], path: &Path) -> Result<()> {
-    let mut buf = Vec::with_capacity(samples.len() * 2 + 64);
+    if !crate::valid_rate(rate) || samples.is_empty() {
+        return Err("Invalid i16 WAV samples or sample rate".into());
+    }
+    let mut buf = Vec::with_capacity(samples.len().saturating_mul(2).saturating_add(64));
     {
         let mut w = hound::WavWriter::new(
             std::io::Cursor::new(&mut buf),
@@ -287,7 +290,7 @@ pub fn spectrogram_svg(x: &[f32], rate: u32) -> Result<String> {
         max_hz
     );
     for col in 0..columns {
-        let center = col * x.len() / columns;
+        let center = ((col as u128).saturating_mul(x.len() as u128) / (columns as u128)) as usize;
         let mut buf: Vec<_> = (0..n)
             .map(|i| {
                 Complex::new(
@@ -337,7 +340,7 @@ pub fn continuation_score(
     generated: &[f32],
     rate: u32,
 ) -> Result<serde_json::Value> {
-    if rate == 0
+    if !(8_000..=384_000).contains(&rate)
         || reference.len() != generated.len()
         || reference.len() < 512
         || reference.iter().chain(generated).any(|v| !v.is_finite())
@@ -464,5 +467,23 @@ mod tests {
         assert!(continuation_score(&bad, &ok, 44_100).is_err());
         assert!(continuation_score(&ok, &bad, 44_100).is_err());
         assert!(continuation_score(&ok, &ok, 44_100).is_ok());
+    }
+
+    #[test]
+    fn adversarial_qa_rejects_invalid_rates_and_empty_wav_writes() {
+        let ok = vec![0.1_f32; 512];
+        // u32::MAX pushes bin k=1 past 12 kHz, masking mismatch as 0.0 dB false parity
+        assert!(continuation_score(&ok, &vec![0.5_f32; 512], u32::MAX).is_err());
+        assert!(continuation_score(&ok, &ok, 1_000).is_err());
+
+        let tmp =
+            std::env::temp_dir().join(format!("vc-qa-adversarial-wav-{}.wav", std::process::id()));
+        let _ = std::fs::remove_file(&tmp);
+        assert!(write_wav_new_i16(0, &[100_i16], &tmp).is_err());
+        assert!(write_wav_new_i16(48_000, &[], &tmp).is_err());
+        assert!(
+            !tmp.exists(),
+            "rejected WAV write must not leave file on disk"
+        );
     }
 }

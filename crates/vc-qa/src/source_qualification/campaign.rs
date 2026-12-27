@@ -340,7 +340,9 @@ pub fn evaluate_case(
         if case.provenance_class == "synthetic_control" {
             let asset_id = case.asset_identifier.as_deref().unwrap_or("");
             let rate = case.expected_sample_rate.unwrap_or(48_000);
-            let frames = case.expected_frame_count.unwrap_or(rate as usize * 2);
+            let frames = case
+                .expected_frame_count
+                .unwrap_or((rate as usize).saturating_mul(2));
             let Some(buf) = synthesize_builtin_control(asset_id, rate, frames) else {
                 return Ok(blocked_case_result(
                     case,
@@ -516,11 +518,21 @@ pub fn evaluate_case(
     {
         tech_failures.push("Dry output contains NaN or Inf sample".to_string());
     }
-    let peak = render
-        .dry_a
-        .iter()
-        .fold(0.0_f64, |acc, &s| acc.max(f64::from(s).abs()));
-    if peak > criteria.technical_gates.max_abs_sample_headroom + 1e-6 {
+    let mut peak = 0.0_f64;
+    for &s in &render.dry_a {
+        if !s.is_finite() {
+            peak = f64::INFINITY;
+            break;
+        }
+        let a = f64::from(s).abs();
+        if a > peak {
+            peak = a;
+        }
+    }
+    if !peak.is_finite()
+        || !criteria.technical_gates.max_abs_sample_headroom.is_finite()
+        || peak > criteria.technical_gates.max_abs_sample_headroom + 1e-6
+    {
         tech_failures.push(format!(
             "Dry peak {:.4} exceeds declared headroom {:.4}",
             peak, criteria.technical_gates.max_abs_sample_headroom
@@ -549,7 +561,11 @@ pub fn evaluate_case(
             / render.dry_a.len() as f64)
             .sqrt()
     };
-    if !is_silence_case && dry_rms < criteria.technical_gates.min_non_silent_rms {
+    if !is_silence_case
+        && (!dry_rms.is_finite()
+            || !criteria.technical_gates.min_non_silent_rms.is_finite()
+            || dry_rms < criteria.technical_gates.min_non_silent_rms)
+    {
         tech_failures.push(format!(
             "Dry RMS {:.6} below non-silent minimum {:.6}",
             dry_rms, criteria.technical_gates.min_non_silent_rms
@@ -722,14 +738,26 @@ pub fn evaluate_case(
                 .count() as f64
                 / audio_pitch_frames.len() as f64
         };
-        let fv_rate = cue_fv_rate.max(audio_fv_rate);
+        let fv_rate = if cue_fv_rate.is_finite() && audio_fv_rate.is_finite() {
+            cue_fv_rate.max(audio_fv_rate)
+        } else {
+            1.0
+        };
         false_voicing_silent_rate = Some(fv_rate);
-        if fv_rate
-            > criteria
+        if !cue_fv_rate.is_finite()
+            || !audio_fv_rate.is_finite()
+            || !criteria
                 .musical_targets
                 .false_voicing
                 .max_false_voicing_silent_rate
+                .is_finite()
+            || fv_rate
+                > criteria
+                    .musical_targets
+                    .false_voicing
+                    .max_false_voicing_silent_rate
             || render.cue_notes_count > 0
+            || !dry_rms.is_finite()
             || dry_rms > 1e-6
         {
             musical_failures.push(format!(
@@ -753,7 +781,9 @@ pub fn evaluate_case(
             pitched_recall = Some(r);
             pitched_offset_precision = Some(op);
             pitched_offset_recall = Some(or);
-            if p < criteria.musical_targets.pitched_notes.min_precision
+            if !p.is_finite()
+                || !r.is_finite()
+                || p < criteria.musical_targets.pitched_notes.min_precision
                 || r < criteria.musical_targets.pitched_notes.min_recall
             {
                 musical_failures.push(format!(
@@ -764,7 +794,9 @@ pub fn evaluate_case(
                     criteria.musical_targets.pitched_notes.min_recall
                 ));
             }
-            if op < criteria.musical_targets.pitched_notes.min_precision
+            if !op.is_finite()
+                || !or.is_finite()
+                || op < criteria.musical_targets.pitched_notes.min_precision
                 || or < criteria.musical_targets.pitched_notes.min_recall
             {
                 musical_failures.push(format!(
@@ -782,11 +814,12 @@ pub fn evaluate_case(
             ) {
                 continuous_pitch_frame_accuracy = Some(frame_acc);
                 continuous_pitch_octave_error_rate = Some(octave_err);
-                if frame_acc
-                    < criteria
-                        .musical_targets
-                        .continuous_voiced_pitch
-                        .min_frame_accuracy_within_cents
+                if !frame_acc.is_finite()
+                    || frame_acc
+                        < criteria
+                            .musical_targets
+                            .continuous_voiced_pitch
+                            .min_frame_accuracy_within_cents
                 {
                     musical_failures.push(format!(
                         "Continuous voiced-pitch frame accuracy {:.3} below target {:.2}",
@@ -797,11 +830,12 @@ pub fn evaluate_case(
                             .min_frame_accuracy_within_cents
                     ));
                 }
-                if octave_err
-                    > criteria
-                        .musical_targets
-                        .continuous_voiced_pitch
-                        .max_raw_octave_error_rate
+                if !octave_err.is_finite()
+                    || octave_err
+                        > criteria
+                            .musical_targets
+                            .continuous_voiced_pitch
+                            .max_raw_octave_error_rate
                 {
                     musical_failures.push(format!(
                         "Raw octave error rate {:.3} exceeds maximum {:.2}",
@@ -825,7 +859,9 @@ pub fn evaluate_case(
             );
             unpitched_precision = Some(p);
             unpitched_recall = Some(r);
-            if p < criteria.musical_targets.unpitched_hits.min_precision
+            if !p.is_finite()
+                || !r.is_finite()
+                || p < criteria.musical_targets.unpitched_hits.min_precision
                 || r < criteria.musical_targets.unpitched_hits.min_recall
             {
                 musical_failures.push(format!(
@@ -840,11 +876,12 @@ pub fn evaluate_case(
                 score_unvoiced_false_voicing_rate(&pitched_expected, &audio_pitch_frames)
             {
                 false_voicing_unvoiced_rate = Some(unvoiced_fv);
-                if unvoiced_fv
-                    > criteria
-                        .musical_targets
-                        .false_voicing
-                        .max_false_voicing_unvoiced_rate
+                if !unvoiced_fv.is_finite()
+                    || unvoiced_fv
+                        > criteria
+                            .musical_targets
+                            .false_voicing
+                            .max_false_voicing_unvoiced_rate
                 {
                     musical_failures.push(format!(
                         "False voicing rate on unvoiced/silent intervals {:.4} exceeds maximum {:.4}",

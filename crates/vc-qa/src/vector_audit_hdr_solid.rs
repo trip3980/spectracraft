@@ -78,7 +78,7 @@ pub fn audit_hdr_solid_buffer_with_outputs(
     prior_id: Option<&str>,
     controls: vc_instruments::book_priors::HdrSolidGradingControls,
 ) -> Option<(Vec<f32>, Vec<f32>, HdrSolidBufferAuditReport)> {
-    if samples_f32.len() < 256 || !(8_000..=192_000).contains(&sample_rate) {
+    if samples_f32.len() < 256 || !(8_000..=384_000).contains(&sample_rate) {
         return None;
     }
     let prior = resolve_audit_book_prior(prior_id);
@@ -123,7 +123,9 @@ pub fn audit_hdr_solid_buffer_with_outputs(
         input_rms_dbfs <= -70.0 || (total_atoms > 0 && telemetry.trash_bin_rms_dbfs.is_finite());
 
     let midband_anchor_correlation = compute_correlation(&in_f64, &solid_f64);
-    let upper_lo = if eval_controls.damaged_cutoff_hz > 250.0 {
+    let damaged_active =
+        eval_controls.damaged_cutoff_hz.is_finite() && eval_controls.damaged_cutoff_hz > 250.0;
+    let upper_lo = if damaged_active {
         (eval_controls.damaged_cutoff_hz * 1.12).min(0.38 * fs)
     } else {
         1_800.0_f64.min(0.30 * fs)
@@ -132,10 +134,13 @@ pub fn audit_hdr_solid_buffer_with_outputs(
     let upper_in_db = band_energy_db(&in_f64, upper_lo, upper_hi, fs);
     let upper_out_db = band_energy_db(&solid_f64, upper_lo, upper_hi, fs);
     let upper_band_gain_db = upper_out_db - upper_in_db;
-    let gate4_anchor_or_upper_completion_pass = if eval_controls.damaged_cutoff_hz > 250.0 {
-        telemetry.healed_upper_partials > 0 && upper_band_gain_db >= 4.0
+    let gate4_anchor_or_upper_completion_pass = if damaged_active {
+        telemetry.healed_upper_partials > 0
+            && upper_band_gain_db.is_finite()
+            && upper_band_gain_db >= 4.0
     } else {
-        input_rms_dbfs <= -70.0 || midband_anchor_correlation >= 0.72
+        input_rms_dbfs <= -70.0
+            || (midband_anchor_correlation.is_finite() && midband_anchor_correlation >= 0.72)
     };
 
     // Gate 5: Closed-loop re-ingestion idempotence under neutral grading controls.
@@ -162,7 +167,10 @@ pub fn audit_hdr_solid_buffer_with_outputs(
     let closed_loop_reingest_correlation = compute_correlation(&solid_f64, &reingest_f64);
     let closed_loop_rms_drift_db = (rms_db(&reingest_f64) - solid_rms_dbfs).abs();
     let gate5_closed_loop_idempotence_pass = input_rms_dbfs <= -70.0
-        || (closed_loop_reingest_correlation >= 0.90 && closed_loop_rms_drift_db <= 1.75);
+        || (closed_loop_reingest_correlation.is_finite()
+            && closed_loop_reingest_correlation >= 0.90
+            && closed_loop_rms_drift_db.is_finite()
+            && closed_loop_rms_drift_db <= 1.75);
 
     let all_gates_passed = gate1_finite_and_bounded_pass
         && gate2_passive_sherman_morrison_pass

@@ -115,8 +115,33 @@ struct Biquad {
     z2: f64,
 }
 
+#[inline]
+fn flush_subnormal(v: f64) -> f64 {
+    if !v.is_finite() || v.abs() < 1.0e-15 {
+        0.0
+    } else {
+        v
+    }
+}
+
 impl Biquad {
+    fn identity() -> Self {
+        Self {
+            b0: 1.0,
+            b1: 0.0,
+            b2: 0.0,
+            a1: 0.0,
+            a2: 0.0,
+            z1: 0.0,
+            z2: 0.0,
+        }
+    }
+
     fn notch(freq_hz: f64, q: f64, fs: f64) -> Self {
+        if !freq_hz.is_finite() || !q.is_finite() || !fs.is_finite() || freq_hz <= 0.0 || fs <= 0.0
+        {
+            return Self::identity();
+        }
         let w0 = (2.0 * PI * freq_hz / fs).clamp(1.0e-5, PI - 1.0e-5);
         let (sw, cw) = w0.sin_cos();
         let alpha = sw / (2.0 * q.max(0.5));
@@ -137,6 +162,10 @@ impl Biquad {
     }
 
     fn highpass2_q(freq_hz: f64, q: f64, fs: f64) -> Self {
+        if !freq_hz.is_finite() || !q.is_finite() || !fs.is_finite() || freq_hz <= 0.0 || fs <= 0.0
+        {
+            return Self::identity();
+        }
         let w0 = (2.0 * PI * freq_hz / fs).clamp(1.0e-5, PI - 1.0e-5);
         let (sw, cw) = w0.sin_cos();
         let alpha = sw / (2.0 * q.max(0.25));
@@ -154,6 +183,14 @@ impl Biquad {
     }
 
     fn bandpass2(center_hz: f64, q: f64, fs: f64) -> Self {
+        if !center_hz.is_finite()
+            || !q.is_finite()
+            || !fs.is_finite()
+            || center_hz <= 0.0
+            || fs <= 0.0
+        {
+            return Self::identity();
+        }
         let w0 = (2.0 * PI * center_hz / fs).clamp(1.0e-5, PI - 1.0e-5);
         let (sw, cw) = w0.sin_cos();
         let alpha = sw / (2.0 * q.max(0.4));
@@ -170,9 +207,10 @@ impl Biquad {
     }
 
     fn step(&mut self, x: f64) -> f64 {
-        let y = self.b0 * x + self.z1;
-        self.z1 = self.b1 * x - self.a1 * y + self.z2;
-        self.z2 = self.b2 * x - self.a2 * y;
+        let xs = if x.is_finite() { x } else { 0.0 };
+        let y = flush_subnormal(self.b0 * xs + self.z1);
+        self.z1 = flush_subnormal(self.b1 * xs - self.a1 * y + self.z2);
+        self.z2 = flush_subnormal(self.b2 * xs - self.a2 * y);
         y
     }
 }
@@ -189,7 +227,7 @@ pub struct BaseCleanHealMask {
 impl BaseCleanHealMask {
     pub fn from_auto_grid(x_raw: &[f64], f0_hz: f64, fs: f64) -> Self {
         let safe_fs = if fs.is_finite() && fs > 0.0 {
-            fs.max(8000.0)
+            fs.clamp(8_000.0, 384_000.0)
         } else {
             48_000.0
         };
@@ -254,7 +292,7 @@ impl OrganicTailExtrapolator {
                 110.0
             },
             sample_rate: if sample_rate.is_finite() && sample_rate > 0.0 {
-                sample_rate.max(8000.0)
+                sample_rate.clamp(8_000.0, 384_000.0)
             } else {
                 48_000.0
             },
@@ -280,9 +318,13 @@ impl OrganicTailExtrapolator {
     }
 
     pub fn heal_if_chopped(&self, x_open: &[f64]) -> (Vec<f64>, bool) {
-        let Some(cut_idx) = self.detect_gate_chop(x_open) else {
+        let clean_open: Vec<f64> = x_open
+            .iter()
+            .map(|&v| if v.is_finite() { v } else { 0.0 })
+            .collect();
+        let Some(cut_idx) = self.detect_gate_chop(&clean_open) else {
             // Apply smooth 35 ms cosine release guard at end if needed so final 35 ms is click-free.
-            let mut y = x_open.to_vec();
+            let mut y = clean_open;
             let fade = ((0.045 * self.sample_rate).round() as usize).min(y.len() / 4);
             if fade > 8 {
                 let start = y.len() - fade;
@@ -299,7 +341,7 @@ impl OrganicTailExtrapolator {
         let measure_len = ((0.045 * self.sample_rate).round() as usize)
             .min(cut_idx.saturating_sub(hand_idx))
             .max(32);
-        let hand_slice = &x_open[hand_idx..(hand_idx + measure_len).min(x_open.len())];
+        let hand_slice = &clean_open[hand_idx..(hand_idx + measure_len).min(clean_open.len())];
 
         let mut amps = [0.0_f64; 6];
         let mut phases = [0.0_f64; 6];
@@ -313,7 +355,7 @@ impl OrganicTailExtrapolator {
             phases[m - 1] = ph;
         }
 
-        let mut out = x_open.to_vec();
+        let mut out = clean_open;
         let xf_samples = ((0.110 * self.sample_rate).round() as usize).max(16);
         let tail_total = out.len().saturating_sub(hand_idx).max(1);
         let mut phi_a = 0.0_f64;
@@ -367,7 +409,7 @@ impl VectorSonorityLayer {
     pub fn new(sample_rate: f64) -> Self {
         Self {
             sample_rate: if sample_rate.is_finite() && sample_rate > 0.0 {
-                sample_rate.max(8000.0)
+                sample_rate.clamp(8_000.0, 384_000.0)
             } else {
                 48_000.0
             },
@@ -412,27 +454,29 @@ impl VectorSonorityLayer {
         for &x in x_healed {
             let xs = if x.is_finite() { x } else { 0.0 };
             let x2 = xs * xs;
-            p12 = a_12ms * p12 + (1.0 - a_12ms) * x2;
-            p96 = a_96ms * p96 + (1.0 - a_96ms) * x2;
+            p12 = flush_subnormal(a_12ms * p12 + (1.0 - a_12ms) * x2);
+            p96 = flush_subnormal(a_96ms * p96 + (1.0 - a_96ms) * x2);
             let c_trans = ((p12 / (p96 + 1.0e-18) - 1.35) / 2.5).clamp(0.0, 1.0);
-            c_lp = a_lp14 * c_lp + (1.0 - a_lp14) * c_trans;
+            c_lp = flush_subnormal(a_lp14 * c_lp + (1.0 - a_lp14) * c_trans);
             let g_bloom = 1.0 - 0.45 * c_lp;
             let ratio = p96.sqrt() / rms_total;
             let d_vel = ratio.max(1.0e-6).powf(0.28).clamp(0.75, 1.42);
             let g_silk = ((ratio - 0.025) / 0.12).clamp(0.0, 1.0);
 
-            lp520 = a_lp520 * lp520 + (1.0 - a_lp520) * xs;
-            lp1950 = a_lp1950 * lp1950 + (1.0 - a_lp1950) * xs;
+            lp520 = flush_subnormal(a_lp520 * lp520 + (1.0 - a_lp520) * xs);
+            lp1950 = flush_subnormal(a_lp1950 * lp1950 + (1.0 - a_lp1950) * xs);
             let hp1950 = xs - lp1950;
-            lp4800 = a_lp4800 * lp4800 + (1.0 - a_lp4800) * xs;
-            lp11500 = a_lp11500 * lp11500 + (1.0 - a_lp11500) * xs;
+            lp4800 = flush_subnormal(a_lp4800 * lp4800 + (1.0 - a_lp4800) * xs);
+            lp11500 = flush_subnormal(a_lp11500 * lp11500 + (1.0 - a_lp11500) * xs);
             let silk = lp11500 - lp4800;
 
-            let sample = gamma
-                * (0.34 * g_bloom * d_vel * lp520
-                    + 0.56 * xs
-                    + 0.18 * d_vel * hp1950
-                    + 0.10 * g_silk * silk);
+            let sample = flush_subnormal(
+                gamma
+                    * (0.34 * g_bloom * d_vel * lp520
+                        + 0.56 * xs
+                        + 0.18 * d_vel * hp1950
+                        + 0.10 * g_silk * silk),
+            );
             v_mid.push(sample);
         }
         (v_mid, corridor)
@@ -449,7 +493,7 @@ pub struct KendallGerzonEarlyAir {
 impl KendallGerzonEarlyAir {
     pub fn new(sample_rate: f64, stereo_width: f64) -> Self {
         let fs = if sample_rate.is_finite() && sample_rate > 0.0 {
-            sample_rate.max(8000.0)
+            sample_rate.clamp(8_000.0, 384_000.0)
         } else {
             48_000.0
         };
@@ -585,13 +629,19 @@ impl KendallGerzonEarlyAir {
 
 fn run_schroeder_allpass(input: &[f64], delay: usize, g: f64) -> Vec<f64> {
     let d = delay.max(1);
+    let safe_g = if g.is_finite() {
+        g.clamp(-0.98, 0.98)
+    } else {
+        0.0
+    };
     let mut buf = vec![0.0_f64; d];
     let mut idx = 0_usize;
     let mut out = Vec::with_capacity(input.len());
     for &x in input {
+        let xs = if x.is_finite() { x } else { 0.0 };
         let delayed = buf[idx];
-        let v = x + g * delayed;
-        let y = -g * v + delayed;
+        let v = flush_subnormal(xs + safe_g * delayed);
+        let y = flush_subnormal(-safe_g * v + delayed);
         buf[idx] = v;
         idx = (idx + 1) % d;
         out.push(y);
@@ -682,7 +732,7 @@ pub fn audit_seven_gates(
         .min(v_mid.len());
     if n < 128
         || !sample_rate.is_finite()
-        || sample_rate <= 0.0
+        || !(8_000.0..=384_000.0).contains(&sample_rate)
         || x_raw[..n].iter().any(|v| !v.is_finite())
         || x_healed[..n].iter().any(|v| !v.is_finite())
         || left[..n].iter().any(|v| !v.is_finite())
@@ -744,32 +794,60 @@ pub fn audit_seven_gates(
         num += (downmix[i] - x_healed[i]) * v_mid[i];
         den += v_mid[i] * v_mid[i];
     }
-    let g_vec = if den > 1.0e-18 {
+    let g_vec = if den.is_finite() && den > 1.0e-18 && num.is_finite() {
         (num / den).clamp(0.0, 4.0)
     } else {
         0.0
     };
-    let max_downmix_err = (0..n)
-        .map(|i| (downmix[i] - (x_healed[i] + g_vec * v_mid[i])).abs())
-        .fold(0.0_f64, f64::max);
+    let mut max_downmix_err = 0.0_f64;
+    for i in 0..n {
+        let err = (downmix[i] - (x_healed[i] + g_vec * v_mid[i])).abs();
+        if !err.is_finite() {
+            max_downmix_err = f64::INFINITY;
+            break;
+        }
+        if err > max_downmix_err {
+            max_downmix_err = err;
+        }
+    }
     let corr = compute_correlation(&x_healed[..n], &v_mid[..n]);
-    let gate3_mono_compatibility_pass = max_downmix_err <= 1.0e-12 && corr >= 0.90;
+    let gate3_mono_compatibility_pass = max_downmix_err.is_finite()
+        && max_downmix_err <= 1.0e-12
+        && corr.is_finite()
+        && corr >= 0.90;
 
     // Gate 4: Click & Silent-Tail Continuity
     let max_d2_raw = max_second_diff(&x_raw[..n]);
-    let max_d2_stereo = max_second_diff(&left[..n]).max(max_second_diff(&right[..n]));
-    let d2_ratio = max_d2_stereo / max_d2_raw.max(1.0e-12);
+    let d2_l = max_second_diff(&left[..n]);
+    let d2_r = max_second_diff(&right[..n]);
+    let max_d2_stereo = if !d2_l.is_finite() || !d2_r.is_finite() {
+        f64::INFINITY
+    } else {
+        d2_l.max(d2_r)
+    };
+    let d2_ratio = if max_d2_stereo.is_finite() && max_d2_raw.is_finite() {
+        max_d2_stereo / max_d2_raw.max(1.0e-12)
+    } else {
+        f64::INFINITY
+    };
     let win_35ms = ((0.035 * sample_rate).round() as usize).clamp(1, n);
     let tail_e = (n - win_35ms..n)
         .map(|i| 0.5 * (left[i] * left[i] + right[i] * right[i]))
         .sum::<f64>()
         / (win_35ms as f64);
-    let tail_rms_dbfs = 10.0 * tail_e.max(1.0e-24).log10();
-    let gate4_click_continuity_pass = d2_ratio <= 1.15 && tail_rms_dbfs <= -75.0;
+    let tail_rms_dbfs = if tail_e.is_finite() {
+        10.0 * tail_e.max(1.0e-24).log10()
+    } else {
+        f64::INFINITY
+    };
+    let gate4_click_continuity_pass = d2_ratio.is_finite()
+        && d2_ratio <= 1.15
+        && tail_rms_dbfs.is_finite()
+        && tail_rms_dbfs <= -75.0;
 
     // Gate 5: Loudness-Matched Main-Body A/B <= 0.25 dB
     let gate5_body_delta_db = (rms_db(&downmix[..body_end]) - rms_db(&x_raw[..body_end])).abs();
-    let gate5_loudness_match_pass = gate5_body_delta_db <= 0.25;
+    let gate5_loudness_match_pass = gate5_body_delta_db.is_finite() && gate5_body_delta_db <= 0.25;
 
     // Gate 6: Zero Odd/Even Mains-Transformer Hum Survival (k * f_grid ± 6 Hz)
     let grid_hz = detect_mains_grid_hz(&x_raw[..n], sample_rate);
@@ -858,7 +936,7 @@ pub fn audit_mono_f32_buffer(
     f0_hint_hz: Option<f64>,
     mix: VectorLayerMixControls,
 ) -> Option<VectorDiagnosticsSnapshot> {
-    if samples_f32.len() < 256 || sample_rate < 8000 {
+    if samples_f32.len() < 256 || !(8_000..=384_000).contains(&sample_rate) {
         return None;
     }
     let fs = f64::from(sample_rate);
@@ -1048,7 +1126,7 @@ fn detect_mains_grid_hz(sig: &[f64], fs: f64) -> f64 {
 }
 
 fn heterodyne_amp_phase(sig: &[f64], freq_hz: f64, fs: f64) -> (f64, f64) {
-    if sig.is_empty() {
+    if sig.is_empty() || !freq_hz.is_finite() || !fs.is_finite() || fs <= 0.0 {
         return (0.0, 0.0);
     }
     let step = 2.0 * PI * freq_hz / fs;
@@ -1057,7 +1135,8 @@ fn heterodyne_amp_phase(sig: &[f64], freq_hz: f64, fs: f64) -> (f64, f64) {
     let mut s = 0.0_f64;
     let mut re = 0.0_f64;
     let mut im = 0.0_f64;
-    for &v in sig {
+    for &raw_v in sig {
+        let v = if raw_v.is_finite() { raw_v } else { 0.0 };
         re += v * c;
         im -= v * s;
         let nc = c * cs - s * ss;
@@ -1067,6 +1146,9 @@ fn heterodyne_amp_phase(sig: &[f64], freq_hz: f64, fs: f64) -> (f64, f64) {
     }
     let scale = 2.0 / (sig.len() as f64);
     let amp = ((re * re + im * im).sqrt()) * scale;
+    if !amp.is_finite() {
+        return (0.0, 0.0);
+    }
     (amp, (-im).atan2(re))
 }
 
@@ -1278,7 +1360,7 @@ fn max_solo_tail_window_step_db(v_mid_tail: &[f64], fs: f64) -> f64 {
 
 fn compute_correlation(a: &[f64], b: &[f64]) -> f64 {
     let n = a.len().min(b.len());
-    if n == 0 {
+    if n == 0 || a[..n].iter().any(|v| !v.is_finite()) || b[..n].iter().any(|v| !v.is_finite()) {
         return 0.0;
     }
     let ma = a[..n].iter().sum::<f64>() / (n as f64);
@@ -1294,7 +1376,7 @@ fn compute_correlation(a: &[f64], b: &[f64]) -> f64 {
         db2 += db * db;
     }
     let den = (da2 * db2).sqrt();
-    if den > 1.0e-12 {
+    if den.is_finite() && num.is_finite() && den > 1.0e-12 {
         (num / den).clamp(-1.0, 1.0)
     } else {
         0.0
@@ -1302,9 +1384,20 @@ fn compute_correlation(a: &[f64], b: &[f64]) -> f64 {
 }
 
 fn max_second_diff(sig: &[f64]) -> f64 {
-    sig.windows(3)
-        .map(|w| (w[2] - 2.0 * w[1] + w[0]).abs())
-        .fold(0.0_f64, f64::max)
+    let mut best = 0.0_f64;
+    for w in sig.windows(3) {
+        if !w[0].is_finite() || !w[1].is_finite() || !w[2].is_finite() {
+            return f64::INFINITY;
+        }
+        let d2 = (w[2] - 2.0 * w[1] + w[0]).abs();
+        if !d2.is_finite() {
+            return f64::INFINITY;
+        }
+        if d2 > best {
+            best = d2;
+        }
+    }
+    best
 }
 
 fn rms_db(sig: &[f64]) -> f64 {
@@ -1390,6 +1483,95 @@ mod tests {
         assert!(
             (e_after - e_before).abs() < 1.5,
             "82.41 Hz guitar E2 fundamental was over-attenuated: before={e_before:.2} after={e_after:.2}"
+        );
+    }
+
+    #[test]
+    fn adversarial_vector_audit_guards_subnormals_nan_rates_and_384k_hdr_solid() {
+        // 1. Subnormal flush in Biquad and run_schroeder_allpass on long silence tail
+        let mut bq = Biquad::highpass2(340.0, 48_000.0);
+        let mut saw_subnormal = false;
+        let _ = bq.step(1.0);
+        for _ in 0..40_000 {
+            let y = bq.step(0.0);
+            if y != 0.0 && y.abs() < f64::MIN_POSITIVE {
+                saw_subnormal = true;
+                break;
+            }
+        }
+        assert!(
+            !saw_subnormal,
+            "Biquad::step leaked IEEE-754 subnormal floats on silence tail"
+        );
+
+        let mut imp = vec![0.0_f64; 30_000];
+        imp[0] = 1.0;
+        let ap_out = run_schroeder_allpass(&imp, 7, 0.5);
+        assert!(
+            ap_out
+                .iter()
+                .all(|&v| v == 0.0 || v.abs() >= f64::MIN_POSITIVE),
+            "run_schroeder_allpass leaked IEEE-754 subnormal floats"
+        );
+
+        // 2. Non-finite Biquad params must never produce NaN output
+        let mut bad_bq = Biquad::notch(f64::NAN, f64::NAN, 48_000.0);
+        assert!(
+            bad_bq.step(0.5).is_finite(),
+            "Biquad::notch(NaN, NaN, 48k) produced non-finite output"
+        );
+
+        // 3. OrganicTailExtrapolator::heal_if_chopped must sanitize NaN/Inf inputs
+        let extrap = OrganicTailExtrapolator::new(110.0, 48_000.0);
+        let mut dirty = vec![0.0_f64; 2048];
+        dirty[100] = f64::NAN;
+        dirty[200] = f64::INFINITY;
+        let (healed, _) = extrap.heal_if_chopped(&dirty);
+        assert!(
+            healed.iter().all(|v| v.is_finite()),
+            "OrganicTailExtrapolator::heal_if_chopped leaked NaN/Inf"
+        );
+
+        // 4. max_second_diff must not swallow NaN to 0.0 via f64::max
+        let d2 = max_second_diff(&[0.0, f64::NAN, 0.0, 0.0]);
+        assert!(
+            !d2.is_finite() || d2 > 0.0,
+            "max_second_diff swallowed NaN to {d2}"
+        );
+
+        // 5. Sample-rate upper-bound guards on audit_mono_f32_buffer and audit_seven_gates
+        assert!(
+            audit_mono_f32_buffer(
+                "sha-bad-sr",
+                &[0.1_f32; 512],
+                u32::MAX,
+                None,
+                VectorLayerMixControls::default(),
+            )
+            .is_none(),
+            "audit_mono_f32_buffer accepted u32::MAX sample rate"
+        );
+        let zeros = vec![0.0_f64; 512];
+        let bad_sr_rep = audit_seven_gates(&zeros, &zeros, &zeros, &zeros, &zeros, 110.0, 1.0e12);
+        assert!(
+            !bad_sr_rep.all_gates_passed && !bad_sr_rep.gate1_tin_can_pass,
+            "audit_seven_gates accepted 1e12 Hz sample rate"
+        );
+
+        // 6. audit_hdr_solid_buffer supports 384 kHz (matching seam_01 AcousticHdrSolidPipeline)
+        let sig_384k: Vec<f32> = (0..1024)
+            .map(|i| (0.25 * (2.0 * PI * 440.0 * (i as f64) / 384_000.0).sin()) as f32)
+            .collect();
+        let hdr_384k = audit_hdr_solid_buffer(
+            "sha-384k",
+            &sig_384k,
+            384_000,
+            None,
+            vc_instruments::book_priors::HdrSolidGradingControls::default(),
+        );
+        assert!(
+            hdr_384k.is_some(),
+            "audit_hdr_solid_buffer rejected valid 384 kHz sample rate"
         );
     }
 }

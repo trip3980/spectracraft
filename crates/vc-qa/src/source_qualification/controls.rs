@@ -18,7 +18,7 @@ pub(crate) fn synthesize_builtin_control(
     sample_rate: u32,
     frame_count: usize,
 ) -> Option<Vec<f32>> {
-    if sample_rate == 0 {
+    if !(8_000..=384_000).contains(&sample_rate) || frame_count == 0 || frame_count > 16_000_000 {
         return None;
     }
     let fs = f64::from(sample_rate);

@@ -275,8 +275,19 @@ pub fn validate_manifest(manifest: &BaselineRepeatabilityManifest) -> Result<()>
             )
             .into());
         }
-        total_fixtures += slot.fixture_count;
-        total_passed += slot.passed_fixture_count;
+        if slot.passed_fixture_count > slot.fixture_count {
+            return Err(format!(
+                "Slot '{}' passed_fixture_count ({}) exceeds fixture_count ({})",
+                slot.slot_id, slot.passed_fixture_count, slot.fixture_count
+            )
+            .into());
+        }
+        total_fixtures = total_fixtures
+            .checked_add(slot.fixture_count)
+            .ok_or("Manifest total fixture count overflowed usize")?;
+        total_passed = total_passed
+            .checked_add(slot.passed_fixture_count)
+            .ok_or("Manifest total passed fixture count overflowed usize")?;
     }
     for pending in &manifest.pending_slots {
         if !seen.insert(pending.slot_id.as_str()) {
@@ -353,12 +364,19 @@ fn note_median_hz(note: &Note) -> Option<f64> {
 }
 
 fn cents_error(measured_hz: f64, reference_hz: f64) -> f64 {
+    if !measured_hz.is_finite()
+        || measured_hz <= 0.0
+        || !reference_hz.is_finite()
+        || reference_hz <= 0.0
+    {
+        return f64::INFINITY;
+    }
     1200.0 * (measured_hz / reference_hz).log2()
 }
 
 fn pearson_r(a: &[f64], b: &[f64]) -> f64 {
     let n = a.len().min(b.len());
-    if n < 2 {
+    if n < 2 || a[..n].iter().any(|v| !v.is_finite()) || b[..n].iter().any(|v| !v.is_finite()) {
         return 0.0;
     }
     let nf = n as f64;
@@ -374,22 +392,26 @@ fn pearson_r(a: &[f64], b: &[f64]) -> f64 {
         da += xa * xa;
         db += xb * xb;
     }
-    if da <= 1e-18 || db <= 1e-18 {
+    let den = da.sqrt() * db.sqrt();
+    if !da.is_finite() || !db.is_finite() || !den.is_finite() || !num.is_finite() || den <= 1e-18 {
         0.0
     } else {
-        num / (da.sqrt() * db.sqrt())
+        (num / den).clamp(-1.0, 1.0)
     }
 }
 
 fn rms_envelope(samples: &[f32], start_idx: usize, end_idx: usize, hop: usize) -> Vec<f64> {
     let mut out = Vec::new();
+    if hop == 0 {
+        return out;
+    }
     let end = end_idx.min(samples.len());
     let mut p = start_idx.min(end);
-    while p + hop <= end {
+    while p.saturating_add(hop) <= end {
         let sum_sq: f64 = samples[p..p + hop]
             .iter()
             .map(|&s| {
-                let v = f64::from(s);
+                let v = if s.is_finite() { f64::from(s) } else { 0.0 };
                 v * v
             })
             .sum();
@@ -737,7 +759,7 @@ fn evaluate_probe_accuracy(
             if !single_string {
                 failures.push("Single plucked string spawned extra string_id".into());
             }
-            if r < 0.90 {
+            if !r.is_finite() || r < 0.90 {
                 failures.push(format!("Plucked decay envelope correlation {r:.4} < 0.90"));
             }
             format!(
@@ -1387,5 +1409,45 @@ mod tests {
             let _ = catalog_source_by_id(probe.catalog_source_id)
                 .expect("catalog source id must resolve");
         }
+    }
+
+    #[test]
+    fn adversarial_baseline_repeatability_guards_nan_cents_pearson_and_manifest_overflow() {
+        // 1. cents_error(NaN, 535.0) must return +Inf (not NaN) so `abs() > 35.0` never silently passes
+        let c_nan = cents_error(f64::NAN, 535.0);
+        assert!(
+            c_nan.is_infinite() && c_nan.is_sign_positive(),
+            "cents_error(NaN, 535.0) must be +Inf, got {c_nan}"
+        );
+        assert!(c_nan.abs() > 35.0);
+
+        // 2. pearson_r must never return NaN on non-finite inputs
+        let r_nan = pearson_r(&[f64::NAN, 1.0, 2.0], &[1.0, 2.0, 3.0]);
+        assert!(
+            r_nan.is_finite() && r_nan < 0.90,
+            "pearson_r leaked {r_nan}"
+        );
+
+        // 3. validate_manifest must reject passed_fixture_count > fixture_count and usize overflow
+        let mut m = load_manifest(&workspace_manifest_path()).expect("valid baseline manifest");
+        m.slots[0].passed_fixture_count = m.slots[0].fixture_count + 1;
+        assert!(
+            validate_manifest(&m).is_err(),
+            "passed_fixture_count > fixture_count must be rejected"
+        );
+
+        let mut m_ovf = load_manifest(&workspace_manifest_path()).expect("valid baseline manifest");
+        m_ovf.slots[0].fixture_count = usize::MAX;
+        m_ovf.slots[0].passed_fixture_count = usize::MAX;
+        assert!(
+            validate_manifest(&m_ovf).is_err(),
+            "usize::MAX fixture_count overflow must be rejected"
+        );
+
+        // 4. rms_envelope with hop == 0 must return empty immediately without looping forever
+        assert!(rms_envelope(&[0.25_f32; 32], 0, 32, 0).is_empty());
+        let env_clean = rms_envelope(&[f32::NAN, 0.5, f32::INFINITY, -0.5], 0, 4, 2);
+        assert_eq!(env_clean.len(), 2);
+        assert!(env_clean.iter().all(|v| v.is_finite() && *v >= 0.0));
     }
 }

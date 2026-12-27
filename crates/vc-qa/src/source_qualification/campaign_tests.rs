@@ -144,3 +144,133 @@ fn f14_stereo_wav_with_expected_channels_2_is_unconditionally_blocked() {
     assert!(res.detail.contains("1-channel"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+struct NanRenderBackend {
+    cue_voiced_fraction: f64,
+}
+
+impl QualificationBackend for NanRenderBackend {
+    fn analyze_and_render_case(
+        &self,
+        samples: &[f32],
+        _rate: u32,
+        _source_idx: usize,
+        _source_entry: &SourceEntry,
+        _sources: &[SourceEntry],
+        _mics: &[MicEntry],
+        _surfaces: &[SurfaceEntry],
+        _voicing: &VoicingControls,
+        _check_stage2_to_5_bypass: bool,
+    ) -> Result<CaseRenderOutcome> {
+        let mut dry = vec![0.0_f32; samples.len()];
+        if !dry.is_empty() {
+            dry[0] = f32::NAN;
+        }
+        Ok(CaseRenderOutcome {
+            analyzer_used_label: "adversarial_nan_backend".to_string(),
+            cues_json: "{}".to_string(),
+            cue_sha: "0".repeat(64),
+            cue_voiced_fraction: self.cue_voiced_fraction,
+            cue_notes_count: 0,
+            dry_a: dry.clone(),
+            dry_b: dry,
+            bypass_failures: Vec::new(),
+        })
+    }
+
+    fn run_legacy_vs_current_routing(
+        &self,
+        _samples: &[f32],
+        _rate: u32,
+        _source_entry: &SourceEntry,
+        _source_cap: SourceAnalysisCapability,
+        _voicing: &VoicingControls,
+    ) -> Result<RoutingComparisonOutcome> {
+        Err("unused in adversarial test".into())
+    }
+}
+
+#[test]
+fn adversarial_campaign_blocks_nan_gate_bypasses_and_control_oom() {
+    // 1. Synthetic control must reject out-of-range sample rates and OOM frame counts
+    assert!(
+        synthesize_builtin_control("builtin:ctrl_true_silence", 1_000_000, 1024).is_none(),
+        "synthesize_builtin_control must reject >384 kHz sample rate"
+    );
+    assert!(
+        synthesize_builtin_control("builtin:ctrl_true_silence", 48_000, 100_000_000_000).is_none(),
+        "synthesize_builtin_control must reject absurd OOM frame count"
+    );
+
+    // 2. Silence case with NaN cue_voiced_fraction and NaN dry_a must FAIL musical and technical gates
+    // even when require_all_samples_finite is toggled off (no NaN.max(0.0)==0.0 or NaN>1e-6==false bypass!)
+    let dir = std::env::temp_dir().join(format!("vc-qa-qual-adv-nan-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let case = FixtureCase {
+        case_id: "adv_true_silence_nan".to_string(),
+        source_catalog_id:
+            "strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_".to_string(),
+        display_family: "Electric Guitar".to_string(),
+        provenance_class: "synthetic_control".to_string(),
+        partition: "control".to_string(),
+        performance_group: "silence_nan_probe".to_string(),
+        required_capabilities: vec![],
+        dataset: None,
+        source_url: None,
+        asset_identifier: Some("builtin:ctrl_true_silence".to_string()),
+        attribution: None,
+        license: None,
+        performer_identity: None,
+        release_identifier: None,
+        publisher_checksum: None,
+        conversion_lineage: None,
+        annotation_reference: None,
+        annotation_sha256: None,
+        upstream_original_sha256: None,
+        local_wav_env_var: None,
+        local_wav_path: None,
+        expected_wav_sha256: None,
+        expected_sample_rate: Some(48_000),
+        expected_channels: Some(1),
+        expected_frame_count: Some(4096),
+        recording_specific_diagnostic_windows_s: Vec::new(),
+        required_application_surfaces: vec!["cli".to_string()],
+        expected_events: Vec::new(),
+        notes: None,
+    };
+    let mut criteria: QualificationCriteria =
+        serde_json::from_str(&std::fs::read_to_string(qual_dir().join("criteria.json")).unwrap())
+            .unwrap();
+    criteria.technical_gates.require_all_samples_finite = false;
+    criteria.technical_gates.require_deterministic_repeat_render = false;
+    let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
+    let mics = mic_catalog();
+    let surfaces = surface_catalog();
+
+    let res = evaluate_case(
+        &NanRenderBackend {
+            cue_voiced_fraction: f64::NAN,
+        },
+        &case,
+        &criteria,
+        &sources,
+        &mics,
+        &surfaces,
+        &dir,
+        ScorerVersion::V1_1Checkpoint6Mono,
+        PitchPlacementMode::Off,
+    )
+    .unwrap();
+    assert_eq!(
+        res.musical_status, "FAIL",
+        "NaN cue_voiced_fraction + NaN dry_rms bypassed silence musical gate: {:?}",
+        res.detail
+    );
+    assert_eq!(
+        res.technical_status, "FAIL",
+        "NaN dry sample bypassed headroom gate: {:?}",
+        res.detail
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

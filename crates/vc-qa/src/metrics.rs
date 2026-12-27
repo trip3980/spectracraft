@@ -51,7 +51,16 @@ pub fn envelope(x: &[f32], h: usize) -> Vec<f64> {
         return Vec::new();
     }
     x.chunks_exact(h)
-        .map(|w| (w.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / h as f64).sqrt())
+        .map(|w| {
+            let sum_sq: f64 = w
+                .iter()
+                .map(|&v| {
+                    let s = if v.is_finite() { f64::from(v) } else { 0.0 };
+                    s * s
+                })
+                .sum();
+            (sum_sq / h as f64).sqrt()
+        })
         .collect()
 }
 
@@ -141,7 +150,7 @@ pub fn frozen_score(x: &[f32], y: &[f32], rate: u32, tonal: bool) -> Result<Froz
     }
     for (name, value) in &metrics {
         let limit = if name == "attack_ms" { 5. } else { 3. };
-        if value.abs() > limit {
+        if !value.is_finite() || value.abs() > limit {
             failed.push(name.clone());
         }
     }
@@ -211,22 +220,30 @@ pub fn landmarks(x: &[f32], rate: u32) -> std::collections::BTreeMap<String, Opt
 }
 
 pub fn stft(x: &[f32], rate: u32, n: usize, hop: usize) -> (Vec<f64>, Vec<f64>, Vec<Vec<f64>>) {
-    if n == 0 || hop == 0 || rate == 0 {
+    if !(2..=1_048_576).contains(&n) || hop == 0 || rate == 0 {
         return (Vec::new(), Vec::new(), Vec::new());
     }
     let window: Vec<_> = (0..n)
         .map(|i| 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n as f64).cos())
         .collect();
     let sum: f64 = window.iter().sum();
+    if !sum.is_finite() || sum <= 0.0 {
+        return (Vec::new(), Vec::new(), Vec::new());
+    }
     let fft = FftPlanner::new().plan_fft_forward(n);
-    let starts: Vec<_> = (0..=x.len().div_ceil(hop)).map(|i| i * hop).collect();
+    let starts: Vec<_> = (0..=x.len().div_ceil(hop))
+        .map(|i| i.saturating_mul(hop))
+        .collect();
     let frames = starts
         .iter()
         .map(|&s| {
             let mut z: Vec<_> = dsp::centered(x, s, n)
                 .iter()
                 .zip(&window)
-                .map(|(v, w)| Complex::new(v * w, 0.))
+                .map(|(&v, w)| {
+                    let clean = if v.is_finite() { v } else { 0.0 };
+                    Complex::new(clean * w, 0.)
+                })
                 .collect();
             fft.process(&mut z);
             z[..n / 2 + 1].iter().map(|v| v.norm() / sum).collect()
@@ -317,7 +334,10 @@ pub fn criteria_from_pitch_tracks(
                 sb += y_val * y_val;
                 error += (y_val - x_val).powi(2);
                 if (3000. ..16000.).contains(&hz)
-                    && (!v || (1..10).all(|h| (hz - h as f64 * pitch).abs() > 180.))
+                    && (!v
+                        || !pitch.is_finite()
+                        || pitch <= 0.0
+                        || (1..10).all(|h| (hz - h as f64 * pitch).abs() > 180.))
                 {
                     texture_source += x_val * x_val;
                     texture_render += y_val * y_val;
@@ -402,7 +422,7 @@ pub fn verify_corpus_reports(
                     "tail_shape_db" | "peak_share_db" => 3.,
                     _ => return Err("Unexpected frozen metric".into()),
                 };
-                if v.abs() > limit {
+                if !v.is_finite() || v.abs() > limit {
                     failures.push(format!("{label}/{seed}/{key}: {v}"));
                 }
             }
@@ -456,7 +476,7 @@ pub fn verify_corpus_reports(
                     ),
                 ] {
                     let v = q[field].as_f64().ok_or("Missing regression metric")?;
-                    if v.abs() > limit {
+                    if !v.is_finite() || v.abs() > limit {
                         failures.push(format!("{group}/{key}/{field}: {v}"));
                     }
                 }
@@ -482,11 +502,15 @@ pub fn verify_flute_report(report: &serde_json::Value) -> Result<serde_json::Val
     let before = &report["before"];
     for seed in ["734", "927", "1229"] {
         let row = &report["seeds"][seed];
-        if metric(row, "tail")? >= metric(before, "tail")? - 3. {
+        let tail_now = metric(row, "tail")?;
+        let tail_before = metric(before, "tail")?;
+        if !tail_now.is_finite() || !tail_before.is_finite() || tail_now >= tail_before - 3. {
             failures.push(format!("{seed}: tail improvement below 3 dB"));
         }
         for part in ["first held note", "second held note"] {
-            if (metric(row, part)? - metric(before, part)?).abs() >= 0.1 {
+            let p_now = metric(row, part)?;
+            let p_before = metric(before, part)?;
+            if !p_now.is_finite() || !p_before.is_finite() || (p_now - p_before).abs() >= 0.1 {
                 failures.push(format!("{seed}: held-note drift {part}"));
             }
         }
@@ -494,7 +518,8 @@ pub fn verify_flute_report(report: &serde_json::Value) -> Result<serde_json::Val
             .as_object()
             .ok_or("Missing timing markers")?
         {
-            if value.as_f64().ok_or("Missing flute timing value")?.abs() > 4.1 {
+            let tv = value.as_f64().ok_or("Missing flute timing value")?;
+            if !tv.is_finite() || tv.abs() > 4.1 {
                 failures.push(format!("{seed}: timing {key}"));
             }
         }
@@ -510,12 +535,10 @@ pub fn verify_flute_report(report: &serde_json::Value) -> Result<serde_json::Val
     if report["accent_unchanged_outside_gesture"] != true {
         failures.push("Accent changed samples outside gesture".into());
     }
-    if report["accent_full_excerpt_rms_delta_db"]
+    let accent_drift = report["accent_full_excerpt_rms_delta_db"]
         .as_f64()
-        .ok_or("Missing accent level")?
-        .abs()
-        >= 0.15
-    {
+        .ok_or("Missing accent level")?;
+    if !accent_drift.is_finite() || accent_drift.abs() >= 0.15 {
         failures.push("Accent whole-clip level drift".into());
     }
     if report["source_unchanged"] != true {
@@ -650,7 +673,11 @@ impl ArtifactMeasurement {
         if is_polyphonic_group {
             return RenderedPitchObservation::AmbiguousPolyphonic;
         }
-        if self.pitch_frames.is_empty() || end_s <= start_s {
+        if self.pitch_frames.is_empty()
+            || !start_s.is_finite()
+            || !end_s.is_finite()
+            || end_s <= start_s
+        {
             return RenderedPitchObservation::NotMeasured;
         }
         let span = end_s - start_s;
@@ -688,7 +715,10 @@ impl ArtifactMeasurement {
         if ambig_count * 2 >= active.len() {
             return RenderedPitchObservation::AmbiguousPolyphonic;
         }
-        let mut voiced_hz: Vec<f64> = active.iter().filter_map(|pf| pf.f0_hz).collect();
+        let mut voiced_hz: Vec<f64> = active
+            .iter()
+            .filter_map(|pf| pf.f0_hz.filter(|hz| hz.is_finite() && *hz > 0.0))
+            .collect();
         if voiced_hz.is_empty() {
             return RenderedPitchObservation::Unresolved;
         }
@@ -717,7 +747,7 @@ fn compute_rendered_pitch_frames(
     }
     let ch = usize::from(channels.max(1));
     let frames = samples.len() / ch;
-    let decim = (sample_rate / 8_000).clamp(1, 12) as usize;
+    let decim = (sample_rate / 8_000).clamp(1, 48) as usize;
     let ds_rate = f64::from(sample_rate) / decim as f64;
     let ds_len = frames / decim;
     let win = ((0.080 * ds_rate).round() as usize).clamp(64, 1024);
@@ -1479,5 +1509,45 @@ mod artifact_measurement_tests {
         let odd_m = compute_ebur128_loudness(&stereo_odd, 2, 48_000, 1.0, false);
         assert!(odd_m.available);
         assert!(odd_m.true_peak_dbfs.is_some());
+    }
+
+    #[test]
+    fn adversarial_metrics_rejects_nan_gate_bypass_stft_div_zero_and_bad_pitch_windows() {
+        // 1. stft with n == 1 had Hann window [0.0] -> 0.0/0.0 = NaN
+        let (times, freqs, frames) = stft(&[0.5_f32; 16], 48_000, 1, 4);
+        assert!(
+            times.is_empty() && freqs.is_empty() && frames.is_empty(),
+            "stft(n=1) must return empty rather than NaN magnitudes"
+        );
+
+        // 2. envelope must sanitize non-finite samples to finite non-negative amplitudes
+        let env = envelope(
+            &[f32::NAN, 0.25, f32::INFINITY, -0.5, 0.1, 0.2, 0.3, 0.4],
+            4,
+        );
+        assert!(
+            env.iter().all(|v| v.is_finite() && *v >= 0.0),
+            "envelope leaked non-finite sample: {env:?}"
+        );
+
+        // 3. resolve_rendered_note_pitch must reject NaN/Inf windows and non-finite/non-positive f0 frames
+        let rate = 44_100;
+        let tone = sine_wave(rate, 0.5, 440.0, 0.35);
+        let mut m = compute_artifact_measurement(99, "sha-adv".into(), &tone, 1, rate).unwrap();
+        assert_eq!(
+            m.resolve_rendered_note_pitch(f64::NAN, 0.4, false, false),
+            RenderedPitchObservation::NotMeasured
+        );
+        assert_eq!(
+            m.resolve_rendered_note_pitch(0.0, f64::INFINITY, false, false),
+            RenderedPitchObservation::NotMeasured
+        );
+        for pf in &mut m.pitch_frames {
+            pf.f0_hz = Some(f64::NAN);
+        }
+        assert_eq!(
+            m.resolve_rendered_note_pitch(0.1, 0.4, false, false),
+            RenderedPitchObservation::Unresolved
+        );
     }
 }

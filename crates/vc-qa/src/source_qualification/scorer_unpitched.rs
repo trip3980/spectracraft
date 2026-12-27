@@ -69,7 +69,7 @@ pub(crate) fn format_mismatch_table_tsv(table: &CaseMismatchTable) -> String {
 
 /// Independent RMS-envelope transient detector for unpitched percussion scoring.
 fn detect_energy_onsets_s(samples: &[f32], rate: u32) -> Vec<f64> {
-    if rate == 0 {
+    if rate == 0 || rate > 384_000 {
         return Vec::new();
     }
     let hop = ((rate as usize) / 200).max(1); // 5 ms hop
@@ -120,6 +120,9 @@ pub(crate) fn score_unpitched_events(
         return (1.0, 0.0);
     }
     let tol_s = criteria.onset_tolerance_ms / 1000.0;
+    if !tol_s.is_finite() || tol_s < 0.0 {
+        return (0.0, 0.0);
+    }
     let mut used = vec![false; detected.len()];
     let mut matched = 0usize;
     for exp in expected {
