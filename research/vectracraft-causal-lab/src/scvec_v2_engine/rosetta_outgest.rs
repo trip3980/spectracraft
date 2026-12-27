@@ -512,4 +512,3 @@ pub fn audit_outgest_with_rosetta_receipt(
         release_hf_share: rend_hf,
     }
 }
-

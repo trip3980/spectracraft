@@ -22,7 +22,7 @@
   "src/bin/vectracraft-qa/main.rs": "56c530095800b286525e790e0041247612a86fd8138df286f6a164a3c808506c",
   "src/bin/vectracraft-qa/studio_cmds.rs": "4ee3b100074f5c2561ea2545173b574bb18464409ee943a7c61ff6f24f7c14c7",
   "src/capture.rs": "3264ce06daee340ac60c0497d078b5b99b6f85d2b7ee6c358b6e4adfceeaede7",
-  "src/capture/tests.rs": "9c874ce3b5a56d01d8246c528fecc2071abb3534f3785e318cf8a2c72eb1547b",
+  "src/capture/tests.rs": "dbedca74873565df470dc0ca997cef7ce8045f11b125bdaffbfa72408a7bd6b3",
   "src/cue_passes.rs": "d53438624f837eea253ebe0561f8aa68f1a901322cb82455d0803ae3d300d2e3",
   "src/daw_bridge.rs": "db4079ffa06d98a620f8c130b8e0120f8028bdb1fa1f56b66b183bf687222614",
   "src/daw_bridge/tests.rs": "acda0cfe98816c07437b0a1be34da7f0e168592a8ca5c9984f4476d92b226c04",

@@ -83,8 +83,9 @@ pub const FACE_LABELS: [&str; 6] = [
     "Ceiling",
 ];
 
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GridDirection {
+pub(crate) enum GridDirection {
     PosX,
     NegX,
     PosY,
@@ -93,8 +94,9 @@ pub enum GridDirection {
     NegZ,
 }
 
+#[cfg(test)]
 impl GridDirection {
-    pub const ALL: [Self; 6] = [
+    pub(crate) const ALL: [Self; 6] = [
         Self::PosX,
         Self::NegX,
         Self::PosY,
@@ -102,16 +104,6 @@ impl GridDirection {
         Self::PosZ,
         Self::NegZ,
     ];
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::PosX => "+X (Right)",
-            Self::NegX => "-X (Left)",
-            Self::PosY => "+Y (Back)",
-            Self::NegY => "-Y (Front)",
-            Self::PosZ => "+Z (Up)",
-            Self::NegZ => "-Z (Down)",
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -178,7 +170,8 @@ impl MicAim {
         }
     }
     /// Apply one of the six axis-aligned grid directions (disables follow_source, keeps position).
-    pub fn set_grid_direction(&mut self, dir: GridDirection) {
+    #[cfg(test)]
+    pub(crate) fn set_grid_direction(&mut self, dir: GridDirection) {
         self.follow_source = false;
         match dir {
             GridDirection::PosX => {
@@ -205,7 +198,8 @@ impl MicAim {
             }
         }
     }
-    pub fn snap_angles(&mut self, step_deg: f32) {
+    #[cfg(test)]
+    pub(crate) fn snap_angles(&mut self, step_deg: f32) {
         if step_deg.is_finite() && step_deg > 0. {
             let t = if self.tilt_x_deg.is_finite() {
                 self.tilt_x_deg
@@ -389,7 +383,8 @@ impl StudioRig {
         self.clamp_all();
     }
     /// Reset source to centered footprint + 5 ft height without changing mic model, world position, or materials.
-    pub fn reset_source_center_5ft(&mut self) {
+    #[cfg(test)]
+    pub(crate) fn reset_source_center_5ft(&mut self) {
         let [w, d, h] = self.dimensions_m.map(|v| {
             if v.is_finite() {
                 v.clamp(1.5, 40.0)
@@ -407,7 +402,8 @@ impl StudioRig {
         self.source_lock_height_5ft = lock_z;
     }
     /// World coordinates `[x, y, z]` in metres of microphone slot `idx`.
-    pub fn mic_world_pos_m(&self, idx: usize) -> [f32; 3] {
+    #[cfg(test)]
+    pub(crate) fn mic_world_pos_m(&self, idx: usize) -> [f32; 3] {
         let src = self.source_pos_m();
         let off = self
             .mics
@@ -417,26 +413,15 @@ impl StudioRig {
             });
         [src[0] + off[0], src[1] + off[1], src[2] + off[2]]
     }
-    pub fn link_all(&mut self) {
-        self.dim_linked = [true, true, true];
-    }
-    pub fn unlink_all(&mut self) {
-        self.dim_linked = [false, false, false];
-    }
     pub fn apply_preset(&mut self, preset: RoomPreset) {
         self.room_preset = preset;
         self.dimensions_m = preset.dimensions_m();
         self.surface_faces = preset.default_surface_faces();
         self.clamp_all();
     }
-    pub fn set_all_walls(&mut self, surface_idx: usize) {
-        self.surface_faces[0] = surface_idx;
-        self.surface_faces[1] = surface_idx;
-        self.surface_faces[2] = surface_idx;
-        self.surface_faces[3] = surface_idx;
-    }
     /// Edit one physical dimension in metres, propagating proportionally to any other linked axes.
-    pub fn set_dimension_m(&mut self, axis: usize, new_val_m: f32) {
+    #[cfg(test)]
+    pub(crate) fn set_dimension_m(&mut self, axis: usize, new_val_m: f32) {
         if axis >= 3 || !new_val_m.is_finite() {
             return;
         }
@@ -577,7 +562,8 @@ impl StudioRig {
         static FALLBACK_MIC: std::sync::OnceLock<MicSlot> = std::sync::OnceLock::new();
         FALLBACK_MIC.get_or_init(MicSlot::sm7_baseline)
     }
-    pub fn active_mic_mut(&mut self) -> &mut MicSlot {
+    #[cfg(test)]
+    pub(crate) fn active_mic_mut(&mut self) -> &mut MicSlot {
         if self.mics.is_empty() {
             self.mics.push(MicSlot::sm7_baseline());
         }
@@ -604,16 +590,9 @@ impl StudioRig {
         self.selected_mic = self.mics.len() - 1;
         self.clamp_all();
     }
-    pub fn remove_selected_mic(&mut self) {
-        if self.mics.len() <= 1 {
-            return;
-        }
-        let idx = self.selected_mic.min(self.mics.len() - 1);
-        self.mics.remove(idx);
-        self.selected_mic = idx.min(self.mics.len() - 1);
-    }
-    /// Swap a microphone slot's catalog model WITHOUT moving its position or resetting its aim.
-    pub fn swap_mic_model(&mut self, slot_idx: usize, catalog_index: usize) {
+    /// Swap a microphone slot's catalog model WITHOUT moving slot position or resetting aim.
+    #[cfg(test)]
+    pub(crate) fn swap_mic_model(&mut self, slot_idx: usize, catalog_index: usize) {
         let mics_len = mic_catalog().len();
         if mics_len == 0 || slot_idx >= self.mics.len() {
             return;
@@ -690,7 +669,8 @@ impl StudioRig {
         }
     }
     /// Acoustic key that excludes visual-only fields (`unit`, `show_patterns`, camera, layout).
-    pub fn acoustic_fingerprint(&self) -> AcousticFingerprint {
+    #[cfg(test)]
+    pub(crate) fn acoustic_fingerprint(&self) -> AcousticFingerprint {
         let q = |v: f32| (v * 10000.0).round() as i32 as u32;
         (
             self.source_index,
@@ -726,10 +706,12 @@ impl StudioRig {
 }
 
 /// Quantized per-slot acoustic identity (catalog model, pattern override, position, aim, enabled).
-pub type MicSlotFingerprint = (usize, Option<Pattern>, [u32; 3], [u32; 3], bool);
+#[cfg(test)]
+pub(crate) type MicSlotFingerprint = (usize, Option<Pattern>, [u32; 3], [u32; 3], bool);
 
 /// Quantized acoustic state of a `StudioRig`, excluding all display-only/layout/camera state.
-pub type AcousticFingerprint = (
+#[cfg(test)]
+pub(crate) type AcousticFingerprint = (
     usize,
     [u32; 3],
     RoomPreset,

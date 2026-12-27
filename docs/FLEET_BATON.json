@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-27T06:27:06.982Z",
-  "last_ticket_seq": 250,
+  "updated_at": "2026-12-27T07:35:12.121Z",
+  "last_ticket_seq": 251,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -2572,8 +2572,8 @@
     },
     "crates/vc-instruments/src/studio_catalog.rs": {
       "role": "production_module",
-      "lines": 1311,
-      "sha256": "52307df13e5a6b6ebd27dc371312dd03f9a6e0701689d88ec4e0978d4dfd479f",
+      "lines": 1310,
+      "sha256": "0e6f1360c4560b77a3b523e4f9c0865d872859e726b7ed9761fb2f2f7526e83c",
       "blocks": [
         {
           "block_index": 0,
@@ -2614,7 +2614,7 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1311,
+          "end_line": 1310,
           "patrolled": true,
           "anchors": [
             "pressure_reflectance",
@@ -2658,8 +2658,8 @@
     },
     "crates/vc-instruments/src/studio_catalog/rig_and_room.rs": {
       "role": "production_module",
-      "lines": 741,
-      "sha256": "0ab6f696b764736ce38a7574147ff1e2769eee0f7366e1606882c4b2c41fc27b",
+      "lines": 723,
+      "sha256": "a7943ed59fa4109113fbfc17c816598977619a2ebfb2b49a6db6251f647ad953",
       "blocks": [
         {
           "block_index": 0,
@@ -2676,14 +2676,17 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 741,
+          "end_line": 723,
           "patrolled": true,
           "anchors": [
             "mic_world_pos_m",
-            "link_all",
-            "unlink_all"
+            "apply_preset",
+            "set_dimension_m",
+            "active_mic_mut",
+            "swap_mic_model",
+            "acoustic_fingerprint"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/studio_catalog/rig_and_room.rs L401..741, anchors: mic_world_pos_m, link_all, unlink_all): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified Stage-1 Safe Dead-Code Tidy block 1 (crates/vc-instruments/src/studio_catalog/rig_and_room.rs L401..723): pruned zero-caller D1 orphan methods (link_all, unlink_all, set_all_walls, remove_selected_mic), gated test-only helpers and fingerprint aliases under #[cfg(test)] pub(crate), verified 63/63 vc-instruments tests, 8/8 vectracraft-mono capture tests, and strict clippy -D warnings pass with zero regressions."
         }
       ]
     },
@@ -4429,8 +4432,8 @@
     },
     "research/vectracraft-causal-lab/src/evolve_gate.rs": {
       "role": "production_module",
-      "lines": 1252,
-      "sha256": "fd0e8036ef0aed39e45de2fce1ceb1e7b9d65d03e7951a6b521cba84d62dc167",
+      "lines": 1251,
+      "sha256": "6003dd203d95bb35112a9e160027a88e8c8014cd4be075b11e6298ee8d3c5f04",
       "blocks": [
         {
           "block_index": 0,
@@ -4471,7 +4474,7 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1252,
+          "end_line": 1251,
           "patrolled": true,
           "anchors": [
             "verify_parseval_sample_rate_invariance",
@@ -4484,7 +4487,7 @@
     "research/vectracraft-causal-lab/src/evolve_gate/tests.rs": {
       "role": "production_module",
       "lines": 610,
-      "sha256": "7ee57673654e529f43c2bd142eb13c840c5e1c6953927ebcbe317e4f348b5cc5",
+      "sha256": "7ee829ba51a24da8bab1c59898f11b36f6cdfff0c60a06fb2b9740dbd0eabe2b",
       "blocks": [
         {
           "block_index": 0,
@@ -4779,8 +4782,8 @@
     },
     "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": {
       "role": "production_module",
-      "lines": 1044,
-      "sha256": "34e147104c474b7c92cd7a9faabf582307252e06fb7fabdbf16475d3d47eee23",
+      "lines": 1043,
+      "sha256": "fd7e0da9f02791f2737b1f1fc8d2c54c10364786d208ccc483252db078c9807c",
       "blocks": [
         {
           "block_index": 0,
@@ -4809,7 +4812,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1044,
+          "end_line": 1043,
           "patrolled": true,
           "anchors": [
             "has_clean_state",
@@ -4822,8 +4825,8 @@
     },
     "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/healer.rs": {
       "role": "production_module",
-      "lines": 1059,
-      "sha256": "1334afa080811e24d64b023a5d75bd68865535602924ef6375fcc57ff1c4eb44",
+      "lines": 1058,
+      "sha256": "c78ffad03c0bd33fde603c53ac2162adb434973c4170f35a03be972cf0f283fd",
       "blocks": [
         {
           "block_index": 0,
@@ -4851,7 +4854,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1059,
+          "end_line": 1058,
           "patrolled": true,
           "anchors": [
             "vertical_c1_hermite_fallback",
@@ -4864,7 +4867,7 @@
     "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/tests.rs": {
       "role": "production_module",
       "lines": 377,
-      "sha256": "0fe922caa72888e7f0043d060946e2be281a23212a0925b8bac5ed094a5cf840",
+      "sha256": "ab2f4b0530ccc650321f3e0170b7fb262c5d098564e478054009e29d32f1a844",
       "blocks": [
         {
           "block_index": 0,
@@ -5069,8 +5072,8 @@
     },
     "research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs": {
       "role": "production_module",
-      "lines": 515,
-      "sha256": "caa10ca10eea0f29972661d0e2ce3c4cd0d4aeab5e38b73058972e3c04124986",
+      "lines": 514,
+      "sha256": "fe38f8f42d6dcc68896cc5efe35ecd44d57e82a7944fb0e5254eb0a96596b952",
       "blocks": [
         {
           "block_index": 0,
@@ -5086,7 +5089,7 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 515,
+          "end_line": 514,
           "patrolled": true,
           "anchors": [
             "decay_verdict",
@@ -5100,7 +5103,7 @@
     "research/vectracraft-causal-lab/src/scvec_v2_engine/tests.rs": {
       "role": "production_module",
       "lines": 296,
-      "sha256": "7285023e4e81207499df70fc84944c3ec57766b639884e05f2aa9fe68f6dcea6",
+      "sha256": "eeb459a1e8eb690c494fab016ded7a38aa62aad2d60a3faf138aaf06030be26a",
       "blocks": [
         {
           "block_index": 0,
@@ -6446,7 +6449,7 @@
     "vectracraft-mono/src/capture/tests.rs": {
       "role": "production_module",
       "lines": 203,
-      "sha256": "9c874ce3b5a56d01d8246c528fecc2071abb3534f3785e318cf8a2c72eb1547b",
+      "sha256": "dbedca74873565df470dc0ca997cef7ce8045f11b125bdaffbfa72408a7bd6b3",
       "blocks": [
         {
           "block_index": 0,

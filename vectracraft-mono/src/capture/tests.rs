@@ -133,8 +133,8 @@ fn studio_rig_single_variable_changes_produce_real_acoustic_differences() {
 
     // 4. Aim change (0 deg toward source -> 90 deg off-axis) changes pickup without moving mic!
     let mut aimed = base.clone();
-    aimed.active_mic_mut().aim.follow_source = false;
-    aimed.active_mic_mut().aim.heading_z_deg = 90.0;
+    aimed.mics[0].aim.follow_source = false;
+    aimed.mics[0].aim.heading_z_deg = 90.0;
     let p_90 = predict_studio_rig(&aimed, &sources, &mics, &surfaces);
     assert_eq!(aimed.active_mic().offset_m, base.active_mic().offset_m);
     assert!(p_90.direct_pickup_gain < p_base.direct_pickup_gain - 0.3);

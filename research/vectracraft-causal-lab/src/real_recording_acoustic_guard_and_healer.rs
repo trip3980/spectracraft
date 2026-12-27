@@ -1036,7 +1036,6 @@ impl Fsst2ChirpletExtractor {
 // COMPONENT 3B: REAL-RECORDING 1D WASSERSTEIN-2 + MICRO-TEXTURE DROPOUT HEALER
 // ============================================================================
 
-
 mod healer;
 pub use self::healer::{RealRecordingWassersteinHealer, RealWassersteinHealTelemetry};
 

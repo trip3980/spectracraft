@@ -1247,6 +1247,5 @@ pub fn verify_parseval_sample_rate_invariance(target_hz: f64, max_drift_db: f64)
     (10.0 * (p96 / p48).log10()).abs() <= max_drift_db
 }
 
-
 #[cfg(test)]
 mod tests;

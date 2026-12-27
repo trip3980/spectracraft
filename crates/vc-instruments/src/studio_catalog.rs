@@ -1302,10 +1302,9 @@ pub use self::capture_6band::{
     capture_paths_6band, render_capture_6band, render_capture_6band_with_tail, CapturePath6,
     CapturePlan6, Timing,
 };
-pub use self::rig_and_room::{
-    AcousticFingerprint, GridDirection, MicAim, MicSlot, MicSlotFingerprint, RoomPreset, StudioRig,
-    FACE_LABELS,
-};
+#[cfg(test)]
+use self::rig_and_room::GridDirection;
+pub use self::rig_and_room::{MicAim, MicSlot, RoomPreset, StudioRig, FACE_LABELS};
 
 #[cfg(test)]
 mod tests;
