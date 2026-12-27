@@ -322,7 +322,14 @@ pub fn pack_swatch_spectrum_to_ridges(
     let mut mag = vec![0.0_f64; num_bins];
     let mut pkm = 0.0_f64;
     for b in 1..(num_bins - 1) {
-        let m = (spec[b].0 * spec[b].0 + spec[b].1 * spec[b].1).sqrt();
+        let (re, im) = spec[b];
+        if !re.is_finite() || !im.is_finite() {
+            continue;
+        }
+        let m = re.hypot(im);
+        if !m.is_finite() {
+            continue;
+        }
         mag[b] = m;
         if m > pkm {
             pkm = m;
@@ -402,7 +409,7 @@ pub fn pack_swatch_spectrum_to_ridges(
 }
 
 pub fn blind_discover_f0_hz(sig: &[f64], sr: u32) -> f64 {
-    let fs = f64::from(sr.max(8_000));
+    let fs = f64::from(sr.clamp(8_000, 384_000));
     let win = 4096.min(sig.len());
     if win < 256 {
         return 220.0;
@@ -507,7 +514,7 @@ pub fn estimate_pre_onset_bark_floor(pre_silence: &[f64], sr: u32) -> [f64; 10] 
     if pre_silence.len() < SWATCH_WIN_LEN {
         return [0.0; 10];
     }
-    let fs = f64::from(sr.max(8_000));
+    let fs = f64::from(sr.clamp(8_000, 384_000));
     let num_bins = SWATCH_WIN_LEN / 2 + 1;
     let w = sine_cola_window(SWATCH_WIN_LEN);
     let mut acc_bark = [0.0_f64; 10];
@@ -516,7 +523,8 @@ pub fn estimate_pre_onset_bark_floor(pre_silence: &[f64], sr: u32) -> [f64; 10] 
     let mut win_buf = vec![0.0_f64; SWATCH_WIN_LEN];
     while off + SWATCH_WIN_LEN <= pre_silence.len() {
         for i in 0..SWATCH_WIN_LEN {
-            win_buf[i] = pre_silence[off + i] * w[i];
+            let s = pre_silence[off + i];
+            win_buf[i] = if s.is_finite() { s * w[i] } else { 0.0 };
         }
         let spec = rfft_n(&win_buf, SWATCH_WIN_LEN);
         for bi in 0..10 {
@@ -551,7 +559,7 @@ pub fn encode_vcs1_with_optional_room_floor(
     room_bark_floor: Option<&[f64; 10]>,
     deterministic_seed: u64,
 ) -> Vcs1VectorClip {
-    let safe_sr = sr.max(8_000);
+    let safe_sr = sr.clamp(8_000, 384_000);
     let fs = f64::from(safe_sr);
     let num_bins = SWATCH_WIN_LEN / 2 + 1;
     let mean_f0_hz = blind_discover_f0_hz(mono, safe_sr) as f32;
@@ -635,7 +643,9 @@ pub fn encode_vcs1_with_optional_room_floor(
                 let mut rms_val = (acc / (cnt as f64)).sqrt();
                 if let Some(fl_arr) = room_bark_floor {
                     let fl_r = fl_arr[bi];
-                    rms_val = (rms_val * rms_val - 0.92 * fl_r * fl_r).max(0.0).sqrt();
+                    if fl_r.is_finite() && fl_r > 0.0 {
+                        rms_val = (rms_val * rms_val - 0.92 * fl_r * fl_r).max(0.0).sqrt();
+                    }
                 }
                 raw_bark[fi][bi] = rms_val;
             }
@@ -689,13 +699,14 @@ impl Vcs1VectorClip {
         if self.win_len == (SWATCH_WIN_LEN as u16)
             && self.hop_len == (SWATCH_HOP_LEN as u16)
             && self.min_air_bark_idx == 0
+            && self.frames.len() <= u16::MAX as usize
         {
             out.push(5_u8);
             out.extend_from_slice(&self.sample_rate.to_le_bytes());
             out.extend_from_slice(&self.total_frames.to_le_bytes());
             out.extend_from_slice(&self.mean_f0_hz.to_le_bytes());
             out.extend_from_slice(&self.deterministic_seed.to_le_bytes());
-            out.extend_from_slice(&(self.frames.len().min(u16::MAX as usize) as u16).to_le_bytes());
+            out.extend_from_slice(&(self.frames.len() as u16).to_le_bytes());
         } else {
             out.push(6_u8);
             out.extend_from_slice(&self.sample_rate.to_le_bytes());
@@ -859,7 +870,7 @@ impl Vcs1VectorClip {
             let is_pinned_transient = (hdr & 0x80) != 0;
             let has_tw = (hdr & 0x40) != 0;
             let ridge_cnt = ((hdr & 0x3F).saturating_sub(1)) as usize;
-            if pos + 10 > bytes.len() {
+            if bytes.len().saturating_sub(pos) < 10 {
                 return Err("truncated VCS1 bark air envelope");
             }
             let mut bark_air_u8 = [0_u8; 10];
@@ -868,13 +879,13 @@ impl Vcs1VectorClip {
 
             let mut ridges = Vec::with_capacity(ridge_cnt);
             for _ in 0..ridge_cnt {
-                if pos + 2 > bytes.len() {
+                if bytes.len().saturating_sub(pos) < 2 {
                     return Err("truncated VCS1 ridge header");
                 }
                 let raw_cb = u16::from_le_bytes([bytes[pos], bytes[pos + 1]]);
                 pos += 2;
                 if (raw_cb & 0x8000) != 0 {
-                    if pos + 22 > bytes.len() {
+                    if bytes.len().saturating_sub(pos) < 22 {
                         return Err("truncated Primary5 ridge");
                     }
                     let gain_q16 = u16::from_le_bytes([bytes[pos], bytes[pos + 1]]);
@@ -892,7 +903,7 @@ impl Vcs1VectorClip {
                         coeffs_i16,
                     });
                 } else {
-                    if pos + 7 > bytes.len() {
+                    if bytes.len().saturating_sub(pos) < 7 {
                         return Err("truncated Secondary3 ridge");
                     }
                     let gain_u8 = bytes[pos];
@@ -913,13 +924,13 @@ impl Vcs1VectorClip {
             }
 
             let transient_wavelet = if has_tw {
-                if pos + 4 > bytes.len() {
+                if bytes.len().saturating_sub(pos) < 4 {
                     return Err("truncated PhaseLockedTransientPacket header");
                 }
                 let gain_q16 = u16::from_le_bytes([bytes[pos], bytes[pos + 1]]);
                 let bin_cnt = u16::from_le_bytes([bytes[pos + 2], bytes[pos + 3]]) as usize;
                 pos += 4;
-                if pos + bin_cnt * 4 > bytes.len() {
+                if bytes.len().saturating_sub(pos) < bin_cnt.saturating_mul(4) {
                     return Err("truncated PhaseLockedTransientPacket bins");
                 }
                 let mut bins = Vec::with_capacity(bin_cnt);
@@ -1138,11 +1149,16 @@ fn l2_normalize_8(v: &[f64; 8]) -> [f64; 8] {
 }
 
 pub fn extract_sonic_signature(clip: &Vcs1VectorClip, mono: &[f64]) -> SonicSignatureV1 {
-    let fs = f64::from(clip.sample_rate.max(8_000));
-    let win_len = usize::from(clip.win_len).max(256);
+    let fs = f64::from(clip.sample_rate.clamp(8_000, 384_000));
+    let win_len = usize::from(clip.win_len).clamp(256, 32_768);
     let num_bins = win_len / 2 + 1;
     let hop = usize::from(clip.hop_len).max(1);
-    let f0 = f64::from(clip.mean_f0_hz).max(27.5);
+    let raw_f0 = f64::from(clip.mean_f0_hz);
+    let f0 = if raw_f0.is_finite() {
+        raw_f0.clamp(27.5, 4200.0)
+    } else {
+        220.0
+    };
     let bin_hz = fs / (win_len as f64);
 
     let mut harm_e = [0.0_f64; 12];
@@ -1322,13 +1338,25 @@ pub fn extract_sonic_signature(clip: &Vcs1VectorClip, mono: &[f64]) -> SonicSign
     let first_note_slice = &mono[..mono.len().min((0.45 * fs) as usize)];
     let peak_abs = first_note_slice
         .iter()
-        .map(|x| x.abs())
+        .copied()
+        .filter(|x| x.is_finite())
+        .map(f64::abs)
         .fold(1.0e-9_f64, f64::max);
-    let global_rms = (first_note_slice.iter().map(|&x| x * x).sum::<f64>()
-        / (first_note_slice.len().max(1) as f64))
+    let sq_sum: f64 = first_note_slice
+        .iter()
+        .map(|&x| {
+            if x.is_finite() {
+                let s = x.clamp(-1.0e6, 1.0e6);
+                s * s
+            } else {
+                0.0
+            }
+        })
+        .sum();
+    let global_rms = (sq_sum / (first_note_slice.len().max(1) as f64))
         .sqrt()
         .max(1.0e-9);
-    let crest_factor_db = 20.0 * (peak_abs / global_rms).log10();
+    let crest_factor_db = 20.0 * (peak_abs.min(1.0e6) / global_rms).log10();
 
     let env_win = (0.005 * fs).round().max(32.0) as usize;
     let mut env = Vec::new();
@@ -1339,15 +1367,22 @@ pub fn extract_sonic_signature(clip: &Vcs1VectorClip, mono: &[f64]) -> SonicSign
     while pos + env_win <= first_note_slice.len() {
         let rms = (first_note_slice[pos..pos + env_win]
             .iter()
-            .map(|&x| x * x)
+            .map(|&x| {
+                if x.is_finite() {
+                    let s = x.clamp(-1.0e6, 1.0e6);
+                    s * s
+                } else {
+                    0.0
+                }
+            })
             .sum::<f64>()
             / (env_win as f64))
             .sqrt();
-        if rms > peak_env {
+        if rms.is_finite() && rms > peak_env {
             peak_env = rms;
             peak_idx = env.len();
         }
-        env.push(rms);
+        env.push(if rms.is_finite() { rms } else { 0.0 });
         pos += step;
     }
     let mut i10 = 0_usize;
@@ -1432,22 +1467,34 @@ pub fn extract_sonic_signature(clip: &Vcs1VectorClip, mono: &[f64]) -> SonicSign
 }
 
 pub fn compare_sonic_signature(a: &SonicSignatureV1, b: &SonicSignatureV1) -> (f64, f64) {
+    let finite_or = |v: f64, fallback: f64| if v.is_finite() { v } else { fallback };
     let body_l2 = (0..8)
-        .map(|i| (a.body_formant_shape[i] - b.body_formant_shape[i]).powi(2))
+        .map(|i| {
+            (finite_or(a.body_formant_shape[i], 0.0) - finite_or(b.body_formant_shape[i], 0.0))
+                .powi(2)
+        })
         .sum::<f64>()
         .sqrt();
-    let warmth_d = if a.observed_f0_hz < 340.0 && b.observed_f0_hz < 340.0 {
-        (a.low_warmth_share_db - b.low_warmth_share_db).abs()
+    let a_f0 = finite_or(a.observed_f0_hz, 220.0);
+    let b_f0 = finite_or(b.observed_f0_hz, 220.0);
+    let warmth_d = if a_f0 < 340.0 && b_f0 < 340.0 {
+        (finite_or(a.low_warmth_share_db, 0.0) - finite_or(b.low_warmth_share_db, 0.0)).abs()
     } else {
         0.0
     };
-    let tilt_d = (a.harmonic_tilt_db_per_oct - b.harmonic_tilt_db_per_oct).abs();
-    let eo_d = (a.even_odd_balance_db - b.even_odd_balance_db).abs();
-    let frost_d = (a.hf_air_frost_db - b.hf_air_frost_db).abs();
-    let crest_d = (a.crest_factor_db - b.crest_factor_db).abs();
-    let att_ln = (a.attack_rise_ms / b.attack_rise_ms.max(1.0)).ln().abs();
-    let dec_d = (a.decay_slope_db_per_s - b.decay_slope_db_per_s).abs();
-    let coh_d = (a.phase_coherence - b.phase_coherence).abs();
+    let tilt_d = (finite_or(a.harmonic_tilt_db_per_oct, 0.0)
+        - finite_or(b.harmonic_tilt_db_per_oct, 0.0))
+    .abs();
+    let eo_d =
+        (finite_or(a.even_odd_balance_db, 0.0) - finite_or(b.even_odd_balance_db, 0.0)).abs();
+    let frost_d = (finite_or(a.hf_air_frost_db, 0.0) - finite_or(b.hf_air_frost_db, 0.0)).abs();
+    let crest_d = (finite_or(a.crest_factor_db, 0.0) - finite_or(b.crest_factor_db, 0.0)).abs();
+    let att_a = finite_or(a.attack_rise_ms, 1.5).max(1.0);
+    let att_b = finite_or(b.attack_rise_ms, 1.5).max(1.0);
+    let att_ln = (att_a / att_b).ln().abs();
+    let dec_d =
+        (finite_or(a.decay_slope_db_per_s, 0.0) - finite_or(b.decay_slope_db_per_s, 0.0)).abs();
+    let coh_d = (finite_or(a.phase_coherence, 0.5) - finite_or(b.phase_coherence, 0.5)).abs();
 
     let d_sq = 0.28 * (body_l2 / 0.38).powi(2)
         + 0.14 * (warmth_d / 7.0).powi(2)
@@ -1457,7 +1504,11 @@ pub fn compare_sonic_signature(a: &SonicSignatureV1, b: &SonicSignatureV1) -> (f
         + 0.19 * ((att_ln / 0.85).powi(2) + (crest_d / 4.2).powi(2) + (dec_d / 16.0).powi(2))
         + 0.08 * (coh_d / 0.16).powi(2);
 
-    let dist = d_sq.sqrt();
+    let dist = if d_sq.is_finite() {
+        d_sq.max(0.0).sqrt()
+    } else {
+        100.0
+    };
     let pct = (100.0 * (-0.38 * dist).exp()).clamp(0.0, 100.0);
     (dist, pct)
 }

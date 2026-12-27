@@ -118,10 +118,20 @@ fn rerecord_single_soft_channel_unit_scale(
         return (Vec::new(), 261.625_565, 0);
     }
     let win = build_sine_window_1024();
-    let safe_dc = if dc_bias.is_finite() { dc_bias } else { 0.0 };
+    let safe_dc = if dc_bias.is_finite() {
+        dc_bias.clamp(-1.0e6, 1.0e6)
+    } else {
+        0.0
+    };
     let ac: Vec<f64> = raw_ch
         .iter()
-        .map(|&x| if x.is_finite() { x - safe_dc } else { 0.0 })
+        .map(|&x| {
+            if x.is_finite() {
+                x.clamp(-1.0e6, 1.0e6) - safe_dc
+            } else {
+                0.0
+            }
+        })
         .collect();
 
     let num_hops = total.div_ceil(EQ_HOP_LEN) + 3;
@@ -187,7 +197,7 @@ fn rerecord_single_soft_channel_unit_scale(
     }
 
     // 2. Instantaneous 35 ms hammer-contact transient lookahead shield (~6 hops at 5.80 ms/hop)
-    let hammer_hops = ((0.035 * f64::from(sample_rate)) / (EQ_HOP_LEN as f64)).round() as usize;
+    let hammer_hops = ((0.035 * f64::from(safe_sr)) / (EQ_HOP_LEN as f64)).round() as usize;
     let is_hammer_window =
         |h: usize| -> bool { h + 1 >= onset_hop && h <= onset_hop + hammer_hops.max(5) };
 
@@ -528,32 +538,29 @@ pub fn rerecord_soft_track_to_24bit_headroom(
         };
     }
 
+    let clamp_sample = |v: f64| {
+        if v.is_finite() {
+            v.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        }
+    };
     let pre_n = ((0.120 * f64::from(sr)) as usize).min(n / 3).max(1);
-    let dc_l = raw_l[..pre_n]
-        .iter()
-        .map(|&v| if v.is_finite() { v } else { 0.0 })
-        .sum::<f64>()
-        / (pre_n as f64);
-    let dc_r = raw_r[..pre_n]
-        .iter()
-        .map(|&v| if v.is_finite() { v } else { 0.0 })
-        .sum::<f64>()
-        / (pre_n as f64);
+    let dc_l = raw_l[..pre_n].iter().map(|&v| clamp_sample(v)).sum::<f64>() / (pre_n as f64);
+    let dc_r = raw_r[..pre_n].iter().map(|&v| clamp_sample(v)).sum::<f64>() / (pre_n as f64);
 
     let mut pre_hiss_e = 0.0_f64;
     for i in 0..pre_n {
-        let vl = if raw_l[i].is_finite() { raw_l[i] } else { 0.0 };
-        let vr = if raw_r[i].is_finite() { raw_r[i] } else { 0.0 };
-        let al = vl - dc_l;
-        let ar = vr - dc_r;
+        let al = clamp_sample(raw_l[i]) - dc_l;
+        let ar = clamp_sample(raw_r[i]) - dc_r;
         pre_hiss_e += 0.5 * (al * al + ar * ar);
     }
     let sigma_hiss = (pre_hiss_e / (pre_n as f64)).sqrt();
 
     let mut ac_peak = 1.0e-12_f64;
     for i in 0..n {
-        let vl = if raw_l[i].is_finite() { raw_l[i] } else { 0.0 };
-        let vr = if raw_r[i].is_finite() { raw_r[i] } else { 0.0 };
+        let vl = clamp_sample(raw_l[i]);
+        let vr = clamp_sample(raw_r[i]);
         ac_peak = ac_peak.max((vl - dc_l).abs()).max((vr - dc_r).abs());
     }
     let onset_thr = (sigma_hiss * 8.5).max(ac_peak * 0.10);
@@ -618,15 +625,17 @@ pub fn rerecord_soft_track_to_24bit_headroom(
         let mut h_im = [0.0_f64; EQ_WIN_LEN];
         for (k, &w) in bh_win.iter().enumerate() {
             if hs0 + k < sig.len() {
-                let raw_s = sig[hs0 + k];
-                let s = if raw_s.is_finite() { raw_s } else { 0.0 };
+                let s = clamp_sample(sig[hs0 + k]);
                 h_re[k] = (s - dc_off) * gain_scale * w;
             }
         }
         fft_radix2_eq(&mut h_re, &mut h_im, false);
         let mut hf_e = 0.0_f64;
         for b in b_hi_start..(EQ_WIN_LEN / 2) {
-            hf_e += 2.0 * (h_re[b] * h_re[b] + h_im[b] * h_im[b]);
+            let p = 2.0 * (h_re[b] * h_re[b] + h_im[b] * h_im[b]);
+            if p.is_finite() {
+                hf_e += p;
+            }
         }
         10.0 * ((hf_e / ((EQ_WIN_LEN as f64) * w2_sum.max(1.0))).max(1.0e-24)).log10()
     };
@@ -759,5 +768,36 @@ mod tests {
 
         let wav24 = res.to_24bit_wav_bytes();
         assert!(wav24.len() > 44 + frames * 6 - 12);
+    }
+
+    #[test]
+    fn adversarial_soft_track_rerecorder_clamps_sr_and_extreme_samples() {
+        // B8 & B10: raw sample_rate = u32::MAX and 1.0e200 / NaN samples must stay finite and bounded
+        let mut left = vec![0.0_f64; 2048];
+        let mut right = vec![0.0_f64; 2048];
+        left[300] = 1.0e200;
+        right[300] = f64::NAN;
+        for i in 400..1800 {
+            let t = (i as f64) / 48_000.0;
+            left[i] = 0.05 * (TAU * 440.0 * t).sin();
+            right[i] = 0.05 * (TAU * 440.0 * t).sin();
+        }
+        let wav = UniversalWav {
+            channels: 2,
+            sample_rate: u32::MAX,
+            bits_per_sample: 16,
+            format_tag: 1,
+            sub_format: 1,
+            ch_data: vec![left, right],
+        };
+        let res = rerecord_soft_track_to_24bit_headroom(&wav, f64::NAN, Some(f64::INFINITY));
+        assert!(res.sample_rate <= 384_000);
+        assert!(res.left_24bit_ready.iter().all(|v| v.is_finite()));
+        assert!(res.right_24bit_ready.iter().all(|v| v.is_finite()));
+        assert!(res.diagnostics.raw_ac_peak_dbfs.is_finite());
+        assert!(res.diagnostics.applied_uniform_gain_db.is_finite());
+        assert!(res.diagnostics.rerecorded_background_floor_dbfs.is_finite());
+        assert!(res.diagnostics.naive_fader_boosted_hiss_dbfs.is_finite());
+        assert!(res.diagnostics.harmonic_tilt_deviation_db.is_finite());
     }
 }

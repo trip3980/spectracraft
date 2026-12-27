@@ -150,12 +150,16 @@ pub fn hz_to_nearest_midi_cents(hz: f64) -> Option<(u8, f64)> {
     let midi = rounded as u8;
     let target = midi_note_to_hz(midi);
     let cents = 1200.0 * (hz / target).log2();
+    if !cents.is_finite() {
+        return None;
+    }
     Some((midi, cents))
 }
 
 impl NoteEditPatch {
     pub fn resolved_explicit_target_hz(&self) -> Option<f64> {
         self.target_hz
+            .filter(|h| h.is_finite() && *h > 0.0)
             .or_else(|| self.target_midi.map(midi_note_to_hz))
     }
 
@@ -339,7 +343,12 @@ impl DryRenderInstructions {
     ) -> Result<()> {
         validate_note_patch_against_notes(notes, rate, has_voice_track, &patch)?;
         let note = &notes[patch.index];
-        let dur = (note.end - note.start).max(0.0);
+        let raw_dur = note.end - note.start;
+        let dur = if raw_dur.is_finite() {
+            raw_dur.max(0.0)
+        } else {
+            0.0
+        };
         let base_repicks_empty = note.re_picks.as_ref().is_none_or(Vec::is_empty);
 
         let incoming_repicks: Option<Vec<RepickPatch>> = if let Some(ref list) = patch.re_picks {
@@ -389,7 +398,10 @@ impl DryRenderInstructions {
         {
             let existing = &mut self.note_patches[pos];
             if let Some(delta_scale) = patch.level_scale {
-                let prev = existing.level_scale.unwrap_or(1.0);
+                let prev = existing
+                    .level_scale
+                    .filter(|v| v.is_finite())
+                    .unwrap_or(1.0);
                 existing.level_scale = Some((prev * delta_scale.clamp(0.0, 2.0)).clamp(0.0, 2.0));
             }
             if let Some(rp) = normalized_repicks {
@@ -539,7 +551,12 @@ pub fn validate_note_patch_against_notes(
                 .into(),
         );
     }
-    let dur = (notes[patch.index].end - notes[patch.index].start).max(0.0);
+    let raw_dur = notes[patch.index].end - notes[patch.index].start;
+    let dur = if raw_dur.is_finite() {
+        raw_dur.max(0.0)
+    } else {
+        0.0
+    };
     if let Some(rp) = patch.repick {
         if !rp.offset_s.is_finite()
             || !rp.strength.is_finite()
@@ -622,11 +639,26 @@ pub struct NoteSummaryReport {
 
 impl NoteSummaryReport {
     pub fn neutral_interpreted_hz(&self) -> f64 {
-        self.median_hz
+        if self.median_hz.is_finite() && self.median_hz > 0.0 {
+            self.median_hz
+        } else {
+            0.0
+        }
     }
 
     pub fn contextual_selected_hz(&self) -> f64 {
-        self.median_hz * 2.0_f64.powf(self.auto_placement_cents / 1200.0)
+        let base = self.neutral_interpreted_hz();
+        let cents = if self.auto_placement_cents.is_finite() {
+            self.auto_placement_cents.clamp(-4800.0, 4800.0)
+        } else {
+            0.0
+        };
+        let out = base * 2.0_f64.powf(cents / 1200.0);
+        if out.is_finite() {
+            out
+        } else {
+            base
+        }
     }
 
     pub fn manual_target_label(&self) -> String {
@@ -649,12 +681,22 @@ impl NoteSummaryReport {
         };
         let base_hz = if let Some(midi) = self.target_midi {
             a4 * 2.0_f64.powf((f64::from(midi) - 69.0) / 12.0)
-        } else if let Some(hz) = self.target_hz {
+        } else if let Some(hz) = self.target_hz.filter(|h| h.is_finite() && *h > 0.0) {
             hz
         } else {
             self.contextual_selected_hz()
         };
-        base_hz * 2.0_f64.powf(self.pitch_offset_cents / 1200.0)
+        let offset_cents = if self.pitch_offset_cents.is_finite() {
+            self.pitch_offset_cents.clamp(-4800.0, 4800.0)
+        } else {
+            0.0
+        };
+        let out = base_hz * 2.0_f64.powf(offset_cents / 1200.0);
+        if out.is_finite() {
+            out
+        } else {
+            base_hz
+        }
     }
 }
 
@@ -719,5 +761,73 @@ mod tests {
             )
             .unwrap();
         assert!(instr.is_empty());
+    }
+
+    #[test]
+    fn adversarial_cues_guards_non_finite_reports_and_infinite_note_duration() {
+        // C1: NoteSummaryReport::contextual_selected_hz and effective_requested_hz must stay finite
+        let report = NoteSummaryReport {
+            index: 0,
+            string_id: Some(0),
+            start: 0.0,
+            end: 1.0,
+            duration_s: 1.0,
+            median_hz: 440.0,
+            min_hz: 430.0,
+            max_hz: 450.0,
+            peak_level: 0.5,
+            re_picks: Vec::new(),
+            frames: 10,
+            uncertain_overlap_count: 0,
+            level_scale: 1.0,
+            pitch_offset_cents: f64::INFINITY,
+            target_midi: None,
+            target_hz: Some(f64::NAN),
+            pitch_center_blend: 0.0,
+            damping_scale: 1.0,
+            muted: false,
+            auto_placement_cents: 1.0e9,
+            consistency_shift_cents: 0.0,
+            interpretation_skip_reason: None,
+            chord_member_indices: Vec::new(),
+        };
+        assert!(report.contextual_selected_hz().is_finite());
+        assert!(report.effective_requested_hz(440.0).is_finite());
+
+        // C1: NoteEditPatch::resolved_explicit_target_hz ignores non-finite target_hz
+        let bad_patch = NoteEditPatch {
+            index: 0,
+            target_hz: Some(f64::NAN),
+            target_midi: Some(69),
+            ..Default::default()
+        };
+        let resolved = bad_patch.resolved_explicit_target_hz().unwrap();
+        assert!((resolved - 440.0).abs() < 1e-9);
+
+        // C1: Infinite note end must not permit arbitrary 1e300 repick offset_s
+        let inf_notes = vec![Note {
+            string_id: Some(0),
+            re_picks: None,
+            start: 0.0,
+            end: f64::INFINITY,
+            hz: vec![220.0; 10],
+            level_steps: vec![0.3; 10],
+            _accent: None,
+            shape: Shape::default(),
+        }];
+        let err = validate_note_patch_against_notes(
+            &inf_notes,
+            48_000,
+            false,
+            &NoteEditPatch {
+                index: 0,
+                repick: Some(RepickPatch {
+                    offset_s: 1.0e300,
+                    strength: 0.5,
+                }),
+                ..Default::default()
+            },
+        );
+        assert!(err.is_err());
     }
 }

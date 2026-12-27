@@ -1,0 +1,55 @@
+{
+  "seq": 268,
+  "nonce": "67e91da315922520",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/rosetta_swatches.rs",
+      "block_index": 1,
+      "file_sha256": "43d075a9921971eb932f5107ae0aeb922898bca77930bff62c9d685078ad7476",
+      "verified_anchors": [
+        "let fs = f64::from(sr.clamp(8_000, 384_000));",
+        "if fl_r.is_finite() && fl_r > 0.0 {",
+        "&& self.frames.len() <= u16::MAX as usize"
+      ],
+      "audit_note": "Verified rosetta_swatches.rs lines 401..800: sample rate clamped to 8k..384k, floor/ridge values finite-guarded, and frame count bounded against u16 overflow.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/rosetta_swatches.rs",
+      "block_index": 2,
+      "file_sha256": "43d075a9921971eb932f5107ae0aeb922898bca77930bff62c9d685078ad7476",
+      "verified_anchors": [
+        "if bytes.len().saturating_sub(pos) < 10 {",
+        "if bytes.len().saturating_sub(pos) < bin_cnt.saturating_mul(4) {",
+        "let raw_f0 = f64::from(clip.mean_f0_hz);"
+      ],
+      "audit_note": "Verified rosetta_swatches.rs lines 801..1200: binary decoder uses saturating_sub/saturating_mul bounds checks and guards clip.mean_f0_hz cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/rosetta_swatches.rs",
+      "block_index": 3,
+      "file_sha256": "43d075a9921971eb932f5107ae0aeb922898bca77930bff62c9d685078ad7476",
+      "verified_anchors": [
+        "let crest_factor_db = 20.0 * (peak_abs.min(1.0e6) / global_rms).log10();",
+        "let finite_or = |v: f64, fallback: f64| if v.is_finite() { v } else { fallback };",
+        "let att_a = finite_or(a.attack_rise_ms, 1.5).max(1.0);"
+      ],
+      "audit_note": "Verified rosetta_swatches.rs lines 1201..1535: crest_factor_db caps peak_abs and signature comparison sanitizes all fields via finite_or before ratios/logs.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/soft_track_rerecorder.rs",
+      "block_index": 0,
+      "file_sha256": "4c971e6cb541a850e4c49403df1a380801efb24ee20e1325aca43cf4d2bf334f",
+      "verified_anchors": [
+        "let safe_dc = if dc_bias.is_finite() {",
+        "let safe_sr = sample_rate.clamp(8_000, 384_000);",
+        "let hammer_hops = ((0.035 * f64::from(safe_sr)) / (EQ_HOP_LEN as f64)).round() as usize;"
+      ],
+      "audit_note": "Verified soft_track_rerecorder.rs lines 1..400: DC bias finite-guarded, sample_rate clamped to 8k..384k, and FFT/onset calculations protected from NaN/overflow.",
+      "findings": []
+    }
+  ]
+}

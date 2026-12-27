@@ -353,17 +353,26 @@ pub fn stabilize_note_pitch_mild(
             count += 1.0;
         }
         let local_avg = sum / count;
+        if !local_avg.is_finite() {
+            continue;
+        }
         if bend_note {
             if prev_ok && next_ok {
                 let d1 = cur - hz[i - 1];
                 let d2 = hz[i + 1] - cur;
-                if d1 * d2 < 0.0 {
-                    out[i] = cur + (local_avg - cur) * (pull * 0.75);
+                if d1.is_finite() && d2.is_finite() && d1 * d2 < 0.0 {
+                    let cand = cur + (local_avg - cur) * (pull * 0.75);
+                    if cand.is_finite() {
+                        out[i] = cand;
+                    }
                 }
             }
         } else {
             let blended_target = 0.55 * local_avg + 0.45 * median_hz;
-            out[i] = cur + (blended_target - cur) * pull;
+            let cand = cur + (blended_target - cur) * pull;
+            if cand.is_finite() {
+                out[i] = cand;
+            }
         }
     }
     out
@@ -381,10 +390,11 @@ pub fn apply_biquad_peaking(buf: &mut [f64], rate: f64, f0: f64, q: f64, gain_db
     {
         return;
     }
-    let a = 10_f64.powf(gain_db / 40.0);
+    let safe_gain_db = gain_db.clamp(-48.0, 48.0);
+    let a = 10_f64.powf(safe_gain_db / 40.0);
     let w0 = TAU * f0 / rate;
     let cos_w = w0.cos();
-    let alpha = w0.sin() / (2.0 * q.max(0.25));
+    let alpha = w0.sin() / (2.0 * q.clamp(0.25, 40.0));
     let b0 = 1.0 + alpha * a;
     let b1 = -2.0 * cos_w;
     let b2 = 1.0 - alpha * a;
@@ -394,8 +404,13 @@ pub fn apply_biquad_peaking(buf: &mut [f64], rate: f64, f0: f64, q: f64, gain_db
     let (b0, b1, b2, a1, a2) = (b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0);
     let (mut x1, mut x2, mut y1, mut y2) = (0.0, 0.0, 0.0, 0.0);
     for s in buf.iter_mut() {
-        let x0 = *s;
-        let y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let x0 = if s.is_finite() { *s } else { 0.0 };
+        let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1.0e-15 {
+            0.0
+        } else {
+            raw_y0
+        };
         x2 = x1;
         x1 = x0;
         y2 = y1;
@@ -416,7 +431,7 @@ pub fn apply_biquad_lowpass(buf: &mut [f64], rate: f64, f0: f64, q: f64) {
     }
     let w0 = TAU * f0 / rate;
     let cos_w = w0.cos();
-    let alpha = w0.sin() / (2.0 * q.max(0.4));
+    let alpha = w0.sin() / (2.0 * q.clamp(0.4, 40.0));
     let b0 = (1.0 - cos_w) * 0.5;
     let b1 = 1.0 - cos_w;
     let b2 = (1.0 - cos_w) * 0.5;
@@ -426,8 +441,13 @@ pub fn apply_biquad_lowpass(buf: &mut [f64], rate: f64, f0: f64, q: f64) {
     let (b0, b1, b2, a1, a2) = (b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0);
     let (mut x1, mut x2, mut y1, mut y2) = (0.0, 0.0, 0.0, 0.0);
     for s in buf.iter_mut() {
-        let x0 = *s;
-        let y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let x0 = if s.is_finite() { *s } else { 0.0 };
+        let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1.0e-15 {
+            0.0
+        } else {
+            raw_y0
+        };
         x2 = x1;
         x1 = x0;
         y2 = y1;
@@ -461,7 +481,11 @@ pub fn apply_character_and_path_conditioning(
             let drive = 1.0 + 0.9 * guide;
             let inv_tanh = 1.0 / drive.tanh();
             for s in buf.iter_mut() {
-                let x = *s;
+                let x = if s.is_finite() {
+                    s.clamp(-1.0e6, 1.0e6)
+                } else {
+                    0.0
+                };
                 let sat = (drive * (x + 0.06 * x * x)).tanh() * inv_tanh;
                 *s = x * (1.0 - 0.55 * guide) + sat * (0.55 * guide);
             }
@@ -486,7 +510,8 @@ pub fn apply_character_and_path_conditioning(
             let drive = 1.0 + 0.75 * guide;
             let inv_tanh = 1.0 / drive.tanh();
             for s in buf.iter_mut() {
-                *s = (*s * drive).tanh() * inv_tanh;
+                let x = if s.is_finite() { *s } else { 0.0 };
+                *s = (x * drive).tanh() * inv_tanh;
             }
         }
         SignalPathStyle::CleanDigital => {
@@ -546,7 +571,7 @@ pub fn measure_spectral_summary(samples: &[f32], rate: u32) -> SpectralSummary {
     let mut low = 0.0_f64;
     let mut mid = 0.0_f64;
     let mut high = 0.0_f64;
-    let bin_hz = f64::from(rate) / n as f64;
+    let bin_hz = f64::from(rate.clamp(8_000, 384_000)) / n as f64;
     let mut pos = 0;
     while pos + n <= samples.len() || pos == 0 {
         for i in 0..n {
@@ -624,5 +649,44 @@ mod tests {
         };
         apply_character_and_path_conditioning(&mut buf, 48_000.0, &voicing);
         assert_eq!(buf, orig);
+    }
+
+    #[test]
+    fn adversarial_voicing_biquad_conditioning_and_spectral_summary_guard_extremes() {
+        // C2: finite gain_db = 20_000.0 overflows 10^(gain_db/40) to +Inf -> NaN buffer poisoning
+        let mut buf_gain = [0.25_f64, -0.25, 0.25, -0.25];
+        apply_biquad_peaking(&mut buf_gain, 48_000.0, 1000.0, 1.0, 20_000.0);
+        assert!(buf_gain.iter().all(|v| v.is_finite()));
+        let mut buf_cut = [0.25_f64, -0.25, 0.25, -0.25];
+        apply_biquad_peaking(&mut buf_cut, 48_000.0, 1000.0, 1.0, -20_000.0);
+        assert!(buf_cut.iter().all(|v| v.is_finite()));
+
+        // C2: single NaN sample must not latch IIR feedback into permanent NaN across tail
+        let mut buf_nan = [0.2_f64, f64::NAN, 0.1, 0.1, 0.1];
+        apply_biquad_lowpass(&mut buf_nan, 48_000.0, 4000.0, 0.707);
+        assert!(buf_nan.iter().all(|v| v.is_finite()));
+
+        // C3: Analog saturation with NaN sample stays finite
+        let mut buf_sat = [0.1_f64, f64::NAN, 0.2];
+        let voicing = VoicingControls {
+            character_target: CharacterTarget::Analog,
+            signal_path: SignalPathStyle::AnalogPreamp,
+            profile_guidance_strength: 0.8,
+            ..VoicingControls::default()
+        };
+        apply_character_and_path_conditioning(&mut buf_sat, 48_000.0, &voicing);
+        assert!(buf_sat.iter().all(|v| v.is_finite()));
+
+        // C4: measure_spectral_summary clamps rate <= 384_000 so centroid stays physical
+        let sig: Vec<f32> = (0..4096)
+            .map(|i| 0.3 * (TAU * 440.0 * (i as f64) / 48_000.0).sin() as f32)
+            .collect();
+        let sum = measure_spectral_summary(&sig, u32::MAX);
+        assert!(sum.spectral_centroid_hz <= 192_000.0);
+
+        // C5: stabilize_note_pitch_mild with 1.0e308 samples must not overflow sum to Inf/NaN
+        let huge_hz = [1.0e308_f64, 1.0e308, 1.0e308, 1.0e308, 1.0e308];
+        let out_hz = stabilize_note_pitch_mild(&huge_hz, StraightenMode::Moderate, false);
+        assert!(out_hz.iter().all(|v| v.is_finite()));
     }
 }

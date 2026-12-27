@@ -4,7 +4,7 @@
   "v1_convergence_status": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_ACTIVE_SEE_DOCS_FLEET_BATON_JSON",
   "zenodo_whitepaper_doi": "10.5281/zenodo.25549024",
   "zenodo_concept_doi": "10.5281/zenodo.25549023",
-  "updated_at": "2026-12-27T00:10:00-08:00",
+  "updated_at": "2026-12-27T00:58:00-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -430,6 +430,48 @@
       ],
       "mutation_kill_verified": "source_qualification::scorer::cents_diff !a_hz.is_finite() || !b_hz.is_finite() guard bypass (returning NaN on cents_diff(f64::NAN, 440.0)) killed with exit code 101 by adversarial_scorer_guards_nan_cents_coverage_resonance_and_extreme_rates",
       "passes": true
+    },
+    "seam_13_vc_reperform_adversarial_hardening": {
+      "files": [
+        "crates/vc-reperform/src/rosetta_swatches.rs",
+        "crates/vc-reperform/src/rosetta_swatches_bank_and_tiers.rs",
+        "crates/vc-reperform/src/four_layer_triangulation.rs",
+        "crates/vc-reperform/src/equal_depth_canvas.rs",
+        "crates/vc-reperform/src/equal_depth_archival_splicer.rs",
+        "crates/vc-reperform/src/soft_track_rerecorder.rs",
+        "crates/vc-reperform/src/ingest_router.rs",
+        "crates/vc-reperform/src/ingest_intent_body_lift.rs",
+        "crates/vc-reperform/src/reperform/voicing.rs",
+        "crates/vc-reperform/src/reperform/pitch_audit.rs",
+        "crates/vc-reperform/src/reperform/cues.rs"
+      ],
+      "verified_sha256_map": {
+        "crates/vc-reperform/src/rosetta_swatches.rs": "43d075a9921971eb932f5107ae0aeb922898bca77930bff62c9d685078ad7476",
+        "crates/vc-reperform/src/rosetta_swatches_bank_and_tiers.rs": "af93a73eade35e4b92576078efdf41def334b6464de908938c662aa87315d896",
+        "crates/vc-reperform/src/four_layer_triangulation.rs": "e2ab444b1bc11318d820883017185b2f60329b9d829b8fe3e45db33dbf6de6b2",
+        "crates/vc-reperform/src/equal_depth_canvas.rs": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
+        "crates/vc-reperform/src/equal_depth_archival_splicer.rs": "f6b65b4f4035b86a66f7ddf8b8fd2b9291a83d392630591174ab54e7768ed85c",
+        "crates/vc-reperform/src/soft_track_rerecorder.rs": "4c971e6cb541a850e4c49403df1a380801efb24ee20e1325aca43cf4d2bf334f",
+        "crates/vc-reperform/src/ingest_router.rs": "179881f724c005ee049357d2a49b25afca8a464a081d1802468f4011f04746fd",
+        "crates/vc-reperform/src/ingest_intent_body_lift.rs": "66ca2e44cd6f2bb2fb46e2d3b63534ae208a0e2663ba57854bb4c9d19998da3d",
+        "crates/vc-reperform/src/reperform/voicing.rs": "cfc2468de6b7c23c457e547820ba7ba4c560a9fc20ee4251105ffe86410dfe86",
+        "crates/vc-reperform/src/reperform/pitch_audit.rs": "d95469bc446371b4fe400e7f9674f8995d0842fea0cd5f3bad2959f5a34eb080",
+        "crates/vc-reperform/src/reperform/cues.rs": "01ed4350dcf3014cf80562c6a46f60466b9f138715da5f34b588eaa75cf5a70a"
+      },
+      "proof_test_symbols": [
+        "rosetta_swatches_bank_and_tiers::tests::adversarial_rosetta_swatches_rejects_nan_overflow_and_unbounded_sr",
+        "four_layer_triangulation::tests::adversarial_four_layer_triangulation_handles_nan_inf_and_unbounded_sr",
+        "equal_depth_canvas::tests::adversarial_equal_depth_canvas_rejects_nan_config_bad_wav_and_unbounded_sr",
+        "equal_depth_archival_splicer::tests::adversarial_archival_splicer_handles_extreme_amplitude_and_zero_len",
+        "soft_track_rerecorder::tests::adversarial_soft_track_rerecorder_clamps_sr_and_extreme_samples",
+        "ingest_router::tests::adversarial_ingest_router_clamps_unbounded_sr_for_dropout_detection",
+        "ingest_intent_body_lift::tests::adversarial_ingest_intent_body_lift_sanitizes_passthrough_nan_and_biquad",
+        "reperform::voicing::tests::adversarial_voicing_biquad_conditioning_and_spectral_summary_guard_extremes",
+        "reperform::pitch_audit::tests::adversarial_pitch_audit_guards_nan_inf_in_cents_median_interp_and_smooth",
+        "reperform::cues::tests::adversarial_cues_guards_non_finite_reports_and_infinite_note_duration"
+      ],
+      "mutation_kill_verified": "reperform::cues::validate_note_patch_against_notes raw_dur.is_finite() guard bypass (allowing repick offset_s=100.0 on f64::INFINITY note duration) killed with exit code 101 by adversarial_cues_guards_non_finite_reports_and_infinite_note_duration",
+      "passes": true
     }
   },
   "workspace_topology": {
@@ -463,8 +505,8 @@
         "reexported_from_vectracraft_mono": true
       },
       "crates/vc-reperform": {
-        "lines": 9804,
-        "unit_tests_passed": 43,
+        "lines": 16806,
+        "unit_tests_passed": 55,
         "modules": [
           "string_state",
           "region_edit",

@@ -1,0 +1,31 @@
+{
+  "seq": 269,
+  "nonce": "30bae84814b1973d",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/soft_track_rerecorder.rs",
+      "block_index": 1,
+      "file_sha256": "4c971e6cb541a850e4c49403df1a380801efb24ee20e1325aca43cf4d2bf334f",
+      "verified_anchors": [
+        "let safe_sr = sample_rate.clamp(8_000, 384_000);",
+        "let clamp_sample = |v: f64| {",
+        "fn adversarial_soft_track_rerecorder_clamps_sr_and_extreme_samples() {"
+      ],
+      "audit_note": "Verified soft_track_rerecorder.rs lines 401..800: sample_rate clamped to 8k..384k, extreme/NaN samples clamped via clamp_sample, harmonic tilt/hiss metrics guarded, and adversarial test verifies finiteness.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/soft_track_rerecorder.rs",
+      "block_index": 2,
+      "file_sha256": "4c971e6cb541a850e4c49403df1a380801efb24ee20e1325aca43cf4d2bf334f",
+      "verified_anchors": [
+        "assert!(res.diagnostics",
+        "harmonic_tilt_deviation_db",
+        "is_finite());"
+      ],
+      "audit_note": "Verified soft_track_rerecorder.rs lines 801..803: closing finite assertion on harmonic_tilt_deviation_db and test module termination.",
+      "findings": []
+    }
+  ]
+}

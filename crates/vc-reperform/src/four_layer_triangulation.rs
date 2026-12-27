@@ -43,7 +43,7 @@ impl Default for FourLayerTriangulationConfig {
 impl FourLayerTriangulationConfig {
     pub fn new(sample_rate: u32, donor_strength: f64) -> Self {
         Self {
-            sample_rate: sample_rate.max(8_000),
+            sample_rate: sample_rate.clamp(8_000, 384_000),
             donor_strength,
             ..Self::default()
         }
@@ -89,7 +89,14 @@ pub fn pack_sub_haas_polyphonic_frame(
     let mut mag = vec![0.0_f64; num_bins];
     let mut pkm = 0.0_f64;
     for b in 1..(num_bins - 1) {
-        let m = (spec[b].0 * spec[b].0 + spec[b].1 * spec[b].1).sqrt();
+        let (re, im) = spec[b];
+        if !re.is_finite() || !im.is_finite() {
+            continue;
+        }
+        let m = re.hypot(im);
+        if !m.is_finite() {
+            continue;
+        }
         mag[b] = m;
         if m > pkm {
             pkm = m;
@@ -149,8 +156,9 @@ pub fn pack_sub_haas_polyphonic_frame(
     }
 
     let transient_wavelet = if is_attack_neighborhood {
-        let tr_limit = (((3200.0 * (WORKBENCH_WIN_LEN as f64)) / f64::from(sr.max(8_000))).round()
-            as usize)
+        let tr_limit = (((3200.0 * (WORKBENCH_WIN_LEN as f64))
+            / f64::from(sr.clamp(8_000, 384_000)))
+        .round() as usize)
             .min(num_bins - 1);
         let mut tr_max = 0.0_f64;
         for b in 1..tr_limit {
@@ -196,7 +204,7 @@ pub fn encode_vcs1_sub_haas_master(
     sustain_ridges: usize,
     deterministic_seed: u64,
 ) -> Vcs1VectorClip {
-    let safe_sr = sr.max(8_000);
+    let safe_sr = sr.clamp(8_000, 384_000);
     let fs = f64::from(safe_sr);
     let num_bins = WORKBENCH_WIN_LEN / 2 + 1;
     let bin_hz = fs / (WORKBENCH_WIN_LEN as f64);
@@ -280,7 +288,17 @@ pub fn find_bounded_sine_mainlobes(mag_row: &[f64]) -> Vec<(Vec<usize>, usize)> 
     let mut peaks: Vec<(f64, usize)> = Vec::new();
     for b in 1..(n - 1) {
         let m = mag_row[b];
-        if m > 1.0e-10 && m >= mag_row[b - 1] && m >= mag_row[b + 1] {
+        let prev = if mag_row[b - 1].is_finite() {
+            mag_row[b - 1]
+        } else {
+            0.0
+        };
+        let next = if mag_row[b + 1].is_finite() {
+            mag_row[b + 1]
+        } else {
+            0.0
+        };
+        if m.is_finite() && m > 1.0e-10 && m >= prev && m >= next {
             peaks.push((m, b));
         }
     }
@@ -294,34 +312,50 @@ pub fn find_bounded_sine_mainlobes(mag_row: &[f64]) -> Vec<(Vec<usize>, usize)> 
         let left_free = pk >= 2 && !used[pk - 1];
         let right_free = (pk + 1 < n - 1) && !used[pk + 1];
         let m_pk = mag_row[pk];
-        let m_l = if left_free { mag_row[pk - 1] } else { 0.0 };
-        let m_r = if right_free { mag_row[pk + 1] } else { 0.0 };
+        let m_l = if left_free && mag_row[pk - 1].is_finite() {
+            mag_row[pk - 1]
+        } else {
+            0.0
+        };
+        let m_r = if right_free && mag_row[pk + 1].is_finite() {
+            mag_row[pk + 1]
+        } else {
+            0.0
+        };
 
         let mut grp = Vec::with_capacity(4);
         if right_free && m_r >= 0.52 * m_pk && m_r >= m_l {
-            if left_free && m_l <= 0.22 * m_pk {
+            if left_free && mag_row[pk - 1].is_finite() && m_l <= 0.22 * m_pk {
                 grp.push(pk - 1);
             }
             grp.push(pk);
             grp.push(pk + 1);
-            if (pk + 2 < n - 1) && !used[pk + 2] && mag_row[pk + 2] <= 0.22 * m_r {
+            if (pk + 2 < n - 1)
+                && !used[pk + 2]
+                && mag_row[pk + 2].is_finite()
+                && mag_row[pk + 2] <= 0.22 * m_r
+            {
                 grp.push(pk + 2);
             }
         } else if left_free && m_l >= 0.52 * m_pk {
-            if pk >= 3 && !used[pk - 2] && mag_row[pk - 2] <= 0.22 * m_l {
+            if pk >= 3
+                && !used[pk - 2]
+                && mag_row[pk - 2].is_finite()
+                && mag_row[pk - 2] <= 0.22 * m_l
+            {
                 grp.push(pk - 2);
             }
             grp.push(pk - 1);
             grp.push(pk);
-            if right_free && m_r <= 0.22 * m_pk {
+            if right_free && mag_row[pk + 1].is_finite() && m_r <= 0.22 * m_pk {
                 grp.push(pk + 1);
             }
         } else {
-            if left_free && m_l <= 0.52 * m_pk {
+            if left_free && mag_row[pk - 1].is_finite() && m_l <= 0.52 * m_pk {
                 grp.push(pk - 1);
             }
             grp.push(pk);
-            if right_free && m_r <= 0.52 * m_pk {
+            if right_free && mag_row[pk + 1].is_finite() && m_r <= 0.52 * m_pk {
                 grp.push(pk + 1);
             }
         }
@@ -333,7 +367,7 @@ pub fn find_bounded_sine_mainlobes(mag_row: &[f64]) -> Vec<(Vec<usize>, usize)> 
     }
 
     for (b, &is_u) in used.iter().enumerate().take(n - 1).skip(1) {
-        if !is_u {
+        if !is_u && mag_row[b].is_finite() {
             lobes.push((vec![b], b));
         }
     }
@@ -354,7 +388,7 @@ fn measure_band_energy(pcm: &[f64], sr: u32, f_lo: f64, f_hi: f64) -> f64 {
     if pcm.is_empty() {
         return 1.0e-15;
     }
-    let fs = f64::from(sr.max(8_000));
+    let fs = f64::from(sr.clamp(8_000, 384_000));
     let bin_hz = fs / (WORKBENCH_WIN_LEN as f64);
     let num_bins = WORKBENCH_WIN_LEN / 2 + 1;
     let w = sine_cola_window(WORKBENCH_WIN_LEN);
@@ -400,7 +434,7 @@ pub fn solve_four_layer_triangulation(
     let sr = baseline_vcs1
         .map(|c| c.sample_rate)
         .unwrap_or(config.sample_rate)
-        .max(8_000);
+        .clamp(8_000, 384_000);
     let fs = f64::from(sr);
     let num_bins = WORKBENCH_WIN_LEN / 2 + 1;
     let bin_hz = fs / (WORKBENCH_WIN_LEN as f64);
@@ -858,7 +892,11 @@ pub fn solve_four_layer_triangulation(
 
     // Optional Layer-4 Working-Take Proximal Blending (`working_take_opt`)
     if let Some(work_pcm) = working_take_opt {
-        let w_blend = config.working_take_blend.clamp(0.0, 1.0);
+        let w_blend = if config.working_take_blend.is_finite() {
+            config.working_take_blend.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         if w_blend > 0.0 && !work_pcm.is_empty() {
             let work_clip = encode_vcs1_sub_haas_master(work_pcm, sr, 48, 0x4444_0077);
             for (solved_frame, wpkt_opt) in solved_specs.iter_mut().zip(work_clip.frames.iter()) {
@@ -915,6 +953,7 @@ pub fn solve_four_layer_triangulation(
 
     let mut layer4_working_pcm = layer4_clip.synthesize_wave(false);
     let n = original_pcm.len().min(layer4_working_pcm.len());
+    layer4_working_pcm.truncate(n);
 
     let pk4 = layer4_working_pcm[..n]
         .iter()
@@ -1024,14 +1063,20 @@ pub fn solve_four_layer_triangulation_auto(
 /// Degrades a clean acoustic recording into a realistic AI-splitter stem (`-12.4 dB` soundboard chest
 /// loss below `440 Hz`, two `200 ms` `-17 dB` U-trough dropouts, and `3.65/6.4/9.8 kHz` metallic shimmer).
 pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {
-    let safe_sr = sr.max(8_000);
+    let safe_sr = sr.clamp(8_000, 384_000);
     let fs = f64::from(safe_sr);
     let num_bins = SWATCH_WIN_LEN / 2 + 1;
     let bin_hz = fs / (SWATCH_WIN_LEN as f64);
     let w = sine_cola_window(SWATCH_WIN_LEN);
     let pad = SWATCH_WIN_LEN;
     let mut xp = vec![0.0_f64; clean.len() + 2 * pad];
-    xp[pad..pad + clean.len()].copy_from_slice(clean);
+    for (dst, &src) in xp[pad..pad + clean.len()].iter_mut().zip(clean.iter()) {
+        *dst = if src.is_finite() {
+            src.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
+    }
     let nf = (xp.len() - SWATCH_WIN_LEN) / SWATCH_HOP_LEN + 1;
     let mut thin_padded = vec![0.0_f64; xp.len()];
     let mut win_buf = vec![0.0_f64; SWATCH_WIN_LEN];
@@ -1079,12 +1124,22 @@ pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {
             1.0
         };
         let (g0, g1) = next_gaussian_pair(&mut rng);
-        let env_follow = clean[i].abs() * 0.45 + 0.015;
+        let clean_abs = if clean[i].is_finite() {
+            clean[i].abs().min(1.0e6)
+        } else {
+            0.0
+        };
+        let env_follow = clean_abs * 0.45 + 0.015;
         let ai_metallic_shimmer = env_follow
             * (0.045 * (TAU * 3650.0 * t).sin() * g0
                 + 0.14 * (TAU * 6400.0 * t).cos() * g1
                 + 0.11 * (TAU * 9800.0 * t).sin() * g0);
-        out.push((x_thin * hole1 * hole2 + ai_metallic_shimmer).clamp(-0.95, 0.95));
+        let sample = x_thin * hole1 * hole2 + ai_metallic_shimmer;
+        out.push(if sample.is_finite() {
+            sample.clamp(-0.95, 0.95)
+        } else {
+            0.0
+        });
     }
     out
 }
@@ -1096,10 +1151,18 @@ pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {
 /// Theorem 1 (Julius O. Smith III, MLT Sine Window Continuous-Time Normalized Magnitude Kernel):
 /// Exact first zero sits at `|\Delta_b| = 1.5` bins; first sidelobe at `|\Delta_b| = 2.0` is `-23.52 dB`.
 pub fn mlt_sine_window_normalized_mag(delta_bins: f64) -> f64 {
+    if !delta_bins.is_finite() {
+        return 0.0;
+    }
     if (delta_bins.abs() - 0.5).abs() < 1.0e-9 {
         return PI * 0.25;
     }
-    ((PI * delta_bins).cos() / (1.0 - 4.0 * delta_bins * delta_bins)).abs()
+    let val = ((PI * delta_bins).cos() / (1.0 - 4.0 * delta_bins * delta_bins)).abs();
+    if val.is_finite() {
+        val
+    } else {
+        0.0
+    }
 }
 
 /// Theorem 2 (Plomp & Levelt 1965; Sethares 1993 Critical-Band Sensory Roughness Curve).
@@ -1514,5 +1577,49 @@ mod tests {
             res_guard.guardrail_status,
             GuardrailStatus::AutoBackedOffToProtectVibe
         );
+    }
+
+    #[test]
+    fn adversarial_four_layer_triangulation_handles_nan_inf_and_unbounded_sr() {
+        // A9: degrade_into_ai_split_stem_fixture must not leak NaN from corrupted input
+        let mut bad_clean = vec![0.2_f64; 4096];
+        bad_clean[0] = f64::NAN;
+        bad_clean[512] = f64::INFINITY;
+        let degraded = degrade_into_ai_split_stem_fixture(&bad_clean, u32::MAX);
+        assert_eq!(degraded.len(), bad_clean.len());
+        assert!(degraded.iter().all(|v| v.is_finite()));
+
+        // A10: mlt_sine_window_normalized_mag on NaN and Infinity
+        assert_eq!(mlt_sine_window_normalized_mag(f64::NAN), 0.0);
+        assert_eq!(mlt_sine_window_normalized_mag(f64::INFINITY), 0.0);
+        assert_eq!(mlt_sine_window_normalized_mag(f64::NEG_INFINITY), 0.0);
+
+        // A11: FourLayerTriangulationConfig::new & encode_vcs1_sub_haas_master clamp sr <= 384_000
+        let cfg = FourLayerTriangulationConfig::new(u32::MAX, f64::NAN);
+        assert!(cfg.sample_rate <= 384_000);
+        let sub = encode_vcs1_sub_haas_master(&bad_clean, u32::MAX, 16, 0x1234);
+        assert!(sub.sample_rate <= 384_000);
+
+        // A11: pack_sub_haas_polyphonic_frame hypot overflow safety on (1.0e200, 0.0)
+        let num_bins = WORKBENCH_WIN_LEN / 2 + 1;
+        let mut spec = vec![(0.0_f64, 0.0_f64); num_bins];
+        spec[24] = (1.0e200, 0.0);
+        spec[30] = (f64::NAN, 0.0);
+        let (ridges, _) = pack_sub_haas_polyphonic_frame(&spec, u32::MAX, true, 8);
+        assert!(!ridges.is_empty());
+        match ridges[0] {
+            QuantizedGaborRidge::Primary5 { coeffs_i16, .. } => {
+                assert_eq!(coeffs_i16[2].0, 32767);
+            }
+            QuantizedGaborRidge::Secondary3 { .. } => panic!("expected Primary5"),
+        }
+
+        // A11: find_bounded_sine_mainlobes ignores NaN/Inf bins
+        let mut mag_row = vec![0.0_f64; 32];
+        mag_row[5] = f64::NAN;
+        mag_row[10] = f64::INFINITY;
+        mag_row[20] = 1.0;
+        let lobes = find_bounded_sine_mainlobes(&mag_row);
+        assert!(lobes.iter().all(|(_, pk)| *pk != 5 && *pk != 10));
     }
 }

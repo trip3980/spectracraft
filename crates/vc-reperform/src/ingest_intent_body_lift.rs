@@ -133,9 +133,24 @@ struct ImportBiquad2 {
 
 impl ImportBiquad2 {
     fn highpass(sr: f64, fc: f64, q: f64) -> Self {
-        let w0 = TAU * fc.clamp(10.0, 0.45 * sr) / sr;
+        let safe_sr = if sr.is_finite() {
+            sr.clamp(8_000.0, 384_000.0)
+        } else {
+            48_000.0
+        };
+        let safe_fc = if fc.is_finite() {
+            fc.clamp(10.0, 0.45 * safe_sr)
+        } else {
+            38.0
+        };
+        let safe_q = if q.is_finite() {
+            q.clamp(0.2, 20.0)
+        } else {
+            std::f64::consts::FRAC_1_SQRT_2
+        };
+        let w0 = TAU * safe_fc / safe_sr;
         let cw = w0.cos();
-        let alpha = w0.sin() / (2.0 * q.max(0.2));
+        let alpha = w0.sin() / (2.0 * safe_q);
         let a0 = 1.0 + alpha;
         Self {
             b0: ((1.0 + cw) * 0.5) / a0,
@@ -149,10 +164,15 @@ impl ImportBiquad2 {
     }
 
     fn k_weight_high_shelf(sr: f64) -> Self {
+        let safe_sr = if sr.is_finite() {
+            sr.clamp(8_000.0, 384_000.0)
+        } else {
+            48_000.0
+        };
         let f0 = 1_681.974_450_955_533_f64;
         let g = 3.999_843_853_973_347;
         let q = 0.707_175_236_955_419_6;
-        let k = (PI * f0.min(0.45 * sr) / sr).tan();
+        let k = (PI * f0.min(0.45 * safe_sr) / safe_sr).tan();
         let vh = 10.0_f64.powf(g / 20.0);
         let vb = vh.powf(0.499_666_774_154_541_6);
         let a0 = 1.0 + k / q + k * k;
@@ -820,7 +840,11 @@ pub fn execute_engineer_audio_import(
             options.rosetta_sub_share_prior.unwrap_or(0.05),
         )
     } else {
-        (raw_l.clone(), raw_r.clone(), Heal4BandSummary::default())
+        (
+            raw_l.iter().map(|&v| flush_import_subnormal(v)).collect(),
+            raw_r.iter().map(|&v| flush_import_subnormal(v)).collect(),
+            Heal4BandSummary::default(),
+        )
     };
 
     let safe_amt = if options.upward_body_lift_amount.is_finite() {
@@ -1042,5 +1066,35 @@ mod tests {
         );
         assert!(reimport_res.applied_upward_body_lift.abs() < 1.0e-9);
         assert!((reimport_res.output_lufs - lift_res.output_lufs).abs() < 0.02);
+    }
+
+    #[test]
+    fn adversarial_ingest_intent_body_lift_sanitizes_passthrough_nan_and_biquad() {
+        // B12: ImportBiquad2::highpass & k_weight_high_shelf stay finite on NaN/zero params
+        let mut hp = ImportBiquad2::highpass(f64::NAN, f64::NAN, f64::NAN);
+        assert!(hp.step(0.5).is_finite());
+        let mut hs = ImportBiquad2::k_weight_high_shelf(0.0);
+        assert!(hs.step(0.5).is_finite());
+
+        // B13: execute_engineer_audio_import with repair_detected_faults = false sanitizes NaN in healed_pre_lift_*
+        let mut ch = vec![0.2_f64; 2048];
+        ch[0] = f64::NAN;
+        ch[1] = f64::INFINITY;
+        let wav = UniversalWav {
+            channels: 1,
+            sample_rate: 48_000,
+            bits_per_sample: 24,
+            format_tag: 1,
+            sub_format: 1,
+            ch_data: vec![ch],
+        };
+        let mut opts =
+            EngineerImportOptions::archival_passthrough(UserImportIntent::PolyphonicFullTrack);
+        opts.repair_detected_faults = false;
+        let res = execute_engineer_audio_import(&wav, opts, IngestPolicy::default());
+        assert!(res.healed_pre_lift_left.iter().all(|v| v.is_finite()));
+        assert!(res.healed_pre_lift_right.iter().all(|v| v.is_finite()));
+        assert!(res.wav.ch_data[0].iter().all(|v| v.is_finite()));
+        assert!(res.input_lufs.is_finite() && res.output_lufs.is_finite());
     }
 }

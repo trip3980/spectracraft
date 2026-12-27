@@ -139,8 +139,9 @@ pub fn decode_universal_wav_bytes(
         let body = &bytes[body_start..body_end];
         if cid == b"fmt " && body.len() >= 16 {
             fmt_tag = u16::from_le_bytes([body[0], body[1]]);
-            channels = usize::from(u16::from_le_bytes([body[2], body[3]])).max(1);
-            sample_rate = u32::from_le_bytes([body[4], body[5], body[6], body[7]]).max(8_000);
+            channels = usize::from(u16::from_le_bytes([body[2], body[3]]));
+            sample_rate =
+                u32::from_le_bytes([body[4], body[5], body[6], body[7]]).clamp(8_000, 384_000);
             bps = u16::from_le_bytes([body[14], body[15]]);
             sub_fmt = fmt_tag;
             if fmt_tag == 0xFFFE && body.len() >= 26 {
@@ -151,15 +152,27 @@ pub fn decode_universal_wav_bytes(
             data_slice = Some(body);
             break;
         }
-        pos = body_start.saturating_add(csz + (csz & 1));
+        let padded_csz = csz.saturating_add(csz & 1);
+        pos = body_start.saturating_add(padded_csz);
     }
 
     if !found_fmt {
         return Err(String::from("WAVE fmt chunk missing"));
     }
+    if !(1..=64).contains(&channels) {
+        return Err(format!("Unsupported WAVE channel count {channels}"));
+    }
+    if !matches!((sub_fmt, bps), (1, 16) | (1, 24) | (1, 32) | (3, 32)) {
+        return Err(format!(
+            "Unsupported WAVE sub_format=0x{sub_fmt:04X} bits_per_sample={bps}"
+        ));
+    }
     let raw_data = data_slice.ok_or_else(|| String::from("WAVE data chunk missing"))?;
-    let bytes_per_smp = usize::from(bps / 8).max(1);
-    let frame_sz = bytes_per_smp * channels;
+    let bytes_per_smp = usize::from(bps / 8);
+    let frame_sz = bytes_per_smp
+        .checked_mul(channels)
+        .filter(|&sz| sz > 0)
+        .ok_or_else(|| String::from("WAVE frame size overflow"))?;
     let avail_frames = raw_data.len() / frame_sz;
     let n_frames = max_frames.map_or(avail_frames, |cap| avail_frames.min(cap));
     let mut ch_data = vec![Vec::with_capacity(n_frames); channels];
@@ -235,18 +248,20 @@ pub fn read_universal_wav(path: &Path, max_frames: Option<usize>) -> Result<Univ
 
 /// Encodes TPDF-dithered `24-bit` (`8,388,607`-step) stereo PCM `WAVE` bytes in memory.
 pub fn encode_stereo_24bit_tpdf_wav_bytes(left: &[f64], right: &[f64], sr: u32) -> Vec<u8> {
-    let frames = left.len().min(right.len());
+    let safe_sr = sr.clamp(8_000, 384_000);
+    let max_riff_frames = ((u32::MAX - 44) / 6) as usize;
+    let frames = left.len().min(right.len()).min(max_riff_frames);
     let data_bytes = (frames * 6) as u32;
     let riff_size = 36_u32.saturating_add(data_bytes);
-    let mut buf = Vec::with_capacity((44 + data_bytes) as usize);
+    let mut buf = Vec::with_capacity(44_usize.saturating_add(data_bytes as usize));
     buf.extend_from_slice(b"RIFF");
     buf.extend_from_slice(&riff_size.to_le_bytes());
     buf.extend_from_slice(b"WAVEfmt ");
     buf.extend_from_slice(&16_u32.to_le_bytes());
     buf.extend_from_slice(&1_u16.to_le_bytes());
     buf.extend_from_slice(&2_u16.to_le_bytes());
-    buf.extend_from_slice(&sr.to_le_bytes());
-    buf.extend_from_slice(&(sr.saturating_mul(6)).to_le_bytes());
+    buf.extend_from_slice(&safe_sr.to_le_bytes());
+    buf.extend_from_slice(&(safe_sr.saturating_mul(6)).to_le_bytes());
     buf.extend_from_slice(&6_u16.to_le_bytes());
     buf.extend_from_slice(&24_u16.to_le_bytes());
     buf.extend_from_slice(b"data");
@@ -314,7 +329,7 @@ pub fn detect_true_quantization_bits(
     container_bits: u16,
     ac_peak: f64,
 ) -> (f64, f64) {
-    if samples.is_empty() || ac_peak <= 1.0e-15 {
+    if samples.is_empty() || !ac_peak.is_finite() || ac_peak <= 1.0e-15 {
         return (0.0, 1.0);
     }
     let scale = match container_bits {
@@ -411,52 +426,74 @@ pub fn measure_active_k_loudness_lufs(channels: &[Vec<f64>], onset_frame: usize,
     if channels.is_empty() || channels[0].is_empty() {
         return -70.0;
     }
-    let (b1_hs, a1_hs, b2_hp, a2_hp) = k_weighting_biquads_for_sample_rate(sr);
+    let safe_sr = sr.clamp(8_000, 384_000);
+    let (b1_hs, a1_hs, b2_hp, a2_hp) = k_weighting_biquads_for_sample_rate(safe_sr);
     let n = channels.iter().map(Vec::len).min().unwrap_or(0);
     if n < 64 {
         return -70.0;
     }
     let start = onset_frame.min(n.saturating_sub(1));
-    let eval_end = (start + (sr.max(8_000) as usize) * 5 / 2).min(n);
+    let eval_end = start
+        .saturating_add((safe_sr as usize).saturating_mul(5) / 2)
+        .min(n);
     if eval_end <= start + 256 {
         return -70.0;
     }
 
     let span = eval_end - start;
     let mut sum_pow = vec![0.0_f64; span];
+    let flush_sub = |v: f64| {
+        if !v.is_finite() || v.abs() < 1.0e-15 {
+            0.0
+        } else {
+            v
+        }
+    };
     for ch in channels {
         let (mut z1_a, mut z2_a) = (0.0_f64, 0.0_f64);
         let (mut z1_b, mut z2_b) = (0.0_f64, 0.0_f64);
         for (idx, &raw) in ch[start..eval_end].iter().enumerate() {
-            let x = if raw.is_finite() { raw } else { 0.0 };
-            let y1 = b1_hs[0] * x + z1_a;
-            z1_a = b1_hs[1] * x - a1_hs[0] * y1 + z2_a;
-            z2_a = b1_hs[2] * x - a1_hs[1] * y1;
+            let x = if raw.is_finite() {
+                raw.clamp(-1.0e6, 1.0e6)
+            } else {
+                0.0
+            };
+            let y1 = flush_sub(b1_hs[0] * x + z1_a);
+            z1_a = flush_sub(b1_hs[1] * x - a1_hs[0] * y1 + z2_a);
+            z2_a = flush_sub(b1_hs[2] * x - a1_hs[1] * y1);
 
-            let y2 = b2_hp[0] * y1 + z1_b;
-            z1_b = b2_hp[1] * y1 - a2_hp[0] * y2 + z2_b;
-            z2_b = b2_hp[2] * y1 - a2_hp[1] * y2;
+            let y2 = flush_sub(b2_hp[0] * y1 + z1_b);
+            z1_b = flush_sub(b2_hp[1] * y1 - a2_hp[0] * y2 + z2_b);
+            z2_b = flush_sub(b2_hp[2] * y1 - a2_hp[1] * y2);
 
-            sum_pow[idx] += y2 * y2;
+            let p = y2 * y2;
+            if p.is_finite() {
+                sum_pow[idx] += p;
+            }
         }
     }
 
     let ch_norm = if channels.len() == 1 { 2.0 } else { 1.0 };
-    let blk = ((sr.max(8_000) as usize) / 10).max(256).min(span);
+    let blk = ((safe_sr as usize) / 10).max(256).min(span);
     let step = (blk / 4).max(64);
     let mut blocks: Vec<f64> = Vec::new();
     let mut cursor = 0_usize;
     while cursor + blk <= sum_pow.len() {
         let mean_sq = ch_norm * sum_pow[cursor..cursor + blk].iter().sum::<f64>() / (blk as f64);
-        let lk = -0.691 + 10.0 * (mean_sq + 1.0e-15).log10();
-        if lk > -70.0 {
-            blocks.push(lk);
+        if mean_sq.is_finite() {
+            let lk = -0.691 + 10.0 * (mean_sq + 1.0e-15).log10();
+            if lk.is_finite() && lk > -70.0 {
+                blocks.push(lk);
+            }
         }
         cursor += step;
     }
     if blocks.is_empty() {
         let mean_sq = ch_norm * sum_pow.iter().sum::<f64>() / (sum_pow.len() as f64);
-        return -0.691 + 10.0 * (mean_sq + 1.0e-15).log10();
+        if mean_sq.is_finite() {
+            return -0.691 + 10.0 * (mean_sq + 1.0e-15).log10();
+        }
+        return -70.0;
     }
     blocks.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let anchor_lu = blocks[(blocks.len() * 85) / 100];
@@ -540,7 +577,22 @@ pub fn rerecord_to_equal_depth_studio_canvas(
     } else {
         wav.ch_data.iter().map(Vec::len).min().unwrap_or(0)
     };
-    let sr = wav.sample_rate.max(8_000);
+    let sr = wav.sample_rate.clamp(8_000, 384_000);
+    let safe_target_lufs = if config.target_lufs.is_finite() {
+        config.target_lufs.clamp(-60.0, -1.0)
+    } else {
+        -16.0
+    };
+    let safe_peak_ceiling_dbfs = if config.peak_ceiling_dbfs.is_finite() {
+        config.peak_ceiling_dbfs.clamp(-36.0, -0.1)
+    } else {
+        -2.20
+    };
+    let safe_clean_floor_dbfs = if config.target_clean_floor_dbfs.is_finite() {
+        config.target_clean_floor_dbfs.clamp(-144.0, -36.0)
+    } else {
+        -94.0
+    };
     if wav.channels == 0 || wav.ch_data.is_empty() || n_frames == 0 {
         return EqualDepthWaveImageResult {
             receipt: EqualDepthZoneReceipt {
@@ -607,11 +659,30 @@ pub fn rerecord_to_equal_depth_studio_canvas(
         let mut b_idx = 0_usize;
         while b_idx + blk <= raw.len() {
             let slice = &raw[b_idx..b_idx + blk];
-            let mean = slice.iter().sum::<f64>() / (blk as f64);
-            let ac_e = slice.iter().map(|&v| (v - mean) * (v - mean)).sum::<f64>() / (blk as f64);
-            let tot_e = slice.iter().map(|&v| v * v).sum::<f64>() / (blk as f64);
+            let mut sum = 0.0_f64;
+            let mut tot_sq = 0.0_f64;
+            for &v in slice {
+                if v.is_finite() {
+                    let s = v.clamp(-1.0e6, 1.0e6);
+                    sum += s;
+                    tot_sq += s * s;
+                }
+            }
+            let mean = sum / (blk as f64);
+            let mut ac_sq = 0.0_f64;
+            for &v in slice {
+                let s = if v.is_finite() {
+                    v.clamp(-1.0e6, 1.0e6)
+                } else {
+                    0.0
+                };
+                let d = s - mean;
+                ac_sq += d * d;
+            }
+            let ac_e = ac_sq / (blk as f64);
+            let tot_e = tot_sq / (blk as f64);
             if tot_e > gate_power_floor && ac_e.sqrt() < rough_pk * 0.04 + 1.0e-6 {
-                quiet_ungated_sum += slice.iter().sum::<f64>();
+                quiet_ungated_sum += sum;
                 quiet_ungated_cnt += blk;
             }
             b_idx += blk;
@@ -709,9 +780,9 @@ pub fn rerecord_to_equal_depth_studio_canvas(
 
     // 3. Measure active foreground K-weighted loudness and compute dynamic-invariant alignment gain
     let raw_lufs_active = measure_active_k_loudness_lufs(&ac_channels, playable_onset_frame, sr);
-    let gain_lufs_db = config.target_lufs - raw_lufs_active;
-    let gain_peak_cap_db = config.peak_ceiling_dbfs - raw_peak_dbfs;
-    let mut applied_lift_db = gain_lufs_db.min(gain_peak_cap_db);
+    let gain_lufs_db = safe_target_lufs - raw_lufs_active;
+    let gain_peak_cap_db = safe_peak_ceiling_dbfs - raw_peak_dbfs;
+    let mut applied_lift_db = gain_lufs_db.min(gain_peak_cap_db).clamp(-96.0, 96.0);
     let applied_lift_lin = 10.0_f64.powf(applied_lift_db / 20.0);
 
     // 4. Forward 4x-COLA Sine-window Wave-Image transform + Gate-Immune 2-D Phase-Incoherent Floor
@@ -852,7 +923,7 @@ pub fn rerecord_to_equal_depth_studio_canvas(
         let boosted_floor_dbfs = ch_hb_floor_dbfs + applied_lift_db;
 
         // 5. Self-Scaling Peel Strength rho in [0, 1] (Law 49.4)
-        let needed_peel_db = (boosted_floor_dbfs - config.target_clean_floor_dbfs).max(0.0);
+        let needed_peel_db = (boosted_floor_dbfs - safe_clean_floor_dbfs).max(0.0);
         let bit_starvation = ((13.5 - detected_true_bits) / 4.5).clamp(0.0, 1.0);
         let peel_rho = ((needed_peel_db / 28.0).clamp(0.0, 1.0)).max(bit_starvation * 0.85);
         peel_strength_report = peel_strength_report.max(peel_rho * 100.0);
@@ -1161,7 +1232,7 @@ pub fn rerecord_to_equal_depth_studio_canvas(
             out_peak = out_peak.max(v.abs());
         }
     }
-    let ceil_lin = 10.0_f64.powf(config.peak_ceiling_dbfs / 20.0);
+    let ceil_lin = 10.0_f64.powf(safe_peak_ceiling_dbfs / 20.0);
     if out_peak > ceil_lin {
         let trim = ceil_lin / out_peak;
         for ch in &mut out_channels {
@@ -1268,12 +1339,20 @@ pub fn build_locked_two_take_ab_wav_24bit(
             .min()
             .unwrap_or(0)
     };
+    let safe_sr = rerecorded.sample_rate.clamp(8_000, 384_000);
+    let max_gap = (safe_sr as usize).saturating_mul(30);
+    let safe_gap = gap_frames.min(max_gap);
     let avail = raw_total.min(rec_total).saturating_sub(n0);
-    let take_frames = note_duration_frames.map_or(avail, |req| avail.min(req));
-    let total_len = take_frames.saturating_mul(2).saturating_add(gap_frames);
+    let take_frames = note_duration_frames
+        .map_or(avail, |req| avail.min(req))
+        .min(16_777_216);
+    let total_len = take_frames
+        .saturating_mul(2)
+        .saturating_add(safe_gap)
+        .min(33_554_432);
     let mut ab_l = vec![0.0_f64; total_len];
     let mut ab_r = vec![0.0_f64; total_len];
-    let fade_len = ((0.030 * f64::from(rerecorded.sample_rate)) as usize)
+    let fade_len = ((0.030 * f64::from(safe_sr)) as usize)
         .min(take_frames / 4)
         .max(1);
 
@@ -1320,12 +1399,14 @@ pub fn build_locked_two_take_ab_wav_24bit(
         } else {
             0.0
         };
-        let t2 = take_frames + gap_frames + idx;
-        ab_l[t2] = rec_l * env;
-        ab_r[t2] = rec_r * env;
+        let t2 = take_frames.saturating_add(safe_gap).saturating_add(idx);
+        if t2 < total_len {
+            ab_l[t2] = rec_l * env;
+            ab_r[t2] = rec_r * env;
+        }
     }
 
-    encode_stereo_24bit_tpdf_wav_bytes(&ab_l, &ab_r, rerecorded.sample_rate)
+    encode_stereo_24bit_tpdf_wav_bytes(&ab_l, &ab_r, safe_sr)
 }
 
 #[path = "equal_depth_archival_splicer.rs"]
@@ -1581,5 +1662,54 @@ mod tests {
         let decoded_ab = decode_universal_wav_bytes(&ab_wav, None).unwrap();
         assert_eq!(decoded_ab.bits_per_sample, 24);
         assert_eq!(decoded_ab.ch_data[0].len(), 8_820 * 2 + 2_205);
+    }
+
+    #[test]
+    fn adversarial_equal_depth_canvas_rejects_nan_config_bad_wav_and_unbounded_sr() {
+        // B3: detect_true_quantization_bits with ac_peak = NaN and Infinity must stay finite
+        let (bits_nan, q_nan) = detect_true_quantization_bits(&[0.1, 0.2, 0.3], 16, f64::NAN);
+        assert!(bits_nan.is_finite() && q_nan.is_finite());
+        let (bits_inf, q_inf) = detect_true_quantization_bits(&[0.1, 0.2, 0.3], 16, f64::INFINITY);
+        assert!(bits_inf.is_finite() && q_inf.is_finite());
+
+        // B1: decode_universal_wav_bytes rejects unsupported bps=0 / excessive channels before allocation
+        let mut bad_wav = encode_stereo_24bit_tpdf_wav_bytes(&[0.0; 16], &[0.0; 16], 48_000);
+        // Set channels = 65535 (bytes 22..24) and bps = 0 (bytes 34..36)
+        bad_wav[22] = 0xFF;
+        bad_wav[23] = 0xFF;
+        bad_wav[34] = 0x00;
+        bad_wav[35] = 0x00;
+        assert!(decode_universal_wav_bytes(&bad_wav, None).is_err());
+
+        // B4: measure_active_k_loudness_lufs with sr = u32::MAX & huge finite sample 1.0e200 stays finite
+        let extreme = vec![vec![1.0e200_f64; 1024]];
+        let lufs_ext = measure_active_k_loudness_lufs(&extreme, 0, u32::MAX);
+        assert!(lufs_ext.is_finite());
+
+        // B5: rerecord_to_equal_depth_studio_canvas with NaN config fields & NaN sample & sr = u32::MAX
+        let mut ch = vec![0.0_f64; 2048];
+        for (i, slot) in ch.iter_mut().enumerate() {
+            *slot = 0.25 * (TAU * 440.0 * (i as f64) / 48_000.0).sin();
+        }
+        ch[10] = f64::NAN;
+        let wav = UniversalWav {
+            channels: 1,
+            sample_rate: u32::MAX,
+            bits_per_sample: 24,
+            format_tag: 1,
+            sub_format: 1,
+            ch_data: vec![ch],
+        };
+        let nan_cfg = EqualDepthConfig {
+            label: String::from("AdversarialNanConfig"),
+            target_lufs: f64::NAN,
+            peak_ceiling_dbfs: f64::INFINITY,
+            target_clean_floor_dbfs: f64::NEG_INFINITY,
+        };
+        let res = rerecord_to_equal_depth_studio_canvas(&wav, nan_cfg);
+        assert!(res.sample_rate <= 384_000);
+        assert!(res.receipt.applied_lift_db.is_finite());
+        assert!(res.receipt.out_peak_dbfs.is_finite());
+        assert!(res.out_channels[0].iter().all(|v| v.is_finite()));
     }
 }

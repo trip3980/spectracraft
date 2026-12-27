@@ -1,0 +1,55 @@
+{
+  "seq": 261,
+  "nonce": "7eab7fd9726f59fd",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/equal_depth_archival_splicer.rs",
+      "block_index": 0,
+      "file_sha256": "f6b65b4f4035b86a66f7ddf8b8fd2b9291a83d392630591174ab54e7768ed85c",
+      "verified_anchors": [
+        "pub fn stream_full_mix_archival_spliced_master(",
+        "let max_riff_frames = ((u32::MAX - 44) / 6) as usize;",
+        "let sr = wav.sample_rate.clamp(8_000, 384_000);"
+      ],
+      "audit_note": "Verified equal_depth_archival_splicer.rs lines 1..400: sample rate clamped to 8k..384k, RIFF WAV byte count capped below 4 GiB, and 2x-COLA 4-band STFT splice math free of unsafe or unwrap.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_archival_splicer.rs",
+      "block_index": 1,
+      "file_sha256": "f6b65b4f4035b86a66f7ddf8b8fd2b9291a83d392630591174ab54e7768ed85c",
+      "verified_anchors": [
+        "l_raw.clamp(-1.0e6, 1.0e6)",
+        "let total_band_sq: f64 = band_sq.iter().filter(|v| v.is_finite()).sum();",
+        "fn adversarial_archival_splicer_handles_extreme_amplitude_and_zero_len() {"
+      ],
+      "audit_note": "Verified equal_depth_archival_splicer.rs lines 401..649: finite sample clamping prevents band_sq overflow, all receipt metrics are finite-guarded, and adversarial unit test passes.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "block_index": 0,
+      "file_sha256": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
+      "verified_anchors": [
+        "if !(1..=64).contains(&channels) {",
+        "if !matches!((sub_fmt, bps), (1, 16) | (1, 24) | (1, 32) | (3, 32)) {",
+        "if samples.is_empty() || !ac_peak.is_finite() || ac_peak <= 1.0e-15 {"
+      ],
+      "audit_note": "Verified equal_depth_canvas.rs lines 1..400: WAV decoder validates channels and format before allocation, TPDF encoder caps RIFF frames and clamps sr, and quantization detector rejects non-finite ac_peak.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "block_index": 1,
+      "file_sha256": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
+      "verified_anchors": [
+        "let flush_sub = |v: f64| {",
+        "let safe_target_lufs = if config.target_lufs.is_finite() {",
+        "let mut applied_lift_db = gain_lufs_db.min(gain_peak_cap_db).clamp(-96.0, 96.0);"
+      ],
+      "audit_note": "Verified equal_depth_canvas.rs lines 401..800: K-weighted biquad flushes subnormals/non-finite states, EqualDepthConfig thresholds are finite-sanitized, and DC/onset loops clamp extreme finite inputs.",
+      "findings": []
+    }
+  ]
+}

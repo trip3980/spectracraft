@@ -218,10 +218,12 @@ pub fn stream_full_mix_archival_spliced_master(
         *s3 = m3;
     }
 
+    let max_riff_frames = ((u32::MAX - 44) / 6) as usize;
+    let wav_emit_frames = total_frames.min(max_riff_frames);
     let mut wav_bytes = if emit_wav_24bit {
-        let data_bytes = (total_frames.saturating_mul(6)) as u32;
+        let data_bytes = (wav_emit_frames.saturating_mul(6)) as u32;
         let riff_size = 36_u32.saturating_add(data_bytes);
-        let mut buf = Vec::with_capacity(44 + total_frames.saturating_mul(6));
+        let mut buf = Vec::with_capacity(44_usize.saturating_add(data_bytes as usize));
         buf.extend_from_slice(b"RIFF");
         buf.extend_from_slice(&riff_size.to_le_bytes());
         buf.extend_from_slice(b"WAVEfmt ");
@@ -442,8 +444,16 @@ pub fn stream_full_mix_archival_spliced_master(
             for idx in chunk_start..chunk_end {
                 let l_raw = left_src[idx];
                 let r_raw = right_src[idx];
-                let l = if l_raw.is_finite() { l_raw } else { 0.0 };
-                let r = if r_raw.is_finite() { r_raw } else { 0.0 };
+                let l = if l_raw.is_finite() {
+                    l_raw.clamp(-1.0e6, 1.0e6)
+                } else {
+                    0.0
+                };
+                let r = if r_raw.is_finite() {
+                    r_raw.clamp(-1.0e6, 1.0e6)
+                } else {
+                    0.0
+                };
                 dc_sum_l += l;
                 dc_sum_r += r;
                 pending_l[pending_len] = l;
@@ -473,12 +483,12 @@ pub fn stream_full_mix_archival_spliced_master(
 
     let total_samples = (total_frames.max(1) as f64) * 2.0;
     let null_rms = (err_sq_sum / total_samples).sqrt();
-    let null_residual_dbfs = if null_rms <= 1.0e-15 {
+    let null_residual_dbfs = if !null_rms.is_finite() || null_rms <= 1.0e-15 {
         -300.0
     } else {
         20.0 * null_rms.log10()
     };
-    let total_band_sq: f64 = band_sq.iter().sum();
+    let total_band_sq: f64 = band_sq.iter().filter(|v| v.is_finite()).sum();
     let mut bands = [FullMixArchivalBandMetrics {
         label: BAND_LABELS[0],
         peak_dbfs: -160.0,
@@ -495,13 +505,19 @@ pub fn stream_full_mix_archival_spliced_master(
             peak_dbfs: pk_db,
             rms_dbfs: rms_db,
             crest_db: (pk_db - rms_db).max(0.0),
-            subsonic_excursion_ratio: if band_tot_spec[b] > 1.0e-30 {
+            subsonic_excursion_ratio: if band_tot_spec[b].is_finite()
+                && band_tot_spec[b] > 1.0e-30
+                && band_sub_spec[b].is_finite()
+            {
                 (band_sub_spec[b] / band_tot_spec[b]).clamp(0.0, 1.0)
             } else {
                 0.0
             },
-            energy_share_pct: if total_band_sq > 1.0e-30 {
-                100.0 * band_sq[b] / total_band_sq
+            energy_share_pct: if total_band_sq.is_finite()
+                && total_band_sq > 1.0e-30
+                && band_sq[b].is_finite()
+            {
+                (100.0 * band_sq[b] / total_band_sq).clamp(0.0, 100.0)
             } else {
                 0.0
             },
@@ -514,10 +530,17 @@ pub fn stream_full_mix_archival_spliced_master(
         chunk_frames: ARCHIVAL_STREAM_CHUNK_FRAMES,
         chunks_processed,
         null_residual_dbfs,
-        max_abs_reconstruction_err: max_abs_err,
+        max_abs_reconstruction_err: if max_abs_err.is_finite() {
+            max_abs_err
+        } else {
+            0.0
+        },
         dc_offset_left: dc_sum_l / (total_frames.max(1) as f64),
         dc_offset_right: dc_sum_r / (total_frames.max(1) as f64),
-        subsonic_excursion_ratio: if full_band_spec > 1.0e-30 {
+        subsonic_excursion_ratio: if full_band_spec.is_finite()
+            && full_band_spec > 1.0e-30
+            && subsonic_total_spec.is_finite()
+        {
             (subsonic_total_spec / full_band_spec).clamp(0.0, 1.0)
         } else {
             0.0
@@ -592,5 +615,35 @@ mod tests {
             "24-bit TPDF export parity SNR {:.2} dB fell below 125 dB",
             snr_24_db
         );
+    }
+
+    #[test]
+    fn adversarial_archival_splicer_handles_extreme_amplitude_and_zero_len() {
+        // B7: 1.0e200 finite samples must not overflow band_sq to +Inf -> energy_share_pct = NaN
+        let mut extreme_l = vec![0.0_f64; 1024];
+        let mut extreme_r = vec![0.0_f64; 1024];
+        extreme_l[100] = 1.0e200;
+        extreme_r[100] = -1.0e200;
+        extreme_l[101] = f64::NAN;
+        let wav = UniversalWav {
+            channels: 2,
+            sample_rate: u32::MAX,
+            bits_per_sample: 24,
+            format_tag: 1,
+            sub_format: 1,
+            ch_data: vec![extreme_l, extreme_r],
+        };
+        let res = stream_full_mix_archival_spliced_master(&wav, true);
+        assert!(res.sample_rate <= 384_000);
+        assert!(res.null_residual_dbfs.is_finite());
+        assert!(res.max_abs_reconstruction_err.is_finite());
+        assert!(res.subsonic_excursion_ratio.is_finite());
+        for b in &res.bands {
+            assert!(b.peak_dbfs.is_finite());
+            assert!(b.rms_dbfs.is_finite());
+            assert!(b.crest_db.is_finite());
+            assert!(b.subsonic_excursion_ratio.is_finite());
+            assert!(b.energy_share_pct.is_finite());
+        }
     }
 }

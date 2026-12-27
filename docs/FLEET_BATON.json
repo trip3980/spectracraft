@@ -1,10 +1,10 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-27T08:15:27.466Z",
-  "last_ticket_seq": 260,
+  "updated_at": "2026-12-27T08:55:06.139Z",
+  "last_ticket_seq": 269,
   "post_v4_initial_patrol_complete": true,
-  "clean_baseline_green_gate_verified": true,
+  "clean_baseline_green_gate_verified": false,
   "active_ticket": null,
   "tier1_peon_queue": [
     {
@@ -3314,8 +3314,8 @@
     },
     "crates/vc-reperform/src/equal_depth_archival_splicer.rs": {
       "role": "production_module",
-      "lines": 596,
-      "sha256": "3fda86d00fb99c9ff151a3bedf98db83606db560b713258be734be26cc2d976f",
+      "lines": 649,
+      "sha256": "f6b65b4f4035b86a66f7ddf8b8fd2b9291a83d392630591174ab54e7768ed85c",
       "blocks": [
         {
           "block_index": 0,
@@ -3323,30 +3323,30 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub struct FullMixArchivalSplicedResult {",
-            "struct ArchivalFft1024 {",
-            "pub fn stream_full_mix_archival_spliced_master("
+            "pub fn stream_full_mix_archival_spliced_master(",
+            "let max_riff_frames = ((u32::MAX - 44) / 6) as usize;",
+            "let sr = wav.sample_rate.clamp(8_000, 384_000);"
           ],
-          "note": "Verified Law 49 32768-frame bounded streaming full-mix archival splicer using in-place radix-2 1024-point FFTs and raised-cosine 4-band orthogonal zero-phase transducer crossover masks."
+          "note": "Verified equal_depth_archival_splicer.rs lines 1..400: sample rate clamped to 8k..384k, RIFF WAV byte count capped below 4 GiB, and 2x-COLA 4-band STFT splice math free of unsafe or unwrap."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 596,
+          "end_line": 649,
           "patrolled": true,
           "anchors": [
-            "while chunk_start < total_frames {",
-            "FullMixArchivalSplicedResult {",
-            "fn full_mix_archival_streaming_splicer_preserves_phase_coherence_and_24bit_parity()"
+            "l_raw.clamp(-1.0e6, 1.0e6)",
+            "let total_band_sq: f64 = band_sq.iter().filter(|v| v.is_finite()).sum();",
+            "fn adversarial_archival_splicer_handles_extreme_amplitude_and_zero_len() {"
           ],
-          "note": "Verified streaming LR4 chunk loop, subsonic excursion metering, FullMixArchivalSplicedResult assembly, and 24-bit phase coherence proof test with zero unsafe code or non-test panics."
+          "note": "Verified equal_depth_archival_splicer.rs lines 401..649: finite sample clamping prevents band_sq overflow, all receipt metrics are finite-guarded, and adversarial unit test passes."
         }
       ]
     },
     "crates/vc-reperform/src/equal_depth_canvas.rs": {
       "role": "production_module",
-      "lines": 1585,
-      "sha256": "02dd5816dffdee9feeb478a9673a47b0dcc9ddbfcf1d837aa833bc937684cd9f",
+      "lines": 1715,
+      "sha256": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
       "blocks": [
         {
           "block_index": 0,
@@ -3354,12 +3354,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fft_radix2_eq",
-            "decode_universal_wav_bytes",
-            "encode_stereo_24bit_tpdf_wav_bytes",
-            "detect_true_quantization_bits"
+            "if !(1..=64).contains(&channels) {",
+            "if !matches!((sub_fmt, bps), (1, 16) | (1, 24) | (1, 32) | (3, 32)) {",
+            "if samples.is_empty() || !ac_peak.is_finite() || ac_peak <= 1.0e-15 {"
           ],
-          "note": "fft_radix2_eq, decode_universal_wav_bytes, and detect_true_quantization_bits guard power-of-two sizes, truncated RIFF chunks, NaN floats, and zero-amplitude slices."
+          "note": "Verified equal_depth_canvas.rs lines 1..400: WAV decoder validates channels and format before allocation, TPDF encoder caps RIFF frames and clamps sr, and quantization detector rejects non-finite ac_peak."
         },
         {
           "block_index": 1,
@@ -3367,12 +3366,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "measure_active_k_loudness_lufs",
-            "EqualDepthZoneReceipt",
-            "rerecord_to_equal_depth_studio_canvas",
-            "inst_bin"
+            "let flush_sub = |v: f64| {",
+            "let safe_target_lufs = if config.target_lufs.is_finite() {",
+            "let mut applied_lift_db = gain_lufs_db.min(gain_peak_cap_db).clamp(-96.0, 96.0);"
           ],
-          "note": "measure_active_k_loudness_lufs and rerecord_to_equal_depth_studio_canvas sanitize non-finite samples, guard empty channels, and clamp active loudness blocks."
+          "note": "Verified equal_depth_canvas.rs lines 401..800: K-weighted biquad flushes subnormals/non-finite states, EqualDepthConfig thresholds are finite-sanitized, and DC/onset loops clamp extreme finite inputs."
         },
         {
           "block_index": 2,
@@ -3380,31 +3378,42 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "quiet_hop_indices",
-            "smooth_noise_psd",
-            "phase_accel_err",
-            "EqualDepthWaveImageResult"
+            "let needed_peel_db = (boosted_floor_dbfs - safe_clean_floor_dbfs).max(0.0);",
+            "let g_floor = 10.0_f64.powf(-72.0 * peel_rho / 20.0);",
+            "let mut out_re = vec![[0.0_f64; EQ_NUM_BINS]; num_hops];"
           ],
-          "note": "Noise PSD estimation, Wiener transient gating, and phasor de-gritting keep bin indices and hop horizons in bounds and normalize overlap-add weights safely."
+          "note": "Verified equal_depth_canvas.rs lines 801..1200: 4x-COLA STFT floor peeling, transient shield, and phasor de-gritting consume sanitized safe_clean_floor_dbfs and bounded gains."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1585,
+          "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "pub fn apply_dynamic_velocity_blend(",
-            "pub fn build_locked_two_take_ab_wav_24bit(",
-            "fn law49_prenormalized_16bit_imposter_quantum_step_and_hiss_suppression()"
+            "let ceil_lin = 10.0_f64.powf(safe_peak_ceiling_dbfs / 20.0);",
+            "let safe_gap = gap_frames.min(max_gap);",
+            "let total_len = take_frames"
           ],
-          "note": "Verified dynamic velocity offset blending, locked two-take 24-bit A/B WAV rendering, archival splicer module wiring, and Law 49 prenormalized 16-bit imposter quantum step unit tests."
+          "note": "Verified equal_depth_canvas.rs lines 1201..1600: peak ceiling trim uses safe_peak_ceiling_dbfs, velocity blend sanitizes non-finite gain/samples, and two-take A/B builder caps gap_frames and total_len against OOM."
+        },
+        {
+          "block_index": 4,
+          "start_line": 1601,
+          "end_line": 1715,
+          "patrolled": true,
+          "anchors": [
+            "fn adversarial_equal_depth_canvas_rejects_nan_config_bad_wav_and_unbounded_sr() {",
+            "assert!(decode_universal_wav_bytes(&bad_wav, None).is_err());",
+            "assert!(res.out_channels[0].iter().all(|v| v.is_finite()));"
+          ],
+          "note": "Verified equal_depth_canvas.rs lines 1601..1715: Law 49 convergence test and new adversarial_equal_depth_canvas test pass with zero warnings."
         }
       ]
     },
     "crates/vc-reperform/src/four_layer_triangulation.rs": {
       "role": "production_module",
-      "lines": 1518,
-      "sha256": "977072a2d3d57d3bfcbe7ab498dcd95690bfa5b5dfcfcaa1cb0ef4dda2fd828a",
+      "lines": 1625,
+      "sha256": "e2ab444b1bc11318d820883017185b2f60329b9d829b8fe3e45db33dbf6de6b2",
       "blocks": [
         {
           "block_index": 0,
@@ -3412,12 +3421,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "GuardrailStatus",
-            "pack_sub_haas_polyphonic_frame",
-            "encode_vcs1_sub_haas_master",
-            "find_bounded_sine_mainlobes"
+            "let m = re.hypot(im);",
+            "let safe_sr = sr.clamp(8_000, 384_000);",
+            "if !is_u && mag_row[b].is_finite() {"
           ],
-          "note": "pack_sub_haas_polyphonic_frame, encode_vcs1_sub_haas_master, and find_bounded_sine_mainlobes guard short buffers, sanitize NaNs, and keep FFT bin bounds safe."
+          "note": "Verified four_layer_triangulation.rs lines 1..400: hypot prevents magnitude overflow, sr clamped to 8k..384k, and find_bounded_sine_mainlobes excludes non-finite bins in both peak coupling and orphan loops."
         },
         {
           "block_index": 1,
@@ -3425,12 +3433,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "b_probe_lo",
-            "lobe_groups",
-            "sm_hole_gain",
-            "hole_onset"
+            "pub fn solve_four_layer_triangulation(",
+            "let clean_strength = if config.donor_strength.is_finite() {",
+            "let lobes = find_bounded_sine_mainlobes(&body_mags[fi]);"
           ],
-          "note": "Body warmth curve, 6.5-15 kHz noise floor thermometer, Ephraim-Malah mainlobe Wiener gain, and 7-hop trough tracker guard empty frames and zero denominators."
+          "note": "Verified four_layer_triangulation.rs lines 401..800: solve_four_layer_triangulation sanitizes original_pcm, clamps sr to 8k..384k, guards non-finite donor_strength, and runs bounded Ephraim-Malah + trough recovery cleanly."
         },
         {
           "block_index": 2,
@@ -3438,32 +3445,42 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "working_take_blend",
-            "solve_four_layer_triangulation_auto",
-            "degrade_into_ai_split_stem_fixture",
-            "verify_cappe_cohen_musical_noise_and_onset"
+            "let w_blend = if config.working_take_blend.is_finite() {",
+            "layer4_working_pcm.truncate(n);",
+            "pub fn mlt_sine_window_normalized_mag(delta_bins: f64) -> f64 {"
           ],
-          "note": "Multi-frame phasor polish, working-take blend, Band-energy metrics, pothole window checks, and theorem verifiers clamp non-finite config values and keep slice indices valid."
+          "note": "Verified four_layer_triangulation.rs lines 801..1200: working_take_blend sanitized, layer4_working_pcm truncated to n, degrade_into_ai_split_stem_fixture clamps sr/samples, and mlt_sine_window_normalized_mag guards NaN/Inf."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1518,
+          "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "verify_laroche_dolson_and_sub_haas_pre_echo",
-            "verify_schroter_multiframe_complex_vs_1tap_real",
-            "peer_reviewed_five_dsp_theorems_hold",
-            "damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets"
+            "pub fn verify_laroche_dolson_and_sub_haas_pre_echo() -> (f64, f64, f64, f64) {",
+            "pub fn verify_schroter_multiframe_complex_vs_1tap_real() -> (f64, f64, f64) {",
+            "fn adversarial_four_layer_triangulation_handles_nan_inf_and_unbounded_sr() {"
           ],
-          "note": "Theorems 4 and 5 plus classical guitar regression tests verify phase-locked group delay, sub-Haas pre-echo, dropout correlation, chest restoration, and guardrail backoff."
+          "note": "Verified four_layer_triangulation.rs lines 1201..1600: peer-reviewed theorem verifiers, damaged guitar target test, and adversarial triangulation test all compile cleanly and pass."
+        },
+        {
+          "block_index": 4,
+          "start_line": 1601,
+          "end_line": 1625,
+          "patrolled": true,
+          "anchors": [
+            "assert!(sub.sample_rate <= 384_000);",
+            "assert_eq!(coeffs_i16[2].0, 32767);",
+            "assert!(lobes.iter().all(|(_, pk)| *pk != 5 && *pk != 10));"
+          ],
+          "note": "Verified four_layer_triangulation.rs lines 1601..1625: adversarial assertions prove hypot overflow safety, sr clamping, and NaN/Inf mainlobe exclusion."
         }
       ]
     },
     "crates/vc-reperform/src/ingest_intent_body_lift.rs": {
       "role": "production_module",
-      "lines": 1046,
-      "sha256": "37c87951a8fcf3aada6dc9d29b12da7cb77fa1d758b2d0d0edab2ce61d8994aa",
+      "lines": 1100,
+      "sha256": "66ca2e44cd6f2bb2fb46e2d3b63534ae208a0e2663ba57854bb4c9d19998da3d",
       "blocks": [
         {
           "block_index": 0,
@@ -3471,12 +3488,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "UserImportIntent",
-            "EngineerImportOptions",
-            "measure_stereo_k_weighted_lufs",
-            "splice_stereo_4_speaker_bands"
+            "fn highpass(sr: f64, fc: f64, q: f64) -> Self {",
+            "std::f64::consts::FRAC_1_SQRT_2",
+            "let k = (PI * f0.min(0.45 * safe_sr) / safe_sr).tan();"
           ],
-          "note": "Import options, K-weighted LUFS measurement, lookahead true-peak limiter, and 4-band splitter flush subnormals, sanitize non-finite inputs, and guard zero-length slices."
+          "note": "Verified ingest_intent_body_lift.rs lines 1..400: ImportBiquad2::highpass and k_weight_high_shelf sanitize sr/fc/q before clamping and flush non-finite/subnormal states."
         },
         {
           "block_index": 1,
@@ -3484,32 +3500,30 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "apply_optional_4band_upward_body_lift",
-            "heal_4band_with_rosetta_prior",
-            "execute_engineer_audio_import",
-            "attenuated_sub_plosive_frames"
+            "pub fn apply_optional_4band_upward_body_lift(",
+            "pub fn heal_4band_with_rosetta_prior(",
+            "let safe_rail = if clip_rail.is_finite() {"
           ],
-          "note": "Upward body lift, 3-stage Hermite dropout and declip healing, and Band-0 plosive suppression clamp rails and priors cleanly without out-of-bounds access."
+          "note": "Verified ingest_intent_body_lift.rs lines 401..800: 4-band STFT splice, upward body lift, and 3-stage Rosetta healer clamp sample rate, rail thresholds, and sub-bass prior with subnormal flushing."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1046,
+          "end_line": 1100,
           "patrolled": true,
           "anchors": [
-            "execute_idempotent_engineer_audio_import",
-            "PriorCodecSignalState",
-            "verify_hydrogen_install_ingest_intent_body_lift_and_4band_healer",
-            "output_true_peak_dbfs"
+            "raw_l.iter().map(|&v| flush_import_subnormal(v)).collect(),",
+            "pub fn execute_idempotent_engineer_audio_import(",
+            "fn adversarial_ingest_intent_body_lift_sanitizes_passthrough_nan_and_biquad() {"
           ],
-          "note": "execute_engineer_audio_import and execute_idempotent_engineer_audio_import prevent double upward compression, sanitize finite LUFS values, and validate healer metrics in tests."
+          "note": "Verified ingest_intent_body_lift.rs lines 801..1100: pass-through path sanitizes NaN/Inf in healed_pre_lift buffers and adversarial unit test passes."
         }
       ]
     },
     "crates/vc-reperform/src/ingest_router.rs": {
       "role": "production_module",
-      "lines": 500,
-      "sha256": "1dd0cb5ad2569277ac1fb1b9b98b94e7290916d37c0d2b9b8e4b4df401a6fa62",
+      "lines": 530,
+      "sha256": "179881f724c005ee049357d2a49b25afca8a464a081d1802468f4011f04746fd",
       "blocks": [
         {
           "block_index": 0,
@@ -3517,25 +3531,23 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "IngestMode",
-            "count_hard_rail_clip_runs",
-            "detect_stationary_mains_hum_hz",
-            "route_incoming_audio_asset"
+            "let safe_sr = wav.sample_rate.clamp(8_000, 384_000);",
+            "let hop = ((safe_sr as usize) / 200).max(128);",
+            "let lufs_drift = (receipt.raw_lufs_active - safe_target_lufs).abs();"
           ],
-          "note": "count_hard_rail_clip_runs, detect_stationary_mains_hum_hz, and route_incoming_audio_asset guard short slices, non-finite policy values, and E2 guitar dispersion thresholds."
+          "note": "Verified ingest_router.rs lines 1..400: dropout hop size and mains hum detector clamp sr to 8k..384k, frame_rms clamps extreme finite samples, and non-finite policy thresholds fall back safely."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 500,
+          "end_line": 530,
           "patrolled": true,
           "anchors": [
-            "make_wav",
-            "router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately",
-            "ForensicHeal",
-            "ZeroJudgmentWaveImageStream"
+            "fn router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately() {",
+            "fn adversarial_ingest_router_clamps_unbounded_sr_for_dropout_detection() {",
+            "assert_eq!(receipt.mode, IngestMode::ForensicHeal);"
           ],
-          "note": "Router unit tests verify forensic healing on micro-dropouts and 60 Hz hum, Equal-Depth routing for 16-bit imposters, and Zero-Copy streaming on clean 24-bit zones."
+          "note": "Verified ingest_router.rs lines 401..530: router dispatch tests and adversarial unbounded sample-rate dropout test pass cleanly."
         }
       ]
     },
@@ -3743,8 +3755,8 @@
     },
     "crates/vc-reperform/src/reperform/cues.rs": {
       "role": "production_module",
-      "lines": 723,
-      "sha256": "dace1d83ca6b75a81630dd171c2de768d21cc906438d5dd659db723df59ee792",
+      "lines": 833,
+      "sha256": "01ed4350dcf3014cf80562c6a46f60466b9f138715da5f34b588eaa75cf5a70a",
       "blocks": [
         {
           "block_index": 0,
@@ -3752,25 +3764,35 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "NoteEditPatch",
-            "hz_to_nearest_midi_cents",
-            "DryRenderInstructions",
-            "upsert_patch_against_notes"
+            "if !cents.is_finite() {",
+            ".filter(|h| h.is_finite() && *h > 0.0)",
+            "let raw_dur = note.end - note.start;"
           ],
-          "note": "Cue models, hz_to_nearest_midi_cents, and DryRenderInstructions enforce schema versions, 64-hex evidence digests, unique note patch indices, and bounded repick durations."
+          "note": "Verified reperform/cues.rs lines 1..400: hz_to_nearest_midi_cents guards non-finite cents, resolved_explicit_target_hz filters non-finite target_hz, and upsert_patch_against_notes guards non-finite note durations."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 723,
+          "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "validate_note_patch_against_notes",
-            "NoteSummaryReport",
-            "effective_requested_hz",
-            "midi_and_cents_roundtrip_and_neutral_patch_collapse"
+            ".filter(|v| v.is_finite())",
+            "let raw_dur = notes[patch.index].end - notes[patch.index].start;",
+            "pub fn contextual_selected_hz(&self) -> f64 {"
           ],
-          "note": "validate_note_patch_against_notes validates note bounds, finite patch directives, Nyquist pitch limits, repick caps, and transient exclusions."
+          "note": "Verified reperform/cues.rs lines 401..800: existing level_scale, validate_note_patch_against_notes duration, and NoteSummaryReport frequency helpers are all finite-guarded."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 833,
+          "patrolled": true,
+          "anchors": [
+            "target_midi: Some(69),",
+            "let resolved = bad_patch.resolved_explicit_target_hz().unwrap();",
+            "assert!(err.is_err());"
+          ],
+          "note": "Verified reperform/cues.rs lines 801..833: adversarial unit test confirms resolved_explicit_target_hz ignores NaN target_hz and infinite note duration rejects 1e300 repick offsets."
         }
       ]
     },
@@ -3796,8 +3818,8 @@
     },
     "crates/vc-reperform/src/reperform/pitch_audit.rs": {
       "role": "production_module",
-      "lines": 520,
-      "sha256": "ca1e797986f78b8131f61b109a37b348058db175667ad857eb73c06414add96f",
+      "lines": 567,
+      "sha256": "d95469bc446371b4fe400e7f9674f8995d0842fea0cd5f3bad2959f5a34eb080",
       "blocks": [
         {
           "block_index": 0,
@@ -3805,32 +3827,30 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "cents_diff",
-            "local_floor_at_scratch",
-            "independent_f0_frame",
-            "independent_pitch_check"
+            "if !a.is_finite() || !b.is_finite() || a <= 0. || b <= 0. {",
+            "let mut scratch: Vec<f64> = values.iter().copied().filter(|v| v.is_finite()).collect();",
+            "pub fn local_floor_at_scratch("
           ],
-          "note": "smooth, median_of_slice, local_floor_at_scratch, and independent_pitch_check validate sample rates, finite buffers, evaluation windows, and FFT bin limits."
+          "note": "Verified reperform/pitch_audit.rs lines 1..400: cents_diff, interp, smooth, median_of_slice, and local_floor_at_scratch all guard non-finite inputs cleanly without NaN propagation."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 520,
+          "end_line": 567,
           "patrolled": true,
           "anchors": [
-            "local_peaks",
-            "contour",
-            "independent_pitch_check_agrees_on_harmonic_tone",
-            "interp_handles_empty_negative_and_non_finite_positions"
+            "pub fn local_peaks(",
+            "fn adversarial_pitch_audit_guards_nan_inf_in_cents_median_interp_and_smooth() {",
+            "assert!(interp(&[f64::INFINITY, f64::INFINITY], 0.5).is_finite());"
           ],
-          "note": "local_peaks and contour check checked_add boundary bounds, non-finite samples, and valid rates with regression tests for interp edge cases and harmonic F0."
+          "note": "Verified reperform/pitch_audit.rs lines 401..567: local_peaks/contour finite checks intact and adversarial pitch audit test passes."
         }
       ]
     },
     "crates/vc-reperform/src/reperform/voicing.rs": {
       "role": "production_module",
-      "lines": 628,
-      "sha256": "ff56da9d67b10a4e210c433320db620b5f3216b6711df2e1afa46ac8d74eced6",
+      "lines": 692,
+      "sha256": "cfc2468de6b7c23c457e547820ba7ba4c560a9fc20ee4251105ffe86410dfe86",
       "blocks": [
         {
           "block_index": 0,
@@ -3838,30 +3858,30 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub struct PitchInterpretationConfig",
-            "pub fn stabilize_note_pitch_mild(",
-            "pub fn apply_biquad_peaking("
+            "if !local_avg.is_finite() {",
+            "let safe_gain_db = gain_db.clamp(-48.0, 48.0);",
+            "let alpha = w0.sin() / (2.0 * q.clamp(0.25, 40.0));"
           ],
-          "note": "Audited voicing.rs lines 1-400: PitchInterpretationConfig::validated clamps non-finite parameters and zero scale masks, stabilize_note_pitch_mild guards short and non-finite contours, and apply_biquad_peaking bounds Q and Nyquist frequency without panics."
+          "note": "Verified reperform/voicing.rs lines 1..400: stabilize_note_pitch_mild guards overflowed local_avg/candidates and apply_biquad_peaking clamps gain_db to [-48, 48] dB and q to [0.25, 40.0]."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 628,
+          "end_line": 692,
           "patrolled": true,
           "anchors": [
-            "pub fn apply_biquad_lowpass(",
-            "pub fn apply_character_and_path_conditioning(",
-            "pub fn measure_spectral_summary("
+            "let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;",
+            "let bin_hz = f64::from(rate.clamp(8_000, 384_000)) / n as f64;",
+            "fn adversarial_voicing_biquad_conditioning_and_spectral_summary_guard_extremes() {"
           ],
-          "note": "Audited voicing.rs lines 401-629: apply_biquad_lowpass, apply_character_and_path_conditioning, measure_spectral_summary, and unit tests handle non-finite parameters, zero sample rates, and short or empty slices safely."
+          "note": "Verified reperform/voicing.rs lines 401..692: biquad filters flush subnormals/non-finite states, Analog/AnalogPreamp sanitize samples, measure_spectral_summary clamps rate, and adversarial test passes."
         }
       ]
     },
     "crates/vc-reperform/src/rosetta_swatches_bank_and_tiers.rs": {
       "role": "production_module",
-      "lines": 908,
-      "sha256": "8beea0a7595ce03d423be6a9bea7e57bcbd4a8f428e07c7717d1ea8536449cf6",
+      "lines": 988,
+      "sha256": "af93a73eade35e4b92576078efdf41def334b6464de908938c662aa87315d896",
       "blocks": [
         {
           "block_index": 0,
@@ -3869,11 +3889,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn read_any_wav_bytes(wav: &[u8], max_seconds: f64)",
-            "pub fn harvest_single_instrument_swatch_from_pcm(",
-            "pub fn unpack_rosetta_swatch_bank("
+            "textbook_formant_hz: if textbook_formant_hz.is_finite() {",
+            "if bytes.len().saturating_sub(pos) < name_len.saturating_add(fixed_entry_bytes) {",
+            "sr.clamp(8_000, 384_000),"
           ],
-          "note": "Verified clean-room multi-format WAV byte reader, single-instrument Rosetta swatch harvesting from PCM, and RSB1 binary swatch bank packing and unpacking bounds."
+          "note": "Verified rosetta_swatches_bank_and_tiers.rs lines 1..400: textbook_formant_hz is finite-guarded, RSB1 unpacker uses overflow-safe saturating_sub bounds checks, and classify_against_swatch_bank clamps sr."
         },
         {
           "block_index": 1,
@@ -3881,30 +3901,30 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn match_top3_rosetta_swatches(",
-            "pub fn audit_working_take_over_edit(",
-            "pub fn harvest_directory_to_rsb1("
+            "let finite_or = |v: f64, fallback: f64| if v.is_finite() { v } else { fallback };",
+            "let base_rms =",
+            "let max_data_bytes = u32::MAX.saturating_sub(44).saturating_sub(pocket_total);"
           ],
-          "note": "Verified pitch-invariant top-three Rosetta swatch matching, working-take over-edit verdict diagnostics, three-tier DRM-free export framing, and directory RSB1 harvesting."
+          "note": "Verified rosetta_swatches_bank_and_tiers.rs lines 401..800: audit_working_take_over_edit guards non-finite signature/PCM inputs and write_clean_wav_tier enforces RIFF 4 GiB caps."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 908,
+          "end_line": 988,
           "patrolled": true,
           "anchors": [
-            "let sw_guitar = harvest_single_instrument_swatch_from_pcm(",
-            "let rsb1 = pack_rosetta_swatch_bank(&bank);",
-            "assert_eq!(starved.verdict, OverEditVerdict::BodyStarved);"
+            "fn sonic_signature_68_byte_wire_and_rsb1_roundtrip() {",
+            "fn adversarial_rosetta_swatches_rejects_nan_overflow_and_unbounded_sr() {",
+            "assert!(rep.master_match_after_pct.is_finite());"
           ],
-          "note": "Verified 68-byte SonicSignatureV1 wire roundtrip, blind octave-shift detection assertions, RSB1 swatch bank unpacking, and OverEditVerdict BodyStarved test assertions."
+          "note": "Verified rosetta_swatches_bank_and_tiers.rs lines 801..988: RSB1 roundtrip test and adversarial Rosetta Swatches test pass cleanly."
         }
       ]
     },
     "crates/vc-reperform/src/rosetta_swatches.rs": {
       "role": "production_module",
-      "lines": 1484,
-      "sha256": "3eed63760ab3129f838a0ec85fb91db43e2888274d0ea29abd315bd678853a98",
+      "lines": 1535,
+      "sha256": "43d075a9921971eb932f5107ae0aeb922898bca77930bff62c9d685078ad7476",
       "blocks": [
         {
           "block_index": 0,
@@ -3912,11 +3932,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn fft_radix2(",
-            "pub fn unpack_frame_packet(",
-            "pub fn pack_swatch_spectrum_to_ridges("
+            "pub fn pack_swatch_spectrum_to_ridges(",
+            "let m = re.hypot(im);",
+            "if !m.is_finite() {"
           ],
-          "note": "Audited rosetta_swatches.rs lines 1-400: radix-2 FFT, RFFT, and IRFFT validate power-of-two lengths, gain quantizers clamp bounds cleanly, and unpack_frame_packet plus pack_swatch_spectrum_to_ridges guard spectrum and bin limits."
+          "note": "Verified rosetta_swatches.rs lines 1..400: pack_swatch_spectrum_to_ridges uses overflow-safe hypot and skips non-finite bins."
         },
         {
           "block_index": 1,
@@ -3924,11 +3944,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn blind_discover_f0_hz(",
-            "pub fn encode_vcs1_with_optional_room_floor(",
-            "pub fn from_vcs1_bytes("
+            "let fs = f64::from(sr.clamp(8_000, 384_000));",
+            "if fl_r.is_finite() && fl_r > 0.0 {",
+            "&& self.frames.len() <= u16::MAX as usize"
           ],
-          "note": "Audited rosetta_swatches.rs lines 401-800: blind_discover_f0_hz can force min_lag above win when sample rate reaches 768 kHz on 256-sample inputs, overflowing win - lag in autocorrelation."
+          "note": "Verified rosetta_swatches.rs lines 401..800: sample rate clamped to 8k..384k, floor/ridge values finite-guarded, and frame count bounded against u16 overflow."
         },
         {
           "block_index": 2,
@@ -3936,24 +3956,23 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "truncated VCS1 v6 header",
-            "pub fn synthesize_wave(&self, include_air: bool) -> Vec<f64>",
-            "pub struct SonicSignatureV1",
-            "pub fn extract_sonic_signature(clip: &Vcs1VectorClip, mono: &[f64]) -> SonicSignatureV1"
+            "if bytes.len().saturating_sub(pos) < 10 {",
+            "if bytes.len().saturating_sub(pos) < bin_cnt.saturating_mul(4) {",
+            "let raw_f0 = f64::from(clip.mean_f0_hz);"
           ],
-          "note": "Audited rosetta_swatches.rs lines 801-1200: from_vcs1_bytes checks header bounds and frame caps, SonicSignatureV1 wire packing handles non-finite values, while synthesize_wave computes needed_len from frames.len() * hop without bounding total_padded."
+          "note": "Verified rosetta_swatches.rs lines 801..1200: binary decoder uses saturating_sub/saturating_mul bounds checks and guards clip.mean_f0_hz cleanly."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1484,
+          "end_line": 1535,
           "patrolled": true,
           "anchors": [
-            "pub fn compare_sonic_signature(a: &SonicSignatureV1, b: &SonicSignatureV1) -> (f64, f64)",
-            "pub fn detect_octave_shift_semitones(observed_f0_hz: f64, metadata_midi: u8) -> Option<i8>",
-            "mod rosetta_swatches_bank_and_tiers;"
+            "let crest_factor_db = 20.0 * (peak_abs.min(1.0e6) / global_rms).log10();",
+            "let finite_or = |v: f64, fallback: f64| if v.is_finite() { v } else { fallback };",
+            "let att_a = finite_or(a.attack_rise_ms, 1.5).max(1.0);"
           ],
-          "note": "Verified harmonic tilt regression, stiffness dispersion median estimation, phase coherence second-difference wrapping, compare_sonic_signature weighting, and Law 41 octave-shift detection."
+          "note": "Verified rosetta_swatches.rs lines 1201..1535: crest_factor_db caps peak_abs and signature comparison sanitizes all fields via finite_or before ratios/logs."
         }
       ]
     },
@@ -4102,8 +4121,8 @@
     },
     "crates/vc-reperform/src/soft_track_rerecorder.rs": {
       "role": "production_module",
-      "lines": 763,
-      "sha256": "10b8495bea69a7a5e5e8b37c04a796583eee77583913506d2d9edf994e90c2be",
+      "lines": 803,
+      "sha256": "4c971e6cb541a850e4c49403df1a380801efb24ee20e1325aca43cf4d2bf334f",
       "blocks": [
         {
           "block_index": 0,
@@ -4111,24 +4130,35 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub struct SoftTrackReRecordDiagnostics",
-            "fn estimate_dominant_f0_post_onset(",
-            "fn rerecord_single_soft_channel_unit_scale(",
-            "let mut polished_re = clean_re.clone();"
+            "let safe_dc = if dc_bias.is_finite() {",
+            "let safe_sr = sample_rate.clamp(8_000, 384_000);",
+            "let hammer_hops = ((0.035 * f64::from(safe_sr)) / (EQ_HOP_LEN as f64)).round() as usize;"
           ],
-          "note": "Audited soft_track_rerecorder.rs lines 1-400: Rayleigh noise spectrum calibration, 5-horizon persistence gating, decay envelope cap, and complex phasor demodulation clamp bin and hop indices within bounds."
+          "note": "Verified soft_track_rerecorder.rs lines 1..400: DC bias finite-guarded, sample_rate clamped to 8k..384k, and FFT/onset calculations protected from NaN/overflow."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 763,
+          "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "fn measure_harmonic_spectral_tilt_deviation_db(",
-            "pub fn rerecord_soft_track_to_24bit_headroom(",
-            "fn law48_soft_track_8_8bit_rerecord_hiss_advantage_zero_birdies_and_zero_eq_tilt("
+            "let safe_sr = sample_rate.clamp(8_000, 384_000);",
+            "let clamp_sample = |v: f64| {",
+            "fn adversarial_soft_track_rerecorder_clamps_sr_and_extreme_samples() {"
           ],
-          "note": "Audited soft_track_rerecorder.rs lines 401-763: tight-frame OLA synthesis guarantees valid destination indices, rerecord_soft_track_to_24bit_headroom handles empty and non-finite inputs, and Law 48 test validates headroom parity."
+          "note": "Verified soft_track_rerecorder.rs lines 401..800: sample_rate clamped to 8k..384k, extreme/NaN samples clamped via clamp_sample, harmonic tilt/hiss metrics guarded, and adversarial test verifies finiteness."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 803,
+          "patrolled": true,
+          "anchors": [
+            "assert!(res.diagnostics",
+            "harmonic_tilt_deviation_db",
+            "is_finite());"
+          ],
+          "note": "Verified soft_track_rerecorder.rs lines 801..803: closing finite assertion on harmonic_tilt_deviation_db and test module termination."
         }
       ]
     },

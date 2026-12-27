@@ -218,7 +218,8 @@ pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> I
     let receipt = eq_eval.receipt;
 
     // 1. Check forensic defects across all channels: micro-dropouts, hard rail clips, mains hum
-    let hop = ((wav.sample_rate.max(8_000) as usize) / 200).max(128);
+    let safe_sr = wav.sample_rate.clamp(8_000, 384_000);
+    let hop = ((safe_sr as usize) / 200).max(128);
     let mut micro_dropout_hops = 0_usize;
     for ch in &wav.ch_data {
         let active = if receipt.playable_onset_frame < ch.len() {
@@ -233,7 +234,14 @@ pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> I
                 let slice = &active[f_idx * hop..(f_idx + 1) * hop];
                 let e = slice
                     .iter()
-                    .map(|&v| if v.is_finite() { v * v } else { 0.0 })
+                    .map(|&v| {
+                        if v.is_finite() {
+                            let s = v.clamp(-1.0e6, 1.0e6);
+                            s * s
+                        } else {
+                            0.0
+                        }
+                    })
                     .sum::<f64>()
                     / (hop as f64);
                 frame_rms.push(e.sqrt());
@@ -254,9 +262,10 @@ pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> I
     }
 
     let hard_clipped_runs = count_hard_rail_clip_runs(&wav.ch_data);
-    let stationary_mains_hum_hz = wav.ch_data.iter().find_map(|ch| {
-        detect_stationary_mains_hum_hz(ch, receipt.playable_onset_frame, wav.sample_rate)
-    });
+    let stationary_mains_hum_hz = wav
+        .ch_data
+        .iter()
+        .find_map(|ch| detect_stationary_mains_hum_hz(ch, receipt.playable_onset_frame, safe_sr));
 
     if micro_dropout_hops > 0 || hard_clipped_runs > 0 || stationary_mains_hum_hz.is_some() {
         let mut reasons: Vec<String> = Vec::new();
@@ -282,7 +291,7 @@ pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> I
     }
 
     // 2. Check Law 48 / Law 49 Equal-Depth Studio Re-Record triggers
-    let lufs_drift = (receipt.raw_lufs_active - policy.target_studio_lufs).abs();
+    let lufs_drift = (receipt.raw_lufs_active - safe_target_lufs).abs();
     let boosted_raw_floor_dbfs = receipt.raw_analog_floor_dbfs + receipt.applied_lift_db;
 
     if receipt.is_prenormalized_imposter {
@@ -496,5 +505,26 @@ mod tests {
             r_zero.mode,
             r_zero.reason
         );
+    }
+
+    #[test]
+    fn adversarial_ingest_router_clamps_unbounded_sr_for_dropout_detection() {
+        // B11: wav.sample_rate = u32::MAX must clamp to 384_000 so micro-dropout detection still fires
+        let n = 48_000_usize;
+        let mut dropped: Vec<f64> = (0..n)
+            .map(|i| 0.35 * (TAU * 440.0 * (i as f64) / 384_000.0).sin())
+            .collect();
+        for slot in &mut dropped[20_000..23_840] {
+            *slot = 0.0;
+        }
+        let receipt = route_incoming_audio_asset(
+            &make_wav(24, u32::MAX, dropped),
+            IngestPolicy {
+                target_studio_lufs: f64::NAN,
+                ..IngestPolicy::default()
+            },
+        );
+        assert_eq!(receipt.mode, IngestMode::ForensicHeal);
+        assert!(receipt.micro_dropout_hops >= 1);
     }
 }

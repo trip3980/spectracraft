@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 
 #[inline]
 pub fn cents_diff(a: f64, b: f64) -> f64 {
-    if a <= 0. || b <= 0. {
+    if !a.is_finite() || !b.is_finite() || a <= 0. || b <= 0. {
         return f64::INFINITY;
     }
     1200. * (a / b).log2()
@@ -18,15 +18,20 @@ pub fn interp(x: &[f64], t: f64) -> f64 {
         return 0.0;
     }
     if t.is_nan() || t <= 0.0 {
-        return x[0];
+        return if x[0].is_finite() { x[0] } else { 0.0 };
     }
     let last = x.len() - 1;
     if t >= last as f64 {
-        return x[last];
+        return if x[last].is_finite() { x[last] } else { 0.0 };
     }
     let i = t as usize;
+    let lo = x[i];
+    let hi = x[i + 1];
+    if !lo.is_finite() || !hi.is_finite() {
+        return 0.0;
+    }
     let a = t - i as f64;
-    x[i] + a * (x[i + 1] - x[i])
+    lo + a * (hi - lo)
 }
 
 fn smooth_kernel() -> &'static [f64; 17] {
@@ -49,6 +54,9 @@ fn smooth_kernel() -> &'static [f64; 17] {
 }
 
 pub fn smooth(x: &[f64]) -> Vec<f64> {
+    if x.is_empty() {
+        return Vec::new();
+    }
     let kernel = smooth_kernel();
     let len = x.len() as isize;
     let period = 2 * len;
@@ -59,7 +67,10 @@ pub fn smooth(x: &[f64]) -> Vec<f64> {
             for (j, &w) in kernel.iter().enumerate() {
                 let k = (base + j as isize).rem_euclid(period);
                 let idx = if k < len { k } else { period - 1 - k } as usize;
-                acc += w * x[idx];
+                let v = x[idx];
+                if v.is_finite() {
+                    acc += w * v;
+                }
             }
             acc
         })
@@ -67,11 +78,11 @@ pub fn smooth(x: &[f64]) -> Vec<f64> {
 }
 
 pub fn median_of_slice(values: &[f64]) -> f64 {
-    let n = values.len();
+    let mut scratch: Vec<f64> = values.iter().copied().filter(|v| v.is_finite()).collect();
+    let n = scratch.len();
     if n == 0 {
         return 0.0;
     }
-    let mut scratch = values.to_vec();
     let hi_idx = n / 2;
     let (_, &mut hi, _) = scratch.select_nth_unstable_by(hi_idx, f64::total_cmp);
     if n.is_multiple_of(2) {
@@ -102,12 +113,22 @@ pub fn local_floor_at_scratch(
     let left_hi = k.saturating_sub(guard).min(spec.len());
     let left_lo = k.saturating_sub(span).max(1).min(left_hi);
     if left_lo < left_hi {
-        buf.extend_from_slice(&spec[left_lo..left_hi]);
+        buf.extend(
+            spec[left_lo..left_hi]
+                .iter()
+                .copied()
+                .filter(|v| v.is_finite()),
+        );
     }
     let right_lo = k.saturating_add(guard).saturating_add(1);
     let right_hi = k.saturating_add(span).min(last_bin);
     if right_lo <= right_hi {
-        buf.extend_from_slice(&spec[right_lo..=right_hi]);
+        buf.extend(
+            spec[right_lo..=right_hi]
+                .iter()
+                .copied()
+                .filter(|v| v.is_finite()),
+        );
     }
     if buf.is_empty() {
         return 1e-12;
@@ -516,5 +537,31 @@ mod tests {
         assert_eq!(interp(&[10.0, 20.0], f64::NEG_INFINITY), 10.0);
         assert_eq!(interp(&[10.0, 20.0], f64::INFINITY), 20.0);
         assert!((interp(&[10.0, 20.0], 0.25) - 12.5).abs() < 1e-12);
+    }
+
+    #[test]
+    fn adversarial_pitch_audit_guards_nan_inf_in_cents_median_interp_and_smooth() {
+        // C6: cents_diff with NaN or Inf/Inf must return +Inf, never NaN
+        assert_eq!(cents_diff(f64::NAN, 440.0), f64::INFINITY);
+        assert_eq!(cents_diff(440.0, f64::NAN), f64::INFINITY);
+        assert_eq!(cents_diff(f64::INFINITY, f64::INFINITY), f64::INFINITY);
+
+        // C7: smooth on slice containing NaN must not smear NaN into neighbors
+        let sm = smooth(&[1.0, f64::NAN, 2.0, 3.0]);
+        assert!(sm.iter().all(|v| v.is_finite()));
+        assert!(smooth(&[]).is_empty());
+
+        // C8: median_of_slice with NaN or [-Inf, +Inf] must stay finite
+        assert!(median_of_slice(&[100.0, f64::NAN]).is_finite());
+        assert!(median_of_slice(&[f64::NEG_INFINITY, f64::INFINITY]).is_finite());
+
+        // C9: local_floor_at_scratch ignores +Inf / NaN bins
+        let mut scratch = Vec::new();
+        let spec = vec![f64::INFINITY; 64];
+        let fl = local_floor_at_scratch(&spec, 20, 60, 2, &mut scratch);
+        assert!(fl.is_finite() && fl > 0.0);
+
+        // C10: interp with [Inf, Inf] must not return Inf - Inf = NaN
+        assert!(interp(&[f64::INFINITY, f64::INFINITY], 0.5).is_finite());
     }
 }

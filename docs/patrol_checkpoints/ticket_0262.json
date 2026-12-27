@@ -1,0 +1,55 @@
+{
+  "seq": 262,
+  "nonce": "c340c1d2e346a4d2",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "block_index": 2,
+      "file_sha256": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
+      "verified_anchors": [
+        "let needed_peel_db = (boosted_floor_dbfs - safe_clean_floor_dbfs).max(0.0);",
+        "let g_floor = 10.0_f64.powf(-72.0 * peel_rho / 20.0);",
+        "let mut out_re = vec![[0.0_f64; EQ_NUM_BINS]; num_hops];"
+      ],
+      "audit_note": "Verified equal_depth_canvas.rs lines 801..1200: 4x-COLA STFT floor peeling, transient shield, and phasor de-gritting consume sanitized safe_clean_floor_dbfs and bounded gains.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "block_index": 3,
+      "file_sha256": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
+      "verified_anchors": [
+        "let ceil_lin = 10.0_f64.powf(safe_peak_ceiling_dbfs / 20.0);",
+        "let safe_gap = gap_frames.min(max_gap);",
+        "let total_len = take_frames"
+      ],
+      "audit_note": "Verified equal_depth_canvas.rs lines 1201..1600: peak ceiling trim uses safe_peak_ceiling_dbfs, velocity blend sanitizes non-finite gain/samples, and two-take A/B builder caps gap_frames and total_len against OOM.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "block_index": 4,
+      "file_sha256": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
+      "verified_anchors": [
+        "fn adversarial_equal_depth_canvas_rejects_nan_config_bad_wav_and_unbounded_sr() {",
+        "assert!(decode_universal_wav_bytes(&bad_wav, None).is_err());",
+        "assert!(res.out_channels[0].iter().all(|v| v.is_finite()));"
+      ],
+      "audit_note": "Verified equal_depth_canvas.rs lines 1601..1715: Law 49 convergence test and new adversarial_equal_depth_canvas test pass with zero warnings.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "block_index": 0,
+      "file_sha256": "e2ab444b1bc11318d820883017185b2f60329b9d829b8fe3e45db33dbf6de6b2",
+      "verified_anchors": [
+        "let m = re.hypot(im);",
+        "let safe_sr = sr.clamp(8_000, 384_000);",
+        "if !is_u && mag_row[b].is_finite() {"
+      ],
+      "audit_note": "Verified four_layer_triangulation.rs lines 1..400: hypot prevents magnitude overflow, sr clamped to 8k..384k, and find_bounded_sine_mainlobes excludes non-finite bins in both peak coupling and orphan loops.",
+      "findings": []
+    }
+  ]
+}

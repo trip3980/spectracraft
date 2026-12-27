@@ -1,0 +1,55 @@
+{
+  "seq": 266,
+  "nonce": "2327619b455c9223",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/reperform/pitch_audit.rs",
+      "block_index": 0,
+      "file_sha256": "d95469bc446371b4fe400e7f9674f8995d0842fea0cd5f3bad2959f5a34eb080",
+      "verified_anchors": [
+        "if !a.is_finite() || !b.is_finite() || a <= 0. || b <= 0. {",
+        "let mut scratch: Vec<f64> = values.iter().copied().filter(|v| v.is_finite()).collect();",
+        "pub fn local_floor_at_scratch("
+      ],
+      "audit_note": "Verified reperform/pitch_audit.rs lines 1..400: cents_diff, interp, smooth, median_of_slice, and local_floor_at_scratch all guard non-finite inputs cleanly without NaN propagation.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/reperform/pitch_audit.rs",
+      "block_index": 1,
+      "file_sha256": "d95469bc446371b4fe400e7f9674f8995d0842fea0cd5f3bad2959f5a34eb080",
+      "verified_anchors": [
+        "pub fn local_peaks(",
+        "fn adversarial_pitch_audit_guards_nan_inf_in_cents_median_interp_and_smooth() {",
+        "assert!(interp(&[f64::INFINITY, f64::INFINITY], 0.5).is_finite());"
+      ],
+      "audit_note": "Verified reperform/pitch_audit.rs lines 401..567: local_peaks/contour finite checks intact and adversarial pitch audit test passes.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/reperform/voicing.rs",
+      "block_index": 0,
+      "file_sha256": "cfc2468de6b7c23c457e547820ba7ba4c560a9fc20ee4251105ffe86410dfe86",
+      "verified_anchors": [
+        "if !local_avg.is_finite() {",
+        "let safe_gain_db = gain_db.clamp(-48.0, 48.0);",
+        "let alpha = w0.sin() / (2.0 * q.clamp(0.25, 40.0));"
+      ],
+      "audit_note": "Verified reperform/voicing.rs lines 1..400: stabilize_note_pitch_mild guards overflowed local_avg/candidates and apply_biquad_peaking clamps gain_db to [-48, 48] dB and q to [0.25, 40.0].",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/reperform/voicing.rs",
+      "block_index": 1,
+      "file_sha256": "cfc2468de6b7c23c457e547820ba7ba4c560a9fc20ee4251105ffe86410dfe86",
+      "verified_anchors": [
+        "let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;",
+        "let bin_hz = f64::from(rate.clamp(8_000, 384_000)) / n as f64;",
+        "fn adversarial_voicing_biquad_conditioning_and_spectral_summary_guard_extremes() {"
+      ],
+      "audit_note": "Verified reperform/voicing.rs lines 401..692: biquad filters flush subnormals/non-finite states, Analog/AnalogPreamp sanitize samples, measure_spectral_summary clamps rate, and adversarial test passes.",
+      "findings": []
+    }
+  ]
+}
