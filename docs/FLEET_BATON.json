@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-27T08:55:06.139Z",
-  "last_ticket_seq": 269,
+  "updated_at": "2026-12-27T20:28:47.519Z",
+  "last_ticket_seq": 273,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": false,
   "active_ticket": null,
@@ -789,8 +789,8 @@
     },
     "apps/vectracraft-gpui/src/volume_v_intent_spokes.rs": {
       "role": "production_module",
-      "lines": 1092,
-      "sha256": "050836f1857b750154ac584fbbf51c3e680a7c4f9b34cd92ded015d2bfcaf841",
+      "lines": 1100,
+      "sha256": "b80d6199f43e9175e73abbc060db3c2866126ef5b32e4cf3a300cdf44be3408a",
       "blocks": [
         {
           "block_index": 0,
@@ -799,10 +799,10 @@
           "patrolled": true,
           "anchors": [
             "pub fn execute_intent_import_and_build_bundle(",
-            "pub fn dial_multi_signal_body(",
-            "pub fn build_5layer_sampler_definitions("
+            "for b_idx in 0..chunk.band_left.len() {",
+            "sum_l += chunk.band_left[b_idx][frame_idx];"
           ],
-          "note": "Verified `#![forbid(unsafe_code)]` Volume V spoke header, idempotent engineer-intent import, VCS1MSB1 body dial, pre-heal source recovery, RSB2 match/heal, and 5-layer builder across lines 1..400."
+          "note": "Verified volume_v_intent_spokes.rs lines 1..400: Partition-of-Unity 4-band stereo summation across chunk.band_left and chunk.band_right replaces removed reconstructed_left/right fields cleanly."
         },
         {
           "block_index": 1,
@@ -810,30 +810,30 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn run_engineer_intent_body_lift_import(&mut self, cx: &mut Context<Self>) {",
+            "pub fn set_import_body_lift_amount(&mut self, amount_0_to_1: f64, cx: &mut Context<Self>) {",
             "pub fn build_and_probe_active_multi_signal_bundle(&mut self, cx: &mut Context<Self>) {",
             "pub fn render_center_intent_and_transducer_row(&self, cx: &mut Context<Self>) -> gpui::Div {"
           ],
-          "note": "Verified GPUI app handlers for Subsystems 11-14 including WAV/MP3 VCS1MSB1 dual-codec probing, RSB2 4-band stereo healing, craft-atomic 5-layer export, and center audition row across lines 401..800."
+          "note": "Verified volume_v_intent_spokes.rs lines 401..800: finite input clamping on body lift and dial controls, panic-free Dual-Codec container probing, and center transducer audition controls."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1092,
+          "end_line": 1100,
           "patrolled": true,
           "anchors": [
             "pub fn render_right_volume_v_inspector_card(",
             "fn volume_v_intent_spoke_gpui_handlers_dispatch(cx: &mut TestAppContext) {",
             "fn volume_v_doorknobs_execute_end_to_end() {"
           ],
-          "note": "Verified right-inspector VCS1MSB1 body-lift dial and RSB2 4-band stereo healer card plus GPUI and end-to-end Volume V doorknob tests across lines 801..1092."
+          "note": "Verified volume_v_intent_spokes.rs lines 801..1101: Right-pane Volume V inspector card and end-to-end GPUI handler + DSP unit tests."
         }
       ]
     },
     "apps/vectracraft-gpui/src/volume_v_spokes.rs": {
       "role": "production_module",
-      "lines": 1175,
-      "sha256": "79a3212aa011d9b5c987470859a4aca521108146d785fc3c3f0f702bb8cb2b2f",
+      "lines": 1179,
+      "sha256": "752c08504f9cc2b960484db24f06e220ab2a3bbdfbc937ba4027742354c9579c",
       "blocks": [
         {
           "block_index": 0,
@@ -841,11 +841,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn vx_provenance_and_attribution_summary(&self) -> String {",
-            "\"{banner} · VXD1 Codec Philosophy: ALWAYS GREEN (Shared Physical Learning — Intentional Peace Charter, 0x{:02X}) · Attribution Socket: {:?} ({} master lane, 0 neural weights)\",",
-            "pub fn render_first_launch_clickwrap_eula_card(&self, cx: &mut Context<Self>) -> gpui::Div {"
+            "pub fn render_first_launch_clickwrap_eula_card(&self, cx: &mut Context<Self>) -> gpui::Div {",
+            "div().flex_1().size_full().flex().flex_col().child(",
+            ".id(\"first-launch-vcsal-clickwrap-card\")"
           ],
-          "note": "Audited apps/vectracraft-gpui/src/volume_v_spokes.rs lines 1..400 confirming Always-Green VXD1 Codec Philosophy indicator, zero Red toggle controls, and clickwrap VCSAL-1.0 SHA-256 receipt gate."
+          "note": "Verified volume_v_spokes.rs lines 1..400: outer gpui::Div wrapper cleanly wraps Stateful<Div> clickwrap EULA card without E0308 return-type mismatch."
         },
         {
           "block_index": 1,
@@ -853,23 +853,23 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn set_batch_shadow_mirror_mode(&mut self, mode_index: usize, cx: &mut Context<Self>) {",
+            "pub fn run_batch_shadow_mirror_job(&mut self, cx: &mut Context<Self>) {",
             "pub fn render_left_autodiscovery_library_browser_section(",
             "pub fn render_autodiscovery_preferences_card(&self, cx: &mut Context<Self>) -> gpui::Div {"
           ],
-          "note": "Audited apps/vectracraft-gpui/src/volume_v_spokes.rs lines 401..800 confirming batch shadow-mirror controls, header-only sample-library opt-in controls, and zero unwrap/expect calls in production paths."
+          "note": "Verified volume_v_spokes.rs lines 401..800: non-destructive batch shadow-mirror handlers, header-only sample-library opt-in controls, and Preferences section 4 card."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1175,
+          "end_line": 1179,
           "patrolled": true,
           "anchors": [
             "pub fn render_shadow_mirror_batch_card(&self, cx: &mut Context<Self>) -> gpui::Div {",
-            "assert!(vx_summary.contains(\"VXD1 Codec Philosophy: ALWAYS GREEN\"));",
+            "fn shadow_mirror_and_autodiscovery_spoke_doorknobs_execute_end_to_end() {",
             "async fn first_launch_clickwrap_gate_requires_assent_and_persists_sha256_receipt("
           ],
-          "note": "Audited apps/vectracraft-gpui/src/volume_v_spokes.rs lines 801..1175 confirming read-only VXD1 charter display in Preferences, shadow-mirror batch card wiring, and clickwrap EULA test coverage."
+          "note": "Verified volume_v_spokes.rs lines 801..1180: shadow-mirror batch modal card, end-to-end vault/mirror/hybrid unit tests, and clickwrap SHA-256 persistence test."
         }
       ]
     },
@@ -5618,7 +5618,7 @@
     "src-tauri/src/lib.rs": {
       "role": "production_module",
       "lines": 1634,
-      "sha256": "fff28b42823247ad3aa48867d4b50a15f00d52022249f1613a0539594b691108",
+      "sha256": "7109013472f18a83b78efdae80c443b924a6d2e5f41f7d91060dde7e6f16eeab",
       "blocks": [
         {
           "block_index": 0,
@@ -5626,10 +5626,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
+            "pub struct ScopedHandleRegistry {",
             "pub fn register(&mut self, file_path: &Path) -> Result<String, TauriError> {",
-            "pub fn resolve(&self, handle: &str) -> Result<PathBuf, TauriError> {"
+            "pub struct TauriAppState {"
           ],
-          "note": "Verified TauriError sanitization, ScopedHandleRegistry workspace canonicalization and bounds, RevisionLedger delegation, and session rehydration traversal checks in src-tauri/src/lib.rs block 0."
+          "note": "Verified src-tauri/src/lib.rs lines 1..400: ScopedHandleRegistry confines tauri-media:// handles under canonicalized workspace_root with bounded LRU eviction."
         },
         {
           "block_index": 1,
@@ -5638,9 +5639,10 @@
           "patrolled": true,
           "anchors": [
             "pub fn parse_studio_rig_config(",
+            "rig.validate(sources.len(), mics.len(), surfaces.len())",
             "fn build_session_payload_for_revision("
           ],
-          "note": "Verified bounded session eviction, display-filename sanitization, StudioRig config parsing with mic-slot limits and validation, and scoped revision payload construction in src-tauri/src/lib.rs block 1."
+          "note": "Verified src-tauri/src/lib.rs lines 401..800: StudioRig JSON parser validates bounds and clamps parameters before analysis; revision payload registers opaque handles."
         },
         {
           "block_index": 2,
@@ -5648,10 +5650,11 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
+            "fn platform_info(state: State<'_, ManagedAppState>) -> PlatformInfo {",
             "fn get_studio_catalogs(_reload: Option<bool>) -> Result<serde_json::Value, TauriError> {",
             "async fn load_reference_session("
           ],
-          "note": "Verified catalog query IPC, cancellable blocking task wrapper, and reference session creation and caching in src-tauri/src/lib.rs block 2."
+          "note": "Verified src-tauri/src/lib.rs lines 801..1200: platform_info, get_studio_catalogs, analyze_studio_rig, and cancellable load_reference_session IPC commands."
         },
         {
           "block_index": 3,
@@ -5661,9 +5664,9 @@
           "anchors": [
             "mod tauri_render_and_export_commands;",
             "mod tauri_vector_and_session_commands;",
-            "fn m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files()"
+            "pub fn run() {"
           ],
-          "note": "Verified Tauri Builder command registration across 34 IPC handlers, spoke module wiring, scoped media handle confinement tests, and lineage/revision generation guards."
+          "note": "Verified src-tauri/src/lib.rs lines 1201..1600: spoke module inclusions, tauri::Builder setup, and IPC unit test assertions."
         },
         {
           "block_index": 4,
@@ -5671,11 +5674,11 @@
           "end_line": 1634,
           "patrolled": true,
           "anchors": [
-            "std::fs::write(&bad_wav, b\"CORRUPT_WAV_BYTES\").unwrap();",
-            ".prepare_restore(Some(\"corrupt-run\"), None, true, Some(gen_before))",
-            "assert_eq!(err.code, \"ARTIFACT_CORRUPT\");"
+            "let bad_wav = bad_dir.join(\"dry.wav\");",
+            "assert_eq!(err.code, \"ARTIFACT_CORRUPT\");",
+            "assert_eq!(rec.head_generation(), gen_before);"
           ],
-          "note": "Verified two-phase session restore test confirming off-lock disk validation rejects corrupted WAV revisions with ARTIFACT_CORRUPT before mutating active head generation."
+          "note": "Verified src-tauri/src/lib.rs lines 1601..1635: two-phase off-lock restore test rejects corrupted WAV before mutating session state."
         }
       ]
     },
@@ -5766,7 +5769,7 @@
     "src-tauri/src/tauri_vector_and_session_commands.rs": {
       "role": "production_module",
       "lines": 1010,
-      "sha256": "ef1d1ce4d032bb64f1ee4fec7c431c55fcb7b0d8c124fa7f7a7b93f6c0cc549c",
+      "sha256": "2410ed935daec935588e70c91103f1319b7d9012f6a5281e2f7f0740f61dbb8a",
       "blocks": [
         {
           "block_index": 0,
@@ -5775,10 +5778,10 @@
           "patrolled": true,
           "anchors": [
             "pub(crate) fn read_scoped_media(",
-            "pub(crate) fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError>",
+            "pub(crate) fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {",
             "pub(crate) async fn restore_session("
           ],
-          "note": "Verified settings persistence, mobile update guardrails, 256 MiB scoped media read cap, path-traversal-proof help document lookup, three-phase session restore, and CATALOG_204 book priors."
+          "note": "Verified tauri_vector_and_session_commands.rs lines 1..400: 256 MiB IPC media read cap, parent-dir traversal check on help docs, and 3-phase atomic session restore."
         },
         {
           "block_index": 1,
@@ -5790,7 +5793,7 @@
             "pub(crate) async fn mount_external_library(",
             "pub(crate) async fn rerecord_equal_depth_take("
           ],
-          "note": "Verified AcousticHdrSolidPipeline vector slider stem mixing, default vector canvas layer synthesis, clean-room zero-handle PKZIP library mounting with .dsproduct rejection, and Equal-Depth input bounds."
+          "note": "Verified tauri_vector_and_session_commands.rs lines 401..800: finite slider validation, DRM .dsproduct refusal, and Equal-Depth 24-bit re-record bounds checks."
         },
         {
           "block_index": 2,
@@ -5798,11 +5801,11 @@
           "end_line": 1010,
           "patrolled": true,
           "anchors": [
-            "let archival_splice = stream_full_mix_archival_spliced_master(&raw_wav, false);",
+            "let gap_frames = (eq_res.sample_rate as usize) / 4;",
             "pub(crate) fn flatten_vector_layers(",
             "pub(crate) fn unflatten_vector_layers("
           ],
-          "note": "Verified Equal-Depth re-recording, locked two-take 24-bit A/B WAV creation, four-band archival transducer receipts, and lossless compound vector layer flatten and unflatten commands."
+          "note": "Verified tauri_vector_and_session_commands.rs lines 801..1011: locked two-take A/B 24-bit WAV export and lossless compound vector flatten/unflatten commands."
         }
       ]
     },

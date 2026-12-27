@@ -5,6 +5,7 @@
 //! and lossless compound vector layer flatten/unflatten.
 
 use super::*;
+use std::path::Component;
 use vectracraft_mono::{
     book_priors::{
         AcousticHdrSolidPipeline, HdrSolidGradingControls, RealtimeSliderParams, SoloVectorStem,
@@ -22,7 +23,6 @@ use vectracraft_mono::{
     soft_track_rerecorder::rerecord_soft_track_to_24bit_headroom,
     update_manager,
 };
-use std::path::Component;
 
 #[tauri::command]
 pub(crate) fn get_settings(state: State<'_, ManagedAppState>) -> SettingsSnapshot {

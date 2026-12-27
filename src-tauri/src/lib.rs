@@ -14,6 +14,11 @@
 //!   state in DAW bundles (M10).
 
 use serde::Serialize;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use tauri::{Manager, State};
 use vectracraft_mono::{
     acoustic_math,
     daw_bridge::EditorTarget,
@@ -22,11 +27,6 @@ use vectracraft_mono::{
     session_ledger::{RevisionLedger, RevisionLedgerError, SESSION_MANIFEST_FILENAME},
     studio_catalog, vc_codec,
 };
-use std::collections::{HashMap, HashSet, VecDeque};
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
-use tauri::{Manager, State};
 
 const MAX_IPC_TITLE_LEN: usize = 160;
 const MAX_UPLOAD_WAV_BYTES: usize = 256 * 1024 * 1024;

@@ -1,0 +1,55 @@
+{
+  "seq": 272,
+  "nonce": "363412659130eb14",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 0,
+      "file_sha256": "7109013472f18a83b78efdae80c443b924a6d2e5f41f7d91060dde7e6f16eeab",
+      "verified_anchors": [
+        "pub struct ScopedHandleRegistry {",
+        "pub fn register(&mut self, file_path: &Path) -> Result<String, TauriError> {",
+        "pub struct TauriAppState {"
+      ],
+      "audit_note": "Verified src-tauri/src/lib.rs lines 1..400: ScopedHandleRegistry confines tauri-media:// handles under canonicalized workspace_root with bounded LRU eviction.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 1,
+      "file_sha256": "7109013472f18a83b78efdae80c443b924a6d2e5f41f7d91060dde7e6f16eeab",
+      "verified_anchors": [
+        "pub fn parse_studio_rig_config(",
+        "rig.validate(sources.len(), mics.len(), surfaces.len())",
+        "fn build_session_payload_for_revision("
+      ],
+      "audit_note": "Verified src-tauri/src/lib.rs lines 401..800: StudioRig JSON parser validates bounds and clamps parameters before analysis; revision payload registers opaque handles.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 2,
+      "file_sha256": "7109013472f18a83b78efdae80c443b924a6d2e5f41f7d91060dde7e6f16eeab",
+      "verified_anchors": [
+        "fn platform_info(state: State<'_, ManagedAppState>) -> PlatformInfo {",
+        "fn get_studio_catalogs(_reload: Option<bool>) -> Result<serde_json::Value, TauriError> {",
+        "async fn load_reference_session("
+      ],
+      "audit_note": "Verified src-tauri/src/lib.rs lines 801..1200: platform_info, get_studio_catalogs, analyze_studio_rig, and cancellable load_reference_session IPC commands.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 3,
+      "file_sha256": "7109013472f18a83b78efdae80c443b924a6d2e5f41f7d91060dde7e6f16eeab",
+      "verified_anchors": [
+        "mod tauri_render_and_export_commands;",
+        "mod tauri_vector_and_session_commands;",
+        "pub fn run() {"
+      ],
+      "audit_note": "Verified src-tauri/src/lib.rs lines 1201..1600: spoke module inclusions, tauri::Builder setup, and IPC unit test assertions.",
+      "findings": []
+    }
+  ]
+}
