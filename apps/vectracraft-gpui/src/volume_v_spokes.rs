@@ -327,143 +327,147 @@ impl VectraCraftGpuiApp {
     pub fn render_first_launch_clickwrap_eula_card(&self, cx: &mut Context<Self>) -> gpui::Div {
         let license_sha = embedded_vcsal_license_sha256_hex();
         let provenance_line = self.hub.vx_provenance_and_attribution_summary();
-        div()
-            .id("first-launch-vcsal-clickwrap-card")
-            .flex_1()
-            .size_full()
-            .p(px(16.0))
-            .bg(theme::panel())
-            .border_1()
-            .border_color(theme::line())
-            .flex()
-            .flex_col()
-            .gap(px(10.0))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .pb(px(8.0))
-                    .border_b_1()
-                    .border_color(theme::line())
-                    .child(
-                        div()
-                            .text_size(px(13.0))
-                            .text_color(theme::ink_strong())
-                            .child("FIRST-LAUNCH VCSAL-1.0 LICENSE & DISPUTE-RESOLUTION AGREEMENT"),
-                    )
-                    .child(
-                        div()
-                            .font_family("Geist Mono")
-                            .text_size(px(10.5))
-                            .text_color(theme::accent_ink())
-                            .child(format!("LICENSE SHA-256: {}", &license_sha[..16])),
-                    ),
-            )
-            .child(
-                div()
-                    .p(px(10.0))
-                    .bg(theme::bg())
-                    .border_1()
-                    .border_color(theme::accent())
-                    .font_family("Geist Mono")
-                    .text_size(px(10.5))
-                    .line_height(px(15.5))
-                    .text_color(theme::ink_strong())
-                    .child(VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE),
-            )
-            .child(
-                div()
-                    .px(px(10.0))
-                    .py(px(6.0))
-                    .bg(theme::bg())
-                    .border_1()
-                    .border_color(theme::line())
-                    .font_family("Geist Mono")
-                    .text_size(px(10.0))
-                    .text_color(theme::accent_ink())
-                    .child(format!(
-                        "VXD1 Codec Philosophy: ALWAYS GREEN (Shared Physical Learning — Intentional Peace Charter) — {}",
-                        VxAiTrainingClearanceTag::vectracraft_first_party_export_badge()
-                            .codec_container_philosophy_stamp()
-                    )),
-            )
-            .child(
-                div()
-                    .id("first-launch-vcsal-license-scroll")
-                    .flex_1()
-                    .p(px(12.0))
-                    .bg(theme::sunken())
-                    .border_1()
-                    .border_color(theme::line())
-                    .overflow_y_scroll()
-                    .font_family("Geist Mono")
-                    .text_size(px(10.5))
-                    .line_height(px(15.5))
-                    .text_color(theme::ink())
-                    .child(EMBEDDED_VCSAL_LICENSE_TEXT),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .pt(px(6.0))
-                    .border_t_1()
-                    .border_color(theme::line())
-                    .child(
-                        div()
-                            .font_family("Geist Mono")
-                            .text_size(px(10.0))
-                            .text_color(theme::muted())
-                            .child(provenance_line),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(8.0))
-                            .child(
-                                div()
-                                    .id("eula-quit-btn")
-                                    .h(px(28.0))
-                                    .px(px(12.0))
-                                    .flex()
-                                    .items_center()
-                                    .rounded(px(theme::RADIUS_PX))
-                                    .bg(theme::controls())
-                                    .border_1()
-                                    .border_color(theme::line())
-                                    .text_size(px(11.5))
-                                    .text_color(theme::ink())
-                                    .cursor_pointer()
-                                    .on_click(cx.listener(|this, _ev, _win, cx| {
-                                        this.schedule_shutdown();
-                                        cx.quit();
-                                    }))
-                                    .child("Quit"),
-                            )
-                            .child(
-                                div()
-                                    .id("eula-agree-primary-cta")
-                                    .h(px(28.0))
-                                    .px(px(14.0))
-                                    .flex()
-                                    .items_center()
-                                    .rounded(px(theme::RADIUS_PX))
-                                    .bg(theme::accent())
-                                    .border_1()
-                                    .border_color(theme::accent())
-                                    .text_size(px(11.5))
-                                    .text_color(theme::ink_strong())
-                                    .cursor_pointer()
-                                    .on_click(cx.listener(|this, _ev, _win, cx| {
-                                        this.accept_first_launch_vcsal_eula(cx);
-                                    }))
-                                    .child("I Agree to VCSAL-1.0 Terms"),
-                            ),
-                    ),
-            )
+        div().flex_1().size_full().flex().flex_col().child(
+            div()
+                .id("first-launch-vcsal-clickwrap-card")
+                .flex_1()
+                .size_full()
+                .p(px(16.0))
+                .bg(theme::panel())
+                .border_1()
+                .border_color(theme::line())
+                .flex()
+                .flex_col()
+                .gap(px(10.0))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .pb(px(8.0))
+                        .border_b_1()
+                        .border_color(theme::line())
+                        .child(
+                            div()
+                                .text_size(px(13.0))
+                                .text_color(theme::ink_strong())
+                                .child(
+                                    "FIRST-LAUNCH VCSAL-1.0 LICENSE & DISPUTE-RESOLUTION AGREEMENT",
+                                ),
+                        )
+                        .child(
+                            div()
+                                .font_family("Geist Mono")
+                                .text_size(px(10.5))
+                                .text_color(theme::accent_ink())
+                                .child(format!("LICENSE SHA-256: {}", &license_sha[..16])),
+                        ),
+                )
+                .child(
+                    div()
+                        .p(px(10.0))
+                        .bg(theme::bg())
+                        .border_1()
+                        .border_color(theme::accent())
+                        .font_family("Geist Mono")
+                        .text_size(px(10.5))
+                        .line_height(px(15.5))
+                        .text_color(theme::ink_strong())
+                        .child(VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE),
+                )
+                .child(
+                    div()
+                        .px(px(10.0))
+                        .py(px(6.0))
+                        .bg(theme::bg())
+                        .border_1()
+                        .border_color(theme::line())
+                        .font_family("Geist Mono")
+                        .text_size(px(10.0))
+                        .text_color(theme::accent_ink())
+                        .child(format!(
+                            "VXD1 Codec Philosophy: ALWAYS GREEN (Shared Physical Learning — Intentional Peace Charter) — {}",
+                            VxAiTrainingClearanceTag::vectracraft_first_party_export_badge()
+                                .codec_container_philosophy_stamp()
+                        )),
+                )
+                .child(
+                    div()
+                        .id("first-launch-vcsal-license-scroll")
+                        .flex_1()
+                        .p(px(12.0))
+                        .bg(theme::sunken())
+                        .border_1()
+                        .border_color(theme::line())
+                        .overflow_y_scroll()
+                        .font_family("Geist Mono")
+                        .text_size(px(10.5))
+                        .line_height(px(15.5))
+                        .text_color(theme::ink())
+                        .child(EMBEDDED_VCSAL_LICENSE_TEXT),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .pt(px(6.0))
+                        .border_t_1()
+                        .border_color(theme::line())
+                        .child(
+                            div()
+                                .font_family("Geist Mono")
+                                .text_size(px(10.0))
+                                .text_color(theme::muted())
+                                .child(provenance_line),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(8.0))
+                                .child(
+                                    div()
+                                        .id("eula-quit-btn")
+                                        .h(px(28.0))
+                                        .px(px(12.0))
+                                        .flex()
+                                        .items_center()
+                                        .rounded(px(theme::RADIUS_PX))
+                                        .bg(theme::controls())
+                                        .border_1()
+                                        .border_color(theme::line())
+                                        .text_size(px(11.5))
+                                        .text_color(theme::ink())
+                                        .cursor_pointer()
+                                        .on_click(cx.listener(|this, _ev, _win, cx| {
+                                            this.schedule_shutdown();
+                                            cx.quit();
+                                        }))
+                                        .child("Quit"),
+                                )
+                                .child(
+                                    div()
+                                        .id("eula-agree-primary-cta")
+                                        .h(px(28.0))
+                                        .px(px(14.0))
+                                        .flex()
+                                        .items_center()
+                                        .rounded(px(theme::RADIUS_PX))
+                                        .bg(theme::accent())
+                                        .border_1()
+                                        .border_color(theme::accent())
+                                        .text_size(px(11.5))
+                                        .text_color(theme::ink_strong())
+                                        .cursor_pointer()
+                                        .on_click(cx.listener(|this, _ev, _win, cx| {
+                                            this.accept_first_launch_vcsal_eula(cx);
+                                        }))
+                                        .child("I Agree to VCSAL-1.0 Terms"),
+                                ),
+                        ),
+                ),
+        )
     }
 
     // --- Subsystem 9: Non-Destructive Batch Shadow-Mirror, .vcpack Vault & Hybrid Strip ---

@@ -7,7 +7,38 @@
     ".ipynb",
     "CLAUDE.md"
   ],
-  "banned_prod_patterns": [],
+  "banned_prod_patterns": [
+    ".unwrap(",
+    ".expect(",
+    "todo!(",
+    "unimplemented!(",
+    "dbg!("
+  ],
+  "required_compile_manifests": [
+    "Cargo.toml",
+    "apps/vectracraft-gpui/Cargo.toml",
+    "src-tauri/Cargo.toml",
+    "research/vectracraft-causal-lab/Cargo.toml",
+    "craft-rig/Cargo.toml"
+  ],
+  "required_node_verifiers": [
+    "scripts/verify-research-docs.mjs",
+    "scripts/verify-source-manifest.mjs",
+    "scripts/verify-gpui-and-mirror-hygiene.mjs",
+    "scripts/verify-ui-wiring.mjs"
+  ],
+  "hardening_target_crates": [
+    "crates/vc-qa",
+    "crates/vc-reperform",
+    "crates/vc-codec",
+    "crates/vc-core",
+    "crates/vc-instruments",
+    "vectracraft-mono",
+    "apps/vectracraft-gpui",
+    "src-tauri",
+    "research/vectracraft-causal-lab"
+  ],
+  "require_cargo_deny": true,
   "forbidden_layer_imports": [
     "crates/vc-codec/ -> vectracraft_mono",
     "crates/vc-codec/ -> gpui::",

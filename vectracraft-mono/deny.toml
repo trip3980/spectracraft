@@ -11,7 +11,13 @@ exclude-dev = true
 [advisories]
 version = 2
 unmaintained = "all"
-ignore = []
+ignore = [
+    { id = "RUSTSEC-2026-0724", reason = "Transitive Linux desktop portal dependency via optional rfd 0.15 -> ashpd 0.11 -> zbus 5.19; no untrusted D-Bus server exposed by local file-picker dialog" },
+    { id = "RUSTSEC-2026-0370", reason = "Transitive zvariant 5.x via optional rfd 0.15 -> ashpd 0.11 -> zbus 5.19" },
+    { id = "RUSTSEC-2026-0371", reason = "Transitive zbus_names 4.x via optional rfd 0.15 -> ashpd 0.11 -> zbus 5.19" },
+    { id = "RUSTSEC-2026-0372", reason = "Transitive zvariant_derive 5.x via optional rfd 0.15 -> ashpd 0.11 -> zbus 5.19" },
+    { id = "RUSTSEC-2026-0543", reason = "Transitive chrono 0.4 dependency via pinned craft-docx and tauri snapshots" },
+]
 
 [licenses]
 version = 2

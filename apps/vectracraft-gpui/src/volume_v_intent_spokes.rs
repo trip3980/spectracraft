@@ -330,8 +330,16 @@ impl WorkstationHubState {
                     streamed_band_l.extend_from_slice(chunk.band_left[b_idx]);
                     streamed_band_r.extend_from_slice(chunk.band_right[b_idx]);
                 } else {
-                    streamed_band_l.extend_from_slice(chunk.reconstructed_left);
-                    streamed_band_r.extend_from_slice(chunk.reconstructed_right);
+                    for frame_idx in 0..chunk.frames {
+                        let mut sum_l = 0.0_f32;
+                        let mut sum_r = 0.0_f32;
+                        for b_idx in 0..chunk.band_left.len() {
+                            sum_l += chunk.band_left[b_idx][frame_idx];
+                            sum_r += chunk.band_right[b_idx][frame_idx];
+                        }
+                        streamed_band_l.push(sum_l);
+                        streamed_band_r.push(sum_r);
+                    }
                 }
             },
         );

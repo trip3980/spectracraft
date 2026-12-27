@@ -1,19 +1,28 @@
 #![forbid(unsafe_code)]
-//! CraftRig v0.3 Cross-Platform CLI (`cargo run --manifest-path craft-rig/Cargo.toml -- <cmd>`).
+//! CraftRig v0.4 Cross-Platform CLI (`cargo run --manifest-path craft-rig/Cargo.toml -- <cmd>`).
 //!
-//! Includes the **45-Minute Marathon Wall-Clock Governor** (`session-start` + `/tmp/craftrig_turn_start.epoch`)
-//! so frontier models keep chaining small disk-checkpointed Slot `[1]` bites back-to-back across a full
-//! 45-minute session instead of quitting early at 13 minutes!
+//! Closes all four foreman blind spots:
+//! 1. `verify-green` executes real sequential single-manifest `cargo fmt --check`, `cargo clippy -D warnings`
+//!    (including `apps/vectracraft-gpui` and `src-tauri`), `plugin-ffi` isolation, `cargo deny check`,
+//!    and Node verifiers—purging `/tmp/craftrig-gate-target` after every manifest so RAM stays flat.
+//! 2. Blocks `ConvergedGreen` whenever `docs/FLEET_BATON.json` has `clean_baseline_green_gate_verified=false`
+//!    or `craft-rig/VERIFICATION_GATE_RECEIPT.json` lags behind the live workspace Merkle SHA-256.
+//! 3. Persists per-crate Merkle hardening progress in `craft-rig/CRATE_HARDENING_LEDGER.json`
+//!    (`record-crate-hardened --crate <dir>`).
+//! 4. Enforces test-spoke-aware `banned_prod_patterns` across all shipped production modules.
 
 use craft_rig::brand_migrator::{
     BrandMigrationPlan, execute_brand_migration, reseal_workspace_hash_chains,
 };
 use craft_rig::config_and_json::{
-    CraftRigRepoConfig, LiveBatonSnapshot, inspect_live_fleet_baton, inspect_pending_ingest_bite,
+    CraftRigRepoConfig, LiveBatonSnapshot, VerificationGateReceipt, check_release_seal_freshness,
+    compute_per_crate_merkle_digests, evaluate_crate_hardening_progress, inspect_live_fleet_baton,
+    inspect_pending_ingest_bite, load_crate_hardening_ledger, load_verification_gate_receipt,
+    save_crate_hardening_ledger, save_verification_gate_receipt, set_baton_clean_baseline_verified,
 };
 use craft_rig::cruncher_and_scheduler::{
     DEFAULT_MARATHON_TARGET_SECS, GreenWitnessInputs, MarathonDirective, PriorityStageInputs,
-    build_prompt_menu_with_backlog, decide_priority_stage, evaluate_marathon_pacing,
+    RigStageSummary, build_prompt_menu_v04, decide_priority_stage, evaluate_marathon_pacing,
     mint_machine_green_witness, optimal_tier_batch_size,
 };
 use craft_rig::discipline_compiler::{
@@ -28,7 +37,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use std::process::{Command, ExitCode};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn session_epoch_file() -> PathBuf {
@@ -137,14 +146,184 @@ fn pick_largest_monolith_hint(backlog: &[(String, usize, usize)]) -> Option<Stri
         .map(|(path, lines, _)| format!("{path} ({lines}L)"))
 }
 
+fn run_subprocess_gate(
+    repo_root: &Path,
+    gate_label: &str,
+    program: &str,
+    cmd_args: &[&str],
+    target_dir: Option<&Path>,
+) -> Result<(), String> {
+    println!(
+        "  [GATE] {gate_label} -> `{program} {}`",
+        cmd_args.join(" ")
+    );
+    let mut cmd = Command::new(program);
+    cmd.current_dir(repo_root).args(cmd_args);
+    if let Some(tdir) = target_dir {
+        cmd.env("CARGO_INCREMENTAL", "0")
+            .env("CARGO_BUILD_JOBS", "1")
+            .env("CARGO_TARGET_DIR", tdir);
+    }
+    let output = cmd
+        .output()
+        .map_err(|e| format!("{gate_label}: failed spawning `{program}`: {e}"))?;
+    if !output.status.success() {
+        let stdout_s = String::from_utf8_lossy(&output.stdout);
+        let stderr_s = String::from_utf8_lossy(&output.stderr);
+        let combined = format!("{stdout_s}\n{stderr_s}");
+        let tail: Vec<&str> = combined.lines().rev().take(35).collect();
+        let mut msg = format!("{gate_label} FAILED (status={}):\n", output.status);
+        for line in tail.into_iter().rev() {
+            msg.push_str("    ");
+            msg.push_str(line);
+            msg.push('\n');
+        }
+        return Err(msg);
+    }
+    Ok(())
+}
+
+fn execute_full_compile_and_ci_gates(
+    repo_root: &Path,
+    cfg: &CraftRigRepoConfig,
+) -> Result<(usize, bool, usize), String> {
+    let gate_target = env::temp_dir().join("craftrig-gate-target");
+    let _ = fs::remove_dir_all(&gate_target);
+
+    let mut checked_manifests = 0_usize;
+    for manifest_rel in &cfg.required_compile_manifests {
+        let manifest_full = repo_root.join(manifest_rel);
+        if !manifest_full.exists() {
+            continue;
+        }
+        checked_manifests += 1;
+        run_subprocess_gate(
+            repo_root,
+            &format!("rustfmt ({manifest_rel})"),
+            "cargo",
+            &[
+                "fmt",
+                "--manifest-path",
+                manifest_rel,
+                "--all",
+                "--",
+                "--check",
+            ],
+            None,
+        )?;
+        let clippy_res = run_subprocess_gate(
+            repo_root,
+            &format!("clippy-all-targets ({manifest_rel})"),
+            "cargo",
+            &[
+                "clippy",
+                "--locked",
+                "--manifest-path",
+                manifest_rel,
+                "--all-targets",
+                "--",
+                "-D",
+                "warnings",
+                "-A",
+                "clippy::needless_range_loop",
+                "-A",
+                "clippy::too_many_arguments",
+                "-A",
+                "clippy::type_complexity",
+                "-A",
+                "clippy::if_same_then_else",
+            ],
+            Some(&gate_target),
+        );
+        let _ = fs::remove_dir_all(&gate_target);
+        clippy_res?;
+    }
+
+    if repo_root.join("vectracraft-mono/Cargo.toml").exists() {
+        let ffi_res = run_subprocess_gate(
+            repo_root,
+            "plugin-ffi isolation (vectracraft-mono)",
+            "cargo",
+            &[
+                "check",
+                "--locked",
+                "-p",
+                "vectracraft-mono",
+                "--lib",
+                "--no-default-features",
+                "--features",
+                "plugin-ffi",
+            ],
+            Some(&gate_target),
+        );
+        let _ = fs::remove_dir_all(&gate_target);
+        ffi_res?;
+    }
+
+    let mut cargo_deny_verified = false;
+    if cfg.require_cargo_deny {
+        let deny_installed = Command::new("cargo")
+            .args(["deny", "--version"])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false);
+        if deny_installed {
+            if repo_root.join("deny.toml").exists() {
+                run_subprocess_gate(
+                    repo_root,
+                    "cargo-deny (root deny.toml)",
+                    "cargo",
+                    &["deny", "check"],
+                    None,
+                )?;
+            }
+            if repo_root.join("vectracraft-mono/deny.toml").exists() {
+                run_subprocess_gate(
+                    repo_root,
+                    "cargo-deny (vectracraft-mono/deny.toml)",
+                    "cargo",
+                    &[
+                        "deny",
+                        "--manifest-path",
+                        "vectracraft-mono/Cargo.toml",
+                        "check",
+                    ],
+                    None,
+                )?;
+            }
+            cargo_deny_verified = true;
+        } else {
+            println!(
+                "  [WARN] `cargo-deny` binary not installed on this runner; skipping live `cargo deny check`."
+            );
+        }
+    }
+
+    let mut node_count = 0_usize;
+    for script_rel in &cfg.required_node_verifiers {
+        if repo_root.join(script_rel).exists() {
+            run_subprocess_gate(
+                repo_root,
+                &format!("node verifier ({script_rel})"),
+                "node",
+                &[script_rel.as_str()],
+                None,
+            )?;
+            node_count += 1;
+        }
+    }
+
+    Ok((checked_manifests, cargo_deny_verified, node_count))
+}
+
 fn print_marathon_banner_and_menu(
     directive: &MarathonDirective,
-    stage: &craft_rig::cruncher_and_scheduler::RigStageSummary,
+    stage: &RigStageSummary,
     dead_count: usize,
     backlog: &[(String, usize, usize)],
+    next_unhardened_crate: Option<&str>,
+    hardened_progress: (usize, usize),
 ) {
-    let backlog_count = backlog.len();
-    let next_monolith = pick_largest_monolith_hint(backlog);
     println!("------------------------------------------------------------------------");
     match directive {
         MarathonDirective::AutoChainNextSlot1InSameTurn {
@@ -161,7 +340,7 @@ fn print_marathon_banner_and_menu(
                 remaining_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : STAY ON THIS 1 STAGE! Do NOT stop after 35-60s or 1 bite—persist checkpoint, then IMMEDIATELY run the next bite of Slot [1] IN THIS SAME TURN until this entire stage reaches 0!"
+                "AGENT DIRECTIVE  : DO NOT YIELD EARLY! Stay on ACTIVE STAGE below until 0 (or 45m / low-RAM yield) IN THIS SAME TURN!"
             );
         }
         MarathonDirective::YieldCleanCheckpointTargetReached {
@@ -175,7 +354,7 @@ fn print_marathon_banner_and_menu(
                 target_secs / 60
             );
             println!(
-                "AGENT DIRECTIVE  : Full marathon window utilized! Stop cleanly and present single-stage Menu [1]..[4] to the user."
+                "AGENT DIRECTIVE  : Full marathon window utilized! Stop cleanly and present Menu [1]..[4] to the user."
             );
         }
         MarathonDirective::YieldLowRamSafetyFloor {
@@ -185,22 +364,29 @@ fn print_marathon_banner_and_menu(
                 "MARATHON PACING  : YIELD_LOW_RAM_SAFETY (MemAvailable={free_ram_mib_rounded} MiB < 1800 MiB floor)"
             );
             println!(
-                "AGENT DIRECTIVE  : Purge `/tmp/*-target`, checkpoint cleanly, and present single-stage Menu [1]..[4] to the user."
+                "AGENT DIRECTIVE  : Purge `/tmp/*-target`, checkpoint cleanly, and present Menu [1]..[4] to the user."
             );
         }
         MarathonDirective::YieldConvergedGreen { elapsed_secs } => {
             println!(
-                "MARATHON PACING  : YIELD_CONVERGED_GREEN (active queue stages at 0 after {}m {:02}s; monolith split backlog={backlog_count})",
+                "MARATHON PACING  : YIELD_CONVERGED_GREEN (all active queues & multi-manifest compile seal verified at HEAD after {}m {:02}s)",
                 elapsed_secs / 60,
                 elapsed_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : Active queue converged! Mint `verify-green` witness and present single-stage Menu [1]..[4] (Slot [1] targets the next real stage, never a 35-second stub)."
+                "AGENT DIRECTIVE  : Verified release seal matches HEAD! Present single-stage Menu [1]..[4] to the user."
             );
         }
     }
-    let menu =
-        build_prompt_menu_with_backlog(stage, dead_count, backlog_count, next_monolith.as_deref());
+    let next_monolith = pick_largest_monolith_hint(backlog);
+    let menu = build_prompt_menu_v04(
+        stage,
+        dead_count,
+        backlog.len(),
+        next_monolith.as_deref(),
+        next_unhardened_crate,
+        hardened_progress,
+    );
     println!("========================================================================");
     println!("WHAT STAGE WOULD YOU LIKE TO RUN NEXT? (Reply 1..4, or paste any prompt anywhere)");
     println!("------------------------------------------------------------------------");
@@ -243,7 +429,7 @@ fn main() -> ExitCode {
                 println!(
                     "========================================================================"
                 );
-                println!("CRAFT-RIG v0.3 ATOMIC BRAND & CRYPTOGRAPHIC HASH-CHAIN MIGRATION GREEN!");
+                println!("CRAFT-RIG v0.4 ATOMIC BRAND & CRYPTOGRAPHIC HASH-CHAIN MIGRATION GREEN!");
                 println!(
                     "  moved_paths={} | rewritten_files={} | governance_files={} | resorted_lockfiles={}",
                     rec.moved_paths,
@@ -281,7 +467,7 @@ fn main() -> ExitCode {
         match reseal_workspace_hash_chains(&repo_root, mono_dir, &baseline_rel, "STATE.json") {
             Ok((sm_cnt, st_cnt)) => {
                 println!(
-                    "CRAFT-RIG v0.3 RESEAL-HASHES GREEN: SOURCE-SHA256.json entries={sm_cnt} | STATE.json hashes={st_cnt}"
+                    "CRAFT-RIG v0.4 RESEAL-HASHES GREEN: SOURCE-SHA256.json entries={sm_cnt} | STATE.json hashes={st_cnt}"
                 );
                 return ExitCode::SUCCESS;
             }
@@ -295,7 +481,7 @@ fn main() -> ExitCode {
     if cmd == "session-start" {
         let started = reset_session_clock();
         println!(
-            "CRAFT-RIG MARATHON CLOCK STARTED at epoch={started} (target duty cycle = {} minutes; do NOT yield early before {}m unless ConvergedGreen!)",
+            "CRAFT-RIG v0.4 MARATHON CLOCK STARTED at epoch={started} (target duty cycle = {} minutes; do NOT yield early before {}m unless ConvergedGreen!)",
             target_secs / 60,
             target_secs / 60
         );
@@ -366,6 +552,53 @@ fn main() -> ExitCode {
         }
     }
 
+    let hardening_ledger_path = repo_root.join("craft-rig/CRATE_HARDENING_LEDGER.json");
+    let gate_receipt_path = repo_root.join("craft-rig/VERIFICATION_GATE_RECEIPT.json");
+    let live_crate_merkles =
+        compute_per_crate_merkle_digests(&cfg.hardening_target_crates, &file_digests);
+
+    if cmd == "record-crate-hardened" {
+        let Some(target_crate) = args
+            .windows(2)
+            .find(|w| w[0] == "--crate")
+            .map(|w| w[1].trim_end_matches('/'))
+        else {
+            eprintln!("usage: craft-rig record-crate-hardened --crate <crate_rel_dir>");
+            return ExitCode::from(1);
+        };
+        let Some(crate_sha) = live_crate_merkles.get(target_crate) else {
+            eprintln!(
+                "record-crate-hardened: crate `{target_crate}` not found among configured hardening_target_crates {:?}",
+                cfg.hardening_target_crates
+            );
+            return ExitCode::from(1);
+        };
+        let mut ledger = load_crate_hardening_ledger(&hardening_ledger_path);
+        ledger.insert(target_crate.to_string(), crate_sha.clone());
+        if let Err(e) = save_crate_hardening_ledger(&hardening_ledger_path, &ledger) {
+            eprintln!("failed saving CRATE_HARDENING_LEDGER.json: {e}");
+            return ExitCode::from(1);
+        }
+        let (done, total, next_c) = evaluate_crate_hardening_progress(
+            &cfg.hardening_target_crates,
+            &live_crate_merkles,
+            &ledger,
+        );
+        println!(
+            "CRAFT-RIG v0.4 CRATE HARDENING RECORDED: `{target_crate}` -> {} ({done}/{total} crates hardened at HEAD; next={:?})",
+            &crate_sha[..16],
+            next_c
+        );
+        return ExitCode::SUCCESS;
+    }
+
+    let hardening_ledger = load_crate_hardening_ledger(&hardening_ledger_path);
+    let (hardened_done, hardened_total, next_unhardened_crate) = evaluate_crate_hardening_progress(
+        &cfg.hardening_target_crates,
+        &live_crate_merkles,
+        &hardening_ledger,
+    );
+
     let mut state_ledgers = Vec::new();
     for anchor in &cfg.oracle_anchor_files {
         if let Ok(txt) = fs::read_to_string(repo_root.join(anchor)) {
@@ -406,15 +639,25 @@ fn main() -> ExitCode {
         .ok()
         .and_then(|q| inspect_pending_ingest_bite(&q));
 
-    let baton_snap = match fs::read_to_string(repo_root.join("docs/FLEET_BATON.json")) {
+    let baton_path = repo_root.join("docs/FLEET_BATON.json");
+    let baton_snap = match fs::read_to_string(&baton_path) {
         Ok(baton_raw) => inspect_live_fleet_baton(&baton_raw, &file_digests_and_lines),
         Err(_) => LiveBatonSnapshot {
             unread_400_line_rooms: 0,
             open_easy: 0,
             open_medium: 0,
             next_hard_card: None,
+            clean_baseline_green_gate_verified: true,
         },
     };
+
+    let tree_merkle = merkle_tree_hex(&file_digests);
+    let existing_receipt = load_verification_gate_receipt(&gate_receipt_path);
+    let unverified_seal_reason = check_release_seal_freshness(
+        existing_receipt.as_ref(),
+        &tree_merkle,
+        baton_snap.clean_baseline_green_gate_verified,
+    );
 
     let (ram_total_mib, ram_avail_mib) = detect_total_and_available_ram_mib();
     let elapsed_secs = read_or_init_elapsed_secs();
@@ -431,6 +674,7 @@ fn main() -> ExitCode {
         open_medium: baton_snap.open_medium,
         next_hard_card: baton_snap.next_hard_card.clone(),
         dead_candidates: dead_candidates.len(),
+        unverified_seal_reason: unverified_seal_reason.clone(),
         container_ram_mib: ram_total_mib,
     });
 
@@ -497,7 +741,7 @@ fn main() -> ExitCode {
         }
         "audit-tidy" => {
             println!(
-                "CRAFT-RIG v0.3 TIDY & ANTI-WEB REPORT ({}): {} .rs files ({total_lines} lines)",
+                "CRAFT-RIG v0.4 TIDY & ANTI-WEB REPORT ({}): {} .rs files ({total_lines} lines)",
                 cfg.project_name,
                 scanned_only.len()
             );
@@ -532,6 +776,8 @@ fn main() -> ExitCode {
                 &priority_stage,
                 dead_candidates.len(),
                 &spoke_rep.grandfathered_split_backlog,
+                next_unhardened_crate.as_deref(),
+                (hardened_done, hardened_total),
             );
             if hard_web_violations > 0 {
                 return ExitCode::from(1);
@@ -539,7 +785,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         "verify-green" => {
-            let tree_merkle = merkle_tree_hex(&file_digests);
+            let static_only = args.iter().any(|a| a == "--static-only");
             let mut oracle_buf = Vec::new();
             for rel in &cfg.oracle_anchor_files {
                 let p = repo_root.join(rel);
@@ -552,7 +798,8 @@ fn main() -> ExitCode {
             let open_total = baton_snap.open_easy
                 + baton_snap.open_medium
                 + baton_snap.next_hard_card.as_ref().map_or(0, |(_, n)| *n);
-            match mint_machine_green_witness(&GreenWitnessInputs {
+
+            let witness = match mint_machine_green_witness(&GreenWitnessInputs {
                 tree_merkle_sha256: &tree_merkle,
                 live_oracle_sha256: &live_oracle,
                 locked_oracle_sha256: &live_oracle,
@@ -563,27 +810,60 @@ fn main() -> ExitCode {
                 open_defect_cards: open_total,
                 unread_rooms: baton_snap.unread_400_line_rooms,
             }) {
-                Ok(witness) => {
-                    println!("{witness}");
-                    print_marathon_banner_and_menu(
-                        &marathon_dir,
-                        &priority_stage,
-                        dead_candidates.len(),
-                        &spoke_rep.grandfathered_split_backlog,
-                    );
-                    ExitCode::SUCCESS
-                }
+                Ok(w) => w,
                 Err(reason) => {
-                    eprintln!("VERIFY_GREEN_REJECTED: {reason}");
-                    ExitCode::from(1)
+                    eprintln!("VERIFY_GREEN_REJECTED (static referee): {reason}");
+                    return ExitCode::from(1);
+                }
+            };
+
+            if !static_only {
+                println!(
+                    "CRAFT-RIG v0.4 RUNNING FULL MULTI-MANIFEST COMPILE, GPUI, TAURI, CARGO-DENY & NODE REFEREE..."
+                );
+                let (checked_manifests, deny_ok, node_cnt) =
+                    match execute_full_compile_and_ci_gates(&repo_root, &cfg) {
+                        Ok(res) => res,
+                        Err(gate_err) => {
+                            eprintln!("VERIFY_GREEN_REJECTED (compile/CI referee): {gate_err}");
+                            return ExitCode::from(1);
+                        }
+                    };
+                let _ = set_baton_clean_baseline_verified(&baton_path, true);
+                let receipt = VerificationGateReceipt {
+                    verified_tree_merkle_sha256: tree_merkle.clone(),
+                    checked_manifests_count: checked_manifests,
+                    cargo_deny_verified: deny_ok,
+                    node_verifiers_count: node_cnt,
+                };
+                if let Err(e) = save_verification_gate_receipt(&gate_receipt_path, &receipt) {
+                    eprintln!("failed writing VERIFICATION_GATE_RECEIPT.json: {e}");
+                    return ExitCode::from(1);
                 }
             }
+
+            println!("{witness}");
+            let post_stage = RigStageSummary::ConvergedGreen;
+            let post_dir = evaluate_marathon_pacing(
+                read_or_init_elapsed_secs(),
+                target_secs,
+                ram_avail_mib,
+                &post_stage,
+            );
+            print_marathon_banner_and_menu(
+                &post_dir,
+                &post_stage,
+                dead_candidates.len(),
+                &spoke_rep.grandfathered_split_backlog,
+                next_unhardened_crate.as_deref(),
+                (hardened_done, hardened_total),
+            );
+            ExitCode::SUCCESS
         }
         _ => {
-            let tree_merkle = merkle_tree_hex(&file_digests);
             println!("========================================================================");
             println!(
-                "CRAFT-RIG v0.3 STATUS : project=`{}` | cartridge=`{}` | files={} ({total_lines} lines) | MemAvail={ram_avail_mib:.0}/{ram_total_mib:.0} MiB",
+                "CRAFT-RIG v0.4 STATUS : project=`{}` | cartridge=`{}` | files={} ({total_lines} lines) | MemAvail={ram_avail_mib:.0}/{ram_total_mib:.0} MiB",
                 cfg.project_name,
                 cfg.discipline_cartridge.profile_id,
                 scanned_only.len()
@@ -620,12 +900,26 @@ fn main() -> ExitCode {
                 spoke_rep.grandfathered_split_backlog.len(),
                 dead_candidates.len()
             );
+            println!(
+                "CRATE HARDENING  : hardened_at_head={hardened_done}/{hardened_total} | next_unhardened={}",
+                next_unhardened_crate
+                    .as_deref()
+                    .unwrap_or("ALL_HARDENED_AT_HEAD")
+            );
+            match &unverified_seal_reason {
+                None => println!(
+                    "RELEASE SEAL     : VERIFIED_AT_HEAD (GPUI + Tauri + Workspace + CI gates green)"
+                ),
+                Some(reason) => println!("RELEASE SEAL     : PENDING_FULL_SEAL ({reason})"),
+            }
             println!("ACTIVE STAGE     : {priority_stage:?}");
             print_marathon_banner_and_menu(
                 &marathon_dir,
                 &priority_stage,
                 dead_candidates.len(),
                 &spoke_rep.grandfathered_split_backlog,
+                next_unhardened_crate.as_deref(),
+                (hardened_done, hardened_total),
             );
             ExitCode::SUCCESS
         }

@@ -1,17 +1,11 @@
 #![forbid(unsafe_code)]
-//! Pluggable User Discipline Cartridge & Archaeological Discipline Compiler.
+//! Pluggable User Discipline Cartridge & Archaeological Discipline Compiler (`v0.4`).
 //!
-//! Decouples CraftRig's immutable **Epistemic Convergence Logic** (falsifiable breaking inputs,
-//! Lyapunov batching, 4-gear OOM recovery, Merkle-oracle witnesses, `[1]..[4]` Prompt Menu) from
-//! any creator's **Domain & Engineering Discipline** (`DisciplineCartridge`):
-//!   1. `forbidden_file_suffixes`: blocks language/artifact drift (e.g., `[".py", ".ipynb", "CLAUDE.md"]`
-//!      for pure-Rust repositories, or empty for polyglot/ML studios).
-//!   2. `banned_prod_patterns`: blocks forbidden non-test production tokens on comment/string-stripped
-//!      source (e.g., `[".unwrap(", ".expect("]` in panic-free Rust, or `["malloc(", "std::"]` in `no_std` firmware).
-//!   3. `forbidden_layer_imports`: enforces the creator's architectural graph `(from_prefix, banned_token)`
-//!      (e.g., 3-pane ArtCraft spine-vs-shell, open-SDK license isolation, Hexagonal, or ECS boundaries).
-//!   4. `human_sensory_gates`: domain ground-truth keys (`v18_human_listening`, `visual_frame_review`,
-//!      `oscilloscope_bench`) that no AI model is ever permitted to mark `"PASS"` autonomously.
+//! Decouples CraftRig's immutable **Epistemic Convergence Logic** from any creator's
+//! **Domain & Engineering Discipline** (`DisciplineCartridge`), while excluding dedicated
+//! out-of-line test spokes (`*/tests.rs`, `*_tests.rs`, `*_tests_ext.rs`, `tests/*.rs`,
+//! `examples/*.rs`, `build.rs`) from `banned_prod_patterns` so panic-free production scans
+//! (`[".unwrap(", ".expect(", "todo!(", "unimplemented!(", "dbg!("]`) run with zero false positives.
 
 use crate::lexer_and_tidy::{ScannedRustSource, scan_rust_source_balanced};
 use std::collections::BTreeMap;
@@ -56,7 +50,7 @@ pub enum CompiledCorrectionPredicate {
 
 impl DisciplineCartridge {
     /// Applies a compiled mid-project user correction directly into the active Discipline Cartridge
-    /// so user preferences acquire permanent mechanical enforcement rather than fading in chat history.
+    /// so user preferences acquire permanent mechanical enforcement.
     pub fn apply_compiled_correction(&mut self, pred: CompiledCorrectionPredicate) {
         match pred {
             CompiledCorrectionPredicate::ForbiddenFileSuffix(ext) => {
@@ -85,6 +79,21 @@ impl DisciplineCartridge {
             }
         }
     }
+}
+
+/// Returns `true` for standalone integration tests, split unit-test spokes (`#[cfg(test)] mod tests;`),
+/// examples, and Cargo build scripts so `banned_prod_patterns` targets strictly shipped production code.
+pub fn is_dedicated_test_or_build_file(rel_path: &str) -> bool {
+    rel_path.contains("/tests/")
+        || rel_path.starts_with("tests/")
+        || rel_path.ends_with("/tests.rs")
+        || rel_path.ends_with("_tests.rs")
+        || rel_path.ends_with("_tests_ext.rs")
+        || rel_path.contains("_tests_")
+        || rel_path.contains("/examples/")
+        || rel_path.starts_with("examples/")
+        || rel_path.ends_with("/build.rs")
+        || rel_path == "build.rs"
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -117,7 +126,6 @@ pub fn audit_workspace_against_discipline(
     let mut layer_hits = Vec::new();
     let mut usurped_gates = Vec::new();
 
-    // 1. Forbidden file extensions / filenames (`P_glob`)
     for rel in all_relative_file_paths {
         for suffix in &cartridge.forbidden_file_suffixes {
             if !suffix.is_empty() && rel.ends_with(suffix) {
@@ -126,26 +134,27 @@ pub fn audit_workspace_against_discipline(
         }
     }
 
-    // 2. Banned non-test production tokens (`P_tok`) & Architectural layer boundaries (`P_dir`)
     for (rel, scanned) in scanned_code_files {
-        let compact_prod: String = scanned
-            .sanitized_prod_code
-            .chars()
-            .filter(|c| !c.is_ascii_whitespace())
-            .collect();
-
-        for banned in &cartridge.banned_prod_patterns {
-            let compact_ban: String = banned
+        if !is_dedicated_test_or_build_file(rel) {
+            let compact_prod: String = scanned
+                .sanitized_prod_code
                 .chars()
                 .filter(|c| !c.is_ascii_whitespace())
                 .collect();
-            let hit = if banned.chars().any(|c| c.is_ascii_whitespace()) {
-                scanned.sanitized_prod_code.contains(banned)
-            } else {
-                compact_prod.contains(&compact_ban)
-            };
-            if hit {
-                pattern_hits.push((rel.clone(), banned.clone()));
+
+            for banned in &cartridge.banned_prod_patterns {
+                let compact_ban: String = banned
+                    .chars()
+                    .filter(|c| !c.is_ascii_whitespace())
+                    .collect();
+                let hit = if banned.chars().any(|c| c.is_ascii_whitespace()) {
+                    scanned.sanitized_prod_code.contains(banned)
+                } else {
+                    compact_prod.contains(&compact_ban)
+                };
+                if hit {
+                    pattern_hits.push((rel.clone(), banned.clone()));
+                }
             }
         }
 
@@ -156,7 +165,6 @@ pub fn audit_workspace_against_discipline(
         }
     }
 
-    // 3. Human sensory ground-truth sign-off protection (`G_human`)
     for gate_key in &cartridge.human_sensory_gates {
         for ledger in state_ledger_texts {
             if ledger_marks_human_gate_auto_passed(ledger, gate_key)
@@ -202,8 +210,7 @@ pub struct ArchaeologicalDiscovery {
     pub socratic_calibration_questions: [String; 3],
 }
 
-/// Passively scans any existing or reference repository on disk to infer the builder's active
-/// engineering habits and generate 3 Socratic Calibration Questions for one-tap cartridge lock-in.
+/// Passively scans any existing or reference repository on disk to infer active engineering habits.
 pub fn discover_discipline_archaeology(repo_root: &Path) -> ArchaeologicalDiscovery {
     let mut ext_counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut rust_files = 0_usize;
@@ -211,6 +218,7 @@ pub fn discover_discipline_archaeology(repo_root: &Path) -> ArchaeologicalDiscov
     let mut panic_free = 0_usize;
 
     walk_archaeology(
+        repo_root,
         repo_root,
         &mut ext_counts,
         &mut rust_files,
@@ -273,6 +281,7 @@ pub fn discover_discipline_archaeology(repo_root: &Path) -> ArchaeologicalDiscov
 }
 
 fn walk_archaeology(
+    root: &Path,
     dir: &Path,
     ext_counts: &mut BTreeMap<String, usize>,
     rust_files: &mut usize,
@@ -294,10 +303,23 @@ fn walk_archaeology(
             continue;
         }
         if path.is_dir() {
-            walk_archaeology(&path, ext_counts, rust_files, forbid_unsafe, panic_free);
+            walk_archaeology(
+                root,
+                &path,
+                ext_counts,
+                rust_files,
+                forbid_unsafe,
+                panic_free,
+            );
         } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
             *ext_counts.entry(ext.to_string()).or_insert(0) += 1;
+            let rel_norm = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
             if ext == "rs"
+                && !is_dedicated_test_or_build_file(&rel_norm)
                 && let Ok(raw) = fs::read_to_string(&path)
             {
                 *rust_files += 1;

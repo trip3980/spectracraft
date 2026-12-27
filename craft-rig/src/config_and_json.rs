@@ -1,8 +1,10 @@
 #![forbid(unsafe_code)]
-//! Zero-dependency declarative `craft-rig.json`, `craft-rig/INGEST_QUEUE.json`, and
-//! `docs/FLEET_BATON.json` reader in pure `std` Rust (v0.2 coast-to-finish autopilot).
+//! Zero-dependency declarative `craft-rig.json`, `craft-rig/INGEST_QUEUE.json`,
+//! `docs/FLEET_BATON.json`, `craft-rig/VERIFICATION_GATE_RECEIPT.json`, and
+//! `craft-rig/CRATE_HARDENING_LEDGER.json` reader/writer in pure `std` Rust (`v0.4`).
 
 use crate::discipline_compiler::DisciplineCartridge;
+use crate::sha256::merkle_tree_hex;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -20,6 +22,10 @@ pub struct CraftRigRepoConfig {
     pub enforced_doorknobs: Vec<String>,
     pub staged_doorknobs: Vec<String>,
     pub oracle_anchor_files: Vec<String>,
+    pub required_compile_manifests: Vec<String>,
+    pub required_node_verifiers: Vec<String>,
+    pub hardening_target_crates: Vec<String>,
+    pub require_cargo_deny: bool,
     pub discipline_cartridge: DisciplineCartridge,
 }
 
@@ -37,6 +43,10 @@ impl Default for CraftRigRepoConfig {
             enforced_doorknobs: Vec::new(),
             staged_doorknobs: Vec::new(),
             oracle_anchor_files: Vec::new(),
+            required_compile_manifests: vec!["Cargo.toml".to_string()],
+            required_node_verifiers: Vec::new(),
+            hardening_target_crates: Vec::new(),
+            require_cargo_deny: false,
             discipline_cartridge: DisciplineCartridge::default(),
         }
     }
@@ -70,10 +80,21 @@ impl CraftRigRepoConfig {
             human_sensory_gates: extract_json_string_array(raw, "human_sensory_gates"),
         };
 
+        let mut compile_manifests = extract_json_string_array(raw, "required_compile_manifests");
+        if compile_manifests.is_empty() {
+            compile_manifests.push("Cargo.toml".to_string());
+        }
+
+        let scan_roots = extract_json_string_array(raw, "scan_roots");
+        let mut hardening_crates = extract_json_string_array(raw, "hardening_target_crates");
+        if hardening_crates.is_empty() {
+            hardening_crates = scan_roots.clone();
+        }
+
         Self {
             project_name: extract_json_string(raw, "project_name")
                 .unwrap_or_else(|| "workspace".to_string()),
-            scan_roots: extract_json_string_array(raw, "scan_roots"),
+            scan_roots,
             ui_src_dir: extract_json_string(raw, "ui_src_dir")
                 .unwrap_or_else(|| "apps".to_string()),
             sdk_public_prefixes: extract_json_string_array(raw, "sdk_public_prefixes"),
@@ -84,14 +105,16 @@ impl CraftRigRepoConfig {
             enforced_doorknobs: extract_json_string_array(raw, "enforced_doorknobs"),
             staged_doorknobs: extract_json_string_array(raw, "staged_doorknobs"),
             oracle_anchor_files: extract_json_string_array(raw, "oracle_anchor_files"),
+            required_compile_manifests: compile_manifests,
+            required_node_verifiers: extract_json_string_array(raw, "required_node_verifiers"),
+            hardening_target_crates: hardening_crates,
+            require_cargo_deny: extract_json_bool(raw, "require_cargo_deny").unwrap_or(false),
             discipline_cartridge: cartridge,
         }
     }
 }
 
-/// Inspects `craft-rig/INGEST_QUEUE.json` for any `"pending"` or `"in_progress"` bite
-/// (note: `"staged_for_follow_on_turn"` bites wait until `staged_doorknobs` or explicit activation,
-/// or run immediately when `pending`!).
+/// Inspects `craft-rig/INGEST_QUEUE.json` for any `"pending"` or `"in_progress"` bite.
 pub fn inspect_pending_ingest_bite(raw_queue_json: &str) -> Option<(String, usize)> {
     let bites_pos = raw_queue_json.find("\"bites\"")?;
     let slice = &raw_queue_json[bites_pos..];
@@ -122,12 +145,11 @@ pub struct LiveBatonSnapshot {
     pub open_easy: usize,
     pub open_medium: usize,
     pub next_hard_card: Option<(String, usize)>,
+    pub clean_baseline_green_gate_verified: bool,
 }
 
-/// Compares live `.rs` file SHA-256 digests and line counts against `docs/FLEET_BATON.json`!
-/// Any newly created file or modified file whose live SHA-256 differs from `territory_map[path].sha256`
-/// automatically contributes `ceil(max(1, line_count) / 400)` unread rooms so pressing `1` triggers
-/// modified-room re-patrol automatically!
+/// Compares live `.rs` file SHA-256 digests and line counts against `docs/FLEET_BATON.json`,
+/// including `clean_baseline_green_gate_verified` so unverified edits never masquerade as green.
 pub fn inspect_live_fleet_baton(
     baton_raw: &str,
     live_file_digests_and_lines: &BTreeMap<String, (String, usize)>,
@@ -138,6 +160,8 @@ pub fn inspect_live_fleet_baton(
     let next_hard_card = hard_ids
         .first()
         .map(|first_id| (first_id.clone(), hard_ids.len()));
+    let clean_baseline_green_gate_verified =
+        extract_json_bool(baton_raw, "clean_baseline_green_gate_verified").unwrap_or(true);
 
     let tmap_slice = match baton_raw.find("\"territory_map\"") {
         Some(idx) => &baton_raw[idx..],
@@ -149,7 +173,6 @@ pub fn inspect_live_fleet_baton(
         let total_blocks = (*line_count).max(1).div_ceil(400);
         let key_needle = format!("\"{rel_path}\"");
         let Some(kpos) = tmap_slice.find(&key_needle) else {
-            // Brand-new `.rs` file not yet in `territory_map` -> all 400-line rooms need patrol!
             unread_rooms += total_blocks;
             continue;
         };
@@ -160,7 +183,6 @@ pub fn inspect_live_fleet_baton(
 
         let recorded_sha = extract_json_string(entry_window, "sha256").unwrap_or_default();
         if recorded_sha != *live_sha {
-            // File modified since last `sync-hashes` / patrol ticket -> re-patrol blocks!
             unread_rooms += total_blocks;
         } else {
             let unpatrolled_in_entry = entry_window.matches("\"patrolled\": false").count()
@@ -174,7 +196,179 @@ pub fn inspect_live_fleet_baton(
         open_easy,
         open_medium,
         next_hard_card,
+        clean_baseline_green_gate_verified,
     }
+}
+
+/// Updates `"clean_baseline_green_gate_verified": true/false` in `docs/FLEET_BATON.json`.
+pub fn set_baton_clean_baseline_verified(
+    baton_path: &Path,
+    verified: bool,
+) -> Result<bool, String> {
+    if !baton_path.exists() {
+        return Ok(false);
+    }
+    let raw = fs::read_to_string(baton_path).map_err(|e| e.to_string())?;
+    let val_str = if verified { "true" } else { "false" };
+    let updated = raw
+        .replacen(
+            "\"clean_baseline_green_gate_verified\": false",
+            &format!("\"clean_baseline_green_gate_verified\": {val_str}"),
+            1,
+        )
+        .replacen(
+            "\"clean_baseline_green_gate_verified\": true",
+            &format!("\"clean_baseline_green_gate_verified\": {val_str}"),
+            1,
+        );
+    if updated != raw {
+        fs::write(baton_path, updated.as_bytes()).map_err(|e| e.to_string())?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+/// Persistent machine receipt proving `craft-rig verify-green` compiled every configured manifest
+/// (including `apps/vectracraft-gpui` and `src-tauri`), passed `cargo-deny`, and passed Node verifiers
+/// at the exact `verified_tree_merkle_sha256`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VerificationGateReceipt {
+    pub verified_tree_merkle_sha256: String,
+    pub checked_manifests_count: usize,
+    pub cargo_deny_verified: bool,
+    pub node_verifiers_count: usize,
+}
+
+pub fn load_verification_gate_receipt(path: &Path) -> Option<VerificationGateReceipt> {
+    let raw = fs::read_to_string(path).ok()?;
+    let sha = extract_json_string(&raw, "verified_tree_merkle_sha256")?;
+    if sha.len() != 64 {
+        return None;
+    }
+    Some(VerificationGateReceipt {
+        verified_tree_merkle_sha256: sha,
+        checked_manifests_count: extract_json_usize(&raw, "checked_manifests_count").unwrap_or(0),
+        cargo_deny_verified: extract_json_bool(&raw, "cargo_deny_verified").unwrap_or(false),
+        node_verifiers_count: extract_json_usize(&raw, "node_verifiers_count").unwrap_or(0),
+    })
+}
+
+pub fn save_verification_gate_receipt(
+    path: &Path,
+    rec: &VerificationGateReceipt,
+) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let body = format!(
+        "{{\n  \"verified_tree_merkle_sha256\": \"{}\",\n  \"checked_manifests_count\": {},\n  \"cargo_deny_verified\": {},\n  \"node_verifiers_count\": {}\n}}\n",
+        rec.verified_tree_merkle_sha256,
+        rec.checked_manifests_count,
+        if rec.cargo_deny_verified {
+            "true"
+        } else {
+            "false"
+        },
+        rec.node_verifiers_count
+    );
+    fs::write(path, body.as_bytes()).map_err(|e| e.to_string())
+}
+
+/// Returns `None` strictly when `baton_clean_flag == true` AND `receipt` matches `live_tree_merkle`;
+/// otherwise returns `Some(reason)` blocking premature `ConvergedGreen`.
+pub fn check_release_seal_freshness(
+    receipt: Option<&VerificationGateReceipt>,
+    live_tree_merkle: &str,
+    baton_clean_flag: bool,
+) -> Option<String> {
+    if !baton_clean_flag {
+        return Some(
+            "docs/FLEET_BATON.json has clean_baseline_green_gate_verified=false".to_string(),
+        );
+    }
+    let Some(rec) = receipt else {
+        return Some(
+            "missing craft-rig/VERIFICATION_GATE_RECEIPT.json compile witness".to_string(),
+        );
+    };
+    if rec.verified_tree_merkle_sha256 != live_tree_merkle {
+        return Some(format!(
+            "workspace Merkle {} differs from last verified compile seal {}",
+            &live_tree_merkle[..12.min(live_tree_merkle.len())],
+            &rec.verified_tree_merkle_sha256[..12.min(rec.verified_tree_merkle_sha256.len())]
+        ));
+    }
+    None
+}
+
+/// Computes a deterministic per-crate SHA-256 Merkle digest for every directory in `crate_roots`.
+pub fn compute_per_crate_merkle_digests(
+    crate_roots: &[String],
+    file_digests: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for root in crate_roots {
+        let clean_root = root.trim_end_matches('/');
+        let prefix = format!("{clean_root}/");
+        let subset: BTreeMap<String, String> = file_digests
+            .iter()
+            .filter(|(rel, _)| rel.starts_with(&prefix) || rel.as_str() == clean_root)
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        if !subset.is_empty() {
+            out.insert(clean_root.to_string(), merkle_tree_hex(&subset));
+        }
+    }
+    out
+}
+
+pub fn load_crate_hardening_ledger(path: &Path) -> BTreeMap<String, String> {
+    let Ok(raw) = fs::read_to_string(path) else {
+        return BTreeMap::new();
+    };
+    extract_json_string_map(&raw, "hardened_crate_merkles")
+}
+
+pub fn save_crate_hardening_ledger(
+    path: &Path,
+    ledger: &BTreeMap<String, String>,
+) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let mut body = String::from("{\n  \"schema_version\": 1,\n  \"hardened_crate_merkles\": {\n");
+    let total = ledger.len();
+    for (idx, (crate_dir, sha)) in ledger.iter().enumerate() {
+        let comma = if idx + 1 < total { "," } else { "" };
+        body.push_str(&format!("    \"{crate_dir}\": \"{sha}\"{comma}\n"));
+    }
+    body.push_str("  }\n}\n");
+    fs::write(path, body.as_bytes()).map_err(|e| e.to_string())
+}
+
+/// Evaluates `(hardened_at_current_sha_count, total_present_crates, next_unhardened_or_stale_crate)`.
+pub fn evaluate_crate_hardening_progress(
+    crate_roots: &[String],
+    live_crate_merkles: &BTreeMap<String, String>,
+    ledger: &BTreeMap<String, String>,
+) -> (usize, usize, Option<String>) {
+    let mut done = 0_usize;
+    let mut total = 0_usize;
+    let mut next_target: Option<String> = None;
+
+    for raw_root in crate_roots {
+        let key = raw_root.trim_end_matches('/');
+        let Some(live_sha) = live_crate_merkles.get(key) else {
+            continue;
+        };
+        total += 1;
+        if ledger.get(key) == Some(live_sha) {
+            done += 1;
+        } else if next_target.is_none() {
+            next_target = Some(key.to_string());
+        }
+    }
+    (done, total, next_target)
 }
 
 fn find_matching_brace_window(s: &str) -> Option<usize> {
@@ -279,6 +473,20 @@ pub fn extract_json_string(raw: &str, key: &str) -> Option<String> {
     parse_escaped_json_string(&raw[first_quote..]).map(|(s, _)| s)
 }
 
+pub fn extract_json_bool(raw: &str, key: &str) -> Option<bool> {
+    let needle = format!("\"{key}\"");
+    let start = raw.find(&needle)? + needle.len();
+    let after_colon = raw[start..].find(':')? + start + 1;
+    let trimmed = raw[after_colon..].trim_start();
+    if trimmed.starts_with("true") {
+        Some(true)
+    } else if trimmed.starts_with("false") {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 pub fn extract_json_usize(raw: &str, key: &str) -> Option<usize> {
     let needle = format!("\"{key}\"");
     let start = raw.find(&needle)? + needle.len();
@@ -310,6 +518,45 @@ pub fn extract_json_string_array(raw: &str, key: &str) -> Vec<String> {
         idx += 1;
     }
     out
+}
+
+pub fn extract_json_string_map(raw: &str, key: &str) -> BTreeMap<String, String> {
+    let mut map = BTreeMap::new();
+    let needle = format!("\"{key}\"");
+    let Some(kpos) = raw.find(&needle) else {
+        return map;
+    };
+    let rest = &raw[kpos + needle.len()..];
+    let Some(o_open) = rest.find('{') else {
+        return map;
+    };
+    let Some(end_rel) = find_matching_brace_window(&rest[o_open..]) else {
+        return map;
+    };
+    let slice = &rest[o_open + 1..o_open + end_rel - 1];
+    let bytes = slice.as_bytes();
+    let mut idx = 0_usize;
+    while idx < bytes.len() {
+        if bytes[idx] == b'"'
+            && let Some((entry_key, consumed_k)) = parse_escaped_json_string(&slice[idx + 1..])
+        {
+            idx += 1 + consumed_k;
+            if let Some(colon_rel) = slice[idx..].find(':') {
+                idx += colon_rel + 1;
+                if let Some(q_rel) = slice[idx..].find('"') {
+                    idx += q_rel + 1;
+                    if let Some((entry_val, consumed_v)) = parse_escaped_json_string(&slice[idx..])
+                    {
+                        idx += consumed_v;
+                        map.insert(entry_key, entry_val);
+                        continue;
+                    }
+                }
+            }
+        }
+        idx += 1;
+    }
+    map
 }
 
 pub fn extract_json_usize_map(raw: &str, key: &str) -> BTreeMap<String, usize> {

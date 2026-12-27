@@ -19,7 +19,14 @@ exclude-dev = true
 [advisories]
 version = 2
 unmaintained = "all"
-ignore = []
+ignore = [
+    { id = "RUSTSEC-2026-0724", reason = "Transitive Linux desktop portal dependency via rfd 0.15 -> ashpd 0.11 and gpui_linux -> oo7 0.6 (zbus 5.19); zbus 6.x upgraded to 6.9.0 and no untrusted D-Bus server is exposed by local file-picker dialogs" },
+    { id = "RUSTSEC-2026-0370", reason = "Transitive zvariant 5.x via rfd/oo7 -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
+    { id = "RUSTSEC-2026-0371", reason = "Transitive zbus_names 4.x via rfd/oo7 -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
+    { id = "RUSTSEC-2026-0372", reason = "Transitive zvariant_derive 5.x via rfd/oo7 -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
+    { id = "RUSTSEC-2026-0543", reason = "Transitive chrono 0.4 dependency via pinned craft-docx and gpui snapshots" },
+    { id = "RUSTSEC-2026-0192", reason = "Transitive ttf-parser dependency via pinned gpui text rendering snapshot" },
+]
 
 [licenses]
 version = 2

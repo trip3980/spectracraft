@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Optimal Tier Batch-Size Optimizer (`Easy -> Medium -> Single-Hard`), 4-Substep Hard-Card Cruncher
 //! with `compile_in_flight.lock` OOM Auto-Down-Shifting (`G0..G3`), Persistent `tried_and_falsified`
-//! Hypothesis Exclusion, Anti-Flattery Machine Witness, and 4-Slot End-of-Action Prompt Menu.
+//! Hypothesis Exclusion, `FinalWorkspaceVerificationAndSeal` Gatekeeper, and 4-Slot Prompt Menu (`v0.4`).
 
 use crate::sha256::sha256_hex;
 use std::collections::BTreeMap;
@@ -27,8 +27,6 @@ impl CapabilityRung {
     }
 }
 
-/// Expected seconds per cleared card `J_tau(b)` accounting for joint pass rate `s^b`,
-/// pairwise diff-coupling `gamma * b(b-1)/2`, and fault-bisection `c_fixed * (1 + log2(b))`.
 pub fn expected_cost_per_cleared_card(
     b: usize,
     s_pass: f64,
@@ -273,7 +271,6 @@ impl HardCardCruncher {
     }
 }
 
-/// Validates the No-Crime, No-Edit Rule (`>= 12`-char concrete breaking_input, zero cosmetic churn).
 pub fn validate_breaking_input_card(breaking_input: &str) -> Result<(), &'static str> {
     let trimmed = breaking_input.trim();
     if trimmed.len() < 12 {
@@ -326,6 +323,10 @@ pub enum RigStageSummary {
     SafeDeadCodeTidy {
         candidate_count: usize,
     },
+    /// Queue is empty, yet full compile/GPUI/Tauri/cargo-deny seal has not verified the live Merkle SHA!
+    FinalWorkspaceVerificationAndSeal {
+        dirty_reason: String,
+    },
     ConvergedGreen,
 }
 
@@ -348,6 +349,7 @@ pub struct PriorityStageInputs {
     pub open_medium: usize,
     pub next_hard_card: Option<(String, usize)>,
     pub dead_candidates: usize,
+    pub unverified_seal_reason: Option<String>,
     pub container_ram_mib: f64,
 }
 
@@ -405,53 +407,77 @@ pub fn decide_priority_stage(inp: &PriorityStageInputs) -> RigStageSummary {
             candidate_count: inp.dead_candidates,
         };
     }
+    if let Some(ref reason) = inp.unverified_seal_reason {
+        return RigStageSummary::FinalWorkspaceVerificationAndSeal {
+            dirty_reason: reason.clone(),
+        };
+    }
     RigStageSummary::ConvergedGreen
 }
 
-/// Builds the 4-option vendor-agnostic End-of-Action Prompt Menu (`Reply 1..4` or copy-paste anywhere),
-/// using single-stage focus without a specific monolith filename hint.
 pub fn build_prompt_menu(
     stage: &RigStageSummary,
     dead_count: usize,
     split_backlog_count: usize,
 ) -> [PromptMenuEntry; 4] {
-    build_prompt_menu_with_backlog(stage, dead_count, split_backlog_count, None)
+    build_prompt_menu_v04(stage, dead_count, split_backlog_count, None, None, (0, 0))
 }
 
-/// Builds the 4-option vendor-agnostic End-of-Action Prompt Menu where every slot targets
-/// **one complete stage at a time** (never a 35-second micro-bite or premature status-only stop),
-/// looping small RAM-safe bites strictly inside that single stage until the stage hits `0`
-/// or the `45-minute` / `< 1800 MiB` yield boundary is reached.
 pub fn build_prompt_menu_with_backlog(
     stage: &RigStageSummary,
     dead_count: usize,
     split_backlog_count: usize,
     next_monolith_hint: Option<&str>,
 ) -> [PromptMenuEntry; 4] {
+    build_prompt_menu_v04(
+        stage,
+        dead_count,
+        split_backlog_count,
+        next_monolith_hint,
+        None,
+        (0, 0),
+    )
+}
+
+/// Builds the `v0.4` 4-slot End-of-Action Prompt Menu integrating monolith hints,
+/// per-crate Merkle hardening targets (`next_unhardened_crate`), and full multi-manifest `verify-green`.
+pub fn build_prompt_menu_v04(
+    stage: &RigStageSummary,
+    dead_count: usize,
+    split_backlog_count: usize,
+    next_monolith_hint: Option<&str>,
+    next_unhardened_crate: Option<&str>,
+    hardened_progress: (usize, usize),
+) -> [PromptMenuEntry; 4] {
     let stage_marathon_tail = "Stay strictly focused on THIS SINGLE STAGE—work back-to-back in small <=3-4 file RAM-safe bites (deleting `/tmp/*-target` after every Cargo invocation) until 100% of this stage reaches 0, OR `MARATHON PACING` reports `YIELD_CLEAN_CHECKPOINT` (>=45m) or `YIELD_LOW_RAM_SAFETY` (<1800 MiB). Do NOT stop after 35-60 seconds, 1 bite, or a quick status check; print the updated [1]..[4] CraftRig Prompt Menu ONLY after this entire stage completes or hits a `YIELD` boundary.";
 
-    let monolith_target = next_monolith_hint
-        .map(|m| format!(" starting with `{m}`"))
-        .unwrap_or_default();
-
+    let monolith_target = match next_monolith_hint {
+        Some(m) => format!(" (starting with `{m}`)"),
+        None => String::new(),
+    };
     let monolith_stage_prompt = format!(
         "STAGE FOCUS (1 STAGE — MONOLITH SPOKE-SPLIT): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: shrinking the {split_backlog_count} grandfathered monolith(s) in `craft-rig.json`{monolith_target}. For each monolith, extract clean vertical spoke module(s) with zero sideways spoke imports and zero behavior change, lower that file's `grandfathered_line_budgets` ceiling (removing files <=1800 lines), run single-crate `cargo test` + `cargo clippy -- -D warnings`, re-patrol all modified 400-line blocks, reseal `STATE.json` + `SOURCE-SHA256.json`, and immediately move to the next monolith inside this same stage. {stage_marathon_tail}",
         CapabilityRung::Rung3Integrator.cli_flag()
     );
 
-    let full_workspace_verify_prompt = format!(
-        "STAGE FOCUS (1 STAGE — FULL WORKSPACE VERIFICATION & RELEASE SEAL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE complete verification stage: run `cargo fmt --all -- --check`, then sequentially execute single-crate `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings` (deleting `/tmp/*-target` between crates) across every headless workspace crate (`vc-codec`, `vc-core`, `vc-reperform`, `vc-instruments`, `vc-qa`, `vectracraft-mono`), `craft-rig`, and `research/vectracraft-causal-lab`, plus `vectracraft-mono --no-default-features --features plugin-ffi`, all 5 Node governance gates, and `craft-rig verify-green` to mint the fresh `CONVERGED_GREEN` witness. Fix any reproducible failure before finishing, and print the updated [1]..[4] CraftRig Prompt Menu only when the entire verification stage is green.",
+    let full_seal_prompt = format!(
+        "STAGE FOCUS (1 STAGE — FULL MULTI-MANIFEST COMPILE, GPUI, TAURI, CARGO-DENY & RELEASE SEAL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE complete verification stage: run `cargo run --manifest-path craft-rig/Cargo.toml -- verify-green` (which sequentially checks `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` across root workspace crates, `apps/vectracraft-gpui`, `src-tauri`, `research/vectracraft-causal-lab`, and `craft-rig`, plus `vectracraft-mono --no-default-features --features plugin-ffi`, `cargo deny check`, and all Node verifiers, deleting `/tmp/craftrig-gate-target` between manifests). Fix every compiler, Clippy, or advisory failure, re-patrol any modified rooms, reseal hashes, and re-run `craft-rig verify-green` until `CRAFT_RIG_CONVERGED_GREEN` and `VERIFICATION_GATE_RECEIPT.json` are minted cleanly.",
         CapabilityRung::Rung4Sealer.cli_flag()
     );
 
-    let deep_crate_audit_prompt = format!(
-        "STAGE FOCUS (1 STAGE — DEEP SINGLE-CRATE ADVERSARIAL HARDENING): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md`, `DISCIPLINE.md`, and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE complete adversarial audit stage over one full crate (pick the highest-risk unhardened crate, inspect every module room-by-room for NaN/Inf/subnormal/8k-384k/zero-len/OOM/overflow defects, write failing unit tests proving each concrete >=12-char `breaking_input`, implement minimal verified fixes, run single-crate `cargo test` + `cargo clippy -- -D warnings`, re-patrol modified blocks, and reseal hashes). {stage_marathon_tail}",
+    let (hard_done, hard_total) = hardened_progress;
+    let crate_label = next_unhardened_crate.unwrap_or("next-unhardened-crate");
+    let hardening_headline = match next_unhardened_crate {
+        Some(cr) => format!(
+            "Deep Adversarial Hardening on `{cr}` ({hard_done}/{hard_total} crates hardened at HEAD, {dead_count} dead, {split_backlog_count} monoliths)"
+        ),
+        None => format!(
+            "Deep Single-Crate Adversarial Audit & Edge-Case Hardening ({hard_done}/{hard_total} crates hardened, {dead_count} dead)"
+        ),
+    };
+    let hardening_prompt = format!(
+        "STAGE FOCUS (1 STAGE — DEEP SINGLE-CRATE ADVERSARIAL HARDENING ON `{crate_label}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md`, `DISCIPLINE.md`, and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE complete adversarial audit stage over `{crate_label}`: inspect every module room-by-room for NaN/Inf/subnormal/8k-384k/zero-len/OOM/overflow defects, write failing unit tests proving each concrete >=12-char `breaking_input`, implement minimal verified fixes, run single-crate `cargo test` + `cargo clippy -- -D warnings`, re-patrol modified blocks, reseal hashes, and run `cargo run --manifest-path craft-rig/Cargo.toml -- record-crate-hardened --crate {crate_label}` once 100% clean. {stage_marathon_tail}",
         CapabilityRung::Rung4Sealer.cli_flag()
-    );
-
-    let cross_vendor_full_crate_scout_prompt = format!(
-        "STAGE FOCUS (1 STAGE — CROSS-VENDOR FULL-CRATE ZERO-EGO AUDIT): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md`, `DISCIPLINE.md`, and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE complete read-only adversarial audit stage across an entire crate (inspect every 400-line room sequentially, verify edge-case invariants and prior fixes, and log ONLY reproducible >=12-char `breaking_input` defect cards into `docs/FLEET_BATON.json` without editing source code). {stage_marathon_tail}",
-        CapabilityRung::Rung1Scout.cli_flag()
     );
 
     let slot_1 = match stage {
@@ -460,9 +486,9 @@ pub fn build_prompt_menu_with_backlog(
             bite_index,
         } => PromptMenuEntry {
             slot: 1,
-            badge: "STAGE 1: ACTIVE INTERRUPT QUEUE",
+            badge: "STAGE 1: ACTIVE INTERRUPT BITE",
             headline: format!(
-                "Complete Entire `{update_id}` Stage (Starting at Bite #{bite_index})"
+                "Complete Active Update `{update_id}` Starting at Bite #{bite_index}"
             ),
             copy_paste_prompt: format!(
                 "STAGE FOCUS (1 STAGE — ACTIVE UPDATE `{update_id}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: completing all remaining bites of `{update_id}` starting at Bite #{bite_index}, including single-crate tests/Clippy and manifest sync. {stage_marathon_tail}",
@@ -472,9 +498,9 @@ pub fn build_prompt_menu_with_backlog(
         RigStageSummary::DisciplineViolationRepair { violations } => PromptMenuEntry {
             slot: 1,
             badge: "STAGE 1: DISCIPLINE REPAIR",
-            headline: format!("Clear All {violations} User Discipline Cartridge Violation(s)"),
+            headline: format!("Resolve All {violations} User Discipline Cartridge Violation(s)"),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — DISCIPLINE VIOLATION REPAIR): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md`, `DISCIPLINE.md`, and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: run `audit-discipline` and repair all {violations} user discipline violation(s) to 0 with passing single-crate tests. {stage_marathon_tail}",
+                "STAGE FOCUS (1 STAGE — DISCIPLINE REPAIR): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md`, `DISCIPLINE.md`, and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: running `craft-rig audit-discipline` and eliminating all {violations} user-discipline violation(s). {stage_marathon_tail}",
                 CapabilityRung::Rung2Mason.cli_flag()
             ),
         },
@@ -482,48 +508,48 @@ pub fn build_prompt_menu_with_backlog(
             slot: 1,
             badge: "STAGE 1: UI DOORKNOB WIRING",
             headline: format!(
-                "Wire All {pending_doorknobs} Pending UI Doorknob(s) & Behavioral Tests"
+                "Wire All {pending_doorknobs} Pending UI Doorknob(s) & Compile-Verify GPUI"
             ),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — UI DOORKNOB ALIGNMENT): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: wire all {pending_doorknobs} staged UI doorknob token(s) in `craft-rig.json` into non-test UI controls, add behavioral handler tests, move every token into `enforced_doorknobs`, and pass `verify-ui-wiring.mjs`. {stage_marathon_tail}",
+                "STAGE FOCUS (1 STAGE — UI DOORKNOB WIRING): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: wiring all {pending_doorknobs} staged UI doorknob(s) in `craft-rig.json` into live controls, verifying `cargo clippy --locked --manifest-path apps/vectracraft-gpui/Cargo.toml --all-targets -- -D warnings`, and moving those tokens into `enforced_doorknobs`. {stage_marathon_tail}",
                 CapabilityRung::Rung3Integrator.cli_flag()
             ),
         },
         RigStageSummary::AntiWebSpokeSplit { violations } => PromptMenuEntry {
             slot: 1,
             badge: "STAGE 1: ANTI-WEB SPOKE SPLIT",
-            headline: format!("Resolve All {violations} Ceiling / Sideways-Spoke Violation(s)"),
+            headline: format!(
+                "Split All {violations} Over-Ceiling Hub / Sideways-Spoke Violation(s)"
+            ),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — ANTI-WEB TOPOLOGY REPAIR): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: extract dedicated vertical spoke modules for all {violations} ceiling or sideways-spoke violation(s) with zero sideways imports and passing single-crate tests. {stage_marathon_tail}",
+                "STAGE FOCUS (1 STAGE — ANTI-WEB SPOKE SPLIT): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: splitting all {violations} over-ceiling or sideways-coupled spoke module(s) with zero behavior change. {stage_marathon_tail}",
                 CapabilityRung::Rung3Integrator.cli_flag()
             ),
         },
         RigStageSummary::PatrolUnreadRooms { unread_rooms } => PromptMenuEntry {
             slot: 1,
             badge: "STAGE 1: 400-LINE ROOM PATROL",
-            headline: format!("Patrol All {unread_rooms} Unread / Modified 400-Line Room(s) to 0"),
+            headline: format!("Patrol All {unread_rooms} Unread / Modified 400-Line Room(s)"),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — 400-LINE PROOF-OF-READING PATROL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: patrol all {unread_rooms} unread 400-line room(s) via `fleet-relay.mjs issue-ticket` -> `view_file` -> durable `docs/patrol_checkpoints/ticket_NNNN.json` -> `checkin` until unread rooms reach 0, logging only concrete >=12-char `breaking_input` cards. {stage_marathon_tail}",
+                "STAGE FOCUS (1 STAGE — 400-LINE ROOM PATROL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: performing zero-edit 400-line proof-of-reading patrol across all {unread_rooms} unread room(s) and logging only concrete >=12-char `breaking_input` cards. {stage_marathon_tail}",
                 CapabilityRung::Rung1Scout.cli_flag()
             ),
         },
         RigStageSummary::DrainEasyBatch { count, batch_size } => PromptMenuEntry {
             slot: 1,
             badge: "STAGE 1: DRAIN EASY QUEUE",
-            headline: format!(
-                "Drain All {count} Easy Card(s) in {batch_size}-Card RAM-Safe Batches"
-            ),
+            headline: format!("Drain Easy Queue ({count} open, optimal batch_size={batch_size})"),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — EASY TIER_1 QUEUE DRAIN): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: clear all {count} open Easy (`TIER_1`) breaking-input card(s) in consecutive {batch_size}-card RAM-safe batches without touching locked oracle assertions, verifying single-crate tests after each batch until Easy cards reach 0. {stage_marathon_tail}",
+                "STAGE FOCUS (1 STAGE — DRAIN EASY QUEUE): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: fixing Easy (`TIER_1`) cards in RAM-safe batches of {batch_size} ({count} open) without weakening locked oracle assertions. {stage_marathon_tail}",
                 CapabilityRung::Rung2Mason.cli_flag()
             ),
         },
         RigStageSummary::DrainMediumSlice { count, batch_size } => PromptMenuEntry {
             slot: 1,
             badge: "STAGE 1: DRAIN MEDIUM QUEUE",
-            headline: format!("Drain All {count} Medium Card(s) in {batch_size}-Card Crate Slices"),
+            headline: format!("Drain Medium Queue ({count} open, optimal slice={batch_size})"),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — MEDIUM TIER_2 QUEUE DRAIN): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: clear all {count} open Medium (`TIER_2`) structural card(s) in consecutive {batch_size}-card crate slices, verifying lockfile/FFI quarantine and single-crate Clippy until Medium cards reach 0. {stage_marathon_tail}",
+                "STAGE FOCUS (1 STAGE — DRAIN MEDIUM QUEUE): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: resolving Medium (`TIER_2`) structural cards in slices of {batch_size} ({count} open) with single-crate Clippy verification. {stage_marathon_tail}",
                 CapabilityRung::Rung3Integrator.cli_flag()
             ),
         },
@@ -532,12 +558,12 @@ pub fn build_prompt_menu_with_backlog(
             remaining_hard,
         } => PromptMenuEntry {
             slot: 1,
-            badge: "STAGE 1: HARD KINGPIN CRUNCH",
+            badge: "STAGE 1: SINGLE-HARD CRUNCH",
             headline: format!(
-                "Crunch Hard Stage Starting at `{card_id}` (`batch_size=1`, {remaining_hard} Hard Left)"
+                "Crunch Single Hard Card `{card_id}` (`batch_size=1`, {remaining_hard} Hard left)"
             ),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — HARD TIER_3 KINGPIN CRUNCH): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: crunch Hard card `{card_id}` strictly at `batch_size=1` through all four compilable Sub-steps A..D (`FailingReproTest -> IsolatedCoreFix -> CallerAndTwinSync -> FullGateAndSeal`) with `compile_in_flight.lock` OOM down-shifting and `tried_and_falsified` exclusion, then advance to the next Hard card until the Hard stage hits 0. {stage_marathon_tail}",
+                "STAGE FOCUS (1 STAGE — SINGLE-HARD CRUNCH): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: solving Hard card `{card_id}` (`batch_size=1`) via Sub-steps A..D bookmarks and `compile_in_flight.lock` OOM down-shifting. {stage_marathon_tail}",
                 CapabilityRung::Rung4Sealer.cli_flag()
             ),
         },
@@ -545,81 +571,86 @@ pub fn build_prompt_menu_with_backlog(
             slot: 1,
             badge: "STAGE 1: SAFE DEAD-CODE TIDY",
             headline: format!(
-                "Resolve All {candidate_count} Reachability-Proven Dead / Zombie Symbol(s)"
+                "Close All {candidate_count} Reachability-Proven Dead or Zombie Symbol(s)"
             ),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — SAFE DEAD-CODE TIDY): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: run `audit-tidy`, demote crate-internal `D1` `pub` orphans to `pub(crate)` or prune verified dead shims across all {candidate_count} candidate(s) while preserving SDK/FFI/UI roots, and verify single-crate tests + Clippy until dead candidates reach 0. {stage_marathon_tail}",
+                "STAGE FOCUS (1 STAGE — SAFE DEAD-CODE TIDY): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: running `craft-rig audit-tidy` and demoting/pruning all {candidate_count} unreviewed `D1/D2/D3` symbol(s) while preserving SDK/FFI/UI roots. {stage_marathon_tail}",
                 CapabilityRung::Rung2Mason.cli_flag()
             ),
         },
-        RigStageSummary::ConvergedGreen if split_backlog_count > 0 => PromptMenuEntry {
+        RigStageSummary::FinalWorkspaceVerificationAndSeal { dirty_reason } => PromptMenuEntry {
             slot: 1,
-            badge: "STAGE 1: MONOLITH SPOKE-SPLIT",
+            badge: "STAGE 1: FULL COMPILE & CI SEAL REQUIRED",
             headline: format!(
-                "Split Grandfathered Monoliths ({split_backlog_count} Left{})",
-                next_monolith_hint
-                    .map(|m| format!(" — Next: {m}"))
-                    .unwrap_or_default()
+                "Compile GPUI/Tauri/Workspace, Run `cargo-deny` & Seal Receipt ({dirty_reason})"
             ),
-            copy_paste_prompt: monolith_stage_prompt.clone(),
+            copy_paste_prompt: full_seal_prompt.clone(),
         },
-        RigStageSummary::ConvergedGreen => PromptMenuEntry {
-            slot: 1,
-            badge: "STAGE 1: FULL VERIFICATION & SEAL",
-            headline: "Run Full Single-Crate Workspace Test/Clippy Stage & Mint `CONVERGED_GREEN`"
-                .to_string(),
-            copy_paste_prompt: full_workspace_verify_prompt.clone(),
-        },
-    };
-
-    let slot_2 = if *stage != RigStageSummary::ConvergedGreen && split_backlog_count > 0 {
-        PromptMenuEntry {
-            slot: 2,
-            badge: "STAGE 2: MONOLITH SPOKE-SPLIT",
-            headline: format!(
-                "Split Grandfathered Monoliths ({split_backlog_count} Monoliths, {dead_count} Dead Item(s))"
-            ),
-            copy_paste_prompt: monolith_stage_prompt,
-        }
-    } else {
-        PromptMenuEntry {
-            slot: 2,
-            badge: "STAGE 2: DEEP CRATE HARDENING",
-            headline: format!(
-                "Deep Single-Crate Adversarial Audit & Edge-Case Hardening ({dead_count} Dead, {split_backlog_count} Monoliths)"
-            ),
-            copy_paste_prompt: deep_crate_audit_prompt,
+        RigStageSummary::ConvergedGreen => {
+            if split_backlog_count > 0 {
+                PromptMenuEntry {
+                    slot: 1,
+                    badge: "STAGE 1: MONOLITH SPOKE-SPLIT",
+                    headline: format!(
+                        "Shrink {split_backlog_count} Grandfathered Monolith(s){monolith_target}"
+                    ),
+                    copy_paste_prompt: monolith_stage_prompt,
+                }
+            } else {
+                PromptMenuEntry {
+                    slot: 1,
+                    badge: "STAGE 1: FULL VERIFICATION & SEAL",
+                    headline:
+                        "Re-Verify Full Multi-Manifest Workspace (incl. GPUI, Tauri & `cargo-deny`) & Mint `CONVERGED_GREEN`"
+                            .to_string(),
+                    copy_paste_prompt: full_seal_prompt.clone(),
+                }
+            }
         }
     };
 
-    let slot_3 = if *stage == RigStageSummary::ConvergedGreen && split_backlog_count > 0 {
+    let slot_3 = if matches!(stage, RigStageSummary::ConvergedGreen) && split_backlog_count > 0 {
         PromptMenuEntry {
             slot: 3,
-            badge: "STAGE 3: FULL WORKSPACE VERIFY & SEAL",
-            headline: "Run Complete Sequential Crate Test/Clippy Stage & Mint `CONVERGED_GREEN`"
+            badge: "STAGE 3: FULL WORKSPACE VERIFICATION & RELEASE SEAL",
+            headline: "Run Full Multi-Manifest Compile (incl. GPUI/Tauri/`cargo-deny`) & Seal"
                 .to_string(),
-            copy_paste_prompt: full_workspace_verify_prompt,
+            copy_paste_prompt: full_seal_prompt,
         }
     } else {
         PromptMenuEntry {
             slot: 3,
             badge: "STAGE 3: CROSS-VENDOR FULL-CRATE AUDIT",
-            headline:
-                "Copy-Paste Single-Crate Adversarial Second Opinion (ChatGPT / Google AI / Grok)"
-                    .to_string(),
-            copy_paste_prompt: cross_vendor_full_crate_scout_prompt,
+            headline: format!(
+                "Copy-Paste Full-Crate Adversarial Second Opinion on `{crate_label}` (ChatGPT / Google AI / Grok)"
+            ),
+            copy_paste_prompt: format!(
+                "STAGE FOCUS (1 STAGE — CROSS-VENDOR FULL-CRATE ZERO-EGO AUDIT ON `{crate_label}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md`, `DISCIPLINE.md`, and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE complete read-only adversarial audit stage across `{crate_label}` (inspect every 400-line room sequentially, verify edge-case invariants and prior fixes, and log ONLY reproducible >=12-char `breaking_input` defect cards into `docs/FLEET_BATON.json` without editing source code). {stage_marathon_tail}",
+                CapabilityRung::Rung1Scout.cli_flag()
+            ),
         }
     };
 
-    let slot_4 = PromptMenuEntry {
-        slot: 4,
-        badge: "STAGE 4: NEW R&D FEATURE OR RULE",
-        headline: "Bookmark Schedule & Complete One New R&D Feature or Discipline Rule End-to-End"
-            .to_string(),
-        copy_paste_prompt: "STAGE FOCUS (1 STAGE — NEW R&D FEATURE OR DISCIPLINE RULE): Bookmark the active schedule cursor onto `interrupt_stack`, then design, implement, wire UI doorknobs, add unit tests, patrol modified 400-line rooms, reseal hashes, and pass `craft-rig verify-green` for this entire new capability (or compiled discipline rule in `craft-rig.json` & `DISCIPLINE.md`) in one complete turn before outputting the updated [1]..[4] CraftRig Prompt Menu: [DESCRIBE IDEA OR DISCIPLINE RULE]".to_string(),
-    };
-
-    [slot_1, slot_2, slot_3, slot_4]
+    [
+        slot_1,
+        PromptMenuEntry {
+            slot: 2,
+            badge: "STAGE 2: DEEP CRATE HARDENING",
+            headline: hardening_headline,
+            copy_paste_prompt: hardening_prompt,
+        },
+        slot_3,
+        PromptMenuEntry {
+            slot: 4,
+            badge: "STAGE 4: NEW R&D FEATURE OR RULE",
+            headline:
+                "Bookmark Schedule & Complete One New R&D Feature or Discipline Rule End-to-End"
+                    .to_string(),
+            copy_paste_prompt:
+                "STAGE FOCUS (1 STAGE — NEW R&D FEATURE OR DISCIPLINE RULE): Bookmark the active schedule cursor onto `interrupt_stack`, then design, implement, wire UI doorknobs, add unit tests, patrol modified 400-line rooms, reseal hashes, and pass `craft-rig verify-green` for this entire new capability (or compiled discipline rule in `craft-rig.json` & `DISCIPLINE.md`) in one complete turn before outputting the updated [1]..[4] CraftRig Prompt Menu: [DESCRIBE IDEA OR DISCIPLINE RULE]"
+                    .to_string(),
+        },
+    ]
 }
 
 #[derive(Clone, Debug)]
@@ -635,7 +666,6 @@ pub struct GreenWitnessInputs<'a> {
     pub unread_rooms: usize,
 }
 
-/// Mints a deterministic Anti-Flattery `CONVERGED_GREEN` witness strictly when all machine gates equal 0.
 pub fn mint_machine_green_witness(inp: &GreenWitnessInputs<'_>) -> Result<String, String> {
     if inp.live_oracle_sha256 != inp.locked_oracle_sha256 {
         return Err(format!(
@@ -680,27 +710,26 @@ pub fn mint_machine_green_witness(inp: &GreenWitnessInputs<'_>) -> Result<String
     ))
 }
 
-/// Default target wall-clock duty cycle per session (`45 minutes = 2,700 seconds`),
-/// preventing lazy 10-to-13-minute early exits while leaving a safe buffer below 60-minute caps.
 pub const DEFAULT_MARATHON_TARGET_SECS: u64 = 45 * 60;
-
-/// Minimum available RAM (`MiB`) required after `/tmp/*-target` cleanup to auto-chain another bite.
 pub const MIN_AUTO_CHAIN_FREE_RAM_MIB: f64 = 1800.0;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum MarathonDirective {
-    /// `< 45m` elapsed, healthy RAM, work remaining -> DO NOT yield to user; auto-run Slot [1] now!
     AutoChainNextSlot1InSameTurn {
         elapsed_secs: u64,
         target_secs: u64,
         remaining_secs: u64,
     },
-    /// `>= 45m` elapsed -> Checkpoint cleanly and present `[1]..[4]` Prompt Menu to user.
-    YieldCleanCheckpointTargetReached { elapsed_secs: u64, target_secs: u64 },
-    /// Free RAM below safety floor -> Checkpoint cleanly so a fresh container resets RAM.
-    YieldLowRamSafetyFloor { free_ram_mib_rounded: usize },
-    /// `100%` of stages at zero -> Stop cleanly at finish line without inventing make-work!
-    YieldConvergedGreen { elapsed_secs: u64 },
+    YieldCleanCheckpointTargetReached {
+        elapsed_secs: u64,
+        target_secs: u64,
+    },
+    YieldLowRamSafetyFloor {
+        free_ram_mib_rounded: usize,
+    },
+    YieldConvergedGreen {
+        elapsed_secs: u64,
+    },
 }
 
 pub fn evaluate_marathon_pacing(

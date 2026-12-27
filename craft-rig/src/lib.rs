@@ -288,6 +288,7 @@ mod tests {
             open_medium: 0,
             next_hard_card: None,
             dead_candidates: 2,
+            unverified_seal_reason: None,
             container_ram_mib: 4096.0,
         });
         assert_eq!(
@@ -509,6 +510,7 @@ mod tests {
             open_medium: 0,
             next_hard_card: None,
             dead_candidates: 5,
+            unverified_seal_reason: None,
             container_ram_mib: 4096.0,
         });
         assert!(matches!(s1, RigStageSummary::ActiveInterruptBite { .. }));
@@ -524,6 +526,7 @@ mod tests {
             open_medium: 0,
             next_hard_card: None,
             dead_candidates: 5,
+            unverified_seal_reason: None,
             container_ram_mib: 4096.0,
         });
         assert_eq!(s2, RigStageSummary::PatrolUnreadRooms { unread_rooms: 3 });
@@ -539,6 +542,7 @@ mod tests {
             open_medium: 0,
             next_hard_card: None,
             dead_candidates: 0,
+            unverified_seal_reason: None,
             container_ram_mib: 4096.0,
         });
         assert_eq!(s_done, RigStageSummary::ConvergedGreen);
@@ -699,7 +703,7 @@ mod tests {
         assert!(
             green_with_backlog[2]
                 .copy_paste_prompt
-                .contains("FULL WORKSPACE VERIFICATION & RELEASE SEAL")
+                .contains("FULL MULTI-MANIFEST COMPILE")
         );
 
         // On active non-green stages, Slot [1] enforces draining the ENTIRE stage to 0.
@@ -722,5 +726,167 @@ mod tests {
                 .copy_paste_prompt
                 .contains("until 100% of this stage reaches 0")
         );
+    }
+
+    #[test]
+    fn v04_dedicated_test_spokes_skip_banned_unwrap_while_prod_files_get_caught() {
+        let cartridge = DisciplineCartridge {
+            profile_id: "storytold-pure-rust-artcraft".to_string(),
+            philosophy_summary: "Zero non-test unwrap/expect.".to_string(),
+            forbidden_file_suffixes: vec![".py".to_string()],
+            banned_prod_patterns: vec![".unwrap(".to_string(), ".expect(".to_string()],
+            forbidden_layer_imports: Vec::new(),
+            human_sensory_gates: Vec::new(),
+        };
+        let paths = vec![
+            "crates/vc-reperform/src/scvec_v2_engine/tests.rs".to_string(),
+            "vectracraft-mono/src/reperform/source_regen_tests_ext.rs".to_string(),
+            "crates/vc-reperform/src/clean_prod.rs".to_string(),
+            "crates/vc-reperform/src/leaky_prod.rs".to_string(),
+        ];
+        let mut scanned = BTreeMap::new();
+        scanned.insert(
+            paths[0].clone(),
+            scan_rust_source_balanced("fn test_helper() { let _ = Some(1).unwrap(); }"),
+        );
+        scanned.insert(
+            paths[1].clone(),
+            scan_rust_source_balanced("fn ext_helper() { let _ = Some(2).expect(\"ok\"); }"),
+        );
+        scanned.insert(
+            paths[2].clone(),
+            scan_rust_source_balanced("pub fn safe_add(a: i32) -> i32 { a.saturating_add(1) }"),
+        );
+        scanned.insert(
+            paths[3].clone(),
+            scan_rust_source_balanced("pub fn crashy() -> i32 { Some(4).unwrap() }"),
+        );
+        let rep = audit_workspace_against_discipline(&cartridge, &paths, &scanned, &[]);
+        assert_eq!(rep.banned_pattern_hits.len(), 1);
+        assert_eq!(
+            rep.banned_pattern_hits[0].0,
+            "crates/vc-reperform/src/leaky_prod.rs"
+        );
+    }
+
+    #[test]
+    fn v04_unverified_seal_blocks_premature_converged_green_until_receipt_matches_merkle() {
+        use crate::config_and_json::{VerificationGateReceipt, check_release_seal_freshness};
+        use crate::cruncher_and_scheduler::{
+            DEFAULT_MARATHON_TARGET_SECS, MarathonDirective, evaluate_marathon_pacing,
+        };
+
+        let live_merkle = sha256_hex(b"commit_b6964ce_with_gpui_edit");
+        let stale_merkle = sha256_hex(b"older_commit");
+        let stale_rec = VerificationGateReceipt {
+            verified_tree_merkle_sha256: stale_merkle,
+            checked_manifests_count: 5,
+            cargo_deny_verified: true,
+            node_verifiers_count: 4,
+        };
+
+        // Case A: FLEET_BATON clean_baseline_green_gate_verified is false -> blocked!
+        let reason_a = check_release_seal_freshness(Some(&stale_rec), &live_merkle, false);
+        assert!(reason_a.is_some());
+
+        // Case B: baton flag true, yet Merkle changed since last compile receipt -> blocked!
+        let reason_b = check_release_seal_freshness(Some(&stale_rec), &live_merkle, true);
+        assert!(reason_b.is_some());
+
+        let stage = decide_priority_stage(&PriorityStageInputs {
+            active_interrupt: None,
+            discipline_violations: 0,
+            pending_doorknobs: 0,
+            hard_web_violations: 0,
+            unread_rooms: 0,
+            open_easy: 0,
+            open_medium: 0,
+            next_hard_card: None,
+            dead_candidates: 0,
+            unverified_seal_reason: reason_b,
+            container_ram_mib: 4096.0,
+        });
+        assert!(matches!(
+            stage,
+            RigStageSummary::FinalWorkspaceVerificationAndSeal { .. }
+        ));
+        let pacing =
+            evaluate_marathon_pacing(12 * 60, DEFAULT_MARATHON_TARGET_SECS, 3200.0, &stage);
+        assert!(matches!(
+            pacing,
+            MarathonDirective::AutoChainNextSlot1InSameTurn { .. }
+        ));
+
+        // Case C: Receipt matches live Merkle AND baton flag is true -> genuine ConvergedGreen!
+        let fresh_rec = VerificationGateReceipt {
+            verified_tree_merkle_sha256: live_merkle.clone(),
+            ..stale_rec
+        };
+        assert_eq!(
+            check_release_seal_freshness(Some(&fresh_rec), &live_merkle, true),
+            None
+        );
+    }
+
+    #[test]
+    fn v04_per_crate_merkle_hardening_ledger_tracks_progress_and_invalidates_on_edit() {
+        use crate::config_and_json::{
+            compute_per_crate_merkle_digests, evaluate_crate_hardening_progress,
+        };
+        use crate::cruncher_and_scheduler::build_prompt_menu_v04;
+
+        let roots = vec![
+            "crates/vc-qa".to_string(),
+            "crates/vc-reperform".to_string(),
+            "crates/vc-codec".to_string(),
+        ];
+        let mut files = BTreeMap::new();
+        files.insert("crates/vc-qa/src/lib.rs".to_string(), sha256_hex(b"qa_v1"));
+        files.insert(
+            "crates/vc-reperform/src/lib.rs".to_string(),
+            sha256_hex(b"rep_v1"),
+        );
+        files.insert(
+            "crates/vc-codec/src/lib.rs".to_string(),
+            sha256_hex(b"codec_v1"),
+        );
+
+        let merkles = compute_per_crate_merkle_digests(&roots, &files);
+        let mut ledger = BTreeMap::new();
+        ledger.insert("crates/vc-qa".to_string(), merkles["crates/vc-qa"].clone());
+        ledger.insert(
+            "crates/vc-reperform".to_string(),
+            merkles["crates/vc-reperform"].clone(),
+        );
+
+        let (done, total, next_c) = evaluate_crate_hardening_progress(&roots, &merkles, &ledger);
+        assert_eq!((done, total), (2, 3));
+        assert_eq!(next_c.as_deref(), Some("crates/vc-codec"));
+
+        let menu = build_prompt_menu_v04(
+            &RigStageSummary::ConvergedGreen,
+            0,
+            0,
+            None,
+            next_c.as_deref(),
+            (done, total),
+        );
+        assert!(menu[1].headline.contains("crates/vc-codec"));
+        assert!(
+            menu[1]
+                .copy_paste_prompt
+                .contains("record-crate-hardened --crate crates/vc-codec")
+        );
+
+        // Modifying `crates/vc-qa/src/lib.rs` automatically invalidates `crates/vc-qa` in the ledger!
+        files.insert(
+            "crates/vc-qa/src/lib.rs".to_string(),
+            sha256_hex(b"qa_v2_edited"),
+        );
+        let merkles_after = compute_per_crate_merkle_digests(&roots, &files);
+        let (done2, total2, next_c2) =
+            evaluate_crate_hardening_progress(&roots, &merkles_after, &ledger);
+        assert_eq!((done2, total2), (1, 3));
+        assert_eq!(next_c2.as_deref(), Some("crates/vc-qa"));
     }
 }
