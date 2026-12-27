@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 229,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "29ed557c80ee42ab",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/measured_harmonics.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "MEASURED_HARMONIC_COUNT",
+        "DEFAULT_TEXTURE_SEED",
+        "APERIODICITY_SPLIT_HZ"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/measured_harmonics.rs L1..400, anchors: MEASURED_HARMONIC_COUNT, DEFAULT_TEXTURE_SEED, APERIODICITY_SPLIT_HZ): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/measured_harmonics.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "validate",
+        "blend_with_fallback_modes",
+        "select_analysis_window"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/measured_harmonics.rs L401..800, anchors: validate, blend_with_fallback_modes, select_analysis_window): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/measured_harmonics.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "noise_and_events",
+        "tests"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/measured_harmonics.rs L801..928, anchors: noise_and_events, tests): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/measured_harmonics/noise_and_events.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "SpectralNoiseShaper",
+        "next_sample",
+        "detect_autonomous_events"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/measured_harmonics/noise_and_events.rs L1..400, anchors: SpectralNoiseShaper, next_sample, detect_autonomous_events): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

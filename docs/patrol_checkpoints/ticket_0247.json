@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 247,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "596b8c20e3d4aab4",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/technical_report/plots_and_whitepaper.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "downsample_waveform",
+        "LogSpectrogramGrid",
+        "compute_log_spectrogram_grid"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/technical_report/plots_and_whitepaper.rs L1..400, anchors: downsample_waveform, LogSpectrogramGrid, compute_log_spectrogram_grid): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/technical_report/plots_and_whitepaper.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "build_technical_report",
+        "writeln",
+        "Unavailable"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/technical_report/plots_and_whitepaper.rs L401..466, anchors: build_technical_report, writeln, Unavailable): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/technical_report/tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "blind_after_report_is_completely_independent_of_before_input",
+        "dropout_detector_catches_mid_tone_dropouts_and_ignores_musical_rests",
+        "viewer_plots_align_timelines_when_after_preserves_room_tail"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/technical_report/tests.rs L1..135, anchors: blind_after_report_is_completely_independent_of_before_input, dropout_detector_catches_mid_tone_dropouts_and_ignores_musical_rests, viewer_plots_align_timelines_when_after_preserves_room_tail): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/update_manager.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "UPDATE_LOCK_FILE",
+        "UPDATE_CMD_TIMEOUT",
+        "StagedTarget"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/update_manager.rs L1..400, anchors: UPDATE_LOCK_FILE, UPDATE_CMD_TIMEOUT, StagedTarget): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "seq": 202,
+  "nonce": "3e2354a3b0f91b5b",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/containers.rs",
+      "block_index": 3,
+      "file_sha256": "2f7cfc25aa6f08e0f839cd7ec876764e752e05ecb7c3ad1dd6186a25f2bf526b",
+      "verified_anchors": [
+        "pub fn strip_vcs1_from_mp3(mp3: &[u8]) -> Result<Vec<u8>, CodecError> {",
+        "pub fn embed_vcs1_in_riff_or_promote_bw64(",
+        "pub fn embed_vcs1_in_flac_reusing_padding("
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/containers.rs lines 1201..1600 confirming BW64 ds64 audio preservation and FLAC stale vcrc cleanup remain intact under 1800-line ceiling.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/containers.rs",
+      "block_index": 4,
+      "file_sha256": "2f7cfc25aa6f08e0f839cd7ec876764e752e05ecb7c3ad1dd6186a25f2bf526b",
+      "verified_anchors": [
+        "#[path = \"containers_tests.rs\"]",
+        "mod mp3_and_non_destructive_strip_tests;"
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/containers.rs lines 1601..1636 confirming ISO-BMFF uuid strip termination and vertical test spoke delegation.",
+      "findings": []
+    }
+  ]
+}

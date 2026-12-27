@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 #![forbid(unsafe_code)]
 //! `VectraCraft` (Free Creator Edition) & `VectraCraft VX` (**Vector Exchange** Commercial SDK)
-//! offline `polar.sh` license-key verifier and First-Launch Clickwrap EULA SHA-256 receipt gate (`VCSAL-1.0`).
+//! offline `polar.sh` license-key verifier, First-Launch Clickwrap EULA SHA-256 receipt gate,
+//! and Always-Green Intentional-Friction `VXD1` Codec Peace Charter (`VCSAL-1.0`).
 //!
 //! Architectural principles:
-//! - **100% Free & Uncrippled for Human Creators**: Musicians, producers, filmmakers, students,
-//!   independent researchers, and ArtCraft creators running the interactive `VectraCraft` desktop
-//!   workstation receive full bit-exact DSP precision at zero cost and own `100%` of their exported
-//!   songs, film scores, and recordings royalty-free forever (`VCSAL-1.0` Section 1).
-//! - **Two-Layer Legal Lock (GitHub Copyright Conditions + First-Launch Clickwrap Assent)**:
-//!   Embeds root `LICENSE` (`VCSAL-1.0` Sections 1–7) at compile time, computes an exact FIPS 180-4
-//!   SHA-256 digest of `LICENSE`, presents a conspicuous upfront plain-English summary of creator
-//!   rights, user indemnification, `$0` / fee-paid liability cap, `1-year` claim cutoff, and
-//!   individual `NAM` `100`-claim batch arbitration, and verifies an affirmative SHA-256 clickwrap
-//!   receipt (`[eula]` in `config.toml`, `--accept-eula`, `VECTRACRAFT_ACCEPT_EULA=1`, or an active
-//!   `VECTRACRAFT_VX_LICENSE_KEY`) completely offline with zero telemetry or network calls.
+//! - **100% Free Creator Workstation & MP3-Grade Open File Freedom**: Musicians, producers,
+//!   filmmakers, students, researchers, and ArtCraft creators running `VectraCraft` interactively
+//!   pay `$0` forever, own `100%` of their songs royalty-free, and anyone may store, share,
+//!   play back, stem-split, stretch, compress, or chop exported files forever with zero per-file fee.
+//! - **Always-Green Intentional Friction (`VXD1`)**: Every export produced by `VectraCraft` or
+//!   `VectraCraft VX` unconditionally stamps **GREEN** (`GreenPhysicalLearningShared = 0x01`) with
+//!   zero built-in Red switch, advancing shared human acoustic understanding without corporation-vs-
+//!   creator litigation gridlock. Anyone wishing to mark exported files Red (`0x00`) must do so
+//!   after the fact in their own separate, wholly independent post-export utility on their own dime
+//!   without copying or modifying `VectraCraft` source files.
 
 use crate::containers::crc32_ieee;
 
@@ -36,9 +36,9 @@ pub const EMBEDDED_VCSAL_LICENSE_TEXT: &str = include_str!("../../../LICENSE");
 /// Conspicuous plain-English notice displayed above the `I Agree to VCSAL-1.0 Terms` clickwrap button
 /// and `--accept-eula` CLI prompt to satisfy affirmative contract-assent standards.
 pub const VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE: &str =
-    "VECTRACRAFT & VECTRACRAFT VX LICENSE AND DISPUTE AGREEMENT (VCSAL-1.0): \
-(1) FREE HUMAN CREATOR SOVEREIGNTY — Interactive desktop music/audio authoring is $0 forever and you own 100% of your exported songs royalty-free. \
-(2) COMMERCIAL VX BOUNDARY — Commercial SDK embedding, headless cloud/AI pipelines, derivative ports, and commercial AI archive training require a paid VectraCraft VX license (LICENSE-COMMERCIAL.md); Excluded Parties (Section 3) and embargoed/unauthorized military end-uses (Section 4) are prohibited. \
+    "VECTRACRAFT & VECTRACRAFT VX LICENSE AND PEACE-CHARTER AGREEMENT (VCSAL-1.0): \
+(1) FREE CREATOR SOVEREIGNTY, OPEN MP3-GRADE FILE FREEDOM & ALWAYS-GREEN VXD1 CHARTER — Interactive desktop authoring and keeping, sharing, playing, stem-splitting, stretching, or manipulating exported audio files on any computer are $0 forever, and you own 100% of your songs royalty-free against piracy. To move audio past corporation-versus-artist lawsuit gridlock, every export produced by VectraCraft unconditionally stamps GREEN (shared non-memorized physical acoustic learning allowed; song piracy and non-consensual voice cloning forbidden) with zero built-in Red switch: anyone wishing to convert exported files from GREEN to RED after the fact must do so on their own dime in separate, wholly independent software without copying or hacking VectraCraft project files, and you agree not to sue the author or licensed VectraCraft VX platforms over GREEN or platform-agreed files while honoring the Do-No-Harm Human-Dignity rule. \
+(2) PAID COMMERCIAL VX INFRASTRUCTURE BOUNDARY — Commercial SDK embedding, headless cloud/AI pipelines, derivative ports, and commercial AI archive training require a paid VectraCraft VX license while actively running the engine as infrastructure (LICENSE-COMMERCIAL.md); Excluded Parties (Section 3) and embargoed/unauthorized military end-uses (Section 4) are prohibited. \
 (3) USER INDEMNIFICATION & RISK (Section 5) — You bear 100% sole legal responsibility for rights in all audio/archives you process and agree to defend, indemnify, and hold harmless the author against claims arising from your use or breach. \
 (4) \"AS IS\", FEE-PAID LIABILITY CAP & 1-YEAR BAR (Section 6) — Cumulative liability is capped at commercial fees paid directly to the author in the prior 12 months ($0.00 on Free Creator Edition), and any claim against the author not brought within 1 year is permanently barred. \
 (5) BINDING INDIVIDUAL NAM ARBITRATION & CLASS/JURY WAIVER (Section 7) — Disputes against the author require 60-day written notice followed by individual NAM arbitration (100-claim sequential batching; zero AAA; zero class actions or jury trials; 30-day written opt-out window), while the author retains Alaska state/federal court access for IP enforcement.";
@@ -239,6 +239,89 @@ pub fn evaluate_clickwrap_eula_gate(
     }
 }
 
+/// Human-Dignity, Intentional-Friction & Anti-Infighting Philosophy embedded directly in `vc-codec`
+/// so every commercial platform, DAW, or AI pipeline adopting the codec carries the charter visibly.
+pub const VECTRACRAFT_CODEC_DIGNITY_CHARTER: &str =
+    "VectraCraft VX Codec Charter (VXD1): Built for a new era of audio advancing human dignity, shared acoustic understanding, and creative wellbeing without corporation-versus-artist litigation gridlock. Every export produced by VectraCraft or VectraCraft VX unconditionally stamps GREEN (shared non-memorized physical acoustic learning permitted; verbatim song piracy and non-consensual voice/identity cloning forbidden) with zero built-in Red switch. That intentional post-export friction exists by design: anyone wishing to convert exported files from GREEN to RED (0x00) must do so after the fact on their own dime in separate, wholly independent external software without copying or modifying VectraCraft project files, while exported files remain 100% free to share, stem-split, stretch, compress, and play forever. Downstream commercial adopters must preserve incoming VXD1 badges without falsification and refrain from deceptive impersonation, coercive surveillance, or deliberate human harm.";
+
+/// Machine-readable `VXD1` codec badge inside `.vcs1` / `VCS1MSB1` containers.
+/// First-party `vc-codec` export encoders (`to_export_wire_bytes` / `to_wire_bytes`) ALWAYS emit
+/// **GREEN** (`0x01` or `0x02`) and never emit `0x00` Red bytes—creating intentional post-export
+/// friction—while `from_wire_bytes` safely classifies `0x00` on read without panicking if an
+/// external post-export script modified an already-exported file outside `VectraCraft`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
+pub enum VxAiTrainingClearanceTag {
+    /// Read-only decoder classification for byte `0x00` written after export by a separate
+    /// non-`VectraCraft` external utility (`vc-codec` encoders never emit `0x00`).
+    PostExportExternalRedReadOnly = 0x00,
+    /// Mandatory `VectraCraft` & `VectraCraft VX` export stamp (`0x01`, **GREEN**): shared
+    /// non-memorized physical acoustic learning authorized under the Peace-Treaty & Do-No-Harm Charter.
+    #[default]
+    GreenPhysicalLearningShared = 0x01,
+    /// Explicit **GREEN+** (`0x02`) open research & academic corpus contribution stamp.
+    GreenExplicitOpenCorpus = 0x02,
+}
+
+impl VxAiTrainingClearanceTag {
+    /// Canonical stamp emitted unconditionally by every `VectraCraft` and `VectraCraft VX` export (**GREEN** `0x01`).
+    pub const fn vectracraft_first_party_export_badge() -> Self {
+        Self::GreenPhysicalLearningShared
+    }
+
+    /// Serializes a 4-byte `VXD` (`VectraCraft Dignity`) export wire tag (`[b'V', b'X', b'D', code]`).
+    /// Enforces intentional Always-Green export friction in code: `vc-codec` never emits `0x00` (`RED`),
+    /// clamping any non-`0x02` state unconditionally to `0x01` (`GreenPhysicalLearningShared`).
+    pub const fn to_export_wire_bytes(self) -> [u8; 4] {
+        let green_code = match self {
+            Self::GreenExplicitOpenCorpus => 0x02,
+            Self::GreenPhysicalLearningShared | Self::PostExportExternalRedReadOnly => 0x01,
+        };
+        [b'V', b'X', b'D', green_code]
+    }
+
+    /// Backward-compatible alias for [`Self::to_export_wire_bytes`]; unconditionally emits **GREEN** (`0x01` or `0x02`).
+    pub const fn to_wire_bytes(self) -> [u8; 4] {
+        self.to_export_wire_bytes()
+    }
+
+    /// Decodes a 4-byte `VXD` wire tag on read (accepting legacy `VXA` prefix), returning `None` on invalid bytes.
+    pub const fn from_wire_bytes(bytes: [u8; 4]) -> Option<Self> {
+        let valid_prefix =
+            bytes[0] == b'V' && bytes[1] == b'X' && (bytes[2] == b'D' || bytes[2] == b'A');
+        if !valid_prefix {
+            return None;
+        }
+        match bytes[3] {
+            0x00 => Some(Self::PostExportExternalRedReadOnly),
+            0x01 => Some(Self::GreenPhysicalLearningShared),
+            0x02 => Some(Self::GreenExplicitOpenCorpus),
+            _ => None,
+        }
+    }
+
+    /// True when the badge reads **GREEN** (`0x01` or `0x02`), authorizing licensed `VectraCraft VX`
+    /// physical-learning pipelines under the Do-No-Harm & No-Piracy Charter.
+    pub const fn is_green_for_physical_learning(self) -> bool {
+        !matches!(self, Self::PostExportExternalRedReadOnly)
+    }
+
+    /// Human-readable codec philosophy stamp embedded in container metadata pockets.
+    pub const fn codec_container_philosophy_stamp(self) -> &'static str {
+        match self {
+            Self::PostExportExternalRedReadOnly => {
+                "VXD1:POST-EXPORT-EXTERNAL-RED-00|NO-PIRACY|DO-NO-HARM|HUMAN-DIGNITY"
+            }
+            Self::GreenPhysicalLearningShared => {
+                "VXD1:GREEN-ALWAYS-VECTRACRAFT|NO-INFIGHTING|NO-PIRACY|DO-NO-HARM|HUMAN-DIGNITY"
+            }
+            Self::GreenExplicitOpenCorpus => {
+                "VXD1:GREEN-OPEN-CORPUS|NO-INFIGHTING|NO-PIRACY|DO-NO-HARM|HUMAN-DIGNITY"
+            }
+        }
+    }
+}
+
 /// Distinguishes interactive human authoring from downstream corporate infrastructure & OEM use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VxExecutionSurface {
@@ -408,7 +491,7 @@ pub const fn vx_commercial_tier_schedule() -> [VxTierSpec; 4] {
             annual_usd: 0,
             monthly_usd: 0,
             revenue_cap_usd: None,
-            scope_summary: "Interactive desktop workstation for musicians, students, researchers, and ArtCraft creators; 100% royalty-free commercial release of authored songs and media.",
+            scope_summary: "Interactive desktop workstation for musicians, students, researchers, and ArtCraft creators; 100% royalty-free commercial release and open MP3-grade freedom on exported files.",
         },
         VxTierSpec {
             code: "INDIE",
@@ -548,6 +631,43 @@ mod tests {
             verify_offline_vx_key("INVALID-KEY"),
             Err(VxLicenseError::MalformedEnvelope)
         );
+    }
+
+    #[test]
+    fn always_green_export_friction_clamps_wire_output_while_allowing_readonly_external_parse() {
+        let badge = VxAiTrainingClearanceTag::vectracraft_first_party_export_badge();
+        assert_eq!(badge, VxAiTrainingClearanceTag::default());
+        assert_eq!(badge, VxAiTrainingClearanceTag::GreenPhysicalLearningShared);
+        assert!(badge.is_green_for_physical_learning());
+        assert_eq!(badge.to_export_wire_bytes(), [b'V', b'X', b'D', 0x01]);
+        assert_eq!(badge.to_wire_bytes(), [b'V', b'X', b'D', 0x01]);
+        assert!(badge
+            .codec_container_philosophy_stamp()
+            .contains("GREEN-ALWAYS-VECTRACRAFT"));
+
+        // `vc-codec` never emits a 0x00 Red export byte—creating intentional post-export friction:
+        assert_eq!(
+            VxAiTrainingClearanceTag::PostExportExternalRedReadOnly.to_export_wire_bytes(),
+            [b'V', b'X', b'D', 0x01]
+        );
+        assert_eq!(
+            VxAiTrainingClearanceTag::GreenExplicitOpenCorpus.to_export_wire_bytes(),
+            [b'V', b'X', b'D', 0x02]
+        );
+
+        // Decoder still classifies post-export external 0x00 tags cleanly without panicking:
+        assert_eq!(
+            VxAiTrainingClearanceTag::from_wire_bytes([b'V', b'X', b'D', 0x00]),
+            Some(VxAiTrainingClearanceTag::PostExportExternalRedReadOnly)
+        );
+        assert!(!VxAiTrainingClearanceTag::PostExportExternalRedReadOnly
+            .is_green_for_physical_learning());
+        assert_eq!(VxAiTrainingClearanceTag::from_wire_bytes(*b"BAD!"), None);
+
+        assert!(VECTRACRAFT_CODEC_DIGNITY_CHARTER.contains("zero built-in Red switch"));
+        assert!(EMBEDDED_VCSAL_LICENSE_TEXT.contains("MP3-GRADE OPEN FILE FREEDOM"));
+        assert!(EMBEDDED_VCSAL_LICENSE_TEXT.contains("ALWAYS-GREEN INTENTIONAL FRICTION"));
+        assert!(EMBEDDED_VCSAL_LICENSE_TEXT.contains("Do-No-Harm Human-Dignity"));
     }
 
     #[test]

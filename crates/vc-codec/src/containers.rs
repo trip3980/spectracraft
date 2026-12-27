@@ -1320,7 +1320,9 @@ pub fn embed_vcs1_in_flac_reusing_padding(
             let is_old_vcs1 = btype == 2
                 && blen >= 4
                 && (&existing_flac[bstart..bstart + 4] == b"vcs1"
-                    || &existing_flac[bstart..bstart + 4] == b"VCS1");
+                    || &existing_flac[bstart..bstart + 4] == b"VCS1"
+                    || &existing_flac[bstart..bstart + 4] == b"vcrc"
+                    || &existing_flac[bstart..bstart + 4] == b"VCRC");
             if !is_old_vcs1 {
                 blocks.push((btype, existing_flac[bstart..bend].to_vec()));
             }
@@ -1343,7 +1345,9 @@ pub fn embed_vcs1_in_flac_reusing_padding(
                 if btype == 2
                     && p2 + 8 <= audio_offset
                     && (&existing_flac[p2 + 4..p2 + 8] == b"vcs1"
-                        || &existing_flac[p2 + 4..p2 + 8] == b"VCS1")
+                        || &existing_flac[p2 + 4..p2 + 8] == b"VCS1"
+                        || &existing_flac[p2 + 4..p2 + 8] == b"vcrc"
+                        || &existing_flac[p2 + 4..p2 + 8] == b"VCRC")
                 {
                     found = true;
                 }
@@ -1440,15 +1444,27 @@ pub fn strip_vcs1_from_any_dual_codec_container(carrier: &[u8]) -> Result<Vec<u8
         let mut out = Vec::with_capacity(carrier.len());
         out.extend_from_slice(&carrier[..12]);
         let mut ds64_offset: Option<usize> = None;
+        let mut ds64_data_size: Option<u64> = None;
         let mut pos = 12_usize;
         while pos.saturating_add(8) <= carrier.len() {
             let cid = &carrier[pos..pos + 4];
-            let csz = u32::from_le_bytes([
+            let sz32 = u32::from_le_bytes([
                 carrier[pos + 4],
                 carrier[pos + 5],
                 carrier[pos + 6],
                 carrier[pos + 7],
-            ]) as usize;
+            ]);
+            let csz: usize = if cid == b"data" && sz32 == 0xFFFF_FFFF {
+                let Some(resolved) = ds64_data_size else {
+                    break;
+                };
+                match usize::try_from(resolved) {
+                    Ok(v) => v,
+                    Err(_) => break,
+                }
+            } else {
+                sz32 as usize
+            };
             let d_end = (pos + 8)
                 .checked_add(csz)
                 .ok_or(CodecError::InvalidContainer)?;
@@ -1456,6 +1472,19 @@ pub fn strip_vcs1_from_any_dual_codec_container(carrier: &[u8]) -> Result<Vec<u8
                 break;
             }
             let next_pos = d_end.saturating_add(csz & 1).min(carrier.len());
+            if cid == b"ds64" && csz >= 28 {
+                let ds_body = &carrier[pos + 8..pos + 36];
+                ds64_data_size = Some(u64::from_le_bytes([
+                    ds_body[8],
+                    ds_body[9],
+                    ds_body[10],
+                    ds_body[11],
+                    ds_body[12],
+                    ds_body[13],
+                    ds_body[14],
+                    ds_body[15],
+                ]));
+            }
             if cid != b"vcs1" && cid != b"VCS1" && cid != b"vcrc" && cid != b"VCRC" {
                 if cid == b"ds64" && csz >= 28 {
                     ds64_offset = Some(out.len() + 8);
@@ -1490,7 +1519,9 @@ pub fn strip_vcs1_from_any_dual_codec_container(carrier: &[u8]) -> Result<Vec<u8
             let is_vcs1 = btype == 2
                 && blen >= 4
                 && (&carrier[bstart..bstart + 4] == b"vcs1"
-                    || &carrier[bstart..bstart + 4] == b"VCS1");
+                    || &carrier[bstart..bstart + 4] == b"VCS1"
+                    || &carrier[bstart..bstart + 4] == b"vcrc"
+                    || &carrier[bstart..bstart + 4] == b"VCRC");
             if !is_vcs1 {
                 blocks.push((btype, carrier[bstart..bend].to_vec()));
             }
@@ -1601,128 +1632,5 @@ pub fn strip_vcs1_from_any_dual_codec_container(carrier: &[u8]) -> Result<Vec<u8
 }
 
 #[cfg(test)]
-mod mp3_and_non_destructive_strip_tests {
-    use super::*;
-
-    #[test]
-    fn verify_id3v24_synchsafe_bijection_and_mpeg_sync_escape_morphism() {
-        for &v in &[0_u32, 1, 127, 128, 16_383, 16_384, 2_097_151, 0x0FFF_FFFF] {
-            let enc = encode_id3v24_synchsafe_u28(v).unwrap();
-            assert!(enc.iter().all(|b| (b & 0x80) == 0));
-            assert_eq!(decode_id3v24_synchsafe_u28(enc).unwrap(), v);
-        }
-        assert!(encode_id3v24_synchsafe_u28(0x1000_0000).is_err());
-        assert!(decode_id3v24_synchsafe_u28([0x80, 0x00, 0x00, 0x01]).is_err());
-
-        let adversarial = vec![
-            0x56, 0x43, 0x53, 0x31, 0xFF, 0xFB, 0x90, 0xFF, 0xE0, 0xFF, 0x00, 0x12, 0xFF, 0x7F,
-            0xFF,
-        ];
-        let unsynced = unsynchronise_id3v24_payload(&adversarial);
-        for win in unsynced.windows(2) {
-            assert!(
-                !(win[0] == 0xFF && win[1] >= 0xE0),
-                "Forbidden 11-bit MPEG sync survived unsynchronisation!"
-            );
-        }
-        assert_ne!(unsynced.last().copied(), Some(0xFF));
-        let recovered = deunsynchronise_id3v24_payload(&unsynced);
-        assert_eq!(recovered, adversarial);
-    }
-
-    #[test]
-    fn verify_mp3_id3v24_xing_frame0_preservation_and_all_6_container_bit_exact_strip() {
-        let mut pocket = b"VCS1MSB1_TEST_POCKET_".to_vec();
-        pocket.extend_from_slice(&[0xFF, 0xFB, 0xFF, 0x00, 0xFF, 0xFA, 0x42, 0xFF]);
-
-        // 1. MP3 with Frame-0 Info/LAME gapless VBR header
-        let orig_mp3 = build_minimal_mp3_with_xing_vbr_frame0(4);
-        let hybrid_mp3 = embed_vcs1_in_mp3_id3v24(&orig_mp3, &pocket).unwrap();
-        let (kind, probed_mp3) = probe_any_dual_codec_container(&hybrid_mp3).unwrap();
-        assert_eq!(kind, DualCodecContainerKind::Id3v24Mp3);
-        assert_eq!(probed_mp3, pocket);
-
-        // Verify zero false 0xFFE MPEG sync bytes inside the ID3v2.4 tag prefix
-        let tag_body_len = decode_id3v24_synchsafe_u28([
-            hybrid_mp3[6],
-            hybrid_mp3[7],
-            hybrid_mp3[8],
-            hybrid_mp3[9],
-        ])
-        .unwrap() as usize;
-        let id3_slice = &hybrid_mp3[..10 + tag_body_len];
-        for win in id3_slice.windows(2) {
-            assert!(!(win[0] == 0xFF && win[1] >= 0xE0));
-        }
-        // Frame 0 immediately after ID3v2.4 tag MUST still be the untouched Info/LAME frame!
-        assert_eq!(&hybrid_mp3[10 + tag_body_len..], orig_mp3.as_slice());
-
-        let stripped_mp3 = strip_vcs1_from_any_dual_codec_container(&hybrid_mp3).unwrap();
-        assert_eq!(stripped_mp3, orig_mp3);
-
-        // 2. RIFF WAV bit-exact strip
-        let pcm16: Vec<i16> = (0..256).map(|k| ((k * 97) % 12000 - 6000) as i16).collect();
-        let orig_wav = build_minimal_riff_wav_16bit(&pcm16, 48_000, 2);
-        let hybrid_wav = embed_vcs1_in_riff_or_promote_bw64(&orig_wav, &pocket).unwrap();
-        assert_eq!(
-            probe_any_dual_codec_container(&hybrid_wav).unwrap(),
-            (DualCodecContainerKind::RiffWav, pocket.clone())
-        );
-        let stripped_wav = strip_vcs1_from_any_dual_codec_container(&hybrid_wav).unwrap();
-        assert_eq!(stripped_wav, orig_wav);
-
-        // 3. FLAC PADDING zero-shift in-place reuse + strip
-        let mut padded_flac = build_minimal_flac_header(48_000, 2, 1_024);
-        padded_flac[4] &= 0x7F; // clear is_last on STREAMINFO
-        let pad_len = 256_usize;
-        padded_flac.push(0x80 | 1); // last metadata block = PADDING (type 1)
-        padded_flac.push(0);
-        padded_flac.push(((pad_len >> 8) & 0xFF) as u8);
-        padded_flac.push((pad_len & 0xFF) as u8);
-        padded_flac.extend_from_slice(&vec![0_u8; pad_len]);
-        let frame0_off_before = padded_flac.len();
-        padded_flac.extend_from_slice(&[0xFF, 0xF8, 0x69, 0x18, 0x00, 0xAA, 0x55]); // mock FLAC frame 0
-
-        let (hybrid_flac, reused_pad) =
-            embed_vcs1_in_flac_reusing_padding(&padded_flac, &pocket).unwrap();
-        assert!(reused_pad, "Expected zero-shift FLAC PADDING reuse!");
-        assert_eq!(
-            hybrid_flac.len(),
-            padded_flac.len(),
-            "Zero-shift FLAC PADDING reuse must preserve exact file length and Frame-0 offset!"
-        );
-        assert_eq!(
-            &hybrid_flac[frame0_off_before..],
-            &padded_flac[frame0_off_before..]
-        );
-        assert_eq!(
-            probe_any_dual_codec_container(&hybrid_flac).unwrap(),
-            (DualCodecContainerKind::Rfc9639Flac, pocket.clone())
-        );
-        let stripped_flac = strip_vcs1_from_any_dual_codec_container(&hybrid_flac).unwrap();
-        assert!(probe_any_dual_codec_container(&stripped_flac).is_none());
-        assert_eq!(
-            &stripped_flac[stripped_flac.len() - 7..],
-            &[0xFF, 0xF8, 0x69, 0x18, 0x00, 0xAA, 0x55]
-        );
-
-        // 4. M4A trailing uuid post-mdat strip
-        let orig_m4a = build_minimal_m4a_header();
-        let hybrid_m4a = inject_m4a_uuid_vcs1_pocket(&orig_m4a, &pocket);
-        assert_eq!(
-            probe_any_dual_codec_container(&hybrid_m4a).unwrap(),
-            (DualCodecContainerKind::IsoBmffM4a, pocket.clone())
-        );
-        let stripped_m4a = strip_vcs1_from_any_dual_codec_container(&hybrid_m4a).unwrap();
-        assert_eq!(stripped_m4a, orig_m4a);
-
-        // 5. BW64 & AIFF strip
-        let hybrid_bw64 = write_dual_codec_bw64(&pcm16, 48_000, 2, &pocket);
-        let stripped_bw64 = strip_vcs1_from_any_dual_codec_container(&hybrid_bw64).unwrap();
-        assert!(probe_any_dual_codec_container(&stripped_bw64).is_none());
-
-        let hybrid_aiff = write_dual_codec_aiff(&pcm16, 48_000, &pocket);
-        let stripped_aiff = strip_vcs1_from_any_dual_codec_container(&hybrid_aiff).unwrap();
-        assert!(probe_any_dual_codec_container(&stripped_aiff).is_none());
-    }
-}
+#[path = "containers_tests.rs"]
+mod mp3_and_non_destructive_strip_tests;

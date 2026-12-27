@@ -13,8 +13,8 @@ use craft_rig::config_and_json::{
 };
 use craft_rig::cruncher_and_scheduler::{
     DEFAULT_MARATHON_TARGET_SECS, GreenWitnessInputs, MarathonDirective, PriorityStageInputs,
-    build_prompt_menu, decide_priority_stage, evaluate_marathon_pacing, mint_machine_green_witness,
-    optimal_tier_batch_size,
+    build_prompt_menu_with_backlog, decide_priority_stage, evaluate_marathon_pacing,
+    mint_machine_green_witness, optimal_tier_batch_size,
 };
 use craft_rig::discipline_compiler::{
     audit_workspace_against_discipline, discover_discipline_archaeology,
@@ -130,12 +130,21 @@ fn parse_target_secs(args: &[String]) -> u64 {
     DEFAULT_MARATHON_TARGET_SECS
 }
 
+fn pick_largest_monolith_hint(backlog: &[(String, usize, usize)]) -> Option<String> {
+    backlog
+        .iter()
+        .max_by_key(|(_, lines, _)| *lines)
+        .map(|(path, lines, _)| format!("{path} ({lines}L)"))
+}
+
 fn print_marathon_banner_and_menu(
     directive: &MarathonDirective,
     stage: &craft_rig::cruncher_and_scheduler::RigStageSummary,
     dead_count: usize,
-    backlog_count: usize,
+    backlog: &[(String, usize, usize)],
 ) {
+    let backlog_count = backlog.len();
+    let next_monolith = pick_largest_monolith_hint(backlog);
     println!("------------------------------------------------------------------------");
     match directive {
         MarathonDirective::AutoChainNextSlot1InSameTurn {
@@ -152,7 +161,7 @@ fn print_marathon_banner_and_menu(
                 remaining_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : DO NOT YIELD EARLY! Persist current checkpoint, then IMMEDIATELY execute Slot [1] below IN THIS SAME TURN!"
+                "AGENT DIRECTIVE  : STAY ON THIS 1 STAGE! Do NOT stop after 35-60s or 1 bite—persist checkpoint, then IMMEDIATELY run the next bite of Slot [1] IN THIS SAME TURN until this entire stage reaches 0!"
             );
         }
         MarathonDirective::YieldCleanCheckpointTargetReached {
@@ -166,7 +175,7 @@ fn print_marathon_banner_and_menu(
                 target_secs / 60
             );
             println!(
-                "AGENT DIRECTIVE  : Full marathon window utilized! Stop cleanly and present Menu [1]..[4] to the user."
+                "AGENT DIRECTIVE  : Full marathon window utilized! Stop cleanly and present single-stage Menu [1]..[4] to the user."
             );
         }
         MarathonDirective::YieldLowRamSafetyFloor {
@@ -176,23 +185,24 @@ fn print_marathon_banner_and_menu(
                 "MARATHON PACING  : YIELD_LOW_RAM_SAFETY (MemAvailable={free_ram_mib_rounded} MiB < 1800 MiB floor)"
             );
             println!(
-                "AGENT DIRECTIVE  : Purge `/tmp/*-target`, checkpoint cleanly, and present Menu [1]..[4] to the user."
+                "AGENT DIRECTIVE  : Purge `/tmp/*-target`, checkpoint cleanly, and present single-stage Menu [1]..[4] to the user."
             );
         }
         MarathonDirective::YieldConvergedGreen { elapsed_secs } => {
             println!(
-                "MARATHON PACING  : YIELD_CONVERGED_GREEN (100% of stages at 0 after {}m {:02}s)",
+                "MARATHON PACING  : YIELD_CONVERGED_GREEN (active queue stages at 0 after {}m {:02}s; monolith split backlog={backlog_count})",
                 elapsed_secs / 60,
                 elapsed_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : Finish line reached! Mint `verify-green` witness and present Menu [1]..[4] to the user."
+                "AGENT DIRECTIVE  : Active queue converged! Mint `verify-green` witness and present single-stage Menu [1]..[4] (Slot [1] targets the next real stage, never a 35-second stub)."
             );
         }
     }
-    let menu = build_prompt_menu(stage, dead_count, backlog_count);
+    let menu =
+        build_prompt_menu_with_backlog(stage, dead_count, backlog_count, next_monolith.as_deref());
     println!("========================================================================");
-    println!("WHAT WOULD YOU LIKE TO DO NEXT? (Reply 1..4, or paste any prompt anywhere)");
+    println!("WHAT STAGE WOULD YOU LIKE TO RUN NEXT? (Reply 1..4, or paste any prompt anywhere)");
     println!("------------------------------------------------------------------------");
     for entry in &menu {
         println!("[{}] ({}) {}", entry.slot, entry.badge, entry.headline);
@@ -521,7 +531,7 @@ fn main() -> ExitCode {
                 &marathon_dir,
                 &priority_stage,
                 dead_candidates.len(),
-                spoke_rep.grandfathered_split_backlog.len(),
+                &spoke_rep.grandfathered_split_backlog,
             );
             if hard_web_violations > 0 {
                 return ExitCode::from(1);
@@ -559,7 +569,7 @@ fn main() -> ExitCode {
                         &marathon_dir,
                         &priority_stage,
                         dead_candidates.len(),
-                        spoke_rep.grandfathered_split_backlog.len(),
+                        &spoke_rep.grandfathered_split_backlog,
                     );
                     ExitCode::SUCCESS
                 }
@@ -615,7 +625,7 @@ fn main() -> ExitCode {
                 &marathon_dir,
                 &priority_stage,
                 dead_candidates.len(),
-                spoke_rep.grandfathered_split_backlog.len(),
+                &spoke_rep.grandfathered_split_backlog,
             );
             ExitCode::SUCCESS
         }

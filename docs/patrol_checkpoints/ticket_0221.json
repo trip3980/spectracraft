@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 221,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "9d3fcb12616d5054",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/app_session/jobs_and_refinements.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "publish_dry_result",
+        "publish_dry_result_with_instructions",
+        "begin_candidate_preview_request"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/app_session/jobs_and_refinements.rs L401..800, anchors: publish_dry_result, publish_dry_result_with_instructions, begin_candidate_preview_request): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/jobs_and_refinements.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "publish_region_edit_result",
+        "begin_post_dry_request",
+        "publish_post_dry_result"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/app_session/jobs_and_refinements.rs L801..1050, anchors: publish_region_edit_result, begin_post_dry_request, publish_post_dry_result): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/presets_and_project_io.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "SessionPresetFile",
+        "sanitize_realtime_sliders",
+        "validate_preset_sliders_and_pins"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/app_session/presets_and_project_io.rs L1..400, anchors: SessionPresetFile, sanitize_realtime_sliders, validate_preset_sliders_and_pins): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/presets_and_project_io.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "write_atomic_inner",
+        "LoadedNativeProject",
+        "read_from_dir"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/app_session/presets_and_project_io.rs L401..790, anchors: write_atomic_inner, LoadedNativeProject, read_from_dir): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "seq": 194,
+  "nonce": "b86a5bd0ba795909",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/multi_signal_codec.rs",
+      "block_index": 3,
+      "file_sha256": "8fb1205989c9bb7a8c60db3fcbdcb060ddd2cf9599adcbf78f5c597a6e0e5809",
+      "verified_anchors": [
+        "fn multi_signal_bundle_and_dial_sanitize_nan_inf_and_subnormal_samples() {",
+        "(DualCodecContainerKind::Rfc9639Flac, c_flac.as_slice()),",
+        "(DualCodecContainerKind::AppleAiff, c_aiff.as_slice()),"
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/multi_signal_codec.rs lines 1201..1319 test suite verifying multi-container recovery and NaN/Inf/subnormal sanitization.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_4band_layers.rs",
+      "block_index": 0,
+      "file_sha256": "3e1085099646850bd6fa3572da4fd72faa76189c00a03142eaff51ffc5fd7a51",
+      "verified_anchors": [
+        "pub enum SamplerSplitLayer {",
+        "pub const fn index(self) -> usize {",
+        "pub const fn file_suffix(self) -> &'static str {"
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/sampler_4band_layers.rs lines 1..400 after Stage 2 hardening: recombine_with_layer_gains_db bounds iteration by min length across all 5 layers and sanitizes non-finite samples.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_4band_layers.rs",
+      "block_index": 1,
+      "file_sha256": "3e1085099646850bd6fa3572da4fd72faa76189c00a03142eaff51ffc5fd7a51",
+      "verified_anchors": [
+        "pub fn split_vector_sample_zone_into_5_layers(zone: &VectorSampleZone) -> SamplerSplitLayerSet {",
+        "fn escape_xml_attr(raw: &str) -> String {",
+        "pub fn emit_decent_sampler_5layer_groups_xml("
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/sampler_4band_layers.rs lines 401..726 confirming 5-layer split, XML escaping, and mismatched-length adversarial test coverage.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge_clean_room.rs",
+      "block_index": 0,
+      "file_sha256": "1c9e6e59d68a4ca2cb35ce9d09a44fd9f05806fb78e41794d596008423df93bf",
+      "verified_anchors": [
+        "fn split_sfz_opcodes(chunk: &str) -> Vec<(&str, &str)> {",
+        "pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, String> {",
+        "pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult {"
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/sampler_bridge_clean_room.rs lines 1..400 confirming clean-room SFZ/SF2 parsers and bounded RIFF traversal.",
+      "findings": []
+    }
+  ]
+}

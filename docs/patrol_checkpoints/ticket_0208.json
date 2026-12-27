@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 208,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "47cc2e1fae92db6a",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/capture_6band.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "out_len",
+        "preserving",
+        "excitation"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/studio_catalog/capture_6band.rs L401..475, anchors: out_len, preserving, excitation): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/rig_and_room.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "RoomPreset",
+        "label",
+        "dimensions_m"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-instruments/src/studio_catalog/rig_and_room.rs L1..400, anchors: RoomPreset, label, dimensions_m): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/rig_and_room.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "mic_world_pos_m",
+        "link_all",
+        "unlink_all"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/studio_catalog/rig_and_room.rs L401..741, anchors: mic_world_pos_m, link_all, unlink_all): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "catalogs_are_factual_and_honest_with_sm7b_baseline_at_zero",
+        "six_band_complementary_splitter_sums_to_exact_unity",
+        "hypercardioid_and_measured_1d_directivity_behave_honestly"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-instruments/src/studio_catalog/tests.rs L1..400, anchors: catalogs_are_factual_and_honest_with_sm7b_baseline_at_zero, six_band_complementary_splitter_sums_to_exact_unity, hypercardioid_and_measured_1d_directivity_behave_honestly): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

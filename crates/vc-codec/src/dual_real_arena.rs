@@ -321,7 +321,8 @@ pub fn detect_room_calibrated_onset_frame(
         }
     }
 
-    let preroll_frames = ((0.0025 * f64::from(sample_rate.max(8_000))).round() as usize).max(1);
+    let sr_clamped = sample_rate.clamp(8_000, 384_000);
+    let preroll_frames = ((0.0025 * f64::from(sr_clamped)).round() as usize).max(1);
     cross_frame.saturating_sub(preroll_frames)
 }
 
@@ -342,7 +343,7 @@ pub fn measure_interchannel_phase_correlation(
     }
     let clean_dc_l = finite_f32(dc_left);
     let clean_dc_r = finite_f32(dc_right);
-    let span = (sample_rate.max(8_000) as usize).min(n - onset_frame);
+    let span = (sample_rate.clamp(8_000, 384_000) as usize).min(n - onset_frame);
     let (mut xy, mut x2, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64);
     for i in onset_frame..(onset_frame + span) {
         let x = f64::from(finite_f32(left[i]) - clean_dc_l);
@@ -375,12 +376,17 @@ pub fn estimate_strike_node_immune_stiffness_b(
     sample_rate: u32,
 ) -> f64 {
     let nominal_f0 = 440.0 * 2.0_f64.powf((f64::from(midi_note) - 69.0) / 12.0);
-    let hz_per_bin = f64::from(sample_rate.max(8_000)) / (WIN_N as f64);
+    let hz_per_bin = f64::from(sample_rate.clamp(8_000, 384_000)) / (WIN_N as f64);
 
     let joint_mag = |b: usize| -> f64 {
-        let ml = f64::from(ul_re[b]).hypot(f64::from(ul_im[b]));
-        let mr = f64::from(vr_re[b]).hypot(f64::from(vr_im[b]));
-        ml.hypot(mr)
+        let ml = f64::from(finite_f32(ul_re[b])).hypot(f64::from(finite_f32(ul_im[b])));
+        let mr = f64::from(finite_f32(vr_re[b])).hypot(f64::from(finite_f32(vr_im[b])));
+        let m = ml.hypot(mr);
+        if m.is_finite() {
+            m
+        } else {
+            0.0
+        }
     };
 
     let find_peak = |center_hz: f64, radius_bins: isize| -> Option<(f64, f64)> {
@@ -490,6 +496,7 @@ pub fn lift_stereo_zone_to_flat_arena(
     sample_rate: u32,
     kernel: &PrecomputedMcltKernel1024,
 ) -> FlatStereoZoneArena {
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
     let total_frames = left.len().min(right.len());
     let num_hops = if total_frames == 0 {
         0
@@ -499,13 +506,13 @@ pub fn lift_stereo_zone_to_flat_arena(
 
     let (dc_left, dc_right) = measure_ungated_dc_bias_per_channel(left, right, bits_per_sample);
     let playable_onset_frame =
-        detect_room_calibrated_onset_frame(left, right, sample_rate, bits_per_sample);
+        detect_room_calibrated_onset_frame(left, right, safe_sr, bits_per_sample);
     let (interchannel_corr, lr_balance_db, independent_stereo_planes_locked) =
         measure_interchannel_phase_correlation(
             left,
             right,
             playable_onset_frame,
-            sample_rate,
+            safe_sr,
             dc_left,
             dc_right,
         );
@@ -517,7 +524,7 @@ pub fn lift_stereo_zone_to_flat_arena(
     }
     let zone_peak = f64::from(pk_l.max(pk_r).max(1.0e-5));
     let ac_active_duration_sec =
-        (total_frames.saturating_sub(playable_onset_frame) as f64) / f64::from(sample_rate.max(1));
+        (total_frames.saturating_sub(playable_onset_frame) as f64) / f64::from(safe_sr);
 
     let physical_lsb_floor = if bits_per_sample <= 16 {
         10.0_f64.powf(-112.0 / 20.0)
@@ -528,7 +535,6 @@ pub fn lift_stereo_zone_to_flat_arena(
         .min(10.0_f64.powf(-96.0 / 20.0))
         .max(physical_lsb_floor);
     let bin_floor = (rel_floor_lin * ((WIN_N as f64) * 0.5) / ((BINS_K as f64).sqrt())) as f32;
-    let bin_floor_sq = bin_floor * bin_floor;
 
     let mut tile_exponents = vec![-120_i8; num_hops * 2 * NUM_TILES];
     let mut col_descriptors = Vec::with_capacity(num_hops);
@@ -597,12 +603,7 @@ pub fn lift_stereo_zone_to_flat_arena(
 
         if h == probe_hop {
             stiff_inharmonicity_b = estimate_strike_node_immune_stiffness_b(
-                &ul_re,
-                &ul_im,
-                &vr_re,
-                &vr_im,
-                midi_note,
-                sample_rate,
+                &ul_re, &ul_im, &vr_re, &vr_im, midi_note, safe_sr,
             );
         }
 
@@ -621,7 +622,9 @@ pub fn lift_stereo_zone_to_flat_arena(
                 let b1 = (b0 + TILE_W).min(BINS_K);
                 let mut mx = 0.0_f32;
                 for b in b0..b1 {
-                    mx = mx.max(ch_re[b].abs()).max(ch_im[b].abs());
+                    let rv = finite_f32(ch_re[b]);
+                    let iv = finite_f32(ch_im[b]);
+                    mx = mx.max(rv.abs()).max(iv.abs());
                 }
                 if mx < bin_floor * 0.5 {
                     continue;
@@ -630,9 +633,9 @@ pub fn lift_stereo_zone_to_flat_arena(
                 tile_exponents[exp_base + t] = e;
                 let sc = 32_767.0 / 2.0_f32.powi(i32::from(e));
                 for b in b0..b1 {
-                    let mr = ch_re[b];
-                    let mi = ch_im[b];
-                    if mr * mr + mi * mi >= bin_floor_sq {
+                    let mr = finite_f32(ch_re[b]);
+                    let mi = finite_f32(ch_im[b]);
+                    if mr.hypot(mi) >= bin_floor {
                         let qr = (mr * sc).round().clamp(-32_767.0, 32_767.0) as i16;
                         let qi = (mi * sc).round().clamp(-32_767.0, 32_767.0) as i16;
                         if qr != 0 || qi != 0 {
@@ -658,13 +661,12 @@ pub fn lift_stereo_zone_to_flat_arena(
 
     FlatStereoZoneArena {
         label,
-        sample_rate,
+        sample_rate: safe_sr,
         total_frames,
         num_hops,
         forensics: StudioTapeForensicsHeader {
             playable_onset_frame,
-            lead_silence_ms: (playable_onset_frame as f64) * 1_000.0
-                / f64::from(sample_rate.max(1)),
+            lead_silence_ms: (playable_onset_frame as f64) * 1_000.0 / f64::from(safe_sr),
             ac_active_duration_sec,
             dc_left,
             dc_right,
@@ -738,13 +740,13 @@ pub fn render_stereo_slice_from_arena(
         for t in 0..NUM_TILES {
             let el = arena.tile_exponents[exp_base_l + t];
             scale_l[t] = if el > -119 {
-                2.0_f32.powi(i32::from(el)) / 32_767.0
+                2.0_f32.powi(i32::from(el.min(60))) / 32_767.0
             } else {
                 0.0
             };
             let er = arena.tile_exponents[exp_base_r + t];
             scale_r[t] = if er > -119 {
-                2.0_f32.powi(i32::from(er)) / 32_767.0
+                2.0_f32.powi(i32::from(er.min(60))) / 32_767.0
             } else {
                 0.0
             };
@@ -816,23 +818,100 @@ pub fn render_stereo_slice_from_arena(
 
         let origin = (h as isize - 1) * (HOP_2X as isize);
         let k0 = (start_frame as isize - origin).max(0) as usize;
-        let k1 = ((end_frame as isize - origin) as usize).min(WIN_N);
+        let k1 = ((end_frame as isize - origin).max(0) as usize).min(WIN_N);
         for k in k0..k1 {
             let dst = (origin + (k as isize) - (start_frame as isize)) as usize;
             let w = kernel.win[k];
-            out_l[dst] += z_re[k] * w;
-            out_r[dst] += z_im[k] * w;
+            out_l[dst] += finite_f32(z_re[k]) * w;
+            out_r[dst] += finite_f32(z_im[k]) * w;
         }
     }
 
-    if remove_dc_for_live_play {
-        for sample in &mut out_l {
-            *sample -= arena.forensics.dc_left;
-        }
-        for sample in &mut out_r {
-            *sample -= arena.forensics.dc_right;
-        }
+    let clean_dc_l = if remove_dc_for_live_play {
+        finite_f32(arena.forensics.dc_left)
+    } else {
+        0.0
+    };
+    let clean_dc_r = if remove_dc_for_live_play {
+        finite_f32(arena.forensics.dc_right)
+    } else {
+        0.0
+    };
+    for sample in &mut out_l {
+        let v = *sample - clean_dc_l;
+        *sample = if v.is_finite() && v.abs() >= 1.0e-15 {
+            v
+        } else {
+            0.0
+        };
+    }
+    for sample in &mut out_r {
+        let v = *sample - clean_dc_r;
+        *sample = if v.is_finite() && v.abs() >= 1.0e-15 {
+            v
+        } else {
+            0.0
+        };
     }
 
     (out_l, out_r)
+}
+
+#[cfg(test)]
+mod adversarial_tests {
+    use super::*;
+
+    #[test]
+    fn stiffness_estimator_and_arena_lift_survive_nan_inf_f32_max_and_extreme_sr() {
+        let ul_re = [f32::INFINITY; BINS_K];
+        let ul_im = [f32::NAN; BINS_K];
+        let vr_re = [f32::NEG_INFINITY; BINS_K];
+        let vr_im = [0.0_f32; BINS_K];
+        let b = estimate_strike_node_immune_stiffness_b(&ul_re, &ul_im, &vr_re, &vr_im, 60, 0);
+        assert!(b.is_finite() && b > 0.0);
+
+        let kernel = PrecomputedMcltKernel1024::new();
+        let mut left = vec![0.15_f32; 1_024];
+        let mut right = vec![-0.15_f32; 1_024];
+        left[10] = f32::MAX;
+        right[11] = f32::NAN;
+        left[12] = f32::INFINITY;
+        let arena = lift_stereo_zone_to_flat_arena(
+            String::from("adv_extreme"),
+            60,
+            24,
+            &left,
+            &right,
+            u32::MAX,
+            &kernel,
+        );
+        assert_eq!(arena.sample_rate, 384_000);
+        assert!(arena.forensics.interchannel_corr.is_finite());
+        assert!(arena.forensics.stiff_inharmonicity_b.is_finite());
+    }
+
+    #[test]
+    fn render_stereo_slice_survives_max_tile_exponent_and_nan_dc_bias() {
+        let kernel = PrecomputedMcltKernel1024::new();
+        let left = vec![0.25_f32; 1_024];
+        let right = vec![-0.25_f32; 1_024];
+        let mut arena = lift_stereo_zone_to_flat_arena(
+            String::from("adv_exp127"),
+            60,
+            24,
+            &left,
+            &right,
+            48_000,
+            &kernel,
+        );
+        arena.tile_exponents.fill(i8::MAX);
+        arena.forensics.dc_left = f32::NAN;
+        arena.forensics.dc_right = f32::INFINITY;
+        let (out_l, out_r) = render_stereo_slice_from_arena(&arena, 0, 1_024, true, &kernel);
+        assert_eq!(out_l.len(), 1_024);
+        assert!(out_l
+            .iter()
+            .chain(out_r.iter())
+            .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
+    }
 }

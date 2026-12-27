@@ -107,12 +107,13 @@ pub use tick_spline::{
 pub use vx_license_and_provenance::{
     active_vx_provenance_banner, compute_vx_key_tag_hex8, embedded_vcsal_license_sha256_hex,
     evaluate_clickwrap_eula_gate, evaluate_vx_surface_compliance, mint_eula_acceptance_receipt,
-    vcsal_sha256_hex, verify_offline_vx_key, vx_commercial_tier_schedule, VxClickwrapStatus,
-    VxEulaAcceptanceReceipt, VxExecutionSurface, VxLicenseError, VxLicenseTier,
+    vcsal_sha256_hex, verify_offline_vx_key, vx_commercial_tier_schedule, VxAiTrainingClearanceTag,
+    VxClickwrapStatus, VxEulaAcceptanceReceipt, VxExecutionSurface, VxLicenseError, VxLicenseTier,
     VxSurfaceCompliance, VxTierSpec, EMBEDDED_VCSAL_LICENSE_TEXT,
-    VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE, VCSAL_VERSION_ID, VECTRACRAFT_COMMERCIAL_SPEC_URL,
-    VECTRACRAFT_CREATOR_WORKSTATION_TITLE, VECTRACRAFT_LICENSE_SPDX, VECTRACRAFT_POLAR_PORTAL_URL,
-    VECTRACRAFT_SUITE_TITLE, VX_ACCEPT_EULA_CLI_FLAG, VX_ACCEPT_EULA_ENV_VAR, VX_LICENSE_ENV_VAR,
+    VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE, VCSAL_VERSION_ID, VECTRACRAFT_CODEC_DIGNITY_CHARTER,
+    VECTRACRAFT_COMMERCIAL_SPEC_URL, VECTRACRAFT_CREATOR_WORKSTATION_TITLE,
+    VECTRACRAFT_LICENSE_SPDX, VECTRACRAFT_POLAR_PORTAL_URL, VECTRACRAFT_SUITE_TITLE,
+    VX_ACCEPT_EULA_CLI_FLAG, VX_ACCEPT_EULA_ENV_VAR, VX_LICENSE_ENV_VAR,
 };
 pub use vx_stem_attribution_foundation::{
     recombine_projected_stem_bricks, PassthroughObservationalFoundation,

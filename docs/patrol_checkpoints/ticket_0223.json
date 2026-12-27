@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 223,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "97883ecd978fbd08",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/app_session/session_controls_and_pins.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "begin_load_wav_guard",
+        "publish_loaded_wav",
+        "publish_loaded_wav_with_inspection"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/app_session/session_controls_and_pins.rs L1..400, anchors: begin_load_wav_guard, publish_loaded_wav, publish_loaded_wav_with_inspection): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/session_controls_and_pins.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "set_voicing",
+        "committed_seed",
+        "set_reconstruct_draft_seed"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/app_session/session_controls_and_pins.rs L401..800, anchors: set_voicing, committed_seed, set_reconstruct_draft_seed): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/session_controls_and_pins.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "commit_stage1_locked_anchor_and_stems",
+        "mix_dry_from_warm_stems",
+        "begin_realtime_slider_gesture"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/app_session/session_controls_and_pins.rs L801..1033, anchors: commit_stage1_locked_anchor_and_stems, mix_dry_from_warm_stems, begin_realtime_slider_gesture): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/bin/vectracraft-qa/blind_replay.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "blind_replay_next_unit_f64",
+        "generate_two_note_string_fixture",
+        "write_mono_pcm16_from_f64"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/bin/vectracraft-qa/blind_replay.rs L1..400, anchors: blind_replay_next_unit_f64, generate_two_note_string_fixture, write_mono_pcm16_from_f64): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

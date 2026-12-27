@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 216,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "becb9d7a8e342d11",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "suite",
+        "natural_cooling_guitar_like_probe",
+        "perceptual_auditor_kills_inverted_boing_sweep_and_dead_sine_bass_while_passing_natural_decay"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/tests.rs L1..377, anchors: suite, natural_cooling_guitar_like_probe, perceptual_auditor_kills_inverted_boing_sweep_and_dead_sine_bass_while_passing_natural_decay): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "MASTER_TICKS_PER_SEC",
+        "MAX_SCVEC_DURATION_TICKS",
+        "SCVEC_MAGIC"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (research/vectracraft-causal-lab/src/scvec_v2_engine.rs L1..400, anchors: MASTER_TICKS_PER_SEC, MAX_SCVEC_DURATION_TICKS, SCVEC_MAGIC): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "codec_and_dsp",
+        "rosetta_outgest",
+        "ingest_with_rosetta_prior"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (research/vectracraft-causal-lab/src/scvec_v2_engine.rs L401..800, anchors: codec_and_dsp, rosetta_outgest, ingest_with_rosetta_prior): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "tests",
+        "audible_tail",
+        "emit_valley_noise"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (research/vectracraft-causal-lab/src/scvec_v2_engine.rs L801..1095, anchors: tests, audible_tail, emit_valley_noise): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

@@ -180,12 +180,19 @@ impl TransducerBandArchivalReceipt {
         let read_f64 = |p: &mut usize| -> Result<f64, CodecError> {
             let slice = bytes.get(*p..*p + 8).ok_or(CodecError::TruncatedInput)?;
             *p += 8;
-            Ok(f64::from_le_bytes([
+            let val = f64::from_le_bytes([
                 slice[0], slice[1], slice[2], slice[3], slice[4], slice[5], slice[6], slice[7],
-            ]))
+            ]);
+            if !val.is_finite() {
+                return Err(CodecError::InvalidContainer);
+            }
+            Ok(val)
         };
 
         let sample_rate = read_u32(&mut pos)?;
+        if sample_rate == 0 {
+            return Err(CodecError::InvalidContainer);
+        }
         let total_frames = read_u64(&mut pos)?;
         let chunk_frames = read_u32(&mut pos)? as usize;
         let chunks_processed = read_u32(&mut pos)? as usize;
@@ -859,27 +866,52 @@ impl FullSongStreamingSplicer {
                 for b in 0..TRANSDUCER_BAND_COUNT {
                     let sl = cur_l[b][n];
                     let sr = cur_r[b][n];
-                    let sl32 = sl as f32;
-                    let sr32 = sr as f32;
+                    let sl32 = if sl.is_finite() && sl.abs() >= 1.0e-15 {
+                        let v = sl.clamp(f64::from(f32::MIN), f64::from(f32::MAX)) as f32;
+                        if v.is_finite() {
+                            v
+                        } else {
+                            0.0
+                        }
+                    } else {
+                        0.0
+                    };
+                    let sr32 = if sr.is_finite() && sr.abs() >= 1.0e-15 {
+                        let v = sr.clamp(f64::from(f32::MIN), f64::from(f32::MAX)) as f32;
+                        if v.is_finite() {
+                            v
+                        } else {
+                            0.0
+                        }
+                    } else {
+                        0.0
+                    };
                     sum_l += f64::from(sl32);
                     sum_r += f64::from(sr32);
                     self.stage_l[b][self.stage_len] = sl32;
                     self.stage_r[b][self.stage_len] = sr32;
-                    let abs_max = sl.abs().max(sr.abs());
-                    if abs_max > self.band_accum[b].peak_abs {
+                    let abs_max = f64::from(sl32.abs().max(sr32.abs()));
+                    if abs_max.is_finite() && abs_max > self.band_accum[b].peak_abs {
                         self.band_accum[b].peak_abs = abs_max;
                     }
-                    let sq = sl * sl + sr * sr;
-                    self.band_accum[b].sum_sq += sq;
-                    hop_band_sq[b] += sq;
+                    let sq = f64::from(sl32) * f64::from(sl32) + f64::from(sr32) * f64::from(sr32);
+                    if sq.is_finite() {
+                        self.band_accum[b].sum_sq += sq;
+                        hop_band_sq[b] += sq;
+                    }
                 }
                 // Measure exact archival reconstruction null residual against f32 quantized input
                 let ref_l = f64::from(self.prev_in_l[n] as f32);
                 let ref_r = f64::from(self.prev_in_r[n] as f32);
                 let el = (sum_l - ref_l).abs();
                 let er = (sum_r - ref_r).abs();
-                self.err_sq_sum += el * el + er * er;
-                self.max_abs_err = self.max_abs_err.max(el).max(er);
+                if el.is_finite() && er.is_finite() {
+                    let e_sq = el * el + er * er;
+                    if e_sq.is_finite() {
+                        self.err_sq_sum += e_sq;
+                    }
+                    self.max_abs_err = self.max_abs_err.max(el).max(er);
+                }
 
                 self.stage_len += 1;
                 if self.stage_len == self.chunk_frames {
@@ -958,10 +990,15 @@ where
 
 #[inline]
 fn lin_to_dbfs(amp: f64) -> f64 {
-    if amp <= 1.0e-8 {
+    if !amp.is_finite() || amp <= 1.0e-8 {
         -160.0
     } else {
-        20.0 * amp.log10()
+        let db = 20.0 * amp.log10();
+        if db.is_finite() {
+            db
+        } else {
+            -160.0
+        }
     }
 }
 
@@ -1277,5 +1314,47 @@ mod tests {
         assert_eq!(flac_kind, DualCodecContainerKind::Rfc9639Flac);
         let decoded_flac = TransducerBandArchivalReceipt::from_vcs1_bytes(&flac_payload).unwrap();
         assert_eq!(decoded_flac, receipt);
+    }
+
+    #[test]
+    fn splicer_rejects_non_finite_receipt_and_survives_f32_max_and_nan_chunks() {
+        let mut saw_non_finite = false;
+        let receipt = stream_splice_full_song_transducer_bands(
+            384_000,
+            2_048,
+            1_024,
+            |_offset, l, r| {
+                for (i, (sl, sr)) in l.iter_mut().zip(r.iter_mut()).enumerate() {
+                    *sl = match i % 4 {
+                        0 => f32::MAX,
+                        1 => f32::NAN,
+                        2 => 1.0e-22,
+                        _ => -f32::MAX,
+                    };
+                    *sr = f32::INFINITY;
+                }
+                l.len()
+            },
+            |chunk| {
+                for b in 0..TRANSDUCER_BAND_COUNT {
+                    for &v in chunk.band_left[b].iter().chain(chunk.band_right[b].iter()) {
+                        if !v.is_finite() || (v != 0.0 && v.abs() < 1.0e-15) {
+                            saw_non_finite = true;
+                        }
+                    }
+                }
+            },
+        );
+        assert!(!saw_non_finite);
+        assert!(receipt.null_residual_dbfs.is_finite());
+        assert!(receipt.max_abs_reconstruction_err.is_finite());
+
+        let mut wire = receipt.to_vcs1_bytes();
+        // Inject NaN into null_residual_dbfs at byte offset 38..46
+        wire[38..46].copy_from_slice(&f64::NAN.to_le_bytes());
+        assert_eq!(
+            TransducerBandArchivalReceipt::from_vcs1_bytes(&wire),
+            Err(CodecError::InvalidContainer)
+        );
     }
 }

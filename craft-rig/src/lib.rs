@@ -661,4 +661,66 @@ mod tests {
         assert!(new_state.contains(&expected_lic_sha));
         let _ = std::fs::remove_dir_all(&tmp);
     }
+
+    #[test]
+    fn v03_single_stage_prompt_menu_targets_full_stages_and_monoliths() {
+        use crate::cruncher_and_scheduler::build_prompt_menu_with_backlog;
+
+        // When active queues are converged but 20 monoliths remain, Slot [1] targets the monolith split stage directly.
+        let green_with_backlog = build_prompt_menu_with_backlog(
+            &RigStageSummary::ConvergedGreen,
+            0,
+            20,
+            Some("vectracraft-mono/src/reperform.rs (10362L)"),
+        );
+        assert!(green_with_backlog[0].headline.contains("reperform.rs"));
+        assert!(
+            green_with_backlog[0]
+                .copy_paste_prompt
+                .contains("STAGE FOCUS (1 STAGE — MONOLITH SPOKE-SPLIT)")
+        );
+        assert!(
+            green_with_backlog[0]
+                .copy_paste_prompt
+                .contains("Do NOT stop after 35-60 seconds")
+        );
+        // Slot [2] is a full hardening stage (never a 10-second read-only audit stub).
+        assert!(
+            !green_with_backlog[1]
+                .copy_paste_prompt
+                .contains("(read-only)")
+        );
+        assert!(
+            green_with_backlog[1]
+                .copy_paste_prompt
+                .contains("STAGE FOCUS (1 STAGE")
+        );
+        // Slot [3] runs the full sequential crate verification & seal stage.
+        assert!(
+            green_with_backlog[2]
+                .copy_paste_prompt
+                .contains("FULL WORKSPACE VERIFICATION & RELEASE SEAL")
+        );
+
+        // On active non-green stages, Slot [1] enforces draining the ENTIRE stage to 0.
+        let patrol_menu = build_prompt_menu_with_backlog(
+            &RigStageSummary::PatrolUnreadRooms { unread_rooms: 14 },
+            0,
+            20,
+            Some("vectracraft-mono/src/reperform.rs (10362L)"),
+        );
+        for entry in &patrol_menu {
+            assert!(
+                entry.copy_paste_prompt.contains("STAGE FOCUS (1 STAGE"),
+                "slot {} missing single-stage framing: {}",
+                entry.slot,
+                entry.copy_paste_prompt
+            );
+        }
+        assert!(
+            patrol_menu[0]
+                .copy_paste_prompt
+                .contains("until 100% of this stage reaches 0")
+        );
+    }
 }

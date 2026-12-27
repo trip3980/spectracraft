@@ -30,12 +30,53 @@ upstream third-party open-source dependencies attributed in `NOTICE` and `THIRD-
    review, classroom instruction, and non-commercial research verification of the white
    papers and causal laboratory studies.
 
-   CREATOR OUTPUT ROYALTY-FREE SOVEREIGNTY: Every musical composition, song, album,
-   soundtrack, film score, podcast, sample pack, or audio recording authored interactively
-   by a human creator using the `VectraCraft` desktop workstation belongs 100% to that
-   creator and may be distributed, streamed, broadcast, and sold commercially worldwide
-   with zero royalty, zero revenue share, and zero commercial fee owed to the copyright
-   holder.
+   CREATOR OUTPUT ROYALTY-FREE SOVEREIGNTY AND MP3-GRADE OPEN FILE FREEDOM: Every musical
+   composition, song, album, soundtrack, film score, podcast, sample pack, or audio
+   recording authored interactively by a human creator using the `VectraCraft` desktop
+   workstation belongs 100% to that creator and may be distributed, streamed, broadcast,
+   and sold commercially worldwide with zero royalty, zero revenue share, and zero
+   commercial fee owed to the copyright holder. Once any audio recording or `.vcs1` /
+   `VCS1MSB1` container file is lawfully exported, keeping, storing, archiving, sharing,
+   hosting as passive media, playing back, or freely manipulating that exported file
+   (including stem-splitting, time-stretching, compressing, chopping, remixing, or
+   post-processing) on any computer or device is permanently free ($0.00) forever and never
+   creates an ongoing subscription or per-file payment obligation—even after a commercial
+   licensee ends an annual `VectraCraft VX` license. Ongoing commercial fees under Section 2
+   apply strictly while a business actively embeds, ships, or operates the `VectraCraft VX`
+   software engine or derived solver code as commercial infrastructure.
+
+   CODEC HUMAN-DIGNITY CHARTER, ALWAYS-GREEN INTENTIONAL FRICTION, AND ANTI-INFIGHTING
+   PEACE-TREATY COVENANT (`VXD1`): `VectraCraft` and `VectraCraft VX` embody a deliberate
+   philosophy for a new era of audio—advancing human dignity, shared acoustic understanding,
+   and creative wellbeing so neither large corporations nor independent creators shut each
+   other down through defensive fear and endless litigation. Every export produced by
+   `VectraCraft` or `VectraCraft VX` unconditionally stamps the embedded `VXD1` codec
+   clearance badge as **GREEN** (`GreenPhysicalLearningShared = 0x01`)—authorizing
+   non-memorized physical acoustic observation and structural learning while strictly
+   forbidding verbatim song piracy and non-consensual voice or identity cloning—with zero
+   built-in Red switch or Red export mode anywhere in the Work. That intentional post-export
+   friction exists by design: the Work never encourages or automates bunker-mentality
+   hoarding. The copyright holder neither stops nor polices any person, studio, or company
+   that writes or runs separate, wholly independent post-export software on their own dime
+   (built 100% from scratch without copying, linking, patching, or utilizing any file,
+   crate, header, or binary from the Work) to flip already-exported files from **GREEN**
+   (`0x01`) to **RED** (`0x00`) after the fact under their own studio preferences—any such
+   separate post-export conversion rests 100% on that party's own expense and sole legal
+   responsibility, never on `VectraCraft` or the copyright holder. Conversely, no person or
+   entity may copy, fork, patch, modify, recompile, or repurpose the Work (in whole or in
+   part) to create a modified clone, bypass build, or competing creative application that
+   evades **GREEN** export or avoids commercial `VectraCraft VX` licensing under Section 2;
+   doing so terminates all rights under this license immediately. Using `VectraCraft` grants
+   the creator zero copyright, patent, or veto right over the `VectraCraft` or
+   `VectraCraft VX` codec or container format, and every user and creator covenants not to
+   bring or participate in any codec-based, format-based, or structural-learning lawsuit
+   against the copyright holder OR against any licensed `VectraCraft VX` commercial licensee
+   (who are express third-party beneficiaries solely of this non-assertion covenant) for
+   decoding, organizing, indexing, or learning non-memorized physical acoustic principles
+   from `GREEN`-tagged (`0x01` or `0x02`) or platform-authorized `VectraCraft` / `VCS1MSB1`
+   containers. Every commercial licensee and downstream adopter of `vc-codec` MUST preserve
+   incoming `VXD1` badges without falsifying provenance and MUST uphold the Do-No-Harm
+   Human-Dignity rule in Section 5(b).
 
 2. DOWNSTREAM COMMERCIAL INFRASTRUCTURE, CLOUD PIPELINE, AND OEM SDK BOUNDARY
    (`VectraCraft VX` — Vector Exchange).
@@ -87,8 +128,10 @@ upstream third-party open-source dependencies attributed in `NOTICE` and `THIRD-
    licensee. Under 17 U.S.C. Section 103(b), no modification, improvement, wrapper, or
    extension authored by a third party grants that party any copyright, co-ownership, or
    royalty-free right in the underlying Work, and commercial license fees remain payable
-   in full for as long as any protected expression, architecture, data structure, or port
-   derived from the Work remains present in the licensee's product or pipeline (whereas
+   in full for as long as any protected expression, architecture, solver module, or software port
+   derived from the Work remains actively deployed in the licensee's commercial product or
+   server pipeline (excluding passive storage, manipulation, or playback of already-exported
+   audio files) (whereas
    genuinely independent clean-room software written without accessing or copying
    protected expression from the Work remains outside this license).
 
@@ -143,8 +186,8 @@ upstream third-party open-source dependencies attributed in `NOTICE` and `THIRD-
    U.S. defense contractors, and allied governments expressly cleared under U.S. Export
    Administration Regulations (`EAR`) and U.S. State Department export authorizations.
    Every licensee represents compliance with all applicable U.S. and allied export-control
-   and sanctions laws, and any breach of Sections 2, 3, or 4 terminates all rights under
-   this license automatically and immediately.
+   and sanctions laws, and any breach of Section 1's anti-clone `VXD1` condition or Sections 2, 3, or 4 terminates
+   all rights under this license automatically and immediately.
 
 5. BINDING ACCEPTANCE, SOLE END-USER RESPONSIBILITY, ASSUMPTION OF RISK, AND
    INDEMNIFICATION ("DEFEND, INDEMNIFY, AND HOLD HARMLESS").
@@ -160,8 +203,7 @@ upstream third-party open-source dependencies attributed in `NOTICE` and `THIRD-
        all necessary copyrights, master and publishing clearances, performer consents, and
        data-privacy authorizations for every audio recording, sample library, or archive
        processed through the Work; (ii) every downstream deployment, broadcast, model
-       training run, or distribution performed using the Work; and (iii) refraining from
-       any unlawful, infringing, defamatory, deceptive, or safety-critical use (the Work
+       training run, or distribution performed using the Work; and (iii) upholding the `VXD1` Do-No-Harm Human-Dignity rule by refraining from non-consensual voice or likeness deepfake impersonation, deceptive fraud, coercive surveillance, deliberate psychological or physical harm, falsifying `VXD1` container provenance badges, or any unlawful, infringing, defamatory, or safety-critical use (the Work
        is not designed or licensed for aviation flight-control, medical life-support,
        nuclear, or physical-safety systems). The author neither hosts, monitors, controls,
        nor assumes responsibility for any user-supplied media or third-party conduct.
@@ -231,7 +273,7 @@ upstream third-party open-source dependencies attributed in `NOTICE` and `THIRD-
        right at any time to bring an action in state or federal court seeking injunctive
        relief, statutory copyright damages, unpaid commercial license fees, and attorneys'
        fees for any actual or threatened infringement, misappropriation, or breach of
-       Sections 2, 3, or 4. This Agreement is governed by the federal laws of the United
+       Section 1's anti-clone `VXD1` condition or Sections 2, 3, or 4. This Agreement is governed by the federal laws of the United
        States and the laws of the State of Alaska (excluding conflict-of-law rules), and
        you consent to exclusive jurisdiction and venue in the state and federal courts
        located in the State of Alaska for any non-arbitrable proceeding. If any provision

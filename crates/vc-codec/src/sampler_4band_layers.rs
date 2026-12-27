@@ -211,17 +211,31 @@ impl SamplerSplitLayerSet {
                 10.0_f64.powf(safe_db / 20.0)
             };
         }
-        let mut out_l = vec![0.0_f32; self.frames];
-        let mut out_r = vec![0.0_f32; self.frames];
+        let min_layer_len = self
+            .layers_left
+            .iter()
+            .chain(self.layers_right.iter())
+            .map(Vec::len)
+            .min()
+            .unwrap_or(0);
+        let n = self.frames.min(min_layer_len);
+        let mut out_l = vec![0.0_f32; n];
+        let mut out_r = vec![0.0_f32; n];
         for (i, (dst_l, dst_r)) in out_l.iter_mut().zip(out_r.iter_mut()).enumerate() {
             let mut acc_l = 0.0_f64;
             let mut acc_r = 0.0_f64;
             for (layer_idx, &g) in gains.iter().enumerate() {
-                acc_l += f64::from(self.layers_left[layer_idx][i]) * g;
-                acc_r += f64::from(self.layers_right[layer_idx][i]) * g;
+                let sl = self.layers_left[layer_idx][i];
+                let sr = self.layers_right[layer_idx][i];
+                if sl.is_finite() {
+                    acc_l += f64::from(sl) * g;
+                }
+                if sr.is_finite() {
+                    acc_r += f64::from(sr) * g;
+                }
             }
-            *dst_l = flush_subnormal_f32(acc_l as f32);
-            *dst_r = flush_subnormal_f32(acc_r as f32);
+            *dst_l = flush_subnormal_f32(if acc_l.is_finite() { acc_l as f32 } else { 0.0 });
+            *dst_r = flush_subnormal_f32(if acc_r.is_finite() { acc_r as f32 } else { 0.0 });
         }
         (out_l, out_r)
     }
@@ -675,5 +689,38 @@ mod tests {
         let sfz_doc = emit_sfz_5layer_regions(&spec, "Samples/guitar_c3.wav");
         let parsed_sfz = import_clean_room_sfz(&sfz_doc).expect("valid 5-layer sfz");
         assert_eq!(parsed_sfz.zones.len(), 5);
+    }
+
+    #[test]
+    fn recombine_with_layer_gains_db_survives_mismatched_lengths_and_non_finite_samples() {
+        let malformed = SamplerSplitLayerSet {
+            sample_rate: 48_000,
+            frames: 512,
+            layers_left: [
+                vec![f32::NAN, 0.25, 1.0e-22, f32::INFINITY],
+                vec![0.1, 0.2],
+                vec![0.0; 8],
+                vec![0.0; 8],
+                vec![0.0; 8],
+            ],
+            layers_right: [
+                vec![f32::NEG_INFINITY, -0.25, 0.0, 0.5],
+                vec![0.1, 0.2, 0.3],
+                vec![0.0; 8],
+                vec![0.0; 8],
+                vec![0.0; 8],
+            ],
+            energy_shares: [0.2; SAMPLER_SPLIT_LAYER_COUNT],
+            peak_dbfs: [-12.0; SAMPLER_SPLIT_LAYER_COUNT],
+            archival_null_residual_dbfs: -150.0,
+        };
+        let (out_l, out_r) =
+            malformed.recombine_with_layer_gains_db(&[0.0, f32::NAN, f32::INFINITY, -96.0, 0.0]);
+        assert_eq!(out_l.len(), 2);
+        assert_eq!(out_r.len(), 2);
+        assert!(out_l
+            .iter()
+            .chain(out_r.iter())
+            .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
     }
 }

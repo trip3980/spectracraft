@@ -162,16 +162,28 @@ impl WaveImageColumn {
     }
 
     pub fn from_spectrum_tier_a(re: &[f64], im: &[f64]) -> Self {
+        let to_clean_f32 = |v: f64| -> f32 {
+            if !v.is_finite() || v.abs() < 1.0e-15 {
+                0.0
+            } else {
+                let s = v.clamp(f64::from(f32::MIN), f64::from(f32::MAX)) as f32;
+                if s.is_finite() {
+                    s
+                } else {
+                    0.0
+                }
+            }
+        };
         Self::TierAFloat32 {
             re: re
                 .iter()
                 .take(WAVE_IMG_BINS)
-                .map(|&v| if v.is_finite() { v as f32 } else { 0.0 })
+                .map(|&v| to_clean_f32(v))
                 .collect(),
             im: im
                 .iter()
                 .take(WAVE_IMG_BINS)
-                .map(|&v| if v.is_finite() { v as f32 } else { 0.0 })
+                .map(|&v| to_clean_f32(v))
                 .collect(),
         }
     }
@@ -498,7 +510,16 @@ pub fn render_slice_from_wave_image(
             }
         }
         for (dst_slot, &val) in out_ch.iter_mut().zip(acc.iter()) {
-            *dst_slot = if val.is_finite() { val as f32 } else { 0.0 };
+            *dst_slot = if val.is_finite() && val.abs() >= 1.0e-15 {
+                let s = val.clamp(f64::from(f32::MIN), f64::from(f32::MAX)) as f32;
+                if s.is_finite() {
+                    s
+                } else {
+                    0.0
+                }
+            } else {
+                0.0
+            };
         }
     }
 
@@ -732,4 +753,45 @@ pub fn warm_zone_from_onset_into_lru(
     let planar = transient_read_planar_frames(zone, playable_onset_frame, rem_frames)?;
     let img = lift_planar_to_wave_image(&planar, zone.sample_rate, tier);
     Ok(lru.insert_with_eviction(zone.zone_id, playable_onset_frame, img))
+}
+
+#[cfg(test)]
+mod adversarial_tests {
+    use super::*;
+
+    #[test]
+    fn tier_a_and_render_slice_reject_f64_overflow_to_f32_inf_and_flush_subnormals() {
+        let mut re = vec![0.0_f64; WAVE_IMG_BINS];
+        let mut im = vec![0.0_f64; WAVE_IMG_BINS];
+        re[1] = 1.0e200;
+        im[1] = -1.0e200;
+        re[2] = 1.0e-22;
+        im[2] = f64::NAN;
+        let col = WaveImageColumn::from_spectrum_tier_a(&re, &im);
+        if let WaveImageColumn::TierAFloat32 {
+            re: stored_re,
+            im: stored_im,
+        } = &col
+        {
+            assert!(stored_re
+                .iter()
+                .chain(stored_im.iter())
+                .all(|v| v.is_finite()));
+            assert_eq!(stored_re[2], 0.0);
+        } else {
+            panic!("expected TierAFloat32");
+        }
+
+        let img = EphemeralWaveImage {
+            channels: 1,
+            sample_rate: 48_000,
+            total_frames: 256,
+            playable_onset_frame: 0,
+            channel_columns: vec![vec![col.clone(); 4]],
+        };
+        let rendered = render_slice_from_wave_image(&img, 0, 256);
+        assert!(rendered[0]
+            .iter()
+            .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
+    }
 }

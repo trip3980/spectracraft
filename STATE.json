@@ -4,7 +4,7 @@
   "v1_convergence_status": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_ACTIVE_SEE_DOCS_FLEET_BATON_JSON",
   "zenodo_whitepaper_doi": "10.5281/zenodo.25549024",
   "zenodo_concept_doi": "10.5281/zenodo.25549023",
-  "updated_at": "2026-12-25T14:40:00-08:00",
+  "updated_at": "2026-12-26T21:08:00-08:00",
   "governance": {
     "agents_instructions": ".agents/AGENTS.md",
     "gemini_pointer": "GEMINI.md",
@@ -13,7 +13,7 @@
     "canonical_repository_url": "https://github.com/trip3980/vectracraft-vx",
     "first_party_license": "LicenseRef-VectraCraft-Source-Available-1.0",
     "first_party_license_upstream": "https://github.com/the-shop/mitnc",
-    "license_sha256": "e0a3c1d76fb856280c05e98e87c12b7ebf5ef1773a976dd314cd333c7f24235f",
+    "license_sha256": "c22df9a4c04f73c55add11eae368bf9ba287378fb51542aefe89b7cf77e74b4b",
     "pure_native_rust_policy": "100% PURE NATIVE RUST POLICY: Zero Python (.py or .ipynb) scripts, wrappers, or python3 CI commands anywhere in this repository; all physics proofs, corpus audits, CLI subcommands, and public examples must be written in compiled Rust under VCSAL-1.0.",
     "repository_python_file_count": 0,
     "ci_workflow_python_step_count": 0,
@@ -89,11 +89,13 @@
       "CSB-S6-ROOM-MIKED-TEMPLATE"
     ],
     "source_manifest_path": "vectracraft-mono/SOURCE-SHA256.json",
-    "source_manifest_entries": 61,
-    "source_manifest_sha256": "b7f5b214974c6bfb7beec029d6804b7f222d6afed430274fd61996b6a94d27ed",
+    "source_manifest_entries": 93,
+    "source_manifest_sha256": "5fe86c09c17fbd49754450bfec630446dc8e19176bd0f638c23d15a6c148341c",
     "whitepaper_sha256": "9159dca0815ed12cc087d2150ac3c5dd06e07172cbd2d50c7178f2c5e0b48ccd",
     "cargo_lock_sha256": "0b4b2414f6b0371993bed6f453ad233d8f9e24c9d5ac755d5f7e4155e3186f2e",
-    "src_tauri_cargo_lock_sha256": "a5a003e32e7e59f9bc60cce87f7bab5bc275abddfcc48379db3a4d26090c345e"
+    "src_tauri_cargo_lock_sha256": "a5a003e32e7e59f9bc60cce87f7bab5bc275abddfcc48379db3a4d26090c345e",
+    "remaining_vectracraft_mono_reperform_rs_lines": 972,
+    "remaining_vectracraft_mono_src_lines": 58919
   },
   "v1_scope_walls": {
     "wall_1_single_source_acoustic_vector_core_8k_to_384k": "Single-track pitched mono recording -> Mode A Constructive Vector Re-Bodying (Laws 1-24), Mode B Zero-Passthrough 3-Exposure HDR Peeling & Anchor-Locked Zero-Blur Multi-Pass Healing (Laws 25-30), WAV-Free .scvec v2 16-sample chirp-rotor, CATALOG_204 RosettaAcousticContract, PerceptualAcousticSanityAuditor, FSST2 + Wasserstein healer, and MirrorReceiptV2 (Laws 31-34), Open-Foundation crates/vc-codec VCS1/.vcpack 5-Container Carrier, 4-Format Sampler Bridge, RSB1 204-Instrument Swatch Bank, and Sub-Haas 23.2 ms Four-Layer Triangulation (Laws 35-44), plus Zero-Copy Wave-Image Archive Mount, Dual-Real Arena Frame, Soft-Track Re-Recorder, and Equal-Depth Canvas (Laws 45-49).",
@@ -117,7 +119,7 @@
         "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs"
       ],
       "verified_sha256_map": {
-        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": "02ce1aa8e5d3309705c601b4d67a53ca0bb749d5c92c293bce99fb34fd23b956"
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": "829c1c46649a79f777cc6bab1e410d67c11dcbcfe671c0d4526fb886c0a03a85"
       },
       "proof_test_symbols": [
         "book_priors::hdr_solid_pipeline::tests::subnormal_silence_decay_384khz_and_four_distribution_passivity_hold",
@@ -155,7 +157,7 @@
         "vectracraft-mono/src/session_ledger.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/app_session.rs": "bb1187f676faa0650a6cb1e542aeaf3bcb07420c958d723e69d3d218f0ab45fd",
+        "vectracraft-mono/src/app_session.rs": "34d2d4d053ab9da1235c05c76e7a5d71001afdee5803f4bb1b473fb150fc4347",
         "vectracraft-mono/src/session_ledger.rs": "a343fcf6427603df55e91c4e28c2c45d97cab8ddde1c7dcda39c05914c8bee5b"
       },
       "proof_test_symbols": [
@@ -173,8 +175,8 @@
         "vectracraft-mono/src/daw_bridge.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/plugin_host.rs": "923d8bd5f70c48d5a9d89dc9672a0f668e454ab0ec570cb836dab9485bfb7e11",
-        "vectracraft-mono/src/daw_bridge.rs": "e35e6a809e6a52b8d832245439ade2926b76c3a743cfb672f22c516d20076b73"
+        "vectracraft-mono/src/plugin_host.rs": "457991cab189eb4b283ec6592626def5d9c1e58b2779ea7d7d0764d336515530",
+        "vectracraft-mono/src/daw_bridge.rs": "db4079ffa06d98a620f8c130b8e0120f8028bdb1fa1f56b66b183bf687222614"
       },
       "proof_test_symbols": [
         "plugin_host::tests::ffi_rejects_misaligned_pointers_with_invalid_arg",
@@ -190,8 +192,8 @@
         "vectracraft-mono/src/translation_layer.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/report_export.rs": "b27764261d4e2abcde24efc7de1cc30d1b298602e175f3b605a2b5e5805bc70c",
-        "vectracraft-mono/src/technical_report.rs": "424beddd37794d8b1437404a6bae5b8e68bbd9b4fc70f5ce9b92f3700bc45139",
+        "vectracraft-mono/src/report_export.rs": "eaf1dc36d8c9681bb3ee4f9db8c7b8ac1bd8ba6e1c844d5bd70176d57233aeb9",
+        "vectracraft-mono/src/technical_report.rs": "ae8d3fa326ca41c52f86f82f027594908f5626ffc948a3cae36590c912b92fa7",
         "vectracraft-mono/src/translation_layer.rs": "cdbad0300fdb4424973f5c9b03a4290a3ab064376ea67dd311e03236ed2a2310"
       },
       "proof_test_symbols": [
@@ -209,7 +211,7 @@
       ],
       "verified_sha256_map": {
         "vectracraft-mono/src/app_jobs.rs": "641e6da71fb02333900d4b9f51ba563fd2224afe78ef5aca00dc58773b677a94",
-        "vectracraft-mono/src/pipeline.rs": "69e03d059e9d901cccdec7982dcc1ef8b8c3a07baec1a7e7da754614a3b1d403",
+        "vectracraft-mono/src/pipeline.rs": "30ed8566fb76938e7ae62a495036f0e029448dd346e687877956917af04453f0",
         "vectracraft-mono/src/platform.rs": "9d864bd7d53b7b9542b9d7cdb585b4881627d8c82ac8776a30f04804fda2d1eb"
       },
       "proof_test_symbols": [
@@ -227,7 +229,7 @@
         "vectracraft-mono/src/harmonic.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/reperform.rs": "71171cba98cf7d0bc0807702f981cd324c1e2580edc182c6761f8135b810790d",
+        "vectracraft-mono/src/reperform.rs": "24e832a6179d7b153f28d8b839980b9389ae3b893a16321aa49835ed30493dd6",
         "vectracraft-mono/src/cue_passes.rs": "d53438624f837eea253ebe0561f8aa68f1a901322cb82455d0803ae3d300d2e3",
         "vectracraft-mono/src/harmonic.rs": "d28cef0cf310ba8bff6b74946dd884da422ac0e19f453ee24c31102174f1913f"
       },
@@ -248,8 +250,8 @@
       ],
       "verified_sha256_map": {
         "crates/vc-instruments/src/book_priors/studio_pipeline.rs": "221b9c34c9a9d6f84ded6341503eb357c7510e6c0585687bb85b38e8a5cdd1e3",
-        "crates/vc-instruments/src/acoustics_physics.rs": "e092c3fbe114943d88e5c4a402cb5a660111d5accccc1796e50cf4a8dab07803",
-        "crates/vc-instruments/src/studio_catalog.rs": "4f22b92872be90f02b21f61db88c0492190c9f0d8e7c48d6dd651e24ad0fed88"
+        "crates/vc-instruments/src/acoustics_physics.rs": "b50469c845eddc4a31362bea666cb46536185f2b7466f309cd956b280ad9df98",
+        "crates/vc-instruments/src/studio_catalog.rs": "52307df13e5a6b6ebd27dc371312dd03f9a6e0701689d88ec4e0978d4dfd479f"
       },
       "proof_test_symbols": [
         "book_priors::studio_pipeline::tests::seam08_three_stage_studio_handles_8k_to_384k_micro_buffers_roundtrip_and_subnormal_decay",
@@ -270,7 +272,7 @@
         "apps/vectracraft-gpui/src/audio_canvas.rs": "8a9ba4c386b610639f20cec20bd27b3ebd3e35b55a3b81da5a75b759459e81d5",
         "apps/vectracraft-gpui/src/transport.rs": "4874b2c9ac9c6e3579c74254ce7717614876875e24452c7dce43fdb3f7da0d21",
         "apps/vectracraft-gpui/src/bridge.rs": "544c7258f9e87f9ae6ed6eb3bcd9ddd7480ebcfe9d56af1d8b0a423e6aa3ad87",
-        "apps/vectracraft-gpui/src/help_about.rs": "299235f80549a93bd7fda4971e8df171a04af755fee8a2786b69e485491f712e"
+        "apps/vectracraft-gpui/src/help_about.rs": "be8965ef74877cf917d0bb98c9f7f0e52f8c4ca24c56922cdd98d9f0ed0a6260"
       },
       "proof_test_symbols": [
         "audio_canvas::tests::seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings",
@@ -299,13 +301,13 @@
         "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": "9fa918cca369240994985ce61c12b51e970ae84f2fb8f6b7ea596a63ba419c05",
         "crates/vc-reperform/src/lib.rs": "2b320fa93512b19c47b561c8c31ae01b28171244172ffb73bba54a3b94370aa5",
         "crates/vc-reperform/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
-        "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "409757157ee1eb172050a01e89a55281b60ece6881f565ad760b097f2668c2eb",
-        "crates/vc-reperform/src/scvec_v2_engine.rs": "2c28a479f5001e68df507709f188c17346f7f16ea0ac3907ffe703d88c62a922",
+        "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "fb1e1f4ad6d601264ae179f63d48b4e0c50ace18ab95483d9682b9479694e695",
+        "crates/vc-reperform/src/scvec_v2_engine.rs": "686e60d8208f0f3dd0ea9d4bc2defd24dfc96739b0128b77dc69758c41e7492b",
         "research/vectracraft-causal-lab/src/lib.rs": "3208105a36ef2431343f5aec59e1d25db30a82826a8eb27a4370196648516b88",
         "research/vectracraft-causal-lab/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
-        "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "4fdcc647f5e43f3228e0f66235c8e3450de684193e9a1b879d697b8a68c2d1fc",
-        "research/vectracraft-causal-lab/src/scvec_v2_engine.rs": "2c28a479f5001e68df507709f188c17346f7f16ea0ac3907ffe703d88c62a922",
-        "research/vectracraft-causal-lab/src/evolve_gate.rs": "057d357778db06413d7b12693758e58d7a17d7a0ac3ced4b43cb4c11457583ea"
+        "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "34e147104c474b7c92cd7a9faabf582307252e06fb7fabdbf16475d3d47eee23",
+        "research/vectracraft-causal-lab/src/scvec_v2_engine.rs": "686e60d8208f0f3dd0ea9d4bc2defd24dfc96739b0128b77dc69758c41e7492b",
+        "research/vectracraft-causal-lab/src/evolve_gate.rs": "fd0e8036ef0aed39e45de2fce1ceb1e7b9d65d03e7951a6b521cba84d62dc167"
       },
       "proof_test_symbols": [
         "book_priors::rosetta_v2_contract::tests::all_204_rosetta_specimens_derive_valid_contracts_and_family_laws",
@@ -325,6 +327,67 @@
         "evolve_gate::tests::cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank"
       ],
       "mutation_kill_verified": "ocean_surf_valley_gate killed by scvec_v2_roundtrips_binary_and_auditor_rejects_ocean_surf_and_tail_squeal; fletcher_dispersion_branch killed by rosetta_branches_chebyshev_for_flute_and_fletcher_rotors_for_steinway; micro_gap_exterior_preservation (gap_len == 1 & .min(gap_len / 2) bypass) killed by seam10_guard_coupler_and_healer_handle_micro_gaps_nan_poison_and_subnormal_inputs; scv2_oom_duration_cap (MAX_SCVEC_DURATION_TICKS bypass) killed by seam10_scvec_v2_rejects_oom_headers_nan_receipts_and_handles_micro_buffers_8k_to_384k; chirp_rotor_fm_vibrato_and_harmonic_order (vib_depth = 0.0 & harmonics 12 -> 6) killed by cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank; scvec_v2_engine.rs:683 !cents.is_finite() bypass (both twins) killed by decode_binary_rejects_nan_header_and_cents_helpers_stay_finite; lib.rs:585 velocity.is_finite() bypass killed by partial_shrinkage_hammer_and_resonator_guard_non_finite_inputs; rosetta_v2_contract.rs:163 loaded_q_or_brassiness.is_finite() bypass killed by electric_guitar_contract_guards_non_finite_loaded_q; real_recording_acoustic_guard_and_healer.rs:1153 !pos.is_finite() bypass killed by interpolation_helpers_guard_non_finite_positions_and_phases",
+      "passes": true
+    },
+    "seam_11_vc_codec_adversarial_hardening": {
+      "files": [
+        "crates/vc-codec/src/containers.rs",
+        "crates/vc-codec/src/containers_tests.rs",
+        "crates/vc-codec/src/stream_decoder.rs",
+        "crates/vc-codec/src/multi_signal_codec.rs",
+        "crates/vc-codec/src/sampler_4band_layers.rs",
+        "crates/vc-codec/src/sampler_bridge.rs",
+        "crates/vc-codec/src/sampler_bridge_clean_room.rs",
+        "crates/vc-codec/src/wave_image_mount.rs",
+        "crates/vc-codec/src/wave_image_frame.rs",
+        "crates/vc-codec/src/dual_real_arena.rs",
+        "crates/vc-codec/src/full_song_band_splicer.rs",
+        "crates/vc-codec/src/tick_spline.rs",
+        "crates/vc-codec/src/appearance_flatten.rs",
+        "crates/vc-codec/src/auto_label_ucs.rs",
+        "crates/vc-codec/src/vx_stem_attribution_foundation.rs"
+      ],
+      "verified_sha256_map": {
+        "crates/vc-codec/src/containers.rs": "2f7cfc25aa6f08e0f839cd7ec876764e752e05ecb7c3ad1dd6186a25f2bf526b",
+        "crates/vc-codec/src/containers_tests.rs": "565cba881aff454d6d6c9d8cfdb333cafca007c76f9b69b70222a75f39894046",
+        "crates/vc-codec/src/stream_decoder.rs": "992af7c825301ff9e7168e107f21c5d0896408e95a7cfebf1798955f4e1734ef",
+        "crates/vc-codec/src/multi_signal_codec.rs": "8fb1205989c9bb7a8c60db3fcbdcb060ddd2cf9599adcbf78f5c597a6e0e5809",
+        "crates/vc-codec/src/sampler_4band_layers.rs": "3e1085099646850bd6fa3572da4fd72faa76189c00a03142eaff51ffc5fd7a51",
+        "crates/vc-codec/src/sampler_bridge.rs": "266ef49fca5885665b65b536b35f761c923cc2c35adfe55dfb3092968d4d2631",
+        "crates/vc-codec/src/sampler_bridge_clean_room.rs": "1c9e6e59d68a4ca2cb35ce9d09a44fd9f05806fb78e41794d596008423df93bf",
+        "crates/vc-codec/src/wave_image_mount.rs": "8fdf50b194fb565c5f21f826a29f6247e52e261fc78b63c313a8fdf8b9491c35",
+        "crates/vc-codec/src/wave_image_frame.rs": "fd261eccfa6c6086f8a6664fff18d527acd6a9656e1cc9e57a1ed3ae63a87f64",
+        "crates/vc-codec/src/dual_real_arena.rs": "8c684c2ce17c030c649c383a1dec5e7af60484a8909b70d8792b4477456e766b",
+        "crates/vc-codec/src/full_song_band_splicer.rs": "0b37bf2879927e7de2ddf4117ce0374dc692fb884abe4c8c250f8a4c1ced7b13",
+        "crates/vc-codec/src/tick_spline.rs": "22bb921a8a050e41b832172f8d7b5afb354fbb208fe83b99f7753cdcd66d3fe8",
+        "crates/vc-codec/src/appearance_flatten.rs": "e882740afa696d42e2161b9cf7ae786f1643cde52965b4b6a10b4a018805c564",
+        "crates/vc-codec/src/auto_label_ucs.rs": "715ae8fa76d13ef64b64e6da40a71925474dff57c6317e16a86cb56b9796c1fb",
+        "crates/vc-codec/src/vx_stem_attribution_foundation.rs": "ca8a7a44ee18369ecbffa83b04541010f91fbf43176f0a2941899047c0e60118"
+      },
+      "proof_test_symbols": [
+        "containers::mp3_and_non_destructive_strip_tests::bw64_strip_preserves_ds64_sentinel_audio_data_chunk",
+        "containers::mp3_and_non_destructive_strip_tests::flac_strip_and_padding_reuse_remove_vcrc_blocks",
+        "stream_decoder::tests::resonator_state_recovers_from_nan_inf_and_flushes_subnormals_below_1e_15",
+        "stream_decoder::tests::vc_stream_decoder_clamps_unbounded_u32_max_preroll_ticks_on_seek",
+        "stream_decoder::tests::peel_and_regenerate_gabor_velvet_survives_1e200_overflow_and_sr_extremes",
+        "multi_signal_codec::tests::multi_signal_bundle_and_dial_sanitize_nan_inf_and_subnormal_samples",
+        "sampler_4band_layers::tests::recombine_with_layer_gains_db_survives_mismatched_lengths_and_non_finite_samples",
+        "sampler_bridge::adversarial_tests::decode_wav_rejects_truncated_wave_format_extensible_header",
+        "sampler_bridge::adversarial_tests::apply_loop_crossfade_sanitizes_nan_inf_and_subnormal_values",
+        "sampler_bridge::adversarial_tests::dspreset_passthrough_handles_preceding_stray_close_tag_and_vector_zone_clamps_384khz",
+        "wave_image_mount::adversarial_tests::deflate_4gib_compressed_size_rejected_before_heap_allocation",
+        "wave_image_mount::adversarial_tests::zero_stride_wave_descriptor_rejected_without_oom",
+        "wave_image_frame::adversarial_tests::tier_a_and_render_slice_reject_f64_overflow_to_f32_inf_and_flush_subnormals",
+        "dual_real_arena::adversarial_tests::stiffness_estimator_and_arena_lift_survive_nan_inf_f32_max_and_extreme_sr",
+        "dual_real_arena::adversarial_tests::render_stereo_slice_survives_max_tile_exponent_and_nan_dc_bias",
+        "full_song_band_splicer::tests::splicer_rejects_non_finite_receipt_and_survives_f32_max_and_nan_chunks",
+        "tick_spline::adversarial_tests::spline_boundaries_conversions_and_tonal_stroke_sanitize_non_finite_inputs",
+        "appearance_flatten::adversarial_tests::biquad_transfer_and_expand_appearance_survive_nan_inf_and_sr_extremes",
+        "appearance_flatten::adversarial_tests::unison_merge_render_and_schroeder_cull_resist_nan_phase_and_corrupt_partials",
+        "auto_label_ucs::adversarial_tests::auto_ingest_and_subband_biquad_survive_1e200_overflow_nan_and_subnormal_tails",
+        "vx_stem_attribution_foundation::tests::non_finite_complex_bricks_are_sanitized_across_all_stem_lanes"
+      ],
+      "mutation_kill_verified": "tick_spline::db_to_amp !db.is_finite() guard bypass (returning 1e10 on NaN via f64::NAN.min(200.0)) killed with exit code 101 by spline_boundaries_conversions_and_tonal_stroke_sanitize_non_finite_inputs",
       "passes": true
     }
   },
@@ -455,7 +518,9 @@
     "Completed final Part II Ratchet Convergence Pass on `seam_09_gpui_canvas_transport_bridge_help` (`audio_canvas.rs`, `transport.rs`, `bridge.rs`, `help_about.rs` -> `9/9` seams locked, `CONVERGED_READY_FOR_HUMAN_LISTENING`) + Lane-2 `EVOLVE-BLOCK` `8.03x`/`7.16x` Law-27 Sherman-Morrison TPT shared-bridge body bank proof: (1) skipped all 8 SHA-256-locked seams (`seam_01..08`) and 62/62 `SOURCE-SHA256.json` entries with strictly zero churn; (2) enforced `#![forbid(unsafe_code)]`, zero non-test `.unwrap()`/`.expect()`, `8 kHz..=384 kHz` (`192 kHz` Nyquist) ceiling sanitization, 1-sample `384 kHz` micro-buffer geometry/playback/tile safety, `WaitNextFuture` O(1) per-future waker slot deduplication + `Drop` cleanup, failed spectrogram tile `in_flight_tiles` recovery, and CRLF-safe embedded whitepaper parsing across `seam_09` (`20/20` GPUI seam tests + `4/4` anti-ghosting mutants killed + `0` Clippy `-D warnings` + `rustfmt --edition 2024 --check`); (3) verified `challenger_sherman_morrison_preinverted_tpt_body8` in `research/vectracraft-causal-lab/src/evolve_gate.rs` (`EXP-EVOLVE-SHERMAN-MORRISON-TPT-BODY-V1`, `AutoPromotableBitEquivalentSpeedup`: `max_abs_err = 6.675e-15 <= 1.0e-12`, `20`-rep median `speedup = 8.026x` test / `7.164x` `--release`, `0` Stage-2 subnormals, `2/2` mutants killed, `61/61` Track B tests green).",
     "Implemented Laws 31-34 Converged Real-Recording Perceptual Gate, Event-Preserving FSST2 + 1-D Wasserstein Healer, WAV-Free `.scvec v2` Steffen-Spline Vector Master (`56,448,000 Hz` exact LCM clock), Rosetta Stone v2 Multi-Family Dispersion Engine across all `204` `CATALOG_204` specimens, and Three-Bucket Scientific Provenance Matrix (`seam_10_rosetta_v2_scvec_v2_and_perceptual_gate`, `10/10` seams locked): (1) skipped all 9 SHA-256-locked seams (`seam_01..09`) and 62/62 `SOURCE-SHA256.json` entries with zero churn; (2) added `real_recording_acoustic_guard_and_healer.rs`, `rosetta_v2_contract.rs`, and `scvec_v2_engine.rs` across `research/vectracraft-causal-lab` (`58/58` `--lib` tests, `0` Clippy `-D warnings`), `crates/vc-reperform` (`27/27` `--lib` tests, `0` Clippy `-D warnings`), and `crates/vc-instruments::book_priors::rosetta_v2_contract` (`61/61` `--lib` tests, `0` Clippy `-D warnings`) with `2/2` anti-ghosting mutants killed (`ocean_surf_valley_gate` and `fletcher_dispersion_branch`); (3) updated `docs/MATH_SPEC.md` (Laws 31-34 + Section 35 Three-Bucket Provenance Matrix + Section 36 Gates), byte-identical `WHITEPAPER.md` & `docs/WHITEPAPER.md` (Volume III Laws 31-34, Falsifications 13-15, Studies 13-14, References 41-52), `ACOUSTIC_RESEARCH_CHARTER.md` & `.agents/AGENTS.md` (5-Stage Cascade Evaluator), and `EXPERIMENT_REGISTRY.json` (`EXP-STUDY13-REAL-RECORDING-GUARD-HEALER`, `EXP-STUDY14-SCVEC-V2-ROSETTA-MIRROR-RECEIPT`).",
     "Completed Part II Call-Depth-3 Hardening Pass on `seam_10_rosetta_v2_scvec_v2_and_perceptual_gate` + Stage-4 Rosetta-Guarded `EXP-EVOLVE-CHIRP-ROTOR-CHEBYSHEV-SCVEC-V2` (`3.285x` test / `2.246x` `--release`) Auto-Promotion into `crates/vc-reperform`: (1) skipped all 9 locked seams (`seam_01..09`) and `62/62` `SOURCE-SHA256.json` entries with zero churn; (2) fixed Principle `B1` micro-gap (`1..=3` samples) exterior-sample mutation in `RealRecordingWassersteinHealer::heal_mid_bend_dropout`, added `MAX_SCVEC_DURATION_TICKS` (`10`-minute `56.448 MHz` OOM header cap) and `n_sub` length parity in `ScvecDocumentV2`, hardened `NaN`/`Inf`/subnormal & `8 kHz..=384 kHz` boundaries across `PerceptualAcousticSanityAuditor`, `PassiveSoundboardBodyCoupler`, `SubnormalSafeBiquad`, `SteepValleyFilter`, and `measure_h3_vibrato_mod_db`, and killed `2/2` ephemeral anti-ghosting mutants; (3) proved `challenger_chirp_rotor_chebyshev_fm_vibrato_bank` (`16`-sample re-anchored second-order coupled complex chirp-rotor `z *= w; w *= a` + hoisted `aero_norm` + dead-trig skip) at `AutoPromotableBitEquivalentSpeedup` (`max_abs_err = 5.086e-13 <= 1.0e-12`, `3.285x` test / `2.246x` `--release`, `0` Stage-2 subnormals, `2/2` mutants killed, Stage-4 Rosetta `PassedCleanPerceptualParity` across Boehm Flute, Stradivari Violin, and Steinway Model B) and auto-promoted directly into `crates/vc-reperform/src/scvec_v2_engine.rs` (`29/29` `vc-reperform` tests + `72/72` `vectracraft-causal-lab` tests green, `0` Clippy/rustfmt warnings).",
-    "Completed Post-Patrol Unified Volume III Laws 35-44 Vector Exchange Codec (`crates/vc-codec`, `VCSAL-1.0`), KINGPIN-01..03 Acoustic Guards, RSB1 204-Instrument Master Swatch Bank & Sub-Haas 23.2 ms Four-Layer Triangulation Workbench (`crates/vc-reperform`, `research/vectracraft-causal-lab`, `vectracraft-cli`), Full GPUI Phase-4 Workstation Wiring (`apps/vectracraft-gpui/src/workstation_panels.rs`, `scripts/verify-ui-wiring.mjs`), and Volume III Unified White Paper (`WHITEPAPER.md` & `docs/WHITEPAPER.md`, `docs/MATH_SPEC.md`) with 100% pure `#![forbid(unsafe_code)]` Rust tests, strict `-D warnings` Clippy parity, and refreshed 61-entry `SOURCE-SHA256.json`."
+    "Completed Post-Patrol Unified Volume III Laws 35-44 Vector Exchange Codec (`crates/vc-codec`, `VCSAL-1.0`), KINGPIN-01..03 Acoustic Guards, RSB1 204-Instrument Master Swatch Bank & Sub-Haas 23.2 ms Four-Layer Triangulation Workbench (`crates/vc-reperform`, `research/vectracraft-causal-lab`, `vectracraft-cli`), Full GPUI Phase-4 Workstation Wiring (`apps/vectracraft-gpui/src/workstation_panels.rs`, `scripts/verify-ui-wiring.mjs`), and Volume III Unified White Paper (`WHITEPAPER.md` & `docs/WHITEPAPER.md`, `docs/MATH_SPEC.md`) with 100% pure `#![forbid(unsafe_code)]` Rust tests, strict `-D warnings` Clippy parity, and refreshed 61-entry `SOURCE-SHA256.json`.",
+    "Completed Stage 2 Deep Single-Crate Adversarial Hardening across all 15 source modules of `crates/vc-codec` (`seam_11_vc_codec_adversarial_hardening`, `11/11` ratchet seams locked): fixed BW64 `ds64_data_size` audio-preservation on strip, FLAC stale `vcrc` removal, `u32::MAX` preroll seek CPU-DoS cap, PKZIP 4-GiB DEFLATE & zero-stride OOM guards, `i8::MAX` dual-real arena exponent overflow, `1.0e200` spectral squaring overflow, truncated `WAVE_FORMAT_EXTENSIBLE` rejection, mismatched 5-layer recombination bounds, Schroeder masking `NaN` propagation, non-finite biquad/spline/stem sanitization, and `< 1.0e-15` subnormal flushes across `47/47` passing `vc-codec` tests (`21` new adversarial proof tests, `0` Clippy `-D warnings`, `cargo fmt --check` pass, verified `db_to_amp` mutation kill).",
+    "Completed Stage 1 Monolith Spoke-Split (`20 -> 0` grandfathered monoliths cleared in `craft-rig.json`): decomposed all 20 Rust files >1800 lines across `vectracraft-mono` (`reperform.rs`, `app_session.rs`, `technical_report.rs`, `bin/vectracraft-qa`, `plugin_host.rs`, `pipeline.rs`, `voice_model.rs`, `measured_harmonics.rs`, `report_export.rs`, `capture.rs`, `update_manager.rs`, `daw_bridge.rs`), `crates/vc-instruments` (`studio_catalog.rs`, `hdr_solid_pipeline.rs`, `acoustics_physics.rs`), `crates/vc-reperform` (`scvec_v2_engine.rs`, `real_recording_acoustic_guard_and_healer.rs`), and `research/vectracraft-causal-lab` (`scvec_v2_engine.rs`, `real_recording_acoustic_guard_and_healer.rs`, `evolve_gate.rs`) into vertical spoke modules all <=1800 lines with zero sideways spoke imports and zero behavior change; verified single-crate `cargo test`, `cargo clippy --all-targets -- -D warnings`, and `cargo fmt --all -- --check` across all 4 crates plus `plugin-ffi`, resealed `SOURCE-SHA256.json` (93 entries) and `STATE.json` ratchet hashes."
   ],
   "orthogonal_verification": {
     "deterministic_repeatability": {

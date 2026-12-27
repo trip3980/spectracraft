@@ -219,11 +219,34 @@ impl VxBrickStemSimplex {
     /// Splits a complex wave-image brick `(re, im)` across active stem lanes while preserving phase.
     pub fn project_complex_brick(&self, re: f32, im: f32) -> [(f32, f32); MAX_VX_STEM_LANES] {
         let mut out = [(0.0f32, 0.0f32); MAX_VX_STEM_LANES];
+        let clean_re = if re.is_finite() && re.abs() >= 1.0e-15 {
+            re
+        } else {
+            0.0
+        };
+        let clean_im = if im.is_finite() && im.abs() >= 1.0e-15 {
+            im
+        } else {
+            0.0
+        };
         let inv = 1.0f64 / f64::from(VX_SIMPLEX_UNITY_Q16);
         let k = self.topology.lane_count();
         for (slot, &wq) in out.iter_mut().zip(self.weights_q16.iter()).take(k) {
             let g = (f64::from(wq) * inv) as f32;
-            *slot = (re * g, im * g);
+            let pr = clean_re * g;
+            let pi = clean_im * g;
+            *slot = (
+                if pr.is_finite() && pr.abs() >= 1.0e-15 {
+                    pr
+                } else {
+                    0.0
+                },
+                if pi.is_finite() && pi.abs() >= 1.0e-15 {
+                    pi
+                } else {
+                    0.0
+                },
+            );
         }
         out
     }
@@ -237,10 +260,27 @@ pub fn recombine_projected_stem_bricks(
     let mut sum_re = 0.0f64;
     let mut sum_im = 0.0f64;
     for &(r, i) in lanes.iter().take(topology.lane_count()) {
-        sum_re += f64::from(r);
-        sum_im += f64::from(i);
+        if r.is_finite() && r.abs() >= 1.0e-15 {
+            sum_re += f64::from(r);
+        }
+        if i.is_finite() && i.abs() >= 1.0e-15 {
+            sum_im += f64::from(i);
+        }
     }
-    (sum_re as f32, sum_im as f32)
+    let out_re = sum_re as f32;
+    let out_im = sum_im as f32;
+    (
+        if out_re.is_finite() && out_re.abs() >= 1.0e-15 {
+            out_re
+        } else {
+            0.0
+        },
+        if out_im.is_finite() && out_im.abs() >= 1.0e-15 {
+            out_im
+        } else {
+            0.0
+        },
+    )
 }
 
 /// Open pure-Rust foundation trait for future deterministic or external Spleeter-class layer solvers.
@@ -373,5 +413,28 @@ mod tests {
             wide_gtr.dominant_physical_cue(),
             VxObservableLayerCue::DispersiveOrWideHarmonic
         );
+    }
+
+    #[test]
+    fn non_finite_complex_bricks_are_sanitized_across_all_stem_lanes() {
+        let simplex = VxBrickStemSimplex::from_candidate_weights(
+            VxStemTopology::FiveStemCanonical,
+            &[1.0, 0.0, 0.0, 0.0, 0.0],
+        );
+        let projected = simplex.project_complex_brick(f32::NAN, f32::INFINITY);
+        assert!(projected.iter().all(|&(r, i)| r == 0.0 && i == 0.0));
+
+        let corrupted_lanes = [
+            (f32::NAN, 0.5),
+            (0.25, f32::NEG_INFINITY),
+            (1.0e-20, -1.0e-20),
+            (0.0, 0.0),
+            (0.0, 0.0),
+            (0.0, 0.0),
+        ];
+        let (rec_re, rec_im) =
+            recombine_projected_stem_bricks(&corrupted_lanes, VxStemTopology::FiveStemCanonical);
+        assert_eq!(rec_re, 0.25);
+        assert_eq!(rec_im, 0.5);
     }
 }

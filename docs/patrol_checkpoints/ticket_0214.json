@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 214,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "6f3127b00ecb8e59",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/evolve_gate/tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "suite",
+        "test_signal",
+        "cascade_verifies_chebyshev_equivalence_across_all_four_distributions"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (research/vectracraft-causal-lab/src/evolve_gate/tests.rs L1..400, anchors: suite, test_signal, cascade_verifies_chebyshev_equivalence_across_all_four_distributions): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/evolve_gate/tests.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank",
+        "test_signal",
+        "base_f0"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (research/vectracraft-causal-lab/src/evolve_gate/tests.rs L401..610, anchors: cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank, test_signal, base_f0): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "flush_subnormal",
+        "Complex64",
+        "norm_sq"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs L1..400, anchors: flush_subnormal, Complex64, norm_sq): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "audit_repaired_recording_seam",
+        "evaluate_challenger_with_acoustic_gate",
+        "SoundboardCouplerConfig"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs L401..800, anchors: audit_repaired_recording_seam, evaluate_challenger_with_acoustic_gate, SoundboardCouplerConfig): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

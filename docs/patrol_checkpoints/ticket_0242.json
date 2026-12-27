@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 242,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "3c55c3f0ab80fcc2",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/reperform/source_regen_tests_ext.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz",
+        "vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/reperform/source_regen_tests_ext.rs L801..982, anchors: retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz, vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/reperform/source_regen_tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "estimate_f0_autocorr",
+        "source_selection_changes_timbre_while_preserving_notes_timing_and_out_of_range_cues",
+        "shape_prompt_end_to_end_synthesizes_from_cues_plus_capture_without_original_samples"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/reperform/source_regen_tests.rs L1..400, anchors: estimate_f0_autocorr, source_selection_changes_timbre_while_preserving_notes_timing_and_out_of_range_cues, shape_prompt_end_to_end_synthesizes_from_cues_plus_capture_without_original_samples): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/reperform/source_regen_tests.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "ddsp_voicing_character_path_and_bend_preserving_straightening",
+        "controlled_single_string_pure_bend_vs_additive_repick_and_polyphony",
+        "procedural_noise_is_centered_deterministic_and_finite"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/reperform/source_regen_tests.rs L401..800, anchors: ddsp_voicing_character_path_and_bend_preserving_straightening, controlled_single_string_pure_bend_vs_additive_repick_and_polyphony, procedural_noise_is_centered_deterministic_and_finite): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/reperform/source_regen_tests.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "unified_cue_patching_and_note_summarization_roundtrip",
+        "a03_a04_a06_dry_render_instructions_preserve_evidence_and_reject_solo_voice_repick",
+        "semitone_legato_pulloff_splits_without_breaking_continuous_slide"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/reperform/source_regen_tests.rs L801..1200, anchors: unified_cue_patching_and_note_summarization_roundtrip, a03_a04_a06_dry_render_instructions_preserve_evidence_and_reject_solo_voice_repick, semitone_legato_pulloff_splits_without_breaking_continuous_slide): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

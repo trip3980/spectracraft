@@ -1,0 +1,55 @@
+{
+  "seq": 196,
+  "nonce": "e79259cbfbcb3e1e",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "block_index": 2,
+      "file_sha256": "266ef49fca5885665b65b536b35f761c923cc2c35adfe55dfb3092968d4d2631",
+      "verified_anchors": [
+        "pub fn apply_loop_crossfade(",
+        "pub fn parse_note_token(s: &str, yamaha_c3_is_60: bool) -> Result<u8, &'static str> {",
+        "pub fn parse_ds_volume_to_db(raw: &str) -> f32 {"
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/sampler_bridge.rs lines 801..1200 after Stage 2 hardening: apply_loop_crossfade sanitizes NaN/Inf/subnormals and dspreset passthrough searches after tag start.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "block_index": 3,
+      "file_sha256": "266ef49fca5885665b65b536b35f761c923cc2c35adfe55dfb3092968d4d2631",
+      "verified_anchors": [
+        "pub fn import_dslibrary_archive(",
+        "mod sampler_bridge_clean_room;",
+        "mod adversarial_tests {"
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/sampler_bridge.rs lines 1201..1394 confirming archive import and Stage 2 adversarial test coverage.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/stream_decoder.rs",
+      "block_index": 0,
+      "file_sha256": "992af7c825301ff9e7168e107f21c5d0896408e95a7cfebf1798955f4e1734ef",
+      "verified_anchors": [
+        "pub enum CodecError {",
+        "pub struct VectorCodecSceneV1 {",
+        "pub fn cull_schroeder_occluded_overtones("
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/stream_decoder.rs lines 1..400 after Stage 2 hardening: ResonatorState::step sanitizes non-finite input and flushes z1/z2/output below 1e-15.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/stream_decoder.rs",
+      "block_index": 1,
+      "file_sha256": "992af7c825301ff9e7168e107f21c5d0896408e95a7cfebf1798955f4e1734ef",
+      "verified_anchors": [
+        "pub struct VcStreamInfo {",
+        "struct ManagedDecoderSlot {",
+        "pub struct VcDecoderRegistry {"
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/stream_decoder.rs lines 401..800 after Stage 2 hardening: VcStreamDecoder::open clamps preroll_ticks to MASTER_TICKS_PER_SEC to block seek CPU-DoS.",
+      "findings": []
+    }
+  ]
+}

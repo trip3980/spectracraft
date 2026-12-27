@@ -11,7 +11,8 @@ use crate::theme;
 use gpui::{Context, IntoElement, SharedString, div, prelude::*, px};
 use vectracraft_mono::settings_store::VectraCraftSettings;
 use vectracraft_mono::vc_codec::{
-    VxExecutionSurface, active_vx_provenance_banner, embedded_vcsal_license_sha256_hex,
+    VECTRACRAFT_CODEC_DIGNITY_CHARTER, VxAiTrainingClearanceTag, VxExecutionSurface,
+    active_vx_provenance_banner, embedded_vcsal_license_sha256_hex,
 };
 
 /// Unified Technical White Paper (`Laws 1–30`, Zenodo DOI `10.5281/zenodo.25549024`) embedded at compile time.
@@ -206,6 +207,12 @@ pub fn render_help_about_modal(
             let provenance =
                 active_vx_provenance_banner(VxExecutionSurface::InteractiveCreatorWorkstation);
             let embedded_sha = embedded_vcsal_license_sha256_hex();
+            let vxd1_badge = VxAiTrainingClearanceTag::vectracraft_first_party_export_badge();
+            let vxd1_line = format!(
+                "VXD1 Codec Philosophy: ALWAYS GREEN (Shared Physical Learning — Intentional Peace Charter — {})  |  {}",
+                vxd1_badge.codec_container_philosophy_stamp(),
+                VECTRACRAFT_CODEC_DIGNITY_CHARTER
+            );
             let receipt_line = if settings.eula.accepted_license_sha256.is_empty() {
                 format!(
                     "Active Provenance: {provenance}  |  Accepted VCSAL-1.0 Receipt: Pending first-launch clickwrap assent  |  Embedded LICENSE SHA-256: {embedded_sha}"
@@ -229,7 +236,11 @@ pub fn render_help_about_modal(
                 ))
                 .child(help_section(
                     "CREATOR-FREE & VECTOR EXCHANGE LICENSING (VCSAL-1.0 — ZERO DRM)",
-                    "Human artists, musicians, producers, students, educators, and ArtCraft creators run VectraCraft free of charge and retain 100% royalty-free commercial ownership of every song, soundtrack, podcast, and audio recording authored interactively in the workstation—with zero DRM, zero online telemetry, and explicit refusal of encrypted .dsproduct archives. Downstream commercial SDK embedding, cloud/batch/AI-corpus pipelines, and cross-language derivative ports of VectraCraft VX (crates/vc-codec, vc-core, vc-reperform, vc-instruments, vc-qa, vectracraft-mono) are licensed separately via Polar (https://polar.sh/vectracraft-vx, see LICENSE-COMMERCIAL.md).",
+                    "Human artists, musicians, producers, students, educators, and ArtCraft creators run VectraCraft free of charge and retain 100% royalty-free commercial ownership of every song, soundtrack, podcast, and audio recording authored interactively in the workstation—with zero DRM, zero online telemetry, and explicit refusal of encrypted .dsproduct archives. Keeping, storing, sharing, playing back, stem-splitting, time-stretching, compressing, chopping, or remixing lawfully exported .vcs1 / VCS1MSB1 files on any computer is $0.00 forever—even after ending a commercial VectraCraft VX license. Downstream commercial SDK embedding, cloud/batch/AI-corpus pipelines, and cross-language derivative ports of VectraCraft VX (crates/vc-codec, vc-core, vc-reperform, vc-instruments, vc-qa, vectracraft-mono) are licensed separately via Polar (https://polar.sh/vectracraft-vx, see LICENSE-COMMERCIAL.md).",
+                ))
+                .child(help_section(
+                    "VXD1 CODEC HUMAN-DIGNITY CHARTER & ALWAYS-GREEN INTENTIONAL FRICTION",
+                    vxd1_line,
                 ))
                 .child(help_section(
                     "ACTIVE PROVENANCE & ACCEPTED VCSAL-1.0 SHA-256 RECEIPT",

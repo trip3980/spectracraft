@@ -28,10 +28,10 @@ use vectracraft_mono::platform;
 use vectracraft_mono::report_export::atomic_write_bytes;
 use vectracraft_mono::vc_codec::{
     DecodedVcs1Pocket, EMBEDDED_VCSAL_LICENSE_TEXT, PassthroughObservationalFoundation,
-    VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE, VX_ACCEPT_EULA_ENV_VAR, VX_LICENSE_ENV_VAR,
-    VxExecutionSurface, VxLayerAttributionFoundation, active_vx_provenance_banner,
-    build_minimal_riff_wav_16bit, embedded_vcsal_license_sha256_hex, evaluate_clickwrap_eula_gate,
-    probe_and_decode_any_dual_codec_container,
+    VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE, VECTRACRAFT_CODEC_DIGNITY_CHARTER, VX_ACCEPT_EULA_ENV_VAR,
+    VX_LICENSE_ENV_VAR, VxAiTrainingClearanceTag, VxExecutionSurface, VxLayerAttributionFoundation,
+    active_vx_provenance_banner, build_minimal_riff_wav_16bit, embedded_vcsal_license_sha256_hex,
+    evaluate_clickwrap_eula_gate, probe_and_decode_any_dual_codec_container,
 };
 
 fn spoke_btn(
@@ -72,13 +72,16 @@ fn spoke_btn(
 
 impl WorkstationHubState {
     /// Returns the live offline `VectraCraft` / `VectraCraft VX` provenance banner paired with
-    /// the active pure-physics `PassthroughObservationalFoundation` stem-attribution lane count.
+    /// the Always-Green `VXD1` export badge and pure-physics `PassthroughObservationalFoundation` lane count.
     pub fn vx_provenance_and_attribution_summary(&self) -> String {
         let banner = active_vx_provenance_banner(VxExecutionSurface::InteractiveCreatorWorkstation);
+        let badge = VxAiTrainingClearanceTag::vectracraft_first_party_export_badge();
+        let badge_wire = badge.to_export_wire_bytes();
         let foundation = PassthroughObservationalFoundation;
         let topology = foundation.topology();
         format!(
-            "{banner} · Attribution Socket: {:?} ({} master lane, 0 neural weights)",
+            "{banner} · VXD1 Codec Philosophy: ALWAYS GREEN (Shared Physical Learning — Intentional Peace Charter, 0x{:02X}) · Attribution Socket: {:?} ({} master lane, 0 neural weights)",
+            badge_wire[3],
             topology,
             topology.lane_count()
         )
@@ -368,6 +371,22 @@ impl VectraCraftGpuiApp {
                     .line_height(px(15.5))
                     .text_color(theme::ink_strong())
                     .child(VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE),
+            )
+            .child(
+                div()
+                    .px(px(10.0))
+                    .py(px(6.0))
+                    .bg(theme::bg())
+                    .border_1()
+                    .border_color(theme::line())
+                    .font_family("Geist Mono")
+                    .text_size(px(10.0))
+                    .text_color(theme::accent_ink())
+                    .child(format!(
+                        "VXD1 Codec Philosophy: ALWAYS GREEN (Shared Physical Learning — Intentional Peace Charter) — {}",
+                        VxAiTrainingClearanceTag::vectracraft_first_party_export_badge()
+                            .codec_container_philosophy_stamp()
+                    )),
             )
             .child(
                 div()
@@ -807,7 +826,22 @@ impl VectraCraftGpuiApp {
                 .font_family("Geist Mono")
                 .text_size(px(10.0))
                 .text_color(theme::muted())
-                .child(self.hub.vx_provenance_and_attribution_summary()),
+                .child(format!(
+                    "{} · Accepted EULA SHA-256: {}",
+                    self.hub.vx_provenance_and_attribution_summary(),
+                    if self.settings.eula.accepted_license_sha256.is_empty() {
+                        "pending"
+                    } else {
+                        &self.settings.eula.accepted_license_sha256
+                    }
+                )),
+        )
+        .child(
+            div()
+                .font_family("Geist Mono")
+                .text_size(px(9.5))
+                .text_color(theme::muted())
+                .child(VECTRACRAFT_CODEC_DIGNITY_CHARTER),
         )
     }
 
@@ -1000,6 +1034,7 @@ mod tests {
         assert_eq!(hub.codec_inventory.native_codecs.len(), 24);
         let vx_summary = hub.vx_provenance_and_attribution_summary();
         assert!(vx_summary.contains("VectraCraft"));
+        assert!(vx_summary.contains("VXD1 Codec Philosophy: ALWAYS GREEN"));
         assert!(vx_summary.contains("PassthroughSingleMaster"));
 
         // 1. Three-Mode Batch Shadow-Mirror, Consolidated .vcpack Vault & Hybrid Attach/Strip

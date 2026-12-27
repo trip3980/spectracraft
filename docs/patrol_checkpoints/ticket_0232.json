@@ -1,0 +1,50 @@
+{
+  "ticket_seq": 232,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "2badb65aa9ec5bf8",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/pipeline.rs",
+      "block_index": 4,
+      "verified_anchors": [
+        "process_post_dry_stereo_buffer",
+        "process_cached_dry_into",
+        "process_full_pipeline_buffer"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 4 (vectracraft-mono/src/pipeline.rs L1601..1738, anchors: process_post_dry_stereo_buffer, process_cached_dry_into, process_full_pipeline_buffer): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/pipeline/tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "TempWavGuard",
+        "path",
+        "drop"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/pipeline/tests.rs L1..400, anchors: TempWavGuard, path, drop): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/pipeline/tests.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "reverberant_concrete_room_capture_preserves_decay_tail_past_legacy_cap",
+        "pipeline_rejects_nan_plugin_state_and_invalid_wav_rates_and_links_stereo_limiter",
+        "f02_production_pipeline_engine_uses_source_aware_analyzer_for_low_bass"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/pipeline/tests.rs L401..800, anchors: reverberant_concrete_room_capture_preserves_decay_tail_past_legacy_cap, pipeline_rejects_nan_plugin_state_and_invalid_wav_rates_and_links_stereo_limiter, f02_production_pipeline_engine_uses_source_aware_analyzer_for_low_bass): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/pipeline/tests.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "}\n        }\n"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/pipeline/tests.rs L801..804, anchors: }\n        }\n): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

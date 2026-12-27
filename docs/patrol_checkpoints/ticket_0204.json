@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 204,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "c2eed33497ec521a",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/acoustics_physics.rs",
+      "block_index": 4,
+      "verified_anchors": [
+        "quantize_i24_tpdf",
+        "tests"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 4 (crates/vc-instruments/src/acoustics_physics.rs L1601..1687, anchors: quantize_i24_tpdf, tests): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/acoustics_physics/tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "iso9613_air_absorption_increases_with_frequency_and_distance",
+        "jca_porous_reflection_returns_none_when_parameters_missing_and_valid_when_present",
+        "proximity_effect_is_unity_for_omni_and_boosts_low_freq_for_close_cardioid"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-instruments/src/acoustics_physics/tests.rs L1..400, anchors: iso9613_air_absorption_increases_with_frequency_and_distance, jca_porous_reflection_returns_none_when_parameters_missing_and_valid_when_present, proximity_effect_is_unity_for_omni_and_boosts_low_freq_for_close_cardioid): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/acoustics_physics/tests.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "ModalBodyResonator",
+        "for_source",
+        "SourceRegenKind"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/acoustics_physics/tests.rs L401..410, anchors: ModalBodyResonator, for_source, SourceRegenKind): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "DI_A",
+        "DI_B",
+        "DI_C"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs L1..400, anchors: DI_A, DI_B, DI_C): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

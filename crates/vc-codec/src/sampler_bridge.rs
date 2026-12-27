@@ -803,10 +803,13 @@ pub fn decode_any_pcm_wav_and_smpl(wav: &[u8]) -> WavSmplDecodeResult {
         let body = &wav[pos..pos + csz];
         if cid == b"fmt " && csz >= 16 {
             fmt_tag = u16::from_le_bytes([body[0], body[1]]);
-            if fmt_tag == 65534 && csz >= 40 {
+            if fmt_tag == 65534 {
+                if csz < 40 {
+                    return Err("truncated WAVE_FORMAT_EXTENSIBLE fmt chunk");
+                }
                 fmt_tag = u16::from_le_bytes([body[24], body[25]]);
             }
-            if fmt_tag != 1 && fmt_tag != 3 && fmt_tag != 65534 {
+            if fmt_tag != 1 && fmt_tag != 3 {
                 return Err("unsupported WAV format tag");
             }
             ch = u16::from_le_bytes([body[2], body[3]]).max(1);
@@ -903,7 +906,14 @@ pub fn apply_loop_crossfade(
         };
         let dst = loop_end - xlen + i;
         let pre = loop_start - xlen + i;
-        buf[dst] = w_tail * buf[dst] + w_pre * buf[pre];
+        let tail_val = if buf[dst].is_finite() { buf[dst] } else { 0.0 };
+        let pre_val = if buf[pre].is_finite() { buf[pre] } else { 0.0 };
+        let blended = w_tail * tail_val + w_pre * pre_val;
+        buf[dst] = if blended.is_finite() && blended.abs() >= 1.0e-15 {
+            blended
+        } else {
+            0.0
+        };
     }
 }
 
@@ -1118,9 +1128,10 @@ pub fn import_and_validate_dspreset(
     ] {
         let open_pat = format!("<{blk_name}");
         let close_pat = format!("</{blk_name}>");
-        if let (Some(s), Some(e)) = (xml.find(&open_pat), xml.find(&close_pat)) {
-            if e + close_pat.len() > s {
-                passthrough_blocks.push(xml[s..e + close_pat.len()].to_owned());
+        if let Some(s) = xml.find(&open_pat) {
+            if let Some(rel_e) = xml[s..].find(&close_pat) {
+                let end_idx = s + rel_e + close_pat.len();
+                passthrough_blocks.push(xml[s..end_idx].to_owned());
             }
         }
     }
@@ -1305,3 +1316,79 @@ pub fn import_dslibrary_archive(
 #[path = "sampler_bridge_clean_room.rs"]
 mod sampler_bridge_clean_room;
 pub use sampler_bridge_clean_room::*;
+
+#[cfg(test)]
+mod adversarial_tests {
+    use super::*;
+
+    #[test]
+    fn decode_wav_rejects_truncated_wave_format_extensible_header() {
+        let mut wav = Vec::new();
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&44_u32.to_le_bytes());
+        wav.extend_from_slice(b"WAVE");
+        wav.extend_from_slice(b"fmt ");
+        wav.extend_from_slice(&16_u32.to_le_bytes());
+        wav.extend_from_slice(&0xFFFE_u16.to_le_bytes()); // WAVE_FORMAT_EXTENSIBLE with only 16 bytes
+        wav.extend_from_slice(&1_u16.to_le_bytes());
+        wav.extend_from_slice(&48_000_u32.to_le_bytes());
+        wav.extend_from_slice(&96_000_u32.to_le_bytes());
+        wav.extend_from_slice(&2_u16.to_le_bytes());
+        wav.extend_from_slice(&16_u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&8_u32.to_le_bytes());
+        wav.extend_from_slice(&[0_u8; 8]);
+        assert!(
+            decode_any_pcm_wav_and_smpl(&wav).is_err(),
+            "Truncated 16-byte WAVE_FORMAT_EXTENSIBLE fmt chunk must be rejected"
+        );
+    }
+
+    #[test]
+    fn apply_loop_crossfade_sanitizes_nan_inf_and_subnormal_values() {
+        let mut buf = vec![0.25_f64; 64];
+        buf[20] = f64::NAN;
+        buf[44] = f64::INFINITY;
+        buf[21] = 1.0e-22;
+        buf[45] = 1.0e-22;
+        apply_loop_crossfade(&mut buf, 24, 48, 8, true);
+        assert!(buf[40..48]
+            .iter()
+            .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
+    }
+
+    #[test]
+    fn dspreset_passthrough_handles_preceding_stray_close_tag_and_vector_zone_clamps_384khz() {
+        let xml = r#"<DecentSampler minVersion="1.0.0"><!-- </effects> --><effects><effect type="reverb"/></effects><groups><group><sample path="a.wav" rootNote="60" loNote="60" hiNote="60" loVel="1" hiVel="127"/></group></groups></DecentSampler>"#;
+        let vocab = DsEngineVocabulary::default_embedded();
+        let cat = import_and_validate_dspreset(xml, &vocab).expect("valid dspreset");
+        assert!(
+            cat.passthrough_blocks
+                .iter()
+                .any(|b| b == "<effects><effect type=\"reverb\"/></effects>"),
+            "Passthrough extraction must pair open tag with subsequent closing tag"
+        );
+
+        let zone = VectorSampleZone {
+            rel_sample_path: String::from("a.wav"),
+            root_midi: 60,
+            lo_midi: 60,
+            hi_midi: 60,
+            lo_vel: 1,
+            hi_vel: 127,
+            tuning_semitones: 0.0,
+            seq_mode: String::from("always"),
+            seq_position: 1,
+            sample_rate: u32::MAX,
+            duration_frames: 64,
+            f0_hz: 440.0,
+            harm_init_amp: [0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            harm_decay_per_s: [1.0; 10],
+        };
+        let pcm_extreme = zone.render_clean_pcm16();
+        let mut zone_384 = zone;
+        zone_384.sample_rate = 384_000;
+        let pcm_384 = zone_384.render_clean_pcm16();
+        assert_eq!(pcm_extreme, pcm_384);
+    }
+}

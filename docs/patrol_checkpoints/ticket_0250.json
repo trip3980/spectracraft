@@ -1,0 +1,41 @@
+{
+  "ticket_seq": 250,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "0ab1ed32a6d75439",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/voice_model/synthesis_and_directives.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "apply_voice_straighten_runs",
+        "apply_voice_region_directive",
+        "synthesize_solo_voice"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/voice_model/synthesis_and_directives.rs L1..400, anchors: apply_voice_straighten_runs, apply_voice_region_directive, synthesize_solo_voice): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/voice_model/synthesis_and_directives.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "MAX_HARMONICS",
+        "tilt_db_per_oct",
+        "hf_roll"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/voice_model/synthesis_and_directives.rs L401..642, anchors: MAX_HARMONICS, tilt_db_per_oct, hf_roll): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/voice_model/tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "make_vowel",
+        "voice_model_tracks_gender_agnostic_low_and_high_registers_and_roundtrips_source_free",
+        "voice_model_handles_unvoiced_fricatives_vibrato_and_silence_honestly"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/voice_model/tests.rs L1..395, anchors: make_vowel, voice_model_tracks_gender_agnostic_low_and_high_registers_and_roundtrips_source_free, voice_model_handles_unvoiced_fricatives_vibrato_and_silence_honestly): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

@@ -118,6 +118,13 @@ pub fn auto_ingest_audio_clip(
 ) -> AutoLabelFoundation {
     let sr_clamped = sr.clamp(8_000, 384_000);
     let fs = f64::from(sr_clamped);
+    let peak_abs = samples
+        .iter()
+        .fold(0.0_f64, |acc, &x| acc.max(finite_f64(x).abs()));
+    let norm_scale = if peak_abs > 1.0e6 { peak_abs } else { 1.0 };
+    let inv_norm_scale = 1.0 / norm_scale;
+    let scale_db_offset = 20.0 * norm_scale.log10();
+
     let n_fft = 16_384_usize;
     let hop = 4_096_usize;
     let mut avg_mag2 = vec![0.0_f64; n_fft / 2];
@@ -130,15 +137,18 @@ pub fn auto_ingest_audio_clip(
         let mut im = vec![0.0_f64; n_fft];
         for i in 0..n_fft {
             let w = 0.5 * (1.0 - (TAU * (i as f64) / (n_fft as f64)).cos());
-            re[i] = finite_f64(samples[pos + i]) * w;
+            re[i] = finite_f64(samples[pos + i]) * inv_norm_scale * w;
         }
         fft_radix2(&mut re, &mut im, false);
         for k in 1..(n_fft / 2) {
-            let p = (re[k] * re[k] + im[k] * im[k]) / ((n_fft * n_fft) as f64);
-            avg_mag2[k] += p;
-            let f = (k as f64) * fs / (n_fft as f64);
-            if (20.0..=20_000.0).contains(&f) {
-                bark_energy[hz_to_bark_idx(f)] += p;
+            let mag = re[k].hypot(im[k]) / (n_fft as f64);
+            let p = mag * mag;
+            if p.is_finite() {
+                avg_mag2[k] += p;
+                let f = (k as f64) * fs / (n_fft as f64);
+                if (20.0..=20_000.0).contains(&f) {
+                    bark_energy[hz_to_bark_idx(f)] += p;
+                }
             }
         }
         n_win += 1;
@@ -151,15 +161,18 @@ pub fn auto_ingest_audio_clip(
         let copy_len = samples.len().min(n_fft);
         for i in 0..copy_len {
             let w = 0.5 * (1.0 - (TAU * (i as f64) / (copy_len.max(2) as f64)).cos());
-            re[i] = finite_f64(samples[i]) * w;
+            re[i] = finite_f64(samples[i]) * inv_norm_scale * w;
         }
         fft_radix2(&mut re, &mut im, false);
         for k in 1..(n_fft / 2) {
-            let p = (re[k] * re[k] + im[k] * im[k]) / ((n_fft * n_fft) as f64);
-            avg_mag2[k] += p;
-            let f = (k as f64) * fs / (n_fft as f64);
-            if (20.0..=20_000.0).contains(&f) {
-                bark_energy[hz_to_bark_idx(f)] += p;
+            let mag = re[k].hypot(im[k]) / (n_fft as f64);
+            let p = mag * mag;
+            if p.is_finite() {
+                avg_mag2[k] += p;
+                let f = (k as f64) * fs / (n_fft as f64);
+                if (20.0..=20_000.0).contains(&f) {
+                    bark_energy[hz_to_bark_idx(f)] += p;
+                }
             }
         }
         n_win = 1;
@@ -172,8 +185,13 @@ pub fn auto_ingest_audio_clip(
     let mut bark_rms_db = [-120.0_f32; 24];
     for b in 0..24 {
         let e = bark_energy[b] / denom;
-        bark_rms_db[b] = if e > 1.0e-18 {
-            (10.0 * e.log10()) as f32
+        bark_rms_db[b] = if e.is_finite() && e > 1.0e-18 {
+            let db = 10.0 * e.log10() + scale_db_offset;
+            if db.is_finite() {
+                db.clamp(-120.0, 120.0) as f32
+            } else {
+                -120.0
+            }
         } else {
             -120.0
         };
@@ -184,10 +202,11 @@ pub fn auto_ingest_audio_clip(
     for ch in samples.chunks(env_win) {
         let mut hp_e = 0.0_f64;
         for w in ch.windows(2) {
-            let d = finite_f64(w[1]) - finite_f64(w[0]);
+            let d = (finite_f64(w[1]) - finite_f64(w[0])) * inv_norm_scale;
             hp_e += d * d;
         }
-        env_vals.push((hp_e / (ch.len().max(1) as f64)).sqrt());
+        let rms = (hp_e / (ch.len().max(1) as f64)).sqrt();
+        env_vals.push(if rms.is_finite() { rms } else { 0.0 });
     }
     let mean_env = env_vals.iter().sum::<f64>() / (env_vals.len().max(1) as f64);
     let var_env = env_vals
@@ -200,13 +219,18 @@ pub fn auto_ingest_audio_clip(
         .map(|&x| (x - mean_env).powi(4))
         .sum::<f64>()
         / (env_vals.len().max(1) as f64);
-    let kurtosis = if var_env > 1.0e-18 {
+    let raw_kurtosis = if var_env.is_finite() && var_env > 1.0e-18 {
         m4_env / (var_env * var_env)
     } else {
         3.0
     };
+    let kurtosis = if raw_kurtosis.is_finite() {
+        raw_kurtosis
+    } else {
+        3.0
+    };
 
-    let thresh_spike = mean_env + 2.8 * var_env.sqrt();
+    let thresh_spike = mean_env + 2.8 * var_env.max(0.0).sqrt();
     let mut spike_count = 0_usize;
     let mut cooldown = 0_usize;
     for &e in &env_vals {
@@ -437,10 +461,31 @@ impl SubbandBiquad {
 
     #[inline]
     fn step(&mut self, x: f64) -> f64 {
-        let y = self.b0 * x + self.z1;
-        self.z1 = -self.a1 * y + self.z2;
-        self.z2 = self.b2 * x - self.a2 * y;
-        y * self.norm
+        let xs = finite_f64(x);
+        let y = self.b0 * xs + self.z1;
+        if !y.is_finite() {
+            self.z1 = 0.0;
+            self.z2 = 0.0;
+            return 0.0;
+        }
+        let next_z1 = -self.a1 * y + self.z2;
+        let next_z2 = self.b2 * xs - self.a2 * y;
+        self.z1 = if next_z1.is_finite() && next_z1.abs() >= 1.0e-15 {
+            next_z1
+        } else {
+            0.0
+        };
+        self.z2 = if next_z2.is_finite() && next_z2.abs() >= 1.0e-15 {
+            next_z2
+        } else {
+            0.0
+        };
+        let out = y * self.norm;
+        if out.is_finite() && out.abs() >= 1.0e-15 {
+            out
+        } else {
+            0.0
+        }
     }
 }
 
@@ -518,7 +563,11 @@ pub fn synthesize_infinite_nature_pack(
             let band_mod = if b >= 11 { gust + 4.2 * drop_env } else { gust };
             s += gains[b] * band_mod * filters[b].step(w_shared);
         }
-        *slot = s;
+        *slot = if s.is_finite() && s.abs() >= 1.0e-15 {
+            s
+        } else {
+            0.0
+        };
     }
     out
 }
@@ -550,7 +599,12 @@ pub fn apply_passive_rebody_brush(
         for flt in &mut naive_filters {
             acc += flt.step(xs);
         }
-        naive_out[i] = (1.0 - clean_blend) * xs + clean_blend * acc;
+        let raw_naive = (1.0 - clean_blend) * xs + clean_blend * acc;
+        naive_out[i] = if raw_naive.is_finite() && raw_naive.abs() >= 1.0e-15 {
+            raw_naive
+        } else {
+            0.0
+        };
     }
 
     let mut safe_out = vec![0.0_f64; dry_input.len()];
@@ -564,7 +618,49 @@ pub fn apply_passive_rebody_brush(
             let unit_peak_y = flt.step(xs) / flt.norm;
             wet += unit_peak_y * mode_scale;
         }
-        safe_out[i] = dry_w * xs + wet_w * wet;
+        let raw_safe = dry_w * xs + wet_w * wet;
+        safe_out[i] = if raw_safe.is_finite() && raw_safe.abs() >= 1.0e-15 {
+            raw_safe
+        } else {
+            0.0
+        };
     }
     (naive_out, safe_out)
+}
+
+#[cfg(test)]
+mod adversarial_tests {
+    use super::*;
+
+    #[test]
+    fn auto_ingest_and_subband_biquad_survive_1e200_overflow_nan_and_subnormal_tails() {
+        let mut extreme = vec![0.0_f64; 2_048];
+        for (i, slot) in extreme.iter_mut().enumerate() {
+            *slot = if i % 64 == 0 { 1.0e200 } else { -1.0e200 };
+        }
+        let foundation = auto_ingest_audio_clip(&extreme, 48_000, None);
+        assert!(foundation.subband_kurtosis.is_finite());
+        assert!(foundation.event_rate_per_sec.is_finite());
+        assert!(foundation.bark_rms_db.iter().all(|&db| db.is_finite()));
+
+        let mut flt = SubbandBiquad::bp(48_000.0, 1_000.0, 4.0);
+        assert_eq!(flt.step(f64::NAN), 0.0);
+        assert_eq!(flt.step(f64::INFINITY), 0.0);
+        let _ = flt.step(1.0e-18);
+        assert_eq!(flt.z1, 0.0);
+        assert_eq!(flt.z2, 0.0);
+
+        let (naive, safe) = apply_passive_rebody_brush(
+            &[f64::NAN, 1.0e-18, f64::INFINITY, 0.25],
+            384_000,
+            &[(440.0, 8.0), (f64::NAN, f64::INFINITY)],
+            0.5,
+        );
+        assert!(naive
+            .iter()
+            .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
+        assert!(safe
+            .iter()
+            .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
+    }
 }

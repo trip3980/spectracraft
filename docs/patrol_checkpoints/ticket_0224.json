@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 224,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "ad4672a8043b59ab",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/bin/vectracraft-qa/blind_replay.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "measured",
+        "harmonics",
+        "render"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/bin/vectracraft-qa/blind_replay.rs L401..542, anchors: measured, harmonics, render): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/bin/vectracraft-qa/main.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "MAX_QA_JSON_BYTES",
+        "read_bounded_json_bytes",
+        "write_bytes_atomic"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/bin/vectracraft-qa/main.rs L1..400, anchors: MAX_QA_JSON_BYTES, read_bounded_json_bytes, write_bytes_atomic): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/bin/vectracraft-qa/main.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "qualify",
+        "sources",
+        "manifest"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/bin/vectracraft-qa/main.rs L401..800, anchors: qualify, sources, manifest): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/bin/vectracraft-qa/main.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "compact_json",
+        "Missing",
+        "noise_bands"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/bin/vectracraft-qa/main.rs L801..1200, anchors: compact_json, Missing, noise_bands): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

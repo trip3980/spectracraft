@@ -200,14 +200,21 @@ impl SteffenSpline {
             return 0.0;
         }
         if tick <= self.knots[0].tick {
-            return f64::from(self.knots[0].val);
+            let v = f64::from(self.knots[0].val);
+            return if v.is_finite() { v } else { 0.0 };
         }
         let last = self.knots.len() - 1;
         if tick >= self.knots[last].tick {
-            return f64::from(self.knots[last].val);
+            let v = f64::from(self.knots[last].val);
+            return if v.is_finite() { v } else { 0.0 };
         }
         let lo = self.find_segment(tick);
-        self.eval_in_segment(lo, tick)
+        let y = self.eval_in_segment(lo, tick);
+        if y.is_finite() {
+            y
+        } else {
+            0.0
+        }
     }
 
     /// Alias for `eval` matching `SplineCurve::eval_at_tick`.
@@ -230,23 +237,29 @@ pub fn cents_to_hz(cents: f64) -> f64 {
 /// Converts positive frequency in Hertz to MIDI cents (`440.0 Hz == 6900.0`).
 #[inline]
 pub fn hz_to_cents(hz: f64) -> f64 {
+    if !hz.is_finite() {
+        return 6900.0;
+    }
     6900.0 + 1200.0 * (hz.max(1.0e-6) / 440.0).log2()
 }
 
 /// Zwicker critical-band rate in Bark (`0..24`).
 #[inline]
 pub fn hz_to_bark(f_hz: f64) -> f64 {
+    if !f_hz.is_finite() {
+        return 0.0;
+    }
     let f = f_hz.max(0.0);
     13.0 * (0.00076 * f).atan() + 3.5 * ((f / 7500.0).powi(2)).atan()
 }
 
-/// Converts decibels to linear amplitude (`<= -140 dB` maps to `0.0`).
+/// Converts decibels to linear amplitude (`<= -140 dB` or non-finite maps to `0.0`).
 #[inline]
 pub fn db_to_amp(db: f64) -> f64 {
-    if db <= -140.0 {
+    if !db.is_finite() || db <= -140.0 {
         0.0
     } else {
-        10.0_f64.powf(db * 0.05)
+        10.0_f64.powf(db.min(200.0) * 0.05)
     }
 }
 
@@ -384,32 +397,55 @@ impl UniversalTonalStroke {
     /// Linearly interpolates `(freq_hz, amp_lin, damp_per_sec)` at `tick`.
     #[inline]
     pub fn eval_freq_amp_and_slope(&self, tick: u64) -> (f64, f64, f64) {
+        let clean_freq = |f: f64| -> f64 {
+            if f.is_finite() && f > 0.0 {
+                f
+            } else {
+                440.0
+            }
+        };
+        let clean_amp = |a: f64| -> f64 {
+            if a.is_finite() && a.abs() >= 1.0e-15 {
+                a
+            } else {
+                0.0
+            }
+        };
+        let clean_slope = |s: f64| -> f64 {
+            if s.is_finite() {
+                s
+            } else {
+                0.0
+            }
+        };
         if self.knots.is_empty() {
             return (440.0, 0.0, 0.0);
         }
         if tick <= self.knots[0].tick {
+            let a0 = clean_amp(self.knots[0].amp_lin);
             let slope = if self.knots.len() >= 2 {
                 let dt_sec = (self.knots[1].tick.saturating_sub(self.knots[0].tick)).max(1) as f64
                     / (MASTER_TICKS_PER_SEC as f64);
-                (self.knots[1].amp_lin - self.knots[0].amp_lin) / dt_sec
+                clean_slope((clean_amp(self.knots[1].amp_lin) - a0) / dt_sec)
             } else {
                 0.0
             };
-            return (self.knots[0].freq_hz, self.knots[0].amp_lin, slope);
+            return (clean_freq(self.knots[0].freq_hz), a0, slope);
         }
         let last = self.knots.len() - 1;
         if tick >= self.knots[last].tick {
+            let a_last = clean_amp(self.knots[last].amp_lin);
             let slope = if last >= 1 {
                 let dt_sec = (self.knots[last]
                     .tick
                     .saturating_sub(self.knots[last - 1].tick))
                 .max(1) as f64
                     / (MASTER_TICKS_PER_SEC as f64);
-                (self.knots[last].amp_lin - self.knots[last - 1].amp_lin) / dt_sec
+                clean_slope((a_last - clean_amp(self.knots[last - 1].amp_lin)) / dt_sec)
             } else {
                 0.0
             };
-            return (self.knots[last].freq_hz, self.knots[last].amp_lin, slope);
+            return (clean_freq(self.knots[last].freq_hz), a_last, slope);
         }
         let mut lo = 0_usize;
         let mut hi = last;
@@ -426,9 +462,69 @@ impl UniversalTonalStroke {
         let dt_ticks = (k1.tick.saturating_sub(k0.tick)).max(1) as f64;
         let dt_sec = dt_ticks / (MASTER_TICKS_PER_SEC as f64);
         let u = ((tick.saturating_sub(k0.tick)) as f64 / dt_ticks).clamp(0.0, 1.0);
-        let f = k0.freq_hz + u * (k1.freq_hz - k0.freq_hz);
-        let a = k0.amp_lin + u * (k1.amp_lin - k0.amp_lin);
-        let slope = (k1.amp_lin - k0.amp_lin) / dt_sec;
+        let f0 = clean_freq(k0.freq_hz);
+        let f1 = clean_freq(k1.freq_hz);
+        let a0 = clean_amp(k0.amp_lin);
+        let a1 = clean_amp(k1.amp_lin);
+        let f = clean_freq(f0 + u * (f1 - f0));
+        let a = clean_amp(a0 + u * (a1 - a0));
+        let slope = clean_slope((a1 - a0) / dt_sec);
         (f, a, slope)
+    }
+}
+
+#[cfg(test)]
+mod adversarial_tests {
+    use super::*;
+
+    #[test]
+    fn spline_boundaries_conversions_and_tonal_stroke_sanitize_non_finite_inputs() {
+        let corrupted = SteffenSpline {
+            knots: vec![
+                SteffenKnot {
+                    tick: 100,
+                    val: f32::NAN,
+                    slope_per_sec: f32::INFINITY,
+                },
+                SteffenKnot {
+                    tick: 200,
+                    val: f32::INFINITY,
+                    slope_per_sec: f32::NEG_INFINITY,
+                },
+            ],
+        };
+        assert_eq!(corrupted.eval(0), 0.0);
+        assert_eq!(corrupted.eval(150), 0.0);
+        assert_eq!(corrupted.eval(500), 0.0);
+
+        assert!(hz_to_cents(f64::NAN).is_finite());
+        assert!(hz_to_cents(f64::INFINITY).is_finite());
+        assert!(hz_to_bark(f64::NAN).is_finite());
+        assert!(hz_to_bark(f64::INFINITY).is_finite());
+        assert_eq!(db_to_amp(f64::NAN), 0.0);
+        assert_eq!(db_to_amp(f64::INFINITY), 0.0);
+        assert_eq!(db_to_amp(f64::NEG_INFINITY), 0.0);
+
+        let stroke = UniversalTonalStroke {
+            initial_phase_rad: 0.0,
+            knots: vec![
+                StrokeKnot {
+                    tick: 0,
+                    freq_hz: f64::NAN,
+                    amp_lin: f64::INFINITY,
+                },
+                StrokeKnot {
+                    tick: 10_000,
+                    freq_hz: f64::INFINITY,
+                    amp_lin: f64::NAN,
+                },
+            ],
+        };
+        for tick in [0_u64, 5_000, 20_000] {
+            let (f, a, slope) = stroke.eval_freq_amp_and_slope(tick);
+            assert!(f.is_finite() && f > 0.0);
+            assert!(a.is_finite());
+            assert!(slope.is_finite());
+        }
     }
 }

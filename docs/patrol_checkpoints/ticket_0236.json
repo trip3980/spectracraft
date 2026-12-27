@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 236,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "083ef09d7daac994",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/reperform/dry_synthesis.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "synthesize_dry_f64",
+        "synthesize_dry_f64_cancellable",
+        "synthesize_dry"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/reperform/dry_synthesis.rs L1..400, anchors: synthesize_dry_f64, synthesize_dry_f64_cancellable, synthesize_dry): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/reperform/dry_synthesis.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "write_dry_wav_for_source",
+        "apply_expressive_gestures"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/reperform/dry_synthesis.rs L401..746, anchors: write_dry_wav_for_source, apply_expressive_gestures): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/reperform/guitar_analyzer.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "analyze_guitar",
+        "analyze_guitar_cancellable",
+        "analyze_guitar_for_source_cancellable"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/reperform/guitar_analyzer.rs L1..400, anchors: analyze_guitar, analyze_guitar_cancellable, analyze_guitar_for_source_cancellable): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/reperform/guitar_analyzer.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "time_s",
+        "HOP_S",
+        "level_rms"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/reperform/guitar_analyzer.rs L401..800, anchors: time_s, HOP_S, level_rms): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

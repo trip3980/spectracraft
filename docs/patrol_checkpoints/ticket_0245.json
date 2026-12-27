@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 245,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "e15dfb5fabdec560",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/technical_report.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "THIRD_OCTAVE_CENTERS_HZ",
+        "EvidenceTag",
+        "label"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/technical_report.rs L1..400, anchors: THIRD_OCTAVE_CENTERS_HZ, EvidenceTag, label): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/technical_report.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "probe_narrowband_tone_db",
+        "blind_measurement",
+        "plots_and_whitepaper"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/technical_report.rs L401..800, anchors: probe_narrowband_tone_db, blind_measurement, plots_and_whitepaper): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/technical_report.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "verify_solo_instrument_signatures",
+        "build_comparison_summary"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/technical_report.rs L801..1200, anchors: verify_solo_instrument_signatures, build_comparison_summary): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/technical_report.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "tests",
+        "delta_numeric",
+        "dc_offset"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 3 (vectracraft-mono/src/technical_report.rs L1201..1390, anchors: tests, delta_numeric, dc_offset): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 228,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "7f89a85efa7152c3",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/daw_bridge.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "write_asset",
+        "sanitize_slug",
+        "sanitize_display_text"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/daw_bridge.rs L801..1200, anchors: write_asset, sanitize_slug, sanitize_display_text): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/daw_bridge.rs",
+      "block_index": 3,
+      "verified_anchors": [
+        "target",
+        "emit_editor_files",
+        "SoundCraftAdapter"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 3 (vectracraft-mono/src/daw_bridge.rs L1201..1378, anchors: target, emit_editor_files, SoundCraftAdapter): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/daw_bridge/tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "TempDirGuard",
+        "path",
+        "drop"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/daw_bridge/tests.rs L1..400, anchors: TempDirGuard, path, drop): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/daw_bridge/tests.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "non_finite_markers_serialize_safely_in_daw_adapters",
+        "base_guard",
+        "TempDirGuard"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/daw_bridge/tests.rs L401..494, anchors: non_finite_markers_serialize_safely_in_daw_adapters, base_guard, TempDirGuard): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

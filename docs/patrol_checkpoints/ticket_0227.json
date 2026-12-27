@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 227,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "e6f14c0e38f8d3dd",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/capture.rs",
+      "block_index": 4,
+      "verified_anchors": [
+        "render_digital_direct",
+        "render_analog_circuit",
+        "render_guitar_variant_checked"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 4 (vectracraft-mono/src/capture.rs L1601..1785, anchors: render_digital_direct, render_analog_circuit, render_guitar_variant_checked): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/capture/tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "virtual_mic_and_room_change_paths_not_direct_timing",
+        "catalog_surfaces_size_and_signed_capsule_are_independent",
+        "stereo_cues_do_not_replace_left_channel"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/capture/tests.rs L1..203, anchors: virtual_mic_and_room_change_paths_not_direct_timing, catalog_surfaces_size_and_signed_capsule_are_independent, stereo_cues_do_not_replace_left_channel): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/daw_bridge.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "EditorTarget",
+        "from_id",
+        "display_name"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/daw_bridge.rs L1..400, anchors: EditorTarget, from_id, display_name): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/daw_bridge.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "export_for_editor",
+        "export_for_editor_protected",
+        "export_with_adapter"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/daw_bridge.rs L401..800, anchors: export_for_editor, export_for_editor_protected, export_with_adapter): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

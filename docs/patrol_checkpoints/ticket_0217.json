@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 217,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "bf6b84b90dbcedd4",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/scvec_v2_engine/codec_and_dsp.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "bilateral_denoise_1d",
+        "build_steffen_scvec_curve",
+        "fit_adaptive_scvec_curve"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (research/vectracraft-causal-lab/src/scvec_v2_engine/codec_and_dsp.rs L1..400, anchors: bilateral_denoise_1d, build_steffen_scvec_curve, fit_adaptive_scvec_curve): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/scvec_v2_engine/codec_and_dsp.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "measure_h3_vibrato_mod_db",
+        "SubnormalSafeBiquad",
+        "bandpass_q"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (research/vectracraft-causal-lab/src/scvec_v2_engine/codec_and_dsp.rs L401..650, anchors: measure_h3_vibrato_mod_db, SubnormalSafeBiquad, bandpass_q): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "outgest_with_rosetta_prior",
+        "audit_outgest_with_rosetta_receipt"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs L1..400, anchors: outgest_with_rosetta_prior, audit_outgest_with_rosetta_receipt): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "decay_verdict",
+        "auditor",
+        "audit_free_decay_note"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs L401..515, anchors: decay_verdict, auditor, audit_free_decay_note): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

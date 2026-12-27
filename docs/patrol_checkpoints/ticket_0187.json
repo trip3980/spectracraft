@@ -1,0 +1,55 @@
+{
+  "seq": 187,
+  "nonce": "827303e775dfdff8",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/help_about.rs",
+      "block_index": 0,
+      "file_sha256": "be8965ef74877cf917d0bb98c9f7f0e52f8c4ca24c56922cdd98d9f0ed0a6260",
+      "verified_anchors": [
+        "pub fn render_help_about_modal(",
+        "\"VXD1 Codec Philosophy: ALWAYS GREEN (Shared Physical Learning — Intentional Peace Charter — {})  |  {}\",",
+        "\"VXD1 CODEC HUMAN-DIGNITY CHARTER & ALWAYS-GREEN INTENTIONAL FRICTION\","
+      ],
+      "audit_note": "Audited apps/vectracraft-gpui/src/help_about.rs lines 1..358 confirming Always-Green Intentional Peace Charter VXD1 badge, MP3-grade open file freedom disclosure, zero built-in Red switch, and active VCSAL-1.0 SHA-256 receipt.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/volume_v_spokes.rs",
+      "block_index": 0,
+      "file_sha256": "79a3212aa011d9b5c987470859a4aca521108146d785fc3c3f0f702bb8cb2b2f",
+      "verified_anchors": [
+        "pub fn vx_provenance_and_attribution_summary(&self) -> String {",
+        "\"{banner} · VXD1 Codec Philosophy: ALWAYS GREEN (Shared Physical Learning — Intentional Peace Charter, 0x{:02X}) · Attribution Socket: {:?} ({} master lane, 0 neural weights)\",",
+        "pub fn render_first_launch_clickwrap_eula_card(&self, cx: &mut Context<Self>) -> gpui::Div {"
+      ],
+      "audit_note": "Audited apps/vectracraft-gpui/src/volume_v_spokes.rs lines 1..400 confirming Always-Green VXD1 Codec Philosophy indicator, zero Red toggle controls, and clickwrap VCSAL-1.0 SHA-256 receipt gate.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/volume_v_spokes.rs",
+      "block_index": 1,
+      "file_sha256": "79a3212aa011d9b5c987470859a4aca521108146d785fc3c3f0f702bb8cb2b2f",
+      "verified_anchors": [
+        "pub fn set_batch_shadow_mirror_mode(&mut self, mode_index: usize, cx: &mut Context<Self>) {",
+        "pub fn render_left_autodiscovery_library_browser_section(",
+        "pub fn render_autodiscovery_preferences_card(&self, cx: &mut Context<Self>) -> gpui::Div {"
+      ],
+      "audit_note": "Audited apps/vectracraft-gpui/src/volume_v_spokes.rs lines 401..800 confirming batch shadow-mirror controls, header-only sample-library opt-in controls, and zero unwrap/expect calls in production paths.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/volume_v_spokes.rs",
+      "block_index": 2,
+      "file_sha256": "79a3212aa011d9b5c987470859a4aca521108146d785fc3c3f0f702bb8cb2b2f",
+      "verified_anchors": [
+        "pub fn render_shadow_mirror_batch_card(&self, cx: &mut Context<Self>) -> gpui::Div {",
+        "assert!(vx_summary.contains(\"VXD1 Codec Philosophy: ALWAYS GREEN\"));",
+        "async fn first_launch_clickwrap_gate_requires_assent_and_persists_sha256_receipt("
+      ],
+      "audit_note": "Audited apps/vectracraft-gpui/src/volume_v_spokes.rs lines 801..1175 confirming read-only VXD1 charter display in Preferences, shadow-mirror batch card wiring, and clickwrap EULA test coverage.",
+      "findings": []
+    }
+  ]
+}

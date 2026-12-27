@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 220,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "78488eaed45ffb6d",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/app_session/hdr_and_bezier.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "post_dry_config",
+        "post_dry_config_digest_parts",
+        "PostDryWithHdr"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/app_session/hdr_and_bezier.rs L1..400, anchors: post_dry_config, post_dry_config_digest_parts, PostDryWithHdr): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/hdr_and_bezier.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "bezier_pitch_selected_handles",
+        "select_note_index",
+        "begin_bezier_knot_gesture"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/app_session/hdr_and_bezier.rs L401..800, anchors: bezier_pitch_selected_handles, select_note_index, begin_bezier_knot_gesture): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/hdr_and_bezier.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "dry_config_digest_parts",
+        "DryCfg",
+        "dry_config_digest"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/app_session/hdr_and_bezier.rs L801..960, anchors: dry_config_digest_parts, DryCfg, dry_config_digest): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/jobs_and_refinements.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "begin_dry_request",
+        "begin_dry_request_force_reanalyze",
+        "note_count"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/app_session/jobs_and_refinements.rs L1..400, anchors: begin_dry_request, begin_dry_request_force_reanalyze, note_count): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}

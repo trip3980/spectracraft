@@ -117,7 +117,12 @@ impl SourceSignalImpactLedgerV1 {
     /// Net integrated loudness shift (`LU`) imparted on the delivered carrier relative to the source.
     #[inline]
     pub fn net_body_lift_lu(&self) -> f32 {
-        self.carrier_lufs - self.source_lufs
+        let diff = self.carrier_lufs - self.source_lufs;
+        if diff.is_finite() {
+            diff
+        } else {
+            0.0
+        }
     }
 
     /// Returns `true` when any forensic or Rosetta fault-repair stage modified the source waveform.
@@ -732,12 +737,17 @@ pub fn build_multi_signal_codec_bundle(
             .iter()
             .zip(r.iter())
             .take(n)
-            .map(|(a, b)| a.abs().max(b.abs()))
+            .map(|(&a, &b)| sanitize_f32(a).abs().max(sanitize_f32(b).abs()))
             .fold(0.0_f32, f32::max);
-        if pk <= 1.0e-12 {
+        if !pk.is_finite() || pk <= 1.0e-12 {
             -300.0
         } else {
-            20.0 * pk.log10()
+            let db = 20.0 * pk.log10();
+            if db.is_finite() {
+                db
+            } else {
+                -300.0
+            }
         }
     };
     let source_true_peak_dbfs = peak_db(raw_source_l, raw_source_r);
@@ -925,10 +935,16 @@ pub fn dial_carrier_between_source_and_lifted_body(
         1.0
     };
     let Some(ref env) = bundle.body_impact_envelope else {
-        return (carrier_l[..n].to_vec(), carrier_r[..n].to_vec());
+        return (
+            carrier_l[..n].iter().map(|&v| sanitize_f32(v)).collect(),
+            carrier_r[..n].iter().map(|&v| sanitize_f32(v)).collect(),
+        );
     };
     if (dial - 1.0).abs() < 1.0e-4 || env.hop_band_gain_centi_db.is_empty() {
-        return (carrier_l[..n].to_vec(), carrier_r[..n].to_vec());
+        return (
+            carrier_l[..n].iter().map(|&v| sanitize_f32(v)).collect(),
+            carrier_r[..n].iter().map(|&v| sanitize_f32(v)).collect(),
+        );
     }
 
     let (carr_bl, carr_br, pad, _) =
@@ -970,8 +986,8 @@ pub fn reconstruct_pre_heal_source_from_patches(
     patches: &[SparseFaultDeltaPatch],
 ) -> (Vec<f32>, Vec<f32>) {
     let n = baseline_l.len().min(baseline_r.len());
-    let mut out_l = baseline_l[..n].to_vec();
-    let mut out_r = baseline_r[..n].to_vec();
+    let mut out_l: Vec<f32> = baseline_l[..n].iter().map(|&v| sanitize_f32(v)).collect();
+    let mut out_r: Vec<f32> = baseline_r[..n].iter().map(|&v| sanitize_f32(v)).collect();
     for patch in patches {
         let start = patch.start_frame as usize;
         let span = patch.delta_left_q15.len().min(patch.delta_right_q15.len());
@@ -1249,5 +1265,55 @@ mod tests {
         let lower_guard = plan_idempotent_reimport(&bundle, &body_lifted_l, &body_lifted_r, 0.425);
         assert!(lower_guard.incremental_upward_body_lift.abs() < 1.0e-6);
         assert!((lower_guard.dial_back_carrier_ratio.expect("dial back") - 0.50).abs() < 0.01);
+    }
+
+    #[test]
+    fn multi_signal_bundle_and_dial_sanitize_nan_inf_and_subnormal_samples() {
+        let mut raw_l = vec![0.12_f32; 1_024];
+        let mut raw_r = vec![-0.12_f32; 1_024];
+        raw_l[0] = f32::INFINITY;
+        raw_r[1] = f32::NAN;
+        raw_l[2] = 1.0e-22;
+        raw_r[3] = f32::NEG_INFINITY;
+
+        let bundle = build_multi_signal_codec_bundle(
+            48_000,
+            CodecImportIntentTag::PolyphonicFullTrack,
+            0,
+            None,
+            None,
+            0.5,
+            f32::NAN,
+            f32::INFINITY,
+            f32::NAN,
+            0,
+            0,
+            0,
+            &raw_l,
+            &raw_r,
+            &raw_l,
+            &raw_r,
+            &raw_l,
+            &raw_r,
+        );
+        assert!(bundle.ledger.source_true_peak_dbfs.is_finite());
+        assert!(bundle.ledger.carrier_true_peak_dbfs.is_finite());
+        assert!(bundle.ledger.net_body_lift_lu().is_finite());
+        let wire = bundle.to_vcs1_bytes();
+        let parsed = MultiSignalCodecBundle::from_vcs1_bytes(&wire).unwrap();
+        assert_eq!(parsed.ledger, bundle.ledger);
+
+        let (dl, dr) =
+            dial_carrier_between_source_and_lifted_body(48_000, &raw_l, &raw_r, &bundle, 1.0);
+        assert!(dl
+            .iter()
+            .chain(dr.iter())
+            .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
+
+        let (rl, rr) = reconstruct_pre_heal_source_from_patches(&raw_l, &raw_r, &[]);
+        assert!(rl
+            .iter()
+            .chain(rr.iter())
+            .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
     }
 }

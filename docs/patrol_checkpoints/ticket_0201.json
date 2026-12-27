@@ -1,0 +1,55 @@
+{
+  "seq": 201,
+  "nonce": "91a531c229c07661",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/containers_tests.rs",
+      "block_index": 0,
+      "file_sha256": "565cba881aff454d6d6c9d8cfdb333cafca007c76f9b69b70222a75f39894046",
+      "verified_anchors": [
+        "fn verify_id3v24_synchsafe_bijection_and_mpeg_sync_escape_morphism() {",
+        "fn bw64_strip_preserves_ds64_sentinel_audio_data_chunk() {",
+        "fn flac_strip_and_padding_reuse_remove_vcrc_blocks() {"
+      ],
+      "audit_note": "Verified extracted vertical test spoke crates/vc-codec/src/containers_tests.rs lines 1..190 confirming all 4 container and adversarial BW64/FLAC strip proofs pass cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/containers.rs",
+      "block_index": 0,
+      "file_sha256": "2f7cfc25aa6f08e0f839cd7ec876764e752e05ecb7c3ad1dd6186a25f2bf526b",
+      "verified_anchors": [
+        "pub enum DualCodecContainerKind {",
+        "pub fn crc32_ieee(data: &[u8]) -> u32 {",
+        "pub fn verify_vcs1_crc32(payload: &[u8], expected_crc32: u32) -> bool {"
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/containers.rs lines 1..400 post test-spoke extraction confirming IEEE CRC-32 and RIFF/BW64 helper bounds.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/containers.rs",
+      "block_index": 1,
+      "file_sha256": "2f7cfc25aa6f08e0f839cd7ec876764e752e05ecb7c3ad1dd6186a25f2bf526b",
+      "verified_anchors": [
+        "pub fn encode_flac_chained_vcs1_blocks(payload: &[u8], max_shard_payload: usize) -> Vec<u8> {",
+        "pub fn decode_flac_chained_vcs1_blocks(flac: &[u8]) -> Result<Vec<u8>, CodecError> {",
+        "pub fn encode_aiff_80bit_sample_rate(sample_rate: u32) -> [u8; 10] {"
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/containers.rs lines 401..800 post test-spoke extraction confirming FLAC sharded framing and AIFF 80-bit rate conversion.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/containers.rs",
+      "block_index": 2,
+      "file_sha256": "2f7cfc25aa6f08e0f839cd7ec876764e752e05ecb7c3ad1dd6186a25f2bf526b",
+      "verified_anchors": [
+        "pub fn probe_any_dual_codec_container(bytes: &[u8]) -> Option<(DualCodecContainerKind, Vec<u8>)> {",
+        "pub fn encode_id3v24_synchsafe_u28(val: u32) -> Result<[u8; 4], CodecError> {",
+        "pub fn decode_id3v24_synchsafe_u28(bytes: [u8; 4]) -> Result<u32, CodecError> {"
+      ],
+      "audit_note": "Re-verified crates/vc-codec/src/containers.rs lines 801..1200 post test-spoke extraction confirming container probe and ID3v2.4 synchsafe codecs.",
+      "findings": []
+    }
+  ]
+}

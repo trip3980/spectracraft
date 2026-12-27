@@ -144,12 +144,26 @@ impl ResonatorState {
 
     #[inline]
     fn step(&mut self, x: f64) -> f64 {
-        let y = self.b0 * x + self.z1;
+        let clean_x = if x.is_finite() { x } else { 0.0 };
+        let y = self.b0 * clean_x + self.z1;
         let nz1 = -self.a1 * y + self.z2;
-        let nz2 = self.b2 * x - self.a2 * y;
-        self.z1 = if nz1.abs() < 1.0e-30 { 0.0 } else { nz1 };
-        self.z2 = if nz2.abs() < 1.0e-30 { 0.0 } else { nz2 };
-        y * self.norm
+        let nz2 = self.b2 * clean_x - self.a2 * y;
+        self.z1 = if nz1.is_finite() && nz1.abs() >= 1.0e-15 {
+            nz1
+        } else {
+            0.0
+        };
+        self.z2 = if nz2.is_finite() && nz2.abs() >= 1.0e-15 {
+            nz2
+        } else {
+            0.0
+        };
+        let out = y * self.norm;
+        if out.is_finite() && out.abs() >= 1.0e-15 {
+            out
+        } else {
+            0.0
+        }
     }
 
     fn reset(&mut self) {
@@ -215,7 +229,7 @@ impl VcStreamDecoder {
 
         Self {
             duration_ticks: scene.duration_ticks,
-            preroll_ticks: scene.preroll_ticks,
+            preroll_ticks: scene.preroll_ticks.min(MASTER_TICKS_PER_SEC as u32),
             master_glue: scene.master_glue_gain_lin,
             tubes,
             resonators,
@@ -972,7 +986,7 @@ pub fn peel_coherent_gabor_velvet(
     sample_rate: u32,
     max_ridges_per_frame: usize,
 ) -> CoherentGaborVelvetVector {
-    let sr = sample_rate.max(8_000);
+    let sr = sample_rate.clamp(8_000, 384_000);
     let win: Vec<f64> = (0..GABOR_WIN)
         .map(|n| (PI * ((n as f64) + 0.5) / (GABOR_WIN as f64)).sin())
         .collect();
@@ -995,8 +1009,8 @@ pub fn peel_coherent_gabor_velvet(
         gabor_fft_radix2(&mut c, false);
         c.truncate(GABOR_BINS);
         for z in &c {
-            let m = (z.0 * z.0 + z.1 * z.1).sqrt();
-            if m > peak_mag {
+            let m = z.0.hypot(z.1);
+            if m.is_finite() && m > peak_mag {
                 peak_mag = m;
             }
         }
@@ -1009,7 +1023,14 @@ pub fn peel_coherent_gabor_velvet(
     for spec in &all_specs {
         let mags: Vec<f64> = spec
             .iter()
-            .map(|z| (z.0 * z.0 + z.1 * z.1).sqrt())
+            .map(|z| {
+                let m = z.0.hypot(z.1);
+                if m.is_finite() {
+                    m
+                } else {
+                    0.0
+                }
+            })
             .collect();
         let mut keep = [false; GABOR_BINS];
         let mut peaks: Vec<(usize, f64)> = (2..GABOR_BINS - 2)
@@ -1059,12 +1080,13 @@ pub fn peel_coherent_gabor_velvet(
             let mut cnt = 0_usize;
             for k in k0..=k1 {
                 if !keep[k] {
-                    sum_e += mags[k] * mags[k];
+                    let norm_m = (mags[k] / peak_mag).clamp(0.0, 1.0);
+                    sum_e += norm_m * norm_m;
                     cnt += 1;
                 }
             }
             let rms = if cnt > 0 {
-                (sum_e / (cnt as f64)).sqrt() / peak_mag
+                (sum_e / (cnt as f64)).sqrt()
             } else {
                 0.0
             };
@@ -1074,10 +1096,21 @@ pub fn peel_coherent_gabor_velvet(
         frames.push(GaborFramePacket { ridges, bark_air_q });
     }
 
+    let peak_spec_mag = if peak_mag.is_finite() {
+        let peak_f32 = peak_mag.min(f64::from(f32::MAX)) as f32;
+        if peak_f32.is_finite() {
+            peak_f32
+        } else {
+            f32::MAX
+        }
+    } else {
+        1.0
+    };
+
     CoherentGaborVelvetVector {
         sample_rate: sr,
         total_samples: mono.len().min(u32::MAX as usize) as u32,
-        peak_spec_mag: peak_mag as f32,
+        peak_spec_mag,
         frames,
     }
 }
@@ -1106,7 +1139,7 @@ impl CoherentGaborVelvetVector {
         } else {
             0.0
         };
-        let sr = self.sample_rate.max(8_000);
+        let sr = self.sample_rate.clamp(8_000, 384_000);
         let bin_hz = f64::from(sr) / (GABOR_WIN as f64);
 
         for (fi, pkt) in self.frames.iter().enumerate() {
@@ -1160,6 +1193,76 @@ impl CoherentGaborVelvetVector {
         let end = start
             .saturating_add(self.total_samples as usize)
             .min(out_padded.len());
-        out_padded[start..end].to_vec()
+        out_padded[start..end]
+            .iter()
+            .map(|&v| {
+                if v.is_finite() && v.abs() >= 1.0e-15 {
+                    v
+                } else {
+                    0.0
+                }
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resonator_state_recovers_from_nan_inf_and_flushes_subnormals_below_1e_15() {
+        let mut st = ResonatorState::new(48_000.0, 1_200.0, 12.0);
+        let y_nan = st.step(f64::NAN);
+        let y_inf = st.step(f64::INFINITY);
+        assert_eq!(y_nan, 0.0);
+        assert_eq!(y_inf, 0.0);
+        assert!(st.z1.is_finite() && st.z2.is_finite());
+
+        let y_sub = st.step(1.0e-22);
+        assert_eq!(y_sub, 0.0);
+        assert_eq!(st.z1, 0.0);
+        assert_eq!(st.z2, 0.0);
+
+        let y_clean = st.step(0.5);
+        assert!(y_clean.is_finite() && y_clean.abs() > 0.0);
+    }
+
+    #[test]
+    fn vc_stream_decoder_clamps_unbounded_u32_max_preroll_ticks_on_seek() {
+        let scene = VectorCodecSceneV1 {
+            duration_ticks: MASTER_TICKS_PER_SEC.saturating_mul(120),
+            preroll_ticks: u32::MAX,
+            master_glue_gain_lin: SteffenSpline::constant(MASTER_TICKS_PER_SEC, 1.0),
+            layers: Vec::new(),
+        };
+        let mut dec = VcStreamDecoder::open(scene, 384_000);
+        assert!(
+            dec.preroll_ticks <= MASTER_TICKS_PER_SEC as u32,
+            "preroll_ticks must be clamped to <= 1 second to block seek CPU DoS"
+        );
+        dec.seek_to_frame(dec.total_frames() / 2);
+        assert_eq!(dec.current_frame(), dec.total_frames() / 2);
+    }
+
+    #[test]
+    fn peel_and_regenerate_gabor_velvet_survives_1e200_overflow_and_sr_extremes() {
+        let mut huge = vec![0.0_f64; 1_024];
+        for (i, slot) in huge.iter_mut().enumerate() {
+            *slot = 1.0e200 * (TAU * 440.0 * (i as f64) / 48_000.0).sin();
+        }
+        let peeled = peel_coherent_gabor_velvet(&huge, 999_999, 16);
+        assert_eq!(peeled.sample_rate, 384_000);
+        assert!(
+            peeled.peak_spec_mag.is_finite() && peeled.peak_spec_mag > 0.0,
+            "peak_spec_mag must stay finite even on 1.0e200 inputs"
+        );
+        let pcm = peeled.regenerate_pcm();
+        assert_eq!(pcm.len(), huge.len());
+        assert!(
+            pcm.iter()
+                .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)),
+            "regenerated PCM must contain strictly finite, subnormal-free samples"
+        );
     }
 }

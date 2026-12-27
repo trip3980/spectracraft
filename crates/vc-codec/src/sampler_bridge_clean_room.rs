@@ -786,7 +786,7 @@ impl VectorSampleZone {
     }
 
     pub fn render_clean_pcm16(&self) -> Vec<i16> {
-        let fs = f64::from(self.sample_rate.max(8_000));
+        let fs = f64::from(self.sample_rate.clamp(8_000, 384_000));
         let f0 = if self.f0_hz.is_finite() && self.f0_hz > 0.0 {
             f64::from(self.f0_hz)
         } else {

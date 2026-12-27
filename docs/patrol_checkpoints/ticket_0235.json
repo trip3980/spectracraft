@@ -1,0 +1,52 @@
+{
+  "ticket_seq": 235,
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "8d0bd362f31ed240",
+  "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/plugin_host/tests.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "ffi_vector_stems_prepare_and_mix_block_safely",
+        "unnamed_vector_touchup_pins_avoid_id_collisions_after_delete",
+        "ffi_rejects_misaligned_pointers_with_invalid_arg"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/plugin_host/tests.rs L401..591, anchors: ffi_vector_stems_prepare_and_mix_block_safely, unnamed_vector_touchup_pins_avoid_id_collisions_after_delete, ffi_rejects_misaligned_pointers_with_invalid_arg): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/reperform.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "dry_synthesis",
+        "guitar_analyzer",
+        "legacy_and_boundaries"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/reperform.rs L1..400, anchors: dry_synthesis, guitar_analyzer, legacy_and_boundaries): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/reperform.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "build_string_mode_params",
+        "validate_dry_note",
+        "collect_note_repicks"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/reperform.rs L401..800, anchors: build_string_mode_params, validate_dry_note, collect_note_repicks): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/reperform.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "apply_source_body_contour",
+        "SourceRegenKind",
+        "WoodwindFlute"
+      ],
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/reperform.rs L801..972, anchors: apply_source_body_contour, SourceRegenKind, WoodwindFlute): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "findings": []
+    }
+  ]
+}
