@@ -1,44 +1,68 @@
-# VectraCraft — Gemini Carbon Handoff Brief
+# VectraCraft VX — Gemini Carbon Handoff Brief (`VX-Stage` & Unified Workstation)
 
-- **Campaign Epoch**: `POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226`
-- **Patrol Coverage**: `543/543` `400`-line blocks across `157` `.rs` files (`184,549` lines; `unpatrolledBlocks == 0`, including `ticket_0136.json` and `ticket_0137.json`)
-- **Stage 1 (Hydrogen) Status**: **COMPLETE** (`19/19` unsealed source, Cargo feature-isolation, GPUI container-selector, and documentation targets persisted + `vectracraft-mono/SOURCE-SHA256.json` updated; zero `cargo`/`rustc`/`rustup` invocations; zero Python files; `Ratchet Mismatches == 0`).
+> **Primary Staged Execution Specification**: [`docs/VX_STAGE_UNIFIED_MASTER_PROMPT.md`](./VX_STAGE_UNIFIED_MASTER_PROMPT.md) (`7,726` lines — complete verbatim math proofs, verified dependency ledger, 3 pure-Rust crates, embedded `192 x 192` transparent `VECTRA CRAFT` emblem, responsive Liquid Glass player HTML template, and 6-platform turn-key packaging blueprint).
 
 ---
 
-## 1. Completed in Stage 1 (Hydrogen)
+## 1. Live Repository Baseline (Pre-Carbon Clean Green State)
 
-1. **`multi-codec` Feature Isolation & `4557d965` Adapter Wiring**:
-   - `Cargo.toml`, `crates/vc-instruments/Cargo.toml`, `vectracraft-mono/Cargo.toml`, and `apps/vectracraft-gpui/Cargo.toml` isolate optional `craft-audio`, `craft-media`, `craft-sf2`, `craft-sniff`, and `craft-zip` behind `multi-codec` so `plugin-ffi` (`--no-default-features --features plugin-ffi`) stays dependency-pure.
-2. **Six-Container (`+ MP3 ID3v2.4`) Dual-Codec Involution & Non-Destructive Batch Shadow Mirror**:
-   - `crates/vc-codec/src/containers.rs` + `crates/vc-codec/src/lib.rs`: Added `DualCodecContainerKind::Id3v24Mp3`, `encode_id3v24_synchsafe_u28` / `decode_id3v24_synchsafe_u28`, `unsynchronise_id3v24_payload` / `deunsynchronise_id3v24_payload`, `embed_vcs1_in_mp3_id3v24`, `strip_vcs1_from_mp3`, `embed_vcs1_in_riff_or_promote_bw64`, `embed_vcs1_in_flac_reusing_padding`, and `strip_vcs1_from_any_dual_codec_container`.
-   - `crates/vc-instruments/src/non_destructive_batch_mirror.rs` + `crates/vc-instruments/src/lib.rs` + `vectracraft-mono/src/lib.rs`: Added `BatchOutputMode::{MirroredVectorFolder, ConsolidatedVcpackVault, AtomicHybridContainerAttach}`, `run_non_destructive_batch_mirror`, `lookup_mirrored_vector_for_source_file`, `lookup_vector_in_consolidated_vcpack_vault`, and `strip_hybrid_pockets_from_tree`.
-   - `apps/vectracraft-gpui/src/workstation_panels.rs` + `apps/vectracraft-gpui/src/app.rs`: Wired `ExportContainerChoice::Id3v24Mp3` (`.mp3 (ID3v2.4 Unsync PRIV)`) and updated `"m-batch-queue"` menu label to `"Batch Queue & Shadow Mirror (Laws 31-49)..."`.
-3. **Complete Unsealed GitHub Help & Docs Refresh (`Laws 1–49` + Volume V)**:
-   - Updated `docs/HELP.md` (11 sections), `docs/ABOUT.md`, `README.md`, `llms.txt` / `docs/llms.txt`, `llms-full.txt` / `docs/llms-full.txt`, and `docs/MATH_SPEC.md` (Volume V Sections `V.1`–`V.4`).
-4. **`TIER_1_PEON` Cards Previously Patched & Checkpointed (`8/11` Cards)**:
-   - `V4-T1_PEON-METRICS-L9`, `V4-T1_PEON-ROSETTA_SWATCHES-L465`, `V4-T1_PEON-ROSETTA_SWATCHES-L983`, `V4-T1_PEON-SAMPLER_BRIDGE-L758`, `V4-T1_PEON-CAPTURE-L312`, `V4-T1_PEON-VOICE_MODEL-L1321`, `V4-T1_PEON-VOICE_MODEL-L1537`, and `V4-T1_PEON-LIB-L2300` remain in `docs/patrol_checkpoints/fix_*.json` with `"status": "patched_awaiting_cargo_test"` pending Carbon single-crate verification.
+This staging pass intentionally left **zero** `.rs` source edits, **zero** `Cargo.toml`/`Cargo.lock` edits, and **zero** `src-tauri/` or `apps/vectracraft-gpui/` edits so **Gemini Carbon** starts from a `100%` verified green workspace:
+
+- **CraftRig Seal**: `CRAFT_RIG_CONVERGED_GREEN` (`seal=015a5d6e37bc19789a459a8e8ed4492f9ee0c2ad094031f1006fce6d9b89b8a4`, tier `SANDBOX_HEADLESS_AND_CONTRACT_SEAL`, `craft-rig/VERIFICATION_GATE_RECEIPT.json`).
+- **Hardened Crates (`9/9`, NOT `4/9`)**: The master prompt was drafted at an earlier snapshot (`61fb030`, `4` hardened crates). In the live workspace today, **all `9/9` target crates** in `craft-rig/CRATE_HARDENING_LEDGER.json` are already hardened and sealed:
+  1. `crates/vc-qa`
+  2. `crates/vc-reperform`
+  3. `crates/vc-codec`
+  4. `crates/vc-core`
+  5. `crates/vc-instruments`
+  6. `vectracraft-mono`
+  7. `apps/vectracraft-gpui`
+  8. `src-tauri`
+  9. `research/vectracraft-causal-lab`
+- **Recent Shopkeeper Ceilings**: `apps/vectracraft-gpui/src/audio_canvas.rs` (`1418L`, ceiling `1440L`) and `src-tauri/src/lib.rs` (`1420L`, ceiling `1440L`) were already peeled and sealed. Do not revert any prior hardening work, `craft-rig/` v0.8.0 modules, or `.github/workflows/desktop-ci.yml`.
+- **Governance Gates**: All four `node scripts/verify-*.mjs` scripts, `node scripts/fleet-relay.mjs status`, and `craft-rig audit-discipline` pass cleanly on this baseline.
 
 ---
 
-## 2. Stage 2 Execution Plan for Gemini Carbon (`Rungs 4–6`)
+## 2. Critical CraftRig Guardrails Before Writing Code (Traps Already Identified)
 
-1. **Synchronize `Cargo.lock` Files (`craft-libs` `96cf105d -> 4557d965`) & Verify `plugin-ffi` Tree Gate**:
-   - Run `cargo update -w` (plus `--manifest-path apps/vectracraft-gpui/Cargo.toml`, `src-tauri/Cargo.toml`, `research/vectracraft-causal-lab/Cargo.toml` if any still reference `96cf105d`) and persist every updated `Cargo.lock` via `replace_file_content`.
-   - Confirm `cargo tree -p vectracraft-mono --no-default-features --features plugin-ffi | grep -E "quick-xml|zip|gpui|egui|winit"` returns zero matches.
-2. **Apply `4` Sealed Edits (`seam_09` & `seam_10`) via `replace_file_content`**:
-   - `apps/vectracraft-gpui/src/help_about.rs` (`seam_09`): Update Tabs 4–5 copy (`Laws 1–49` + Volume V, 6 containers, `4557d965` `craft-libs`).
-   - `crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs` (`seam_10`): Clamp `fft_len_pow2` before `.next_power_of_two()` in `Fsst2ChirpletExtractor::new` (`L774`, `64..=65_536`) and `RealRecordingWassersteinHealer::new` (`L992`, `512..=32_768`).
-   - `crates/vc-reperform/src/scvec_v2_engine.rs` **and** Track-B twin `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` (`seam_10`): Replace `h_dbs[0]` at lines `1470` and `1518..1521` with `h_dbs.first().copied().unwrap_or(-120.0)`.
-3. **Update `STATE.json` Ratchet SHA-256 Digests & Refresh `vectracraft-mono/SOURCE-SHA256.json`**:
-   - Record post-`rustfmt` SHA-256 hashes in `STATE.json -> v1_audit_ratchet` for `seam_09_gpui_canvas_transport_bridge_help` (`help_about.rs`) and `seam_10_rosetta_v2_scvec_v2_and_perceptual_gate` (`real_recording_acoustic_guard_and_healer.rs`, both `scvec_v2_engine.rs` twins), then refresh `vectracraft-mono/SOURCE-SHA256.json`.
-4. **Execute `4 GB`-Safe Single-Crate Tests, Clippy `-D warnings` & Governance Gates**:
-   - Sequentially with `CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/tmp/sc-target` and immediate `rm -rf /tmp/sc-target` after each crate:
-     - `cargo test -p vc-codec -- --nocapture`
-     - `cargo test -p vc-instruments --features multi-codec non_destructive_mirrored_shadow_folder_vault_and_mp3_hybrid_batch_roundtrip -- --nocapture`
-     - `cargo test -p vc-reperform --lib`
-     - `cargo clippy -p vc-codec -p vc-core -p vc-instruments -p vc-reperform -p vc-qa -p vectracraft-mono --all-targets -- -D warnings`
-     - Guard `apps/vectracraft-gpui` behind `awk '/MemTotal/ { exit ($2 >= 12288000 ? 0 : 1) }' /proc/meminfo`
-   - Run all four `node scripts/verify-*.mjs` gates.
-5. **Re-Patrol Sealed Edits, Close All `11` `fix_<CARD_ID>.json` Receipts & Seal Baseline**:
-   - Persist `Rung 5A` patrol checkpoint for `help_about.rs`, `real_recording_acoustic_guard_and_healer.rs`, and the `scvec_v2_engine.rs` twins; close the `8` pending + `3` newly verified `fix_<CARD_ID>.json` receipts (`"status": "closed"`); run `node scripts/fleet-relay.mjs mark-clean-baseline-verified` and confirm `CLEAN ENGINE BASELINE RESTORED — READY FOR ROBERT` (`Ratchet Mismatches == 0`).
+1. **`craft-rig.json` `1800`-Line Hard Ceiling (`crates/vx-stage-player`)**:
+   - In `docs/VX_STAGE_UNIFIED_MASTER_PROMPT.md`:
+     - `crates/vx-workstation-spine/src/lib.rs` is `~1,130` lines (under `soft_warn_lines: 1200` and `hard_ceiling_lines: 1800`).
+     - `crates/vx-stage-sync/src/lib.rs` is `~1,210` lines (under `hard_ceiling_lines: 1800`; optionally peel `tests.rs` so `lib.rs` stays under `1200L`).
+     - **`crates/vx-stage-player/src/lib.rs` is `~3,040` lines** — writing all `3,040` lines into one `src/lib.rs` file will fail `craft-rig`'s `hard_ceiling_lines: 1800` check!
+   - **Required Action for Carbon**: Split `crates/vx-stage-player/src/` into cohesive submodules (for example `src/lib.rs`, `src/vxs_container.rs`, `src/bwf_rf64_exporter.rs`, `src/aes67_rtp.rs`, `src/emblem_and_theme.rs`, `src/turnkey_manifests.rs`, and `src/tests.rs`) with `pub use` re-exports in `src/lib.rs` so every `.rs` file stays `< 1,000` lines while preserving 100% identical public APIs and all `11` unit tests.
+2. **Zero-Unsafe & Zero-Panic Policy**:
+   - Every new crate and submodule must carry `#![forbid(unsafe_code)]` and `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]` in both production and `#[cfg(test)]` modules (every test returns `Result<(), ErrorType>`).
+3. **Zero Legacy Brand Strings & `GEMINI.md` 12-Line Limit**:
+   - `scripts/verify-research-docs.mjs` scans every text file in the repository for pre-rebrand repository URLs and enforces `GEMINI.md <= 12` lines. Always use `https://github.com/trip3980/vectracraft-vx` and leave `GEMINI.md` untouched.
+4. **Explicit Noun Clarity (`CraftRig` `discipline_compiler` Rule)**:
+   - Maintain zero standalone neuter singular pronouns across all new Rust code, comments, docstrings, HTML labels, JSON manifests, and commit notes; name explicit nouns everywhere.
+5. **Permissive-Only Licenses & `4 GB` RAM Container Discipline**:
+   - Zero `GPL`/`LGPL`/`AGPL`/`MPL-2.0`/`CC BY-NC-SA`/`AAX`/`ASIO` crates.
+   - Persist `<= 3–4` files per bite, compile with `CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/tmp/sc-target`, and delete `/tmp/sc-target` in the same shell call so RAM stays `< 2.2 GiB`.
+   - Rust toolchain path inside this container: `export RUSTUP_HOME=/tmp/rustup/rustup CARGO_HOME=/tmp/rustup/cargo PATH="/tmp/rustup/cargo/bin:$PATH"`.
+
+---
+
+## 3. Ordered Execution Sequence for Gemini Carbon
+
+Follow Steps `0` through `5` of [`docs/VX_STAGE_UNIFIED_MASTER_PROMPT.md`](./VX_STAGE_UNIFIED_MASTER_PROMPT.md) across clean RAM-safe bites:
+
+1. **Step 0 — Session Start & Workspace Registration**:
+   - Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `status`.
+   - Register `"crates/vx-workstation-spine"`, `"crates/vx-stage-sync"`, and `"crates/vx-stage-player"` in root `Cargo.toml` `[workspace] members` (and add those three crates to `craft-rig.json` `hardening_target_crates` once ready for hardening).
+2. **Step 1 — Materialize `crates/vx-workstation-spine`**:
+   - Create `Cargo.toml` + `src/lib.rs` (non-destructive vaulted WAV vs `~1 MB` vector switchover, 3-level semantic zoom, causal monotone cubic Bézier solver, 19-mode slow-motion energy law, dual `Hz` + `Note + cents` inspector, vibrato-preserving Pitch Center Snap, `20 ms` heterodyne splice, Smart-WAV `RIFF`/`RF64`/`VXD1` + 3-tier landmark relinker, downstream pixel-plugin cache DAG, and `encoderCraft` IPC builder).
+   - Verify with `cargo clippy -p vx-workstation-spine --all-targets -- -D warnings && cargo test -p vx-workstation-spine` (`6/6` tests).
+3. **Step 2 — Materialize `crates/vx-stage-sync`**:
+   - Create `Cargo.toml` + `src/lib.rs` (and optional `src/tests.rs` to stay `< 1200L`) implementing the `705.6 MHz` flicks clock, `SMPTE ST 12-1 / PAL / ST 12-3` bi-phase Manchester LTC codec, `120 Hz` / `240 Hz` QMS-VRR pulldown separation, and zero-warble critically damped PI PLL.
+   - Verify with `cargo clippy -p vx-stage-sync --all-targets -- -D warnings && cargo test -p vx-stage-sync` (`7/7` tests).
+4. **Step 3 — Materialize `crates/vx-stage-player` (Modularized `< 1,000L` per file)**:
+   - Create `Cargo.toml` + modular `src/*.rs` files implementing the `.vxs` theatrical container (`10s` seekable tiles, `16` languages, `Stereo 2.0 / VX 2.1 / VX 5.1 / VX 7.1.4 / VX 12.0`), `70 Hz` `LR4` dual-regime bass router, Day-1 `24-bit` streaming BWF/`RF64` exporter, standard-library `AES67` `L24` RTP sender, WCAG-verified `WarmBrassLiquidGlassTheme`, embedded `192 x 192` transparent `VECTRA CRAFT` emblem (`backing_circle: false`, `bevel_ring: false`), and 6-OS Tauri v2 turn-key manifest generator.
+   - Verify with `cargo clippy -p vx-stage-player --all-targets -- -D warnings && cargo test -p vx-stage-player` (`11/11` tests).
+5. **Step 4 — Responsive Liquid Glass Player Template & 6-Platform Assets**:
+   - Write `apps/vx-stage-desktop/vx_stage_desktop_player.template.html` from Section `4.1` of `docs/VX_STAGE_UNIFIED_MASTER_PROMPT.md` and materialize any 6-platform Tauri v2 file-association assets without breaking existing `src-tauri` IPC contracts.
+6. **Step 5 — Patrol, Reseal, Verify & Scoreboard Sync**:
+   - Confirm `24/24` unit tests pass with `0` warnings across the three new crates.
+   - Run `craft-rig fmt-workspace`, patrol all new `400`-line rooms, run `craft-rig reseal-hashes --mono-dir vectracraft-mono`, run all four `node scripts/verify-*.mjs` gates, run `craft-rig verify-green` (re-invoking once if `CRAFT_RIG_VERIFY_SLICE_CHECKPOINTED` exits `0` at `210s`), refresh `craft-rig sync-scoreboard`, and preserve the `v18_human_listening` protected human ear gate.

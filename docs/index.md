@@ -22,6 +22,7 @@ VectraCraft is an independent, 100% pure native Rust desktop audio workstation a
 - [Drop-Proof Patrol Baton](FLEET_BATON.json) & [Checkpoint Referee](../scripts/fleet-relay.mjs): `400`-line proof-of-reading patrol tracker (`v4.1`, `docs/patrol_checkpoints/`) and clean-baseline referee (`node scripts/fleet-relay.mjs status`).
 - [Live Verification Ledger](../STATE.json): 4-axis orthogonal verification status (`deterministic_repeatability`, `acoustic_accuracy`, `perceptual_fidelity`, `generalization`) and `fleet_relay_and_depletion_protocol`.
 - [Carbon Workbench Map](CARBON_WORKSPACE_MAP.md): Line-range index for `> 1,500`-line monoliths, 9-member workspace inventory, and twin-file drift audit.
+- [Gemini Carbon Handoff Brief](CARBON_HANDOFF_BRIEF.md) & [VX-Stage Unified Master Execution Prompt](VX_STAGE_UNIFIED_MASTER_PROMPT.md): Staged non-destructive workstation spine, `705.6 MHz` sync engine, theatrical `.vxs` / Liquid Glass 6-OS player specification, and live `9/9` baseline guardrails for Gemini Carbon.
 - [Post-Volume-IV Clean-Sweep Protocol](HELIUM_SAFE_LANE_PROTOCOL.md): Clean-Sweep Ladder roles (`Hydrogen -> Helium -> Neon -> Carbon`), `4 GB` low-RAM build rules, and `MemTotal >= 12000` MiB GPUI guard.
 - [Acoustic Research Charter](research/ACOUSTIC_RESEARCH_CHARTER.md): Research scope, 4-way attribution model, and falsification guidelines.
 

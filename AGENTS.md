@@ -17,3 +17,4 @@ This repository separates **Universal Epistemic Convergence Logic** ([`craft-rig
 | **Headless Spine Crates** | `crates/vc-codec`, `crates/vc-core`, `crates/vc-reperform`, `crates/vc-instruments`, `crates/vc-qa`, `vectracraft-mono` |
 | **Isolated Verification & UI Crates** | `apps/vectracraft-gpui` (sole desktop), `research/vectracraft-causal-lab` (Track B causal lab), `src-tauri` (mobile shell), `craft-rig` (`MIT OR Apache-2.0` steward) |
 | **Canonical Governance Gates** | `node scripts/verify-research-docs.mjs`, `node scripts/verify-source-manifest.mjs`, `node scripts/verify-gpui-and-mirror-hygiene.mjs`, `node scripts/verify-ui-wiring.mjs`, `node scripts/fleet-relay.mjs status` |
+| **Staged Carbon Next-Pass Spec** | [`docs/CARBON_HANDOFF_BRIEF.md`](./docs/CARBON_HANDOFF_BRIEF.md) · [`docs/VX_STAGE_UNIFIED_MASTER_PROMPT.md`](./docs/VX_STAGE_UNIFIED_MASTER_PROMPT.md) (`vx-workstation-spine`, `vx-stage-sync`, `vx-stage-player`, Liquid Glass 6-OS player) |
