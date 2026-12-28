@@ -187,7 +187,7 @@ fn rerecord_single_soft_channel_unit_scale(
     }
 
     // 2. Instantaneous 35 ms hammer-contact transient lookahead shield (~6 hops at 5.80 ms/hop)
-    let hammer_hops = ((0.035 * f64::from(sample_rate)) / (EQ_HOP_LEN as f64)).round() as usize;
+    let hammer_hops = ((0.035 * f64::from(safe_sr)) / (EQ_HOP_LEN as f64)).round() as usize;
     let is_hammer_window =
         |h: usize| -> bool { h + 1 >= onset_hop && h <= onset_hop + hammer_hops.max(5) };
 
@@ -405,7 +405,7 @@ fn rerecord_single_soft_channel_unit_scale(
         fft_radix2_eq(&mut re, &mut im, true);
         let origin = (h as isize - 3) * (EQ_HOP_LEN as isize);
         let k0 = (-origin).max(0) as usize;
-        let k1 = ((total as isize - origin) as usize).min(EQ_WIN_LEN);
+        let k1 = ((total as isize - origin).max(0) as usize).min(EQ_WIN_LEN);
         for k in k0..k1 {
             let dst = (origin + (k as isize)) as usize;
             out[dst] += 0.5 * re[k] * win[k];

@@ -43,7 +43,7 @@ impl Default for FourLayerTriangulationConfig {
 impl FourLayerTriangulationConfig {
     pub fn new(sample_rate: u32, donor_strength: f64) -> Self {
         Self {
-            sample_rate: sample_rate.max(8_000),
+            sample_rate: sample_rate.clamp(8_000, 384_000),
             donor_strength,
             ..Self::default()
         }
@@ -149,8 +149,9 @@ pub fn pack_sub_haas_polyphonic_frame(
     }
 
     let transient_wavelet = if is_attack_neighborhood {
-        let tr_limit = (((3200.0 * (WORKBENCH_WIN_LEN as f64)) / f64::from(sr.max(8_000))).round()
-            as usize)
+        let tr_limit = (((3200.0 * (WORKBENCH_WIN_LEN as f64))
+            / f64::from(sr.clamp(8_000, 384_000)))
+        .round() as usize)
             .min(num_bins - 1);
         let mut tr_max = 0.0_f64;
         for b in 1..tr_limit {
@@ -196,7 +197,7 @@ pub fn encode_vcs1_sub_haas_master(
     sustain_ridges: usize,
     deterministic_seed: u64,
 ) -> Vcs1VectorClip {
-    let safe_sr = sr.max(8_000);
+    let safe_sr = sr.clamp(8_000, 384_000);
     let fs = f64::from(safe_sr);
     let num_bins = WORKBENCH_WIN_LEN / 2 + 1;
     let bin_hz = fs / (WORKBENCH_WIN_LEN as f64);
@@ -344,9 +345,14 @@ fn percentile_sorted(slice: &[f64], q01: f64) -> f64 {
     if slice.is_empty() {
         return 0.0;
     }
+    let q_safe = if q01.is_finite() {
+        q01.clamp(0.0, 1.0)
+    } else {
+        0.5
+    };
     let mut v = slice.to_vec();
     v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));
-    let idx = (((v.len() - 1) as f64) * q01.clamp(0.0, 1.0)).round() as usize;
+    let idx = (((v.len() - 1) as f64) * q_safe).round() as usize;
     v[idx.min(v.len() - 1)]
 }
 
@@ -354,7 +360,7 @@ fn measure_band_energy(pcm: &[f64], sr: u32, f_lo: f64, f_hi: f64) -> f64 {
     if pcm.is_empty() {
         return 1.0e-15;
     }
-    let fs = f64::from(sr.max(8_000));
+    let fs = f64::from(sr.clamp(8_000, 384_000));
     let bin_hz = fs / (WORKBENCH_WIN_LEN as f64);
     let num_bins = WORKBENCH_WIN_LEN / 2 + 1;
     let w = sine_cola_window(WORKBENCH_WIN_LEN);
@@ -400,7 +406,7 @@ pub fn solve_four_layer_triangulation(
     let sr = baseline_vcs1
         .map(|c| c.sample_rate)
         .unwrap_or(config.sample_rate)
-        .max(8_000);
+        .clamp(8_000, 384_000);
     let fs = f64::from(sr);
     let num_bins = WORKBENCH_WIN_LEN / 2 + 1;
     let bin_hz = fs / (WORKBENCH_WIN_LEN as f64);
@@ -467,18 +473,22 @@ pub fn solve_four_layer_triangulation(
     };
 
     // 1. Smooth Raised-Cosine Soundboard Body Curve (`40..440 Hz`) anchored to Rosetta Swatch
+    let fin_share = |v: f64| if v.is_finite() && v > 0.0 { v } else { 0.0 };
     let anchor_track = (track_bark_e[2] + track_bark_e[3]).max(1.0e-9);
-    let anchor_donor = (catalog_swatch.signature.donor_tonal_bark_share[2]
-        + catalog_swatch.signature.donor_tonal_bark_share[3])
-        .max(1.0e-5);
+    let anchor_donor = (fin_share(catalog_swatch.signature.donor_tonal_bark_share[2])
+        + fin_share(catalog_swatch.signature.donor_tonal_bark_share[3]))
+    .max(1.0e-5);
     let low_track_ratio = ((track_bark_e[0] + track_bark_e[1]) / anchor_track).max(1.0e-5);
-    let low_donor_ratio = ((catalog_swatch.signature.donor_tonal_bark_share[0]
-        + catalog_swatch.signature.donor_tonal_bark_share[1])
+    let low_donor_ratio = ((fin_share(catalog_swatch.signature.donor_tonal_bark_share[0])
+        + fin_share(catalog_swatch.signature.donor_tonal_bark_share[1]))
         / anchor_donor)
         .max(1.0e-5);
-    let body_warmth_boost = (low_donor_ratio / low_track_ratio)
-        .powf(0.68)
-        .clamp(1.0, 4.5);
+    let raw_boost = (low_donor_ratio / low_track_ratio).powf(0.68);
+    let body_warmth_boost = if raw_boost.is_finite() {
+        raw_boost.clamp(1.0, 4.5)
+    } else {
+        1.0
+    };
 
     let mut body_gain_curve = vec![1.0_f64; num_bins];
     for (b, slot) in body_gain_curve

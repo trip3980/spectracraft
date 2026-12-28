@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 324,
+  "nonce": "6d13f70ca2a0559f",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "013096bec83739f383a506411fb0c903ed25031a0417bd3fa37e882a5cd2a29a",
+      "block_index": 1,
+      "verified_anchors": [
+        "for i in 0..self.n_total {",
+        "let safe_q = if q.is_finite() { q } else { 5.5 };",
+        ".step_sample(&self.f_ext[..self.n_a], g_a, g_b);"
+      ],
+      "audit_note": "Stage-4 verified clippy-clean zip iterator in excite_body_a_displacement and finite formant/hammer stepping in lib block 1.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "013096bec83739f383a506411fb0c903ed25031a0417bd3fa37e882a5cd2a29a",
+      "block_index": 2,
+      "verified_anchors": [
+        "evaluate_physical_residuals(0.1, 0.1, 0.9, 0.2, 1.0, true, true),",
+        "let _ = s.set_coupling(0.0, 0.0);",
+        "s.strike_hammer(f64::NAN);"
+      ],
+      "audit_note": "Stage-4 verified lib unit tests for residual partitioning, FourOntologySynth determinism, and non-finite guards in lib block 2.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/rosetta_swatches_bank_and_tiers.rs",
+      "file_sha256": "082423ed6cd29c24c7faecbc42c8ffd8540d1d032ff7136e3cf33ead502cf5cb",
+      "block_index": 0,
+      "verified_anchors": [
+        "let body = data_body.ok_or(\"WAVE data chunk empty or missing\")?;",
+        "room_floor_opt.as_ref(),",
+        "let textbook_formant_hz = read_finite_f64(pos, 0.0);"
+      ],
+      "audit_note": "Stage-4 verified 256 MiB bounded read_any_wav_file, saturating pack capacity, and checked_add vcs_len unpack guard in rosetta_swatches_bank_and_tiers block 0.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/rosetta_swatches_bank_and_tiers.rs",
+      "file_sha256": "082423ed6cd29c24c7faecbc42c8ffd8540d1d032ff7136e3cf33ead502cf5cb",
+      "block_index": 1,
+      "verified_anchors": [
+        "#[derive(Debug, Clone, Copy, PartialEq)]",
+        "let rendered_pcm = clip.synthesize_wave(true);",
+        "let mut wav_paths = Vec::new();"
+      ],
+      "audit_note": "Stage-4 verified sample-rate clamping in classify_against_swatch_bank and tier synthesis in rosetta_swatches_bank_and_tiers block 1.",
+      "findings": []
+    }
+  ]
+}

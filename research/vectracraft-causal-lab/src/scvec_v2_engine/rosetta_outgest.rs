@@ -59,14 +59,21 @@ pub fn outgest_with_rosetta_prior(
         .len()
         .min(doc.sub_mode_db.len())
         .min(NUM_BORE_OR_BODY_MODES);
-    let sub_q = contract.sub_fundamental_or_body_q.clamp(0.5, 60.0);
+    let sub_q = if contract.sub_fundamental_or_body_q.is_finite() {
+        contract.sub_fundamental_or_body_q.clamp(0.5, 60.0)
+    } else {
+        1.0
+    };
     let mut sub_resonators = [SubnormalSafeBiquad::default(); NUM_BORE_OR_BODY_MODES];
     let mut sub_norm = [0.0_f64; NUM_BORE_OR_BODY_MODES];
     if emit_valley_noise {
         for b in 0..n_sub_active {
-            let fc0 = doc.sub_mode_freq_hz[b]
-                .eval_at_tick(0)
-                .clamp(60.0, 0.44 * fs);
+            let raw_fc0 = doc.sub_mode_freq_hz[b].eval_at_tick(0);
+            let fc0 = if raw_fc0.is_finite() {
+                raw_fc0.clamp(60.0, 0.44 * fs)
+            } else {
+                440.0_f64.min(0.44 * fs)
+            };
             sub_resonators[b] = SubnormalSafeBiquad::bandpass_q(fs, fc0, sub_q);
             let analytic_rms = ((PI * fc0) / (2.0 * sub_q * fs)).sqrt().max(1.0e-5);
             sub_norm[b] = 1.0 / analytic_rms;
@@ -106,7 +113,17 @@ pub fn outgest_with_rosetta_prior(
             cos_depth,
             ..
         } => {
-            1.0 / (dc_floor * dc_floor + 0.5 * cos_depth * cos_depth)
+            let safe_dc = if dc_floor.is_finite() {
+                dc_floor.clamp(0.0, 2.0)
+            } else {
+                0.0
+            };
+            let safe_depth = if cos_depth.is_finite() {
+                cos_depth.clamp(-2.0, 2.0)
+            } else {
+                0.0
+            };
+            1.0 / (safe_dc * safe_dc + 0.5 * safe_depth * safe_depth)
                 .sqrt()
                 .max(1.0e-6)
         }
@@ -154,9 +171,12 @@ pub fn outgest_with_rosetta_prior(
         let mut db_step = [0.0_f64; NUM_BORE_OR_BODY_MODES];
         if emit_valley_noise {
             for b in 0..n_sub_active {
-                let fc = doc.sub_mode_freq_hz[b]
-                    .eval_at_tick(next_tick)
-                    .clamp(60.0, 0.44 * fs);
+                let raw_fc = doc.sub_mode_freq_hz[b].eval_at_tick(next_tick);
+                let fc = if raw_fc.is_finite() {
+                    raw_fc.clamp(60.0, 0.44 * fs)
+                } else {
+                    440.0_f64.min(0.44 * fs)
+                };
                 let z1_keep = sub_resonators[b].z1;
                 let z2_keep = sub_resonators[b].z2;
                 let mut updated = SubnormalSafeBiquad::bandpass_q(fs, fc, sub_q);
@@ -326,8 +346,12 @@ pub fn outgest_with_rosetta_prior(
 
         if !use_chebyshev {
             for h in 0..n_harm {
-                partial_phases[h] =
-                    (partial_phases[h] + TAU * mid_f0 * ratios[h] * dt * blk_len).rem_euclid(TAU);
+                let next_ph = partial_phases[h] + TAU * mid_f0 * ratios[h] * dt * blk_len;
+                partial_phases[h] = if next_ph.is_finite() {
+                    next_ph.rem_euclid(TAU)
+                } else {
+                    0.0
+                };
             }
         }
         pos = blk_end;
@@ -348,7 +372,7 @@ pub fn outgest_with_rosetta_prior(
         if s_idx >= num_samples {
             continue;
         }
-        let end_idx = (s_idx + len).min(num_samples);
+        let end_idx = s_idx.saturating_add(len).min(num_samples);
         let safe_center_hz = f64::from(atom.center_hz).clamp(20.0, 0.45 * fs);
         let safe_q = f64::from(atom.bandwidth_q).clamp(0.5, 64.0);
         let mut bp = SubnormalSafeBiquad::bandpass_q(fs, safe_center_hz, safe_q);

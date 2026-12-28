@@ -32,7 +32,7 @@ pub(crate) async fn import_wav(
 ) -> Result<serde_json::Value, TauriError> {
     if wav_bytes.len() < 44 || wav_bytes.len() > MAX_UPLOAD_WAV_BYTES {
         return Err(TauriError::invalid(
-            "WAV payload must be between 44 bytes and 64 MiB.",
+            "WAV payload must be between 44 bytes and 256 MiB.",
         ));
     }
     if &wav_bytes[0..4] != b"RIFF" || &wav_bytes[8..12] != b"WAVE" {
@@ -201,16 +201,7 @@ pub(crate) async fn analyze_layers(
             return Err(TauriError::invalid("Expected mono WAV for layer analysis"));
         }
         let rate = spec.sample_rate;
-        let total_dur = full.len() as f64 / rate as f64;
-        let clamped_start = start_s.clamp(0.0, total_dur);
-        let clamped_end = end_s.clamp(clamped_start, (clamped_start + 29.5).min(total_dur));
-        let s0 = (clamped_start * rate as f64).floor() as usize;
-        let s1 = ((clamped_end * rate as f64).ceil() as usize).min(full.len());
-        if s1.saturating_sub(s0) < (rate as f64 * 0.2) as usize {
-            return Err(TauriError::invalid(
-                "Selected layer window must be at least 0.2 seconds.",
-            ));
-        }
+        let (s0, s1) = resolve_layer_analysis_window(full.len(), rate, start_s, end_s)?;
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled("Layer analysis cancelled."));
         }
@@ -229,7 +220,12 @@ pub(crate) async fn analyze_layers(
         }
         let rendered =
             workspace::render(&packet, 734).map_err(|e| TauriError::internal(e.to_string()))?;
-        let gain = rendered.headroom(&[]);
+        let raw_gain = rendered.headroom(&[]);
+        let gain = if raw_gain.is_finite() && raw_gain > 0.0 {
+            raw_gain
+        } else {
+            1.0
+        };
 
         let stem_specs: [(&str, &str, &str, &str); 4] = [
             (
@@ -260,7 +256,17 @@ pub(crate) async fn analyze_layers(
         let mut written_stems = Vec::with_capacity(4);
         for ((file_slug, id, label, desc), stem) in stem_specs.iter().zip(&rendered.stems) {
             let out_wav = layer_dir_bg.join(format!("{file_slug}.wav"));
-            let scaled: Vec<f32> = stem.iter().map(|v| v * gain).collect();
+            let scaled: Vec<f32> = stem
+                .iter()
+                .map(|v| {
+                    let s = v * gain;
+                    if s.is_finite() {
+                        s
+                    } else {
+                        0.0
+                    }
+                })
+                .collect();
             write_wav_f32_atomic_with_hash(&out_wav, rate, &scaled)
                 .map_err(|e| TauriError::internal(e.to_string()))?;
             written_stems.push((*id, *label, *desc, out_wav));
@@ -269,7 +275,14 @@ pub(crate) async fn analyze_layers(
             .mix(&Default::default())
             .map_err(|e| TauriError::internal(e.to_string()))?
             .into_iter()
-            .map(|v| v * gain)
+            .map(|v| {
+                let s = v * gain;
+                if s.is_finite() {
+                    s
+                } else {
+                    0.0
+                }
+            })
             .collect();
         let mix_wav = layer_dir_bg.join("mix.wav");
         write_wav_f32_atomic_with_hash(&mix_wav, rate, &mix)
@@ -1036,6 +1049,73 @@ pub(crate) async fn pipeline_render(
     }))
 }
 
+pub(crate) fn resolve_layer_analysis_window(
+    total_frames: usize,
+    sample_rate: u32,
+    start_s: f64,
+    end_s: f64,
+) -> Result<(usize, usize), TauriError> {
+    if !start_s.is_finite() || !end_s.is_finite() {
+        return Err(TauriError::invalid(
+            "start_s and end_s must be finite numbers.",
+        ));
+    }
+    if !(8_000..=384_000).contains(&sample_rate) {
+        return Err(TauriError::invalid(
+            "Audio sample rate must be within 8,000..=384,000 Hz.",
+        ));
+    }
+    if total_frames == 0 {
+        return Err(TauriError::invalid("Audio contains zero frames."));
+    }
+    let total_dur = total_frames as f64 / f64::from(sample_rate);
+    let clamped_start = start_s.clamp(0.0, total_dur);
+    let max_end = (clamped_start + 29.5).min(total_dur);
+    let clamped_end = end_s.clamp(clamped_start, max_end);
+    let s0 = ((clamped_start * f64::from(sample_rate)).floor() as usize).min(total_frames);
+    let s1 = ((clamped_end * f64::from(sample_rate)).ceil() as usize).min(total_frames);
+    let min_frames = ((f64::from(sample_rate) * 0.2).round() as usize).max(1);
+    if s1.saturating_sub(s0) < min_frames {
+        return Err(TauriError::invalid(
+            "Selected layer window must be at least 0.2 seconds.",
+        ));
+    }
+    Ok((s0, s1))
+}
+
+pub(crate) fn resolve_gap_repair_bounds(
+    total_frames: usize,
+    sample_rate: u32,
+    start_s: f64,
+    gap_ms: f64,
+) -> Result<(usize, usize, f64, f64), TauriError> {
+    if !start_s.is_finite() || !gap_ms.is_finite() {
+        return Err(TauriError::invalid(
+            "start_s and gap_ms must be finite numbers.",
+        ));
+    }
+    if !(8_000..=384_000).contains(&sample_rate) {
+        return Err(TauriError::invalid(
+            "Audio sample rate must be within 8,000..=384,000 Hz.",
+        ));
+    }
+    if total_frames == 0 {
+        return Err(TauriError::invalid("Audio contains zero frames."));
+    }
+    let total_dur = total_frames as f64 / f64::from(sample_rate);
+    let safe_start_s = start_s.clamp(0.0, total_dur);
+    let safe_gap_ms = gap_ms.clamp(0.25, 4.0);
+    let start_frame = ((safe_start_s * f64::from(sample_rate)).round() as usize).min(total_frames);
+    let gap_frames = ((safe_gap_ms * 0.001 * f64::from(sample_rate)).round() as usize).max(1);
+    let end_frame = start_frame.saturating_add(gap_frames).min(total_frames);
+    if end_frame <= start_frame {
+        return Err(TauriError::invalid(
+            "Selected gap interval falls past the end of the audio buffer.",
+        ));
+    }
+    Ok((start_frame, end_frame, safe_start_s, safe_gap_ms))
+}
+
 #[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn repair_gap(
     session_id: String,
@@ -1069,6 +1149,8 @@ pub(crate) async fn repair_gap(
             out_wav: PathBuf,
             start_frame: usize,
             end_frame: usize,
+            safe_start_s: f64,
+            safe_gap_ms: f64,
             rate: u32,
             source_sha: String,
             repaired_sha: String,
@@ -1076,6 +1158,8 @@ pub(crate) async fn repair_gap(
         Declined {
             start_frame: usize,
             end_frame: usize,
+            safe_start_s: f64,
+            safe_gap_ms: f64,
             rate: u32,
             source_sha: String,
             message: String,
@@ -1086,9 +1170,8 @@ pub(crate) async fn repair_gap(
         let (spec, samples) =
             qa::read_audio(&source_wav).map_err(|e| TauriError::internal(e.to_string()))?;
         let rate = spec.sample_rate;
-        let start_frame = ((start_s.max(0.0) * rate as f64).round() as usize).min(samples.len());
-        let gap_frames = (gap_ms.clamp(0.25, 4.0) * 0.001 * rate as f64).round() as usize;
-        let end_frame = start_frame.saturating_add(gap_frames).min(samples.len());
+        let (start_frame, end_frame, safe_start_s, safe_gap_ms) =
+            resolve_gap_repair_bounds(samples.len(), rate, start_s, gap_ms)?;
 
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled("Gap repair cancelled."));
@@ -1106,6 +1189,8 @@ pub(crate) async fn repair_gap(
                     out_wav,
                     start_frame,
                     end_frame,
+                    safe_start_s,
+                    safe_gap_ms,
                     rate,
                     source_sha,
                     repaired_sha,
@@ -1114,6 +1199,8 @@ pub(crate) async fn repair_gap(
             Err(err) => Ok(GapOutcome::Declined {
                 start_frame,
                 end_frame,
+                safe_start_s,
+                safe_gap_ms,
                 rate,
                 source_sha,
                 message: sanitize_tauri_error(err),
@@ -1135,6 +1222,8 @@ pub(crate) async fn repair_gap(
             out_wav,
             start_frame,
             end_frame,
+            safe_start_s,
+            safe_gap_ms,
             rate,
             source_sha,
             repaired_sha,
@@ -1147,8 +1236,8 @@ pub(crate) async fn repair_gap(
             Ok(serde_json::json!({
                 "runId": run_id,
                 "status": "filled",
-                "startS": start_s.max(0.0),
-                "gapMs": gap_ms.clamp(0.25, 4.0),
+                "startS": safe_start_s,
+                "gapMs": safe_gap_ms,
                 "startFrame": start_frame,
                 "endFrame": end_frame,
                 "repairedFrames": end_frame.saturating_sub(start_frame),
@@ -1163,6 +1252,8 @@ pub(crate) async fn repair_gap(
         GapOutcome::Declined {
             start_frame,
             end_frame,
+            safe_start_s,
+            safe_gap_ms,
             rate,
             source_sha,
             message,
@@ -1171,8 +1262,8 @@ pub(crate) async fn repair_gap(
             Ok(serde_json::json!({
                 "runId": run_id,
                 "status": "declined",
-                "startS": start_s.max(0.0),
-                "gapMs": gap_ms.clamp(0.25, 4.0),
+                "startS": safe_start_s,
+                "gapMs": safe_gap_ms,
                 "startFrame": start_frame,
                 "endFrame": end_frame,
                 "repairedFrames": 0,
@@ -1305,6 +1396,16 @@ pub(crate) async fn generate_technical_report(
                 "Sample rate mismatch between before and after WAVs.",
             ));
         }
+        if !(8_000..=384_000).contains(&sb.sample_rate) {
+            return Err(TauriError::invalid(
+                "Technical report audio sample rate must be within 8,000..=384,000 Hz.",
+            ));
+        }
+        if before.is_empty() || after.is_empty() {
+            return Err(TauriError::invalid(
+                "Technical report requires non-empty before and after audio buffers.",
+            ));
+        }
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled(
                 "Technical report generation cancelled.",
@@ -1412,10 +1513,10 @@ pub(crate) async fn export_technical_report(
     };
 
     let filename = format!("technical-report.{ext}");
-    let out_path = report_json
-        .parent()
-        .unwrap_or_else(|| Path::new("."))
-        .join(&filename);
+    let out_dir = report_json.parent().ok_or_else(|| {
+        TauriError::internal("Technical report manifest path has no parent directory.")
+    })?;
+    let out_path = out_dir.join(&filename);
     let out_path_bg = out_path.clone();
 
     let receipt = run_blocking_cancellable(&state, job_id.as_deref(), move |cancel| {
@@ -1528,6 +1629,16 @@ pub(crate) async fn export_daw_interchange(
         if dry_spec.sample_rate != final_spec.sample_rate {
             return Err(TauriError::invalid(
                 "Sample rate mismatch between dry and final stems",
+            ));
+        }
+        if !(8_000..=384_000).contains(&dry_spec.sample_rate) {
+            return Err(TauriError::invalid(
+                "DAW interchange sample rate must be within 8,000..=384,000 Hz.",
+            ));
+        }
+        if dry_samples.is_empty() || final_samples.is_empty() {
+            return Err(TauriError::invalid(
+                "DAW interchange requires non-empty dry and final stems.",
             ));
         }
         if is_job_cancelled(&cancel) {

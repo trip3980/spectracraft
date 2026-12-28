@@ -303,11 +303,11 @@
         "crates/vc-reperform/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
         "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "fb1e1f4ad6d601264ae179f63d48b4e0c50ace18ab95483d9682b9479694e695",
         "crates/vc-reperform/src/scvec_v2_engine.rs": "686e60d8208f0f3dd0ea9d4bc2defd24dfc96739b0128b77dc69758c41e7492b",
-        "research/vectracraft-causal-lab/src/lib.rs": "3208105a36ef2431343f5aec59e1d25db30a82826a8eb27a4370196648516b88",
+        "research/vectracraft-causal-lab/src/lib.rs": "013096bec83739f383a506411fb0c903ed25031a0417bd3fa37e882a5cd2a29a",
         "research/vectracraft-causal-lab/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
         "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "fd7e0da9f02791f2737b1f1fc8d2c54c10364786d208ccc483252db078c9807c",
         "research/vectracraft-causal-lab/src/scvec_v2_engine.rs": "686e60d8208f0f3dd0ea9d4bc2defd24dfc96739b0128b77dc69758c41e7492b",
-        "research/vectracraft-causal-lab/src/evolve_gate.rs": "6003dd203d95bb35112a9e160027a88e8c8014cd4be075b11e6298ee8d3c5f04"
+        "research/vectracraft-causal-lab/src/evolve_gate.rs": "d8830696b07d9b181e08578791390896bc40d8b3c3c008f0698f86173307cdd2"
       },
       "proof_test_symbols": [
         "book_priors::rosetta_v2_contract::tests::all_204_rosetta_specimens_derive_valid_contracts_and_family_laws",

@@ -56,9 +56,23 @@ pub fn log_pluck_comb_db(mode_index: usize, x_p_frac: f64, w_p_frac: f64, floor_
         return -120.0;
     }
     let m = mode_index as f64;
-    let x = x_p_frac.clamp(0.01, 0.99);
-    let raw = (m * PI * x).sin().abs() * sinc(m * w_p_frac.max(0.0) * 0.5).abs() / (m * m);
-    20.0 * raw.max(floor_lin.max(1.0e-6)).log10()
+    let x = if x_p_frac.is_finite() {
+        x_p_frac.clamp(0.01, 0.99)
+    } else {
+        0.5
+    };
+    let w = if w_p_frac.is_finite() {
+        w_p_frac.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let floor = if floor_lin.is_finite() {
+        floor_lin.clamp(1.0e-6, 1.0)
+    } else {
+        1.0e-6
+    };
+    let raw = (m * PI * x).sin().abs() * sinc(m * w * 0.5).abs() / (m * m);
+    20.0 * raw.max(floor).log10()
 }
 
 /// Normalized log-magnitude single-pickup velocity comb `E_m(x_u, w_u)` in dB (`02` §2.2).
@@ -67,9 +81,23 @@ pub fn log_pickup_comb_db(mode_index: usize, x_u_frac: f64, w_u_frac: f64, floor
         return -120.0;
     }
     let m = mode_index as f64;
-    let x = x_u_frac.clamp(0.01, 0.99);
-    let raw = m * (m * PI * x).sin().abs() * sinc(m * w_u_frac.max(0.0) * 0.5).abs();
-    20.0 * raw.max(floor_lin.max(1.0e-6)).log10()
+    let x = if x_u_frac.is_finite() {
+        x_u_frac.clamp(0.01, 0.99)
+    } else {
+        0.5
+    };
+    let w = if w_u_frac.is_finite() {
+        w_u_frac.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let floor = if floor_lin.is_finite() {
+        floor_lin.clamp(1.0e-6, 1.0)
+    } else {
+        1.0e-6
+    };
+    let raw = m * (m * PI * x).sin().abs() * sinc(m * w * 0.5).abs();
+    20.0 * raw.max(floor).log10()
 }
 
 /// Result of joint fixed-pickup disentanglement across `K` notes (`02` §2.4).
@@ -103,9 +131,14 @@ pub fn joint_disentangle_fixed_pickup(
         || x_p_grid.is_empty()
         || obs_db.len() < total_cells
         || weights.len() < total_cells
+        || !w_p_frac.is_finite()
+        || !w_u_frac.is_finite()
+        || !huber_delta.is_finite()
     {
         return None;
     }
+    let first_finite_xu = x_u_grid.iter().copied().find(|v| v.is_finite())?;
+    let first_finite_xp = x_p_grid.iter().copied().find(|v| v.is_finite())?;
     let has_valid_obs = obs_db[..total_cells]
         .iter()
         .zip(&weights[..total_cells])
@@ -114,11 +147,14 @@ pub fn joint_disentangle_fixed_pickup(
         return None;
     }
     let g_cells = x_p_grid.len().checked_mul(n_modes)?;
+    if g_cells > 4_194_304 {
+        return None;
+    }
     let floor_lin = 1.0e-4;
     let mut best_loss = f64::INFINITY;
-    let mut best_xu = x_u_grid[0];
-    let mut best_xps = vec![x_p_grid[0]; n_obs];
-    let mut cur_xps = vec![x_p_grid[0]; n_obs];
+    let mut best_xu = first_finite_xu;
+    let mut best_xps = vec![first_finite_xp; n_obs];
+    let mut cur_xps = vec![first_finite_xp; n_obs];
 
     // Precompute pluck comb tables for candidate x_p grid points.
     let mut g_table = vec![0.0; g_cells];
@@ -141,7 +177,7 @@ pub fn joint_disentangle_fixed_pickup(
             let row_o = &obs_db[k * n_modes..(k + 1) * n_modes];
             let row_w = &weights[k * n_modes..(k + 1) * n_modes];
             let mut k_best_loss = f64::INFINITY;
-            let mut k_best_xp = x_p_grid[0];
+            let mut k_best_xp = first_finite_xp;
             for (pi, &xp) in x_p_grid.iter().enumerate() {
                 if !xp.is_finite() {
                     continue;

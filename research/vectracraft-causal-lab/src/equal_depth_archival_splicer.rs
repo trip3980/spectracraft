@@ -77,7 +77,7 @@ fn archival_raised_cosine_lp(freq_hz: f64, fc_hz: f64, half_width_hz: f64) -> f6
 
 #[inline]
 fn archival_lin_to_dbfs(amp: f64) -> f64 {
-    if amp <= 1.0e-8 {
+    if !amp.is_finite() || amp <= 1.0e-8 {
         -160.0
     } else {
         20.0 * amp.log10()
@@ -218,10 +218,11 @@ pub fn stream_full_mix_archival_spliced_master(
         *s3 = m3;
     }
 
+    let emit_frames_cap = total_frames.min(MAX_STEREO_24BIT_WAV_FRAMES);
     let mut wav_bytes = if emit_wav_24bit {
-        let data_bytes = (total_frames.saturating_mul(6)) as u32;
+        let data_bytes = (emit_frames_cap * 6) as u32;
         let riff_size = 36_u32.saturating_add(data_bytes);
-        let mut buf = Vec::with_capacity(44 + total_frames.saturating_mul(6));
+        let mut buf = Vec::with_capacity(44_usize.saturating_add(emit_frames_cap * 6));
         buf.extend_from_slice(b"RIFF");
         buf.extend_from_slice(&riff_size.to_le_bytes());
         buf.extend_from_slice(b"WAVEfmt ");
@@ -473,7 +474,7 @@ pub fn stream_full_mix_archival_spliced_master(
 
     let total_samples = (total_frames.max(1) as f64) * 2.0;
     let null_rms = (err_sq_sum / total_samples).sqrt();
-    let null_residual_dbfs = if null_rms <= 1.0e-15 {
+    let null_residual_dbfs = if !null_rms.is_finite() || null_rms <= 1.0e-15 {
         -300.0
     } else {
         20.0 * null_rms.log10()
@@ -495,13 +496,19 @@ pub fn stream_full_mix_archival_spliced_master(
             peak_dbfs: pk_db,
             rms_dbfs: rms_db,
             crest_db: (pk_db - rms_db).max(0.0),
-            subsonic_excursion_ratio: if band_tot_spec[b] > 1.0e-30 {
+            subsonic_excursion_ratio: if band_tot_spec[b].is_finite()
+                && band_sub_spec[b].is_finite()
+                && band_tot_spec[b] > 1.0e-30
+            {
                 (band_sub_spec[b] / band_tot_spec[b]).clamp(0.0, 1.0)
             } else {
                 0.0
             },
-            energy_share_pct: if total_band_sq > 1.0e-30 {
-                100.0 * band_sq[b] / total_band_sq
+            energy_share_pct: if total_band_sq.is_finite()
+                && band_sq[b].is_finite()
+                && total_band_sq > 1.0e-30
+            {
+                (100.0 * band_sq[b] / total_band_sq).clamp(0.0, 100.0)
             } else {
                 0.0
             },
@@ -514,10 +521,17 @@ pub fn stream_full_mix_archival_spliced_master(
         chunk_frames: ARCHIVAL_STREAM_CHUNK_FRAMES,
         chunks_processed,
         null_residual_dbfs,
-        max_abs_reconstruction_err: max_abs_err,
+        max_abs_reconstruction_err: if max_abs_err.is_finite() {
+            max_abs_err
+        } else {
+            0.0
+        },
         dc_offset_left: dc_sum_l / (total_frames.max(1) as f64),
         dc_offset_right: dc_sum_r / (total_frames.max(1) as f64),
-        subsonic_excursion_ratio: if full_band_spec > 1.0e-30 {
+        subsonic_excursion_ratio: if full_band_spec.is_finite()
+            && subsonic_total_spec.is_finite()
+            && full_band_spec > 1.0e-30
+        {
             (subsonic_total_spec / full_band_spec).clamp(0.0, 1.0)
         } else {
             0.0

@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 325,
+  "nonce": "55316cecb6d063fe",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/rosetta_swatches_bank_and_tiers.rs",
+      "file_sha256": "082423ed6cd29c24c7faecbc42c8ffd8540d1d032ff7136e3cf33ead502cf5cb",
+      "block_index": 2,
+      "verified_anchors": [
+        "&[98.0, 204.0, 410.0, 2150.0],",
+        "let raw68 = sw_guitar.signature.to_68_bytes();",
+        "assert_eq!(balanced.verdict, OverEditVerdict::Balanced);"
+      ],
+      "audit_note": "Stage-4 verified swatch signature serialization and balanced over-edit guard tests in rosetta_swatches_bank_and_tiers block 2.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/soft_track_rerecorder.rs",
+      "file_sha256": "602868618b9fe8eb677133b9c610b0aa4b2daa2666e36f9b8f1105f0e583aae1",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn estimate_dominant_f0_post_onset(",
+        "let in_hammer = is_hammer_window(h);",
+        "// 4. Trichord-safe onset-bounded complex phasor demodulation (3 hops < 520 Hz, 5 hops >= 520 Hz)"
+      ],
+      "audit_note": "Stage-4 verified safe_sr clamping in hammer_hops and non-negative usize cast guard in soft_track_rerecorder block 0.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/soft_track_rerecorder.rs",
+      "file_sha256": "602868618b9fe8eb677133b9c610b0aa4b2daa2666e36f9b8f1105f0e583aae1",
+      "block_index": 1,
+      "verified_anchors": [
+        "let mut pk = 1.0e-15_f64;",
+        "|m, &v| if v.is_finite() { m.max(v.abs()) } else { m },",
+        "let fp = f0 * pf * (1.0 + 0.00042 * pf * pf).sqrt();"
+      ],
+      "audit_note": "Stage-4 verified Law 48 soft-track headroom re-recorder finiteness and test coverage in soft_track_rerecorder block 1.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/study8.rs",
+      "file_sha256": "604d490bf067be363f1ae199801180881cdc6ef4e2653590fb11e4b9d624d56f",
+      "block_index": 0,
+      "verified_anchors": [
+        "/// Map frequency in Hz to Bark critical band index `0..23`.",
+        "let mut x = vec![0.0; n];",
+        "phi_t_phi[r_idx][c_idx] += phi[r_idx] * phi[c_idx];"
+      ],
+      "audit_note": "Stage-4 verified clippy-clean split_at_mut + zip Gaussian elimination in study8 block 0.",
+      "findings": []
+    }
+  ]
+}

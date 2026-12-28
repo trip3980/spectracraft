@@ -513,10 +513,21 @@ pub(super) struct SubnormalSafeBiquad {
 }
 
 impl SubnormalSafeBiquad {
+    #[inline]
+    fn safe_fs(fs: f64) -> f64 {
+        if fs.is_finite() {
+            fs.clamp(8_000.0, 384_000.0)
+        } else {
+            44_100.0
+        }
+    }
+
     pub(super) fn bandpass_q(fs: f64, fc_hz: f64, q: f64) -> Self {
-        let fc = (if fc_hz.is_finite() { fc_hz } else { 440.0 }).clamp(30.0, (0.46 * fs).max(31.0));
+        let sfs = Self::safe_fs(fs);
+        let fc =
+            (if fc_hz.is_finite() { fc_hz } else { 440.0 }).clamp(30.0, (0.46 * sfs).max(31.0));
         let q_safe = (if q.is_finite() { q } else { 1.0 }).clamp(0.4, 60.0);
-        let w0 = TAU * fc / fs;
+        let w0 = TAU * fc / sfs;
         let alpha = w0.sin() / (2.0 * q_safe);
         let a0 = 1.0 + alpha;
         Self {
@@ -531,8 +542,10 @@ impl SubnormalSafeBiquad {
     }
 
     fn lowpass_butter2(fs: f64, fc_hz: f64) -> Self {
-        let fc = (if fc_hz.is_finite() { fc_hz } else { 440.0 }).clamp(30.0, (0.46 * fs).max(31.0));
-        let w0 = TAU * fc / fs;
+        let sfs = Self::safe_fs(fs);
+        let fc =
+            (if fc_hz.is_finite() { fc_hz } else { 440.0 }).clamp(30.0, (0.46 * sfs).max(31.0));
+        let w0 = TAU * fc / sfs;
         let alpha = w0.sin() / 2.0_f64.sqrt();
         let cosw = w0.cos();
         let a0 = 1.0 + alpha;
@@ -548,8 +561,10 @@ impl SubnormalSafeBiquad {
     }
 
     fn highpass_butter2(fs: f64, fc_hz: f64) -> Self {
-        let fc = (if fc_hz.is_finite() { fc_hz } else { 440.0 }).clamp(30.0, (0.46 * fs).max(31.0));
-        let w0 = TAU * fc / fs;
+        let sfs = Self::safe_fs(fs);
+        let fc =
+            (if fc_hz.is_finite() { fc_hz } else { 440.0 }).clamp(30.0, (0.46 * sfs).max(31.0));
+        let w0 = TAU * fc / sfs;
         let alpha = w0.sin() / 2.0_f64.sqrt();
         let cosw = w0.cos();
         let a0 = 1.0 + alpha;

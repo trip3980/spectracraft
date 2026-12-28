@@ -143,18 +143,18 @@
     <section class="seal-banner">
       <div>
         <div class="seal-title">SEAL VERIFIED AT HEAD &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
-        <div class="seal-sub">All 8 workspace verification steps sealed cleanly at current workspace Merkle.</div>
+        <div class="seal-sub">All 7 workspace verification steps sealed cleanly at current workspace Merkle.</div>
       </div>
       <div>
-        <code>seal=0fe3b3a7e2c4b220</code> &bull; <code>tree=19a3331c9c697796</code>
+        <code>seal=db09d61bdbff1550</code> &bull; <code>tree=a187408bf63dfb7f</code>
       </div>
     </section>
 
     <section class="grid">
       <div class="card">
         <div class="card-label">Crates Hardened at HEAD</div>
-        <div class="card-val">7 / 9</div>
-        <div class="card-sub">Next queued: <code>src-tauri</code></div>
+        <div class="card-val">9 / 9</div>
+        <div class="card-sub">Next queued: <code>ALL_HARDENED_AT_HEAD</code></div>
       </div>
       <div class="card">
         <div class="card-label">Patrol &amp; Defect Queues</div>
@@ -164,23 +164,23 @@
       <div class="card">
         <div class="card-label">Discipline &amp; UI Contracts</div>
         <div class="card-val" style="color:#34d399">0 / 0</div>
-        <div class="card-sub">Doorknobs wired: 37/37 &bull; Steps sealed: 8</div>
+        <div class="card-sub">Doorknobs wired: 37/37 &bull; Steps sealed: 7</div>
       </div>
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
-        <div class="card-val">237 files</div>
-        <div class="card-sub">194504 lines &bull; RAM 2374/4096 MiB (Shmem 1505 MiB)</div>
+        <div class="card-val">238 files</div>
+        <div class="card-sub">195537 lines &bull; RAM 2507/4096 MiB (Shmem 1230 MiB)</div>
       </div>
     </section>
 
     <section class="rec-banner" aria-label="Recommended Next Stage">
-      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 4]</code> &mdash; Run Deep Room-by-Room Edge-Case Hardening on `src-tauri` (7/9 -&gt; 8/9)</div>
-      <div class="rec-why"><strong>Why:</strong> Workspace is sealed green at HEAD with comfortable file-ceiling headroom; harden `src-tauri` next to advance the crate ledger from 7/9 to 8/9. (`[3]` also available for optional peel on `apps/vectracraft-gpui/src/audio_canvas.rs` at 1766L)</div>
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 3]</code> &mdash; Peel One `200..=400L` Leaf Spoke From `src-tauri/src/lib.rs` (1777L -&gt; &lt;= 1492L)</div>
+      <div class="rec-why"><strong>Why:</strong> `src-tauri/src/lib.rs` is at 1777L (tight against the 1800L ceiling); peel one cohesive leaf spoke first so subsequent crate hardening has safe line-budget headroom.</div>
     </section>
 
     <section class="upkeep-strip">
       <strong>Clipboard Walk [Slot 2]:</strong> <code>ON-DEMAND READY</code> (scope=<code>ALL</code>, logged=0) &nbsp;&bull;&nbsp;
-      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>1-spoke peel on apps/vectracraft-gpui/src/audio_canvas.rs (1766L -&gt; &lt;= 1481L) | Easy&lt;=0 | Tidy&lt;=0</code>
+      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>1-spoke peel on src-tauri/src/lib.rs (1777L -&gt; &lt;= 1492L) | Easy&lt;=0 | Tidy&lt;=0</code>
     </section>
 
     <table>
@@ -199,8 +199,8 @@
 <tr><td><code>crates/vc-instruments</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>9ef1090004fbbf4c</code></td></tr>
 <tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>f9d523cab28ad883</code></td></tr>
 <tr><td><code>apps/vectracraft-gpui</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>33ed27c80805ff1b</code></td></tr>
-<tr><td><code>src-tauri</code></td><td><span class="pill" style="background:#1e3a8a;color:#93c5fd">QUEUED NEXT</span></td><td><code>aed27716a088ad05</code></td></tr>
-<tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>a609055c52ff98fe</code></td></tr>
+<tr><td><code>src-tauri</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>079cd751b414d7e6</code></td></tr>
+<tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>37379e8c238c0669</code></td></tr>
       </tbody>
     </table>
 

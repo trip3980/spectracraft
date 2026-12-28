@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 319,
+  "nonce": "ed97e34a742a69ca",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/disentangle.rs",
+      "file_sha256": "576c039095873d3dde5b9c42854997e6b6d23cb434a1d319ac7f4a3b894eed9e",
+      "block_index": 0,
+      "verified_anchors": [
+        "let l_static = (num / den).clamp(0.0, 1.0);",
+        "let mut best_loss = f64::INFINITY;",
+        "None => panic!(\"disentangle returned None\"),"
+      ],
+      "audit_note": "Stage-4 verified finite parameter guards, finite grid fallback, and 4M grid cell cap in disentangle block 0.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_archival_splicer.rs",
+      "file_sha256": "1ee1692283d70790950034408446f682f6d34845a8efdda45156e41ba2e2b2ff",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn archival_raised_cosine_lp(freq_hz: f64, fc_hz: f64, half_width_hz: f64) -> f64 {",
+        "let freq_hz = (k as f64) * df;",
+        "for &(b0, b1) in &[(0_usize, 1_usize), (2_usize, 3_usize)] {"
+      ],
+      "audit_note": "Stage-4 verified archival_lin_to_dbfs finiteness guard, sample-rate clamping, and bounded 24-bit emit frame cap in equal_depth_archival_splicer block 0.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_archival_splicer.rs",
+      "file_sha256": "1ee1692283d70790950034408446f682f6d34845a8efdda45156e41ba2e2b2ff",
+      "block_index": 1,
+      "verified_anchors": [
+        "let mut pending_l = [0.0_f64; ARCHIVAL_SPLICER_HOP];",
+        "energy_share_pct: if total_band_sq.is_finite()",
+        "res.max_abs_reconstruction_err < 1.0e-6,"
+      ],
+      "audit_note": "Stage-4 verified finite energy-share, subsonic excursion ratio, and null residual reporting in equal_depth_archival_splicer block 1.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "ce1dc69bb0fc67461bf43f6e5bbc2286975d221cc48846160d6d2d6752c2de3e",
+      "block_index": 0,
+      "verified_anchors": [
+        "let inv = 1.0 / (n as f64);",
+        "f64::from(s) / 2_147_483_648.0",
+        "/// resolution `B_true = log2(2 * A_AC,peak * 2^(B_file - 1) / Delta_LSB)`."
+      ],
+      "audit_note": "Stage-4 verified pre-allocation WAV header validation, 256 MiB bounded read, i64::MIN-safe gcd, and finiteness guards in equal_depth_canvas block 0.",
+      "findings": []
+    }
+  ]
+}

@@ -104,6 +104,11 @@ pub(crate) fn read_scoped_media(
     };
     let meta = std::fs::metadata(&path)
         .map_err(|_| TauriError::not_found("Unable to inspect scoped media artifact."))?;
+    if !meta.is_file() {
+        return Err(TauriError::invalid(
+            "Scoped media handle must reference a regular file.",
+        ));
+    }
     if meta.len() > MAX_SCOPED_READ_BYTES {
         return Err(TauriError::invalid(
             "Scoped media artifact exceeds maximum allowed IPC read size (256 MiB).",
@@ -360,6 +365,14 @@ pub(crate) async fn get_take_measurement(
         }
         let (spec, samples) =
             qa::read_audio(&target_wav).map_err(|e| TauriError::internal(e.to_string()))?;
+        if !(8_000..=384_000).contains(&spec.sample_rate) {
+            return Err(TauriError::invalid(
+                "Take audio sample rate must be within 8,000..=384,000 Hz.",
+            ));
+        }
+        if samples.is_empty() {
+            return Err(TauriError::invalid("Take audio contains zero frames."));
+        }
         let sha = vectracraft_mono::app_session::sha256_f32_slice(&samples);
         let report = vectracraft_mono::metrics::compute_artifact_measurement(
             0,
@@ -471,6 +484,21 @@ pub(crate) async fn render_vector_slider_mix(
     let bg_res = run_blocking_cancellable(&state, job_id.as_deref(), move |cancel| {
         let (spec, dry_samples) =
             qa::read_audio(&dry_wav).map_err(|e| TauriError::internal(e.to_string()))?;
+        if spec.channels != 1 {
+            return Err(TauriError::invalid(
+                "Vector slider mix requires mono dry audio.",
+            ));
+        }
+        if !(8_000..=384_000).contains(&spec.sample_rate) {
+            return Err(TauriError::invalid(
+                "Vector slider mix sample rate must be within 8,000..=384,000 Hz.",
+            ));
+        }
+        if dry_samples.is_empty() {
+            return Err(TauriError::invalid(
+                "Vector slider mix requires non-empty dry audio.",
+            ));
+        }
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled("Vector slider mix cancelled."));
         }
@@ -530,6 +558,26 @@ pub(crate) async fn render_vector_slider_mix(
     }))
 }
 
+fn infer_layers_duration_ticks(layers: &[vc_codec::VectorCanvasLayer]) -> u64 {
+    let mut max_end = 0_u64;
+    for layer in layers {
+        for tube in &layer.tonal_tubes {
+            max_end = max_end.max(tube.end_tick);
+        }
+        for res in &layer.resonators {
+            max_end = max_end.max(res.end_tick);
+        }
+        for tr in &layer.transients {
+            max_end = max_end.max(tr.start_tick.saturating_add(tr.duration_ticks));
+        }
+    }
+    if max_end == 0 {
+        vc_codec::MASTER_TICKS_PER_SEC
+    } else {
+        max_end
+    }
+}
+
 fn build_default_tauri_canvas_layers(cues_path: &Path) -> (Vec<vc_codec::VectorCanvasLayer>, u64) {
     let mut sr = 48_000_u32;
     let mut dur_s = 1.0_f64;
@@ -537,16 +585,27 @@ fn build_default_tauri_canvas_layers(cues_path: &Path) -> (Vec<vc_codec::VectorC
     if let Ok(file) = std::fs::File::open(cues_path) {
         if let Ok(perf) = serde_json::from_reader::<_, Performance>(file) {
             sr = perf.rate().clamp(8_000, 384_000);
-            dur_s = (perf.samples() as f64 / f64::from(sr)).clamp(0.25, 600.0);
+            let raw_dur = perf.samples() as f64 / f64::from(sr);
+            dur_s = if raw_dur.is_finite() {
+                raw_dur.clamp(0.25, 600.0)
+            } else {
+                1.0
+            };
             if let Some(first_note) = perf.notes().first() {
                 if let Some(&hz0) = first_note.hz.first() {
+                    let max_base_hz = (f64::from(sr) * 0.22).max(20.0);
                     if hz0.is_finite() && hz0 > 20.0 {
-                        base_hz = hz0;
+                        base_hz = hz0.clamp(20.0, max_base_hz);
                     }
                 }
             }
         }
     }
+    let nyquist_safe_hz = (f64::from(sr) * 0.45).max(80.0);
+    let peq_hz = (base_hz * 2.0).clamp(40.0, nyquist_safe_hz);
+    let resonator_hz = (base_hz * 0.9).clamp(80.0, nyquist_safe_hz.min(2_400.0)) as f32;
+    let transient_hz = (base_hz * 4.0).clamp(400.0, nyquist_safe_hz.min(8_000.0)) as f32;
+
     let dur_ticks = ((dur_s * (vc_codec::MASTER_TICKS_PER_SEC as f64)).round() as u64)
         .max(vc_codec::MASTER_TICKS_PER_SEC / 4);
     let c0 = vc_codec::hz_to_cents(base_hz);
@@ -562,7 +621,7 @@ fn build_default_tauri_canvas_layers(cues_path: &Path) -> (Vec<vc_codec::VectorC
         optional_brush_hint: Some(1),
         live_filters: vec![vc_codec::BiquadTransfer::peaking_eq(
             f64::from(sr),
-            base_hz * 2.0,
+            peq_hz,
             1.2,
             eq_db,
         )],
@@ -587,7 +646,7 @@ fn build_default_tauri_canvas_layers(cues_path: &Path) -> (Vec<vc_codec::VectorC
         resonators: vec![vc_codec::ResonatorStroke {
             start_tick: 0,
             end_tick: dur_ticks,
-            center_hz: (base_hz * 0.9).clamp(80.0, 2400.0) as f32,
+            center_hz: resonator_hz,
             q_factor: 5.5,
             noise_stream_tag: 0x5C20_0000_u64 + u64::from(layer_id),
             amp_lin: vc_codec::SteffenSpline::constant(dur_ticks, 0.0015 * amp_scale),
@@ -595,7 +654,7 @@ fn build_default_tauri_canvas_layers(cues_path: &Path) -> (Vec<vc_codec::VectorC
         transients: vec![vc_codec::TransientStrokeAtom {
             start_tick: dur_ticks / 16,
             duration_ticks: (vc_codec::MASTER_TICKS_PER_SEC / 250).max(1),
-            center_hz: (base_hz * 4.0).clamp(400.0, 8000.0) as f32,
+            center_hz: transient_hz,
             bandwidth_q: 2.2,
             peak_amp: 0.03 * amp_scale,
             pan_azimuth: 0.0,
@@ -609,10 +668,32 @@ fn build_default_tauri_canvas_layers(cues_path: &Path) -> (Vec<vc_codec::VectorC
 
 fn read_source_wav_into_universal(source_wav: &Path) -> Result<UniversalWav, TauriError> {
     let mut wav = read_universal_wav(source_wav, None).map_err(TauriError::invalid)?;
-    if wav.ch_data.first().is_none_or(Vec::is_empty) {
+    if !(8_000..=384_000).contains(&wav.sample_rate) {
+        return Err(TauriError::invalid(
+            "Source WAV sample rate must be within 8,000..=384,000 Hz.",
+        ));
+    }
+    let Some(first_len) = wav.ch_data.first().map(Vec::len) else {
+        return Err(TauriError::invalid(
+            "Source WAV contains zero audio channels.",
+        ));
+    };
+    if first_len == 0 {
         return Err(TauriError::invalid(
             "Source WAV contains zero audio frames.",
         ));
+    }
+    if wav.ch_data.iter().any(|ch| ch.len() != first_len) {
+        return Err(TauriError::invalid(
+            "Source WAV channels have mismatched frame counts.",
+        ));
+    }
+    for ch in &mut wav.ch_data {
+        for s in ch.iter_mut() {
+            if !s.is_finite() {
+                *s = 0.0;
+            }
+        }
     }
     if wav.ch_data.len() == 1 {
         let mono = wav.ch_data[0].clone();
@@ -630,7 +711,7 @@ pub(crate) async fn mount_external_library(
 ) -> Result<serde_json::Value, TauriError> {
     if library_bytes.is_empty() || library_bytes.len() > MAX_UPLOAD_WAV_BYTES {
         return Err(TauriError::invalid(
-            "External library payload must be between 1 byte and 64 MiB.",
+            "External library payload must be between 1 byte and 256 MiB.",
         ));
     }
     let safe_name = sanitize_display_filename(&file_name);
@@ -942,7 +1023,10 @@ pub(crate) fn flatten_vector_layers(
         (cues, rec.work_dir.clone())
     };
     let (source_layers, dur_ticks) = match guard.flatten_states.get(&session_id) {
-        Some((layers, _)) if layers.len() >= 2 => (layers.clone(), vc_codec::MASTER_TICKS_PER_SEC),
+        Some((layers, _)) if layers.len() >= 2 => {
+            let inferred = infer_layers_duration_ticks(layers);
+            (layers.clone(), inferred)
+        }
         _ => build_default_tauri_canvas_layers(&cues_path),
     };
     let before_count = source_layers.len();
@@ -950,9 +1034,11 @@ pub(crate) fn flatten_vector_layers(
         vc_codec::flatten_layers_to_compound_vector(source_layers, 900, 1, dur_ticks, 18.0);
     let tube_count = compound.tonal_tubes.len();
     let compound_id = compound.layer_id;
+    let preroll_ticks =
+        u32::try_from((vc_codec::MASTER_TICKS_PER_SEC / 20).max(1)).unwrap_or(u32::MAX);
     let scene = vc_codec::VectorCodecSceneV1 {
         duration_ticks: dur_ticks.max(1),
-        preroll_ticks: ((vc_codec::MASTER_TICKS_PER_SEC / 20).max(1)) as u32,
+        preroll_ticks,
         master_glue_gain_lin: vc_codec::SteffenSpline::constant(dur_ticks.max(1), 1.0),
         layers: vec![compound.clone()],
     };
@@ -1007,4 +1093,147 @@ pub(crate) fn unflatten_vector_layers(
         "restoredLayerCount": restored_count,
         "unflattenReady": false,
     }))
+}
+
+#[cfg(test)]
+mod stage4_edge_case_tests {
+    use super::*;
+
+    #[test]
+    fn stage4_sanitize_filename_blocks_whitespace_dot_traversal_escapes() {
+        assert_eq!(sanitize_display_filename("  ..  "), "uploaded-audio.wav");
+        assert_eq!(sanitize_display_filename(" . "), "uploaded-audio.wav");
+        assert_eq!(sanitize_display_filename("..:"), "uploaded-audio.wav");
+        assert_eq!(sanitize_display_filename("..."), "uploaded-audio.wav");
+        assert_eq!(sanitize_display_filename("take_01.wav."), "take_01.wav");
+        assert_eq!(
+            sanitize_display_filename("/tmp/nested/solo.wav"),
+            "solo.wav"
+        );
+    }
+
+    #[test]
+    fn stage4_parse_studio_rig_rejects_f32_overflow_negative_indices_and_bad_patterns() {
+        let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
+        let mics = studio_catalog::mic_catalog();
+        let surfaces = studio_catalog::surface_catalog();
+
+        assert!(
+            parse_studio_rig_config(&serde_json::json!(null), &sources, &mics, &surfaces).is_err()
+        );
+        assert!(parse_studio_rig_config(
+            &serde_json::json!({ "dimensions_m": [1e308, 4.0, 3.0] }),
+            &sources,
+            &mics,
+            &surfaces
+        )
+        .is_err());
+        assert!(parse_studio_rig_config(
+            &serde_json::json!({ "temperature_c": 1e308 }),
+            &sources,
+            &mics,
+            &surfaces
+        )
+        .is_err());
+        assert!(parse_studio_rig_config(
+            &serde_json::json!({ "source_index": -1 }),
+            &sources,
+            &mics,
+            &surfaces
+        )
+        .is_err());
+        assert!(parse_studio_rig_config(
+            &serde_json::json!({
+                "mics": [{ "label": "M1", "pattern_override": "not_a_real_pattern" }]
+            }),
+            &sources,
+            &mics,
+            &surfaces
+        )
+        .is_err());
+        assert!(parse_studio_rig_config(
+            &serde_json::json!({
+                "mics": [{ "label": "M1", "aim": { "tilt_x_deg": 1e308 } }]
+            }),
+            &sources,
+            &mics,
+            &surfaces
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn stage4_layer_window_and_gap_bounds_resist_zero_rate_empty_nan_and_384k() {
+        assert!(resolve_layer_analysis_window(0, 0, 0.0, 1.0).is_err());
+        assert!(resolve_layer_analysis_window(48_000, 0, 0.0, 1.0).is_err());
+        assert!(resolve_layer_analysis_window(48_000, 7_999, 0.0, 1.0).is_err());
+        assert!(resolve_layer_analysis_window(48_000, 384_001, 0.0, 1.0).is_err());
+        assert!(resolve_layer_analysis_window(48_000, 48_000, f64::NAN, 1.0).is_err());
+        assert!(resolve_layer_analysis_window(48_000, 48_000, 2.0, 0.5).is_err());
+
+        let (s0_8k, s1_8k) = resolve_layer_analysis_window(8_000, 8_000, 0.0, 1.0).unwrap();
+        assert_eq!((s0_8k, s1_8k), (0, 8_000));
+        let (s0_384k, s1_384k) =
+            resolve_layer_analysis_window(384_000, 384_000, 0.25, 0.75).unwrap();
+        assert_eq!((s0_384k, s1_384k), (96_000, 288_000));
+
+        assert!(resolve_gap_repair_bounds(0, 48_000, 0.0, 1.0).is_err());
+        assert!(resolve_gap_repair_bounds(48_000, 0, 0.0, 1.0).is_err());
+        assert!(resolve_gap_repair_bounds(48_000, 48_000, f64::INFINITY, 1.0).is_err());
+        assert!(resolve_gap_repair_bounds(48_000, 48_000, 1e308, 1.0).is_err());
+        let (g0, g1, gs, gms) = resolve_gap_repair_bounds(384_000, 384_000, 0.1, 10.0).unwrap();
+        assert_eq!(g0, 38_400);
+        assert_eq!(g1, 38_400 + 1_536);
+        assert!((gs - 0.1).abs() < 1e-9);
+        assert!((gms - 4.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn stage4_canvas_layers_clamp_nyquist_at_8khz_and_preserve_long_flatten_duration() {
+        use vectracraft_mono::region_edit::DryRegionContext;
+
+        let root = std::env::temp_dir().join(format!("sc_tauri_s4_{}", next_uid("t")));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let cues_path = root.join("cues_8k_extreme.json");
+        let mono_8k = vec![0.1_f32; 16_000];
+        let mut perf = reperform::analyze_guitar(&mono_8k, 8_000).unwrap();
+        if let Some(note) = perf.notes_mut().first_mut() {
+            if let Some(hz) = note.hz.first_mut() {
+                *hz = 1e200;
+            }
+        }
+        std::fs::write(&cues_path, serde_json::to_vec(&perf).unwrap()).unwrap();
+
+        let (layers, dur_ticks) = build_default_tauri_canvas_layers(&cues_path);
+        assert_eq!(layers.len(), 2);
+        assert_eq!(dur_ticks, 2 * vc_codec::MASTER_TICKS_PER_SEC);
+        assert_eq!(infer_layers_duration_ticks(&layers), dur_ticks);
+        for layer in &layers {
+            for tube in &layer.tonal_tubes {
+                for knot in &tube.spine_cents.knots {
+                    assert!(knot.val.is_finite(), "spline cents must stay finite");
+                }
+            }
+            for res in &layer.resonators {
+                assert!(res.center_hz.is_finite() && res.center_hz < 4_000.0);
+            }
+            for tr in &layer.transients {
+                assert!(tr.center_hz.is_finite() && tr.center_hz < 4_000.0);
+            }
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn stage4_rehydrate_session_rejects_dot_colon_and_whitespace_keys() {
+        let mut app = TauriAppState::new();
+        let root = app.registry.workspace_root().to_path_buf();
+        assert!(!app.ensure_session_rehydrated("."));
+        assert!(!app.ensure_session_rehydrated(".."));
+        assert!(!app.ensure_session_rehydrated("  upload-1  "));
+        assert!(!app.ensure_session_rehydrated("C:evil"));
+        assert!(!app.ensure_session_rehydrated("bad\0id"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

@@ -461,8 +461,13 @@ pub fn splice_stereo_4_speaker_bands(
             } else {
                 1.0
             };
-            let alpha = if g > smooth_g[k] { 0.25 } else { 0.85 };
-            smooth_g[k] = alpha * smooth_g[k] + (1.0 - alpha) * g;
+            let safe_g = if g.is_finite() {
+                g.clamp(0.0, 1.0)
+            } else {
+                1.0
+            };
+            let alpha = if safe_g > smooth_g[k] { 0.25 } else { 0.85 };
+            smooth_g[k] = alpha * smooth_g[k] + (1.0 - alpha) * safe_g;
         }
 
         for ((mask_row, dst_ola_l), dst_ola_r) in

@@ -7,6 +7,8 @@
     "crates/vc-instruments": "9ef1090004fbbf4c5ad8b73936c33a46c7ce595b4315af6b1914a3f75442348b",
     "crates/vc-qa": "a497d3832bb3cd4b252dad462d0ace2ef6b4a37bcb7e98c0d4c8774afa86a999",
     "crates/vc-reperform": "9d3b098d6effe4696576d81cd80caccfa25cfdceead91b35b229b57400d2b67e",
+    "research/vectracraft-causal-lab": "37379e8c238c0669d790bfe0c00b462e089b7f5bb4b6cf23a10296a1e0fcf433",
+    "src-tauri": "079cd751b414d7e60c269ee23cea4f73e4fbd48c414ea8e99bcd38b9dbde9e5a",
     "vectracraft-mono": "f9d523cab28ad8836885562e96a3ead7eaf253cd41da4d0a920736587732e5a3"
   }
 }

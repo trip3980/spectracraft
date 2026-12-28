@@ -139,8 +139,9 @@ pub fn decode_universal_wav_bytes(
         let body = &bytes[body_start..body_end];
         if cid == b"fmt " && body.len() >= 16 {
             fmt_tag = u16::from_le_bytes([body[0], body[1]]);
-            channels = usize::from(u16::from_le_bytes([body[2], body[3]])).max(1);
-            sample_rate = u32::from_le_bytes([body[4], body[5], body[6], body[7]]).max(8_000);
+            channels = usize::from(u16::from_le_bytes([body[2], body[3]]));
+            sample_rate =
+                u32::from_le_bytes([body[4], body[5], body[6], body[7]]).clamp(8_000, 384_000);
             bps = u16::from_le_bytes([body[14], body[15]]);
             sub_fmt = fmt_tag;
             if fmt_tag == 0xFFFE && body.len() >= 26 {
@@ -151,15 +152,26 @@ pub fn decode_universal_wav_bytes(
             data_slice = Some(body);
             break;
         }
-        pos = body_start.saturating_add(csz + (csz & 1));
+        pos = body_start.saturating_add(csz.saturating_add(csz & 1));
     }
 
     if !found_fmt {
         return Err(String::from("WAVE fmt chunk missing"));
     }
+    if channels == 0 || channels > 64 {
+        return Err(format!("Unsupported WAVE channel count={channels}"));
+    }
+    if !matches!((sub_fmt, bps), (1, 16) | (1, 24) | (1, 32) | (3, 32)) {
+        return Err(format!(
+            "Unsupported WAVE sub_format=0x{sub_fmt:04X} bits_per_sample={bps}"
+        ));
+    }
     let raw_data = data_slice.ok_or_else(|| String::from("WAVE data chunk missing"))?;
-    let bytes_per_smp = usize::from(bps / 8).max(1);
-    let frame_sz = bytes_per_smp * channels;
+    let bytes_per_smp = usize::from(bps / 8);
+    let frame_sz = bytes_per_smp
+        .checked_mul(channels)
+        .filter(|&sz| sz > 0)
+        .ok_or_else(|| String::from("Invalid WAVE frame byte stride"))?;
     let avail_frames = raw_data.len() / frame_sz;
     let n_frames = max_frames.map_or(avail_frames, |cap| avail_frames.min(cap));
     let mut ch_data = vec![Vec::with_capacity(n_frames); channels];
@@ -224,29 +236,47 @@ pub fn decode_universal_wav_bytes(
     })
 }
 
+const MAX_UNIVERSAL_WAV_FILE_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_STEREO_24BIT_WAV_FRAMES: usize = ((u32::MAX as usize) - 44) / 6;
+
 /// Reads a disk `.wav` file into a `UniversalWav` and closes the file descriptor immediately.
 pub fn read_universal_wav(path: &Path, max_frames: Option<usize>) -> Result<UniversalWav, String> {
-    let mut file = File::open(path).map_err(|err| format!("open {}: {err}", path.display()))?;
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes)
+    let meta = std::fs::metadata(path).map_err(|err| format!("stat {}: {err}", path.display()))?;
+    if !meta.is_file() {
+        return Err(format!("not a regular file: {}", path.display()));
+    }
+    if meta.len() > MAX_UNIVERSAL_WAV_FILE_BYTES {
+        return Err(format!(
+            "WAVE file exceeds 256 MiB safety cap ({} bytes)",
+            meta.len()
+        ));
+    }
+    let file = File::open(path).map_err(|err| format!("open {}: {err}", path.display()))?;
+    let mut bytes = Vec::with_capacity(meta.len() as usize);
+    file.take(MAX_UNIVERSAL_WAV_FILE_BYTES + 1)
+        .read_to_end(&mut bytes)
         .map_err(|err| format!("read {}: {err}", path.display()))?;
+    if (bytes.len() as u64) > MAX_UNIVERSAL_WAV_FILE_BYTES {
+        return Err(String::from("WAVE stream exceeded 256 MiB safety cap"));
+    }
     decode_universal_wav_bytes(&bytes, max_frames)
 }
 
 /// Encodes TPDF-dithered `24-bit` (`8,388,607`-step) stereo PCM `WAVE` bytes in memory.
 pub fn encode_stereo_24bit_tpdf_wav_bytes(left: &[f64], right: &[f64], sr: u32) -> Vec<u8> {
-    let frames = left.len().min(right.len());
+    let safe_sr = sr.clamp(8_000, 384_000);
+    let frames = left.len().min(right.len()).min(MAX_STEREO_24BIT_WAV_FRAMES);
     let data_bytes = (frames * 6) as u32;
     let riff_size = 36_u32.saturating_add(data_bytes);
-    let mut buf = Vec::with_capacity((44 + data_bytes) as usize);
+    let mut buf = Vec::with_capacity(44_usize.saturating_add(frames * 6));
     buf.extend_from_slice(b"RIFF");
     buf.extend_from_slice(&riff_size.to_le_bytes());
     buf.extend_from_slice(b"WAVEfmt ");
     buf.extend_from_slice(&16_u32.to_le_bytes());
     buf.extend_from_slice(&1_u16.to_le_bytes());
     buf.extend_from_slice(&2_u16.to_le_bytes());
-    buf.extend_from_slice(&sr.to_le_bytes());
-    buf.extend_from_slice(&(sr.saturating_mul(6)).to_le_bytes());
+    buf.extend_from_slice(&safe_sr.to_le_bytes());
+    buf.extend_from_slice(&(safe_sr.saturating_mul(6)).to_le_bytes());
     buf.extend_from_slice(&6_u16.to_le_bytes());
     buf.extend_from_slice(&24_u16.to_le_bytes());
     buf.extend_from_slice(b"data");
@@ -293,15 +323,15 @@ pub fn write_24bit_stereo_wav(
         .map_err(|err| format!("write {}: {err}", path.display()))
 }
 
-fn gcd_i64(mut a: i64, mut b: i64) -> i64 {
-    a = a.abs();
-    b = b.abs();
-    while b != 0 {
-        let t = a % b;
-        a = b;
-        b = t;
+fn gcd_i64(a: i64, b: i64) -> i64 {
+    let mut x = a.unsigned_abs();
+    let mut y = b.unsigned_abs();
+    while y != 0 {
+        let t = x % y;
+        x = y;
+        y = t;
     }
-    a
+    x.min(i64::MAX as u64) as i64
 }
 
 /// Pre-Normalized `16-Bit` Imposter Quantum-Step Detector (`Law 49.1`):
@@ -314,7 +344,7 @@ pub fn detect_true_quantization_bits(
     container_bits: u16,
     ac_peak: f64,
 ) -> (f64, f64) {
-    if samples.is_empty() || ac_peak <= 1.0e-15 {
+    if samples.is_empty() || !ac_peak.is_finite() || ac_peak <= 1.0e-15 {
         return (0.0, 1.0);
     }
     let scale = match container_bits {
@@ -411,13 +441,16 @@ pub fn measure_active_k_loudness_lufs(channels: &[Vec<f64>], onset_frame: usize,
     if channels.is_empty() || channels[0].is_empty() {
         return -70.0;
     }
-    let (b1_hs, a1_hs, b2_hp, a2_hp) = k_weighting_biquads_for_sample_rate(sr);
+    let safe_sr = sr.clamp(8_000, 384_000);
+    let (b1_hs, a1_hs, b2_hp, a2_hp) = k_weighting_biquads_for_sample_rate(safe_sr);
     let n = channels.iter().map(Vec::len).min().unwrap_or(0);
     if n < 64 {
         return -70.0;
     }
     let start = onset_frame.min(n.saturating_sub(1));
-    let eval_end = (start + (sr.max(8_000) as usize) * 5 / 2).min(n);
+    let eval_end = start
+        .saturating_add(((safe_sr as usize).saturating_mul(5)) / 2)
+        .min(n);
     if eval_end <= start + 256 {
         return -70.0;
     }
@@ -442,7 +475,7 @@ pub fn measure_active_k_loudness_lufs(channels: &[Vec<f64>], onset_frame: usize,
     }
 
     let ch_norm = if channels.len() == 1 { 2.0 } else { 1.0 };
-    let blk = ((sr.max(8_000) as usize) / 10).max(256).min(span);
+    let blk = ((safe_sr as usize) / 10).max(256).min(span);
     let step = (blk / 4).max(64);
     let mut blocks: Vec<f64> = Vec::new();
     let mut cursor = 0_usize;
@@ -540,7 +573,22 @@ pub fn rerecord_to_equal_depth_studio_canvas(
     } else {
         wav.ch_data.iter().map(Vec::len).min().unwrap_or(0)
     };
-    let sr = wav.sample_rate.max(8_000);
+    let sr = wav.sample_rate.clamp(8_000, 384_000);
+    let safe_target_lufs = if config.target_lufs.is_finite() {
+        config.target_lufs.clamp(-60.0, -1.0)
+    } else {
+        -16.0
+    };
+    let safe_peak_ceiling_dbfs = if config.peak_ceiling_dbfs.is_finite() {
+        config.peak_ceiling_dbfs.clamp(-24.0, 0.0)
+    } else {
+        -2.20
+    };
+    let safe_target_clean_floor_dbfs = if config.target_clean_floor_dbfs.is_finite() {
+        config.target_clean_floor_dbfs.clamp(-144.0, -24.0)
+    } else {
+        -94.0
+    };
     if wav.channels == 0 || wav.ch_data.is_empty() || n_frames == 0 {
         return EqualDepthWaveImageResult {
             receipt: EqualDepthZoneReceipt {
@@ -566,7 +614,7 @@ pub fn rerecord_to_equal_depth_studio_canvas(
                 dc_offset_removed_lsbs: 0.0,
                 elapsed_ms: 0.0,
             },
-            out_channels: vec![Vec::new(); wav.channels],
+            out_channels: vec![Vec::new(); wav.ch_data.len()],
             sample_rate: sr,
         };
     }
@@ -607,11 +655,29 @@ pub fn rerecord_to_equal_depth_studio_canvas(
         let mut b_idx = 0_usize;
         while b_idx + blk <= raw.len() {
             let slice = &raw[b_idx..b_idx + blk];
-            let mean = slice.iter().sum::<f64>() / (blk as f64);
-            let ac_e = slice.iter().map(|&v| (v - mean) * (v - mean)).sum::<f64>() / (blk as f64);
-            let tot_e = slice.iter().map(|&v| v * v).sum::<f64>() / (blk as f64);
+            let sum_fin: f64 = slice
+                .iter()
+                .map(|&v| if v.is_finite() { v } else { 0.0 })
+                .sum();
+            let mean = sum_fin / (blk as f64);
+            let ac_e = slice
+                .iter()
+                .map(|&v| {
+                    let fv = if v.is_finite() { v } else { 0.0 };
+                    (fv - mean) * (fv - mean)
+                })
+                .sum::<f64>()
+                / (blk as f64);
+            let tot_e = slice
+                .iter()
+                .map(|&v| {
+                    let fv = if v.is_finite() { v } else { 0.0 };
+                    fv * fv
+                })
+                .sum::<f64>()
+                / (blk as f64);
             if tot_e > gate_power_floor && ac_e.sqrt() < rough_pk * 0.04 + 1.0e-6 {
-                quiet_ungated_sum += slice.iter().sum::<f64>();
+                quiet_ungated_sum += sum_fin;
                 quiet_ungated_cnt += blk;
             }
             b_idx += blk;
@@ -709,8 +775,8 @@ pub fn rerecord_to_equal_depth_studio_canvas(
 
     // 3. Measure active foreground K-weighted loudness and compute dynamic-invariant alignment gain
     let raw_lufs_active = measure_active_k_loudness_lufs(&ac_channels, playable_onset_frame, sr);
-    let gain_lufs_db = config.target_lufs - raw_lufs_active;
-    let gain_peak_cap_db = config.peak_ceiling_dbfs - raw_peak_dbfs;
+    let gain_lufs_db = safe_target_lufs - raw_lufs_active;
+    let gain_peak_cap_db = safe_peak_ceiling_dbfs - raw_peak_dbfs;
     let mut applied_lift_db = gain_lufs_db.min(gain_peak_cap_db);
     let applied_lift_lin = 10.0_f64.powf(applied_lift_db / 20.0);
 
@@ -725,7 +791,7 @@ pub fn rerecord_to_equal_depth_studio_canvas(
     let upper_band_min_bin =
         ((12_000.0 / hz_per_bin).round() as usize).clamp(64, EQ_NUM_BINS.saturating_sub(16));
 
-    let mut out_channels: Vec<Vec<f64>> = Vec::with_capacity(wav.channels);
+    let mut out_channels: Vec<Vec<f64>> = Vec::with_capacity(ac_channels.len());
     let mut raw_analog_floor_pow_max = 1.0e-16_f64;
     let mut out_highband_floor_pow_max = 1.0e-16_f64;
     let mut fader_highband_floor_pow_max = 1.0e-16_f64;
@@ -852,7 +918,7 @@ pub fn rerecord_to_equal_depth_studio_canvas(
         let boosted_floor_dbfs = ch_hb_floor_dbfs + applied_lift_db;
 
         // 5. Self-Scaling Peel Strength rho in [0, 1] (Law 49.4)
-        let needed_peel_db = (boosted_floor_dbfs - config.target_clean_floor_dbfs).max(0.0);
+        let needed_peel_db = (boosted_floor_dbfs - safe_target_clean_floor_dbfs).max(0.0);
         let bit_starvation = ((13.5 - detected_true_bits) / 4.5).clamp(0.0, 1.0);
         let peel_rho = ((needed_peel_db / 28.0).clamp(0.0, 1.0)).max(bit_starvation * 0.85);
         peel_strength_report = peel_strength_report.max(peel_rho * 100.0);
@@ -1161,7 +1227,7 @@ pub fn rerecord_to_equal_depth_studio_canvas(
             out_peak = out_peak.max(v.abs());
         }
     }
-    let ceil_lin = 10.0_f64.powf(config.peak_ceiling_dbfs / 20.0);
+    let ceil_lin = 10.0_f64.powf(safe_peak_ceiling_dbfs / 20.0);
     if out_peak > ceil_lin {
         let trim = ceil_lin / out_peak;
         for ch in &mut out_channels {
@@ -1268,12 +1334,18 @@ pub fn build_locked_two_take_ab_wav_24bit(
             .min()
             .unwrap_or(0)
     };
+    let safe_sr = rerecorded.sample_rate.clamp(8_000, 384_000);
     let avail = raw_total.min(rec_total).saturating_sub(n0);
     let take_frames = note_duration_frames.map_or(avail, |req| avail.min(req));
-    let total_len = take_frames.saturating_mul(2).saturating_add(gap_frames);
+    let safe_gap_frames = gap_frames.min((safe_sr as usize).saturating_mul(10));
+    let max_take = MAX_STEREO_24BIT_WAV_FRAMES.saturating_sub(safe_gap_frames) / 2;
+    let take_frames = take_frames.min(max_take);
+    let total_len = take_frames
+        .saturating_mul(2)
+        .saturating_add(safe_gap_frames);
     let mut ab_l = vec![0.0_f64; total_len];
     let mut ab_r = vec![0.0_f64; total_len];
-    let fade_len = ((0.030 * f64::from(rerecorded.sample_rate)) as usize)
+    let fade_len = ((0.030 * f64::from(safe_sr)) as usize)
         .min(take_frames / 4)
         .max(1);
 
@@ -1320,12 +1392,12 @@ pub fn build_locked_two_take_ab_wav_24bit(
         } else {
             0.0
         };
-        let t2 = take_frames + gap_frames + idx;
+        let t2 = take_frames + safe_gap_frames + idx;
         ab_l[t2] = rec_l * env;
         ab_r[t2] = rec_r * env;
     }
 
-    encode_stereo_24bit_tpdf_wav_bytes(&ab_l, &ab_r, rerecorded.sample_rate)
+    encode_stereo_24bit_tpdf_wav_bytes(&ab_l, &ab_r, safe_sr)
 }
 
 #[path = "equal_depth_archival_splicer.rs"]

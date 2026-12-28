@@ -161,6 +161,17 @@ fn is_job_cancelled(token: &Option<Arc<AtomicBool>>) -> bool {
 }
 
 fn sha256_file(path: &Path) -> Result<String, TauriError> {
+    let meta = std::fs::metadata(path).map_err(|e| TauriError::internal(e.to_string()))?;
+    if !meta.is_file() {
+        return Err(TauriError::invalid(
+            "Artifact path must reference a regular file.",
+        ));
+    }
+    if meta.len() > MAX_SCOPED_READ_BYTES {
+        return Err(TauriError::invalid(
+            "Artifact file exceeds maximum allowed hash read size (256 MiB).",
+        ));
+    }
     let bytes = std::fs::read(path).map_err(|e| TauriError::internal(e.to_string()))?;
     Ok(digest::sha256(&bytes))
 }
@@ -349,11 +360,31 @@ impl TauriAppState {
             return true;
         }
         let clean = session_id.trim();
-        if clean.is_empty() || clean.contains('/') || clean.contains('\\') || clean.contains("..") {
+        if clean.is_empty()
+            || clean != session_id
+            || clean.contains('\0')
+            || clean.contains(':')
+            || clean.contains('/')
+            || clean.contains('\\')
+        {
+            return false;
+        }
+        let mut comps = Path::new(clean).components();
+        let is_single_normal = matches!(
+            (comps.next(), comps.next()),
+            (Some(std::path::Component::Normal(_)), None)
+        );
+        if !is_single_normal {
             return false;
         }
         let candidate = self.registry.workspace_root().join(clean);
-        if let Some(rec) = load_tauri_session_manifest(&candidate) {
+        let Ok(canonical) = std::fs::canonicalize(&candidate) else {
+            return false;
+        };
+        if !canonical.starts_with(self.registry.workspace_root()) || !canonical.is_dir() {
+            return false;
+        }
+        if let Some(rec) = load_tauri_session_manifest(&canonical) {
             if rec.id == clean {
                 let id = rec.id.clone();
                 self.sessions.insert(id.clone(), rec);
@@ -470,8 +501,8 @@ fn sanitize_display_filename(raw: &str) -> String {
         })
         .take(120)
         .collect();
-    let trimmed = clean.trim();
-    if trimmed.is_empty() {
+    let trimmed = clean.trim().trim_end_matches('.');
+    if trimmed.is_empty() || trimmed.chars().all(|c| c == '.') {
         "uploaded-audio.wav".to_string()
     } else {
         trimmed.to_string()
@@ -536,84 +567,100 @@ fn source_symbol_key(sym: studio_catalog::SourceSymbol) -> &'static str {
     }
 }
 
+fn parse_finite_f32(val: &serde_json::Value, field: &str) -> Result<f32, TauriError> {
+    let raw = val
+        .as_f64()
+        .ok_or_else(|| TauriError::invalid(format!("{field} must be a finite number")))?;
+    let cast = raw as f32;
+    if !raw.is_finite() || !cast.is_finite() {
+        return Err(TauriError::invalid(format!(
+            "{field} must be a finite f32 number"
+        )));
+    }
+    Ok(cast)
+}
+
+fn parse_usize_u64(val: &serde_json::Value, field: &str) -> Result<usize, TauriError> {
+    let raw = val
+        .as_u64()
+        .ok_or_else(|| TauriError::invalid(format!("{field} must be a non-negative integer")))?;
+    usize::try_from(raw)
+        .map_err(|_| TauriError::invalid(format!("{field} exceeds platform index range")))
+}
+
+fn parse_vec3_f32(val: &serde_json::Value, field: &str) -> Result<[f32; 3], TauriError> {
+    let arr = val
+        .as_array()
+        .ok_or_else(|| TauriError::invalid(format!("{field} must be an array of 3 numbers")))?;
+    if arr.len() != 3 {
+        return Err(TauriError::invalid(format!(
+            "{field} must contain exactly 3 finite numbers"
+        )));
+    }
+    Ok([
+        parse_finite_f32(&arr[0], &format!("{field}[0]"))?,
+        parse_finite_f32(&arr[1], &format!("{field}[1]"))?,
+        parse_finite_f32(&arr[2], &format!("{field}[2]"))?,
+    ])
+}
+
 pub fn parse_studio_rig_config(
     cfg: &serde_json::Value,
     sources: &[studio_catalog::SourceEntry],
     mics: &[studio_catalog::MicEntry],
     surfaces: &[studio_catalog::SurfaceEntry],
 ) -> Result<studio_catalog::StudioRig, TauriError> {
+    if !cfg.is_object() {
+        return Err(TauriError::invalid(
+            "StudioRig config must be a JSON object",
+        ));
+    }
     let mut rig = studio_catalog::StudioRig::default();
-    if let Some(p) = cfg.get("room_preset").and_then(|v| v.as_str()) {
+    if let Some(p_val) = cfg.get("room_preset").filter(|v| !v.is_null()) {
+        let p = p_val
+            .as_str()
+            .ok_or_else(|| TauriError::invalid("room_preset must be a string"))?;
         rig.apply_preset(parse_room_preset(p));
     }
-    if let Some(dims) = cfg.get("dimensions_m").and_then(|v| v.as_array()) {
-        if dims.len() != 3 {
-            return Err(TauriError::invalid(
-                "dimensions_m must contain exactly 3 finite numbers",
-            ));
-        }
-        rig.dimensions_m = [
-            dims[0]
-                .as_f64()
-                .ok_or_else(|| TauriError::invalid("dimensions_m[0] must be a number"))?
-                as f32,
-            dims[1]
-                .as_f64()
-                .ok_or_else(|| TauriError::invalid("dimensions_m[1] must be a number"))?
-                as f32,
-            dims[2]
-                .as_f64()
-                .ok_or_else(|| TauriError::invalid("dimensions_m[2] must be a number"))?
-                as f32,
-        ];
+    if let Some(dims_val) = cfg.get("dimensions_m").filter(|v| !v.is_null()) {
+        rig.dimensions_m = parse_vec3_f32(dims_val, "dimensions_m")?;
     }
-    if let Some(idx) = cfg.get("source_index").and_then(|v| v.as_u64()) {
-        rig.source_index = idx as usize;
+    if let Some(idx_val) = cfg.get("source_index").filter(|v| !v.is_null()) {
+        rig.source_index = parse_usize_u64(idx_val, "source_index")?;
     }
-    if let Some(off) = cfg.get("source_offset_m").and_then(|v| v.as_array()) {
-        if off.len() != 3 {
-            return Err(TauriError::invalid(
-                "source_offset_m must contain exactly 3 finite numbers",
-            ));
-        }
-        rig.source_offset_m = [
-            off[0]
-                .as_f64()
-                .ok_or_else(|| TauriError::invalid("source_offset_m[0] must be a number"))?
-                as f32,
-            off[1]
-                .as_f64()
-                .ok_or_else(|| TauriError::invalid("source_offset_m[1] must be a number"))?
-                as f32,
-            off[2]
-                .as_f64()
-                .ok_or_else(|| TauriError::invalid("source_offset_m[2] must be a number"))?
-                as f32,
-        ];
+    if let Some(off_val) = cfg.get("source_offset_m").filter(|v| !v.is_null()) {
+        rig.source_offset_m = parse_vec3_f32(off_val, "source_offset_m")?;
     }
-    if let Some(v) = cfg.get("source_lock_center_xy").and_then(|v| v.as_bool()) {
-        rig.source_lock_center_xy = v;
+    if let Some(v) = cfg.get("source_lock_center_xy").filter(|v| !v.is_null()) {
+        rig.source_lock_center_xy = v
+            .as_bool()
+            .ok_or_else(|| TauriError::invalid("source_lock_center_xy must be a boolean"))?;
     }
-    if let Some(v) = cfg.get("source_lock_height_5ft").and_then(|v| v.as_bool()) {
-        rig.source_lock_height_5ft = v;
+    if let Some(v) = cfg.get("source_lock_height_5ft").filter(|v| !v.is_null()) {
+        rig.source_lock_height_5ft = v
+            .as_bool()
+            .ok_or_else(|| TauriError::invalid("source_lock_height_5ft must be a boolean"))?;
     }
-    if let Some(faces) = cfg.get("surface_faces").and_then(|v| v.as_array()) {
+    if let Some(faces_val) = cfg.get("surface_faces").filter(|v| !v.is_null()) {
+        let faces = faces_val.as_array().ok_or_else(|| {
+            TauriError::invalid("surface_faces must be an array of 6 surface indices")
+        })?;
         if faces.len() != 6 {
             return Err(TauriError::invalid(
                 "surface_faces must contain exactly 6 surface indices",
             ));
         }
         for (i, f) in faces.iter().enumerate() {
-            let sidx = f.as_u64().ok_or_else(|| {
-                TauriError::invalid("surface_faces entries must be non-negative integers")
-            })?;
-            rig.surface_faces[i] = sidx as usize;
+            rig.surface_faces[i] = parse_usize_u64(f, &format!("surface_faces[{i}]"))?;
         }
     }
-    if let Some(t) = cfg.get("temperature_c").and_then(|v| v.as_f64()) {
-        rig.temperature_c = t as f32;
+    if let Some(t_val) = cfg.get("temperature_c").filter(|v| !v.is_null()) {
+        rig.temperature_c = parse_finite_f32(t_val, "temperature_c")?;
     }
-    if let Some(mic_arr) = cfg.get("mics").and_then(|v| v.as_array()) {
+    if let Some(mics_val) = cfg.get("mics").filter(|v| !v.is_null()) {
+        let mic_arr = mics_val
+            .as_array()
+            .ok_or_else(|| TauriError::invalid("StudioRig.mics must be an array"))?;
         if mic_arr.is_empty() {
             return Err(TauriError::invalid(
                 "StudioRig.mics cannot be empty (at least 1 mic slot is required)",
@@ -627,64 +674,73 @@ pub fn parse_studio_rig_config(
         }
         let mut parsed = Vec::with_capacity(mic_arr.len());
         for (mi, mv) in mic_arr.iter().enumerate() {
+            if !mv.is_object() {
+                return Err(TauriError::invalid(format!(
+                    "StudioRig.mics[{mi}] must be a JSON object"
+                )));
+            }
             let mut slot = studio_catalog::MicSlot::sm7_baseline();
             slot.label = mv
                 .get("label")
                 .and_then(|v| v.as_str())
                 .map(str::to_owned)
                 .unwrap_or_else(|| format!("Mic {}", mi + 1));
-            if let Some(ci) = mv.get("catalog_index").and_then(|v| v.as_u64()) {
-                slot.catalog_index = ci as usize;
+            if let Some(ci_val) = mv.get("catalog_index").filter(|v| !v.is_null()) {
+                slot.catalog_index = parse_usize_u64(ci_val, &format!("mics[{mi}].catalog_index"))?;
             }
-            if let Some(ps) = mv.get("pattern_override").and_then(|v| v.as_str()) {
-                slot.pattern_override = parse_pattern(ps);
-            }
-            if let Some(off) = mv.get("offset_m").and_then(|v| v.as_array()) {
-                if off.len() != 3 {
-                    return Err(TauriError::invalid(
-                        "mic offset_m must contain exactly 3 finite numbers",
-                    ));
+            if let Some(ps_val) = mv.get("pattern_override").filter(|v| !v.is_null()) {
+                let ps = ps_val.as_str().ok_or_else(|| {
+                    TauriError::invalid(format!("mics[{mi}].pattern_override must be a string"))
+                })?;
+                if ps.trim().is_empty() {
+                    slot.pattern_override = None;
+                } else {
+                    let pat = parse_pattern(ps.trim()).ok_or_else(|| {
+                        TauriError::invalid(format!(
+                            "mics[{mi}].pattern_override '{ps}' is not a supported polar pattern"
+                        ))
+                    })?;
+                    slot.pattern_override = Some(pat);
                 }
-                slot.offset_m =
-                    [
-                        off[0].as_f64().ok_or_else(|| {
-                            TauriError::invalid("mic offset_m[0] must be a number")
-                        })? as f32,
-                        off[1].as_f64().ok_or_else(|| {
-                            TauriError::invalid("mic offset_m[1] must be a number")
-                        })? as f32,
-                        off[2].as_f64().ok_or_else(|| {
-                            TauriError::invalid("mic offset_m[2] must be a number")
-                        })? as f32,
-                    ];
             }
-            if let Some(aim) = mv.get("aim") {
-                slot.aim.tilt_x_deg = aim
-                    .get("tilt_x_deg")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(0.0) as f32;
-                slot.aim.roll_y_deg = aim
-                    .get("roll_y_deg")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(0.0) as f32;
-                slot.aim.heading_z_deg = aim
-                    .get("heading_z_deg")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(0.0) as f32;
-                slot.aim.follow_source = aim
-                    .get("follow_source")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
+            if let Some(off_val) = mv.get("offset_m").filter(|v| !v.is_null()) {
+                slot.offset_m = parse_vec3_f32(off_val, &format!("mics[{mi}].offset_m"))?;
             }
-            if let Some(en) = mv.get("enabled").and_then(|v| v.as_bool()) {
-                slot.enabled = en;
+            if let Some(aim) = mv.get("aim").filter(|v| !v.is_null()) {
+                if !aim.is_object() {
+                    return Err(TauriError::invalid(format!(
+                        "mics[{mi}].aim must be a JSON object"
+                    )));
+                }
+                if let Some(v) = aim.get("tilt_x_deg").filter(|v| !v.is_null()) {
+                    slot.aim.tilt_x_deg =
+                        parse_finite_f32(v, &format!("mics[{mi}].aim.tilt_x_deg"))?;
+                }
+                if let Some(v) = aim.get("roll_y_deg").filter(|v| !v.is_null()) {
+                    slot.aim.roll_y_deg =
+                        parse_finite_f32(v, &format!("mics[{mi}].aim.roll_y_deg"))?;
+                }
+                if let Some(v) = aim.get("heading_z_deg").filter(|v| !v.is_null()) {
+                    slot.aim.heading_z_deg =
+                        parse_finite_f32(v, &format!("mics[{mi}].aim.heading_z_deg"))?;
+                }
+                if let Some(v) = aim.get("follow_source").filter(|v| !v.is_null()) {
+                    slot.aim.follow_source = v.as_bool().ok_or_else(|| {
+                        TauriError::invalid(format!("mics[{mi}].aim.follow_source must be boolean"))
+                    })?;
+                }
+            }
+            if let Some(en_val) = mv.get("enabled").filter(|v| !v.is_null()) {
+                slot.enabled = en_val.as_bool().ok_or_else(|| {
+                    TauriError::invalid(format!("mics[{mi}].enabled must be bool"))
+                })?;
             }
             parsed.push(slot);
         }
         rig.mics = parsed;
     }
-    if let Some(sel) = cfg.get("selected_mic").and_then(|v| v.as_u64()) {
-        rig.selected_mic = sel as usize;
+    if let Some(sel_val) = cfg.get("selected_mic").filter(|v| !v.is_null()) {
+        rig.selected_mic = parse_usize_u64(sel_val, "selected_mic")?;
     }
     rig.validate(sources.len(), mics.len(), surfaces.len())
         .map_err(|e| TauriError::invalid(e.to_string()))?;

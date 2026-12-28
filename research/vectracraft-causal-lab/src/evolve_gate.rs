@@ -771,11 +771,12 @@ pub fn reference_dense_gaussian_shared_bridge_tpt_body8(
                 rhs.swap(col, piv);
             }
             let inv_piv = 1.0 / mat[col][col];
+            let pivot_row = mat[col];
             for r in (col + 1)..8 {
                 let factor = mat[r][col] * inv_piv;
                 if factor != 0.0 {
-                    for k in col..8 {
-                        mat[r][k] -= factor * mat[col][k];
+                    for (cell, &piv_val) in mat[r][col..8].iter_mut().zip(&pivot_row[col..8]) {
+                        *cell -= factor * piv_val;
                     }
                     rhs[r] -= factor * rhs[col];
                 }

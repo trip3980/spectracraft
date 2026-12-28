@@ -139,12 +139,16 @@ fn solve_3x3_complex(mut a: [[Complex; 3]; 3], mut b: [Complex; 3]) -> Option<[C
             b.swap(col, pivot_row);
         }
         let piv = a[col][col];
+        let pivot_vals = a[col];
         for row in (col + 1)..3 {
             let factor = a[row][col].div(piv)?;
             a[row][col] = Complex::default();
-            for k in (col + 1)..3 {
-                let prod = factor.mul(a[col][k]);
-                a[row][k] = a[row][k].sub(prod);
+            for (cell, &piv_val) in a[row][(col + 1)..3]
+                .iter_mut()
+                .zip(&pivot_vals[(col + 1)..3])
+            {
+                let prod = factor.mul(piv_val);
+                *cell = cell.sub(prod);
             }
             let prod_b = factor.mul(b[col]);
             b[row] = b[row].sub(prod_b);

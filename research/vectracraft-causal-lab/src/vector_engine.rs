@@ -767,20 +767,18 @@ impl KendallGerzonEarlyAir {
             self.tap_buffer[self.tap_ptr] = hp_y;
 
             let mut tap_sum = 0.0;
-            for r in 0..3 {
-                let delay = self.tap_delays_samples[r];
+            for (&gain, &delay) in EARLY_ROOM_TAP_GAINS.iter().zip(&self.tap_delays_samples) {
                 let idx = if self.tap_ptr >= delay {
                     self.tap_ptr - delay
                 } else {
                     self.tap_ptr + tap_len - delay
                 };
-                tap_sum += EARLY_ROOM_TAP_GAINS[r] * self.tap_buffer[idx];
+                tap_sum += gain * self.tap_buffer[idx];
             }
             self.tap_ptr = (self.tap_ptr + 1) % tap_len;
 
             let mut ap_signal = tap_sum;
-            for stage in 0..4 {
-                let g = ALLPASS_FEEDBACK[stage];
+            for (stage, &g) in ALLPASS_FEEDBACK.iter().enumerate() {
                 let buf = &mut self.allpass_buffers[stage];
                 let ptr = self.allpass_ptrs[stage];
                 let delayed = buf[ptr];

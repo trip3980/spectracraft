@@ -218,7 +218,7 @@ pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> I
     let receipt = eq_eval.receipt;
 
     // 1. Check forensic defects across all channels: micro-dropouts, hard rail clips, mains hum
-    let hop = ((wav.sample_rate.max(8_000) as usize) / 200).max(128);
+    let hop = ((wav.sample_rate.clamp(8_000, 384_000) as usize) / 200).max(128);
     let mut micro_dropout_hops = 0_usize;
     for ch in &wav.ch_data {
         let active = if receipt.playable_onset_frame < ch.len() {

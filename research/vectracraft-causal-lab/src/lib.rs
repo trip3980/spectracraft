@@ -443,9 +443,9 @@ impl CoupledModalResonator {
     /// Inject an initial pluck displacement onto body A without clearing existing energy.
     pub fn excite_body_a_displacement(&mut self, dq_a: &[f64]) {
         let n = self.n_a.min(dq_a.len());
-        for i in 0..n {
-            if dq_a[i].is_finite() {
-                self.q[i] += dq_a[i];
+        for (q_slot, &dq) in self.q.iter_mut().zip(dq_a.iter()).take(n) {
+            if dq.is_finite() {
+                *q_slot += dq;
             }
         }
     }

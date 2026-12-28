@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T07:30:46.111Z",
-  "last_ticket_seq": 317,
+  "updated_at": "2026-12-28T09:05:09.333Z",
+  "last_ticket_seq": 327,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -4293,26 +4293,27 @@
     },
     "research/vectracraft-causal-lab/src/disentangle.rs": {
       "role": "production_module",
-      "lines": 267,
-      "sha256": "6f895a179834d2674b79c3e4dd227ed8a0e6e35331ea6addfe1b95bb3d2e9fc0",
+      "lines": 303,
+      "sha256": "576c039095873d3dde5b9c42854997e6b6d23cb434a1d319ac7f4a3b894eed9e",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 267,
+          "end_line": 303,
           "patrolled": true,
           "anchors": [
-            "pub fn huber_loss(r: f64, delta: f64) -> f64 {",
-            "pub fn joint_disentangle_fixed_pickup("
+            "let l_static = (num / den).clamp(0.0, 1.0);",
+            "let mut best_loss = f64::INFINITY;",
+            "None => panic!(\"disentangle returned None\"),"
           ],
-          "note": "Audited disentangle.rs lines 1..267; checked_mul prevents grid dimension overflow and finite checks protect huber_loss, snr_weight, and profile optimization."
+          "note": "Stage-4 verified finite parameter guards, finite grid fallback, and 4M grid cell cap in disentangle block 0."
         }
       ]
     },
     "research/vectracraft-causal-lab/src/equal_depth_archival_splicer.rs": {
       "role": "production_module",
-      "lines": 596,
-      "sha256": "3fda86d00fb99c9ff151a3bedf98db83606db560b713258be734be26cc2d976f",
+      "lines": 610,
+      "sha256": "1ee1692283d70790950034408446f682f6d34845a8efdda45156e41ba2e2b2ff",
       "blocks": [
         {
           "block_index": 0,
@@ -4320,30 +4321,30 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub const ARCHIVAL_STREAM_CHUNK_FRAMES: usize = 32_768;",
-            "struct ArchivalFft1024 {",
-            "pub fn stream_full_mix_archival_spliced_master("
+            "fn archival_raised_cosine_lp(freq_hz: f64, fc_hz: f64, half_width_hz: f64) -> f64 {",
+            "let freq_hz = (k as f64) * df;",
+            "for &(b0, b1) in &[(0_usize, 1_usize), (2_usize, 3_usize)] {"
           ],
-          "note": "Verified causal-lab twin streaming 1024-point Malvar-sine FFT kernel, four-band raised-cosine orthogonal masks, and 24-bit TPDF RIFF header setup matching vc-reperform byte-for-byte."
+          "note": "Stage-4 verified archival_lin_to_dbfs finiteness guard, sample-rate clamping, and bounded 24-bit emit frame cap in equal_depth_archival_splicer block 0."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 596,
+          "end_line": 610,
           "patrolled": true,
           "anchors": [
-            "while chunk_start < total_frames {",
-            "null_residual_dbfs,",
-            "fn full_mix_archival_streaming_splicer_preserves_phase_coherence_and_24bit_parity()"
+            "let mut pending_l = [0.0_f64; ARCHIVAL_SPLICER_HOP];",
+            "energy_share_pct: if total_band_sq.is_finite()",
+            "res.max_abs_reconstruction_err < 1.0e-6,"
           ],
-          "note": "Verified causal-lab twin 32768-frame streaming splice tail drain, per-band crest and subsonic excursion ratios, and 36-second stereo 24-bit TPDF parity proof test."
+          "note": "Stage-4 verified finite energy-share, subsonic excursion ratio, and null residual reporting in equal_depth_archival_splicer block 1."
         }
       ]
     },
     "research/vectracraft-causal-lab/src/equal_depth_canvas.rs": {
       "role": "production_module",
-      "lines": 1585,
-      "sha256": "02dd5816dffdee9feeb478a9673a47b0dcc9ddbfcf1d837aa833bc937684cd9f",
+      "lines": 1657,
+      "sha256": "ce1dc69bb0fc67461bf43f6e5bbc2286975d221cc48846160d6d2d6752c2de3e",
       "blocks": [
         {
           "block_index": 0,
@@ -4351,10 +4352,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn decode_universal_wav_bytes(",
-            "pub fn detect_true_quantization_bits("
+            "let inv = 1.0 / (n as f64);",
+            "f64::from(s) / 2_147_483_648.0",
+            "/// resolution `B_true = log2(2 * A_AC,peak * 2^(B_file - 1) / Delta_LSB)`."
           ],
-          "note": "Audited equal_depth_canvas.rs lines 1..400; RIFF WAVE chunk bounds, 16/24/32 PCM and float decoders, 24-bit TPDF encoder, and lattice GCD logic are panic-free."
+          "note": "Stage-4 verified pre-allocation WAV header validation, 256 MiB bounded read, i64::MIN-safe gcd, and finiteness guards in equal_depth_canvas block 0."
         },
         {
           "block_index": 1,
@@ -4362,10 +4364,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn measure_active_k_loudness_lufs(channels: &[Vec<f64>], onset_frame: usize, sr: u32) -> f64 {",
-            "pub fn rerecord_to_equal_depth_studio_canvas("
+            "let (mut z1_a, mut z2_a) = (0.0_f64, 0.0_f64);",
+            "raw_analog_floor_dbfs: -144.0,",
+            "let num_env = n_frames / env_blk;"
           ],
-          "note": "Audited equal_depth_canvas.rs lines 401..800; BS.1770-4 gated loudness, ungated DC estimator, onset detector, and STFT phase extraction handle empty or NaN inputs."
+          "note": "Stage-4 verified sample-rate clamping, finite EqualDepthConfig sanitization, and ch_data-bounded channel allocation in equal_depth_canvas block 1."
         },
         {
           "block_index": 2,
@@ -4373,28 +4376,42 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "        // 5. Self-Scaling Peel Strength rho in [0, 1] (Law 49.4)",
-            "        // 7. Proportional Complex Phasor De-Gritting scaled by bit_starvation"
+            "let mut noise_psd = [1.0e-15_f64; EQ_NUM_BINS];",
+            "if p >= spec_pow[h][b - 1]",
+            "let vr = spec_re[hh][b] * gain[hh][b];"
           ],
-          "note": "Audited equal_depth_canvas.rs lines 801..1200; Priority Path A/B floor estimator, transient shield, Wiener gain smoothing, and phasor de-gritter are panic-free."
+          "note": "Stage-4 verified spectral noise-floor estimation and finite phase-coherent reconstruction in equal_depth_canvas block 2."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1585,
+          "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "pub fn apply_dynamic_velocity_blend(",
-            "pub fn build_locked_two_take_ab_wav_24bit("
+            "original_capture_gain_offset_db: -applied_lift_db,",
+            "#[path = \"equal_depth_archival_splicer.rs\"]",
+            "let wav_gated = UniversalWav {"
           ],
-          "note": "Audited equal_depth_canvas.rs lines 1201..1600; dynamic velocity blend, locked two-take A/B builder, and archival splicer setup handle finite and bounds checks."
+          "note": "Stage-4 verified bounded locked two-take A/B WAV assembly and safe_gap_frames cap in equal_depth_canvas block 3."
+        },
+        {
+          "block_index": 4,
+          "start_line": 1601,
+          "end_line": 1657,
+          "patrolled": true,
+          "anchors": [
+            "let wav_wind = UniversalWav {",
+            "let min_lu = lufs_vals.iter().copied().fold(f64::INFINITY, f64::min);",
+            "let ab_wav = build_locked_two_take_ab_wav_24bit(&wav_pp, &r_pp, Some(8_820), 2_205);"
+          ],
+          "note": "Stage-4 verified Law 49 unit test suite in equal_depth_canvas block 4."
         }
       ]
     },
     "research/vectracraft-causal-lab/src/evolve_gate.rs": {
       "role": "production_module",
-      "lines": 1251,
-      "sha256": "6003dd203d95bb35112a9e160027a88e8c8014cd4be075b11e6298ee8d3c5f04",
+      "lines": 1252,
+      "sha256": "d8830696b07d9b181e08578791390896bc40d8b3c3c008f0698f86173307cdd2",
       "blocks": [
         {
           "block_index": 0,
@@ -4435,7 +4452,7 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1251,
+          "end_line": 1252,
           "patrolled": true,
           "anchors": [
             "verify_parseval_sample_rate_invariance",
@@ -4478,8 +4495,8 @@
     },
     "research/vectracraft-causal-lab/src/four_layer_triangulation.rs": {
       "role": "production_module",
-      "lines": 1518,
-      "sha256": "977072a2d3d57d3bfcbe7ab498dcd95690bfa5b5dfcfcaa1cb0ef4dda2fd828a",
+      "lines": 1528,
+      "sha256": "ab34aeb89c8cb431e658c9c42bf8f404f408e640753e23ee658d502b33422378",
       "blocks": [
         {
           "block_index": 0,
@@ -4487,10 +4504,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn pack_sub_haas_polyphonic_frame(",
-            "pub fn find_bounded_sine_mainlobes(mag_row: &[f64]) -> Vec<(Vec<usize>, usize)> {"
+            "pub layer1_to_layer2_corr: f64,",
+            "let fs = f64::from(safe_sr);",
+            "fn percentile_sorted(slice: &[f64], q01: f64) -> f64 {"
           ],
-          "note": "Audited four_layer_triangulation.rs lines 1..400; sub-Haas frame packer, VCS1 encoder, mainlobe partitioner, and band energy helper enforce strict slice bounds."
+          "note": "Stage-4 verified sample-rate clamping in FourLayerTriangulationConfig, pack_sub_haas_polyphonic_frame, measure_band_energy, and percentile_sorted finite guard in four_layer_triangulation block 0."
         },
         {
           "block_index": 1,
@@ -4498,10 +4516,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "    // 1. Smooth Raised-Cosine Soundboard Body Curve (`40..440 Hz`) anchored to Rosetta Swatch",
-            "    // 3. Bounded Sine-Mainlobe Ephraim-Malah Filter with Non-Overlapping Independent-Window"
+            "let clean_strength = if config.donor_strength.is_finite() {",
+            "p_ind += clean_pwr_hist[bwd_fi][cb];",
+            "let w_thr = if fpk < 750.0 { 0.24 } else { 0.52 };"
           ],
-          "note": "Audited four_layer_triangulation.rs lines 401..800; body-lift filter, HF noise floor thermometer, Ephraim-Malah mainlobe solver, and trough boost avoid out-of-bounds slices."
+          "note": "Stage-4 verified non-finite donor_tonal_bark_share and body_warmth_boost sanitization in four_layer_triangulation block 1."
         },
         {
           "block_index": 2,
@@ -4509,28 +4528,30 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "    // 6. Pack Layer-4 Active Working Vector into Sub-Haas `4x`-COLA `VCS1` v6 Packets",
-            "pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {"
+            "let pol_re = acc_bins[idx_b].0 * inv_w;",
+            "layer2_tonal_spine_fidelity,",
+            "for (b, slot) in row.iter_mut().enumerate() {"
           ],
-          "note": "Audited four_layer_triangulation.rs lines 801..1200; phasor polish, VCS1 Layer-4 packing, probe window bounds, degradation fixture, and theorem verifiers are panic-free."
+          "note": "Stage-4 verified finite layer4 synthesis and telemetry metrics in four_layer_triangulation block 2."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1518,
+          "end_line": 1528,
           "patrolled": true,
           "anchors": [
-            "pub fn verify_laroche_dolson_and_sub_haas_pre_echo() -> (f64, f64, f64, f64) {",
-            "    fn damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets() {"
+            ".map(|(&z, &wi)| (z * wi).powi(2))",
+            "use crate::rosetta_swatches::{",
+            "solve_four_layer_triangulation(&damaged_stem, Some(&baseline_v6), &swatch, None, &cfg);"
           ],
-          "note": "Audited four_layer_triangulation.rs lines 1201..1518; Laroche-Dolson and Schroter theorem verifiers plus end-to-end guitar triangulation tests are panic-free."
+          "note": "Stage-4 verified triangulation test suite and clean convergence in four_layer_triangulation block 3."
         }
       ]
     },
     "research/vectracraft-causal-lab/src/frontier.rs": {
       "role": "production_module",
-      "lines": 772,
-      "sha256": "2949681bf94adb271732ca9111857fb16dbe9f6811900786db3f53d485d5ece3",
+      "lines": 776,
+      "sha256": "b3fee38f4047b380b6e118c4157d0b17f204f15dc49dcf9a31cb72dee0cc6e6f",
       "blocks": [
         {
           "block_index": 0,
@@ -4538,28 +4559,30 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn ar3_prediction_residual(z: &[Complex]) -> f64 {",
-            "pub fn rayleigh_p98_p50_spread_db(values_db: &mut [f64]) -> f64 {"
+            "pub fn conj(self) -> Self {",
+            "// Tiny Tikhonov diagonal ridge stabilizes rank-1 / rank-2 trajectories.",
+            "/// Law 9: Conservative time-domain heterodyned complex modal inpainting step."
           ],
-          "note": "Audited frontier.rs lines 1..400; 3x3 complex solver, AR(3) predictor, Rayleigh spread calculator, and heterodyned inpainting guard finiteness and empty slices."
+          "note": "Stage-4 verified clippy-clean 3x3 complex pivot elimination with zip iterators and finite guards in frontier block 0."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 772,
+          "end_line": 776,
           "patrolled": true,
           "anchors": [
-            "    // Energy-weighted phasor `|z_het|^2 * z_het` smoothed with a 55 ms Hann kernel",
-            "pub fn hull_gated_three_term_alpha("
+            "let beta = if beta_nr.is_finite() {",
+            "fn exp_phasor(amp: f64, alpha: f64, omega: f64, phi0: f64, t: f64) -> Complex {",
+            "let nan_spread = rayleigh_p98_p50_spread_db(&mut all_nan);"
           ],
-          "note": "Audited frontier.rs lines 401..772; Hann grid smoother bounds sample indices cleanly and Law 8-10 helpers plus unit tests contain zero non-test panics."
+          "note": "Stage-4 verified frontier Rayleigh spread and Law 9 modal inpainting unit tests in frontier block 1."
         }
       ]
     },
     "research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs": {
       "role": "production_module",
-      "lines": 1046,
-      "sha256": "37c87951a8fcf3aada6dc9d29b12da7cb77fa1d758b2d0d0edab2ce61d8994aa",
+      "lines": 1051,
+      "sha256": "0a964438fe9082b39343e3c72460900439340cdf0a0fe02d5345ea1d16af45b7",
       "blocks": [
         {
           "block_index": 0,
@@ -4567,10 +4590,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn measure_stereo_k_weighted_lufs(left: &[f64], right: &[f64], sample_rate: u32) -> f64 {",
-            "fn apply_lookahead_true_peak_guard(left: &mut [f64], right: &mut [f64], fs: f64, ceiling_lin: f64) {"
+            "upward_body_lift_amount: 0.0,",
+            "0.5 * (1.0 - (PI * (f - f0) / (f1 - f0)).cos())",
+            "if target_g < lim_gain {"
           ],
-          "note": "Audited ingest_intent_body_lift.rs lines 1..400; biquads, radix-2 FFT, BS.1770 LUFS meter, lookahead peak guard, and 4-band mask setup handle bounds safely."
+          "note": "Stage-4 verified sample-rate clamping and true-peak limiter safety in ingest_intent_body_lift block 0."
         },
         {
           "block_index": 1,
@@ -4578,28 +4602,30 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn apply_optional_4band_upward_body_lift(",
-            "pub fn heal_4band_with_rosetta_prior("
+            "let safe_g = if g.is_finite() {",
+            "*slot_r = flush_import_subnormal(yr);",
+            "// Stage 3: Zero-phase 4-band splice isolating sub-bass plosives inside Band 0 (18-90 Hz)"
           ],
-          "note": "Audited ingest_intent_body_lift.rs lines 401..800; 4-band OLA synthesis, upward body lift, Hermite dropout/declipping bounds, and plosive capping are panic-free."
+          "note": "Stage-4 verified finite spectral gain clamping before smooth_g update in splice_stereo_4_speaker_bands block 1."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1046,
+          "end_line": 1051,
           "patrolled": true,
           "anchors": [
-            "pub fn execute_idempotent_engineer_audio_import(",
-            "    fn verify_hydrogen_install_ingest_intent_body_lift_and_4band_healer() {"
+            "let output_lufs = measure_stereo_k_weighted_lufs(&out_l, &out_r, safe_sr);",
+            "* ((TAU * 196.0 * t).sin()",
+            "sig += clean_l[i] * clean_l[i] + clean_r[i] * clean_r[i];"
           ],
-          "note": "Audited ingest_intent_body_lift.rs lines 801..1046; channel dispatch, idempotent state clamps, and import verification unit tests have zero panics."
+          "note": "Stage-4 verified stereo K-weighted LUFS measurement and idempotent engineer audio import tests in ingest_intent_body_lift block 2."
         }
       ]
     },
     "research/vectracraft-causal-lab/src/ingest_router.rs": {
       "role": "production_module",
       "lines": 500,
-      "sha256": "1dd0cb5ad2569277ac1fb1b9b98b94e7290916d37c0d2b9b8e4b4df401a6fa62",
+      "sha256": "86e06230eaec4c99db662e797bf43400666cae593d12f076506e363fd30cc586",
       "blocks": [
         {
           "block_index": 0,
@@ -4607,10 +4633,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn detect_stationary_mains_hum_hz(",
-            "pub fn route_incoming_audio_asset(wav: &UniversalWav, policy: IngestPolicy) -> IngestRouteReceipt {"
+            "label: String::from(\"IncomingAudioZone\"),",
+            "/// Evaluates `wav` against forensic damage detectors (`KINGPIN-02`, rail clipping, `KINGPIN-03`",
+            "stationary_mains_hum_hz: None,"
           ],
-          "note": "Audited ingest_router.rs lines 1..400; rail-clip counter, KINGPIN-03 mains hum detector, and 3-mode ingest router validate slices and policy finiteness cleanly."
+          "note": "Stage-4 verified sample-rate clamping in route_incoming_audio_asset hop computation in ingest_router block 0."
         },
         {
           "block_index": 1,
@@ -4618,10 +4645,11 @@
           "end_line": 500,
           "patrolled": true,
           "anchors": [
-            "    fn make_wav(bits: u16, sr: u32, ch0: Vec<f64>) -> UniversalWav {",
-            "    fn router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately() {"
+            "// Case 1A: Sub-6-frame mid-note micro-dropout -> ForensicHeal (while sparing 82.41 Hz E2 guitar!)",
+            "assert_eq!(r_hum.mode, IngestMode::ForensicHeal);",
+            "let fine_24: Vec<f64> = aligned.out_channels[0]"
           ],
-          "note": "Audited ingest_router.rs lines 401..500; router test suite exercises E2 guitar preservation, 60 Hz hum, 16-bit imposter, and clean 24-bit routing with zero panics."
+          "note": "Stage-4 verified forensic ingest router unit tests in ingest_router block 1."
         }
       ]
     },
@@ -4646,7 +4674,7 @@
     "research/vectracraft-causal-lab/src/lib.rs": {
       "role": "production_module",
       "lines": 880,
-      "sha256": "3208105a36ef2431343f5aec59e1d25db30a82826a8eb27a4370196648516b88",
+      "sha256": "013096bec83739f383a506411fb0c903ed25031a0417bd3fa37e882a5cd2a29a",
       "blocks": [
         {
           "block_index": 0,
@@ -4654,10 +4682,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn pluck_modal_amplitude(mode_index: usize, x_p: f64, w_p: f64, length: f64, h0: f64) -> f64 {",
-            "impl CoupledModalResonator {"
+            "pub fn dispersion_bore(mode_index: usize, c1: f64, c2: f64) -> f64 {",
+            "(if l_part.is_finite() { l_part } else { obs_l }, phi_part)",
+            "let w = body_b.omega[i];"
           ],
-          "note": "Audited research lib.rs lines 1..400; forbid(unsafe_code) holds, spatial comb and shrinkage formulas guard finiteness, and CoupledModalResonator validates array lengths."
+          "note": "Stage-4 verified core causal ontology, partial shrinkage, and CoupledModalResonator construction in lib block 0."
         },
         {
           "block_index": 1,
@@ -4665,10 +4694,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "    pub fn step_sample(&mut self, f_ext_a: &[f64], g_a: f64, g_b: f64) -> f64 {",
-            "pub struct FourOntologySynth {"
+            "for i in 0..self.n_total {",
+            "let safe_q = if q.is_finite() { q } else { 5.5 };",
+            ".step_sample(&self.f_ext[..self.n_a], g_a, g_b);"
           ],
-          "note": "Audited research lib.rs lines 401..800; Sherman-Morrison step_sample, felt_hammer_force, FormantBiquad, and FourOntologySynth operate without allocations or panics."
+          "note": "Stage-4 verified clippy-clean zip iterator in excite_body_a_displacement and finite formant/hammer stepping in lib block 1."
         },
         {
           "block_index": 2,
@@ -4676,10 +4706,11 @@
           "end_line": 880,
           "patrolled": true,
           "anchors": [
-            "    fn evaluate_physical_residuals_never_defaults_uncertain_cases_to_explainable() {",
-            "    fn partial_shrinkage_hammer_and_resonator_guard_non_finite_inputs() {"
+            "evaluate_physical_residuals(0.1, 0.1, 0.9, 0.2, 1.0, true, true),",
+            "let _ = s.set_coupling(0.0, 0.0);",
+            "s.strike_hammer(f64::NAN);"
           ],
-          "note": "Audited research lib.rs lines 801..880; residual decision, deterministic FourOntologySynth sweep, and non-finite input tests run cleanly with zero panics."
+          "note": "Stage-4 verified lib unit tests for residual partitioning, FourOntologySynth determinism, and non-finite guards in lib block 2."
         }
       ]
     },
@@ -4786,8 +4817,8 @@
     },
     "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/healer.rs": {
       "role": "production_module",
-      "lines": 1058,
-      "sha256": "c78ffad03c0bd33fde603c53ac2162adb434973c4170f35a03be972cf0f283fd",
+      "lines": 1060,
+      "sha256": "17fb36ada16b8c5124514f1cecf7680044ceb658205394134c663a15e843c622",
       "blocks": [
         {
           "block_index": 0,
@@ -4815,7 +4846,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1058,
+          "end_line": 1060,
           "patrolled": true,
           "anchors": [
             "vertical_c1_hermite_fallback",
@@ -4846,8 +4877,8 @@
     },
     "research/vectracraft-causal-lab/src/rosetta_swatches_bank_and_tiers.rs": {
       "role": "production_module",
-      "lines": 908,
-      "sha256": "8beea0a7595ce03d423be6a9bea7e57bcbd4a8f428e07c7717d1ea8536449cf6",
+      "lines": 926,
+      "sha256": "082423ed6cd29c24c7faecbc42c8ffd8540d1d032ff7136e3cf33ead502cf5cb",
       "blocks": [
         {
           "block_index": 0,
@@ -4855,11 +4886,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn read_any_wav_bytes(wav: &[u8], max_seconds: f64)",
-            "pub fn pack_rosetta_swatch_bank(swatches: &[HarvestedRosettaSwatch]) -> Vec<u8>",
-            "pub fn classify_against_swatch_bank("
+            "let body = data_body.ok_or(\"WAVE data chunk empty or missing\")?;",
+            "room_floor_opt.as_ref(),",
+            "let textbook_formant_hz = read_finite_f64(pos, 0.0);"
           ],
-          "note": "Verified causal-lab twin multi-bit WAV byte reader, pre-onset Bark room floor swatch harvester, RSB1 swatch bank binary serializer, and similarity ranking."
+          "note": "Stage-4 verified 256 MiB bounded read_any_wav_file, saturating pack capacity, and checked_add vcs_len unpack guard in rosetta_swatches_bank_and_tiers block 0."
         },
         {
           "block_index": 1,
@@ -4867,23 +4898,23 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub enum OverEditVerdict {",
-            "pub fn write_clean_wav_tier(",
-            "pub fn synthesize_physical_swatch_specimen("
+            "#[derive(Debug, Clone, Copy, PartialEq)]",
+            "let rendered_pcm = clip.synthesize_wave(true);",
+            "let mut wav_paths = Vec::new();"
           ],
-          "note": "Verified causal-lab twin OverEditVerdict four-regime guardrail, three-tier DRM-free WAVE and RMS1 export writers, physical specimen synthesizer, and directory RSB1 harvester."
+          "note": "Stage-4 verified sample-rate clamping in classify_against_swatch_bank and tier synthesis in rosetta_swatches_bank_and_tiers block 1."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 908,
+          "end_line": 926,
           "patrolled": true,
           "anchors": [
-            "let top = match_top3_rosetta_swatches(&guitar_e2, sr, &unpacked);",
-            "ExportTier::RosettaMasterCatalog,",
+            "&[98.0, 204.0, 410.0, 2150.0],",
+            "let raw68 = sw_guitar.signature.to_68_bytes();",
             "assert_eq!(balanced.verdict, OverEditVerdict::Balanced);"
           ],
-          "note": "Verified causal-lab twin Rosetta swatch guitar-versus-cello pitch-invariant ranking, RMS1 versus bare 16-bit and 24-bit VCS1 pocket tier assertions, and over-edit tests."
+          "note": "Stage-4 verified swatch signature serialization and balanced over-edit guard tests in rosetta_swatches_bank_and_tiers block 2."
         }
       ]
     },
@@ -5002,8 +5033,8 @@
     },
     "research/vectracraft-causal-lab/src/scvec_v2_engine/codec_and_dsp.rs": {
       "role": "production_module",
-      "lines": 650,
-      "sha256": "e0b1dd3aaff32c8f3d28b0d7237d2301a6970e52c3fb9a30c16582aab8b7367b",
+      "lines": 665,
+      "sha256": "3e26dd129cf66cb1a65e563440558b81203cbf3de2f722380c3ccdeae8d8b90e",
       "blocks": [
         {
           "block_index": 0,
@@ -5020,7 +5051,7 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 650,
+          "end_line": 665,
           "patrolled": true,
           "anchors": [
             "measure_h3_vibrato_mod_db",
@@ -5033,8 +5064,8 @@
     },
     "research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs": {
       "role": "production_module",
-      "lines": 514,
-      "sha256": "fe38f8f42d6dcc68896cc5efe35ecd44d57e82a7944fb0e5254eb0a96596b952",
+      "lines": 538,
+      "sha256": "7b2d534387720ab724636fcac9d227bb56e7a7af8d1ef0075c8b8d781141e1c8",
       "blocks": [
         {
           "block_index": 0,
@@ -5050,7 +5081,7 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 514,
+          "end_line": 538,
           "patrolled": true,
           "anchors": [
             "decay_verdict",
@@ -5083,7 +5114,7 @@
     "research/vectracraft-causal-lab/src/soft_track_rerecorder.rs": {
       "role": "production_module",
       "lines": 763,
-      "sha256": "10b8495bea69a7a5e5e8b37c04a796583eee77583913506d2d9edf994e90c2be",
+      "sha256": "602868618b9fe8eb677133b9c610b0aa4b2daa2666e36f9b8f1105f0e583aae1",
       "blocks": [
         {
           "block_index": 0,
@@ -5092,9 +5123,10 @@
           "patrolled": true,
           "anchors": [
             "fn estimate_dominant_f0_post_onset(",
-            "fn rerecord_single_soft_channel_unit_scale("
+            "let in_hammer = is_hammer_window(h);",
+            "// 4. Trichord-safe onset-bounded complex phasor demodulation (3 hops < 520 Hz, 5 hops >= 520 Hz)"
           ],
-          "note": "Audited soft_track_rerecorder.rs lines 1..400 covering estimate_dominant_f0_post_onset, Rayleigh noise calibration, 5-horizon persistence, passive decay cap, and complex phasor demodulation."
+          "note": "Stage-4 verified safe_sr clamping in hammer_hops and non-negative usize cast guard in soft_track_rerecorder block 0."
         },
         {
           "block_index": 1,
@@ -5102,10 +5134,11 @@
           "end_line": 763,
           "patrolled": true,
           "anchors": [
-            "fn measure_harmonic_spectral_tilt_deviation_db(",
-            "pub fn rerecord_soft_track_to_24bit_headroom("
+            "let mut pk = 1.0e-15_f64;",
+            "|m, &v| if v.is_finite() { m.max(v.abs()) } else { m },",
+            "let fp = f0 * pf * (1.0 + 0.00042 * pf * pf).sqrt();"
           ],
-          "note": "Audited soft_track_rerecorder.rs lines 401..763 covering 4x-COLA OLA synthesis, measure_harmonic_spectral_tilt_deviation_db, rerecord_soft_track_to_24bit_headroom, and Law 48 unit test."
+          "note": "Stage-4 verified Law 48 soft-track headroom re-recorder finiteness and test coverage in soft_track_rerecorder block 1."
         }
       ]
     },
@@ -5140,8 +5173,8 @@
     },
     "research/vectracraft-causal-lab/src/study8.rs": {
       "role": "production_module",
-      "lines": 839,
-      "sha256": "87564fae1635b040f47ced55af81371147b92c9b25f34291632bdbe8b5716969",
+      "lines": 845,
+      "sha256": "604d490bf067be363f1ae199801180881cdc6ef4e2653590fb11e4b9d624d56f",
       "blocks": [
         {
           "block_index": 0,
@@ -5149,10 +5182,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn solve_linear_system(a: &[Vec<f64>], b: &[f64]) -> Vec<f64> {",
-            "pub fn fit_physics_regularized_track_model("
+            "/// Map frequency in Hz to Bark critical band index `0..23`.",
+            "let mut x = vec![0.0; n];",
+            "phi_t_phi[r_idx][c_idx] += phi[r_idx] * phi[c_idx];"
           ],
-          "note": "Audited study8.rs lines 1..400 covering Bark filterbank mapping, Terhardt ATH, Schroeder spreading, solve_linear_system pivoting, and fit_physics_regularized_track_model."
+          "note": "Stage-4 verified clippy-clean split_at_mut + zip Gaussian elimination in study8 block 0."
         },
         {
           "block_index": 1,
@@ -5160,21 +5194,23 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn bark_masking_threshold_db(",
-            "pub fn submasking_coherent_heterodyne_stat("
+            "let p_m = bark_power_lin",
+            "denom_sq += a_pos * a_pos * sig * sig;",
+            "assert!((s_same - 1.0).abs() < 1.0e-9);"
           ],
-          "note": "Audited study8.rs lines 401..800 covering occupied_articulation_bands, anti_mud_upward_masking_ceiling, bark_masking_threshold_db, submasking_coherent_heterodyne_stat, and Study 8 unit tests."
+          "note": "Stage-4 verified Bark spreading, forward masking, and heterodyne statistics in study8 block 1."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 839,
+          "end_line": 845,
           "patrolled": true,
           "anchors": [
-            "    fn test_level_dependent_spreading_forward_masking_and_heterodyne_stat() {",
-            "        let stat = submasking_coherent_heterodyne_stat(&y, &env, &ph, &noise_sig);"
+            "assert_eq!(freq_to_bark_idx(f64::INFINITY), N_BARK - 1);",
+            "let mut loud = [1.0e-9_f64; N_BARK];",
+            "let stat = submasking_coherent_heterodyne_stat(&y, &env, &ph, &noise_sig);"
           ],
-          "note": "Audited study8.rs lines 801..839 covering closing NaN hardening assertions and test_level_dependent_spreading_forward_masking_and_heterodyne_stat."
+          "note": "Stage-4 verified NaN/Inf hardening and Bark boundary tests in study8 block 2."
         }
       ]
     },
@@ -5240,8 +5276,8 @@
     },
     "research/vectracraft-causal-lab/src/vector_engine.rs": {
       "role": "production_module",
-      "lines": 1275,
-      "sha256": "4d55ecece33a44a13271cbf9ddfbf34ab4c5dce223b496fac4f91b09b445a088",
+      "lines": 1273,
+      "sha256": "4a29f49f917f098924f6167887cb7f5be8a3905a3d6cb6c0b3aa4beb86cf344c",
       "blocks": [
         {
           "block_index": 0,
@@ -5249,10 +5285,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn detect_mains_grid_hz(x_raw: &[f64], sample_rate: f64) -> f64 {",
-            "    pub fn new(detected_grid_hz: f64, f0_min: f64, sample_rate: f64) -> Self {"
+            "/// Side excitation high-pass frequency (`Hz`).",
+            "// Section Q factors for Butterworth 4th-order: Q1 = 0.5411961, Q2 = 1.3065630",
+            "/// Clean Stage A: Faraday Mains-Transformer Pre-Cleaner and Base-Path Reliever"
           ],
-          "note": "Audited vector_engine block 0 covering NotchFilter, ButterworthHp4, detect_mains_grid_hz, and BaseCleanHealMask::new with finite coefficient clamps and safe bounds."
+          "note": "Stage-4 verified Butterworth filter coefficients and Stage A pre-cleaner in vector_engine block 0."
         },
         {
           "block_index": 1,
@@ -5260,10 +5297,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "    pub fn process_clean(&mut self, x_raw: &[f64]) -> Vec<f64> {",
-            "    pub fn process_v_mid(&self, x_healed: &[f64]) -> Vec<f64> {"
+            "/// Zero-phase forward-backward 1st-order low-pass shelf (`Q <= 0.707`, zero phase shift).",
+            "let s_old = clean_in[i - win_12ms] * inv_scale;",
+            "drive.push(xh + 0.5 * vm);"
           ],
-          "note": "Audited vector_engine block 1 covering BaseCleanHealMask::process_clean, zero_phase_lp1, zero_phase_hp1, VectorSonorityLayer, and KendallGerzonEarlyAir with zero breaking inputs."
+          "note": "Stage-4 verified clippy-clean zip/enumerate room taps and allpass stages in vector_engine block 1."
         },
         {
           "block_index": 2,
@@ -5271,22 +5309,23 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "    pub fn encode_stereo(",
-            "    pub fn heal_truncated_note(&self, x_open: &[f64]) -> Vec<f64> {"
+            "let dm_e: f64 = (0..b_len)",
+            "let b_stiff = 1.2e-4_f64;",
+            "let decay_a = (-alpha_a * tau).exp() * rel_env_a;"
           ],
-          "note": "Audited vector_engine block 2 covering KendallGerzonEarlyAir stereo encoding and OrganicTailExtrapolator anchor extraction, tail synthesis, and note healing without safety defects."
+          "note": "Stage-4 verified stereo matrix coupling and modal decay synthesis in vector_engine block 2."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1275,
+          "end_line": 1273,
           "patrolled": true,
           "anchors": [
-            "let b_stiff = 1.2e-4_f64;",
-            "#[path = \"vector_engine_gates.rs\"]",
-            "pub use self::vector_engine_gates::{"
+            "let n = ((fs * dur).round() as usize).clamp(1, 384_000 * 60);",
+            "let u = (i - taper_start) as f64 / (taper_end - taper_start) as f64;",
+            "#[path = \"vector_engine_gates.rs\"]"
           ],
-          "note": "Verified finite-bounded 16-partial dispersive physical test note synthesizer and `vector_engine_gates.rs` spoke re-exports across lines 1201..1275."
+          "note": "Stage-4 verified bounded note synthesis and gate spoke binding in vector_engine block 3."
         }
       ]
     },
@@ -5553,6 +5592,37 @@
         }
       ]
     },
+    "research/vectracraft-causal-lab/tests/stage4_causal_lab_hardening.rs": {
+      "role": "test_or_example",
+      "lines": 432,
+      "sha256": "497eda558aa164505a2a8c22655bdfa3a72cc94120c5b667e9d865972507c884",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "let data_size: u32 = data_payload.len() as u32;",
+            "assert_eq!(encoded_hi.len(), 44 + 256 * 6);",
+            "even_odd_balance_db: 0.5,"
+          ],
+          "note": "Stage-4 verified adversarial edge-case hardening integration tests covering disentangle, equal_depth_canvas, archival splicer, soft-track re-recorder, scvec v2 outgest, rosetta bank, and triangulation in block 0."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 432,
+          "patrolled": true,
+          "anchors": [
+            "ch_data: vec![left.clone(), right.clone()],",
+            "assert_eq!(bands_r[b].len(), right.len());",
+            "assert_eq!(healed.len(), sig.len());"
+          ],
+          "note": "Stage-4 verified ingest router, 4-band stereo splice, and Wasserstein healer boundary tests in stage4_causal_lab_hardening block 1."
+        }
+      ]
+    },
     "src-tauri/build.rs": {
       "role": "production_module",
       "lines": 7,
@@ -5572,8 +5642,8 @@
     },
     "src-tauri/src/lib.rs": {
       "role": "production_module",
-      "lines": 1721,
-      "sha256": "df10e998ce1ac62d71af93938b6cb094be18954d8b45cad4b42ad8e3da4727d7",
+      "lines": 1777,
+      "sha256": "5e0565c27fdbc383ed745c53d408d701b56101c50223dca2dd9df18ec968bd9b",
       "blocks": [
         {
           "block_index": 0,
@@ -5622,7 +5692,7 @@
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 1721,
+          "end_line": 1777,
           "patrolled": true,
           "anchors": [
             "f05_f10_head_generation_guard_and_live_cancellation_token",
@@ -5651,8 +5721,8 @@
     },
     "src-tauri/src/tauri_render_and_export_commands.rs": {
       "role": "production_module",
-      "lines": 1635,
-      "sha256": "ed0105159a9af915dd2b24665fa77a07e754ff0e9a9379eeb4059197df5747a2",
+      "lines": 1746,
+      "sha256": "bb5cca7713d7cd2da282531488bfc120255e72de92a5a3fcf13ba0fa3fd471bb",
       "blocks": [
         {
           "block_index": 0,
@@ -5701,7 +5771,7 @@
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 1635,
+          "end_line": 1746,
           "patrolled": true,
           "anchors": [
             "original_audio_opened",
@@ -5713,8 +5783,8 @@
     },
     "src-tauri/src/tauri_vector_and_session_commands.rs": {
       "role": "production_module",
-      "lines": 1010,
-      "sha256": "1c5dc165e975e772338c386779d15a5f7283fe0974935a357f0a3373ae2125f9",
+      "lines": 1239,
+      "sha256": "ac67c8395c27d72d552b335f1b63ff504fd1af35c8d810645063508e16e6687a",
       "blocks": [
         {
           "block_index": 0,
@@ -5741,13 +5811,25 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1010,
+          "end_line": 1200,
           "patrolled": true,
           "anchors": [
             "flatten_vector_layers",
             "unflatten_vector_layers"
           ],
           "note": "Verified Equal-Depth targetPeakDbfs [-24.0, -0.1] validation and lossless compound vector scene flatten/unflatten round-trip."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1239,
+          "patrolled": true,
+          "anchors": [
+            "let (layers, dur_ticks) = build_default_tauri_canvas_layers(&cues_path);",
+            "assert_eq!(infer_layers_duration_ticks(&layers), dur_ticks);",
+            "fn stage4_rehydrate_session_rejects_dot_colon_and_whitespace_keys() {"
+          ],
+          "note": "Stage-4 verified Nyquist clamping at 8 kHz, multi-second flatten duration preservation, and session rehydration traversal rejection tests in tauri_vector_and_session_commands block 3."
         }
       ]
     },

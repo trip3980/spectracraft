@@ -4,7 +4,8 @@
 //! 3-Tier DRM-Free Export, and Physical Specimen Harvester (`Laws 39, 41 & 42`).
 
 use super::*;
-use std::fs;
+use std::fs::{self, File};
+use std::io::Read;
 use std::path::Path;
 
 pub fn read_any_wav_bytes(wav: &[u8], max_seconds: f64) -> Result<(u32, Vec<f64>), &'static str> {
@@ -103,8 +104,24 @@ pub fn read_any_wav_bytes(wav: &[u8], max_seconds: f64) -> Result<(u32, Vec<f64>
     Ok((safe_sr, mono))
 }
 
+const MAX_ROSETTA_WAV_FILE_BYTES: u64 = 256 * 1024 * 1024;
+
 pub fn read_any_wav_file(path: &Path, max_seconds: f64) -> Result<(u32, Vec<f64>), &'static str> {
-    let wav = fs::read(path).map_err(|_| "failed reading wav path")?;
+    let meta = fs::metadata(path).map_err(|_| "failed stating wav path")?;
+    if !meta.is_file() {
+        return Err("wav path is not a regular file");
+    }
+    if meta.len() > MAX_ROSETTA_WAV_FILE_BYTES {
+        return Err("wav file exceeds 256 MiB safety cap");
+    }
+    let file = File::open(path).map_err(|_| "failed opening wav path")?;
+    let mut wav = Vec::with_capacity(meta.len() as usize);
+    file.take(MAX_ROSETTA_WAV_FILE_BYTES + 1)
+        .read_to_end(&mut wav)
+        .map_err(|_| "failed reading wav path")?;
+    if (wav.len() as u64) > MAX_ROSETTA_WAV_FILE_BYTES {
+        return Err("wav stream exceeded 256 MiB safety cap");
+    }
     read_any_wav_bytes(&wav, max_seconds)
 }
 
@@ -234,7 +251,7 @@ pub fn harvest_single_instrument_swatch_wav(
 
 /// Packs a slice of `HarvestedRosettaSwatch` records into a compact `RSB1` Master Swatch Bank (`~6.94 KB`/instrument).
 pub fn pack_rosetta_swatch_bank(swatches: &[HarvestedRosettaSwatch]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(8 + swatches.len() * 7100);
+    let mut out = Vec::with_capacity(8_usize.saturating_add(swatches.len().saturating_mul(7100)));
     out.extend_from_slice(&RSB1_BANK_MAGIC);
     out.push(1_u8); // format version 1
     out.extend_from_slice(&(swatches.len().min(u16::MAX as usize) as u16).to_le_bytes());
@@ -350,7 +367,7 @@ pub fn unpack_rosetta_swatch_bank(
             u32::from_le_bytes([bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]])
                 as usize;
         pos += 4;
-        if pos + vcs_len > bytes.len() {
+        if pos.checked_add(vcs_len).is_none_or(|end| end > bytes.len()) {
             return Err("truncated RSB1 embedded VCS1 bytes");
         }
         let vcs1_bytes = bytes[pos..pos + vcs_len].to_vec();
@@ -385,7 +402,8 @@ pub fn classify_against_swatch_bank(
     sr: u32,
     bank: &[HarvestedRosettaSwatch],
 ) -> Vec<SwatchMatchEntry> {
-    let clip = encode_vcs1_with_optional_room_floor(unknown_pcm, sr.max(8_000), 26, None, 0x9999);
+    let safe_sr = sr.clamp(8_000, 384_000);
+    let clip = encode_vcs1_with_optional_room_floor(unknown_pcm, safe_sr, 26, None, 0x9999);
     let sig = extract_sonic_signature(&clip, unknown_pcm);
     let mut ranked: Vec<SwatchMatchEntry> = bank
         .iter()

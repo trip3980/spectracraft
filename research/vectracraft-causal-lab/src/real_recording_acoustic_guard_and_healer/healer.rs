@@ -393,7 +393,9 @@ impl RealRecordingWassersteinHealer {
             let g = (-PI * (t / sigma).powi(2)).exp();
             let dg = -(2.0 * PI * t / (sigma * sigma)) * g;
 
-            let sig_idx = (anchor_sample + k).checked_sub(half);
+            let sig_idx = anchor_sample
+                .checked_add(k)
+                .and_then(|v| v.checked_sub(half));
             let s_val = match sig_idx {
                 Some(si)
                     if si >= valid_lo

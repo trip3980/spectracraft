@@ -187,10 +187,16 @@ pub fn solve_linear_system(a: &[Vec<f64>], b: &[f64]) -> Vec<f64> {
         }
         for r in 0..n {
             if r != i {
-                let factor = m[r][i];
-                for c in i..=n {
-                    let sub = factor * m[i][c];
-                    m[r][c] -= sub;
+                let (target, pivot_row) = if r < i {
+                    let (lo, hi) = m.split_at_mut(i);
+                    (&mut lo[r], &hi[0])
+                } else {
+                    let (lo, hi) = m.split_at_mut(r);
+                    (&mut hi[0], &lo[i])
+                };
+                let factor = target[i];
+                for (t_cell, &p_cell) in target[i..=n].iter_mut().zip(&pivot_row[i..=n]) {
+                    *t_cell -= factor * p_cell;
                 }
             }
         }
