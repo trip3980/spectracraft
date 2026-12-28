@@ -1,0 +1,19 @@
+{
+  "ticket_seq": 334,
+  "nonce": "1e65234fe1b2934a",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/app_report_and_daw_export.rs",
+      "file_sha256": "736f3699eecd06a9f994014ce35738347122a9cee92d50210868a7214c39dc93",
+      "block_index": 0,
+      "verified_anchors": [
+        "use super::{UtilityOutcome, VectraCraftGpuiApp};",
+        "pub fn trigger_export_report_dialog(&mut self, cx: &mut Context<Self>) {",
+        "pub fn trigger_export_daw_dialog(&mut self, cx: &mut Context<Self>) {"
+      ],
+      "audit_note": "Stage-3 Shopkeeper peel verified: switched UtilityOutcome import to hub super:: so zero sideways UI spoke imports exist; all 393 lines verified with zero behavior change.",
+      "findings": []
+    }
+  ]
+}

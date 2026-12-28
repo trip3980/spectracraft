@@ -1,0 +1,19 @@
+{
+  "ticket_seq": 333,
+  "nonce": "423dd40c1b47f7ad",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "34b13ed03ff9c9f1347806378eb74e73e3639ebb9c0796f5d05d2c7ea97ac840",
+      "block_index": 3,
+      "verified_anchors": [
+        "pub fn open_project_from_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {",
+        "pub(super) fn primary_cta_btn(",
+        "#[path = \"app_report_and_daw_export.rs\"]"
+      ],
+      "audit_note": "Stage-3 Shopkeeper peel verified: app.rs block 3 project dialogs, chrome button primitives, Drop impl, and new app_report_and_daw_export leaf spoke wiring verified cleanly (1366L <= 1380L budget).",
+      "findings": []
+    }
+  ]
+}

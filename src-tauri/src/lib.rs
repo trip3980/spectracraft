@@ -1300,6 +1300,10 @@ async fn load_reference_session(
 mod tauri_render_and_export_commands;
 pub(crate) use tauri_render_and_export_commands::*;
 
+#[path = "tauri_report_and_daw_commands.rs"]
+mod tauri_report_and_daw_commands;
+pub(crate) use tauri_report_and_daw_commands::*;
+
 #[path = "tauri_vector_and_session_commands.rs"]
 mod tauri_vector_and_session_commands;
 pub(crate) use tauri_vector_and_session_commands::*;

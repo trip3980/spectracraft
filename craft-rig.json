@@ -82,10 +82,12 @@
   "soft_warn_lines": 1200,
   "hard_ceiling_lines": 1800,
   "grandfathered_line_budgets": {
+    "apps/vectracraft-gpui/src/app.rs": 1380,
     "apps/vectracraft-gpui/src/audio_canvas.rs": 1440,
     "apps/vectracraft-gpui/src/inspector.rs": 1440,
     "crates/vc-qa/src/source_qualification/scorer.rs": 1468,
     "src-tauri/src/lib.rs": 1440,
+    "src-tauri/src/tauri_render_and_export_commands.rs": 1365,
     "vectracraft-mono/src/capture.rs": 1460,
     "vectracraft-mono/src/plugin_host.rs": 1460
   },

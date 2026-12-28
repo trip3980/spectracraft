@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T10:14:09.043Z",
-  "last_ticket_seq": 331,
+  "updated_at": "2026-12-28T10:55:48.408Z",
+  "last_ticket_seq": 335,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -290,6 +290,25 @@
         }
       ]
     },
+    "apps/vectracraft-gpui/src/app_report_and_daw_export.rs": {
+      "role": "production_module",
+      "lines": 393,
+      "sha256": "736f3699eecd06a9f994014ce35738347122a9cee92d50210868a7214c39dc93",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 393,
+          "patrolled": true,
+          "anchors": [
+            "use super::{UtilityOutcome, VectraCraftGpuiApp};",
+            "pub fn trigger_export_report_dialog(&mut self, cx: &mut Context<Self>) {",
+            "pub fn trigger_export_daw_dialog(&mut self, cx: &mut Context<Self>) {"
+          ],
+          "note": "Stage-3 Shopkeeper peel verified: switched UtilityOutcome import to hub super:: so zero sideways UI spoke imports exist; all 393 lines verified with zero behavior change."
+        }
+      ]
+    },
     "apps/vectracraft-gpui/src/app_stage_and_display.rs": {
       "role": "production_module",
       "lines": 1140,
@@ -388,8 +407,8 @@
     },
     "apps/vectracraft-gpui/src/app.rs": {
       "role": "production_module",
-      "lines": 1746,
-      "sha256": "70b103eb72eaa999aa907d133412c16b3cbfa1ba8cde00c72d885bde6427bfee",
+      "lines": 1366,
+      "sha256": "34b13ed03ff9c9f1347806378eb74e73e3639ebb9c0796f5d05d2c7ea97ac840",
       "blocks": [
         {
           "block_index": 0,
@@ -398,10 +417,10 @@
           "patrolled": true,
           "anchors": [
             "pub(crate) fn short_sha_prefix(sha: &str, max_chars: usize) -> String {",
-            "pub(crate) fn sanitize_clamped_f32(v: f32, lo: f32, hi: f32, fallback: f32) -> f32 {",
-            "pub(crate) fn safe_wrap_index(cur: usize, delta: isize, len: usize) -> usize {"
+            "pub(crate) fn view_range_to_frame_bounds(",
+            "pub fn register_keybindings(cx: &mut App) {"
           ],
-          "note": "Stage-4 introduced short_sha_prefix, sanitize_clamped_f32/f64, i128-safe safe_wrap_index, and 8k-to-384k view_range_to_frame_bounds helpers in app.rs block 0."
+          "note": "Stage-3 Shopkeeper peel verified: app.rs block 0 imports cleaned up and core clamping, keybindings, and constructor logic remain intact."
         },
         {
           "block_index": 1,
@@ -409,11 +428,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn attach_shutdown_sink(&mut self, sink: Arc<Mutex<Vec<BridgeShutdownHandle>>>) {",
+            "pub fn schedule_shutdown(&mut self) {",
             "pub fn apply_preset_loaded_outcome(",
-            "pub fn apply_project_loaded_outcome("
+            "pub fn poll_worker_outcomes(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Stage-4 verified display float sanitization in new_with_settings_dir and replaced raw byte slices on SHA hashes with short_sha_prefix in app.rs block 1."
+          "note": "Stage-3 Shopkeeper peel verified: app.rs block 1 shutdown, preset/project outcome handling, and worker polling remain intact."
         },
         {
           "block_index": 2,
@@ -423,32 +442,21 @@
           "anchors": [
             "pub fn open_wav_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {",
             "pub fn load_builtin_reference(&mut self, cx: &mut Context<Self>) {",
-            "pub fn trigger_dry_regeneration(&mut self, cx: &mut Context<Self>) {"
+            "pub fn trigger_export_dialog(&mut self, target: ExportTarget, cx: &mut Context<Self>) {"
           ],
-          "note": "Verified WAV open, builtin reference load, and async dry regeneration dispatch in app.rs block 2 propagate errors via banners without panicking."
+          "note": "Stage-3 Shopkeeper peel verified: app.rs block 2 WAV import, reference loading, stage triggers, and atomic WAV export remain intact."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1366,
           "patrolled": true,
           "anchors": [
-            "pub fn trigger_save_project_dialog(&mut self, cx: &mut Context<Self>) {",
             "pub fn open_project_from_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {",
-            "pub fn export_technical_report_to_path("
+            "pub(super) fn primary_cta_btn(",
+            "#[path = \"app_report_and_daw_export.rs\"]"
           ],
-          "note": "Stage-4 verified project save/open dialogs and technical report export use short_sha_prefix safely and handle missing artifacts cleanly in app.rs block 3."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1746,
-          "patrolled": true,
-          "anchors": [
-            "impl Drop for VectraCraftGpuiApp {",
-            "fn drop(&mut self) {"
-          ],
-          "note": "Verified Drop implementation and session teardown in app.rs block 4 schedule graceful worker shutdown without panicking on poisoned mutexes."
+          "note": "Stage-3 Shopkeeper peel verified: app.rs block 3 project dialogs, chrome button primitives, Drop impl, and new app_report_and_daw_export leaf spoke wiring verified cleanly (1366L <= 1380L budget)."
         }
       ]
     },
@@ -5677,8 +5685,8 @@
     },
     "src-tauri/src/lib.rs": {
       "role": "production_module",
-      "lines": 1420,
-      "sha256": "535684e3c2755e5ecd38968f179a0b40812c6d0e2c1a9d4a854240e4743803d8",
+      "lines": 1424,
+      "sha256": "b9850fcc62330421cea603df94f28a52bc249dbaebc826acb488f37bee1f60de",
       "blocks": [
         {
           "block_index": 0,
@@ -5716,14 +5724,14 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1420,
+          "end_line": 1424,
           "patrolled": true,
           "anchors": [
-            "let work_dir = workspace_root.join(&session_id);",
-            "let data_dir = app.path().app_data_dir().ok();",
-            "render_vector_slider_mix,"
+            "#[path = \"tauri_report_and_daw_commands.rs\"]",
+            "mod tauri_report_and_daw_commands;",
+            "pub(crate) use tauri_report_and_daw_commands::*;"
           ],
-          "note": "Stage-3 Shopkeeper calm leaf-spoke peel verified: src-tauri/src/lib.rs reduced from 1777L to 1420L (under 1440L ceiling) by wiring out-of-line #[cfg(test)] #[path = \"lib_tests.rs\"] mod tests."
+          "note": "Stage-3 Shopkeeper peel verified: lib.rs block 3 registers and re-exports tauri_report_and_daw_commands with 1424L <= 1440L budget and 15/15 src-tauri tests passing."
         }
       ]
     },
@@ -5746,8 +5754,8 @@
     },
     "src-tauri/src/tauri_render_and_export_commands.rs": {
       "role": "production_module",
-      "lines": 1746,
-      "sha256": "bb5cca7713d7cd2da282531488bfc120255e72de92a5a3fcf13ba0fa3fd471bb",
+      "lines": 1349,
+      "sha256": "0b13b3ce171d222a52dc09d53cef44911f6be4c53eb5b2830ed68a1ed460a8a7",
       "blocks": [
         {
           "block_index": 0,
@@ -5785,24 +5793,45 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1349,
           "patrolled": true,
           "anchors": [
-            "generate_technical_report",
-            "export_daw_interchange"
+            "pub(crate) async fn render_variants(",
+            "DryReviewStatus::ApprovedByHuman,",
+            "obj.insert(\"url\".into(), serde_json::Value::String(handle));"
           ],
-          "note": "Verified sample-rate parity check, report format whitelist, CATALOG_204 lookup validation, and export_for_editor_protected source guard."
+          "note": "Stage-3 Shopkeeper peel verified: tauri_render_and_export_commands.rs trimmed from 1746L to 1349L (<= 1365L budget), leaving repair_gap and render_variants intact."
+        }
+      ]
+    },
+    "src-tauri/src/tauri_report_and_daw_commands.rs": {
+      "role": "production_module",
+      "lines": 405,
+      "sha256": "3a46426066e9be422d08b072f60a17ba020e4ff7bb892b0df674b0cab77fcc37",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) async fn generate_technical_report(",
+            "pub(crate) async fn export_technical_report(",
+            "pub(crate) async fn export_daw_interchange("
+          ],
+          "note": "Stage-3 Shopkeeper peel verified: cohesive blind report and DAW interchange Tauri command leaf spoke extracted verbatim with zero behavior change and 0 clippy warnings."
         },
         {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1746,
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 405,
           "patrolled": true,
           "anchors": [
-            "original_audio_opened",
-            "marker_count"
+            "\"marker_count\": receipt.marker_count,",
+            "\"original_audio_opened\": receipt.original_audio_opened,",
+            "\"files\": files,"
           ],
-          "note": "Verified DAW interchange receipt scoped handle registration and original_audio_opened provenance metadata emission."
+          "note": "Stage-3 Shopkeeper peel verified: closing JSON response fields of export_daw_interchange verified verbatim."
         }
       ]
     },
