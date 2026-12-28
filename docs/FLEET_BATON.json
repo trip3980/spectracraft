@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T11:53:01.597Z",
-  "last_ticket_seq": 340,
+  "updated_at": "2026-12-28T12:38:45.000Z",
+  "last_ticket_seq": 343,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -1721,8 +1721,8 @@
     },
     "crates/vc-codec/src/wave_image_mount.rs": {
       "role": "production_module",
-      "lines": 1720,
-      "sha256": "8fdf50b194fb565c5f21f826a29f6247e52e261fc78b63c313a8fdf8b9491c35",
+      "lines": 1396,
+      "sha256": "7ec090906f098951a01cddc1c4ce8642471f4394bbf023444366315897c329f4",
       "blocks": [
         {
           "block_index": 0,
@@ -1730,11 +1730,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub struct WavHeaderGeometry {",
-            "pub enum ZoneStorageLocator {",
-            "pub struct VirtualZoneDescriptor {"
+            "pub struct ZeroHandleVirtualMount {",
+            "pub fn parse_wav_header_bytes(prefix: &[u8]) -> Result<WavHeaderGeometry, DsPreflightError> {",
+            "pub fn scan_wav_header_prefix(path: &Path) -> Result<(WavHeaderGeometry, u64), DsPreflightError> {"
           ],
-          "note": "Re-verified crates/vc-codec/src/wave_image_mount.rs lines 1..400 confirming WAV header geometry parser, DRM guard, and bounded allocation constants."
+          "note": "Wave image mount block 0 verified: zero-handle virtual mount descriptors, RIFF WAVE_FORMAT_EXTENSIBLE header parser, transient prefix scanner, and BitReader bit-stream cursor drop file handles immediately."
         },
         {
           "block_index": 1,
@@ -1742,11 +1742,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "fn align_to_byte(&mut self) {",
-            "fn read_aligned_u16_le(&mut self) -> Result<u16, DsPreflightError> {",
-            "struct CanonicalHuffman {"
+            "fn from_code_lengths(lengths: &[u8]) -> Result<Self, DsPreflightError> {",
+            "pub fn inflate_rfc1951_raw_stream(",
+            "pub fn deflate_rfc1951_fixed_huffman(raw: &[u8]) -> Vec<u8> {"
           ],
-          "note": "Re-verified crates/vc-codec/src/wave_image_mount.rs lines 401..800 confirming pure-Rust RFC 1951 DEFLATE bitstream reader and Huffman tree bounds."
+          "note": "Wave image mount block 1 verified: Kraft-inequality canonical Huffman decoder, 256-MiB bounded RFC 1951 raw DEFLATE inflater, and fixed-Huffman LZ77 test encoder contain zero unsafe or panicking paths."
         },
         {
           "block_index": 2,
@@ -1755,33 +1755,41 @@
           "patrolled": true,
           "anchors": [
             "pub fn build_mixed_pkzip_dslibrary(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {",
-            "fn infer_midi_key_and_velocity(stem: &str) -> (u8, u8, u8) {",
-            "pub fn mount_loose_wav_folder_zero_handle("
+            "pub fn mount_loose_wav_folder_zero_handle(",
+            "pub fn mount_pkzip_dslibrary_zero_handle("
           ],
-          "note": "Re-verified crates/vc-codec/src/wave_image_mount.rs lines 801..1200 after Stage 2 hardening: PKZIP cd_size <= 64 MiB cap and DEFLATE comp_sz/file_len validation precede heap allocation."
+          "note": "Wave image mount block 2 verified: mixed PKZIP builder, loose WAV folder indexer, and EOCD Central Directory scanner enforce 64-MiB safety bounds and reject encrypted .dsproduct containers."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1396,
+          "patrolled": true,
+          "anchors": [
+            "ZoneStorageLocator::ZipArchiveStorePcm {",
+            "mod wave_image_range_slicer;",
+            "transient_read_planar_frames,"
+          ],
+          "note": "Wave image mount block 3 verified: PKZIP STORE and IEEE CRC-32 verified DEFLATE zone indexing plus wave_image_range_slicer leaf spoke re-export keep wave_image_mount.rs at 1,396 lines under 1,410 ceiling."
+        }
+      ]
+    },
+    "crates/vc-codec/src/wave_image_range_slicer.rs": {
+      "role": "production_module",
+      "lines": 339,
+      "sha256": "94ec4905e0cb4216aeb2b552c201188813b77b66a2e105ee0fd4523266db61fa",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 339,
           "patrolled": true,
           "anchors": [
             "pub fn decode_interleaved_bytes_to_planar_f32(",
-            "pub fn transient_read_planar_frames("
+            "pub fn transient_read_planar_frames(",
+            "pub fn count_open_file_descriptors() -> usize {"
           ],
-          "note": "Re-verified crates/vc-codec/src/wave_image_mount.rs lines 1201..1600 after Stage 2 hardening: zero-stride rejection precedes planar allocation, DEFLATE span bounded against file_len, and < 1e-15 subnormals flushed."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1720,
-          "patrolled": true,
-          "anchors": [
-            "pub fn count_open_file_descriptors() -> usize {",
-            "mod adversarial_tests {",
-            "fn deflate_4gib_compressed_size_rejected_before_heap_allocation() {"
-          ],
-          "note": "Re-verified crates/vc-codec/src/wave_image_mount.rs lines 1601..1720 adversarial test suite confirming 4-GiB DEFLATE rejection and zero-stride OOM protection."
+          "note": "Extracted wave image range-slicer leaf spoke verified: 16/24/32-bit PCM and 32-bit float planar decoder, 256-MiB bounded transient sub-range reader across loose WAV, STORE, and DEFLATE locators, and adversarial OOM guards flush subnormals."
         }
       ]
     },
@@ -7196,8 +7204,8 @@
     },
     "vectracraft-mono/src/pipeline.rs": {
       "role": "production_module",
-      "lines": 1738,
-      "sha256": "30ed8566fb76938e7ae62a495036f0e029448dd346e687877956917af04453f0",
+      "lines": 1431,
+      "sha256": "93a981965bf7bd1334a498ab0da55299eb3549aa1b8317ac463d53f7d2e6747f",
       "blocks": [
         {
           "block_index": 0,
@@ -7238,26 +7246,33 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1431,
           "patrolled": true,
           "anchors": [
-            "EngineStateSnapshot",
-            "default",
-            "AudioPipelineEngine"
+            "pub fn resynthesize_dry_from_cues(&mut self) -> Result<&[f32]> {",
+            "pub fn process_post_dry_buffer(",
+            "pub fn apply_state(&mut self, mut state: EngineStateSnapshot) -> Result<()> {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 3 (vectracraft-mono/src/pipeline.rs L1201..1600, anchors: EngineStateSnapshot, default, AudioPipelineEngine): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
-        },
+          "note": "Pipeline block 3 verified: AudioPipelineEngine Stage 1 cue resynthesis, Stage 2 region edit delegation, mono and stereo Stages 3-5 buffer entry points, and 2 MiB JSON state import enforce finite bounds."
+        }
+      ]
+    },
+    "vectracraft-mono/src/pipeline/plugin_slot_dsp.rs": {
+      "role": "production_module",
+      "lines": 324,
+      "sha256": "370300504d86d00c2053cbe8f3235df9e61c3bc86fee9a993484c28ce64479de",
+      "blocks": [
         {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1738,
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 324,
           "patrolled": true,
           "anchors": [
-            "process_post_dry_stereo_buffer",
-            "process_cached_dry_into",
-            "process_full_pipeline_buffer"
+            "pub(super) fn apply_plugin_slot_with_tail(",
+            "pub(super) fn apply_plugin_slot_stereo(",
+            "fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 4 (vectracraft-mono/src/pipeline.rs L1601..1738, anchors: process_post_dry_stereo_buffer, process_cached_dry_into, process_full_pipeline_buffer): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Extracted Stage 5 plugin-slot DSP leaf spoke verified: GentleEq shelf tail draining, SoftDynamics RMS feed-forward compression, NoiseControl downward expansion, and 4x oversampled true-peak PhaseLimiter flush subnormals."
         }
       ]
     },

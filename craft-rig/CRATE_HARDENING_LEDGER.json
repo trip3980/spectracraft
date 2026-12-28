@@ -2,7 +2,7 @@
   "schema_version": 1,
   "hardened_crate_merkles": {
     "apps/vectracraft-gpui": "a04e1d933c9e67f18de620898c66aff93cdcff43eea21d37069726d8e7952d4c",
-    "crates/vc-codec": "03128c4773852fb6f885d07d0198dc9d8bc256328db4519e736922cae4e9f8b9",
+    "crates/vc-codec": "6122335fdc694848be0bddb88a17d8f554362e1671051f04332a9a4d432e785b",
     "crates/vc-core": "ad85e496d6dff075eae8cc9a19ec48a752dc839a8d2118de08109f80fbf8f242",
     "crates/vc-instruments": "9ef1090004fbbf4c5ad8b73936c33a46c7ce595b4315af6b1914a3f75442348b",
     "crates/vc-qa": "8bdbd9ad17da9586bffa6078e017dd7beae99a323a8d6431636d3cd76a982e14",
@@ -11,6 +11,6 @@
     "crates/vx-workstation-spine": "72a2b0f16383d5a5d0fb826f3aacbf0c63b42d4f460ed228438f6bc6ae8dbc17",
     "research/vectracraft-causal-lab": "37379e8c238c0669d790bfe0c00b462e089b7f5bb4b6cf23a10296a1e0fcf433",
     "src-tauri": "eb405df81809f6375c7a028b69f9dbc664de0da2698ff2dd1500ed6c6644975c",
-    "vectracraft-mono": "f9d523cab28ad8836885562e96a3ead7eaf253cd41da4d0a920736587732e5a3"
+    "vectracraft-mono": "1b34e2e0e313fe86db67c499c312d131a618a3fd60f759ec979aea76ce953f73"
   }
 }

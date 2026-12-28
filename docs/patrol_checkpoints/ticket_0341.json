@@ -1,0 +1,31 @@
+{
+  "ticket_seq": 341,
+  "nonce": "89d26eb16248c63c",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/pipeline.rs",
+      "file_sha256": "93a981965bf7bd1334a498ab0da55299eb3549aa1b8317ac463d53f7d2e6747f",
+      "block_index": 3,
+      "verified_anchors": [
+        "pub fn resynthesize_dry_from_cues(&mut self) -> Result<&[f32]> {",
+        "pub fn process_post_dry_buffer(",
+        "pub fn apply_state(&mut self, mut state: EngineStateSnapshot) -> Result<()> {"
+      ],
+      "audit_note": "Pipeline block 3 verified: AudioPipelineEngine Stage 1 cue resynthesis, Stage 2 region edit delegation, mono and stereo Stages 3-5 buffer entry points, and 2 MiB JSON state import enforce finite bounds.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/pipeline/plugin_slot_dsp.rs",
+      "file_sha256": "370300504d86d00c2053cbe8f3235df9e61c3bc86fee9a993484c28ce64479de",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(super) fn apply_plugin_slot_with_tail(",
+        "pub(super) fn apply_plugin_slot_stereo(",
+        "fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {"
+      ],
+      "audit_note": "Extracted Stage 5 plugin-slot DSP leaf spoke verified: GentleEq shelf tail draining, SoftDynamics RMS feed-forward compression, NoiseControl downward expansion, and 4x oversampled true-peak PhaseLimiter flush subnormals.",
+      "findings": []
+    }
+  ]
+}
