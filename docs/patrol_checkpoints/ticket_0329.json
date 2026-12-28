@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 329,
+  "nonce": "8ce64ab26de7ed2c",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/audio_canvas_lane_painter.rs",
+      "file_sha256": "6ce4717e078d03792b249cf5582d14599f4be3bd931e4cd221038554c7a7ec84",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(super) fn paint_take_lane(",
+        "let bloom_rgba = rgba((theme::ACCENT_400_HEX << 8) | 68);",
+        "let nyq_y_frac = freq_hz_to_y_frac(nyquist_hz, safe_display_max_hz, scale);"
+      ],
+      "audit_note": "Stage-3 Shopkeeper calm leaf-spoke peel verified: paint_take_lane extracted verbatim into 366-line audio_canvas_lane_painter.rs with #![forbid(unsafe_code)], zero unwrap/expect, exact GPUI imports, and zero behavior change.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/audio_canvas.rs",
+      "file_sha256": "ab261e6fc6851edd774b949fe03125c8f4e6c7f1e3d61d1040706e97a35ba3c9",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn sanitize_spectrogram_ceilings(display_max_hz: f32, nyquist_hz: f32) -> (f32, f32) {",
+        "pub fn compute_canvas_lane_rects(",
+        "pub fn compute_wave_spec_sublanes("
+      ],
+      "audit_note": "Stage-3 Shopkeeper peel verified: unused Corners and Rgba imports pruned cleanly after paint_take_lane extraction; all public constants, data structs, cache, and coordinate mapping preserved verbatim.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/audio_canvas.rs",
+      "file_sha256": "ab261e6fc6851edd774b949fe03125c8f4e6c7f1e3d61d1040706e97a35ba3c9",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn pin_badge_rect_in_primary_lane(",
+        "pub fn hit_test_bezier_pitch_handle(",
+        "mod lane_painter;"
+      ],
+      "audit_note": "Stage-3 Shopkeeper peel verified: all pin geometry, hit-testing, pointer inverse mapping, and #[path = \"audio_canvas_lane_painter.rs\"] mod lane_painter wiring checked clean.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/audio_canvas.rs",
+      "file_sha256": "ab261e6fc6851edd774b949fe03125c8f4e6c7f1e3d61d1040706e97a35ba3c9",
+      "block_index": 2,
+      "verified_anchors": [
+        "lane_painter::paint_take_lane(",
+        "fn paint_pin_pass_badge(window: &mut Window, x: f32, y: f32, pass_step: u8, is_active: bool) {",
+        "fn coordinate_mapping_roundtrips_cleanly() {"
+      ],
+      "audit_note": "Stage-3 Shopkeeper peel verified: both comparison and primary lane painters delegate identically to lane_painter::paint_take_lane; selection, marquee, pin arcs, badge painting, and playhead preserved verbatim.",
+      "findings": []
+    }
+  ]
+}

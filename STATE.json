@@ -264,12 +264,14 @@
     "seam_09_gpui_canvas_transport_bridge_help": {
       "files": [
         "apps/vectracraft-gpui/src/audio_canvas.rs",
+        "apps/vectracraft-gpui/src/audio_canvas_lane_painter.rs",
         "apps/vectracraft-gpui/src/transport.rs",
         "apps/vectracraft-gpui/src/bridge.rs",
         "apps/vectracraft-gpui/src/help_about.rs"
       ],
       "verified_sha256_map": {
-        "apps/vectracraft-gpui/src/audio_canvas.rs": "32ffc034752b0efd4195f334fc52c76c13cc41af6a2f15bf0679b84db88dadb3",
+        "apps/vectracraft-gpui/src/audio_canvas.rs": "ab261e6fc6851edd774b949fe03125c8f4e6c7f1e3d61d1040706e97a35ba3c9",
+        "apps/vectracraft-gpui/src/audio_canvas_lane_painter.rs": "6ce4717e078d03792b249cf5582d14599f4be3bd931e4cd221038554c7a7ec84",
         "apps/vectracraft-gpui/src/transport.rs": "2ad5ab734703599a4102502e50921c5fe6b260af0ead204e819e1d339df182fc",
         "apps/vectracraft-gpui/src/bridge.rs": "3ea09598f9663d1ace81f08e07bd3c9c840b1aa4bb001084d790394a1738bed8",
         "apps/vectracraft-gpui/src/help_about.rs": "be8965ef74877cf917d0bb98c9f7f0e52f8c4ca24c56922cdd98d9f0ed0a6260"

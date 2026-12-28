@@ -1,0 +1,19 @@
+{
+  "ticket_seq": 330,
+  "nonce": "96648c04b47701bf",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/audio_canvas.rs",
+      "file_sha256": "ab261e6fc6851edd774b949fe03125c8f4e6c7f1e3d61d1040706e97a35ba3c9",
+      "block_index": 3,
+      "verified_anchors": [
+        "fn hit_test_bezier_pitch_knot_and_spectrogram_hz_inverse_roundtrip() {",
+        "fn seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings() {",
+        "let mut reversed_pin = ordered_pin.clone();"
+      ],
+      "audit_note": "Stage-3 Shopkeeper peel verified: all seam_09 audio_canvas unit tests remain intact in audio_canvas.rs (1418L <= 1440L budget) with zero behavior change.",
+      "findings": []
+    }
+  ]
+}

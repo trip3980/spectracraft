@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "hardened_crate_merkles": {
-    "apps/vectracraft-gpui": "33ed27c80805ff1b1eff8c6d7b3920bd928951327fa568c37b6fb13581f7fa51",
+    "apps/vectracraft-gpui": "900bd280e00e3ea37b38ff925a7bf098b84b43d776e09170428efebdae46f533",
     "crates/vc-codec": "03128c4773852fb6f885d07d0198dc9d8bc256328db4519e736922cae4e9f8b9",
     "crates/vc-core": "ad85e496d6dff075eae8cc9a19ec48a752dc839a8d2118de08109f80fbf8f242",
     "crates/vc-instruments": "9ef1090004fbbf4c5ad8b73936c33a46c7ce595b4315af6b1914a3f75442348b",
