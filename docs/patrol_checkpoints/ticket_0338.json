@@ -1,0 +1,19 @@
+{
+  "ticket_seq": 338,
+  "nonce": "cdeca935f60d94a6",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-workstation-spine/src/tests.rs",
+      "file_sha256": "026ecd88c1bae1bac699b61db76c57af2590e388ce0fc79747b92ce15942d19c",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn vaulted_wav_gate_and_three_level_semantic_zoom() {",
+        "fn modal_checkpoint_368_and_20ms_heterodyne_phase_projection() -> Result<(), SpineError> {",
+        "fn smart_wav_riff_rf64_zero_copy_promotion_and_3tier_landmark_relinker() -> Result<(), SpineError> {"
+      ],
+      "audit_note": "Stage-A workstation spine unit tests verified: 6/6 deterministic tests exercise vaulted WAV switchover, monotone Bezier clamping, vibrato-preserving pitch snap, 20 ms heterodyne projection, RF64 promotion, and subclip landmark relinking.",
+      "findings": []
+    }
+  ]
+}

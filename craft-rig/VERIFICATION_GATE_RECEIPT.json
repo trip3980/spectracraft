@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
-  "verified_tree_merkle_sha256": "b59bed138986d7260572e266cf1d761085eadb37bd2f7adab03a0c1dc75b5132",
-  "in_progress_tree_merkle_sha256": "b59bed138986d7260572e266cf1d761085eadb37bd2f7adab03a0c1dc75b5132",
+  "verified_tree_merkle_sha256": "0a9bda31b477a8125c9826fb1a5874bd5ebcb50c1e88050530f8065e1e754a3c",
+  "in_progress_tree_merkle_sha256": "0a9bda31b477a8125c9826fb1a5874bd5ebcb50c1e88050530f8065e1e754a3c",
   "verification_tier": "SANDBOX_HEADLESS_AND_CONTRACT_SEAL",
   "completed_gate_steps": ["ffi:vectracraft-mono", "manifest:Cargo.toml", "manifest:apps/vectracraft-gpui/Cargo.toml", "manifest:craft-rig/Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "manifest:src-tauri/Cargo.toml", "node-verifiers"],
   "headless_clutch_manifests": ["src-tauri/Cargo.toml"],

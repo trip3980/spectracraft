@@ -33,6 +33,8 @@
     "crates/vc-codec",
     "crates/vc-core",
     "crates/vc-instruments",
+    "crates/vx-workstation-spine",
+    "crates/vx-stage-sync",
     "vectracraft-mono",
     "apps/vectracraft-gpui",
     "src-tauri",
@@ -45,7 +47,9 @@
     "crates/vc-core/ -> gpui::",
     "crates/vc-reperform/ -> use gpui::",
     "crates/vc-reperform/ -> extern crate gpui",
-    "crates/vc-instruments/ -> gpui::"
+    "crates/vc-instruments/ -> gpui::",
+    "crates/vx-workstation-spine/ -> gpui::",
+    "crates/vx-stage-sync/ -> gpui::"
   ],
   "human_sensory_gates": [
     "v18_human_listening"
@@ -70,6 +74,8 @@
     "path:crates/vc-instruments/src/studio_catalog.rs",
     "path:crates/vc-reperform/src/string_state.rs",
     "path:crates/vc-reperform/src/vector_bezier.rs",
+    "path:crates/vx-workstation-spine/",
+    "path:crates/vx-stage-sync/",
     "path:vectracraft-mono/src/",
     "scale_invariant_window_size_sec",
     "frequency_from_wavelength_hz",
@@ -85,6 +91,7 @@
     "apps/vectracraft-gpui/src/app.rs": 1380,
     "apps/vectracraft-gpui/src/audio_canvas.rs": 1440,
     "apps/vectracraft-gpui/src/inspector.rs": 1440,
+    "apps/vectracraft-gpui/src/inspector_pro_spokes.rs": 1445,
     "crates/vc-qa/src/source_qualification/scorer.rs": 1468,
     "src-tauri/src/lib.rs": 1440,
     "src-tauri/src/tauri_render_and_export_commands.rs": 1365,

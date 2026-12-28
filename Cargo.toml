@@ -6,6 +6,8 @@ members = [
     "crates/vc-reperform",
     "crates/vc-instruments",
     "crates/vc-qa",
+    "crates/vx-workstation-spine",
+    "crates/vx-stage-sync",
     "vectracraft-mono",
 ]
 default-members = [
@@ -14,6 +16,8 @@ default-members = [
     "crates/vc-reperform",
     "crates/vc-instruments",
     "crates/vc-qa",
+    "crates/vx-workstation-spine",
+    "crates/vx-stage-sync",
     "vectracraft-mono",
 ]
 exclude = [
@@ -34,6 +38,8 @@ vc-core = { version = "=0.1.0", path = "crates/vc-core" }
 vc-reperform = { version = "=0.1.0", path = "crates/vc-reperform" }
 vc-instruments = { version = "=0.1.0", path = "crates/vc-instruments", default-features = false }
 vc-qa = { version = "=0.1.0", path = "crates/vc-qa" }
+vx-workstation-spine = { version = "=0.8.0", path = "crates/vx-workstation-spine" }
+vx-stage-sync = { version = "=0.8.0", path = "crates/vx-stage-sync" }
 # Pinned headless Git dependencies from storytold/craft-libs (never track a floating branch).
 # Upstream has no semver Git tags yet; pinned to explicit commit rev.
 # When a release tag (e.g. v0.1.0) is published, switch `rev = "..."` to `tag = "v0.1.0"`.
@@ -104,6 +110,12 @@ opt-level = 1
 opt-level = 1
 
 [profile.test.package.vc-qa]
+opt-level = 1
+
+[profile.test.package.vx-workstation-spine]
+opt-level = 1
+
+[profile.test.package.vx-stage-sync]
 opt-level = 1
 
 [profile.test.package.rustfft]

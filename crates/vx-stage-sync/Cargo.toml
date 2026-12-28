@@ -1,0 +1,14 @@
+[package]
+name = "vx-stage-sync"
+version = "0.8.0"
+edition = "2024"
+license = "LicenseRef-VectraCraft-Source-Available-1.0"
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+description = "Frame-rate-agnostic 705.6 MHz Flicks master clock, SMPTE ST 12-1 / PAL / ST 12-3 HFR LTC codec, 120Hz/240Hz QMS-VRR display negotiator, and zero-warble projector-chase PLL."
+
+[lib]
+doctest = false
+
+[dependencies]

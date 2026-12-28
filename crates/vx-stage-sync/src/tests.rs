@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
+//! Deterministic unit tests for `vx_stage_sync`.
+
+use super::*;
+
+#[test]
+fn self_verification_entrypoint_succeeds() -> Result<(), SyncError> {
+    run_sync_self_verification()
+}
+
+#[test]
+fn all_21_rates_divide_flicks_with_zero_remainder() {
+    for &rate in FrameRateSpec::ALL_KNOWN {
+        let num_128 = (FLICKS_PER_SECOND as u128) * (rate.den as u128);
+        assert_eq!(
+            num_128 % (rate.num as u128),
+            0,
+            "Non-zero remainder on {}",
+            rate.label
+        );
+    }
+    for &audio_hz in &[
+        8_000u64, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000, 88_200, 96_000, 176_400, 192_000,
+    ] {
+        assert_eq!(FLICKS_PER_SECOND % audio_hz, 0);
+    }
+}
+
+#[test]
+fn pal_25_and_50_ltc_parity_and_biphase_audio_roundtrip() -> Result<(), SyncError> {
+    for &rate in &[FrameRateSpec::PAL_25, FrameRateSpec::PAL_HFR_50] {
+        let mut enc = LtcBiphaseEncoder::new(48_000)?;
+        let mut dec = LtcBiphaseDecoder::new(48_000)?;
+        let mut audio = Vec::new();
+        let mut expected_last = None;
+        for f in 0..16 {
+            let mut tc = SmpteTimecode::from_total_frames(90_000 + f, rate)?;
+            tc.user_payload_24 = 0xAB_CD_EF;
+            let word = tc.encode_ltc_80bit(rate)?;
+            let zeros = 80 - (word & ((1u128 << 80) - 1)).count_ones();
+            assert_eq!(
+                zeros % 2,
+                0,
+                "PAL biphase parity bit failed to produce even zero count"
+            );
+            enc.encode_frame(&tc, rate, &mut audio)?;
+            expected_last = Some(tc);
+        }
+        enc.flush_tail(&mut audio);
+        let decoded = dec.push_samples(&audio);
+        assert!(decoded.len() >= 14);
+        let last = decoded.last().ok_or(SyncError::EmptyPtsTable)?;
+        assert_eq!(Some(last.timecode), expected_last);
+        assert_eq!(last.detected_rate, Some(rate));
+    }
+    Ok(())
+}
+
+#[test]
+fn drop_frame_29_97_and_59_94_exact_hourly_count() -> Result<(), SyncError> {
+    let tc_2997 = SmpteTimecode::from_total_frames(107_892, FrameRateSpec::NTSC_29_97_DF)?;
+    assert_eq!(
+        (
+            tc_2997.hours,
+            tc_2997.minutes,
+            tc_2997.seconds,
+            tc_2997.frame
+        ),
+        (1, 0, 0, 0)
+    );
+    assert_eq!(
+        tc_2997.to_total_frames(FrameRateSpec::NTSC_29_97_DF)?,
+        107_892
+    );
+
+    let tc_min1 = SmpteTimecode::from_total_frames(1_800, FrameRateSpec::NTSC_29_97_DF)?;
+    assert_eq!((tc_min1.minutes, tc_min1.seconds, tc_min1.frame), (1, 0, 2));
+
+    let tc_5994 = SmpteTimecode::from_total_frames(215_784, FrameRateSpec::HFR_59_94_DF)?;
+    assert_eq!(
+        (
+            tc_5994.hours,
+            tc_5994.minutes,
+            tc_5994.seconds,
+            tc_5994.frame
+        ),
+        (1, 0, 0, 0)
+    );
+    Ok(())
+}
+
+#[test]
+fn hfr_120_and_240_st12_3_subframe_roundtrip() -> Result<(), SyncError> {
+    for &rate in &[FrameRateSpec::TV_HFR_120, FrameRateSpec::TV_240] {
+        for f in [0u64, 1, 3, 7, 119, 239, 14_405] {
+            let tc = SmpteTimecode::from_total_frames(f, rate)?;
+            let word = tc.encode_ltc_80bit(rate)?;
+            let (decoded_tc, _, _) = SmpteTimecode::decode_ltc_80bit(word)?;
+            assert_eq!(decoded_tc, tc);
+            assert_eq!(decoded_tc.to_total_frames(rate)?, f);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn modern_tv_120hz_240hz_pal_vrr_and_pullup_negotiation() -> Result<(), SyncError> {
+    let dur_2h = 7_200 * FLICKS_PER_SECOND;
+    let p120 = negotiate_display_sync(
+        dur_2h,
+        Some(172_800),
+        FrameRateSpec::DCI_24,
+        dur_2h,
+        Some(172_800),
+        FrameRateSpec::TV_HFR_120,
+        false,
+        0,
+        true,
+    )?;
+    assert_eq!(
+        p120.cadence,
+        TvRefreshCadence::ExactIntegerPulldown {
+            repeats_per_frame: 5
+        }
+    );
+    assert_eq!(p120.audio_delay_offset_flicks, 2 * (FLICKS_PER_SECOND / 24));
+
+    let dur_pal_pullup = 172_800 * (FLICKS_PER_SECOND / 25);
+    let ppal = negotiate_display_sync(
+        dur_2h,
+        Some(172_800),
+        FrameRateSpec::DCI_24,
+        dur_pal_pullup,
+        Some(172_800),
+        FrameRateSpec::PAL_VRR_100,
+        true,
+        35,
+        false,
+    )?;
+    assert_eq!(
+        ppal.speed_strategy,
+        TimelineSpeedStrategy::FrameForFramePull {
+            num: dur_2h,
+            den: dur_pal_pullup
+        }
+    );
+    Ok(())
+}
+
+#[test]
+fn live_pll_chases_projector_drift_with_zero_pitch_warble() -> Result<(), SyncError> {
+    let dur = 3_600 * FLICKS_PER_SECOND;
+    let plan = negotiate_display_sync(
+        dur,
+        None,
+        FrameRateSpec::PAL_25,
+        dur,
+        None,
+        FrameRateSpec::PAL_VRR_100,
+        true,
+        0,
+        false,
+    )?;
+    let mut clock = VxStageSyncClock::new(48_000, &plan)?;
+    let samples_per_pal_frame = 48_000 / 25;
+    let mut proj_flicks: f64 = 0.0;
+    let true_skew = 1.000_75;
+
+    let mut last_state = clock.advance_audio_block(0);
+    for _ in 0..400 {
+        proj_flicks += ((FLICKS_PER_SECOND / 25) as f64) * true_skew;
+        last_state = clock.advance_audio_block(samples_per_pal_frame);
+        clock.observe_external_timecode(proj_flicks as u64, 1.0 / 25.0);
+    }
+    let err_ms =
+        ((proj_flicks - (clock.source_pos_flicks_f64)).abs() / (FLICKS_PER_SECOND as f64)) * 1000.0;
+    assert!(
+        err_ms < 0.02,
+        "PLL sync error {} ms exceeded 0.02 ms",
+        err_ms
+    );
+    assert_eq!(last_state.acoustic_pitch_ratio, 1.0);
+    Ok(())
+}

@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T10:55:48.408Z",
-  "last_ticket_seq": 335,
+  "updated_at": "2026-12-28T11:53:01.597Z",
+  "last_ticket_seq": 340,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -596,10 +596,29 @@
         }
       ]
     },
+    "apps/vectracraft-gpui/src/inspector_measurement_and_sonority_spokes.rs": {
+      "role": "production_module",
+      "lines": 329,
+      "sha256": "33e147563003ca08b75c9d3c30f2b3676d0826c537708597c4f6d83b75c3f28a",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 329,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) fn render_measurement_card(",
+            "fn gate_badge_pill(code: &'static str, passed: bool) -> gpui::Div {",
+            "pub(crate) fn render_vector_sonority_audit_card("
+          ],
+          "note": "Extracted leaf spoke verified: observational EBU R128 signal measurement card and 7-Gate 24-Bark sonority audit card route exclusively through parent scope with zero sideways spoke imports and zero unwrap or unsafe paths."
+        }
+      ]
+    },
     "apps/vectracraft-gpui/src/inspector_pro_spokes.rs": {
       "role": "production_module",
-      "lines": 1745,
-      "sha256": "a502d13db6f26936cbbaf51a965cbdf429aeeea10f8547ee2973b434ecaf2e35",
+      "lines": 1432,
+      "sha256": "c8cce4b3f13877ac6a9c5f6003f2b62a1bf3ff79fdecc6e09570404102880c12",
       "blocks": [
         {
           "block_index": 0,
@@ -608,10 +627,10 @@
           "patrolled": true,
           "anchors": [
             "pub(crate) fn render_hdr_solid_and_book_prior_card(",
-            "let total_priors = vectracraft_mono::book_priors::CATALOG_204.len();",
+            "let badge = if hdr.solo_discarded_trash_bin && hdr_on {",
             "pub(crate) fn render_stage345_card("
           ],
-          "note": "Verified `#![forbid(unsafe_code)]` spoke header, hub-only `crate::app` imports, Laws 25-28 Book Prior and HDR Solidifier controls, and Stage 3-5 toggle header across lines 1..400."
+          "note": "Inspector pro spokes block 0 verified: Laws 25-28 Book Prior and HDR Solidifier card plus Stages 3-5 post-dry capture header route through central app hub callbacks without unwrap or sideways imports."
         },
         {
           "block_index": 1,
@@ -619,11 +638,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "fn render_scene_subpanel(",
-            "PluginId::GentleEq => PluginId::SoftDynamics,",
-            "RoomPreset::Large => RoomPreset::Open,"
+            "let next = match this.session.rig.room_preset {",
+            "let next = match this.session.plugin_slot.plugin_id {",
+            "fn render_scene_subpanel("
           ],
-          "note": "Verified Stage 3-5 microphone selector, preamp drive steppers, room preset cycler, plugin slot controls, and 3-D numeric room-dimension scene subpanel across lines 401..800."
+          "note": "Inspector pro spokes block 1 verified: Stages 3-5 room cycling, plugin parameter steppers, and 3-D acoustic scene dimensions dispatch bounded numeric deltas through central app hub methods."
         },
         {
           "block_index": 2,
@@ -631,35 +650,23 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "t.open_workstation_modal(crate::app::ActiveWorkstationModal::MicPicker, cx);",
             "pub(crate) fn render_export_card(",
-            "pub(crate) fn render_measurement_card("
+            "mod inspector_measurement_and_sonority_spokes;",
+            "pub(crate) fn render_tone_and_body_studio_card("
           ],
-          "note": "Verified multi-microphone aim/roll/pattern controls, 972-Mic Picker trigger, craft-atomic project/preset/DAW/sampler/dual-codec export buttons, and measurement badge header across lines 801..1200."
+          "note": "Inspector pro spokes block 2 verified: multi-mic aim controls, atomic project and dual-codec export triggers, child leaf spoke re-export, and Tone and Body Studio sliders remain clean."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1432,
           "patrolled": true,
           "anchors": [
-            "fn gate_badge_pill(code: &'static str, passed: bool) -> gpui::Div {",
-            "pub(crate) fn render_vector_sonority_audit_card(",
-            "pub(crate) fn render_tone_and_body_studio_card("
-          ],
-          "note": "Verified finite-guarded EBU R128 and spectral band telemetry, 24-Bark corridor and 7-Gate sonority audit card, Tone and Body Studio sliders, and Vector Touch-Up header across lines 1201..1600."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1745,
-          "patrolled": true,
-          "anchors": [
-            "RegionFixAction::QuietHiss",
-            "if let Some([lo_hz, hi_hz]) = app.session.marquee_hz {",
+            "|this, v, cx| this.scrub_realtime_pluck_clarity(v, cx),",
+            "pub(crate) fn render_vector_touchup_card(",
             "move |this, cx| this.remove_vector_region_pin(&pin_id, cx),"
           ],
-          "note": "Verified Vector Touch-Up action pills, 2-D Thread Box frequency-span clear control, pin removal button, and Apply/Undo/Redo footer across lines 1601..1745."
+          "note": "Inspector pro spokes block 3 verified: pluck clarity and floor cleanliness sliders, removed-air solo toggle, and 8-pass Vector Touch-Up region pin actions dispatch cleanly through central app hub methods."
         }
       ]
     },
@@ -4216,6 +4223,142 @@
             "fn time_elastic_pitch_preserves_5_8hz_vibrato_rate_under_2x_horizontal_stretch("
           ],
           "note": "Audited vector_bezier.rs lines 801-1073: NoteVectorBezierPatch validation and unit tests cover overshoot suppression, GPUI parametric parity, non-finite inputs, and 2x horizontal stretch vibrato invariance."
+        }
+      ]
+    },
+    "crates/vx-stage-sync/src/lib.rs": {
+      "role": "production_module",
+      "lines": 1288,
+      "sha256": "fd56f7d44543c5230664766763432fa91e8fe1ac319e7bd5a43c268bf5d6f580",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub const FLICKS_PER_SECOND: u64 = 705_600_000;",
+            "pub enum SyncError {",
+            "pub struct SmpteTimecode {"
+          ],
+          "note": "Stage-A sync spine block 0 verified: 705.6 MHz Flicks constant, zero-panic SyncError enum, all 21 cinema/PAL/HFR/TV FrameRateSpec constants, and SmpteTimecode drop-frame arithmetic pass strict Clippy."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn encode_ltc_80bit(&self, rate: FrameRateSpec) -> Result<u128, SyncError> {",
+            "pub fn decode_ltc_80bit(word: u128) -> Result<(Self, u8, bool), SyncError> {",
+            "pub struct LtcBiphaseEncoder {"
+          ],
+          "note": "Stage-A sync spine block 1 verified: SMPTE ST 12-1 and ST 12-3 80-bit LTC packer/unpacker with PAL bit-27/bit-59 parity swap and Bi-Phase Mark Manchester encoder/decoder state machine."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1200,
+          "patrolled": true,
+          "anchors": [
+            "fn reverse_80_bits(word: u128) -> u128 {",
+            "pub fn negotiate_display_sync(",
+            "pub struct VxStageSyncClock {"
+          ],
+          "note": "Stage-A sync spine block 2 verified: LTC 13+ rate classifier, 120Hz/240Hz QMS-VRR display cadence negotiator, critically damped zero-warble VxStageSyncClock PLL, and VfrPtsTimeline binary search."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1288,
+          "patrolled": true,
+          "anchors": [
+            "let two_hours = 7_200 * FLICKS_PER_SECOND;",
+            "|| plan_24_on_240.speed_strategy != TimelineSpeedStrategy::KeepWallClockUnity",
+            "mod tests;"
+          ],
+          "note": "Stage-A sync spine block 3 verified: panic-free run_sync_self_verification return checks for 24p/48p/PAL-25p on 240Hz QMS-VRR panels and child unit-test module hook."
+        }
+      ]
+    },
+    "crates/vx-stage-sync/src/tests.rs": {
+      "role": "production_module",
+      "lines": 184,
+      "sha256": "1d0fa4753ff26fab3361459fd01c24cf630464c876033b730234afb29bccb012",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 184,
+          "patrolled": true,
+          "anchors": [
+            "fn all_21_rates_divide_flicks_with_zero_remainder() {",
+            "fn pal_25_and_50_ltc_parity_and_biphase_audio_roundtrip() -> Result<(), SyncError> {",
+            "fn live_pll_chases_projector_drift_with_zero_pitch_warble() -> Result<(), SyncError> {"
+          ],
+          "note": "Stage-A sync unit tests verified: 7/7 deterministic tests cover 21 Flicks rates, PAL 25/50 biphase parity, 29.97/59.94 drop-frame, ST 12-3 120/240 subframes, and <0.02 ms zero-warble PLL tracking."
+        }
+      ]
+    },
+    "crates/vx-workstation-spine/src/lib.rs": {
+      "role": "production_module",
+      "lines": 1000,
+      "sha256": "9c7b64044ee4cd80a71e5517e7afdea65369be4abed07ad445bbf0223739718b",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub struct RegionEditRecipe {",
+            "pub fn solve_causal_monotone_bezier(",
+            "pub fn estimate_vibrato_preserving_pitch_center_midi("
+          ],
+          "note": "Stage-A workstation spine block 0 verified: vaulted WAV unity playback gate, 3-level semantic zoom classifier, 18-iteration causal monotone Bezier solver, and vibrato-preserving 420 ms Hann pitch center snap."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn project_heterodyne_modal_state_20ms(",
+            "pub fn write_smart_wav_dual_carrier(",
+            "pub fn extract_acoustic_constellation_landmarks("
+          ],
+          "note": "Stage-A workstation spine block 1 verified: 368-byte half-second modal checkpoint packer, 20 ms Hann heterodyne phase projection, RIFF/RF64 Smart-WAV VXD1 dual-carrier, and 8 kHz acoustic constellation extractor."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1000,
+          "patrolled": true,
+          "anchors": [
+            "pub struct PixelPluginCacheDag {",
+            "pub fn max_path_pdc_latency_samples(&self) -> Result<u32, SpineError> {",
+            "pub fn format_encodercraft_queue_submit_json("
+          ],
+          "note": "Stage-A workstation spine block 2 verified: subclip landmark voting relinker, Kahn topological PixelPluginCacheDag with cycle rollback and downstream-only cache invalidation, and escaped encoderCraft JSON-RPC builder."
+        }
+      ]
+    },
+    "crates/vx-workstation-spine/src/tests.rs": {
+      "role": "production_module",
+      "lines": 201,
+      "sha256": "026ecd88c1bae1bac699b61db76c57af2590e388ce0fc79747b92ce15942d19c",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 201,
+          "patrolled": true,
+          "anchors": [
+            "fn vaulted_wav_gate_and_three_level_semantic_zoom() {",
+            "fn modal_checkpoint_368_and_20ms_heterodyne_phase_projection() -> Result<(), SpineError> {",
+            "fn smart_wav_riff_rf64_zero_copy_promotion_and_3tier_landmark_relinker() -> Result<(), SpineError> {"
+          ],
+          "note": "Stage-A workstation spine unit tests verified: 6/6 deterministic tests exercise vaulted WAV switchover, monotone Bezier clamping, vibrato-preserving pitch snap, 20 ms heterodyne projection, RF64 promotion, and subclip landmark relinking."
         }
       ]
     },
