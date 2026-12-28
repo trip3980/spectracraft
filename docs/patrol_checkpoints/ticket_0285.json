@@ -1,0 +1,35 @@
+{
+  "ticket_seq": 285,
+  "nonce": "b0bfb2d213406ceb",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-core/src/dsp.rs",
+      "block_index": 0,
+      "verified_anchors": ["centered", "bandpass"],
+      "audit_note": "Verified overflow-safe centered indexing, NaN/scale-safe median/interp/rms/refined_bin/spectrum, and order-capped state-sanitized bandpass filter.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-core/src/dsp.rs",
+      "block_index": 1,
+      "verified_anchors": ["detect_sub6frame_micro_dropouts", "adversarial_dsp_guards_usize_max_overflow_nan_1e200_bandpass_state_and_kingpin_inf"],
+      "audit_note": "Verified KINGPIN-01..03 finite/sample-rate guards and adversarial DSP unit test assertions for usize::MAX, 1e200 RMS, bandpass spike recovery, and subnormal flushing.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-core/src/lib.rs",
+      "block_index": 0,
+      "verified_anchors": ["measure_quiet_attacks", "quiet_entry_gain"],
+      "audit_note": "Verified SPDX header, forbid(unsafe_code), scale-safe f32::MAX RMS, finite pre_attack_gain/quiet_entry_gain guards, and 8k..=384k continuation::extract Nyquist bound.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-core/src/lib.rs",
+      "block_index": 1,
+      "verified_anchors": ["generate", "adversarial_continuation_and_attack_guard_support_8k_to_384k_reject_nan_fit_and_flush_subnormals"],
+      "audit_note": "Verified continuation::generate 8k..=384k rate validation, non-finite fit_db rejection, release-tail subnormal flushing, and adversarial unit tests.",
+      "findings": []
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T02:13:36.924Z",
-  "last_ticket_seq": 284,
+  "updated_at": "2026-12-28T02:40:12.880Z",
+  "last_ticket_seq": 286,
   "post_v4_initial_patrol_complete": true,
-  "clean_baseline_green_gate_verified": true,
+  "clean_baseline_green_gate_verified": false,
   "active_ticket": null,
   "tier1_peon_queue": [
     {
@@ -1762,8 +1762,8 @@
     },
     "crates/vc-core/src/dsp.rs": {
       "role": "production_module",
-      "lines": 538,
-      "sha256": "40547e2e23c93fe54795299274c678115b2e88b45c512952bbb31b5cb5d3792a",
+      "lines": 767,
+      "sha256": "baa395f0162ad776a8c495b0736dd7ef864198ccc1b635cd70f34540d3c3681e",
       "blocks": [
         {
           "block_index": 0,
@@ -1771,32 +1771,28 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "bandpass",
-            "ReferenceRandom",
-            "scale_invariant_window_size",
-            "detect_sub6frame_micro_dropouts",
-            "classify_low_freq_line_from_pcm"
+            "centered",
+            "bandpass"
           ],
-          "note": "Deterministic FFT spectrum, Butterworth bandpass, PCG PRNG, scale-invariant STFT sizing, Parseval PSD, and low-frequency classifier guard non-finite inputs."
+          "note": "Verified overflow-safe centered indexing, NaN/scale-safe median/interp/rms/refined_bin/spectrum, and order-capped state-sanitized bandpass filter."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 538,
+          "end_line": 767,
           "patrolled": true,
           "anchors": [
-            "upstream_pcg64_vector",
-            "refined_bin_and_spectrum_guard_empty_and_boundary_inputs",
-            "kingpin_01_02_03_invariance_dropout_and_guitar_e2_guards"
+            "detect_sub6frame_micro_dropouts",
+            "adversarial_dsp_guards_usize_max_overflow_nan_1e200_bandpass_state_and_kingpin_inf"
           ],
-          "note": "Low-frequency PCM line verdict completes safely alongside PCG-64 vector checks, boundary spectrum tests, and KINGPIN-01..03 unit assertions."
+          "note": "Verified KINGPIN-01..03 finite/sample-rate guards and adversarial DSP unit test assertions for usize::MAX, 1e200 RMS, bandpass spike recovery, and subnormal flushing."
         }
       ]
     },
     "crates/vc-core/src/lib.rs": {
       "role": "production_module",
-      "lines": 526,
-      "sha256": "31411a6e897d355110516bd07d3640a488935f2048f0f475eda21da57b85f172",
+      "lines": 650,
+      "sha256": "f60b402de978ab813137300c5da8f8a68376004f699ddc216773f4174afb6aa7",
       "blocks": [
         {
           "block_index": 0,
@@ -1804,43 +1800,39 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "CancellationToken",
             "measure_quiet_attacks",
-            "pre_attack_gain",
             "quiet_entry_gain"
           ],
-          "note": "CancellationToken, pure-Rust SHA-256, attack_guard measurement and gain curves, and continuation prefix extraction validate sample rates and finite inputs."
+          "note": "Verified SPDX header, forbid(unsafe_code), scale-safe f32::MAX RMS, finite pre_attack_gain/quiet_entry_gain guards, and 8k..=384k continuation::extract Nyquist bound."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 526,
+          "end_line": 650,
           "patrolled": true,
           "anchors": [
             "generate",
-            "sha256_standard_vectors",
-            "attack_guard_shapes_quiet_entries_without_touching_sustain"
+            "adversarial_continuation_and_attack_guard_support_8k_to_384k_reject_nan_fit_and_flush_subnormals"
           ],
-          "note": "Modal continuation synthesis guards frequency, amplitude, decay bounds, and durations while unit tests verify SHA-256 and 8k-to-384k attack bounds."
+          "note": "Verified continuation::generate 8k..=384k rate validation, non-finite fit_db rejection, release-tail subnormal flushing, and adversarial unit tests."
         }
       ]
     },
     "crates/vc-core/tests/integration/main.rs": {
       "role": "test_or_example",
-      "lines": 71,
-      "sha256": "a21c9825bc9dbf9046f353cfb42d4e581658b3d49ecacc0f91af988f6edf567d",
+      "lines": 74,
+      "sha256": "f344251f1974762c5a11607871a8d9e37fcb57a0d1908602bc1d5b56a8b3f723",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 71,
+          "end_line": 74,
           "patrolled": true,
           "anchors": [
-            "sha256_million_byte_vector",
             "bandpass_passes_in_band_and_attenuates_out_of_band",
             "quiet_entry_and_prefix_modal_continuation_contracts"
           ],
-          "note": "Integration tests verify million-byte SHA-256 vectors, Butterworth bandpass attenuation, quiet-entry gain shaping, and prefix modal continuation determinism."
+          "note": "Verified SPDX header, forbid(unsafe_code), SHA-256 1MB vector, bandpass in/out-of-band contract, and quiet-entry/modal-continuation integration tests."
         }
       ]
     },

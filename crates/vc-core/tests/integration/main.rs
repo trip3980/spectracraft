@@ -1,4 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Bundled integration test suite for `vc-core`.
+
+#![forbid(unsafe_code)]
 
 use std::f64::consts::TAU;
 use vc_core::{attack_guard, continuation, digest, dsp};

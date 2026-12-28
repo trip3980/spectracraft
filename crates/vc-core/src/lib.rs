@@ -1,5 +1,8 @@
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! VectraCraft core provenance, DSP, attack-guard, and modal continuation leaf crate.
 //! Invariants: zero source PCM in packets; zero non-test `.unwrap()`/`.expect()`; `docs/MATH_SPEC.md` §0, Law 3, Law 18.
+
+#![forbid(unsafe_code)]
 
 pub mod dsp;
 
@@ -134,13 +137,38 @@ pub mod attack_guard {
         if x.is_empty() {
             return 0.0;
         }
-        (x.iter().map(|&v| sq(v)).sum::<f64>() / x.len() as f64).sqrt()
+        let max_abs = x
+            .iter()
+            .copied()
+            .filter(|v| v.is_finite())
+            .map(|v| f64::from(v).abs())
+            .fold(0.0_f64, f64::max);
+        if max_abs == 0.0 {
+            return 0.0;
+        }
+        let mean_sq = x
+            .iter()
+            .map(|&v| {
+                if v.is_finite() {
+                    (f64::from(v) / max_abs).powi(2)
+                } else {
+                    0.0
+                }
+            })
+            .sum::<f64>()
+            / (x.len() as f64);
+        max_abs * mean_sq.sqrt()
     }
     fn peak(x: &[f64]) -> f64 {
-        x.iter().copied().fold(0., f64::max)
+        x.iter()
+            .copied()
+            .filter(|v| v.is_finite())
+            .fold(0.0, f64::max)
     }
     fn norm2(x: &[f64]) -> f64 {
-        x.iter().map(|v| v * v).sum()
+        x.iter()
+            .map(|&v| if v.is_finite() { v * v } else { 0.0 })
+            .sum()
     }
 
     pub fn measure_quiet_attacks(x: &[f32], rate: u32) -> Result<Vec<AttackEvidence>> {
@@ -244,7 +272,14 @@ pub mod attack_guard {
                 }
                 let (a, x) = points[k];
                 let (b, y) = points[k + 1];
-                *g = g.min((x + (y - x) * (t - a) / (b - a)) as f32);
+                let interp_g = if (b - a).abs() > 1.0e-12 {
+                    x + (y - x) * (t - a) / (b - a)
+                } else {
+                    y
+                };
+                if interp_g.is_finite() {
+                    *g = g.min(interp_g.clamp(0.0, 1.0) as f32);
+                }
             }
         }
         Ok(gain)
@@ -286,10 +321,21 @@ pub mod attack_guard {
                     b += sq(y) * u * p;
                     c += sq(y) * p * p;
                 }
-                let end = if a < 1e-14 || strength == 0. {
+                let end = if !a.is_finite()
+                    || !b.is_finite()
+                    || !c.is_finite()
+                    || !desired.is_finite()
+                    || a < 1e-14
+                    || strength == 0.
+                {
                     1.
                 } else {
-                    (((b * b + a * (desired - c)).max(0.).sqrt() - b) / a).clamp(0.22, 5.)
+                    let cand = ((b * b + a * (desired - c)).max(0.).sqrt() - b) / a;
+                    if cand.is_finite() {
+                        cand.clamp(0.22, 5.)
+                    } else {
+                        1.
+                    }
                 };
                 for (j, g) in gain[start..start + h].iter_mut().enumerate() {
                     let u = ramp_position(j);
@@ -318,12 +364,12 @@ pub mod continuation {
     }
 
     pub fn extract(prefix: &[f32], rate: u32) -> Result<Vec<Mode>> {
-        if !(16000..=96000).contains(&rate) || prefix.iter().any(|v| !v.is_finite()) {
+        if !crate::valid_rate(rate) || prefix.iter().any(|v| !v.is_finite()) {
             return Err("Invalid continuation prefix".into());
         }
         let l = (0.064 * rate as f64).round() as usize;
         let w = (0.016 * rate as f64).round() as usize;
-        if prefix.len() < 2 * l {
+        if l == 0 || w == 0 || prefix.len() < 2 * l {
             return Ok(vec![]);
         }
         let prev: Vec<_> = prefix[prefix.len() - l..]
@@ -342,9 +388,10 @@ pub mod continuation {
         for v in &mut spectrum {
             *v *= 2. / sum;
         }
+        let max_hz = (0.48 * f64::from(rate)).min(12_000.0);
         let mut peaks: Vec<_> = dsp::peaks(&spectrum)
             .into_iter()
-            .filter(|&k| (125. ..=12000.).contains(&(k as f64 * rate as f64 / fft as f64)))
+            .filter(|&k| (125.0..=max_hz).contains(&(k as f64 * rate as f64 / fft as f64)))
             .collect();
         peaks.sort_by(|&i, &j| spectrum[j].total_cmp(&spectrum[i]));
         if peaks.is_empty() {
@@ -440,7 +487,7 @@ pub mod continuation {
         seed: u64,
         decay: bool,
     ) -> Result<Vec<f32>> {
-        if !(16000..=96000).contains(&rate)
+        if !crate::valid_rate(rate)
             || !seconds.is_finite()
             || !(0. ..=1.).contains(&seconds)
             || modes.len() > 10
@@ -451,6 +498,8 @@ pub mod continuation {
                     || !(0. ..=4.).contains(&m.amplitude_at_cut)
                     || !m.decay_time_s.is_finite()
                     || !(0.0001..=10.).contains(&m.decay_time_s)
+                    || !m.fit_db.is_finite()
+                    || m.fit_db < 0.0
             })
         {
             return Err("Invalid continuation model".into());
@@ -468,6 +517,11 @@ pub mod continuation {
                         1.
                     };
                 *v += (amp * (TAU * mode.hz * t + phase).sin()) as f32;
+            }
+        }
+        for v in &mut y {
+            if !v.is_finite() || v.abs() < 1.0e-15 {
+                *v = 0.0;
             }
         }
         Ok(y)
@@ -522,5 +576,75 @@ mod tests {
         }
         assert!(attack_guard::measure_quiet_attacks(&[0.0; 64], 0).is_err());
         assert!(attack_guard::measure_quiet_attacks(&[0.0; 64], 384_001).is_err());
+    }
+
+    #[test]
+    fn adversarial_continuation_and_attack_guard_support_8k_to_384k_reject_nan_fit_and_flush_subnormals(
+    ) {
+        use std::f64::consts::TAU;
+
+        // Concrete breaking input 1 (>= 12 chars): 8 kHz and 384 kHz decaying modal prefixes
+        for rate in [8_000_u32, 384_000_u32] {
+            let n = (rate as usize) / 4; // 250 ms > 2 * 64 ms = 128 ms
+            let prefix: Vec<f32> = (0..n)
+                .map(|i| {
+                    let t = (i as f64) / f64::from(rate);
+                    let env = if t >= 0.12 {
+                        (-(t - 0.12) / 0.045).exp()
+                    } else {
+                        1.0
+                    };
+                    (env * 0.18 * (TAU * 440.0 * t).sin()) as f32
+                })
+                .collect();
+            let modes = continuation::extract(&prefix, rate)
+                .expect("continuation::extract must accept 8 kHz..=384 kHz valid_rate");
+            assert!(
+                !modes.is_empty(),
+                "expected extracted 440 Hz decay mode at {rate} Hz"
+            );
+            let tail = continuation::generate(&modes, rate, 0.05, 714, true)
+                .expect("continuation::generate must accept 8 kHz..=384 kHz valid_rate");
+            assert!(tail
+                .iter()
+                .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
+        }
+
+        // Concrete breaking input 2 (>= 12 chars): Mode with fit_db = NaN must be rejected
+        let poisoned_mode = continuation::Mode {
+            hz: 440.0,
+            amplitude_at_cut: 0.2,
+            decay_time_s: 0.05,
+            fit_db: f64::NAN,
+        };
+        assert!(
+            continuation::generate(&[poisoned_mode], 48_000, 0.05, 42, true).is_err(),
+            "continuation::generate must reject Mode with non-finite fit_db"
+        );
+
+        // Concrete breaking input 3 (>= 12 chars): Fast decay_time_s = 0.0005 over 0.25s must flush subnormals
+        let fast_mode = continuation::Mode {
+            hz: 880.0,
+            amplitude_at_cut: 0.25,
+            decay_time_s: 0.0005,
+            fit_db: 0.5,
+        };
+        let fast_tail =
+            continuation::generate(&[fast_mode], 48_000, 0.25, 99, true).expect("fast decay tail");
+        assert!(
+            fast_tail
+                .iter()
+                .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)),
+            "continuation::generate must flush subnormal release tail samples below 1.0e-15 to 0.0"
+        );
+
+        // Concrete breaking input 4 (>= 12 chars): Extreme finite f32::MAX buffer in attack_guard
+        let mut extreme = vec![0.0_f32; 4_800];
+        extreme[2_400..3_600].fill(f32::MAX);
+        let ev = attack_guard::measure_quiet_attacks(&extreme, 48_000)
+            .expect("finite f32::MAX buffer must not fail measure_quiet_attacks");
+        let pre_g = attack_guard::pre_attack_gain(&extreme, &ev).expect("pre_attack_gain finite");
+        let ent_g = attack_guard::quiet_entry_gain(&extreme, &ev).expect("quiet_entry_gain finite");
+        assert!(pre_g.iter().chain(ent_g.iter()).all(|&g| g.is_finite()));
     }
 }

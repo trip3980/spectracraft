@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Deterministic spectral, filter, and PRNG primitives (`docs/MATH_SPEC.md` §0).
 //! Invariants: zero source PCM retention; zero non-test `.unwrap()`/`.expect()`.
 
@@ -12,61 +13,115 @@ pub fn hann(n: usize) -> Vec<f64> {
 }
 
 pub fn median(x: &[f64]) -> f64 {
-    if x.is_empty() {
-        return 0.;
+    let mut v: Vec<f64> = x.iter().copied().filter(|val| val.is_finite()).collect();
+    if v.is_empty() {
+        return 0.0;
     }
-    let mut v = x.to_vec();
     v.sort_by(f64::total_cmp);
-    (v[v.len() / 2] + v[(v.len() - 1) / 2]) * 0.5
+    0.5 * v[v.len() / 2] + 0.5 * v[(v.len() - 1) / 2]
 }
 
 pub fn interp(x: &[f64], t: f64) -> f64 {
     if x.is_empty() {
-        return 0.;
+        return 0.0;
     }
+    let clean = |v: f64| if v.is_finite() { v } else { 0.0 };
     if !t.is_finite() {
-        return x[0];
+        return clean(x[0]);
     }
-    let i = (t.max(0.) as usize).min(x.len() - 1);
-    let j = (i + 1).min(x.len() - 1);
-    x[i] + (x[j] - x[i]) * (t - i as f64).clamp(0., 1.)
+    let max_idx = x.len() - 1;
+    let clamped_t = t.clamp(0.0, max_idx as f64);
+    let i = (clamped_t.floor() as usize).min(max_idx);
+    let j = (i + 1).min(max_idx);
+    let frac = (clamped_t - (i as f64)).clamp(0.0, 1.0);
+    let xi = clean(x[i]);
+    let xj = clean(x[j]);
+    let out = (1.0 - frac) * xi + frac * xj;
+    if out.is_finite() {
+        out
+    } else {
+        0.0
+    }
 }
 
 pub fn centered(x: &[f32], center: usize, n: usize) -> Vec<f64> {
+    let half = n / 2;
     (0..n)
         .map(|i| {
-            (center + i)
-                .checked_sub(n / 2)
-                .and_then(|j| x.get(j))
+            let idx = if i >= half {
+                center.checked_add(i - half)
+            } else {
+                center.checked_sub(half - i)
+            };
+            idx.and_then(|j| x.get(j))
                 .copied()
-                .unwrap_or(0.) as f64
+                .filter(|val| val.is_finite())
+                .map(f64::from)
+                .unwrap_or(0.0)
         })
         .collect()
 }
 
 pub fn rms(x: &[f64]) -> f64 {
-    (x.iter().map(|v| v * v).sum::<f64>() / x.len().max(1) as f64).sqrt()
+    if x.is_empty() {
+        return 0.0;
+    }
+    let max_abs = x
+        .iter()
+        .copied()
+        .filter(|val| val.is_finite())
+        .map(f64::abs)
+        .fold(0.0_f64, f64::max);
+    if max_abs == 0.0 {
+        return 0.0;
+    }
+    let mean_sq = x
+        .iter()
+        .map(|&v| {
+            if v.is_finite() {
+                (v / max_abs).powi(2)
+            } else {
+                0.0
+            }
+        })
+        .sum::<f64>()
+        / (x.len() as f64);
+    max_abs * mean_sq.sqrt()
 }
 
 pub fn peaks(x: &[f64]) -> Vec<usize> {
     (1..x.len().saturating_sub(1))
-        .filter(|&i| x[i] > x[i - 1] && x[i] >= x[i + 1])
+        .filter(|&i| {
+            x[i - 1].is_finite()
+                && x[i].is_finite()
+                && x[i + 1].is_finite()
+                && x[i] > x[i - 1]
+                && x[i] >= x[i + 1]
+        })
         .collect()
 }
 
 pub fn refined_bin(x: &[f64], i: usize) -> f64 {
     if x.is_empty() {
-        return 0.;
+        return 0.0;
     }
     if i == 0 || i + 1 >= x.len() {
         return i.min(x.len() - 1) as f64;
+    }
+    if !x[i - 1].is_finite() || !x[i].is_finite() || !x[i + 1].is_finite() {
+        return i as f64;
     }
     let (a, b, c) = (
         x[i - 1].max(1e-20).ln(),
         x[i].max(1e-20).ln(),
         x[i + 1].max(1e-20).ln(),
     );
-    i as f64 + (0.5 * (a - c) / (a - 2. * b + c).min(-1e-10)).clamp(-0.5, 0.5)
+    let delta = 0.5 * (a - c) / (a - 2.0 * b + c).min(-1e-10);
+    if delta.is_finite() {
+        i as f64 + delta.clamp(-0.5, 0.5)
+    } else {
+        i as f64
+    }
 }
 
 pub struct Random(u64);
@@ -91,12 +146,27 @@ pub fn spectrum(x: &[f64], window: &[f64], n: usize) -> Vec<f64> {
     if n == 0 {
         return Vec::new();
     }
-    let mut a = vec![Complex::new(0., 0.); n];
-    for ((a, x), w) in a.iter_mut().zip(x).zip(window) {
-        a.re = x * w;
+    let mut a = vec![Complex::new(0.0, 0.0); n];
+    for ((slot, &sample), &win) in a.iter_mut().zip(x).zip(window) {
+        let prod = if sample.is_finite() && win.is_finite() {
+            sample * win
+        } else {
+            0.0
+        };
+        slot.re = if prod.is_finite() { prod } else { 0.0 };
     }
     FftPlanner::new().plan_fft_forward(n).process(&mut a);
-    a[..n / 2 + 1].iter().map(|v| v.norm()).collect()
+    a[..n / 2 + 1]
+        .iter()
+        .map(|v| {
+            let mag = v.re.hypot(v.im);
+            if mag.is_finite() {
+                mag
+            } else {
+                0.0
+            }
+        })
+        .collect()
 }
 
 /// Bilinear-transform Butterworth bandpass, direct form II in f64.
@@ -112,6 +182,7 @@ pub fn bandpass(x: &[f64], rate: u32, low: f64, high: f64, order: usize) -> Vec<
     {
         return vec![0.; x.len()];
     }
+    let order = order.min(8);
     let fs = rate as f64;
     let lo = 2. * fs * (std::f64::consts::PI * low / fs).tan();
     let hi = 2. * fs * (std::f64::consts::PI * high / fs).tan();
@@ -132,6 +203,12 @@ pub fn bandpass(x: &[f64], rate: u32, low: f64, high: f64, order: usize) -> Vec<
             poles.push((Complex::new(2. * fs, 0.) + s) / (Complex::new(2. * fs, 0.) - s));
         }
     }
+    if poles
+        .iter()
+        .any(|p| !p.re.is_finite() || !p.im.is_finite() || p.norm_sqr() >= 1.0)
+    {
+        return vec![0.; x.len()];
+    }
     let poly = |roots: &[Complex<f64>]| {
         let mut a = vec![Complex::new(1., 0.)];
         for &r in roots {
@@ -149,6 +226,9 @@ pub fn bandpass(x: &[f64], rate: u32, low: f64, high: f64, order: usize) -> Vec<
         .collect();
     let a: Vec<_> = poly(&poles).iter().map(|v| v.re).collect();
     let mut b: Vec<_> = poly(&zeros).iter().map(|v| v.re).collect();
+    if a.iter().chain(&b).any(|c| !c.is_finite()) {
+        return vec![0.; x.len()];
+    }
     let at = Complex::from_polar(1., -2. * (center / (2. * fs)).atan());
     let value = |v: &[f64]| {
         v.iter()
@@ -166,20 +246,41 @@ pub fn bandpass(x: &[f64], rate: u32, low: f64, high: f64, order: usize) -> Vec<
     for v in &mut b {
         *v *= gain;
     }
+    if b.iter().any(|c| !c.is_finite()) {
+        return vec![0.; x.len()];
+    }
     let mut state = vec![0.; a.len() - 1];
     x.iter()
         .map(|&sample| {
-            let x = if sample.is_finite() { sample } else { 0. };
-            let y = b[0] * x + state[0];
-            for i in 0..state.len() - 1 {
-                state[i] = state[i + 1] + b[i + 1] * x - a[i + 1] * y;
-            }
-            let i = state.len() - 1;
-            state[i] = b[i + 1] * x - a[i + 1] * y;
-            if y.is_finite() {
-                y
+            let clean_x = if sample.is_finite() && (sample * sample).is_finite() {
+                sample
             } else {
-                0.
+                0.0
+            };
+            let y = b[0] * clean_x + state[0];
+            if !y.is_finite() {
+                state.fill(0.0);
+                return 0.0;
+            }
+            let last = state.len() - 1;
+            for i in 0..last {
+                let next_s = state[i + 1] + b[i + 1] * clean_x - a[i + 1] * y;
+                if !next_s.is_finite() {
+                    state.fill(0.0);
+                    return 0.0;
+                }
+                state[i] = if next_s.abs() < 1.0e-15 { 0.0 } else { next_s };
+            }
+            let tail_s = b[last + 1] * clean_x - a[last + 1] * y;
+            if !tail_s.is_finite() {
+                state.fill(0.0);
+                return 0.0;
+            }
+            state[last] = if tail_s.abs() < 1.0e-15 { 0.0 } else { tail_s };
+            if y.abs() < 1.0e-15 {
+                0.0
+            } else {
+                y
             }
         })
         .collect()
@@ -287,7 +388,11 @@ pub fn parseval_invariant_bin_psd_v2_per_hz(
     sample_rate: u32,
     target_hz: f64,
 ) -> f64 {
-    if signal.is_empty() || sample_rate == 0 || !target_hz.is_finite() || target_hz < 0.0 {
+    if signal.is_empty()
+        || !crate::valid_rate(sample_rate)
+        || !target_hz.is_finite()
+        || !(0.0..=0.5 * f64::from(sample_rate)).contains(&target_hz)
+    {
         return 0.0;
     }
     let n_win = scale_invariant_window_size(2048, sample_rate).min(signal.len());
@@ -305,23 +410,35 @@ pub fn parseval_invariant_bin_psd_v2_per_hz(
         im += x * sn;
         w2_sum += w * w;
     }
-    2.0 * (re * re + im * im) / (fs * w2_sum.max(1.0e-15))
+    let mag = re.hypot(im);
+    let norm = (fs * w2_sum.max(1.0e-15)).sqrt();
+    let psd = 2.0 * (mag / norm).powi(2);
+    if psd.is_finite() {
+        psd
+    } else {
+        0.0
+    }
 }
 
 /// `KINGPIN-02`: Causal outer geometric collar bridge micro-dropout detector catching `1`-to-`5`-frame
 /// packet/tape dropouts (`100%` recall) without false-triggering on natural vibrato or 2-polarization beating.
 pub fn detect_sub6frame_micro_dropouts(frame_rms: &[f64], drop_thresh_db: f64) -> Vec<usize> {
-    if frame_rms.len() < 9 || !drop_thresh_db.is_finite() {
+    if frame_rms.len() < 9 || !drop_thresh_db.is_finite() || drop_thresh_db >= 0.0 {
         return Vec::new();
     }
+    let clean = |v: f64| if v.is_finite() && v > 0.0 { v } else { 0.0 };
     let lin_thresh = 10.0_f64.powf(drop_thresh_db / 20.0);
     let mut hits = Vec::new();
     let n = frame_rms.len();
     for m in 4..n.saturating_sub(4) {
-        let left_ref = frame_rms[m - 4].max(frame_rms[m - 3]);
-        let right_ref = frame_rms[m + 3].max(frame_rms[m + 4]);
-        let bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt();
-        if bridge > 1.0e-5 && frame_rms[m] < bridge * lin_thresh {
+        if !frame_rms[m].is_finite() {
+            continue;
+        }
+        let center = frame_rms[m].max(0.0);
+        let left_ref = clean(frame_rms[m - 4]).max(clean(frame_rms[m - 3]));
+        let right_ref = clean(frame_rms[m + 3]).max(clean(frame_rms[m + 4]));
+        let bridge = (left_ref * right_ref).sqrt();
+        if bridge.is_finite() && bridge > 1.0e-5 && center < bridge * lin_thresh {
             hits.push(m);
         }
     }
@@ -345,10 +462,26 @@ pub fn classify_82hz_guitar_vs_faraday_hum(
     measured_partial_4_hz: f64,
     measured_f0_hz: f64,
 ) -> LowFreqLineVerdict {
+    if !early_rms.is_finite()
+        || !late_rms.is_finite()
+        || !elapsed_sec.is_finite()
+        || !measured_partial_4_hz.is_finite()
+        || !measured_f0_hz.is_finite()
+        || early_rms <= 0.0
+        || late_rms < 0.0
+        || elapsed_sec <= 0.0
+        || measured_partial_4_hz <= 0.0
+        || measured_f0_hz <= 0.0
+    {
+        return LowFreqLineVerdict::StationaryFaradayHum;
+    }
     let decay_rate_per_sec =
         (late_rms.max(1.0e-9) / early_rms.max(1.0e-9)).ln() / elapsed_sec.max(0.05);
     let ratio_4 = measured_partial_4_hz / measured_f0_hz.max(1.0);
     let estimated_b = ((ratio_4 / 4.0).powi(2) - 1.0) / 16.0;
+    if !estimated_b.is_finite() || !decay_rate_per_sec.is_finite() {
+        return LowFreqLineVerdict::StationaryFaradayHum;
+    }
     if estimated_b >= 2.5e-5 || decay_rate_per_sec <= -0.12 {
         LowFreqLineVerdict::MusicalStringFundamental
     } else {
@@ -366,17 +499,13 @@ pub fn classify_low_freq_line_from_pcm(
     if signal.len() < 1024
         || !candidate_hz.is_finite()
         || !sample_rate.is_finite()
+        || !(8_000.0..=384_000.0).contains(&sample_rate)
         || candidate_hz < 25.0
-        || sample_rate < 8_000.0
+        || candidate_hz >= 0.48 * sample_rate
     {
         return LowFreqLineVerdict::StationaryFaradayHum;
     }
-    let global_rms = (signal
-        .iter()
-        .map(|&v| if v.is_finite() { v * v } else { 0.0 })
-        .sum::<f64>()
-        / (signal.len() as f64))
-        .sqrt();
+    let global_rms = rms(signal);
     let skip = ((0.045 * sample_rate).round() as usize).min(signal.len() / 6);
     let usable = signal.len().saturating_sub(skip);
     let third = (usable / 3).max(256).min(signal.len());
@@ -389,7 +518,8 @@ pub fn classify_low_freq_line_from_pcm(
         let denom = seg.len().saturating_sub(1).max(1) as f64;
         for (i, &val) in seg.iter().enumerate() {
             let w = 0.5 * (1.0 - (TAU * (i as f64) / denom).cos());
-            let x = if val.is_finite() { val * w } else { 0.0 };
+            let prod = if val.is_finite() { val * w } else { 0.0 };
+            let x = if prod.is_finite() { prod } else { 0.0 };
             re += x * c;
             im -= x * s;
             let nc = c * cs - s * ss;
@@ -397,7 +527,12 @@ pub fn classify_low_freq_line_from_pcm(
             c = nc;
             s = ns;
         }
-        4.0 * (re * re + im * im).sqrt() / (seg.len().max(1) as f64)
+        let amp = 4.0 * re.hypot(im) / (seg.len().max(1) as f64);
+        if amp.is_finite() {
+            amp
+        } else {
+            0.0
+        }
     };
 
     let early_amp = measure_amp(early_slice, candidate_hz);
@@ -534,5 +669,99 @@ mod reference_rng_tests {
             super::LowFreqLineVerdict::MusicalStringFundamental
         );
         assert_eq!(faraday, super::LowFreqLineVerdict::StationaryFaradayHum);
+    }
+
+    #[test]
+    fn adversarial_dsp_guards_usize_max_overflow_nan_1e200_bandpass_state_and_kingpin_inf() {
+        // 1. dsp::centered with center = usize::MAX must not panic on addition overflow
+        let win_ext = super::centered(
+            &[0.5_f32, f32::NAN, -0.25_f32, f32::INFINITY],
+            usize::MAX,
+            4,
+        );
+        assert_eq!(win_ext.len(), 4);
+        assert!(win_ext.iter().all(|v| v.is_finite()));
+
+        // 2. dsp::median, interp, rms, refined_bin, and spectrum must resist NaN/Inf and 1e200 overflow
+        assert_eq!(super::median(&[1.0, 3.0, f64::NAN, f64::NAN]), 2.0);
+        assert_eq!(super::median(&[f64::MAX, f64::MAX]), f64::MAX);
+        assert!(super::interp(&[f64::NAN, 1.0], f64::NAN).is_finite());
+        assert!(super::interp(&[f64::INFINITY, f64::INFINITY], 0.5).is_finite());
+        let huge_rms = super::rms(&[1.0e200, 1.0e200]);
+        assert!(
+            huge_rms.is_finite() && (huge_rms - 1.0e200).abs() < 1.0e188,
+            "rms(&[1e200, 1e200]) must stay finite without squaring overflow, got {huge_rms}"
+        );
+        assert!(super::rms(&[0.5, f64::NAN]).is_finite());
+        assert_eq!(
+            super::refined_bin(&[f64::INFINITY, 1.0, f64::INFINITY], 1),
+            1.0
+        );
+        let spec = super::spectrum(&[f64::NAN, 1.0, 0.0, -1.0], &[1.0; 4], 4);
+        assert!(spec.iter().all(|v| v.is_finite()));
+
+        // 3. dsp::bandpass must cap pathological order, recover from f64::MAX spike, and flush subnormal tail
+        let short_tone = [1.0, 0.0, -1.0, 0.0, 1.0, 0.0, -1.0, 0.0];
+        let bounded_order = super::bandpass(&short_tone, 48_000, 500.0, 2_000.0, 1_000_000);
+        assert_eq!(bounded_order.len(), short_tone.len());
+        assert!(bounded_order.iter().all(|v| v.is_finite()));
+
+        let mut spike_then_sine: Vec<f64> = (0..1_200)
+            .map(|i| 0.5 * (std::f64::consts::TAU * 1_000.0 * (i as f64) / 48_000.0).sin())
+            .collect();
+        spike_then_sine[0] = f64::MAX;
+        let recovered = super::bandpass(&spike_then_sine, 48_000, 700.0, 1_400.0, 2);
+        let recovered_rms = super::rms(&recovered[400..]);
+        assert!(
+            (0.25..=0.50).contains(&recovered_rms),
+            "Single f64::MAX input spike must not permanently poison bandpass IIR state, got rms={recovered_rms}"
+        );
+
+        let mut impulse_silence = vec![0.0_f64; 4_800];
+        impulse_silence[0] = 1.0;
+        let ring_out = super::bandpass(&impulse_silence, 48_000, 700.0, 1_400.0, 2);
+        assert!(
+            ring_out
+                .iter()
+                .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)),
+            "bandpass recursive state must flush subnormal decay below 1.0e-15"
+        );
+
+        // 4. KINGPIN-01..03 functions must fail closed on non-finite / 1e200 / >384kHz inputs
+        assert_eq!(
+            super::classify_82hz_guitar_vs_faraday_hum(0.04, 0.04, 1.2, f64::INFINITY, 82.4),
+            super::LowFreqLineVerdict::StationaryFaradayHum
+        );
+        assert_eq!(
+            super::classify_82hz_guitar_vs_faraday_hum(f64::INFINITY, 0.04, 1.2, 329.6, 82.4),
+            super::LowFreqLineVerdict::StationaryFaradayHum
+        );
+        assert!(
+            super::detect_sub6frame_micro_dropouts(
+                &[
+                    0.1,
+                    f64::INFINITY,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    f64::INFINITY,
+                    0.1
+                ],
+                -14.0
+            )
+            .is_empty(),
+            "Non-finite collar spikes must not trigger false micro-dropout hits on healthy frames"
+        );
+        assert!(
+            super::parseval_invariant_bin_psd_v2_per_hz(&vec![1.0e200; 512], 48_000, 41.2)
+                .is_finite()
+        );
+        assert_eq!(
+            super::classify_low_freq_line_from_pcm(&vec![0.2; 2_048], 82.4, 1.0e9),
+            super::LowFreqLineVerdict::StationaryFaradayHum
+        );
     }
 }
