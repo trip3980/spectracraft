@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 373,
+  "nonce": "0cac96ed86aa8f67",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/vx_voice_foundation.rs",
+      "file_sha256": "67886614ac2dcd34bc2f16294aec8314fd4f58e9c1e8be9ae6d413f8927ab2af",
+      "block_index": 1,
+      "verified_anchors": [
+        "declip_stereo_interleaved_latency_aligned(&interleaved_pcm, 0.985);",
+        "declip_mono_latency_aligned(&current_art.samples, 0.985)",
+        "pub fn undo_vocal_stroke_rescue(&mut self, cx: &mut Context<Self>) -> bool {"
+      ],
+      "audit_note": "Block 1 of vx_voice_foundation.rs verified: Universal C1 Crest De-Clip wires both stereo-linked interleaved and mono latency-aligned de-clipping with 48-step non-destructive Undo/Redo.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/lib.rs",
+      "file_sha256": "f39e8c10b056dde80974285c85f1f182915b3f4063dbe24986d13c6cd4c7c866",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub mod realtime_declip;",
+        "pub use realtime_declip::*;",
+        "pub const FLICKS_PER_SECOND: u64 = 705_600_000;"
+      ],
+      "audit_note": "Block 0 of vx-stage-player/src/lib.rs verified: realtime_declip module exported under #![forbid(unsafe_code)] and strict panic-free Clippy denies.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/menus_and_modals.rs",
+      "file_sha256": "973ce8e37683b42f20d99e4bbdcf874dc5b36db75c5138d37b3d0c042800ddc2",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub enum TopMenuCategory {",
+        "pub enum PlayerControlId {",
+        "ToggleUniversalHermiteDeclip,"
+      ],
+      "audit_note": "Block 0 of menus_and_modals.rs verified: PlayerControlId::ToggleUniversalHermiteDeclip added cleanly to VLC-style 6-menu player control surface.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/menus_and_modals.rs",
+      "file_sha256": "973ce8e37683b42f20d99e4bbdcf874dc5b36db75c5138d37b3d0c042800ddc2",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub struct CapillaryMeterBank {",
+        "PlayerModalDialog::EffectsAndEqualizer => PlayerModalDocument {",
+        "\"Universal C1 Crest De-Clip\","
+      ],
+      "audit_note": "Block 1 of menus_and_modals.rs verified: EffectsAndEqualizer modal document reports real-time 2.67 ms Universal C1 Crest De-Clip state and repaired plateau count.",
+      "findings": []
+    }
+  ]
+}

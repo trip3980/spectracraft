@@ -11,11 +11,11 @@ use gpui::{Context, Div, SharedString, Stateful, div, img, prelude::*, px};
 use std::path::PathBuf;
 use vx_voice_oem::{
     ALL_VX_OEM_ENDPOINT_PROFILES, CHART_FEMALE_REL_PATH, CHART_MALE_REL_PATH,
-    CMD_EXPORT_VX_VOICE_OEM_KIT, CMD_OPEN_VX_VOICE_LAB, CMD_TOGGLE_VOCAL_STROKE_RESCUE,
-    EMBEDDED_PRIOR_ART_LEDGER, EMBEDDED_WHITEPAPER_V3_2, VX_TOTAL_LATENCY_SAMPLES,
-    VX_VOICE_LISTENING_REELS, VxFoundationDownloadTrack, VxFoundationLabTab, VxLegalDocPreview,
-    VxPipelineStage, VxTrackContentKind, VxVoiceOemState, evaluate_foundation_download_gate,
-    verify_vocal_stroke_rescue_stage, vx_endpoint_profile_label,
+    CMD_EXPORT_VX_VOICE_OEM_KIT, CMD_OPEN_VX_VOICE_LAB, CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP,
+    CMD_TOGGLE_VOCAL_STROKE_RESCUE, EMBEDDED_PRIOR_ART_LEDGER, EMBEDDED_WHITEPAPER_V3_2,
+    VX_TOTAL_LATENCY_SAMPLES, VX_VOICE_LISTENING_REELS, VxFoundationDownloadTrack,
+    VxFoundationLabTab, VxLegalDocPreview, VxPipelineStage, VxTrackContentKind, VxVoiceOemState,
+    evaluate_foundation_download_gate, verify_vocal_stroke_rescue_stage, vx_endpoint_profile_label,
 };
 
 fn solid_btn(
@@ -721,8 +721,37 @@ fn render_licensing_and_oem_zip_tab(
     div().child(body)
 }
 
-/// Renders the right-inspector `VX-VOICE v3.2 VOCAL STROKE RESCUE` card with strict voice-only
-/// Stage-0 / Post-Stem guardrails (`verify_vocal_stroke_rescue_stage`) and 48-step Undo/Redo.
+fn stage0_telemetry_badge(label: &'static str, value: impl Into<SharedString>) -> Div {
+    div()
+        .px(px(7.0))
+        .py(px(3.5))
+        .rounded(px(theme::RADIUS_PX))
+        .bg(theme::telemetry_badge_bg())
+        .border_1()
+        .border_color(theme::line())
+        .flex()
+        .items_center()
+        .gap(px(5.0))
+        .child(
+            div()
+                .font_family("Geist Mono")
+                .text_size(px(10.0))
+                .text_color(theme::muted())
+                .child(label),
+        )
+        .child(
+            div()
+                .font_family("Geist Mono")
+                .text_size(px(10.5))
+                .text_color(theme::ink_strong())
+                .child(value.into()),
+        )
+}
+
+/// Renders the right-inspector Stage-0 Pre-Ingest Conditioning card combining:
+/// 1. `< 1%` CPU Acoustic Routing Telemetry badges (`VOICE` / `POLYPHONIC MUSIC` / `SIGNALING TONE` / `SILENCE` + `CLIPPED PLATEAUS`),
+/// 2. `Universal C1 Crest De-Clip (Music & Voice)` (`vx.audio.toggle_universal_hermite_declip`),
+/// 3. `VX-Voice v3.2 Vocal Stroke Rescue` (`vx.audio.toggle_vocal_stroke_rescue`) with Firewall B automatic polyphonic lockout and 48-step Undo/Redo.
 pub fn render_vocal_stroke_rescue_inspector_card(
     app: &VectraCraftGpuiApp,
     cx: &mut Context<VectraCraftGpuiApp>,
@@ -730,6 +759,26 @@ pub fn render_vocal_stroke_rescue_inspector_card(
     let lab = &app.hub.vx_voice_lab;
     let stage_gate = verify_vocal_stroke_rescue_stage(lab.track_content_kind, lab.pipeline_stage);
     let has_audio = app.session.active_display_artifact().is_some();
+
+    let detected_class_txt = lab
+        .content_analysis
+        .map_or("SILENCE", |rep| rep.detected_class.badge_label());
+    let mut telemetry_strip = div()
+        .flex()
+        .flex_wrap()
+        .gap(px(4.0))
+        .child(stage0_telemetry_badge("CLASS", detected_class_txt))
+        .child(stage0_telemetry_badge(
+            "CLIPPED PLATEAUS",
+            format!("{}", lab.detected_clipped_plateaus),
+        ));
+    if let Some(rep) = lab.last_declip_report {
+        let gain_db = 20.0 * rep.stereo_linked_headroom_gain.max(1.0e-6).log10();
+        telemetry_strip = telemetry_strip.child(stage0_telemetry_badge(
+            "LAST DE-CLIP",
+            format!("{} REPAIRED · {gain_db:+.2} dB", rep.repaired_plateaus),
+        ));
+    }
 
     let mut content_btns = div().flex().flex_wrap().gap(px(4.0));
     for (idx, kind) in VxTrackContentKind::ALL.iter().copied().enumerate() {
@@ -779,6 +828,49 @@ pub fn render_vocal_stroke_rescue_inspector_card(
     let next_prof =
         ALL_VX_OEM_ENDPOINT_PROFILES[(cur_prof_idx + 1) % ALL_VX_OEM_ENDPOINT_PROFILES.len()];
 
+    let mut universal_row = div()
+        .flex()
+        .flex_wrap()
+        .gap(px(4.0))
+        .child(solid_btn(
+            "vx-apply-universal-hermite-declip-btn",
+            "Universal C1 Crest De-Clip (Music & Voice)",
+            lab.detected_clipped_plateaus > 0,
+            !has_audio,
+            cx,
+            |this, cx| this.apply_universal_hermite_declip(cx),
+        ))
+        .child(solid_btn(
+            "vx-undo-vocal-rescue-btn",
+            format!("Undo ({})", lab.rescue_undo_past.len()),
+            false,
+            lab.rescue_undo_past.is_empty(),
+            cx,
+            |this, cx| {
+                let _ = this.undo_vocal_stroke_rescue(cx);
+            },
+        ))
+        .child(solid_btn(
+            "vx-redo-vocal-rescue-btn",
+            format!("Redo ({})", lab.rescue_undo_future.len()),
+            false,
+            lab.rescue_undo_future.is_empty(),
+            cx,
+            |this, cx| {
+                let _ = this.redo_vocal_stroke_rescue(cx);
+            },
+        ));
+    if stage_gate.is_ok() {
+        universal_row = universal_row.child(solid_btn(
+            "vx-apply-vocal-rescue-btn",
+            "Run Vocal Stroke Rescue",
+            true,
+            !has_audio,
+            cx,
+            |this, cx| this.apply_or_toggle_vocal_stroke_rescue(cx),
+        ));
+    }
+
     let mut card = div()
         .p(px(8.0))
         .flex()
@@ -796,7 +888,7 @@ pub fn render_vocal_stroke_rescue_inspector_card(
                     div()
                         .text_xs()
                         .text_color(theme::ink_strong())
-                        .child("VX-VOICE v3.2 VOCAL STROKE RESCUE (SPEECH / VOCAL STEM)"),
+                        .child("STAGE-0 CREST DE-CLIP & VX-VOICE v3.2 VOCAL STROKE RESCUE"),
                 )
                 .child(solid_btn(
                     "vx-open-lab-from-inspector",
@@ -812,6 +904,8 @@ pub fn render_vocal_stroke_rescue_inspector_card(
                     },
                 )),
         )
+        .child(telemetry_strip)
+        .child(universal_row)
         .child(content_btns)
         .child(stage_btns)
         .child(solid_btn(
@@ -829,60 +923,36 @@ pub fn render_vocal_stroke_rescue_inspector_card(
             },
         ));
 
-    match stage_gate {
-        Err(rejection) => {
-            card = card.child(
-                div()
-                    .p(px(6.0))
-                    .bg(theme::danger_wash())
-                    .border_1()
-                    .border_color(theme::bad())
-                    .text_size(px(10.5))
-                    .text_color(theme::ink_strong())
-                    .child(rejection.user_message()),
-            );
-        }
-        Ok(()) => {
-            card = card.child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap(px(4.0))
-                    .child(solid_btn(
-                        "vx-apply-vocal-rescue-btn",
-                        "Run Vocal Stroke Rescue",
-                        true,
-                        !has_audio,
-                        cx,
-                        |this, cx| this.apply_or_toggle_vocal_stroke_rescue(cx),
-                    ))
-                    .child(solid_btn(
-                        "vx-undo-vocal-rescue-btn",
-                        format!("Undo Rescue ({})", lab.rescue_undo_past.len()),
-                        false,
-                        lab.rescue_undo_past.is_empty(),
-                        cx,
-                        |this, cx| {
-                            let _ = this.undo_vocal_stroke_rescue(cx);
-                        },
-                    ))
-                    .child(solid_btn(
-                        "vx-redo-vocal-rescue-btn",
-                        format!("Redo Rescue ({})", lab.rescue_undo_future.len()),
-                        false,
-                        lab.rescue_undo_future.is_empty(),
-                        cx,
-                        |this, cx| {
-                            let _ = this.redo_vocal_stroke_rescue(cx);
-                        },
-                    )),
-            );
-        }
+    if let Some(lockout_note) = &lab.auto_routing_lockout_note {
+        card = card.child(
+            div()
+                .p(px(6.0))
+                .rounded(px(theme::RADIUS_PX))
+                .bg(theme::telemetry_badge_bg())
+                .border_1()
+                .border_color(theme::line())
+                .text_size(px(10.5))
+                .text_color(theme::ink())
+                .child(lockout_note.clone()),
+        );
+    } else if let Err(rejection) = stage_gate {
+        card = card.child(
+            div()
+                .p(px(6.0))
+                .rounded(px(theme::RADIUS_PX))
+                .bg(theme::telemetry_badge_bg())
+                .border_1()
+                .border_color(theme::line())
+                .text_size(px(10.5))
+                .text_color(theme::ink())
+                .child(rejection.user_message()),
+        );
     }
 
     if let Some(status) = &lab.last_rescue_status {
         card = card.child(
             div()
+                .font_family("Geist Mono")
                 .text_size(px(10.5))
                 .text_color(theme::muted())
                 .child(status.clone()),
@@ -906,13 +976,26 @@ pub fn render_vx_voice_command_palette_rows(cx: &mut Context<VectraCraftGpuiApp>
             div()
                 .text_xs()
                 .text_color(theme::accent_ink())
-                .child("VX-VOICE v3.2 COMMAND PALETTE ACTIONS (CLICK TO DISPATCH)"),
+                .child("VX-VOICE v3.2 & STAGE-0 ENGINE PRIMITIVES (CLICK TO DISPATCH)"),
         )
         .child(
             div()
                 .flex()
                 .flex_wrap()
                 .gap(px(6.0))
+                .child(solid_btn(
+                    "cmd-toggle-universal-hermite-declip",
+                    format!(
+                        "{CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP} — Universal C1 Crest De-Clip (Music & Voice)"
+                    ),
+                    false,
+                    false,
+                    cx,
+                    |this, cx| {
+                        this.close_workstation_modal(cx);
+                        this.apply_universal_hermite_declip(cx);
+                    },
+                ))
                 .child(solid_btn(
                     "cmd-open-vx-voice-lab",
                     format!("{CMD_OPEN_VX_VOICE_LAB} — Open Foundation Lab"),

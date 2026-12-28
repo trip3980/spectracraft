@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 370,
+  "nonce": "f1e0ee40bf388619",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/app_menus_and_strips.rs",
+      "file_sha256": "77d0450d332d56642d3c4ac5255caf6e7f5ce0be023d32964cdf564d004f31dd",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(super) fn render_cascading_menu_bar(&self, cx: &mut Context<Self>) -> Div {",
+        "(\"menu-audio\", WorkspaceMenu::Audio),",
+        "WorkspaceMenu::Reconstruct => drop_row"
+      ],
+      "audit_note": "Block 0 of app_menus_and_strips.rs verified: cascading top menu bar wires Audio category alongside File, Edit, View, and Reconstruct with combined session plus Stage-0 Undo/Redo counters.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app_menus_and_strips.rs",
+      "file_sha256": "77d0450d332d56642d3c4ac5255caf6e7f5ce0be023d32964cdf564d004f31dd",
+      "block_index": 1,
+      "verified_anchors": [
+        "WorkspaceMenu::Audio => drop_row",
+        "\"Universal C1 Crest De-Clip (Music & Voice)\",",
+        "pub(super) fn render_import_and_cursor_strip("
+      ],
+      "audit_note": "Block 1 of app_menus_and_strips.rs verified: Audio and Tools menus expose Universal C1 Crest De-Clip and Vocal Stroke Rescue actions with panic-free source availability guards.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app_menus_and_strips.rs",
+      "file_sha256": "77d0450d332d56642d3c4ac5255caf6e7f5ce0be023d32964cdf564d004f31dd",
+      "block_index": 2,
+      "verified_anchors": [
+        ".rounded(px(theme::RADIUS_PX))",
+        "\"bezier-pitch-overlay\",",
+        "|t, cx| t.cycle_display_max_hz(cx),"
+      ],
+      "audit_note": "Block 2 of app_menus_and_strips.rs verified: import and cursor measurement strip renders Geist Mono readouts and spectrogram blend/floor/ceiling controls cleanly.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "c56f32d5b0e0bbc026c863d408cd90327689e1ad2dd9055a009e3afeccca223f",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub enum WorkspaceMenu {",
+        "Self::Audio => \"Audio\",",
+        "pub fn new_with_settings_dir(settings_dir: Option<PathBuf>, cx: &mut Context<Self>) -> Self {"
+      ],
+      "audit_note": "Block 0 of app.rs verified: WorkspaceMenu::Audio variant and label added cleanly alongside finite clamping helpers and workstation initialization.",
+      "findings": []
+    }
+  ]
+}

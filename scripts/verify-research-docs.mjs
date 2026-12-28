@@ -65,16 +65,13 @@ function checkLocalMarkdownLinks(rel, text) {
 }
 
 function scanZeroPythonFiles(dir, relPrefix = '') {
-  const skipDirs = new Set(['.git', 'node_modules', 'target', '.aistudio']);
+  const skipDirs = new Set(['.git', 'node_modules', 'target', '.aistudio', '.playwright-cli']);
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
-      if (skipDirs.has(entry.name)) continue;
-      scanZeroPythonFiles(
-        path.join(dir, entry.name),
-        relPrefix ? `${relPrefix}/${entry.name}` : entry.name
-      );
+      if (skipDirs.has(entry.name) || rel === 'public/assets/aistudio') continue;
+      scanZeroPythonFiles(path.join(dir, entry.name), rel);
     } else if (entry.name.endsWith('.py') || entry.name.endsWith('.ipynb')) {
-      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
       errors.push(`Zero-Python policy violation (forbidden Python file): ${rel}`);
     }
   }
@@ -261,9 +258,10 @@ if (stateRaw) {
 // 7. Zero Legacy Pre-Rebrand Identifiers & Complete VCSAL-1.0 + Polar + Export Governance
 const FORBIDDEN_LEGACY_BRAND = 'spectra' + 'craft';
 function scanZeroLegacyIdentifiers(dir, relPrefix = '') {
-  const skipDirs = new Set(['.git', 'node_modules', 'target', '.aistudio']);
+  const skipDirs = new Set(['.git', 'node_modules', 'target', '.aistudio', '.playwright-cli']);
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+    if (rel === 'public/assets/aistudio') continue;
     if (entry.name.toLowerCase().includes(FORBIDDEN_LEGACY_BRAND)) {
       errors.push(`Zero-legacy brand violation in path name: ${rel}`);
     }

@@ -4,6 +4,7 @@
 //! Restoration Engine, In-App Foundation White Paper Lab, Voice-Only Pre-Ingest / Post-Stem
 //! Vocal Stroke Rescue Conditioner, and Zero-Dependency Deterministic `PKZIP` Starter Kit Bundler.
 
+pub mod engine_primitives;
 pub mod foundation_lab;
 pub mod kit_zip;
 pub mod media_stager;
@@ -11,14 +12,21 @@ pub mod oem_core;
 pub mod oem_math_and_types;
 pub mod vocal_rescue;
 
+pub use engine_primitives::{
+    analyze_audio_clip_for_engine_routing, count_clipped_plateaus, declip_mono_latency_aligned,
+    declip_stereo_interleaved_latency_aligned, VxContentAnalysisReport, VxDeclipReport,
+    VxDetectedAudioClass, VxUniversalHermiteDeclipper, VxZeroPhaseCola512,
+    VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES,
+};
 pub use foundation_lab::{
     evaluate_foundation_download_gate, VxFoundationDownloadTrack, VxFoundationGateDecision,
     VxFoundationLabTab, VxLegalDocPreview, VxListeningReelSpec, VxReelCuePoint,
     CHART_FEMALE_REL_PATH, CHART_MALE_REL_PATH, CMD_EXPORT_VX_VOICE_OEM_KIT, CMD_OPEN_VX_VOICE_LAB,
-    CMD_TOGGLE_VOCAL_STROKE_RESCUE, EMBEDDED_LICENSE_COMMERCIAL, EMBEDDED_LICENSE_VCSAL_1_0,
-    EMBEDDED_OEM_C99_HEADER, EMBEDDED_OEM_RUST_NO_STD_SOURCE, EMBEDDED_PERIPHERAL_NOTICE,
-    EMBEDDED_PRIOR_ART_LEDGER, EMBEDDED_README_START_HERE, EMBEDDED_WHITEPAPER_V3_2, REEL_1_CUES,
-    REEL_2_CUES, REEL_3_CUES, VX_VOICE_LISTENING_REELS,
+    CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP, CMD_TOGGLE_VOCAL_STROKE_RESCUE,
+    EMBEDDED_LICENSE_COMMERCIAL, EMBEDDED_LICENSE_VCSAL_1_0, EMBEDDED_OEM_C99_HEADER,
+    EMBEDDED_OEM_RUST_NO_STD_SOURCE, EMBEDDED_PERIPHERAL_NOTICE, EMBEDDED_PRIOR_ART_LEDGER,
+    EMBEDDED_README_START_HERE, EMBEDDED_WHITEPAPER_V3_2, REEL_1_CUES, REEL_2_CUES, REEL_3_CUES,
+    VX_VOICE_LISTENING_REELS,
 };
 pub use kit_zip::{
     assemble_vx_voice_oem_starter_kit_zip, build_deterministic_pkzip,

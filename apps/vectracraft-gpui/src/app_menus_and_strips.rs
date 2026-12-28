@@ -25,6 +25,7 @@ impl VectraCraftGpuiApp {
             ("menu-file", WorkspaceMenu::File),
             ("menu-edit", WorkspaceMenu::Edit),
             ("menu-view", WorkspaceMenu::View),
+            ("menu-audio", WorkspaceMenu::Audio),
             ("menu-recon", WorkspaceMenu::Reconstruct),
             ("menu-note", WorkspaceMenu::NoteChord),
             ("menu-region", WorkspaceMenu::Region),
@@ -583,7 +584,35 @@ impl VectraCraftGpuiApp {
                             t.trigger_locked_two_take_ab_export_dialog(cx);
                         },
                     )),
+                WorkspaceMenu::Audio => drop_row
+                    .child(Self::menu_item_btn(
+                        "m-audio-universal-hermite-declip",
+                        "Universal C1 Crest De-Clip (Music & Voice)",
+                        !has_src,
+                        cx,
+                        |t, cx| {
+                            t.apply_universal_hermite_declip(cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-audio-vocal-stroke-rescue",
+                        "Vocal Stroke Rescue (Speech / Vocal Stem Only)",
+                        !has_src,
+                        cx,
+                        |t, cx| {
+                            t.apply_or_toggle_vocal_stroke_rescue(cx);
+                        },
+                    )),
                 WorkspaceMenu::Tools => drop_row
+                    .child(Self::menu_item_btn(
+                        "m-tools-universal-hermite-declip",
+                        "Universal C1 Crest De-Clip (Music & Voice)",
+                        !has_src,
+                        cx,
+                        |t, cx| {
+                            t.apply_universal_hermite_declip(cx);
+                        },
+                    ))
                     .child(Self::menu_item_btn(
                         "m-tools-vx-voice-lab",
                         "VX-Voice Foundation Lab & OEM Kit...",

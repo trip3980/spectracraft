@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 374,
+  "nonce": "bc294564e829d4fb",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-stage-player/src/menus_and_modals.rs",
+      "file_sha256": "973ce8e37683b42f20d99e4bbdcf874dc5b36db75c5138d37b3d0c042800ddc2",
+      "block_index": 2,
+      "verified_anchors": [
+        "PlayerModalDialog::VectraCraftVxStudioIntegration => PlayerModalDocument {",
+        "PlayerModalDialog::LegalVcsalAndEulaNotices => PlayerModalDocument {",
+        "PlayerModalDialog::AboutVectraCraftVxPlayer => PlayerModalDocument {"
+      ],
+      "audit_note": "Block 2 of menus_and_modals.rs verified: Studio Integration, Legal VCSAL-1.0 & Clickwrap EULA, and About modal builders preserved intact.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/native_ui.rs",
+      "file_sha256": "a97dd183745dfa6c093c31e0475215454cea283b8bdee65fb03a5436973770b1",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub realtime_declip: VxPlayerRealtimeDeclipBank,",
+        "realtime_declip: VxPlayerRealtimeDeclipBank::new(),",
+        "pub fn build_top_cascading_menubar(&self) -> Vec<(TopMenuCategory, Vec<CascadingMenuEntry>)> {"
+      ],
+      "audit_note": "Block 0 of native_ui.rs verified: 12-channel VxPlayerRealtimeDeclipBank initialized bypassed by default and reset on stream or WAV media load.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/native_ui.rs",
+      "file_sha256": "a97dd183745dfa6c093c31e0475215454cea283b8bdee65fb03a5436973770b1",
+      "block_index": 1,
+      "verified_anchors": [
+        "control_id: PlayerControlId::ToggleUniversalHermiteDeclip,",
+        "self.realtime_declip.toggle();",
+        "pub fn step_audio_block(&mut self, interleaved_out: &mut [f32]) -> Result<(), PlayerError> {"
+      ],
+      "audit_note": "Block 1 of native_ui.rs verified: Audio and Tools menu entries wire ToggleUniversalHermiteDeclip, seek/stop/track/layout actions reset lookahead rings, and step_audio_block processes pre-volume samples.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/native_ui.rs",
+      "file_sha256": "a97dd183745dfa6c093c31e0475215454cea283b8bdee65fb03a5436973770b1",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn render_native_ui<B: RustUiBackend>(&self, backend: &mut B) {",
+        "backend.register_hit_box(PlayerControlId::PlayPauseToggle, play_btn);",
+        "backend.register_hit_box(PlayerControlId::CloseMenusAndModals, close_rect);"
+      ],
+      "audit_note": "Block 2 of native_ui.rs verified: zero-blur solid-quad renderer draws cascading menus, meters, transport bar, and modal dialog overlays cleanly.",
+      "findings": []
+    }
+  ]
+}

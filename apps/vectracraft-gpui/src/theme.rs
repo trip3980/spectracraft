@@ -16,6 +16,7 @@ pub const CHROME_HEX: u32 = 0x0a0a0c;
 pub const SUNKEN_HEX: u32 = 0x060607;
 pub const PANEL_HEX: u32 = 0x101014;
 pub const BG_HEX: u32 = 0x121316;
+pub const TELEMETRY_BADGE_HEX: u32 = 0x171a1f;
 pub const CONTROLS_HEX: u32 = 0x1e1f22;
 
 // ── Ink ramp (raw RGB hex + alpha bytes) ──────────────────────────────────────
@@ -93,6 +94,11 @@ pub fn panel() -> Rgba {
 #[inline]
 pub fn bg() -> Rgba {
     rgb(BG_HEX)
+}
+
+#[inline]
+pub fn telemetry_badge_bg() -> Rgba {
+    rgb(TELEMETRY_BADGE_HEX)
 }
 
 #[inline]

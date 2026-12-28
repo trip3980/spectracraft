@@ -193,6 +193,21 @@ const requiredNonTestWiring = [
       'emit_sfz_5layer_regions(',
     ],
   },
+  {
+    subsystem: '15. VX-Voice v3.2 Foundation Lab, Stage-0 Acoustic Routing Firewall & Universal C1 Crest De-Clipper',
+    tokens: [
+      'analyze_audio_clip_for_engine_routing(',
+      'count_clipped_plateaus(',
+      'declip_mono_latency_aligned(',
+      'declip_stereo_interleaved_latency_aligned(',
+      'process_mono_voice_clip_latency_aligned(',
+      'verify_vocal_stroke_rescue_stage(',
+      'evaluate_foundation_download_gate(',
+      'build_deterministic_pkzip(',
+      'CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP',
+      'CMD_TOGGLE_VOCAL_STROKE_RESCUE',
+    ],
+  },
 ];
 
 for (const check of requiredNonTestWiring) {

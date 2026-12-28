@@ -370,6 +370,7 @@ pub enum PlayerControlId {
     VolumeUp,
     VolumeDown,
     ToggleMute,
+    ToggleUniversalHermiteDeclip,
     ToggleDockedPlaylist,
     ToggleAdvancedControls,
     ToggleStatusBar,
@@ -689,16 +690,29 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 dialog,
                 title: dialog.title(),
                 primary_summary: String::from(
-                    "5-Band Graphic Equalizer (60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz) with real-time preamp trim.",
+                    "5-Band Graphic Equalizer (60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz) and optional 2.67 ms Universal C1 Hermite Crest De-Clipper.",
                 ),
-                key_value_rows: vec![(
-                    "Equalizer State",
-                    String::from(if self.eq_enabled {
-                        "Enabled"
-                    } else {
-                        "Bypassed"
-                    }),
-                )],
+                key_value_rows: vec![
+                    (
+                        "Equalizer State",
+                        String::from(if self.eq_enabled {
+                            "Enabled"
+                        } else {
+                            "Bypassed"
+                        }),
+                    ),
+                    (
+                        "Universal C1 Crest De-Clip",
+                        if self.realtime_declip.is_enabled() {
+                            format!(
+                                "Enabled (2.67 ms @ 48 kHz · {} repaired plateaus)",
+                                self.realtime_declip.total_repaired_plateaus()
+                            )
+                        } else {
+                            String::from("Bypassed (0 sample mutations)")
+                        },
+                    ),
+                ],
             },
             PlayerModalDialog::TrackSynchronization => PlayerModalDocument {
                 dialog,

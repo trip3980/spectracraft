@@ -1,9 +1,9 @@
 {
   "schema_version": 3,
-  "verified_tree_merkle_sha256": "009787a5ba7ad5542810c04be32b2ef38f389e5d9f5eb73fbff96bf97f57e59c",
-  "in_progress_tree_merkle_sha256": "009787a5ba7ad5542810c04be32b2ef38f389e5d9f5eb73fbff96bf97f57e59c",
+  "verified_tree_merkle_sha256": "4907c04afeda0eab6cc4ad6ab07d7252267a627d9375b6ed9b42026b5783ff5e",
+  "in_progress_tree_merkle_sha256": "4907c04afeda0eab6cc4ad6ab07d7252267a627d9375b6ed9b42026b5783ff5e",
   "verification_tier": "SANDBOX_HEADLESS_AND_CONTRACT_SEAL",
-  "completed_gate_steps": ["ffi:vectracraft-mono", "manifest:Cargo.toml", "manifest:apps/vectracraft-gpui/Cargo.toml", "manifest:craft-rig/Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "manifest:src-tauri/Cargo.toml", "node-verifiers"],
+  "completed_gate_steps": ["manifest:Cargo.toml", "manifest:craft-rig/Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "manifest:src-tauri/Cargo.toml", "manifest:apps/vectracraft-gpui/Cargo.toml", "ffi:vectracraft-mono", "node-verifiers"],
   "headless_clutch_manifests": ["src-tauri/Cargo.toml"],
   "deferred_native_gui_manifests": ["apps/vectracraft-gpui/Cargo.toml"],
   "checked_manifests_count": 5,

@@ -4,6 +4,7 @@
 pub const CMD_OPEN_VX_VOICE_LAB: &str = "vx.foundation.open_voice_lab";
 pub const CMD_EXPORT_VX_VOICE_OEM_KIT: &str = "vx.foundation.export_voice_oem_kit";
 pub const CMD_TOGGLE_VOCAL_STROKE_RESCUE: &str = "vx.audio.toggle_vocal_stroke_rescue";
+pub const CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP: &str = "vx.audio.toggle_universal_hermite_declip";
 
 pub const EMBEDDED_README_START_HERE: &str =
     include_str!("../../../assets/vx_voice_foundation_oem_kit_v3_2/README_START_HERE.md");

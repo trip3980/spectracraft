@@ -195,6 +195,7 @@ pub enum WorkspaceMenu {
     File,
     Edit,
     View,
+    Audio,
     Reconstruct,
     NoteChord,
     Region,
@@ -210,6 +211,7 @@ impl WorkspaceMenu {
             Self::File => "File",
             Self::Edit => "Edit",
             Self::View => "View",
+            Self::Audio => "Audio",
             Self::Reconstruct => "Reconstruct",
             Self::NoteChord => "Note & Chord",
             Self::Region => "Region",
@@ -599,6 +601,7 @@ impl VectraCraftGpuiApp {
                             if let Some(src) = self.session.source.clone() {
                                 let _ = self.bridge.submit_overview_visual(src, max_hz);
                             }
+                            self.refresh_stage0_acoustic_routing_telemetry();
                             self.error_banner = None;
                             self.status_line =
                                 format!("Loaded {name} (immutable original reference).");
@@ -940,6 +943,7 @@ impl VectraCraftGpuiApp {
                 if let Some(src) = self.session.source.clone() {
                     let _ = self.bridge.submit_overview_visual(src, max_hz);
                 }
+                self.refresh_stage0_acoustic_routing_telemetry();
                 self.error_banner = None;
                 self.status_line =
                     "Loaded built-in six-note reference (ready for Stage 1 Dry Regeneration)."

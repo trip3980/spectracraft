@@ -2,10 +2,11 @@
 
 use crate::{
     AudioExportFormat, ByteSource, CapillaryMeterBank, CascadingMenuEntry, EMBEDDED_EMBLEM_HEIGHT,
-    EMBEDDED_EMBLEM_WIDTH, FLICKS_PER_SECOND, LoopRepeatMode, PLAYER_APP_NAME, PlaybackSpeedPreset,
-    PlayerControlId, PlayerError, PlayerFormFactor, PlayerModalDialog, PlaylistEntry,
-    RustUiBackend, SimpleImportedAsset, SimpleImportedAudioSummary, SimpleImportedPcmClip,
-    SpeakerLayout, StageVisualizationMode, SyncDisplayMode, TopMenuCategory, TopSubmenuId, UiRect,
+    EMBEDDED_EMBLEM_WIDTH, FLICKS_PER_SECOND, LoopRepeatMode, PLAYER_APP_NAME,
+    PLAYER_LABEL_UNIVERSAL_HERMITE_DECLIP, PlaybackSpeedPreset, PlayerControlId, PlayerError,
+    PlayerFormFactor, PlayerModalDialog, PlaylistEntry, RustUiBackend, SimpleImportedAsset,
+    SimpleImportedAudioSummary, SimpleImportedPcmClip, SpeakerLayout, StageVisualizationMode,
+    SyncDisplayMode, TopMenuCategory, TopSubmenuId, UiRect, VxPlayerRealtimeDeclipBank,
     VxStagePlayer, WarmClusterSolidTheme, import_simple_audio_bytes, speaker_channel_labels,
     speaker_layout_badge,
 };
@@ -35,6 +36,7 @@ pub struct NativeVxPlayerApp<S: ByteSource> {
     pub volume_gain: f32, // 0.0 ..= 1.25 (VLC 0%..125%)
     pub eq_enabled: bool,
     pub eq_bands_db: [f32; 5],
+    pub realtime_declip: VxPlayerRealtimeDeclipBank,
     pub playlist: Vec<PlaylistEntry>,
     pub current_playlist_index: Option<usize>,
     pub recent_media: Vec<String>,
@@ -73,6 +75,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
             volume_gain: 1.0,
             eq_enabled: false,
             eq_bands_db: [0.0; 5],
+            realtime_declip: VxPlayerRealtimeDeclipBank::new(),
             playlist: Vec::new(),
             current_playlist_index: None,
             recent_media: Vec::new(),
@@ -98,6 +101,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
 
     pub fn open_vxs_stream_title(&mut self, title: &str) {
         let dur_sec = (self.player.manifest().duration_flicks / FLICKS_PER_SECOND) as u32;
+        self.realtime_declip.reset();
         self.media_loaded = true;
         self.imported_pcm_clip = None;
         self.active_media_title = Some(title.to_string());
@@ -121,6 +125,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
         match import_simple_audio_bytes(raw_bytes)? {
             SimpleImportedAsset::LinearWav(mut clip) => {
                 clip.cursor_frame = 0;
+                self.realtime_declip.reset();
                 let summary = clip.summary;
                 let dur_sec =
                     (summary.total_frames / (summary.sample_rate_hz.max(1) as u64)) as u32;
@@ -449,6 +454,13 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 control_id: PlayerControlId::ToggleMute,
                 checked: self.muted,
             },
+            CascadingMenuEntry::Separator,
+            CascadingMenuEntry::Action {
+                label: String::from(PLAYER_LABEL_UNIVERSAL_HERMITE_DECLIP),
+                shortcut: Some("Ctrl+Shift+D"),
+                control_id: PlayerControlId::ToggleUniversalHermiteDeclip,
+                checked: self.realtime_declip.is_enabled(),
+            },
         ];
 
         let tools_menu = vec![
@@ -457,6 +469,12 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 shortcut: Some("Ctrl+E"),
                 control_id: PlayerControlId::OpenModal(PlayerModalDialog::EffectsAndEqualizer),
                 checked: self.eq_enabled,
+            },
+            CascadingMenuEntry::Action {
+                label: String::from(PLAYER_LABEL_UNIVERSAL_HERMITE_DECLIP),
+                shortcut: Some("Ctrl+Shift+D"),
+                control_id: PlayerControlId::ToggleUniversalHermiteDeclip,
+                checked: self.realtime_declip.is_enabled(),
             },
             CascadingMenuEntry::Action {
                 label: String::from("Track Synchronization..."),
@@ -599,6 +617,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 self.imported_pcm_clip = None;
                 self.active_media_title = None;
                 self.current_playlist_index = None;
+                self.realtime_declip.reset();
                 self.player.seek_to_flicks(0)?;
             }
             PlayerControlId::SelectPlaylistIndex(idx) => {
@@ -608,6 +627,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                     self.current_playlist_index = Some(idx);
                     self.active_media_title = Some(entry.title.clone());
                     self.media_loaded = true;
+                    self.realtime_declip.reset();
                 }
             }
             PlayerControlId::ClearRecentMedia => {
@@ -625,6 +645,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 self.open_top_menu = None;
                 self.open_submenu = None;
                 let cur = self.player.playhead_flicks();
+                self.realtime_declip.reset();
                 self.player
                     .seek_to_flicks(cur.saturating_add(10 * FLICKS_PER_SECOND))?;
             }
@@ -632,6 +653,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 self.open_top_menu = None;
                 self.open_submenu = None;
                 let cur = self.player.playhead_flicks();
+                self.realtime_declip.reset();
                 self.player
                     .seek_to_flicks(cur.saturating_sub(10 * FLICKS_PER_SECOND))?;
             }
@@ -649,6 +671,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 if let Some(clip) = &mut self.imported_pcm_clip {
                     clip.cursor_frame = 0;
                 }
+                self.realtime_declip.reset();
                 self.player.seek_to_flicks(0)?;
             }
             PlayerControlId::PreviousTrack => {
@@ -661,6 +684,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                     if let Some(entry) = self.playlist.get(prev) {
                         self.current_playlist_index = Some(prev);
                         self.active_media_title = Some(entry.title.clone());
+                        self.realtime_declip.reset();
                     }
                 }
             }
@@ -674,17 +698,20 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                     if let Some(entry) = self.playlist.get(nxt) {
                         self.current_playlist_index = Some(nxt);
                         self.active_media_title = Some(entry.title.clone());
+                        self.realtime_declip.reset();
                     }
                 }
             }
             PlayerControlId::SelectLanguageDub(slot) => {
                 self.open_top_menu = None;
                 self.open_submenu = None;
+                self.realtime_declip.reset();
                 self.player.set_language_slot(slot as usize)?;
             }
             PlayerControlId::SelectRoomLayout(layout) => {
                 self.open_top_menu = None;
                 self.open_submenu = None;
+                self.realtime_declip.reset();
                 self.player.set_speaker_layout(layout);
             }
             PlayerControlId::SetVisualizationMode(vm) => {
@@ -707,6 +734,11 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 self.open_top_menu = None;
                 self.open_submenu = None;
                 self.muted = !self.muted;
+            }
+            PlayerControlId::ToggleUniversalHermiteDeclip => {
+                self.open_top_menu = None;
+                self.open_submenu = None;
+                self.realtime_declip.toggle();
             }
             PlayerControlId::ToggleDockedPlaylist => {
                 self.open_top_menu = None;
@@ -765,12 +797,19 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                         .get(base + (c % src_ch))
                         .copied()
                         .unwrap_or(0.0);
-                    *sample_slot = src_val * self.volume_gain;
+                    *sample_slot = src_val;
                 }
                 clip.cursor_frame = (clip.cursor_frame + 1) % total_frames;
             }
+            self.realtime_declip
+                .process_interleaved_in_place(interleaved_out, out_ch);
+            for s in interleaved_out.iter_mut() {
+                *s *= self.volume_gain;
+            }
         } else {
             self.player.render_interleaved_block(interleaved_out)?;
+            self.realtime_declip
+                .process_interleaved_in_place(interleaved_out, out_ch);
             for s in interleaved_out.iter_mut() {
                 *s *= self.volume_gain;
             }

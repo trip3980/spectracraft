@@ -156,7 +156,11 @@
     "evaluate_foundation_download_gate(",
     "verify_vocal_stroke_rescue_stage(",
     "process_mono_voice_clip_latency_aligned(",
-    "build_deterministic_pkzip("
+    "build_deterministic_pkzip(",
+    "analyze_audio_clip_for_engine_routing(",
+    "count_clipped_plateaus(",
+    "declip_mono_latency_aligned(",
+    "declip_stereo_interleaved_latency_aligned("
   ],
   "staged_doorknobs": [],
   "retired_ui_member_tokens": [

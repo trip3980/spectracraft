@@ -1,0 +1,31 @@
+{
+  "ticket_seq": 376,
+  "nonce": "2268bf5e760c2b7d",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-voice-oem/src/foundation_lab.rs",
+      "file_sha256": "c1a5b56a099c03904694e763a7f759b4eaedbddbf00772ccd350c6bd2381ae9b",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP: &str = \"vx.audio.toggle_universal_hermite_declip\";",
+        "pub const EMBEDDED_WHITEPAPER_V3_2: &str = include_str!(",
+        "pub const fn evaluate_foundation_download_gate("
+      ],
+      "audit_note": "Block 0 of foundation_lab.rs verified: CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP registered and EMBEDDED_WHITEPAPER_V3_2 embeds Section 5 Appendix directly into UI and starter kit ZIP.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-voice-oem/src/lib.rs",
+      "file_sha256": "6cb59eae5bfec5a91b40d69fdac7200b894f5ed0eddd46312159a9fd1273cd52",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub mod engine_primitives;",
+        "analyze_audio_clip_for_engine_routing, count_clipped_plateaus, declip_mono_latency_aligned,",
+        "fn starter_kit_packager_packs_all_13_entries_with_valid_ieee_crc32_checksums() {"
+      ],
+      "audit_note": "Block 0 of vx-voice-oem/src/lib.rs verified: engine_primitives module and public re-exports wired cleanly while preserving 100% of OEM core, vocal_rescue, and 13-entry PKZIP tests.",
+      "findings": []
+    }
+  ]
+}
