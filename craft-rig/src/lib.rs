@@ -1753,10 +1753,7 @@ mod v08_tests {
         // 4. After peeling capture.rs down to <= 1,400L, next_unhardened_crate has headroom -> Slot [4]!
         let mut comfortable_counts = BTreeMap::new();
         comfortable_counts.insert("vectracraft-mono/src/capture.rs".to_string(), 1395);
-        comfortable_counts.insert(
-            "apps/vectracraft-gpui/src/other_panel.rs".to_string(),
-            1520,
-        );
+        comfortable_counts.insert("apps/vectracraft-gpui/src/other_panel.rs".to_string(), 1520);
         let comfortable_plan =
             plan_shopkeeper_upkeep_shift(&[], &comfortable_counts, 1200, 0, 0, 0, 0);
         let rec_harden = recommend_next_stage_v08(

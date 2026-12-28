@@ -89,8 +89,8 @@
       "CSB-S6-ROOM-MIKED-TEMPLATE"
     ],
     "source_manifest_path": "vectracraft-mono/SOURCE-SHA256.json",
-    "source_manifest_entries": 94,
-    "source_manifest_sha256": "63040bb30c87b9d7e589ccec4c9abd99c24f3b3db20e982ce40ddb02bd4cf209",
+    "source_manifest_entries": 95,
+    "source_manifest_sha256": "1be199a40bb3159bf035ed31fcfe1cc6f98b981b16dce0aa28f8574a14a7632b",
     "whitepaper_sha256": "9159dca0815ed12cc087d2150ac3c5dd06e07172cbd2d50c7178f2c5e0b48ccd",
     "cargo_lock_sha256": "ae459273124117850f81cd197b3f14cc0c25ab2a25f7ccdf4444e7e0f2cf45c4",
     "src_tauri_cargo_lock_sha256": "a5a003e32e7e59f9bc60cce87f7bab5bc275abddfcc48379db3a4d26090c345e",
@@ -175,7 +175,7 @@
         "vectracraft-mono/src/daw_bridge.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/plugin_host.rs": "457991cab189eb4b283ec6592626def5d9c1e58b2779ea7d7d0764d336515530",
+        "vectracraft-mono/src/plugin_host.rs": "6b583a339930b8cd1b3f2aa63752594bbfa4e38b92275c2be07c50df00515151",
         "vectracraft-mono/src/daw_bridge.rs": "db4079ffa06d98a620f8c130b8e0120f8028bdb1fa1f56b66b183bf687222614"
       },
       "proof_test_symbols": [

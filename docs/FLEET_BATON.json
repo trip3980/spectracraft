@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T05:37:17.135Z",
-  "last_ticket_seq": 296,
+  "updated_at": "2026-12-28T05:52:49.953Z",
+  "last_ticket_seq": 297,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -7039,8 +7039,8 @@
     },
     "vectracraft-mono/src/plugin_host.rs": {
       "role": "production_module",
-      "lines": 1763,
-      "sha256": "457991cab189eb4b283ec6592626def5d9c1e58b2779ea7d7d0764d336515530",
+      "lines": 1442,
+      "sha256": "6b583a339930b8cd1b3f2aa63752594bbfa4e38b92275c2be07c50df00515151",
       "blocks": [
         {
           "block_index": 0,
@@ -7060,11 +7060,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "param_spec",
-            "BiquadState",
-            "reset"
+            "pub fn process_block_mono_in_place(",
+            "fn process_channel_in_place(&mut self, ch: usize, buf: &mut [f32], slot: &PluginSlotConfig) {",
+            "pub fn new(sample_rate: u32, max_block_size: usize) -> Result<Self> {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/plugin_host.rs L401..800, anchors: param_spec, BiquadState, reset): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified zero-allocation RealtimeStage5Processor stereo/mono callbacks, linked true-peak 8-tap sinc lookahead limiter, subnormal f32 flush, and DawPluginHost initialization."
         },
         {
           "block_index": 2,
@@ -7072,35 +7072,23 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "process_channel_in_place",
-            "DawPluginHost",
-            "descriptor"
+            "pub fn get_param_plain(&self, id: PluginParamId) -> f64 {",
+            "pub fn set_param_plain(&mut self, id: PluginParamId, plain: f64) -> Result<()> {",
+            "pub fn set_locked_vector_anchor_dry(&mut self, dry_mono: &[f32]) -> Result<()> {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/plugin_host.rs L801..1200, anchors: process_channel_in_place, DawPluginHost, descriptor): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified runtime catalog-bounded parameter normalization, finite validation in set_param_plain and set_param_normalized, and non-empty finite anchor guards."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1442,
           "patrolled": true,
           "anchors": [
-            "runtime_param_spec",
-            "get_param_normalized",
-            "set_param_plain"
+            "pub fn remove_vector_touchup_pin(&mut self, pin_id: &str) -> Result<Vec<f32>> {",
+            "pub fn prepare_vector_stems_from_dry(",
+            "pub fn import_state_json(&mut self, bytes: &[u8]) -> Result<()> {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 3 (vectracraft-mono/src/plugin_host.rs L1201..1600, anchors: runtime_param_spec, get_param_normalized, set_param_plain): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1763,
-          "patrolled": true,
-          "anchors": [
-            "remove_vector_touchup_pin",
-            "prepare_vector_stems_from_dry",
-            "mix_realtime_vector_stems_block"
-          ],
-          "note": "Verified verbatim Stage-1 spoke-split block 4 (vectracraft-mono/src/plugin_host.rs L1601..1763, anchors: remove_vector_touchup_pin, prepare_vector_stems_from_dry, mix_realtime_vector_stems_block): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified collision-free unnamed pin numbering, deterministic anchor-locked P1..P8 touch-up reconstruction on pin removal, CATALOG_204 stem preparation, and state chunk reset."
         }
       ]
     },
@@ -7132,6 +7120,25 @@
             "MAX_STATE_JSON_BYTES"
           ],
           "note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/plugin_host/ffi.rs L401..527, anchors: vectracraft_plugin_free_bytes, vectracraft_plugin_import_state_json, MAX_STATE_JSON_BYTES): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+        }
+      ]
+    },
+    "vectracraft-mono/src/plugin_host/param_registry.rs": {
+      "role": "production_module",
+      "lines": 331,
+      "sha256": "feec83371437d63b992bc62553c6f5097a2cc2fb393a7abf1cab9a46cea3b118",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 331,
+          "patrolled": true,
+          "anchors": [
+            "pub fn normalize(&self, plain: f64) -> f64 {",
+            "pub const PLUGIN_PARAMS: [PluginParamSpec; 22] = [",
+            "pub fn param_spec(id: PluginParamId) -> &'static PluginParamSpec {"
+          ],
+          "note": "Verified forbid(unsafe_code), zero sideways spoke imports, finite span guards in normalize and denormalize, and all 22 display-free DAW automation parameter specs."
         }
       ]
     },
